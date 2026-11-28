@@ -1,57 +1,92 @@
-# MaestrIA · Pasos manuales para integrar todo (27/11, noche)
+# MaestrIA · Pasos manuales para integrar AA + AB + AC (versión final, 28/11)
 
-Estado verificado a las 23:30: **AB (#158–#171) y AC (#172–#179) con el CI en verde, nada mergeado en `main`.** La PR **#180** (`tanda-ac/integracion` → `main`) junta todo. Producción tiene las migraciones **hasta la 049**. En Vercel ya existen `MAESTRIA_PRECIO_MENSUAL_BLOQUE`, `MAESTRIA_PRECIO_PASE_BLOQUE` (desde el 16/11, con los precios viejos), `MAESTRIA_WHATSAPP_CONTACTO` y `CRON_SECRET` (desde el 23/11).
+Verificado el 28/11 a las 16:50: la PR #180 está **abierta y lista para mergear (sin conflictos)**, producción tiene las migraciones **hasta la 049**, y en Vercel ya están `CRON_SECRET`, `MAESTRIA_WHATSAPP_CONTACTO` y las dos variables de precio (con los valores viejos). El orden importa: **precios → merge → repo local → migración → código → verificar**.
 
-## Esta noche o mañana temprano (≈ 45 min)
+---
 
-### 1 · Mirar staging (15 min)
+## Paso 1 · Precios en Vercel (2 min)
+Hacelo antes del merge, así el deploy que dispara el merge ya sale con los precios nuevos y no hace falta redeploy.
+
+🔗 https://vercel.com/lizarraga-mauros-projects/v0-malejo-math-app/settings/environment-variables
+
+En el buscador de la página, editá cada una (⋯ → **Edit**) y guardá:
+
+| Variable | Valor nuevo |
+|---|---|
+| `MAESTRIA_PRECIO_MENSUAL_BLOQUE` | `15000` |
+| `MAESTRIA_PRECIO_PASE_BLOQUE` | `35000` |
+
+No toques `CRON_SECRET`: ya está y es la que usa el aviso de los lunes.
+
+## Paso 2 · Mergear la integración (2 min)
+🔗 https://github.com/Malejo01/maestria/pull/180
+
+**Merge pull request** → **Confirm merge**. Vercel despliega solo (unos 2 min).
+
+Después, en PowerShell, cerrá las PR de AC (su contenido ya entró con la #180):
+
+```powershell
+cd "C:\Programacion\Math Malejo\MalejoMath"
+foreach ($n in 172..179) { gh pr close $n --repo Malejo01/maestria --comment "Entró con #180" }
+gh pr list --repo Malejo01/maestria --state open
 ```
-git fetch origin
-git checkout tanda-ac/integracion
-npm run dev:staging
-```
-- `/profes?origen=meta&ref=AD-x` y «Empezar gratis».
-- `/precios`: una sola oferta adelante; Aula/Institución/Autodidacta detrás del botón.
-- `/sign-in/dev` como un docente `aa4-docente-…` (particular): arranque en «Listo», «Esta semana», la campanita con el muro, «Crear curso» deshabilitado.
-- Un docente de curso: «Particulares 0 de 2 · Curso 3 de 35».
-- Generar una tarea y tocar «Compartir»: tiene que abrir «Revisá y aprobá».
 
-### 2 · Mergear (5 min)
-1. Mergear **#180** en `main`. Una sola PR con todo AB + AC.
-2. Las PR de #158 a #171 apuntan a `main`: GitHub las marca como mergeadas solas. Las de AC (#172–#179) apuntan a ramas de AB: **cerralas sin mergear** (su contenido ya entró con #180).
-3. Vercel despliega solo. Las válvulas hacen que funcione aunque la migración 050 no esté todavía.
+La última línea tiene que mostrar solo lo que no es de AA/AB/AC. Si alguna de #158–#171 sigue abierta, cerrala igual: `gh pr close <número> --repo Malejo01/maestria --comment "Entró con #180"`.
 
-### 3 · Migración 050 en producción (5 min)
-```
+## Paso 3 · Poner al día tu repo local (1 min)
+Borra solo las copias que dejé sin commitear y que ahora vienen en `main`. **No toca** `docs/calidad/` ni las tandas AD y AE.
+
+```powershell
+cd "C:\Programacion\Math Malejo\MalejoMath"
+Remove-Item -Recurse -Force docs\founder
+Remove-Item docs\tandas\tanda-aa-2026-11-26.md, docs\tandas\tanda-ab-2026-11-27.md, docs\tandas\tanda-ac-2026-11-28.md
 git checkout main
 git pull
+git status -s
+```
+
+`git status` tiene que mostrar solo `docs/calidad/…`, `docs/tandas/tanda-ad-2026-11-28.md` y `docs/tandas/tanda-ae-2026-11-28.md`.
+
+## Paso 4 · Migración 050 en producción (2 min)
+```powershell
+cd "C:\Programacion\Math Malejo\MalejoMath"
 npx tsx scripts/run-migration-050.ts
 ```
-Pide escribir el id del proyecto (`noisy-smoke-23995229`). Agrega `users.modalidad` y `avisos_guardados`. Sin ella: modalidad sin dato (regla vieja), sin aviso del muro ni de los lunes.
 
-### 4 · Vercel (5 min)
-| Variable | Hacer |
+Cuando pida confirmar, escribí el id del proyecto:
+
+```
+noisy-smoke-23995229
+```
+
+Agrega `users.modalidad` y `avisos_guardados`. Si falla, no reintentes: pasame el error.
+
+## Paso 5 · El código fundador (2 min)
+🔗 https://maestria-edu.vercel.app/admin/codigos
+
+| Campo | Valor |
 |---|---|
-| `MAESTRIA_PRECIO_MENSUAL_BLOQUE` | **editar** → `15000` |
-| `MAESTRIA_PRECIO_PASE_BLOQUE` | **editar** → `35000` |
-| `MAESTRIA_WHATSAPP_CONTACTO` | ya está |
-| `CRON_SECRET` | ya está (23/11). El informe pide que sea igual a `RESPALDO_SECRETO`: revisá que coincidan |
-| `MAESTRIA_PRUEBA_DIAS` | opcional (`0` es el valor por defecto) |
-Después: **Redeploy** de producción para que tome los precios.
+| Código | `FUNDADOR` |
+| Porcentaje | `33` |
+| Aplica a | Particular |
+| Forma | Mensual |
+| Meses | `3` |
+| Usos máximos | `20` |
+| Marca fundadora | sí |
+| Nota | `Primeros 20 profes · 15.000 → 10.000 por 3 meses` |
 
-### 5 · En producción (5 min)
-- `/admin/codigos` → crear **`FUNDADOR`**: 33 %, Particular, mensual, 3 meses, 20 usos.
-- Revisar `/profes`, `/precios` (tiene que decir $15.000) y `/admin/embudo` (fila «Criterio de verificación»).
+## Paso 6 · Verificar en producción (3 min)
+- 🔗 https://maestria-edu.vercel.app/precios → arriba solo el plan Particular, **$15.000 por mes**, garantía de 14 días.
+- 🔗 https://maestria-edu.vercel.app/profes → «Empezá gratis con 2 alumnos.»
+- 🔗 https://maestria-edu.vercel.app/admin/embudo → aparece «Criterio de verificación».
+- 🔗 https://vercel.com/lizarraga-mauros-projects/v0-malejo-math-app/deployments → el último deploy de producción en **Ready**.
 
-### 6 · Limpieza local (2 min)
-- En el repo, si `git pull` se queja: borrar las copias sin seguimiento de `docs/founder/` y `docs/tandas/` (ya vienen en `main`), **menos** `tanda-ad-2026-11-28.md` si vas a lanzar la tanda AD.
-- Borrar `C:\Programacion\Math Malejo\pruebas-programas\_entrega-27-11` (copia de paso).
-- Tus cambios en `docs/calidad/` siguen ahí, sin tocar.
+## Paso 7 · Limpieza (opcional)
+```powershell
+Remove-Item -Recurse -Force "C:\Programacion\Math Malejo\pruebas-programas\_entrega-27-11"
+```
 
-## Cuando puedas (no bloquea)
-- **Video `public/profes/reel.mp4`** para `/profes` (hoy muestra una captura).
-- **AC7 · Mercado Pago de prueba:** credenciales `TEST-` (Access Token + clave del webhook en modo prueba) en `.env.staging.local`, un Preview de Vercel con las variables de staging como URL pública y un comprador de prueba. Pasos exactos en `docs/informes/tanda-ac-2026-11-28.md`, AC7.
-- **Meta:** ver si aprobaron el anuncio de clases; si sí, sumar Instagram repartiendo los mismos $3.000/día. El 1/12 miramos el costo por conversación. **La campaña de MaestrIA sigue pausada en $0.**
+---
 
-## Desde el 29/11 · la prueba comercial
-10 colegas con videollamada de 15 min, gratis con 2 alumnos, código `FUNDADOR` para el que quiera pasar a pago. Desde acá cuenta el criterio: **≥ 15 activados y ≥ 5 pagando, 3 fuera de tu red, al 31/1** (se ve en `/admin/embudo`).
+## Después: la tanda AE
+Con los pasos hechos, pegá el mensaje de `claude/prompt-tanda-ae-maestria-28-11.md` en Antigravity. Va a salir de `main`.
