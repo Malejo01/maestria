@@ -450,6 +450,35 @@ export const AGREGAR_ALUMNO = {
     ejemplo: 'Análisis I · rinde el 12/12',
   },
   materia: { etiqueta: 'Materia' },
+  /** AE1 · Qué prepara: la lista cerrada de Mauro (28/11). */
+  preparacion: {
+    etiqueta: 'Qué prepara',
+    opciones: {
+      mesa: 'Mesa de examen',
+      parcial_final: 'Parcial o final',
+      ingreso: 'Ingreso',
+      apoyo: 'Apoyo durante el año',
+      otro: 'Otro',
+    },
+    /** Lo corto, para la línea debajo del nombre en Mis alumnos. */
+    cortas: {
+      mesa: 'Mesa',
+      parcial_final: 'Parcial o final',
+      ingreso: 'Ingreso',
+      apoyo: 'Apoyo durante el año',
+      otro: 'Otro',
+    },
+    /** Cómo se nombra el examen en una frase: «para la mesa de Física». */
+    enFrase: {
+      mesa: 'la mesa',
+      parcial_final: 'el examen',
+      ingreso: 'el ingreso',
+      apoyo: 'el examen',
+      otro: 'el examen',
+    },
+    otro: { etiqueta: '¿Qué prepara?', ejemplo: 'Recuperatorio de julio' },
+  },
+  fecha: { etiqueta: 'Para cuándo', ayuda: 'El día del examen, si lo sabe. Opcional.' },
   boton: 'Agregar alumno',
   agregando: 'Agregando…',
   fallo: 'No pudimos agregarlo. Probá de nuevo.',
