@@ -10,12 +10,12 @@ import {
 } from './staging-branch'
 
 const PROD_URL =
-  'postgresql://neondb_owner:npg_secreto@ep-twilight-smoke-am4b6vzf-pooler.c-5.us-east-1.aws.neon.tech/neondb?sslmode=require'
+  'postgresql://neondb_owner:clave-ficticia@ep-ejemplo-produccion-pooler.c-5.us-east-1.aws.neon.tech/neondb?sslmode=require'
 
 describe('parseConnectionParts', () => {
   it('saca host, base y rol de la connection string', () => {
     expect(parseConnectionParts(PROD_URL)).toEqual({
-      host: 'ep-twilight-smoke-am4b6vzf-pooler.c-5.us-east-1.aws.neon.tech',
+      host: 'ep-ejemplo-produccion-pooler.c-5.us-east-1.aws.neon.tech',
       database: 'neondb',
       role: 'neondb_owner',
     })
@@ -34,7 +34,7 @@ describe('parseConnectionParts', () => {
 
 describe('hostOf', () => {
   it('devuelve sólo el host, sin la contraseña', () => {
-    expect(hostOf(PROD_URL)).toBe('ep-twilight-smoke-am4b6vzf-pooler.c-5.us-east-1.aws.neon.tech')
+    expect(hostOf(PROD_URL)).toBe('ep-ejemplo-produccion-pooler.c-5.us-east-1.aws.neon.tech')
   })
 })
 
