@@ -173,6 +173,13 @@ describe('validarAlta (AE2)', () => {
     })
   })
 
+  it('fecha fuera de rango (2099 o 2020): error en fecha; sin la 051 se ignora', () => {
+    for (const fecha of ['2099-01-01', '2020-01-01']) {
+      expect(errores({ ...base, preparacion: { tipo: 'mesa', otro: '', fecha } })).toHaveProperty('fecha')
+    }
+    expect(validarAlta({ ...base, preparacion: { tipo: 'mesa', otro: '', fecha: '2099-01-01' } }, sin051).ok).toBe(true)
+  })
+
   it('devuelve todos los errores juntos, no solo el primero', () => {
     const e = errores({ ...base, nombre: '', materia: null })
     expect(e).toMatchObject({ nombre: expect.any(String), materia: expect.any(String) })

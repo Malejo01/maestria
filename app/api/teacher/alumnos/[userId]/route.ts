@@ -3,6 +3,9 @@ import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { LARGO_MAXIMO_CONTEXTO, guardarContexto, leerFichaAlumno, quitarAlumno } from '@/lib/alumnos-docente-server'
+import { leerPreparacionDe, validarPreparacionDelPedido } from '@/lib/fichas-server'
+import { guardarPreparacion, tieneLa051 } from '@/lib/preparacion-server'
+import { FICHA_PREPARACION } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,7 +25,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
   try {
     const ficha = await leerFichaAlumno(teacher.id, userId)
     if (!ficha) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
-    return NextResponse.json({ ficha })
+    // AE4: qué prepara y para cuándo (null / hayLa051 false sin la migración 051).
+    // Si esta lectura falla, la ficha carga igual (sin el editor): se registra y se sigue.
+    let lectura: Awaited<ReturnType<typeof leerPreparacionDe>> = null
+    try {
+      lectura = await leerPreparacionDe(teacher.id, { userId })
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]', operation: 'GET_preparacion' })
+    }
+    return NextResponse.json({ ficha, hayLa051: lectura?.hayLa051 ?? false, grupos: lectura?.grupos ?? [] })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]', operation: 'GET' })
     return NextResponse.json(
@@ -35,10 +46,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
 const contextoSchema = z.object({ contexto: z.string().trim().max(LARGO_MAXIMO_CONTEXTO) })
 
 /**
- * PATCH /api/teacher/alumnos/[userId] — { contexto }
+ * PATCH /api/teacher/alumnos/[userId] — { classroomId, preparacion: { tipo, otro, fecha } } | { contexto }
  *
- * Guarda qué prepara el alumno y para cuándo. Es lo que escribe
- * `classroom_members.contexto` (migración 025).
+ * AE4: con la migración 051, guarda qué prepara (lista cerrada, «otro» y fecha)
+ * en ESE grupo (`classroomId`, obligatorio; 400 si falta o no es un grupo del docente donde está el alumno); 400 con `errores` por campo.
+ * `{ contexto }` (texto libre, migración 025) sigue aceptándose: es la válvula
+ * para antes de la 051.
  */
 export async function PATCH(req: Request, { params }: { params: Promise<{ userId: string }> }) {
   const teacher = await getTeacherViewer()
@@ -47,7 +60,24 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
   const { userId } = await params
 
   try {
-    const datos = contextoSchema.safeParse(await req.json().catch(() => null))
+    const cuerpo = await req.json().catch(() => null)
+
+    if (cuerpo && typeof cuerpo === 'object' && 'preparacion' in cuerpo) {
+      const validada = validarPreparacionDelPedido((cuerpo as { preparacion: unknown }).preparacion)
+      if (!validada.ok) {
+        return NextResponse.json({ error: Object.values(validada.errores)[0], errores: validada.errores }, { status: 400 })
+      }
+      const classroomId = Number((cuerpo as { classroomId?: unknown }).classroomId)
+      if (!Number.isInteger(classroomId) || classroomId <= 0) {
+        return NextResponse.json({ error: FICHA_PREPARACION.errores.grupo }, { status: 400 })
+      }
+      if (!(await tieneLa051())) return NextResponse.json({ error: FICHA_PREPARACION.sinActualizar }, { status: 409 })
+      const guardada = await guardarPreparacion(teacher.id, userId, validada.preparacion, classroomId)
+      if (!guardada) return NextResponse.json({ error: FICHA_PREPARACION.errores.grupo }, { status: 400 })
+      return NextResponse.json({ preparacion: validada.preparacion })
+    }
+
+    const datos = contextoSchema.safeParse(cuerpo)
     if (!datos.success) {
       return NextResponse.json({ error: `Hasta ${LARGO_MAXIMO_CONTEXTO} caracteres.` }, { status: 400 })
     }

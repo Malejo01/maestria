@@ -74,6 +74,16 @@ export function EstaSemana({ refrescarCon }: { refrescarCon?: unknown }) {
           {resumen.frase}
         </p>
 
+        {(datos.examenes?.length ?? 0) > 0 && (
+          <ul aria-label={T.examenes} className="space-y-1" data-examenes>
+            {(datos.examenes ?? []).map((examen) => (
+              <li key={examen.clave} className="cuerpo-s font-semibold text-texto">
+                {examen.frase}
+              </li>
+            ))}
+          </ul>
+        )}
+
         <ul className="divide-y divide-borde rounded-md border border-borde">
           {resumen.filas.map((fila, i) => (
             <FilaAlumno key={`${fila.nombre}-${i}`} fila={fila} />

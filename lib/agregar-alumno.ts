@@ -1,8 +1,8 @@
 import type { Nivel } from '@/lib/types'
 import { canonicalGrado, extractGradoNumber, GRADOS_POR_NIVEL } from '@/lib/grado'
-import { esFechaValida, LARGO_MAXIMO_OTRO, leerPreparacion, type Preparacion } from '@/lib/preparacion'
+import { esFechaDeExamenRazonable, esFechaValida, LARGO_MAXIMO_OTRO, leerPreparacion, type Preparacion } from '@/lib/preparacion'
 import { leerMateriaPendiente, NIVELES_DE_MATERIA } from '@/lib/materia-pendiente'
-import { AGREGAR_ALUMNO } from '@/lib/textos'
+import { AGREGAR_ALUMNO, FICHA_PREPARACION } from '@/lib/textos'
 
 /**
  * AE2 · «Agregar alumno»: la parte pura. El orden de las materias según el
@@ -109,6 +109,7 @@ export function validarAlta(
   if (opciones.hayLa051) {
     const cruda = form.preparacion
     if (cruda?.fecha && !esFechaValida(cruda.fecha)) errores.fecha = E.fecha
+    else if (cruda?.fecha && !esFechaDeExamenRazonable(cruda.fecha)) errores.fecha = FICHA_PREPARACION.errores.fechaFueraDeRango
     if (cruda?.tipo === 'otro' && (!(cruda.otro ?? '').trim() || (cruda.otro ?? '').trim().length > LARGO_MAXIMO_OTRO)) errores.preparacion = E.preparacionOtro
     const leida = leerPreparacion(cruda)
     preparacion = leida.tipo || leida.fecha ? leida : null

@@ -1,5 +1,7 @@
 import { sql } from '@/lib/db'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
+import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
+import { AGREGAR_ALUMNO } from '@/lib/textos'
 import { leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
 import { DIAS_DE_LA_SEMANA, resumenDeLaSemana, type AlumnoDeLaSemana, type ResumenDeLaSemana } from '@/lib/esta-semana'
 
@@ -17,7 +19,29 @@ export interface EstaSemana {
   ultimaTarea: TareaParaReenviar | null
   /** AE3: la primera materia sin programa de un alumno del listado, para ofrecer subirlo en vez de «Ir a mis tareas». */
   programaPendiente: { materiaId: number; nombre: string } | null
+  /** AE4: los exámenes de los próximos 14 días, el más cercano primero («A Juan le quedan 9 días para la mesa de Física»). */
+  examenes: { clave: string; frase: string; dias: number }[]
 }
+
+/**
+ * La frase de un examen cuya materia no se sabe (la ficha no la dice y el alumno
+ * tiene varios grupos): «A Juan le quedan 9 días para el examen». Mismo rango
+ * que `fraseDeExamenCercano`: hoy incluido, hasta 14 días.
+ */
+function fraseSinMateria(nombre: string, preparacion: Preparacion, ahora: Date): string | null {
+  if (!preparacion.fecha) return null
+  const dias = diasHasta(preparacion.fecha, ahora)
+  if (dias < 0 || dias > DIAS_A_LA_VISTA) return null
+  const T = AGREGAR_ALUMNO.preparacion
+  const primerNombre = nombre.trim().split(/\s+/)[0] || nombre
+  const examen = preparacion.tipo ? T.enFrase[preparacion.tipo] : T.examenGenerico
+  if (dias === 0) return T.frases.hoy(primerNombre, examen)
+  if (dias === 1) return T.frases.manana(primerNombre, examen)
+  return T.frases.quedan(primerNombre, dias, examen)
+}
+
+/** Cuántos exámenes cercanos se muestran: más que eso es una lista, no un aviso. */
+export const MAXIMO_DE_EXAMENES = 3
 
 type Fila = Record<string, unknown>
 
@@ -104,7 +128,26 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     }
   }
 
-  return { resumen, ultimaTarea, programaPendiente }
+  // AE4: los exámenes de los próximos 14 días. Un alumno con examen en dos grupos
+  // (dos materias) cuenta dos veces, cada uno con la materia de su grupo.
+  const ahora = new Date()
+  const examenes = listado.alumnos
+    .filter((alumno) => !alumno.userId || !deEjemplo.has(alumno.userId))
+    .flatMap((alumno) =>
+      (alumno.examenes ?? []).map((examen) => ({
+        // Alumno, grupo (materia) y fecha: la frase sola puede repetirse.
+        clave: `${alumno.clave}-${examen.materiaId}-${examen.preparacion.fecha ?? ''}`,
+        frase: examen.materia
+          ? fraseDeExamenCercano({ nombre: alumno.nombre, materia: examen.materia, preparacion: examen.preparacion }, ahora)
+          : fraseSinMateria(alumno.nombre, examen.preparacion, ahora),
+        dias: examen.preparacion.fecha ? diasHasta(examen.preparacion.fecha, ahora) : Number.POSITIVE_INFINITY,
+      })),
+    )
+    .filter((e): e is { clave: string; frase: string; dias: number } => e.frase !== null)
+    .sort((a, b) => a.dias - b.dias)
+    .slice(0, MAXIMO_DE_EXAMENES)
+
+  return { resumen, ultimaTarea, programaPendiente, examenes }
 }
 
 /** `teacher_quizzes.selected_topics`: nombres sueltos u objetos con `name`, según la versión. */

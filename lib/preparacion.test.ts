@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   LARGO_MAXIMO_OTRO,
   PREPARACION_VACIA,
+  DIAS_MAXIMOS_ADELANTE,
+  DIAS_MAXIMOS_ATRAS,
+  esFechaDeExamenRazonable,
   esFechaValida,
   etiquetaDePreparacion,
   diasHasta,
@@ -216,5 +219,47 @@ describe('ordenarPorExamen (AE4)', () => {
   it('fechas iguales mantienen el orden original', () => {
     const filas = [f('a', '2026-12-05'), f('b', '2026-12-05')]
     expect(ordenarPorExamen(filas, AHORA).map((x) => x.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('esFechaDeExamenRazonable (AE4)', () => {
+  // Hoy (Argentina) = 2026-11-29. Una fecha a N días de hoy, en AAAA-MM-DD.
+  const en = (dias: number) => new Date(Date.UTC(2026, 10, 29 + dias)).toISOString().slice(0, 10)
+
+  it('los límites son 730 días adelante y 365 atrás', () => {
+    expect(DIAS_MAXIMOS_ADELANTE).toBe(730)
+    expect(DIAS_MAXIMOS_ATRAS).toBe(365)
+  })
+
+  it('hoy y ayer valen', () => {
+    expect(esFechaDeExamenRazonable(en(0), AHORA)).toBe(true)
+    expect(esFechaDeExamenRazonable(en(-1), AHORA)).toBe(true)
+  })
+
+  it('borde adelante: 730 días vale, 731 no', () => {
+    expect(esFechaDeExamenRazonable(en(730), AHORA)).toBe(true)
+    expect(esFechaDeExamenRazonable(en(731), AHORA)).toBe(false)
+  })
+
+  it('borde atrás: 365 días vale, 366 no', () => {
+    expect(esFechaDeExamenRazonable(en(-365), AHORA)).toBe(true)
+    expect(esFechaDeExamenRazonable(en(-366), AHORA)).toBe(false)
+  })
+
+  it('fechas mal escritas: 2099 y 2020 no valen', () => {
+    expect(esFechaDeExamenRazonable('2099-01-01', AHORA)).toBe(false)
+    expect(esFechaDeExamenRazonable('2020-01-01', AHORA)).toBe(false)
+  })
+
+  it('una fecha inválida no vale (ni lanza)', () => {
+    for (const f of ['2026-02-30', '12/12/2026', '', 'mañana']) {
+      expect(esFechaDeExamenRazonable(f, AHORA)).toBe(false)
+    }
+  })
+
+  it('cuenta en hora argentina: a la 01:00 UTC del 30/11 todavía es 29/11', () => {
+    const tarde = new Date('2026-11-30T01:00:00Z')
+    expect(esFechaDeExamenRazonable(en(730), tarde)).toBe(true)
+    expect(esFechaDeExamenRazonable(en(731), tarde)).toBe(false)
   })
 })

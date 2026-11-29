@@ -16,6 +16,8 @@ import { ConfirmarQuitar } from '@/components/docente/quitar-alumnos'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
 import { SubirPrograma } from '@/components/docente/subir-programa'
+import { EditorPreparacion } from '@/components/docente/editor-preparacion'
+import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import type { FichaLeida } from '@/lib/fichas-server'
 import { ChipTema } from '@/components/sistema/chip-tema'
@@ -51,6 +53,8 @@ export function FichaAlumno({ userId }: { userId: string }) {
   const [pedagogica, setPedagogica] = useState<FichaLeida | null>(null)
   // AE3: la materia sin programa cuyo temario se está subiendo.
   const [subiendo, setSubiendo] = useState<number | null>(null)
+  // AE4: qué prepara y para cuándo (migración 051). Sin ella queda el campo de texto de siempre.
+  const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(null)
   const router = useRouter()
 
   const leer = useCallback(async () => {
@@ -59,6 +63,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
       const data = await res.json().catch(() => null)
       if (!res.ok) throw new Error(res.status === 404 ? T.noEsTuAlumno : data?.error || `HTTP ${res.status}`)
       setFicha(data.ficha)
+      setPreparacion({ hayLa051: Boolean(data.hayLa051), grupos: Array.isArray(data.grupos) ? data.grupos : [] })
       setAhora(new Date())
       setError(null)
     } catch (causa) {
@@ -78,6 +83,10 @@ export function FichaAlumno({ userId }: { userId: string }) {
   // seguía sin los temas recién marcados y un "Guardar" los pisaba.
   const [lecturaFicha, setLecturaFicha] = useState(0)
 
+  // AE4: el editor de «Qué prepara» espera a saber si hay ficha pedagógica (su fecha vieja
+  // es el respaldo) para dibujarse una sola vez y no perder lo que se tipea.
+  const [pedagogicaLeida, setPedagogicaLeida] = useState(false)
+
   useEffect(() => {
     let vigente = true
     fetch(`/api/teacher/fichas?alumno=${encodeURIComponent(userId)}`)
@@ -89,6 +98,9 @@ export function FichaAlumno({ userId }: { userId: string }) {
         }
       })
       .catch(() => {})
+      .finally(() => {
+        if (vigente) setPedagogicaLeida(true)
+      })
     return () => {
       vigente = false
     }
@@ -159,7 +171,23 @@ export function FichaAlumno({ userId }: { userId: string }) {
               </Boton>
             </p>
           )}
-          {pedagogica && !pedagogica.disponible && <EditarContexto userId={ficha.userId} inicial={ficha.contexto} />}
+          {preparacion?.hayLa051 ? (
+            pedagogicaLeida &&
+            preparacion.grupos.map((grupo) => (
+              <EditorPreparacion
+                key={grupo.classroomId}
+                url={`/api/teacher/alumnos/${encodeURIComponent(ficha.userId)}`}
+                classroomId={grupo.classroomId}
+                titulo={preparacion.grupos.length > 1 ? grupo.materia : undefined}
+                inicial={grupo.preparacion}
+                fechaDeRespaldo={pedagogica?.disponible ? pedagogica.ficha.fechaExamen : null}
+              />
+            ))
+          ) : (
+            preparacion &&
+            pedagogica &&
+            !pedagogica.disponible && <EditarContexto userId={ficha.userId} inicial={ficha.contexto} />
+          )}
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:items-end">
           <Boton className="shrink-0" asChild>
@@ -184,6 +212,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
       {pedagogica?.disponible && (
         <FichaPedagogica
           key={lecturaFicha}
+          sinFechaDeExamen={Boolean(preparacion?.hayLa051)}
           url={`/api/teacher/fichas?alumno=${encodeURIComponent(ficha.userId)}`}
           nombreInicial={pedagogica.nombre}
           inicial={pedagogica.ficha}

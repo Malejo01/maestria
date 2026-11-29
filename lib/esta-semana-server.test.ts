@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { sqlMock, leerMisAlumnos, leerMiembros } = vi.hoisted(() => ({
   sqlMock: vi.fn(async () => [] as unknown[]),
@@ -15,6 +15,7 @@ const FISICA = { id: 2, nombre: 'Física' }
 const MATE = { id: 1, nombre: 'Matemática' }
 
 const alumno = (userId: string | null, nombre: string, materias: { id: number; nombre: string }[]) => ({
+  clave: userId ? `alumno-${userId}` : 'invitacion-0',
   userId,
   nombre,
   materias,
@@ -71,5 +72,159 @@ describe('leerEstaSemana (AE3) · programaPendiente', () => {
     expect(r.programaPendiente).toBeNull()
     expect(r.ultimaTarea).toBeNull()
     expect(r.resumen).toBeDefined()
+  })
+})
+
+describe('leerEstaSemana (AE4) · exámenes cercanos', () => {
+  // 29/11/2026, mediodía en Argentina: hoy = 2026-11-29.
+  const examen = (materia: { id: number; nombre: string }, tipo: 'mesa' | 'ingreso' | null, fecha: string | null) => ({
+    materiaId: materia.id,
+    materia: materia.nombre,
+    preparacion: { tipo, otro: '', fecha },
+  })
+  const conExamenes = (userId: string | null, nombre: string, examenes: ReturnType<typeof examen>[]) => ({
+    ...alumno(userId, nombre, [MATE, FISICA]),
+    examenes,
+  })
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-29T15:00:00Z'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('sin exámenes: lista vacía', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    expect((await leerEstaSemana('docente')).examenes).toEqual([])
+  })
+
+  it('un examen a 9 días: la frase con la materia y los días', async () => {
+    leerMisAlumnos.mockResolvedValue(
+      listado([conExamenes('juan', 'Juan Pérez', [examen(FISICA, 'mesa', '2026-12-08')])], []),
+    )
+    const { examenes } = await leerEstaSemana('docente')
+    expect(examenes).toHaveLength(1)
+    expect(examenes[0].dias).toBe(9)
+    expect(examenes[0].frase).toContain('A Juan le quedan 9 días para la mesa de Física')
+  })
+
+  it('solo entran fechas dentro de los 14 días (hoy sí; 15 días, pasadas y sin fecha, no)', async () => {
+    leerMisAlumnos.mockResolvedValue(
+      listado(
+        [
+          conExamenes('a', 'Ana', [examen(MATE, 'mesa', '2026-11-29')]),
+          conExamenes('b', 'Beto', [examen(MATE, 'mesa', '2026-12-13')]),
+          conExamenes('c', 'Cami', [examen(MATE, 'mesa', '2026-12-14')]),
+          conExamenes('d', 'Dani', [examen(MATE, 'mesa', '2026-11-20')]),
+          conExamenes('e', 'Eli', [examen(MATE, 'mesa', null)]),
+        ],
+        [],
+      ),
+    )
+    const { examenes } = await leerEstaSemana('docente')
+    expect(examenes.map((e) => e.dias)).toEqual([0, 14])
+  })
+
+  it('el más cercano primero, y como máximo 3', async () => {
+    leerMisAlumnos.mockResolvedValue(
+      listado(
+        [
+          conExamenes('a', 'Ana', [examen(MATE, 'mesa', '2026-12-10')]),
+          conExamenes('b', 'Beto', [examen(MATE, 'mesa', '2026-12-01')]),
+          conExamenes('c', 'Cami', [examen(MATE, 'mesa', '2026-12-05')]),
+          conExamenes('d', 'Dani', [examen(MATE, 'mesa', '2026-12-12')]),
+          conExamenes('e', 'Eli', [examen(MATE, 'mesa', '2026-12-03')]),
+        ],
+        [],
+      ),
+    )
+    const { examenes } = await leerEstaSemana('docente')
+    expect(examenes.map((e) => e.dias)).toEqual([2, 4, 6])
+    expect(examenes[0].frase).toContain('Beto')
+  })
+
+  it('los alumnos de ejemplo no cuentan', async () => {
+    leerMiembros.mockResolvedValue([{ userId: 'ejemplo1', ejemplo: true }])
+    leerMisAlumnos.mockResolvedValue(
+      listado(
+        [
+          conExamenes('ejemplo1', 'Alumna de ejemplo', [examen(FISICA, 'mesa', '2026-12-01')]),
+          conExamenes('juan', 'Juan', [examen(FISICA, 'mesa', '2026-12-08')]),
+        ],
+        [],
+      ),
+    )
+    const { examenes } = await leerEstaSemana('docente')
+    expect(examenes).toHaveLength(1)
+    expect(examenes[0].frase).toContain('Juan')
+  })
+
+  it('dos materias: cada frase nombra SU materia, y dos grupos con fecha cuentan como dos exámenes', async () => {
+    leerMisAlumnos.mockResolvedValue(
+      listado(
+        [
+          conExamenes('ana', 'Ana', [
+            examen(FISICA, 'mesa', '2026-12-08'),
+            examen(MATE, 'ingreso', '2026-12-02'),
+          ]),
+        ],
+        [],
+      ),
+    )
+    const { examenes } = await leerEstaSemana('docente')
+    expect(examenes).toHaveLength(2)
+    expect(examenes[0].frase).toContain('el ingreso de Matemática')
+    expect(examenes[0].frase).not.toContain('Física')
+    expect(examenes[1].frase).toContain('la mesa de Física')
+    expect(examenes[1].frase).not.toContain('Matemática')
+  })
+
+  it('un examen sin tipo (solo la fecha de la ficha) dice «el examen de <materia>»', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([conExamenes('ana', 'Ana', [examen(FISICA, null, '2026-12-08')])], []))
+    expect((await leerEstaSemana('docente')).examenes[0].frase).toContain('el examen de Física')
+  })
+
+  it('un examen sin materia (varios grupos y ficha sin dato): «A Juan le quedan 9 días para el examen», una sola frase', async () => {
+    leerMisAlumnos.mockResolvedValue(
+      listado([conExamenes('juan', 'Juan Pérez', [{ materiaId: 0, materia: '', preparacion: { tipo: null, otro: '', fecha: '2026-12-08' } }])], []),
+    )
+    const { examenes } = await leerEstaSemana('docente')
+    expect(examenes).toHaveLength(1)
+    expect(examenes[0].frase).toBe('A Juan le quedan 9 días para el examen.')
+    expect(examenes[0].frase).not.toContain('Física')
+    expect(examenes[0].frase).not.toContain('Matemática')
+  })
+
+  it('un examen sin materia pero con tipo dice «para la mesa»', async () => {
+    leerMisAlumnos.mockResolvedValue(
+      listado([conExamenes('juan', 'Juan', [{ materiaId: 0, materia: '', preparacion: { tipo: 'mesa', otro: '', fecha: '2026-12-08' } }])], []),
+    )
+    expect((await leerEstaSemana('docente')).examenes[0].frase).toBe('A Juan le quedan 9 días para la mesa.')
+  })
+
+  it('el examen sin materia, hoy y mañana, y fuera de los 14 días', async () => {
+    const sinMateria = (fecha: string) => [{ materiaId: 0, materia: '', preparacion: { tipo: null, otro: '', fecha } }]
+    leerMisAlumnos.mockResolvedValue(listado([conExamenes('a', 'Ana', sinMateria('2026-11-29'))], []))
+    expect((await leerEstaSemana('docente')).examenes[0].frase).toBe('Ana rinde hoy el examen.')
+    leerMisAlumnos.mockResolvedValue(listado([conExamenes('a', 'Ana', sinMateria('2026-11-30'))], []))
+    expect((await leerEstaSemana('docente')).examenes[0].frase).toBe('Ana rinde mañana el examen.')
+    leerMisAlumnos.mockResolvedValue(listado([conExamenes('a', 'Ana', sinMateria('2026-12-20'))], []))
+    expect((await leerEstaSemana('docente')).examenes).toEqual([])
+  })
+
+  it('cada examen trae su clave: alumno, materia y fecha', async () => {
+    leerMisAlumnos.mockResolvedValue(
+      listado([conExamenes('ana', 'Ana', [examen(FISICA, 'mesa', '2026-12-08'), examen(MATE, 'ingreso', '2026-12-02')])], []),
+    )
+    const { examenes } = await leerEstaSemana('docente')
+    expect(examenes.map((e) => e.clave)).toEqual(['alumno-ana-1-2026-12-02', 'alumno-ana-2-2026-12-08'])
+    expect(new Set(examenes.map((e) => e.clave)).size).toBe(2)
+  })
+
+  it('una invitación sin userId cuenta', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([conExamenes(null, 'Juan', [examen(FISICA, 'mesa', '2026-12-08')])], []))
+    expect((await leerEstaSemana('docente')).examenes).toHaveLength(1)
   })
 })

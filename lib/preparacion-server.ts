@@ -100,17 +100,18 @@ export async function consultaDeTraspasoDePreparacion(invitacionId: number, clas
 }
 
 /**
- * AE4 · Guarda qué prepara un alumno en todos los grupos de ese docente donde
- * está. Devuelve si tocó alguna fila; false también sin la 051.
+ * AE4 · Guarda qué prepara un alumno en UN grupo de este docente (cada materia
+ * tiene su examen y su fecha). Devuelve si tocó la membresía: false si el grupo
+ * no es del docente, el alumno no está en él, o no hay 051.
  */
-export async function guardarPreparacion(teacherId: string, userId: string, p: Preparacion): Promise<boolean> {
+export async function guardarPreparacion(teacherId: string, userId: string, p: Preparacion, classroomId: number): Promise<boolean> {
   if (!(await tieneLa051())) return false
   const filas = (await sql`
     UPDATE classroom_members m
     SET preparacion = ${p.tipo}, preparacion_otro = ${p.tipo === 'otro' ? p.otro || null : null},
         fecha_examen = ${p.fecha}, updated_at = NOW()
     FROM classrooms c
-    WHERE c.id = m.classroom_id AND c.teacher_id = ${teacherId}
+    WHERE c.id = m.classroom_id AND c.teacher_id = ${teacherId} AND c.id = ${classroomId}
       AND m.user_id = ${userId} AND m.status = 'active'
     RETURNING m.id
   `) as Fila[]

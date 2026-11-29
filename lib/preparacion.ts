@@ -91,6 +91,20 @@ export function diasHasta(fecha: string, ahora: Date = new Date()): number {
   return Math.round((aUtc(fecha) - aUtc(hoyArgentino(ahora))) / 86_400_000)
 }
 
+export const DIAS_MAXIMOS_ADELANTE = 730
+export const DIAS_MAXIMOS_ATRAS = 365
+
+/**
+ * AE4 · Una fecha de examen que tiene sentido: no más de 2 años adelante ni de
+ * 1 año atrás (hora argentina, como `diasHasta`). Una fecha mal escrita
+ * (01/01/2099, 01/01/2020) no se guarda. La fecha en sí tiene que ser válida.
+ */
+export function esFechaDeExamenRazonable(fecha: string, ahora: Date = new Date()): boolean {
+  if (!esFechaValida(fecha)) return false
+  const dias = diasHasta(fecha, ahora)
+  return dias <= DIAS_MAXIMOS_ADELANTE && dias >= -DIAS_MAXIMOS_ATRAS
+}
+
 export const DIAS_A_LA_VISTA = 14
 
 /**

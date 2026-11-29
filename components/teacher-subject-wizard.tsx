@@ -1002,7 +1002,20 @@ export function TeacherSubjectWizard({
     </Card>
   )
 
-  const renderCustomTopicsSection = () => (
+  const renderCustomTopicsSection = () =>
+    modoSubirPrograma ? (
+      // AE3: una materia vacía sólo necesita el archivo: sin encabezado, sin ocultar, siempre abierto.
+      <Card className="p-4 space-y-3">
+        <p className="text-xs text-muted-foreground">{SUBIR_PROGRAMA.explicacion}</p>
+        <ProgramFileImport
+          onUnitsSuggested={mergeSuggestedUnits}
+          onSourceMetaChange={setSourceMeta}
+          onNivelSugerido={recibirSugerencia}
+          onAreaSugerida={recibirArea}
+          alternativas={{ escribirlo: escribirloYo, planOficial: irAlPlanOficial }}
+        />
+      </Card>
+    ) : (
     <Card className="p-4 space-y-3">
       <button
         type="button"
@@ -1340,7 +1353,11 @@ export function TeacherSubjectWizard({
               )}
               {modoSubirPrograma ? (
                 <>
-                  <div className="space-y-3">{renderCustomTopicsSection()}</div>
+                  <div className="space-y-3">
+                    {renderCustomTopicsSection()}
+                    {/* Sólo después de «Usar el plan oficial», que se ofrece si el archivo no se pudo leer. */}
+                    {nivel && grado && showCurriculumSection ? renderCurriculumSection() : null}
+                  </div>
                   {renderUnitsPanel()}
                 </>
               ) : (

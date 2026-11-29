@@ -7,6 +7,8 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
 import { SubirPrograma } from '@/components/docente/subir-programa'
+import { EditorPreparacion } from '@/components/docente/editor-preparacion'
+import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -29,6 +31,9 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
   // AE3: la materia sin programa cuyo temario se está subiendo.
   const [subiendo, setSubiendo] = useState<number | null>(null)
   const url = `/api/teacher/fichas?invitacion=${invitacionId}`
+  const urlPreparacion = `/api/teacher/alumnos/invitaciones/${invitacionId}`
+  // AE4: qué prepara y para cuándo (migración 051). Sin ella no se muestra el editor.
+  const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(null)
 
   const leer = useCallback(async () => {
     // «No existe» (404: la invitación se usó porque el alumno entró) no es lo mismo que «falló la consulta».
@@ -55,7 +60,15 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
     setError(null)
     setDatos(leida)
     setNombre(leida.nombre)
-  }, [url])
+    // Un fallo acá no tumba la ficha: sin dato, el editor no se ofrece.
+    try {
+      const res = await fetch(urlPreparacion)
+      const lectura = res.ok ? await res.json() : null
+      setPreparacion(lectura ? { hayLa051: Boolean(lectura.hayLa051), grupos: Array.isArray(lectura.grupos) ? lectura.grupos : [] } : null)
+    } catch {
+      setPreparacion(null)
+    }
+  }, [url, urlPreparacion])
 
   useEffect(() => {
     void leer()
@@ -129,6 +142,14 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
               </Boton>
             </p>
           )}
+          {preparacion?.hayLa051 && (
+            <EditorPreparacion
+              key={invitacionId}
+              url={urlPreparacion}
+              inicial={preparacion.grupos[0]?.preparacion ?? null}
+              fechaDeRespaldo={datos.disponible ? datos.ficha.fechaExamen : null}
+            />
+          )}
         </div>
         {datos.grupo && (
           <Boton variante="secundario" className="shrink-0" asChild>
@@ -163,6 +184,7 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
       {datos.disponible && (
         <FichaPedagogica
           key={`${version}-${datos.ficha.temasDificiles.join(',')}`}
+          sinFechaDeExamen={Boolean(preparacion?.hayLa051)}
           url={url}
           nombreInicial={datos.nombre}
           inicial={datos.ficha}

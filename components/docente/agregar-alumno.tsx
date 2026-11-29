@@ -7,7 +7,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { AGREGAR_ALUMNO as T, ONBOARDING_DOCENTE } from '@/lib/textos'
+import { AGREGAR_ALUMNO as T, FICHA_PREPARACION, ONBOARDING_DOCENTE } from '@/lib/textos'
 import { SubirPrograma } from '@/components/docente/subir-programa'
 import { PantallaDeLimite } from '@/components/docente/pantalla-de-limite'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
@@ -17,6 +17,7 @@ import { NIVELES_DE_MATERIA } from '@/lib/materia-pendiente'
 import {
   LARGO_MAXIMO_OTRO,
   PREPARACIONES,
+  diasHasta,
   PREPARACION_VACIA,
   type Preparacion,
   type TipoDePreparacion,
@@ -86,6 +87,7 @@ export function AgregarAlumno({
   const [nombreNueva, setNombreNueva] = useState('')
   const [preparacion, setPreparacion] = useState<Preparacion>(PREPARACION_VACIA)
   const [errores, setErrores] = useState<Partial<Record<CampoDelAlta, string>>>({})
+  const fechaPasada = Boolean(preparacion.fecha) && diasHasta(preparacion.fecha as string) < 0 && !errores.fecha
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [listo, setListo] = useState<{
@@ -516,13 +518,16 @@ export function AgregarAlumno({
                         setPreparacion({ ...preparacion, fecha: evento.target.value || null })
                       }}
                       aria-invalid={Boolean(errores.fecha)}
-                      aria-describedby={`${id}-fecha-ayuda${errores.fecha ? ` ${id}-fecha-error` : ''}`}
+                      aria-describedby={`${id}-fecha-ayuda${errores.fecha ? ` ${id}-fecha-error` : ''}${fechaPasada ? ` ${id}-fecha-aviso` : ''}`}
                       className={CAMPO}
                     />
                     <p id={`${id}-fecha-ayuda`} className="nota mt-2 text-texto-suave">
                       {T.fecha.ayuda}
                     </p>
                     <ErrorDeCampo id={`${id}-fecha-error`} texto={errores.fecha} />
+                    {fechaPasada && (
+                      <p id={`${id}-fecha-aviso`} className="nota mt-2 text-texto">{FICHA_PREPARACION.avisos.fechaPasada}</p>
+                    )}
                   </div>
                 </>
               )}

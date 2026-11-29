@@ -325,6 +325,8 @@ export const CHIP_TEMA = {
 export const ESTA_SEMANA = {
   titulo: 'Esta semana',
   detalle: 'Los últimos 7 días en tus grupos.',
+  /** AE4 · Nombre accesible de la lista de exámenes que se acercan. */
+  examenes: 'Exámenes que se acercan',
   practico: 'Practicó',
   noPractico: 'No practicó',
   ejercicios: (n: number) => (n === 1 ? '1 ejercicio' : `${n} ejercicios`),
@@ -351,6 +353,16 @@ export const MIS_ALUMNOS = {
     titulo: 'Todavía no agregaste alumnos',
     detalle: 'Cuando sumes al primero, acá vas a ver cómo le va: qué temas domina, cuáles le cuestan y cuándo practicó por última vez.',
   },
+  /** AE4 · El orden del listado. «Examen más cercano» sólo aparece con fechas por venir. */
+  orden: {
+    etiqueta: 'Ordenar por',
+    reciente: 'Reciente',
+    examen: 'Examen',
+    /** El nombre completo, para el lector de pantalla (empieza por lo que se ve). */
+    completo: { reciente: 'Reciente, por última práctica', examen: 'Examen más cercano' },
+  },
+  /** AE4 · La fila sin «qué prepara» (con la 051) invita a cargarlo en la ficha. */
+  cargarPreparacion: 'Cargar qué prepara y para cuándo',
   /** AE3 · La ficha de una invitación que ya se usó: el alumno entró. */
   invitacionUsada: {
     titulo: 'Este alumno ya entró',
@@ -2656,6 +2668,7 @@ export const NOVEDADES = {
 export const SUBIR_PROGRAMA = {
   noSePudoAbrir: 'No pudimos abrir la materia. Probá de nuevo.',
   detalleDelArmado: 'Subí el archivo que te pasaron y MaestrIA arma las unidades.',
+  explicacion: 'MaestrIA lee el archivo y arma las unidades. Después las revisás antes de guardar.',
   elegirArchivo: 'Elegir archivo',
   sinArchivo: 'Ningún archivo elegido',
 } as const
@@ -2684,4 +2697,27 @@ export const PROGRAMA_PENDIENTE = {
     mandar: (materia: string) => `Falta el programa de ${materia}. Subilo y después mandá la tarea.`,
     sinNombre: 'Falta el programa de esta materia. Subilo y después seguí.',
   },
+} as const
+
+/** AE4 · El editor «Qué prepara · Para cuándo» de la ficha (reusa AGREGAR_ALUMNO.preparacion y .fecha). */
+export const FICHA_PREPARACION = {
+  titulo: 'Qué prepara y para cuándo',
+  guardar: 'Guardar',
+  guardando: 'Guardando…',
+  guardado: 'Guardado',
+  fallo: 'No se pudo guardar. Probá de nuevo.',
+  errores: {
+    tipo: 'Elegí una de las opciones de la lista.',
+    preparacionOtro: 'Contanos qué prepara.',
+    otroLargo: 'Contalo en pocas palabras (hasta 60 caracteres).',
+    fecha: 'La fecha no es válida.',
+    grupo: 'Ese grupo no es tuyo o el alumno no está en él.',
+    fechaFueraDeRango: 'Revisá la fecha: tiene que ser de hace menos de un año o de dentro de los próximos dos.',
+  },
+  /** Avisos que no bloquean el guardado. */
+  avisos: { fechaPasada: 'Esa fecha ya pasó. ¿Es la correcta?' },
+  /** Lo que aclara que este bloque se guarda solo, aparte de la ficha de abajo. */
+  guardarEste: 'Guardar qué prepara',
+  /** Sin la migración 051 no hay dónde guardarlo. */
+  sinActualizar: 'Todavía no se puede guardar esto. Probá más tarde.',
 } as const
