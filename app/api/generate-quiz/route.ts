@@ -23,7 +23,9 @@ import { paramsDePracticaExtra } from '@/lib/practica-extra-server'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import { accesoParaGenerar, registrarUso } from '@/lib/autodidacta-server'
 import { puedeGenerar, type TipoDeResultado } from '@/lib/autodidacta'
-import { AUTODIDACTA } from '@/lib/textos'
+import { AUTODIDACTA, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { sql } from '@/lib/db'
+import { aulaSinPrograma } from '@/lib/aula-pendiente'
 
 export async function POST(req: Request) {
   const body = await req.json()
@@ -40,6 +42,23 @@ export async function POST(req: Request) {
   }
 
   const params = resolved.params
+
+  // AE3: una materia que todavía no tiene programa no genera nada. Se lee del
+  // programa, no del cuerpo (el cliente puede mandar unidades que no existen).
+  if (params.teacherProgramId) {
+    // Sin nombre de materia en el mensaje: esta ruta no verifica el dueño y el
+    // nombre de un programa ajeno no se filtra. Si la lectura falla, se sigue.
+    let pendiente = false
+    try {
+      const filas = (await sql`SELECT units FROM teacher_programs WHERE id = ${params.teacherProgramId} LIMIT 1`) as { units: unknown }[]
+      pendiente = Boolean(filas[0]) && aulaSinPrograma(filas[0].units)
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'programa_pendiente' })
+    }
+    if (pendiente) {
+      return Response.json({ questions: [], error: PROGRAMA_PENDIENTE.bloqueo.sinNombre }, { status: 400 })
+    }
+  }
 
   // Un docente con el plan vencido no genera (lib/planes.ts). A los alumnos no
   // se los toca: no se castiga al alumno por algo del docente.

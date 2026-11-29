@@ -8,7 +8,8 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
-import { MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
+import { MIS_TAREAS_ALUMNO as T, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
 import { SubjectContent } from '@/components/subject-content'
 import { useAppStore } from '@/lib/store'
 import { useToast } from '@/hooks/use-toast'
@@ -227,6 +228,14 @@ export default function MisAulasPage() {
   const primeraDisponible = tareas.find(({ assignment }) => assignment.state === 'disponible')?.assignment.id ?? null
   const esInvitado = Boolean(viewer?.isGuest)
   const tieneCuenta = status === 'authenticated'
+  const vacio =
+    classrooms.length === 0
+      ? T.sinGrupo
+      : {
+          esperando: PROGRAMA_PENDIENTE.sinTareas.esperando,
+          invitado: PROGRAMA_PENDIENTE.sinTareas.invitado,
+          conPractica: T.sinTareas,
+        }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
 
   return (
     <div className="flex flex-col gap-6">
@@ -251,10 +260,8 @@ export default function MisAulasPage() {
           </Suspense>
           {tareas.length === 0 ? (
             <div className="rounded-lg border border-borde bg-superficie-tarjeta p-6">
-              <h2 className="titulo-m text-texto">{classrooms.length === 0 ? T.sinGrupo.titulo : T.sinTareas.titulo}</h2>
-              <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">
-                {classrooms.length === 0 ? T.sinGrupo.detalle : T.sinTareas.detalle}
-              </p>
+              <h2 className="titulo-m text-texto">{vacio.titulo}</h2>
+              <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{vacio.detalle}</p>
             </div>
           ) : (
             <ul className="flex flex-col gap-3">
@@ -314,7 +321,7 @@ export default function MisAulasPage() {
                       <h3 className="cuerpo text-texto">{classroom.subjectName}</h3>
                       {classroom.status === 'closed' && <p className="nota text-texto-suave">{T.grupos.cerrado}</p>}
                     </div>
-                    {!esInvitado && classroom.status !== 'closed' && (
+                    {!esInvitado && classroom.status !== 'closed' && vistaDelAulaParaAlumno(classroom) === 'material' && (
                       <Boton
                         variante="secundario"
                         className="shrink-0"
@@ -326,9 +333,16 @@ export default function MisAulasPage() {
                     )}
                   </div>
 
-                  {esInvitado && <p className="nota mt-3 text-texto-suave">{T.grupos.practicaConCuenta}</p>}
+                  {vistaDelAulaParaAlumno(classroom) === 'espera' ? (
+                    <div className="mt-3 border-t border-borde pt-3" role="status">
+                      <p className="cuerpo text-texto">{PROGRAMA_PENDIENTE.alumno.titulo}</p>
+                      <p className="nota text-texto-suave">{PROGRAMA_PENDIENTE.alumno.detalle}</p>
+                    </div>
+                  ) : (
+                    esInvitado && <p className="nota mt-3 text-texto-suave">{T.grupos.practicaConCuenta}</p>
+                  )}
 
-                  {abierto && !esInvitado && (
+                  {abierto && !esInvitado && vistaDelAulaParaAlumno(classroom) === 'material' && (
                     <div className="mt-4 border-t border-borde pt-4">
                       <p className="cuerpo-s mb-3 text-texto-suave">{T.grupos.practicaDetalle}</p>
                       <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} />

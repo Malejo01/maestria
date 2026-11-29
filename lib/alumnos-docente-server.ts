@@ -200,7 +200,7 @@ export interface MisAlumnos {
   sugerencia: Sugerencia | null
   resumen: ResumenAlumnos
   /** Las materias del docente, para elegir a cuál sumar a un alumno nuevo. Nivel y año, para H6. */
-  materias: { id: number; nombre: string; nivel: string | null; grado: string | null }[]
+  materias: { id: number; nombre: string; nivel: string | null; grado: string | null; pendiente: boolean }[]
   /** AE2: si la 051 corrió; sin ella «Otra materia» no aparece en el modal. */
   hayLa051: boolean
 }
@@ -260,7 +260,8 @@ export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()
         AND att.completed_at >= NOW() - INTERVAL '7 days'
     ` as unknown as Promise<Fila[]>,
     sql`
-      SELECT id, subject_name, nivel, grado
+      SELECT id, subject_name, nivel, grado,
+             (CASE WHEN jsonb_typeof(units) = 'array' THEN jsonb_array_length(units) = 0 ELSE FALSE END) AS sin_programa
       FROM teacher_programs
       WHERE user_id = ${teacherId} AND status = 'active'
       ORDER BY created_at ASC, id ASC
@@ -301,6 +302,7 @@ export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()
       nombre: String(fila.subject_name),
       nivel: typeof fila.nivel === 'string' ? fila.nivel : null,
       grado: typeof fila.grado === 'string' ? fila.grado : null,
+      pendiente: fila.sin_programa === true,
     })),
   }
 }

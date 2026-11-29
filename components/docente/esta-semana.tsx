@@ -5,13 +5,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
+import { SubirPrograma } from '@/components/docente/subir-programa'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tarea'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { textoParaCopiar, type FilaDeLaSemana } from '@/lib/esta-semana'
 import type { EstaSemana as Datos } from '@/lib/esta-semana-server'
 import { pedirJson } from '@/lib/pedir-json'
-import { ESTA_SEMANA as T } from '@/lib/textos'
+import { ESTA_SEMANA as T, MIS_ALUMNOS } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 /**
@@ -23,6 +24,8 @@ import { cn } from '@/lib/utils'
 export function EstaSemana({ refrescarCon }: { refrescarCon?: unknown }) {
   const [datos, setDatos] = useState<Datos | null>(null)
   const [copiado, setCopiado] = useState<'nada' | 'resumen' | 'link' | 'fallo'>('nada')
+  // AE3: la materia sin programa cuyo temario se está subiendo.
+  const [subiendo, setSubiendo] = useState<number | null>(null)
 
   const leer = useCallback(async () => {
     const res = await pedirJson<Datos>('/api/teacher/esta-semana')
@@ -90,6 +93,19 @@ export function EstaSemana({ refrescarCon }: { refrescarCon?: unknown }) {
                 </a>
               </Boton>
             </>
+          ) : resumen.nadie && datos.programaPendiente ? (
+            <>
+              <p className="nota flex items-center font-semibold text-flojo">
+                {MIS_ALUMNOS.programaPendiente.aviso(datos.programaPendiente.nombre)}
+              </p>
+              <Boton
+                variante="secundario"
+                aria-label={MIS_ALUMNOS.programaPendiente.subirDe(datos.programaPendiente.nombre)}
+                onClick={() => setSubiendo(datos.programaPendiente?.materiaId ?? null)}
+              >
+                {MIS_ALUMNOS.programaPendiente.subir}
+              </Boton>
+            </>
           ) : resumen.nadie ? (
             <Boton asChild variante="secundario">
               <Link href="/teacher?seccion=tareas">{T.irATareas}</Link>
@@ -100,6 +116,14 @@ export function EstaSemana({ refrescarCon }: { refrescarCon?: unknown }) {
           </Boton>
         </div>
         {copiado === 'fallo' && <p className="nota text-flojo">{T.noSeCopio}</p>}
+        <SubirPrograma
+          programaId={subiendo}
+          abierto={subiendo !== null}
+          onCambiar={(abierto) => {
+            if (!abierto) setSubiendo(null)
+          }}
+          alSubir={() => void leer()}
+        />
       </section>
     </Aparecer>
   )

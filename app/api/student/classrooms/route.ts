@@ -4,6 +4,7 @@ import { getViewer } from '@/lib/auth-session'
 import { assignmentState } from '@/lib/classrooms'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { captureRouteFailure } from '@/lib/observability'
+import { aulaSinPrograma } from '@/lib/aula-pendiente'
 
 export const dynamic = 'force-dynamic'
 
@@ -116,6 +117,8 @@ export async function GET() {
         colorName: row.color_name,
         teacherProgramId: Number(row.teacher_program_id),
         units: Array.isArray(row.units) ? row.units : [],
+        // AE3: la materia todavía espera su programa; el alumno ve la espera.
+        programaPendiente: aulaSinPrograma(row.units),
         pedagogyProfile: row.pedagogy_profile ?? undefined,
         joinedAt: row.joined_at,
         assignments,

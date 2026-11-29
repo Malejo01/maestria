@@ -28,6 +28,8 @@ export async function leerArranque(teacherId: string, ahora: Date = new Date()):
       WHERE p.user_id = ${teacherId} AND p.status = 'active'
         AND COALESCE((to_jsonb(p) ->> 'personal')::boolean, false) = false
         AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false) = false
+        -- AE3: una materia sin unidades («Otra materia») todavía no es «tu programa».
+        AND CASE WHEN jsonb_typeof(p.units) = 'array' THEN jsonb_array_length(p.units) > 0 ELSE TRUE END
     ` as unknown as Promise<{ total: number }[]>,
     sql`
       SELECT COUNT(*)::int AS total FROM teacher_quizzes q WHERE q.user_id = ${teacherId}

@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { AGREGAR_ALUMNO as T, ONBOARDING_DOCENTE } from '@/lib/textos'
+import { SubirPrograma } from '@/components/docente/subir-programa'
 import { PantallaDeLimite } from '@/components/docente/pantalla-de-limite'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { etiquetaDeMateria } from '@/lib/etiqueta-materia'
@@ -87,7 +88,14 @@ export function AgregarAlumno({
   const [errores, setErrores] = useState<Partial<Record<CampoDelAlta, string>>>({})
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [listo, setListo] = useState<{ nombre: string; codigo: string } | null>(null)
+  const [listo, setListo] = useState<{
+    nombre: string
+    codigo: string
+    /** AE3: «Otra materia» — la materia quedó creada sin programa. */
+    materiaNueva: { id: number; nombre: string } | null
+  } | null>(null)
+  // AE3: subir el programa vive fuera del diálogo: el diálogo se cierra y el armado de temario se abre.
+  const [subiendo, setSubiendo] = useState<number | null>(null)
   const [copiado, setCopiado] = useState<'no' | 'si' | 'fallo'>('no')
   // G3: el alta se frenó por el plan (402). Se muestra la pantalla de límite.
   const [bloqueo, setBloqueo] = useState<CuerpoDeBloqueo | null>(null)
@@ -221,7 +229,14 @@ export function AgregarAlumno({
       }
       if (!res.ok) throw new Error(data?.error || T.fallo)
 
-      setListo({ nombre: datos.nombre, codigo: data.grupo.codigo })
+      setListo({
+        nombre: datos.nombre,
+        codigo: data.grupo.codigo,
+        materiaNueva:
+          datos.materia.tipo === 'nueva' && Number.isInteger(data.materiaId)
+            ? { id: Number(data.materiaId), nombre: datos.materia.nombre }
+            : null,
+      })
       alAgregar()
     } catch (causa) {
       setError(causa instanceof Error ? causa.message : T.fallo)
@@ -248,9 +263,18 @@ export function AgregarAlumno({
   }
 
   return (
+    <>
+    <SubirPrograma
+      programaId={subiendo}
+      abierto={subiendo !== null}
+      onCambiar={(siguiente) => {
+        if (!siguiente) setSubiendo(null)
+      }}
+      alSubir={alAgregar}
+    />
     <Dialog open={abierto} onOpenChange={cerrar}>
       <DialogContent
-        className={`max-h-[90dvh] overflow-y-auto rounded-lg border-borde ${bloqueo ? 'sm:max-w-[560px]' : 'sm:max-w-[480px]'}`}
+        className={`max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto rounded-lg border-borde ${bloqueo ? 'sm:max-w-[560px]' : 'sm:max-w-[480px]'}`}
       >
         {bloqueo ? (
           <PantallaDeLimite bloqueo={bloqueo} onVolver={() => setBloqueo(null)} />
@@ -272,7 +296,7 @@ export function AgregarAlumno({
                   className={`${CAMPO} bg-superficie-base`}
                 />
               </div>
-              <Boton ancho onClick={copiar}>
+              <Boton ancho variante={listo.materiaNueva ? 'secundario' : 'principal'} onClick={copiar}>
                 {copiado === 'si' ? (
                   <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 ) : (
@@ -288,9 +312,28 @@ export function AgregarAlumno({
               <p className="nota text-texto-suave">
                 {L.recordatorio} {L.codigo(listo.codigo)}
               </p>
-              <Boton variante="secundario" onClick={() => cerrar(false)}>
-                {T.listo.cerrar}
-              </Boton>
+              {listo.materiaNueva ? (
+                <div className="flex flex-col gap-2 border-t border-borde pt-3">
+                  <p className="nota text-texto-suave">{T.listo.programa.detalle}</p>
+                  <Boton
+                    ancho
+                    className="h-auto whitespace-normal text-center"
+                    onClick={() => {
+                      setSubiendo(listo.materiaNueva?.id ?? null)
+                      cerrar(false)
+                    }}
+                  >
+                    {T.listo.programa.subir(listo.materiaNueva.nombre)}
+                  </Boton>
+                  <Boton variante="secundario" ancho onClick={() => cerrar(false)}>
+                    {T.listo.programa.masTarde}
+                  </Boton>
+                </div>
+              ) : (
+                <Boton variante="secundario" onClick={() => cerrar(false)}>
+                  {T.listo.cerrar}
+                </Boton>
+              )}
             </div>
           </>
         ) : (
@@ -501,6 +544,7 @@ export function AgregarAlumno({
         )}
       </DialogContent>
     </Dialog>
+    </>
   )
 }
 

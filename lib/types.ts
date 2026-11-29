@@ -745,6 +745,8 @@ export interface StudentClassroom {
   colorName: SubjectColorName
   teacherProgramId: number
   units: ProgramUnit[]
+  /** AE3: la materia todavía no tiene programa; el alumno ve «Tu profe está preparando tu material». */
+  programaPendiente: boolean
   pedagogyProfile?: PedagogyProfile
   assignments: StudentAssignment[]
   joinedAt: string

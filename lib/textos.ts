@@ -351,6 +351,18 @@ export const MIS_ALUMNOS = {
     titulo: 'Todavía no agregaste alumnos',
     detalle: 'Cuando sumes al primero, acá vas a ver cómo le va: qué temas domina, cuáles le cuestan y cuándo practicó por última vez.',
   },
+  /** AE3 · La ficha de una invitación que ya se usó: el alumno entró. */
+  invitacionUsada: {
+    titulo: 'Este alumno ya entró',
+    detalle: 'Abrí su ficha desde Mis alumnos.',
+    ir: 'Ir a Mis alumnos',
+  },
+  /** AE3 · La materia sin programa, en el listado y en la ficha. */
+  programaPendiente: {
+    aviso: (materia: string) => `Falta el programa de ${materia}`,
+    subir: 'Subir',
+    subirDe: (materia: string) => `Subir el programa de ${materia}`,
+  },
   sinMateria: {
     titulo: 'Primero armá tu materia',
     detalle: 'Para sumar alumnos necesitás al menos una materia con su temario.',
@@ -519,6 +531,12 @@ export const AGREGAR_ALUMNO = {
     titulo: (nombre: string) => `Listo. Pasale este link a ${nombre}`,
     detalle: 'Hasta que entre, lo vas a ver en el listado como "Todavía no entró".',
     cerrar: 'Volver al listado',
+    /** AE3 · «Otra materia»: lo que sigue después del link. */
+    programa: {
+      subir: (materia: string) => `Subí el programa de ${materia} que te pasó`,
+      masTarde: 'Lo subo más tarde',
+      detalle: 'Mientras tanto, el alumno ve que estás preparando su material.',
+    },
   },
 } as const
 
@@ -1762,6 +1780,11 @@ export const EMBUDO = {
 /** O13: Mis materias. */
 export const MIS_MATERIAS = {
   elegir: (materia: string) => `Elegir ${materia}`,
+  /** AE3 · La materia que se cargó sin temario. */
+  sinPrograma: 'Sin programa',
+  subirPrograma: 'Subir programa',
+  /** Por qué no se puede armar una tarea todavía. */
+  sinProgramaExplicacion: 'Falta el programa. Subilo para armar tareas.',
 } as const
 
 /** O17 · Nombres accesibles del cuestionario (lo que lee un lector de pantalla). */
@@ -2627,4 +2650,38 @@ export const NOVEDADES = {
   leer: 'Leer',
   para: { todos: 'Para todos', docentes: 'Para docentes', alumnos: 'Para alumnos' },
   aviso: (titulo: string) => `Novedades de MaestrIA: ${titulo}`,
+} as const
+
+/** AE3 · Subir el programa de una materia que se cargó sin temario. */
+export const SUBIR_PROGRAMA = {
+  noSePudoAbrir: 'No pudimos abrir la materia. Probá de nuevo.',
+  detalleDelArmado: 'Subí el archivo que te pasaron y MaestrIA arma las unidades.',
+  elegirArchivo: 'Elegir archivo',
+  sinArchivo: 'Ningún archivo elegido',
+} as const
+
+/** AE3: la materia sin programa («Otra materia» que todavía espera su temario). */
+export const PROGRAMA_PENDIENTE = {
+  // El alumno entra y todavía no hay material: se le dice qué pasa, sin culpa.
+  alumno: {
+    titulo: 'Tu profe está preparando tu material',
+    detalle: 'Cuando esté listo, vas a ver acá tus tareas y la práctica. No tenés que hacer nada.',
+  },
+  // El vacío de «Mis tareas» según el caso (lib/aula-pendiente.ts · mensajeSinTareas).
+  sinTareas: {
+    esperando: {
+      titulo: 'Todavía no hay tareas',
+      detalle: 'Cuando tu profe suba el material, vas a ver tus tareas acá.',
+    },
+    invitado: {
+      titulo: 'Tu profe todavía no te mandó ninguna tarea',
+      detalle: 'Cuando te mande una, aparece acá con la fecha.',
+    },
+  },
+  // El docente intenta generar o mandar una tarea de una materia sin programa.
+  bloqueo: {
+    generar: (materia: string) => `Falta el programa de ${materia}. Subilo y después armá el cuestionario.`,
+    mandar: (materia: string) => `Falta el programa de ${materia}. Subilo y después mandá la tarea.`,
+    sinNombre: 'Falta el programa de esta materia. Subilo y después seguí.',
+  },
 } as const

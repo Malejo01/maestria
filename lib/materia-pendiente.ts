@@ -1,4 +1,5 @@
 import { canonicalGrado, GRADOS_POR_NIVEL } from '@/lib/grado'
+import { MIS_ALUMNOS } from '@/lib/textos'
 
 /**
  * AE1 · Materia sin temario («Otra materia»).
@@ -7,6 +8,9 @@ import { canonicalGrado, GRADOS_POR_NIVEL } from '@/lib/grado'
  * columna propia: «pendiente» es «todavía no tiene unidades». Subir el programa
  * (AE3) completa las unidades de esa misma fila y la materia pasa a ser normal.
  */
+
+/** Lo que dice la metodología de una materia hasta que se sube el programa. El wizard la vacía al editar. */
+export const METODOLOGIA_PENDIENTE = 'Programa pendiente: el docente todavía no lo subió.'
 
 export const NIVELES_DE_MATERIA = ['Primario', 'Secundario', 'Superior'] as const
 export type NivelDeMateria = (typeof NIVELES_DE_MATERIA)[number]
@@ -43,4 +47,15 @@ export function leerMateriaPendiente(
   const grado = typeof crudo?.grado === 'string' ? canonicalGrado(crudo.grado) : ''
   if (!(GRADOS_POR_NIVEL[nivel] as readonly string[]).includes(grado)) return { ok: false, motivo: 'grado' }
   return { ok: true, datos: { nombre, nivel, grado } }
+}
+
+/**
+ * AE3 · El aviso «Falta el programa de X» de una fila de Mis alumnos o de la
+ * ficha: la primera materia pendiente de la lista, o null si no hay ninguna.
+ */
+export function avisoDeProgramaPendiente(
+  materias: readonly { id: number; nombre: string; pendiente: boolean }[],
+): { materiaId: number; texto: string } | null {
+  const materia = materias.find((m) => m.pendiente)
+  return materia ? { materiaId: materia.id, texto: MIS_ALUMNOS.programaPendiente.aviso(materia.nombre) } : null
 }

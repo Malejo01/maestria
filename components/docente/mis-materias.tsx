@@ -22,6 +22,8 @@ import { useToast } from '@/hooks/use-toast'
 import { PERFILES, type AreaId, type Caracter } from '@/lib/areas'
 import { caracterDeLaUnidad } from '@/lib/area-del-programa'
 import { useState } from 'react'
+import { SubirPrograma } from '@/components/docente/subir-programa'
+import { esMateriaPendiente } from '@/lib/materia-pendiente'
 
 /**
  * "Mis materias": el listado de materias del docente, el armado de una tarea
@@ -71,6 +73,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
   // Ronda T · A3: cambiar el área o el carácter de una unidad, sin abrir la edición.
   const { toast } = useToast()
   const [guardandoArea, setGuardandoArea] = useState(false)
+  // AE3: la materia sin programa cuyo temario se está subiendo.
+  const [subiendoId, setSubiendoId] = useState<number | null>(null)
   const guardarArea = async (programId: number, cambio: { area: AreaId } | { unidadId: string; caracter: Caracter }) => {
     setGuardandoArea(true)
     try {
@@ -102,6 +106,9 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     // Programs created before the wizard have no nivel/grado — stage 2 needs
     // both to match a classroom, so nudge the teacher to fill them in.
     const needsLevelData = !program.nivel || !program.grado
+    // AE3: una materia sin unidades no puede armar tareas hasta que se suba el programa.
+    const sinPrograma = esMateriaPendiente(program.units)
+    const idExplicacion = `sin-programa-${program.id}`
 
     return (
       <Card
@@ -120,6 +127,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accion"
           aria-pressed={isSelected}
           aria-label={MIS_MATERIAS.elegir(program.subjectName)}
+          aria-describedby={sinPrograma ? idExplicacion : undefined}
           onClick={(event) => {
             event.stopPropagation()
             handleSubjectChange(subjectId)
@@ -179,14 +187,39 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               {program.nivel} · {program.grado}
             </p>
           )}
-          <p className="text-xs text-muted-foreground">{contar(program.units.length, 'unidad', 'unidades')}</p>
-          {program.pedagogyProfile?.area && (
+          {sinPrograma ? (
+            <span className="inline-flex min-h-6 items-center rounded-sm bg-flojo-fondo px-2 text-[11px] font-semibold text-flojo">
+              {MIS_MATERIAS.sinPrograma}
+            </span>
+          ) : (
+            <p className="text-xs text-muted-foreground">{contar(program.units.length, 'unidad', 'unidades')}</p>
+          )}
+          {program.pedagogyProfile?.area && !sinPrograma && (
             <p className="nota text-texto-suave" data-area={program.pedagogyProfile.area}>
               {PERFILES[program.pedagogyProfile.area]?.nombre}
             </p>
           )}
 
-          {showCreateQuizAction && (
+          {sinPrograma && (
+            <>
+              <p id={idExplicacion} className="nota text-texto-suave">
+                {MIS_MATERIAS.sinProgramaExplicacion}
+              </p>
+              <Button
+                size="sm"
+                className="mt-1 w-full rounded-xl font-bold text-xs"
+                onClick={(event) => {
+                  event.stopPropagation()
+                  setSubiendoId(program.id)
+                }}
+              >
+                <FilePlus className="w-3.5 h-3.5 mr-1.5" />
+                {MIS_MATERIAS.subirPrograma}
+              </Button>
+            </>
+          )}
+
+          {showCreateQuizAction && !sinPrograma && (
             <Button
               size="sm"
               className="mt-1 w-full rounded-xl font-bold text-xs"
@@ -344,11 +377,29 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     Cambiar materia
                   </Button>
                 </div>
-                <SubjectContent subject={selectedSubject} />
+                {esMateriaPendiente(selectedSubject.units) ? (
+                  <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">{MIS_MATERIAS.sinProgramaExplicacion}</p>
+                    {selectedSubject.programId && (
+                      <Button onClick={() => setSubiendoId(selectedSubject.programId ?? null)}>{MIS_MATERIAS.subirPrograma}</Button>
+                    )}
+                  </div>
+                ) : (
+                  <SubjectContent subject={selectedSubject} />
+                )}
               </div>
             )}
           </Card>
         )}
+
+      <SubirPrograma
+        programaId={subiendoId}
+        programa={teacherPrograms.find((p) => p.id === subiendoId) ?? null}
+        abierto={subiendoId !== null}
+        onCambiar={(abierto) => {
+          if (!abierto) setSubiendoId(null)
+        }}
+      />
 
       <TeacherSubjectWizard
         open={showCreateWizard}

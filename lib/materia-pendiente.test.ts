@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { LARGO_MAXIMO_NOMBRE_DE_MATERIA, esMateriaPendiente, leerMateriaPendiente } from '@/lib/materia-pendiente'
+import { LARGO_MAXIMO_NOMBRE_DE_MATERIA, avisoDeProgramaPendiente, esMateriaPendiente, leerMateriaPendiente } from '@/lib/materia-pendiente'
 
 describe('esMateriaPendiente (AE1)', () => {
   it('es pendiente sin unidades, en cualquier forma de vacío', () => {
@@ -21,6 +21,34 @@ describe('esMateriaPendiente (AE1)', () => {
     expect(esMateriaPendiente({})).toBe(false)
     expect(esMateriaPendiente(0)).toBe(false)
     expect(() => esMateriaPendiente(Symbol('x'))).not.toThrow()
+  })
+})
+
+describe('avisoDeProgramaPendiente (AE3)', () => {
+  const mat = (id: number, nombre: string, pendiente: boolean) => ({ id, nombre, pendiente })
+
+  it('sin materias, o ninguna pendiente: null', () => {
+    expect(avisoDeProgramaPendiente([])).toBeNull()
+    expect(avisoDeProgramaPendiente([mat(1, 'Matemática', false), mat(2, 'Lengua', false)])).toBeNull()
+  })
+
+  it('una pendiente: su id y un texto que nombra la materia', () => {
+    const r = avisoDeProgramaPendiente([mat(1, 'Matemática', false), mat(2, 'Física', true)])
+    expect(r?.materiaId).toBe(2)
+    expect(r?.texto).toContain('Física')
+  })
+
+  it('varias pendientes: la primera', () => {
+    const r = avisoDeProgramaPendiente([mat(3, 'Química', true), mat(2, 'Física', true)])
+    expect(r?.materiaId).toBe(3)
+    expect(r?.texto).toContain('Química')
+  })
+
+  it('no muta la entrada', () => {
+    const lista = [mat(2, 'Física', true), mat(1, 'Lengua', false)]
+    const copia = JSON.parse(JSON.stringify(lista))
+    avisoDeProgramaPendiente(lista)
+    expect(lista).toEqual(copia)
   })
 })
 

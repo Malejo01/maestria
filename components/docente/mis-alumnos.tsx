@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { UserMinus, X } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { AgregarAlumno } from '@/components/docente/agregar-alumno'
+import { SubirPrograma } from '@/components/docente/subir-programa'
+import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { EsqueletoMisAlumnos } from '@/components/docente/esqueletos'
 import { ConfirmarQuitar, ListaQuitados, type AQuitar } from '@/components/docente/quitar-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
@@ -59,6 +61,8 @@ export function MisAlumnos({
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vista, setVista] = useState<Vista>('lista')
+  // AE3: la materia sin programa cuyo temario se está subiendo.
+  const [subiendo, setSubiendo] = useState<number | null>(null)
   // Se fija al recibir los datos: "hace 2 d" no puede depender del reloj al dibujar.
   const [ahora, setAhora] = useState<Date | null>(null)
   // J1: a quién se está por quitar (uno, o el lote de los que nunca respondieron).
@@ -99,6 +103,15 @@ export function MisAlumnos({
   const { alumnos, sugerencia, resumen, materias } = datos
   const hayLa051 = datos.hayLa051 === true
   const puedeAgregar = materias.length > 0 || hayLa051
+  // AE3: las materias que todavía no tienen programa, y el aviso de cada fila.
+  const sinPrograma = new Set(materias.filter((m) => m.pendiente).map((m) => m.id))
+  const programaDe = (alumno: FilaAlumno): ProgramaPendiente | null => {
+    const aviso = avisoDeProgramaPendiente(
+      alumno.materias.map((m) => ({ id: m.id, nombre: m.nombre, pendiente: sinPrograma.has(m.id) })),
+    )
+    const materia = aviso && alumno.materias.find((m) => m.id === aviso.materiaId)
+    return aviso && materia ? { ...aviso, nombre: materia.nombre } : null
+  }
   // Con un servidor viejo (antes de J1) no viene: lista vacía.
   const quitados = datos.quitados ?? []
   const sinRespuestas = nuncaRespondieron(alumnos)
@@ -135,12 +148,14 @@ export function MisAlumnos({
                 ahora={ahora}
                 onQuitar={quitar}
                 onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
+                programa={programaDe(alumno)}
+                onSubirPrograma={setSubiendo}
               />
             </li>
           ))}
         </ul>
       ) : (
-        <Planilla alumnos={alumnos} ahora={ahora} />
+        <Planilla alumnos={alumnos} ahora={ahora} programaDe={programaDe} onSubirPrograma={setSubiendo} />
       )}
 
       {sinRespuestas.length > 0 && (
@@ -215,6 +230,15 @@ export function MisAlumnos({
         alQuitar={releerTrasCambio}
       />
 
+      <SubirPrograma
+        programaId={subiendo}
+        abierto={subiendo !== null}
+        onCambiar={(abierto) => {
+          if (!abierto) setSubiendo(null)
+        }}
+        alSubir={releerTrasCambio}
+      />
+
       {puedeAgregar && (
         <AgregarAlumno
           abierto={agregarAbierto}
@@ -246,11 +270,15 @@ function Fila({
   ahora,
   onQuitar,
   onQuitarAlumno,
+  programa,
+  onSubirPrograma,
 }: {
   alumno: FilaAlumno
   ahora: Date
   onQuitar: (invitacionId: number) => void
   onQuitarAlumno: (quien: AQuitar) => void
+  programa: ProgramaPendiente | null
+  onSubirPrograma: (materiaId: number) => void
 }) {
   const rinde = avisoDeExamen(alumno.fechaExamen ?? null, ahora)
   const aviso = rinde && <span className="nota block font-semibold text-flojo">{rinde}</span>
@@ -296,6 +324,7 @@ function Fila({
             </Boton>
           </span>
         )}
+        {programa && <AvisoDePrograma programa={programa} onSubir={onSubirPrograma} className="order-last w-full pl-[58px]" />}
       </div>
     )
   }
@@ -339,7 +368,30 @@ function Fila({
       >
         <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
       </Boton>
+      {programa && <AvisoDePrograma programa={programa} onSubir={onSubirPrograma} className="order-last w-full pl-[58px]" />}
     </div>
+  )
+}
+
+/** AE3 · «Falta el programa de Física · Subir»: el aviso va encima del enlace de la fila (z-10). */
+type ProgramaPendiente = { materiaId: number; texto: string; nombre: string }
+
+function AvisoDePrograma({
+  programa,
+  onSubir,
+  className,
+}: {
+  programa: ProgramaPendiente
+  onSubir: (materiaId: number) => void
+  className?: string
+}) {
+  return (
+    <span className={cn('relative z-10 flex flex-wrap items-center gap-2', className)}>
+      <span className="nota font-semibold text-flojo">{programa.texto}</span>
+      <Boton variante="secundario" aria-label={T.programaPendiente.subirDe(programa.nombre)} onClick={() => onSubir(programa.materiaId)}>
+        {T.programaPendiente.subir}
+      </Boton>
+    </span>
   )
 }
 
@@ -362,7 +414,17 @@ function Vacio({ hayMateria, hayLa051, onAgregar }: { hayMateria: boolean; hayLa
   )
 }
 
-function Planilla({ alumnos, ahora }: { alumnos: FilaAlumno[]; ahora: Date }) {
+function Planilla({
+  alumnos,
+  ahora,
+  programaDe,
+  onSubirPrograma,
+}: {
+  alumnos: FilaAlumno[]
+  ahora: Date
+  programaDe: (alumno: FilaAlumno) => ProgramaPendiente | null
+  onSubirPrograma: (materiaId: number) => void
+}) {
   const P = T.planilla
   const celda = 'px-3 py-3 align-top'
   return (
@@ -393,7 +455,13 @@ function Planilla({ alumnos, ahora }: { alumnos: FilaAlumno[]; ahora: Date }) {
                   alumno.nombre
                 )}
               </th>
-              <td className={cn(celda, 'text-texto-suave')}>{alumno.contexto}</td>
+              <td className={cn(celda, 'text-texto-suave')}>
+                {alumno.contexto}
+                {(() => {
+                  const programa = programaDe(alumno)
+                  return programa && <AvisoDePrograma programa={programa} onSubir={onSubirPrograma} className="mt-1" />
+                })()}
+              </td>
               <td className={cn(celda, 'text-texto-suave')}>
                 {alumno.pendiente
                   ? T.todaviaNoEntro

@@ -1,7 +1,7 @@
 import { sql } from '@/lib/db'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { tieneLa051 } from '@/lib/preparacion-server'
-import { leerMateriaPendiente } from '@/lib/materia-pendiente'
+import { leerMateriaPendiente, METODOLOGIA_PENDIENTE } from '@/lib/materia-pendiente'
 
 /**
  * AE1 · Crea la materia sin temario: una teacher_programs con nombre, nivel y
@@ -24,7 +24,7 @@ export async function crearMateriaPendiente(
     academicYear: grado,
     complexity: 'Intermedio',
     assessmentStyle: 'mixto',
-    methodology: 'Programa pendiente: el docente todavía no lo subió.',
+    methodology: METODOLOGIA_PENDIENTE,
   }
   // Si ya hay una pendiente igual del mismo docente, es ésa (no se acumulan).
   const iguales = (await sql`

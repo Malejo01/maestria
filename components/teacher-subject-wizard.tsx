@@ -29,10 +29,11 @@ import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { NOMBRE_DE_ICONO, SUBJECT_ICON_OPTIONS } from '@/lib/subject-appearance'
 import { SUBJECT_ICON_COMPONENTS } from '@/lib/subject-icons'
 import { Boton } from '@/components/sistema/boton'
+import { esMateriaPendiente, METODOLOGIA_PENDIENTE } from '@/lib/materia-pendiente'
 import { ProgramFileImport, type AreaSugerida, type ProgramSourceMeta } from '@/components/program-file-import'
 import { AreaDeLaMateria } from '@/components/docente/area-de-la-materia'
 import { PASO, gradoAPrecargar, ordenDePasos, pasoVecino, puedeLlegarA, type NivelSugerido, type PasoId } from '@/lib/wizard-temario'
-import { WIZARD_TEMARIO, contar } from '@/lib/textos'
+import { SUBIR_PROGRAMA, WIZARD_TEMARIO, contar } from '@/lib/textos'
 import type {
   Nivel,
   PedagogyProfile,
@@ -89,6 +90,8 @@ const AUTOFILLED_METHODOLOGIES = new Set([
   'práctica guiada con ejercicios resueltos paso a paso y consignas de dificultad creciente.',
   'generado desde currícula oficial',
   'generado desde curricula oficial',
+  // AE3: la que deja «Otra materia» hasta que el docente sube el programa.
+  normalizeTopicKey(METODOLOGIA_PENDIENTE),
 ])
 
 /**
@@ -222,6 +225,10 @@ export function TeacherSubjectWizard({
     }))
   }, [nextId])
 
+  // AE3: subir el programa de una materia que se cargó sin temario. El archivo va primero
+  // y no se ofrecen el plan oficial ni el aviso de «0 unidades».
+  const modoSubirPrograma = initialPath === 'import' && programToEdit != null && esMateriaPendiente(programToEdit.units)
+
   const [step, setStep] = useState<StepId>(1)
   /**
    * El camino elegido al abrir. Puede cambiar adentro del wizard: si el
@@ -311,7 +318,8 @@ export function TeacherSubjectWizard({
     setTopicSearch('')
     setCollapsedAxes([])
 
-    if (!programToEdit && initialPath === 'import') {
+    // AE3: subir el programa de una materia que se cargó sin temario abre ya en «importar».
+    if (initialPath === 'import' && (!programToEdit || esMateriaPendiente(programToEdit.units))) {
       setShowCurriculumSection(false)
       setShowCustomSection(true)
       setShowFileImport(true)
@@ -1044,7 +1052,8 @@ export function TeacherSubjectWizard({
     </Card>
   )
 
-  const renderUnitsPanel = () => (
+  const renderUnitsPanel = () =>
+    modoSubirPrograma && units.length === 0 ? null : (
     <Card className="p-4 space-y-3">
       <div>
         <h3 className="font-semibold text-sm">Tu temario</h3>
@@ -1053,7 +1062,7 @@ export function TeacherSubjectWizard({
         </p>
       </div>
 
-      {units.length === 0 && (
+      {units.length === 0 && !modoSubirPrograma && (
         <p className="text-sm text-muted-foreground">
           Todavía no armaste unidades. Abrí &quot;Elegir del plan oficial de la provincia&quot; o &quot;Agregar temas
           personalizados&quot; para empezar.
@@ -1284,7 +1293,7 @@ export function TeacherSubjectWizard({
           <DialogTitle className="titulo-m text-texto">
             {isEditing ? WIZARD_TEMARIO.tituloEditar : WIZARD_TEMARIO.tituloCrear}
           </DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{WIZARD_TEMARIO.detalle}</DialogDescription>
+          <DialogDescription className="cuerpo-s text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
         </DialogHeader>
 
         <ol className="flex flex-wrap items-center gap-2 pb-1">
@@ -1329,13 +1338,22 @@ export function TeacherSubjectWizard({
                   onCambiar={(area) => setPedagogy((prev) => ({ ...prev, area, areaConfianza: 1, areaOrigen: 'manual' }))}
                 />
               )}
-              {renderUnitsPanel()}
-              <div className="space-y-3">
-                {/* El plan oficial se filtra por nivel y año. Si todavía no se
-                    eligieron (subiendo un archivo van después), no se ofrece. */}
-                {nivel && grado ? renderCurriculumSection() : null}
-                {renderCustomTopicsSection()}
-              </div>
+              {modoSubirPrograma ? (
+                <>
+                  <div className="space-y-3">{renderCustomTopicsSection()}</div>
+                  {renderUnitsPanel()}
+                </>
+              ) : (
+                <>
+                  {renderUnitsPanel()}
+                  <div className="space-y-3">
+                    {/* El plan oficial se filtra por nivel y año. Si todavía no se
+                        eligieron (subiendo un archivo van después), no se ofrece. */}
+                    {nivel && grado ? renderCurriculumSection() : null}
+                    {renderCustomTopicsSection()}
+                  </div>
+                </>
+              )}
             </div>
           )}
           {step === 4 && renderStepFour()}

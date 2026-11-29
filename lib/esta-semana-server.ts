@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
 import { DIAS_DE_LA_SEMANA, resumenDeLaSemana, type AlumnoDeLaSemana, type ResumenDeLaSemana } from '@/lib/esta-semana'
 
@@ -14,6 +15,8 @@ export interface TareaParaReenviar {
 export interface EstaSemana {
   resumen: ResumenDeLaSemana
   ultimaTarea: TareaParaReenviar | null
+  /** AE3: la primera materia sin programa de un alumno del listado, para ofrecer subirlo en vez de «Ir a mis tareas». */
+  programaPendiente: { materiaId: number; nombre: string } | null
 }
 
 type Fila = Record<string, unknown>
@@ -88,7 +91,20 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     }
   }
 
-  return { resumen, ultimaTarea }
+  // AE3: la materia sin programa de algún alumno (sin contar los de ejemplo).
+  const sinPrograma = new Set(listado.materias.filter((m) => m.pendiente).map((m) => m.id))
+  let programaPendiente: EstaSemana['programaPendiente'] = null
+  for (const alumno of listado.alumnos) {
+    if (alumno.userId && deEjemplo.has(alumno.userId)) continue
+    const aviso = avisoDeProgramaPendiente(alumno.materias.map((m) => ({ id: m.id, nombre: m.nombre, pendiente: sinPrograma.has(m.id) })))
+    const materia = aviso && alumno.materias.find((m) => m.id === aviso.materiaId)
+    if (aviso && materia) {
+      programaPendiente = { materiaId: materia.id, nombre: materia.nombre }
+      break
+    }
+  }
+
+  return { resumen, ultimaTarea, programaPendiente }
 }
 
 /** `teacher_quizzes.selected_topics`: nombres sueltos u objetos con `name`, según la versión. */

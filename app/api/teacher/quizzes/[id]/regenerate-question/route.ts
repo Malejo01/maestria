@@ -9,6 +9,8 @@ import { generateQuiz, type QuizRequestParams } from '@/lib/quiz-generation'
 import type { Question, QuestionType } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
+import { aulaSinPrograma } from '@/lib/aula-pendiente'
+import { PROGRAMA_PENDIENTE } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -120,6 +122,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const program = programRows[0]
     if (!program) {
       return NextResponse.json({ error: 'La materia del cuestionario ya no existe' }, { status: 404 })
+    }
+
+    // AE3: sin programa no se regenera (la materia está esperando su temario).
+    if (aulaSinPrograma(program.units)) {
+      return NextResponse.json({ question: null, error: PROGRAMA_PENDIENTE.bloqueo.generar(quiz.subject_name) }, { status: 400 })
     }
 
     // La carrera vive en `pedagogy_profile.degree` — `teacher_programs` no tiene

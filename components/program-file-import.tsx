@@ -6,7 +6,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
-import { LECTURA_DE_ARCHIVO as T } from '@/lib/textos'
+import { LECTURA_DE_ARCHIVO as T, SUBIR_PROGRAMA } from '@/lib/textos'
 import { TIPO_DE_PROGRESO, leerNivelSugerido, type EventoDeLectura, type NivelSugerido } from '@/lib/wizard-temario'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -396,13 +396,25 @@ export function ProgramFileImport({
     <div className="space-y-3">
       <div className="space-y-2">
         <Label htmlFor="program-file">Tu temario (PDF, Word o una foto, hasta 5 MB)</Label>
-        <Input
-          id="program-file"
-          type="file"
-          accept=".pdf,.docx,.doc,.png,.jpg,.jpeg"
-          onChange={handleFileChange}
-          disabled={disabled}
-        />
+        {/* El texto nativo del input sale en el idioma del navegador («Choose File»):
+            el input queda accesible pero fuera de la vista, y el botón es su label. */}
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            id="program-file"
+            className="peer sr-only"
+            type="file"
+            accept=".pdf,.docx,.doc,.png,.jpg,.jpeg"
+            onChange={handleFileChange}
+            disabled={disabled}
+          />
+          <label
+            htmlFor="program-file"
+            className="cuerpo-s inline-flex min-h-11 cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-4 font-bold text-texto hover:border-texto peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accion peer-disabled:cursor-not-allowed peer-disabled:opacity-60"
+          >
+            {SUBIR_PROGRAMA.elegirArchivo}
+          </label>
+          <span className="nota min-w-0 break-all text-texto-suave">{file?.name ?? SUBIR_PROGRAMA.sinArchivo}</span>
+        </div>
       </div>
 
       <Boton onClick={handleExtract} disabled={disabled || isExtracting || !file}>

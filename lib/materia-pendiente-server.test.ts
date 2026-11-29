@@ -16,6 +16,7 @@ const { sqlMock, llamadas, estado } = vi.hoisted(() => {
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
+import { METODOLOGIA_PENDIENTE } from '@/lib/materia-pendiente'
 import { crearMateriaPendiente } from './materia-pendiente-server'
 import { olvidarLa051 } from './preparacion-server'
 
@@ -52,6 +53,13 @@ describe('crearMateriaPendiente (AE1)', () => {
     expect(busqueda?.valores).toContain('docente')
     expect(busqueda?.texto).toMatch(/lower/i)
     expect(busqueda?.texto).toContain("'[]'")
+  })
+
+  it('el perfil pedagógico lleva METODOLOGIA_PENDIENTE como metodología', async () => {
+    estado.con051 = true
+    await crearMateriaPendiente('docente', valida)
+    const perfil = inserts()[0].valores.find((v) => typeof v === 'string' && v.includes('"methodology"')) as string
+    expect(JSON.parse(perfil).methodology).toBe(METODOLOGIA_PENDIENTE)
   })
 
   it('sin una igual, inserta', async () => {

@@ -5,6 +5,8 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
+import { aulaSinPrograma } from '@/lib/aula-pendiente'
+import { PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { generateQuiz } from '@/lib/quiz-generation'
 import { validarCuestionario } from '@/lib/diagnostico'
 import { separarPorTemasPedidos } from '@/lib/diagnostico-resultados'
@@ -45,6 +47,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!diagnostico) return NextResponse.json({ error: 'Ese diagnóstico no es tuyo' }, { status: 404 })
     const grupo = await grupoDelDiagnostico(teacher.id, diagnostico)
     if (!grupo) return NextResponse.json({ error: 'La materia del diagnóstico ya no existe' }, { status: 404 })
+
+    if (aulaSinPrograma(grupo.unidades)) {
+      return NextResponse.json({ error: PROGRAMA_PENDIENTE.bloqueo.generar(grupo.materia) }, { status: 400 })
+    }
 
     const cuestionario = validarCuestionario(pedido.data, grupo.unidades, diagnostico.modo)
     if (!cuestionario) return NextResponse.json({ error: 'Ese reparto no corresponde al programa' }, { status: 400 })

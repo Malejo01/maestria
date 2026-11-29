@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
+import { aulaSinPrograma } from '@/lib/aula-pendiente'
+import { PROGRAMA_PENDIENTE } from '@/lib/textos'
 import {
   getClassroomAssignments,
   getOwnedClassroom,
@@ -63,6 +65,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const classroom = await getOwnedClassroom(classroomId, teacher.id)
     if (!classroom) {
       return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
+    }
+
+    // AE3: el aula de una materia sin programa todavía no recibe tareas.
+    const programa = (await sql`SELECT subject_name, units FROM teacher_programs WHERE id = ${classroom.teacher_program_id} LIMIT 1`) as {
+      subject_name: string | null
+      units: unknown
+    }[]
+    if (programa[0] && aulaSinPrograma(programa[0].units)) {
+      return NextResponse.json(
+        { error: programa[0].subject_name ? PROGRAMA_PENDIENTE.bloqueo.mandar(programa[0].subject_name) : PROGRAMA_PENDIENTE.bloqueo.sinNombre },
+        { status: 400 },
+      )
     }
 
     const body = await req.json()
