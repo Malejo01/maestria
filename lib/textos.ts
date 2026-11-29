@@ -355,6 +355,11 @@ export const MIS_ALUMNOS = {
     titulo: 'Primero armá tu materia',
     detalle: 'Para sumar alumnos necesitás al menos una materia con su temario.',
   },
+  /** AE2 · Con la 051 y sin materias: el primer alumno se carga con «Otra materia». */
+  primerAlumno: {
+    titulo: 'Agregá a tu primer alumno',
+    detalle: 'Escribí su nombre y qué materia prepara. Si todavía no la cargaste, la dejamos creada y el programa lo subís después.',
+  },
   vista: { etiqueta: 'Cómo ver el listado', lista: 'Lista', planilla: 'Planilla' },
   todaviaNoEntro: 'Todavía no entró',
   verLink: 'Ver su link',
@@ -449,7 +454,27 @@ export const AGREGAR_ALUMNO = {
     ayuda: 'Opcional. Te ayuda a ubicarlo en el listado.',
     ejemplo: 'Análisis I · rinde el 12/12',
   },
-  materia: { etiqueta: 'Materia' },
+  materia: {
+    etiqueta: 'Materia',
+    elegir: 'Elegí la materia',
+    otra: 'Otra materia (todavía no la cargué)',
+    otraNombre: { etiqueta: 'Nombre de la materia', ejemplo: 'Física' },
+    otraAyuda: 'La dejamos creada sin programa. Después lo subís.',
+    grupoCoincide: (anio: string, nivel: string) => `De ${anio} de ${nivel}`,
+    grupoOtras: 'Otras materias',
+  },
+  nivel: { etiqueta: 'Nivel' },
+  grado: { etiqueta: 'Año', elegir: 'Elegí el año' },
+  /** AE2 · Los errores del formulario, cada uno en su campo. */
+  errores: {
+    nombre: 'Escribí el nombre del alumno.',
+    nivel: 'Elegí el nivel.',
+    grado: 'Elegí el año.',
+    materia: 'Elegí la materia.',
+    materiaNombre: 'Escribí el nombre de la materia.',
+    preparacionOtro: 'Contanos qué prepara.',
+    fecha: 'La fecha no es válida.',
+  },
   /** AE1 · Qué prepara: la lista cerrada de Mauro (28/11). */
   preparacion: {
     etiqueta: 'Qué prepara',
@@ -476,7 +501,8 @@ export const AGREGAR_ALUMNO = {
       apoyo: 'el examen',
       otro: 'el examen',
     },
-    otro: { etiqueta: '¿Qué prepara?', ejemplo: 'Recuperatorio de julio' },
+    elegir: 'Elegí una opción (opcional)',
+    otro: { etiqueta: 'Contanos qué prepara', ejemplo: 'Recuperatorio de julio' },
     /** AE4 · Las frases de «Esta semana». */
     examenGenerico: 'el examen',
     frases: {

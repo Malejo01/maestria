@@ -1,4 +1,8 @@
 import { sql } from '@/lib/db'
+import { captureRouteFailure } from '@/lib/observability'
+import { tieneLa051 } from '@/lib/preparacion-server'
+import type { MateriaDelDocente } from '@/lib/agregar-alumno'
+import type { Nivel } from '@/lib/types'
 import { leerResumenDeFichas } from '@/lib/fichas-server'
 import {
   armarFilas,
@@ -18,6 +22,8 @@ import {
   type Sugerencia,
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
+
+const NIVELES: readonly string[] = ['Primario', 'Secundario', 'Superior']
 
 /**
  * Las consultas de Mis alumnos.
@@ -195,6 +201,34 @@ export interface MisAlumnos {
   resumen: ResumenAlumnos
   /** Las materias del docente, para elegir a cuál sumar a un alumno nuevo. Nivel y año, para H6. */
   materias: { id: number; nombre: string; nivel: string | null; grado: string | null }[]
+  /** AE2: si la 051 corrió; sin ella «Otra materia» no aparece en el modal. */
+  hayLa051: boolean
+}
+
+/** Las materias activas del docente, con nivel y año, para validar un alta. */
+export async function leerMateriasDelDocente(teacherId: string): Promise<MateriaDelDocente[]> {
+  const filas = (await sql`
+    SELECT id, subject_name, nivel, grado
+    FROM teacher_programs
+    WHERE user_id = ${teacherId} AND status = 'active'
+    ORDER BY created_at ASC, id ASC
+  `) as Fila[]
+  return filas.map((fila) => ({
+    id: Number(fila.id),
+    nombre: String(fila.subject_name),
+    nivel: NIVELES.includes(fila.nivel as Nivel) ? (fila.nivel as Nivel) : null,
+    grado: typeof fila.grado === 'string' ? fila.grado : null,
+  }))
+}
+
+/** Es sólo una lectura de la pantalla: si falla, sin la 051 (y al log), el listado no se cae. */
+async function leerHayLa051(): Promise<boolean> {
+  try {
+    return await tieneLa051()
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/alumnos-docente-server', operation: 'leerHayLa051' })
+    return false
+  }
 }
 
 export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()): Promise<MisAlumnos> {
@@ -261,6 +295,7 @@ export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()
     quitados: armarQuitados(quitadosCrudos, enListado),
     sugerencia: elegirSugerencia(alumnos, ahora),
     resumen: resumir(temasDeAlumnos, Number(semanaFilas[0]?.total ?? 0)),
+    hayLa051: await leerHayLa051(),
     materias: materiaFilas.map((fila) => ({
       id: Number(fila.id),
       nombre: String(fila.subject_name),
@@ -389,15 +424,6 @@ export async function guardarContexto(teacherId: string, userId: string, context
     RETURNING m.id
   `) as Fila[]
   return filas.length > 0
-}
-
-export async function crearInvitacion(grupoId: number, nombre: string, contexto: string): Promise<number> {
-  const filas = (await sql`
-    INSERT INTO classroom_invitations (classroom_id, nombre, contexto)
-    VALUES (${grupoId}, ${nombre}, ${contexto || null})
-    RETURNING id
-  `) as Fila[]
-  return Number(filas[0].id)
 }
 
 /** Borra una invitación, sólo si es de un grupo de ese docente. */

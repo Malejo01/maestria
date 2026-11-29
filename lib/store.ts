@@ -29,6 +29,9 @@ interface AppState {
    */
   materiasDelDocente: number | null
   setMateriasDelDocente: (n: number | null) => void
+  /** AE2: si la 051 corrió (lo informa Mis alumnos al leer). false hasta saberlo. */
+  hayLa051DelDocente: boolean
+  setHayLa051DelDocente: (hay: boolean) => void
   teacherQuizzes: TeacherQuiz[]
   teacherProgramFilters: TeacherProgramFilters
   teacherSection: 'materias' | 'crear' | 'cuestionarios' | 'aulas'
@@ -112,6 +115,8 @@ export const useAppStore = create<AppState>()(
       teacherPrograms: [],
       materiasDelDocente: null,
       setMateriasDelDocente: (n) => set({ materiasDelDocente: n }),
+      hayLa051DelDocente: false,
+      setHayLa051DelDocente: (hay) => set({ hayLa051DelDocente: hay }),
       teacherQuizzes: [],
       teacherProgramFilters: initialTeacherProgramFilters,
       teacherSection: 'materias',

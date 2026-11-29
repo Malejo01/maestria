@@ -16,6 +16,7 @@ import type { MisAlumnos as Datos } from '@/lib/alumnos-docente-server'
 import { avisoDeExamen } from '@/lib/fichas'
 import { pedirJson } from '@/lib/pedir-json'
 import { MIS_ALUMNOS as T } from '@/lib/textos'
+import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
 type Vista = 'lista' | 'planilla'
@@ -71,6 +72,7 @@ export function MisAlumnos({
     }
     setError(null)
     setDatos(res.data)
+    useAppStore.getState().setHayLa051DelDocente(res.data.hayLa051 === true)
     setAhora(new Date())
   }, [])
 
@@ -95,6 +97,8 @@ export function MisAlumnos({
   if (!datos || !ahora) return <EsqueletoMisAlumnos />
 
   const { alumnos, sugerencia, resumen, materias } = datos
+  const hayLa051 = datos.hayLa051 === true
+  const puedeAgregar = materias.length > 0 || hayLa051
   // Con un servidor viejo (antes de J1) no viene: lista vacía.
   const quitados = datos.quitados ?? []
   const sinRespuestas = nuncaRespondieron(alumnos)
@@ -121,7 +125,7 @@ export function MisAlumnos({
       </div>
 
       {alumnos.length === 0 ? (
-        <Vacio hayMateria={materias.length > 0} onAgregar={() => onAgregarCambia(true)} />
+        <Vacio hayMateria={materias.length > 0} hayLa051={hayLa051} onAgregar={() => onAgregarCambia(true)} />
       ) : vista === 'lista' ? (
         <ul className="flex flex-col gap-3">
           {alumnos.map((alumno) => (
@@ -211,11 +215,12 @@ export function MisAlumnos({
         alQuitar={releerTrasCambio}
       />
 
-      {materias.length > 0 && (
+      {puedeAgregar && (
         <AgregarAlumno
           abierto={agregarAbierto}
           onCambiar={onAgregarCambia}
           materias={materias}
+          hayLa051={hayLa051}
           alAgregar={releerTrasCambio}
         />
       )}
@@ -338,15 +343,17 @@ function Fila({
   )
 }
 
-function Vacio({ hayMateria, onAgregar }: { hayMateria: boolean; onAgregar: () => void }) {
-  const textos = hayMateria ? T.vacio : T.sinMateria
+function Vacio({ hayMateria, hayLa051, onAgregar }: { hayMateria: boolean; hayLa051: boolean; onAgregar: () => void }) {
+  // Con la 051 un docente sin materias igual puede cargar a su primer alumno («Otra materia»).
+  const puedeAgregar = hayMateria || hayLa051
+  const textos = hayMateria ? T.vacio : hayLa051 ? T.primerAlumno : T.sinMateria
   return (
     <section className="rounded-lg border border-borde bg-superficie-tarjeta p-6">
       <h2 className="titulo-m text-texto">{textos.titulo}</h2>
       <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{textos.detalle}</p>
       {/* Sin materia, el paso siguiente lo marca la tarjeta de primeros pasos
           de arriba: acá no se repite el botón, para que haya uno solo. */}
-      {hayMateria && (
+      {puedeAgregar && (
         <Boton className="mt-4" onClick={onAgregar}>
           {T.agregar}
         </Boton>

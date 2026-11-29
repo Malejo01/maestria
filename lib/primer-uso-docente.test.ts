@@ -27,4 +27,18 @@ describe('propuesta 2: "+ Alumno" recién con una materia', () => {
     expect(accionDeLaBarraDocente(1)).toBe('agregarAlumno')
     expect(accionDeLaBarraDocente(null)).toBe('agregarAlumno')
   })
+
+  it('AE2: con 0 materias y la 051, «+ Alumno» (puede agregar con «Otra materia»); sin ella, crear la materia', () => {
+    expect(accionDeLaBarraDocente(0, true)).toBe('agregarAlumno')
+    expect(accionDeLaBarraDocente(0, false)).toBe('crearMateria')
+    expect(accionDeLaBarraDocente(0)).toBe('crearMateria')
+  })
+
+  it('AE2: con materias o sin saber, «+ Alumno» con y sin la 051', () => {
+    for (const hay of [true, false]) {
+      expect(accionDeLaBarraDocente(null, hay)).toBe('agregarAlumno')
+      expect(accionDeLaBarraDocente(1, hay)).toBe('agregarAlumno')
+      expect(accionDeLaBarraDocente(5, hay)).toBe('agregarAlumno')
+    }
+  })
 })

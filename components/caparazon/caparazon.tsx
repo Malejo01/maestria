@@ -261,7 +261,8 @@ function AvisoVistaPrevia() {
  */
 function AccionDelDocente() {
   const materias = useAppStore((s) => s.materiasDelDocente)
-  if (accionDeLaBarraDocente(materias) === 'crearMateria') {
+  const hayLa051 = useAppStore((s) => s.hayLa051DelDocente)
+  if (accionDeLaBarraDocente(materias, hayLa051) === 'crearMateria') {
     return (
       <Boton asChild className="px-3 sm:px-4">
         <Link href="/teacher?seccion=materias&crear=materia">

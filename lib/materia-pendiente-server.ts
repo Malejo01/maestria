@@ -31,7 +31,7 @@ export async function crearMateriaPendiente(
     SELECT id FROM teacher_programs
     WHERE user_id = ${teacherId} AND status = 'active' AND nivel = ${nivel} AND grado = ${grado}
       AND units = '[]'::jsonb
-      AND LOWER(REGEXP_REPLACE(TRIM(subject_name), '[[:space:]]+', ' ', 'g')) = ${nombre.toLowerCase()}
+      AND LOWER(REGEXP_REPLACE(TRIM(subject_name), '[[:space:]]+', ' ', 'g')) = LOWER(${nombre})
     ORDER BY id ASC LIMIT 1
   `) as { id: number }[]
   if (iguales.length > 0) return { ok: true, id: Number(iguales[0].id) }

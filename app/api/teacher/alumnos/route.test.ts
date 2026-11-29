@@ -1,0 +1,182 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextResponse } from 'next/server'
+
+const m = vi.hoisted(() => ({
+  getTeacherViewer: vi.fn(),
+  leerMateriasDelDocente: vi.fn(),
+  leerMisAlumnos: vi.fn(),
+  crearMateriaPendiente: vi.fn(),
+  insertarInvitacion: vi.fn(),
+  tieneLa051: vi.fn(),
+  asegurarGrupoDe: vi.fn(),
+  bloqueoParaSumarAlumno: vi.fn(),
+  orden: [] as string[],
+}))
+
+vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer }))
+vi.mock('@/lib/alumnos-docente-server', () => ({
+  leerMateriasDelDocente: m.leerMateriasDelDocente,
+  leerMisAlumnos: m.leerMisAlumnos,
+}))
+vi.mock('@/lib/materia-pendiente-server', () => ({ crearMateriaPendiente: m.crearMateriaPendiente }))
+vi.mock('@/lib/preparacion-server', () => ({ insertarInvitacion: m.insertarInvitacion, tieneLa051: m.tieneLa051 }))
+vi.mock('@/lib/onboarding-docente-server', () => ({ asegurarGrupoDe: m.asegurarGrupoDe }))
+vi.mock('@/lib/planes-server', () => ({ bloqueoParaSumarAlumno: m.bloqueoParaSumarAlumno }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+
+import { POST } from './route'
+
+const MATERIAS = [
+  { id: 10, nombre: 'Matemática', nivel: 'Secundario', grado: '3er Año' },
+  { id: 11, nombre: 'Análisis I', nivel: 'Superior', grado: '1er Año' },
+]
+
+const pedir = (cuerpo: unknown) =>
+  POST(new Request('http://localhost/api/teacher/alumnos', { method: 'POST', body: JSON.stringify(cuerpo) }))
+
+const PREP = { tipo: 'mesa', otro: '', fecha: '2026-12-12' }
+const existente = { nombre: 'Juan Prueba', materia: { tipo: 'existente', id: 10 }, preparacion: PREP }
+const nueva = { nombre: 'Juan Prueba', nivel: 'Secundario', grado: '3er Año', materia: { tipo: 'nueva', nombre: 'Física' }, preparacion: PREP }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  m.orden.length = 0
+  m.getTeacherViewer.mockResolvedValue({ id: 'docente', email: 'docente@example.com' })
+  m.tieneLa051.mockResolvedValue(true)
+  m.leerMateriasDelDocente.mockResolvedValue(MATERIAS)
+  m.bloqueoParaSumarAlumno.mockImplementation(async () => {
+    m.orden.push('cupo')
+    return null
+  })
+  m.crearMateriaPendiente.mockImplementation(async () => {
+    m.orden.push('materia')
+    return { ok: true, id: 77 }
+  })
+  m.asegurarGrupoDe.mockImplementation(async () => {
+    m.orden.push('grupo')
+    return { id: 5, code: 'ABC123' }
+  })
+  m.insertarInvitacion.mockImplementation(async () => {
+    m.orden.push('invitacion')
+    return 99
+  })
+})
+
+describe('POST /api/teacher/alumnos (AE2)', () => {
+  it('materia nueva: cupo, materia pendiente, grupo e invitación, en ese orden', async () => {
+    const res = await pedir(nueva)
+    expect(res.status).toBe(200)
+    expect(m.orden).toEqual(['cupo', 'materia', 'grupo', 'invitacion'])
+    expect(m.crearMateriaPendiente).toHaveBeenCalledWith('docente', expect.objectContaining({ nombre: 'Física' }))
+    expect(m.asegurarGrupoDe).toHaveBeenCalledWith('docente', 77)
+    expect(m.insertarInvitacion).toHaveBeenCalledWith(5, 'Juan Prueba', '', expect.objectContaining({ tipo: 'mesa', fecha: '2026-12-12' }))
+    const cuerpo = await res.json()
+    expect(cuerpo).toMatchObject({ invitacionId: 99, materiaId: 77, materiaNueva: true })
+    expect(cuerpo.grupo).toMatchObject({ id: 5 })
+  })
+
+  it('materia nueva: la materia se crea con el nivel y el año del formulario', async () => {
+    await pedir(nueva)
+    expect(m.crearMateriaPendiente).toHaveBeenCalledWith(
+      'docente',
+      expect.objectContaining({ nombre: 'Física', nivel: 'Secundario', grado: '3er Año' }),
+    )
+  })
+
+  it('materia existente: no crea materia, usa su grupo', async () => {
+    const res = await pedir(existente)
+    expect(res.status).toBe(200)
+    expect(m.crearMateriaPendiente).not.toHaveBeenCalled()
+    expect(m.asegurarGrupoDe).toHaveBeenCalledWith('docente', 10)
+    expect(await res.json()).toMatchObject({ invitacionId: 99, materiaId: 10, materiaNueva: false })
+  })
+
+  it('teacherProgramId suelto (pedidos viejos) se toma como materia existente', async () => {
+    const res = await pedir({ nombre: 'Juan Prueba', teacherProgramId: 11 })
+    expect(res.status).toBe(200)
+    expect(m.asegurarGrupoDe).toHaveBeenCalledWith('docente', 11)
+    expect(m.crearMateriaPendiente).not.toHaveBeenCalled()
+  })
+
+  it('400 con errores por campo: sin nombre y sin materia', async () => {
+    const res = await pedir({ nombre: '   ' })
+    expect(res.status).toBe(400)
+    const cuerpo = await res.json()
+    expect(typeof cuerpo.error).toBe('string')
+    expect(cuerpo.errores).toMatchObject({ nombre: expect.any(String), materia: expect.any(String) })
+    expect(m.bloqueoParaSumarAlumno).not.toHaveBeenCalled()
+    expect(m.insertarInvitacion).not.toHaveBeenCalled()
+  })
+
+  it('400: materia nueva sin nivel ni año, sin crear nada', async () => {
+    const res = await pedir({ nombre: 'Juan Prueba', materia: { tipo: 'nueva', nombre: 'Física' } })
+    expect(res.status).toBe(400)
+    expect((await res.json()).errores).toMatchObject({ nivel: expect.any(String), grado: expect.any(String) })
+    expect(m.crearMateriaPendiente).not.toHaveBeenCalled()
+  })
+
+  it('400: materia existente que no es del docente', async () => {
+    const res = await pedir({ nombre: 'Juan Prueba', materia: { tipo: 'existente', id: 999 } })
+    expect(res.status).toBe(400)
+    expect(m.asegurarGrupoDe).not.toHaveBeenCalled()
+  })
+
+  it('400: cuerpo que no es JSON o con forma inválida', async () => {
+    const res = await POST(new Request('http://localhost/api/teacher/alumnos', { method: 'POST', body: 'no json' }))
+    expect(res.status).toBe(400)
+    expect((await pedir({ nombre: 5 })).status).toBe(400)
+  })
+
+  it('400: fecha inválida', async () => {
+    const res = await pedir({ ...existente, preparacion: { tipo: 'mesa', otro: '', fecha: '2026-02-30' } })
+    expect(res.status).toBe(400)
+    expect((await res.json()).errores).toHaveProperty('fecha')
+  })
+
+  it('sin la 051, la materia nueva se rechaza y no se crea nada', async () => {
+    m.tieneLa051.mockResolvedValue(false)
+    const res = await pedir(nueva)
+    expect(res.status).toBe(400)
+    expect(m.crearMateriaPendiente).not.toHaveBeenCalled()
+    expect(m.insertarInvitacion).not.toHaveBeenCalled()
+  })
+
+  it('sin la 051, una materia existente sigue funcionando como hoy', async () => {
+    m.tieneLa051.mockResolvedValue(false)
+    const res = await pedir(existente)
+    expect(res.status).toBe(200)
+    expect(m.asegurarGrupoDe).toHaveBeenCalledWith('docente', 10)
+  })
+
+  it('cupo agotado: devuelve el bloqueo y no crea materia, grupo ni invitación', async () => {
+    m.bloqueoParaSumarAlumno.mockResolvedValue(NextResponse.json({ motivo: 'sin_cupo' }, { status: 402 }))
+    const res = await pedir(nueva)
+    expect(res.status).toBe(402)
+    expect(m.crearMateriaPendiente).not.toHaveBeenCalled()
+    expect(m.asegurarGrupoDe).not.toHaveBeenCalled()
+    expect(m.insertarInvitacion).not.toHaveBeenCalled()
+  })
+
+  it('si falla la detección de la 051, sube como 500 y no crea nada', async () => {
+    m.tieneLa051.mockRejectedValue(new Error('conexión caída'))
+    const res = await pedir(nueva)
+    expect(res.status).toBe(500)
+    expect(m.crearMateriaPendiente).not.toHaveBeenCalled()
+    expect(m.insertarInvitacion).not.toHaveBeenCalled()
+  })
+
+  it('materia que no es del docente al asegurar el grupo: 404', async () => {
+    m.asegurarGrupoDe.mockResolvedValue(null)
+    const res = await pedir(existente)
+    expect(res.status).toBe(404)
+    expect(m.insertarInvitacion).not.toHaveBeenCalled()
+  })
+
+  it('docente no autorizado: 403 y nada se toca', async () => {
+    m.getTeacherViewer.mockResolvedValue(null)
+    const res = await pedir(existente)
+    expect(res.status).toBe(403)
+    expect(m.tieneLa051).not.toHaveBeenCalled()
+    expect(m.insertarInvitacion).not.toHaveBeenCalled()
+  })
+})
