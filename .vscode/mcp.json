@@ -1,10 +1,18 @@
 {
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "neon-api-key",
+      "description": "Clave de la API de Neon (napi_...)",
+      "password": true
+    }
+  ],
   "servers": {
     "neon": {
       "type": "http",
       "url": "https://mcp.neon.tech/mcp",
       "headers": {
-        "Authorization": "Bearer napi_fg7orhjyew6lnz24am5j6vr3gr6ixq4wrkvzzzuxphz1y8g24jnubvq74d3x1663"
+        "Authorization": "Bearer ${input:neon-api-key}"
       }
     }
   }
