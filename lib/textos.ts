@@ -477,6 +477,13 @@ export const AGREGAR_ALUMNO = {
       otro: 'el examen',
     },
     otro: { etiqueta: '¿Qué prepara?', ejemplo: 'Recuperatorio de julio' },
+    /** AE4 · Las frases de «Esta semana». */
+    examenGenerico: 'el examen',
+    frases: {
+      hoy: (nombre: string, examen: string) => `${nombre} rinde hoy ${examen}.`,
+      manana: (nombre: string, examen: string) => `${nombre} rinde mañana ${examen}.`,
+      quedan: (nombre: string, dias: number, examen: string) => `A ${nombre} le quedan ${dias} días para ${examen}.`,
+    },
   },
   fecha: { etiqueta: 'Para cuándo', ayuda: 'El día del examen, si lo sabe. Opcional.' },
   boton: 'Agregar alumno',

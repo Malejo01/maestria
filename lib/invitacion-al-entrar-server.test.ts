@@ -2,9 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { sqlMock, consultas, estado } = vi.hoisted(() => {
   const consultas: string[] = []
-  const estado = { falta027: false, falta028: false }
+  const estado = { falta027: false, falta028: false, con051: false, falla051Consulta: false, falla051Traspaso: false }
 
   async function ejecutar(texto: string): Promise<unknown[]> {
+    if (texto.includes('information_schema.columns')) {
+      if (estado.falla051Consulta) throw Object.assign(new Error('relation does not exist'), { code: '42P01' })
+      return estado.con051 ? [{ '?column?': 1 }] : []
+    }
+    if (texto.includes('UPDATE classroom_members m') && estado.falla051Traspaso) {
+      throw Object.assign(new Error('column "preparacion" does not exist'), { code: '42703' })
+    }
     if (texto.includes('FROM classroom_invitations i JOIN classrooms c')) {
       return [{ id: 5, nombre: 'Sofía Ayarde', contexto: 'Rinde en diciembre', teacher_id: 'docente' }]
     }
@@ -49,13 +56,19 @@ const { sqlMock, consultas, estado } = vi.hoisted(() => {
   return { sqlMock, consultas, estado }
 })
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
 import { invitacionPorNombre, pendientesDelGrupo, usarInvitacion } from './invitacion-al-entrar-server'
+import { olvidarLa051 } from './preparacion-server'
 
 beforeEach(() => {
   consultas.length = 0
   estado.falta027 = false
   estado.falta028 = false
+  estado.con051 = false
+  estado.falla051Consulta = false
+  estado.falla051Traspaso = false
+  olvidarLa051()
 })
 
 describe('K5 · la invitación se usa al entrar', () => {
@@ -121,5 +134,80 @@ describe('L0 · el "Soy yo" pasa lo individual al alumno', () => {
     expect(await usarInvitacion({ classroomId: 1, invitacionId: 5, userId: 'guest_x' })).toBe(true)
     expect(consultas.some((c) => c.includes('UPDATE classroom_assignments'))).toBe(false)
     expect(consultas.some((c) => c.includes('DELETE FROM classroom_invitations'))).toBe(true)
+  })
+})
+
+describe('AE1 · qué prepara pasa a la membresía al usar la invitación', () => {
+  async function textosDeLaTransaccion(): Promise<string[]> {
+    const transaccion = vi.spyOn(sqlMock, 'transaction')
+    const resultado = await usarInvitacion({ classroomId: 1, invitacionId: 5, userId: 'guest_x' })
+    const textos = transaccion.mock.calls[0][0].map((c: { texto: string }) => c.texto)
+    transaccion.mockRestore()
+    expect(resultado).toBe(true)
+    return textos
+  }
+
+  it('con la 051, el traspaso va en la misma transacción, después del miembro y antes del DELETE', async () => {
+    estado.con051 = true
+    const textos = await textosDeLaTransaccion()
+    const traspaso = textos.findIndex((t) => t.includes('i.preparacion'))
+    const miembro = textos.findIndex((t) => t.includes('UPDATE classroom_members\n'))
+    const borrado = textos.findIndex((t) => t.includes('DELETE FROM classroom_invitations'))
+    expect(traspaso).toBeGreaterThan(-1)
+    expect(traspaso).toBeLessThan(borrado)
+    expect(borrado).toBe(textos.length - 1)
+    expect(miembro).toBeGreaterThan(-1)
+    expect(miembro).toBeLessThan(traspaso)
+  })
+
+  it('sin la 051 (la consulta dice que no), la transacción es la de hoy', async () => {
+    const textos = await textosDeLaTransaccion()
+    expect(textos.some((t) => t.includes('preparacion'))).toBe(false)
+    expect(textos[0]).toContain('UPDATE fichas_alumno')
+    expect(textos.at(-1)).toContain('DELETE FROM classroom_invitations')
+  })
+
+  it('sin la 051 la transacción es idéntica a la de con 051 menos el traspaso', async () => {
+    const sinNada = await textosDeLaTransaccion()
+    olvidarLa051()
+    estado.con051 = true
+    const con = await textosDeLaTransaccion()
+    expect(con.filter((t) => !t.includes('i.preparacion'))).toEqual(sinNada)
+  })
+
+  it('el traspaso va en bloque: los tres campos juntos, solo si el miembro no tiene ni preparacion ni fecha_examen', async () => {
+    estado.con051 = true
+    const textos = await textosDeLaTransaccion()
+    const traspaso = textos.find((t) => t.includes('i.preparacion')) ?? ''
+    expect(traspaso).toMatch(/m\.preparacion\s+IS\s+NULL/i)
+    expect(traspaso).toMatch(/m\.fecha_examen\s+IS\s+NULL/i)
+    expect(traspaso).toContain('i.preparacion_otro')
+    expect(traspaso).toContain('i.fecha_examen')
+    // Ya no se pisa campo por campo: un COALESCE por campo mezclaría datos de dos orígenes.
+    expect(traspaso).not.toContain('COALESCE(m.preparacion')
+  })
+
+  it('si la consulta de columnas falla, el error se propaga y no se usa la invitación', async () => {
+    estado.falla051Consulta = true
+    await expect(usarInvitacion({ classroomId: 1, invitacionId: 5, userId: 'guest_x' })).rejects.toMatchObject({ code: '42P01' })
+    expect(consultas.some((c) => c.includes('DELETE FROM classroom_invitations'))).toBe(false)
+  })
+
+  it('si la columna falta justo en la transacción (42703): olvida la 051 y reintenta sin el traspaso', async () => {
+    estado.con051 = true
+    estado.falla051Traspaso = true
+    const transaccion = vi.spyOn(sqlMock, 'transaction')
+    expect(await usarInvitacion({ classroomId: 1, invitacionId: 5, userId: 'guest_x' })).toBe(true)
+    const intentos = transaccion.mock.calls.map((c) => c[0].map((q: { texto: string }) => q.texto))
+    transaccion.mockRestore()
+    expect(intentos).toHaveLength(2)
+    expect(intentos[0].some((t: string) => t.includes('i.preparacion'))).toBe(true)
+    expect(intentos[1].some((t: string) => t.includes('i.preparacion'))).toBe(false)
+    expect(intentos[1].at(-1)).toContain('DELETE FROM classroom_invitations')
+    // olvidó lo confirmado: la próxima vez vuelve a preguntar.
+    const antes = consultas.filter((c) => c.includes('information_schema.columns')).length
+    estado.falla051Traspaso = false
+    await usarInvitacion({ classroomId: 1, invitacionId: 5, userId: 'guest_x' })
+    expect(consultas.filter((c) => c.includes('information_schema.columns')).length).toBeGreaterThan(antes)
   })
 })

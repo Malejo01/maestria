@@ -2,6 +2,7 @@ import { sql } from '@/lib/db'
 import { normalizarNombre } from '@/lib/alumnos-docente'
 import { faltaLa027 } from '@/lib/fichas-server'
 import { consultasDeTraspaso, destinatarioDisponible } from '@/lib/destinatario-server'
+import { consultaDeTraspasoDePreparacion, olvidarLa051 } from '@/lib/preparacion-server'
 
 /**
  * K5: el alumno que el docente agregó por nombre entra al grupo COMO esa
@@ -83,34 +84,49 @@ export async function usarInvitacion({
   // invitación, que se lo llevaría en cascada. Sin la 028 no hay qué pasar.
   const traspaso = (await destinatarioDisponible()) ? consultasDeTraspaso(invitacionId, userId) : []
 
+  // AE1: qué prepara y para cuándo pasa a la membresía igual que `contexto`.
+  // Sin la 051, nada (usarInvitacion queda como siempre). Si la consulta de la
+  // 051 falla, el error sube y la invitación no se borra.
+  const armar = (preparacion: unknown[]) => [
+    // La ficha armada antes de que entrara pasa a ser suya (si no tiene una propia).
+    sql`
+      UPDATE fichas_alumno SET user_id = ${userId}, invitation_id = NULL, updated_at = NOW()
+      WHERE teacher_id = ${teacherId} AND invitation_id = ${invitacionId}
+        AND NOT EXISTS (SELECT 1 FROM fichas_alumno f WHERE f.teacher_id = ${teacherId} AND f.user_id = ${userId})
+    `,
+    sql`
+      UPDATE diagnostico_resultados_impresos SET user_id = ${userId}, invitation_id = NULL
+      WHERE invitation_id = ${invitacionId}
+    `,
+    ...traspaso,
+    // El nombre que le puso el docente, y el contexto de la invitación si el
+    // miembro no tenía uno (lo de antes de la ficha, migración 025).
+    sql`
+      UPDATE classroom_members
+      SET display_name = ${String(invitacion.nombre)},
+          contexto = COALESCE(contexto, ${invitacion.contexto === null ? null : String(invitacion.contexto)}),
+          updated_at = NOW()
+      WHERE classroom_id = ${classroomId} AND user_id = ${userId}
+    `,
+    ...preparacion,
+    sql`DELETE FROM classroom_invitations WHERE id = ${invitacionId} AND classroom_id = ${classroomId}`,
+  ]
+
+  const conPreparacion = await consultaDeTraspasoDePreparacion(invitacionId, classroomId, userId)
   try {
-    await sql.transaction([
-      // La ficha armada antes de que entrara pasa a ser suya (si no tiene una propia).
-      sql`
-        UPDATE fichas_alumno SET user_id = ${userId}, invitation_id = NULL, updated_at = NOW()
-        WHERE teacher_id = ${teacherId} AND invitation_id = ${invitacionId}
-          AND NOT EXISTS (SELECT 1 FROM fichas_alumno f WHERE f.teacher_id = ${teacherId} AND f.user_id = ${userId})
-      `,
-      sql`
-        UPDATE diagnostico_resultados_impresos SET user_id = ${userId}, invitation_id = NULL
-        WHERE invitation_id = ${invitacionId}
-      `,
-      ...traspaso,
-      // El nombre que le puso el docente, y el contexto de la invitación si el
-      // miembro no tenía uno (lo de antes de la ficha, migración 025).
-      sql`
-        UPDATE classroom_members
-        SET display_name = ${String(invitacion.nombre)},
-            contexto = COALESCE(contexto, ${invitacion.contexto === null ? null : String(invitacion.contexto)}),
-            updated_at = NOW()
-        WHERE classroom_id = ${classroomId} AND user_id = ${userId}
-      `,
-      sql`DELETE FROM classroom_invitations WHERE id = ${invitacionId} AND classroom_id = ${classroomId}`,
-    ])
+    await sql.transaction(armar(conPreparacion) as never)
   } catch (error) {
-    // Sin la 027 falla la primera y la transacción no deja nada a medias.
-    if (faltaLa027(error)) return false
-    throw error
+    if (!faltaLa027(error)) throw error
+    // Mismos códigos para «falta la 027» y «falta la 051»: si llevaba el
+    // traspaso, olvidar el «sí» cacheado y probar una vez más sin él.
+    if (conPreparacion.length === 0) return false
+    olvidarLa051()
+    try {
+      await sql.transaction(armar([]) as never)
+    } catch (segundo) {
+      if (faltaLa027(segundo)) return false
+      throw segundo
+    }
   }
   return true
 }
