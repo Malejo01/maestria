@@ -1,5 +1,6 @@
 'use client'
 
+import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { UserMinus, X } from 'lucide-react'
@@ -515,7 +516,7 @@ function Planilla({
         <caption className="sr-only">{P.titulo}</caption>
         <thead>
           <tr className="border-b border-borde">
-            {[P.alumno, P.prepara, P.ultima, P.practicas, P.tareas, P.aciertos, P.flojo].map((titulo) => (
+            {[P.alumno, P.prepara, P.ultima, P.practicas, P.tareas, P.notaDeTareas, P.aciertos, P.flojo].map((titulo) => (
               <th key={titulo} scope="col" className="etiqueta px-3 py-3 uppercase text-texto-suave">
                 {titulo}
               </th>
@@ -550,8 +551,11 @@ function Planilla({
                   ? T.todaviaNoEntro
                   : haceCuanto(alumno.ultimaVez ? new Date(alumno.ultimaVez) : null, ahora)}
               </td>
-              <td className={cn(celda, 'tabular-nums text-texto')}>{alumno.intentos}</td>
+              <td className={cn(celda, 'tabular-nums text-texto')}>{alumno.practicas ?? 0}</td>
               <td className={cn(celda, 'tabular-nums text-texto')}>{alumno.tareasEntregadas}</td>
+              <td className={cn(celda, 'tabular-nums text-texto')}>
+                {alumno.notaDeTareas != null ? formatearNotaDeTareas(alumno.notaDeTareas) : P.sinDato}
+              </td>
               <td className={cn(celda, 'tabular-nums text-texto')}>
                 {alumno.calificadas > 0
                   ? `${alumno.correctas} de ${alumno.calificadas} (${Math.round((alumno.correctas / alumno.calificadas) * 100)} %)`

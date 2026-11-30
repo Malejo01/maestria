@@ -11,33 +11,49 @@
  * medido no se nombra ninguno; un alumno que no practicó dice eso y nada más.
  */
 
+import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
+import { REPORTE_DOS } from '@/lib/textos'
+
 export const DIAS_DE_LA_SEMANA = 7
 
 export interface AlumnoDeLaSemana {
   nombre: string
-  /** Intentos en los últimos 7 días (prácticas y tareas en sus grupos). */
+  /** Intentos en los últimos 7 días (tareas y práctica en sus grupos): decide si «practicó». */
   intentos: number
-  /** Ejercicios respondidos en esos intentos. */
+  /**
+   * AK3 · `ejercicios`, `correctas` y `calificadas` son sólo de la PRÁCTICA (sin
+   * tarea): ejercicios respondidos y respuestas corregidas. Lo de las tareas va
+   * aparte en `tareas`: nunca se suman en un mismo porcentaje.
+   */
   ejercicios: number
   correctas: number
-  /** Respuestas corregidas (sin las que espera el docente). */
   calificadas: number
+  /** AK3 · La nota de tareas de la semana (mejor intento de cada tarea, sin diagnósticos), sobre 10. Ausente o null: no hubo. */
+  notaDeTareas?: number | null
   /** El tema más flojo de su ficha (de todo lo que practicó con el docente), o null si no hay. */
   temaMasFlojo: string | null
 }
 
 export interface FilaDeLaSemana extends AlumnoDeLaSemana {
+  /** Hizo práctica propia (sin tarea) esta semana: es lo que cuenta el titular. */
   practico: boolean
-  /** 0 a 100, o null sin respuestas corregidas. */
-  porcentaje: number | null
+  /** Hizo algo (tarea o práctica) esta semana. */
+  activo: boolean
+  /** AK3 · Porcentaje de la práctica (0 a 100), o null sin respuestas corregidas. */
+  porcentajePractica: number | null
+  /** AK3 · Nota de tareas sobre 10, o null si no entregó o no hay respuestas corregidas. */
+  notaDeTareas: number | null
 }
 
 export interface ResumenDeLaSemana {
   filas: FilaDeLaSemana[]
   total: number
+  /** Los que hicieron práctica propia (sin tarea). */
   practicaron: number
+  /** Los que hicieron algo (tarea o práctica). */
+  conActividad: number
   frase: string
-  /** Nadie practicó (y hay alumnos): se ofrece reenviar el link. */
+  /** Nadie hizo nada (y hay alumnos): se ofrece reenviar el link. */
   nadie: boolean
 }
 
@@ -78,33 +94,58 @@ function aQuienNombrar(filas: FilaDeLaSemana[]): FilaDeLaSemana | null {
   if (conTema.length === 0) return null
   const practicaron = conTema
     .filter((f) => f.practico)
-    .sort((a, b) => (a.porcentaje ?? 101) - (b.porcentaje ?? 101) || a.nombre.localeCompare(b.nombre, 'es'))
+    .sort((a, b) => (a.porcentajePractica ?? 101) - (b.porcentajePractica ?? 101) || a.nombre.localeCompare(b.nombre, 'es'))
   return practicaron[0] ?? conTema[0]
 }
 
 export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): ResumenDeLaSemana {
   const filas = alumnos.map((a) => ({
     ...a,
-    practico: a.intentos > 0,
-    porcentaje: a.intentos > 0 ? porcentajeDe(a.correctas, a.calificadas) : null,
+    practico: a.ejercicios > 0,
+    activo: a.intentos > 0,
+    porcentajePractica: a.ejercicios > 0 ? porcentajeDe(a.correctas, a.calificadas) : null,
+    notaDeTareas: a.notaDeTareas ?? null,
   }))
   const total = filas.length
   const practicaron = filas.filter((f) => f.practico).length
-  const nadie = total > 0 && practicaron === 0
-  let frase = cuantosPracticaron(practicaron, total)
+  const conActividad = filas.filter((f) => f.activo).length
+  const nadie = total > 0 && conActividad === 0
+  // El titular cuenta sólo la práctica propia; si hubo tareas pero ninguna práctica, lo dice.
+  let frase = total > 0 && practicaron === 0 && conActividad > 0 ? 'Nadie practicó por su cuenta esta semana.' : cuantosPracticaron(practicaron, total)
   const nombrado = nadie ? null : aQuienNombrar(filas)
   if (nombrado?.temaMasFlojo) frase += ` ${cerrar(`A ${primerNombre(nombrado.nombre)} le falta ${temaParaFrase(nombrado.temaMasFlojo)}`)}`
-  return { filas, total, practicaron, frase, nadie }
+  return { filas, total, practicaron, conActividad, frase, nadie }
 }
 
-/** «12 ejercicios, 58 % bien. Le falta: logaritmos.» — o «no practicó». */
+/**
+ * AK3 · Las dos líneas cortas de la fila: «Tareas: nota 1,7» y «Práctica: 20
+ * ejercicios esta semana». Cada una sólo si hubo; nunca un número que las junte.
+ */
+export function partesDelAlumno(f: FilaDeLaSemana): string[] {
+  const partes: string[] = []
+  if (f.notaDeTareas !== null) partes.push(REPORTE_DOS.semana.tareas(formatearNotaDeTareas(f.notaDeTareas)))
+  if (f.ejercicios > 0) partes.push(REPORTE_DOS.semana.practica(f.ejercicios))
+  return partes
+}
+
+/**
+ * «Juan practicó 12 ejercicios, 58 % de aciertos.» Con nota de tareas: «Juan:
+ * Nota de tareas: 8 sobre 10. Practicó 12 ejercicios, 58 % de aciertos.» — o
+ * «no practicó».
+ */
 export function renglonDelAlumno(f: FilaDeLaSemana): string {
   const nombre = primerNombre(f.nombre)
-  if (!f.practico) return `${nombre}: no practicó.`
+  if (!f.activo) return `${nombre}: no practicó.`
+  const tareas = f.notaDeTareas !== null ? REPORTE_DOS.semana.tareas(formatearNotaDeTareas(f.notaDeTareas)) : null
   const ejercicios = `${f.ejercicios} ${f.ejercicios === 1 ? 'ejercicio' : 'ejercicios'}`
-  const bien = f.porcentaje === null ? '' : `, ${f.porcentaje} % bien`
+  const practica = f.ejercicios > 0 ? `practicó ${ejercicios}${f.porcentajePractica === null ? '' : `, ${f.porcentajePractica} % de aciertos`}` : null
   const falta = f.temaMasFlojo ? ` ${cerrar(`Le falta: ${temaParaFrase(f.temaMasFlojo)}`)}` : ''
-  return `${nombre}: ${ejercicios}${bien}.${falta}`
+  let hecho: string
+  if (tareas && practica) hecho = `${nombre}: ${tareas}. ${practica[0].toUpperCase()}${practica.slice(1)}.`
+  else if (tareas) hecho = `${nombre}: ${tareas}.`
+  else if (practica) hecho = `${nombre} ${practica}.`
+  else hecho = `${nombre} practicó.`
+  return `${hecho}${falta}`
 }
 
 const fecha = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`

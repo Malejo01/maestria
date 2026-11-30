@@ -1,4 +1,4 @@
-import type { ReinforceTopic, SubjectModeTotals } from '@/lib/types'
+import type { MejorDeTarea, ReinforceTopic, SubjectModeTotals } from '@/lib/types'
 
 /**
  * Los números de las tarjetas de resumen de /history.
@@ -26,8 +26,10 @@ export interface HistoryStats {
   total: number
   /** Temas distintos pendientes de reforzar. */
   temasAReforzar: number
-  /** 0-10, o `null` cuando no hay ni una respuesta calificada que promediar. */
+  /** AK3 · 0-10 de la PRÁCTICA (sin tareas), o `null` cuando no hay ni una respuesta calificada que promediar. */
   promedio: number | null
+  /** AK3 · 0-10 de las TAREAS, aparte: un promedio que juntara las dos poblaciones no es la nota ni es la práctica. */
+  notaDeTareas: number | null
 }
 
 export function computeHistoryStats(
@@ -35,6 +37,7 @@ export function computeHistoryStats(
   reinforce: ReinforceTopic[],
   subjectFilter: string,
   modeFilter: string,
+  mejoresDeTareas: MejorDeTarea[] = [],
 ): HistoryStats {
   const rows = totals.filter(
     (t) =>
@@ -42,9 +45,14 @@ export function computeHistoryStats(
       (modeFilter === 'all' || t.mode === modeFilter),
   )
 
-  const sum = (pick: (t: SubjectModeTotals) => number) => rows.reduce((n, t) => n + pick(t), 0)
-  const correct = sum((t) => t.correct)
-  const graded = sum((t) => t.graded)
+  const sum = (pick: (t: SubjectModeTotals) => number, de: SubjectModeTotals[] = rows) => de.reduce((n, t) => n + pick(t), 0)
+  const dePractica = rows.filter((t) => t.deTarea !== true)
+  const correct = sum((t) => t.correct, dePractica)
+  const graded = sum((t) => t.graded, dePractica)
+  // La nota de tareas: el promedio del mejor intento de cada tarea, no la suma de todas las respuestas.
+  const mejores = mejoresDeTareas.filter(
+    (t) => (subjectFilter === 'all' || t.subject === subjectFilter) && (modeFilter === 'all' || t.mode === modeFilter) && t.graded > 0,
+  )
 
   // Los temas a reforzar no tienen eje de modo —una confusión conceptual no es
   // "teórica" o "práctica"—, así que sólo siguen al filtro de materia.
@@ -62,5 +70,6 @@ export function computeHistoryStats(
     total: sum((t) => t.attempts),
     temasAReforzar,
     promedio: graded === 0 ? null : (correct / graded) * 10,
+    notaDeTareas: mejores.length === 0 ? null : (mejores.reduce((n, t) => n + t.correct / t.graded, 0) / mejores.length) * 10,
   }
 }

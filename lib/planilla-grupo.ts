@@ -13,7 +13,11 @@ import { NOTA_DE_APROBACION } from './answer-grading'
 /** Lo que una fila tiene que tener para ordenarse y filtrarse. */
 export interface FilaDePlanilla {
   nombre: string
+  /** AK3 · Tareas hechas (sin diagnósticos ni práctica). */
   resueltos: number
+  /** AK3 · Ejercicios de práctica (sin tarea): no tienen nota. */
+  practica?: number
+  /** AK3 · Nota de tareas (mejor intento de cada una). */
   promedio: number | null
   mejor: number | null
   /** ISO, o `null` si nunca hizo nada. */
@@ -21,7 +25,7 @@ export interface FilaDePlanilla {
   temasFlojos: number
 }
 
-export const COLUMNAS = ['alumno', 'resueltos', 'promedio', 'mejor', 'actividad', 'temas'] as const
+export const COLUMNAS = ['alumno', 'resueltos', 'promedio', 'mejor', 'practica', 'actividad', 'temas'] as const
 export type Columna = (typeof COLUMNAS)[number]
 export type Direccion = 'asc' | 'desc'
 
@@ -75,6 +79,8 @@ function valorDe(fila: FilaDePlanilla, columna: Columna): number | string | null
       return fila.promedio
     case 'mejor':
       return fila.mejor
+    case 'practica':
+      return fila.practica ?? 0
     case 'actividad':
       return fila.ultimaActividad ? Date.parse(fila.ultimaActividad) : null
     case 'temas':
@@ -111,7 +117,7 @@ export function pasaElFiltro(fila: FilaDePlanilla, filtro: Filtro): boolean {
     case 'todos':
       return true
     case 'nada':
-      return fila.resueltos === 0
+      return fila.resueltos === 0 && (fila.practica ?? 0) === 0
     case 'debajo':
       return fila.promedio !== null && fila.promedio < NOTA_DE_APROBACION
     case 'flojos':

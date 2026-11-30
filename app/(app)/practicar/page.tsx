@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast'
 import type { Question } from '@/lib/types'
 import { BorradorDePractica } from '@/components/quiz-borrador'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { TemasDeTuProfe } from '@/components/alumno/temas-de-tu-profe'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 
 export default function PracticarPage() {
@@ -166,6 +167,8 @@ export default function PracticarPage() {
           <ComoFunciona guia="practicar-y-mi-progreso" />
         </div>
       )}
+      {/* AK2: quien está en un grupo ve primero los temas que abrió su profe. */}
+      {session?.user && !isDocente && <TemasDeTuProfe />}
       <CurriculumSelector
         onStartQuiz={handleStartQuiz}
         onCancel={() => router.push('/')}

@@ -384,8 +384,9 @@ export async function POST(req: Request) {
     }
     const racha = esDiagnostico ? null : await anotarIntentoEnLaRacha(userId, passed)
 
-    // 5. Actualizar topic_mastery si la nota aprueba
-    if (aprueba(score)) {
+    // 5. Actualizar topic_mastery si la nota aprueba. AK: un diagnóstico no es
+    // una nota y no escribe topic_mastery (lo ya guardado no se toca).
+    if (!esDiagnostico && aprueba(score)) {
       const topicsArray = Array.isArray(topics) ? topics : [topics]
       
       for (const topic of topicsArray) {

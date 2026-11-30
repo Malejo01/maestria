@@ -468,8 +468,10 @@ export interface QuizAttempt {
   mode: string
   topics: string[]
   total_questions: number
-  correct_answers: number
-  score: number
+  /** AK: ausentes en un diagnóstico (`diagnostico: true`): el servidor no le manda al alumno cómo le fue. */
+  correct_answers?: number
+  score?: number
+  diagnostico?: boolean
   completed_at: string
 }
 
@@ -501,6 +503,19 @@ export interface SubjectModeTotals {
   subject: string
   mode: 'teorico' | 'practico' | 'mixto'
   attempts: number
+  correct: number
+  graded: number
+  /**
+   * AK3 · `true`: son intentos de tareas (`assignment_id` no nulo, sin diagnósticos),
+   * que llevan nota. Ausente o `false`: práctica. Nunca se promedian juntos.
+   */
+  deTarea?: boolean
+}
+
+/** AK3 · El mejor intento de una tarea (sin diagnósticos): de cada tarea cuenta sólo ése para la nota. */
+export interface MejorDeTarea {
+  subject: string
+  mode: 'teorico' | 'practico' | 'mixto'
   correct: number
   graded: number
 }
@@ -747,6 +762,8 @@ export interface StudentClassroom {
   colorName: SubjectColorName
   teacherProgramId: number
   units: ProgramUnit[]
+  /** AK1: el temario de la práctica sin nota (los temas que el docente abrió; todo el temario si no eligió). */
+  unidadesDePractica?: ProgramUnit[]
   /** AE3: la materia todavía no tiene programa; el alumno ve «Tu profe está preparando tu material». */
   programaPendiente: boolean
   pedagogyProfile?: PedagogyProfile

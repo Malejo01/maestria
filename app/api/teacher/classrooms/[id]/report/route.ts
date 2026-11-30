@@ -65,10 +65,33 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                m.is_verified,
                m.joined_at,
                COUNT(a.id)::int                            AS attempt_count,
-               AVG(a.score)                                AS average_score,
-               MAX(a.score)                                AS best_score,
+               -- AK3: la nota es sólo de las TAREAS (con assignment_id, sin diagnósticos) y sale del
+               -- mejor intento de cada una; la práctica no tiene nota y no se promedia con ellas.
+               (SELECT AVG(mejor) FROM (
+                  SELECT MAX(x.score) AS mejor FROM quiz_attempts x
+                  WHERE x.user_id = m.user_id AND x.classroom_id = ${classroomId}
+                    AND (to_jsonb(x) ->> 'practica_extra_id') IS NULL
+                    AND x.assignment_id IS NOT NULL
+                    AND NOT EXISTS (
+                          SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
+                          WHERE da.id = x.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico')
+                    AND x.assignment_id NOT IN (
+                            SELECT ia.id FROM classroom_assignments ia
+                            WHERE ia.classroom_id = ${classroomId}
+                              AND (COALESCE(to_jsonb(ia) ->> 'solo_user_id', to_jsonb(ia) ->> 'solo_invitacion_id') IS NOT NULL
+                                   OR ia.id = ANY(${deLista}::int[])))
+                  GROUP BY x.assignment_id) por_tarea)    AS average_score,
+               MAX(a.score) FILTER (WHERE a.assignment_id IS NOT NULL AND NOT EXISTS (
+                            SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
+                            WHERE da.id = a.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico'))  AS best_score,
+               COUNT(DISTINCT a.assignment_id) FILTER (WHERE a.assignment_id IS NOT NULL AND NOT EXISTS (
+                            SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
+                            WHERE da.id = a.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico'))::int AS tareas_hechas,
+               COALESCE(SUM(a.total_questions) FILTER (WHERE a.assignment_id IS NULL), 0)::int AS ejercicios_practica,
                MAX(a.completed_at)                         AS last_attempt_at,
-               COUNT(*) FILTER (WHERE a.passed)::int       AS passed_count
+               COUNT(*) FILTER (WHERE a.passed AND a.assignment_id IS NOT NULL AND NOT EXISTS (
+                            SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
+                            WHERE da.id = a.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico'))::int AS passed_count
         FROM classroom_members m
         LEFT JOIN quiz_attempts a
           ON a.user_id = m.user_id AND a.classroom_id = ${classroomId}
@@ -214,6 +237,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         inactiveCount: (studentRows as Record<string, any>[]).filter((row) => Number(row.attempt_count) === 0).length,
         totalAttempts,
         groupAverage,
+        // AK3: la nota del grupo es sólo de tareas; lo practicado va aparte, en ejercicios.
+        tareasEntregadas: (studentRows as Record<string, any>[]).reduce((n, row) => n + Number(row.tareas_hechas ?? 0), 0),
+        ejerciciosPractica: (studentRows as Record<string, any>[]).reduce((n, row) => n + Number(row.ejercicios_practica ?? 0), 0),
         weakTopicCount: topics.filter((topic) => topic.accuracy < WEAK_TOPIC_THRESHOLD).length,
       },
       students: (studentRows as Record<string, any>[]).map((row) => ({
@@ -226,6 +252,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         averageScore: row.average_score === null ? null : Number(row.average_score),
         bestScore: row.best_score === null ? null : Number(row.best_score),
         passedCount: Number(row.passed_count),
+        tareasHechas: Number(row.tareas_hechas ?? 0),
+        ejerciciosPractica: Number(row.ejercicios_practica ?? 0),
         lastAttemptAt: row.last_attempt_at,
         weakTopics: (weakByStudent.get(String(row.user_id)) ?? []).slice(0, 3),
         practicasExtra: extras.get(String(row.user_id)) ?? null,

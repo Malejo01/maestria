@@ -41,7 +41,7 @@ describe('EstaSemana — estados vacíos (AG4)', () => {
 
   it('«Ver quién» (del inicio) abre el detalle plegado', async () => {
     const datos = {
-      resumen: { total: 1, practicaron: 0, nadie: false, frase: 'Frase', filas: [{ nombre: 'Ana', intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, porcentaje: null }] },
+      resumen: { total: 1, practicaron: 0, nadie: false, frase: 'Frase', filas: [{ nombre: 'Ana', intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, porcentajePractica: null, notaDeTareas: null }] },
       ultimaTarea: null,
       programaPendiente: null,
       examenes: [],

@@ -24,6 +24,7 @@ import { AvisoDeInvitados } from './aviso-de-invitados'
 import { DiagnosticosDelGrupo, useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
 import { MandarTareaAlGrupo } from './mandar-tarea-al-grupo'
 import { PracticaDeInvitados } from './practica-de-invitados'
+import { TemasDePractica } from './temas-de-practica'
 import { PlanillaDelGrupo, type OtroGrupo } from './planilla-del-grupo'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { TareasDelGrupo } from './tareas-del-grupo'
@@ -184,7 +185,7 @@ export function PaginaDelGrupo({
   )
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 max-w-full flex-col gap-4">
       {/* AG2: miga «Grupos > [Grupo]» (en particular, «Tu link para alumnos > [Grupo]»). */}
       <Migas
         migas={[
@@ -282,23 +283,24 @@ export function PaginaDelGrupo({
       <ReportesDelGrupo grupoId={grupo.id} />
 
       {informe?.summary && (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           {[
             [String(informe.summary.studentCount), T.resumen.alumnos],
             [formatScore(informe.summary.groupAverage), T.resumen.promedio],
-            [String(informe.summary.totalAttempts), T.resumen.resueltos],
+            [String(informe.summary.tareasEntregadas ?? 0), T.resumen.resueltos],
+            [String(informe.summary.ejerciciosPractica ?? 0), T.resumen.practica],
             [String(informe.summary.inactiveCount), T.resumen.sinActividad],
           ].map(([valor, etiqueta], i) => (
             <div
               key={etiqueta}
               className={cn(
                 'rounded-lg border border-borde bg-superficie-tarjeta p-3',
-                i === 3 && informe.summary!.inactiveCount > 0 && 'border-flojo bg-flojo-fondo',
+                i === 4 && informe.summary!.inactiveCount > 0 && 'border-flojo bg-flojo-fondo',
               )}
             >
               <dd className="titulo-m tabular-nums text-texto">{valor}</dd>
               {/* O17: sobre el fondo de "flojo" el gris suave no llega al contraste AA. */}
-              <dt className={cn('nota', i === 3 && informe.summary!.inactiveCount > 0 ? 'text-texto' : 'text-texto-suave')}>
+              <dt className={cn('nota', i === 4 && informe.summary!.inactiveCount > 0 ? 'text-texto' : 'text-texto-suave')}>
                 {etiqueta}
               </dt>
             </div>
@@ -382,6 +384,9 @@ export function PaginaDelGrupo({
           void cambiarEstado('closed')
         }}
       />
+
+      {/* AK1: los temas que quedan abiertos a la práctica. Sin la migración 056 no se dibuja. */}
+      <TemasDePractica grupoId={grupo.id} />
 
       {/* AG8: opción secundaria, al pie. Sin la migración 055 no se dibuja. */}
       <PracticaDeInvitados grupoId={grupo.id} />

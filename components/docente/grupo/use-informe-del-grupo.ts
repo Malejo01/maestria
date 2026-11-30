@@ -27,6 +27,9 @@ export interface AlumnoDelInforme {
   averageScore: number | null
   bestScore: number | null
   passedCount: number
+  /** AK3 · Tareas distintas que hizo (sin diagnósticos) y ejercicios de práctica (sin tarea): la nota es sólo de las tareas. */
+  tareasHechas?: number
+  ejerciciosPractica?: number
   lastAttemptAt: string | null
   weakTopics: TemaFlojo[]
   /** P4: las prácticas extra de las tareas del grupo, aparte del promedio. */
@@ -61,7 +64,10 @@ export interface ResumenDelGrupo {
   studentCount: number
   inactiveCount: number
   totalAttempts: number
+  /** AK3 · Nota de tareas del grupo (sin práctica ni diagnósticos). */
   groupAverage: number | null
+  tareasEntregadas?: number
+  ejerciciosPractica?: number
   weakTopicCount: number
 }
 

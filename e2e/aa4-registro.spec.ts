@@ -172,7 +172,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   await clic(primeraUnidad)
   await clic(page.getByRole('button', { name: /^Generar cuestionario/ }))
   await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-  await clic(page.getByRole('button', { name: /^(Examen práctico|Práctico:)/ }).first())
+  await clic(page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first())
   await clic(page.getByRole('dialog').getByRole('button', { name: 'Guardar' }))
   // Al guardar, la app vuelve sola a la lista de tareas.
   await expect(page.getByText('Guardadas (1)')).toBeVisible({ timeout: 120_000 })

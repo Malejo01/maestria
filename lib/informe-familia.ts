@@ -10,6 +10,7 @@
  * Esto es puro: arma el informe con lo que ya calculó la ficha.
  */
 import type { TemaDeAlumno } from '@/lib/alumnos-docente'
+import { separar } from '@/lib/dos-poblaciones'
 
 export const DIAS_DEL_LINK = 30
 export const LARGO_MAXIMO_PROXIMOS_PASOS = 800
@@ -18,7 +19,11 @@ export interface DatosParaElInforme {
   nombre: string
   materias: string[]
   temas: TemaDeAlumno[]
-  intentos: { completadoEl: string; correctas: number; calificadas: number }[]
+  /**
+   * `deTarea`/`diagnostico`/`ejercicios` son de AK3: sin ellos un intento cuenta
+   * como práctica. Tareas y práctica nunca se promedian juntas.
+   */
+  intentos: { completadoEl: string; correctas: number; calificadas: number; deTarea?: boolean; diagnostico?: boolean; ejercicios?: number; asignacionId?: number | null }[]
 }
 
 export interface InformeParaLaFamilia {
@@ -27,8 +32,10 @@ export interface InformeParaLaFamilia {
   materias: string[]
   cuestionarios: number
   ultimaVez: string | null
-  /** El porcentaje de aciertos de los últimos 30 días, o null si no practicó. */
-  aciertosDelMes: number | null
+  /** AK3 · La nota de las tareas de los últimos 30 días, sobre 10, o null si no entregó. */
+  notaDeTareas: number | null
+  /** AK3 · Ejercicios de práctica (sin tarea) de los últimos 30 días y cuánto mejoró (puntos; sólo si se pudo medir). */
+  practica: { ejercicios: number; mejora: number | null }
   dominados: string[]
   aReforzar: string[]
   /** Practicados, pero con pocas respuestas para decir que los domina. */
@@ -56,16 +63,27 @@ export function limpiarProximosPasos(texto: unknown): string {
 export function armarInforme(datos: DatosParaElInforme, proximosPasos: string, ahora: Date): InformeParaLaFamilia {
   const desde = ahora.getTime() - DIAS_DEL_LINK * 86_400_000
   const delMes = datos.intentos.filter((i) => new Date(i.completadoEl).getTime() >= desde)
-  const correctas = delMes.reduce((s, i) => s + i.correctas, 0)
-  const calificadas = delMes.reduce((s, i) => s + i.calificadas, 0)
+  const poblaciones = separar(
+    delMes.map((i) => ({
+      deTarea: i.deTarea === true,
+      diagnostico: i.diagnostico === true,
+      asignacionId: i.asignacionId ?? null,
+      ejercicios: i.ejercicios ?? i.calificadas,
+      correctas: i.correctas,
+      calificadas: i.calificadas,
+      completadoEl: i.completadoEl,
+    })),
+  )
   const porEstado = (e: TemaDeAlumno['estado']) => datos.temas.filter((t) => t.estado === e).map((t) => t.tema)
   const ultima = [...datos.intentos].sort((a, b) => (a.completadoEl < b.completadoEl ? 1 : -1))[0]
   return {
     nombre: nombreCorto(datos.nombre),
     materias: datos.materias,
-    cuestionarios: datos.intentos.length,
+    // Un diagnóstico no es un cuestionario que haya hecho de práctica ni de tarea: no se cuenta.
+    cuestionarios: datos.intentos.filter((i) => i.diagnostico !== true).length,
     ultimaVez: ultima?.completadoEl ?? null,
-    aciertosDelMes: calificadas > 0 ? Math.round((100 * correctas) / calificadas) : null,
+    notaDeTareas: poblaciones.tareas.nota,
+    practica: { ejercicios: poblaciones.practica.ejercicios, mejora: poblaciones.practica.mejora },
     dominados: porEstado('dominado'),
     aReforzar: porEstado('flojo'),
     enCamino: datos.temas.filter((t) => t.estado === 'sin_datos' && t.calificadas > 0).map((t) => t.tema),

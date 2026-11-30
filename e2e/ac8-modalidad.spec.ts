@@ -94,7 +94,7 @@ test('AC8 · el docente de curso: su 3.er alumno entra por el link; y «Comparti
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-  await page.getByRole('button', { name: /^(Examen práctico|Práctico:)/ }).first().click()
+  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first().click()
   await page.getByRole('dialog').getByRole('button', { name: 'Compartir' }).click()
   const revision = page.locator('[data-revision-al-compartir]')
   await expect(revision).toBeVisible({ timeout: 60_000 })

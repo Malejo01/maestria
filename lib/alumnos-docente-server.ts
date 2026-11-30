@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { notaDeProporciones, separar, temaQueMasMejoro, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { captureRouteFailure } from '@/lib/observability'
 import { faltaLaColumna, olvidarLa051, preparacionDeFila, tieneLa051 } from '@/lib/preparacion-server'
 import { etiquetaDePreparacion, hoyArgentino, type Preparacion } from '@/lib/preparacion'
@@ -317,7 +318,7 @@ function examenMasCercano(examenes: ExamenDeAlumno[], hoy: string): ExamenDeAlum
 }
 
 export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()): Promise<MisAlumnos> {
-  const [miembros, invitaciones, quitadosCrudos, temas, actividadFilas, semanaFilas, materiaFilas, preparaciones, materiaDeFichas] = await Promise.all([
+  const [miembros, invitaciones, quitadosCrudos, temas, actividadFilas, mejoresTareas, semanaFilas, materiaFilas, preparaciones, materiaDeFichas] = await Promise.all([
     leerMiembros(teacherId),
     leerInvitaciones(teacherId),
     leerQuitadosCrudos(teacherId),
@@ -326,13 +327,29 @@ export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()
       SELECT att.user_id,
              MAX(att.completed_at) AS ultima_vez,
              COUNT(*)::int AS intentos,
-             COUNT(*) FILTER (WHERE att.assignment_id IS NOT NULL)::int AS tareas_entregadas,
-             COALESCE(SUM(att.correct_answers), 0)::int AS correctas,
-             COALESCE(SUM(att.total_questions - COALESCE(att.ungraded_answers, 0)), 0)::int AS calificadas
+             COUNT(*) FILTER (WHERE att.assignment_id IS NULL)::int AS practicas,
+             COUNT(*) FILTER (WHERE att.assignment_id IS NOT NULL AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico')::int AS tareas_entregadas,
+             -- AK3: la práctica (sin tarea) y las tareas (sin diagnósticos), cada una por su lado.
+             COALESCE(SUM(att.correct_answers) FILTER (WHERE att.assignment_id IS NULL), 0)::int AS correctas,
+             COALESCE(SUM(att.total_questions - COALESCE(att.ungraded_answers, 0)) FILTER (WHERE att.assignment_id IS NULL), 0)::int AS calificadas
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
+      LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
       GROUP BY att.user_id
+    ` as unknown as Promise<Fila[]>,
+    // AK3: la mejor proporción de cada tarea (sin diagnósticos) por alumno, para la nota de tareas.
+    sql`
+      SELECT att.user_id, att.assignment_id,
+             MAX(att.correct_answers::float / NULLIF(att.total_questions - COALESCE(att.ungraded_answers, 0), 0)) AS mejor
+      FROM quiz_attempts att
+      JOIN classrooms c ON c.id = att.classroom_id
+      JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
+      WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
+        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      GROUP BY att.user_id, att.assignment_id
     ` as unknown as Promise<Fila[]>,
     sql`
       SELECT COUNT(*)::int AS total
@@ -355,6 +372,11 @@ export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()
     leerMateriaDeFichas(teacherId),
   ])
 
+  const mejoresPorAlumno = new Map<string, number[]>()
+  for (const fila of mejoresTareas) {
+    if (fila.mejor === null || fila.mejor === undefined) continue
+    mejoresPorAlumno.set(String(fila.user_id), [...(mejoresPorAlumno.get(String(fila.user_id)) ?? []), Number(fila.mejor)])
+  }
   const actividad: ActividadCruda[] = actividadFilas.map((fila) => ({
     userId: String(fila.user_id),
     ultimaVez: fila.ultima_vez ? new Date(fila.ultima_vez as string).toISOString() : null,
@@ -362,6 +384,8 @@ export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()
     tareasEntregadas: Number(fila.tareas_entregadas),
     correctas: Number(fila.correctas),
     calificadas: Number(fila.calificadas),
+    practicas: Number(fila.practicas ?? 0),
+    notaDeTareas: notaDeProporciones(mejoresPorAlumno.get(String(fila.user_id)) ?? []),
   }))
 
   // El resumen se arma sólo con los alumnos que siguen en el listado: lo que
@@ -445,6 +469,12 @@ export interface IntentoDeAlumno {
   calificadas: number
   sinCalificar: number
   completadoEl: string
+  /** AK3 · Con tarea (`assignment_id`): es evaluación. Sin tarea, práctica. */
+  deTarea: boolean
+  /** AK3 · La tarea es un diagnóstico: no es nota ni práctica. */
+  diagnostico: boolean
+  /** AK3 · La tarea (`assignment_id`): de cada una cuenta el mejor intento para la nota. */
+  asignacionId: number | null
 }
 
 export interface ErrorRecurrente {
@@ -464,6 +494,10 @@ export interface FichaAlumno {
   ultimaVez: string | null
   temas: TemaDeAlumno[]
   intentos: IntentoDeAlumno[]
+  /** AK3 · Todo lo que hizo en estos grupos, separado en «Nota de tareas» y «Práctica». Nunca un promedio de las dos. */
+  poblaciones: DosPoblaciones
+  /** AK3 · El tema de la práctica en el que más mejoró, si se puede decir. */
+  temaQueMejoro: string | null
   errores: ErrorRecurrente[]
 }
 
@@ -475,12 +509,14 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
   const materias = [...new Map(membresias.map((m) => [m.materiaId, { id: m.materiaId, nombre: m.materia }])).values()]
   const nombresDeMaterias = materias.map((materia) => materia.nombre)
 
-  const [temas, intentoFilas, errorFilas] = await Promise.all([
+  const [temas, intentoFilas, todosLosIntentos, respuestasDePractica, errorFilas] = await Promise.all([
     leerTemas(teacherId, userId),
     sql`
       SELECT att.id, att.subject, att.topics, att.correct_answers, att.total_questions,
              COALESCE(att.ungraded_answers, 0) AS sin_calificar, att.completed_at,
-             q.title AS tarea
+             q.title AS tarea, att.assignment_id,
+             (att.assignment_id IS NOT NULL) AS de_tarea,
+             (COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
       LEFT JOIN classroom_assignments a ON a.id = att.assignment_id
@@ -488,6 +524,28 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id = ${userId}
       ORDER BY att.completed_at DESC
       LIMIT 50
+    ` as unknown as Promise<Fila[]>,
+    // AK3: el resumen sale de TODOS los intentos, no de los 50 que lista la planilla.
+    sql`
+      SELECT att.assignment_id, att.total_questions, att.correct_answers, COALESCE(att.ungraded_answers, 0) AS sin_calificar, att.completed_at,
+             (att.assignment_id IS NOT NULL) AS de_tarea,
+             (COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico
+      FROM quiz_attempts att
+      JOIN classrooms c ON c.id = att.classroom_id
+      LEFT JOIN classroom_assignments a ON a.id = att.assignment_id
+      LEFT JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+      WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id = ${userId}
+    ` as unknown as Promise<Fila[]>,
+    // AK3: las respuestas de la práctica (sin tarea), para decir en qué tema mejoró.
+    sql`
+      SELECT ans.topic_name, ans.is_correct, att.completed_at
+      FROM quiz_answers ans
+      JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
+      JOIN classrooms c ON c.id = att.classroom_id
+      WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id = ${userId}
+        AND att.assignment_id IS NULL AND ans.is_correct IS NOT NULL AND ans.topic_name <> ''
+      ORDER BY att.completed_at DESC
+      LIMIT 2000
     ` as unknown as Promise<Fila[]>,
     // Sólo los de las materias de este docente, y sólo los que siguen abiertos.
     sql`
@@ -512,8 +570,22 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       calificadas: Number(fila.total_questions) - sinCalificar,
       sinCalificar,
       completadoEl: new Date(fila.completed_at as string).toISOString(),
+      deTarea: fila.de_tarea === true,
+      diagnostico: fila.es_diagnostico === true,
+      asignacionId: fila.assignment_id === null || fila.assignment_id === undefined ? null : Number(fila.assignment_id),
     }
   })
+  const poblaciones = separar(
+    todosLosIntentos.map((fila) => ({
+      deTarea: fila.de_tarea === true,
+      diagnostico: fila.es_diagnostico === true,
+      asignacionId: fila.assignment_id === null || fila.assignment_id === undefined ? null : Number(fila.assignment_id),
+      ejercicios: Number(fila.total_questions),
+      correctas: Number(fila.correct_answers),
+      calificadas: Number(fila.total_questions) - Number(fila.sin_calificar),
+      completadoEl: new Date(fila.completed_at as string).toISOString(),
+    })),
+  )
 
   const invitaciones = await leerInvitaciones(teacherId)
   const fila = armarFilas(membresias, invitaciones, [], new Map())[0]
@@ -530,6 +602,11 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     ultimaVez: intentos[0]?.completadoEl ?? null,
     temas: temas.get(userId) ?? [],
     intentos,
+    poblaciones,
+    temaQueMejoro:
+      temaQueMasMejoro(
+        respuestasDePractica.map((f) => ({ tema: String(f.topic_name), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
+      )?.tema ?? null,
     errores: errorFilas.map((error) => ({
       tema: String(error.topic_name),
       diagnostico: String(error.tip || error.misconception_type),

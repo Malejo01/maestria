@@ -319,7 +319,7 @@ for (const { perfil, id, modalidad } of PASADAS) {
       await pantalla(page, perfil, notas, 'tareas-armar')
       await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
       await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-      await page.getByRole('button', { name: /^(Examen práctico|Práctico:)/ }).first().click()
+      await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first().click()
       await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
       await expect(page.getByText('Guardadas (1)')).toBeVisible({ timeout: 120_000 })
       await page.getByRole('button', { name: 'Revisá y aprobá' }).first().click()

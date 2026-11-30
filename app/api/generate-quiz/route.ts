@@ -23,11 +23,13 @@ import { paramsDePracticaExtra } from '@/lib/practica-extra-server'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import { accesoParaGenerar, registrarUso } from '@/lib/autodidacta-server'
 import { puedeGenerar, type TipoDeResultado } from '@/lib/autodidacta'
-import { AUTODIDACTA, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { AUTODIDACTA, PRACTICA_SIN_CUENTA, PRACTICA_TEMAS, PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { sql } from '@/lib/db'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { acotarPedidoDelInvitado, mensajeDeRechazo, permisoDePracticaDelInvitado } from '@/lib/practica-invitado'
 import { gruposDelInvitado } from '@/lib/practica-invitado-server'
+import { temasPedidosAbiertos } from '@/lib/practica-temas'
+import { temasAbiertosParaElAlumno } from '@/lib/practica-temas-server'
 
 export async function POST(req: Request) {
   const body = await req.json()
@@ -85,6 +87,25 @@ export async function POST(req: Request) {
     }
     // Materia, temas y unidades salen del programa del grupo; el texto libre del navegador no llega al prompt.
     params = acotarPedidoDelInvitado(params, permiso)
+  }
+
+  // AK1: un alumno con cuenta practica sólo los temas que su docente abrió.
+  // Sólo vale para el pedido de la práctica del grupo (`origen: 'practica-grupo'`,
+  // lo manda SubjectContent dentro de un grupo): «otro cuestionario», «a reforzar»
+  // y el resto de los flujos que ya existían siguen como antes. Es un límite
+  // pedagógico, no de gasto (el gasto lo ve el guard). Sin la 056, o con todo el
+  // temario abierto, no cambia nada. Si la lectura falla se sigue.
+  const esPracticaDelGrupo = (body as { origen?: unknown } | null)?.origen === 'practica-grupo'
+  if (esPracticaDelGrupo && viewer && !viewer.isGuest && viewer.role !== 'DOCENTE' && params.teacherProgramId) {
+    let abiertos: string[] | null = null
+    try {
+      abiertos = await temasAbiertosParaElAlumno(viewer.id, params.teacherProgramId)
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'temas_abiertos' })
+    }
+    if (!temasPedidosAbiertos(params.topics, abiertos)) {
+      return Response.json({ questions: [], error: PRACTICA_TEMAS.alumno.rechazo, rechazadaPorGrupo: 'tema_cerrado' }, { status: 403 })
+    }
   }
 
   if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE') {

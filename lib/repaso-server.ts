@@ -16,7 +16,10 @@ async function filasDelAlumno(userId: string): Promise<FilaGuardada[]> {
     FROM quiz_answers a
     JOIN quiz_attempts t ON t.id = a.quiz_attempt_id
     LEFT JOIN classroom_assignments asg ON asg.id = t.assignment_id
+    LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
     WHERE t.user_id = ${userId}
+      -- AK: las preguntas de un diagnóstico no se repasan: traerían qué respondió bien y la respuesta correcta.
+      AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
       AND a.created_at > NOW() - make_interval(days => ${VENTANA_DIAS_REPASO})
       AND (t.assignment_id IS NULL OR (asg.due_at IS NOT NULL AND asg.due_at < NOW()))
     ORDER BY a.created_at DESC

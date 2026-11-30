@@ -39,7 +39,7 @@ describe('el aviso de los lunes (AC5)', () => {
     const aviso = armarAvisoSemanal(resumen, new Date('2026-11-30T12:00:00Z'), 'Tu resumen de la semana')
     expect(aviso.clave).toBe('semana|2026-11-30')
     expect(aviso.detalle).toContain('Tu alumno practicó esta semana.')
-    expect(aviso.detalle).toContain('Juan: 5 ejercicios, 80 % bien.')
+    expect(aviso.detalle).toContain('Juan practicó 5 ejercicios, 80 % de aciertos.')
     expect(aviso.href).toBe('/teacher')
   })
 })
@@ -50,7 +50,7 @@ describe('el mail de los lunes (AI4)', () => {
   it('con actividad lleva el resumen', () => {
     const d = datosDelMailSemanal(resumenDeLaSemana([juan]), true, ahora)
     expect(d?.hayActividad).toBe(true)
-    expect(d?.resumen).toContain('Juan: 5 ejercicios')
+    expect(d?.resumen).toContain('Juan practicó 5 ejercicios')
   })
   it('si nadie practicó dice qué hacer, sin resumen de 0 de 0', () => {
     const d = datosDelMailSemanal(resumenDeLaSemana([{ ...juan, intentos: 0 }]), true, ahora)

@@ -30,6 +30,8 @@ export interface GrupoDelInvitado {
   abierto: boolean
   /** Sin la 055 es siempre true (la válvula). */
   practicaInvitados: boolean
+  /** AK1 · Ids de los temas que el docente abrió a la práctica; null o ausente = todo el temario (sin la 056, siempre). */
+  temasAbiertos?: string[] | null
   /** Lo que el servidor usa en lugar de lo que mande el navegador. */
   subjectName?: string
   nivel?: string | null
@@ -71,6 +73,15 @@ export function permisoDePracticaDelInvitado(pedido: PedidoDePractica, grupos: G
   const grupo = prendidos[0]
   // Un programa sin nombre de materia no tiene con qué generar: se trata como si no hubiera programa.
   if (!cadena(grupo.subjectName)) return { permitida: false, motivo: 'sin_programa' }
+  // AK1: los temas abiertos son la unión de los de sus grupos prendidos; si alguno abre todo, todo.
+  let abiertos: Set<string> | null = new Set()
+  for (const g of prendidos) {
+    if (!g.temasAbiertos) {
+      abiertos = null
+      break
+    }
+    g.temasAbiertos.forEach((id) => abiertos!.add(id))
+  }
   const unidades: Unidad[] = []
   const porId = new Map<string, Tema>()
   for (const [n, unidad] of (grupo.units ?? []).entries()) {
@@ -79,6 +90,7 @@ export function permisoDePracticaDelInvitado(pedido: PedidoDePractica, grupos: G
       const id = cadena(tema.id)
       const name = cadena(tema.name)
       if (!id || !name) continue
+      if (abiertos && !abiertos.has(id)) continue
       temas.push({ id, name })
       if (!porId.has(id)) porId.set(id, { id, name })
     }

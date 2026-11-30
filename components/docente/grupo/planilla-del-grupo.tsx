@@ -46,10 +46,11 @@ export function filasDelCsv(alumnos: AlumnoDelInforme[]): string[][] {
     ...alumnos.map((alumno) => [
       alumno.displayName,
       alumno.isVerified ? T.si : T.no,
-      String(alumno.attemptCount),
+      String(alumno.tareasHechas ?? 0),
       notaCsv(alumno.averageScore),
       notaCsv(alumno.bestScore),
       String(alumno.passedCount),
+      String(alumno.ejerciciosPractica ?? 0),
       alumno.lastAttemptAt ? formatDateTime(alumno.lastAttemptAt) : '',
       alumno.weakTopics.map((tema) => `${tema.topicName} (${formatPercent(tema.accuracy)})`).join(' | '),
     ]),
@@ -70,7 +71,8 @@ const aNumero = (valor: number | string | null) => (valor === null || valor === 
 export function filasDelGrupo(alumnos: AlumnoDelInforme[]): FilaDelGrupo[] {
   return alumnos.map((alumno) => ({
     nombre: alumno.displayName,
-    resueltos: Number(alumno.attemptCount),
+    resueltos: Number(alumno.tareasHechas ?? 0),
+    practica: Number(alumno.ejerciciosPractica ?? 0),
     promedio: aNumero(alumno.averageScore),
     mejor: aNumero(alumno.bestScore),
     ultimaActividad: alumno.lastAttemptAt,
@@ -143,7 +145,7 @@ export function PlanillaDelGrupo({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+    <section className="flex min-w-0 max-w-full flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="cuerpo font-bold text-texto">{T.titulo}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -205,8 +207,9 @@ export function PlanillaDelGrupo({
                 <tr>
                   <EncabezadoOrdenable columna="alumno" etiqueta={T.alumno} estado={estado} onCambiar={cambiar} className={C.esquina} />
                   <EncabezadoOrdenable columna="resueltos" etiqueta={T.resueltos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
-                  <EncabezadoOrdenable columna="promedio" etiqueta={T.promedio} estado={estado} onCambiar={cambiar} className={C.encabezado} />
+                  <EncabezadoOrdenable columna="promedio" etiqueta={T.promedio} titulo={T.promedioDetalle} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="mejor" etiqueta={T.mejor} estado={estado} onCambiar={cambiar} className={C.encabezado} />
+                  <EncabezadoOrdenable columna="practica" etiqueta={T.practica} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="temas" etiqueta={T.temasFlojos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="actividad" etiqueta={T.ultimaActividad} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <th scope="col" className={C.encabezado}>
@@ -217,7 +220,7 @@ export function PlanillaDelGrupo({
               <tbody>
                 {visibles.length === 0 && (
                   <tr>
-                    <td colSpan={7} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
+                    <td colSpan={8} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
                       {T.ningunoCoincide}
                     </td>
                   </tr>
@@ -245,9 +248,14 @@ export function PlanillaDelGrupo({
                         )}
                       </button>
                     </th>
-                    <td className={cn(C.celda, 'tabular-nums')}>{alumno.attemptCount}</td>
-                    <td className={cn(C.celda, 'font-semibold tabular-nums')}>{formatScore(alumno.averageScore)}</td>
+                    <td className={cn(C.celda, 'tabular-nums')}>{alumno.tareasHechas ?? 0}</td>
+                    <td className={cn(C.celda, 'font-semibold tabular-nums')} title={alumno.averageScore === null ? T.sinTareas : undefined}>
+                      {formatScore(alumno.averageScore)}
+                    </td>
                     <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>{formatScore(alumno.bestScore)}</td>
+                    <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>
+                      {(alumno.ejerciciosPractica ?? 0) > 0 ? T.ejercicios(alumno.ejerciciosPractica ?? 0) : '—'}
+                    </td>
                     <td className={C.celda}>
                       {alumno.weakTopics.length === 0 ? (
                         <span className="nota text-texto-suave">—</span>

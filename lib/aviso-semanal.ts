@@ -66,7 +66,7 @@ export function datosDelMailSemanal(
   tieneGrupoOTarea: boolean,
   ahora: Date,
 ): DatosDelMailSemanal | null {
-  if (resumen.total > 0 && resumen.practicaron > 0) return { hayActividad: true, resumen: textoParaCopiar(resumen, ahora) }
+  if (resumen.total > 0 && resumen.conActividad > 0) return { hayActividad: true, resumen: textoParaCopiar(resumen, ahora) }
   if (resumen.total > 0 || tieneGrupoOTarea) return { hayActividad: false, resumen: null }
   return null
 }

@@ -30,6 +30,23 @@ export function IntentoDelHistorial({
   /** El detalle de las respuestas; se muestra sólo abierto. */
   children: ReactNode
 }) {
+  if (intento.diagnostico) {
+    // AK: un diagnóstico no lleva nota ni respuestas para el alumno.
+    return (
+      <li className="self-start rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <span className="flex items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-superficie-suave text-accion">
+            <Icono aria-hidden="true" className="size-5" strokeWidth={TRAZO_ICONO} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="cuerpo-s truncate font-bold text-texto">{intento.subject}</span>
+            <span className="cuerpo-s text-texto">{MI_PROGRESO.diagnosticoHecho(fecha)}</span>
+            <span className="nota text-texto-suave">{MI_PROGRESO.diagnosticoSinNota}</span>
+          </span>
+        </span>
+      </li>
+    )
+  }
   const aprobado = aprueba(Number(intento.score))
   const modo = MI_PROGRESO.modos[intento.mode as 'teorico' | 'practico' | 'mixto'] ?? intento.mode
 

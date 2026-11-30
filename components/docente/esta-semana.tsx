@@ -10,7 +10,7 @@ import { SubirPrograma } from '@/components/docente/subir-programa'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tarea'
 import { temaCorto } from '@/lib/alumnos-docente'
-import { textoParaCopiar, type FilaDeLaSemana } from '@/lib/esta-semana'
+import { partesDelAlumno, textoParaCopiar, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
 import { ESTA_SEMANA as T, MIS_ALUMNOS } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -193,11 +193,15 @@ function FilaAlumno({ fila }: { fila: FilaDeLaSemana }) {
     <li className="flex flex-col gap-1 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3" data-fila-semana>
       <div className="min-w-0">
         <p className="cuerpo-s font-semibold text-texto">{fila.nombre}</p>
-        <p className={cn('nota', fila.practico ? 'text-texto-suave' : 'text-flojo')}>
-          {fila.practico
-            ? [T.practico, T.ejercicios(fila.ejercicios), fila.porcentaje === null ? null : T.bien(fila.porcentaje)].filter(Boolean).join(' · ')
-            : T.noPractico}
-        </p>
+        {partesDelAlumno(fila).length > 0 ? (
+          partesDelAlumno(fila).map((linea) => (
+            <p key={linea} className="nota text-texto-suave">
+              {linea}
+            </p>
+          ))
+        ) : (
+          <p className={cn('nota', fila.activo ? 'text-texto-suave' : 'text-flojo')}>{fila.activo ? T.practico : T.noPractico}</p>
+        )}
       </div>
       {fila.temaMasFlojo && (
         <p className="nota shrink-0 text-texto-suave">

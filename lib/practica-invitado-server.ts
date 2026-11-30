@@ -7,6 +7,7 @@
  */
 import { sql } from '@/lib/db'
 import { readUsageWindow } from '@/lib/ai-usage'
+import { abiertosDeLaColumna, abiertosVivos } from '@/lib/practica-temas'
 import {
   practicaDeInvitadosPrendida,
   practicasQueQuedan,
@@ -39,7 +40,8 @@ export async function gruposDelInvitado(userId: string): Promise<GrupoDelInvitad
   const con055 = await tieneLa055()
   const filas = (await sql`
     SELECT c.teacher_program_id, c.status, p.units, p.subject_name, p.nivel, p.grado,
-           to_jsonb(c) -> 'practica_invitados' AS practica_invitados
+           to_jsonb(c) -> 'practica_invitados' AS practica_invitados,
+           to_jsonb(c) -> 'practica_temas' AS practica_temas
     FROM classroom_members m
     JOIN classrooms c ON c.id = m.classroom_id
     JOIN teacher_programs p ON p.id = c.teacher_program_id
@@ -50,6 +52,8 @@ export async function gruposDelInvitado(userId: string): Promise<GrupoDelInvitad
     teacherProgramId: Number(fila.teacher_program_id),
     abierto: fila.status === 'open',
     practicaInvitados: practicaDeInvitadosPrendida(fila.practica_invitados, con055),
+    // AK1: sin la 056 la columna no existe y llega NULL: todo el temario.
+    temasAbiertos: abiertosVivos(Array.isArray(fila.units) ? (fila.units as GrupoDelInvitado['units']) : [], abiertosDeLaColumna(fila.practica_temas)),
     subjectName: typeof fila.subject_name === 'string' ? fila.subject_name : '',
     nivel: typeof fila.nivel === 'string' ? fila.nivel : null,
     grado: typeof fila.grado === 'string' ? fila.grado : null,

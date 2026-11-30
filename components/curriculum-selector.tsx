@@ -37,7 +37,7 @@ import { ERRORES } from '@/lib/textos'
 
 type QuizMode = 'teorico' | 'practico' | 'mixto'
 
-const ETIQUETA_MODO: Record<QuizMode, string> = { teorico: 'Teórico', practico: 'Práctico', mixto: 'Mixto' }
+const ETIQUETA_MODO: Record<QuizMode, string> = { teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' }
 const ETIQUETA_DIFICULTAD = { basico: 'Básico', intermedio: 'Intermedio', avanzado: 'Avanzado' } as const
 
 interface Eje {

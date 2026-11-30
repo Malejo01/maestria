@@ -1,6 +1,7 @@
 ﻿import { sql } from '@/lib/db'
 import { auth } from '@/auth'
 import { NextResponse } from 'next/server'
+import { intentoParaElAlumno } from '@/lib/diagnostico-intento'
 
 export async function GET(
   req: Request,
@@ -19,22 +20,31 @@ export async function GET(
     // Verificar que el intento pertenece al usuario (user_id = clerk_id directamente)
     const attempt = await sql`
       SELECT 
-        id,
-        subject,
-        mode,
-        topics,
-        total_questions,
-        correct_answers,
-        incorrect_answers,
-        score,
-        passed,
-        completed_at
-      FROM quiz_attempts
-      WHERE id = ${attemptId} AND user_id = ${userId}
+        att.id,
+        att.subject,
+        att.mode,
+        att.topics,
+        att.total_questions,
+        att.correct_answers,
+        att.incorrect_answers,
+        att.score,
+        att.passed,
+        att.completed_at,
+        (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico
+      FROM quiz_attempts att
+      LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
+      WHERE att.id = ${attemptId} AND att.user_id = ${userId}
     `
 
     if (attempt.length === 0) {
       return NextResponse.json({ error: 'Intento no encontrado' }, { status: 404 })
+    }
+
+    // AK: un diagnóstico no es una nota. Al alumno no se le manda cómo le fue
+    // (ni el puntaje ni cuál respondió bien); el docente lo ve en su ficha.
+    if (attempt[0].es_diagnostico === true) {
+      return NextResponse.json({ attempt: intentoParaElAlumno(attempt[0]), answers: [] })
     }
 
     // Obtener las respuestas del intento
@@ -59,7 +69,7 @@ export async function GET(
     `
 
     return NextResponse.json({
-      attempt: attempt[0],
+      attempt: intentoParaElAlumno(attempt[0]),
       answers
     })
 

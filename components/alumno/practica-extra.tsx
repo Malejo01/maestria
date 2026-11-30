@@ -29,7 +29,7 @@ interface Reserva {
  * No aparece si el plan del docente venció, si es un diagnóstico o sin la 036.
  * Con el tope del día (3) alcanzado, en su lugar va el texto del tope.
  */
-export function PracticaExtra({ asignacionId }: { asignacionId: number }) {
+export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number; etiqueta?: string }) {
   const [estado, setEstado] = useState<EstadoDePracticaExtra | null>(null)
   const [armando, setArmando] = useState(false)
   const startQuiz = useAppStore((s) => s.startQuiz)
@@ -114,7 +114,7 @@ export function PracticaExtra({ asignacionId }: { asignacionId: number }) {
     <div className="space-y-1">
       <Boton variante="secundario" ancho disabled={armando} onClick={() => void practicar()} className="min-h-12 whitespace-normal">
         {armando ? <Cargando /> : <RefreshCw aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />}
-        {armando ? T.armando : T.boton}
+        {armando ? T.armando : (etiqueta ?? T.boton)}
       </Boton>
       <p className="nota text-center text-texto-suave">
         {T.detalle} {estado ? T.quedan(estado.restantes) : ''}

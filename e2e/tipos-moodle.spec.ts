@@ -300,7 +300,7 @@ test('F8 · el docente elige un tipo de "Más tipos (como en Moodle)" y la gener
   await grupo.click()
   await page.getByRole('button', { name: /Emparejamiento/ }).click()
   await expect(page.getByRole('button', { name: /Emparejamiento/ })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: /^(Examen práctico|Práctico:)/ }).click()
+  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
   // El docente elige qué hacer con el cuestionario; recién ahí se genera.
   await page.getByRole('dialog').getByRole('button', { name: 'Realizar' }).click()
   await expect.poll(() => JSON.stringify(pedido?.questionTypes ?? null), { timeout: 30_000 }).toContain('matching')
@@ -340,7 +340,7 @@ test('U1 · si un tipo pedido no se puede, el docente ve por qué', async ({ pag
   await page.getByRole('button', { name: /Más tipos \(como en Moodle\)/ }).click()
   await page.getByRole('button', { name: /Emparejamiento/ }).click()
   await page.getByRole('button', { name: /Calculada/ }).click()
-  await page.getByRole('button', { name: /^(Examen práctico|Práctico:)/ }).click()
+  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Realizar' }).click()
   const aviso = page.getByText('No armamos preguntas de tipo calculada porque esta unidad no tiene cálculos.').first()
   await expect(aviso).toBeVisible({ timeout: 30_000 })

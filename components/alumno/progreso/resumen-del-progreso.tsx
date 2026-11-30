@@ -10,23 +10,30 @@ import { cn } from '@/lib/utils'
 export function ResumenDelProgreso({
   total,
   promedio,
+  notaDeTareas = null,
   materia,
   aReforzar,
 }: {
   total: number
+  /** Promedio de la práctica (sin tareas). */
   promedio: number | null
+  /** AK3 · La nota de las tareas, aparte del promedio de práctica. */
+  notaDeTareas?: number | null
   materia: string
   aReforzar: number
 }) {
   const filas: { valor: string; etiqueta: string; detalle?: string }[] = [
     { valor: String(total), etiqueta: MI_PROGRESO.cuestionarios },
+    ...(notaDeTareas !== null
+      ? [{ valor: formatearNumero(notaDeTareas, { decimales: 1 }), etiqueta: MI_PROGRESO.resumen.notaDeTareas, detalle: materia === 'all' ? undefined : materia }]
+      : []),
     ...(promedio !== null
       ? [{ valor: formatearNumero(promedio, { decimales: 1 }), etiqueta: MI_PROGRESO.resumen.promedio, detalle: materia }]
       : []),
     { valor: String(aReforzar), etiqueta: MI_PROGRESO.resumen.aReforzar },
   ]
   return (
-    <dl aria-label={MI_PROGRESO.resumen.etiqueta} className={cn('grid gap-3', filas.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
+    <dl aria-label={MI_PROGRESO.resumen.etiqueta} className={cn('grid gap-3', filas.length === 4 ? 'grid-cols-2 sm:grid-cols-4' : filas.length === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
       {filas.map((fila) => (
         <div key={fila.etiqueta} className="rounded-lg border border-borde bg-superficie-tarjeta p-3">
           <dd className="titulo-m tabular-nums text-texto">{fila.valor}</dd>

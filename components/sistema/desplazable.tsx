@@ -40,8 +40,8 @@ export function Desplazable({ children, className, indicio = 'Hay más a la dere
   }, [medir])
 
   return (
-    <div className="relative">
-      <div ref={ref} onScroll={medir} className={cn('overflow-x-auto', className)} data-desplazable>
+    <div className="relative min-w-0 max-w-full">
+      <div ref={ref} onScroll={medir} className={cn('max-w-full overflow-x-auto', className)} data-desplazable>
         {children}
       </div>
       {hayMas && (

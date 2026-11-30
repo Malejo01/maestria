@@ -243,6 +243,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
           previousQuestionIds: getUsedQuestionIds(),
           // J3: para que el servidor sume lo pedagógico de las fichas del grupo.
           ...(subject.source === 'teacher' && subject.programId ? { teacherProgramId: subject.programId } : {}),
+          // AK1: sólo la práctica del temario dentro de un grupo se limita a los temas que el docente abrió.
+          ...(classroomId ? { origen: 'practica-grupo' } : {}),
         })
       })
       
@@ -330,7 +332,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         teacherProgramId,
-        title: `${subject.name} - ${mode === 'teorico' ? 'Teórico' : mode === 'practico' ? 'Práctico' : 'Mixto'} - ${new Date().toLocaleDateString('es-AR')}`,
+        title: `${subject.name} - ${mode === 'teorico' ? 'Teoría' : mode === 'practico' ? 'Ejercicios' : 'Teoría y ejercicios'} - ${new Date().toLocaleDateString('es-AR')}`,
         subjectName: subject.name,
         mode,
         status,

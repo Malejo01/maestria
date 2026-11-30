@@ -31,7 +31,8 @@ import {
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
 import type { FichaAlumno as Ficha } from '@/lib/alumnos-docente-server'
-import { CHIP_TEMA, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES } from '@/lib/textos'
+import { formatearNotaDeTareas, type DosPoblaciones } from '@/lib/dos-poblaciones'
+import { CHIP_TEMA, DOS_POBLACIONES, REPORTE_DOS, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
@@ -167,6 +168,8 @@ export function FichaAlumno({ userId }: { userId: string }) {
               : T.nuncaPractico}
             {ficha.sinCuenta ? ` · ${T.sinCuenta}` : ''}
           </p>
+          {/* AK3: lo evaluado y lo practicado, arriba y a la vista, antes de los formularios. */}
+          {ficha.poblaciones && <DosTarjetas poblaciones={ficha.poblaciones} temaQueMejoro={ficha.temaQueMejoro ?? null} />}
           {sinPrograma && (
             <p className="mt-2 flex flex-wrap items-center gap-2">
               <span className="nota font-semibold text-flojo">{sinPrograma.texto}</span>
@@ -263,6 +266,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
           </ul>
         )}
       </section>
+
 
       <section className={TARJETA} aria-labelledby="ficha-practicas">
         <h2 id="ficha-practicas" className="titulo-m text-texto">
@@ -464,5 +468,40 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
         {estado === 'guardado' ? T.contexto.guardado : estado === 'fallo' ? T.contexto.fallo : ''}
       </p>
     </form>
+  )
+}
+
+
+/** AK3 · Lo evaluado y lo practicado, en dos tarjetas que no se mezclan: la nota es sólo de las tareas; la práctica no lleva nota. */
+function DosTarjetas({ poblaciones, temaQueMejoro }: { poblaciones: DosPoblaciones; temaQueMejoro: string | null }) {
+  const { tareas, practica } = poblaciones
+  return (
+    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <section className="rounded-md border border-borde bg-superficie-suave p-3" aria-labelledby="ficha-tareas">
+        <h2 id="ficha-tareas" className="cuerpo font-bold text-texto">
+          {REPORTE_DOS.tareas.titulo}
+        </h2>
+        {tareas.nota === null ? (
+          <p className="cuerpo-s mt-2 text-texto-suave">{REPORTE_DOS.tareas.vacio}</p>
+        ) : (
+          <>
+            <p className="cuerpo mt-2 text-texto">
+              {REPORTE_DOS.tareas.nota}: <span className="font-bold tabular-nums">{formatearNotaDeTareas(tareas.nota)}</span>
+            </p>
+            <p className="nota mt-1 text-texto-suave">{REPORTE_DOS.tareas.detalle}</p>
+          </>
+        )}
+      </section>
+      <section className="rounded-md border border-borde bg-superficie-suave p-3" aria-labelledby="ficha-practica">
+        <h2 id="ficha-practica" className="cuerpo font-bold text-texto">
+          {REPORTE_DOS.practica.titulo}
+        </h2>
+        {practica.ejercicios === 0 ? (
+          <p className="cuerpo-s mt-2 text-texto-suave">{DOS_POBLACIONES.practica.sin}</p>
+        ) : (
+          <p className="cuerpo mt-2 text-texto">{REPORTE_DOS.practica.resumen(practica.ejercicios, practica.mejora, temaQueMejoro)}</p>
+        )}
+      </section>
+    </div>
   )
 }

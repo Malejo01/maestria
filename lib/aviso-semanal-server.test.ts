@@ -25,7 +25,8 @@ vi.mock('@/lib/esta-semana-server', () => ({
     const r = resumenes[id] ?? { total: 0, practicaron: 0 }
     return {
       resumen: {
-        filas: Array.from({ length: r.total }, (_, i) => ({ nombre: `A${i}`, practico: i < r.practicaron, intentos: i < r.practicaron ? 1 : 0, ejercicios: 5, correctas: 4, calificadas: 5, porcentaje: 80, temaMasFlojo: null })),
+        conActividad: r.practicaron,
+        filas: Array.from({ length: r.total }, (_, i) => ({ nombre: `A${i}`, practico: i < r.practicaron, activo: i < r.practicaron, intentos: i < r.practicaron ? 1 : 0, ejercicios: 5, correctas: 4, calificadas: 5, porcentajePractica: 80, notaDeTareas: null, temaMasFlojo: null })),
         total: r.total,
         practicaron: r.practicaron,
         frase: 'x',

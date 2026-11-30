@@ -62,7 +62,7 @@ export function InformeParaImprimir({ grupoId, nombre, materia }: { grupoId: num
             <p className="nota mt-1 text-texto-suave">
               {T.fecha(hoy)}
               {informe.summary &&
-                ` · ${T.resumen(informe.summary.studentCount, formatScore(informe.summary.groupAverage), informe.summary.totalAttempts)}`}
+                ` · ${T.resumen(informe.summary.studentCount, formatScore(informe.summary.groupAverage), informe.summary.tareasEntregadas ?? 0)}`}
             </p>
           </header>
 

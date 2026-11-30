@@ -36,6 +36,7 @@ import type {
   AttemptAnswer,
   SubjectIconName,
   SubjectModeTotals,
+  MejorDeTarea,
   ReinforceTopic,
 } from '@/lib/types'
 
@@ -70,6 +71,7 @@ function HistoryPageContent() {
   // no de `attempts`, que son las 20 más recientes. Ver `SubjectModeTotals`
   // en lib/types.ts.
   const [totals, setTotals] = useState<SubjectModeTotals[]>([])
+  const [mejoresDeTareas, setMejoresDeTareas] = useState<MejorDeTarea[]>([])
   const [reinforce, setReinforce] = useState<ReinforceTopic[]>([])
   // O2: los temas superados (3 aciertos seguidos, o los marcó el docente).
   const [dominados, setDominados] = useState<TemaDominado[]>([])
@@ -112,6 +114,7 @@ function HistoryPageContent() {
         attempts?: QuizAttempt[]
         mastery?: TopicMastery[]
         totals?: SubjectModeTotals[]
+        mejoresDeTareas?: MejorDeTarea[]
         reinforce?: ReinforceTopic[]
         dominados?: TemaDominado[]
         aReforzar?: WeakPoint[]
@@ -122,6 +125,7 @@ function HistoryPageContent() {
         setAttempts(res.data.attempts || [])
         setMastery(res.data.mastery || [])
         setTotals(res.data.totals || [])
+        setMejoresDeTareas(res.data.mejoresDeTareas || [])
         setReinforce(res.data.reinforce || [])
         setDominados(res.data.dominados || [])
         setAReforzar(res.data.aReforzar || [])
@@ -207,8 +211,8 @@ function HistoryPageContent() {
    *     al terminar cada cuestionario.
    */
   const stats = useMemo(
-    () => computeHistoryStats(totals, reinforce, selectedSubjectFilter, modeFilter),
-    [totals, reinforce, selectedSubjectFilter, modeFilter]
+    () => computeHistoryStats(totals, reinforce, selectedSubjectFilter, modeFilter, mejoresDeTareas),
+    [totals, reinforce, selectedSubjectFilter, modeFilter, mejoresDeTareas]
   )
 
   // P7: "A reforzar" sale de la base (lo superado ya no está: va en "Ya lo dominás").
@@ -222,7 +226,8 @@ function HistoryPageContent() {
    * lo es. Con el filtro en "todas" la tarjeta directamente no existe y la fila
    * queda en dos columnas.
    */
-  const mostrarPromedio = selectedSubjectFilter !== 'all' && stats.promedio !== null
+  // AK3: el promedio es de la práctica y la nota es de las tareas: dos tarjetas, nunca un número que las junte.
+  const mostrarPromedio = selectedSubjectFilter !== 'all'
 
   const handleExpandAttempt = async (attemptId: string) => {
     if (expandedAttempt === attemptId) {
@@ -363,6 +368,7 @@ function HistoryPageContent() {
               <ResumenDelProgreso
                 total={stats.total}
                 promedio={mostrarPromedio ? stats.promedio : null}
+                notaDeTareas={mostrarPromedio ? stats.notaDeTareas : null}
                 materia={selectedSubjectFilter}
                 aReforzar={stats.temasAReforzar}
               />

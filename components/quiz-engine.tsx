@@ -648,7 +648,8 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
       // Auto-save tip to student's tips chest / misconceptions.
       // Never from the teacher preview — it would file the tip under the
       // teacher's own account as if they had got the question wrong.
-      if (!isPreviewMode && data.tipText && config?.subjectName && currentQuestion.topicName) {
+      // AK: un diagnóstico (devolución al final) no deja apuntes en «a reforzar».
+      if (!isPreviewMode && !alFinal && data.tipText && config?.subjectName && currentQuestion.topicName) {
         fetch('/api/user/tips', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -667,7 +668,7 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
     } finally {
       setIsLoadingExplanation(false)
     }
-  }, [currentQuestion, currentAnswer, config, detailedExplanation, isPreviewMode])
+  }, [currentQuestion, currentAnswer, config, detailedExplanation, isPreviewMode, alFinal])
 
   const handleExit = useCallback(() => {
     if (isPreviewMode) {

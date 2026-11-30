@@ -303,10 +303,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     value={teacherProgramFilters.mode}
                     onChange={(event) => setTeacherProgramFilters({ mode: event.target.value as '' | 'teorico' | 'practico' | 'mixto' })}
                   >
-                    <option value="">Modo (todos)</option>
-                    <option value="teorico">Teorico</option>
-                    <option value="practico">Practico</option>
-                    <option value="mixto">Mixto</option>
+                    <option value="">Tipo de preguntas (todos)</option>
+                    <option value="teorico">Teoría</option>
+                    <option value="practico">Ejercicios</option>
+                    <option value="mixto">Teoría y ejercicios</option>
                   </select>
                   <input
                     className="border rounded-md px-3 py-2 bg-background text-sm sm:col-span-2"

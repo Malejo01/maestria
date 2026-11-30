@@ -387,8 +387,6 @@ export const ESTA_SEMANA = {
   },
   practico: 'Practicó',
   noPractico: 'No practicó',
-  ejercicios: (n: number) => (n === 1 ? '1 ejercicio' : `${n} ejercicios`),
-  bien: (pct: number) => `${pct} % bien`,
   leFalta: 'Le falta',
   copiar: 'Copiar resumen',
   copiado: 'Copiado',
@@ -472,7 +470,8 @@ export const MIS_ALUMNOS = {
     ultima: 'Última práctica',
     practicas: 'Prácticas',
     tareas: 'Tareas entregadas',
-    aciertos: 'Aciertos',
+    aciertos: 'Aciertos en práctica',
+    notaDeTareas: 'Nota de tareas',
     flojo: 'Tema más flojo',
     sinDato: 'Sin datos',
   },
@@ -916,7 +915,7 @@ export const WIZARD_TEMARIO = {
     complejidad: 'Complejidad',
     complejidades: ['Básica', 'Intermedia', 'Avanzada'],
     enfoque: 'Enfoque',
-    enfoques: { teorico: 'Teórico', practico: 'Práctico', mixto: 'Mixto' },
+    enfoques: { teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
     metodologia: 'Tu metodología de enseñanza',
     metodologiaAyuda:
       'Contanos cómo te gusta enseñar esta materia. Lo tenemos en cuenta al generar los cuestionarios, así se parecen a tus clases y no a un examen genérico.',
@@ -1062,7 +1061,7 @@ export const MIS_TAREAS = {
     detalle: 'Elegís los temas y MaestrIA arma las preguntas. Las revisás antes de mandarlas.',
   },
   preguntas: (n: number) => (n === 1 ? '1 pregunta' : `${n} preguntas`),
-  modo: { teorico: 'Teórica', practico: 'Práctica', mixto: 'Teórica y práctica' },
+  modo: { teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
   mandar: 'Mandar a mi grupo',
   /** AB7: el paso de revisión se llama como lo que hace. */
   revisar: 'Revisá y aprobá',
@@ -1263,7 +1262,7 @@ export const MIS_GRUPOS = {
   },
   resumen: (codigo: string, alumnos: number, tareas: number) =>
     `Código ${codigo} · ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`} · ${tareas === 1 ? '1 tarea mandada' : `${tareas} tareas mandadas`}`,
-  armar: 'Armar diagnóstico o práctica',
+  armar: 'Armar diagnóstico',
   cerrar: 'Cerrar grupo',
   copiar: 'Copiar link',
   copiado: 'Copiado',
@@ -1418,8 +1417,9 @@ export const INFORME_IMPRESO = {
   ayuda: 'Se imprime en A4. Para guardarlo como PDF, elegí "Guardar como PDF" en la impresora.',
   titulo: (grupo: string) => `Informe del grupo ${grupo}`,
   fecha: (fecha: string) => `Al ${fecha}`,
-  resumen: (alumnos: number, promedio: string, resueltos: number) =>
-    `${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`} · promedio ${promedio} · ${resueltos === 1 ? '1 cuestionario resuelto' : `${resueltos} cuestionarios resueltos`}`,
+  // AK3: la nota es sólo de tareas; la práctica no se promedia con ellas.
+  resumen: (alumnos: number, nota: string, tareas: number) =>
+    `${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`} · nota de tareas ${nota} · ${tareas === 1 ? '1 tarea entregada' : `${tareas} tareas entregadas`}`,
   planilla: 'Planilla',
   temas: 'Temas flojos del grupo',
   temasColumnas: ['Tema', 'Aciertos', 'Alumnos'],
@@ -1579,8 +1579,9 @@ export const PAGINA_DEL_GRUPO = {
   },
   resumen: {
     alumnos: 'alumnos',
-    promedio: 'promedio del grupo',
-    resueltos: 'cuestionarios resueltos',
+    promedio: 'nota de tareas del grupo',
+    resueltos: 'tareas entregadas',
+    practica: 'ejercicios de práctica',
     sinActividad: 'sin actividad',
   },
   planilla: {
@@ -1600,9 +1601,14 @@ export const PAGINA_DEL_GRUPO = {
       cerrado: 'El grupo está cerrado, así que nadie puede entrar con el link. Abrilo para que se sumen alumnos.',
     },
     alumno: 'Alumno',
-    resueltos: 'Resueltos',
-    promedio: 'Promedio',
-    mejor: 'Mejor',
+    resueltos: 'Tareas hechas',
+    promedio: 'Nota de tareas',
+    /** El detalle de la columna (title del encabezado y pie). */
+    promedioDetalle: 'De cada tarea cuenta el mejor intento.',
+    mejor: 'Mejor nota',
+    practica: 'Práctica',
+    ejercicios: (n: number) => (n === 1 ? '1 ejercicio' : `${n} ejercicios`),
+    sinTareas: 'Sin tareas hechas todavía',
     temasFlojos: 'Temas flojos',
     ultimaActividad: 'Última actividad',
     sinVerificar: 'sin verificar',
@@ -1631,8 +1637,8 @@ export const PAGINA_DEL_GRUPO = {
       trayendo: 'Trayendo…',
     },
     copiados: (n: number) => (n === 1 ? '1 alumno ahora también está en este grupo.' : `${n} alumnos ahora también están en este grupo.`),
-    pie: 'Tocá el nombre para ver todo lo que hizo. Los "sin verificar" entraron con su nombre, sin cuenta.',
-    columnas: ['Alumno', 'Verificado', 'Resueltos', 'Promedio', 'Mejor nota', 'Aprobados', 'Última actividad', 'Temas flojos'],
+    pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. Los "sin verificar" entraron con su nombre, sin cuenta.',
+    columnas: ['Alumno', 'Verificado', 'Tareas hechas', 'Nota de tareas', 'Mejor nota', 'Aprobados', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
     // M4: ordenar, buscar y filtrar.
     buscar: 'Buscar por nombre',
     filtros: {
@@ -1735,7 +1741,7 @@ export const PAGINA_DEL_GRUPO = {
     vacio: {
       titulo: 'Todavía no armaste un diagnóstico ni una práctica',
       detalle: 'Un diagnóstico te dice qué sabe cada alumno antes de empezar; una práctica refuerza lo que le cuesta. Lo armás en un minuto y lo revisás antes de mandarlo.',
-      armar: 'Armar diagnóstico o práctica',
+      armar: 'Armar diagnóstico',
       cerrado: 'El grupo está cerrado: abrilo para armar un diagnóstico o una práctica.',
     },
   },
@@ -1820,7 +1826,9 @@ export const MIS_TAREAS_ALUMNO = {
     accion: 'Practicar el temario',
   },
   empezar: 'Empezar tarea',
-  volverAHacer: 'Volver a hacerla',
+  volverAHacer: 'Hacer otro intento',
+  /** AK2: con los intentos usados, lo que queda es practicar los mismos temas (sin nota). */
+  practicarLosMismos: 'Practicar los mismos temas',
   /** AD1: el diagnóstico se ve distinto: sin nota y sin asustar. */
   diagnostico: {
     etiqueta: 'Diagnóstico',
@@ -1829,14 +1837,32 @@ export const MIS_TAREAS_ALUMNO = {
     hecho: 'Ya lo rendiste',
   },
   desde: (fecha: string) => `desde el ${fecha}`,
-  hasta: (fecha: string) => `hasta el ${fecha}`,
+  hasta: (fecha: string) => `Hasta el ${fecha}`,
   intentos: (hechos: number, maximo: number | null) =>
-    maximo ? `${hechos} de ${maximo} ${maximo === 1 ? 'intento' : 'intentos'}` : hechos === 0 ? 'sin empezar' : `la hiciste ${hechos} ${hechos === 1 ? 'vez' : 'veces'}`,
-  mejorNota: (nota: string) => `tu mejor nota: ${nota}`,
-  accesos: {
-    etiqueta: 'Qué más podés hacer',
-    practicar: { titulo: 'Practicar', detalle: 'Elegí la materia y los temas, y practicá por tu cuenta.' },
-    progreso: { titulo: 'Mi progreso', detalle: 'Cómo te va en cada tema, lo que hiciste y tus tips.' },
+    maximo
+      ? hechos >= maximo
+        ? `Usaste ${maximo === 1 ? 'tu único intento' : `los ${maximo} intentos`}`
+        : `Te ${maximo - hechos === 1 ? 'queda' : 'quedan'} ${maximo - hechos} de ${maximo} ${maximo === 1 ? 'intento' : 'intentos'}`
+      : hechos === 0 ? 'sin empezar' : `la hiciste ${hechos} ${hechos === 1 ? 'vez' : 'veces'}`,
+  mejorNota: (nota: string) => `Tu mejor nota: ${nota}`,
+  /** AK2: /aulas en dos secciones. */
+  secciones: {
+    tareas: 'Tareas',
+    tareasDetalle: 'Lo que te mandó tu profe, con fecha e intentos.',
+    practicar: 'Practicar sin nota',
+    practicarDetalle: 'Temas que abrió tu profe. Entrá cuando quieras: cada vez hay preguntas nuevas y no cuenta para tu nota.',
+    practicarTema: (tema: string) => `Practicar ${tema}`,
+    cantidadDeTemas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
+    variosTemas: 'Elegir varios temas',
+    cerrarVariosTemas: 'Cerrar',
+    temasDeTuProfe: 'Temas de tu profe',
+    temasDeTuProfeDetalle: 'Un clic y practicás ese tema, sin nota.',
+    porTuCuenta: 'Practicar por tu cuenta',
+    sinTemas: 'Tu profe todavía no abrió temas para practicar. Mientras tanto podés practicar por tu cuenta.',
+    porMiCuenta: 'Practicar por mi cuenta',
+    armando: 'Armando tus preguntas…',
+    noSePudo: 'No pudimos armar la práctica',
+    noSePudoDetalle: 'Probá de nuevo en un rato.',
   },
   grupos: {
     titulo: 'Mis grupos',
@@ -1878,8 +1904,8 @@ export const MI_PROGRESO = {
   // O4: lo que hace el alumno son cuestionarios (tareas y prácticas), no "evaluaciones".
   cuestionarios: 'Cuestionarios',
   ultimos: 'Lo último que hiciste',
-  modos: { all: 'Todos', teorico: 'Teórico', practico: 'Práctico', mixto: 'Mixto' },
-  filtroModo: 'Modo',
+  modos: { all: 'Todos', teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
+  filtroModo: 'Tipo de preguntas',
   // AF4: la disposición nueva de «Lo que hice».
   sinSesion: { titulo: 'Iniciá sesión', detalle: 'Iniciá sesión para ver tu historial de prácticas.', boton: 'Iniciar sesión' },
   queCargamos: 'tu historial',
@@ -1887,7 +1913,7 @@ export const MI_PROGRESO = {
     titulo: 'Sin temas pendientes',
     detalle: 'A medida que practiques, los temas donde tengas más errores van a aparecer acá para que los puedas reforzar.',
   },
-  resumen: { etiqueta: 'Resumen', promedio: 'Promedio de práctica', aReforzar: 'A reforzar' },
+  resumen: { etiqueta: 'Resumen', promedio: 'Promedio de práctica', notaDeTareas: 'Nota de tareas', aReforzar: 'A reforzar' },
   filtros: { titulo: 'Filtrar', materia: 'Materia', todasLasMaterias: 'Todas las materias' },
   sinIntentos: 'Todavía no hiciste ningún cuestionario.',
   /** AG4 · Para qué sirve esta pantalla, debajo de «Todavía no hiciste…». */
@@ -1896,6 +1922,9 @@ export const MI_PROGRESO = {
   empezar: 'Empezar a practicar',
   aprobado: 'Aprobado',
   desaprobado: 'Desaprobado',
+  /** AK: un diagnóstico no lleva nota para el alumno. */
+  diagnosticoHecho: (fecha: string) => `Diagnóstico hecho el ${fecha}`,
+  diagnosticoSinNota: 'No lleva nota: tu docente lo usa para saber por dónde empezar.',
   verRespuestas: (materia: string, fecha: string) => `Ver las respuestas de ${materia}, ${fecha}`,
   bien: 'Bien',
   mal: 'Mal',
@@ -2862,7 +2891,11 @@ export const INFORME_FAMILIA = {
     materias: (materias: string) => `En ${materias}`,
     practico: (n: number) => (n === 0 ? 'Todavía no practicó.' : n === 1 ? 'Practicó 1 cuestionario.' : `Practicó ${n} cuestionarios.`),
     ultimaVez: (fecha: string) => `La última vez fue el ${fecha}.`,
-    aciertos: (pct: number) => `En los últimos 30 días acertó el ${pct} % de las respuestas.`,
+    // AK3: la nota es de las tareas; lo practicado por su cuenta va aparte y sin nota.
+    tareas: (nota: string) => `En las tareas de este período: nota ${nota}.`,
+    sinTareas: 'Todavía sin tareas hechas.',
+    practicaPropia: (n: number, mejora: number | null) =>
+      `Practicó por su cuenta ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}${mejora !== null && mejora > 0 ? ' y fue acertando más' : ''}.`,
     dominados: 'Lo que ya domina',
     aReforzar: 'Lo que tiene que reforzar',
     enCamino: 'Lo que está practicando',
@@ -3513,6 +3546,34 @@ export const PRACTICA_SIN_CUENTA = {
 } as const
 
 /**
+ * AK1 · Los temas que el docente abre a la práctica de su grupo, y (AK2) cómo
+ * lo ve el alumno. «Práctica» acá es la del temario, sin nota: no es el modo
+ * «práctico» del cuestionario (ése habla de «aplicar lo aprendido»).
+ */
+export const PRACTICA_TEMAS = {
+  docente: {
+    titulo: 'Temas para practicar',
+    detalle:
+      'Temas que abrís para que practiquen sin nota. Practican las veces que quieran, con preguntas nuevas cada vez. Los invitados pueden hacer hasta 3 por día.',
+    todos: (temas: number) => (temas === 1 ? 'Abriste el único tema del temario para practicar.' : `Abriste todo el temario para practicar (${temas} temas).`),
+    algunos: (abiertos: number, total: number) => `Abriste ${abiertos} de ${total} temas para practicar.`,
+    elegir: 'Elegir temas',
+    elegirOtros: 'Cambiar los temas',
+    marcarUnidad: (nombre: string) => `Todos los temas de ${nombre}`,
+    todoElTemario: 'Todo el temario',
+    guardar: 'Guardar temas',
+    cancelar: 'Cancelar',
+    guardado: 'Listo, esos temas quedan abiertos para practicar.',
+    guardadoTodo: 'Listo, todo el temario queda abierto para practicar.',
+    sinElegir: 'Elegí al menos un tema, o tocá «Todo el temario».',
+    errorAlGuardar: 'No pudimos guardar los temas. Probá de nuevo en un momento.',
+  },
+  alumno: {
+    rechazo: 'Tu profe todavía no abrió ese tema para practicar. Elegí uno de la lista.',
+  },
+} as const
+
+/**
  * AG5: errores que dicen qué pasó y qué hacer. Los usa `textoDelError`
  * (lib/mensaje-de-error.ts): si lo que llegó es un mensaje técnico (HTTP 500,
  * «Failed to fetch», un JSON roto), se muestra el de acá en vez de ése.
@@ -3581,5 +3642,42 @@ export const CONFIRMAR = {
     detalle: 'Sale de este cuestionario cuando guardes los cambios. Si después querés una parecida, podés pedirla de nuevo.',
     si: 'Sí, quitarla',
     no: 'No quitar',
+  },
+} as const
+
+/** AK3 · Las dos poblaciones del reporte: tareas (con nota) y práctica (sin nota). Nunca un promedio que las mezcle. */
+export const REPORTE_DOS = {
+  /** «Esta semana»: dos líneas cortas por alumno, una por población. */
+  semana: {
+    tareas: (nota: string) => `Tareas de esta semana: nota ${nota}`,
+    practica: (n: number) => `Práctica: ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'} esta semana`,
+  },
+  tareas: {
+    titulo: 'Tareas',
+    nota: 'Nota de tareas',
+    /** El detalle del informe del docente: de cada tarea cuenta el mejor intento. */
+    detalle: '(mejor intento de cada una)',
+    vacio: 'Todavía sin tareas hechas',
+  },
+  practica: {
+    titulo: 'Práctica (sin nota)',
+    /** Con mejora medida: «14 ejercicios, acierta 12 % más que al empezar». Sin mejora positiva, sólo los ejercicios. */
+    resumen: (n: number, mejora: number | null, tema?: string | null) =>
+      `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}${tema ? `, mejora en ${tema}` : mejora !== null && mejora > 0 ? `, acierta ${mejora} % más que al empezar` : ''}`,
+  },
+} as const
+
+export const DOS_POBLACIONES = {
+  tareas: {
+    titulo: 'Nota de tareas',
+    nota: (nota: string) => `Nota de tareas: ${nota}`,
+    sin: 'Sin tareas entregadas todavía',
+  },
+  practica: {
+    titulo: 'Práctica',
+    ejercicios: (n: number) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`,
+    frase: (ejercicios: string) => `Práctica: ${ejercicios}`,
+    mejora: (puntos: number) => `mejora de ${puntos} ${puntos === 1 ? 'punto' : 'puntos'}`,
+    sin: 'Sin práctica todavía',
   },
 } as const
