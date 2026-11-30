@@ -93,10 +93,10 @@ Pendiente del bloque 1, a propósito:
 
 - [x] ~~**Verificación con sesión real.**~~ Hecha el 15/11 al arrancar el bloque 2, con el ingreso de desarrollo contra staging: las tres pestañas del docente, el redirect de la raíz a `/teacher` y la vista de alumno con su aviso funcionan con sesión. Sigue sin recorrerse el camino por Google (elegir rol → Google → volver sin que la bienvenida pregunte de nuevo): necesita un OAuth client de staging (`docs/staging.md` §2.3).
 - [ ] **Ingreso por email con código**: fuera de este bloque por decisión de Mauro. Necesita proveedor de correo, una key y una migración de tokens de verificación. Va en su propio PR, apagado por variable de entorno.
-- [ ] **El panel docente por dentro es el viejo.** Las tres pestañas muestran las secciones que ya existían (aulas, materias, cuestionarios + crear) con los tokens nuevos aplicados por arrastre. Los bloques 3 y 4 lo rehacen; "+ Alumno" de la referencia llega con el bloque 3.
-- [ ] **El inicio viejo del alumno (`/`) desapareció**: racha, contador y adelanto de tips vivían ahí. Siguen accesibles en Mi progreso; el bloque 6 arma el inicio nuevo con accesos a todo lo que puede hacer (pedido de Mauro).
-- [ ] **Gráficos por tema y planilla por alumno** (pedido de Mauro al elegir maquetas): van en la ficha de alumno, bloque 3.
-- [ ] `components/math-background.tsx` sigue montado en el cuestionario, los resultados y `/practicar` (degradé + grilla de puntos). Se va con el bloque 6.
+- [x] *(Resuelto: bloques 3 a 5, tandas AB a AE y AF1 a AF3 — AF0.)* **El panel docente por dentro es el viejo.** Las tres pestañas muestran las secciones que ya existían (aulas, materias, cuestionarios + crear) con los tokens nuevos aplicados por arrastre. Los bloques 3 y 4 lo rehacen; "+ Alumno" de la referencia llega con el bloque 3.
+- [x] *(Resuelto en el bloque 6 — AF0.)* **El inicio viejo del alumno (`/`) desapareció**: racha, contador y adelanto de tips vivían ahí. Siguen accesibles en Mi progreso; el bloque 6 arma el inicio nuevo con accesos a todo lo que puede hacer (pedido de Mauro).
+- [x] *(Resuelto: ficha del alumno y planilla M4 — AF0.)* **Gráficos por tema y planilla por alumno** (pedido de Mauro al elegir maquetas): van en la ficha de alumno, bloque 3.
+- [x] *(Resuelto en AF4, #196: el componente se borró.)* `components/math-background.tsx` sigue montado en el cuestionario, los resultados y `/practicar` (degradé + grilla de puntos). Se va con el bloque 6.
 
 ### Bloque 2 — Onboarding docente (rama `rediseno/2-onboarding-docente`)
 
@@ -120,10 +120,10 @@ Decisiones:
 
 Pendiente, a propósito:
 
-- [ ] **El grupo que crea el onboarding no aparece en la lista vieja de "Mis aulas" hasta recargar.** Esa lista se va en el bloque 3.
-- [ ] **Mandar la tarea sigue siendo el flujo viejo** ("Asignar a un aula" en las tareas guardadas). El bloque 5 lo rehace con la pantalla de compartir.
-- [ ] **Nombre del alumno y "qué prepara"** al invitarlo: bloque 3, que sí necesita migración.
-- [ ] No se probó un alumno entrando de verdad para ver el hito 3 completarse en pantalla: la regla está cubierta por tests, el recorrido no.
+- [x] *(Resuelto: esa lista ya no existe — AF0.)* **El grupo que crea el onboarding no aparece en la lista vieja de "Mis aulas" hasta recargar.** Esa lista se va en el bloque 3.
+- [x] *(Resuelto: bloque 5 y AC2 — AF0.)* **Mandar la tarea sigue siendo el flujo viejo** ("Asignar a un aula" en las tareas guardadas). El bloque 5 lo rehace con la pantalla de compartir.
+- [x] *(Resuelto: AE1 y AE2, #182 y #183 — AF0.)* **Nombre del alumno y "qué prepara"** al invitarlo: bloque 3, que sí necesita migración.
+- [x] *(Resuelto: el hito lo reemplazó el arranque (AB4) y `e2e/ad4-salto.spec.ts` recorre alumnos que entran y practican — AF0.)* No se probó un alumno entrando de verdad para ver el hito 3 completarse en pantalla: la regla está cubierta por tests, el recorrido no.
 
 ### Bloque 3 — Panel: Mis alumnos (rama `rediseno/3-mis-alumnos`)
 
@@ -150,7 +150,7 @@ Decisiones:
 
 Pendiente, a propósito:
 
-- [ ] **"Mis grupos" sigue siendo la gestión vieja**, plegada debajo del listado: códigos, tareas mandadas y seguimiento por grupo. Se va cuando el bloque 5 rehaga el envío de tareas.
+- [x] *(Resuelto en AF1, #193.)* **"Mis grupos" sigue siendo la gestión vieja**, plegada debajo del listado: códigos, tareas mandadas y seguimiento por grupo. Se va cuando el bloque 5 rehaga el envío de tareas.
 - [ ] **Cerrar el ciclo de "errores que se le repiten"**: la ficha muestra los `student_misconceptions` sin resolver, y sigue sin haber quién los resuelva (ítem 🔺 del backlog). La ficha del docente es el lugar natural para ese botón.
 - [ ] La ficha no se probó con un alumno en dos materias del mismo docente; la regla está en los tests.
 
@@ -176,10 +176,10 @@ Verificado en browser contra staging con un PDF de ejemplo y la IA real: orden d
 
 Pendiente, a propósito:
 
-- [ ] **El interior de los pasos del wizard sigue con la presentación vieja** (1.300 líneas): se cambió el marco, el indicador de pasos, los botones y el vocabulario. Rehacer cada paso por dentro es trabajo aparte.
-- [ ] Las tarjetas de Mis materias siguen siendo un `Card` con `onClick` y doble click para el detalle: no se alcanzan con Tab. El lápiz y el tacho sí son botones.
-- [ ] No hay capturas del wizard: el script de capturas no maneja diálogos.
-- [ ] No se probó con un Word ni con una foto, sólo con PDF.
+- [x] *(Resuelto en AF2, #194.)* **El interior de los pasos del wizard sigue con la presentación vieja** (1.300 líneas): se cambió el marco, el indicador de pasos, los botones y el vocabulario. Rehacer cada paso por dentro es trabajo aparte.
+- [x] *(Resuelto en AF3, #195.)* Las tarjetas de Mis materias siguen siendo un `Card` con `onClick` y doble click para el detalle: no se alcanzan con Tab. El lápiz y el tacho sí son botones.
+- [x] *(Resuelto en AF5, #197, y capturas de AF2.)* No hay capturas del wizard: el script de capturas no maneja diálogos.
+- [x] *(Resuelto en AF6: dos Word y una foto, sin nada que arreglar.)* No se probó con un Word ni con una foto, sólo con PDF.
 
 ### Bloque 5 — Compartir tarea (rama `rediseno/5-compartir-tarea`)
 
@@ -203,9 +203,9 @@ Verificado en browser contra staging: se mandó una tarea real al grupo de Lengu
 
 Pendiente, a propósito:
 
-- [ ] **"Mis grupos"** (la gestión vieja por grupo, plegada en Mis alumnos) sigue existiendo: es donde se ve quién entregó cada tarea, se cierra un grupo o se regenera su código. Mandar tareas ya no pasa por ahí.
+- [x] *(Resuelto en AF1, #193: sigue existiendo a propósito, con la vista nueva.)* **"Mis grupos"** (la gestión vieja por grupo, plegada en Mis alumnos) sigue existiendo: es donde se ve quién entregó cada tarea, se cierra un grupo o se regenera su código. Mandar tareas ya no pasa por ahí.
 - [ ] El paso de compartir no se puede reabrir para una tarea ya mandada sin volver a mandarla (lo cual es inofensivo: la asignación se actualiza, no se duplica).
-- [ ] Sin capturas del diálogo: el script no maneja diálogos. Hay capturas de Mis tareas.
+- [x] *(Resuelto en AF5, #197: `public/ayuda/mandar-tarea.png`.)* Sin capturas del diálogo: el script no maneja diálogos. Hay capturas de Mis tareas.
 - [ ] No se probó con fecha "Hasta" en pantalla; el texto con fecha está cubierto por tests.
 
 ### Bloque 6 — Lado del alumno (rama `rediseno/6-lado-alumno`)
@@ -240,7 +240,7 @@ Lo que el pase rompió y cómo se atrapó (queda escrito porque el script se pue
 Pendiente, a propósito:
 
 - [ ] **Sólo se miró en pantalla una parte**: el cuestionario (una pregunta de opción múltiple, bien y mal), Mis tareas, Mi progreso y el primer paso de Practicar. No se recorrieron la pantalla de resultados, la explicación del error, la revancha, ni los inputs numérico, verdadero/falso y respuesta corta. Cambiaron sólo clases, pero no se vieron.
-- [ ] El interior de `/history` conserva su estructura vieja (tarjetas grandes, filtros), ahora con los tokens. No se rediseñó la disposición.
+- [x] *(Resuelto en AF4, #196.)* El interior de `/history` conserva su estructura vieja (tarjetas grandes, filtros), ahora con los tokens. No se rediseñó la disposición.
 - [ ] La racha de la home vieja no volvió a ningún lado: vivía en localStorage y contaba otra cosa que lo que decía su etiqueta (ver "Tarjetas de resumen de /history").
 - [ ] `tw-animate-css` sigue importado: lo usan los primitivos de `components/ui/`.
 
@@ -425,6 +425,19 @@ Después de leer 16 programas reales de seis institutos (en `C:\Programacion\Mat
 - [ ] **AA4 · El registro de punta a punta** (PR [#170](https://github.com/Malejo01/maestria/pull/170), y el arreglo «Unidad 1: Unidad 1:» en [#169](https://github.com/Malejo01/maestria/pull/169)). No se traba; grabado en `docs/capturas/aa4-registro/`.
 
 **Para decidir (Mauro), salido de AA4:** con la regla de B1 (gratis = 2 particulares + 1 curso de hasta 35), **los alumnos que entran por el link cuentan como curso**: el 3.er alumno que llega por WhatsApp entra gratis y el muro no aparece por ese camino. También: «Compartir» manda sin pasar por «Revisá y aprobá», y el contador puede decir «5 de 2 alumnos». Variables de Vercel y el link del anuncio, en el informe.
+
+## 🎨 Tanda AF — terminar el rediseño: lo viejo que todavía ve un docente nuevo (30/11/2026)
+
+> **Cierre (30/11/2026):** PR #193 a #197, apiladas, cada una con tests y `tsc` en verde por sí sola, **ninguna mergeada**. Sin migraciones. Gemini: USD 0,0059 de 0,05. Informe: [docs/informes/tanda-af-2026-11-29.md](informes/tanda-af-2026-11-29.md), con la tabla de AF0 (los 27 pendientes de los bloques 1 a 7: 9 resueltos en AF, 7 ya resueltos antes, 1 parcial y 10 que siguen, con el motivo). Tildados arriba, en cada bloque.
+
+- [x] **AF0 · Qué de los pendientes del rediseño sigue pendiente** (tabla en el informe).
+- [ ] **AF1 · Mis grupos con la vista nueva** (PR [#193](https://github.com/Malejo01/maestria/pull/193)). Cerrar y reabrir con confirmación y «Deshacer», «Entregaron X de N», «Quién falta», quitar con confirmación; el diagnóstico y la tarea programada no se cierran desde ahí; docente particular con «Tu link para alumnos». `lib/textos.ts` de toda la tanda entra acá.
+- [ ] **AF2 · El interior del armado del temario** (PR [#194](https://github.com/Malejo01/maestria/pull/194)). El wizard separado en pasos (`components/temario/`), `Campo`, `Insignia` y `Opcion` en el sistema, misma lógica; en 390 se lee entero y el pie queda fijo.
+- [ ] **AF3 · Mis materias accesibles** (PR [#195](https://github.com/Malejo01/maestria/pull/195)). La tarjeta es un botón; el foco vuelve a donde estaba.
+- [ ] **AF4 · Lo visual viejo** (PR [#196](https://github.com/Malejo01/maestria/pull/196)). Fuera `math-background`; `/history` con «Ver más» y el dominio por tema agrupado y plegable; «Correctas» e «Incorrectas» como botones. `tw-animate-css` se queda (26 primitivos).
+- [ ] **AF5 · Capturas de diálogos y la ayuda al día** (PR [#197](https://github.com/Malejo01/maestria/pull/197)). `scripts/capturas.mjs` con `ABRIR` y `RECORTE=dialogo`; las 8 guías al día con 8 capturas nuevas.
+- [x] **AF6 · Word y foto** (sin PR): dos Word reales y la foto de AC4 se leen bien; nada que arreglar por el formato.
+- [ ] **AF7 · Recorrido visual** (en `tanda-af/integracion`). [e2e/af7-recorrido.spec.ts](../e2e/af7-recorrido.spec.ts), docente particular y de curso nuevos, sin IA: en verde, un solo resto viejo (arreglado en #196).
 
 ## 🔬 Tanda AD — «el salto pendiente»: diagnóstico → reporte → nivelar → asignar, sin scripts (29–30/11/2026)
 

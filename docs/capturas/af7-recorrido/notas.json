@@ -1,0 +1,2834 @@
+{
+ "particular": {
+  "sello": "30/11 01:51:07",
+  "modalidad": "particular",
+  "alumnoLlegoAHistory": false,
+  "sospechasDeLoViejo": [
+   "agregar-alumno (390): 1 sin foco visible",
+   "tareas-revisa-y-aproba (390): 20 rojizos",
+   "tareas-revisa-y-aproba (1280): 25 rojizos",
+   "mis-grupos-con-la-tarea (390): 8 clicables sin teclado, 1 sin foco visible",
+   "alumno-resultados (390): 6 rojizos, 25 clicables sin teclado",
+   "alumno-resultados (1280): 6 rojizos, 25 clicables sin teclado"
+  ],
+  "pantallas": [
+   {
+    "pantalla": "ingreso",
+    "url": "/sign-in?rol=docente&callbackUrl=%2Fteacher&modalidad=particular&origen=meta&ref=AF7-PRUEBA",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/01-ingreso-1280.png",
+     "docs/capturas/af7-recorrido/particular/01-ingreso-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 6,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "arranque",
+    "url": "/teacher",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/02-arranque-1280.png",
+     "docs/capturas/af7-recorrido/particular/02-arranque-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "mis-alumnos",
+    "url": "/teacher",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/03-mis-alumnos-1280.png",
+     "docs/capturas/af7-recorrido/particular/03-mis-alumnos-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "agregar-alumno",
+    "url": "/teacher?agregar=1",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/04-agregar-alumno-1280.png",
+     "docs/capturas/af7-recorrido/particular/04-agregar-alumno-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": [
+        "input.h-12.w-full.rounded-md.border"
+       ]
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "mis-grupos-vacio",
+    "url": "/teacher?vista=grupos",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/05-mis-grupos-vacio-1280.png",
+     "docs/capturas/af7-recorrido/particular/05-mis-grupos-vacio-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "mis-materias",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/06-mis-materias-1280.png",
+     "docs/capturas/af7-recorrido/particular/06-mis-materias-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "temario-paso-nivel",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/07-temario-paso-nivel-1280.png",
+     "docs/capturas/af7-recorrido/particular/07-temario-paso-nivel-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "temario-paso-materia",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/08-temario-paso-materia-1280.png",
+     "docs/capturas/af7-recorrido/particular/08-temario-paso-materia-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "temario-paso-temario",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/09-temario-paso-temario-1280.png",
+     "docs/capturas/af7-recorrido/particular/09-temario-paso-temario-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "temario-con-una-unidad",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/10-temario-con-una-unidad-1280.png",
+     "docs/capturas/af7-recorrido/particular/10-temario-con-una-unidad-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "temario-paso-como-das",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/11-temario-paso-como-das-1280.png",
+     "docs/capturas/af7-recorrido/particular/11-temario-paso-como-das-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "tareas-armar",
+    "url": "/teacher?seccion=tareas&armar=1",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/12-tareas-armar-1280.png",
+     "docs/capturas/af7-recorrido/particular/12-tareas-armar-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 6,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "tareas-revisa-y-aproba",
+    "url": "/teacher?seccion=tareas&armar=1",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/13-tareas-revisa-y-aproba-1280.png",
+     "docs/capturas/af7-recorrido/particular/13-tareas-revisa-y-aproba-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 20,
+       "ejemplos": [
+        "button.inline-flex.items-center.justify-center.whitespace-nowrap «Quitar»",
+        "svg.lucide.lucide-trash2.lucide-trash-2.h-4",
+        "path",
+        "path",
+        "button.inline-flex.items-center.justify-center.whitespace-nowrap «Quitar»"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 25,
+       "ejemplos": [
+        "button.inline-flex.items-center.justify-center.whitespace-nowrap «Quitar»",
+        "svg.lucide.lucide-trash2.lucide-trash-2.h-4",
+        "path",
+        "path",
+        "span.ml-1.hidden.sm:inline «Quitar»"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "tareas-mandar",
+    "url": "/teacher?seccion=tareas&armar=1",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/14-tareas-mandar-1280.png",
+     "docs/capturas/af7-recorrido/particular/14-tareas-mandar-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "tareas-mandada-con-el-link",
+    "url": "/teacher?seccion=tareas&armar=1",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/15-tareas-mandada-con-el-link-1280.png",
+     "docs/capturas/af7-recorrido/particular/15-tareas-mandada-con-el-link-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "mis-grupos-con-la-tarea",
+    "url": "/teacher?vista=grupos",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/16-mis-grupos-con-la-tarea-1280.png",
+     "docs/capturas/af7-recorrido/particular/16-mis-grupos-con-la-tarea-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 8,
+       "ejemplos": [
+        "li.cursor-pointer.rounded-lg.border.border-borde «Tu link para alumnosAF7 · part»",
+        "div.flex.flex-col.gap-2 «Tu link para alumnosAF7 · part»",
+        "p.nota.text-texto-suave «Tu link para alumnos»",
+        "h2.titulo-m.text-texto «AF7 · particular 30/11 01:51:0»",
+        "div.flex.flex-wrap.items-center.gap-2 «http://localhost:3000/aula/79N»"
+       ]
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": [
+        "a.enlace-del-grupo.inline-flex.items-center.gap-1 «AF7 · particular 30/11 01:51:0»"
+       ]
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "alumno-sus-tareas",
+    "url": "/aulas",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/17-alumno-sus-tareas-1280.png",
+     "docs/capturas/af7-recorrido/particular/17-alumno-sus-tareas-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 6,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "alumno-cuestionario",
+    "url": "/aulas",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/18-alumno-cuestionario-1280.png",
+     "docs/capturas/af7-recorrido/particular/18-alumno-cuestionario-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 4,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 6,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "alumno-resultados",
+    "url": "/aulas",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/19-alumno-resultados-1280.png",
+     "docs/capturas/af7-recorrido/particular/19-alumno-resultados-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 6,
+       "ejemplos": [
+        "div.w-12.h-12.rounded-2xl.bg-destructive",
+        "span.text-3xl.font-black.text-destructive «0»",
+        "div.flex.items-center.gap-1.mt-2 «Ver»",
+        "span.text-xs.font-semibold «Ver»",
+        "svg.lucide.lucide-chevron-down.w-4.h-4"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 25,
+       "ejemplos": [
+        "div.text-card-foreground.flex.flex-col.gap-6 «5CorrectasVer»",
+        "div.flex.flex-col.items-center.text-center «5CorrectasVer»",
+        "div.w-12.h-12.rounded-2xl.bg-logrado",
+        "svg.lucide.lucide-circle-check-big.w-6.h-6",
+        "path"
+       ]
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 4,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 6,
+       "ejemplos": [
+        "div.w-12.h-12.rounded-2xl.bg-destructive",
+        "span.text-3xl.font-black.text-destructive «0»",
+        "div.flex.items-center.gap-1.mt-2 «Ver»",
+        "span.text-xs.font-semibold «Ver»",
+        "svg.lucide.lucide-chevron-down.w-4.h-4"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 25,
+       "ejemplos": [
+        "div.text-card-foreground.flex.flex-col.gap-6 «5CorrectasVer»",
+        "div.flex.flex-col.items-center.text-center «5CorrectasVer»",
+        "div.w-12.h-12.rounded-2xl.bg-logrado",
+        "svg.lucide.lucide-circle-check-big.w-6.h-6",
+        "path"
+       ]
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 4,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "alumno-history",
+    "url": "/sign-in?callbackUrl=%2Fhistory",
+    "capturas": [
+     "docs/capturas/af7-recorrido/particular/20-alumno-history-1280.png",
+     "docs/capturas/af7-recorrido/particular/20-alumno-history-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   }
+  ]
+ },
+ "curso": {
+  "sello": "30/11 01:51:07",
+  "modalidad": "curso",
+  "alumnoLlegoAHistory": false,
+  "sospechasDeLoViejo": [
+   "agregar-alumno (390): 1 sin foco visible",
+   "tareas-revisa-y-aproba (390): 20 rojizos",
+   "tareas-revisa-y-aproba (1280): 25 rojizos",
+   "alumno-resultados (390): 6 rojizos, 25 clicables sin teclado",
+   "alumno-resultados (1280): 6 rojizos, 25 clicables sin teclado"
+  ],
+  "pantallas": [
+   {
+    "pantalla": "ingreso",
+    "url": "/sign-in?rol=docente&modalidad=curso",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/01-ingreso-1280.png",
+     "docs/capturas/af7-recorrido/curso/01-ingreso-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 6,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "arranque",
+    "url": "/teacher",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/02-arranque-1280.png",
+     "docs/capturas/af7-recorrido/curso/02-arranque-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "mis-alumnos",
+    "url": "/teacher",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/03-mis-alumnos-1280.png",
+     "docs/capturas/af7-recorrido/curso/03-mis-alumnos-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "agregar-alumno",
+    "url": "/teacher?agregar=1",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/04-agregar-alumno-1280.png",
+     "docs/capturas/af7-recorrido/curso/04-agregar-alumno-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": [
+        "input.h-12.w-full.rounded-md.border"
+       ]
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "mis-grupos-vacio",
+    "url": "/teacher?vista=grupos",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/05-mis-grupos-vacio-1280.png",
+     "docs/capturas/af7-recorrido/curso/05-mis-grupos-vacio-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "mis-materias",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/06-mis-materias-1280.png",
+     "docs/capturas/af7-recorrido/curso/06-mis-materias-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "temario-paso-nivel",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/07-temario-paso-nivel-1280.png",
+     "docs/capturas/af7-recorrido/curso/07-temario-paso-nivel-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "temario-paso-materia",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/08-temario-paso-materia-1280.png",
+     "docs/capturas/af7-recorrido/curso/08-temario-paso-materia-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "temario-paso-temario",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/09-temario-paso-temario-1280.png",
+     "docs/capturas/af7-recorrido/curso/09-temario-paso-temario-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "temario-con-una-unidad",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/10-temario-con-una-unidad-1280.png",
+     "docs/capturas/af7-recorrido/curso/10-temario-con-una-unidad-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "temario-paso-como-das",
+    "url": "/teacher?seccion=materias",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/11-temario-paso-como-das-1280.png",
+     "docs/capturas/af7-recorrido/curso/11-temario-paso-como-das-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "tareas-armar",
+    "url": "/teacher?seccion=tareas&armar=1",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/12-tareas-armar-1280.png",
+     "docs/capturas/af7-recorrido/curso/12-tareas-armar-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 6,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "tareas-revisa-y-aproba",
+    "url": "/teacher?seccion=tareas&armar=1",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/13-tareas-revisa-y-aproba-1280.png",
+     "docs/capturas/af7-recorrido/curso/13-tareas-revisa-y-aproba-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 20,
+       "ejemplos": [
+        "button.inline-flex.items-center.justify-center.whitespace-nowrap «Quitar»",
+        "svg.lucide.lucide-trash2.lucide-trash-2.h-4",
+        "path",
+        "path",
+        "button.inline-flex.items-center.justify-center.whitespace-nowrap «Quitar»"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 25,
+       "ejemplos": [
+        "button.inline-flex.items-center.justify-center.whitespace-nowrap «Quitar»",
+        "svg.lucide.lucide-trash2.lucide-trash-2.h-4",
+        "path",
+        "path",
+        "span.ml-1.hidden.sm:inline «Quitar»"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "tareas-mandar",
+    "url": "/teacher?seccion=tareas&armar=1",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/14-tareas-mandar-1280.png",
+     "docs/capturas/af7-recorrido/curso/14-tareas-mandar-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "tareas-mandada-con-el-link",
+    "url": "/teacher?seccion=tareas&armar=1",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/15-tareas-mandada-con-el-link-1280.png",
+     "docs/capturas/af7-recorrido/curso/15-tareas-mandada-con-el-link-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "mis-grupos-con-la-tarea",
+    "url": "/teacher?vista=grupos",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/16-mis-grupos-con-la-tarea-1280.png",
+     "docs/capturas/af7-recorrido/curso/16-mis-grupos-con-la-tarea-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "alumno-sus-tareas",
+    "url": "/aulas",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/17-alumno-sus-tareas-1280.png",
+     "docs/capturas/af7-recorrido/curso/17-alumno-sus-tareas-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 6,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "alumno-cuestionario",
+    "url": "/aulas",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/18-alumno-cuestionario-1280.png",
+     "docs/capturas/af7-recorrido/curso/18-alumno-cuestionario-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 4,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 6,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "alumno-resultados",
+    "url": "/aulas",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/19-alumno-resultados-1280.png",
+     "docs/capturas/af7-recorrido/curso/19-alumno-resultados-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 6,
+       "ejemplos": [
+        "div.w-12.h-12.rounded-2xl.bg-destructive",
+        "span.text-3xl.font-black.text-destructive «0»",
+        "div.flex.items-center.gap-1.mt-2 «Ver»",
+        "span.text-xs.font-semibold «Ver»",
+        "svg.lucide.lucide-chevron-down.w-4.h-4"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 25,
+       "ejemplos": [
+        "div.text-card-foreground.flex.flex-col.gap-6 «5CorrectasVer»",
+        "div.flex.flex-col.items-center.text-center «5CorrectasVer»",
+        "div.w-12.h-12.rounded-2xl.bg-logrado",
+        "svg.lucide.lucide-circle-check-big.w-6.h-6",
+        "path"
+       ]
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 6,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 6,
+       "ejemplos": [
+        "div.w-12.h-12.rounded-2xl.bg-destructive",
+        "span.text-3xl.font-black.text-destructive «0»",
+        "div.flex.items-center.gap-1.mt-2 «Ver»",
+        "span.text-xs.font-semibold «Ver»",
+        "svg.lucide.lucide-chevron-down.w-4.h-4"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 25,
+       "ejemplos": [
+        "div.text-card-foreground.flex.flex-col.gap-6 «5CorrectasVer»",
+        "div.flex.flex-col.items-center.text-center «5CorrectasVer»",
+        "div.w-12.h-12.rounded-2xl.bg-logrado",
+        "svg.lucide.lucide-circle-check-big.w-6.h-6",
+        "path"
+       ]
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 4,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "alumno-history",
+    "url": "/sign-in?callbackUrl=%2Fhistory",
+    "capturas": [
+     "docs/capturas/af7-recorrido/curso/20-alumno-history-1280.png",
+     "docs/capturas/af7-recorrido/curso/20-alumno-history-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   }
+  ]
+ },
+ "alumna": {
+  "sello": "30/11 02:01:54",
+  "pantallas": [
+   {
+    "pantalla": "history-lo-que-hice",
+    "url": "/history",
+    "capturas": [
+     "docs/capturas/af7-recorrido/alumna/01-history-lo-que-hice-1280.png",
+     "docs/capturas/af7-recorrido/alumna/01-history-lo-que-hice-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 6,
+       "ejemplos": [
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
+        "span.titulo-m.block.leading-none.text-flojo «3,3»",
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
+        "span.titulo-m.block.leading-none.text-flojo «5,0»",
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": [
+        "div.flex-1.outline-none.flex.flex-col «181Cuestionarios1A reforzarTod»"
+       ]
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 6,
+       "ejemplos": [
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
+        "span.titulo-m.block.leading-none.text-flojo «3,3»",
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
+        "span.titulo-m.block.leading-none.text-flojo «5,0»",
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 7,
+       "sinIndicador": []
+      }
+     }
+    }
+   },
+   {
+    "pantalla": "history-un-intento-abierto",
+    "url": "/history",
+    "capturas": [
+     "docs/capturas/af7-recorrido/alumna/02-history-un-intento-abierto-1280.png",
+     "docs/capturas/af7-recorrido/alumna/02-history-un-intento-abierto-390.png"
+    ],
+    "senales": {
+     "390": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 6,
+       "ejemplos": [
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
+        "span.titulo-m.block.leading-none.text-flojo «3,3»",
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
+        "span.titulo-m.block.leading-none.text-flojo «5,0»",
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     },
+     "1280": {
+      "sombras": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "degrades": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "rojos": {
+       "cantidad": 6,
+       "ejemplos": [
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
+        "span.titulo-m.block.leading-none.text-flojo «3,3»",
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
+        "span.titulo-m.block.leading-none.text-flojo «5,0»",
+        "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»"
+       ]
+      },
+      "clicablesSinTeclado": {
+       "cantidad": 0,
+       "ejemplos": []
+      },
+      "roleButtonFalsos": 0,
+      "desbordeHorizontal": false,
+      "familiasDistintas": [
+       "jakarta"
+      ],
+      "sinFocoVisible": {
+       "probados": 8,
+       "sinIndicador": []
+      }
+     }
+    }
+   }
+  ]
+ }
+}
