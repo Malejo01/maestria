@@ -131,8 +131,8 @@ export function MisGrupos({
 
       {abiertos.length === 0 ? (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta p-6">
-          <h2 className="titulo-m text-texto">{T.vacio.titulo}</h2>
-          <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{T.vacio.detalle}</p>
+          <h2 className="titulo-m text-texto">{modalidad === 'particular' ? T.particular.vacio.titulo : T.vacio.titulo}</h2>
+          <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{modalidad === 'particular' ? T.particular.vacio.detalle : T.vacio.detalle}</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-4">
@@ -143,6 +143,7 @@ export function MisGrupos({
               materia={etiqueta(g)}
               ocupado={ocupado === g.id}
               alCerrar={() => void cambiarEstado(g, 'closed')}
+              particular={modalidad === 'particular'}
             />
           ))}
         </ul>

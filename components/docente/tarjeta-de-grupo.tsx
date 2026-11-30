@@ -38,16 +38,41 @@ export function TarjetaDeGrupo({
   materia,
   ocupado,
   alCerrar,
+  particular = false,
 }: {
   grupo: DatosDeLaTarjeta
   materia: string
   ocupado: boolean
   alCerrar: () => void
+  /** AF1 (AC1): el docente particular ve el grupo como «tu link para alumnos». */
+  particular?: boolean
 }) {
   const router = useRouter()
   const [copiado, setCopiado] = useState(false)
   const ruta = rutaDelGrupo(grupo.id)
   const link = typeof window === 'undefined' ? `/aula/${grupo.join_code}` : `${window.location.origin}/aula/${grupo.join_code}`
+
+  const filaDelLink = (
+    <div className="flex flex-wrap items-center gap-2">
+      <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
+      <Boton
+        variante="secundario"
+        aria-label={T.copiarLink(grupo.name)}
+        onClick={async (evento) => {
+          evento.stopPropagation()
+          try {
+            await navigator.clipboard.writeText(link)
+            setCopiado(true)
+          } catch {
+            setCopiado(false)
+          }
+        }}
+      >
+        {copiado ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
+        <span aria-live="polite">{copiado ? T.copiado : T.copiar}</span>
+      </Boton>
+    </div>
+  )
 
   return (
     <li
@@ -59,6 +84,32 @@ export function TarjetaDeGrupo({
       }}
       className="cursor-pointer rounded-lg border border-borde bg-superficie-tarjeta p-4 transition-colors hover:border-borde-fuerte has-[.enlace-del-grupo:focus-visible]:outline has-[.enlace-del-grupo:focus-visible]:outline-2 has-[.enlace-del-grupo:focus-visible]:outline-offset-2 has-[.enlace-del-grupo:focus-visible]:outline-accion sm:p-6"
     >
+      {particular ? (
+        // El particular no «tiene un grupo»: tiene un link por materia. Sin nombre de grupo repetido
+        // ni «Cerrar grupo» (eso se hace desde la página del grupo).
+        <div className="flex flex-col gap-2">
+          <p className="nota text-texto-suave">{T.particular.titulo}</p>
+          <h2 className="titulo-m text-texto">
+            <a
+              href={ruta}
+              className="enlace-del-grupo inline-flex items-center gap-1 outline-none hover:underline"
+              onClick={(evento) => {
+                if (evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.button !== 0) return
+                evento.preventDefault()
+                evento.stopPropagation()
+                router.push(ruta)
+              }}
+            >
+              {materia}
+              <ChevronRight aria-hidden="true" className="size-5 text-texto-suave" strokeWidth={TRAZO_ICONO} />
+            </a>
+          </h2>
+          {filaDelLink}
+          <p className="nota max-w-prose text-texto-suave">{T.particular.explicacion(grupo.join_code)}</p>
+          <p className="nota font-semibold text-texto">{T.particular.entraron(grupo.member_count)}</p>
+        </div>
+      ) : (
+      <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="nota text-texto-suave">{materia}</p>
@@ -96,25 +147,9 @@ export function TarjetaDeGrupo({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
-        <Boton
-          variante="secundario"
-          aria-label={T.copiarLink(grupo.name)}
-          onClick={async (evento) => {
-            evento.stopPropagation()
-            try {
-              await navigator.clipboard.writeText(link)
-              setCopiado(true)
-            } catch {
-              setCopiado(false)
-            }
-          }}
-        >
-          {copiado ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
-          <span aria-live="polite">{copiado ? T.copiado : T.copiar}</span>
-        </Boton>
-      </div>
+      <div className="mt-3">{filaDelLink}</div>
+      </>
+      )}
     </li>
   )
 }

@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { PaginaDelGrupo, type GrupoDeLaPagina } from './pagina-del-grupo'
+import { MIS_GRUPOS } from '@/lib/textos'
+
+/**
+ * Tanda AF · AF1 (AC1). La cabecera de la página del grupo según la modalidad:
+ * el particular ve «Tu link para alumnos» ARRIBA DE TODO; el de curso, el
+ * encabezado de siempre y el link debajo. Los hijos pesados van simulados:
+ * acá sólo importa la cabecera.
+ */
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  usePathname: () => '/teacher/grupos/4',
+  useSearchParams: () => new URLSearchParams(),
+}))
+vi.mock('@/components/docente/armar-diagnostico', () => ({ ArmarDiagnostico: () => null }))
+vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
+vi.mock('./reportes-del-grupo', () => ({ ReportesDelGrupo: () => null }))
+vi.mock('./aviso-de-invitados', () => ({ AvisoDeInvitados: () => null }))
+vi.mock('./mandar-tarea-al-grupo', () => ({ MandarTareaAlGrupo: () => null }))
+vi.mock('./planilla-del-grupo', () => ({ PlanillaDelGrupo: () => null }))
+vi.mock('./tareas-del-grupo', () => ({ TareasDelGrupo: () => null }))
+vi.mock('./temas-del-grupo', () => ({ TemasDelGrupo: () => null }))
+vi.mock('./diagnosticos-del-grupo', () => ({
+  DiagnosticosDelGrupo: () => null,
+  useDiagnosticosDelGrupo: () => ({ datos: null, leer: vi.fn() }),
+}))
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const grupo: GrupoDeLaPagina = {
+  id: 4,
+  nombre: 'Física de Prueba',
+  codigo: 'ABC123',
+  estado: 'open',
+  materiaId: 1,
+  materia: 'Física',
+  nivel: 'Secundario',
+  grado: '4to Año',
+}
+
+function simularRed(modalidad: string | null) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad }, renovar: null }))
+      if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+      return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: null }))
+    }),
+  )
+}
+
+const dibujar = () => render(<PaginaDelGrupo grupo={grupo} pestana="alumnos" nuevo={false} />)
+
+describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
+  it('particular: «Tu link para alumnos» arriba de todo, antes del nombre del grupo, con su explicación', async () => {
+    simularRed('particular')
+    dibujar()
+    const titulo = await screen.findByText(MIS_GRUPOS.particular.titulo)
+    const nombre = screen.getByRole('heading', { level: 1, name: grupo.nombre })
+    expect(titulo.compareDocumentPosition(nombre) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText(MIS_GRUPOS.particular.explicacion('ABC123'))).toBeTruthy()
+    // El link se muestra una sola vez (arriba), no repetido debajo.
+    expect(screen.getAllByText(/\/aula\/ABC123/)).toHaveLength(1)
+  })
+
+  it('curso: no cambia — sin «Tu link para alumnos» y el link va debajo del nombre', async () => {
+    simularRed('curso')
+    dibujar()
+    const nombre = await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    // Dejar que termine de leer el plan antes de afirmar que NO está.
+    await waitFor(() => expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === '/api/teacher/plan')).toBe(true))
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
+    const link = screen.getByText(/\/aula\/ABC123/)
+    expect(nombre.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('sin modalidad (todavía no leyó el plan o falló): se ve como curso', async () => {
+    simularRed(null)
+    dibujar()
+    await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
+  })
+
+  it('mientras el plan no se leyó no se pinta ni el link de curso ni «Tu link para alumnos» (sin parpadeo)', async () => {
+    let soltarPlan: (r: Response) => void = () => {}
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        if (url === '/api/teacher/plan') return new Promise<Response>((res) => (soltarPlan = res))
+        if (url === '/api/teacher/classrooms') return Promise.resolve(new Response(JSON.stringify({ classrooms: [] })))
+        return Promise.resolve(new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: null })))
+      }),
+    )
+    dibujar()
+    await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
+    expect(screen.queryByText(/\/aula\/ABC123/)).toBeNull()
+    expect(screen.queryByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.nombre) })).toBeNull()
+
+    soltarPlan(new Response(JSON.stringify({ plan: { modalidad: 'particular' }, renovar: null })))
+    expect(await screen.findByText(MIS_GRUPOS.particular.titulo)).toBeTruthy()
+    expect(screen.getByText(/\/aula\/ABC123/)).toBeTruthy()
+  })
+
+  it('si el plan no se pudo leer, el link aparece igual (como curso) y no queda el hueco para siempre', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response('{}', { status: 500 })
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: null }))
+      }),
+    )
+    dibujar()
+    expect(await screen.findByText(/\/aula\/ABC123/)).toBeTruthy()
+    expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
+  })
+})

@@ -18,11 +18,15 @@ export interface PlanDelPanel {
 export function usePlanDocente(refrescarCon?: unknown) {
   const [datos, setDatos] = useState<PlanDelPanel | null>(null)
   const [vuelta, setVuelta] = useState(0)
+  // Falso hasta que la PRIMERA lectura terminó (bien o mal): sin esto no se distingue «cargando» de «sin plan».
+  const [cargado, setCargado] = useState(false)
 
   useEffect(() => {
     let vigente = true
     void pedirJson<PlanDelPanel>('/api/teacher/plan').then((res) => {
-      if (vigente) setDatos('data' in res ? res.data : null)
+      if (!vigente) return
+      setDatos('data' in res ? res.data : null)
+      setCargado(true)
     })
     return () => {
       vigente = false
@@ -31,5 +35,5 @@ export function usePlanDocente(refrescarCon?: unknown) {
 
   const recargar = useCallback(() => setVuelta((n) => n + 1), [])
 
-  return { datos, recargar }
+  return { datos, recargar, cargado }
 }

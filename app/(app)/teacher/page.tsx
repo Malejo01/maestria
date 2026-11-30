@@ -10,6 +10,7 @@ import { MuroDesdeElAviso } from '@/components/docente/muro-del-tercer-alumno'
 import { cupoGratis as cupoGratisPorDefecto } from '@/lib/planes'
 import { MisAlumnos } from '@/components/docente/mis-alumnos'
 import { EstaSemana } from '@/components/docente/esta-semana'
+import { Cargando } from '@/components/sistema/cargando'
 import { MIS_GRUPOS } from '@/lib/textos'
 import { MisGrupos } from '@/components/docente/mis-grupos'
 import { cn } from '@/lib/utils'
@@ -52,7 +53,7 @@ export default function TeacherPage() {
   } = panel
   // El plan se relee cuando el docente crea o borra algo: cambia cuántos
   // alumnos tiene contra su cupo.
-  const { datos: planDatos, recargar: recargarPlan } = usePlanDocente(
+  const { datos: planDatos, recargar: recargarPlan, cargado: planCargado } = usePlanDocente(
     `${teacherPrograms.length}-${teacherQuizzes.length}-${version}`,
   )
 
@@ -116,7 +117,14 @@ export default function TeacherPage() {
                     vista === pestana ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
                   )}
                 >
-                  {MIS_GRUPOS.pestanas[pestana]}
+                  {pestana === 'grupos' && !planCargado ? (
+                    // Hasta saber la modalidad no se adivina el nombre: se reserva el lugar.
+                    <span className="invisible">{MIS_GRUPOS.pestanas.grupos}</span>
+                  ) : pestana === 'grupos' && planDatos?.plan.modalidad === 'particular' ? (
+                    MIS_GRUPOS.particular.pestana
+                  ) : (
+                    MIS_GRUPOS.pestanas[pestana]
+                  )}
                 </Link>
               ))}
             </nav>
@@ -137,7 +145,13 @@ export default function TeacherPage() {
                 alCambiarAlumnos={() => panel.setVersion((v) => v + 1)}
               />
             ) : (
+              !planCargado ? (
+                <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+                  <Cargando /> {MIS_GRUPOS.cargando}
+                </p>
+              ) : (
               <MisGrupos materias={teacherPrograms} alCambiar={() => panel.setVersion((v) => v + 1)} modalidad={planDatos?.plan.modalidad ?? null} />
+              )
             )}
           </div>
         )}

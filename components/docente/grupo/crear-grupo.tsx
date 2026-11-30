@@ -55,14 +55,10 @@ export function CrearGrupo({ materias, modalidad = null }: { materias: TeacherPr
     router.push(rutaDelGrupoNuevo(Number(respuesta.data.classroom.id)))
   }
 
-  // AC1: el docente particular no abre cursos. El botón se ve, deshabilitado, con la ayuda.
+  // AC1: el docente particular no abre cursos. Se ve sólo la nota que lo explica, sin un botón que no se puede usar.
   if (modalidad === 'particular') {
     return (
       <div className="flex max-w-sm flex-col items-end gap-2" data-crear-grupo-deshabilitado>
-        <Boton disabled aria-describedby={`${idNombre}-ayuda`}>
-          <Plus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {T.boton}
-        </Boton>
         <p id={`${idNombre}-ayuda`} className="nota text-right text-texto-suave">
           {MODALIDAD.crearCursoDeshabilitado}{' '}
           <Link href={RUTA_COMO_DAS_CLASES} className="font-semibold text-accion underline-offset-4 hover:underline">

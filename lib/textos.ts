@@ -781,6 +781,102 @@ export const WIZARD_TEMARIO = {
   continuar: 'Continuar',
   guardar: 'Guardar cambios',
   crear: 'Crear materia',
+  /** AF2: lo que dice cada paso por dentro. */
+  nivel: {
+    etiqueta: 'Nivel educativo',
+    anio: 'Año / grado',
+    buscandoAnios: (nivel: string) => `Buscando años de ${nivel}...`,
+    sinAnios:
+      'No hay años cargados en el plan oficial para este nivel. Escribilo a mano y después armá el temario con tus propios temas.',
+    escribirlo: 'O escribilo si no está en la lista',
+    escribirloSolo: 'Año o grado',
+    ejemploAnio: 'Ej: 3er Año',
+  },
+  materia: {
+    nombre: 'Nombre de la materia',
+    ejemplo: 'Ej: Matemática',
+    delPlan: (nivel: string, grado: string) =>
+      `Materias del plan oficial para ${nivel} · ${grado}. Elegí una para partir de su temario.`,
+    icono: 'Ícono',
+  },
+  plan: {
+    titulo: 'Elegir del plan oficial de la provincia',
+    buscar: 'Buscar tema...',
+    cargando: 'Cargando temas...',
+    sinResultados: 'No se encontraron temas para esa búsqueda.',
+    sinMaterias: (nivel: string, grado: string) =>
+      `No hay materias cargadas para ${nivel} · ${grado}. Podés armar el temario con tus propios temas en "Agregar temas personalizados" o importarlo desde un archivo.`,
+    todoElEje: 'Todo el eje',
+    elegiste: (materia: string) => `Elegiste ${materia}: tocá "Todo el eje" para sumar sus temas.`,
+    unidadDelEje: (eje: string) => `Crear una unidad con todos los temas de ${eje}`,
+    yaEsta: (tema: string) => `${tema} ya está en tu temario`,
+    agregar: (tema: string) => `Agregar ${tema}`,
+  },
+  propios: {
+    titulo: 'Agregar temas personalizados',
+    detalle: 'Creá una unidad a mano o importá un archivo',
+    unidadNueva: 'Unidad nueva',
+    mostrarArchivo: 'Importar desde un archivo (PDF, Word)',
+    ocultarArchivo: 'Ocultar importación desde archivo',
+    nota: 'Las unidades que encuentre la IA se agregan a tu temario, no lo reemplazan.',
+  },
+  panel: {
+    titulo: 'Tu temario',
+    vacio:
+      'Todavía no armaste unidades. Abrí "Elegir del plan oficial de la provincia" o "Agregar temas personalizados" para empezar.',
+    nombreUnidad: 'Nombre de la unidad',
+    escribirTema: 'Escribí un tema propio',
+    agregarTema: 'Agregar tema',
+    subir: 'Subir unidad',
+    bajar: 'Bajar unidad',
+    eliminar: 'Eliminar unidad',
+    quitar: (tema: string) => `Quitar ${tema}`,
+    caenAca: 'Los temas que agregues caen en esta unidad.',
+    sinTemas: 'Sin temas.',
+    curriculo: 'Currículum',
+    propio: 'Propio',
+  },
+  comoDas: {
+    aviso: 'Estos datos no los ve el alumno: orientan a la IA cuando genera los cuestionarios de la materia.',
+    carrera: 'Carrera',
+    ejemploCarrera: 'Ej: Profesorado en Matemática',
+    complejidad: 'Complejidad',
+    complejidades: ['Básica', 'Intermedia', 'Avanzada'],
+    enfoque: 'Enfoque',
+    enfoques: { teorico: 'Teórico', practico: 'Práctico', mixto: 'Mixto' },
+    metodologia: 'Tu metodología de enseñanza',
+    metodologiaAyuda:
+      'Contanos cómo te gusta enseñar esta materia. Lo tenemos en cuenta al generar los cuestionarios, así se parecen a tus clases y no a un examen genérico.',
+    ejemploMetodologia:
+      'Ej: Arranco con un problema de la vida real, resolvemos juntos un ejemplo en el pizarrón y recién después practican solos con dificultad creciente.',
+    resumen: 'Resumen',
+  },
+  /** Lo que frena el avance de cada paso, y los avisos del guardado. */
+  bloqueos: {
+    nivel: 'Elegí un nivel.',
+    grado: 'Elegí el año o grado.',
+    materia: 'Escribí el nombre de la materia.',
+    sinUnidades: 'Armá al menos una unidad con nombre y un tema adentro.',
+    unidadSinNombre: 'Hay unidades sin nombre.',
+    unidadSinTemas: 'Hay unidades sin temas.',
+    carrera: 'Indicá la carrera.',
+    complejidad: 'Elegí la complejidad.',
+    metodologia: 'Contanos tu metodología de enseñanza: es lo que hace que los cuestionarios se parezcan a tus clases.',
+  },
+  avisos: {
+    sinTemasNuevosTitulo: 'Sin temas nuevos',
+    sinTemasNuevos: (eje: string) => `Ya agregaste todos los temas de "${eje}".`,
+    temaRepetidoTitulo: 'Tema repetido',
+    temaRepetido: (tema: string) => `"${tema}" ya está en tu temario.`,
+    faltaPasoTitulo: 'Falta completar un paso',
+    faltaPaso: 'Revisá los pasos anteriores.',
+    noSeGuardaTitulo: 'No se puede guardar todavía',
+    errorTitulo: 'Error al guardar',
+    errorDesconocido: 'Error desconocido',
+    errorGenerico: 'No se pudo guardar la materia',
+    actualizada: 'Materia actualizada',
+    creada: 'Materia creada',
+  },
 } as const
 
 export const LECTURA_DE_ARCHIVO = {
@@ -797,6 +893,58 @@ export const LECTURA_DE_ARCHIVO = {
   progreso: 'Qué está pasando con tu archivo',
   /** I4: los otros dos caminos, ofrecidos ahí mismo cuando la lectura falla. */
   alternativas: { escribirlo: 'Escribirlo yo', planOficial: 'Usar el plan oficial' },
+  /** AF2: lo que queda dentro del lector de archivos. */
+  etiquetaArchivo: 'Tu temario (PDF, Word o una foto, hasta 5 MB)',
+  avisos: {
+    faltaArchivoTitulo: 'Falta archivo',
+    faltaArchivo: 'Elegí un PDF, DOCX, DOC o imagen para autocompletar.',
+    faltaFuenteTitulo: 'Falta archivo fuente',
+    faltaFuente: 'Volvé a usar Autocompletar con IA para habilitar el guiado.',
+    pocosDatosTitulo: 'Datos insuficientes',
+    pocosDatos: 'Para guiar, completá 1 unidad y al menos 2 temas.',
+    vistaPreviaTitulo: 'Vista previa generada',
+    vistaPrevia: (unidades: number, temas: number) => `${unidades} unidades y ${temas} temas listos para revisar.`,
+    noGuioTitulo: 'No se pudo guiar el autocompletado',
+    errorDesconocido: 'Error desconocido',
+    revisarFormato: 'revisá el formato',
+    sinVistaTitulo: 'Sin vista previa',
+    sinVista: 'Generá una vista previa antes de aplicar cambios.',
+    aplicadaTitulo: 'Sugerencia aplicada',
+    aplicada: 'La estructura guiada se agregó a tu temario y podés editarla.',
+  },
+  resultado: {
+    procesado: (nombre: string) => `Archivo procesado: ${nombre} (se conserva temporalmente 24h)`,
+    resumen: (unidades: number, temas: number, confianza: number, heuristico: boolean) =>
+      `Resultado: ${unidades} unidades y ${temas} temas. Confianza estimada: ${confianza}%. Método: ${heuristico ? 'Heurístico' : 'IA'}.`,
+    bajaConfianza: ' Revisalo con cuidado: hay baja confianza.',
+  },
+  guia: {
+    titulo: 'Guiar autocompletado',
+    explicacion:
+      'Completá una unidad y dos temas de referencia. Se busca en el documento y se sugieren los contenidos siguientes.',
+    unidad: 'Unidad de referencia',
+    tema1: 'Tema de referencia 1',
+    tema2: 'Tema de referencia 2',
+    notaEtiqueta: 'Qué salió mal (opcional)',
+    notaEjemplo: 'Opcional: indicá qué partes salieron mal o qué querés que busque distinto',
+    analizando: 'Analizando documento...',
+    actualizar: 'Actualizar vista previa con correcciones',
+    generar: 'Generar vista previa guiada',
+    resumen: (
+      unidades: number,
+      temas: number,
+      confianza: number,
+      heuristico: boolean,
+      estrategia: 'hybrid' | 'numbering' | 'semantic',
+    ) =>
+      `Vista previa: ${unidades} unidades y ${temas} temas. Confianza: ${confianza}%. Método: ${heuristico ? 'Heurístico' : 'IA'}. Estrategia: ${estrategia === 'hybrid' ? 'Híbrida' : estrategia === 'numbering' ? 'Numeración' : 'Similitud'}.`,
+    previa: 'Vista previa antes de aplicar',
+    unidadMarcada: 'Unidad marcada como incorrecta',
+    unidadMal: 'Esta unidad está mal',
+    temaMarcado: 'Tema incorrecto',
+    temaMal: 'Este tema está mal',
+    aplicar: 'Aplicar sugerencia',
+  },
 } as const
 
 export const COMPARTIR_TAREA = {
@@ -1026,6 +1174,18 @@ export const MIS_GRUPOS = {
   cerrar: 'Cerrar grupo',
   copiar: 'Copiar link',
   copiado: 'Copiado',
+  /** AF1: al docente particular el grupo no se le presenta como un curso, sino como su link. */
+  particular: {
+    pestana: 'Tu link para alumnos',
+    titulo: 'Tu link para alumnos',
+    vacio: {
+      titulo: 'Todavía no tenés un link para tus alumnos',
+      detalle: 'Se arma solo cuando sumás un alumno o mandás una tarea desde una materia.',
+    },
+    /** El particular no «cierra un grupo»: ve cuántos alumnos entraron con su link. */
+    entraron: (n: number) => (n === 0 ? 'Todavía no entró nadie.' : n === 1 ? 'Entró 1 alumno.' : `Entraron ${n} alumnos.`),
+    explicacion: (codigo: string) => `Quien entre con este link queda como alumno tuyo en esta materia. También sirve el código ${codigo}.`,
+  },
   /** O17: empieza por lo que dice el botón ("Copiar link"), para que coincida con el nombre accesible. */
   copiarLink: (grupo: string) => `Copiar link del grupo ${grupo}`,
   reabrir: 'Reabrir',
@@ -1392,6 +1552,39 @@ export const PAGINA_DEL_GRUPO = {
     intentos: (maximo: number | null, hechos: number) =>
       `Intentos: ${maximo ?? 'sin límite'} · ${hechos} ${hechos === 1 ? 'hecho' : 'hechos'}`,
     quitar: 'Quitar del grupo',
+    // AF1: cuántos la entregaron de cuántos, y quién falta.
+    entregaronDe: (n: number, total: number) => (total === 1 ? `Entregó ${n} de 1` : `Entregaron ${n} de ${total}`),
+    quienFalta: (n: number) => `Quién falta (${n})`,
+    nadieFalta: 'Todos la entregaron.',
+    buscandoQuienFalta: 'Buscando quién falta…',
+    noSePudoQuienFalta: 'No se pudo ver quién falta. Probá de nuevo.',
+    sinCuenta: 'sin cuenta',
+    // AF1: cerrar y reabrir UNA tarea. Cerrar pone la fecha límite en este momento.
+    cerrada: 'Cerrada',
+    cerrar: 'Cerrar tarea',
+    reabrir: 'Reabrir',
+    deshacer: 'Deshacer',
+    cerroAviso: (tarea: string) => `Cerraste «${tarea}»: nadie más puede entregarla.`,
+    reabrioAviso: (tarea: string) => `Reabriste «${tarea}»: quedó sin fecha límite.`,
+    deshizoAviso: (tarea: string) => `Listo: «${tarea}» quedó como estaba.`,
+    noSePudoCerrar: 'No se pudo cambiar la tarea. Probá de nuevo.',
+    noSePudoQuitar: 'No se pudo quitar la tarea. Probá de nuevo.',
+    quitarDialogo: {
+      titulo: (tarea: string) => `¿Quitás «${tarea}» del grupo?`,
+      detalle: 'Los alumnos dejan de verla y se pierde su seguimiento.',
+      cancelar: 'No quitar',
+      confirmar: 'Sí, quitarla',
+      quitando: 'Quitando…',
+    },
+    noSePudoCerrarAntesDeAbrir: 'Esta tarea todavía no abrió, así que no se puede cerrar. Si no la querés, quitala del grupo.',
+    seCierraDesdeDiagnosticos: 'Se cierra en Diagnósticos y prácticas.',
+    cerrarDialogo: {
+      titulo: (tarea: string) => `¿Cerrás «${tarea}»?`,
+      detalle: 'Los alumnos que no la entregaron ya no pueden hacerlo. Lo que ya hicieron queda. Podés reabrirla cuando quieras.',
+      cancelar: 'No cerrar',
+      confirmar: 'Sí, cerrar la tarea',
+      cerrando: 'Cerrando…',
+    },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',
     ocultarQuienes: 'Ocultar',
@@ -1562,6 +1755,37 @@ export const MI_PROGRESO = {
   ultimos: 'Lo último que hiciste',
   modos: { all: 'Todos', teorico: 'Teórico', practico: 'Práctico', mixto: 'Mixto' },
   filtroModo: 'Modo',
+  // AF4: la disposición nueva de «Lo que hice».
+  sinSesion: { titulo: 'Iniciá sesión', detalle: 'Iniciá sesión para ver tu historial de prácticas.', boton: 'Iniciar sesión' },
+  queCargamos: 'tu historial',
+  sinPendientes: {
+    titulo: 'Sin temas pendientes',
+    detalle: 'A medida que practiques, los temas donde tengas más errores van a aparecer acá para que los puedas reforzar.',
+  },
+  resumen: { etiqueta: 'Resumen', promedio: 'Promedio de práctica', aReforzar: 'A reforzar' },
+  filtros: { titulo: 'Filtrar', materia: 'Materia', todasLasMaterias: 'Todas las materias' },
+  sinIntentos: 'Todavía no hiciste ningún cuestionario.',
+  sinCoincidencias: 'Ningún cuestionario coincide con los filtros.',
+  empezar: 'Empezar a practicar',
+  aprobado: 'Aprobado',
+  desaprobado: 'Desaprobado',
+  verRespuestas: (materia: string, fecha: string) => `Ver las respuestas de ${materia}, ${fecha}`,
+  bien: 'Bien',
+  mal: 'Mal',
+  tuRespuesta: 'Tu respuesta:',
+  correcta: 'Correcta:',
+  sinDetalles: 'No se pudieron cargar los detalles.',
+  cargandoDetalles: 'Buscando tus respuestas…',
+  noSePudoExplicar: 'No se pudo cargar la explicación.',
+  dominio: 'Dominio por tema',
+  verMas: 'Ver más',
+  temasDeLaMateria: (materia: string, n: number) => `${materia} (${n === 1 ? '1 tema' : `${n} temas`})`,
+  /** El conteo suelto, como nota a la derecha del nombre de la materia. */
+  /** Con una materia elegida en los filtros que todavía no tiene temas con nota. */
+  sinTemasEnLaMateria: (materia: string) => `Todavía no hay temas con nota en ${materia}.`,
+  cantidadDeTemas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
+  mostrando: (n: number, total: number) => `Mostrando ${n} de ${total}`,
+  intentos: (n: number) => (n === 1 ? '1 intento' : `${n} intentos`),
   tips: {
     cargando: 'Buscando tus tips…',
     queCargamos: 'tus tips',
@@ -1857,6 +2081,14 @@ export const EMBUDO = {
 /** O13: Mis materias. */
 export const MIS_MATERIAS = {
   elegir: (materia: string) => `Elegir ${materia}`,
+  /** AF3: un clic en la tarjeta abre el detalle de la materia. */
+  completarNivelYAnio: 'Completá nivel y año',
+  crearMateria: 'Crear materia',
+  filtros: 'Filtros',
+  crearCuestionario: 'Crear cuestionario',
+  verDetalle: (materia: string) => `Ver el detalle de ${materia}`,
+  editar: (materia: string) => `Editar ${materia}`,
+  eliminar: (materia: string) => `Eliminar ${materia}`,
   /** AE3 · La materia que se cargó sin temario. */
   sinPrograma: 'Sin programa',
   subirPrograma: 'Subir programa',

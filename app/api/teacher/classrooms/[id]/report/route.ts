@@ -117,6 +117,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                a.max_attempts,
                q.title,
                q.question_count,
+               -- AF1: 'diagnostico' o 'tarea'. Sin la 027 la columna no existe: to_jsonb no rompe.
+               to_jsonb(q) ->> 'tipo'               AS tipo,
                to_jsonb(a) ->> 'solo_user_id'       AS solo_user_id,
                to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
                COALESCE(dm.display_name, di.nombre) AS destinatario,
@@ -142,7 +144,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         LEFT JOIN classroom_invitations di
           ON di.id = (to_jsonb(a) ->> 'solo_invitacion_id')::int
         WHERE a.classroom_id = ${classroomId}
-        GROUP BY a.id, q.title, q.question_count, dm.display_name, di.nombre
+        GROUP BY a.id, q.title, q.question_count, to_jsonb(q) ->> 'tipo', dm.display_name, di.nombre
         ORDER BY a.created_at DESC
       `,
     ])
@@ -239,6 +241,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           teacherQuizId: Number(row.teacher_quiz_id),
           title: String(row.title),
           questionCount: Number(row.question_count),
+          tipo: row.tipo ? String(row.tipo) : 'tarea',
           opensAt: row.opens_at,
           dueAt: row.due_at,
           maxAttempts: row.max_attempts === null ? null : Number(row.max_attempts),
