@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
-import { ArrowLeftRight, ExternalLink, GraduationCap, LogOut, ShieldCheck, Undo2 } from 'lucide-react'
+import { ArrowLeftRight, ExternalLink, GraduationCap, LogOut, Mail, ShieldCheck, Undo2 } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -157,6 +157,16 @@ export function MenuUsuario({
                     </span>
                   )}
                 </span>
+              </Link>
+            </DropdownMenuItem>
+          )}
+
+          {/* AI1: qué mails le llegan (bienvenida, resumen de los lunes, «tu alumno practicó»). */}
+          {rol === 'DOCENTE' && !vistaPrevia && (
+            <DropdownMenuItem asChild className={ITEM}>
+              <Link href="/cuenta/avisos" data-menu-avisos>
+                <Mail aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                <span>{CUENTA.avisos}</span>
               </Link>
             </DropdownMenuItem>
           )}

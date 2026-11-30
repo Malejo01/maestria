@@ -55,9 +55,9 @@ function esRutaDocente(pathname: string): boolean {
   return pathname === '/teacher' || pathname.startsWith('/teacher/')
 }
 
-/** Las pantallas legales las ve cualquiera y no pertenecen a ningún rol. */
+/** Las pantallas legales las ve cualquiera y no pertenecen a ningún rol; /cuenta/avisos es del docente pero no es una pantalla de alumno (AI1). */
 function esRutaNeutral(pathname: string): boolean {
-  return pathname === '/terminos' || pathname === '/privacidad'
+  return pathname === '/terminos' || pathname === '/privacidad' || pathname === '/cuenta/avisos'
 }
 
 export function esSeccionDocente(valor: string | null | undefined): valor is SeccionDocente {

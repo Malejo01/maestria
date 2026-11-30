@@ -168,6 +168,8 @@ export const CUENTA = {
   admin: { titulo: 'Administración' },
   estasComo: { DOCENTE: 'Estás como docente', ALUMNO: 'Estás como alumno' },
   cerrarSesion: 'Cerrar sesión',
+  /** AI1: el ítem del menú que lleva a /cuenta/avisos. */
+  avisos: 'Avisos por mail',
   /** Docente: mirar la app como la ve un alumno, sin dejar de ser docente. */
   verComoAlumno: 'Ver la vista de alumno',
   verComoAlumnoDetalle: 'Se abre en otra pestaña',
@@ -3137,5 +3139,130 @@ export const REPARTO = {
     noSeMando: 'No se pudo mandar la práctica.',
     yaSeEstaArmando: 'Ya se está armando esa práctica. Esperá unos minutos y, si no apareció, tocá «Armar las que faltan» de nuevo.',
     yaHayReparto: 'Ya hay un reparto en pie para este diagnóstico. Aprobá lo que falta o deshacelo antes de armar otro.',
+  },
+} as const
+
+/**
+ * Tanda AI · AI1: los mails al docente (lib/email/) y la pantalla donde elige
+ * cuáles recibe (/cuenta/avisos y el link de baja). Voseo, corto, un botón por mail.
+ */
+export const MAILS_DOCENTE = {
+  /** /cuenta/avisos */
+  avisos: {
+    titulo: 'Avisos por mail',
+    detalle: (email: string | null) => (email ? `Elegí qué mails querés recibir en ${email}. La campanita no cambia.` : 'Elegí qué mails querés recibir. La campanita no cambia.'),
+    volver: 'Volver a mi panel',
+    noDisponible: 'Todavía no disponible',
+    noDisponibleDetalle: 'Cuando esté listo, vas a poder elegir desde acá cuáles te llegan.',
+    apagados: 'Por ahora no mandamos mails',
+    apagadosDetalle: 'Tus elecciones se guardan igual.',
+    sinEmailVerificado: 'Para recibir avisos necesitamos un email verificado. Tus elecciones se guardan igual.',
+    ningunMail: 'No te llega ningún mail.',
+    interruptores: {
+      bienvenida: { titulo: 'Bienvenida', detalle: 'Tres mails en tu primera semana para armar tu primer grupo.' },
+      semanal: { titulo: 'Resumen de los lunes', detalle: 'Cada lunes, cómo practicaron tus alumnos.' },
+      practico: { titulo: 'Tu alumno practicó', detalle: 'Cuando un alumno termina su primera práctica con vos. Como máximo uno por día.' },
+    },
+    bajaTotal: 'Pediste no recibir ningún mail. Prendé cualquiera de estos y volvemos a escribirte.',
+    guardando: 'Guardando…',
+    guardado: 'Listo, guardado',
+    noSeGuardo: 'No pudimos guardar el cambio. Probá de nuevo.',
+    grupo: 'Mails que querés recibir',
+  },
+  /** /avisos-mail/baja */
+  baja: {
+    pregunta: (tipo: 'bienvenida' | 'semanal' | 'practico' | 'todo') =>
+      ({
+        bienvenida: '¿No querés recibir más los mails de bienvenida?',
+        semanal: '¿No querés recibir más el resumen de los lunes?',
+        practico: '¿No querés recibir más los avisos de «tu alumno practicó»?',
+        todo: '¿No querés recibir ningún mail?',
+      })[tipo],
+    preguntaDetalle: 'No cambia nada hasta que lo confirmes. La campanita de MaestrIA sigue igual.',
+    darmeDeBaja: 'Darme de baja',
+    listo: 'Listo, no te mandamos más estos mails',
+    listoDe: (tipo: 'bienvenida' | 'semanal' | 'practico') =>
+      ({
+        bienvenida: 'Listo, no te mandamos más los mails de bienvenida',
+        semanal: 'Listo, no te mandamos más el resumen de los lunes',
+        practico: 'Listo, no te mandamos más los avisos de «tu alumno practicó»',
+      })[tipo],
+    listoTodo: 'Listo, no te mandamos ningún mail más',
+    detalle: 'La campanita de MaestrIA sigue igual. Podés cambiar esto cuando quieras desde tu cuenta.',
+    volver: 'Volver a recibirlos',
+    volvioListo: 'Listo, vamos a volver a escribirte.',
+    ningunMail: 'No quiero ningún mail',
+    irAMiCuenta: 'Elegir qué mails recibir',
+    entrar: 'Entrar a mi cuenta',
+    guardando: 'Guardando…',
+    linkVencido: 'Este link de baja venció o no es válido',
+    linkVencidoDetalle: 'Entrá a tu cuenta y elegí qué mails querés recibir desde Avisos por mail.',
+    sinDisponible: 'Todavía no podemos aplicar tu baja. Probá de nuevo en un rato.',
+  },
+  /** Lo que llevan los mails mismos. */
+  mail: {
+    firma: 'Mauro · MaestrIA',
+    saludo: (nombre: string | null) => (nombre ? `Hola ${nombre},` : 'Hola,'),
+    pie: { noQuiero: 'No quiero recibir estos mails', porQue: 'Te escribimos porque tenés una cuenta de docente en MaestrIA.' },
+    bienvenida1: {
+      asunto: 'Tu primer paso en MaestrIA: subí el programa',
+      preheader: 'Con el programa cargado, la práctica de tus alumnos sale en minutos.',
+      parrafos: [
+        'Soy Mauro, profe como vos, y armé MaestrIA para ahorrarte tiempo de corrección.',
+        'Tu primer paso: subí el programa de tu materia, o respondé este mail y te lo cargo yo. Con eso, la práctica de tus alumnos sale en minutos.',
+      ],
+      boton: 'Subir mi programa',
+    },
+    bienvenida2: {
+      asunto: '¿Te ayudo a cargar el programa?',
+      preheader: 'Respondé este mail o escribime por WhatsApp.',
+      parrafos: [
+        'Si todavía no cargaste una materia, a veces es más fácil con una mano.',
+        'Respondé este mail y te ayudo a cargar el programa.',
+      ],
+      whatsapp: 'O escribime por WhatsApp:',
+      boton: 'Cargar mi materia',
+    },
+    bienvenida3: {
+      asunto: 'Mandale la tarea a 2 alumnos',
+      preheader: 'Así se manda por WhatsApp, en un minuto.',
+      parrafos: [
+        'Ya cargaste tu materia. Lo mejor para empezar es que 2 de tus alumnos practiquen esta semana.',
+        'Así se manda por WhatsApp: copiá este mensaje, pegalo en el chat de tu grupo y listo.',
+      ],
+      parrafosSinTarea: [
+        'Ya cargaste tu materia. Lo mejor para empezar es que 2 de tus alumnos practiquen esta semana.',
+        'Armá una tarea desde tu panel y mandásela por WhatsApp: se hace en un minuto.',
+      ],
+      encabezadoDelMensaje: 'El mensaje para tus alumnos:',
+      boton: 'Mandar la tarea',
+    },
+    practico: {
+      asunto: (alumno: string, tema: string | null) => (tema ? `${alumno} practicó ${tema}` : `${alumno} practicó en MaestrIA`),
+      preheader: 'Entrá para ver cómo le fue.',
+      linea: (alumno: string, tema: string | null, aciertos: number, total: number) =>
+        `${tema ? `${alumno} practicó ${tema}` : `${alumno} practicó en MaestrIA`}${total > 0 ? `: ${aciertos} de ${total}` : ''}.`,
+      leCuesta: (que: string) => `Le cuesta ${que}.`,
+      otros: (n: number) => (n === 1 ? 'Además, otro alumno también practicó.' : `Además, otros ${n} alumnos también practicaron.`),
+      boton: 'Ver cómo le fue',
+    },
+    semanal: {
+      asunto: 'Tu semana en MaestrIA',
+      asuntoConDato: (practicaron: number, alumnos: number) =>
+        practicaron <= 0
+          ? 'Esta semana nadie practicó'
+          : practicaron === 1
+            ? `Esta semana practicó 1 de tus ${alumnos} alumnos`
+            : `Esta semana practicaron ${practicaron} de tus ${alumnos} alumnos`,
+      asuntoSinActividad: 'Esta semana nadie practicó',
+      preheader: 'Cómo le fue a tu grupo esta semana.',
+      sinActividad: [
+        'Esta semana nadie practicó todavía.',
+        'Mandales la tarea por WhatsApp: se hace en un minuto y es lo que más los mueve a practicar.',
+        'Si tus alumnos todavía no tienen grupo, armalo primero.',
+      ],
+      botonConActividad: 'Ver el resumen',
+      botonSinActividad: 'Mandar la tarea',
+    },
   },
 } as const

@@ -38,6 +38,8 @@ export const RUTAS_PUBLICAS = [
   '/icono-pwa',           // X4: los íconos de la app instalada
   '/api/cron',            // Y2: el cron de Vercel (cada ruta exige su secreto)
   '/novedades',           // Y3: lo nuevo de MaestrIA (sirve antes de registrarse)
+  '/avisos-mail/baja',    // AI1: «No quiero recibir estos mails» (lo autoriza el token firmado del link)
+  '/api/avisos-mail/baja', // AI1: el one-click de List-Unsubscribe-Post (mismo token)
 ] as const
 
 export function esRutaPublica(pathname: string): boolean {
