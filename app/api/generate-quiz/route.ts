@@ -23,9 +23,11 @@ import { paramsDePracticaExtra } from '@/lib/practica-extra-server'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import { accesoParaGenerar, registrarUso } from '@/lib/autodidacta-server'
 import { puedeGenerar, type TipoDeResultado } from '@/lib/autodidacta'
-import { AUTODIDACTA, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { AUTODIDACTA, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { sql } from '@/lib/db'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
+import { acotarPedidoDelInvitado, mensajeDeRechazo, permisoDePracticaDelInvitado } from '@/lib/practica-invitado'
+import { gruposDelInvitado } from '@/lib/practica-invitado-server'
 
 export async function POST(req: Request) {
   const body = await req.json()
@@ -41,7 +43,7 @@ export async function POST(req: Request) {
     return Response.json({ questions: [], error: resolved.error }, { status: 400 })
   }
 
-  const params = resolved.params
+  let params = resolved.params
 
   // AE3: una materia que todavía no tiene programa no genera nada. Se lee del
   // programa, no del cuerpo (el cliente puede mandar unidades que no existen).
@@ -63,6 +65,28 @@ export async function POST(req: Request) {
   // Un docente con el plan vencido no genera (lib/planes.ts). A los alumnos no
   // se los toca: no se castiga al alumno por algo del docente.
   const viewer = await getViewer()
+
+  // AG8: un invitado sólo practica el temario de un grupo suyo, y sólo si el
+  // docente no apagó la práctica de invitados. Se decide ANTES del guard: un
+  // pedido rechazado no gasta nada ni cuenta contra el tope de 3 por día.
+  if (viewer?.isGuest) {
+    let permiso: ReturnType<typeof permisoDePracticaDelInvitado>
+    try {
+      permiso = permisoDePracticaDelInvitado(
+        { teacherProgramId: params.teacherProgramId, topics: params.topics },
+        await gruposDelInvitado(viewer.id),
+      )
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'practica_invitado' })
+      return Response.json({ questions: [], error: PRACTICA_SIN_CUENTA.invitado.noSePudoRevisar }, { status: 503 })
+    }
+    if (!permiso.permitida) {
+      return Response.json({ questions: [], error: mensajeDeRechazo(permiso.motivo), rechazadaPorGrupo: permiso.motivo }, { status: 403 })
+    }
+    // Materia, temas y unidades salen del programa del grupo; el texto libre del navegador no llega al prompt.
+    params = acotarPedidoDelInvitado(params, permiso)
+  }
+
   if (viewer && !viewer.isGuest && viewer.role === 'DOCENTE') {
     const bloqueo = await bloqueoParaGenerar(viewer.id, viewer.email, { questions: [] }, { cuestionario: true })
     if (bloqueo) return bloqueo

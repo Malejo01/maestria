@@ -3291,3 +3291,58 @@ export const MAILS_DOCENTE = {
     },
   },
 } as const
+
+/**
+ * AG8: la práctica sin cuenta. Tres personas: el invitado (practica el temario
+ * de su grupo, con tope), el visitante (prueba un cuestionario de muestra fijo,
+ * sin IA) y el docente (puede apagar la práctica de invitados de un grupo).
+ */
+export const PRACTICA_SIN_CUENTA = {
+  invitado: {
+    /** El tope a la vista, con lo que le queda hoy. */
+    quedan: (n: number) =>
+      n === 1 ? 'Te queda 1 práctica hoy. Con cuenta no tenés tope.' : `Te quedan ${n} prácticas hoy. Con cuenta no tenés tope.`,
+    sinCupo: 'Hoy ya hiciste tus prácticas. Volvé mañana o creá tu cuenta: con cuenta no tenés tope.',
+    apagada: 'Tu profe apagó la práctica por tu cuenta en este grupo. Igual podés hacer las tareas que te mande.',
+    noSePudoRevisar: 'No pudimos revisar tu grupo. Probá de nuevo en un momento.',
+    soloTemario: 'Sin cuenta, sólo podés practicar el temario de tu grupo.',
+    sinGrupo: 'Sin cuenta, la práctica es sólo del temario de tu grupo. Entrá con el código de tu profe para practicar.',
+    practicaDetalle: 'Elegí los temas y MaestrIA te arma preguntas con el temario de tu profe.',
+    crearCuenta: 'Crear mi cuenta',
+  },
+  muestra: {
+    entrada: 'Probá cómo es',
+    titulo: 'Probá cómo es una tarea',
+    bajada: 'Cinco preguntas de muestra, sin cuenta y sin guardar nada. Elegí tu nivel.',
+    niveles: {
+      Primario: { titulo: 'Primario', detalle: 'Cuentas, lengua y ciencias de los primeros grados.' },
+      Secundario: { titulo: 'Secundario', detalle: 'Ecuaciones, porcentajes, historia y física.' },
+      Superior: { titulo: 'Superior', detalle: 'Derivadas, estadística, bases de datos y finanzas.' },
+    },
+    pregunta: (n: number, total: number) => `Pregunta ${n} de ${total}`,
+    comprobar: 'Comprobar',
+    siguiente: 'Siguiente pregunta',
+    verResultado: 'Ver cómo me fue',
+    acerto: 'Correcto.',
+    erro: 'No es esa.',
+    laRespuesta: 'La respuesta era:',
+    resultado: (aciertos: number, total: number) => `Acertaste ${aciertos} de ${total}.`,
+    cierre: 'Así se ve una tarea. Creá tu cuenta para armar las tuyas.',
+    crearCuenta: 'Crear mi cuenta',
+    otroNivel: 'Probar otro nivel',
+    volver: 'Volver al inicio',
+    sinGuardar: 'Es una muestra fija: no se guarda nada.',
+    verdadero: 'Verdadero',
+    falso: 'Falso',
+    nivelInvalido: 'Ese nivel no existe. Elegí uno de la lista.',
+  },
+  docente: {
+    titulo: 'Práctica de invitados',
+    detalle:
+      'Los alumnos que entraron con su nombre, sin cuenta, pueden practicar el temario de este grupo hasta 3 veces por día. Si preferís que sólo hagan las tareas que mandás, desactivala.',
+    etiqueta: 'Dejar que los invitados practiquen el temario',
+    activada: 'Los invitados pueden practicar el temario de este grupo.',
+    desactivada: 'Los invitados de este grupo sólo hacen las tareas que mandás.',
+    errorAlGuardar: 'No pudimos guardar el cambio. Probá de nuevo en un momento.',
+  },
+} as const
