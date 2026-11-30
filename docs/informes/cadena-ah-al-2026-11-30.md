@@ -21,14 +21,24 @@ Claves al arrancar (solo presencia, sin valores): en `.env.local` están `AUTH_R
 | AJ | AJ1 + AJ5 · `run-agents.ts` y corrida semanal | `tanda-aj/aj1-run-agents` (sobre AH) | [#204](https://github.com/Malejo01/maestria/pull/204) | PR abierta; revisor sin bloqueantes |
 | AJ | AJ2 + AJ3 · 5 personas, 3 arreglos y pistas | `tanda-aj/aj3-calidad` (sobre AJ1) | [#205](https://github.com/Malejo01/maestria/pull/205) | PR abierta; rodeos de pistas **[BLOQUEADO]** (decisión de producto) |
 | AJ | AJ4 · pistas y devoluciones, evaluador con Claude, AH4 con Claude | `tanda-aj/aj4-pistas-devoluciones` (sobre AJ3) | [#206](https://github.com/Malejo01/maestria/pull/206) | PR abierta; pistas **[BLOQUEADO]**; devoluciones con 18 % de contenido falso |
-| AJ | Cierre · informe (= integración de AJ) | `tanda-aj/integracion` | (esta PR) | **AJ cerrada** |
+| AJ | Cierre · informe (= integración de AJ) | `tanda-aj/integracion` | [#207](https://github.com/Malejo01/maestria/pull/207) | **AJ cerrada** |
+| AI | AI1 · base de los mails (puerta, preferencias, baja, 054) | `tanda-ai/ai1-base` (sobre AJ) | [#209](https://github.com/Malejo01/maestria/pull/209) | PR abierta; revisor sin bloqueantes |
+| AI | AI3 · «tu alumno practicó» | `tanda-ai/ai3-practico` (sobre AI1) | [#210](https://github.com/Malejo01/maestria/pull/210) | PR abierta |
+| AI | AI4 · aviso de los lunes por mail | `tanda-ai/ai4-semanal` (sobre AI3) | [#211](https://github.com/Malejo01/maestria/pull/211) | PR abierta |
+| AI | AI2 · bienvenida en 3 mails + cron diario | `tanda-ai/ai2-bienvenida` (sobre AI4) | [#212](https://github.com/Malejo01/maestria/pull/212) | PR abierta |
+| AI | AI5 · medición en /admin/embudo | `tanda-ai/ai5-medicion` (sobre AI2) | [#213](https://github.com/Malejo01/maestria/pull/213) | PR abierta |
+| AI | AI6 · e2e y capturas | `tanda-ai/ai6-recorrido` (sobre AI5) | [#214](https://github.com/Malejo01/maestria/pull/214) | PR abierta; e2e 5 de 5 |
+| AI | Cierre · informe (= integración de AI) | `tanda-ai/integracion` | (esta PR) | **AI cerrada** |
 
 ## Equipos
 
 - **AH** (cerrado): `programador-ah`, `programador-ah-2`, `qa-ah`, `ux-ui-ah`.
 - **AJ** (cerrado): `programador-aj`, `programador-aj-2`, `qa-aj`, `ux-ui-aj`, `evaluador-aj` (evaluador externo a ciegas mientras no hubo clave de Claude).
+- **AI** (cerrado): `programador-ai`, `programador-ai-2`, `qa-ai`, `ux-ui-ai`.
 
 ## Migraciones nuevas (para producción, en orden)
+
+1. **054 · mails al docente** (AI1): `npx tsx scripts/run-migration-054.ts` (pide el id del proyecto Neon; o `CONFIRM_PRODUCTION=<id>`). Aditiva; sin ella no sale ningún mail. Corrida en staging el 30/11.
 
 ## Variables para Vercel
 
@@ -37,6 +47,11 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 - `AUTH_RESEND_KEY`, `AUTH_EMAIL_FROM` (AH1, ya existían), `MAESTRIA_MAILS_CODIGO_DIA` (AH1, default 300).
 - `MAESTRIA_MODELO_<USO>`, `MAESTRIA_MODELO_RESPALDO` (AH2/AH3), `ANTHROPIC_API_KEY` o una `AI_GATEWAY_API_KEY` real de Vercel.
 - `MAESTRIA_QA_MAX_USD`, `MAESTRIA_MODELO_EVALUAR_CALIDAD` (AJ1/AJ5: sólo para los scripts de QA; no hacen falta en Vercel). A decisión de Mauro: `MAESTRIA_MODELO_EXPLICAR_ERROR=anthropic/claude-haiku-5-5` (ver AJ4).
+- **`MAESTRIA_MAILS_ACTIVOS`** (AI: el interruptor general de los mails al docente; apagado por defecto, **se prende a mano**), `MAESTRIA_MAILS_TOPE_CORRIDA` (200), `MAESTRIA_WHATSAPP_CONTACTO`, `MAESTRIA_MAILS_RESPONDER_A`. `MAESTRIA_MAILS_DESTINO_PRUEBA` es sólo para staging/e2e (no en Vercel de producción).
+
+## Crons nuevos (vercel.json)
+
+- `/api/cron/mails-docente`, `0 13 * * *` (10 h AR), AI2/AI3. No hace nada sin `MAESTRIA_MAILS_ACTIVOS=1`.
 
 ## Gasto de modelos
 
@@ -69,6 +84,7 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 | 16:34–16:50 (AR) | AJ · AJ3, Claude evalúa las 140 preguntas «después» (Opus 5) | 28 | 1,9599 |
 | 16:37–16:42 (AR) | AJ · AJ4, Claude evalúa las 90 devoluciones de Haiku (Opus 5, effort high) | 9 | 1,0982 |
 | | **Total AJ · Claude** (incluye ≈ 0,035 de Gemini dentro de AH4) | | **≈ 12,38** de 15 |
+| | **Total AI** (tope 0) | | **0** |
 
 ## Decisiones tomadas por el lead — para revisar
 
@@ -84,6 +100,11 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 - **AJ · AJ3 incluye las pistas** (pedido de Mauro); AJ4 queda con devoluciones, el evaluador con Claude y AH4 con Claude.
 - **AJ · ningún modelo por defecto cambiado:** Haiku para devoluciones (6 % de contenido falso contra 18 %) queda como variable a decisión de Mauro.
 - **AJ · AH4 con Claude se commitea en AJ4**, no en la rama de AH4 (#202), para no reescribir la pila de PR de AH.
+- **AI · la baja pide un clic de confirmación** (los escáneres de links darían de baja sin querer); el one-click de Gmail/Outlook sigue por `List-Unsubscribe-Post`. *Descartado:* baja al abrir el link.
+- **AI · entorno desconocido = no producción** para mails (manda a menos gente). *Descartado:* tratarlo como producción.
+- **AI · ventana de 14 días** en la bienvenida: el día que se prende, nadie con alta vieja recibe «Tu primer paso». *Descartado:* mandarle a toda la base.
+- **AI · «tu alumno practicó» cuenta prácticas extra** como primer intento. *Alternativa:* sólo tareas asignadas.
+- **AI · orden de ramas AI1 → AI3 → AI4 → AI2 → AI5 → AI6**: el cron de AI2 también junta los pendientes de AI3.
 
 ## Hallazgos para Mauro
 
@@ -102,6 +123,7 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 - AH1: los enlaces legales aparecen dos veces en `/sign-in` (dentro de la tarjeta y en el pie); ya pasaba antes.
 - AH1: en el paso del código, Google sigue arriba como opción principal; se podría ocultar mientras se está en el camino del email.
 - AH1: modo oscuro, el 429 y los errores de red de `/sign-in` sin recorrer en el navegador.
+- AI: los interruptores de /cuenta/avisos se ven como casillas; el ítem «Avisos por mail» del menú no tiene línea de detalle (los otros sí).
 
 ## Pasos manuales de Mauro
 
@@ -111,3 +133,4 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 4. AJ1: revisar el caso 339 del fixture de calibración.
 5. Si se carga `ANTHROPIC_API_KEY` en Vercel, el respaldo a Haiku (AH3) queda activo; para no tenerlo todavía, `MAESTRIA_MODELO_RESPALDO=ninguno`.
 6. Quedan ≈ USD 2,6 del tope de Claude de AJ (crédito que vence el 4/12): sirven para repetir AJ4 cuando se decidan pistas y devoluciones.
+7. **AI · mails al docente:** aprobar los textos ([tanda-ai](tanda-ai-2026-11-30.md#los-textos-de-los-mails-para-que-mauro-los-apruebe-antes-de-prenderlo)), correr la 054 en producción, verificar Resend, y recién entonces `MAESTRIA_MAILS_ACTIVOS=1` en Vercel (probarlo antes con su propia cuenta de ADMIN_EMAILS).
