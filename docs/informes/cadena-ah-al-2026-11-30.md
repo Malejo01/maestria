@@ -28,17 +28,22 @@ Claves al arrancar (solo presencia, sin valores): en `.env.local` están `AUTH_R
 | AI | AI2 · bienvenida en 3 mails + cron diario | `tanda-ai/ai2-bienvenida` (sobre AI4) | [#212](https://github.com/Malejo01/maestria/pull/212) | PR abierta |
 | AI | AI5 · medición en /admin/embudo | `tanda-ai/ai5-medicion` (sobre AI2) | [#213](https://github.com/Malejo01/maestria/pull/213) | PR abierta |
 | AI | AI6 · e2e y capturas | `tanda-ai/ai6-recorrido` (sobre AI5) | [#214](https://github.com/Malejo01/maestria/pull/214) | PR abierta; e2e 5 de 5 |
-| AI | Cierre · informe (= integración de AI) | `tanda-ai/integracion` | (esta PR) | **AI cerrada** |
+| AI | Cierre · informe (= integración de AI) | `tanda-ai/integracion` | [#215](https://github.com/Malejo01/maestria/pull/215) | **AI cerrada** |
+| AG | AG8 · práctica sin cuenta (055) | `tanda-ag/ag8-practica-sin-cuenta` (sobre AI) | [#216](https://github.com/Malejo01/maestria/pull/216) | PR abierta; 1 bloqueante del revisor resuelto; issue #22 comentado |
+| AG | AG1–AG7, AG9 y pendientes de UX | `tanda-ag/ag-navegacion-y-primeras-veces` (sobre AG8) | [#217](https://github.com/Malejo01/maestria/pull/217) | PR abierta; AG7: 2 bloqueantes resueltos; e2e ac8, af7, accesibilidad en verde |
+| AG | Cierre · informe (= integración de AG) | `tanda-ag/integracion` | (esta PR) | **AG cerrada** |
 
 ## Equipos
 
 - **AH** (cerrado): `programador-ah`, `programador-ah-2`, `qa-ah`, `ux-ui-ah`.
 - **AJ** (cerrado): `programador-aj`, `programador-aj-2`, `qa-aj`, `ux-ui-aj`, `evaluador-aj` (evaluador externo a ciegas mientras no hubo clave de Claude).
 - **AI** (cerrado): `programador-ai`, `programador-ai-2`, `qa-ai`, `ux-ui-ai`.
+- **AG** (cerrado): `programador-ag`, `programador-ag-2`, `qa-ag`, `ux-ui-ag`.
 
 ## Migraciones nuevas (para producción, en orden)
 
 1. **054 · mails al docente** (AI1): `npx tsx scripts/run-migration-054.ts` (pide el id del proyecto Neon; o `CONFIRM_PRODUCTION=<id>`). Aditiva; sin ella no sale ningún mail. Corrida en staging el 30/11.
+2. **055 · práctica de invitados por grupo** (AG8): `npx tsx scripts/run-migration-055.ts` (pide confirmación). Aditiva (`classrooms.practica_invitados DEFAULT true`); sin ella todo queda prendido y la opción no aparece. Corrida en staging el 30/11.
 
 ## Variables para Vercel
 
@@ -85,6 +90,7 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 | 16:37–16:42 (AR) | AJ · AJ4, Claude evalúa las 90 devoluciones de Haiku (Opus 5, effort high) | 9 | 1,0982 |
 | | **Total AJ · Claude** (incluye ≈ 0,035 de Gemini dentro de AH4) | | **≈ 12,38** de 15 |
 | | **Total AI** (tope 0) | | **0** |
+| | **Total AG** (tope 0) | | **0** (todo con el proveedor simulado; ad4-salto no se corrió) |
 
 ## Decisiones tomadas por el lead — para revisar
 
@@ -105,6 +111,11 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 - **AI · ventana de 14 días** en la bienvenida: el día que se prende, nadie con alta vieja recibe «Tu primer paso». *Descartado:* mandarle a toda la base.
 - **AI · «tu alumno practicó» cuenta prácticas extra** como primer intento. *Alternativa:* sólo tareas asignadas.
 - **AI · orden de ramas AI1 → AI3 → AI4 → AI2 → AI5 → AI6**: el cron de AI2 también junta los pendientes de AI3.
+- **AG · dos PR en vez de una por ítem:** AG8 aparte (migración y seguridad) y AG1–AG7 + AG9 + pendientes juntos, porque dos programadores editaron en paralelo las mismas pantallas. *Descartado:* partir bloques de un mismo archivo a mano por ítem.
+- **AG · navegación del docente** Hoy · Alumnos/Grupos · Materias · Tareas (la propuesta de AG1). *Descartado:* «Más» en la barra.
+- **AG8 · la muestra de /probar reusa la corrección y el componente de respuesta, no el QuizEngine** (que guarda intentos y llama a la IA).
+- **AG8 · el servidor reescribe materia, unidades y temas del invitado desde la base** y descarta el contexto libre.
+- **AG · «Aprobar todas» con 0 revisadas pide confirmación**, no bloquea.
 
 ## Hallazgos para Mauro
 
@@ -124,6 +135,7 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 - AH1: en el paso del código, Google sigue arriba como opción principal; se podría ocultar mientras se está en el camino del email.
 - AH1: modo oscuro, el 429 y los errores de red de `/sign-in` sin recorrer en el navegador.
 - AI: los interruptores de /cuenta/avisos se ven como casillas; el ítem «Avisos por mail» del menú no tiene línea de detalle (los otros sí).
+- AG: ver la [cola de AG](tanda-ag-2026-11-29.md#cola-de-ux-siguiente-tanda) (la barra no cambia de nombre hasta recargar tras «Cómo das clases»; tablas del grupo en 390; «Agregar alumno» repetido en Hoy; buscador en /autodidacta y en el filtro de materias; /ayuda y /precios dinámicas).
 
 ## Pasos manuales de Mauro
 
@@ -134,3 +146,4 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 5. Si se carga `ANTHROPIC_API_KEY` en Vercel, el respaldo a Haiku (AH3) queda activo; para no tenerlo todavía, `MAESTRIA_MODELO_RESPALDO=ninguno`.
 6. Quedan ≈ USD 2,6 del tope de Claude de AJ (crédito que vence el 4/12): sirven para repetir AJ4 cuando se decidan pistas y devoluciones.
 7. **AI · mails al docente:** aprobar los textos ([tanda-ai](tanda-ai-2026-11-30.md#los-textos-de-los-mails-para-que-mauro-los-apruebe-antes-de-prenderlo)), correr la 054 en producción, verificar Resend, y recién entonces `MAESTRIA_MAILS_ACTIVOS=1` en Vercel (probarlo antes con su propia cuenta de ADMIN_EMAILS).
+8. **AG:** aprobar las 15 preguntas de muestra de «Probá cómo es» ([tanda-ag](tanda-ag-2026-11-29.md#las-15-preguntas-de-muestra-para-que-mauro-las-apruebe)), correr la 055 en producción y revisar el issue #22. Para que un docente con sesión pueda pagar desde /precios hacen falta `MERCADOPAGO_ACCESS_TOKEN` (o el link fijo) y los precios cargados; si no, ve «Escribinos para pasar a pago». Para que el docente pueda pagar desde /precios hace falta  (o el link fijo) y los precios cargados; si no, ve «Escribinos para pasar a pago».
