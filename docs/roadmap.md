@@ -1027,7 +1027,9 @@ Solo la persona 4 tiene casos reales del 10/08. Las otras cuatro calibran con ca
 
 ---
 
-## 📐 Evaluación vs. práctica — diseñado, NO implementado (24/08/2026)
+## 📐 Evaluación vs. práctica — implementado (tanda AK, 30/11/2026; diseño del 24/08/2026)
+
+> **Implementado en la tanda AK** ([informe](informes/tanda-ak-2026-11-30.md), PR #219, sin mergear): el docente elige los temas abiertos a la práctica de cada grupo (migración 056, `classrooms.practica_temas`; NULL = todo el temario); el alumno ve «Tareas» y «Practicar sin nota» por separado; ficha, planilla, «Esta semana», informe a la familia y `/history` muestran «Nota de tareas» (mejor intento de cada tarea, sin diagnósticos) y la práctica aparte, sin un número que mezcle; el resultado de un diagnóstico no le llega al alumno por ninguna ruta. La decisión 1 de abajo («la práctica exige cuenta») quedó **revertida** por Mauro el 29/11 (issue #22): el invitado practica el temario de su grupo con tope de 3 por día (AG8, PR #216). Lo que sigue es el diseño original, como referencia.
 
 Hoy el aula trata igual dos cosas con propósito distinto. **Evaluación**: el docente arma un cuestionario, lo revisa y lo asigna; 1 o 2 intentos, porque el número mide y repetir lo distorsiona. **Práctica**: el docente elige temas y el alumno entra las veces que quiera, generando un cuestionario nuevo cada vez; el propósito es aprender, no medir.
 
