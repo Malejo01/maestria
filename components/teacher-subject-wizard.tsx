@@ -1,38 +1,25 @@
 'use client'
 
 import { Cargando } from '@/components/sistema/cargando'
-
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Card } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
-import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
-import {
-  ArrowDown,
-  ArrowUp,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  Plus,
-  Search,
-  Sparkles,
-  Trash2,
-  Upload,
-} from 'lucide-react'
-import { NIVEL_OPTIONS } from '@/lib/nivel-options'
+import { Check } from 'lucide-react'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
-import { NOMBRE_DE_ICONO, SUBJECT_ICON_OPTIONS } from '@/lib/subject-appearance'
-import { SUBJECT_ICON_COMPONENTS } from '@/lib/subject-icons'
+import { normalizeTopicKey } from '@/components/temario/clave-de-tema'
+import { PasoNivel } from '@/components/temario/paso-nivel'
+import { PasoMateria } from '@/components/temario/paso-materia'
+import { PasoTemario } from '@/components/temario/paso-temario'
+import { PasoComoDas } from '@/components/temario/paso-como-das'
+import { PanelTemario } from '@/components/temario/panel-temario'
+import { SeccionPlanOficial } from '@/components/temario/seccion-plan-oficial'
+import { SeccionTemasPropios } from '@/components/temario/seccion-temas-propios'
 import { Boton } from '@/components/sistema/boton'
+import { esMateriaPendiente, METODOLOGIA_PENDIENTE } from '@/lib/materia-pendiente'
 import { ProgramFileImport, type AreaSugerida, type ProgramSourceMeta } from '@/components/program-file-import'
 import { AreaDeLaMateria } from '@/components/docente/area-de-la-materia'
 import { PASO, gradoAPrecargar, ordenDePasos, pasoVecino, puedeLlegarA, type NivelSugerido, type PasoId } from '@/lib/wizard-temario'
-import { WIZARD_TEMARIO, contar } from '@/lib/textos'
+import { SUBIR_PROGRAMA, WIZARD_TEMARIO, contar } from '@/lib/textos'
 import type {
   Nivel,
   PedagogyProfile,
@@ -50,6 +37,8 @@ interface TeacherSubjectWizardProps {
   onProgramUpdated?: (program: TeacherProgram) => void
   programToEdit?: TeacherProgram | null
   initialPath?: 'import' | 'curriculum' | 'manual' | null
+  /** Al cerrarse, quien lo abrió puede decidir adónde va el foco (por ejemplo, de vuelta al botón que lo abrió). */
+  onCloseAutoFocus?: (event: Event) => void
 }
 
 interface CurriculumAxis {
@@ -63,6 +52,8 @@ interface CurriculumAxis {
 type StepId = PasoId
 
 const STEP_LABEL: Record<StepId, string> = WIZARD_TEMARIO.pasos
+const A = WIZARD_TEMARIO.avisos
+const B = WIZARD_TEMARIO.bloqueos
 
 /**
  * The methodology used to ship prefilled with a generic sentence, so every
@@ -89,6 +80,8 @@ const AUTOFILLED_METHODOLOGIES = new Set([
   'práctica guiada con ejercicios resueltos paso a paso y consignas de dificultad creciente.',
   'generado desde currícula oficial',
   'generado desde curricula oficial',
+  // AE3: la que deja «Otra materia» hasta que el docente sube el programa.
+  normalizeTopicKey(METODOLOGIA_PENDIENTE),
 ])
 
 /**
@@ -96,18 +89,6 @@ const AUTOFILLED_METHODOLOGIES = new Set([
  * mientras completa los pasos previos. El texto está en futuro a propósito:
  * describe lo que va a pasar en el paso 3, no lo que está pasando ahora.
  */
-
-const COMPLEXITY_OPTIONS = ['Básica', 'Intermedia', 'Avanzada']
-
-const ASSESSMENT_OPTIONS: { value: PedagogyProfile['assessmentStyle']; label: string }[] = [
-  { value: 'teorico', label: 'Teórico' },
-  { value: 'practico', label: 'Práctico' },
-  { value: 'mixto', label: 'Mixto' },
-]
-
-function normalizeTopicKey(name: string): string {
-  return name.trim().toLowerCase()
-}
 
 /**
  * Una lista que se pide al servidor y que depende de lo que el docente eligió
@@ -165,6 +146,7 @@ export function TeacherSubjectWizard({
   onProgramUpdated,
   programToEdit = null,
   initialPath = null,
+  onCloseAutoFocus,
 }: TeacherSubjectWizardProps) {
   const { toast } = useToast()
   const isEditing = Boolean(programToEdit)
@@ -222,6 +204,10 @@ export function TeacherSubjectWizard({
     }))
   }, [nextId])
 
+  // AE3: subir el programa de una materia que se cargó sin temario. El archivo va primero
+  // y no se ofrecen el plan oficial ni el aviso de «0 unidades».
+  const modoSubirPrograma = initialPath === 'import' && programToEdit != null && esMateriaPendiente(programToEdit.units)
+
   const [step, setStep] = useState<StepId>(1)
   /**
    * El camino elegido al abrir. Puede cambiar adentro del wizard: si el
@@ -259,6 +245,8 @@ export function TeacherSubjectWizard({
   const [customTopicDraft, setCustomTopicDraft] = useState<Record<string, string>>({})
   const [showFileImport, setShowFileImport] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  // Lo que falta se dice en tono neutro hasta que la persona intenta pasar de paso sin completarlo.
+  const [intentoFallido, setIntentoFallido] = useState(false)
   // Two collapsible ways to grow "Tu temario": start open on curriculum since
   // most teachers begin from the official design, closed on custom since it's
   // only needed once they diverge from it.
@@ -304,6 +292,7 @@ export function TeacherSubjectWizard({
       setBrowseMateriaChoice(null)
     }
 
+    setIntentoFallido(false)
     setSourceMeta(null)
     setSugerido(null)
     setActiveUnitId(null)
@@ -311,12 +300,14 @@ export function TeacherSubjectWizard({
     setTopicSearch('')
     setCollapsedAxes([])
 
-    if (!programToEdit && initialPath === 'import') {
+    // AE3: subir el programa de una materia que se cargó sin temario abre ya en «importar».
+    if (initialPath === 'import' && (!programToEdit || esMateriaPendiente(programToEdit.units))) {
       setShowCurriculumSection(false)
       setShowCustomSection(true)
       setShowFileImport(true)
     } else if (!programToEdit && initialPath === 'manual') {
-      setShowCurriculumSection(false)
+      // Con el temario vacío, el plan oficial arranca abierto: es la ayuda más corta para empezar.
+      setShowCurriculumSection(true)
       setShowCustomSection(true)
       setShowFileImport(false)
     } else {
@@ -418,7 +409,7 @@ export function TeacherSubjectWizard({
     const pending = axis.temas.filter((tema) => !addedTopicKeys.has(normalizeTopicKey(tema)))
 
     if (pending.length === 0) {
-      toast({ title: 'Sin temas nuevos', description: `Ya agregaste todos los temas de "${axis.eje}".` })
+      toast({ title: A.sinTemasNuevosTitulo, description: A.sinTemasNuevos(axis.eje) })
       return
     }
 
@@ -500,7 +491,7 @@ export function TeacherSubjectWizard({
     if (!name) return
 
     if (addedTopicKeys.has(normalizeTopicKey(name))) {
-      toast({ title: 'Tema repetido', description: `"${name}" ya está en tu temario.` })
+      toast({ title: A.temaRepetidoTitulo, description: A.temaRepetido(name) })
       return
     }
 
@@ -545,23 +536,23 @@ export function TeacherSubjectWizard({
     const cleanUnits = units.filter((unit) => unit.name.trim() && unit.topics.length > 0)
 
     return {
-      1: !nivel ? 'Elegí un nivel.' : !grado.trim() ? 'Elegí el año o grado.' : null,
-      2: !subjectName.trim() ? 'Escribí el nombre de la materia.' : null,
+      1: !nivel ? B.nivel : !grado.trim() ? B.grado : null,
+      2: !subjectName.trim() ? B.materia : null,
       3:
         cleanUnits.length === 0
-          ? 'Armá al menos una unidad con nombre y un tema adentro.'
+          ? B.sinUnidades
           : units.some((unit) => !unit.name.trim())
-            ? 'Hay unidades sin nombre.'
+            ? B.unidadSinNombre
             : units.some((unit) => unit.topics.length === 0)
-              ? 'Hay unidades sin temas.'
+              ? B.unidadSinTemas
               : null,
       4:
         nivel === 'Superior' && !pedagogy.degree.trim()
-          ? 'Indicá la carrera.'
+          ? B.carrera
           : !pedagogy.complexity.trim()
-            ? 'Elegí la complejidad.'
+            ? B.complejidad
             : !pedagogy.methodology.trim()
-              ? 'Contanos tu metodología de enseñanza: es lo que hace que los cuestionarios se parezcan a tus clases.'
+              ? B.metodologia
               : null,
     }
   }, [nivel, grado, subjectName, units, pedagogy])
@@ -572,9 +563,11 @@ export function TeacherSubjectWizard({
 
   const goToStep = (target: StepId) => {
     if (!canReachStep(target)) {
-      toast({ title: 'Falta completar un paso', description: stepBlockers[step] ?? 'Revisá los pasos anteriores.' })
+      toast({ title: A.faltaPasoTitulo, description: stepBlockers[step] ?? A.faltaPaso })
+      setIntentoFallido(true)
       return
     }
+    setIntentoFallido(false)
     setStep(target)
   }
 
@@ -582,7 +575,7 @@ export function TeacherSubjectWizard({
   const handleSave = async () => {
     const blocker = ([1, 2, 3, 4] as StepId[]).map((id) => stepBlockers[id]).find(Boolean)
     if (blocker) {
-      toast({ title: 'No se puede guardar todavía', description: blocker })
+      toast({ title: A.noSeGuardaTitulo, description: blocker })
       return
     }
 
@@ -634,7 +627,7 @@ export function TeacherSubjectWizard({
       const data = await response.json()
       if (!response.ok) {
         const detailMessage = data?.details ? ` (${data.details})` : ''
-        throw new Error(`${data.error || 'No se pudo guardar la materia'}${detailMessage}`)
+        throw new Error(`${data.error || A.errorGenerico}${detailMessage}`)
       }
 
       const saved = data.program
@@ -661,19 +654,18 @@ export function TeacherSubjectWizard({
       }
 
       toast({
-        title: isEditing ? 'Materia actualizada' : 'Materia creada',
+        title: isEditing ? A.actualizada : A.creada,
         description: `${normalizedProgram.subjectName} · ${contar(cleanUnits.length, 'unidad lista', 'unidades listas')} para generar cuestionarios.`,
       })
       onOpenChange(false)
     } catch (error) {
-      toast({ title: 'Error al guardar', description: error instanceof Error ? error.message : 'Error desconocido' })
+      toast({ title: A.errorTitulo, description: error instanceof Error ? error.message : A.errorDesconocido })
     } finally {
       setIsSaving(false)
     }
   }
 
   // ─── Render helpers ────────────────────────────────────────────────────────
-  const SelectedIcon = SUBJECT_ICON_COMPONENTS[iconName]
   const topicCount = units.reduce((total, unit) => total + unit.topics.length, 0)
 
   const filteredAxes = useMemo(() => {
@@ -685,606 +677,30 @@ export function TeacherSubjectWizard({
       .filter((axis) => axis.temas.length > 0 || normalizeTopicKey(axis.eje).includes(query))
   }, [axes, topicSearch])
 
-  const renderStepOne = () => (
-    <div className="space-y-5">
-      {sugerido && nivel === sugerido.nivel && (
-        <p className="cuerpo-s rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3 text-texto">
-          {WIZARD_TEMARIO.leidoDelArchivo}
-        </p>
-      )}
-      <div className="space-y-2">
-        <Label>Nivel educativo</Label>
-        <div className="grid sm:grid-cols-3 gap-3">
-          {NIVEL_OPTIONS.map((option) => {
-            const isActive = nivel === option.value
-            const Icon = option.Icon
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={isActive}
-                onClick={() => {
-                  setNivel(option.value)
-                  setGrado('')
-                  setBrowseMateriaChoice(null)
-                }}
-                className={`text-left p-4 rounded-xl border-2 transition-all ${isActive ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/40'}`}
-              >
-                <div className={`w-10 h-10 rounded-lg ${option.color} text-texto-sobre-accion flex items-center justify-center mb-2`}>
-                  <Icon className="w-5 h-5" />
-                </div>
-                <p className="font-semibold text-sm">{option.label}</p>
-                <p className="text-xs text-muted-foreground">{option.sub}</p>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {nivel && (
-        <div className="space-y-2">
-          <Label>Año / grado</Label>
-          {isLoadingGrades && (
-            <p className="text-sm text-muted-foreground flex items-center gap-2">
-              <Cargando className="w-4 h-4" /> Buscando años de {nivel}...
-            </p>
-          )}
-
-          {!isLoadingGrades && grades.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {grades.map((option) => (
-                <Button
-                  key={option}
-                  type="button"
-                  size="sm"
-                  variant={grado === option ? 'default' : 'outline'}
-                  onClick={() => {
-                    setGrado(option)
-                    setBrowseMateriaChoice(null)
-                  }}
-                >
-                  {option}
-                </Button>
-              ))}
-            </div>
-          )}
-
-          {!isLoadingGrades && grades.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              No hay años cargados en el plan oficial para este nivel. Escribilo a mano y
-              después armá el temario con tus propios temas.
-            </p>
-          )}
-
-          <div className="space-y-1 pt-1">
-            <Label className="text-xs text-muted-foreground">
-              {grades.length > 0 ? 'O escribilo si no está en la lista' : 'Año o grado'}
-            </Label>
-            <Input
-              placeholder="Ej: 3er Año"
-              value={grado}
-              onChange={(event) => setGrado(event.target.value)}
-              className="max-w-xs"
-            />
-          </div>
-        </div>
-      )}
-    </div>
-  )
-
-  const renderStepTwo = () => (
-    <div className="space-y-5">
-      <div className="space-y-2">
-        <Label htmlFor="wizard-subject-name">Nombre de la materia</Label>
-        <Input
-          id="wizard-subject-name"
-          placeholder="Ej: Matemática"
-          value={subjectName}
-          onChange={(event) => setSubjectName(event.target.value)}
-        />
-
-        {curriculumSubjects.length > 0 && (
-          <div className="space-y-2 pt-1">
-            <p className="text-xs text-muted-foreground">
-              Materias del plan oficial para {nivel} · {grado}. Elegí una para partir de su temario.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {curriculumSubjects.map((materia) => (
-                <Button
-                  key={materia}
-                  type="button"
-                  size="sm"
-                  variant={normalizeTopicKey(subjectName) === normalizeTopicKey(materia) ? 'default' : 'outline'}
-                  className="max-w-full"
-                  title={materia}
-                  onClick={() => {
-                    setSubjectName(materia)
-                    setBrowseMateriaChoice(materia)
-                  }}
-                >
-                  {/* Names like "Espacio Institucional de Tutoría y Espacios
-                      de Definición Institucional" are longer than the card:
-                      Button is whitespace-nowrap, so without min-w-0 + truncate
-                      the chip spills past the border instead of shrinking. */}
-                  <span className="min-w-0 truncate">{materia}</span>
-                </Button>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="grid sm:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label>Ícono</Label>
-          <div className="flex items-center gap-2 rounded-md border bg-background px-3 py-2">
-            <div className="w-8 h-8 rounded-md border flex items-center justify-center bg-muted">
-              <SelectedIcon className="w-4 h-4" />
-            </div>
-            <span className="text-sm font-medium">{NOMBRE_DE_ICONO[iconName]}</span>
-          </div>
-          <div className="grid grid-cols-5 gap-2">
-            {SUBJECT_ICON_OPTIONS.map((icon) => {
-              const Icon = SUBJECT_ICON_COMPONENTS[icon]
-              return (
-                <Button
-                  key={icon}
-                  type="button"
-                  variant={iconName === icon ? 'default' : 'outline'}
-                  size="sm"
-                  onClick={() => setIconName(icon)}
-                  className="h-10 px-2"
-                  title={NOMBRE_DE_ICONO[icon]}
-                  aria-label={NOMBRE_DE_ICONO[icon]}
-                  aria-pressed={iconName === icon}
-                >
-                  <Icon className="w-4 h-4" aria-hidden="true" />
-                </Button>
-              )
-            })}
-          </div>
-        </div>
-
-        {/* El color por materia se fue: el sistema usa un solo azul. */}
-      </div>
-    </div>
-  )
-
-  const renderCurriculumSection = () => (
-    <Card className="p-4 space-y-3">
-      <button
-        type="button"
-        className="flex items-center gap-2 w-full text-left"
-        onClick={() => setShowCurriculumSection((prev) => !prev)}
-      >
-        {showCurriculumSection ? (
-          <ChevronDown className="w-4 h-4 shrink-0" />
-        ) : (
-          <ChevronRight className="w-4 h-4 shrink-0" />
-        )}
-        <div className="min-w-0">
-          <h3 className="font-semibold text-sm">Elegir del plan oficial de la provincia</h3>
-          <p className="text-xs text-muted-foreground truncate">
-            {nivel} · {grado} · {DEFAULT_JURISDICTION}
-          </p>
-        </div>
-      </button>
-
-      {showCurriculumSection && (
-        <div className="space-y-3">
-          {curriculumSubjects.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {curriculumSubjects.map((materia) => (
-                <Button
-                  key={materia}
-                  type="button"
-                  size="sm"
-                  variant={browseMateria === materia ? 'default' : 'outline'}
-                  className="h-7 text-xs max-w-full"
-                  title={materia}
-                  onClick={() => setBrowseMateriaChoice(materia)}
-                >
-                  <span className="min-w-0 truncate">{materia}</span>
-                </Button>
-              ))}
-            </div>
-          )}
-
-          {curriculumSubjects.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              No hay materias cargadas para {nivel} · {grado}. Podés armar el temario con tus propios temas en
-              &quot;Agregar temas personalizados&quot; o importarlo desde un archivo.
-            </p>
-          )}
-
-          {browseMateria && (
-            <div className="relative">
-              <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder="Buscar tema..."
-                value={topicSearch}
-                onChange={(event) => setTopicSearch(event.target.value)}
-                className="pl-8 h-9"
-              />
-            </div>
-          )}
-
-          <div className="overflow-y-auto space-y-2 max-h-[40vh] pr-1">
-            {isLoadingAxes && (
-              <p className="text-sm text-muted-foreground flex items-center gap-2">
-                <Cargando className="w-4 h-4" /> Cargando temas...
-              </p>
-            )}
-
-            {!isLoadingAxes && browseMateria && filteredAxes.length === 0 && (
-              <p className="text-sm text-muted-foreground">No se encontraron temas para esa búsqueda.</p>
-            )}
-
-            {!isLoadingAxes &&
-              filteredAxes.map((axis) => {
-                const isCollapsed = collapsedAxes.includes(axis.eje)
-                const pendingCount = axis.temas.filter((tema) => !addedTopicKeys.has(normalizeTopicKey(tema))).length
-
-                return (
-                  <div key={axis.eje} className="border rounded-lg overflow-hidden">
-                    <div className="flex items-center gap-1 bg-muted/50 px-2 py-1.5">
-                      <button
-                        type="button"
-                        className="flex items-center gap-1.5 flex-1 min-w-0 text-left"
-                        onClick={() =>
-                          setCollapsedAxes((prev) =>
-                            prev.includes(axis.eje) ? prev.filter((item) => item !== axis.eje) : [...prev, axis.eje]
-                          )
-                        }
-                      >
-                        {isCollapsed ? (
-                          <ChevronRight className="w-4 h-4 shrink-0" />
-                        ) : (
-                          <ChevronDown className="w-4 h-4 shrink-0" />
-                        )}
-                        <span className="text-xs font-semibold truncate">{axis.eje}</span>
-                        <span className="text-[11px] text-muted-foreground shrink-0">({axis.temas.length})</span>
-                      </button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="h-7 text-[11px] px-2 shrink-0"
-                        onClick={() => addAxisAsUnit(axis)}
-                        disabled={pendingCount === 0}
-                        title={`Crear una unidad con todos los temas de ${axis.eje}`}
-                        aria-label={`Crear una unidad con todos los temas de ${axis.eje}`}
-                      >
-                        <Plus className="w-3 h-3 mr-1" />
-                        Todo el eje
-                      </Button>
-                    </div>
-
-                    {!isCollapsed && (
-                      <ul className="divide-y">
-                        {axis.temas.map((tema) => {
-                          const isAdded = addedTopicKeys.has(normalizeTopicKey(tema))
-                          return (
-                            <li key={tema} className="flex items-center gap-2 px-2 py-1.5">
-                              <span className={`text-xs flex-1 ${isAdded ? 'text-muted-foreground line-through' : ''}`}>
-                                {tema}
-                              </span>
-                              <Button
-                                type="button"
-                                size="sm"
-                                variant={isAdded ? 'ghost' : 'outline'}
-                                className="h-7 px-2 shrink-0"
-                                disabled={isAdded}
-                                onClick={() => addCurriculumTopic(tema, axis.eje)}
-                                aria-label={isAdded ? `${tema} ya está en tu temario` : `Agregar ${tema}`}
-                              >
-                                {isAdded ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
-                              </Button>
-                            </li>
-                          )
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                )
-              })}
-          </div>
-        </div>
-      )}
-    </Card>
-  )
-
-  const renderCustomTopicsSection = () => (
-    <Card className="p-4 space-y-3">
-      <button
-        type="button"
-        className="flex items-center gap-2 w-full text-left"
-        onClick={() => setShowCustomSection((prev) => !prev)}
-      >
-        {showCustomSection ? (
-          <ChevronDown className="w-4 h-4 shrink-0" />
-        ) : (
-          <ChevronRight className="w-4 h-4 shrink-0" />
-        )}
-        <div className="min-w-0">
-          <h3 className="font-semibold text-sm">Agregar temas personalizados</h3>
-          <p className="text-xs text-muted-foreground">Creá una unidad a mano o importá un archivo</p>
-        </div>
-      </button>
-
-      {showCustomSection && (
-        <div className="space-y-3">
-          <Button type="button" size="sm" variant="secondary" onClick={addEmptyUnit}>
-            <Plus className="w-4 h-4 mr-1" />
-            Unidad nueva
-          </Button>
-
-          <div className="border-t pt-3">
-            <Button type="button" variant="ghost" size="sm" onClick={() => setShowFileImport((prev) => !prev)}>
-              <Upload className="w-4 h-4 mr-2" />
-              {showFileImport ? 'Ocultar importación desde archivo' : 'Importar desde un archivo (PDF, Word)'}
-            </Button>
-            {showFileImport && (
-              <div className="pt-2">
-                <p className="text-xs text-muted-foreground pb-2">
-                  Las unidades que encuentre la IA se agregan a tu temario, no lo reemplazan.
-                </p>
-                <ProgramFileImport
-                  onUnitsSuggested={mergeSuggestedUnits}
-                  onSourceMetaChange={setSourceMeta}
-                  onNivelSugerido={recibirSugerencia}
-                  onAreaSugerida={recibirArea}
-                  alternativas={{ escribirlo: escribirloYo, planOficial: irAlPlanOficial }}
-                />
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </Card>
-  )
-
-  const renderUnitsPanel = () => (
-    <Card className="p-4 space-y-3">
-      <div>
-        <h3 className="font-semibold text-sm">Tu temario</h3>
-        <p className="text-xs text-muted-foreground">
-          {contar(units.length, 'unidad', 'unidades')} · {contar(topicCount, 'tema', 'temas')}
-        </p>
-      </div>
-
-      {units.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Todavía no armaste unidades. Abrí &quot;Elegir del plan oficial de la provincia&quot; o &quot;Agregar temas
-          personalizados&quot; para empezar.
-        </p>
-      )}
-
-      <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
-        {units.map((unit, unitIndex) => {
-          const isActive = activeUnitId === unit.id || (!activeUnitId && unitIndex === 0)
-
-          return (
-            <div
-              key={unit.id}
-              className={`rounded-lg border-2 p-2.5 space-y-2 transition-colors ${isActive ? 'border-primary bg-primary/5' : 'border-border'}`}
-              onClick={() => setActiveUnitId(unit.id)}
-            >
-              <div className="flex items-center gap-1">
-                <span className="text-xs font-bold text-muted-foreground w-5 shrink-0">{unitIndex + 1}.</span>
-                <Input
-                  placeholder="Nombre de la unidad"
-                  value={unit.name}
-                  onChange={(event) => renameUnit(unit.id, event.target.value)}
-                  className="h-8 text-sm"
-                />
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-7 shrink-0"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    moveUnit(unit.id, -1)
-                  }}
-                  disabled={unitIndex === 0}
-                  aria-label="Subir unidad"
-                >
-                  <ArrowUp className="w-3.5 h-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-7 shrink-0"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    moveUnit(unit.id, 1)
-                  }}
-                  disabled={unitIndex === units.length - 1}
-                  aria-label="Bajar unidad"
-                >
-                  <ArrowDown className="w-3.5 h-3.5" />
-                </Button>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-7 shrink-0 text-destructive"
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    removeUnit(unit.id)
-                  }}
-                  aria-label="Eliminar unidad"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-
-              {unit.topics.length === 0 && (
-                <p className="text-[11px] text-muted-foreground pl-6">
-                  {isActive ? 'Los temas que agregues caen en esta unidad.' : 'Sin temas.'}
-                </p>
-              )}
-
-              <ul className="space-y-1 pl-6">
-                {unit.topics.map((topic) => (
-                  <li key={topic.id} className="flex items-start gap-1.5">
-                    {/* min-w-0 lets the name wrap instead of pushing the badge
-                        and the delete button past the right edge of the card. */}
-                    <span className="text-xs flex-1 min-w-0 break-words">{topic.name}</span>
-                    {topic.origin === 'curriculum' ? (
-                      <Badge variant="secondary" className="h-5 text-[10px] px-1.5 shrink-0" title={topic.sourceEje}>
-                        Currículum
-                      </Badge>
-                    ) : (
-                      <Badge variant="outline" className="h-5 text-[10px] px-1.5 shrink-0">
-                        Propio
-                      </Badge>
-                    )}
-                    <Button
-                      type="button"
-                      size="icon"
-                      variant="ghost"
-                      className="h-6 w-6 shrink-0"
-                      onClick={() => removeTopic(unit.id, topic.id)}
-                      aria-label={`Quitar ${topic.name}`}
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="flex items-center gap-1.5 pl-6">
-                <Input
-                  placeholder="Escribí un tema propio"
-                  value={customTopicDraft[unit.id] ?? ''}
-                  onChange={(event) => setCustomTopicDraft((prev) => ({ ...prev, [unit.id]: event.target.value }))}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault()
-                      addCustomTopic(unit.id)
-                    }
-                  }}
-                  className="h-8 text-xs"
-                />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-8 shrink-0"
-                  onClick={() => addCustomTopic(unit.id)}
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                </Button>
-              </div>
-            </div>
-          )
-        })}
-      </div>
-    </Card>
-  )
-
-  const renderStepFour = () => (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
-        Estos datos no los ve el alumno: orientan a la IA cuando genera los cuestionarios de la materia.
-      </p>
-
-      {nivel === 'Superior' && (
-        <div className="space-y-1">
-          <Label>Carrera</Label>
-          <Input
-            placeholder="Ej: Profesorado en Matemática"
-            value={pedagogy.degree}
-            onChange={(event) => setPedagogy((prev) => ({ ...prev, degree: event.target.value }))}
-          />
-        </div>
-      )}
-
-      <div className="grid sm:grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label>Complejidad</Label>
-          <div className="grid grid-cols-3 gap-2">
-            {COMPLEXITY_OPTIONS.map((option) => (
-              <button
-                key={option}
-                type="button"
-                onClick={() => setPedagogy((prev) => ({ ...prev, complexity: option }))}
-                className={`p-3 rounded-xl border text-sm font-semibold transition-all ${
-                  pedagogy.complexity === option
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border bg-card text-muted-foreground hover:border-primary/50'
-                }`}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="space-y-2">
-          <Label>Enfoque</Label>
-          <div className="grid grid-cols-3 gap-2">
-            {ASSESSMENT_OPTIONS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => setPedagogy((prev) => ({ ...prev, assessmentStyle: option.value }))}
-                className={`p-3 rounded-xl border text-sm font-semibold transition-all ${
-                  pedagogy.assessmentStyle === option.value
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border bg-card text-muted-foreground hover:border-primary/50'
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-1">
-        <Label htmlFor="wizard-methodology">Tu metodología de enseñanza</Label>
-        <p className="text-xs text-muted-foreground">
-          Contanos cómo te gusta enseñar esta materia. Lo tenemos en cuenta al generar los
-          cuestionarios, así se parecen a tus clases y no a un examen genérico.
-        </p>
-        <Textarea
-          id="wizard-methodology"
-          rows={3}
-          value={pedagogy.methodology}
-          placeholder="Ej: Arranco con un problema de la vida real, resolvemos juntos un ejemplo en el pizarrón y recién después practican solos con dificultad creciente."
-          onChange={(event) => setPedagogy((prev) => ({ ...prev, methodology: event.target.value }))}
-        />
-      </div>
-
-      <Card className="p-4 bg-muted/40 space-y-1">
-        <p className="text-sm font-semibold flex items-center gap-2">
-          <Sparkles className="w-4 h-4" />
-          Resumen
-        </p>
-        <p className="text-sm text-muted-foreground">
-          <strong>{subjectName}</strong> · {nivel} · {grado}
-        </p>
-        <p className="text-sm text-muted-foreground">
-          {contar(units.length, 'unidad', 'unidades')} y {contar(topicCount, 'tema', 'temas')}.
-        </p>
-      </Card>
-    </div>
-  )
-
   const currentBlocker = stepBlockers[step]
+
+  // El mismo lector de archivos sirve en el modo «subir el programa» y en «temas personalizados».
+  const importador = (
+    <ProgramFileImport
+      onUnitsSuggested={mergeSuggestedUnits}
+      onSourceMetaChange={setSourceMeta}
+      onNivelSugerido={recibirSugerencia}
+      onAreaSugerida={recibirArea}
+      alternativas={{ escribirlo: escribirloYo, planOficial: irAlPlanOficial }}
+    />
+  )
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-5xl max-h-[92vh] overflow-y-auto [&>*]:min-w-0">
-        <DialogHeader>
+      <DialogContent
+        className="max-w-[calc(100%-2rem)] sm:max-w-5xl max-h-[92vh] overflow-y-auto [&>*]:min-w-0"
+        onCloseAutoFocus={onCloseAutoFocus}
+      >
+        <DialogHeader className="text-left">
           <DialogTitle className="titulo-m text-texto">
             {isEditing ? WIZARD_TEMARIO.tituloEditar : WIZARD_TEMARIO.tituloCrear}
           </DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{WIZARD_TEMARIO.detalle}</DialogDescription>
+          <DialogDescription className="cuerpo-s text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
         </DialogHeader>
 
         <ol className="flex flex-wrap items-center gap-2 pb-1">
@@ -1316,51 +732,163 @@ export function TeacherSubjectWizard({
         </ol>
 
         <div className="py-1">
-          {step === 1 && renderStepOne()}
-          {step === 2 && renderStepTwo()}
-          {step === 3 && (
-            <div className="space-y-4">
-              {/* Ronda T · A3: el área que se detectó al leer el programa. Informa, no frena. */}
-              {pedagogy.area && (
-                <AreaDeLaMateria
-                  area={pedagogy.area}
-                  confianza={pedagogy.areaConfianza}
-                  origen={pedagogy.areaOrigen}
-                  onCambiar={(area) => setPedagogy((prev) => ({ ...prev, area, areaConfianza: 1, areaOrigen: 'manual' }))}
-                />
-              )}
-              {renderUnitsPanel()}
-              <div className="space-y-3">
-                {/* El plan oficial se filtra por nivel y año. Si todavía no se
-                    eligieron (subiendo un archivo van después), no se ofrece. */}
-                {nivel && grado ? renderCurriculumSection() : null}
-                {renderCustomTopicsSection()}
-              </div>
-            </div>
+          {step === 1 && (
+            <PasoNivel
+              nivel={nivel}
+              grado={grado}
+              grades={grades}
+              isLoadingGrades={isLoadingGrades}
+              leidoDelArchivo={Boolean(sugerido && nivel === sugerido.nivel)}
+              onElegirNivel={(valor) => {
+                setNivel(valor)
+                setGrado('')
+                setBrowseMateriaChoice(null)
+              }}
+              onElegirGrado={(valor) => {
+                setGrado(valor)
+                setBrowseMateriaChoice(null)
+              }}
+              onEscribirGrado={setGrado}
+            />
           )}
-          {step === 4 && renderStepFour()}
+          {step === 2 && (
+            <PasoMateria
+              subjectName={subjectName}
+              nivel={nivel}
+              grado={grado}
+              curriculumSubjects={curriculumSubjects}
+              iconName={iconName}
+              onNombre={setSubjectName}
+              onElegirMateria={(materia) => {
+                setSubjectName(materia)
+                setBrowseMateriaChoice(materia)
+              }}
+              onIcono={setIconName}
+            />
+          )}
+          {step === 3 && (
+            <PasoTemario
+              modoSubirPrograma={modoSubirPrograma}
+              area={
+                pedagogy.area ? (
+                  <AreaDeLaMateria
+                    area={pedagogy.area}
+                    confianza={pedagogy.areaConfianza}
+                    origen={pedagogy.areaOrigen}
+                    onCambiar={(area) => setPedagogy((prev) => ({ ...prev, area, areaConfianza: 1, areaOrigen: 'manual' }))}
+                  />
+                ) : null
+              }
+              // El plan oficial se filtra por nivel y año. Si todavía no se eligieron
+              // (subiendo un archivo van después), no se ofrece. Con el programa por subir,
+              // sólo aparece después de «Usar el plan oficial» (si el archivo no se pudo leer).
+              planOficial={
+                nivel && grado && (!modoSubirPrograma || showCurriculumSection) ? (
+                  <SeccionPlanOficial
+                    nivel={nivel}
+                    grado={grado}
+                    abierta={showCurriculumSection}
+                    onAlternar={() => setShowCurriculumSection((prev) => !prev)}
+                    curriculumSubjects={curriculumSubjects}
+                    browseMateria={browseMateria}
+                    onElegirMateria={setBrowseMateriaChoice}
+                    topicSearch={topicSearch}
+                    onBuscar={setTopicSearch}
+                    isLoadingAxes={isLoadingAxes}
+                    filteredAxes={filteredAxes}
+                    collapsedAxes={collapsedAxes}
+                    onAlternarEje={(eje) =>
+                      setCollapsedAxes((prev) =>
+                        prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
+                      )
+                    }
+                    addedTopicKeys={addedTopicKeys}
+                    onAgregarEje={addAxisAsUnit}
+                    onAgregarTema={addCurriculumTopic}
+                    elegiste={units.length === 0 && browseMateria && axes.length > 0 ? browseMateria : null}
+                  />
+                ) : null
+              }
+              propios={
+                <SeccionTemasPropios
+                  modoSubirPrograma={modoSubirPrograma}
+                  abierta={showCustomSection}
+                  onAlternar={() => setShowCustomSection((prev) => !prev)}
+                  onUnidadNueva={addEmptyUnit}
+                  mostrandoImportador={showFileImport}
+                  onAlternarImportador={() => setShowFileImport((prev) => !prev)}
+                  importador={importador}
+                />
+              }
+              panel={
+                <PanelTemario
+                  units={units}
+                  topicCount={topicCount}
+                  modoSubirPrograma={modoSubirPrograma}
+                  activeUnitId={activeUnitId}
+                  customTopicDraft={customTopicDraft}
+                  onActivar={setActiveUnitId}
+                  onRenombrar={renameUnit}
+                  onMover={moveUnit}
+                  onEliminar={removeUnit}
+                  onQuitarTema={removeTopic}
+                  onBorrador={(unitId, texto) => setCustomTopicDraft((prev) => ({ ...prev, [unitId]: texto }))}
+                  onAgregarTemaPropio={addCustomTopic}
+                />
+              }
+            />
+          )}
+          {step === 4 && (
+            <PasoComoDas
+              nivel={nivel}
+              grado={grado}
+              subjectName={subjectName}
+              pedagogy={pedagogy}
+              unitCount={units.length}
+              topicCount={topicCount}
+              onPedagogy={(cambio) => setPedagogy((prev) => ({ ...prev, ...cambio }))}
+            />
+          )}
         </div>
 
-        {currentBlocker && <p className="cuerpo-s text-flojo">{currentBlocker}</p>}
-
-        <div className="flex items-center justify-between gap-2 border-t border-borde pt-3">
-          <Boton
-            variante="secundario"
-            onClick={() => (anterior === null ? onOpenChange(false) : setStep(anterior))}
+        {/* Pie fijo: «Atrás» y «Continuar» se ven sin bajar, también en el celular. */}
+        <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-6 pt-3">
+          {/* Lo que falta va en el pie, pegado a los botones: así se lee aunque el paso sea largo. */}
+          <p
+            aria-live="polite"
+            className={`cuerpo-s ${
+              !currentBlocker
+                ? 'sr-only'
+                : intentoFallido || currentBlocker === B.unidadSinNombre || currentBlocker === B.unidadSinTemas
+                ? 'text-flojo'
+                : 'text-texto-suave'
+            }`}
           >
-            {anterior === null ? WIZARD_TEMARIO.cancelar : WIZARD_TEMARIO.atras}
-          </Boton>
+            {currentBlocker}
+          </p>
+          <div className="flex items-center justify-between gap-2">
+            <Boton
+              variante="secundario"
+              onClick={() => {
+                setIntentoFallido(false)
+                if (anterior === null) onOpenChange(false)
+                else setStep(anterior)
+              }}
+            >
+              {anterior === null ? WIZARD_TEMARIO.cancelar : WIZARD_TEMARIO.atras}
+            </Boton>
 
-          {siguiente !== null ? (
-            <Boton onClick={() => goToStep(siguiente)} disabled={Boolean(currentBlocker)}>
-              {WIZARD_TEMARIO.continuar}
-            </Boton>
-          ) : (
-            <Boton onClick={handleSave} disabled={isSaving || Boolean(currentBlocker)}>
-              {isSaving ? <Cargando /> : null}
-              {isEditing ? WIZARD_TEMARIO.guardar : WIZARD_TEMARIO.crear}
-            </Boton>
-          )}
+            {siguiente !== null ? (
+              <Boton onClick={() => goToStep(siguiente)} disabled={Boolean(currentBlocker)}>
+                {WIZARD_TEMARIO.continuar}
+              </Boton>
+            ) : (
+              <Boton onClick={handleSave} disabled={isSaving || Boolean(currentBlocker)}>
+                {isSaving ? <Cargando /> : null}
+                {isEditing ? WIZARD_TEMARIO.guardar : WIZARD_TEMARIO.crear}
+              </Boton>
+            )}
+          </div>
         </div>
       </DialogContent>
     </Dialog>

@@ -2,14 +2,17 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
-import {
-  LARGO_MAXIMO_CONTEXTO,
-  LARGO_MAXIMO_NOMBRE,
-  crearInvitacion,
-  leerMisAlumnos,
-} from '@/lib/alumnos-docente-server'
+import { leerMateriasDelDocente, leerMisAlumnos } from '@/lib/alumnos-docente-server'
+import { validarAlta } from '@/lib/agregar-alumno'
+import { crearMateriaPendiente } from '@/lib/materia-pendiente-server'
+import { insertarInvitacion, tieneLa051 } from '@/lib/preparacion-server'
+import type { Preparacion } from '@/lib/preparacion'
+import type { Nivel } from '@/lib/types'
+import { AGREGAR_ALUMNO as T } from '@/lib/textos'
 import { asegurarGrupoDe } from '@/lib/onboarding-docente-server'
 import { bloqueoParaSumarAlumno } from '@/lib/planes-server'
+
+const NIVELES = ['Primario', 'Secundario', 'Superior'] as const
 
 export const dynamic = 'force-dynamic'
 
@@ -35,40 +38,90 @@ export async function GET() {
 }
 
 const altaSchema = z.object({
-  nombre: z.string().trim().min(1).max(LARGO_MAXIMO_NOMBRE),
-  contexto: z.string().trim().max(LARGO_MAXIMO_CONTEXTO).optional().default(''),
-  teacherProgramId: z.number().int().positive(),
+  nombre: z.string(),
+  nivel: z.string().nullish(),
+  grado: z.string().nullish(),
+  /** { tipo: 'existente', id } o { tipo: 'nueva', nombre }. */
+  materia: z
+    .union([
+      z.object({ tipo: z.literal('existente'), id: z.number().int().positive() }),
+      z.object({ tipo: z.literal('nueva'), nombre: z.string() }),
+    ])
+    .nullish(),
+  /** Pedidos de antes de AE2: sólo la materia existente. */
+  teacherProgramId: z.number().int().positive().optional(),
+  preparacion: z
+    .object({ tipo: z.string().nullish(), otro: z.string().nullish(), fecha: z.string().nullish() })
+    .nullish(),
 })
 
 /**
- * POST /api/teacher/alumnos — { nombre, contexto?, teacherProgramId }
+ * POST /api/teacher/alumnos
+ *   { nombre, nivel?, grado?, materia: { tipo: 'existente', id } | { tipo: 'nueva', nombre },
+ *     preparacion?: { tipo, otro, fecha } }
  *
  * Agrega a un alumno por su nombre. El grupo de esa materia se crea detrás si
- * todavía no existe: el docente nunca ve un botón "crear aula". Devuelve el
- * código del grupo, que es lo que el docente le pasa al alumno.
+ * todavía no existe: el docente nunca ve un botón "crear aula". Con una materia
+ * nueva («Otra materia», AE2), primero se crea la materia sin temario. Devuelve
+ * el código del grupo, que es lo que el docente le pasa al alumno, y la materia.
+ *
+ * Si falla la detección de la 051 sube como 500: no se asume ni «sí» ni «no».
  */
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
 
   try {
-    const datos = altaSchema.safeParse(await req.json().catch(() => null))
-    if (!datos.success) {
-      return NextResponse.json({ error: 'Escribí el nombre del alumno y elegí la materia.' }, { status: 400 })
+    const cuerpo = altaSchema.safeParse(await req.json().catch(() => null))
+    if (!cuerpo.success) {
+      return NextResponse.json({ error: T.fallo }, { status: 400 })
     }
 
+    const hayLa051 = await tieneLa051()
+    const materias = await leerMateriasDelDocente(teacher.id)
+    const c = cuerpo.data
+    const nivel = (NIVELES as readonly string[]).includes(c.nivel ?? '') ? (c.nivel as Nivel) : null
+    const validado = validarAlta(
+      {
+        nombre: c.nombre,
+        nivel,
+        grado: c.grado ?? null,
+        materia: c.materia ?? (c.teacherProgramId ? { tipo: 'existente', id: c.teacherProgramId } : null),
+        preparacion: {
+          tipo: (c.preparacion?.tipo ?? null) as Preparacion['tipo'],
+          otro: c.preparacion?.otro ?? '',
+          fecha: c.preparacion?.fecha ?? null,
+        },
+      },
+      { materias, hayLa051 },
+    )
+    if (!validado.ok) {
+      const primero = Object.values(validado.errores)[0] ?? T.fallo
+      return NextResponse.json({ error: primero, errores: validado.errores }, { status: 400 })
+    }
+    const { datos } = validado
+
     // El alumno que supera el cupo no entra: se frena acá y la UI muestra la
-    // pantalla de límite (lib/planes.ts).
+    // pantalla de límite (lib/planes.ts). Antes de crear nada.
     const bloqueo = await bloqueoParaSumarAlumno(teacher.id, teacher.email)
     if (bloqueo) return bloqueo
 
-    const grupo = await asegurarGrupoDe(teacher.id, datos.data.teacherProgramId)
+    let materiaId: number
+    if (datos.materia.tipo === 'nueva') {
+      const creada = await crearMateriaPendiente(teacher.id, datos.materia)
+      if (!creada.ok) return NextResponse.json({ error: T.errores.materia }, { status: 400 })
+      materiaId = creada.id
+    } else {
+      materiaId = datos.materia.id
+    }
+
+    const grupo = await asegurarGrupoDe(teacher.id, materiaId)
     if (!grupo) {
       return NextResponse.json({ error: 'Esa materia no es tuya o ya no existe' }, { status: 404 })
     }
 
-    const invitacionId = await crearInvitacion(grupo.id, datos.data.nombre, datos.data.contexto)
-    return NextResponse.json({ invitacionId, grupo })
+    const invitacionId = await insertarInvitacion(grupo.id, datos.nombre, '', datos.preparacion)
+    return NextResponse.json({ invitacionId, grupo, materiaId, materiaNueva: datos.materia.tipo === 'nueva' })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'POST' })
     return NextResponse.json(

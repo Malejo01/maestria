@@ -1,0 +1,427 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { TeacherSubjectWizard } from './teacher-subject-wizard'
+import { SUBIR_PROGRAMA, WIZARD_TEMARIO } from '@/lib/textos'
+import type { TeacherProgram } from '@/lib/types'
+
+/**
+ * Tanda AF · AF2 — caracterización del wizard del temario ANTES de partirlo en
+ * pasos. Fija lo que se ve hoy: el marco (título, pasos, botones) y en qué paso
+ * abre cada modo. Si el refactor cambia la lógica, esto se rompe; si solo
+ * cambia la presentación, sigue verde. Datos ficticios.
+ */
+const toast = vi.hoisted(() => vi.fn())
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
+
+afterEach(() => {
+  toast.mockClear()
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+// Radix pide ResizeObserver y scrollIntoView, que jsdom no trae.
+class RO { observe() {} unobserve() {} disconnect() {} }
+vi.stubGlobal('ResizeObserver', RO)
+if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {}
+if (!Element.prototype.hasPointerCapture) Element.prototype.hasPointerCapture = () => false
+
+const PASOS = Object.values(WIZARD_TEMARIO.pasos)
+
+function programa(extra: Partial<TeacherProgram> = {}): TeacherProgram {
+  return {
+    id: 1,
+    userId: 'docente-prueba',
+    subjectName: 'Física de Prueba',
+    iconName: 'book-open',
+    colorName: 'teal',
+    pedagogyProfile: {} as TeacherProgram['pedagogyProfile'],
+    units: [{ id: 'u-1', name: 'Unidad uno', topics: [{ id: 't-1', name: 'Tema uno' }] }],
+    sourceFileName: null,
+    createdAt: '2026-11-01T00:00:00Z',
+    nivel: 'Secundario',
+    grado: '3er Año',
+    jurisdiccion: null,
+    createdFrom: 'manual',
+    ...extra,
+  } as TeacherProgram
+}
+
+function montar(props: Partial<React.ComponentProps<typeof TeacherSubjectWizard>> = {}) {
+  return render(
+    <TeacherSubjectWizard open onOpenChange={() => {}} onProgramCreated={() => {}} onProgramUpdated={() => {}} {...props} />,
+  )
+}
+
+const botonesDePaso = () => screen.getAllByRole('listitem').map((li) => li.textContent ?? '')
+
+describe('TeacherSubjectWizard — el marco, hoy (AF2)', () => {
+  it('cerrado no dibuja nada', () => {
+    montar({ open: false })
+    expect(screen.queryByText(WIZARD_TEMARIO.tituloCrear)).toBeNull()
+  })
+
+  it('alta con el plan oficial: título de crear, los 4 pasos en su orden y abre en el paso 1', () => {
+    montar({ initialPath: 'curriculum' })
+    expect(screen.getByText(WIZARD_TEMARIO.tituloCrear)).toBeTruthy()
+    expect(screen.getByText(WIZARD_TEMARIO.detalle)).toBeTruthy()
+    const items = botonesDePaso()
+    expect(items).toHaveLength(4)
+    PASOS.forEach((nombre, i) => expect(items[i]).toContain(nombre))
+    expect(screen.getByRole('button', { name: new RegExp(PASOS[0]) }).getAttribute('aria-current')).toBe('step')
+    expect(screen.getByRole('button', { name: WIZARD_TEMARIO.cancelar })).toBeTruthy()
+    expect(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar })).toBeTruthy()
+  })
+
+  it('alta subiendo un archivo: el orden pone la materia y el temario antes del nivel', () => {
+    montar({ initialPath: 'import' })
+    const items = botonesDePaso()
+    expect(items[0]).toContain(WIZARD_TEMARIO.pasos[2])
+    expect(items[1]).toContain(WIZARD_TEMARIO.pasos[3])
+    expect(items[2]).toContain(WIZARD_TEMARIO.pasos[1])
+    expect(items[3]).toContain(WIZARD_TEMARIO.pasos[4])
+    expect(screen.getByRole('button', { name: new RegExp(WIZARD_TEMARIO.pasos[2]) }).getAttribute('aria-current')).toBe('step')
+  })
+
+  it('sin nombre de materia, Continuar queda bloqueado en el paso de la materia', () => {
+    montar({ initialPath: 'curriculum' })
+    // Paso 1 sin nivel: no se avanza.
+    expect((screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('edición con nivel y año: título de editar, abre en el temario y el último paso dice «Guardar cambios»', () => {
+    montar({ programToEdit: programa() })
+    expect(screen.getByText(WIZARD_TEMARIO.tituloEditar)).toBeTruthy()
+    expect(screen.getByRole('button', { name: new RegExp(WIZARD_TEMARIO.pasos[3]) }).getAttribute('aria-current')).toBe('step')
+    expect(document.body.textContent).toContain('1 unidad · 1 tema')
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    expect(screen.getByRole('button', { name: WIZARD_TEMARIO.guardar })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: WIZARD_TEMARIO.crear })).toBeNull()
+  })
+
+  it('edición sin nivel ni año: abre en el paso 1 para que el docente complete el dato', () => {
+    montar({ programToEdit: programa({ nivel: null, grado: null }) })
+    expect(screen.getByRole('button', { name: new RegExp(WIZARD_TEMARIO.pasos[1]) }).getAttribute('aria-current')).toBe('step')
+  })
+
+  it('AE3 · modoSubirPrograma: materia sin unidades + camino import muestra la bajada de subir programa', () => {
+    montar({ initialPath: 'import', programToEdit: programa({ units: [] }) })
+    expect(screen.getByText(SUBIR_PROGRAMA.detalleDelArmado)).toBeTruthy()
+    expect(screen.queryByText(WIZARD_TEMARIO.detalle)).toBeNull()
+    expect(screen.getByText(WIZARD_TEMARIO.tituloEditar)).toBeTruthy()
+  })
+
+  it('camino import pero la materia YA tiene unidades: no es modo subir programa', () => {
+    montar({ initialPath: 'import', programToEdit: programa() })
+    expect(screen.getByText(WIZARD_TEMARIO.detalle)).toBeTruthy()
+    expect(screen.queryByText(SUBIR_PROGRAMA.detalleDelArmado)).toBeNull()
+  })
+})
+
+// ─── El guardado: la red de seguridad del refactor de AF2 ─────────────────────
+
+const PERFIL = { methodology: 'Resolvemos juntos y después practican.', complexity: 'Intermedia', assessmentStyle: 'mixto', degree: '' }
+
+/** fetch simulado: las lecturas del plan oficial devuelven vacío; el guardado, lo que se le pida. */
+function simularRed(guardado: { ok: boolean; cuerpo: unknown }) {
+  const llamadas: { url: string; init?: RequestInit }[] = []
+  const mock = vi.fn(async (url: string, init?: RequestInit) => {
+    llamadas.push({ url, init })
+    if (url.startsWith('/api/curriculum/grades')) return new Response(JSON.stringify({ grades: [] }), { status: 200 })
+    if (url.startsWith('/api/curriculum/subjects')) return new Response(JSON.stringify({ subjects: [] }), { status: 200 })
+    return new Response(JSON.stringify(guardado.cuerpo), { status: guardado.ok ? 200 : 500 })
+  })
+  vi.stubGlobal('fetch', mock)
+  const guardados = () => llamadas.filter((l) => l.init?.method === 'POST' || l.init?.method === 'PATCH')
+  const cuerpoDe = (l: { init?: RequestInit }) => JSON.parse(String(l.init?.body))
+  return { guardados, cuerpoDe }
+}
+
+const FILA = {
+  id: 7,
+  user_id: 'docente-prueba',
+  subject_name: 'Física de Prueba',
+  icon_name: 'book-open',
+  color_name: 'teal',
+  pedagogy_profile: {},
+  units: [],
+  created_at: '2026-11-01T00:00:00Z',
+}
+
+const irAlUltimoPaso = () => fireEvent.click(screen.getByRole('button', { name: new RegExp(WIZARD_TEMARIO.pasos[4]) }))
+
+describe('TeacherSubjectWizard — el guardado, hoy (AF2)', () => {
+  it('alta a mano: POST a /api/teacher/programs con nivel, grado, materia, unidades y perfil', async () => {
+    const red = simularRed({ ok: true, cuerpo: { program: FILA } })
+    const creada = vi.fn()
+    const cerrar = vi.fn()
+    montar({ initialPath: 'manual', onProgramCreated: creada, onOpenChange: cerrar })
+
+    // Orden de «manual»: materia, temario, nivel, ajustes.
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: '  Física de Prueba  ' } })
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+
+    fireEvent.click(await screen.findByRole('button', { name: /Unidad nueva/ }))
+    fireEvent.change(screen.getByPlaceholderText('Nombre de la unidad'), { target: { value: 'Cinemática' } })
+    fireEvent.change(screen.getByPlaceholderText('Escribí un tema propio'), { target: { value: 'MRU' } })
+    fireEvent.keyDown(screen.getByPlaceholderText('Escribí un tema propio'), { key: 'Enter' })
+    await screen.findByLabelText('Quitar MRU')
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+
+    fireEvent.click(await screen.findByRole('button', { name: /Nivel Secundario/ }))
+    fireEvent.change(screen.getByPlaceholderText('Ej: 3er Año'), { target: { value: '4to Año' } })
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+
+    fireEvent.change(await screen.findByLabelText('Tu metodología de enseñanza'), { target: { value: 'Resolvemos juntos.' } })
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.crear }))
+
+    await waitFor(() => expect(red.guardados()).toHaveLength(1))
+    const [llamada] = red.guardados()
+    expect(llamada.url).toBe('/api/teacher/programs')
+    expect(llamada.init?.method).toBe('POST')
+    expect(red.cuerpoDe(llamada)).toMatchObject({
+      subjectName: 'Física de Prueba',
+      nivel: 'Secundario',
+      grado: '4to Año',
+      createdFrom: 'manual',
+      pedagogyProfile: { level: 'Secundario', academicYear: '4to Año', methodology: 'Resolvemos juntos.' },
+      units: [{ name: 'Cinemática', topics: [{ name: 'MRU' }] }],
+    })
+    await waitFor(() => expect(creada).toHaveBeenCalledTimes(1))
+    expect(cerrar).toHaveBeenCalledWith(false)
+  })
+
+  it('edición: PATCH a /api/teacher/programs/[id] con las unidades editadas, y avisa por onProgramUpdated', async () => {
+    const red = simularRed({ ok: true, cuerpo: { program: { ...FILA, id: 5 } } })
+    const actualizada = vi.fn()
+    const creada = vi.fn()
+    montar({ programToEdit: programa({ id: 5, pedagogyProfile: PERFIL as never }), onProgramUpdated: actualizada, onProgramCreated: creada })
+
+    fireEvent.change(screen.getByDisplayValue('Unidad uno'), { target: { value: 'Unidad editada' } })
+    irAlUltimoPaso()
+    fireEvent.click(await screen.findByRole('button', { name: WIZARD_TEMARIO.guardar }))
+
+    await waitFor(() => expect(red.guardados()).toHaveLength(1))
+    const [llamada] = red.guardados()
+    expect(llamada.url).toBe('/api/teacher/programs/5')
+    expect(llamada.init?.method).toBe('PATCH')
+    expect(red.cuerpoDe(llamada)).toMatchObject({
+      subjectName: 'Física de Prueba',
+      nivel: 'Secundario',
+      grado: '3er Año',
+      units: [{ id: 'u-1', name: 'Unidad editada', topics: [{ id: 't-1', name: 'Tema uno' }] }],
+    })
+    await waitFor(() => expect(actualizada).toHaveBeenCalledTimes(1))
+    expect(creada).not.toHaveBeenCalled()
+  })
+
+  it('modoSubirPrograma sin unidades: no avanza al último paso ni sale nada a la red (el PATCH va en teacher-subject-wizard-subir.test.tsx)', async () => {
+    const red = simularRed({ ok: true, cuerpo: { program: { ...FILA, id: 9 } } })
+    const creada = vi.fn()
+    montar({ initialPath: 'import', onProgramCreated: creada, programToEdit: programa({ id: 9, units: [], pedagogyProfile: PERFIL as never }) })
+    expect(screen.getByText(SUBIR_PROGRAMA.detalleDelArmado)).toBeTruthy()
+
+    // Sin temario no se avanza ni se guarda.
+    irAlUltimoPaso()
+    expect(toast).toHaveBeenCalled()
+    expect(red.guardados()).toHaveLength(0)
+  })
+
+  it('un error del servidor muestra el aviso, no cierra y deja volver a intentar', async () => {
+    const red = simularRed({ ok: false, cuerpo: { error: 'Falló el guardado de prueba' } })
+    const cerrar = vi.fn()
+    const actualizada = vi.fn()
+    montar({ programToEdit: programa({ id: 5, pedagogyProfile: PERFIL as never }), onOpenChange: cerrar, onProgramUpdated: actualizada })
+
+    irAlUltimoPaso()
+    fireEvent.click(await screen.findByRole('button', { name: WIZARD_TEMARIO.guardar }))
+
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Error al guardar', description: 'Falló el guardado de prueba' })))
+    expect(red.guardados()).toHaveLength(1)
+    expect(cerrar).not.toHaveBeenCalled()
+    expect(actualizada).not.toHaveBeenCalled()
+    await waitFor(() => expect((screen.getByRole('button', { name: WIZARD_TEMARIO.guardar }) as HTMLButtonElement).disabled).toBe(false))
+  })
+
+  it('sin metodología no guarda: el botón queda bloqueado y no sale ningún POST ni PATCH', async () => {
+    const red = simularRed({ ok: true, cuerpo: { program: FILA } })
+    montar({ programToEdit: programa({ id: 5 }) })
+    irAlUltimoPaso()
+    expect(((await screen.findByRole('button', { name: WIZARD_TEMARIO.guardar })) as HTMLButtonElement).disabled).toBe(true)
+    expect(red.guardados()).toHaveLength(0)
+  })
+})
+
+describe('TeacherSubjectWizard — el guardado por el plan oficial (AF2)', () => {
+  it('alta con el plan oficial: POST con createdFrom «curriculum» y los temas marcados con su origen y su eje', async () => {
+    const llamadas: { url: string; init?: RequestInit }[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        llamadas.push({ url, init })
+        if (url.startsWith('/api/curriculum/grades')) return new Response(JSON.stringify({ grades: ['4to Año'] }))
+        if (url.startsWith('/api/curriculum/subjects')) return new Response(JSON.stringify({ subjects: ['Física'] }))
+        if (url.startsWith('/api/curriculum/topics')) {
+          return new Response(JSON.stringify({ axes: [{ eje: 'Movimiento', temas: ['MRU', 'MRUV'] }] }))
+        }
+        return new Response(JSON.stringify({ program: FILA }))
+      }),
+    )
+    const creada = vi.fn()
+    montar({ initialPath: 'curriculum', onProgramCreated: creada })
+
+    // Orden de «curriculum»: nivel, materia, temario, ajustes.
+    fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
+    fireEvent.click(await screen.findByRole('button', { name: '4to Año' }))
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Física' } })
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+
+    // La materia del plan oficial coincide por nombre: sus ejes y temas se ofrecen solos.
+    fireEvent.click(await screen.findByRole('button', { name: 'Agregar MRU' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar MRUV' }))
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+
+    fireEvent.change(await screen.findByLabelText('Tu metodología de enseñanza'), { target: { value: 'Resolvemos juntos.' } })
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.crear }))
+
+    await waitFor(() => expect(creada).toHaveBeenCalledTimes(1))
+    const guardados = llamadas.filter((l) => l.init?.method === 'POST' || l.init?.method === 'PATCH')
+    expect(guardados).toHaveLength(1)
+    expect(guardados[0].url).toBe('/api/teacher/programs')
+    expect(guardados[0].init?.method).toBe('POST')
+    expect(JSON.parse(String(guardados[0].init?.body))).toMatchObject({
+      subjectName: 'Física',
+      nivel: 'Secundario',
+      grado: '4to Año',
+      createdFrom: 'curriculum',
+      units: [
+        {
+          name: 'Unidad 1',
+          topics: [
+            { name: 'MRU', origin: 'curriculum', sourceEje: 'Movimiento' },
+            { name: 'MRUV', origin: 'curriculum', sourceEje: 'Movimiento' },
+          ],
+        },
+      ],
+    })
+  })
+})
+
+// ─── Los retoques de AF2: lo que se puede probar en jsdom ─────────────────────
+
+function simularPlanOficial() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      if (url.startsWith('/api/curriculum/grades')) return new Response(JSON.stringify({ grades: ['4to Año'] }))
+      if (url.startsWith('/api/curriculum/subjects')) return new Response(JSON.stringify({ subjects: ['Física'] }))
+      if (url.startsWith('/api/curriculum/topics')) return new Response(JSON.stringify({ axes: [{ eje: 'Movimiento', temas: ['MRU', 'MRUV'] }] }))
+      return new Response(JSON.stringify({ program: FILA }))
+    }),
+  )
+}
+
+const pasoDelStepper = (indice: number) => within(screen.getAllByRole('listitem')[indice]).getByRole('button')
+
+async function llegarAlTemarioDelPlan() {
+  fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
+  fireEvent.click(await screen.findByRole('button', { name: '4to Año' }))
+  fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+  fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Física' } })
+  fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+}
+
+/** Camino «escribirlo yo»: una unidad escrita para llegar al nivel, y de vuelta al temario con el nivel y el año elegidos. */
+async function volverAlTemarioPorEscribirloYo() {
+  fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Física' } })
+  fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+  fireEvent.click(await screen.findByRole('button', { name: /Unidad nueva/ }))
+  fireEvent.change(screen.getByPlaceholderText('Nombre de la unidad'), { target: { value: 'Cinemática' } })
+  fireEvent.change(screen.getByPlaceholderText('Escribí un tema propio'), { target: { value: 'MRU' } })
+  fireEvent.keyDown(screen.getByPlaceholderText('Escribí un tema propio'), { key: 'Enter' })
+  await screen.findByLabelText('Quitar MRU')
+  fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+  fireEvent.click(await screen.findByRole('button', { name: /Nivel Secundario/ }))
+  fireEvent.click(await screen.findByRole('button', { name: '4to Año' }))
+  fireEvent.click(pasoDelStepper(1))
+}
+
+describe('TeacherSubjectWizard — los retoques de AF2', () => {
+  it('«Elegí un nivel.» arranca sin la clase de error y la toma al intentar pasar de paso sin completarlo', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'curriculum' })
+    const aviso = await screen.findByText(WIZARD_TEMARIO.bloqueos.nivel)
+    expect(aviso.className).not.toContain('text-flojo')
+
+    // Intentar saltar al paso 2 desde el stepper con el paso 1 incompleto.
+    fireEvent.click(pasoDelStepper(1))
+    await waitFor(() => expect(screen.getByText(WIZARD_TEMARIO.bloqueos.nivel).className).toContain('text-flojo'))
+    expect(toast).toHaveBeenCalled()
+  })
+
+  it('al completar el paso el aviso cambia: «Elegí un nivel.» se va y pide el año', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'curriculum' })
+    fireEvent.click(pasoDelStepper(1))
+    await waitFor(() => expect(screen.getByText(WIZARD_TEMARIO.bloqueos.nivel).className).toContain('text-flojo'))
+    fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
+    const siguiente = await screen.findByText(WIZARD_TEMARIO.bloqueos.grado)
+    expect(screen.queryByText(WIZARD_TEMARIO.bloqueos.nivel)).toBeNull()
+    // Nota: tras un intento fallido la marca de error sigue hasta que se avanza (o se vuelve atrás): el aviso siguiente ya sale en error.
+    expect(siguiente).toBeTruthy()
+  })
+
+  it('con materia elegida, ejes cargados y 0 unidades dice «Elegiste Física…» y se va al sumar un eje', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'curriculum' })
+    await llegarAlTemarioDelPlan()
+
+    expect(await screen.findByText(WIZARD_TEMARIO.plan.elegiste('Física'))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear una unidad con todos los temas de Movimiento' }))
+    await waitFor(() => expect(screen.queryByText(WIZARD_TEMARIO.plan.elegiste('Física'))).toBeNull())
+  })
+
+  it('sumar un solo tema también hace desaparecer la indicación', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'curriculum' })
+    await llegarAlTemarioDelPlan()
+    await screen.findByText(WIZARD_TEMARIO.plan.elegiste('Física'))
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar MRU' }))
+    await waitFor(() => expect(screen.queryByText(WIZARD_TEMARIO.plan.elegiste('Física'))).toBeNull())
+  })
+
+  it('si la materia no está en el plan oficial no se promete «Todo el eje»', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'curriculum' })
+    fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
+    fireEvent.click(await screen.findByRole('button', { name: '4to Año' }))
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Una materia que no está' } })
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    await screen.findByText(WIZARD_TEMARIO.plan.titulo)
+    expect(screen.queryByText(/^Elegiste /)).toBeNull()
+  })
+
+  it('por «escribirlo yo», con 0 unidades, el plegable del plan oficial arranca abierto', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'manual' })
+    await volverAlTemarioPorEscribirloYo()
+    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar unidad' }))
+    const plegable = await screen.findByRole('button', { name: new RegExp(WIZARD_TEMARIO.plan.titulo) })
+    expect(plegable.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('por «escribirlo yo» el plegable se puede plegar y volver a abrir', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'manual' })
+    await volverAlTemarioPorEscribirloYo()
+    const plegable = await screen.findByRole('button', { name: new RegExp(WIZARD_TEMARIO.plan.titulo) })
+    expect(plegable.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.click(plegable)
+    expect(plegable.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(plegable)
+    expect(plegable.getAttribute('aria-expanded')).toBe('true')
+  })
+})

@@ -1,5 +1,16 @@
 import { describe, it, expect } from 'vitest'
-import { canonicalGrado, extractGradoNumber } from '@/lib/grado'
+import { canonicalGrado, extractGradoNumber, GRADOS_POR_NIVEL } from '@/lib/grado'
+
+describe('GRADOS_POR_NIVEL', () => {
+  it('usa la misma grafía que canonicalGrado, año por año', () => {
+    for (const grados of Object.values(GRADOS_POR_NIVEL)) {
+      grados.forEach((grado, i) => {
+        expect(canonicalGrado(String(i + 1))).toBe(grado)
+        expect(canonicalGrado(grado)).toBe(grado)
+      })
+    }
+  })
+})
 
 describe('extractGradoNumber', () => {
   it('reads plain digits', () => {

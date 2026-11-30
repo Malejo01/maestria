@@ -11,7 +11,6 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 import { useAppStore } from '@/lib/store'
 import { exportarParaMoodle } from '@/lib/moodle-xml'
-import { MathBackground } from '@/components/math-background'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import {
   Save,
@@ -247,8 +246,7 @@ export function TeacherQuizGenerated({ questions: initialQuestions, selection, o
   }
 
   return (
-    <div className="relative min-h-screen bg-background">
-      <MathBackground />
+    <div className="relative min-h-screen bg-superficie-base">
 
       <div className="relative z-10 max-w-2xl mx-auto px-4 py-6">
         {/* Header */}

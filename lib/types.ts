@@ -721,6 +721,8 @@ export interface ClassroomAssignment extends ClassroomAssignmentWindow {
   mode: 'teorico' | 'practico' | 'mixto'
   questionCount: number
   createdAt: string
+  /** AD1: 'diagnostico' si el cuestionario es un diagnóstico (sin la 027 no viene: es una tarea). */
+  tipo?: 'tarea' | 'diagnostico'
 }
 
 export type AssignmentState = 'disponible' | 'programada' | 'vencida' | 'sin_intentos' | 'cerrada'
@@ -745,6 +747,8 @@ export interface StudentClassroom {
   colorName: SubjectColorName
   teacherProgramId: number
   units: ProgramUnit[]
+  /** AE3: la materia todavía no tiene programa; el alumno ve «Tu profe está preparando tu material». */
+  programaPendiente: boolean
   pedagogyProfile?: PedagogyProfile
   assignments: StudentAssignment[]
   joinedAt: string

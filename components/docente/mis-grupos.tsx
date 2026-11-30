@@ -2,11 +2,11 @@
 
 import type { Modalidad } from '@/lib/modalidad'
 import { useCallback, useEffect, useState } from 'react'
-import Link from 'next/link'
-import { ChevronDown, ChevronRight } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { CrearGrupo } from '@/components/docente/grupo/crear-grupo'
 import { TarjetaDeGrupo } from '@/components/docente/tarjeta-de-grupo'
+import { AccesoAlDiagnosticoDeAgosto } from '@/components/docente/acceso-diagnostico-agosto'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -131,8 +131,8 @@ export function MisGrupos({
 
       {abiertos.length === 0 ? (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta p-6">
-          <h2 className="titulo-m text-texto">{T.vacio.titulo}</h2>
-          <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{T.vacio.detalle}</p>
+          <h2 className="titulo-m text-texto">{modalidad === 'particular' ? T.particular.vacio.titulo : T.vacio.titulo}</h2>
+          <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{modalidad === 'particular' ? T.particular.vacio.detalle : T.vacio.detalle}</p>
         </div>
       ) : (
         <ul className="flex flex-col gap-4">
@@ -143,6 +143,7 @@ export function MisGrupos({
               materia={etiqueta(g)}
               ocupado={ocupado === g.id}
               alCerrar={() => void cambiarEstado(g, 'closed')}
+              particular={modalidad === 'particular'}
             />
           ))}
         </ul>
@@ -190,18 +191,9 @@ export function MisGrupos({
         </section>
       )}
 
-      {/* El diagnóstico del 10/08 no se tomó dentro de un grupo: no aparece en
-          la página de ninguno. Antes vivía en la gestión plegada (M3 la sacó). */}
-      <Link
-        href="/teacher/diagnostico"
-        className="flex items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 hover:border-borde-fuerte"
-      >
-        <span className="min-w-0">
-          <span className="cuerpo-s block font-bold text-texto">{T.diagnosticoAgosto.titulo}</span>
-          <span className="nota block text-texto-suave">{T.diagnosticoAgosto.detalle}</span>
-        </span>
-        <ChevronRight className="size-4 shrink-0 text-texto-suave" aria-hidden="true" />
-      </Link>
+      {/* El diagnóstico del 10/08 no se tomó dentro de un grupo y lee los intentos de
+          todos los docentes: el acceso es sólo para admin (AD1). */}
+      <AccesoAlDiagnosticoDeAgosto />
 
       <Dialog open={Boolean(borrando)} onOpenChange={(abierto) => !abierto && setBorrando(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[460px]">

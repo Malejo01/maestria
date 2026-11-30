@@ -4,6 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom, parseOptionalDate, parseOptionalPositiveInt } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -61,10 +62,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       LIMIT 1
     `) as { id: number; title: string; solo_user_id: string | null; solo_invitacion_id: string | null }[]
 
-    const tarea = tareas[0]
-    if (!tarea) {
+    if (!tareas[0]) {
       return NextResponse.json({ error: 'Asignación no encontrada' }, { status: 404 })
     }
+    // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
+    const [tarea] = (await conDestinatarios([tareas[0]])) as typeof tareas
 
     const filas = (await sql`
       SELECT m.id AS member_id, m.user_id, m.display_name, m.is_verified,

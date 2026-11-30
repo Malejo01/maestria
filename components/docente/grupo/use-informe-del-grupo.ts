@@ -43,6 +43,8 @@ export interface TareaDelInforme {
   teacherQuizId?: number
   title: string
   questionCount: number
+  /** AF1: 'diagnostico' se cierra desde su pestaña, no con «Cerrar tarea». */
+  tipo?: string
   opensAt: string | null
   dueAt: string | null
   maxAttempts: number | null

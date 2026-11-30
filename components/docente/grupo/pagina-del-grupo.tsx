@@ -22,6 +22,7 @@ import { MandarTareaAlGrupo } from './mandar-tarea-al-grupo'
 import { PlanillaDelGrupo, type OtroGrupo } from './planilla-del-grupo'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { TareasDelGrupo } from './tareas-del-grupo'
+import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { TemasDelGrupo } from './temas-del-grupo'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
 
@@ -81,6 +82,9 @@ export function PaginaDelGrupo({
   const [aviso, setAviso] = useState<string | null>(nuevo ? T.nuevo : null)
 
   const { informe, error, leer: leerInforme } = useInformeDelGrupo(grupo.id)
+  // AF1 (AC1): para el docente particular el grupo es «tu link para alumnos», no un curso.
+  const { datos: plan, cargado: planCargado } = usePlanDocente()
+  const particular = plan?.plan.modalidad === 'particular'
   const { datos: diagnosticos, leer: leerDiagnosticos } = useDiagnosticosDelGrupo(grupo.id)
 
   const leerGrupo = useCallback(async () => {
@@ -142,6 +146,32 @@ export function PaginaDelGrupo({
     diagnosticos: listaDeDiagnosticos.length,
   }
 
+  // El link y los botones de copiar y regenerar: abajo del título para un curso, arriba de todo para el particular.
+  const filaDelLink = (
+    <div className="flex flex-wrap items-center gap-2">
+      <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
+      <Boton
+        variante="secundario"
+        aria-label={MIS_GRUPOS.copiarLink(grupo.nombre)}
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(link)
+            setCopiado(true)
+          } catch {
+            setCopiado(false)
+          }
+        }}
+      >
+        {copiado ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
+        <span aria-live="polite">{copiado ? MIS_GRUPOS.copiado : MIS_GRUPOS.copiar}</span>
+      </Boton>
+      <Boton variante="secundario" disabled={ocupado} onClick={() => setRegenerando(true)}>
+        <RefreshCw aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+        {T.regenerarCodigo}
+      </Boton>
+    </div>
+  )
+
   return (
     <div className="flex flex-col gap-4">
       <Link href="/teacher?vista=grupos" className="cuerpo-s inline-flex min-h-11 items-center gap-1 self-start text-texto-suave hover:text-texto">
@@ -150,6 +180,15 @@ export function PaginaDelGrupo({
       </Link>
 
       <header className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6">
+        {/* Hasta saber la modalidad no se pinta ni el link de curso ni el del particular: sin parpadeo. */}
+        {!planCargado && <div aria-hidden="true" className="min-h-11" />}
+        {planCargado && particular && (
+          <div className="flex flex-col gap-2">
+            <h2 className="titulo-m text-texto">{MIS_GRUPOS.particular.titulo}</h2>
+            {filaDelLink}
+            <p className="cuerpo-s max-w-prose text-texto-suave">{MIS_GRUPOS.particular.explicacion(grupo.codigo)}</p>
+          </div>
+        )}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
           <div className="min-w-0">
             <p className="nota text-texto-suave">{grupo.materia}</p>
@@ -192,28 +231,7 @@ export function PaginaDelGrupo({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
-          <Boton
-            variante="secundario"
-            aria-label={MIS_GRUPOS.copiarLink(grupo.nombre)}
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(link)
-                setCopiado(true)
-              } catch {
-                setCopiado(false)
-              }
-            }}
-          >
-            {copiado ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
-            <span aria-live="polite">{copiado ? MIS_GRUPOS.copiado : MIS_GRUPOS.copiar}</span>
-          </Boton>
-          <Boton variante="secundario" disabled={ocupado} onClick={() => setRegenerando(true)}>
-            <RefreshCw aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-            {T.regenerarCodigo}
-          </Boton>
-        </div>
+        {planCargado && !particular && filaDelLink}
 
         {aviso && (
           <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" role="status">
@@ -290,7 +308,7 @@ export function PaginaDelGrupo({
       ) : pestana === 'temas' ? (
         <TemasDelGrupo temas={informe.topics} />
       ) : (
-        <DiagnosticosDelGrupo grupoId={grupo.id} diagnosticos={listaDeDiagnosticos} />
+        <DiagnosticosDelGrupo grupoId={grupo.id} diagnosticos={listaDeDiagnosticos} cargando={diagnosticos === null} alCambiar={() => void leerDiagnosticos()} />
       )}
 
       {diagnosticos?.grupo && (

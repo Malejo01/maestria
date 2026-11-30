@@ -1,0 +1,88 @@
+'use client'
+
+import type { ElementType, ReactNode } from 'react'
+import { Calendar, ChevronDown } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { formatearNumero } from '@/lib/numeros'
+import { aprueba } from '@/lib/answer-grading'
+import { MI_PROGRESO } from '@/lib/textos'
+import type { QuizAttempt } from '@/lib/types'
+import { cn } from '@/lib/utils'
+
+/**
+ * AF4: un cuestionario hecho, como una fila de lista. El encabezado es un
+ * botón de verdad (Tab y Enter lo alcanzan; `aria-expanded` dice si está
+ * abierto) y el detalle va debajo, fuera del botón.
+ */
+export function IntentoDelHistorial({
+  intento,
+  Icono,
+  fecha,
+  abierto,
+  alAlternar,
+  children,
+}: {
+  intento: QuizAttempt
+  Icono: ElementType
+  fecha: string
+  abierto: boolean
+  alAlternar: () => void
+  /** El detalle de las respuestas; se muestra sólo abierto. */
+  children: ReactNode
+}) {
+  const aprobado = aprueba(Number(intento.score))
+  const modo = MI_PROGRESO.modos[intento.mode as 'teorico' | 'practico' | 'mixto'] ?? intento.mode
+
+  return (
+    <li className="self-start rounded-lg border border-borde bg-superficie-tarjeta">
+      <button
+        type="button"
+        data-intento={intento.id}
+        aria-expanded={abierto}
+        aria-label={MI_PROGRESO.verRespuestas(intento.subject, fecha)}
+        onClick={alAlternar}
+        className="flex min-h-11 w-full items-start justify-between gap-3 rounded-lg p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+      >
+        <span className="flex min-w-0 flex-1 items-start gap-3">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-superficie-suave text-accion">
+            <Icono aria-hidden="true" className="size-5" strokeWidth={TRAZO_ICONO} />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="cuerpo-s truncate font-bold text-texto">{intento.subject}</span>
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="nota rounded-sm bg-superficie-suave px-2 py-0.5 text-texto">{modo}</span>
+              <span
+                className={cn(
+                  'nota rounded-sm px-2 py-0.5 font-semibold',
+                  aprobado ? 'bg-logrado-fondo text-logrado' : 'bg-flojo-fondo text-flojo',
+                )}
+              >
+                {aprobado ? MI_PROGRESO.aprobado : MI_PROGRESO.desaprobado}
+              </span>
+            </span>
+            <span className="nota flex items-center gap-1 text-texto-suave">
+              <Calendar aria-hidden="true" className="size-3" strokeWidth={TRAZO_ICONO} />
+              {fecha}
+            </span>
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="text-right">
+            <span className={cn('titulo-m block leading-none', aprobado ? 'text-logrado' : 'text-flojo')}>
+              {formatearNumero(Number(intento.score), { decimales: 1 })}
+            </span>
+            <span className="nota text-texto-suave">
+              {intento.correct_answers}/{intento.total_questions}
+            </span>
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={cn('size-5 text-texto-suave transition-transform', abierto && 'rotate-180')}
+            strokeWidth={TRAZO_ICONO}
+          />
+        </span>
+      </button>
+      {abierto && <div className="border-t border-borde p-4">{children}</div>}
+    </li>
+  )
+}

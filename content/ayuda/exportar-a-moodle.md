@@ -5,7 +5,7 @@ orden: 6
 accion: /teacher?seccion=tareas
 accionTexto: Ir a Mis tareas
 ---
-Cualquier cuestionario se exporta para importarlo en Moodle.
+Cualquier cuestionario se exporta para importarlo en Moodle. La exportación no está en el plan gratis: los planes están en **Precios**.
 
 ## Cómo se hace
 

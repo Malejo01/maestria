@@ -1,17 +1,37 @@
 'use client'
 
-import { Cargando } from '@/components/sistema/cargando'
-
-
-import { useId, useState, type FormEvent } from 'react'
+import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { Check, Copy } from 'lucide-react'
+import { Cargando } from '@/components/sistema/cargando'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { AGREGAR_ALUMNO as T, ONBOARDING_DOCENTE } from '@/lib/textos'
+import { AGREGAR_ALUMNO as T, FICHA_PREPARACION, ONBOARDING_DOCENTE } from '@/lib/textos'
+import { SubirPrograma } from '@/components/docente/subir-programa'
 import { PantallaDeLimite } from '@/components/docente/pantalla-de-limite'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { etiquetaDeMateria } from '@/lib/etiqueta-materia'
+import { GRADOS_POR_NIVEL } from '@/lib/grado'
+import { NIVELES_DE_MATERIA } from '@/lib/materia-pendiente'
+import {
+  LARGO_MAXIMO_OTRO,
+  PREPARACIONES,
+  diasHasta,
+  PREPARACION_VACIA,
+  type Preparacion,
+  type TipoDePreparacion,
+} from '@/lib/preparacion'
+import {
+  etiquetaDeGrado,
+  materiaInicial,
+  ordenarMaterias,
+  validarAlta,
+  type CampoDelAlta,
+  type EleccionDeMateria,
+  type MateriaDelDocente,
+} from '@/lib/agregar-alumno'
+import type { Nivel } from '@/lib/types'
 
 const L = ONBOARDING_DOCENTE.link
 const CAMPO =
@@ -19,18 +39,23 @@ const CAMPO =
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 
 /**
- * Agregar a un alumno: su nombre, qué prepara y de qué materia.
+ * Agregar a un alumno: su nombre, nivel y año, la materia, qué prepara y para
+ * cuándo.
  *
- * El docente NO crea un grupo. Elige la materia y el grupo aparece detrás
- * (POST /api/teacher/alumnos lo crea si hace falta). Al terminar ve el link
- * para pasarle; el alumno queda en el listado como "Todavía no entró" hasta
- * que lo usa.
+ * El docente NO crea un grupo. Elige la materia (o «Otra materia», que la deja
+ * creada sin programa) y el grupo aparece detrás (POST /api/teacher/alumnos lo
+ * crea si hace falta). Al terminar ve el link para pasarle; el alumno queda en
+ * el listado como "Todavía no entró" hasta que lo usa.
+ *
+ * Con más de una materia no hay nada preseleccionado. Sin la 051 (`hayLa051`),
+ * no hay «Otra materia» ni «Qué prepara».
  */
 export function AgregarAlumno({
   abierto,
   onCambiar,
   materias,
   alAgregar,
+  hayLa051 = false,
 }: {
   abierto: boolean
   onCambiar: (abierto: boolean) => void
@@ -38,25 +63,69 @@ export function AgregarAlumno({
   materias: { id: number; nombre: string; nivel?: string | null; grado?: string | null }[]
   /** Se llama cuando el alumno quedó agregado, para releer el listado. */
   alAgregar: () => void
+  /** La válvula de la 051: sin ella no hay «Otra materia» ni «Qué prepara». */
+  hayLa051?: boolean
 }) {
   const id = useId()
+  const lista: MateriaDelDocente[] = useMemo(
+    () =>
+      materias.map((m) => ({
+        id: m.id,
+        nombre: m.nombre,
+        nivel: (NIVELES_DE_MATERIA as readonly string[]).includes(m.nivel ?? '') ? (m.nivel as Nivel) : null,
+        grado: m.grado ?? null,
+      })),
+    [materias],
+  )
   const [nombre, setNombre] = useState('')
-  const [contexto, setContexto] = useState('')
-  const [materiaId, setMateriaId] = useState<number | null>(materias[0]?.id ?? null)
+  const [nivel, setNivel] = useState<Nivel | null>(null)
+  const [grado, setGrado] = useState<string | null>(null)
+  // 'nueva', el id de una materia, o null (nada elegido). undefined: todavía no
+  // tocó nada, y vale la preselección de abrir (una sola materia, o ninguna con la 051).
+  const [eleccion, setEleccion] = useState<'nueva' | number | null | undefined>(undefined)
+  const reducirMovimiento = useReducedMotion()
+  const [nombreNueva, setNombreNueva] = useState('')
+  const [preparacion, setPreparacion] = useState<Preparacion>(PREPARACION_VACIA)
+  const [errores, setErrores] = useState<Partial<Record<CampoDelAlta, string>>>({})
+  const fechaPasada = Boolean(preparacion.fecha) && diasHasta(preparacion.fecha as string) < 0 && !errores.fecha
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [listo, setListo] = useState<{ nombre: string; codigo: string } | null>(null)
+  const [listo, setListo] = useState<{
+    nombre: string
+    codigo: string
+    /** AE3: «Otra materia» — la materia quedó creada sin programa. */
+    materiaNueva: { id: number; nombre: string } | null
+  } | null>(null)
+  // AE3: subir el programa vive fuera del diálogo: el diálogo se cierra y el armado de temario se abre.
+  const [subiendo, setSubiendo] = useState<number | null>(null)
   const [copiado, setCopiado] = useState<'no' | 'si' | 'fallo'>('no')
   // G3: el alta se frenó por el plan (402). Se muestra la pantalla de límite.
   const [bloqueo, setBloqueo] = useState<CuerpoDeBloqueo | null>(null)
 
-  const materiaElegida = materiaId ?? materias[0]?.id ?? null
+  const materiaElegida: 'nueva' | number | null =
+    eleccion !== undefined ? eleccion : lista.length === 0 && hayLa051 ? 'nueva' : materiaInicial(lista)
+  const existente = typeof materiaElegida === 'number' ? (lista.find((m) => m.id === materiaElegida) ?? null) : null
+  const esNueva = materiaElegida === 'nueva' && hayLa051
+  // Con una materia existente, nivel y año salen de ella.
+  const nivelMostrado = existente?.nivel ?? nivel
+  const gradoMostrado = existente?.nivel ? existente.grado : grado
+  const ordenadas = ordenarMaterias(lista, nivelMostrado, gradoMostrado)
+  const coinciden =
+    nivelMostrado && gradoMostrado ? ordenadas.filter((m) => m.nivel === nivelMostrado && m.grado === gradoMostrado) : []
+  const otras = ordenadas.filter((m) => !coinciden.includes(m))
 
   function cerrar(siguiente: boolean) {
+    // Con el pedido en vuelo no se cierra: al reabrir quedaría el «listo» de otro alumno.
+    if (enviando && !siguiente) return
     onCambiar(siguiente)
     if (!siguiente) {
       setNombre('')
-      setContexto('')
+      setNivel(null)
+      setGrado(null)
+      setEleccion(undefined)
+      setNombreNueva('')
+      setPreparacion(PREPARACION_VACIA)
+      setErrores({})
       setError(null)
       setListo(null)
       setCopiado('no')
@@ -64,17 +133,95 @@ export function AgregarAlumno({
     }
   }
 
+  function limpiarError(campo: CampoDelAlta) {
+    setErrores((previos) => {
+      if (!previos[campo]) return previos
+      const resto = { ...previos }
+      delete resto[campo]
+      return resto
+    })
+  }
+
+  function elegirNivel(siguiente: Nivel) {
+    limpiarError('nivel')
+    setNivel(siguiente)
+    setGrado(null)
+    // La materia elegida que ya no es de este nivel se suelta: nada a medias.
+    if (existente && existente.nivel !== siguiente) setEleccion(null)
+  }
+
+  function elegirGrado(siguiente: string) {
+    limpiarError('grado')
+    setGrado(siguiente || null)
+    if (existente && existente.grado !== siguiente) setEleccion(null)
+  }
+
+  function elegirMateria(valor: string) {
+    limpiarError('materia')
+    if (valor === '') return setEleccion(null)
+    if (valor === 'nueva') return setEleccion('nueva')
+    const materia = lista.find((m) => m.id === Number(valor))
+    setEleccion(Number(valor))
+    if (materia?.nivel) {
+      setNivel(materia.nivel)
+      setGrado(materia.grado)
+    }
+  }
+
+  /** Foco y desplazamiento al primer campo con error, en el orden del formulario. */
+  function irAlPrimerError(e: Partial<Record<CampoDelAlta, string>>) {
+    const destino: Record<CampoDelAlta, string> = {
+      nombre: `${id}-nombre`,
+      nivel: `${id}-nivel-0`,
+      grado: `${id}-grado`,
+      materia: esNueva ? `${id}-materia-nueva` : `${id}-materia`,
+      preparacion: `${id}-otro`,
+      fecha: `${id}-fecha`,
+    }
+    const primero = (['nombre', 'nivel', 'grado', 'materia', 'preparacion', 'fecha'] as const).find((c) => e[c])
+    if (!primero) return
+    requestAnimationFrame(() => {
+      const campo = document.getElementById(destino[primero])
+      campo?.focus()
+      campo?.scrollIntoView({ block: 'center', behavior: reducirMovimiento ? 'auto' : 'smooth' })
+    })
+  }
+
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
-    if (!nombre.trim() || !materiaElegida) return
+    if (enviando) return
+    const materia: EleccionDeMateria = esNueva
+      ? { tipo: 'nueva', nombre: nombreNueva }
+      : typeof materiaElegida === 'number'
+        ? { tipo: 'existente', id: materiaElegida }
+        : null
+    const revisado = validarAlta(
+      { nombre, nivel: nivelMostrado, grado: gradoMostrado, materia, preparacion },
+      { materias: lista, hayLa051 },
+    )
+    if (!revisado.ok) {
+      setErrores(revisado.errores)
+      setError(null)
+      irAlPrimerError(revisado.errores)
+      return
+    }
+    setErrores({})
 
     setEnviando(true)
     setError(null)
     try {
+      const { datos } = revisado
+      const nueva = datos.materia.tipo === 'nueva' ? datos.materia : null
       const res = await fetch('/api/teacher/alumnos', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nombre, contexto, teacherProgramId: materiaElegida }),
+        body: JSON.stringify({
+          nombre: datos.nombre,
+          nivel: nueva?.nivel,
+          grado: nueva?.grado,
+          materia: nueva ? { tipo: 'nueva', nombre: nueva.nombre } : datos.materia,
+          preparacion: datos.preparacion ?? undefined,
+        }),
       })
       const data = await res.json().catch(() => null)
       const frenado = res.status === 402 ? leerBloqueo(data) : null
@@ -84,7 +231,14 @@ export function AgregarAlumno({
       }
       if (!res.ok) throw new Error(data?.error || T.fallo)
 
-      setListo({ nombre: nombre.trim(), codigo: data.grupo.codigo })
+      setListo({
+        nombre: datos.nombre,
+        codigo: data.grupo.codigo,
+        materiaNueva:
+          datos.materia.tipo === 'nueva' && Number.isInteger(data.materiaId)
+            ? { id: Number(data.materiaId), nombre: datos.materia.nombre }
+            : null,
+      })
       alAgregar()
     } catch (causa) {
       setError(causa instanceof Error ? causa.message : T.fallo)
@@ -94,6 +248,12 @@ export function AgregarAlumno({
   }
 
   const link = listo ? `${window.location.origin}/aula/${listo.codigo}` : ''
+
+  const opcionDeMateria = (materia: MateriaDelDocente) => (
+    <option key={materia.id} value={materia.id}>
+      {etiquetaDeMateria(materia, lista)}
+    </option>
+  )
 
   async function copiar() {
     try {
@@ -105,8 +265,19 @@ export function AgregarAlumno({
   }
 
   return (
+    <>
+    <SubirPrograma
+      programaId={subiendo}
+      abierto={subiendo !== null}
+      onCambiar={(siguiente) => {
+        if (!siguiente) setSubiendo(null)
+      }}
+      alSubir={alAgregar}
+    />
     <Dialog open={abierto} onOpenChange={cerrar}>
-      <DialogContent className={`rounded-lg border-borde ${bloqueo ? 'sm:max-w-[560px]' : 'sm:max-w-[480px]'}`}>
+      <DialogContent
+        className={`max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto rounded-lg border-borde ${bloqueo ? 'sm:max-w-[560px]' : 'sm:max-w-[480px]'}`}
+      >
         {bloqueo ? (
           <PantallaDeLimite bloqueo={bloqueo} onVolver={() => setBloqueo(null)} />
         ) : listo ? (
@@ -127,7 +298,7 @@ export function AgregarAlumno({
                   className={`${CAMPO} bg-superficie-base`}
                 />
               </div>
-              <Boton ancho onClick={copiar}>
+              <Boton ancho variante={listo.materiaNueva ? 'secundario' : 'principal'} onClick={copiar}>
                 {copiado === 'si' ? (
                   <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 ) : (
@@ -143,9 +314,28 @@ export function AgregarAlumno({
               <p className="nota text-texto-suave">
                 {L.recordatorio} {L.codigo(listo.codigo)}
               </p>
-              <Boton variante="secundario" onClick={() => cerrar(false)}>
-                {T.listo.cerrar}
-              </Boton>
+              {listo.materiaNueva ? (
+                <div className="flex flex-col gap-2 border-t border-borde pt-3">
+                  <p className="nota text-texto-suave">{T.listo.programa.detalle}</p>
+                  <Boton
+                    ancho
+                    className="h-auto whitespace-normal text-center"
+                    onClick={() => {
+                      setSubiendo(listo.materiaNueva?.id ?? null)
+                      cerrar(false)
+                    }}
+                  >
+                    {T.listo.programa.subir(listo.materiaNueva.nombre)}
+                  </Boton>
+                  <Boton variante="secundario" ancho onClick={() => cerrar(false)}>
+                    {T.listo.programa.masTarde}
+                  </Boton>
+                </div>
+              ) : (
+                <Boton variante="secundario" onClick={() => cerrar(false)}>
+                  {T.listo.cerrar}
+                </Boton>
+              )}
             </div>
           </>
         ) : (
@@ -161,53 +351,185 @@ export function AgregarAlumno({
                 <input
                   id={`${id}-nombre`}
                   value={nombre}
-                  onChange={(evento) => setNombre(evento.target.value)}
+                  onChange={(evento) => {
+                    limpiarError('nombre')
+                    setNombre(evento.target.value)
+                  }}
                   placeholder={T.nombre.ejemplo}
                   autoComplete="off"
                   maxLength={80}
                   required
+                  aria-invalid={Boolean(errores.nombre)}
+                  aria-describedby={errores.nombre ? `${id}-nombre-error` : undefined}
                   className={CAMPO}
                 />
+                <ErrorDeCampo id={`${id}-nombre-error`} texto={errores.nombre} />
+              </div>
+
+              <div role="group" aria-labelledby={`${id}-nivel`} aria-describedby={errores.nivel ? `${id}-nivel-error` : undefined}>
+                <span id={`${id}-nivel`} className={ETIQUETA}>
+                  {T.nivel.etiqueta}
+                </span>
+                <div className="grid grid-cols-3 gap-2">
+                  {NIVELES_DE_MATERIA.map((opcion, i) => (
+                    <Chip key={opcion} id={`${id}-nivel-${i}`} activo={nivelMostrado === opcion} onClick={() => elegirNivel(opcion)}>
+                      {opcion}
+                    </Chip>
+                  ))}
+                </div>
+                <ErrorDeCampo id={`${id}-nivel-error`} texto={errores.nivel} />
               </div>
 
               <div>
-                <label htmlFor={`${id}-contexto`} className={ETIQUETA}>
-                  {T.contexto.etiqueta}
+                <label htmlFor={`${id}-grado`} className={ETIQUETA}>
+                  {T.grado.etiqueta}
                 </label>
-                <input
-                  id={`${id}-contexto`}
-                  value={contexto}
-                  onChange={(evento) => setContexto(evento.target.value)}
-                  placeholder={T.contexto.ejemplo}
-                  autoComplete="off"
-                  maxLength={120}
-                  aria-describedby={`${id}-contexto-ayuda`}
+                <select
+                  id={`${id}-grado`}
+                  value={gradoMostrado ?? ''}
+                  disabled={!nivelMostrado}
+                  onChange={(evento) => elegirGrado(evento.target.value)}
+                  aria-invalid={Boolean(errores.grado)}
+                  aria-describedby={errores.grado ? `${id}-grado-error` : undefined}
                   className={CAMPO}
-                />
-                <p id={`${id}-contexto-ayuda`} className="nota mt-2 text-texto-suave">
-                  {T.contexto.ayuda}
-                </p>
-              </div>
-
-              {/* Con una sola materia no hay nada que elegir: no se pregunta. */}
-              {materias.length > 1 && (
-                <div>
-                  <label htmlFor={`${id}-materia`} className={ETIQUETA}>
-                    {T.materia.etiqueta}
-                  </label>
-                  <select
-                    id={`${id}-materia`}
-                    value={materiaElegida ?? ''}
-                    onChange={(evento) => setMateriaId(Number(evento.target.value))}
-                    className={CAMPO}
-                  >
-                    {materias.map((materia) => (
-                      <option key={materia.id} value={materia.id}>
-                        {etiquetaDeMateria(materia, materias)}
+                >
+                  <option value="">{T.grado.elegir}</option>
+                  {nivelMostrado &&
+                    GRADOS_POR_NIVEL[nivelMostrado].map((opcion) => (
+                      <option key={opcion} value={opcion}>
+                        {etiquetaDeGrado(opcion)}
                       </option>
                     ))}
-                  </select>
+                </select>
+                <ErrorDeCampo id={`${id}-grado-error`} texto={errores.grado} />
+              </div>
+
+              <div>
+                <label htmlFor={`${id}-materia`} className={ETIQUETA}>
+                  {T.materia.etiqueta}
+                </label>
+                <select
+                  id={`${id}-materia`}
+                  value={esNueva ? 'nueva' : typeof materiaElegida === 'number' ? materiaElegida : ''}
+                  onChange={(evento) => elegirMateria(evento.target.value)}
+                  aria-invalid={!esNueva && Boolean(errores.materia)}
+                  aria-describedby={!esNueva && errores.materia ? `${id}-materia-error` : undefined}
+                  className={CAMPO}
+                >
+                  {materiaElegida === null && <option value="">{T.materia.elegir}</option>}
+                  {coinciden.length > 0 ? (
+                    <>
+                      <optgroup label={T.materia.grupoCoincide(etiquetaDeGrado(gradoMostrado ?? ''), nivelMostrado ?? '')}>
+                        {coinciden.map(opcionDeMateria)}
+                      </optgroup>
+                      {otras.length > 0 && <optgroup label={T.materia.grupoOtras}>{otras.map(opcionDeMateria)}</optgroup>}
+                    </>
+                  ) : (
+                    ordenadas.map(opcionDeMateria)
+                  )}
+                  {hayLa051 && <option value="nueva">{T.materia.otra}</option>}
+                </select>
+                {!esNueva && <ErrorDeCampo id={`${id}-materia-error`} texto={errores.materia} />}
+              </div>
+
+              {esNueva && (
+                <div>
+                  <label htmlFor={`${id}-materia-nueva`} className={ETIQUETA}>
+                    {T.materia.otraNombre.etiqueta}
+                  </label>
+                  <input
+                    id={`${id}-materia-nueva`}
+                    value={nombreNueva}
+                    onChange={(evento) => {
+                      limpiarError('materia')
+                      setNombreNueva(evento.target.value)
+                    }}
+                    placeholder={T.materia.otraNombre.ejemplo}
+                    autoComplete="off"
+                    maxLength={80}
+                    aria-invalid={Boolean(errores.materia)}
+                    aria-describedby={`${id}-materia-nueva-ayuda${errores.materia ? ` ${id}-materia-nueva-error` : ''}`}
+                    className={CAMPO}
+                  />
+                  <p id={`${id}-materia-nueva-ayuda`} className="nota mt-2 text-texto-suave">
+                    {T.materia.otraAyuda}
+                  </p>
+                  <ErrorDeCampo id={`${id}-materia-nueva-error`} texto={errores.materia} />
                 </div>
+              )}
+
+              {hayLa051 && (
+                <>
+                  <div>
+                    <label htmlFor={`${id}-prepara`} className={ETIQUETA}>
+                      {T.preparacion.etiqueta}
+                    </label>
+                    <select
+                      id={`${id}-prepara`}
+                      value={preparacion.tipo ?? ''}
+                      onChange={(evento) => {
+                        limpiarError('preparacion')
+                        setPreparacion({ ...preparacion, tipo: (evento.target.value || null) as TipoDePreparacion | null })
+                      }}
+                      className={CAMPO}
+                    >
+                      <option value="">{T.preparacion.elegir}</option>
+                      {PREPARACIONES.map((opcion) => (
+                        <option key={opcion} value={opcion}>
+                          {T.preparacion.opciones[opcion]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {preparacion.tipo === 'otro' && (
+                    <div>
+                      <label htmlFor={`${id}-otro`} className={ETIQUETA}>
+                        {T.preparacion.otro.etiqueta}
+                      </label>
+                      <input
+                        id={`${id}-otro`}
+                        value={preparacion.otro}
+                        onChange={(evento) => {
+                          limpiarError('preparacion')
+                          setPreparacion({ ...preparacion, otro: evento.target.value })
+                        }}
+                        placeholder={T.preparacion.otro.ejemplo}
+                        autoComplete="off"
+                        maxLength={LARGO_MAXIMO_OTRO}
+                        aria-invalid={Boolean(errores.preparacion)}
+                        aria-describedby={errores.preparacion ? `${id}-otro-error` : undefined}
+                        className={CAMPO}
+                      />
+                      <ErrorDeCampo id={`${id}-otro-error`} texto={errores.preparacion} />
+                    </div>
+                  )}
+
+                  <div>
+                    <label htmlFor={`${id}-fecha`} className={ETIQUETA}>
+                      {T.fecha.etiqueta}
+                    </label>
+                    <input
+                      id={`${id}-fecha`}
+                      type="date"
+                      value={preparacion.fecha ?? ''}
+                      onChange={(evento) => {
+                        limpiarError('fecha')
+                        setPreparacion({ ...preparacion, fecha: evento.target.value || null })
+                      }}
+                      aria-invalid={Boolean(errores.fecha)}
+                      aria-describedby={`${id}-fecha-ayuda${errores.fecha ? ` ${id}-fecha-error` : ''}${fechaPasada ? ` ${id}-fecha-aviso` : ''}`}
+                      className={CAMPO}
+                    />
+                    <p id={`${id}-fecha-ayuda`} className="nota mt-2 text-texto-suave">
+                      {T.fecha.ayuda}
+                    </p>
+                    <ErrorDeCampo id={`${id}-fecha-error`} texto={errores.fecha} />
+                    {fechaPasada && (
+                      <p id={`${id}-fecha-aviso`} className="nota mt-2 text-texto">{FICHA_PREPARACION.avisos.fechaPasada}</p>
+                    )}
+                  </div>
+                </>
               )}
 
               {error && (
@@ -216,14 +538,44 @@ export function AgregarAlumno({
                 </p>
               )}
 
-              <Boton type="submit" ancho disabled={enviando || !nombre.trim() || !materiaElegida}>
-                {enviando && <Cargando />}
-                {enviando ? T.agregando : T.boton}
-              </Boton>
+              <div className="sticky bottom-0 bg-background pb-1 pt-3">
+                <Boton type="submit" ancho disabled={enviando}>
+                  {enviando && <Cargando />}
+                  {enviando ? T.agregando : T.boton}
+                </Boton>
+              </div>
             </form>
           </>
         )}
       </DialogContent>
     </Dialog>
+    </>
+  )
+}
+
+function ErrorDeCampo({ id, texto }: { id: string; texto?: string }) {
+  if (!texto) return null
+  return (
+    <p id={id} className="nota mt-2 text-flojo" role="alert">
+      {texto}
+    </p>
+  )
+}
+
+function Chip({ id, activo, onClick, children }: { id: string; activo: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button
+      id={id}
+      type="button"
+      aria-pressed={activo}
+      onClick={onClick}
+      className={`cuerpo-s min-h-11 rounded-md border px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${
+        activo
+          ? 'border-accion bg-accion-tenue text-texto'
+          : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-texto'
+      }`}
+    >
+      {children}
+    </button>
   )
 }

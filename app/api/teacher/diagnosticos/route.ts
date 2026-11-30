@@ -8,7 +8,8 @@ import { leerResultados } from '@/lib/diagnostico-resultados-server'
 import { grupoPropio } from '@/lib/diagnostico-grupo-server'
 import { destinatarioDisponible } from '@/lib/destinatario-server'
 import type { Destino } from '@/lib/fichas-server'
-import { DIAGNOSTICO } from '@/lib/textos'
+import { DIAGNOSTICO, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { aulaSinPrograma } from '@/lib/aula-pendiente'
 
 export const dynamic = 'force-dynamic'
 
@@ -92,6 +93,9 @@ export async function POST(req: Request) {
     if (!destino) {
       const grupo = await grupoPropio(teacher.id, grupoId!)
       if (!grupo) return NextResponse.json({ error: 'Ese grupo no es tuyo' }, { status: 404 })
+      if (aulaSinPrograma(grupo.unidades)) {
+        return NextResponse.json({ error: PROGRAMA_PENDIENTE.bloqueo.generar(grupo.materia) }, { status: 400 })
+      }
       const diagnosticoId = await crearDiagnostico({
         teacherId: teacher.id,
         classroomId: grupo.classroomId,
@@ -110,6 +114,9 @@ export async function POST(req: Request) {
     const dificiles = await temasDificilesDe(teacher.id, destino)
     const grupo = await grupoDe(teacher.id, destino, dificiles.materiaId)
     if (!grupo) return NextResponse.json({ error: 'Ese alumno no está en tus grupos' }, { status: 404 })
+    if (aulaSinPrograma(grupo.unidades)) {
+      return NextResponse.json({ error: PROGRAMA_PENDIENTE.bloqueo.generar(grupo.materia) }, { status: 400 })
+    }
     const diagnosticoId = await crearDiagnostico({
       teacherId: teacher.id,
       classroomId: grupo.classroomId,

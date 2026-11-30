@@ -1,0 +1,111 @@
+'use client'
+
+import { AlertCircle, CheckCircle, Lightbulb, XCircle } from 'lucide-react'
+import { EnsayoEnHistorial, esEnsayoGuardado } from '@/components/alumno/ensayo-en-historial'
+import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
+import { LaTeXRenderer } from '@/components/latex-renderer'
+import { Boton } from '@/components/sistema/boton'
+import { Cargando } from '@/components/sistema/cargando'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { MI_PROGRESO, RESULTADOS } from '@/lib/textos'
+import type { AttemptAnswer } from '@/lib/types'
+import { cn } from '@/lib/utils'
+import { formatAttemptAnswerText } from './texto-de-respuesta'
+
+/**
+ * AF4: las respuestas de UN intento, una por una. Lo correcto va en verde de
+ * token y lo errado en naranja (el sistema no usa rojo). Pedir la explicación
+ * de un error es una acción explícita; la lógica vive en la página.
+ */
+export function DetalleDelIntento({
+  respuestas,
+  cargando,
+  explicaciones,
+  explicando,
+  alExplicar,
+}: {
+  respuestas: AttemptAnswer[] | undefined
+  cargando: boolean
+  explicaciones: Record<string, string>
+  explicando: string | null
+  alExplicar: (respuesta: AttemptAnswer) => void
+}) {
+  if (cargando) {
+    return (
+      <p className="cuerpo-s flex items-center justify-center gap-2 py-4 text-texto-suave" role="status">
+        <Cargando className="size-5" /> {MI_PROGRESO.cargandoDetalles}
+      </p>
+    )
+  }
+  if (!respuestas) return <p className="cuerpo-s py-2 text-center text-texto-suave">{MI_PROGRESO.sinDetalles}</p>
+
+  return (
+    <ol className="flex flex-col gap-3">
+      {respuestas.map((respuesta, i) => (
+        <li key={respuesta.id}>
+          {esEnsayoGuardado(respuesta.question_type, respuesta.answer_payload) ? (
+            // W5: el ensayo, en corrección o con la devolución del docente.
+            <EnsayoEnHistorial numero={i + 1} consigna={respuesta.question_text} payload={respuesta.answer_payload ?? {}} />
+          ) : (
+            <div
+              className={cn(
+                'rounded-md border p-3',
+                respuesta.is_correct ? 'border-logrado bg-logrado-fondo' : 'border-flojo bg-flojo-fondo',
+              )}
+            >
+              <div className="flex items-start gap-2">
+                {respuesta.is_correct ? (
+                  <CheckCircle aria-label={MI_PROGRESO.bien} className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />
+                ) : (
+                  <XCircle aria-label={MI_PROGRESO.mal} className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+                )}
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <p className="cuerpo-s font-semibold text-texto">
+                    {i + 1}. <LaTeXRenderer content={respuesta.question_text} />
+                  </p>
+                  {!respuesta.is_correct && (
+                    <>
+                      <div className="nota flex flex-col gap-1 text-texto">
+                        <p>
+                          {MI_PROGRESO.tuRespuesta} <LaTeXRenderer content={formatAttemptAnswerText(respuesta, 'selected')} />
+                        </p>
+                        <p>
+                          {MI_PROGRESO.correcta} <LaTeXRenderer content={formatAttemptAnswerText(respuesta, 'correct')} />
+                        </p>
+                      </div>
+                      {explicaciones[respuesta.id] ? (
+                        <div className="flex items-start gap-2 rounded-md border border-accion-tenue-borde bg-accion-tenue p-3">
+                          <Lightbulb aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-accion" strokeWidth={TRAZO_ICONO} />
+                          <ExplicacionMarkdown content={explicaciones[respuesta.id]} tamano="compacto" className="flex-1" />
+                        </div>
+                      ) : respuesta.question_type === 'short_answer' ? null : (
+                        <Boton
+                          variante="secundario"
+                          className="self-start"
+                          onClick={() => alExplicar(respuesta)}
+                          disabled={explicando === String(respuesta.id)}
+                        >
+                          {explicando === String(respuesta.id) ? (
+                            <>
+                              <Cargando className="size-4" />
+                              {RESULTADOS.cargando}
+                            </>
+                          ) : (
+                            <>
+                              <AlertCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                              {RESULTADOS.explicarError}
+                            </>
+                          )}
+                        </Boton>
+                      )}
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </li>
+      ))}
+    </ol>
+  )
+}

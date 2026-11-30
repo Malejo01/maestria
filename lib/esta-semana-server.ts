@@ -1,4 +1,9 @@
 import { sql } from '@/lib/db'
+import { destinatarioDeFila, esDeVarios, visibleParaAlumno } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
+import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
+import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
+import { AGREGAR_ALUMNO } from '@/lib/textos'
 import { leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
 import { DIAS_DE_LA_SEMANA, resumenDeLaSemana, type AlumnoDeLaSemana, type ResumenDeLaSemana } from '@/lib/esta-semana'
 
@@ -14,7 +19,31 @@ export interface TareaParaReenviar {
 export interface EstaSemana {
   resumen: ResumenDeLaSemana
   ultimaTarea: TareaParaReenviar | null
+  /** AE3: la primera materia sin programa de un alumno del listado, para ofrecer subirlo en vez de «Ir a mis tareas». */
+  programaPendiente: { materiaId: number; nombre: string } | null
+  /** AE4: los exámenes de los próximos 14 días, el más cercano primero («A Juan le quedan 9 días para la mesa de Física»). */
+  examenes: { clave: string; frase: string; dias: number }[]
 }
+
+/**
+ * La frase de un examen cuya materia no se sabe (la ficha no la dice y el alumno
+ * tiene varios grupos): «A Juan le quedan 9 días para el examen». Mismo rango
+ * que `fraseDeExamenCercano`: hoy incluido, hasta 14 días.
+ */
+function fraseSinMateria(nombre: string, preparacion: Preparacion, ahora: Date): string | null {
+  if (!preparacion.fecha) return null
+  const dias = diasHasta(preparacion.fecha, ahora)
+  if (dias < 0 || dias > DIAS_A_LA_VISTA) return null
+  const T = AGREGAR_ALUMNO.preparacion
+  const primerNombre = nombre.trim().split(/\s+/)[0] || nombre
+  const examen = preparacion.tipo ? T.enFrase[preparacion.tipo] : T.examenGenerico
+  if (dias === 0) return T.frases.hoy(primerNombre, examen)
+  if (dias === 1) return T.frases.manana(primerNombre, examen)
+  return T.frases.quedan(primerNombre, dias, examen)
+}
+
+/** Cuántos exámenes cercanos se muestran: más que eso es una lista, no un aviso. */
+export const MAXIMO_DE_EXAMENES = 3
 
 type Fila = Record<string, unknown>
 
@@ -44,7 +73,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       GROUP BY att.user_id
     ` as unknown as Promise<Fila[]>,
     sql`
-      SELECT q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at
+      SELECT a.id AS tarea_id, q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at
       FROM classroom_assignments a
       JOIN classrooms c ON c.id = a.classroom_id
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
@@ -76,19 +105,54 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   const fila = ultima[0]
   if (fila && resumen.nadie) {
     const nombres = (await sql`
-      SELECT m.display_name FROM classroom_members m
+      SELECT m.user_id, m.display_name FROM classroom_members m
       WHERE m.classroom_id = ${fila.grupo_id as number} AND m.status = 'active' AND m.user_id <> ${teacherId}
     `) as Fila[]
+    // AD3a: si la tarea es para varios alumnos, se la vuelve a mandar sólo a ellos.
+    const [tarea] = await conDestinatarios([{ id: fila.tarea_id }])
+    const destinatario = destinatarioDeFila(tarea)
     ultimaTarea = {
       materia: String(fila.subject_name),
       temas: temasDe(fila.selected_topics),
       codigo: String(fila.join_code),
       hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null,
-      alumnos: nombres.map((n) => ({ nombre: String(n.display_name ?? '') })),
+      alumnos: nombres.filter((n) => !esDeVarios(destinatario) || visibleParaAlumno(destinatario, String(n.user_id))).map((n) => ({ nombre: String(n.display_name ?? '') })),
     }
   }
 
-  return { resumen, ultimaTarea }
+  // AE3: la materia sin programa de algún alumno (sin contar los de ejemplo).
+  const sinPrograma = new Set(listado.materias.filter((m) => m.pendiente).map((m) => m.id))
+  let programaPendiente: EstaSemana['programaPendiente'] = null
+  for (const alumno of listado.alumnos) {
+    if (alumno.userId && deEjemplo.has(alumno.userId)) continue
+    const aviso = avisoDeProgramaPendiente(alumno.materias.map((m) => ({ id: m.id, nombre: m.nombre, pendiente: sinPrograma.has(m.id) })))
+    const materia = aviso && alumno.materias.find((m) => m.id === aviso.materiaId)
+    if (aviso && materia) {
+      programaPendiente = { materiaId: materia.id, nombre: materia.nombre }
+      break
+    }
+  }
+
+  // AE4: los exámenes de los próximos 14 días. Un alumno con examen en dos grupos
+  // (dos materias) cuenta dos veces, cada uno con la materia de su grupo.
+  const ahora = new Date()
+  const examenes = listado.alumnos
+    .filter((alumno) => !alumno.userId || !deEjemplo.has(alumno.userId))
+    .flatMap((alumno) =>
+      (alumno.examenes ?? []).map((examen) => ({
+        // Alumno, grupo (materia) y fecha: la frase sola puede repetirse.
+        clave: `${alumno.clave}-${examen.materiaId}-${examen.preparacion.fecha ?? ''}`,
+        frase: examen.materia
+          ? fraseDeExamenCercano({ nombre: alumno.nombre, materia: examen.materia, preparacion: examen.preparacion }, ahora)
+          : fraseSinMateria(alumno.nombre, examen.preparacion, ahora),
+        dias: examen.preparacion.fecha ? diasHasta(examen.preparacion.fecha, ahora) : Number.POSITIVE_INFINITY,
+      })),
+    )
+    .filter((e): e is { clave: string; frase: string; dias: number } => e.frase !== null)
+    .sort((a, b) => a.dias - b.dias)
+    .slice(0, MAXIMO_DE_EXAMENES)
+
+  return { resumen, ultimaTarea, programaPendiente, examenes }
 }
 
 /** `teacher_quizzes.selected_topics`: nombres sueltos u objetos con `name`, según la versión. */

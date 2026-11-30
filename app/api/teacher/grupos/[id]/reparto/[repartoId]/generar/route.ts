@@ -1,0 +1,107 @@
+import { NextResponse } from 'next/server'
+import { z } from 'zod'
+import { getTeacherViewer } from '@/lib/auth-session'
+import { guardAiCall } from '@/lib/ai-guard'
+import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { captureRouteFailure } from '@/lib/observability'
+import { bloqueoIndividual, bloqueoParaGenerar } from '@/lib/planes-server'
+import { aulaSinPrograma } from '@/lib/aula-pendiente'
+import { PROGRAMA_PENDIENTE, REPARTO } from '@/lib/textos'
+import { generateQuiz } from '@/lib/quiz-generation'
+import { validarCuestionario } from '@/lib/diagnostico'
+import { separarPorTemasPedidos } from '@/lib/diagnostico-resultados'
+import { grupoPropio } from '@/lib/diagnostico-grupo-server'
+import { guardarPracticaParaAprobar, leerReparto, liberarGeneracion, parametrosDePractica, reservarGeneracion } from '@/lib/reparto-practica-server'
+
+export const dynamic = 'force-dynamic'
+export const maxDuration = 120
+
+const pedidoSchema = z.object({ practicaId: z.number().int().positive() })
+
+/**
+ * POST /api/teacher/grupos/[id]/reparto/[repartoId]/generar — { practicaId }
+ *
+ * AD3: genera el cuestionario de UNA práctica del reparto y lo deja «Sin
+ * aprobar» (`pending_share`, AC2): nada le llega a ningún alumno hasta que la
+ * docente lo apruebe en «Revisá y aprobá». Cuenta para el tope de cuestionarios
+ * del plan como cualquier generación (`bloqueoParaGenerar`) y deja su fila en
+ * `ai_usage_log` por el guard. Repetirla sobre una práctica ya generada no
+ * vuelve a gastar.
+ */
+export async function POST(req: Request, { params }: { params: Promise<{ id: string; repartoId: string }> }) {
+  const teacher = await getTeacherViewer()
+  if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
+  const { id, repartoId } = await params
+  const reparto = Number(repartoId)
+  const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
+  if (!Number.isInteger(reparto) || reparto <= 0 || !pedido.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+
+  let marcarFalla: (() => Promise<void>) | null = null
+  let reservada: number | null = null
+  try {
+    const guardado = await leerReparto(teacher.id, reparto)
+    if (!guardado || guardado.classroomId !== Number(id) || guardado.deshechoEl) {
+      return NextResponse.json({ error: 'Ese reparto no es tuyo' }, { status: 404 })
+    }
+    const practica = guardado.practicas.find((p) => p.id === pedido.data.practicaId)
+    if (!practica) return NextResponse.json({ error: 'Esa práctica no es de este reparto' }, { status: 404 })
+    // Ya generada: no se gasta de nuevo.
+    if (practica.teacherQuizId !== null) return NextResponse.json({ quizId: practica.teacherQuizId, yaGenerada: true })
+
+    const individual = await bloqueoIndividual(teacher.id, teacher.email)
+    if (individual) return individual
+    const grupo = await grupoPropio(teacher.id, guardado.classroomId)
+    if (!grupo) return NextResponse.json({ error: 'La materia del grupo ya no existe' }, { status: 404 })
+    if (aulaSinPrograma(grupo.unidades)) {
+      return NextResponse.json({ error: PROGRAMA_PENDIENTE.bloqueo.generar(grupo.materia) }, { status: 400 })
+    }
+
+    // El plan se vuelve a validar contra el programa (no se confía en lo guardado).
+    const plan = validarCuestionario(
+      { unidadId: practica.plan.unidadId, temas: practica.plan.temas },
+      grupo.unidades,
+      practica.plan.unidadId ? 'por_unidad' : 'integral',
+    )
+    if (!plan) return NextResponse.json({ error: REPARTO.errores.noCorresponde }, { status: 400 })
+
+    const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true })
+    if (bloqueo) return bloqueo
+
+    // Reservar ANTES de gastar: otro pedido a la vez para esta práctica no gasta dos veces.
+    if (!(await reservarGeneracion(practica.id))) return NextResponse.json({ error: REPARTO.errores.yaSeEstaArmando }, { status: 409 })
+    reservada = practica.id
+
+    const guard = await guardAiCall({ bucket: 'quiz_generation', nivel: grupo.nivel, actor: 'docente' })
+    if (!guard.ok) {
+      await liberarGeneracion(practica.id)
+      return guard.response
+    }
+    marcarFalla = guard.fail
+
+    const usos: (AiSdkUsage | undefined)[] = []
+    const resultado = await generateQuiz(await parametrosDePractica(teacher.id, grupo, plan), (u) => usos.push(u))
+    await guard.finish(sumUsage(...usos))
+    marcarFalla = null
+
+    if (!resultado.ok || resultado.questions.length === 0) {
+      await liberarGeneracion(practica.id)
+      return NextResponse.json({ error: resultado.ok ? 'La IA no devolvió preguntas.' : resultado.message }, { status: 409 })
+    }
+    const { dentro: preguntas, fuera } = separarPorTemasPedidos(resultado.questions, plan.temas)
+    if (preguntas.length === 0) {
+      await liberarGeneracion(practica.id)
+      return NextResponse.json({ error: 'La IA no devolvió preguntas de los temas pedidos.' }, { status: 409 })
+    }
+
+    const quizId = await guardarPracticaParaAprobar({ teacherId: teacher.id, practicaId: practica.id, grupo, plan, preguntas })
+    return NextResponse.json({ quizId, preguntas: preguntas.length, descartadas: fuera.length })
+  } catch (error) {
+    if (marcarFalla) await marcarFalla()
+    if (reservada !== null) await liberarGeneracion(reservada).catch(() => undefined)
+    captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/generar', operation: 'POST' })
+    return NextResponse.json(
+      { error: 'No se pudo generar esta práctica', details: error instanceof Error ? error.message : String(error) },
+      { status: 502 },
+    )
+  }
+}

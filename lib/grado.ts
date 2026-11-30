@@ -61,3 +61,13 @@ export function canonicalGrado(raw: string): string {
   const number = extractGradoNumber(trimmed)
   return number ? `${ORDINALS[number]} Año` : trimmed
 }
+
+/**
+ * AE2 · Los años que la app usa por nivel, con la grafía de `curriculum`
+ * (la de lib/qa/personas.ts). Superior llega a 5.º: hay carreras de 5 años.
+ */
+export const GRADOS_POR_NIVEL = {
+  Primario: ['1er Año', '2do Año', '3er Año', '4to Año', '5to Año', '6to Año', '7mo Año'],
+  Secundario: ['1er Año', '2do Año', '3er Año', '4to Año', '5to Año', '6to Año'],
+  Superior: ['1er Año', '2do Año', '3er Año', '4to Año', '5to Año'],
+} as const satisfies Record<'Primario' | 'Secundario' | 'Superior', readonly string[]>

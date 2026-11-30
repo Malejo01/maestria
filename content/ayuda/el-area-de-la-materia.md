@@ -13,6 +13,6 @@ Cada materia tiene un **área** (Matemática, Economía, Ciencias sociales, Salu
 
 ## Cómo la cambiás
 
-En **Mis materias**, abrí la materia. Arriba dice el área: tocá **Cambiar** y elegí otra. Si dice "Nos parece que es…", es porque no estábamos seguros: confirmala o cambiala.
+En **Mis materias**, tocá la tarjeta de la materia (un toque, o Enter si usás teclado): se abre su detalle. Arriba dice el área: tocá **Cambiar** y elegí otra. Si dice "Nos parece que es…", es porque no estábamos seguros: confirmala o cambiala.
 
 Cada unidad también puede ser de cálculo, conceptual o mixta. Si una unidad conceptual quedó marcada de cálculo, cambiala ahí mismo.

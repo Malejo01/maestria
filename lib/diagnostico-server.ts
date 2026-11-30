@@ -231,11 +231,13 @@ export function tituloDeCuestionario(materia: string, cuestionario: Cuestionario
 }
 
 /**
- * Guarda el cuestionario generado como `teacher_quizzes` tipo diagnóstico y lo
- * asigna con un intento: al grupo, o sólo al destinatario del diagnóstico (L0).
+ * AD1: guarda el cuestionario generado como `teacher_quizzes` tipo diagnóstico
+ * SIN asignarlo. Queda `pending_share`: es el mismo estado de «Compartir» sin
+ * revisar (AC2), así que aparece como «Sin aprobar» y nada le llega al alumno
+ * hasta que la docente lo aprueba en «Revisá y aprobá» (`aprobarYAsignar`).
  * Devuelve el id del cuestionario.
  */
-export async function guardarYAsignar(params: {
+export async function guardarParaAprobar(params: {
   teacherId: string
   diagnostico: DiagnosticoGuardado
   materia: string
@@ -253,29 +255,91 @@ export async function guardarYAsignar(params: {
       user_id, teacher_program_id, title, subject_name, mode, status, selected_topics,
       question_count, questions, pedagogy_context, tipo, diagnostico_id, unidad_id, created_at, updated_at
     ) VALUES (
-      ${teacherId}, ${diagnostico.materiaId}, ${tituloDeCuestionario(etiqueta ?? materia, cuestionario, titulo)}, ${materia}, 'practico', 'saved',
+      ${teacherId}, ${diagnostico.materiaId}, ${tituloDeCuestionario(etiqueta ?? materia, cuestionario, titulo)}, ${materia}, 'practico', 'pending_share',
       ${JSON.stringify(temas)}, ${preguntas.length}, ${JSON.stringify(preguntas)}, NULL,
       'diagnostico', ${diagnostico.id}, ${cuestionario.unidadId}, NOW(), NOW()
     )
     RETURNING id
   `) as Fila[]
-  const quizId = Number(filas[0].id)
+  return Number(filas[0].id)
+}
+
+export type ResultadoDeAprobar = 'asignado' | 'ya_asignado' | 'no_es_tuyo' | 'sin_aprobar'
+
+/**
+ * AD1: la asignación, recién cuando la docente aprobó. Pide que el
+ * cuestionario sea de ese diagnóstico y de ese docente, y que ya no esté
+ * `pending_share` (la aprobación la guarda `TeacherQuizReview` al aprobar:
+ * acá se vuelve a comprobar, no se confía en el cliente). Es idempotente: una
+ * segunda llamada no duplica la asignación. Con un intento, al grupo o sólo al
+ * destinatario del diagnóstico (L0).
+ *
+ * Si el diagnóstico ya se cerró (todo lo asignado venció), el que se aprueba
+ * tarde nace cerrado: cerrar no se deshace por aprobar otro cuestionario.
+ */
+export async function aprobarYAsignar(params: {
+  teacherId: string
+  diagnostico: DiagnosticoGuardado
+  quizId: number
+}): Promise<ResultadoDeAprobar> {
+  const { teacherId, diagnostico, quizId } = params
+  const quiz = (await sql`
+    SELECT status FROM teacher_quizzes
+    WHERE id = ${quizId} AND user_id = ${teacherId} AND diagnostico_id = ${diagnostico.id} AND tipo = 'diagnostico'
+    LIMIT 1
+  `) as Fila[]
+  if (!quiz[0]) return 'no_es_tuyo'
+  // Sólo un cuestionario aprobado (`saved`) se asigna: cualquier otro estado es «sin aprobar».
+  if (quiz[0].status !== 'saved') return 'sin_aprobar'
+
+  const ya = (await sql`
+    SELECT 1 FROM classroom_assignments WHERE classroom_id = ${diagnostico.classroomId} AND teacher_quiz_id = ${quizId} LIMIT 1
+  `) as Fila[]
+  if (ya[0]) return 'ya_asignado'
+
+  const hermanas = (await sql`
+    SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE a.due_at IS NOT NULL AND a.due_at <= NOW())::int AS vencidas
+    FROM classroom_assignments a
+    JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+    WHERE a.classroom_id = ${diagnostico.classroomId} AND q.diagnostico_id = ${diagnostico.id}
+  `) as Fila[]
+  const cerrado = Number(hermanas[0]?.total ?? 0) > 0 && Number(hermanas[0]?.vencidas) === Number(hermanas[0]?.total)
+
   const destinatario = diagnostico.destinatario
-  if (destinatario === null) {
-    await sql`
-      INSERT INTO classroom_assignments (classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts, created_at, updated_at)
-      VALUES (${diagnostico.classroomId}, ${quizId}, NULL, NULL, 1, NOW(), NOW())
-    `
-  } else {
-    await sql`
-      INSERT INTO classroom_assignments (classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts,
-                                         solo_user_id, solo_invitacion_id, created_at, updated_at)
-      VALUES (${diagnostico.classroomId}, ${quizId}, NULL, NULL, 1,
-              ${'userId' in destinatario ? destinatario.userId : null},
-              ${'invitacionId' in destinatario ? destinatario.invitacionId : null}, NOW(), NOW())
-    `
-  }
-  return quizId
+  // UNIQUE (classroom_id, teacher_quiz_id): dos «Aprobar» a la vez no duplican ni dan 500.
+  const creada = (await sql`
+    INSERT INTO classroom_assignments (classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts,
+                                       solo_user_id, solo_invitacion_id, created_at, updated_at)
+    VALUES (${diagnostico.classroomId}, ${quizId}, NULL, ${cerrado ? new Date().toISOString() : null}, 1,
+            ${destinatario && 'userId' in destinatario ? destinatario.userId : null},
+            ${destinatario && 'invitacionId' in destinatario ? destinatario.invitacionId : null}, NOW(), NOW())
+    ON CONFLICT (classroom_id, teacher_quiz_id) DO NOTHING
+    RETURNING id
+  `) as Fila[]
+  return creada[0] ? 'asignado' : 'ya_asignado'
+}
+
+/**
+ * AD1: «Cerrar diagnóstico». Pone la fecha límite en este momento en cada
+ * asignación del diagnóstico que siga abierta: desde ahí el estado es `vencida`
+ * y nadie puede rendirlo (lo mismo que cuando la fecha límite pasa sola). No
+ * borra nada: los intentos y el reporte quedan. Devuelve cuántas cerró.
+ */
+export async function cerrarDiagnostico(teacherId: string, diagnostico: DiagnosticoGuardado): Promise<number> {
+  const filas = (await sql`
+    UPDATE classroom_assignments a
+       SET due_at = NOW(),
+           opens_at = CASE WHEN a.opens_at > NOW() THEN NULL ELSE a.opens_at END,
+           updated_at = NOW()
+      FROM teacher_quizzes q
+     WHERE q.id = a.teacher_quiz_id
+       AND q.diagnostico_id = ${diagnostico.id}
+       AND q.user_id = ${teacherId}
+       AND a.classroom_id = ${diagnostico.classroomId}
+       AND (a.due_at IS NULL OR a.due_at > NOW())
+    RETURNING a.id
+  `) as Fila[]
+  return filas.length
 }
 
 export interface CuestionarioDeDiagnostico {

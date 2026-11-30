@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { MisGrupos } from './mis-grupos'
+import { MIS_GRUPOS } from '@/lib/textos'
+
+/**
+ * Tanda AF · AF1. «Mis grupos» según la modalidad: el particular ve «Tu link
+ * para alumnos» en cada tarjeta y un vacío propio; el de curso no cambia.
+ * Mientras lee, dice «Buscando tus grupos…». Fetch simulado, datos ficticios.
+ */
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
+vi.mock('./grupo/crear-grupo', () => ({ CrearGrupo: () => null }))
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const fila = (id: number, name: string, extra: Record<string, unknown> = {}) => ({
+  id,
+  name,
+  join_code: `COD${id}`,
+  status: 'open',
+  member_count: 3,
+  assignment_count: 1,
+  teacher_program_id: 1,
+  subject_name: 'Física de Prueba',
+  ...extra,
+})
+
+function simular(grupos: unknown[], estado = 200) {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(estado === 200 ? { classrooms: grupos } : { error: 'Falló de prueba' }), { status: estado })))
+}
+
+describe('MisGrupos — según la modalidad (AF1)', () => {
+  it('mientras lee dice «Buscando tus grupos…»', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    render(<MisGrupos materias={[]} />)
+    expect(screen.getByText(MIS_GRUPOS.cargando)).toBeTruthy()
+  })
+
+  it('particular con un grupo: «Tu link para alumnos» en la tarjeta', async () => {
+    simular([fila(1, 'Física de Prueba')])
+    render(<MisGrupos materias={[]} modalidad="particular" />)
+    expect(await screen.findByText(MIS_GRUPOS.particular.titulo)).toBeTruthy()
+    expect(screen.getByText(MIS_GRUPOS.particular.explicacion('COD1'))).toBeTruthy()
+  })
+
+  it('curso con un grupo: sin «Tu link para alumnos»', async () => {
+    simular([fila(1, 'Física de Prueba')])
+    render(<MisGrupos materias={[]} modalidad="curso" />)
+    expect(await screen.findByRole('link', { name: 'Abrir el grupo Física de Prueba' })).toBeTruthy()
+    expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
+  })
+
+  it('sin grupos: el particular lee su vacío y el de curso, el de siempre', async () => {
+    simular([])
+    const { unmount } = render(<MisGrupos materias={[]} modalidad="particular" />)
+    expect(await screen.findByText(MIS_GRUPOS.particular.vacio.titulo)).toBeTruthy()
+    expect(screen.queryByText(MIS_GRUPOS.vacio.titulo)).toBeNull()
+    unmount()
+    render(<MisGrupos materias={[]} modalidad="curso" />)
+    expect(await screen.findByText(MIS_GRUPOS.vacio.titulo)).toBeTruthy()
+  })
+
+  it('con varios grupos hay una tarjeta por cada uno', async () => {
+    simular([fila(1, 'Grupo Uno'), fila(2, 'Grupo Dos'), fila(3, 'Grupo Tres')])
+    render(<MisGrupos materias={[]} modalidad="curso" />)
+    expect(await screen.findAllByRole('link', { name: /^Abrir el grupo/ })).toHaveLength(3)
+  })
+
+  it('un error del servidor no se pinta como «no tenés grupos»', async () => {
+    simular([], 500)
+    render(<MisGrupos materias={[]} modalidad="curso" />)
+    expect(await screen.findByText(/Falló de prueba/)).toBeTruthy()
+    expect(screen.queryByText(MIS_GRUPOS.vacio.titulo)).toBeNull()
+  })
+})

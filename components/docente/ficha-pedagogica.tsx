@@ -28,6 +28,7 @@ export function FichaPedagogica({
   inicial,
   materias,
   alGuardar,
+  sinFechaDeExamen = false,
 }: {
   /** PUT /api/teacher/fichas?alumno=… o ?invitacion=… */
   url: string
@@ -35,6 +36,8 @@ export function FichaPedagogica({
   inicial: DatosFicha
   materias: MateriaConTemas[]
   alGuardar?: (nombre: string) => void
+  /** AE4: con la migración 051 la fecha se escribe en «Qué prepara»; acá no se repite (el valor viejo se conserva al guardar). */
+  sinFechaDeExamen?: boolean
 }) {
   const id = useId()
   const [nombre, setNombre] = useState(nombreInicial)
@@ -188,18 +191,20 @@ export function FichaPedagogica({
               ))}
             </select>
           </div>
-          <div>
-            <label htmlFor={`${id}-fecha`} className={ETIQUETA}>
-              {T.campos.fechaExamen.etiqueta}
-            </label>
-            <input
-              id={`${id}-fecha`}
-              type="date"
-              value={ficha.fechaExamen ?? ''}
-              onChange={(evento) => cambiar('fechaExamen', evento.target.value || null)}
-              className={CAMPO}
-            />
-          </div>
+          {!sinFechaDeExamen && (
+            <div>
+              <label htmlFor={`${id}-fecha`} className={ETIQUETA}>
+                {T.campos.fechaExamen.etiqueta}
+              </label>
+              <input
+                id={`${id}-fecha`}
+                type="date"
+                value={ficha.fechaExamen ?? ''}
+                onChange={(evento) => cambiar('fechaExamen', evento.target.value || null)}
+                className={CAMPO}
+              />
+            </div>
+          )}
         </div>
       </Seccion>
 

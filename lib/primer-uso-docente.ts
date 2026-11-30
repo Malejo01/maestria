@@ -21,7 +21,13 @@ export function materiaInicialParaArmar(e: {
 /**
  * Propuesta 2: "+ Alumno" en la barra recién con una materia. `materias` null =
  * todavía no se sabe (otra pantalla, o no cargó): se muestra como siempre.
+ * `hayLa051`: con ella y sin materias, «+ Alumno» sigue (se carga con «Otra materia»).
  */
-export function accionDeLaBarraDocente(materias: number | null): 'agregarAlumno' | 'crearMateria' {
+export function accionDeLaBarraDocente(
+  materias: number | null,
+  hayLa051 = false,
+): 'agregarAlumno' | 'crearMateria' {
+  // AE2: con la 051 el primer alumno se carga con «Otra materia», sin materias.
+  if (materias === 0 && hayLa051) return 'agregarAlumno'
   return materias === 0 ? 'crearMateria' : 'agregarAlumno'
 }

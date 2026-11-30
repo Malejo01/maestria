@@ -20,7 +20,6 @@ import {
 } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { pedirJson } from '@/lib/pedir-json'
-import { MathBackground } from '@/components/math-background'
 import { NIVEL_OPTIONS, type Nivel } from '@/lib/nivel-options'
 import { QuestionTypeSelector } from '@/components/question-type-selector'
 import { DEFAULT_QUESTION_TYPES } from '@/lib/question-types'
@@ -501,8 +500,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
   // ─── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="relative min-h-screen bg-background overflow-hidden">
-      <MathBackground />
+    <div className="relative min-h-screen bg-superficie-base overflow-hidden">
 
       <div className="relative z-10 max-w-2xl mx-auto px-4 py-8">
 

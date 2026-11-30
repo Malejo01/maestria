@@ -5,10 +5,12 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
+import { aulaSinPrograma } from '@/lib/aula-pendiente'
+import { PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { generateQuiz } from '@/lib/quiz-generation'
 import { validarCuestionario } from '@/lib/diagnostico'
 import { separarPorTemasPedidos } from '@/lib/diagnostico-resultados'
-import { grupoDelDiagnostico, guardarYAsignar, leerDiagnostico, parametrosDeGeneracion } from '@/lib/diagnostico-server'
+import { grupoDelDiagnostico, guardarParaAprobar, leerDiagnostico, parametrosDeGeneracion } from '@/lib/diagnostico-server'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
@@ -25,7 +27,8 @@ const pedidoSchema = z.object({
  *
  * J4: genera UN cuestionario del diagnóstico (el reparto lo armó el cliente con
  * lib/diagnostico.ts y acá se vuelve a validar contra el programa), lo guarda
- * como `teacher_quizzes` tipo diagnóstico y lo asigna al grupo con un intento.
+ * como `teacher_quizzes` tipo diagnóstico, SIN asignarlo (AD1): queda sin aprobar
+ * hasta que la docente lo apruebe en «Revisá y aprobá» (POST …/aprobar).
  *
  * Cuenta para el tope de cuestionarios del plan como cualquier generación: pasa
  * por `bloqueoParaGenerar` y deja su fila en `ai_usage_log` por el guard.
@@ -45,6 +48,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!diagnostico) return NextResponse.json({ error: 'Ese diagnóstico no es tuyo' }, { status: 404 })
     const grupo = await grupoDelDiagnostico(teacher.id, diagnostico)
     if (!grupo) return NextResponse.json({ error: 'La materia del diagnóstico ya no existe' }, { status: 404 })
+
+    if (aulaSinPrograma(grupo.unidades)) {
+      return NextResponse.json({ error: PROGRAMA_PENDIENTE.bloqueo.generar(grupo.materia) }, { status: 400 })
+    }
 
     const cuestionario = validarCuestionario(pedido.data, grupo.unidades, diagnostico.modo)
     if (!cuestionario) return NextResponse.json({ error: 'Ese reparto no corresponde al programa' }, { status: 400 })
@@ -79,7 +86,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'La IA no devolvió preguntas de los temas pedidos.' }, { status: 409 })
     }
 
-    const quizId = await guardarYAsignar({
+    const quizId = await guardarParaAprobar({
       teacherId: teacher.id,
       diagnostico,
       materia: grupo.materia,

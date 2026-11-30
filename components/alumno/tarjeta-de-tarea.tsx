@@ -29,7 +29,7 @@ export function TarjetaDeTarea({
 }: {
   assignment: Pick<
     StudentAssignment,
-    'title' | 'questionCount' | 'state' | 'dueAt' | 'opensAt' | 'attemptsUsed' | 'maxAttempts' | 'bestScore'
+    'title' | 'questionCount' | 'state' | 'dueAt' | 'opensAt' | 'attemptsUsed' | 'maxAttempts' | 'bestScore' | 'tipo'
   >
   materia: string
   docente: string
@@ -41,12 +41,15 @@ export function TarjetaDeTarea({
   ancla?: string
 }) {
   const disponible = assignment.state === 'disponible'
+  // AD1: un diagnóstico no es una tarea con nota: lleva su etiqueta y su aviso, y nunca muestra «tu mejor nota».
+  const esDiagnostico = assignment.tipo === 'diagnostico'
   return (
     <li
       id={ancla}
       className="flex scroll-mt-24 flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 data-[destacada]:border-accion data-[destacada]:ring-2 data-[destacada]:ring-accion-tenue-borde sm:flex-row sm:items-center"
     >
       <div className="min-w-0 flex-1">
+        {esDiagnostico && <p className="nota font-semibold text-texto-suave">{T.diagnostico.etiqueta}</p>}
         <h2 className="cuerpo text-texto">{assignment.title}</h2>
         <p className="nota text-texto-suave">
           {[materia, docente, assignment.dueAt ? T.hasta(formatDate(assignment.dueAt)) : null].filter(Boolean).join(' · ')}
@@ -57,11 +60,12 @@ export function TarjetaDeTarea({
             disponible ? null : ASSIGNMENT_STATE_LABEL[assignment.state],
             assignment.opensAt && assignment.state === 'programada' ? T.desde(formatDate(assignment.opensAt)) : null,
             T.intentos(assignment.attemptsUsed, assignment.maxAttempts),
-            assignment.bestScore !== null ? T.mejorNota(formatearNumero(Number(assignment.bestScore), { decimales: 1 })) : null,
+            assignment.bestScore !== null && !esDiagnostico ? T.mejorNota(formatearNumero(Number(assignment.bestScore), { decimales: 1 })) : null,
           ]
             .filter(Boolean)
             .join(' · ')}
         </p>
+        {esDiagnostico && <p className="nota mt-1 text-texto-suave">{T.diagnostico.aviso}</p>}
       </div>
       <Boton
         variante={principal ? 'principal' : 'secundario'}
@@ -70,7 +74,7 @@ export function TarjetaDeTarea({
         onClick={alEmpezar}
       >
         {abriendo && <Cargando />}
-        {assignment.attemptsUsed > 0 ? T.volverAHacer : T.empezar}
+        {esDiagnostico ? (assignment.attemptsUsed > 0 ? T.diagnostico.hecho : T.diagnostico.empezar) : assignment.attemptsUsed > 0 ? T.volverAHacer : T.empezar}
       </Boton>
     </li>
   )

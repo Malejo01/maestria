@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { UserMinus, X } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { AgregarAlumno } from '@/components/docente/agregar-alumno'
+import { SubirPrograma } from '@/components/docente/subir-programa'
+import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { EsqueletoMisAlumnos } from '@/components/docente/esqueletos'
 import { ConfirmarQuitar, ListaQuitados, type AQuitar } from '@/components/docente/quitar-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
@@ -14,11 +16,14 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { haceCuanto, nuncaRespondieron, temaCorto, type FilaAlumno } from '@/lib/alumnos-docente'
 import type { MisAlumnos as Datos } from '@/lib/alumnos-docente-server'
 import { avisoDeExamen } from '@/lib/fichas'
+import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
 import { MIS_ALUMNOS as T } from '@/lib/textos'
+import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 
 type Vista = 'lista' | 'planilla'
+type Orden = 'reciente' | 'examen'
 
 /**
  * Mis alumnos: la pantalla de inicio del docente.
@@ -58,6 +63,10 @@ export function MisAlumnos({
   const [datos, setDatos] = useState<Datos | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vista, setVista] = useState<Vista>('lista')
+  // AE4: el orden de siempre (última práctica) o «Examen más cercano».
+  const [orden, setOrden] = useState<Orden>('reciente')
+  // AE3: la materia sin programa cuyo temario se está subiendo.
+  const [subiendo, setSubiendo] = useState<number | null>(null)
   // Se fija al recibir los datos: "hace 2 d" no puede depender del reloj al dibujar.
   const [ahora, setAhora] = useState<Date | null>(null)
   // J1: a quién se está por quitar (uno, o el lote de los que nunca respondieron).
@@ -71,6 +80,7 @@ export function MisAlumnos({
     }
     setError(null)
     setDatos(res.data)
+    useAppStore.getState().setHayLa051DelDocente(res.data.hayLa051 === true)
     setAhora(new Date())
   }, [])
 
@@ -95,8 +105,23 @@ export function MisAlumnos({
   if (!datos || !ahora) return <EsqueletoMisAlumnos />
 
   const { alumnos, sugerencia, resumen, materias } = datos
+  const hayLa051 = datos.hayLa051 === true
+  const puedeAgregar = materias.length > 0 || hayLa051
+  // AE3: las materias que todavía no tienen programa, y el aviso de cada fila.
+  const sinPrograma = new Set(materias.filter((m) => m.pendiente).map((m) => m.id))
+  const programaDe = (alumno: FilaAlumno): ProgramaPendiente | null => {
+    const aviso = avisoDeProgramaPendiente(
+      alumno.materias.map((m) => ({ id: m.id, nombre: m.nombre, pendiente: sinPrograma.has(m.id) })),
+    )
+    const materia = aviso && alumno.materias.find((m) => m.id === aviso.materiaId)
+    return aviso && materia ? { ...aviso, nombre: materia.nombre } : null
+  }
   // Con un servidor viejo (antes de J1) no viene: lista vacía.
   const quitados = datos.quitados ?? []
+  // AE4: «Examen más cercano» sólo se ofrece si alguien tiene una fecha por venir.
+  const hoy = hoyArgentino(ahora)
+  const hayFechas = alumnos.some((a) => a.fechaExamen !== null && a.fechaExamen >= hoy)
+  const ordenados = hayFechas && orden === 'examen' ? ordenarPorExamen(alumnos, ahora) : alumnos
   const sinRespuestas = nuncaRespondieron(alumnos)
 
   return (
@@ -120,23 +145,44 @@ export function MisAlumnos({
         )}
       </div>
 
+      {hayFechas && (
+        <div role="group" aria-label={T.orden.etiqueta} className="flex flex-nowrap items-center gap-2">
+          <span className="nota shrink-0 text-texto-suave">{T.orden.etiqueta}</span>
+          {(['reciente', 'examen'] as const).map((opcion) => (
+            <Boton
+              key={opcion}
+              variante="secundario"
+              aria-pressed={orden === opcion}
+              aria-label={T.orden.completo[opcion]}
+              className="px-3 aria-pressed:border-accion aria-pressed:bg-accion-tenue"
+              onClick={() => setOrden(opcion)}
+            >
+              {T.orden[opcion]}
+            </Boton>
+          ))}
+        </div>
+      )}
+
       {alumnos.length === 0 ? (
-        <Vacio hayMateria={materias.length > 0} onAgregar={() => onAgregarCambia(true)} />
+        <Vacio hayMateria={materias.length > 0} hayLa051={hayLa051} onAgregar={() => onAgregarCambia(true)} />
       ) : vista === 'lista' ? (
         <ul className="flex flex-col gap-3">
-          {alumnos.map((alumno) => (
+          {ordenados.map((alumno) => (
             <li key={alumno.clave}>
               <Fila
                 alumno={alumno}
                 ahora={ahora}
                 onQuitar={quitar}
                 onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
+                programa={programaDe(alumno)}
+                onSubirPrograma={setSubiendo}
+                invitarACargar={hayLa051 && !alumno.preparacion}
               />
             </li>
           ))}
         </ul>
       ) : (
-        <Planilla alumnos={alumnos} ahora={ahora} />
+        <Planilla alumnos={ordenados} ahora={ahora} programaDe={programaDe} onSubirPrograma={setSubiendo} hayLa051={hayLa051} />
       )}
 
       {sinRespuestas.length > 0 && (
@@ -211,11 +257,21 @@ export function MisAlumnos({
         alQuitar={releerTrasCambio}
       />
 
-      {materias.length > 0 && (
+      <SubirPrograma
+        programaId={subiendo}
+        abierto={subiendo !== null}
+        onCambiar={(abierto) => {
+          if (!abierto) setSubiendo(null)
+        }}
+        alSubir={releerTrasCambio}
+      />
+
+      {puedeAgregar && (
         <AgregarAlumno
           abierto={agregarAbierto}
           onCambiar={onAgregarCambia}
           materias={materias}
+          hayLa051={hayLa051}
           alAgregar={releerTrasCambio}
         />
       )}
@@ -241,14 +297,21 @@ function Fila({
   ahora,
   onQuitar,
   onQuitarAlumno,
+  programa,
+  onSubirPrograma,
+  invitarACargar,
 }: {
   alumno: FilaAlumno
   ahora: Date
   onQuitar: (invitacionId: number) => void
   onQuitarAlumno: (quien: AQuitar) => void
+  programa: ProgramaPendiente | null
+  onSubirPrograma: (materiaId: number) => void
+  /** AE4: con la 051 y sin «qué prepara», un enlace a la ficha para cargarlo. */
+  invitarACargar: boolean
 }) {
   const rinde = avisoDeExamen(alumno.fechaExamen ?? null, ahora)
-  const aviso = rinde && <span className="nota block font-semibold text-flojo">{rinde}</span>
+  const aviso = rinde && <span className="nota block font-semibold text-texto">{rinde}</span>
   const quien = (
     <span className="min-w-0 flex-1 basis-40">
       <span className="cuerpo block truncate text-texto">{alumno.nombre}</span>
@@ -291,6 +354,8 @@ function Fila({
             </Boton>
           </span>
         )}
+        {programa && <AvisoDePrograma programa={programa} onSubir={onSubirPrograma} className="order-last w-full pl-[58px]" />}
+        {invitarACargar && <CargarPreparacion alumno={alumno} className="order-last w-full pl-[58px]" />}
       </div>
     )
   }
@@ -334,19 +399,62 @@ function Fila({
       >
         <UserMinus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
       </Boton>
+      {programa && <AvisoDePrograma programa={programa} onSubir={onSubirPrograma} className="order-last w-full pl-[58px]" />}
+      {invitarACargar && <CargarPreparacion alumno={alumno} className="order-last w-full pl-[58px]" />}
     </div>
   )
 }
 
-function Vacio({ hayMateria, onAgregar }: { hayMateria: boolean; onAgregar: () => void }) {
-  const textos = hayMateria ? T.vacio : T.sinMateria
+/** AE4 · Con la 051, una fila sin «qué prepara» invita a cargarlo: lleva a la ficha (o a la de la invitación). */
+function CargarPreparacion({ alumno, className }: { alumno: FilaAlumno; className?: string }) {
+  const href = alumno.pendiente
+    ? `/teacher/alumnos/invitacion/${alumno.pendiente.invitacionId}`
+    : alumno.userId
+      ? `/teacher/alumnos/${encodeURIComponent(alumno.userId)}`
+      : null
+  if (!href) return null
+  return (
+    <span className={cn('relative z-10 block', className)}>
+      <Link href={href} className="nota inline-flex min-h-11 items-center rounded-sm text-texto-suave underline underline-offset-2 hover:text-texto">
+        {T.cargarPreparacion}
+      </Link>
+    </span>
+  )
+}
+
+/** AE3 · «Falta el programa de Física · Subir»: el aviso va encima del enlace de la fila (z-10). */
+type ProgramaPendiente = { materiaId: number; texto: string; nombre: string }
+
+function AvisoDePrograma({
+  programa,
+  onSubir,
+  className,
+}: {
+  programa: ProgramaPendiente
+  onSubir: (materiaId: number) => void
+  className?: string
+}) {
+  return (
+    <span className={cn('relative z-10 flex flex-wrap items-center gap-2', className)}>
+      <span className="nota font-semibold text-flojo">{programa.texto}</span>
+      <Boton variante="secundario" aria-label={T.programaPendiente.subirDe(programa.nombre)} onClick={() => onSubir(programa.materiaId)}>
+        {T.programaPendiente.subir}
+      </Boton>
+    </span>
+  )
+}
+
+function Vacio({ hayMateria, hayLa051, onAgregar }: { hayMateria: boolean; hayLa051: boolean; onAgregar: () => void }) {
+  // Con la 051 un docente sin materias igual puede cargar a su primer alumno («Otra materia»).
+  const puedeAgregar = hayMateria || hayLa051
+  const textos = hayMateria ? T.vacio : hayLa051 ? T.primerAlumno : T.sinMateria
   return (
     <section className="rounded-lg border border-borde bg-superficie-tarjeta p-6">
       <h2 className="titulo-m text-texto">{textos.titulo}</h2>
       <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{textos.detalle}</p>
       {/* Sin materia, el paso siguiente lo marca la tarjeta de primeros pasos
           de arriba: acá no se repite el botón, para que haya uno solo. */}
-      {hayMateria && (
+      {puedeAgregar && (
         <Boton className="mt-4" onClick={onAgregar}>
           {T.agregar}
         </Boton>
@@ -355,7 +463,19 @@ function Vacio({ hayMateria, onAgregar }: { hayMateria: boolean; onAgregar: () =
   )
 }
 
-function Planilla({ alumnos, ahora }: { alumnos: FilaAlumno[]; ahora: Date }) {
+function Planilla({
+  alumnos,
+  ahora,
+  programaDe,
+  onSubirPrograma,
+  hayLa051,
+}: {
+  alumnos: (FilaAlumno & { preparacion?: unknown })[]
+  ahora: Date
+  programaDe: (alumno: FilaAlumno) => ProgramaPendiente | null
+  onSubirPrograma: (materiaId: number) => void
+  hayLa051: boolean
+}) {
   const P = T.planilla
   const celda = 'px-3 py-3 align-top'
   return (
@@ -386,7 +506,14 @@ function Planilla({ alumnos, ahora }: { alumnos: FilaAlumno[]; ahora: Date }) {
                   alumno.nombre
                 )}
               </th>
-              <td className={cn(celda, 'text-texto-suave')}>{alumno.contexto}</td>
+              <td className={cn(celda, 'text-texto-suave')}>
+                {alumno.contexto}
+                {(() => {
+                  const programa = programaDe(alumno)
+                  return programa && <AvisoDePrograma programa={programa} onSubir={onSubirPrograma} className="mt-1" />
+                })()}
+                {hayLa051 && !alumno.preparacion && <CargarPreparacion alumno={alumno} />}
+              </td>
               <td className={cn(celda, 'text-texto-suave')}>
                 {alumno.pendiente
                   ? T.todaviaNoEntro

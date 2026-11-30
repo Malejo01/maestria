@@ -1,4 +1,7 @@
 import { sql } from '@/lib/db'
+import { preparacionDeFila, tieneLa051 } from '@/lib/preparacion-server'
+import { LARGO_MAXIMO_OTRO, esFechaDeExamenRazonable, esFechaValida, esTipoDePreparacion, type Preparacion } from '@/lib/preparacion'
+import { FICHA_PREPARACION } from '@/lib/textos'
 import { consultasDeTraspaso, destinatarioDisponible } from '@/lib/destinatario-server'
 import { etiquetaDeMateria } from '@/lib/etiqueta-materia'
 import { captureRouteFailure } from '@/lib/observability'
@@ -322,4 +325,81 @@ export async function perfilSinRomper(teacherId: string, teacherProgramId: numbe
     captureRouteFailure(error, { endpoint: 'lib/fichas-server', operation: 'perfilParaMateria' })
     return null
   }
+}
+
+export interface PreparacionDeGrupo {
+  classroomId: number
+  materia: string
+  preparacion: Preparacion | null
+}
+
+/**
+ * AE4 · Qué prepara el alumno y para cuándo, UNA por grupo (cada materia tiene
+ * su examen). Para una invitación, la lista tiene su único grupo.
+ *
+ * `hayLa051` false (la migración no corrió): `grupos` vacío y la ficha sigue
+ * con el campo de texto de siempre. Si la detección falla, el error sube. null
+ * si el destino no es de este docente.
+ */
+export async function leerPreparacionDe(
+  teacherId: string,
+  destino: Destino,
+): Promise<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null> {
+  if (!(await tieneLa051())) return { hayLa051: false, grupos: [] }
+  const filas = (
+    'userId' in destino
+      ? await sql`
+          SELECT c.id AS classroom_id, p.subject_name,
+                 to_jsonb(m) ->> 'preparacion' AS preparacion, to_jsonb(m) ->> 'preparacion_otro' AS preparacion_otro,
+                 to_jsonb(m) ->> 'fecha_examen' AS fecha_examen
+          FROM classroom_members m
+          JOIN classrooms c ON c.id = m.classroom_id
+          JOIN teacher_programs p ON p.id = c.teacher_program_id
+          WHERE c.teacher_id = ${teacherId} AND m.user_id = ${destino.userId} AND m.status = 'active'
+          ORDER BY m.id
+        `
+      : await sql`
+          SELECT c.id AS classroom_id, p.subject_name,
+                 to_jsonb(i) ->> 'preparacion' AS preparacion, to_jsonb(i) ->> 'preparacion_otro' AS preparacion_otro,
+                 to_jsonb(i) ->> 'fecha_examen' AS fecha_examen
+          FROM classroom_invitations i
+          JOIN classrooms c ON c.id = i.classroom_id
+          JOIN teacher_programs p ON p.id = c.teacher_program_id
+          WHERE c.teacher_id = ${teacherId} AND i.id = ${destino.invitacionId}
+        `
+  ) as Fila[]
+  if (filas.length === 0) return null
+  return {
+    hayLa051: true,
+    grupos: filas.map((fila) => ({
+      classroomId: Number(fila.classroom_id),
+      materia: String(fila.subject_name ?? ''),
+      preparacion: preparacionDeFila(fila),
+    })),
+  }
+}
+
+export type ErroresDePreparacion = { tipo?: string; otro?: string; fecha?: string }
+
+/**
+ * AE4 · Valida el `{ tipo, otro, fecha }` que manda el editor de la ficha, con
+ * el motivo por campo. Vacío («» o null) es «sin dato»; lo inválido se rechaza
+ * (no se descarta en silencio como hace `leerPreparacion`).
+ */
+export function validarPreparacionDelPedido(
+  crudo: unknown,
+): { ok: true; preparacion: Preparacion } | { ok: false; errores: ErroresDePreparacion } {
+  const c = (crudo && typeof crudo === 'object' ? crudo : {}) as { tipo?: unknown; otro?: unknown; fecha?: unknown }
+  const errores: ErroresDePreparacion = {}
+  const vacio = (v: unknown) => v === null || v === undefined || v === ''
+  const tipo = vacio(c.tipo) ? null : esTipoDePreparacion(c.tipo) ? c.tipo : undefined
+  if (tipo === undefined) errores.tipo = FICHA_PREPARACION.errores.tipo
+  const otro = typeof c.otro === 'string' ? c.otro.trim() : ''
+  if (tipo === 'otro' && !otro) errores.otro = FICHA_PREPARACION.errores.preparacionOtro
+  if (tipo === 'otro' && otro.length > LARGO_MAXIMO_OTRO) errores.otro = FICHA_PREPARACION.errores.otroLargo
+  const fecha = vacio(c.fecha) ? null : esFechaValida(c.fecha) ? c.fecha : undefined
+  if (fecha === undefined) errores.fecha = FICHA_PREPARACION.errores.fecha
+  else if (fecha && !esFechaDeExamenRazonable(fecha)) errores.fecha = FICHA_PREPARACION.errores.fechaFueraDeRango
+  if (Object.keys(errores).length > 0) return { ok: false, errores }
+  return { ok: true, preparacion: { tipo: tipo ?? null, otro: tipo === 'otro' ? otro : '', fecha: fecha ?? null } }
 }

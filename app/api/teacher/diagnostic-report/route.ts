@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getTeacherViewer } from '@/lib/auth-session'
+import { getAdminViewer } from '@/lib/auth-session'
 import { loadCourseDiagnostic } from '@/lib/diagnostic-report-server'
 import { sql } from '@/lib/db'
 import type { ProgramaParaVincular } from '@/lib/diagnostic-report'
@@ -41,11 +41,20 @@ async function programaDelDocente(id: number, docenteId: string): Promise<Progra
   }
 }
 
+/**
+ * AD1: SÓLO PARA ADMIN (`ADMIN_EMAILS`). `loadCourseDiagnostic` lee TODOS los
+ * intentos del 10/08 sin filtrar por docente: son los alumnos de una persona
+ * concreta, y cualquier otro docente los vería («31 alumnos · 84 cuestionarios»).
+ * Para un no admin responde 404, como si la ruta no existiera.
+ *
+ * `?acceso=1` sólo contesta si quien pregunta es admin (200 `{ admin }`, sin
+ * leer nada): lo usa la tarjeta de Mis grupos para saber si se muestra.
+ */
 export async function GET(req: Request) {
-  const teacher = await getTeacherViewer()
-  if (!teacher) {
-    return NextResponse.json({ error: 'Solo docentes pueden ver el diagnóstico' }, { status: 403 })
-  }
+  const teacher = await getAdminViewer()
+  const acceso = new URL(req.url).searchParams.get('acceso') === '1'
+  if (acceso) return NextResponse.json({ admin: Boolean(teacher) })
+  if (!teacher) return NextResponse.json({ error: 'No encontrado' }, { status: 404 })
 
   try {
     const pedido = new URL(req.url).searchParams.get('programa')

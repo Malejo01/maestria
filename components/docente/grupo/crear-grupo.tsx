@@ -33,17 +33,19 @@ export function CrearGrupo({ materias, modalidad = null }: { materias: TeacherPr
   const [nombre, setNombre] = useState('')
   const [creando, setCreando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Con una sola materia viene elegida, aunque la lista haya llegado después de abrir la pantalla.
+  const elegida = materiaId ?? (materias.length === 1 ? materias[0].id : null)
   const todas = materias.map(materiaDePrograma)
 
   async function crear() {
-    if (!materiaId) return setError(T.faltaMateria)
+    if (!elegida) return setError(T.faltaMateria)
     if (!nombre.trim()) return setError(T.faltaNombre)
     setCreando(true)
     setError(null)
     const respuesta = await pedirJson<{ classroom: { id: number } }>('/api/teacher/classrooms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ teacherProgramId: materiaId, name: nombre.trim() }),
+      body: JSON.stringify({ teacherProgramId: elegida, name: nombre.trim() }),
     })
     if ('error' in respuesta) {
       setCreando(false)
@@ -53,14 +55,10 @@ export function CrearGrupo({ materias, modalidad = null }: { materias: TeacherPr
     router.push(rutaDelGrupoNuevo(Number(respuesta.data.classroom.id)))
   }
 
-  // AC1: el docente particular no abre cursos. El botón se ve, deshabilitado, con la ayuda.
+  // AC1: el docente particular no abre cursos. Se ve sólo la nota que lo explica, sin un botón que no se puede usar.
   if (modalidad === 'particular') {
     return (
       <div className="flex max-w-sm flex-col items-end gap-2" data-crear-grupo-deshabilitado>
-        <Boton disabled aria-describedby={`${idNombre}-ayuda`}>
-          <Plus aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {T.boton}
-        </Boton>
         <p id={`${idNombre}-ayuda`} className="nota text-right text-texto-suave">
           {MODALIDAD.crearCursoDeshabilitado}{' '}
           <Link href={RUTA_COMO_DAS_CLASES} className="font-semibold text-accion underline-offset-4 hover:underline">
@@ -99,11 +97,11 @@ export function CrearGrupo({ materias, modalidad = null }: { materias: TeacherPr
                   <button
                     key={m.id}
                     type="button"
-                    aria-pressed={materiaId === m.id}
+                    aria-pressed={elegida === m.id}
                     onClick={() => setMateriaId(m.id)}
                     className={cn(
                       'cuerpo-s min-h-11 rounded-md border px-3 text-left',
-                      materiaId === m.id
+                      elegida === m.id
                         ? 'border-accion bg-accion text-texto-sobre-accion'
                         : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-accion',
                     )}

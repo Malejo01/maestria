@@ -6,6 +6,7 @@ import { armarAvisosDelAlumno, HORAS_VENCE_PRONTO, VENTANA_DIAS, type FilaDeAvis
 import { leerLectura, marcarTodoLeido } from '@/lib/avisos/lectura-server'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
 
 /**
  * P3 · Los avisos del alumno (con cuenta o invitado), de lo que ya está en la
@@ -66,7 +67,8 @@ async function tareas(userId: string): Promise<FilaDeAvisoAlumno[]> {
       )
   `) as FilaDeAsignacion[]
 
-  const visibles = filas.filter((f) => visibleParaAlumno(destinatarioDeFila(f as unknown as Record<string, unknown>), userId))
+  // AD3a: las tareas para varios traen su lista; el que no está en ella no recibe el aviso.
+  const visibles = (await conDestinatarios(filas as unknown as Record<string, unknown>[]) as unknown as FilaDeAsignacion[]).filter((f) => visibleParaAlumno(destinatarioDeFila(f as unknown as Record<string, unknown>), userId))
   const salida: FilaDeAvisoAlumno[] = []
   const diagnosticos = new Map<number, FilaDeAsignacion[]>()
 

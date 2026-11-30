@@ -1,5 +1,10 @@
 import { sql } from '@/lib/db'
-import { leerResumenDeFichas } from '@/lib/fichas-server'
+import { captureRouteFailure } from '@/lib/observability'
+import { faltaLaColumna, olvidarLa051, preparacionDeFila, tieneLa051 } from '@/lib/preparacion-server'
+import { etiquetaDePreparacion, hoyArgentino, type Preparacion } from '@/lib/preparacion'
+import type { MateriaDelDocente } from '@/lib/agregar-alumno'
+import type { Nivel } from '@/lib/types'
+import { faltaLa027, leerResumenDeFichas } from '@/lib/fichas-server'
 import {
   armarFilas,
   armarQuitados,
@@ -18,6 +23,8 @@ import {
   type Sugerencia,
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
+
+const NIVELES: readonly string[] = ['Primario', 'Secundario', 'Superior']
 
 /**
  * Las consultas de Mis alumnos.
@@ -187,18 +194,130 @@ export async function lugaresDelDocente(
   return { total: contarLugares(sinEjemplo(miembros), invitaciones, quitados), porTipo: { particulares, cursos }, porGrupo }
 }
 
+/** AE4 · Un examen de un alumno: qué prepara y para cuándo, y de qué materia (la del grupo). */
+export interface ExamenDeAlumno {
+  preparacion: Preparacion
+  materiaId: number
+  materia: string
+}
+
 export interface MisAlumnos {
-  alumnos: FilaAlumno[]
+  /** AE4: cada fila lleva qué prepara y para cuándo (051); `contexto` ya es la etiqueta cuando hay. */
+  alumnos: (FilaAlumno & { preparacion: Preparacion | null; examenes: ExamenDeAlumno[] })[]
   /** J1: los que el docente quitó, para volver a sumarlos. */
   quitados: FilaQuitado[]
   sugerencia: Sugerencia | null
   resumen: ResumenAlumnos
   /** Las materias del docente, para elegir a cuál sumar a un alumno nuevo. Nivel y año, para H6. */
-  materias: { id: number; nombre: string; nivel: string | null; grado: string | null }[]
+  materias: { id: number; nombre: string; nivel: string | null; grado: string | null; pendiente: boolean }[]
+  /** AE2: si la 051 corrió; sin ella «Otra materia» no aparece en el modal. */
+  hayLa051: boolean
+}
+
+/** Las materias activas del docente, con nivel y año, para validar un alta. */
+export async function leerMateriasDelDocente(teacherId: string): Promise<MateriaDelDocente[]> {
+  const filas = (await sql`
+    SELECT id, subject_name, nivel, grado
+    FROM teacher_programs
+    WHERE user_id = ${teacherId} AND status = 'active'
+    ORDER BY created_at ASC, id ASC
+  `) as Fila[]
+  return filas.map((fila) => ({
+    id: Number(fila.id),
+    nombre: String(fila.subject_name),
+    nivel: NIVELES.includes(fila.nivel as Nivel) ? (fila.nivel as Nivel) : null,
+    grado: typeof fila.grado === 'string' ? fila.grado : null,
+  }))
+}
+
+/** Es sólo una lectura de la pantalla: si falla, sin la 051 (y al log), el listado no se cae. */
+async function leerHayLa051(): Promise<boolean> {
+  try {
+    return await tieneLa051()
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/alumnos-docente-server', operation: 'leerHayLa051' })
+    return false
+  }
+}
+
+/**
+ * AE4 · Qué prepara cada alumno (051), por clave de fila (`alumno-<userId>` o
+ * `invitacion-<id>`). Un grupo es una materia: cada preparación sabe de cuál. Un
+ * alumno con preparación en dos grupos tiene dos exámenes. Sin la 051, o si la
+ * columna falta, vacío: el listado queda como antes.
+ */
+async function leerPreparaciones(teacherId: string): Promise<Map<string, ExamenDeAlumno[]>> {
+  const mapa = new Map<string, ExamenDeAlumno[]>()
+  if (!(await leerHayLa051())) return mapa
+  const sumar = (clave: string, fila: Fila) => {
+    const preparacion = preparacionDeFila(fila)
+    if (!preparacion) return
+    mapa.set(clave, [
+      ...(mapa.get(clave) ?? []),
+      { preparacion, materiaId: Number(fila.materia_id), materia: String(fila.subject_name) },
+    ])
+  }
+  try {
+    const [miembros, invitaciones] = await Promise.all([
+      sql`
+        SELECT m.user_id, m.preparacion, m.preparacion_otro, m.fecha_examen, p.id AS materia_id, p.subject_name
+        FROM classroom_members m
+        JOIN classrooms c ON c.id = m.classroom_id
+        JOIN teacher_programs p ON p.id = c.teacher_program_id
+        WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active'
+          AND (m.preparacion IS NOT NULL OR m.fecha_examen IS NOT NULL)
+        ORDER BY m.joined_at ASC, m.id ASC
+      ` as unknown as Promise<Fila[]>,
+      sql`
+        SELECT i.id, i.preparacion, i.preparacion_otro, i.fecha_examen, p.id AS materia_id, p.subject_name
+        FROM classroom_invitations i
+        JOIN classrooms c ON c.id = i.classroom_id
+        JOIN teacher_programs p ON p.id = c.teacher_program_id
+        WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
+          AND (i.preparacion IS NOT NULL OR i.fecha_examen IS NOT NULL)
+      ` as unknown as Promise<Fila[]>,
+    ])
+    for (const fila of miembros) sumar(`alumno-${String(fila.user_id)}`, fila)
+    for (const fila of invitaciones) sumar(`invitacion-${Number(fila.id)}`, fila)
+  } catch (error) {
+    if (!faltaLaColumna(error)) throw error
+    olvidarLa051()
+    mapa.clear()
+  }
+  return mapa
+}
+
+/**
+ * La materia de cada ficha (027), para el respaldo de la fecha del examen:
+ * `alumno-<userId>` o `invitacion-<id>`. Sin la 027, vacío.
+ */
+async function leerMateriaDeFichas(teacherId: string): Promise<Map<string, number>> {
+  const mapa = new Map<string, number>()
+  try {
+    const filas = (await sql`
+      SELECT user_id, invitation_id, materia_id FROM fichas_alumno
+      WHERE teacher_id = ${teacherId} AND materia_id IS NOT NULL
+    `) as Fila[]
+    for (const fila of filas) {
+      const clave = fila.user_id ? `alumno-${String(fila.user_id)}` : `invitacion-${Number(fila.invitation_id)}`
+      mapa.set(clave, Number(fila.materia_id))
+    }
+  } catch (error) {
+    if (!faltaLa027(error)) throw error
+  }
+  return mapa
+}
+
+/** El examen más cercano (fecha de hoy en adelante); si ninguno tiene fecha por venir, el primero. */
+function examenMasCercano(examenes: ExamenDeAlumno[], hoy: string): ExamenDeAlumno | null {
+  const porVenir = examenes
+    .filter((e) => e.preparacion.fecha !== null && e.preparacion.fecha >= hoy)
+    .sort((a, b) => (a.preparacion.fecha! < b.preparacion.fecha! ? -1 : a.preparacion.fecha! > b.preparacion.fecha! ? 1 : 0))
+  return porVenir[0] ?? examenes[0] ?? null
 }
 
 export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()): Promise<MisAlumnos> {
-  const [miembros, invitaciones, quitadosCrudos, temas, actividadFilas, semanaFilas, materiaFilas] = await Promise.all([
+  const [miembros, invitaciones, quitadosCrudos, temas, actividadFilas, semanaFilas, materiaFilas, preparaciones, materiaDeFichas] = await Promise.all([
     leerMiembros(teacherId),
     leerInvitaciones(teacherId),
     leerQuitadosCrudos(teacherId),
@@ -226,11 +345,14 @@ export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()
         AND att.completed_at >= NOW() - INTERVAL '7 days'
     ` as unknown as Promise<Fila[]>,
     sql`
-      SELECT id, subject_name, nivel, grado
+      SELECT id, subject_name, nivel, grado,
+             (CASE WHEN jsonb_typeof(units) = 'array' THEN jsonb_array_length(units) = 0 ELSE FALSE END) AS sin_programa
       FROM teacher_programs
       WHERE user_id = ${teacherId} AND status = 'active'
       ORDER BY created_at ASC, id ASC
     ` as unknown as Promise<Fila[]>,
+    leerPreparaciones(teacherId),
+    leerMateriaDeFichas(teacherId),
   ])
 
   const actividad: ActividadCruda[] = actividadFilas.map((fila) => ({
@@ -252,20 +374,63 @@ export async function leerMisAlumnos(teacherId: string, ahora: Date = new Date()
   // K8: sólo de los que no tienen intentos en los grupos hace falta saber si respondieron en otro lado.
   const sinIntentosAca = filas.filter((fila) => fila.userId && fila.intentos === 0).map((fila) => fila.userId as string)
   const respondieron = await respondieronAlgunaVez(sinIntentosAca)
-  const alumnos = filas.map((fila) =>
-    conFicha({ ...fila, respondioAlgunaVez: fila.intentos > 0 || (fila.userId !== null && respondieron.has(fila.userId)) }, fichas),
-  )
+  const hoy = hoyArgentino(ahora)
+  const alumnos = filas.map((fila) => {
+    const conLaFicha = conFicha(
+      { ...fila, respondioAlgunaVez: fila.intentos > 0 || (fila.userId !== null && respondieron.has(fila.userId)) },
+      fichas,
+    )
+    // AE4: qué prepara (051) reemplaza al contexto viejo; sin eso, queda lo de siempre.
+    // La fecha que manda es la de la preparación; sin ella, la de la ficha (027), con la
+    // materia de la ficha si la tiene y, si no, la primera del alumno.
+    const fechaDeLaFicha = conLaFicha.fechaExamen
+    // El respaldo aplica a UN solo examen: el de la materia de la ficha; sin ella, el único
+    // grupo del alumno; con varios grupos y sin dato, un examen sin materia (no se adivina).
+    const materiaDeLaFicha = materiaDeFichas.get(fila.clave)
+    const materiaDelRespaldo =
+      fila.materias.find((m) => m.id === materiaDeLaFicha) ?? (fila.materias.length === 1 ? fila.materias[0] : null)
+    let examenes: ExamenDeAlumno[] = preparaciones.get(fila.clave) ?? []
+    if (fechaDeLaFicha) {
+      const hayFecha = examenes.some((e) => e.preparacion.fecha)
+      const delRespaldo = materiaDelRespaldo ? examenes.find((e) => e.materiaId === materiaDelRespaldo.id) : undefined
+      if (delRespaldo && !delRespaldo.preparacion.fecha) {
+        examenes = examenes.map((e) =>
+          e === delRespaldo ? { ...e, preparacion: { ...e.preparacion, fecha: fechaDeLaFicha } } : e,
+        )
+      } else if (!delRespaldo && !hayFecha) {
+        examenes = [
+          ...examenes,
+          {
+            preparacion: { tipo: null, otro: '', fecha: fechaDeLaFicha },
+            materiaId: materiaDelRespaldo?.id ?? 0,
+            materia: materiaDelRespaldo?.nombre ?? '',
+          },
+        ]
+      }
+    }
+    const elegido = examenMasCercano(examenes, hoy)
+    const etiqueta = elegido?.preparacion.tipo ? etiquetaDePreparacion(elegido.preparacion, null) : null
+    return {
+      ...conLaFicha,
+      contexto: etiqueta ?? conLaFicha.contexto,
+      fechaExamen: elegido?.preparacion.fecha ?? fechaDeLaFicha,
+      preparacion: elegido && (elegido.preparacion.tipo || elegido.preparacion.fecha) ? elegido.preparacion : null,
+      examenes,
+    }
+  })
 
   return {
     alumnos,
     quitados: armarQuitados(quitadosCrudos, enListado),
     sugerencia: elegirSugerencia(alumnos, ahora),
     resumen: resumir(temasDeAlumnos, Number(semanaFilas[0]?.total ?? 0)),
+    hayLa051: await leerHayLa051(),
     materias: materiaFilas.map((fila) => ({
       id: Number(fila.id),
       nombre: String(fila.subject_name),
       nivel: typeof fila.nivel === 'string' ? fila.nivel : null,
       grado: typeof fila.grado === 'string' ? fila.grado : null,
+      pendiente: fila.sin_programa === true,
     })),
   }
 }
@@ -389,15 +554,6 @@ export async function guardarContexto(teacherId: string, userId: string, context
     RETURNING m.id
   `) as Fila[]
   return filas.length > 0
-}
-
-export async function crearInvitacion(grupoId: number, nombre: string, contexto: string): Promise<number> {
-  const filas = (await sql`
-    INSERT INTO classroom_invitations (classroom_id, nombre, contexto)
-    VALUES (${grupoId}, ${nombre}, ${contexto || null})
-    RETURNING id
-  `) as Fila[]
-  return Number(filas[0].id)
 }
 
 /** Borra una invitación, sólo si es de un grupo de ese docente. */

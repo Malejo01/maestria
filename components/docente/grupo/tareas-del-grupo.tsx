@@ -8,6 +8,9 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Trash2, Users } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { Cargando } from '@/components/sistema/cargando'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
 import { tamanoDeTarea } from '@/lib/diagnostico'
@@ -15,8 +18,14 @@ import { pedirJson } from '@/lib/pedir-json'
 import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
+import { QuienFalta } from './quien-falta'
 
 const T = PAGINA_DEL_GRUPO.tareas
+
+/** Un error sin mensaje legible («HTTP 404», o vacío) se dice con el texto propio; el del servidor se respeta. */
+function mensajeLegible(error: string, propio: string): string {
+  return !error.trim() || /^HTTP \d{3}$/.test(error.trim()) ? propio : error
+}
 
 /**
  * M3: la pestaña Tareas. Lo mandado al grupo, con su estado y cuántos lo
@@ -36,6 +45,54 @@ export function TareasDelGrupo({
   const [ocupada, setOcupada] = useState<number | null>(null)
   // W2: la copia que se está mandando a otro grupo.
   const [copia, setCopia] = useState<TeacherQuiz | null>(null)
+  // AF1: cerrar una tarea pregunta antes; la fecha que tenía se guarda para poder deshacer.
+  // «Ahora» se fija al abrir y se renueva cuando una tarea cambia: leer el reloj en el render no es puro.
+  const [ahora, setAhora] = useState(() => Date.now())
+  // Cada minuto, para que «Cerrada» aparezca sin recargar cuando pasa la fecha límite.
+  useEffect(() => {
+    const reloj = setInterval(() => setAhora(Date.now()), 60_000)
+    return () => clearInterval(reloj)
+  }, [])
+  const [porQuitar, setPorQuitar] = useState<TareaDelInforme | null>(null)
+  const [porCerrar, setPorCerrar] = useState<TareaDelInforme | null>(null)
+  const [aviso, setAviso] = useState<{ tareaId: number; texto: string; deshacer?: { tareaId: number; dueAt: string | null; titulo: string } } | null>(null)
+
+  /** Cambia sólo la fecha límite de UNA tarea; el servidor valida que sea del docente. */
+  async function cambiarLimite(tarea: TareaDelInforme, dueAt: string | null): Promise<boolean> {
+    setOcupada(tarea.id)
+    const respuesta = await pedirJson(`/api/teacher/classrooms/${grupoId}/assignments/${tarea.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dueAt }),
+    })
+    setOcupada(null)
+    if ('error' in respuesta) {
+      // El 400 de «la fecha límite tiene que ser posterior a la apertura» (una tarea que abrió
+      // mientras tanto, o una pantalla vieja) se dice con texto propio; el resto, como lo dio el servidor.
+      setError(/posterior a la de apertura/.test(respuesta.error) ? T.noSePudoCerrarAntesDeAbrir : mensajeLegible(respuesta.error, T.noSePudoCerrar))
+      return false
+    }
+    setError(null)
+    setAhora(() => Date.now())
+    alCambiar()
+    return true
+  }
+
+  async function cerrarTarea(tarea: TareaDelInforme) {
+    const anterior = tarea.dueAt
+    const bien = await cambiarLimite(tarea, new Date().toISOString())
+    setPorCerrar(null)
+    if (bien) setAviso({ tareaId: tarea.id, texto: T.cerroAviso(tarea.title), deshacer: { tareaId: tarea.id, dueAt: anterior, titulo: tarea.title } })
+  }
+
+  async function reabrirTarea(tarea: TareaDelInforme) {
+    if (await cambiarLimite(tarea, null)) setAviso({ tareaId: tarea.id, texto: T.reabrioAviso(tarea.title) })
+  }
+
+  async function deshacerCierre(deshacer: { tareaId: number; dueAt: string | null; titulo: string }) {
+    const tarea = tareas.find((t) => t.id === deshacer.tareaId)
+    if (tarea && (await cambiarLimite(tarea, deshacer.dueAt))) setAviso({ tareaId: deshacer.tareaId, texto: T.deshizoAviso(deshacer.titulo) })
+  }
 
   async function duplicar(tarea: TareaDelInforme) {
     if (!tarea.teacherQuizId) return
@@ -74,7 +131,8 @@ export function TareasDelGrupo({
     setOcupada(tarea.id)
     const respuesta = await pedirJson(`/api/teacher/classrooms/${grupoId}/assignments/${tarea.id}`, { method: 'DELETE' })
     setOcupada(null)
-    setError('error' in respuesta ? respuesta.error : null)
+    setPorQuitar(null)
+    setError('error' in respuesta ? mensajeLegible(respuesta.error, T.noSePudoQuitar) : null)
     alCambiar()
   }
 
@@ -89,26 +147,50 @@ export function TareasDelGrupo({
       {delGrupo.length === 0 && <p className="cuerpo-s text-texto-suave">{T.vacio}</p>}
 
       <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
-        {delGrupo.map((tarea) => (
+        {delGrupo.map((tarea) => {
+          const cerrada = tarea.dueAt !== null && new Date(tarea.dueAt).getTime() <= ahora
+          // Un diagnóstico se cierra desde su pestaña (tiene su propio margen); una tarea que
+          // todavía no abrió no se puede cerrar: su fecha límite quedaría antes de la apertura.
+          const esDiagnostico = tarea.tipo === 'diagnostico'
+          const sinAbrir = tarea.opensAt !== null && new Date(tarea.opensAt).getTime() > ahora
+          const destinatarios = tarea.submittedCount + tarea.pendingCount
+          return (
           <li key={tarea.id} className="flex flex-col gap-2 self-start rounded-md border border-borde p-3">
             <div>
               <p className="cuerpo-s break-words font-semibold text-texto">{tarea.title}</p>
               <p className="nota text-texto-suave">{tamanoDeTarea(tarea.questionCount)}</p>
             </div>
             <p className="flex flex-wrap gap-2">
-              <span className="nota rounded-sm bg-superficie-suave px-2 py-0.5 text-texto">{T.entregaron(tarea.submittedCount)}</span>
-              {tarea.pendingCount > 0 && (
-                <span className="nota rounded-sm border border-flojo bg-flojo-fondo px-2 py-0.5 text-flojo">
-                  {T.pendientes(tarea.pendingCount)}
-                </span>
-              )}
+              {/* «Entregaron X de N» ya dice cuántos faltan: con alguien pendiente y la tarea abierta, va con el aviso del token. */}
+              <span
+                className={
+                  tarea.pendingCount > 0 && !cerrada
+                    ? 'nota rounded-sm border border-flojo bg-flojo-fondo px-2 py-0.5 text-flojo'
+                    : 'nota rounded-sm bg-superficie-suave px-2 py-0.5 text-texto'
+                }
+              >
+                {T.entregaronDe(tarea.submittedCount, destinatarios)}
+              </span>
+              {cerrada && <span className="nota rounded-sm border border-borde px-2 py-0.5 text-texto">{T.cerrada}</span>}
             </p>
+            {esDiagnostico && !cerrada && <p className="nota text-texto-suave">{T.seCierraDesdeDiagnosticos}</p>}
+            <QuienFalta key={`${tarea.id}-${tarea.submittedCount}`} grupoId={grupoId} tareaId={tarea.id} cantidad={tarea.pendingCount} />
             <ul className="nota flex flex-col gap-0.5 text-texto-suave">
               <li>{T.promedio(formatScore(tarea.averageScore))}</li>
               <li>{T.desde(formatDateTime(tarea.opensAt))}</li>
               <li>{T.hasta(formatDateTime(tarea.dueAt))}</li>
               <li>{T.intentos(tarea.maxAttempts, tarea.attemptCount)}</li>
             </ul>
+            {aviso && aviso.tareaId === tarea.id && (
+              <p className="cuerpo-s flex flex-wrap items-center gap-2 rounded-md border border-borde bg-superficie-suave p-3 text-texto" role="status">
+                {aviso.texto}
+                {aviso.deshacer && (
+                  <Boton variante="secundario" disabled={ocupada !== null} onClick={() => void deshacerCierre(aviso.deshacer!)}>
+                    {T.deshacer}
+                  </Boton>
+                )}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
               <Boton
                 variante={tareaAbierta?.id === tarea.id ? 'principal' : 'secundario'}
@@ -118,19 +200,74 @@ export function TareasDelGrupo({
                 <Users aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 {tareaAbierta?.id === tarea.id ? T.ocultarQuienes : T.verQuienes}
               </Boton>
-              {tarea.teacherQuizId && (
-                <Boton variante="secundario" disabled={ocupada === tarea.id} onClick={() => void duplicar(tarea)}>
-                  {DUPLICAR_TAREA.botonGrupo}
+              {esDiagnostico || (sinAbrir && !cerrada) ? null : cerrada ? (
+                <Boton variante="secundario" disabled={ocupada === tarea.id} onClick={() => void reabrirTarea(tarea)}>
+                  {T.reabrir}
+                </Boton>
+              ) : (
+                <Boton variante="secundario" disabled={ocupada === tarea.id} onClick={() => setPorCerrar(tarea)}>
+                  {T.cerrar}
                 </Boton>
               )}
-              <Boton variante="secundario" disabled={ocupada === tarea.id} onClick={() => void quitar(tarea)}>
+            </div>
+            {/* Lo menos frecuente y lo que borra, aparte y sin peso: dos botones fantasma. */}
+            <div className="flex flex-wrap gap-1 border-t border-borde pt-2">
+              {tarea.teacherQuizId && (
+                <Button
+                  variant="ghost"
+                  className="cuerpo-s min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                  disabled={ocupada === tarea.id}
+                  onClick={() => void duplicar(tarea)}
+                >
+                  {DUPLICAR_TAREA.botonGrupo}
+                </Button>
+              )}
+              <Button
+                variant="ghost"
+                className="cuerpo-s min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                disabled={ocupada === tarea.id}
+                onClick={() => setPorQuitar(tarea)}
+              >
                 <Trash2 aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 {T.quitar}
-              </Boton>
+              </Button>
             </div>
           </li>
-        ))}
+          )
+        })}
       </ul>
+
+      <Dialog open={porQuitar !== null} onOpenChange={(abre) => !abre && ocupada === null && setPorQuitar(null)}>
+        <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
+          <DialogTitle className="titulo-m text-texto">{T.quitarDialogo.titulo(porQuitar?.title ?? '')}</DialogTitle>
+          <DialogDescription className="cuerpo-s text-texto-suave">{T.quitarDialogo.detalle}</DialogDescription>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Boton variante="secundario" autoFocus disabled={ocupada !== null} onClick={() => setPorQuitar(null)}>
+              {T.quitarDialogo.cancelar}
+            </Boton>
+            <Boton disabled={ocupada !== null} onClick={() => porQuitar && void quitar(porQuitar)}>
+              {ocupada !== null && <Cargando />}
+              {ocupada !== null ? T.quitarDialogo.quitando : T.quitarDialogo.confirmar}
+            </Boton>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={porCerrar !== null} onOpenChange={(abre) => !abre && ocupada === null && setPorCerrar(null)}>
+        <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
+          <DialogTitle className="titulo-m text-texto">{T.cerrarDialogo.titulo(porCerrar?.title ?? '')}</DialogTitle>
+          <DialogDescription className="cuerpo-s text-texto-suave">{T.cerrarDialogo.detalle}</DialogDescription>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Boton variante="secundario" disabled={ocupada !== null} onClick={() => setPorCerrar(null)}>
+              {T.cerrarDialogo.cancelar}
+            </Boton>
+            <Boton disabled={ocupada !== null} onClick={() => porCerrar && void cerrarTarea(porCerrar)}>
+              {ocupada !== null && <Cargando />}
+              {ocupada !== null ? T.cerrarDialogo.cerrando : T.cerrarDialogo.confirmar}
+            </Boton>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {tareaAbierta && (
         <div ref={planillaRef} className="border-t border-borde pt-4">

@@ -59,6 +59,8 @@ export function parsearGuia(fuente: string, slug: Guia): GuiaLeida | null {
       .map(([, k, v]) => [k, v.trim()]),
   )
   if (!datos.titulo) return null
+  // Los comentarios HTML (<!-- CAPTURA: ... -->) son notas para quien edita la guía: no se muestran.
+  const cuerpo = m[2].replace(/<!--[\s\S]*?-->/g, '')
   const partes: ParteDeGuia[] = []
   let buffer: string[] = []
   const volcar = () => {
@@ -66,7 +68,7 @@ export function parsearGuia(fuente: string, slug: Guia): GuiaLeida | null {
     if (md) partes.push({ tipo: 'texto', markdown: md })
     buffer = []
   }
-  for (const linea of m[2].split('\n')) {
+  for (const linea of cuerpo.split('\n')) {
     const img = linea.trim().match(IMAGEN)
     if (img) {
       volcar()

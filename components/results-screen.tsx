@@ -6,6 +6,7 @@ import { AUTODIDACTA } from '@/lib/textos'
 import { revanchaPermitida } from '@/lib/revancha'
 import { formatearNumero } from '@/lib/numeros'
 import { ENSAYO, RACHA, RESULTADOS } from '@/lib/textos'
+import { DiagnosticoTerminado } from '@/components/alumno/diagnostico-terminado'
 import { textoDeRacha } from '@/lib/racha'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
@@ -15,7 +16,6 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
 import { StreakBadge } from './streak-badge'
-import { MathBackground } from './math-background'
 import { LaTeXRenderer } from './latex-renderer'
 import { ExplicacionMarkdown } from './explicacion-markdown'
 import { Home, RotateCcw, TrendingUp, TrendingDown, Sparkles, XCircle, CheckCircle, ChevronDown, ChevronUp, AlertCircle, Lightbulb, History } from 'lucide-react'
@@ -171,8 +171,10 @@ export function ResultsScreen() {
   // única que no es de Framer Motion, así que no puede usar useReducedMotion().
   // `disableForReducedMotion` hace que la librería consulte la preferencia y
   // no dibuje nada. Ver design-reference/sistema/accesibilidad.md, "Movimiento".
+  // AD1: en un diagnóstico de un docente no se festeja ni se avisa nada: delataría el resultado. El autodidacta también usa 'al_final' (diagnóstico y simulacro) y conserva su pantalla.
+  const esDiagnostico = config?.devolucion === 'al_final' && !config.previewOnly && !config.autodidacta
   useEffect(() => {
-    if (results.passed) {
+    if (results.passed && !esDiagnostico) {
       const duration = 3000
       const end = Date.now() + duration
 
@@ -200,7 +202,7 @@ export function ResultsScreen() {
       }
       frame()
     }
-  }, [results.passed])
+  }, [results.passed, esDiagnostico])
 
   const [selectedModalAnswer, setSelectedModalAnswer] = useState<Answer | null>(null)
   const [selectedModalExplanation, setSelectedModalExplanation] = useState<string>('')
@@ -391,10 +393,13 @@ export function ResultsScreen() {
 
   const emotionalInfo = getEmotionalHeader()
 
+  // AD1: un diagnóstico no es una nota. El intento ya se guardó arriba; acá sólo se agradece.
+  if (esDiagnostico) {
+    return <DiagnosticoTerminado alVolver={handleGoHome} />
+  }
+
   return (
-    <div className="min-h-screen relative">
-      <MathBackground />
-      
+    <div className="min-h-screen relative bg-superficie-base">
       {/* Header */}
       <header className="px-4 py-8 text-center relative z-10 space-y-2">
         <div className={cn(
@@ -498,51 +503,51 @@ export function ResultsScreen() {
           </div>
         </Card>
 
-        {/* Stats Summary */}
+        {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}
         <div className="grid grid-cols-2 gap-3">
-          <Card 
-            className={cn(
-              'p-4 border-2 cursor-pointer transition-all',
-              showCorrect 
-                ? 'border-logrado bg-logrado-fondo' 
-                : 'border-logrado/30 bg-logrado-fondo/50 hover:bg-logrado-fondo'
-            )}
+          <button
+            type="button"
+            aria-expanded={showCorrect}
             onClick={() => { setShowCorrect(!showCorrect); setShowIncorrect(false) }}
-          >
-            <div className="flex flex-col items-center text-center">
-              <div className="w-12 h-12 rounded-2xl bg-logrado flex items-center justify-center mb-2">
-                <CheckCircle className="w-6 h-6 text-texto-sobre-accion" />
-              </div>
-              <span className="text-3xl font-black text-logrado">{results.correct}</span>
-              <span className="text-xs text-muted-foreground font-bold uppercase tracking-wide mt-1">Correctas</span>
-              <div className="flex items-center gap-1 mt-2 text-logrado">
-                <span className="text-xs font-semibold">Ver</span>
-                {showCorrect ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </div>
-            </div>
-          </Card>
-          <Card 
             className={cn(
-              'p-4 border-2 cursor-pointer transition-all',
-              showIncorrect 
-                ? 'border-destructive bg-destructive/10' 
-                : 'border-destructive/30 bg-destructive/5 hover:bg-destructive/10'
+              'cursor-pointer rounded-lg border p-4 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
+              showCorrect ? 'border-logrado bg-logrado-fondo' : 'border-borde bg-superficie-tarjeta hover:border-logrado'
             )}
-            onClick={() => { setShowIncorrect(!showIncorrect); setShowCorrect(false) }}
           >
-            <div className="flex flex-col items-center text-center">
-              <div className="w-12 h-12 rounded-2xl bg-destructive flex items-center justify-center mb-2">
-                <XCircle className="w-6 h-6 text-texto-sobre-accion" />
-              </div>
-              <span className="text-3xl font-black text-destructive">{results.incorrectAnswers.length}</span>
+            <span className="flex flex-col items-center">
+              <span className="mb-2 flex size-12 items-center justify-center rounded-md bg-logrado">
+                <CheckCircle aria-hidden="true" className="size-6 text-texto-sobre-accion" />
+              </span>
+              <span className="titulo-l text-logrado">{results.correct}</span>
+              <span className="nota mt-1 font-bold uppercase tracking-wide text-texto">Correctas</span>
+              <span className="mt-2 flex items-center gap-1 text-logrado">
+                <span className="nota font-semibold">Ver</span>
+                {showCorrect ? <ChevronUp aria-hidden="true" className="size-4" /> : <ChevronDown aria-hidden="true" className="size-4" />}
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-expanded={showIncorrect}
+            onClick={() => { setShowIncorrect(!showIncorrect); setShowCorrect(false) }}
+            className={cn(
+              'cursor-pointer rounded-lg border p-4 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
+              showIncorrect ? 'border-flojo bg-flojo-fondo' : 'border-borde bg-superficie-tarjeta hover:border-flojo'
+            )}
+          >
+            <span className="flex flex-col items-center">
+              <span className="mb-2 flex size-12 items-center justify-center rounded-md bg-flojo">
+                <XCircle aria-hidden="true" className="size-6 text-texto-sobre-accion" />
+              </span>
+              <span className="titulo-l text-flojo">{results.incorrectAnswers.length}</span>
               {/* P8: gris suave sobre el tinte de error no llegaba a 4,5:1. */}
-              <span className="text-xs text-texto font-bold uppercase tracking-wide mt-1">Incorrectas</span>
-              <div className="flex items-center gap-1 mt-2 text-destructive">
-                <span className="text-xs font-semibold">Ver</span>
-                {showIncorrect ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-              </div>
-            </div>
-          </Card>
+              <span className="nota mt-1 font-bold uppercase tracking-wide text-texto">Incorrectas</span>
+              <span className="mt-2 flex items-center gap-1 text-flojo">
+                <span className="nota font-semibold">Ver</span>
+                {showIncorrect ? <ChevronUp aria-hidden="true" className="size-4" /> : <ChevronDown aria-hidden="true" className="size-4" />}
+              </span>
+            </span>
+          </button>
         </div>
 
         {/* Correct Answers List */}

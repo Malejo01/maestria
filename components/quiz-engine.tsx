@@ -19,7 +19,6 @@ import { Progress } from '@/components/ui/progress'
 import { X, ChevronRight, ChevronLeft, Check, Pencil, Sparkles, Eye, Zap, AlertCircle, RotateCcw } from 'lucide-react'
 import { useAppStore } from '@/lib/store'
 import { LaTeXRenderer } from './latex-renderer'
-import { MathBackground } from './math-background'
 import { ExplanationModal } from './explanation-modal'
 import { ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO } from '@/lib/textos'
 import { AyudaDeAtajos, PistaDeAtajos, useAtajosDeCuestionario, useEsEscritorio } from './quiz-atajos'
@@ -727,8 +726,7 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
   }
 
   return (
-    <div className="min-h-screen relative flex flex-col">
-      <MathBackground />
+    <div className="min-h-screen relative flex flex-col bg-superficie-base">
 
       {/* Teacher Preview Banner */}
       {isPreviewMode && (

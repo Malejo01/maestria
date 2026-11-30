@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 import { ArmarDiagnostico } from '@/components/docente/armar-diagnostico'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
+import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
 import { ChipTema } from '@/components/sistema/chip-tema'
@@ -107,6 +108,7 @@ export function SeccionDiagnostico({
               diagnostico={d}
               destino={destino}
               yaMarcados={estado.temasDificiles ?? []}
+              alAprobar={() => void leer()}
               alMarcar={() => {
                 void leer()
                 alMarcarTemas?.()
@@ -140,9 +142,12 @@ function Resultado({
   destino,
   yaMarcados,
   alMarcar,
+  alAprobar,
 }: {
   diagnostico: DiagnosticoConResultado
   destino: { alumno: string } | { invitacion: number }
+  /** AD1: se aprobó y mandó un cuestionario: que la ficha se vuelva a leer. */
+  alAprobar: () => void
   /** Los que ya están en "Qué le cuesta": no se vuelven a ofrecer. */
   yaMarcados: string[]
   alMarcar: () => void
@@ -161,15 +166,18 @@ function Resultado({
               <span className="cuerpo-s block text-texto">{c.titulo}</span>
               <span className="nota block text-texto-suave">
                 {T.preguntas(c.preguntas)} ·{' '}
-                {c.fuente === 'app' && c.fecha ? R.enLaApp(fechaCorta(c.fecha)) : c.fuente === 'impreso' && c.fecha ? R.impreso(fechaCorta(c.fecha)) : R.noRindio}
+                {c.porAprobar
+                  ? R.sinAprobar
+                  : c.fuente === 'app' && c.fecha ? R.enLaApp(fechaCorta(c.fecha)) : c.fuente === 'impreso' && c.fecha ? R.impreso(fechaCorta(c.fecha)) : R.noRindio}
               </span>
             </span>
             {/* J7 + L1: revisar y editar, verlo como alumno, la versión en papel y la carga a mano. */}
+            {c.porAprobar && <AprobarDiagnostico quizId={c.id} diagnosticoId={d.id} titulo={c.titulo} alAprobar={alAprobar} />}
             <AccionesDeCuestionario
               quizId={c.id}
               titulo={c.titulo}
               consulta={consulta}
-              acciones={['revisar', 'verComoAlumno', 'imprimir', 'cargar']}
+              acciones={c.porAprobar ? ['verComoAlumno', 'imprimir'] : ['revisar', 'verComoAlumno', 'imprimir', 'cargar']}
             />
           </li>
         ))}

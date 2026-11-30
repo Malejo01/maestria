@@ -1,0 +1,39 @@
+import { respuestaGuardadaEnTexto } from '@/lib/tipos-moodle'
+import { respuestaEscrita, respuestaCorrectaNumerica } from '@/lib/numeros'
+import { fraccionValida } from '@/lib/fraccion'
+import type { AttemptAnswer } from '@/lib/types'
+
+/** Formats a saved quiz_answers row's selected/correct value as display text, per question_type. */
+export function formatAttemptAnswerText(answer: AttemptAnswer, which: 'selected' | 'correct'): string {
+  const payload = answer.answer_payload ?? {}
+  // Ronda T · F2 a F7: los tipos como en Moodle (también guardados como respuesta corta, sin la 042).
+  const moodle = respuestaGuardadaEnTexto(answer.question_type, payload)
+  if (moodle) return which === 'selected' ? moodle.elegido : moodle.correcto
+  switch (answer.question_type) {
+    case 'true_false': {
+      const value = which === 'selected' ? payload.selectedAnswer : payload.correctAnswer
+      return value ? 'Verdadero' : 'Falso'
+    }
+    case 'numeric': {
+      const value = which === 'selected' ? payload.selectedValue : payload.correctAnswer
+      if (typeof value !== 'number') return String(value ?? '')
+      // K2: la fracción, si la pregunta la traía; las filas de antes no la tienen.
+      if (which === 'selected') return respuestaEscrita(value, typeof payload.selectedText === 'string' ? payload.selectedText : null)
+      return respuestaCorrectaNumerica({
+        correctAnswer: value,
+        fraccion: fraccionValida(payload.fraccion) ? payload.fraccion : null,
+        forma: payload.forma,
+        question: answer.question_text,
+      })
+    }
+    case 'short_answer':
+      return which === 'selected' ? String(payload.selectedText ?? '') : (Array.isArray(payload.acceptedAnswers) ? payload.acceptedAnswers.join(' / ') : '')
+    case 'multiple_choice':
+    default: {
+      const index = which === 'selected' ? answer.selected_answer : answer.correct_answer
+      const options = answer.options ?? []
+      if (index === undefined || index === null) return ''
+      return `${String.fromCharCode(65 + index)}) ${options[index] ?? ''}`
+    }
+  }
+}

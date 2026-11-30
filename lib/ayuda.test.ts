@@ -41,6 +41,57 @@ describe('parsearGuia (V6)', () => {
   })
 })
 
+describe('parsearGuia — los comentarios HTML son notas de quien edita (AF5)', () => {
+  const con = (cuerpo: string) => parsearGuia(`---\ntitulo: T\nresumen: Un resumen largo.\n---\n${cuerpo}`, 'diagnostico')!
+  const textos = (g: ReturnType<typeof con>) => g.partes.filter((p) => p.tipo === 'texto').map((p) => (p as { markdown: string }).markdown)
+
+  it('un comentario en una línea no sale en ninguna parte', () => {
+    const g = con('Antes.\n<!-- CAPTURA: el panel en 390 px -->\nDespués.')
+    expect(JSON.stringify(g.partes)).not.toMatch(/CAPTURA|<!--|-->/)
+    expect(textos(g).join('\n')).toContain('Antes.')
+    expect(textos(g).join('\n')).toContain('Después.')
+  })
+
+  it('un comentario en varias líneas tampoco, y no se come el texto de alrededor', () => {
+    const g = con('Primer párrafo.\n\n<!-- CAPTURA:\n  la pantalla de Mis grupos,\n  en 390 px\n-->\n\nSegundo párrafo.')
+    expect(JSON.stringify(g.partes)).not.toMatch(/CAPTURA|Mis grupos|<!--|-->/)
+    const t = textos(g).join('\n')
+    expect(t).toContain('Primer párrafo.')
+    expect(t).toContain('Segundo párrafo.')
+  })
+
+  it('varios comentarios en la misma guía se sacan todos, sin comerse lo que hay entre ellos', () => {
+    const g = con('Uno.\n<!-- a -->\nDos.\n<!-- nota\nsegunda línea -->\nTres.')
+    const t = textos(g).join('\n')
+    expect(t).toMatch(/Uno\.[\s\S]*Dos\.[\s\S]*Tres\./)
+    expect(t).not.toMatch(/<!--|-->|nota|segunda línea/)
+  })
+
+  it('un comentario no corta las capturas de verdad: la imagen sigue siendo una parte aparte', () => {
+    const g = con('Texto.\n<!-- CAPTURA: pendiente -->\n![Una captura](/ayuda/x.png)\nMás texto.')
+    expect(g.partes.map((p) => p.tipo)).toEqual(['texto', 'imagen', 'texto'])
+  })
+
+  it('un comentario solo no deja una parte de texto vacía', () => {
+    const g = con('<!-- CAPTURA: nada más -->\nHola.')
+    expect(g.partes).toHaveLength(1)
+    expect(textos(g)).toEqual(['Hola.'])
+  })
+
+  it('un comentario dentro de una lista o junto a un título deja intacto el markdown', () => {
+    const g = con('## Título\n- **uno**\n<!-- CAPTURA: x -->\n- dos')
+    const t = textos(g).join('\n')
+    expect(t).toContain('## Título')
+    expect(t).toContain('- **uno**')
+    expect(t).toContain('- dos')
+  })
+
+  it('una guía sin comentarios se lee igual que antes', () => {
+    const g = parsearGuia(guia, 'diagnostico')!
+    expect(g.partes.map((p) => p.tipo)).toEqual(['texto', 'imagen', 'texto'])
+  })
+})
+
 describe('las guías del repo', () => {
   it.each(GUIAS)('%s: se lee, tiene texto y sus capturas existen', (slug) => {
     const fuente = readFileSync(join(process.cwd(), 'content', 'ayuda', `${slug}.md`), 'utf8')
@@ -51,5 +102,7 @@ describe('las guías del repo', () => {
     for (const p of g!.partes) if (p.tipo === 'imagen') expect(existsSync(join(process.cwd(), 'public', p.src))).toBe(true)
     // Voseo y sin signo de exclamación de apertura (sistema de diseño).
     expect(fuente).not.toMatch(/¡/)
+    // Los comentarios <!-- CAPTURA --> son notas de edición: no llegan a la página.
+    expect(JSON.stringify(g!.partes)).not.toMatch(/<!--|-->/)
   })
 })

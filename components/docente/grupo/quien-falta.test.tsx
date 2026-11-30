@@ -1,0 +1,120 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { QuienFalta } from './quien-falta'
+import type { AlumnoEnTarea } from './planilla-de-tarea'
+import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+
+/** Tanda AF · AF1. «Quién falta» lee la planilla de la tarea al abrirse. Datos ficticios. */
+const T = PAGINA_DEL_GRUPO.tareas
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const alumno = (memberId: number, nombre: string, extra: Partial<AlumnoEnTarea> = {}): AlumnoEnTarea => ({
+  memberId,
+  userId: `u${memberId}`,
+  nombre,
+  verificado: true,
+  intentos: 0,
+  mejor: null,
+  promedio: null,
+  ultimo: null,
+  ...extra,
+})
+
+function simular(respuesta: () => Response) {
+  const fetchMock = vi.fn(async (..._args: unknown[]) => respuesta())
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
+const ok = (alumnos: AlumnoEnTarea[]) => () => new Response(JSON.stringify({ alumnos }), { status: 200 })
+
+describe('QuienFalta (AF1)', () => {
+  it('cerrado no lee nada: sólo muestra «Quién falta (N)»', () => {
+    const f = simular(ok([]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={2} />)
+    expect(screen.getByRole('button', { name: T.quienFalta(2) }).getAttribute('aria-expanded')).toBe('false')
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('sin pendientes no hay desplegable: dice que todos la entregaron y no lee nada', () => {
+    const f = simular(ok([]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={0} />)
+    expect(screen.getByText(T.nadieFalta)).toBeTruthy()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('al abrir lee la planilla de ESA tarea y deja sólo a quienes tienen 0 intentos', async () => {
+    const f = simular(
+      ok([alumno(1, 'Ana Falta'), alumno(2, 'Beto Hizo', { intentos: 2, mejor: 8 }), alumno(3, 'Cami Falta')]),
+    )
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={2} />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(2) }))
+
+    expect(await screen.findByText(/Ana Falta/)).toBeTruthy()
+    expect(screen.getByText(/Cami Falta/)).toBeTruthy()
+    expect(screen.queryByText(/Beto Hizo/)).toBeNull()
+    expect(f).toHaveBeenCalledTimes(1)
+    expect(f.mock.calls[0][0]).toBe('/api/teacher/classrooms/4/assignments/10')
+  })
+
+  it('marca «sin cuenta» sólo al alumno no verificado', async () => {
+    simular(ok([alumno(1, 'Ana Con Cuenta'), alumno(2, 'Beto Invitado', { verificado: false })]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={2} />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(2) }))
+    const beto = (await screen.findByText(/Beto Invitado/)).closest('li')!
+    const ana = screen.getByText(/Ana Con Cuenta/).closest('li')!
+    expect(beto.textContent).toContain(T.sinCuenta)
+    expect(ana.textContent).not.toContain(T.sinCuenta)
+  })
+
+  it('cerrar y volver a abrir no vuelve a leer', async () => {
+    const f = simular(ok([alumno(1, 'Ana Falta')]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={1} />)
+    const boton = screen.getByRole('button', { name: T.quienFalta(1) })
+    await userEvent.click(boton)
+    await screen.findByText(/Ana Falta/)
+    await userEvent.click(boton)
+    expect(screen.queryByText(/Ana Falta/)).toBeNull()
+    await userEvent.click(boton)
+    expect(await screen.findByText(/Ana Falta/)).toBeTruthy()
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it('si todos ya tienen intentos, la lista dice «Todos la entregaron.»', async () => {
+    simular(ok([alumno(1, 'Beto Hizo', { intentos: 1 })]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={1} />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(1) }))
+    expect(await screen.findByText(T.nadieFalta)).toBeTruthy()
+  })
+
+  it('un error del servidor muestra el aviso, no una lista vacía, y deja reintentar', async () => {
+    let falla = true
+    simular(() => (falla ? new Response('{}', { status: 500 }) : new Response(JSON.stringify({ alumnos: [alumno(1, 'Ana Falta')] }))))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={1} />)
+    const boton = screen.getByRole('button', { name: T.quienFalta(1) })
+    await userEvent.click(boton)
+    expect(await screen.findByText(T.noSePudoQuienFalta)).toBeTruthy()
+    expect(screen.queryByText(T.nadieFalta)).toBeNull()
+    // Cerrar y abrir de nuevo vuelve a pedir (todavía no hay datos).
+    falla = false
+    await userEvent.click(boton)
+    await userEvent.click(boton)
+    expect(await screen.findByText(/Ana Falta/)).toBeTruthy()
+  })
+
+  it('mientras lee muestra «Buscando quién falta…»', async () => {
+    let soltar: (r: Response) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((res) => (soltar = res))))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={1} />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(1) }))
+    expect(screen.getByText(T.buscandoQuienFalta)).toBeTruthy()
+    soltar(new Response(JSON.stringify({ alumnos: [] })))
+    await waitFor(() => expect(screen.queryByText(T.buscandoQuienFalta)).toBeNull())
+  })
+})

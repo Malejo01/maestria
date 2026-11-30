@@ -4,6 +4,7 @@ import { getViewer } from '@/lib/auth-session'
 import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/lib/classrooms'
 import { captureRouteFailure } from '@/lib/observability'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -58,7 +59,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'No encontramos ese cuestionario en tus aulas.' }, { status: 404 })
     }
 
-    const row = rows[0]
+    // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
+    const [row] = await conDestinatarios([rows[0]])
 
     // L0: una asignación individual de otra persona no se abre, aunque el
     // alumno sea del mismo grupo y tenga el id.

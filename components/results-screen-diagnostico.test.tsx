@@ -1,0 +1,180 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+/** AD1 · Al terminar un DIAGNÓSTICO el alumno no ve una nota: ve que se entregó y vuelve a sus tareas. */
+const push = vi.fn()
+const confeti = vi.hoisted(() => vi.fn())
+vi.mock('canvas-confetti', () => ({ default: confeti }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
+vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => ({ cola: null, viewerId: null }) }))
+vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => <p>Practicar otra vez con preguntas nuevas</p> }))
+
+import { ResultsScreen } from './results-screen'
+import { useAppStore } from '@/lib/store'
+import { AUTODIDACTA, DIAGNOSTICO_TERMINADO } from '@/lib/textos'
+import type { Answer, QuizConfig, Question } from '@/lib/types'
+
+const pregunta: Question = {
+  id: 'q1',
+  type: 'multiple_choice',
+  topic: 't1',
+  topicName: 'Fracciones',
+  question: '¿Cuánto es 1/2 + 1/2?',
+  explanation: 'Un entero.',
+  options: ['0', '1', '2', '3'],
+  correctAnswer: 1,
+}
+const bien = { questionId: 'q1', type: 'multiple_choice', selectedAnswer: 1, correctAnswer: 1, isCorrect: true, questionText: pregunta.question, topic: 't1', topicName: 'Fracciones', explanation: 'x', options: pregunta.options } as unknown as Answer
+const mal = { ...bien, selectedAnswer: 0, isCorrect: false } as unknown as Answer
+const base: QuizConfig = { subject: 'mat', subjectName: 'Matemática', topics: [{ id: 't1', name: 'Fracciones' }], mode: 'practico', questionCount: 1 }
+const diagnostico = { ...base, assignmentId: 30, classroomId: 4, devolucion: 'al_final' } as QuizConfig
+
+function mostrar(config: QuizConfig, respuesta: Answer = bien) {
+  act(() => {
+    useAppStore.setState({ currentQuiz: { config, questions: [pregunta], currentIndex: 0, answers: [respuesta], startedAt: null } })
+  })
+  return render(<ResultsScreen />)
+}
+
+afterEach(() => {
+  cleanup()
+  push.mockClear()
+  confeti.mockClear()
+  act(() => useAppStore.getState().resetQuiz())
+})
+
+describe('ResultsScreen · un diagnóstico (AD1)', () => {
+  it('muestra «Listo, gracias», lo que sigue y «Volver a mis tareas»', () => {
+    mostrar(diagnostico)
+    expect(screen.getByRole('heading', { name: DIAGNOSTICO_TERMINADO.titulo })).toBeTruthy()
+    expect(screen.getByText(DIAGNOSTICO_TERMINADO.detalle)).toBeTruthy()
+    expect(screen.getByRole('button', { name: DIAGNOSTICO_TERMINADO.volver })).toBeTruthy()
+  })
+
+  it('NO muestra la nota: ni «/10», ni porcentajes, ni cuántas acertó', () => {
+    for (const respuesta of [bien, mal]) {
+      cleanup()
+      mostrar(diagnostico, respuesta)
+      const texto = document.body.textContent ?? ''
+      expect(texto).not.toMatch(/\/\s*10/)
+      expect(texto).not.toMatch(/%/)
+      expect(texto).not.toMatch(/\b\d+\s*(de|\/)\s*\d+\b/)
+      expect(texto).not.toMatch(/aprob|desaprob|revancha|racha/i)
+    }
+  })
+
+  it('no ofrece practicar otra vez ni revancha: no es una tarea con nota', () => {
+    mostrar(diagnostico, mal)
+    expect(screen.queryByText('Practicar otra vez con preguntas nuevas')).toBeNull()
+    expect(screen.queryByText(/revancha/i)).toBeNull()
+  })
+
+  it('«Volver a mis tareas» espera que se guarde y reinicia el cuestionario (vuelve a las tareas)', async () => {
+    mostrar(diagnostico)
+    fireEvent.click(screen.getByRole('button', { name: DIAGNOSTICO_TERMINADO.volver }))
+    await waitFor(() => expect(useAppStore.getState().currentQuiz.answers).toEqual([]))
+  })
+
+  it('una tarea común (con nota) NO muestra la pantalla de diagnóstico', () => {
+    mostrar({ ...base, assignmentId: 12, classroomId: 4 }, mal)
+    expect(screen.queryByText(DIAGNOSTICO_TERMINADO.titulo)).toBeNull()
+    expect(screen.queryByRole('button', { name: DIAGNOSTICO_TERMINADO.volver })).toBeNull()
+  })
+
+  it('la práctica libre tampoco', () => {
+    mostrar(base)
+    expect(screen.queryByText(DIAGNOSTICO_TERMINADO.titulo)).toBeNull()
+  })
+
+  it('la vista previa de la docente (previewOnly) ve el resultado de siempre, no el agradecimiento', () => {
+    mostrar({ ...diagnostico, previewOnly: true } as QuizConfig)
+    expect(screen.queryByText(DIAGNOSTICO_TERMINADO.titulo)).toBeNull()
+  })
+
+  // Aprobar un diagnóstico NO se festeja: el papel picado le diría al alumno que «le fue bien» (una nota
+  // disfrazada) y sólo saldría si aprobó, o sea que mostraría el resultado que la pantalla promete no mostrar.
+  it('un diagnóstico aprobado NO tira papel picado', () => {
+    vi.useFakeTimers()
+    mostrar(diagnostico, bien)
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    vi.useRealTimers()
+    expect(confeti).not.toHaveBeenCalled()
+  })
+
+  it('una tarea común aprobada sí lo tira (la animación sigue como siempre)', () => {
+    vi.useFakeTimers()
+    mostrar({ ...base, assignmentId: 12, classroomId: 4 }, bien)
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    vi.useRealTimers()
+    expect(confeti).toHaveBeenCalled()
+  })
+})
+
+/**
+ * El autodidacta (diagnóstico inicial, simulacro) también usa `devolucion: 'al_final'`, pero NO es el diagnóstico
+ * de un docente: conserva su pantalla con la nota y el camino de vuelta a su plan.
+ */
+describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () => {
+  const autodidacta = (tipo: 'diagnostico' | 'practica' | 'simulacro') =>
+    ({ ...base, devolucion: 'al_final', autodidacta: { programId: 7, tipo } }) as QuizConfig
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it.each(['diagnostico', 'simulacro', 'practica'] as const)('%s: NO muestra «Listo, gracias» ni «Volver a mis tareas»', (tipo) => {
+    mostrar(autodidacta(tipo))
+    expect(screen.queryByText(DIAGNOSTICO_TERMINADO.titulo)).toBeNull()
+    expect(screen.queryByText(DIAGNOSTICO_TERMINADO.detalle)).toBeNull()
+    expect(screen.queryByRole('button', { name: DIAGNOSTICO_TERMINADO.volver })).toBeNull()
+  })
+
+  it('muestra «volver a mi plan», que lleva al plan de SU materia', () => {
+    mostrar(autodidacta('diagnostico'))
+    const enlace = screen.getByRole('link', { name: AUTODIDACTA.volverAMiPlan })
+    expect(enlace.getAttribute('href')).toBe('/autodidacta/7')
+  })
+
+  it('muestra la nota (el porcentaje y los aciertos), que el diagnóstico de un docente esconde', () => {
+    mostrar(autodidacta('diagnostico'), bien)
+    // Lo que el diagnóstico de un docente nunca muestra: el porcentaje o «/10».
+    expect(document.body.textContent).toMatch(/%|\/\s*10/)
+    expect(document.querySelector('h1')?.textContent).not.toBe(DIAGNOSTICO_TERMINADO.titulo)
+  })
+
+  it('al aprobar, el papel picado funciona como antes', () => {
+    vi.useFakeTimers()
+    mostrar(autodidacta('simulacro'), bien)
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    vi.useRealTimers()
+    expect(confeti).toHaveBeenCalled()
+  })
+
+  it('desaprobado no hay papel picado (como siempre)', () => {
+    vi.useFakeTimers()
+    mostrar(autodidacta('diagnostico'), mal)
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    vi.useRealTimers()
+    expect(confeti).not.toHaveBeenCalled()
+  })
+
+  it('el resultado del autodidacta se guarda tema por tema (el diagnóstico de un docente no pasa por acá)', async () => {
+    mostrar(autodidacta('diagnostico'), bien)
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
+    const urls = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.map(([url]) => String(url))
+    expect(urls.some((u) => u.includes('/api/autodidacta/7/resultados'))).toBe(true)
+  })
+})

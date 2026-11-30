@@ -70,6 +70,7 @@ vi.mock('@/lib/fichas-server', () => ({ perfilSinRomper }))
 
 vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar, registrarUso }))
 
+import { PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { POST } from './route'
 
 /** Cuestionario válido de N preguntas multiple_choice, todas distintas entre sí. */
@@ -971,5 +972,60 @@ describe('POST — Ronda T · F7: la calculada', () => {
       expect(q.question).toContain(`cuesta ${q.valores.p} pesos`)
       expect(q.correctAnswer).toBeCloseTo(q.valores.p * (1 + q.valores.x / 100))
     }
+  })
+})
+
+describe('POST — AE3: una materia sin programa no genera', () => {
+  const consultasAProgramas = () =>
+    sqlMock.mock.calls.filter(([partes]) => (partes as TemplateStringsArray).join('?').includes('FROM teacher_programs WHERE id'))
+
+  it('con un teacherProgramId cuyas units son [] devuelve 400 con el texto genérico y no gasta IA', async () => {
+    sqlMock.mockResolvedValue([{ units: [] }])
+    const res = await POST(request({ teacherProgramId: 31 }))
+    expect(res.status).toBe(400)
+    const cuerpo = await res.json()
+    expect(cuerpo.questions).toEqual([])
+    expect(cuerpo.error).toBe(PROGRAMA_PENDIENTE.bloqueo.sinNombre)
+    expect(generateObject).not.toHaveBeenCalled()
+    expect(guardAiCall).not.toHaveBeenCalled()
+  })
+
+  it('también cuando las units llegan como texto JSON vacío', async () => {
+    sqlMock.mockResolvedValue([{ units: '[]' }])
+    expect((await POST(request({ teacherProgramId: 31 }))).status).toBe(400)
+  })
+
+  it('un id ajeno y pendiente da 400 genérico: el cuerpo no filtra el nombre de la materia', async () => {
+    sqlMock.mockResolvedValue([{ subject_name: 'Física de otro docente', units: [] }])
+    const res = await POST(request({ teacherProgramId: 999 }))
+    expect(res.status).toBe(400)
+    const texto = await res.text()
+    expect(texto).toContain(PROGRAMA_PENDIENTE.bloqueo.sinNombre)
+    expect(texto).not.toContain('Física de otro docente')
+    expect(texto).not.toContain('Física')
+  })
+
+  it('si el SELECT del programa falla, se registra y la generación sigue', async () => {
+    sqlMock.mockRejectedValue(new Error('conexión caída'))
+    generateObject.mockResolvedValue({ object: { questions: questions(3) }, usage: {} })
+    const res = await POST(request({ teacherProgramId: 31 }))
+    expect(res.status).toBe(200)
+    expect(generateObject).toHaveBeenCalled()
+    expect(captureRouteFailure).toHaveBeenCalled()
+  })
+
+  it('con unidades sigue igual: genera', async () => {
+    sqlMock.mockResolvedValue([{ units: [{ id: 'u1', title: 'Álgebra' }] }])
+    generateObject.mockResolvedValue({ object: { questions: questions(3) }, usage: {} })
+    const res = await POST(request({ teacherProgramId: 31 }))
+    expect(res.status).toBe(200)
+    expect((await res.json()).questions).toHaveLength(3)
+  })
+
+  it('sin teacherProgramId no consulta el programa', async () => {
+    generateObject.mockResolvedValue({ object: { questions: questions(3) }, usage: {} })
+    const res = await POST(request())
+    expect(res.status).toBe(200)
+    expect(consultasAProgramas()).toHaveLength(0)
   })
 })

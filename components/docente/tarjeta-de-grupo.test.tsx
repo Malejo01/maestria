@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TarjetaDeGrupo } from './tarjeta-de-grupo'
+import { MIS_GRUPOS } from '@/lib/textos'
 
 /**
  * M3. La tarjeta de *Mis grupos* abre la página del grupo con UN clic y con
@@ -58,5 +59,52 @@ describe('tarjeta de grupo', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cerrar grupo' }))
     expect(alCerrar).toHaveBeenCalled()
     expect(push).not.toHaveBeenCalled()
+  })
+})
+
+describe('tarjeta de grupo — modalidad (AF1, AC1)', () => {
+  function conModalidad(particular: boolean) {
+    render(
+      <ul>
+        <TarjetaDeGrupo grupo={grupo} materia="Matemática" ocupado={false} alCerrar={vi.fn()} particular={particular} />
+      </ul>,
+    )
+  }
+
+  it('particular: «Tu link para alumnos», la materia como enlace, el link con «Copiar link», la explicación y cuántos entraron', () => {
+    conModalidad(true)
+    const titulo = screen.getByText(MIS_GRUPOS.particular.titulo)
+    // El enlace de apertura es la materia (no el nombre del grupo).
+    const materia = screen.getByRole('link', { name: 'Matemática' })
+    expect(materia.getAttribute('href')).toBe('/teacher/grupos/4')
+    expect(titulo.compareDocumentPosition(materia) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText(MIS_GRUPOS.particular.explicacion('XYZ789'))).toBeTruthy()
+    expect(screen.getByText(MIS_GRUPOS.particular.entraron(25))).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: 'Copiar link del grupo Matemática 1 Virtual' })).toHaveLength(1)
+  })
+
+  it('particular: no hay «Cerrar grupo» ni el nombre del grupo repetido', () => {
+    conModalidad(true)
+    expect(screen.queryByRole('button', { name: MIS_GRUPOS.cerrar })).toBeNull()
+    expect(screen.queryByText('Matemática 1 Virtual')).toBeNull()
+    expect(screen.queryByText(/Código XYZ789/)).toBeNull()
+  })
+
+  it('curso: no cambia — sin «Tu link para alumnos» y con el link debajo del nombre', () => {
+    conModalidad(false)
+    expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
+    expect(screen.queryByText(MIS_GRUPOS.particular.explicacion('XYZ789'))).toBeNull()
+    const nombre = screen.getByRole('link', { name: 'Abrir el grupo Matemática 1 Virtual' })
+    const copiar = screen.getByRole('button', { name: 'Copiar link del grupo Matemática 1 Virtual' })
+    expect(nombre.compareDocumentPosition(copiar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('sin indicar modalidad se comporta como curso', () => {
+    render(
+      <ul>
+        <TarjetaDeGrupo grupo={grupo} materia="Matemática" ocupado={false} alCerrar={vi.fn()} />
+      </ul>,
+    )
+    expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
   })
 })
