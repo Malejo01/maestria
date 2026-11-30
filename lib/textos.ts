@@ -84,12 +84,40 @@ export const INGRESO = {
   sinRol: {
     titulo: 'Entrá a MaestrIA',
     bajada: 'Usá tu cuenta de Google. Si es tu primera vez, la cuenta se crea sola.',
+    bajadaConEmail: 'Entrá con Google o con tu email. Si es tu primera vez, la cuenta se crea sola.',
     volver: 'Volver al inicio',
   },
   /** El rebote desde /practicar: decir por qué se pide la cuenta. */
   paraPracticar: 'Para practicar por tu cuenta necesitás una cuenta. Es gratis.',
   conGoogle: 'Continuar con Google',
   abriendoGoogle: 'Abriendo Google…',
+  /** AH1: entrar con email y código de 6 dígitos. */
+  email: {
+    abrir: 'Entrar con mi email',
+    separador: 'o',
+    etiquetaEmail: 'Tu email',
+    ejemploEmail: 'nombre@ejemplo.com',
+    pedirCodigo: 'Te mandamos un código',
+    enviando: 'Enviando…',
+    etiquetaCodigo: 'Código que te llegó por mail (6 números)',
+    otroCodigoListo: 'Listo, te mandamos otro código.',
+    otroCodigoEn: (segundos: number) => `Pedir otro código (${segundos} s)`,
+    revisaSpam: 'Si no lo ves, mirá en Spam o en Promociones.',
+    volver: 'Volver',
+    enviadoA: (email: string) => `Te mandamos un código a ${email}. Vence en 10 minutos.`,
+    entrar: 'Entrar',
+    entrando: 'Entrando…',
+    pedirOtro: 'Pedir otro código',
+    cambiarEmail: 'Usar otro email',
+    emailInvalido: 'Ese email no parece correcto. Revisalo.',
+    codigoInvalido: 'El código tiene 6 números.',
+    vencido: 'El código venció. Pedí uno nuevo.',
+    incorrecto: 'Ese código no es. Revisalo o pedí otro.',
+    sinIntentos: 'Probaste muchas veces. Pedí un código nuevo.',
+    limite: 'Pediste muchos códigos. Probá de nuevo en una hora.',
+    noSePudoEnviar: 'No pudimos mandar el mail. Probá de nuevo en un momento.',
+    sinConexion: 'No pudimos conectarnos. Probá de nuevo en un momento.',
+  },
 } as const
 
 export const BIENVENIDA = {

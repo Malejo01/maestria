@@ -14,6 +14,7 @@ export const RUTAS_PUBLICAS = [
   '/terminos',            // Legales: los linkea la pantalla de ingreso, y Google
   '/privacidad',          //   pide la política de privacidad pública
   '/api/auth',            // NextAuth's own routes
+  '/api/ingreso',         // AH1: pedir el código de ingreso por email (no hay sesión todavía)
   '/api/generate-quiz',   // Guests generate inside an aula
   '/api/explain-error',   // Explicación del error tras responder mal
   '/aula',                // Join-by-code page
