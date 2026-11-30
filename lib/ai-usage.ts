@@ -30,6 +30,8 @@ export const MODEL_PRICING_USD_PER_MTOK: Record<string, { input: number; output:
   // Haiku: hasta 100K tokens de entrada.
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
   'claude-sonnet-5-5': { input: 2, output: 10 },
+  // Tanda AJ: evaluador de calidad opcional (MAESTRIA_MODELO_EVALUAR_CALIDAD=anthropic/claude-opus-5).
+  'claude-opus-5': { input: 5, output: 25 },
 }
 
 const FALLBACK_PRICING = MODEL_PRICING_USD_PER_MTOK['gemini-2.5-flash']

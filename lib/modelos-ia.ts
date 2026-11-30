@@ -71,6 +71,7 @@ export const USOS_IA = [
   'rubrica_ensayo',
   'corregir_tipos',
   'dividir_parrafo',
+  'evaluar_calidad',
 ] as const
 export type UsoIA = (typeof USOS_IA)[number]
 
@@ -83,6 +84,7 @@ export const CATALOGO: readonly string[] = [
   'google/gemini-2.5-flash-lite',
   'anthropic/claude-haiku-5-5',
   'anthropic/claude-sonnet-5-5',
+  'anthropic/claude-opus-5',
 ]
 
 export interface ModeloElegido {
@@ -169,8 +171,45 @@ export function parsearModelo(valor: string, env: Env = process.env): { ok: true
 
 const nombreVariable = (uso: UsoIA) => `MAESTRIA_MODELO_${uso.toUpperCase()}`
 
+/** Modelo del evaluador de calidad si no hay variable (tanda AJ). */
+export const MODELO_EVALUADOR_POR_DEFECTO = 'claude-opus-5'
+
+export const MENSAJE_SIN_CLAVE_DE_CLAUDE =
+  'Falta ANTHROPIC_API_KEY o AI_GATEWAY_API_KEY: el evaluador de calidad es Claude y no hay camino alternativo.\n' +
+  '  No se degrada a Gemini a propósito: un modelo que se juzga a sí mismo comparte sus puntos ciegos.'
+
+/** Por dónde se llama a Claude con este entorno, o `null` si no hay ninguna clave. */
+export function viaDeClaude(env: Env = process.env): 'anthropic' | 'gateway' | null {
+  return viaAnthropic(env) as 'anthropic' | 'gateway' | null
+}
+
+/**
+ * El modelo del uso `evaluar_calidad`: SIEMPRE Claude. Sin clave de Claude lanza (nunca devuelve Gemini),
+ * y una variable inválida o de Google se ignora con aviso y se usa el modelo por defecto.
+ */
+function especificacionDelEvaluador(env: Env): Especificacion {
+  const via = viaAnthropic(env)
+  if (!via) throw new Error(MENSAJE_SIN_CLAVE_DE_CLAUDE)
+  const nombre = nombreVariable('evaluar_calidad')
+  const valor = env[nombre]
+  if (valor && valor.trim()) {
+    const r = parsearModelo(valor, env)
+    if (r.ok && r.spec.proveedor === 'anthropic') return r.spec
+    const motivo = r.ok ? 'el evaluador tiene que ser Claude' : r.motivo
+    avisarUnaVez(nombre, `${nombre} inválida: ${motivo}. Se usa ${MODELO_EVALUADOR_POR_DEFECTO}.`)
+  }
+  return { proveedor: 'anthropic', modelo: MODELO_EVALUADOR_POR_DEFECTO, via }
+}
+
+/** Id (sin prefijo) y vía del evaluador de calidad. Lanza sin clave de Claude. */
+export function evaluadorDeCalidad(env: Env = process.env): { id: string; via: 'anthropic' | 'gateway' } {
+  const s = especificacionDelEvaluador(env)
+  return { id: s.modelo, via: s.via as 'anthropic' | 'gateway' }
+}
+
 /** Qué modelo corresponde a un uso, con o sin variable. Sin efectos salvo el aviso a Sentry. */
 function especificacionDe(uso: UsoIA, env: Env): Especificacion {
+  if (uso === 'evaluar_calidad') return especificacionDelEvaluador(env)
   const nombre = nombreVariable(uso)
   const valor = env[nombre]
   if (!valor || !valor.trim()) return PROPIO()
@@ -337,7 +376,8 @@ export function esFalloDelProveedor(error: unknown, depth = 0): boolean {
 export function modeloPara(uso: UsoIA, opciones: OpcionesModelo = {}, env: Env = process.env): ModeloElegido {
   const spec = especificacionDe(uso, env)
   const principal = armar(spec, env)
-  const respaldo = respaldoDe(env)
+  // El evaluador no tiene respaldo: caer a otro modelo cambiaría quién juzga sin que el informe lo diga.
+  const respaldo = uso === 'evaluar_calidad' ? null : respaldoDe(env)
   const hayRespaldo = respaldo != null && respaldo.modelo !== spec.modelo
 
   if (!hayRespaldo) return { modelo: principal, id: spec.modelo, proveedor: spec.proveedor }

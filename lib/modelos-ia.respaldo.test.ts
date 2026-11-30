@@ -64,7 +64,8 @@ beforeEach(() => {
 
 describe('AH2 · registro por uso', () => {
   it('sin ninguna variable: todos los usos devuelven el modelo de hoy', () => {
-    for (const uso of USOS_IA) {
+    // evaluar_calidad es el único uso que NUNCA cae a Gemini (se prueba en modelos-ia.evaluador.test.ts).
+    for (const uso of USOS_IA.filter((u) => u !== 'evaluar_calidad')) {
       expect(idModeloPara(uso, {})).toBe(AI_MODEL)
       const m = modeloPara(uso, {}, {})
       expect(m.id).toBe(AI_MODEL)

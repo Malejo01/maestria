@@ -12,7 +12,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "check:schema": "npx tsx scripts/check-schema-drift.ts"
+    "check:schema": "npx tsx scripts/check-schema-drift.ts",
+    "qa:semanal": "npx tsx scripts/qa/run-agents.ts --env=staging"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "3.0.139",

@@ -27,6 +27,8 @@ export interface GroundTruth {
   unitCount: number
   /** True cuando el programa declara aplicación profesional (sólo Superior). */
   hasProfessionalContext: boolean
+  /** Las mismas unidades en la forma que pide `generateQuiz` (`subjectUnits`), para generar sobre el programa real. */
+  units: { name: string; topics: { name: string }[] }[]
 }
 
 function asStringArray(value: unknown): string[] {
@@ -91,5 +93,6 @@ export async function loadGroundTruth(
     text: `${header}\n\n${units.join('\n\n')}`,
     unitCount: rows.length,
     hasProfessionalContext,
+    units: rows.map((row) => ({ name: row.eje, topics: asStringArray(row.temas).map((name) => ({ name })) })),
   }
 }
