@@ -15,13 +15,18 @@ Claves al arrancar (solo presencia, sin valores): en `.env.local` están `AUTH_R
 | — | Paso 0 · agentes y encargos | `cadena/01-agentes` | [#199](https://github.com/Malejo01/maestria/pull/199) | mergeada (`206f8fd`) |
 | AH | AH1 · ingreso con email y código | `tanda-ah/ah1-email` (desde `main`) | [#200](https://github.com/Malejo01/maestria/pull/200) | PR abierta; revisor: 1 bloqueante resuelto (Google sin email verificado); e2e 7/7 |
 | AH | AH2 + AH3 · registro de modelos y respaldo | `tanda-ah/ah2-ah3-modelos` (sobre AH1) | [#201](https://github.com/Malejo01/maestria/pull/201) | PR abierta; revisor sin bloqueantes, 4 a corregir resueltos |
-| AH | AH4 · medir por uso | `tanda-ah/ah4-medir` (sobre AH2) | [#202](https://github.com/Malejo01/maestria/pull/202) | PR abierta; Gemini medido; **Claude [BLOQUEADO]** (sin clave válida) |
+| AH | AH4 · medir por uso | `tanda-ah/ah4-medir` (sobre AH2) | [#202](https://github.com/Malejo01/maestria/pull/202) | PR abierta; Gemini medido; Claude medido después, en AJ4 (ver abajo) |
 | AH | AH5 · secretos | — | #181 | hecho en el paso 0 del 29/11 |
-| AH | Cierre · informe (= integración de AH) | `tanda-ah/integracion` | (esta PR) | **AH cerrada** |
+| AH | Cierre · informe (= integración de AH) | `tanda-ah/integracion` | [#203](https://github.com/Malejo01/maestria/pull/203) | **AH cerrada** |
+| AJ | AJ1 + AJ5 · `run-agents.ts` y corrida semanal | `tanda-aj/aj1-run-agents` (sobre AH) | [#204](https://github.com/Malejo01/maestria/pull/204) | PR abierta; revisor sin bloqueantes |
+| AJ | AJ2 + AJ3 · 5 personas, 3 arreglos y pistas | `tanda-aj/aj3-calidad` (sobre AJ1) | [#205](https://github.com/Malejo01/maestria/pull/205) | PR abierta; rodeos de pistas **[BLOQUEADO]** (decisión de producto) |
+| AJ | AJ4 · pistas y devoluciones, evaluador con Claude, AH4 con Claude | `tanda-aj/aj4-pistas-devoluciones` (sobre AJ3) | [#206](https://github.com/Malejo01/maestria/pull/206) | PR abierta; pistas **[BLOQUEADO]**; devoluciones con 18 % de contenido falso |
+| AJ | Cierre · informe (= integración de AJ) | `tanda-aj/integracion` | (esta PR) | **AJ cerrada** |
 
 ## Equipos
 
 - **AH** (cerrado): `programador-ah`, `programador-ah-2`, `qa-ah`, `ux-ui-ah`.
+- **AJ** (cerrado): `programador-aj`, `programador-aj-2`, `qa-aj`, `ux-ui-aj`, `evaluador-aj` (evaluador externo a ciegas mientras no hubo clave de Claude).
 
 ## Migraciones nuevas (para producción, en orden)
 
@@ -31,6 +36,7 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 
 - `AUTH_RESEND_KEY`, `AUTH_EMAIL_FROM` (AH1, ya existían), `MAESTRIA_MAILS_CODIGO_DIA` (AH1, default 300).
 - `MAESTRIA_MODELO_<USO>`, `MAESTRIA_MODELO_RESPALDO` (AH2/AH3), `ANTHROPIC_API_KEY` o una `AI_GATEWAY_API_KEY` real de Vercel.
+- `MAESTRIA_QA_MAX_USD`, `MAESTRIA_MODELO_EVALUAR_CALIDAD` (AJ1/AJ5: sólo para los scripts de QA; no hacen falta en Vercel). A decisión de Mauro: `MAESTRIA_MODELO_EXPLICAR_ERROR=anthropic/claude-haiku-5-5` (ver AJ4).
 
 ## Gasto de modelos
 
@@ -40,6 +46,29 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 | 12:44 (AR) | AH · prueba mínima del Gateway (rechazada, sin costo) | 1 | 0 |
 | ~13:00 (AR) | AH · AH4, 2.ª corrida real (tabla de base, ANSI limpio): Gemini | 12 | 0,0149 |
 | | **Total AH** | | **0,0298** de 0,50 |
+| 12:59–13:09 (AR) | AJ · AJ4, pistas por nivel «antes» (`medir-pistas-por-nivel.ts`, 90 casos + 8 reintentos, Gemini) | 98 | 0,0191 |
+| 13:13 (AR) | AJ · AJ2, prueba de 1 cuestionario por persona (`run-agents.ts --sin-evaluador`, Gemini) | ~10 | 0,0126 |
+| 13:16–13:25 (AR) | AJ · AJ2, 10 cuestionarios por persona + export a ciegas (Gemini) | ~100 | 0,1181 |
+| 13:12–13:33 (AR) | AJ · AJ4, pistas «después» de la 1.ª iteración (Gemini) | 99 | 0,0264 |
+| 13:37–13:44 (AR) | AJ · AJ3 «después», 6 cuestionarios por persona + export a ciegas (Gemini) | ~70 | 0,1032 |
+| ~13:38–13:53 (AR) | AJ · AJ4, devoluciones por nivel (`medir-devoluciones-por-nivel.ts`, 90 casos + 9 reintentos, Gemini) | 99 | 0,0755 |
+| 13:54–14:09 (AR) | AJ · AJ4, pistas iteración 2 (Gemini; 3 casos cayeron por 503 «high demand») | 133 | 0,0355 |
+| 14:13–14:33 (AR) | AJ · AJ4, devoluciones «después» (Gemini, 90 casos + reintentos; 3 cayeron por la API) | 109 | 0,0829 |
+| 16:06–16:20 (AR) | AJ · AJ3, pistas «después» sobre los 28 casos problemáticos (`--casos=…`, Gemini) | 32 | 0,0106 |
+| | **Total AJ · Gemini** | | **0,4839** de 0,50 |
+| 15:53–16:01 (AR) | AJ (pedido de Mauro) · AH4 con Claude, 1.ª corrida (`--con-sonnet`, techo 0,40: cortó antes de la lectura de programa). Claude ≈ 0,39 · Gemini ≈ 0,015 | ~33 | 0,4071 |
+| 16:01–16:06 (AR) | AJ (pedido de Mauro) · AH4 con Claude, 2.ª corrida completa (techo 0,80; es la tabla que queda). Claude ≈ 0,39 · Gemini ≈ 0,02 | 36 | 0,4126 |
+| 16:02–16:03 (AR) | AJ · calibración del evaluador Claude (`calibrate.ts`, Opus 5) | 2 | 0,1695 |
+| ~16:05–16:08 (AR) | AJ · pruebas de `evaluar-con-claude.ts` (`--limite=2`, Opus 5, los 3 modos) | 4 | 0,1214 |
+| 16:08–16:25 (AR) | AJ · AJ4, Claude evalúa las pistas «antes», iteración 1 e iteración 2 (89 + 89 + 87; Opus 5, effort high) | 27 | 1,8833 |
+| 16:08–16:20 (AR) | AJ · AJ4, Claude evalúa las 90 devoluciones «antes» (Opus 5, effort high) | 9 | 1,4898 |
+| 16:08–16:33 (AR) | AJ · AJ2, Claude evalúa las 225 preguntas «antes» (5 personas; Opus 5) | 45 | 3,2493 |
+| 16:12–16:13 (AR) | AJ · AJ3, Claude evalúa las 26 pistas de AJ3 (Opus 5, effort high) | 3 | 0,2061 |
+| 16:20–16:28 (AR) | AJ · AJ4, Claude evalúa las 87 devoluciones «después» (Opus 5, effort high) | 9 | 1,0815 |
+| 16:24–16:37 (AR) | AJ · AJ4, prueba: 90 devoluciones con Claude Haiku (`MAESTRIA_MODELO_EXPLICAR_ERROR`; costo estimado, contado a su tope) | 90 | ≤ 0,30 |
+| 16:34–16:50 (AR) | AJ · AJ3, Claude evalúa las 140 preguntas «después» (Opus 5) | 28 | 1,9599 |
+| 16:37–16:42 (AR) | AJ · AJ4, Claude evalúa las 90 devoluciones de Haiku (Opus 5, effort high) | 9 | 1,0982 |
+| | **Total AJ · Claude** (incluye ≈ 0,035 de Gemini dentro de AH4) | | **≈ 12,38** de 15 |
 
 ## Decisiones tomadas por el lead — para revisar
 
@@ -48,10 +77,21 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 - **AH3 · 401/403 no disparan el respaldo** (decisión de programador-ah-2, aprobada): una clave mal puesta tiene que verse, no taparse con Claude. *Alternativa:* incluirlos (una línea).
 - **AH3 · el respaldo se prende solo si hay clave de Claude.** Si Mauro carga `AI_GATEWAY_API_KEY` en Vercel, el respaldo a Haiku queda activo sin más (es lo que pide el encargo). Para no tenerlo todavía: `MAESTRIA_MODELO_RESPALDO=ninguno`.
 - **AH · dependencias:** `@ai-sdk/anthropic` pasó de `devDependencies` a `dependencies` y se declaró `@ai-sdk/gateway` (3.0.104, la misma que ya trae `ai`), porque ahora los importa código de la app.
+- **AJ · evaluador externo mientras no hubo clave** (agentes a ciegas, calibrados con `calibrate.ts --importar-hallazgos`). *Descartado:* esperar la clave.
+- **AJ · re-evaluar con Claude lo ya generado** cuando llegó la clave, en vez de regenerar (mismo material antes y después, sin más Gemini). *Descartado:* correr `run-agents.ts` completo otra vez (pasaba el tope de Gemini).
+- **AJ · no reetiquetar el caso 339 del fixture** para que Claude pase el control de calibración (precisión 67 %, 1 hallazgo discutible).
+- **AJ · pistas al prompt de la iteración 1** (la 2 inventaba material de clase) + reglas de AJ3; los rodeos en V/F y en preguntas de recuerdo quedan [BLOQUEADO] a decisión de producto. *Descartado:* agregar por mi cuenta una llamada más por pista.
+- **AJ · AJ3 incluye las pistas** (pedido de Mauro); AJ4 queda con devoluciones, el evaluador con Claude y AH4 con Claude.
+- **AJ · ningún modelo por defecto cambiado:** Haiku para devoluciones (6 % de contenido falso contra 18 %) queda como variable a decisión de Mauro.
+- **AJ · AH4 con Claude se commitea en AJ4**, no en la rama de AH4 (#202), para no reescribir la pila de PR de AH.
 
 ## Hallazgos para Mauro
 
-- **🔴 AH/AJ · No hay clave de Claude válida.** La `AI_GATEWAY_API_KEY` de `.env.local` tiene formato de clave de Google (empieza con `AQ.`), no de Vercel (`vck_…`), y el Gateway responde «Unauthenticated request to AI Gateway». No hay `ANTHROPIC_API_KEY`. Consecuencia: la parte de Claude de AH4 quedó **[BLOQUEADO]** y AJ (que necesita a Claude como evaluador) también, salvo lo que se puede dejar listo sin gastar. **Lo que falta, exacto:** `ANTHROPIC_API_KEY` (de la consola de Anthropic, en el workspace con el crédito promocional que vence el 4/12) en `.env.local`; o una `AI_GATEWAY_API_KEY` real de Vercel (y ahí el gasto sale del Gateway, no del crédito de Anthropic, salvo BYOK). Con la clave: `npx tsx scripts/qa/comparar-por-uso.ts --real --casos=3 --con-sonnet` rellena AH4, y AJ se corre como dice su informe.
+- **🔴 AJ4 · Pistas que regalan la respuesta ([BLOQUEADO], bloqueante del encargo).** Con Claude Opus 5 como juez, 31 de 89 pistas del prompt actual regalan o dejan servida la respuesta (sobre todo verdadero/falso: 12 de 18, y opción múltiple de puro recuerdo). AJ3 eliminó el material de clase inventado (24 → 0) pero no los rodeos. Opciones: (a) un chequeo con modelo por pista; (b) pista de estrategia, no de contenido, en V/F y preguntas de recuerdo; (c) ajustar la promesa. [Detalle](../calidad/pistas-por-nivel-2026-11-30-claude.md).
+- **🔴 AJ4 · Devoluciones con contenido falso: 18 %** (Gemini, concentrado en Superior), y el arreglo de prompt no lo bajó. Con Haiku y el mismo prompt: 6 %, pero explica menos a fondo. [Detalle](../calidad/devoluciones-por-nivel-2026-11-30-claude.md).
+- **AJ2/AJ3 · Claude es más severo que el evaluador externo** (Lengua 4 % de preguntas sin hallazgos con los dos); AJ3 bajó los defectos graves en 4 de 5 personas, pero casi todo sigue teniendo algún hallazgo menor. [Claude antes](../calidad/qa-2026-11-30-claude.md) · [después](../calidad/qa-2026-11-30-claude-despues.md).
+- **AJ1 · Calibración de Claude:** pasa en Superior; en el control de Secundario falla por 1 hallazgo discutible (`quiz_answers.339`, falta «p > 0» en la consigna). Revisar el fixture.
+- ~~**🔴 AH/AJ · No hay clave de Claude válida.**~~ **Resuelto a las 15:50:** Mauro cargó `ANTHROPIC_API_KEY`; AH4 y AJ se corrieron con Claude. Lo que sigue es el texto original. La `AI_GATEWAY_API_KEY` de `.env.local` tiene formato de clave de Google (empieza con `AQ.`), no de Vercel (`vck_…`), y el Gateway responde «Unauthenticated request to AI Gateway». No hay `ANTHROPIC_API_KEY`. Consecuencia: la parte de Claude de AH4 quedó **[BLOQUEADO]** y AJ (que necesita a Claude como evaluador) también, salvo lo que se puede dejar listo sin gastar. **Lo que falta, exacto:** `ANTHROPIC_API_KEY` (de la consola de Anthropic, en el workspace con el crédito promocional que vence el 4/12) en `.env.local`; o una `AI_GATEWAY_API_KEY` real de Vercel (y ahí el gasto sale del Gateway, no del crédito de Anthropic, salvo BYOK). Con la clave: `npx tsx scripts/qa/comparar-por-uso.ts --real --casos=3 --con-sonnet` rellena AH4, y AJ se corre como dice su informe.
 - **AH3 · Ojo al cargar la clave mala en Vercel:** si esa misma `AI_GATEWAY_API_KEY` se carga en producción, el respaldo queda «prendido» y cada falla de Gemini intentará Claude, fallará y devolverá el error de siempre (una fila de más en `ai_usage_log`). No rompe nada, pero no sirve: o clave válida, o `MAESTRIA_MODELO_RESPALDO=ninguno`.
 
 - **AH · ¿De qué saldo sale Claude por el AI Gateway?** No hay `ANTHROPIC_API_KEY`, solo `AI_GATEWAY_API_KEY`. El Gateway del equipo no tiene uso en los últimos 30 días y el MCP de Vercel no tiene permiso para leer sus presupuestos (403). Si el Gateway no está con BYOK (la clave de Anthropic cargada en Vercel), el gasto de Claude sale del saldo del Gateway de Vercel y **no** del crédito promocional de Anthropic que vence el 4/12. Revisar en Vercel → AI Gateway → BYOK, o cargar `ANTHROPIC_API_KEY` (el registro de AH2 la prefiere si está).
@@ -65,5 +105,9 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 
 ## Pasos manuales de Mauro
 
-1. **Clave de Claude** (urgente, antes del 4/12): `ANTHROPIC_API_KEY` del workspace con el crédito promocional en `.env.local`. Destraba AH4 (Claude) y AJ.
+1. ~~Clave de Claude~~ (hecho, 15:50).
 2. Verificar en Resend el dominio del remitente y cargar `AUTH_RESEND_KEY`/`AUTH_EMAIL_FROM` en Vercel (AH1).
+3. AJ4: elegir (a), (b) o (c) para las pistas de V/F y de recuerdo; leer 10 devoluciones de Gemini y 10 de Haiku y decidir `MAESTRIA_MODELO_EXPLICAR_ERROR`.
+4. AJ1: revisar el caso 339 del fixture de calibración.
+5. Si se carga `ANTHROPIC_API_KEY` en Vercel, el respaldo a Haiku (AH3) queda activo; para no tenerlo todavía, `MAESTRIA_MODELO_RESPALDO=ninguno`.
+6. Quedan ≈ USD 2,6 del tope de Claude de AJ (crédito que vence el 4/12): sirven para repetir AJ4 cuando se decidan pistas y devoluciones.
