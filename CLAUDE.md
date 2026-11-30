@@ -8,6 +8,13 @@ MaestrIA (formerly "Malejo Math") is a Next.js 16 (App Router, React 19, TypeScr
 
 **Read [docs/roadmap.md](docs/roadmap.md) at the start of every session.** It is the canonical record of project state: what phase the work is in, what is blocked and on what, what was already decided and why, and the operational lessons already paid for. README describes how the system is built; the roadmap describes where it stands and what comes next. Treat it as ground truth over inference from the code — several items are complete in the roadmap but deliberately unreferenced anywhere in the repo, and at least one is the reverse (see its "Lecciones operativas" entry on describing files that were never written: verify before assuming). Keep it updated when a phase item lands.
 
+## Builds de Vercel (ahorro de Build CPU)
+
+- No pedir previews de Vercel salvo que haga falta revisar UI; para eso, poner `[preview]` en el último commit de la rama. La verificación la hace GitHub Actions (`.github/workflows/ci.yml`: tests y build).
+- `main` construye solo si cambió algo de la app. Los docs, `design-reference/`, `qa-fixtures/`, `tests/`, `e2e/`, los `*.test.ts` y los `.md` de la raíz no construyen. `content/**/*.md` sí: es ayuda y novedades de la app.
+- La regla vive en [scripts/vercel-ignore.sh](scripts/vercel-ignore.sh) (`ignoreCommand` de [vercel.json](vercel.json)). Sus casos se prueban con `bash scripts/vercel-ignore.test.sh`, también en CI. Ante la duda (sin commit anterior o clone superficial) construye.
+- Varios merges seguidos a `main` arman un deploy de producción cada uno: si una tanda deja varios PRs, mejor juntarlos en uno de integración. En noviembre había ~25 builds por día y eran la mitad del gasto de Vercel.
+
 ## Commands
 
 ```bash

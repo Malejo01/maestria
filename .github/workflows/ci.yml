@@ -27,6 +27,9 @@ jobs:
       - name: Run tests
         run: npm test
 
+      - name: Ignored Build Step de Vercel (casos)
+        run: bash scripts/vercel-ignore.test.sh
+
       - name: Build application
         run: npm run build
 
