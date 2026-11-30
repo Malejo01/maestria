@@ -1,18 +1,13 @@
 'use client'
 
 import { Cargando } from '@/components/sistema/cargando'
-
-
 import { useRef, useState, type ChangeEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { LECTURA_DE_ARCHIVO as T, SUBIR_PROGRAMA } from '@/lib/textos'
 import { TIPO_DE_PROGRESO, leerNivelSugerido, type EventoDeLectura, type NivelSugerido } from '@/lib/wizard-temario'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Card } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
+import { Campo, Etiqueta } from '@/components/sistema/campo'
+import { Superficie } from '@/components/temario/temario-ui'
 import { useToast } from '@/hooks/use-toast'
 import { Check, Landmark, PenLine, Upload } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -200,7 +195,7 @@ export function ProgramFileImport({
 
   const handleExtract = async () => {
     if (!file) {
-      toast({ title: 'Falta archivo', description: 'Elegí un PDF, DOCX, DOC o imagen para autocompletar.' })
+      toast({ title: T.avisos.faltaArchivoTitulo, description: T.avisos.faltaArchivo })
       return
     }
 
@@ -322,14 +317,14 @@ export function ProgramFileImport({
 
   const handleGuideAutocomplete = async () => {
     if (!sourceMeta?.sourceFileName) {
-      toast({ title: 'Falta archivo fuente', description: 'Volvé a usar Autocompletar con IA para habilitar el guiado.' })
+      toast({ title: T.avisos.faltaFuenteTitulo, description: T.avisos.faltaFuente })
       return
     }
 
     const seedTopics = [guideTopicOne, guideTopicTwo].map((value) => value.trim()).filter((value) => value.length > 0)
 
     if (!guideUnitName.trim() || seedTopics.length < 2) {
-      toast({ title: 'Datos insuficientes', description: 'Para guiar, completá 1 unidad y al menos 2 temas.' })
+      toast({ title: T.avisos.pocosDatosTitulo, description: T.avisos.pocosDatos })
       return
     }
 
@@ -352,8 +347,8 @@ export function ProgramFileImport({
 
       const data = await response.json()
       if (!response.ok) {
-        const detailMessage = data?.details ? ` (${typeof data.details === 'string' ? data.details : 'revisá el formato'})` : ''
-        throw new Error(`${data?.error || 'No se pudo guiar el autocompletado'}${detailMessage}`)
+        const detailMessage = data?.details ? ` (${typeof data.details === 'string' ? data.details : T.avisos.revisarFormato})` : ''
+        throw new Error(`${data?.error || T.avisos.noGuioTitulo}${detailMessage}`)
       }
 
       setGuidePreviewUnits(sanitizeSuggestedUnits(data.previewUnits))
@@ -368,13 +363,13 @@ export function ProgramFileImport({
       setGuideRetryCount((prev) => prev + 1)
 
       toast({
-        title: 'Vista previa generada',
-        description: `${data?.summary?.unitCount || 0} unidades y ${data?.summary?.topicCount || 0} temas listos para revisar.`,
+        title: T.avisos.vistaPreviaTitulo,
+        description: T.avisos.vistaPrevia(data?.summary?.unitCount || 0, data?.summary?.topicCount || 0),
       })
     } catch (error) {
       toast({
-        title: 'No se pudo guiar el autocompletado',
-        description: error instanceof Error ? error.message : 'Error desconocido',
+        title: T.avisos.noGuioTitulo,
+        description: error instanceof Error ? error.message : T.avisos.errorDesconocido,
       })
     } finally {
       setIsGuiding(false)
@@ -383,19 +378,19 @@ export function ProgramFileImport({
 
   const handleApplyGuidePreview = () => {
     if (!guidePreviewUnits || guidePreviewUnits.length === 0) {
-      toast({ title: 'Sin vista previa', description: 'Genera una vista previa antes de aplicar cambios.' })
+      toast({ title: T.avisos.sinVistaTitulo, description: T.avisos.sinVista })
       return
     }
 
     onUnitsSuggested(guidePreviewUnits, guideUnitName.trim())
-    toast({ title: 'Sugerencia aplicada', description: 'La estructura guiada se agrego a tu temario y podes editarla.' })
+    toast({ title: T.avisos.aplicadaTitulo, description: T.avisos.aplicada })
     resetGuideState()
   }
 
   return (
-    <div className="space-y-3">
-      <div className="space-y-2">
-        <Label htmlFor="program-file">Tu temario (PDF, Word o una foto, hasta 5 MB)</Label>
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-2">
+        <Etiqueta htmlFor="program-file">{T.etiquetaArchivo}</Etiqueta>
         {/* El texto nativo del input sale en el idioma del navegador («Choose File»):
             el input queda accesible pero fuera de la vista, y el botón es su label. */}
         <div className="flex flex-wrap items-center gap-3">
@@ -447,7 +442,7 @@ export function ProgramFileImport({
       )}
 
       {falloDeLectura && (
-        <div className="space-y-3 rounded-lg border border-flojo bg-flojo-fondo p-4" role="alert">
+        <div className="flex flex-col gap-3 rounded-lg border border-flojo bg-flojo-fondo p-4" role="alert">
           <p className="cuerpo-s text-texto">{falloDeLectura}</p>
           {alternativas && (
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -465,117 +460,129 @@ export function ProgramFileImport({
       )}
 
       {sourceMeta && (
-        <p className="text-sm text-muted-foreground">
-          Archivo procesado: {sourceMeta.sourceFileName} (se conserva temporalmente 24h)
+        <p className="cuerpo-s text-texto-suave">
+          {T.resultado.procesado(sourceMeta.sourceFileName)}
         </p>
       )}
 
       {extractSummary && (
-        <p className={`text-sm ${extractSummary.lowConfidence ? 'text-flojo' : 'text-logrado'}`}>
-          Resultado: {extractSummary.unitCount} unidades y {extractSummary.topicCount} temas.
-          Confianza estimada: {Math.round(extractSummary.extractionConfidence * 100)}%.
-          Metodo: {extractSummary.extractionMethod === 'heuristic' ? 'Heuristica' : 'IA'}.
-          {extractSummary.lowConfidence ? ' Revisalo con cuidado: hay baja confianza.' : ''}
+        <p className={`cuerpo-s ${extractSummary.lowConfidence ? 'text-flojo' : 'text-logrado'}`}>
+          {T.resultado.resumen(
+            extractSummary.unitCount,
+            extractSummary.topicCount,
+            Math.round(extractSummary.extractionConfidence * 100),
+            extractSummary.extractionMethod === 'heuristic',
+          )}
+          {extractSummary.lowConfidence ? T.resultado.bajaConfianza : ''}
         </p>
       )}
 
       {extractSummary?.lowConfidence && showGuidePanel && (
-        <Card className="p-4 space-y-3 border-dashed">
-          <h4 className="font-medium">Guiar autocompletado</h4>
-          <p className="text-sm text-muted-foreground">
-            Completá una unidad y dos temas de referencia. Se busca en el documento y se sugieren los contenidos siguientes.
+        <Superficie className="border-dashed">
+          <h4 className="cuerpo-l text-texto">{T.guia.titulo}</h4>
+          <p className="cuerpo-s text-texto-suave">
+            {T.guia.explicacion}
           </p>
 
-          <Input
-            placeholder="Unidad de referencia"
+          <Campo
+            id="guia-unidad"
+            etiqueta={T.guia.unidad}
+            placeholder={T.guia.unidad}
             value={guideUnitName}
             onChange={(event) => setGuideUnitName(event.target.value)}
           />
 
-          <div className="grid sm:grid-cols-2 gap-2">
-            <Input
-              placeholder="Tema de referencia 1"
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Campo
+              id="guia-tema-1"
+              etiqueta={T.guia.tema1}
+              placeholder={T.guia.tema1}
               value={guideTopicOne}
               onChange={(event) => setGuideTopicOne(event.target.value)}
             />
-            <Input
-              placeholder="Tema de referencia 2"
+            <Campo
+              id="guia-tema-2"
+              etiqueta={T.guia.tema2}
+              placeholder={T.guia.tema2}
               value={guideTopicTwo}
               onChange={(event) => setGuideTopicTwo(event.target.value)}
             />
           </div>
 
-          <Textarea
-            placeholder="Opcional: indicá qué partes salieron mal o qué querés que busque distinto"
+          <Campo
+            id="guia-nota"
+            multilinea
+            etiqueta={T.guia.notaEtiqueta}
+            placeholder={T.guia.notaEjemplo}
             value={guideFeedbackNote}
             onChange={(event) => setGuideFeedbackNote(event.target.value)}
             rows={2}
           />
 
-          <Button
-            type="button"
-            variant={guidePreviewUnits && guidePreviewUnits.length > 0 ? 'outline' : 'default'}
-            onClick={handleGuideAutocomplete}
-            disabled={isGuiding || !sourceMeta}
-          >
-            {isGuiding ? <Cargando className="w-4 h-4 mr-2" /> : null}
-            {isGuiding
-              ? 'Analizando documento...'
-              : guidePreviewUnits && guidePreviewUnits.length > 0
-                ? 'Actualizar vista previa con correcciones'
-                : 'Generar vista previa guiada'}
-          </Button>
+          <div>
+            <Boton
+              variante={guidePreviewUnits && guidePreviewUnits.length > 0 ? 'secundario' : 'principal'}
+              onClick={handleGuideAutocomplete}
+              disabled={isGuiding || !sourceMeta}
+            >
+              {isGuiding ? <Cargando /> : null}
+              {isGuiding
+                ? T.guia.analizando
+                : guidePreviewUnits && guidePreviewUnits.length > 0
+                  ? T.guia.actualizar
+                  : T.guia.generar}
+            </Boton>
+          </div>
 
           {guideSummary && (
-            <p className={`text-sm ${guideSummary.lowConfidence ? 'text-flojo' : 'text-logrado'}`}>
-              Vista previa: {guideSummary.unitCount} unidades y {guideSummary.topicCount} temas.
-              Confianza: {Math.round(guideSummary.guideConfidence * 100)}%.
-              Metodo: {guideSummary.extractionMethod === 'heuristic' ? 'Heuristica' : 'IA'}.
-              Estrategia: {guideSummary.strategy === 'hybrid' ? 'Hibrida' : guideSummary.strategy === 'numbering' ? 'Numeracion' : 'Similitud'}.
+            <p className={`cuerpo-s ${guideSummary.lowConfidence ? 'text-flojo' : 'text-logrado'}`}>
+              {T.guia.resumen(
+                guideSummary.unitCount,
+                guideSummary.topicCount,
+                Math.round(guideSummary.guideConfidence * 100),
+                guideSummary.extractionMethod === 'heuristic',
+                guideSummary.strategy,
+              )}
             </p>
           )}
 
           {guidePreviewUnits && guidePreviewUnits.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-sm font-medium">Vista previa antes de aplicar</p>
-              <div className="max-h-56 overflow-y-auto rounded-md border p-2 space-y-2">
+            <div className="flex flex-col gap-2">
+              <p className="cuerpo-s font-semibold text-texto">{T.guia.previa}</p>
+              <div className="flex max-h-56 flex-col gap-3 overflow-y-auto rounded-md border border-borde p-2">
                 {guidePreviewUnits.map((unit, unitIndex) => (
-                  <div key={unit.id} className="text-sm">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-medium">{unitIndex + 1}. {unit.name}</p>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant={isRejectedUnit(unit.name) ? 'default' : 'outline'}
+                  <div key={unit.id} className="cuerpo-s">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="font-semibold text-texto">{unitIndex + 1}. {unit.name}</p>
+                      <Boton
+                        variante={isRejectedUnit(unit.name) ? 'principal' : 'secundario'}
                         onClick={() => toggleRejectedUnit(unit.name)}
                       >
-                        {isRejectedUnit(unit.name) ? 'Unidad marcada como incorrecta' : 'Esta unidad esta mal'}
-                      </Button>
+                        {isRejectedUnit(unit.name) ? T.guia.unidadMarcada : T.guia.unidadMal}
+                      </Boton>
                     </div>
-                    <ul className="list-disc pl-5 text-muted-foreground">
+                    <ul className="list-disc pl-5 text-texto-suave">
                       {unit.topics.map((topic) => (
-                        <li key={topic.id} className="flex items-center justify-between gap-2">
+                        <li key={topic.id} className="flex flex-wrap items-center justify-between gap-2">
                           <span>{topic.name}</span>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant={isRejectedTopic(topic.name) ? 'default' : 'ghost'}
+                          <Boton
+                            variante={isRejectedTopic(topic.name) ? 'principal' : 'secundario'}
                             onClick={() => toggleRejectedTopic(topic.name)}
                           >
-                            {isRejectedTopic(topic.name) ? 'Tema incorrecto' : 'Este tema esta mal'}
-                          </Button>
+                            {isRejectedTopic(topic.name) ? T.guia.temaMarcado : T.guia.temaMal}
+                          </Boton>
                         </li>
                       ))}
                     </ul>
                   </div>
                 ))}
               </div>
-              <Button type="button" onClick={handleApplyGuidePreview}>
-                Aplicar sugerencia
-              </Button>
+              <div>
+                <Boton onClick={handleApplyGuidePreview}>{T.guia.aplicar}</Boton>
+              </div>
             </div>
           )}
-        </Card>
+        </Superficie>
       )}
     </div>
   )
