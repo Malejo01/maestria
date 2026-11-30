@@ -3,7 +3,7 @@ import { laBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 import { esTipoMoodle, payloadDeRespuesta } from '@/lib/tipos-moodle'
 import { anotarIntentoEnLaRacha } from '@/lib/racha-server'
 import { resolverPorAciertos } from '@/lib/a-reforzar-server'
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { debugLog } from '@/lib/utils'
 import { getViewer } from '@/lib/auth-session'
 import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/lib/classrooms'
@@ -15,6 +15,7 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
 import { buscarIntentoPrevio, esDuplicado, limpiarClientAttemptId, type IntentoPrevio } from '@/lib/intento-idempotente-server'
 import { aprueba } from '@/lib/answer-grading'
 import { grupoDeLaPracticaExtra } from '@/lib/practica-extra-server'
+import { avisarQuePractico } from '@/lib/mail-practico-server'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -433,6 +434,13 @@ export async function POST(req: Request) {
     // O2: un tema "a reforzar" sale con 3 aciertos seguidos en ese tema del
     // programa. Nunca lanza: no puede tumbar el guardado del intento.
     await resolverPorAciertos(userId)
+
+    // AI3: «tu alumno practicó». Después de guardar, sin esperar y sin poder romper nada.
+    try {
+      after(() => avisarQuePractico(quizAttemptId))
+    } catch {
+      void avisarQuePractico(quizAttemptId)
+    }
 
     debugLog('[v0] Save completed successfully')
     return NextResponse.json({

@@ -42,6 +42,7 @@ vi.mock('@/lib/db', () => {
   )
   return { sql }
 })
+vi.mock('@/lib/mail-practico-server', () => ({ avisarQuePractico: vi.fn(async () => null) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/racha-server', () => ({ anotarIntentoEnLaRacha: m.anotar }))
 vi.mock('@/lib/auth-session', () => ({
