@@ -38,6 +38,8 @@ Lo que hay que convertir en producto, en orden de dependencia:
 3. **Nivelar desde la UI**: "estos 31 alumnos están en el nivel equivocado, corregilos" tiene que ser un botón con confirmación, no un script.
 4. **Inscribir desde la UI**: ya existe el código de aula, que cubre el caso normal. Falta el caso masivo — "traé a todos los que rindieron el diagnóstico".
 
+> **Estado tras la tanda AD (30/11/2026, sin mergear; PR #188, #190, #191).** Los cuatro pasos son producto y **el criterio de terminado se cumplió**: una docente de curso nueva del seed los recorrió sola en Playwright (AD4), 30 clics, sin terminal. Lo que AD0 corrigió de esta sección: (1) el diagnóstico ya era un tipo (`teacher_quizzes.tipo = 'diagnostico'`, migración 027) — AD1 le sumó «Revisá y aprobá», cerrar, la lista por alumno y que el alumno lo vea como diagnóstico, sin nota; (2) el reporte del 10/08 (`/teacher/diagnostico`) no filtraba por docente: pasa a ser sólo de admin (#189 contra `main`); (3) **el script de «nivelar» no nivelaba por resultado** (ponía `users.nivel/grado` a mano), y dentro de un grupo la práctica usa el nivel de la materia: por decisión de Mauro, **nivelar y asignar se fusionaron** en «Mandar la práctica que le corresponde a cada uno» (temas bajo el 60 %, una práctica por unidad para quien la necesita, con «Revisá y aprobá» y «Deshacer» por 24 h; migraciones 052 y 053). Los dos scripts de agosto quedan como herramienta de operador, ya no hacen falta para el flujo.
+
 **Criterio de terminado, y conviene que sea incómodo:** una docente que nunca habló con nosotros tiene que poder recorrer los cuatro pasos sola, sin que nadie corra un script, sin que su email aparezca en ningún archivo del repo.
 
 ---
@@ -423,6 +425,15 @@ Después de leer 16 programas reales de seis institutos (en `C:\Programacion\Mat
 - [ ] **AA4 · El registro de punta a punta** (PR [#170](https://github.com/Malejo01/maestria/pull/170), y el arreglo «Unidad 1: Unidad 1:» en [#169](https://github.com/Malejo01/maestria/pull/169)). No se traba; grabado en `docs/capturas/aa4-registro/`.
 
 **Para decidir (Mauro), salido de AA4:** con la regla de B1 (gratis = 2 particulares + 1 curso de hasta 35), **los alumnos que entran por el link cuentan como curso**: el 3.er alumno que llega por WhatsApp entra gratis y el muro no aparece por ese camino. También: «Compartir» manda sin pasar por «Revisá y aprobá», y el contador puede decir «5 de 2 alumnos». Variables de Vercel y el link del anuncio, en el informe.
+
+## 🔬 Tanda AD — «el salto pendiente»: diagnóstico → reporte → nivelar → asignar, sin scripts (29–30/11/2026)
+
+> **Cierre (30/11/2026):** PR #188, #190 y #191, con tests y build en verde, **ninguna mergeada**; aparte, **#189 contra `main`** (privacidad del reporte del 10/08). **Migraciones 052 y 053**, con válvula, sólo en staging. Gemini: USD 0,0299 de 0,10. Informe: [docs/informes/tanda-ad-2026-11-28.md](informes/tanda-ad-2026-11-28.md). AD2 se fusionó con AD3 (decisión de Mauro); AD5 se salteó (la cubre AF).
+
+- [x] **AD0 · Estado real** (en el informe y arriba, en «🎯 EL SALTO PENDIENTE»).
+- [ ] **AD1 + AD3a · El diagnóstico de punta a punta y tareas para varios alumnos** (PR [#188](https://github.com/Malejo01/maestria/pull/188), **migración 052**). Diagnóstico con «Revisá y aprobá», cerrar (con 2 h de margen para quien lo estaba rindiendo), reporte por alumno y vista de alumno sin nota; el reporte del 10/08 sólo para admin. `classroom_assignment_alumnos` + `para_varios`: una tarea para un subconjunto, respetada en los cuatro caminos del alumno.
+- [ ] **AD3 · Nivelar y mandar la práctica que le corresponde a cada uno** (PR [#190](https://github.com/Malejo01/maestria/pull/190), **migración 053**). Temas bajo el 60 %, una práctica por unidad sólo para quien la necesita, cupo del plan, «Revisá y aprobá», «Deshacer» por 24 h. Incluye los arreglos de AD1 del recorrido (pantalla final «Listo, gracias» sin nota ni racha).
+- [ ] **AD4 · Una docente nueva lo hace sola** (PR [#191](https://github.com/Malejo01/maestria/pull/191)). [e2e/ad4-salto.spec.ts](../e2e/ad4-salto.spec.ts), IA real, 30 clics, sin terminal.
 
 ## ✍️ Tanda AE — «Agregar alumno» con nivel, qué prepara, fecha y materia nueva (29/11/2026)
 
