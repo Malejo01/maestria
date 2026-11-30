@@ -33,17 +33,19 @@ export function CrearGrupo({ materias, modalidad = null }: { materias: TeacherPr
   const [nombre, setNombre] = useState('')
   const [creando, setCreando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Con una sola materia viene elegida, aunque la lista haya llegado después de abrir la pantalla.
+  const elegida = materiaId ?? (materias.length === 1 ? materias[0].id : null)
   const todas = materias.map(materiaDePrograma)
 
   async function crear() {
-    if (!materiaId) return setError(T.faltaMateria)
+    if (!elegida) return setError(T.faltaMateria)
     if (!nombre.trim()) return setError(T.faltaNombre)
     setCreando(true)
     setError(null)
     const respuesta = await pedirJson<{ classroom: { id: number } }>('/api/teacher/classrooms', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ teacherProgramId: materiaId, name: nombre.trim() }),
+      body: JSON.stringify({ teacherProgramId: elegida, name: nombre.trim() }),
     })
     if ('error' in respuesta) {
       setCreando(false)
@@ -99,11 +101,11 @@ export function CrearGrupo({ materias, modalidad = null }: { materias: TeacherPr
                   <button
                     key={m.id}
                     type="button"
-                    aria-pressed={materiaId === m.id}
+                    aria-pressed={elegida === m.id}
                     onClick={() => setMateriaId(m.id)}
                     className={cn(
                       'cuerpo-s min-h-11 rounded-md border px-3 text-left',
-                      materiaId === m.id
+                      elegida === m.id
                         ? 'border-accion bg-accion text-texto-sobre-accion'
                         : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-accion',
                     )}

@@ -247,7 +247,7 @@ export function ArmarDiagnostico({
                     placeholder={T.tituloEjemplo}
                     className="cuerpo-s min-h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto"
                   />
-                  <span className="nota text-texto-suave">{T.tituloAyuda}</span>
+                  <span className="nota text-texto-suave">{T.tituloAyuda[modo]}</span>
                 </label>
 
                 <div className="rounded-md border border-borde bg-superficie-base p-3">
@@ -263,7 +263,8 @@ export function ArmarDiagnostico({
                   </p>
                 )}
 
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                {/* A 390 px el pie se queda pegado abajo y deja libre la barra inferior (--alto-barra-inferior). */}
+                <div className="sticky bottom-0 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t border-borde bg-background px-6 pt-3 pb-[calc(1.5rem+var(--alto-barra-inferior,0px))] sm:static sm:mx-0 sm:mb-0 sm:flex-row sm:justify-end sm:border-t-0 sm:bg-transparent sm:p-0">
                   <Boton variante="secundario" onClick={() => cerrar(false)}>
                     {T.cancelar}
                   </Boton>

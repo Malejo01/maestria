@@ -2,9 +2,10 @@
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { useCallback, useEffect, useState } from 'react'
-import { Lock } from 'lucide-react'
+import { ChevronRight, Lock } from 'lucide-react'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
 import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
+import { MandarPractica } from '@/components/docente/reparto/mandar-practica'
 import { Boton } from '@/components/sistema/boton'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { Cargando } from '@/components/sistema/cargando'
@@ -50,16 +51,23 @@ export function DiagnosticosDelGrupo({
   grupoId,
   diagnosticos,
   alCambiar,
+  cargando = false,
 }: {
   grupoId: number
   diagnosticos: DiagnosticoDelGrupo[]
+  /** AD1: todavía se está leyendo: se muestra la espera, nunca el vacío. */
+  cargando?: boolean
   /** AD1: se aprobó un cuestionario o se cerró un diagnóstico: que la pestaña se vuelva a leer. */
   alCambiar: () => void
 }) {
   return (
     <section className="flex flex-col gap-6 rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <ComoFunciona guia="diagnostico" className="self-end" />
-      {diagnosticos.length === 0 ? (
+      {cargando ? (
+        <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+          <Cargando /> {T.cargando}
+        </p>
+      ) : diagnosticos.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{PAGINA_DEL_GRUPO.diagnosticos.vacio}</p>
       ) : (
         diagnosticos.map((d) => <SeguimientoDeDiagnostico key={d.id} diagnostico={d} grupoId={grupoId} alCambiar={alCambiar} />)
@@ -135,6 +143,8 @@ function SeguimientoDeDiagnostico({
         </div>
       )}
       <PorAlumno alumnos={d.alumnos} rindieron={d.rindieron} noRindieron={d.noRindieron} sinAsignar={d.estado === 'por_aprobar'} />
+      {/* AD3: la práctica que le corresponde a cada uno; sólo si alguien ya lo rindió. */}
+      {d.rindieron > 0 && <MandarPractica grupoId={grupoId} diagnosticoId={d.id} alCambiar={alCambiar} />}
     </article>
   )
 }
@@ -212,14 +222,20 @@ function PorAlumno({
     <div>
       <h3 className="cuerpo-s font-bold text-texto">{A.titulo}</h3>
       <p className="nota mt-1 text-texto-suave">{A.resumen(rindieron, rindieron + noRindieron)}</p>
+      {quienes.length > 0 && <p className="nota text-texto-suave">{A.desplegar}</p>}
       {quienes.length > 0 && (
         <ul className="mt-2 flex flex-col">
           {quienes.map((a) => (
             <li key={a.userId} className="border-b border-borde last:border-b-0">
-              <details>
+              <details className="group">
                 <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                  <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave transition-transform group-open:rotate-90" strokeWidth={TRAZO_ICONO} />
                   <span className="cuerpo-s min-w-0 flex-1 basis-40 text-texto">{a.nombre}</span>
-                  {a.invitado && <span className="nota text-texto-suave">{A.invitado}</span>}
+                  {a.invitado && (
+                    <span className="nota text-texto-suave" title={A.invitadoAyuda}>
+                      {A.invitado}
+                    </span>
+                  )}
                   {a.estado === 'a_medias' && <span className="nota text-texto-suave">{A.aMedias}</span>}
                   <span className="nota tabular-nums text-texto-suave">{aciertoDeAlumno(a)}</span>
                 </summary>

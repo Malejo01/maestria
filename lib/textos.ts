@@ -669,7 +669,10 @@ export const DIAGNOSTICO = {
     hastaEsteTemaAria: (tema: string) => `Hasta ${tema}: tildar lo anterior y destildar lo que sigue`,
     tituloPropio: 'Título (opcional)',
     tituloEjemplo: 'Por ejemplo: Práctica parcial',
-    tituloAyuda: 'Por unidad, cada cuestionario suma el nombre de la unidad: "Práctica parcial · Unidad III".',
+    tituloAyuda: {
+      por_unidad: 'Por unidad, cada cuestionario suma el nombre de la unidad: "Práctica parcial · Unidad III".',
+      integral: 'Integral es un solo cuestionario: el título queda como "Práctica parcial · Matemática".',
+    },
     temas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
     resumen: (cuestionarios: number, preguntas: number, minutos: number) =>
       `${cuestionarios === 1 ? '1 cuestionario' : `${cuestionarios} cuestionarios`} · ${preguntas} preguntas · unos ${minutos} minutos en total`,
@@ -1050,6 +1053,7 @@ export const MIS_GRUPOS = {
     /** AD1: en qué está cada diagnóstico. */
     estado: { por_aprobar: 'Por aprobar', abierto: 'Abierto', cerrado: 'Cerrado' },
     tipo: { diagnostico: 'Diagnóstico', practica: 'Práctica' },
+    cargando: 'Buscando tus diagnósticos…',
     cuestionarioSinAprobar: (preguntas: number) => `${preguntas === 1 ? '1 pregunta' : `${preguntas} preguntas`} · sin aprobar: todavía no le llegó a nadie`,
     /** AD1: el alumno intenta entregar pasado el margen. */
     cerradoParaEntregar: 'Tu profe cerró este diagnóstico, así que ya no se puede entregar.',
@@ -1071,6 +1075,8 @@ export const MIS_GRUPOS = {
       acierto: (bien: number, total: number) => `${bien} de ${total}`,
       aMedias: 'A medias',
       invitado: 'Sin cuenta',
+      invitadoAyuda: 'Entró con su nombre, sin cuenta de Google. Cuenta igual que los demás.',
+      desplegar: 'Tocá un nombre para ver tema por tema.',
       noRindieron: (n: number) => (n === 1 ? 'No lo rindió (1)' : `No lo rindieron (${n})`),
       sinAlumnos: 'Todavía no hay alumnos en el grupo.',
       temaPendiente: 'Todavía no lo rindió',
@@ -1314,7 +1320,7 @@ export const PAGINA_DEL_GRUPO = {
     alumnos: (n: number) => `Alumnos (${n})`,
     tareas: (n: number) => `Tareas (${n})`,
     temas: (n: number) => `Temas (${n})`,
-    diagnosticos: (n: number) => `Diagnósticos (${n})`,
+    diagnosticos: (n: number) => `Diagnósticos y prácticas (${n})`,
   },
   resumen: {
     alumnos: 'alumnos',
@@ -1474,6 +1480,13 @@ export const CREAR_GRUPO = {
   faltaMateria: 'Elegí la materia del grupo.',
   faltaNombre: 'Ponele un nombre al grupo.',
   fallo: 'No se pudo crear el grupo.',
+} as const
+
+/** AD1: la pantalla final de un diagnóstico: sin nota, sin porcentaje, sin racha. */
+export const DIAGNOSTICO_TERMINADO = {
+  titulo: 'Listo, gracias',
+  detalle: 'Tu profe va a ver por dónde empezar.',
+  volver: 'Volver a mis tareas',
 } as const
 
 export const MIS_TAREAS_ALUMNO = {
@@ -2781,7 +2794,10 @@ export const TAREA_PARA_VARIOS = {
 
 /** AD3 · «Mandar la práctica que le corresponde a cada uno», en el reporte del diagnóstico de un grupo. */
 export const REPARTO = {
+  /** El nombre completo: el título del botón y del panel. */
   boton: 'Mandar la práctica que le corresponde a cada uno',
+  /** Lo que dice el botón: en 390 px el nombre completo no entra. */
+  botonCorto: 'Mandar la práctica por nivel',
   titulo: 'La práctica que le corresponde a cada uno',
   detalle: 'Una práctica por unidad, sólo para los alumnos que acertaron menos del 60 % en algún tema de esa unidad. Antes de que les llegue, la revisás y la aprobás.',
   cargando: 'Armando la propuesta…',
@@ -2819,7 +2835,12 @@ export const REPARTO = {
     detalle: 'Hasta que la aprobás, no le llega a ningún alumno.',
     sinAprobar: 'Sin aprobar',
     mandada: (n: number) => (n === 1 ? 'Mandada a 1 alumno' : `Mandada a ${n} alumnos`),
-    sinGenerar: 'No se pudo armar',
+    sinGenerar: 'Falta armarla: tocá «Armar las que faltan»',
+    enPie: (total: number, sinAprobar: number) => {
+      const practicas = total === 1 ? '1 práctica' : `${total} prácticas`
+      if (sinAprobar === 0) return `${practicas} mandadas.`
+      return `${practicas} en este reparto: ${sinAprobar === 1 ? 'falta aprobar 1' : `faltan aprobar ${sinAprobar}`}.`
+    },
     generarFaltantes: 'Armar las que faltan',
     aprobar: 'Revisá y aprobá',
     aprobarAria: (unidad: string) => `Revisá y aprobá la práctica de ${unidad}`,
@@ -2854,5 +2875,7 @@ export const REPARTO = {
     sinAprobar: 'Falta aprobar la práctica antes de mandarla.',
     sinAlumnos: 'Los alumnos de esta práctica ya no están en el grupo.',
     noSeMando: 'No se pudo mandar la práctica.',
+    yaSeEstaArmando: 'Ya se está armando esa práctica. Esperá unos minutos y, si no apareció, tocá «Armar las que faltan» de nuevo.',
+    yaHayReparto: 'Ya hay un reparto en pie para este diagnóstico. Aprobá lo que falta o deshacelo antes de armar otro.',
   },
 } as const

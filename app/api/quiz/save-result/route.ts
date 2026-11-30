@@ -372,7 +372,16 @@ export async function POST(req: Request) {
 
     // O4: la racha, en la base. Aprobar suma, no aprobar vuelve a cero. Nunca
     // lanza; sin la 032 devuelve null y la pantalla usa la del navegador.
-    const racha = await anotarIntentoEnLaRacha(userId, passed)
+    // AD1: un diagnóstico no es una nota: no suma ni corta la racha.
+    let esDiagnostico = false
+    if (assignmentId !== null) {
+      const filas = (await sql`
+        SELECT to_jsonb(q) ->> 'tipo' AS tipo FROM teacher_quizzes q
+        JOIN classroom_assignments a ON a.teacher_quiz_id = q.id WHERE a.id = ${assignmentId} LIMIT 1
+      `) as { tipo: string | null }[]
+      esDiagnostico = filas[0]?.tipo === 'diagnostico'
+    }
+    const racha = esDiagnostico ? null : await anotarIntentoEnLaRacha(userId, passed)
 
     // 5. Actualizar topic_mastery si la nota aprueba
     if (aprueba(score)) {

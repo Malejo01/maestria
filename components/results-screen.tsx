@@ -6,6 +6,7 @@ import { AUTODIDACTA } from '@/lib/textos'
 import { revanchaPermitida } from '@/lib/revancha'
 import { formatearNumero } from '@/lib/numeros'
 import { ENSAYO, RACHA, RESULTADOS } from '@/lib/textos'
+import { DiagnosticoTerminado } from '@/components/alumno/diagnostico-terminado'
 import { textoDeRacha } from '@/lib/racha'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
@@ -171,8 +172,10 @@ export function ResultsScreen() {
   // única que no es de Framer Motion, así que no puede usar useReducedMotion().
   // `disableForReducedMotion` hace que la librería consulte la preferencia y
   // no dibuje nada. Ver design-reference/sistema/accesibilidad.md, "Movimiento".
+  // AD1: en un diagnóstico de un docente no se festeja ni se avisa nada: delataría el resultado. El autodidacta también usa 'al_final' (diagnóstico y simulacro) y conserva su pantalla.
+  const esDiagnostico = config?.devolucion === 'al_final' && !config.previewOnly && !config.autodidacta
   useEffect(() => {
-    if (results.passed) {
+    if (results.passed && !esDiagnostico) {
       const duration = 3000
       const end = Date.now() + duration
 
@@ -200,7 +203,7 @@ export function ResultsScreen() {
       }
       frame()
     }
-  }, [results.passed])
+  }, [results.passed, esDiagnostico])
 
   const [selectedModalAnswer, setSelectedModalAnswer] = useState<Answer | null>(null)
   const [selectedModalExplanation, setSelectedModalExplanation] = useState<string>('')
@@ -390,6 +393,11 @@ export function ResultsScreen() {
   }
 
   const emotionalInfo = getEmotionalHeader()
+
+  // AD1: un diagnóstico no es una nota. El intento ya se guardó arriba; acá sólo se agradece.
+  if (esDiagnostico) {
+    return <DiagnosticoTerminado alVolver={handleGoHome} />
+  }
 
   return (
     <div className="min-h-screen relative">
