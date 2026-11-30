@@ -2,9 +2,11 @@
 
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
+import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Flashcard3D } from '@/components/flashcard-3d'
 import { LaTeXRenderer } from './latex-renderer'
-import { Lightbulb, Sparkles, BookOpen, ChevronRight, RotateCw } from 'lucide-react'
+import { Sparkles, BookOpen, ChevronRight, RotateCw } from 'lucide-react'
 import type { StudentTip } from '@/lib/types'
 import { MI_PROGRESO } from '@/lib/textos'
 
@@ -17,15 +19,16 @@ interface TipsChestProps {
 export function TipsChest({ tips, limit }: TipsChestProps) {
   if (!tips || tips.length === 0) {
     return (
-      <Card className="p-8 text-center bg-card/60 border-2 border-dashed border-border rounded-3xl">
-        <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-flojo/10 flex items-center justify-center text-flojo">
-          <Lightbulb className="w-7 h-7" />
-        </div>
-        <h3 className="font-bold text-lg text-foreground mb-1">{MI_PROGRESO.tips.vacio.titulo}</h3>
-        <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
-          {MI_PROGRESO.tips.vacio.detalle}
-        </p>
-      </Card>
+      <EstadoVacio
+        nivel="h3"
+        titulo={MI_PROGRESO.tips.vacio.titulo}
+        detalle={MI_PROGRESO.tips.vacio.detalle}
+        accion={
+          <Boton asChild>
+            <Link href="/practicar">{MI_PROGRESO.tips.vacio.practicar}</Link>
+          </Boton>
+        }
+      />
     )
   }
 

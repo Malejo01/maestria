@@ -19,7 +19,8 @@ import { esMateriaPendiente, METODOLOGIA_PENDIENTE } from '@/lib/materia-pendien
 import { ProgramFileImport, type AreaSugerida, type ProgramSourceMeta } from '@/components/program-file-import'
 import { AreaDeLaMateria } from '@/components/docente/area-de-la-materia'
 import { PASO, gradoAPrecargar, ordenDePasos, pasoVecino, puedeLlegarA, type NivelSugerido, type PasoId } from '@/lib/wizard-temario'
-import { SUBIR_PROGRAMA, WIZARD_TEMARIO, contar } from '@/lib/textos'
+import { SUBIR_PROGRAMA, WIZARD_TEMARIO, contar, ERRORES } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
 import type {
   Nivel,
   PedagogyProfile,
@@ -659,7 +660,7 @@ export function TeacherSubjectWizard({
       })
       onOpenChange(false)
     } catch (error) {
-      toast({ title: A.errorTitulo, description: error instanceof Error ? error.message : A.errorDesconocido })
+      toast({ title: ERRORES.guardarMateria.titulo, description: textoDelError(error, ERRORES.guardarMateria.detalle) })
     } finally {
       setIsSaving(false)
     }

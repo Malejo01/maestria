@@ -22,7 +22,7 @@ export interface EstaSemana {
   /** AE3: la primera materia sin programa de un alumno del listado, para ofrecer subirlo en vez de «Ir a mis tareas». */
   programaPendiente: { materiaId: number; nombre: string } | null
   /** AE4: los exámenes de los próximos 14 días, el más cercano primero («A Juan le quedan 9 días para la mesa de Física»). */
-  examenes: { clave: string; frase: string; dias: number }[]
+  examenes: { clave: string; frase: string; dias: number; /** El primer nombre del alumno (para el nombre accesible del botón). */ nombre?: string }[]
 }
 
 /**
@@ -51,7 +51,7 @@ type Fila = Record<string, unknown>
  * AB5 · Los datos de «Esta semana». Los alumnos y su tema más flojo salen del
  * mismo listado que Mis alumnos (`leerMisAlumnos`, que arma la ficha de cada
  * uno); lo de los últimos 7 días, de `quiz_attempts` en sus grupos abiertos.
- * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan. Sólo lee.
+ * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan, ni los intentos de un diagnóstico (AG: no es práctica). Sólo lee.
  */
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   const [listado, miembros, semana, ultima] = await Promise.all([
@@ -65,9 +65,12 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
              COALESCE(SUM(att.total_questions - COALESCE(att.ungraded_answers, 0)), 0)::int AS calificadas
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
+      LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId}
         AND c.status = 'open'
         AND att.user_id <> ${teacherId}
+        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
         AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
       GROUP BY att.user_id
@@ -146,9 +149,10 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
           ? fraseDeExamenCercano({ nombre: alumno.nombre, materia: examen.materia, preparacion: examen.preparacion }, ahora)
           : fraseSinMateria(alumno.nombre, examen.preparacion, ahora),
         dias: examen.preparacion.fecha ? diasHasta(examen.preparacion.fecha, ahora) : Number.POSITIVE_INFINITY,
+        nombre: alumno.nombre.trim().split(/\s+/)[0] || alumno.nombre,
       })),
     )
-    .filter((e): e is { clave: string; frase: string; dias: number } => e.frase !== null)
+    .filter((e): e is typeof e & { frase: string } => e.frase !== null)
     .sort((a, b) => a.dias - b.dias)
     .slice(0, MAXIMO_DE_EXAMENES)
 

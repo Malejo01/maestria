@@ -79,3 +79,20 @@ describe('CuestionarioDeMuestra', () => {
     expect(screen.getByText(/2x = 12/)).toBeTruthy()
   })
 })
+
+describe('el cierre de la muestra', () => {
+  it('ofrece crear la cuenta, probar otro nivel (una sola vez) y volver al inicio', async () => {
+    const usuario = userEvent.setup()
+    render(<CuestionarioDeMuestra nivel="Primario" />)
+    for (let i = 0; i < 5; i++) {
+      const q = PREGUNTAS_DE_MUESTRA.Primario[i]
+      if (q.type === 'multiple_choice') await usuario.click(screen.getAllByRole('radio')[q.correctAnswer])
+      else if (q.type === 'true_false') await usuario.click(screen.getAllByRole('radio')[q.correctAnswer ? 0 : 1])
+      else if (q.type === 'numeric') await usuario.type(screen.getByRole('textbox'), String(q.correctAnswer))
+      await usuario.click(screen.getByRole('button', { name: T.comprobar }))
+      await usuario.click(screen.getByRole('button', { name: i === 4 ? T.verResultado : T.siguiente }))
+    }
+    expect(screen.getAllByRole('link', { name: T.otroNivel })).toHaveLength(1)
+    expect(screen.getByRole('link', { name: T.volver }).getAttribute('href')).toBe('/')
+  })
+})

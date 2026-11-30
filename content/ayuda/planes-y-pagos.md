@@ -21,7 +21,7 @@ En **Precios** ves los planes según cómo das clases:
 2. Si tenés un código de descuento, cargalo en **¿Tenés un código?**.
 3. Pagás con Mercado Pago. Cuando se acredita, te avisa la campanita.
 
-Tu plan, cuándo vence y cuántos alumnos usás se ven tocando tu avatar.
+Tu plan, cuándo vence y cuántos alumnos usás se ven en **Mi plan**, en el menú de tu cuenta (tocá tu avatar).
 
 ## Si querés sumar un alumno más y no entra
 

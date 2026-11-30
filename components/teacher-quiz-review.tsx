@@ -2,7 +2,7 @@
 
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
-import { ENSAYO, TIPOS_MOODLE_TEXTOS } from '@/lib/textos'
+import { ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA } from '@/lib/textos'
 import { limpiarRubrica, MAXIMO_CRITERIOS, MINIMO_CRITERIOS, rubricaValida } from '@/lib/ensayo'
 import { Cargando } from '@/components/sistema/cargando'
 import { GraficoFuncion } from '@/components/grafico-funcion'
@@ -43,14 +43,13 @@ import { leerRespuesta, type Fraccion } from '@/lib/fraccion'
 import type { Question, TeacherQuiz } from '@/lib/types'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
-import { CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
 import { problemaDeTipo } from '@/lib/validar-tipo-de-pregunta'
 import { contarMarcadas } from '@/lib/corregir-tipos'
 import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog'
 import { ValorarPregunta } from '@/components/docente/valorar-pregunta'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Motivo, Valoracion } from '@/lib/valoraciones'
-import { VALORACIONES, REVISA_Y_APROBA } from '@/lib/textos'
 import { alternarAprobada, aprobarTodas, claveDePregunta, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
 
 /**
@@ -198,6 +197,17 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
     [questions],
   )
   const revisadas = contarRevisadas(questions, aprobadas)
+  const [confirmandoSinRevisar, setConfirmandoSinRevisar] = useState(false)
+
+  async function aprobarTodasYMandar() {
+    if (!onAprobarYMandar) return
+    setConfirmandoSinRevisar(false)
+    setAprobadas(aprobarTodas(questions))
+    // Con cambios sin guardar, primero se guardan: lo que se manda es lo que se ve.
+    // AC2: y si la tarea estaba sin aprobar, queda aprobada.
+    const listo = sucio || necesitaRevision(quiz) ? await guardar('in_place', 'saved') : { ...quiz, questions }
+    if (listo) onAprobarYMandar(listo)
+  }
 
   // ─── Guardas de salida ─────────────────────────────────────────────────────
   //
@@ -245,6 +255,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
     setQuestions((prev) => prev.filter((_, i) => i !== index))
     setEditando(null)
   }, [])
+  // AG5: quitar una pregunta se confirma antes (dice qué va a pasar).
+  const [porQuitar, setPorQuitar] = useState<number | null>(null)
 
   // ─── Regeneración ──────────────────────────────────────────────────────────
 
@@ -283,7 +295,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
         toast({
           variant: 'destructive',
           title: 'No pudimos regenerar la pregunta',
-          description: err instanceof Error ? err.message : 'Error de red',
+          description: textoDelError(err, ERRORES.generico),
         })
       } finally {
         setRegenerando(null)
@@ -368,7 +380,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
         toast({
           variant: 'destructive',
           title: 'No se pudo guardar',
-          description: err instanceof Error ? err.message : 'Error de red',
+          description: textoDelError(err, ERRORES.generico),
         })
         return null
       } finally {
@@ -421,19 +433,27 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
           <Button
             size="sm"
             disabled={guardando || questions.length === 0}
-            onClick={async () => {
-              setAprobadas(aprobarTodas(questions))
-              // Con cambios sin guardar, primero se guardan: lo que se manda es lo que se ve.
-              // AC2: y si la tarea estaba sin aprobar, queda aprobada.
-              const listo = sucio || necesitaRevision(quiz) ? await guardar('in_place', 'saved') : { ...quiz, questions }
-              if (listo) onAprobarYMandar(listo)
-            }}
+            // AG · Sin haber revisado ninguna, antes de aprobar se pide confirmación.
+            onClick={() => (revisadas === 0 ? setConfirmandoSinRevisar(true) : void aprobarTodasYMandar())}
           >
             <Check className="mr-1 h-4 w-4" />
             {REVISA_Y_APROBA.aprobarTodasYMandar}
           </Button>
         )}
       </div>
+
+      {confirmandoSinRevisar && onAprobarYMandar && (
+        <div role="alert" data-confirmar-sin-revisar className="flex flex-wrap items-center gap-2 rounded-md border border-flojo/50 p-3">
+          <AlertTriangle className="h-4 w-4 text-flojo" aria-hidden="true" />
+          <p className="flex-1 text-sm">{REVISA_Y_APROBA.sinRevisar.pregunta(questions.length)}</p>
+          <Button size="sm" variant="outline" autoFocus onClick={() => setConfirmandoSinRevisar(false)}>
+            {REVISA_Y_APROBA.sinRevisar.volver}
+          </Button>
+          <Button size="sm" disabled={guardando} onClick={() => void aprobarTodasYMandar()}>
+            {REVISA_Y_APROBA.sinRevisar.aprobar(questions.length)}
+          </Button>
+        </div>
+      )}
 
       {/* N2: lo marcado, de una vez y con antes → después. Lo aplicado queda
           en pantalla sin guardar: Guardar sigue siendo el único camino de
@@ -541,7 +561,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                         setMotivo('')
                         setPidiendoMotivo(index)
                       }}
-                      title="Pedirle a la IA otra pregunta sobre el mismo tema"
+                      title="Pedir otra pregunta sobre el mismo tema"
                       aria-label="Regenerar pregunta"
                     >
                       {regenerando === index ? (
@@ -555,7 +575,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                       size="sm"
                       variant="outline"
                       className="text-destructive hover:text-destructive"
-                      onClick={() => eliminar(index)}
+                      onClick={() => setPorQuitar(index)}
                       title="Quitar esta pregunta del cuestionario"
                       aria-label="Eliminar pregunta"
                     >
@@ -779,6 +799,29 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
             >
               <X className="mr-1 h-4 w-4" />
               Salir sin guardar
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={porQuitar !== null} onOpenChange={(abre) => !abre && setPorQuitar(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{CONFIRMAR.quitarPregunta.titulo((porQuitar ?? 0) + 1)}</DialogTitle>
+            <DialogDescription>{CONFIRMAR.quitarPregunta.detalle}</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="outline" autoFocus onClick={() => setPorQuitar(null)}>
+              {CONFIRMAR.quitarPregunta.no}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (porQuitar !== null) eliminar(porQuitar)
+                setPorQuitar(null)
+              }}
+            >
+              {CONFIRMAR.quitarPregunta.si}
             </Button>
           </div>
         </DialogContent>

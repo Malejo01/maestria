@@ -2,7 +2,7 @@
 
 import { puedeExportarAMoodle } from '@/lib/puede-exportar'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
-import { PLANES_GRATIS } from '@/lib/textos'
+import { PLANES_GRATIS, ERRORES } from '@/lib/textos'
 import { comaDecimal, respuestaCorrectaNumerica } from '@/lib/numeros'
 import { Cargando } from '@/components/sistema/cargando'
 
@@ -34,6 +34,7 @@ import { normalizeQuestions } from '@/lib/normalize-questions'
 import type { Question } from '@/lib/types'
 import type { CurriculumSelection } from './curriculum-selector'
 import { useToast } from '@/hooks/use-toast'
+import { textoDelError } from '@/lib/mensaje-de-error'
 
 interface TeacherQuizGeneratedProps {
   questions: Question[]
@@ -217,12 +218,12 @@ export function TeacherQuizGenerated({ questions: initialQuestions, selection, o
         description: 'El cuestionario ha sido guardado correctamente en tu panel.',
       })
     } catch (err) {
-      const errMsg = err instanceof Error ? err.message : 'Error desconocido'
+      const errMsg = textoDelError(err, ERRORES.generico)
       setSaveError(errMsg)
       toast({
         variant: 'destructive',
-        title: 'Error al guardar',
-        description: `No se pudo guardar el cuestionario: ${errMsg}. Por favor, intentá de nuevo.`,
+        title: ERRORES.guardarCuestionario.titulo,
+        description: ERRORES.guardarCuestionario.detalle(errMsg),
       })
     } finally {
       setSaving(false)

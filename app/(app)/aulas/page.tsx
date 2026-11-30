@@ -8,7 +8,10 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
-import { MIS_TAREAS_ALUMNO as T, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
+import { ERRORES, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { textoDeTope } from '@/lib/practica-invitado'
 import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
 import { SubjectContent } from '@/components/subject-content'
 import { useAppStore } from '@/lib/store'
@@ -18,6 +21,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
 import { pedirJson } from '@/lib/pedir-json'
+import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
 
 /** The aula's temario as a Subject, so SubjectContent can drive free practice. */
@@ -49,6 +53,8 @@ export default function MisAulasPage() {
 
   const [classrooms, setClassrooms] = useState<StudentClassroom[]>([])
   const [viewer, setViewer] = useState<{ isGuest: boolean; displayName: string } | null>(null)
+  // AG8: lo que le queda hoy al invitado y en qué grupos el docente apagó la práctica.
+  const [practicaInvitado, setPracticaInvitado] = useState<{ quedan: number; apagados: number[] } | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
@@ -73,6 +79,17 @@ export default function MisAulasPage() {
       const list: StudentClassroom[] = Array.isArray(res.data.classrooms) ? res.data.classrooms : []
       setClassrooms(list)
       setViewer(res.data.viewer ?? null)
+      if (res.data.viewer?.isGuest) {
+        // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
+        const practica = await pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica')
+        if (!('error' in practica) && practica.data.invitado && typeof practica.data.quedan === 'number') {
+          setPracticaInvitado({ quedan: practica.data.quedan, apagados: practica.data.gruposApagados ?? [] })
+        } else {
+          setPracticaInvitado(null)
+        }
+      } else {
+        setPracticaInvitado(null)
+      }
     }
     setIsLoading(false)
   }, [])
@@ -163,7 +180,7 @@ export default function MisAulasPage() {
       await load()
       setActiveId(Number(data.classroomId))
     } catch (error) {
-      toast({ title: 'No pudimos sumarte', description: error instanceof Error ? error.message : 'Error desconocido' })
+      toast({ title: 'No pudimos sumarte', description: textoDelError(error, ERRORES.generico) })
     } finally {
       setIsJoining(false)
     }
@@ -205,7 +222,7 @@ export default function MisAulasPage() {
       )
       setActiveView('quiz')
     } catch (error) {
-      toast({ title: 'No se pudo abrir', description: error instanceof Error ? error.message : 'Error desconocido' })
+      toast({ title: 'No se pudo abrir', description: textoDelError(error, ERRORES.generico) })
       // The state may have changed since the page loaded (deadline passed,
       // attempts spent) — refresh so the badge tells the truth.
       load()
@@ -225,15 +242,25 @@ export default function MisAulasPage() {
         String(a.assignment.dueAt ?? '9').localeCompare(String(b.assignment.dueAt ?? '9'))
       )
     })
+  // AG7: tres «Diagnóstico integral · Lengua» no se distinguen: cada una suma su fecha y sus preguntas.
+  const nombresDeTareas = etiquetasDeTareas(tareas.map(({ assignment }) => ({ titulo: assignment.title, creada: assignment.createdAt, preguntas: assignment.questionCount })))
   const primeraDisponible = tareas.find(({ assignment }) => assignment.state === 'disponible')?.assignment.id ?? null
   const esInvitado = Boolean(viewer?.isGuest)
   const tieneCuenta = status === 'authenticated'
+  // AG8: el alumno con cuenta siempre puede practicar el temario; el invitado, sólo si el docente no apagó la práctica de invitados.
+  const puedePracticar = (classroom: StudentClassroom) =>
+    classroom.status !== 'closed' &&
+    vistaDelAulaParaAlumno(classroom) === 'material' &&
+    (!esInvitado || !practicaInvitado?.apagados.includes(classroom.id))
+  // AG4: el primer paso del vacío con grupo es practicar el temario, si algún grupo lo permite.
+  const grupoParaPracticar = classrooms.find(puedePracticar) ?? null
   const vacio =
     classrooms.length === 0
       ? T.sinGrupo
       : {
           esperando: PROGRAMA_PENDIENTE.sinTareas.esperando,
-          invitado: PROGRAMA_PENDIENTE.sinTareas.invitado,
+          // AG4: si el invitado puede practicar, el detalle lo dice (el botón está en la tarjeta de su grupo).
+          invitado: grupoParaPracticar ? T.sinTareas : PROGRAMA_PENDIENTE.sinTareas.invitado,
           conPractica: T.sinTareas,
         }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
 
@@ -259,16 +286,32 @@ export default function MisAulasPage() {
             <IrALaTarea listo={!isLoading} />
           </Suspense>
           {tareas.length === 0 ? (
-            <div className="rounded-lg border border-borde bg-superficie-tarjeta p-6">
-              <h2 className="titulo-m text-texto">{vacio.titulo}</h2>
-              <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{vacio.detalle}</p>
-            </div>
+            <EstadoVacio
+              titulo={vacio.titulo}
+              detalle={vacio.detalle}
+              accion={
+                classrooms.length === 0 ? (
+                  <Boton onClick={() => document.getElementById('join-code')?.focus()}>{T.sinGrupo.accion}</Boton>
+                ) : (
+                  grupoParaPracticar && (
+                    <Boton
+                      onClick={() => {
+                        setActiveId(grupoParaPracticar.id)
+                        document.getElementById('mis-grupos')?.scrollIntoView({ block: 'start' })
+                      }}
+                    >
+                      {T.sinTareas.accion}
+                    </Boton>
+                  )
+                )
+              }
+            />
           ) : (
             <ul className="flex flex-col gap-3">
-              {tareas.map(({ assignment, classroom }) => (
+              {tareas.map(({ assignment, classroom }, i) => (
                 <TarjetaDeTarea
                   key={assignment.id}
-                  assignment={assignment}
+                  assignment={{ ...assignment, title: nombresDeTareas[i] }}
                   materia={classroom.subjectName}
                   docente={classroom.teacherName}
                   principal={assignment.id === primeraDisponible}
@@ -321,7 +364,7 @@ export default function MisAulasPage() {
                       <h3 className="cuerpo text-texto">{classroom.subjectName}</h3>
                       {classroom.status === 'closed' && <p className="nota text-texto-suave">{T.grupos.cerrado}</p>}
                     </div>
-                    {!esInvitado && classroom.status !== 'closed' && vistaDelAulaParaAlumno(classroom) === 'material' && (
+                    {puedePracticar(classroom) && (
                       <Boton
                         variante="secundario"
                         className="shrink-0"
@@ -333,19 +376,30 @@ export default function MisAulasPage() {
                     )}
                   </div>
 
+                  {/* AG8: el tope a la vista, sólo para el invitado, sin abrir nada. */}
+                  {esInvitado && practicaInvitado && puedePracticar(classroom) && (
+                    <p className="cuerpo-s mt-3 font-semibold text-texto" role="status" data-tope-invitado="">
+                      {textoDeTope(practicaInvitado.quedan)}
+                    </p>
+                  )}
+
                   {vistaDelAulaParaAlumno(classroom) === 'espera' ? (
                     <div className="mt-3 border-t border-borde pt-3" role="status">
                       <p className="cuerpo text-texto">{PROGRAMA_PENDIENTE.alumno.titulo}</p>
                       <p className="nota text-texto-suave">{PROGRAMA_PENDIENTE.alumno.detalle}</p>
                     </div>
                   ) : (
-                    esInvitado && <p className="nota mt-3 text-texto-suave">{T.grupos.practicaConCuenta}</p>
+                    esInvitado && practicaInvitado?.apagados.includes(classroom.id) && (
+                      <p className="nota mt-3 text-texto-suave">{PRACTICA_SIN_CUENTA.invitado.apagada}</p>
+                    )
                   )}
 
-                  {abierto && !esInvitado && vistaDelAulaParaAlumno(classroom) === 'material' && (
+                  {abierto && puedePracticar(classroom) && (
                     <div className="mt-4 border-t border-borde pt-4">
                       <p className="cuerpo-s mb-3 text-texto-suave">{T.grupos.practicaDetalle}</p>
-                      <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} />
+                      {!(esInvitado && practicaInvitado?.quedan === 0) && (
+                        <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} />
+                      )}
                     </div>
                   )}
 

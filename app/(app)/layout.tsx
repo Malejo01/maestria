@@ -1,6 +1,7 @@
 import { AppGuards } from '@/components/app-guards'
 import { Caparazon } from '@/components/caparazon/caparazon'
 import { getViewer } from '@/lib/auth-session'
+import { leerModalidad } from '@/lib/modalidad-server'
 import { quienEntroDe } from '@/lib/quien-entro'
 
 /**
@@ -12,10 +13,12 @@ import { quienEntroDe } from '@/lib/quien-entro'
  */
 export default async function AppShellLayout({ children }: { children: React.ReactNode }) {
   const viewer = await getViewer()
+  // AG2: sólo el docente con cuenta necesita la modalidad (para llamar «Grupos» o «Alumnos» a su destino).
+  const modalidad = viewer && !viewer.isGuest && viewer.role === 'DOCENTE' ? await leerModalidad(viewer.id) : null
 
   return (
     <AppGuards>
-      <Caparazon quien={quienEntroDe(viewer)}>{children}</Caparazon>
+      <Caparazon quien={quienEntroDe(viewer, modalidad)}>{children}</Caparazon>
     </AppGuards>
   )
 }

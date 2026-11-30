@@ -3,11 +3,11 @@
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
-import { ArrowLeftRight, ExternalLink, GraduationCap, LogOut, Mail, ShieldCheck, Undo2 } from 'lucide-react'
+import { ArrowLeftRight, CircleHelp, ExternalLink, GraduationCap, LogOut, Mail, Megaphone, ShieldCheck, Undo2, Wallet } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -71,6 +71,7 @@ export function MenuUsuario({
   esAdmin?: boolean
 }) {
   const actualizarSesion = useRefrescarSesion()
+  const avatarRef = useRef<HTMLButtonElement>(null)
   const nuevos = useReportesNuevos(esAdmin)
   // B2: el estado del plan del docente, en el avatar y en el menú (no para el admin).
   const { plan, caer } = usePlanEnElAvatar(rol === 'DOCENTE' && !esAdmin && !vistaPrevia)
@@ -108,6 +109,7 @@ export function MenuUsuario({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
+            ref={avatarRef}
             type="button"
             aria-label={enElAvatar.estado || enElAvatar.fundadora ? etiquetaDelAvatar(nombre, enElAvatar, CUENTA.abrirMenu) : CUENTA.abrirMenu}
             data-plan={plan?.estado}
@@ -129,8 +131,10 @@ export function MenuUsuario({
             {email && <span className="nota block truncate text-texto-suave">{email}</span>}
             <span className="nota mt-1 block text-texto-suave">{CUENTA.estasComo[rol]}</span>
           </DropdownMenuLabel>
-          {enElAvatar.titulo && <PlanEnElMenu estado={enElAvatar} />}
           <DropdownMenuSeparator className="bg-borde" />
+
+          {/* AG2: el plan en un solo lugar, siempre en el mismo sitio del menú (no para el admin, que no tiene plan). */}
+          {rol === 'DOCENTE' && !vistaPrevia && !esAdmin && <PlanEnElMenu estado={enElAvatar} />}
 
           {rol === 'DOCENTE' && !vistaPrevia && (
             <DropdownMenuItem asChild className={ITEM}>
@@ -171,6 +175,22 @@ export function MenuUsuario({
             </DropdownMenuItem>
           )}
 
+          {/* AG2: la ayuda y lo nuevo, a un clic del menú (antes sólo se llegaba por URL o por la campanita). */}
+          <DropdownMenuItem asChild className={ITEM}>
+            <Link href="/ayuda" data-menu-ayuda>
+              <CircleHelp aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+              <span>{CUENTA.ayuda}</span>
+            </Link>
+          </DropdownMenuItem>
+          {rol === 'DOCENTE' && !vistaPrevia && (
+            <DropdownMenuItem asChild className={ITEM}>
+              <Link href="/novedades" data-menu-novedades>
+                <Megaphone aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                <span>{CUENTA.novedades}</span>
+              </Link>
+            </DropdownMenuItem>
+          )}
+
           {vistaPrevia && (
             <DropdownMenuItem asChild className={ITEM}>
               <Link href="/teacher">
@@ -199,7 +219,12 @@ export function MenuUsuario({
             </>
           )}
 
-          <DropdownMenuItem className={ITEM} onSelect={() => setConfirmando(true)}>
+          {/* El cambio real de rol es secundario: la vista previa de arriba es lo que casi todos buscan. */}
+          <DropdownMenuItem
+            className={`${ITEM} min-h-11 text-texto-suave focus:text-texto`}
+            onSelect={() => setConfirmando(true)}
+            data-menu-cambiar-rol
+          >
             <ArrowLeftRight aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {textos.item}
           </DropdownMenuItem>
@@ -212,7 +237,14 @@ export function MenuUsuario({
       </DropdownMenu>
 
       <AlertDialog open={confirmando} onOpenChange={(abierto) => !cambiando && setConfirmando(abierto)}>
-        <AlertDialogContent className="rounded-lg border-borde">
+        <AlertDialogContent
+          className="rounded-lg border-borde"
+          // El ítem del menú que abrió este diálogo ya no existe: el foco vuelve al avatar, no a `body`.
+          onCloseAutoFocus={(evento) => {
+            evento.preventDefault()
+            avatarRef.current?.focus()
+          }}
+        >
           <AlertDialogHeader>
             <AlertDialogTitle className="titulo-m text-texto">{textos.titulo}</AlertDialogTitle>
             <AlertDialogDescription className="cuerpo-s text-texto-suave">{textos.detalle}</AlertDialogDescription>
@@ -237,36 +269,36 @@ export function MenuUsuario({
   )
 }
 
-/** B2 · El bloque del plan en el menú: fundadora, el plan, la barra de cupo y qué hacer. */
+/**
+ * AG2 · «Mi plan»: el único lugar del menú donde está el plan. Todo el renglón
+ * es un link a /precios: el estado (fundadora, plan, prueba), la barra de cupo,
+ * lo que viene y qué hacer («Pasate a un plan», «Renovar»). Mientras el plan no
+ * llega, o si está al día, igual está el renglón con «Ver planes y precios».
+ */
 function PlanEnElMenu({ estado }: { estado: ReturnType<typeof estadoEnElAvatar> }) {
   const porcentaje = estado.cupo && estado.cupo.total > 0 ? Math.min(100, Math.round((estado.cupo.usados / estado.cupo.total) * 100)) : 0
   return (
-    <div className="space-y-1.5 px-3 pb-3" data-plan-en-el-menu="">
-      {estado.fundadora && <p className="etiqueta text-accion">{DISTINTIVO_DEL_PLAN.fundadora}</p>}
-      <p className="cuerpo-s font-semibold text-texto">{estado.titulo}</p>
-      {estado.cupo && (
-        <div className="space-y-1">
-          <div
-            role="progressbar"
-            aria-label={DISTINTIVO_DEL_PLAN.cupoEtiqueta}
-            aria-valuemin={0}
-            aria-valuemax={estado.cupo.total}
-            aria-valuenow={estado.cupo.usados}
-            aria-valuetext={estado.cupo.texto}
-            className="h-1.5 overflow-hidden rounded-full bg-superficie-suave"
-          >
-            <div className={`h-full rounded-full ${porcentaje >= 100 ? 'bg-flojo' : 'bg-accion'}`} style={{ width: `${porcentaje}%` }} />
-          </div>
-          <p className="nota text-texto-suave">{estado.cupo.texto}</p>
-        </div>
-      )}
-      {estado.detalle && <p className={`nota ${estado.punto ? 'text-flojo' : 'text-texto-suave'}`}>{estado.detalle}</p>}
-      {estado.accion && (
-        <Link href={estado.accion.href} className="nota inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
-          {estado.accion.texto}
-        </Link>
-      )}
-    </div>
+    <DropdownMenuItem asChild className={`${ITEM} items-start py-2`}>
+      <Link href="/precios" data-plan-en-el-menu="">
+        <Wallet aria-hidden="true" strokeWidth={TRAZO_ICONO} className="mt-0.5" />
+        <span className="min-w-0 flex-1 space-y-1.5">
+          <span className="cuerpo-s block font-semibold text-texto">{CUENTA.miPlan}</span>
+          {estado.fundadora && <span className="etiqueta block text-accion">{DISTINTIVO_DEL_PLAN.fundadora}</span>}
+          {estado.titulo && <span className="cuerpo-s block text-texto">{estado.titulo}</span>}
+          {estado.cupo && (
+            <span className="block space-y-1">
+              {/* Sin role="progressbar": dentro de un renglón de menú no se anuncia; el texto del cupo lo dice. */}
+              <span aria-hidden="true" className="block h-1.5 overflow-hidden rounded-full bg-superficie-suave">
+                <span className={`block h-full rounded-full ${porcentaje >= 100 ? 'bg-flojo' : 'bg-accion'}`} style={{ width: `${porcentaje}%` }} />
+              </span>
+              <span className="nota block text-texto-suave">{estado.cupo.texto}</span>
+            </span>
+          )}
+          {estado.detalle && <span className={`nota block ${estado.punto ? 'text-flojo' : 'text-texto-suave'}`}>{estado.detalle}</span>}
+          <span className="nota block font-semibold text-accion">{estado.accion?.texto ?? CUENTA.miPlanVer}</span>
+        </span>
+      </Link>
+    </DropdownMenuItem>
   )
 }
 

@@ -7,11 +7,21 @@ import { expect, type Locator, type Page } from '@playwright/test'
  */
 export const DOCENTE = 'Irina'
 export const ALUMNA = 'Sofía'
+/** Los ids del seed de staging de los usuarios que los specs nombran. */
+const IDS_DEL_SEED: Record<string, string> = { [ALUMNA]: 'stg-demo-sofia' }
 /** Grupo Lengua de Irina (id 2), con la tarea "Prueba M1 · sin conexión". */
 export const GRUPO_LENGUA = { id: 2, codigo: 'ADVU7B' }
 
 /** Entra por el ingreso de desarrollo como el usuario cuyo nombre contiene `nombre`. */
 export async function entrarComo(page: Page, nombre: string) {
+  // /sign-in/dev lista sólo doce usuarios: los docentes sembrados por las corridas desplazan a los del seed.
+  // Con un id conocido se entra directo, sin depender de la lista.
+  const id = IDS_DEL_SEED[nombre]
+  if (id) {
+    await entrarConId(page, id)
+    await page.goto('/')
+    return
+  }
   await page.goto('/sign-in/dev')
   const boton = page.getByRole('button', { name: new RegExp(nombre) }).first()
   await expect(boton, 'El ingreso de desarrollo sólo existe con `npm run dev:staging`').toBeVisible()

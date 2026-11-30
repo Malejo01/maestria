@@ -3,11 +3,10 @@
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
 import { limpiarRespuesta } from '@/lib/ensayo'
-import { ENSAYO } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
-import { SIMULACRO } from '@/lib/textos'
 import { revanchaPermitida } from '@/lib/revancha'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
@@ -20,7 +19,6 @@ import { X, ChevronRight, ChevronLeft, Check, Pencil, Sparkles, Eye, Zap, AlertC
 import { useAppStore } from '@/lib/store'
 import { LaTeXRenderer } from './latex-renderer'
 import { ExplanationModal } from './explanation-modal'
-import { ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO } from '@/lib/textos'
 import { AyudaDeAtajos, PistaDeAtajos, useAtajosDeCuestionario, useEsEscritorio } from './quiz-atajos'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -891,7 +889,7 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
           {isGradingShortAnswer && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground px-1">
               <Cargando className="w-4 h-4" />
-              Corrigiendo con IA...
+              Corrigiendo tu respuesta...
             </div>
           )}
 

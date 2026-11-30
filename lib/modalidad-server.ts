@@ -1,6 +1,19 @@
 import { sql } from '@/lib/db'
 import { captureRouteFailure } from '@/lib/observability'
-import type { Modalidad } from '@/lib/modalidad'
+import { normalizarModalidad, type Modalidad } from '@/lib/modalidad'
+
+/**
+ * AG2 · La modalidad guardada del docente, o null (sin dato, sin la 050 o si la
+ * lectura falla): la barra es la misma de siempre. Nunca lanza.
+ */
+export async function leerModalidad(userId: string): Promise<Modalidad | null> {
+  try {
+    const filas = (await sql`SELECT to_jsonb(users) ->> 'modalidad' AS modalidad FROM users WHERE id = ${userId} LIMIT 1`) as { modalidad: string | null }[]
+    return normalizarModalidad(filas[0]?.modalidad)
+  } catch {
+    return null
+  }
+}
 
 /**
  * AC1 · Guarda la modalidad del docente en `users.modalidad` (050). Devuelve

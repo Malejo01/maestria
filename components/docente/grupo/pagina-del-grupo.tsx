@@ -1,24 +1,29 @@
 'use client'
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, Check, ClipboardCheck, Copy, Printer, RefreshCw, Send } from 'lucide-react'
+import { Check, ClipboardCheck, Copy, Lock, MoreHorizontal, Printer, RefreshCw, Send } from 'lucide-react'
 import { ArmarDiagnostico } from '@/components/docente/armar-diagnostico'
 import { CargaFallida } from '@/components/carga-fallida'
 import { formatScore } from '@/components/classroom-report-parts'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { Desplazable } from '@/components/sistema/desplazable'
+import { Migas } from '@/components/sistema/migas'
+import { ConfirmarCerrarGrupo } from '@/components/docente/grupo/confirmar-cerrar-grupo'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PESTANAS_DEL_GRUPO, rutaDePestana, type PestanaDelGrupo } from '@/lib/grupo-del-docente'
 import { pedirJson } from '@/lib/pedir-json'
-import { INFORME_IMPRESO, MIS_GRUPOS, PAGINA_DEL_GRUPO as T } from '@/lib/textos'
+import { INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
 import { DiagnosticosDelGrupo, useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
 import { MandarTareaAlGrupo } from './mandar-tarea-al-grupo'
+import { PracticaDeInvitados } from './practica-de-invitados'
 import { PlanillaDelGrupo, type OtroGrupo } from './planilla-del-grupo'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { TareasDelGrupo } from './tareas-del-grupo'
@@ -52,6 +57,8 @@ interface FilaDeGrupo extends OtroGrupo {
  * vieja de un aula (components/teacher-classrooms.tsx) y a la gestión plegada
  * de *Mis grupos*: todo lo que tenían vive acá.
  */
+const ITEM_DEL_MENU = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
+
 export function PaginaDelGrupo({
   grupo: inicial,
   pestana,
@@ -79,6 +86,14 @@ export function PaginaDelGrupo({
   const [mandando, setMandando] = useState(false)
   const [regenerando, setRegenerando] = useState(false)
   const [ocupado, setOcupado] = useState(false)
+  // AG5 · Cerrar un grupo pregunta antes.
+  const [cerrando, setCerrando] = useState(false)
+  // Los diálogos que se abren desde «Más» devuelven el foco al disparador (el ítem del menú ya no existe).
+  const masRef = useRef<HTMLButtonElement>(null)
+  const devolverFoco = (evento: Event) => {
+    evento.preventDefault()
+    masRef.current?.focus()
+  }
   const [aviso, setAviso] = useState<string | null>(nuevo ? T.nuevo : null)
 
   const { informe, error, leer: leerInforme } = useInformeDelGrupo(grupo.id)
@@ -121,7 +136,7 @@ export function PaginaDelGrupo({
     })
     setOcupado(false)
     if ('error' in respuesta) return setAviso(respuesta.error)
-    if (estado === 'closed') router.push('/teacher?vista=grupos')
+    if (estado === 'closed') router.push('/teacher?seccion=alumnos&vista=grupos')
     else releerTodo()
   }
 
@@ -165,19 +180,21 @@ export function PaginaDelGrupo({
         {copiado ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
         <span aria-live="polite">{copiado ? MIS_GRUPOS.copiado : MIS_GRUPOS.copiar}</span>
       </Boton>
-      <Boton variante="secundario" disabled={ocupado} onClick={() => setRegenerando(true)}>
-        <RefreshCw aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-        {T.regenerarCodigo}
-      </Boton>
     </div>
   )
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/teacher?vista=grupos" className="cuerpo-s inline-flex min-h-11 items-center gap-1 self-start text-texto-suave hover:text-texto">
-        <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-        {T.volver}
-      </Link>
+      {/* AG2: miga «Grupos > [Grupo]» (en particular, «Tu link para alumnos > [Grupo]»). */}
+      <Migas
+        migas={[
+          {
+            etiqueta: particular ? MIGAS.link : MIGAS.grupos,
+            href: '/teacher?seccion=alumnos&vista=grupos',
+          },
+          { etiqueta: grupo.nombre, href: null },
+        ]}
+      />
 
       <header className="flex flex-col gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6">
         {/* Hasta saber la modalidad no se pinta ni el link de curso ni el del particular: sin parpadeo. */}
@@ -214,20 +231,40 @@ export function PaginaDelGrupo({
                 {T.mandarTarea}
               </Boton>
             )}
-            {/* O9: el informe para imprimir lleva el orden y el filtro de la planilla. */}
-            <Boton variante="secundario" asChild>
-              <Link href={`/teacher/grupos/${grupo.id}/imprimir${consultaDePlanilla ? `?${consultaDePlanilla}` : ''}`}>
-                <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                {INFORME_IMPRESO.boton}
-              </Link>
-            </Boton>
-            <Boton
-              variante="secundario"
-              disabled={ocupado}
-              onClick={() => void cambiarEstado(grupo.estado === 'open' ? 'closed' : 'open')}
-            >
-              {grupo.estado === 'open' ? MIS_GRUPOS.cerrar : T.reabrir}
-            </Boton>
+            {grupo.estado === 'closed' && (
+              <Boton variante="secundario" disabled={ocupado} onClick={() => void cambiarEstado('open')}>
+                {T.reabrir}
+              </Boton>
+            )}
+            {/* AG: lo de uso poco frecuente va en «Más» para que Armar, Mandar tarea y Copiar link entren en 390 px. */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Boton ref={masRef} variante="icono" aria-label={T.mas} aria-disabled={ocupado || undefined} className="aria-disabled:opacity-60">
+                  <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                </Boton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-64 rounded-lg border-borde-fuerte p-2">
+                {/* O9: el informe para imprimir lleva el orden y el filtro de la planilla. */}
+                <DropdownMenuItem asChild className={ITEM_DEL_MENU}>
+                  <Link href={`/teacher/grupos/${grupo.id}/imprimir${consultaDePlanilla ? `?${consultaDePlanilla}` : ''}`}>
+                    <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                    {INFORME_IMPRESO.boton}
+                  </Link>
+                </DropdownMenuItem>
+                {grupo.estado === 'open' && (
+                  <>
+                    <DropdownMenuItem className={ITEM_DEL_MENU} disabled={ocupado} onSelect={() => setRegenerando(true)}>
+                      <RefreshCw aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                      {T.regenerarCodigo}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className={ITEM_DEL_MENU} disabled={ocupado} onSelect={() => setCerrando(true)}>
+                      <Lock aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                      {MIS_GRUPOS.cerrar}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
@@ -269,22 +306,24 @@ export function PaginaDelGrupo({
         </dl>
       )}
 
-      <nav aria-label={T.pestanas.etiqueta} className="-mx-4 flex gap-1 overflow-x-auto border-b border-borde px-4 sm:mx-0 sm:px-0">
-        {PESTANAS_DEL_GRUPO.map((p) => (
-          <Link
-            key={p}
-            href={rutaDePestana(grupo.id, p, new URLSearchParams(consulta?.toString() ?? ''))}
-            scroll={false}
-            aria-current={pestana === p ? 'page' : undefined}
-            className={cn(
-              'cuerpo-s -mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold',
-              pestana === p ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
-            )}
-          >
-            {T.pestanas[p](cantidades[p])}
-          </Link>
-        ))}
-      </nav>
+      <Desplazable className="-mx-4 border-b border-borde px-4 sm:mx-0 sm:px-0">
+        <nav aria-label={T.pestanas.etiqueta} className="flex gap-1">
+          {PESTANAS_DEL_GRUPO.map((p) => (
+            <Link
+              key={p}
+              href={rutaDePestana(grupo.id, p, new URLSearchParams(consulta?.toString() ?? ''))}
+              scroll={false}
+              aria-current={pestana === p ? 'page' : undefined}
+              className={cn(
+                'cuerpo-s -mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold',
+                pestana === p ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
+              )}
+            >
+              {T.pestanas[p](cantidades[p])}
+            </Link>
+          ))}
+        </nav>
+      </Desplazable>
 
       {error && !informe ? (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta">
@@ -300,16 +339,52 @@ export function PaginaDelGrupo({
           nombreDelGrupo={grupo.nombre}
           codigo={grupo.codigo}
           alumnos={alumnos}
+          cerrado={grupo.estado === 'closed'}
           otrosGrupos={otros}
           alCambiar={releerTodo}
         />
       ) : pestana === 'tareas' ? (
-        <TareasDelGrupo grupoId={grupo.id} tareas={informe.assignments} alCambiar={releerTodo} />
+        <TareasDelGrupo
+          grupoId={grupo.id}
+          tareas={informe.assignments}
+          alCambiar={releerTodo}
+          alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
+          cerrado={grupo.estado === 'closed'}
+        />
       ) : pestana === 'temas' ? (
-        <TemasDelGrupo temas={informe.topics} />
+        <TemasDelGrupo
+          temas={informe.topics}
+          alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
+          cerrado={grupo.estado === 'closed'}
+        />
       ) : (
-        <DiagnosticosDelGrupo grupoId={grupo.id} diagnosticos={listaDeDiagnosticos} cargando={diagnosticos === null} alCambiar={() => void leerDiagnosticos()} />
+        <DiagnosticosDelGrupo
+          grupoId={grupo.id}
+          diagnosticos={listaDeDiagnosticos}
+          cargando={diagnosticos === null}
+          alCambiar={() => void leerDiagnosticos()}
+          alArmar={
+            diagnosticos?.disponible && diagnosticos.grupo && grupo.estado === 'open'
+              ? () => setArmando(true)
+              : undefined
+          }
+          cerrado={grupo.estado === 'closed'}
+        />
       )}
+
+      <ConfirmarCerrarGrupo
+        nombre={cerrando ? grupo.nombre : null}
+        ocupado={ocupado}
+        alCerrarFoco={devolverFoco}
+        alCancelar={() => setCerrando(false)}
+        alConfirmar={() => {
+          setCerrando(false)
+          void cambiarEstado('closed')
+        }}
+      />
+
+      {/* AG8: opción secundaria, al pie. Sin la migración 055 no se dibuja. */}
+      <PracticaDeInvitados grupoId={grupo.id} />
 
       {diagnosticos?.grupo && (
         <ArmarDiagnostico
@@ -335,7 +410,7 @@ export function PaginaDelGrupo({
       />
 
       <Dialog open={regenerando} onOpenChange={setRegenerando}>
-        <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
+        <DialogContent className="rounded-lg border-borde sm:max-w-[440px]" onCloseAutoFocus={devolverFoco}>
           <DialogTitle className="titulo-m text-texto">{T.regenerarDialogo.titulo}</DialogTitle>
           <DialogDescription className="cuerpo-s text-texto-suave">{T.regenerarDialogo.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

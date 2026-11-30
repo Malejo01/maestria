@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Trash2, Users } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -36,10 +37,16 @@ export function TareasDelGrupo({
   grupoId,
   tareas,
   alCambiar,
+  alMandarTarea,
+  cerrado = false,
 }: {
   grupoId: number
   tareas: TareaDelInforme[]
   alCambiar: () => void
+  /** AG4 · El primer paso del vacío: abre «Mandar tarea» de la página del grupo. */
+  alMandarTarea?: () => void
+  /** AG4 · Con el grupo cerrado el vacío dice por qué no hay botón. */
+  cerrado?: boolean
 }) {
   const [error, setError] = useState<string | null>(null)
   const [ocupada, setOcupada] = useState<number | null>(null)
@@ -144,7 +151,13 @@ export function TareasDelGrupo({
           {error}
         </p>
       )}
-      {delGrupo.length === 0 && <p className="cuerpo-s text-texto-suave">{T.vacio}</p>}
+      {delGrupo.length === 0 && (
+        <EstadoVacio
+          titulo={T.vacio.titulo}
+          detalle={cerrado ? T.vacio.cerrado : T.vacio.detalle}
+          accion={alMandarTarea && <Boton onClick={alMandarTarea}>{T.vacio.mandar}</Boton>}
+        />
+      )}
 
       <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]">
         {delGrupo.map((tarea) => {

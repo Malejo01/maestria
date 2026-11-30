@@ -6,6 +6,8 @@ import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
+import Link from 'next/link'
+import { ProbarConEjemplo, useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tarea'
 import { pasoActual } from '@/lib/arranque-docente'
@@ -30,6 +32,8 @@ interface Props {
   onArmar: () => void
   /** Cambia cuando el docente creó o borró algo: se relee. */
   refrescarCon: unknown
+  /** AG3 · Avisa qué muestra el arranque ahora (lo usa el inicio para no repetir sus pasos). */
+  alMostrar?: (mostrar: 'lista' | 'listo' | null) => void
   /** Lo que se dibuja cuando el arranque no corresponde (el onboarding de siempre). */
   children?: ReactNode
 }
@@ -40,7 +44,7 @@ interface Props {
  * reemplaza a los primeros pasos de siempre; cuando no corresponde, dibuja
  * `children` (los primeros pasos), así un docente que ya arrancó no pierde nada.
  */
-export function ArranqueGuiado({ tareas, onSubirPrograma, onArmar, refrescarCon, children }: Props) {
+export function ArranqueGuiado({ tareas, onSubirPrograma, onArmar, refrescarCon, alMostrar, children }: Props) {
   const [datos, setDatos] = useState<Respuesta | null>(null)
   const [fallo, setFallo] = useState(false)
   const [mandando, setMandando] = useState<TeacherQuiz | null>(null)
@@ -79,6 +83,14 @@ export function ArranqueGuiado({ tareas, onSubirPrograma, onArmar, refrescarCon,
       window.removeEventListener(EVENTO_TAREA_MANDADA, alMandar)
     }
   }, [leer])
+
+  // Si la lectura falla, el arranque no corresponde (null): el inicio no se queda esperando.
+  const estadoDelEjemplo = useMateriaDeEjemplo()
+  const ejemplo = estadoDelEjemplo?.ejemplos[0] ?? null
+  const mostrarAhora = datos ? datos.arranque.mostrar : fallo ? null : undefined
+  useEffect(() => {
+    if (mostrarAhora !== undefined) alMostrar?.(mostrarAhora)
+  }, [mostrarAhora, alMostrar])
 
   // Si falla la lectura, los primeros pasos de siempre: el panel no se queda sin guía.
   if (fallo && !datos) return <>{children}</>
@@ -131,9 +143,23 @@ export function ArranqueGuiado({ tareas, onSubirPrograma, onArmar, refrescarCon,
       </h2>
 
       <ol className="space-y-3">
-        <Paso numero={1} hecho={arranque.hechos.programa} actual={actual === 1} titulo={T.pasos.programa.titulo} detalle={T.pasos.programa.detalle}>
+        <Paso
+          numero={1}
+          hecho={arranque.hechos.programa}
+          actual={actual === 1}
+          titulo={T.pasos.programa.titulo}
+          detalle={ejemplo ? T.pasos.programa.detalleConEjemplo : T.pasos.programa.detalle}
+        >
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Boton onClick={onSubirPrograma}>{T.pasos.programa.boton}</Boton>
+            {/* AG · Con el ejemplo creado, lo primero es mirarlo; subir el propio queda como segunda opción. */}
+            {ejemplo?.grupoId && (
+              <Boton asChild>
+                <Link href={`/teacher/grupos/${ejemplo.grupoId}`}>{T.pasos.programa.verEjemplo}</Link>
+              </Boton>
+            )}
+            <Boton variante={ejemplo?.grupoId ? 'secundario' : 'principal'} onClick={onSubirPrograma}>
+              {T.pasos.programa.boton}
+            </Boton>
             {cargamelo && (
               <Boton asChild variante="secundario" className="gap-1.5">
                 <a href={cargamelo} target="_blank" rel="noopener noreferrer">
@@ -143,6 +169,8 @@ export function ArranqueGuiado({ tareas, onSubirPrograma, onArmar, refrescarCon,
               </Boton>
             )}
           </div>
+          {/* AG9 · V2: ver cómo queda antes de subir nada. Se oculta si ya hay un ejemplo. */}
+          <ProbarConEjemplo />
         </Paso>
         <Paso numero={2} hecho={arranque.hechos.aprobado} actual={actual === 2} titulo={T.pasos.aprobado.titulo} detalle={T.pasos.aprobado.detalle}>
           <Boton onClick={onArmar}>{T.pasos.aprobado.boton}</Boton>

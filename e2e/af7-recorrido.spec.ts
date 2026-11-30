@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { ALUMNA, entrarComo, entrarConId, marca, responderUna, simularGeneracion } from './ayudas'
+import { entrarConId, marca, responderUna, simularGeneracion } from './ayudas'
 import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
 
 /**
@@ -260,7 +260,7 @@ for (const { perfil, id, modalidad } of PASADAS) {
       expect(materia.ok(), await materia.text()).toBe(true)
 
       // ── Mis alumnos y agregar alumno ─────────────────────────────────────
-      await page.goto('/teacher')
+      await page.goto('/teacher?seccion=alumnos&vista=alumnos')
       await expect(page.getByRole('heading', { name: 'Mis alumnos' }).or(page.getByText('Mis alumnos').first()).first()).toBeVisible({ timeout: 60_000 })
       await pantalla(page, perfil, notas, 'mis-alumnos')
 
@@ -273,11 +273,10 @@ for (const { perfil, id, modalidad } of PASADAS) {
 
       // ── Mis grupos: el grupo nace al mandar la tarea; acá se mira la pestaña ──
       await page.goto('/teacher?vista=grupos')
-      const pestanaDeGrupos = page.getByRole('link', {
-        name: modalidad === 'particular' ? MIS_GRUPOS.particular.pestana : MIS_GRUPOS.pestanas.grupos,
-      })
-      await expect(pestanaDeGrupos.first(), 'la pestaña de grupos según la modalidad').toBeVisible({ timeout: 60_000 })
-      if (modalidad === 'curso') await expect(page.getByText(MIS_GRUPOS.particular.pestana)).toHaveCount(0)
+      // AG2: ya no hay pestañas; la pantalla se llama «Mis grupos» (en el particular, «Tu link para alumnos»).
+      const titulo = page.getByRole('heading', { level: 1, name: modalidad === 'particular' ? MIS_GRUPOS.tituloParticular : MIS_GRUPOS.titulo })
+      await expect(titulo, 'el título de grupos según la modalidad').toBeVisible({ timeout: 60_000 })
+      if (modalidad === 'curso') await expect(page.getByText(MIS_GRUPOS.tituloParticular)).toHaveCount(0)
       await pantalla(page, perfil, notas, 'mis-grupos-vacio')
 
       // ── Mis materias ─────────────────────────────────────────────────────
@@ -327,6 +326,7 @@ for (const { perfil, id, modalidad } of PASADAS) {
       await expect(page.locator('[data-contador-revisadas]')).toHaveText('0 de 5 revisadas', { timeout: 30_000 })
       await pantalla(page, perfil, notas, 'tareas-revisa-y-aproba')
       await page.getByRole('button', { name: /Aprobar todas y mandar/ }).click()
+      await page.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }).click()
       const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
       await expect(mandar).toBeVisible({ timeout: 30_000 })
       await pantalla(page, perfil, notas, 'tareas-mandar')
@@ -380,7 +380,8 @@ test.describe('AF7 · /history de una alumna con cuenta', () => {
     mkdirSync(carpeta, { recursive: true })
     for (const archivo of readdirSync(carpeta)) if (/\.png$/.test(archivo)) rmSync(`${carpeta}/${archivo}`)
     const notas: Nota[] = []
-    await entrarComo(page, ALUMNA)
+    // Por id: /sign-in/dev lista sólo doce usuarios y los docentes sembrados por las corridas desplazan a Sofía.
+    await entrarConId(page, 'stg-demo-sofia')
     await page.goto('/history')
     await expect(page.getByRole('heading', { name: 'Mi progreso' })).toBeVisible({ timeout: 60_000 })
     await page.waitForLoadState('networkidle').catch(() => undefined)

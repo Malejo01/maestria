@@ -1,13 +1,13 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, Share2 } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { pedirJson } from '@/lib/pedir-json'
 import { LARGO_MAXIMO_PROXIMOS_PASOS, nombreCorto } from '@/lib/informe-familia'
-import { INFORME_FAMILIA as T } from '@/lib/textos'
+import { CONFIRMAR, INFORME_FAMILIA as T } from '@/lib/textos'
 
 interface LinkActivo {
   id: number
@@ -32,6 +32,23 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   const [error, setError] = useState<string | null>(null)
   const [activos, setActivos] = useState<LinkActivo[]>([])
   const url = `/api/teacher/alumnos/${encodeURIComponent(userId)}/informes`
+  // AG5: dejar de compartir no se deshace (el link deja de abrir), así que primero se pregunta.
+  const [porRevocar, setPorRevocar] = useState<number | null>(null)
+  const [errorAlRevocar, setErrorAlRevocar] = useState<string | null>(null)
+  // El foco vuelve al botón que abrió la confirmación (o, si el link ya no está, a la lista).
+  const disparadores = useRef(new Map<number, HTMLButtonElement>())
+  const lista = useRef<HTMLElement>(null)
+  const devolverFoco = useRef<number | 'lista' | null>(null)
+  useEffect(() => {
+    if (porRevocar !== null || devolverFoco.current === null) return
+    const destino = devolverFoco.current === 'lista' ? lista.current : (disparadores.current.get(devolverFoco.current) ?? lista.current)
+    devolverFoco.current = null
+    destino?.focus()
+  }, [porRevocar, activos])
+  const cancelarRevocar = (id: number) => {
+    devolverFoco.current = id
+    setPorRevocar(null)
+  }
 
   const leer = useCallback(async () => {
     const res = await pedirJson<{ disponible: boolean; links: LinkActivo[] }>(url)
@@ -76,7 +93,11 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   }
 
   async function revocar(id: number) {
-    await pedirJson(`/api/teacher/informes/${id}`, { method: 'DELETE' })
+    setErrorAlRevocar(null)
+    const respuesta = await pedirJson(`/api/teacher/informes/${id}`, { method: 'DELETE' })
+    devolverFoco.current = 'error' in respuesta ? id : 'lista'
+    setPorRevocar(null)
+    if ('error' in respuesta) setErrorAlRevocar(CONFIRMAR.revocarInforme.fallo)
     void leer()
   }
 
@@ -96,7 +117,16 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
           }
         }}
       >
-        <DialogContent className="max-w-lg">
+        <DialogContent
+          className="max-w-lg"
+          // Escape cierra sólo la confirmación, no todo el cuadro.
+          onEscapeKeyDown={(e) => {
+            if (porRevocar !== null) {
+              e.preventDefault()
+              cancelarRevocar(porRevocar)
+            }
+          }}
+        >
           <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
           <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle}</DialogDescription>
           {link ? (
@@ -139,27 +169,49 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
               )}
             </form>
           )}
-          <section className="space-y-2 border-t border-borde pt-3">
+          <section ref={lista} tabIndex={-1} className="space-y-2 border-t border-borde pt-3 outline-none">
             <h3 className="cuerpo-s font-bold text-texto">{T.activos}</h3>
             {activos.length === 0 ? (
               <p className="nota text-texto-suave">{T.sinActivos}</p>
             ) : (
               <ul className="space-y-1">
                 {activos.map((a) => (
-                  <li key={a.id} className="flex items-center justify-between gap-2">
+                  <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
                     <span className="nota text-texto-suave">
                       {T.venceEl(fecha(a.venceEl))} · {a.vistoEl ? T.visto : T.noVisto}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => revocar(a.id)}
-                      className="nota inline-flex min-h-11 items-center font-semibold text-accion hover:text-accion-hover"
-                    >
-                      {T.revocar}
-                    </button>
+                    {porRevocar === a.id ? null : (
+                      <button
+                        type="button"
+                        ref={(el) => {
+                          if (el) disparadores.current.set(a.id, el)
+                          else disparadores.current.delete(a.id)
+                        }}
+                        onClick={() => setPorRevocar(a.id)}
+                        className="nota inline-flex min-h-11 items-center font-semibold text-accion hover:text-accion-hover"
+                      >
+                        {T.revocar}
+                      </button>
+                    )}
+                    {porRevocar === a.id && (
+                      <div role="alertdialog" aria-label={T.revocar} className="flex w-full flex-col gap-2 rounded-md border border-borde bg-superficie-suave p-3">
+                        <p className="nota text-texto">{CONFIRMAR.revocarInforme.pregunta}</p>
+                        <div className="flex flex-wrap gap-2">
+                          <Boton variante="secundario" autoFocus onClick={() => cancelarRevocar(a.id)}>
+                            {CONFIRMAR.revocarInforme.no}
+                          </Boton>
+                          <Boton onClick={() => void revocar(a.id)}>{CONFIRMAR.revocarInforme.si}</Boton>
+                        </div>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
+            )}
+            {errorAlRevocar && (
+              <p role="alert" className="nota text-flojo">
+                {errorAlRevocar}
+              </p>
             )}
           </section>
         </DialogContent>

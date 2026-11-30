@@ -8,6 +8,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { agruparPorDia, contarNoLeidos } from '@/lib/avisos/armar'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
+import { publicarSinLeer, usePedidosDeApertura } from '@/lib/avisos/almacen'
 import { pedirJson } from '@/lib/pedir-json'
 import { AVISOS } from '@/lib/textos'
 
@@ -51,6 +52,20 @@ export function Campanita({ endpoint, vacio, vacioDetalle }: { endpoint: string;
   const avisos = datos?.avisos ?? []
   const sinLeer = contarNoLeidos(avisos)
   const ahora = new Date()
+
+  // AG3 · Comparte el conteo con «Para hoy» y se abre cuando éste lo pide (el foco vuelve al botón al cerrar).
+  const cargado = datos !== null
+  useEffect(() => {
+    if (cargado) publicarSinLeer(sinLeer)
+  }, [cargado, sinLeer])
+  const pedidos = usePedidosDeApertura()
+  const pedidosVistos = useRef(pedidos)
+  useEffect(() => {
+    if (pedidos !== pedidosVistos.current) {
+      pedidosVistos.current = pedidos
+      setAbierta(true)
+    }
+  }, [pedidos])
 
   function marcarTodo() {
     setDatos((prev) => (prev ? { ...prev, avisos: prev.avisos.map((a) => ({ ...a, noLeido: false })) } : prev))

@@ -1,0 +1,71 @@
+/**
+ * AG3 · El inicio del docente como centro. Puro: de lo que ya leen el panel y
+ * «Esta semana», qué es urgente y en qué orden. Los textos salen de
+ * lib/textos.ts (INICIO_DOCENTE); acá sólo se decide qué entra y cómo se ordena.
+ */
+import { INICIO_DOCENTE as T } from '@/lib/textos'
+
+export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'avisos'
+
+export interface EntradaDelInicio {
+  /** Exámenes de los próximos 14 días (de «Esta semana»), el más cercano primero. */
+  examenes: { clave: string; frase: string; dias: number; nombre?: string }[]
+  /** Tareas guardadas que quedaron en «Revisá y aprobá». */
+  tareasSinAprobar: number
+  /** La primera de ellas: «Revisar» lleva directo a su revisión. */
+  primeraSinAprobar?: number | null
+  alumnosTotal: number
+  /** Nombres de los alumnos que no practicaron en los últimos 7 días. */
+  sinPracticar: string[]
+  avisosSinLeer: number
+  /** Lo que el arranque guiado muestra ahora (lib/arranque-docente.ts), o null si no corresponde. */
+  arranque: 'lista' | 'listo' | null
+}
+
+export interface Urgente {
+  clave: string
+  tipo: TipoDeUrgente
+  texto: string
+  boton: string
+  /** El nombre accesible del botón: dice a qué lleva, no sólo «Revisar». */
+  etiqueta: string
+  /** A dónde lleva; null = abre la campanita. */
+  href: string | null
+}
+
+export interface Inicio {
+  urgentes: Urgente[]
+  /** Los accesos directos (agregar alumno, armar tarea, mis materias). */
+  accesos: boolean
+}
+
+/** Más que esto es una lista, no un vistazo. */
+export const MAXIMO_DE_EXAMENES_EN_EL_INICIO = 2
+
+function fraseDeLosQueNoPracticaron(nombres: string[]): string {
+  const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n.trim()
+  const [a, b, ...resto] = nombres.map(primerNombre)
+  if (nombres.length === 1) return T.sinPracticar.uno(a)
+  if (nombres.length === 2) return T.sinPracticar.dos(a, b)
+  return T.sinPracticar.varios(a, b, resto.length)
+}
+
+export function armarInicio(e: EntradaDelInicio): Inicio {
+  // Mientras el arranque guía (lista), él ya pide la tarea y que practiquen: no se repite.
+  const conArranque = e.arranque === 'lista'
+  const urgentes: Urgente[] = []
+
+  for (const examen of [...e.examenes].sort((a, b) => a.dias - b.dias).slice(0, MAXIMO_DE_EXAMENES_EN_EL_INICIO)) {
+    urgentes.push({ clave: `examen-${examen.clave}`, tipo: 'examen', texto: examen.frase, boton: T.examen.boton, etiqueta: examen.nombre ? T.examen.etiqueta(examen.nombre) : T.examen.boton, href: '/teacher?seccion=tareas&armar=1' })
+  }
+  if (!conArranque && e.tareasSinAprobar > 0) {
+    urgentes.push({ clave: 'sin-aprobar', tipo: 'sinAprobar', texto: T.sinAprobar.texto(e.tareasSinAprobar), boton: T.sinAprobar.boton, etiqueta: T.sinAprobar.etiqueta(e.tareasSinAprobar), href: e.primeraSinAprobar ? `/teacher?seccion=tareas&revisar=${e.primeraSinAprobar}` : '/teacher?seccion=tareas' })
+  }
+  if (!conArranque && e.alumnosTotal > 0 && e.sinPracticar.length > 0) {
+    urgentes.push({ clave: 'sin-practicar', tipo: 'sinPracticar', texto: fraseDeLosQueNoPracticaron(e.sinPracticar), boton: T.sinPracticar.boton, etiqueta: T.sinPracticar.etiqueta, href: '#esta-semana-titulo' })
+  }
+  if (e.avisosSinLeer > 0) {
+    urgentes.push({ clave: 'avisos', tipo: 'avisos', texto: T.avisos.texto(e.avisosSinLeer), boton: T.avisos.boton, etiqueta: T.avisos.etiqueta(e.avisosSinLeer), href: null })
+  }
+  return { urgentes, accesos: !conArranque }
+}

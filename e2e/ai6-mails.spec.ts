@@ -214,6 +214,7 @@ test('3 · con materia y sin práctica, «día 5» → mandar la tarea a 2 alumn
   await expect(page.getByText('Guardadas (1)')).toBeVisible({ timeout: 120_000 })
   await page.getByRole('button', { name: 'Revisá y aprobá' }).first().click()
   await page.getByRole('button', { name: /Aprobar todas y mandar/ }).click()
+  await page.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }).click()
   await page.getByRole('dialog', { name: 'Mandar la tarea' }).getByRole('button', { name: 'Mandar la tarea' }).click()
   await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
   const link = await page.getByRole('dialog').getByRole('textbox').first().inputValue()

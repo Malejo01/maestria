@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { BookOpen, Zap } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -27,6 +28,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { computeHistoryStats } from '@/lib/history-stats'
 import { DIAGNOSTIC_DATE } from '@/lib/diagnostic-report'
 import { useAppStore } from '@/lib/store'
+import { ComoFunciona } from '@/components/sistema/como-funciona'
 import type {
   WeakPoint,
   QuizAttempt,
@@ -311,7 +313,10 @@ function HistoryPageContent() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="titulo-l text-texto">{MI_PROGRESO.titulo}</h1>
+        <div className="flex items-center gap-1">
+          <h1 className="titulo-l text-texto">{MI_PROGRESO.titulo}</h1>
+          <ComoFunciona guia="practicar-y-mi-progreso" soloIcono />
+        </div>
         <p className="cuerpo-s mt-1 text-texto-suave">{MI_PROGRESO.detalle}</p>
       </div>
 
@@ -386,16 +391,20 @@ function HistoryPageContent() {
                 </h2>
 
                 {filteredAttempts.length === 0 ? (
-                  <div className="flex flex-col items-center gap-4 rounded-lg border border-borde bg-superficie-tarjeta p-8 text-center">
-                    <p className="cuerpo-s text-texto-suave">
-                      {attempts.length === 0 ? MI_PROGRESO.sinIntentos : MI_PROGRESO.sinCoincidencias}
-                    </p>
-                    {attempts.length === 0 && (
-                      <Boton asChild>
-                        <Link href="/">{MI_PROGRESO.empezar}</Link>
-                      </Boton>
-                    )}
-                  </div>
+                  attempts.length === 0 ? (
+                    <EstadoVacio
+                      nivel="h3"
+                      titulo={MI_PROGRESO.sinIntentos}
+                      detalle={MI_PROGRESO.vacio.detalle}
+                      accion={
+                        <Boton asChild>
+                          <Link href="/">{MI_PROGRESO.empezar}</Link>
+                        </Boton>
+                      }
+                    />
+                  ) : (
+                    <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-8 text-center text-texto-suave">{MI_PROGRESO.sinCoincidencias}</p>
+                  )
                 ) : (
                   <ul className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(320px,1fr))]">
                     {filteredAttempts.slice(0, cuantosIntentos).map((attempt) => (

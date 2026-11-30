@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { MessageSquareWarning } from 'lucide-react'
+import { ChevronDown, MessageSquareWarning } from 'lucide-react'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
@@ -10,6 +10,7 @@ import { numeroDePregunta } from '@/lib/reportes'
 import type { ReporteParaLeer } from '@/lib/reportes-server'
 import { rutaDeRevision } from '@/lib/tarea-docente'
 import { REPORTES_DEL_GRUPO as T } from '@/lib/textos'
+import { cn } from '@/lib/utils'
 
 /**
  * M6: en la página del grupo, lo que reportaron sus alumnos en las tareas de
@@ -18,6 +19,8 @@ import { REPORTES_DEL_GRUPO as T } from '@/lib/textos'
  */
 export function ReportesDelGrupo({ grupoId }: { grupoId: number }) {
   const [reportes, setReportes] = useState<ReporteParaLeer[]>([])
+  // AG · Plegado a una línea: el aviso avisa, el detalle se abre si hace falta.
+  const [abierto, setAbierto] = useState(false)
 
   useEffect(() => {
     let vigente = true
@@ -34,13 +37,22 @@ export function ReportesDelGrupo({ grupoId }: { grupoId: number }) {
   return (
     <section
       aria-label={T.titulo(reportes.length)}
-      className="flex flex-col gap-3 rounded-lg border border-flojo bg-flojo-fondo p-4"
+      className="flex flex-col gap-3 rounded-lg border border-flojo bg-flojo-fondo px-4 py-1"
     >
-      <h2 className="cuerpo-s flex items-center gap-2 font-bold text-texto">
-        <MessageSquareWarning aria-hidden="true" className="size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
-        {T.titulo(reportes.length)}
+      <h2 className="cuerpo-s font-bold text-texto">
+        <button
+          type="button"
+          aria-expanded={abierto}
+          aria-controls={`reportes-del-grupo-${grupoId}`}
+          onClick={() => setAbierto((v) => !v)}
+          className="flex min-h-11 w-full items-center gap-2 text-left"
+        >
+          <MessageSquareWarning aria-hidden="true" className="size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+          <span className="flex-1">{T.titulo(reportes.length)}</span>
+          <ChevronDown aria-hidden="true" className={cn('size-5 shrink-0 text-texto-suave transition-transform', abierto && 'rotate-180')} strokeWidth={TRAZO_ICONO} />
+        </button>
       </h2>
-      <ul className="flex flex-col gap-3">
+      <ul id={`reportes-del-grupo-${grupoId}`} className={cn('flex flex-col gap-3 pb-3', !abierto && 'hidden')}>
         {reportes.map((r) => {
           const numero = numeroDePregunta(r.dondeQuedo.preguntaIndice)
           return (

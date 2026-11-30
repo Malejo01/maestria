@@ -1,17 +1,17 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ChevronDown, ExternalLink } from 'lucide-react'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { SubirPrograma } from '@/components/docente/subir-programa'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tarea'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { textoParaCopiar, type FilaDeLaSemana } from '@/lib/esta-semana'
-import type { EstaSemana as Datos } from '@/lib/esta-semana-server'
-import { pedirJson } from '@/lib/pedir-json'
+import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
 import { ESTA_SEMANA as T, MIS_ALUMNOS } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -21,20 +21,29 @@ import { cn } from '@/lib/utils'
  * resumen» para el WhatsApp del profe. Si nadie practicó, el link de la
  * última tarea para reenviarlo. Sin alumnos no se dibuja (el arranque guía).
  */
-export function EstaSemana({ refrescarCon }: { refrescarCon?: unknown }) {
-  const [datos, setDatos] = useState<Datos | null>(null)
+export function EstaSemana({
+  refrescarCon,
+  lectura,
+  sinExamenes = false,
+}: {
+  refrescarCon?: unknown
+  /** AG3 · La lectura ya hecha por el inicio del docente: no se vuelve a pedir. */
+  lectura?: LecturaDeLaSemana
+  /** AG3 · Los exámenes que se acercan ya están arriba, en «Para hoy». */
+  sinExamenes?: boolean
+}) {
+  const propia = useEstaSemana(refrescarCon, !lectura)
+  const { datos, fallo, leer } = lectura ?? propia
   const [copiado, setCopiado] = useState<'nada' | 'resumen' | 'link' | 'fallo'>('nada')
   // AE3: la materia sin programa cuyo temario se está subiendo.
   const [subiendo, setSubiendo] = useState<number | null>(null)
-
-  const leer = useCallback(async () => {
-    const res = await pedirJson<Datos>('/api/teacher/esta-semana')
-    if (!('error' in res)) setDatos(res.data)
-  }, [])
-
+  // AG · En el celular la lista por alumno va plegada: la frase ya resume la semana.
+  const [detalleAbierto, setDetalleAbierto] = useState(false)
   useEffect(() => {
-    void leer()
-  }, [leer, refrescarCon])
+    const abrir = () => setDetalleAbierto(true)
+    window.addEventListener(EVENTO_VER_DETALLE_SEMANA, abrir)
+    return () => window.removeEventListener(EVENTO_VER_DETALLE_SEMANA, abrir)
+  }, [])
 
   const mensaje = useMemo(() => {
     const tarea = datos?.ultimaTarea
@@ -48,8 +57,36 @@ export function EstaSemana({ refrescarCon }: { refrescarCon?: unknown }) {
     })
   }, [datos])
 
-  // Una falla de esta tarjeta no tapa el panel: simplemente no aparece.
-  if (!datos || datos.resumen.total === 0) return null
+  // AG4 · Nunca en blanco: si falla la lectura o todavía no hay alumnos, lo dice y ofrece el paso.
+  if (!datos && fallo) {
+    return (
+      <EstadoVacio
+        data-esta-semana-vacia="error"
+        titulo={T.titulo}
+        detalle={T.fallo.detalle}
+        accion={
+          <Boton variante="secundario" onClick={() => void leer()}>
+            {T.fallo.reintentar}
+          </Boton>
+        }
+      />
+    )
+  }
+  if (!datos) return null
+  if (datos.resumen.total === 0) {
+    return (
+      <EstadoVacio
+        data-esta-semana-vacia="sin-alumnos"
+        titulo={T.titulo}
+        detalle={T.vacio.detalle}
+        accion={
+          <Boton asChild>
+            <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1">{T.vacio.agregar}</Link>
+          </Boton>
+        }
+      />
+    )
+  }
   const { resumen } = datos
 
   async function copiar(texto: string, que: 'resumen' | 'link') {
@@ -74,7 +111,7 @@ export function EstaSemana({ refrescarCon }: { refrescarCon?: unknown }) {
           {resumen.frase}
         </p>
 
-        {(datos.examenes?.length ?? 0) > 0 && (
+        {!sinExamenes && (datos.examenes?.length ?? 0) > 0 && (
           <ul aria-label={T.examenes} className="space-y-1" data-examenes>
             {(datos.examenes ?? []).map((examen) => (
               <li key={examen.clave} className="cuerpo-s font-semibold text-texto">
@@ -84,7 +121,19 @@ export function EstaSemana({ refrescarCon }: { refrescarCon?: unknown }) {
           </ul>
         )}
 
-        <ul className="divide-y divide-borde rounded-md border border-borde">
+        {resumen.filas.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={detalleAbierto}
+            aria-controls="esta-semana-detalle"
+            onClick={() => setDetalleAbierto((v) => !v)}
+            className="cuerpo-s inline-flex min-h-11 items-center gap-1.5 rounded-sm font-semibold text-accion hover:text-accion-hover sm:hidden"
+          >
+            {detalleAbierto ? T.ocultarDetalle : T.verDetalle(resumen.filas.length)}
+            <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', detalleAbierto && 'rotate-180')} strokeWidth={TRAZO_ICONO} />
+          </button>
+        )}
+        <ul id="esta-semana-detalle" className={cn('divide-y divide-borde rounded-md border border-borde sm:block', !detalleAbierto && 'hidden')}>
           {resumen.filas.map((fila, i) => (
             <FilaAlumno key={`${fila.nombre}-${i}`} fila={fila} />
           ))}

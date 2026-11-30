@@ -1,4 +1,5 @@
 import { isAdminEmail } from '@/lib/ai-rate-limit'
+import type { Modalidad } from '@/lib/modalidad'
 import type { UserRole } from '@/lib/types'
 
 /** Lo que el caparazón necesita saber de quién está mirando. */
@@ -13,6 +14,8 @@ export interface QuienEntro {
    * muestra los links a esas pantallas; ellas se protegen solas (404 al resto).
    */
   esAdmin: boolean
+  /** AG2 · Cómo da clases el docente (la barra llama «Grupos» o «Alumnos» a su destino). null si no se sabe. */
+  modalidad?: Modalidad | null
 }
 
 /**
@@ -21,6 +24,7 @@ export interface QuienEntro {
  */
 export function quienEntroDe(
   viewer: { displayName: string; email: string | null; role: UserRole | null; isGuest: boolean } | null,
+  modalidad: Modalidad | null = null,
 ): QuienEntro | null {
   if (!viewer) return null
   return {
@@ -29,5 +33,6 @@ export function quienEntroDe(
     rol: viewer.role,
     esInvitado: viewer.isGuest,
     esAdmin: !viewer.isGuest && isAdminEmail(viewer.email),
+    modalidad,
   }
 }

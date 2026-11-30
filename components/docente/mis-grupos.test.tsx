@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MisGrupos } from './mis-grupos'
 import { MIS_GRUPOS } from '@/lib/textos'
 
@@ -75,5 +75,36 @@ describe('MisGrupos — según la modalidad (AF1)', () => {
     render(<MisGrupos materias={[]} modalidad="curso" />)
     expect(await screen.findByText(/Falló de prueba/)).toBeTruthy()
     expect(screen.queryByText(MIS_GRUPOS.vacio.titulo)).toBeNull()
+  })
+})
+
+describe('MisGrupos — búsqueda y filtro (AG)', () => {
+  const muchos = () => Array.from({ length: 8 }, (_, i) => fila(i + 1, `Grupo ${i + 1}`, { teacher_program_id: i < 4 ? 1 : 2, subject_name: i < 4 ? 'Física de Prueba' : 'Química de Prueba' }))
+
+  it('con 6 grupos o menos no hay búsqueda', async () => {
+    simular(muchos().slice(0, 6))
+    render(<MisGrupos materias={[]} />)
+    await screen.findByRole('link', { name: 'Abrir el grupo Grupo 1' })
+    expect(screen.queryByRole('searchbox')).toBeNull()
+  })
+
+  it('con más de 6 busca por nombre y, sin resultados, ofrece limpiar', async () => {
+    simular(muchos())
+    render(<MisGrupos materias={[]} />)
+    const caja = await screen.findByRole('searchbox')
+    fireEvent.change(caja, { target: { value: 'Grupo 3' } })
+    expect(screen.getAllByRole('link', { name: /Abrir el grupo/ })).toHaveLength(1)
+    fireEvent.change(caja, { target: { value: 'zzz' } })
+    expect(screen.getByText(MIS_GRUPOS.busqueda.ningunoCoincide)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: MIS_GRUPOS.busqueda.limpiar }))
+    expect(screen.getAllByRole('link', { name: /Abrir el grupo/ })).toHaveLength(8)
+  })
+
+  it('filtra por materia', async () => {
+    simular(muchos())
+    render(<MisGrupos materias={[]} />)
+    const lista = await screen.findByRole('combobox')
+    fireEvent.change(lista, { target: { value: '2' } })
+    expect(screen.getAllByRole('link', { name: /Abrir el grupo/ })).toHaveLength(4)
   })
 })

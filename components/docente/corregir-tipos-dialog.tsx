@@ -11,8 +11,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { aplicables, aplicarPropuestas, type PropuestaDeCorreccion } from '@/lib/corregir-tipos'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
-import { CORREGIR_TIPOS as T, TIPO_INCOHERENTE } from '@/lib/textos'
+import { CORREGIR_TIPOS as T, TIPO_INCOHERENTE, ERRORES } from '@/lib/textos'
 import type { Question } from '@/lib/types'
+import { textoDelError } from '@/lib/mensaje-de-error'
 
 /**
  * N2: el diálogo de antes → después. Pide las propuestas al servidor (que NO
@@ -64,7 +65,7 @@ export function CorregirTiposDialog({
           return
         }
         if (!res.ok || !Array.isArray(data?.propuestas)) {
-          setError(typeof data?.error === 'string' ? data.error : `HTTP ${res.status}`)
+          setError(typeof data?.error === 'string' ? textoDelError(data.error, ERRORES.corregirTipos) : ERRORES.corregirTipos)
           return
         }
         const lista = data.propuestas as PropuestaDeCorreccion[]
@@ -72,7 +73,7 @@ export function CorregirTiposDialog({
         setPropuestas(lista)
         setElegidas(new Set(aplicables(lista).map((p) => p.indice)))
       } catch (e) {
-        if (vigente) setError(e instanceof Error ? e.message : 'Error de red')
+        if (vigente) setError(textoDelError(e, ERRORES.corregirTipos))
       }
     })()
     return () => {

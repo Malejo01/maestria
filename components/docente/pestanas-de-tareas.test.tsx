@@ -1,0 +1,55 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { PestanasDeTareas } from './pestanas-de-tareas'
+import { PANEL_DOCENTE } from '@/lib/textos'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const sinPendientes = () => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ensayos: [] }), { status: 200 })))
+
+describe('PestanasDeTareas (AG2)', () => {
+  it('muestra las cinco pestañas siempre, también «Corregir» sin pendientes', async () => {
+    sinPendientes()
+    render(<PestanasDeTareas activa="guardadas" />)
+    const nav = screen.getByRole('navigation', { name: PANEL_DOCENTE.tareas.etiqueta })
+    expect(nav.textContent).toContain('Guardadas')
+    for (const nombre of ['Armar', 'Banco', 'Importar', 'Corregir']) {
+      expect(screen.getByText(nombre)).toBeTruthy()
+    }
+    expect(screen.getByRole('link', { name: 'Corregir' }).getAttribute('href')).toBe('/teacher/correcciones')
+  })
+
+  it('«Para corregir» lleva la cuenta cuando hay pendientes', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ensayos: [{}, {}] }), { status: 200 })))
+    render(<PestanasDeTareas activa="banco" />)
+    expect((await screen.findByRole('link', { name: 'Corregir (2)' })).getAttribute('href')).toBe('/teacher/correcciones')
+  })
+
+  it('marca la activa con aria-current', () => {
+    sinPendientes()
+    render(<PestanasDeTareas activa="banco" />)
+    expect(screen.getByRole('link', { name: 'Banco' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Importar' }).getAttribute('aria-current')).toBeNull()
+  })
+
+  it('dentro de Tareas, Guardadas y Armar cambian la vista sin salir', () => {
+    sinPendientes()
+    const alElegir = vi.fn()
+    render(<PestanasDeTareas activa="guardadas" alElegir={alElegir} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Armar' }))
+    expect(alElegir).toHaveBeenCalledWith('armar')
+    expect(screen.getByRole('button', { name: 'Guardadas' }).getAttribute('aria-current')).toBe('page')
+    expect(screen.getByRole('link', { name: 'Banco' }).getAttribute('href')).toBe('/teacher/banco')
+  })
+
+  it('fuera de Tareas, Guardadas y Armar son links', () => {
+    sinPendientes()
+    render(<PestanasDeTareas activa="importar" />)
+    expect(screen.getByRole('link', { name: 'Guardadas' }).getAttribute('href')).toBe('/teacher?seccion=tareas')
+    expect(screen.getByRole('link', { name: 'Armar' }).getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1')
+  })
+})

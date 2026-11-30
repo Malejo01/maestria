@@ -1,0 +1,68 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { useSession } from 'next-auth/react'
+
+/** AG2 · La tarjeta «Me preparo solo para un examen» de /practicar: sólo para un alumno con cuenta y con la migración 040. */
+vi.mock('next-auth/react', () => ({ useSession: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+vi.mock('@/lib/store', () => ({ useAppStore: () => ({ startQuiz: vi.fn(), setTeacherSection: vi.fn() }) }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+vi.mock('@/components/curriculum-selector', () => ({ CurriculumSelector: () => <div data-selector /> }))
+vi.mock('@/components/teacher-quiz-generated', () => ({ TeacherQuizGenerated: () => null }))
+vi.mock('@/components/loading-screen', () => ({ LoadingScreen: () => null }))
+vi.mock('@/components/quiz-borrador', () => ({ BorradorDePractica: () => null }))
+
+import PracticarPage from './page'
+
+const useSessionMock = vi.mocked(useSession)
+const fetchMock = vi.fn()
+
+function conSesion(user: { role?: string } | null) {
+  useSessionMock.mockReturnValue({ data: user ? { user } : null, status: user ? 'authenticated' : 'unauthenticated', update: vi.fn() } as never)
+}
+function conLaMigracion(disponible: boolean) {
+  fetchMock.mockImplementation(async () => new Response(JSON.stringify({ disponible }), { status: 200 }))
+}
+const tarjeta = () => document.querySelector('[data-entrada-autodidacta]')
+
+beforeEach(() => vi.stubGlobal('fetch', fetchMock))
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('/practicar · tarjeta de autodidacta', () => {
+  it('un alumno con cuenta y la 040: la ve, hacia /autodidacta', async () => {
+    conSesion({ role: 'ALUMNO' })
+    conLaMigracion(true)
+    render(<PracticarPage />)
+    await waitFor(() => expect(tarjeta()).not.toBeNull())
+    expect(tarjeta()?.getAttribute('href')).toBe('/autodidacta')
+  })
+
+  it('sin la 040 (la válvula): no se muestra', async () => {
+    conSesion({ role: 'ALUMNO' })
+    conLaMigracion(false)
+    render(<PracticarPage />)
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    expect(tarjeta()).toBeNull()
+  })
+
+  it('un invitado (sin cuenta de NextAuth): no la ve ni pregunta por el modo', async () => {
+    conSesion(null)
+    conLaMigracion(true)
+    render(<PracticarPage />)
+    expect(tarjeta()).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('un docente (también en la vista previa de alumno, que no cambia su rol): no la ve ni pregunta', async () => {
+    conSesion({ role: 'DOCENTE' })
+    conLaMigracion(true)
+    render(<PracticarPage />)
+    expect(tarjeta()).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

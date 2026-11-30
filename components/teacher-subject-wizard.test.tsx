@@ -236,7 +236,7 @@ describe('TeacherSubjectWizard — el guardado, hoy (AF2)', () => {
     irAlUltimoPaso()
     fireEvent.click(await screen.findByRole('button', { name: WIZARD_TEMARIO.guardar }))
 
-    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'Error al guardar', description: 'Falló el guardado de prueba' })))
+    await waitFor(() => expect(toast).toHaveBeenCalledWith(expect.objectContaining({ title: 'No pudimos guardar la materia', description: 'Falló el guardado de prueba' })))
     expect(red.guardados()).toHaveLength(1)
     expect(cerrar).not.toHaveBeenCalled()
     expect(actualizada).not.toHaveBeenCalled()

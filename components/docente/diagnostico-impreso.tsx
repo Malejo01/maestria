@@ -39,7 +39,7 @@ function urlDeLaFicha(consulta: string): string {
   const params = new URLSearchParams(consulta)
   const alumno = params.get('alumno')
   // L4: la hoja de un grupo vuelve a Mis grupos.
-  if (params.get('grupo')) return '/teacher?seccion=aulas&vista=grupos'
+  if (params.get('grupo')) return '/teacher?seccion=alumnos&vista=grupos'
   return alumno ? `/teacher/alumnos/${encodeURIComponent(alumno)}` : `/teacher/alumnos/invitacion/${params.get('invitacion')}`
 }
 

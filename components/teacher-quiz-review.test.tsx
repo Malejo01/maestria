@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { TeacherQuizReview } from './teacher-quiz-review'
 import type { MultipleChoiceQuestion, TeacherQuiz } from '@/lib/types'
+import { CONFIRMAR } from '@/lib/textos'
 
 /**
  * Regresión del 24/08/2026, reportada probando con un cuestionario real:
@@ -361,6 +362,10 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     const onAprobarYMandar = vi.fn()
     render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
     await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    // AG: con 0 revisadas pide confirmación antes de aprobar.
+    expect(onAprobarYMandar).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toContain('No revisaste ninguna. ¿Aprobar las 2 igual?')
+    await user.click(screen.getByRole('button', { name: 'Aprobar las 2 y mandar' }))
     expect(document.querySelector('[data-contador-revisadas]')?.textContent).toBe('2 de 2 revisadas')
     // Al abrir se leen las valoraciones; lo que no tiene que haber es un PATCH.
     expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')).toBe(false)
@@ -382,9 +387,24 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     await user.clear(enunciado)
     await user.type(enunciado, 'Editada')
     await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await waitFor(() => expect(onAprobarYMandar).toHaveBeenCalled())
     expect(fetch).toHaveBeenCalledWith('/api/teacher/quizzes/42', expect.objectContaining({ method: 'PATCH' }))
     expect(onAprobarYMandar.mock.calls[0][0].questions[0].question).toBe('Editada')
+  })
+
+  it('AG: con alguna revisada, «Aprobar todas y mandar» no pide confirmación; con 0, «Volver a revisar» no manda', async () => {
+    const user = userEvent.setup()
+    const onAprobarYMandar = vi.fn()
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
+    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: 'Volver a revisar' }))
+    expect(onAprobarYMandar).not.toHaveBeenCalled()
+    expect(document.querySelector('[data-confirmar-sin-revisar]')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Aprobar la pregunta 1' }))
+    await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    expect(document.querySelector('[data-confirmar-sin-revisar]')).toBeNull()
+    await waitFor(() => expect(onAprobarYMandar).toHaveBeenCalled())
   })
 
   it('si el servidor pide decidir (ya hay intentos), no manda', async () => {
@@ -399,6 +419,7 @@ describe('TeacherQuizReview · AB7, «Revisá y aprobá»', () => {
     await user.click(screen.getByRole('button', { name: 'Editar pregunta' }))
     await user.type(screen.getByDisplayValue('El grado de p(x) es:'), ' x')
     await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await waitFor(() => expect(vi.mocked(fetch).mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')).toBe(true))
     expect(onAprobarYMandar).not.toHaveBeenCalled()
   })
@@ -424,9 +445,42 @@ describe('TeacherQuizReview · AC2, la tarea que salió de «Compartir»', () =>
     )
     render(<TeacherQuizReview quiz={{ ...quiz, status: 'pending_share' }} onClose={() => {}} onSaved={() => {}} onAprobarYMandar={onAprobarYMandar} />)
     await user.click(screen.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await user.click(screen.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await waitFor(() => expect(onAprobarYMandar).toHaveBeenCalled())
     const patch = vi.mocked(fetch).mock.calls.find(([, init]) => (init as RequestInit | undefined)?.method === 'PATCH')
     expect(JSON.parse(String((patch?.[1] as RequestInit).body))).toMatchObject({ status: 'saved' })
     expect(onAprobarYMandar.mock.calls[0][0].status).toBe('saved')
+  })
+})
+
+describe('AG5: quitar una pregunta pregunta antes', () => {
+  const dos: TeacherQuiz = { ...quiz, questionCount: 2, questions: [pregunta(), pregunta({ id: 'q2', question: 'La raíz de x - 2 es:' })] }
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+  })
+
+  it('«Quitar» abre la confirmación y no saca nada hasta confirmar', async () => {
+    const user = userEvent.setup()
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getAllByRole('button', { name: 'Eliminar pregunta' })[0])
+    expect(screen.getByText(CONFIRMAR.quitarPregunta.titulo(1))).toBeTruthy()
+    expect(screen.getByText('El grado de p(x) es:')).toBeTruthy()
+    expect(screen.getByText('Todo guardado')).toBeTruthy()
+  })
+
+  it('«No quitar» la deja; «Sí, quitarla» la saca y marca cambios sin guardar', async () => {
+    const user = userEvent.setup()
+    render(<TeacherQuizReview quiz={dos} onClose={() => {}} onSaved={() => {}} />)
+    await user.click(screen.getAllByRole('button', { name: 'Eliminar pregunta' })[0])
+    await user.click(screen.getByRole('button', { name: CONFIRMAR.quitarPregunta.no }))
+    await waitFor(() => expect(screen.queryByText(CONFIRMAR.quitarPregunta.titulo(1))).toBeNull())
+    expect(screen.getByText('El grado de p(x) es:')).toBeTruthy()
+
+    await user.click(screen.getAllByRole('button', { name: 'Eliminar pregunta' })[0])
+    await user.click(screen.getByRole('button', { name: CONFIRMAR.quitarPregunta.si }))
+    await waitFor(() => expect(screen.queryByText('El grado de p(x) es:')).toBeNull())
+    expect(screen.getByText('La raíz de x - 2 es:')).toBeTruthy()
+    expect(screen.getByText('Cambios sin guardar')).toBeTruthy()
   })
 })

@@ -7,7 +7,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, UserMinus } from 'lucide-react'
+import { UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
 import { Boton } from '@/components/sistema/boton'
@@ -31,8 +31,13 @@ import {
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
 import type { FichaAlumno as Ficha } from '@/lib/alumnos-docente-server'
-import { CHIP_TEMA, FICHA_ALUMNO as T, MIS_ALUMNOS } from '@/lib/textos'
+import { CHIP_TEMA, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { ComoFunciona } from '@/components/sistema/como-funciona'
+import { Migas } from '@/components/sistema/migas'
+import { migasDeLaFicha } from '@/lib/migas'
+import { useSearchParams } from 'next/navigation'
 
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
 
@@ -61,13 +66,13 @@ export function FichaAlumno({ userId }: { userId: string }) {
     try {
       const res = await fetch(`/api/teacher/alumnos/${encodeURIComponent(userId)}`)
       const data = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(res.status === 404 ? T.noEsTuAlumno : data?.error || `HTTP ${res.status}`)
+      if (!res.ok) throw new Error(res.status === 404 ? T.noEsTuAlumno : data?.error || ERRORES.leerFicha)
       setFicha(data.ficha)
       setPreparacion({ hayLa051: Boolean(data.hayLa051), grupos: Array.isArray(data.grupos) ? data.grupos : [] })
       setAhora(new Date())
       setError(null)
     } catch (causa) {
-      setError(causa instanceof Error ? causa.message : String(causa))
+      setError(textoDelError(causa, ERRORES.leerFicha))
     }
   }, [userId])
 
@@ -106,14 +111,16 @@ export function FichaAlumno({ userId }: { userId: string }) {
     }
   }, [userId, versionFicha])
 
+  // AG2: miga «Alumnos > Nombre», o «Grupos > Grupo > Nombre» si se llegó desde un grupo (`?volver=`).
+  const parametros = useSearchParams()
   const volver = (
-    <Link
-      href="/teacher"
-      className="cuerpo-s inline-flex min-h-11 items-center gap-2 self-start rounded-sm font-semibold text-texto-suave hover:text-texto"
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-      {T.volver}
-    </Link>
+    <Migas
+      migas={migasDeLaFicha({
+        nombre: ficha?.nombre ?? MIGAS.ficha,
+        volver: parametros?.get('volver'),
+        grupo: parametros?.get('grupo'),
+      })}
+    />
   )
 
   if (error && !ficha) {
@@ -148,7 +155,10 @@ export function FichaAlumno({ userId }: { userId: string }) {
           {(ficha.nombre.trim()[0] ?? '?').toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1">
           <h1 className="titulo-l text-texto">{ficha.nombre}</h1>
+          <ComoFunciona guia="grupos-y-alumnos" soloIcono />
+        </div>
           <p className="nota mt-1 text-texto-suave">
             {ficha.materias.map((materia) => etiquetaPorId(materia, pedagogica?.materias ?? [])).join(' · ')}
             {' · '}
@@ -311,7 +321,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
         quienes={confirmandoQuitar ? [{ userId: ficha.userId, nombre: ficha.nombre }] : null}
         lote={false}
         onCerrar={() => setConfirmandoQuitar(false)}
-        alQuitar={() => router.push('/teacher')}
+        alQuitar={() => router.push('/teacher?seccion=alumnos&vista=alumnos')}
       />
     </div>
   )

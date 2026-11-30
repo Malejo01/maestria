@@ -10,13 +10,14 @@
  *  - visitante: sin cuenta ni cookie de invitado. No tiene navegación.
  *  - invitado:  entró a un grupo con su nombre. Ve su grupo y nada más.
  *  - alumno:    Mis tareas / Practicar / Mi progreso.
- *  - docente:   Mis alumnos / Mis materias / Mis tareas.
+ *  - docente:   Hoy / Alumnos (o Grupos, según su modalidad) / Materias / Tareas (AG2).
  *
  * El docente NO ve la navegación del alumno… salvo cuando abre a propósito la
  * vista de alumno (otra pestaña, desde el menú de su cuenta). Ahí ve la barra
  * de alumno con un aviso encima, y su rol no cambia: `vistaPrevia` lo marca.
  */
 import { NAVEGACION } from '@/lib/textos'
+import type { Modalidad } from '@/lib/modalidad'
 import type { UserRole } from '@/lib/types'
 
 export type Contexto = 'visitante' | 'invitado' | 'alumno' | 'docente'
@@ -24,9 +25,11 @@ export type Contexto = 'visitante' | 'invitado' | 'alumno' | 'docente'
 export interface QuienMira {
   rol: UserRole | null
   esInvitado: boolean
+  /** AG2 · Cómo da clases el docente: decide si el destino se llama «Alumnos» o «Grupos». */
+  modalidad?: Modalidad | null
 }
 
-export type IconoNav = 'personas' | 'libro' | 'tarea' | 'lapiz' | 'avance'
+export type IconoNav = 'inicio' | 'personas' | 'libro' | 'tarea' | 'lapiz' | 'avance'
 
 export interface EntradaNav {
   id: string
@@ -35,9 +38,10 @@ export interface EntradaNav {
   icono: IconoNav
 }
 
-export type SeccionDocente = 'alumnos' | 'materias' | 'tareas'
+/** AG2 · «hoy» es `/teacher` sin sección; «alumnos» es Alumnos o Grupos, según la modalidad. */
+export type SeccionDocente = 'hoy' | 'alumnos' | 'materias' | 'tareas'
 
-export const SECCION_DOCENTE_POR_DEFECTO: SeccionDocente = 'alumnos'
+export const SECCION_DOCENTE_POR_DEFECTO: SeccionDocente = 'hoy'
 
 const NAV_ALUMNO: EntradaNav[] = [
   { id: 'tareas', etiqueta: NAVEGACION.alumno.tareas, href: '/aulas', icono: 'tarea' },
@@ -45,11 +49,24 @@ const NAV_ALUMNO: EntradaNav[] = [
   { id: 'progreso', etiqueta: NAVEGACION.alumno.progreso, href: '/history', icono: 'avance' },
 ]
 
-const NAV_DOCENTE: EntradaNav[] = [
-  { id: 'alumnos', etiqueta: NAVEGACION.docente.alumnos, href: '/teacher', icono: 'personas' },
-  { id: 'materias', etiqueta: NAVEGACION.docente.materias, href: '/teacher?seccion=materias', icono: 'libro' },
-  { id: 'tareas', etiqueta: NAVEGACION.docente.tareas, href: '/teacher?seccion=tareas', icono: 'tarea' },
-]
+/**
+ * AG2 · La barra del docente: cuatro destinos. El de los alumnos se llama
+ * «Grupos» para quien da clases en un curso (su unidad es el grupo) y
+ * «Alumnos» para el resto (el particular, y quien todavía no eligió).
+ */
+export function navDelDocente(modalidad: Modalidad | null | undefined): EntradaNav[] {
+  return [
+    { id: 'hoy', etiqueta: NAVEGACION.docente.hoy, href: '/teacher', icono: 'inicio' },
+    {
+      id: 'alumnos',
+      etiqueta: modalidad === 'curso' ? NAVEGACION.docente.grupos : NAVEGACION.docente.alumnos,
+      href: '/teacher?seccion=alumnos',
+      icono: 'personas',
+    },
+    { id: 'materias', etiqueta: NAVEGACION.docente.materias, href: '/teacher?seccion=materias', icono: 'libro' },
+    { id: 'tareas', etiqueta: NAVEGACION.docente.tareas, href: '/teacher?seccion=tareas', icono: 'tarea' },
+  ]
+}
 
 function esRutaDocente(pathname: string): boolean {
   return pathname === '/teacher' || pathname.startsWith('/teacher/')
@@ -57,11 +74,13 @@ function esRutaDocente(pathname: string): boolean {
 
 /** Las pantallas legales las ve cualquiera y no pertenecen a ningún rol; /cuenta/avisos es del docente pero no es una pantalla de alumno (AI1). */
 function esRutaNeutral(pathname: string): boolean {
-  return pathname === '/terminos' || pathname === '/privacidad' || pathname === '/cuenta/avisos'
+  if (pathname === '/terminos' || pathname === '/privacidad' || pathname === '/cuenta/avisos') return true
+  // AG2: la ayuda, las novedades y los precios los usa cualquiera y llevan la barra de quien mira.
+  return ['/ayuda', '/novedades', '/precios'].some((ruta) => pathname === ruta || pathname.startsWith(ruta + '/'))
 }
 
 export function esSeccionDocente(valor: string | null | undefined): valor is SeccionDocente {
-  return valor === 'alumnos' || valor === 'materias' || valor === 'tareas'
+  return valor === 'hoy' || valor === 'alumnos' || valor === 'materias' || valor === 'tareas'
 }
 
 /**
@@ -86,7 +105,7 @@ export function resolverCaparazon(quien: QuienMira | null, pathname: string): Ca
 
   if (quien.rol === 'DOCENTE') {
     if (esRutaDocente(pathname) || esRutaNeutral(pathname)) {
-      return { contexto: 'docente', entradas: NAV_DOCENTE, vistaPrevia: false, campanita: 'docente' }
+      return { contexto: 'docente', entradas: navDelDocente(quien.modalidad), vistaPrevia: false, campanita: 'docente' }
     }
     return { contexto: 'alumno', entradas: NAV_ALUMNO, vistaPrevia: true, campanita: null }
   }
@@ -101,19 +120,24 @@ export function entradaActiva(
   contexto: Contexto,
   pathname: string,
   seccion: string | null | undefined,
+  /** AG2 · Pistas de la URL que mandan a Alumnos/Grupos aun sin `?seccion=` (`?vista=` y `?agregar=1`). */
+  pistas: { vista?: string | null; agregar?: boolean } = {},
 ): string | null {
   if (contexto === 'docente') {
     if (!esRutaDocente(pathname)) return null
-    // W1: el banco y la revisión de una tarea cuelgan de "Mis tareas".
+    // W1: el banco y la revisión de una tarea cuelgan de "Tareas".
     if (pathname === '/teacher/banco' || pathname === '/teacher/importar' || pathname === '/teacher/correcciones' || pathname.startsWith('/teacher/tareas/')) return 'tareas'
-    // /teacher/diagnostico cuelga de "Mis alumnos": es lo más cerca que está.
+    // Grupos, fichas y diagnósticos cuelgan de Alumnos/Grupos.
     if (pathname !== '/teacher') return 'alumnos'
-    return esSeccionDocente(seccion) ? seccion : SECCION_DOCENTE_POR_DEFECTO
+    if (esSeccionDocente(seccion)) return seccion
+    // Los links de siempre (`/teacher?vista=grupos`, `/teacher?agregar=1`) siguen yendo a Alumnos/Grupos.
+    if (pistas.vista === 'grupos' || pistas.vista === 'alumnos' || pistas.agregar) return 'alumnos'
+    return SECCION_DOCENTE_POR_DEFECTO
   }
 
   if (contexto === 'alumno') {
     if (pathname === '/aulas' || pathname.startsWith('/aulas/')) return 'tareas'
-    if (pathname === '/practicar' || pathname.startsWith('/practicar/')) return 'practicar'
+    if (pathname === '/practicar' || pathname.startsWith('/practicar/') || pathname === '/autodidacta' || pathname.startsWith('/autodidacta/')) return 'practicar'
     if (pathname === '/history' || pathname === '/tips') return 'progreso'
   }
 

@@ -65,7 +65,7 @@ export const ASSESSMENT_STYLE_LABELS: Record<string, string> = {
  * de una materia, sin cambiar de pestaña.
  */
 const PESTANAS_DE: Record<'materias' | 'crear' | 'cuestionarios' | 'aulas', SeccionDocente[]> = {
-  aulas: ['alumnos'],
+  aulas: ['hoy', 'alumnos'],
   materias: ['materias'],
   cuestionarios: ['tareas'],
   crear: ['tareas', 'materias'],
@@ -127,15 +127,22 @@ export function usePanelDocente() {
   // `&materia=<id>` deja elegida la materia al armar una tarea para un alumno.
   const materiaDesdeLaUrl = Number(parametros.get('materia')) || null
   const [agregarAlumno, setAgregarAlumno] = useState(false)
-  // L4: Mis alumnos | Mis grupos, en la URL (`?vista=grupos`).
-  const vista: 'alumnos' | 'grupos' = parametros.get('vista') === 'grupos' ? 'grupos' : 'alumnos'
+  // AG2: la lista de alumnos y la de grupos viven en el mismo destino de la barra (Alumnos o Grupos,
+  // según la modalidad). `?vista=` la fija; sin él, el docente de curso ve sus grupos y el resto, sus alumnos.
+  const vistaDeLaUrl: 'alumnos' | 'grupos' | null = parametros.get('vista') === 'grupos' ? 'grupos' : parametros.get('vista') === 'alumnos' ? 'alumnos' : null
+  // `?crear=grupo` abre el diálogo de «+ Grupo» (la acción de la barra del docente de curso).
+  const crearGrupoDesdeLaUrl = parametros.get('crear') === 'grupo'
   useEffect(() => {
     if (agregarDesdeLaUrl) setAgregarAlumno(true)
   }, [agregarDesdeLaUrl])
   // P5: "Primero creá una materia" de la barra abre el asistente de materia.
   const crearMateriaDesdeLaUrl = parametros.get('crear') === 'materia'
   /** La pestaña que marca la barra. Se sabe desde el primer render: sale de la URL. */
-  const seccionDeLaBarra: SeccionDocente = esSeccionDocente(seccionDeLaUrl) ? seccionDeLaUrl : SECCION_DOCENTE_POR_DEFECTO
+  const seccionDeLaBarra: SeccionDocente = esSeccionDocente(seccionDeLaUrl)
+    ? seccionDeLaUrl
+    : vistaDeLaUrl || agregarDesdeLaUrl
+      ? 'alumnos'
+      : SECCION_DOCENTE_POR_DEFECTO
   /**
    * Falso mientras la sección del store no corresponde a la pestaña de la URL.
    * El store arranca en 'materias': sin esto, entrar a Mis alumnos dibujaba un
@@ -145,7 +152,7 @@ export function usePanelDocente() {
   const seccionLista = PESTANAS_DE[teacherSection].includes(seccionDeLaBarra)
   useEffect(() => {
     setTeacherSection(
-      seccionDeLaBarra === 'alumnos'
+      seccionDeLaBarra === 'alumnos' || seccionDeLaBarra === 'hoy'
         ? 'aulas'
         : seccionDeLaBarra === 'materias'
           ? 'materias'
@@ -461,7 +468,8 @@ export function usePanelDocente() {
     handleExportQuiz,
     agregarAlumno,
     setAgregarAlumno,
-    vista,
+    vistaDeLaUrl,
+    crearGrupoDesdeLaUrl,
     activeSubject,
     setActiveSubject,
     showCreateWizard,

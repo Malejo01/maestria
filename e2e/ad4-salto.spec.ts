@@ -338,6 +338,7 @@ test('AD4 · una docente nueva: diagnóstico, reporte, nivelar y mandar la prác
     await expect(revision).toBeVisible({ timeout: 60_000 })
     await capturar(page, 'revisa-y-aproba-el-diagnostico', true)
     await clic(revision.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await clic(revision.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await expect(revision).toBeHidden({ timeout: 60_000 })
     await expect(d.getByText(DIAGNOSTICO.aprobar.mandado)).toBeVisible({ timeout: 30_000 })
     // «Cerrar» del pie (data-slot=button): el diálogo tiene además la X, que también se llama «Cerrar».
@@ -422,6 +423,7 @@ test('AD4 · una docente nueva: diagnóstico, reporte, nivelar y mandar la prác
       await expect(revision).toBeVisible({ timeout: 60_000 })
       if (i === 0) await capturar(page, 'revisa-y-aproba-la-practica', true)
       await clic(revision.getByRole('button', { name: /Aprobar todas y mandar/ }))
+      await clic(revision.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
       await expect(revision).toBeHidden({ timeout: 60_000 })
       await expect(reparto.getByText(/^Mandada a \d+ alumnos?/)).toHaveCount(i + 1, { timeout: 60_000 })
     }
@@ -491,6 +493,7 @@ test('AD4 · una docente nueva: diagnóstico, reporte, nivelar y mandar la prác
     const revision = page.getByRole('dialog', { name: REPARTO.revisar.dialogoTitulo })
     await expect(revision).toBeVisible({ timeout: 60_000 })
     await clic(revision.getByRole('button', { name: /Aprobar todas y mandar/ }))
+    await clic(revision.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }))
     await expect(revision).toBeHidden({ timeout: 60_000 })
     await expect(reparto.getByText(/^Mandada a 2 alumnos/)).toBeVisible({ timeout: 60_000 })
     await capturar(page, 'segunda-practica-mandada', true, reparto)

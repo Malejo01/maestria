@@ -5,6 +5,7 @@ import { SubjectContent } from '@/components/subject-content'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -336,7 +337,11 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               ) : (
                 <>
                   {teacherPrograms.length === 0 && (
-                    <p className="text-sm text-muted-foreground">Todavia no cargaste materias propias.</p>
+                    <EstadoVacio
+                      titulo={MIS_MATERIAS.vacio.titulo}
+                      detalle={MIS_MATERIAS.vacio.detalle}
+                      accion={<Boton onClick={() => setShowCreateWizard(true)}>{MIS_MATERIAS.vacio.crear}</Boton>}
+                    />
                   )}
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {teacherPrograms.map((program) => renderTeacherProgramCard(program, { showCreateQuizAction: true }))}
@@ -357,14 +362,14 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <h2 className="text-lg font-bold">Elegí una materia</h2>
                 <p className="text-sm text-muted-foreground">Elegí una de tus materias para armar el cuestionario.</p>
 
-                {teacherPrograms.length === 0 && (
-                  <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">Todavia no cargaste materias propias.</p>
-                    <Button onClick={() => setShowCreateWizard(true)}>
-                      <Plus className="w-4 h-4 mr-2" />
-                      Crear materia
-                    </Button>
-                  </div>
+                {/* Como en la lista: «todavía no cargaste» es un hecho recién cuando terminó la lectura. */}
+                {materiasLeidas && teacherPrograms.length === 0 && (
+                  <EstadoVacio
+                    nivel="h3"
+                    titulo={MIS_MATERIAS.vacio.titulo}
+                    detalle={MIS_MATERIAS.vacio.detalle}
+                    accion={<Boton onClick={() => setShowCreateWizard(true)}>{MIS_MATERIAS.vacio.crear}</Boton>}
+                  />
                 )}
 
                 {teacherPrograms.length > 0 && (

@@ -1,4 +1,4 @@
-import { BarChart3, BookOpen, ClipboardList, PencilLine, Users, type LucideIcon } from 'lucide-react'
+import { BarChart3, BookOpen, ClipboardList, House, PencilLine, Users, type LucideIcon } from 'lucide-react'
 import type { IconoNav } from '@/lib/navegacion'
 
 /**
@@ -9,6 +9,7 @@ import type { IconoNav } from '@/lib/navegacion'
 export const TRAZO_ICONO = 1.9
 
 export const ICONO_NAV: Record<IconoNav, LucideIcon> = {
+  inicio: House,
   personas: Users,
   libro: BookOpen,
   tarea: ClipboardList,

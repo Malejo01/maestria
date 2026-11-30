@@ -41,7 +41,7 @@ for (const modo of MODOS) {
   test(`docente (${modo}): el panel y la página del grupo`, async ({ page }) => {
     await entrarComo(page, DOCENTE)
     await ponerModo(page, modo)
-    for (const ruta of ['/teacher', '/teacher?seccion=materias', '/teacher?seccion=tareas', `/teacher/grupos/${GRUPO_LENGUA.id}`]) {
+    for (const ruta of ['/teacher', '/teacher?seccion=alumnos', '/teacher?seccion=materias', '/teacher?seccion=tareas', `/teacher/grupos/${GRUPO_LENGUA.id}`]) {
       await page.goto(ruta)
       await page.waitForLoadState('networkidle')
       await auditar(page, `${modo} ${ruta}`)

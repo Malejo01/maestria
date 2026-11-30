@@ -99,6 +99,9 @@ export function CuestionarioDeMuestra({ nivel }: { nivel: NivelDeMuestra }) {
           <Boton asChild variante="secundario">
             <Link href="/probar">{T.otroNivel}</Link>
           </Boton>
+          <Boton asChild variante="secundario">
+            <Link href="/">{T.volver}</Link>
+          </Boton>
         </div>
         <p className="nota text-texto-suave">{T.sinGuardar}</p>
       </section>

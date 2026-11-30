@@ -11,15 +11,15 @@ import { Check, Copy, MessageCircle } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import Link from 'next/link'
 import { necesitaRevision, rutaDeRevisarYAprobar } from '@/lib/revisa-y-aproba'
-import { REVISA_Y_APROBA } from '@/lib/textos'
+import { REVISA_Y_APROBA, COMPARTIR_TAREA as T, ERRORES } from '@/lib/textos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import type { MisAlumnos } from '@/lib/alumnos-docente-server'
 import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tarea'
-import { COMPARTIR_TAREA as T } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 import { tamanoDeTarea } from '@/lib/diagnostico'
+import { textoDelError } from '@/lib/mensaje-de-error'
 
 interface Grupo {
   id: number
@@ -193,7 +193,7 @@ export function ShareQuizDialog({
       // día aunque el diálogo se haya abierto desde la materia, fuera del panel.
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
-      setError(causa instanceof Error ? causa.message : T.mandar.fallo)
+      setError(textoDelError(causa, T.mandar.fallo))
     } finally {
       setMandando(false)
     }

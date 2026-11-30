@@ -96,6 +96,17 @@ describe('MenuUsuario — cambiar de rol', () => {
     expect(fetchMock).not.toHaveBeenCalled()
     expect(update).not.toHaveBeenCalled()
   })
+
+  it('al cerrar la confirmación el foco vuelve al avatar y la página no queda bloqueada', async () => {
+    const usuario = userEvent.setup()
+    render(<MenuUsuario nombre="Karina Álvarez" email={null} rol="ALUMNO" vistaPrevia={false} />)
+    const avatar = screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' })
+    await usuario.click(avatar)
+    await usuario.click(await screen.findByRole('menuitem', { name: 'Cambiar mi cuenta a docente' }))
+    await usuario.click(await screen.findByRole('button', { name: 'Quedarme acá' }))
+    await waitFor(() => expect(document.activeElement).toBe(avatar))
+    expect(document.body.style.pointerEvents).not.toBe('none')
+  })
 })
 
 describe('MenuUsuario — link de admin (H4, P1)', () => {
@@ -123,5 +134,59 @@ describe('MenuUsuario — link de admin (H4, P1)', () => {
     expect(screen.getByRole('menuitem', { name: /Panel de administrador/ }).getAttribute('href')).toBe('/admin')
     // P1: los cuatro links sueltos de antes se reemplazan por el panel.
     expect(document.querySelectorAll('a[href^="/admin"]')).toHaveLength(1)
+  })
+})
+
+describe('MenuUsuario — qué hay en el menú (AG2)', () => {
+  async function abrir(props: { rol: 'DOCENTE' | 'ALUMNO'; vistaPrevia?: boolean; esAdmin?: boolean }) {
+    fetchMock.mockResolvedValue(new Response('{}', { status: 404 }))
+    const usuario = userEvent.setup()
+    render(<MenuUsuario nombre="Irina Ejemplo" email="irina@x.com" rol={props.rol} vistaPrevia={props.vistaPrevia ?? false} esAdmin={props.esAdmin} />)
+    await usuario.click(screen.getByRole('button', { name: /Abrir el menú de tu cuenta/ }))
+    await screen.findByRole('menuitem', { name: 'Cerrar sesión' })
+  }
+  const item = (nombre: RegExp | string) => screen.queryByRole('menuitem', { name: nombre })
+
+  it('el docente tiene un solo lugar para el plan: «Mi plan», que lleva a /precios, incluso antes de que cargue', async () => {
+    await abrir({ rol: 'DOCENTE' })
+    const miPlan = item(/^Mi plan/)
+    expect(miPlan?.getAttribute('href')).toBe('/precios')
+    expect(miPlan?.textContent).toContain('Ver planes y precios')
+    expect(document.querySelectorAll('a[href="/precios"]')).toHaveLength(1)
+  })
+
+  it('el docente ve Ayuda, Novedades, «Mails que recibís» y una sola entrada «Ver como alumno»', async () => {
+    await abrir({ rol: 'DOCENTE' })
+    expect(item('Ayuda')?.getAttribute('href')).toBe('/ayuda')
+    expect(item('Novedades')?.getAttribute('href')).toBe('/novedades')
+    expect(item('Mails que recibís')?.getAttribute('href')).toBe('/cuenta/avisos')
+    expect(item(/^Ver como alumno/)?.getAttribute('href')).toBe('/aulas')
+    expect(screen.queryByText('Avisos por mail')).toBeNull()
+    expect(screen.queryByText('Ver la vista de alumno')).toBeNull()
+  })
+
+  it('el cambio real de rol queda como renglón secundario: «Usar mi cuenta como alumno»', async () => {
+    await abrir({ rol: 'DOCENTE' })
+    expect(item('Usar mi cuenta como alumno')).toBeTruthy()
+    expect(item('Cambiar mi cuenta a alumno')).toBeNull()
+  })
+
+  it('el alumno ve Ayuda, pero no el plan ni las novedades del docente', async () => {
+    await abrir({ rol: 'ALUMNO' })
+    expect(item('Ayuda')).toBeTruthy()
+    expect(item(/^Mi plan/)).toBeNull()
+    expect(item('Novedades')).toBeNull()
+    expect(item('Cambiar mi cuenta a docente')).toBeTruthy()
+  })
+
+  it('en la vista previa de alumno no hay plan ni novedades, y se vuelve al panel', async () => {
+    await abrir({ rol: 'DOCENTE', vistaPrevia: true })
+    expect(item(/^Mi plan/)).toBeNull()
+    expect(item('Volver a mi panel')?.getAttribute('href')).toBe('/teacher')
+  })
+
+  it('el admin no ve «Mi plan» (no tiene plan)', async () => {
+    await abrir({ rol: 'DOCENTE', esAdmin: true })
+    expect(item(/^Mi plan/)).toBeNull()
   })
 })

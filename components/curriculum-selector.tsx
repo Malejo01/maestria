@@ -30,6 +30,8 @@ import {
 } from '@/lib/question-mix'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { ERRORES } from '@/lib/textos'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -359,7 +361,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
       })))
       setSelected({})
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : 'Error al subir el archivo')
+      setUploadError(textoDelError(err, ERRORES.subirArchivo))
     } finally {
       setUploadLoading(false)
     }
@@ -843,7 +845,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                   )}
                 >
                   {uploadLoading ? (
-                    <><Cargando className="w-4 h-4" /><span className="text-sm">Procesando con IA...</span></>
+                    <><Cargando className="w-4 h-4" /><span className="text-sm">Leyendo el archivo...</span></>
                   ) : uploadedFile && !uploadError ? (
                     <><FileText className="w-4 h-4" /><span className="text-sm font-medium">{uploadedFile.name}</span></>
                   ) : (

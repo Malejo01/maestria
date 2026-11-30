@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
+import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { pedirJson } from '@/lib/pedir-json'
@@ -123,7 +125,29 @@ export function ListaDelBanco({
         {cargando ? T.cargando : datos ? T.resultados(visibles.length, fijos.temas?.length ? visibles.length : datos.total) : ''}
       </p>
 
-      {!cargando && datos && visibles.length === 0 && <p className="cuerpo-s text-texto-suave">{datos.facetas.materias.length === 0 ? T.sinPreguntas : T.vacio}</p>}
+      {!cargando && datos && visibles.length === 0 && (datos.facetas.materias.length === 0 ? (
+        <EstadoVacio
+          titulo={T.sinPreguntas.titulo}
+          detalle={T.sinPreguntas.detalle}
+          accion={
+            !onElegir && (
+              <Boton asChild>
+                <Link href="/teacher?seccion=tareas">{T.sinPreguntas.armar}</Link>
+              </Boton>
+            )
+          }
+        />
+      ) : (
+        <EstadoVacio
+          titulo={T.vacio.titulo}
+          detalle={T.vacio.detalle}
+          accion={
+            <Boton variante="secundario" onClick={() => setF({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '' })}>
+              {T.vacio.limpiar}
+            </Boton>
+          }
+        />
+      ))}
 
       <ul className="space-y-2">
         {visibles.map((p) => {

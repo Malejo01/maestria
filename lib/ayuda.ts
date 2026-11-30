@@ -27,6 +27,9 @@ export const GUIAS = [
   'exportar-a-moodle',
   'planes-y-pagos',
   'reportar-un-problema',
+  'como-das-clases',
+  'repartir-la-practica',
+  'practicar-y-mi-progreso',
 ] as const
 export type Guia = (typeof GUIAS)[number]
 

@@ -7,7 +7,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { AGREGAR_ALUMNO as T, FICHA_PREPARACION, ONBOARDING_DOCENTE } from '@/lib/textos'
+import { AGREGAR_ALUMNO as T, FICHA_PREPARACION, ONBOARDING_DOCENTE, ERRORES } from '@/lib/textos'
 import { SubirPrograma } from '@/components/docente/subir-programa'
 import { PantallaDeLimite } from '@/components/docente/pantalla-de-limite'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
@@ -32,6 +32,7 @@ import {
   type MateriaDelDocente,
 } from '@/lib/agregar-alumno'
 import type { Nivel } from '@/lib/types'
+import { textoDelError } from '@/lib/mensaje-de-error'
 
 const L = ONBOARDING_DOCENTE.link
 const CAMPO =
@@ -241,7 +242,7 @@ export function AgregarAlumno({
       })
       alAgregar()
     } catch (causa) {
-      setError(causa instanceof Error ? causa.message : T.fallo)
+      setError(textoDelError(causa, T.fallo))
     } finally {
       setEnviando(false)
     }

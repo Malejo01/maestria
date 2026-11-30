@@ -2,16 +2,21 @@
 
 import type { Modalidad } from '@/lib/modalidad'
 import { useCallback, useEffect, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { CrearGrupo } from '@/components/docente/grupo/crear-grupo'
+import { ConfirmarCerrarGrupo } from '@/components/docente/grupo/confirmar-cerrar-grupo'
 import { TarjetaDeGrupo } from '@/components/docente/tarjeta-de-grupo'
 import { AccesoAlDiagnosticoDeAgosto } from '@/components/docente/acceso-diagnostico-agosto'
 import { Boton } from '@/components/sistema/boton'
+import Link from 'next/link'
 import { Cargando } from '@/components/sistema/cargando'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { CLASES_DE_CAMPO } from '@/components/sistema/campo'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
+import { filtrarGrupos, UMBRAL_BUSQUEDA_DE_GRUPOS } from '@/lib/filtrar-grupos'
 import { pedirJson } from '@/lib/pedir-json'
 import { MIS_GRUPOS as T } from '@/lib/textos'
 import type { TeacherProgram } from '@/lib/types'
@@ -45,17 +50,24 @@ export function MisGrupos({
   materias,
   alCambiar,
   modalidad = null,
+  abrirCrear = false,
 }: {
   materias: TeacherProgram[]
   alCambiar?: () => void
   /** AC1: el particular ve «Crear grupo» deshabilitado. */
   modalidad?: Modalidad | null
+  /** AG2 · `?crear=grupo`: abre el diálogo de «+ Grupo» (la acción de la barra del docente de curso). */
+  abrirCrear?: boolean
 }) {
   const [grupos, setGrupos] = useState<GrupoDelDocente[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [cerradosAbiertos, setCerradosAbiertos] = useState(false)
   const [borrando, setBorrando] = useState<GrupoDelDocente | null>(null)
+  // AG5 · Cerrar un grupo pregunta antes.
+  const [porCerrar, setPorCerrar] = useState<GrupoDelDocente | null>(null)
   const [ocupado, setOcupado] = useState<number | null>(null)
+  const [texto, setTexto] = useState('')
+  const [programaId, setProgramaId] = useState<number | null>(null)
 
   const leer = useCallback(async () => {
     const respuesta = await pedirJson<{ classrooms: GrupoDelDocente[] }>('/api/teacher/classrooms')
@@ -114,13 +126,22 @@ export function MisGrupos({
     )
   }
 
-  const abiertos = grupos.filter((g) => g.status === 'open')
+  const todosLosAbiertos = grupos.filter((g) => g.status === 'open')
+  const conBusqueda = todosLosAbiertos.length > UMBRAL_BUSQUEDA_DE_GRUPOS
+  // Si la materia elegida ya no tiene grupos abiertos (se cerraron o borraron), el filtro vuelve a «Todas».
+  const programaVigente = programaId !== null && todosLosAbiertos.some((g) => g.teacher_program_id === programaId) ? programaId : null
+  const abiertos = conBusqueda ? filtrarGrupos(todosLosAbiertos, { texto, programaId: programaVigente }, etiqueta) : todosLosAbiertos
+  const materiasDeLosGrupos = [...new Map(todosLosAbiertos.map((g) => [g.teacher_program_id, etiqueta(g)])).entries()]
+  const limpiar = () => {
+    setTexto('')
+    setProgramaId(null)
+  }
   const cerrados = grupos.filter((g) => g.status === 'closed')
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
-        <CrearGrupo materias={materias} modalidad={modalidad} />
+        <CrearGrupo materias={materias} modalidad={modalidad} abrirAlMontar={abrirCrear} />
       </div>
 
       {error && (
@@ -129,11 +150,77 @@ export function MisGrupos({
         </p>
       )}
 
-      {abiertos.length === 0 ? (
-        <div className="rounded-lg border border-borde bg-superficie-tarjeta p-6">
-          <h2 className="titulo-m text-texto">{modalidad === 'particular' ? T.particular.vacio.titulo : T.vacio.titulo}</h2>
-          <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{modalidad === 'particular' ? T.particular.vacio.detalle : T.vacio.detalle}</p>
+      {conBusqueda && (
+        <div role="search" className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label htmlFor="buscar-grupo" className="sr-only">
+            {T.busqueda.buscar}
+          </label>
+          <div className="relative sm:w-72">
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-texto-suave"
+              strokeWidth={TRAZO_ICONO}
+            />
+            <input
+              id="buscar-grupo"
+              type="search"
+              value={texto}
+              onChange={(e) => setTexto(e.target.value)}
+              placeholder={T.busqueda.buscar}
+              className={cn(CLASES_DE_CAMPO, 'pl-9')}
+            />
+          </div>
+          {materiasDeLosGrupos.length > 1 && (
+            <>
+              <label htmlFor="filtrar-grupo-materia" className="sr-only">
+                {T.busqueda.materia}
+              </label>
+              <select
+                id="filtrar-grupo-materia"
+                value={programaVigente ?? ''}
+                onChange={(e) => setProgramaId(e.target.value ? Number(e.target.value) : null)}
+                className={cn(CLASES_DE_CAMPO, 'sm:w-56')}
+              >
+                <option value="">{T.busqueda.todasLasMaterias}</option>
+                {materiasDeLosGrupos.map(([id, nombre]) => (
+                  <option key={id} value={id}>
+                    {nombre}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+          <p className="nota text-texto-suave" role="status" aria-live="polite">
+            {T.busqueda.resultado(abiertos.length)}
+          </p>
         </div>
+      )}
+
+      {conBusqueda && abiertos.length === 0 ? (
+        <EstadoVacio
+          titulo={T.busqueda.ningunoCoincide}
+          detalle={T.busqueda.ningunoDetalle}
+          accion={
+            <Boton variante="secundario" onClick={limpiar}>
+              {T.busqueda.limpiar}
+            </Boton>
+          }
+        />
+      ) : abiertos.length === 0 ? (
+        <EstadoVacio
+          titulo={modalidad === 'particular' ? T.particular.vacio.titulo : T.vacio.titulo}
+          detalle={modalidad === 'particular' ? T.particular.vacio.detalle : T.vacio.detalle}
+          accion={
+            <>
+              <Boton asChild>
+                <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1">{T.vacio.agregar}</Link>
+              </Boton>
+              <Boton asChild variante="secundario">
+                <Link href="/teacher?seccion=tareas">{T.vacio.tarea}</Link>
+              </Boton>
+            </>
+          }
+        />
       ) : (
         <ul className="flex flex-col gap-4">
           {abiertos.map((g) => (
@@ -142,7 +229,7 @@ export function MisGrupos({
               grupo={g}
               materia={etiqueta(g)}
               ocupado={ocupado === g.id}
-              alCerrar={() => void cambiarEstado(g, 'closed')}
+              alCerrar={() => setPorCerrar(g)}
               particular={modalidad === 'particular'}
             />
           ))}
@@ -194,6 +281,17 @@ export function MisGrupos({
       {/* El diagnóstico del 10/08 no se tomó dentro de un grupo y lee los intentos de
           todos los docentes: el acceso es sólo para admin (AD1). */}
       <AccesoAlDiagnosticoDeAgosto />
+
+      <ConfirmarCerrarGrupo
+        nombre={porCerrar?.name ?? null}
+        ocupado={ocupado !== null}
+        alCancelar={() => setPorCerrar(null)}
+        alConfirmar={() => {
+          const g = porCerrar
+          setPorCerrar(null)
+          if (g) void cambiarEstado(g, 'closed')
+        }}
+      />
 
       <Dialog open={Boolean(borrando)} onOpenChange={(abierto) => !abierto && setBorrando(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[460px]">

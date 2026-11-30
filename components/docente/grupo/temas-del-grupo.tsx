@@ -1,18 +1,26 @@
 'use client'
 
 import { AccuracyBar } from '@/components/classroom-report-parts'
+import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { TemaDelGrupo } from './use-informe-del-grupo'
 
 const T = PAGINA_DEL_GRUPO.temas
 
 /** M3: la pestaña Temas. Los temas del grupo de peor a mejor. */
-export function TemasDelGrupo({ temas }: { temas: TemaDelGrupo[] }) {
+export function TemasDelGrupo({ temas, alMandarTarea, cerrado = false }: { temas: TemaDelGrupo[]; alMandarTarea?: () => void; cerrado?: boolean }) {
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <h2 className="cuerpo font-bold text-texto">{T.titulo}</h2>
       {temas.length === 0 ? (
-        <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
+        <EstadoVacio
+          nivel="h3"
+          className="border-0 p-0"
+          titulo={T.vacio.titulo}
+          detalle={cerrado ? T.vacio.cerrado : T.vacio.detalle}
+          accion={alMandarTarea && <Boton onClick={alMandarTarea}>{T.vacio.mandar}</Boton>}
+        />
       ) : (
         <ul className="flex flex-col gap-3">
           {temas.map((tema) => (

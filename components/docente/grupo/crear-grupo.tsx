@@ -25,10 +25,19 @@ export const rutaDelGrupoNuevo = (id: number) => `/teacher/grupos/${id}?nuevo=1`
  * encontró. El mismo formulario de siempre (materia + nombre); al crear, lleva
  * a la página del grupo nuevo.
  */
-export function CrearGrupo({ materias, modalidad = null }: { materias: TeacherProgram[]; modalidad?: Modalidad | null }) {
+export function CrearGrupo({
+  materias,
+  modalidad = null,
+  abrirAlMontar = false,
+}: {
+  materias: TeacherProgram[]
+  modalidad?: Modalidad | null
+  /** AG2 · Viene de «+ Grupo» de la barra: el diálogo ya está abierto. */
+  abrirAlMontar?: boolean
+}) {
   const router = useRouter()
   const idNombre = useId()
-  const [abierto, setAbierto] = useState(false)
+  const [abierto, setAbierto] = useState(abrirAlMontar)
   const [materiaId, setMateriaId] = useState<number | null>(materias.length === 1 ? materias[0].id : null)
   const [nombre, setNombre] = useState('')
   const [creando, setCreando] = useState(false)
