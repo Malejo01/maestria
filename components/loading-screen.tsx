@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { MathBackground } from './math-background'
 import { cn } from '@/lib/utils'
 import { Brain, Sparkles, BookOpen, Zap } from 'lucide-react'
 
@@ -39,9 +38,7 @@ export function LoadingScreen() {
   const CurrentIcon = loadingMessages[messageIndex].icon
 
   return (
-    <div className="min-h-screen relative flex flex-col items-center justify-center">
-      <MathBackground />
-      
+    <div className="min-h-screen relative flex flex-col items-center justify-center bg-superficie-base">
       <div className="relative z-10 text-center px-8 max-w-sm w-full">
         {/* Animated Icon */}
         <div className={cn(

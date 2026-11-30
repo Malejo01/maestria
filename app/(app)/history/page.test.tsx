@@ -1,0 +1,425 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import HistoryPage from './page'
+import { MI_PROGRESO } from '@/lib/textos'
+
+/**
+ * Tanda AF · AF4. «Mi progreso» (/history) con la disposición nueva: el
+ * resumen, los filtros con aria-pressed, un intento que se abre y se cierra con
+ * un botón real (aria-expanded), el detalle en verde y naranja de token (nunca
+ * rojo) y el estado vacío. Con el fetch simulado. Datos ficticios.
+ */
+vi.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: null }) }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+vi.mock('@/components/diagnostic-report-card', () => ({ DiagnosticReportCard: () => null }))
+vi.mock('@/components/weak-points-section', () => ({ WeakPointsSection: () => null }))
+vi.mock('@/components/alumno/ya-lo-dominas', () => ({ YaLoDominas: () => null }))
+vi.mock('@/components/alumno/tips-del-alumno', () => ({ TipsDelAlumno: () => null }))
+vi.mock('@/components/latex-renderer', () => ({ LaTeXRenderer: ({ content }: { content: string }) => <span>{content}</span> }))
+vi.mock('@/components/explicacion-markdown', () => ({ ExplicacionMarkdown: ({ content }: { content: string }) => <span>{content}</span> }))
+
+const intento = (id: string, subject: string, mode: string, score: number, correctas: number) => ({
+  id,
+  subject,
+  mode,
+  topics: ['Tema'],
+  total_questions: 4,
+  correct_answers: correctas,
+  score,
+  completed_at: '2026-11-20T15:00:00.000Z',
+})
+
+const HISTORIAL = {
+  attempts: [intento('a1', 'Álgebra de Prueba', 'practico', 9, 4), intento('a2', 'Historia de Prueba', 'teorico', 3, 1)],
+  mastery: [],
+  totals: [
+    { subject: 'Álgebra de Prueba', mode: 'practico', attempts: 5, correct: 18, graded: 20 },
+    { subject: 'Historia de Prueba', mode: 'teorico', attempts: 2, correct: 2, graded: 8 },
+  ],
+  reinforce: [{ subject: 'Historia de Prueba', topicId: 'fechas', topicName: 'Fechas' }],
+  dominados: [],
+  aReforzar: [],
+}
+
+const RESPUESTAS = {
+  answers: [
+    {
+      id: 'r1',
+      question_id: 'q1',
+      question_text: 'Pregunta bien respondida',
+      question_type: 'multiple_choice',
+      options: ['uno', 'dos', 'tres'],
+      selected_answer: 0,
+      correct_answer: 0,
+      is_correct: true,
+      explanation: '',
+      topic_name: 'Tema',
+    },
+    {
+      id: 'r2',
+      question_id: 'q2',
+      question_text: 'Pregunta mal respondida',
+      question_type: 'multiple_choice',
+      options: ['uno', 'dos', 'tres'],
+      selected_answer: 1,
+      correct_answer: 2,
+      is_correct: false,
+      explanation: '',
+      topic_name: 'Tema',
+    },
+  ],
+}
+
+let llamadas: string[] = []
+function simularRed(historial: unknown = HISTORIAL, estado = 200) {
+  llamadas = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) => {
+      llamadas.push(url)
+      if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify(historial), { status: estado })
+      if (url.startsWith('/api/quiz/attempt/')) return new Response(JSON.stringify(RESPUESTAS))
+      if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+      return new Response('{}')
+    }),
+  )
+}
+
+beforeEach(() => simularRed())
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const dibujar = async () => {
+  render(<HistoryPage />)
+  await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+}
+
+describe('/history — el resumen (AF4)', () => {
+  it('con todas las materias: «Cuestionarios» suma los totales del servidor y NO muestra el promedio', async () => {
+    await dibujar()
+    const resumen = await screen.findByRole('group', { name: MI_PROGRESO.resumen.etiqueta }).catch(() => null)
+    const dl = resumen ?? (await screen.findByLabelText(MI_PROGRESO.resumen.etiqueta))
+    // 5 + 2 cuestionarios, no los 2 intentos de la lista.
+    expect(within(dl as HTMLElement).getByText('7')).toBeTruthy()
+    expect(within(dl as HTMLElement).getByText(MI_PROGRESO.cuestionarios)).toBeTruthy()
+    expect(within(dl as HTMLElement).queryByText(MI_PROGRESO.resumen.promedio)).toBeNull()
+    expect(within(dl as HTMLElement).getByText(MI_PROGRESO.resumen.aReforzar)).toBeTruthy()
+  })
+
+  it('al elegir una materia el resumen la sigue y aparece el promedio de esa materia (18/20 → 9,0)', async () => {
+    await dibujar()
+    const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    await userEvent.click(within(filtros).getByRole('button', { name: 'Álgebra de Prueba' }))
+    const dl = screen.getByLabelText(MI_PROGRESO.resumen.etiqueta)
+    expect(within(dl).getByText('5')).toBeTruthy()
+    expect(within(dl).getByText(MI_PROGRESO.resumen.promedio)).toBeTruthy()
+    expect(within(dl).getByText(/^9[.,]0$/)).toBeTruthy()
+  })
+})
+
+describe('/history — los filtros (AF4)', () => {
+  it('son botones con aria-pressed: «Todas las materias» y «Todos» arrancan activos', async () => {
+    await dibujar()
+    const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    expect(within(filtros).getByRole('button', { name: MI_PROGRESO.filtros.todasLasMaterias }).getAttribute('aria-pressed')).toBe('true')
+    expect(within(filtros).getByRole('button', { name: MI_PROGRESO.modos.all }).getAttribute('aria-pressed')).toBe('true')
+    expect(within(filtros).getByRole('button', { name: 'Historia de Prueba' }).getAttribute('aria-pressed')).toBe('false')
+    expect(within(filtros).getByRole('group', { name: MI_PROGRESO.filtros.materia })).toBeTruthy()
+    expect(within(filtros).getByRole('group', { name: MI_PROGRESO.filtroModo })).toBeTruthy()
+  })
+
+  it('elegir una materia la marca, desmarca la anterior y filtra la lista', async () => {
+    await dibujar()
+    const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    await userEvent.click(within(filtros).getByRole('button', { name: 'Historia de Prueba' }))
+    expect(within(filtros).getByRole('button', { name: 'Historia de Prueba' }).getAttribute('aria-pressed')).toBe('true')
+    expect(within(filtros).getByRole('button', { name: MI_PROGRESO.filtros.todasLasMaterias }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: /^Ver las respuestas de Historia de Prueba/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ })).toBeNull()
+  })
+
+  it('una combinación sin resultados dice que ningún cuestionario coincide (no el vacío de «todavía no hiciste»)', async () => {
+    await dibujar()
+    const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    await userEvent.click(within(filtros).getByRole('button', { name: 'Historia de Prueba' }))
+    await userEvent.click(within(filtros).getByRole('button', { name: MI_PROGRESO.modos.practico }))
+    expect(screen.getByText(MI_PROGRESO.sinCoincidencias)).toBeTruthy()
+    expect(screen.queryByText(MI_PROGRESO.sinIntentos)).toBeNull()
+  })
+})
+
+describe('/history — un intento se abre y se cierra (AF4)', () => {
+  it('es un botón real con aria-expanded; abrir lee el detalle de ESE intento una sola vez', async () => {
+    await dibujar()
+    const boton = await screen.findByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ })
+    expect(boton.tagName).toBe('BUTTON')
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+
+    await userEvent.click(boton)
+    expect(boton.getAttribute('aria-expanded')).toBe('true')
+    expect(await screen.findByText('Pregunta bien respondida')).toBeTruthy()
+    expect(llamadas.filter((u) => u === '/api/quiz/attempt/a1')).toHaveLength(1)
+
+    await userEvent.click(boton)
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText('Pregunta bien respondida')).toBeNull()
+
+    // Abrir de nuevo no vuelve a pedir.
+    await userEvent.click(boton)
+    expect(await screen.findByText('Pregunta bien respondida')).toBeTruthy()
+    expect(llamadas.filter((u) => u === '/api/quiz/attempt/a1')).toHaveLength(1)
+  })
+
+  it('con el teclado: Enter sobre el botón lo abre', async () => {
+    await dibujar()
+    const boton = await screen.findByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ })
+    boton.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(boton.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('abrir otro intento cierra el primero', async () => {
+    await dibujar()
+    const a = await screen.findByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ })
+    const b = screen.getByRole('button', { name: /^Ver las respuestas de Historia de Prueba/ })
+    await userEvent.click(a)
+    await userEvent.click(b)
+    expect(a.getAttribute('aria-expanded')).toBe('false')
+    expect(b.getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('el detalle: lo correcto en verde de token, lo errado en naranja de token, y nunca rojo', async () => {
+    await dibujar()
+    await userEvent.click(await screen.findByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ }))
+    const bien = (await screen.findByText('Pregunta bien respondida')).closest('div.rounded-md')!
+    const mal = screen.getByText('Pregunta mal respondida').closest('div.rounded-md')!
+    expect(bien.className).toContain('border-logrado')
+    expect(bien.className).toContain('bg-logrado-fondo')
+    expect(mal.className).toContain('border-flojo')
+    expect(mal.className).toContain('bg-flojo-fondo')
+    // Sólo el intento abierto: los primitivos vendored de la página (pestañas) traen sus propias clases.
+    const html = bien.closest('li')!.innerHTML
+    expect(html).not.toMatch(/\b(text|bg|border)-(red|rose|pink)-\d/)
+    expect(html).not.toMatch(/\bdestructive\b/)
+    // El error muestra lo que respondió y la correcta, con las opciones leídas.
+    expect(within(mal as HTMLElement).getByText(/Tu respuesta:/)).toBeTruthy()
+    expect(within(mal as HTMLElement).getByText(/Correcta:/)).toBeTruthy()
+    // Lo correcto no repite «Tu respuesta».
+    expect(within(bien as HTMLElement).queryByText(/Tu respuesta:/)).toBeNull()
+  })
+
+  it('si el detalle no se pudo leer, lo dice y no queda mudo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify(HISTORIAL))
+        if (url.startsWith('/api/quiz/attempt/')) return new Response('{}', { status: 500 })
+        return new Response(JSON.stringify({ subjects: {} }))
+      }),
+    )
+    await dibujar()
+    await userEvent.click(await screen.findByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ }))
+    expect(await screen.findByText(MI_PROGRESO.sinDetalles)).toBeTruthy()
+  })
+})
+
+describe('/history — el vacío y los errores (AF4)', () => {
+  it('sin cuestionarios: «Todavía no hiciste ningún cuestionario.» y el botón para empezar', async () => {
+    simularRed({ attempts: [], mastery: [], totals: [], reinforce: [], dominados: [], aReforzar: [] })
+    await dibujar()
+    expect(await screen.findByText(MI_PROGRESO.sinIntentos)).toBeTruthy()
+    const empezar = screen.getByRole('link', { name: MI_PROGRESO.empezar })
+    expect(empezar.getAttribute('href')).toBe('/')
+    // El resumen en cero, no escondido.
+    const dl = screen.getByLabelText(MI_PROGRESO.resumen.etiqueta)
+    expect(within(dl).getAllByText('0').length).toBeGreaterThanOrEqual(1)
+    expect(screen.queryByText(MI_PROGRESO.sinCoincidencias)).toBeNull()
+  })
+
+  it('un error del servidor no se pinta como historial vacío', async () => {
+    simularRed({ error: 'Falló de prueba' }, 500)
+    await dibujar()
+    await waitFor(() => expect(screen.queryByText(MI_PROGRESO.sinIntentos)).toBeNull())
+    expect(await screen.findByText(/Falló de prueba/)).toBeTruthy()
+  })
+})
+
+const muchosIntentos = (n: number) =>
+  Array.from({ length: n }, (_, i) => intento(`m${i + 1}`, i % 2 === 0 ? 'Álgebra de Prueba' : 'Historia de Prueba', 'practico', 8, 3))
+
+const botonesDeIntento = () => screen.queryAllByRole('button', { name: /^Ver las respuestas de/ })
+
+describe('/history — «Ver más» (AF4)', () => {
+  it('con 25 intentos muestra 10, dice «Mostrando 10 de 25» y suma de a 10 hasta el final', async () => {
+    simularRed({ ...HISTORIAL, attempts: muchosIntentos(25) })
+    await dibujar()
+    await screen.findAllByRole('button', { name: /^Ver las respuestas de/ })
+    expect(botonesDeIntento()).toHaveLength(10)
+    expect(screen.getByText(MI_PROGRESO.mostrando(10, 25))).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('button', { name: MI_PROGRESO.verMas }))
+    expect(botonesDeIntento()).toHaveLength(20)
+    expect(screen.getByText(MI_PROGRESO.mostrando(20, 25))).toBeTruthy()
+
+    await userEvent.click(screen.getByRole('button', { name: MI_PROGRESO.verMas }))
+    expect(botonesDeIntento()).toHaveLength(25)
+    // Al llegar al final, el botón y el contador desaparecen.
+    expect(screen.queryByRole('button', { name: MI_PROGRESO.verMas })).toBeNull()
+    expect(screen.queryByText(/^Mostrando/)).toBeNull()
+  })
+
+  it('con 10 o menos no hay «Ver más»', async () => {
+    simularRed({ ...HISTORIAL, attempts: muchosIntentos(10) })
+    await dibujar()
+    await screen.findAllByRole('button', { name: /^Ver las respuestas de/ })
+    expect(botonesDeIntento()).toHaveLength(10)
+    expect(screen.queryByRole('button', { name: MI_PROGRESO.verMas })).toBeNull()
+  })
+
+  it('cambiar un filtro vuelve a 10', async () => {
+    simularRed({ ...HISTORIAL, attempts: muchosIntentos(40) })
+    await dibujar()
+    await screen.findAllByRole('button', { name: /^Ver las respuestas de/ })
+    await userEvent.click(screen.getByRole('button', { name: MI_PROGRESO.verMas }))
+    expect(botonesDeIntento()).toHaveLength(20)
+
+    const filtros = screen.getByLabelText(MI_PROGRESO.filtros.titulo)
+    await userEvent.click(within(filtros).getByRole('button', { name: 'Álgebra de Prueba' }))
+    // 20 intentos de Álgebra: se ven 10 otra vez, no los 20 de antes.
+    expect(botonesDeIntento()).toHaveLength(10)
+    expect(screen.getByText(MI_PROGRESO.mostrando(10, 20))).toBeTruthy()
+  })
+})
+
+describe('/history — «Dominio por tema» (AF4)', () => {
+  const tema = (subject: string, id: string, nombre: string, max: number, intentos = 2) => ({
+    subject,
+    topic_id: id,
+    topic_name: nombre,
+    max_score: max,
+    attempts_count: intentos,
+    last_attempt_at: '2026-11-20T15:00:00.000Z',
+  })
+  const MASTERY = [
+    tema('Álgebra de Prueba', 'a1', 'Ecuaciones', 9),
+    tema('Álgebra de Prueba', 'a2', 'Polinomios', 4),
+    tema('Álgebra de Prueba', 'a3', 'Funciones', 7),
+    tema('Historia de Prueba', 'h1', 'Revoluciones', 6, 1),
+  ]
+
+  it('agrupa por materia con un botón «Materia (N temas)»: la primera abierta y las demás cerradas', async () => {
+    simularRed({ ...HISTORIAL, mastery: MASTERY })
+    await dibujar()
+    const algebra = await screen.findByRole('button', { name: MI_PROGRESO.temasDeLaMateria('Álgebra de Prueba', 3) })
+    const historia = screen.getByRole('button', { name: MI_PROGRESO.temasDeLaMateria('Historia de Prueba', 1) })
+    expect(algebra.getAttribute('aria-expanded')).toBe('true')
+    expect(historia.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByText('Ecuaciones')).toBeTruthy()
+    expect(screen.queryByText('Revoluciones')).toBeNull()
+    expect(screen.getByRole('heading', { name: MI_PROGRESO.dominio })).toBeTruthy()
+  })
+
+  it('dentro de una materia, del tema más flojo al más firme', async () => {
+    simularRed({ ...HISTORIAL, mastery: MASTERY })
+    await dibujar()
+    const algebra = await screen.findByRole('button', { name: MI_PROGRESO.temasDeLaMateria('Álgebra de Prueba', 3) })
+    const lista = document.getElementById(algebra.getAttribute('aria-controls')!)!
+    const nombres = within(lista).getAllByRole('listitem').map((li) => li.textContent ?? '')
+    expect(nombres[0]).toContain('Polinomios')
+    expect(nombres[1]).toContain('Funciones')
+    expect(nombres[2]).toContain('Ecuaciones')
+  })
+
+  it('abrir y cerrar una materia cambia aria-expanded y muestra u oculta sus temas', async () => {
+    simularRed({ ...HISTORIAL, mastery: MASTERY })
+    await dibujar()
+    const historia = await screen.findByRole('button', { name: MI_PROGRESO.temasDeLaMateria('Historia de Prueba', 1) })
+    await userEvent.click(historia)
+    expect(historia.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Revoluciones')).toBeTruthy()
+    expect(screen.getByText(MI_PROGRESO.intentos(1))).toBeTruthy()
+    await userEvent.click(historia)
+    expect(historia.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText('Revoluciones')).toBeNull()
+  })
+
+  it('sin temas con nota, la sección no se dibuja', async () => {
+    simularRed({ ...HISTORIAL, mastery: [] })
+    await dibujar()
+    await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    expect(screen.queryByRole('heading', { name: MI_PROGRESO.dominio })).toBeNull()
+  })
+})
+
+describe('/history — «Dominio por tema» sigue el filtro de materia (AF4)', () => {
+  const tema = (subject: string, id: string, nombre: string, max: number) => ({
+    subject,
+    topic_id: id,
+    topic_name: nombre,
+    max_score: max,
+    attempts_count: 2,
+    last_attempt_at: '2026-11-20T15:00:00.000Z',
+  })
+  const MASTERY = [
+    tema('Álgebra de Prueba', 'a1', 'Ecuaciones', 9),
+    tema('Álgebra de Prueba', 'a2', 'Polinomios', 4),
+    tema('Historia de Prueba', 'h1', 'Revoluciones', 6),
+  ]
+  const nombreAlgebra = MI_PROGRESO.temasDeLaMateria('Álgebra de Prueba', 2)
+  const nombreHistoria = MI_PROGRESO.temasDeLaMateria('Historia de Prueba', 1)
+
+  it('sin filtro muestra todas las materias', async () => {
+    simularRed({ ...HISTORIAL, mastery: MASTERY })
+    await dibujar()
+    expect(await screen.findByRole('button', { name: nombreAlgebra })).toBeTruthy()
+    expect(screen.getByRole('button', { name: nombreHistoria })).toBeTruthy()
+  })
+
+  it('con una materia elegida muestra sólo su grupo, abierto', async () => {
+    simularRed({ ...HISTORIAL, mastery: MASTERY })
+    await dibujar()
+    const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    await userEvent.click(within(filtros).getByRole('button', { name: 'Historia de Prueba' }))
+    const historia = await screen.findByRole('button', { name: nombreHistoria })
+    expect(screen.queryByRole('button', { name: nombreAlgebra })).toBeNull()
+    expect(historia.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByText('Revoluciones')).toBeTruthy()
+  })
+
+  it('el botón muestra la cantidad de temas como nota', async () => {
+    simularRed({ ...HISTORIAL, mastery: MASTERY })
+    await dibujar()
+    const boton = await screen.findByRole('button', { name: nombreAlgebra })
+    expect(within(boton).getByText(MI_PROGRESO.cantidadDeTemas(2))).toBeTruthy()
+  })
+
+  it('si la materia elegida no tiene temas con nota, lo dice en vez de dejar la sección vacía ni mostrar las de otras', async () => {
+    // Lengua tiene un intento pero ningún tema con nota.
+    simularRed({
+      ...HISTORIAL,
+      attempts: [...HISTORIAL.attempts, intento('a3', 'Lengua de Prueba', 'practico', 8, 3)],
+      mastery: MASTERY,
+    })
+    await dibujar()
+    const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    await userEvent.click(within(filtros).getByRole('button', { name: 'Lengua de Prueba' }))
+    expect(await screen.findByText(MI_PROGRESO.sinTemasEnLaMateria('Lengua de Prueba'))).toBeTruthy()
+    expect(screen.queryByRole('button', { name: nombreAlgebra })).toBeNull()
+    expect(screen.queryByRole('button', { name: nombreHistoria })).toBeNull()
+    expect(screen.getByRole('heading', { name: MI_PROGRESO.dominio })).toBeTruthy()
+  })
+
+  it('volver a «Todas las materias» devuelve todos los grupos', async () => {
+    simularRed({ ...HISTORIAL, mastery: MASTERY })
+    await dibujar()
+    const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    await userEvent.click(within(filtros).getByRole('button', { name: 'Historia de Prueba' }))
+    expect(screen.queryByRole('button', { name: nombreAlgebra })).toBeNull()
+    await userEvent.click(within(filtros).getByRole('button', { name: MI_PROGRESO.filtros.todasLasMaterias }))
+    expect(await screen.findByRole('button', { name: nombreAlgebra })).toBeTruthy()
+  })
+})

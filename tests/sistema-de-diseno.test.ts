@@ -9,7 +9,7 @@
  * menos los primitivos vendored de `components/ui/`. El pase que llevó las
  * pantallas viejas a los tokens está en scripts/codemod-tokens.py.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { COLOR_DE_BARRA_DEL_NAVEGADOR } from '@/lib/tema'
@@ -204,5 +204,80 @@ describe('emojis — los textos de interfaz que viven en lib/ (H2)', () => {
       ),
     )
     expect(conEmoji).toEqual([])
+  })
+})
+
+/**
+ * Tanda AF — las pantallas que terminan de pasar al sistema nuevo.
+ *
+ * La regla de arriba ya mira todo `app/` y `components/`; esto fija QUÉ pantallas
+ * son, para que un renombre o un movimiento de archivo no las saque de la mira
+ * sin que nadie lo note, y suma lo que la regla léxica no ve (patrones viejos).
+ *
+ * tw-animate-css se queda: lo usan los primitivos de `components/ui/`
+ * (`data-[state=open]:animate-in`, `zoom-in`, `fade-in`: dialog, sheet, select,
+ * popover, tooltip, toast, accordion, drawer...) y algunos componentes. Sacarlo
+ * quita la animación de entrada y salida de los diálogos sin que falle nada.
+ */
+const PANTALLAS_AF = [
+  'components/docente/mis-grupos.tsx',
+  'components/teacher-subject-wizard.tsx',
+  'components/docente/mis-materias.tsx',
+  'components/quiz-engine.tsx',
+  'components/results-screen.tsx',
+  'app/(focus)/practicar/page.tsx',
+  'app/(app)/history/page.tsx',
+]
+
+/**
+ * Los `<Card ...>` cuyas props llevan onClick u onDoubleClick. Recorre las props
+ * respetando las llaves (un `=>` o un `>` dentro de `{}` no cierra la etiqueta).
+ */
+function tarjetasConClic(codigo: string): string[] {
+  const halladas: string[] = []
+  for (const inicio of codigo.matchAll(/<Card\b/g)) {
+    let i = (inicio.index ?? 0) + 5
+    let profundidad = 0
+    while (i < codigo.length) {
+      const c = codigo[i]
+      if (c === '{') profundidad++
+      else if (c === '}') profundidad--
+      else if (c === '>' && profundidad === 0 && codigo[i - 1] !== '=') break
+      i++
+    }
+    const props = codigo.slice((inicio.index ?? 0), i)
+    if (/\bon(Double)?Click\b/.test(props)) halladas.push(props.slice(0, 60))
+  }
+  return halladas
+}
+
+const leer = (ruta: string) => sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8'))
+
+describe('sistema de diseño — las pantallas de la tanda AF', () => {
+  it.each(PANTALLAS_AF)('%s está dentro de lo que se revisa', (ruta) => {
+    expect(FUENTES).toContain(ruta)
+  })
+
+  it('ninguna de las pantallas está en TODAVIA_VIEJOS', () => {
+    for (const ruta of PANTALLAS_AF) expect(TODAVIA_VIEJOS).not.toContain(ruta)
+  })
+
+  it('AF4: ninguna fuente importa ni nombra math-background (el fondo es el plano de la superficie)', () => {
+    const conFondoViejo = FUENTES.filter((ruta) => /math-background|MathBackground/.test(leer(ruta)))
+    expect(conFondoViejo).toEqual([])
+  })
+
+  it('AF4: components/math-background.tsx ya no existe', () => {
+    expect(existsSync(join(RAIZ, 'components/math-background.tsx'))).toBe(false)
+  })
+
+  it('AF3: Mis materias no usa un Card con onClick ni onDoubleClick (la tarjeta es un botón de verdad)', () => {
+    expect(tarjetasConClic(leer('components/docente/mis-materias.tsx'))).toEqual([])
+  })
+
+  it('AF3: el detector de Card con onClick funciona (un Card con onClick se detecta)', () => {
+    expect(tarjetasConClic('<Card className="a" onClick={() => x()}>')).toHaveLength(1)
+    expect(tarjetasConClic('<Card\n  key={1}\n  className={`${a ? 1 : 2}`}\n  onDoubleClick={() => y()}\n>')).toHaveLength(1)
+    expect(tarjetasConClic('<Card className="a"><button onClick={() => x()} /></Card>')).toEqual([])
   })
 })

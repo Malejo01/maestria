@@ -1,8 +1,5 @@
 'use client'
 
-import { Cargando } from '@/components/sistema/cargando'
-
-
 import { useEffect, useState } from 'react'
 import { Card } from '@/components/ui/card'
 import { pedirJson } from '@/lib/pedir-json'
@@ -113,14 +110,9 @@ export function DiagnosticReportCard({ defaultOpen = true }: { defaultOpen?: boo
     }
   }, [])
 
-  if (loading) {
-    return (
-      <Card className="p-4 border-2 border-border/80 rounded-2xl flex items-center gap-3">
-        <Cargando className="w-4 h-4 text-primary" />
-        <span className="text-sm text-muted-foreground">Buscando tu diagnóstico…</span>
-      </Card>
-    )
-  }
+  // Mientras carga no se reserva lugar ni se muestra un spinner: la mayoría de los alumnos no tiene
+  // diagnóstico, y un recuadro que aparece y desaparece mueve toda la página. Aparece sólo si hay algo.
+  if (loading) return null
 
   if (loadError) {
     return (
