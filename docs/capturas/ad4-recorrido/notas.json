@@ -1,0 +1,92 @@
+{
+ "terminal": "No hizo falta durante el recorrido.",
+ "modalidad": "curso",
+ "textoAlTerminarDeArmar": "Listo. Quedaron armados, falta que los apruebes.",
+ "preguntasDelDiagnostico": 6,
+ "preguntasDeTipoNoControlado": 0,
+ "preguntasSinTemaIdentificado": 0,
+ "reporte": "8 de 8 lo rindieron",
+ "propuesta": "2 prácticas para 6 alumnos",
+ "sinPractica": "No necesitan práctica (todo en 60 % o más): Ana Prueba AD4, Bruno Prueba AD4",
+ "repartoEnPieSinAprobar": "2 prácticas en este reparto: faltan aprobar 2.",
+ "repartoEnPieMandado": "2 prácticas mandadas.",
+ "practicasPorAlumnoDespuesDeNivelar": {
+  "Carla": [],
+  "Diego": [
+   "Práctica · Unidad 1: Números racionales"
+  ],
+  "Eva": [
+   "Práctica · Unidad 2: Ecuaciones"
+  ],
+  "Facundo": [
+   "Práctica · Unidad 2: Ecuaciones",
+   "Práctica · Unidad 1: Números racionales"
+  ],
+  "Ana": []
+ },
+ "mensajeAlDeshacer": "Se retiraron 2 prácticas.",
+ "estaSemana": "Tus 8 alumnos practicaron esta semana. A Facundo le falta decimales.",
+ "pasos": [
+  {
+   "paso": "1 · Entra por «Doy clases en un curso»",
+   "clics": 1,
+   "segundos": 12.2
+  },
+  {
+   "paso": "2 · Crea el grupo",
+   "clics": 2,
+   "segundos": 10.1,
+   "nota": "código DCPGXP"
+  },
+  {
+   "paso": "3 · Arma el diagnóstico integral",
+   "clics": 3,
+   "segundos": 24.8
+  },
+  {
+   "paso": "4 · Revisa, aprueba y manda el diagnóstico",
+   "clics": 3,
+   "segundos": 7.3
+  },
+  {
+   "paso": "5 · Los 8 alumnos entran por el link y rinden el diagnóstico",
+   "clics": 0,
+   "segundos": 108.6,
+   "nota": "16.0 clics por alumno (6 preguntas)"
+  },
+  {
+   "paso": "6 · Ve el reporte del diagnóstico, alumno por alumno",
+   "clics": 1,
+   "segundos": 10
+  },
+  {
+   "paso": "7 · Nivelar: mira la propuesta, destilda a uno y arma las prácticas",
+   "clics": 3,
+   "segundos": 42.6,
+   "nota": "propuesta: 2 prácticas para 6 alumnos"
+  },
+  {
+   "paso": "8 · Revisa y aprueba cada práctica: se manda sólo a quien la necesita",
+   "clics": 4,
+   "segundos": 26.4
+  },
+  {
+   "paso": "9 · Deshace el reparto",
+   "clics": 2,
+   "segundos": 11.1,
+   "nota": "a ningún alumno le queda una práctica"
+  },
+  {
+   "paso": "10 · Nivela de nuevo (sólo la Unidad 1) y la manda",
+   "clics": 11,
+   "segundos": 38.8
+  },
+  {
+   "paso": "11 · Ve «Esta semana»",
+   "clics": 0,
+   "segundos": 4,
+   "nota": "Tus 8 alumnos practicaron esta semana. A Facundo le falta decimales."
+  }
+ ],
+ "clicsTotalesDeLaDocente": 30
+}
