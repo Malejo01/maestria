@@ -167,6 +167,36 @@ describe('registro de la explicación, por nivel', () => {
     }
   })
 
+  it('AJ4: el diagnóstico reconstruye el camino, no inventa y no usa plantillas', () => {
+    for (const [nivel, grado] of [['Primario', '2do Grado'], ['Secundario', '4to Año'], ['Superior', '1er Año']]) {
+      const prompt = promptDeExplicacion(nivel, grado)
+      expect(prompt, nivel).toContain('DIAGNÓSTICO VERDADERO')
+      expect(prompt, nivel).toContain('si tu hipótesis no da exactamente la respuesta del estudiante, NO la afirmes')
+      expect(prompt, nivel).toContain('No se puede saber con seguridad')
+      expect(prompt, nivel).toContain('No inventes trucos mnemotécnicos, etimologías')
+      expect(prompt, nivel).toContain('"exclusivamente"')
+      expect(prompt, nivel).toContain('¿Cómo llegaste a ese resultado?')
+      expect(prompt, nivel).toContain('¿Por qué elegiste Verdadero?')
+      expect(prompt, nivel).toContain('no abras con "¡Casi lo tienes!"')
+      // Títulos literales por tipo, sin placeholders que puedan salir tal cual en pantalla.
+      expect(prompt, nivel).toMatch(/## 1\.[^\n]*¿Por qué elegiste esta opción\?/)
+      expect(prompt, nivel).not.toMatch(/## \d\.[^\n]*[<>]/)
+      expect(prompt, nivel).not.toContain('Es muy normal confundirse aquí')
+    }
+  })
+
+  it('AJ4: sólo 1.º y 2.º año de Secundario traen la regla de tecnicismos', () => {
+    const regla = 'no uses tecnicismos que la pregunta no usó'
+    expect(promptDeExplicacion('Secundario', '1er Año')).toContain(regla)
+    expect(promptDeExplicacion('Secundario', '2do Año')).toContain(regla)
+    expect(promptDeExplicacion('Secundario', '4to Año')).not.toContain(regla)
+    expect(promptDeExplicacion('Secundario', '10mo Año')).not.toContain(regla)
+    expect(promptDeExplicacion('Secundario', '12 Año')).not.toContain(regla)
+    expect(promptDeExplicacion('Secundario', '2do ciclo')).toContain(regla)
+    expect(promptDeExplicacion('Primario', '1er Grado')).not.toContain(regla)
+    expect(promptDeExplicacion('Superior', '1er Año')).not.toContain(regla)
+  })
+
   it('la generación de preguntas de Secundario y Superior también prohíbe los emojis', () => {
     for (const nivel of ['Secundario', 'Superior']) {
       const prompt = buildEducationSystemPrompt({ nivel, grado: '1er Año', materia: 'Historia' })

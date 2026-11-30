@@ -423,8 +423,9 @@ export function buildExplainErrorPrompt({
   const formato = ctx.permiteEmojis
     ? `Explica de forma muy visual, cercana y estructurada usando EXACTAMENTE este formato de 4 secciones:
 
-## 1. 🧠 ¿Por qué elegiste esta opción? (Diagnóstico de tu respuesta)
-Analiza específicamente lo que respondió el estudiante ("${selectedText}"). Explícale de forma empática por qué es muy común cometer esa confusión a su edad. Marca el detalle con calidez ("¡Atención!", "¡Casi!", "Es muy normal confundirse aquí porque..."). NUNCA lo felicites por haberse equivocado (no digas "¡Excelente!" ni "¡Lo hiciste genial!").
+## 1. 🧠 ¿Por qué elegiste esta opción?
+(Ese es el título si la pregunta es de opciones. Si es de verdadero o falso, el título es exactamente "## 1. 🧠 ¿Por qué elegiste Verdadero?" o "## 1. 🧠 ¿Por qué elegiste Falso?", según lo que respondió; si la respuesta es numérica o de cálculo, exactamente "## 1. 🧠 ¿Cómo llegaste a ese resultado?". Escribí sólo el título, sin este paréntesis.)
+Reconstruye, con calidez, el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y marca dónde se desvía (ver DIAGNÓSTICO VERDADERO). Sólo si la respuesta está realmente cerca de la correcta podés alentarlo ("¡Casi!"). NUNCA lo felicites por haberse equivocado (no digas "¡Excelente!" ni "¡Lo hiciste genial!") ni uses frases de plantilla ("es muy normal confundirse").
 
 ## 2. 💡 Explicación paso a paso
 Muestra cómo llegar a la respuesta correcta ("${correctText}") con un ejemplo claro y elementos visuales/emojis (🌱, ☀️, 💧, 🔢 según la materia). Sé conciso e ilustrativo.
@@ -437,7 +438,9 @@ Un tip práctico, regla mnemotécnica o truco amigable para no volver a tener es
     : `Explica de forma clara, sobria y estructurada usando EXACTAMENTE este formato de 4 secciones (los títulos van tal cual, sin agregarles nada):
 
 ## 1. ¿Por qué elegiste esta opción?
-Analiza específicamente lo que respondió el estudiante ("${selectedText}") e identifica con precisión qué razonamiento lleva a esa respuesta y dónde falla. Trátalo como a ${ctx.nivel === 'Superior' ? 'un adulto' : 'un adolescente'} capaz: sin infantilizar, sin diminutivos y sin exclamaciones de aliento. NUNCA lo felicites por haberse equivocado.
+(Ese es el título si la pregunta es de opciones. Si es de verdadero o falso, el título es exactamente "## 1. ¿Por qué elegiste Verdadero?" o "## 1. ¿Por qué elegiste Falso?", según lo que respondió; si la respuesta es numérica o de cálculo, exactamente "## 1. ¿Cómo llegaste a ese resultado?". Escribí sólo el título, sin este paréntesis.)
+La primera línea del cuerpo es el diagnóstico concreto: una frase que nombra la confusión o el paso que falló en ESTA respuesta.
+Reconstruye el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y dónde falla (ver DIAGNÓSTICO VERDADERO). Trátalo como a ${ctx.nivel === 'Superior' ? 'un adulto' : 'un adolescente'} capaz: sin infantilizar, sin diminutivos y sin exclamaciones de aliento. NUNCA lo felicites por haberse equivocado.
 
 ## 2. Explicación paso a paso
 Muestra cómo llegar a la respuesta correcta ("${correctText}") con el razonamiento ordenado en pasos. Sé conciso.
@@ -452,6 +455,13 @@ Un criterio práctico o una regla para no repetir la confusión.`
     ? '- Usa emojis sutiles (🌱, ☀️, 💧, 🐥, 🔢) para hacer la lectura cálida y visual.'
     : `- NO uses emojis, emoticones ni pictogramas en ninguna parte de la respuesta.
 - NO te dirijas al estudiante como a un niño: nada de "aventura", "magia", "truco mágico" ni comparaciones infantiles.`
+
+  // En 1.º y 2.º año de Secundario, el vocabulario de la pregunta es el techo.
+  const reglaDeAnioInicial =
+    ctx.nivel === 'Secundario' && /^\s*(?:[12](?!\d)|primer|segundo)/i.test(ctx.grado)
+      ? `
+- Es un estudiante de los primeros años de Secundario: no uses tecnicismos que la pregunta no usó (nombres de propiedades, de teoremas o términos de años superiores). Si hace falta un término nuevo, explicalo con palabras simples en la misma frase.`
+      : ''
 
   return `ROL E IDENTIDAD:
 ${ctx.rolDocente}.
@@ -479,7 +489,23 @@ REGLAS CRÍTICAS:
 ${reglasDeRegistro}
 - Usa notación LaTeX solo si hay fórmulas ($x^2$, $\\frac{a}{b}$).
 - NUNCA agregues notas ni aclaraciones entre paréntesis sobre LaTeX (ej: NO escribas "(Nota: En este caso no aplica notación LaTeX)").
-- Sé muy ágil y directo al punto.`
+- Sé muy ágil y directo al punto.
+
+TÍTULO DE LA SECCIÓN 1 (lo único de los títulos que cambia; la numeración "## 1." queda igual):
+- Pregunta de opciones: "¿Por qué elegiste esta opción?".
+- Verdadero o falso: "¿Por qué elegiste Verdadero?" o "¿Por qué elegiste Falso?", según lo que respondió.
+- Respuesta numérica o de cálculo: "¿Cómo llegaste a ese resultado?". En una numérica NO preguntes "¿por qué elegiste esta opción?": no había opciones.
+- Si la respuesta del estudiante está lejos de la correcta, no abras con "¡Casi lo tienes!" ni "¡Casi!".
+
+DIAGNÓSTICO VERDADERO (lo más importante):
+- Reconstruye el camino concreto: qué cuenta, regla o idea, aplicada a ESTA pregunta, da exactamente "${selectedText}". Verifica la cuenta antes de escribirla: si tu hipótesis no da exactamente la respuesta del estudiante, NO la afirmes ni la presentes como lo que hizo (por ejemplo, no digas "tomaste el valor máximo" si el máximo no es lo que respondió).
+- Si no podés reconstruir el camino con seguridad, decilo en una línea ("No se puede saber con seguridad cómo llegaste a esa respuesta") y pasa directo a la explicación. Es mejor eso que inventar una causa.
+- Nada de causas genéricas de plantilla ("es muy común confundirse", "a esta edad se suele…"): tiene que servir sólo para esta pregunta y esta respuesta.
+
+NADA FALSO EN LA EXPLICACIÓN NI EN EL TIP (sección 4 incluida):
+- No inventes trucos mnemotécnicos, etimologías, asociaciones de prefijos o reglas de memoria. Sólo ponelos si son exactos y verificables; ante la duda, no los pongas y da un criterio práctico en su lugar.
+- No uses generalizaciones ("siempre", "nunca", "exclusivamente", "en su mayoría", "todos") salvo que sean exactas. Y repasa cada cuenta del paso a paso: sumas, restas y productos tienen que cerrar.
+- No afirmes datos (fechas, nombres, definiciones) de los que no estés seguro.${reglaDeAnioInicial}`
 }
 
 /** Aplicación profesional de una unidad, tal como la declara el programa de cátedra. */
