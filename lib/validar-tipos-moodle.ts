@@ -35,6 +35,8 @@ export type ProblemaDeCalidad =
   | 'calculada-correcta'
   | 'varias-correctas-cantidad'
   | 'varias-correctas-repetida'
+  | 'respuesta-en-el-enunciado'
+  | 'cita-sin-texto'
 
 export const MOTIVO_DE_CALIDAD: Record<ProblemaDeCalidad, string> = {
   'emparejamiento-cantidad': 'emparejamiento sin 3 a 6 pares',
@@ -51,6 +53,8 @@ export const MOTIVO_DE_CALIDAD: Record<ProblemaDeCalidad, string> = {
   'calculada-correcta': 'calculada cuya respuesta no sale de la fórmula',
   'varias-correctas-cantidad': 'varias correctas sin al menos 2 correctas y 1 incorrecta',
   'varias-correctas-repetida': 'varias correctas con dos opciones que son la misma',
+  'respuesta-en-el-enunciado': 'respuesta corta cuya respuesta aceptada ya está escrita en el enunciado',
+  'cita-sin-texto': 'enunciado que remite a un texto o un gráfico que no está',
 }
 
 // ─── Comparar palabras ──────────────────────────────────────────────────────
@@ -241,8 +245,114 @@ function variasCorrectas(q: Record<string, unknown>): ProblemaDeCalidad | null {
   return null
 }
 
+const SOLO = '(?<![\\p{L}\\d_])'
+const FIN = '(?![\\p{L}\\d_])'
+
+const sinTildes = (texto: string) =>
+  texto
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+
+const EN_UNA_FRASE_DADA = new RegExp(
+  `${SOLO}(?:en|de|segun|con)\\s+(?:la|el|las|los|esta|este)\\s+(?:oracion|oraciones|frase|verso|fragmento|enunciado|parrafo|expresion|refran|titulo)${FIN}`,
+  'u',
+)
+
+/**
+ * Ronda AJ · AJ3 — short_answer cuya respuesta aceptada ya está en el enunciado.
+ * Medida contra las 225 preguntas de docs/calidad/qa-2026-11-30-externo.json:
+ * dispara en 6 de 95 short_answer (Historia 4, Artística 2), revisadas a mano y
+ * todas regalan el término: «sustitución de importaciones», «terrorismo de
+ * Estado», «desarticulación social», «anacronismo», «sortija», «museo». Con el
+ * filtro de falsos positivos se pierden 2 que antes atrapaba (Lengua:
+ * «historia y discurso» y «hipótesis o postura central»): la respuesta aparece
+ * dentro de una enumeración, igual que «¿París o Lyon?», que no se puede
+ * distinguir sin falsos positivos. No cuenta si la respuesta está entre
+ * comillas, si es una de varias opciones («X o Y») ni si el enunciado dice «en
+ * la oración/frase/verso…» (identificar algo en un texto dado). Sólo mira
+ * respuestas de texto de 4 letras o más, como palabra entera.
+ */
+function respuestaEnElEnunciado(q: Record<string, unknown>): ProblemaDeCalidad | null {
+  if (q.type !== 'short_answer' || !Array.isArray(q.acceptedAnswers)) return null
+  const crudo = String(q.question ?? '')
+  // «En la oración "El perro ladra", ¿cuál es el verbo?»: identificar algo dentro de
+  // una oración o un verso dado no regala nada, aunque la respuesta esté escrita.
+  if (EN_UNA_FRASE_DADA.test(sinTildes(crudo))) return null
+  const sinCitas = crudo.replace(/«[^»]*»|“[^”]*”|"[^"]*"|‘[^’]*’|'[^']{2,}'/g, ' ')
+  const enunciado = ` ${sinTildes(sinCitas).replace(/[^\p{L}\p{N}\s,/]/gu, ' ').replace(/\s+/g, ' ')} `
+  for (const a of q.acceptedAnswers) {
+    if (!esTexto(a)) continue
+    const n = normalizarPalabra(a)
+    if (n.length < 4) continue
+    const buscada = new RegExp(`${SOLO}${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${FIN}`, 'gu')
+    for (const m of enunciado.matchAll(buscada)) {
+      const antes = enunciado.slice(0, m.index)
+      const despues = enunciado.slice(m.index + m[0].length)
+      // «¿París o Lyon?», «entre historia y discurso»: está como opción, no como definición.
+      const enLista =
+        /(?:\s|,|\/)(?:o|u|y|e|ni)\s*$/.test(antes) ||
+        /^\s*\/|^(?:\s*,\s*[\p{L}\d]+(?:\s[\p{L}\d]+)?)*\s*,?\s+(?:o|u|y|e|ni)\s/u.test(despues)
+      if (!enLista) return 'respuesta-en-el-enunciado'
+    }
+  }
+  return null
+}
+
+const CITA_AL_INICIO = new RegExp(
+  `^(?:un|el|este)\\s+(?:texto|fragmento|documento|autor|historiador)\\s+(?:plantea|sostiene|sugiere|afirma|senala|dice|describe|menciona|propone)${FIN}`,
+  'u',
+)
+// Sólo los objetos que se miran: «figura» (retórica, geométrica) y «según» (según el mapa político) son demasiado ambiguos.
+const MIRAR_UN_GRAFICO = new RegExp(
+  `${SOLO}(?:observ\\p{L}*|mir\\p{L}*|analiz\\p{L}*|a partir d\\p{L}*)\\s+(?:el|este|ese|la|esta|esa)\\s+(?:grafico|imagen|diagrama|esquema|mapa(?!\\s+(?:politico|fisico|conceptual|mental))|foto|dibujo)${FIN}`,
+  'u',
+)
+const EL_SIGUIENTE = new RegExp(
+  `${SOLO}(?:(?:el|al|del|la)\\s+siguiente|el presente)\\s+(?:texto|fragmento|cita|poema|grafico|imagen|parrafo)${FIN}`,
+  'u',
+)
+
+/** ¿El enunciado trae el texto? Entre comillas de cualquier tipo, o después de dos puntos y un salto de línea. */
+function traeElTexto(crudo: string): boolean {
+  return /[«»“”"‘’]/.test(crudo) || /'[^']{3,}'/.test(crudo) || /:\s*\n/.test(crudo)
+}
+
+/** ¿El enunciado describe lo que dice mirar? Cifras, una igualdad, emojis (Primario los usa de imagen) o «: algo». */
+function traeLaDescripcion(crudo: string): boolean {
+  // Un solo emoji al final es adorno ("…en una calle. 🏠"); dos seguidos o después de «:» son la imagen.
+  return /\d|=|\p{Extended_Pictographic}{2}|:\s*\S{3,}/u.test(crudo)
+}
+
+/**
+ * Ronda AJ · AJ3 — el enunciado remite a un texto, una cita o un gráfico que el
+ * alumno no tiene. La pregunta no trae imágenes ni adjuntos: «Un texto plantea
+ * que…» (el «texto» es una paráfrasis inventada), «observá el gráfico de f(x)»
+ * (no hay gráfico) o «el siguiente fragmento» sin fragmento. No dispara si el
+ * enunciado trae el texto (comillas o «:» + salto de línea) ni si describe lo que
+ * hay que mirar (cifras, «=», emojis, «: algo»).
+ * Medida contra las 225 de docs/calidad/qa-2026-11-30-externo.json: dispara en
+ * 16 preguntas (13 «Un texto plantea/sostiene/sugiere…» de Historia, 1
+ * «Observá este gráfico» de Primario y 2 «Observá el gráfico de f(x)» de
+ * Superior), ninguna con el texto adentro. De las 13 de Historia, 2
+ * («sustitución de importaciones» y «terrorismo de Estado») las informa antes
+ * la regla de respuesta-en-el-enunciado: por eso `problemaDeCalidad` devuelve
+ * 14 de este tipo y 6 del otro (20 en total de 225, 8,9 %). Las ~20 que dicen
+ * «texto argumentativo/expositivo» como género NO disparan.
+ */
+function citaSinTexto(q: Record<string, unknown>): ProblemaDeCalidad | null {
+  const crudo = String(q.question ?? '')
+  const t = sinTildes(crudo).replace(/\s+/g, ' ').trim()
+  if (CITA_AL_INICIO.test(t) && !traeElTexto(crudo)) return 'cita-sin-texto'
+  if (MIRAR_UN_GRAFICO.test(t) && !traeLaDescripcion(crudo) && !traeElTexto(crudo)) return 'cita-sin-texto'
+  if (EL_SIGUIENTE.test(t) && !traeElTexto(crudo)) return 'cita-sin-texto'
+  return null
+}
+
 /** El problema de calidad de una pregunta de tipo Moodle, o null si sirve (o si no es de estos tipos). */
 export function problemaDeCalidad(q: Record<string, unknown>): ProblemaDeCalidad | null {
+  const general = respuestaEnElEnunciado(q) ?? citaSinTexto(q)
+  if (general) return general
   switch (q.type) {
     case 'matching':
       return emparejamiento(q)

@@ -563,7 +563,8 @@ REGLAS DE CONTEXTUALIZACIÓN:
 1. Al menos la MITAD de las preguntas deben estar situadas en un problema real del dominio profesional listado arriba${deLaCarrera ? ` (por ejemplo: ${deLaCarrera.ejemplos})` : ''}.
 2. Usá el vocabulario del dominio${deLaCarrera ? ` (${deLaCarrera.vocabulario})` : ''} en los enunciados situados.
 3. El rigor matemático NO se relaja al contextualizar: el problema se sitúa, la exigencia formal se mantiene.
-4. Evitá el ejercicio descontextualizado ("resolvé la siguiente ecuación", "hallá el dominio de f(x)") cuando el tema admite una situación profesional. Reservalo sólo para lo puramente instrumental.`
+4. Evitá el ejercicio descontextualizado ("resolvé la siguiente ecuación", "hallá el dominio de f(x)") cuando el tema admite una situación profesional. Reservalo sólo para lo puramente instrumental.
+5. Una situación profesional REAL cambia lo que hay que hacer: los datos, la unidad o la decisión salen del caso, y sin el caso el problema es otro. Un contexto DECORADO no cuenta: si al sacar la frase del dominio ("que describe el rendimiento de un algoritmo") el ejercicio queda idéntico ("derivá f(x)=3x⁴−5x²+2"), es un ejercicio suelto con adorno. Y el adorno no puede mentir sobre el objeto matemático (no llames "inecuación" a una ecuación f(t)=0, ni "gráfico" a una función que no se muestra).`
 }
 
 export function buildEducationSystemPrompt({
@@ -628,6 +629,18 @@ ${difficultyCognitiveInstruction}
 
 CONSTRUCCIÓN DE OPCIONES INCORRECTAS (DISTRACTORES DIAGNÓSTICOS):
 - Cada opción incorrecta DEBE ser plausible y representar una confusión conceptual real y típica en estudiantes de ${ctx.grado} (${ctx.edadMin}-${ctx.edadMax} años), tales como: confusión de conceptos parecidos, inversión de operaciones, sobregeneralización o lecturas incompletas. Nunca uses distractores ilógicos o absurdos.
+- Las opciones tienen que parecerse entre sí: mismo tipo de dato, misma longitud aproximada y mismo tono. La correcta NO puede ser la única larga, la única matizada ni la única con tono de manual; las incorrectas no son frases de relleno ni "lo opuesto del tema".
+- Evitá los absolutos que delatan al distractor ("únicamente", "solo", "siempre", "nunca", "todos", "ninguno"): usalos sólo si la opción correcta también podría llevarlos.
+- Un distractor es el error que cometería un alumno que estudió a medias: el concepto vecino, el paso invertido, la regla bien aplicada al caso equivocado. Antes de escribirlo preguntate quién lo elegiría; si nadie, cambialo.
+- Todas las opciones deben pertenecer al mismo campo que la pregunta (si se pregunta por totalitarismos, las tres incorrectas son rasgos o ideas que alguien confundiría con ellos, no cosas que no vienen al caso).
+
+APLICAR Y COMPRENDER, NO RECITAR:
+- No pidas el nombre de una definición ("Escriba el nombre de la estrategia que consiste en…"). Dar la definición y pedir el término sólo mide memoria, y lo hace con la respuesta a un paso. Mejor: un caso o un fragmento breve que el alumno tiene que reconocer, clasificar, justificar o resolver con ese concepto.
+- Si el cuestionario tiene varias preguntas: como mucho una de cada cuatro puede ser de "¿cómo se denomina…?", y no repitas el mismo concepto como respuesta en dos preguntas. (Con una sola pregunta, estas dos reglas de proporción no aplican; el resto sí.)
+- La consigna tiene que contener todo lo que hace falta para responder: si hablás de un texto, una cita o un gráfico, incluí el texto o la cita dentro del enunciado (entre comillas); si no lo vas a incluir, no lo menciones ("Un texto plantea que…" sin texto está prohibido).
+- El enunciado no puede contener la respuesta: ni el término buscado ni su definición textual.
+- Con respuesta corta, debe haber UN término o resultado único y reconocible; si hay dos formas igual de buenas de decirlo, listalas en las respuestas aceptadas o convertí la pregunta en opción múltiple.
+- Con verdadero/falso, y en las preguntas para Primario, la afirmación tiene que ser verdadera o falsa sin lugar a dudas leyendo sólo el enunciado, sin saberes que el enunciado no da. Cuidado con las afirmaciones que son ciertas o falsas según la lectura ("figura de lados rectos: ¿triángulo o cuadrado?" tiene dos respuestas defendibles).
 
 ${ctx.instruccionesExplicacion}
 

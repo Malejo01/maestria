@@ -179,3 +179,79 @@ it('definiciones que difieren en una palabra clave no se confunden (caso real de
     }),
   ).toBeNull()
 })
+
+describe('AJ3 · respuesta en el enunciado y cita sin texto', () => {
+  const sa = (question: string, acceptedAnswers: string[]) => ({ ...base, type: 'short_answer', question, acceptedAnswers })
+  it('descarta la respuesta corta cuya respuesta ya está en el enunciado', () => {
+    expect(problemaDeCalidad(sa('¿Qué fenómeno de desarticulación social ocurrió?', ['Desarticulación social']))).toBe('respuesta-en-el-enunciado')
+    expect(problemaDeCalidad(sa('Evitá el anacronismo. ¿Cómo se llama esa falta?', ['anacronismo']))).toBe('respuesta-en-el-enunciado')
+  })
+  it('no descarta respuestas cortas, numéricas ni de otra palabra', () => {
+    expect(problemaDeCalidad(sa('¿Cuánto es 2000 más 3?', ['2003']))).toBeNull()
+    expect(problemaDeCalidad(sa('¿Qué proceso reemplaza productos importados por locales?', ['Sustitución de importaciones']))).toBeNull()
+    expect(problemaDeCalidad(sa('¿Cuál es la capital de Francia? (no es Lyon)', ['París']))).toBeNull()
+    expect(problemaDeCalidad(sa('Los casos de la ONU', ['ONU']))).toBeNull()
+  })
+  it('descarta el enunciado que cita un texto o un gráfico que no está', () => {
+    for (const p of [
+      'Un texto plantea que la crisis de 1930 cambió el Estado. ¿Qué actor ganó poder?',
+      'Observá el gráfico de la función f(x). ¿Dónde crece?',
+      'Leé el siguiente fragmento y decí quién habla.',
+    ]) {
+      expect(problemaDeCalidad({ ...base, type: 'multiple_choice', question: p, options: ['a', 'b'], correctAnswer: 0 }), p).toBe('cita-sin-texto')
+    }
+  })
+  it('deja pasar el texto que sí viene y los géneros textuales', () => {
+    for (const p of [
+      'Leé el siguiente fragmento: «Era una noche oscura». ¿Qué tipo de narrador es?',
+      'En un texto argumentativo, ¿cómo se llama la idea central que se defiende?',
+      'Según el autor de la novela citada en clase, ¿qué rol cumple el narrador?',
+    ]) {
+      expect(problemaDeCalidad({ ...base, type: 'multiple_choice', question: p, options: ['a', 'b'], correctAnswer: 0 }), p).toBeNull()
+    }
+  })
+})
+
+describe('AJ3 · falsos positivos que no se pueden descartar', () => {
+  const sa = (question: string, acceptedAnswers: string[]) => ({ ...base, type: 'short_answer', question, acceptedAnswers })
+  const mc = (question: string) => ({ ...base, type: 'multiple_choice', question, options: ['a', 'b'], correctAnswer: 0 })
+  it('identificar algo en una oración o frase dada no regala la respuesta', () => {
+    expect(problemaDeCalidad(sa('En «El perro ladra fuerte», ¿cuál es el verbo?', ['ladra']))).toBeNull()
+    expect(problemaDeCalidad(sa('En «Los niños juegan», ¿cuál es el sujeto?', ['Los niños']))).toBeNull()
+    expect(problemaDeCalidad(sa('En la oración El perro ladra fuerte, ¿cuál es el verbo?', ['ladra']))).toBeNull()
+    expect(problemaDeCalidad(sa('¿Capital de Francia: París o Lyon?', ['París']))).toBeNull()
+    expect(problemaDeCalidad(sa('¿Capital de Francia: Lyon o París?', ['París']))).toBeNull()
+    expect(problemaDeCalidad(sa('Entre historia y discurso, ¿cuál ordena los hechos cronológicamente?', ['historia']))).toBeNull()
+  })
+  it('sigue descartando la respuesta dicha afuera de comillas y de listas', () => {
+    expect(problemaDeCalidad(sa('Se llama sustitución de importaciones al proceso de reemplazar. ¿Cómo se llama?', ['sustitución de importaciones']))).toBe('respuesta-en-el-enunciado')
+    expect(problemaDeCalidad(sa('En la carrera de sortija, ¿qué objeto atraviesa el jinete?', ['sortija']))).toBe('respuesta-en-el-enunciado')
+  })
+  it('el texto entre comillas o después de dos puntos no es una cita vacía', () => {
+    expect(problemaDeCalidad(mc('El texto dice: «Era de noche». ¿Qué narrador tiene?'))).toBeNull()
+    expect(problemaDeCalidad(mc('El texto dice: “Era de noche”. ¿Qué narrador tiene?'))).toBeNull()
+    expect(problemaDeCalidad(mc("El texto dice: 'Era de noche'. ¿Qué narrador tiene?"))).toBeNull()
+    expect(problemaDeCalidad(mc('Un texto plantea lo siguiente:\nEra de noche y llovía. ¿Qué narrador tiene?'))).toBeNull()
+    expect(problemaDeCalidad(mc("Del siguiente texto: 'Era de noche', ¿qué narrador tiene?"))).toBeNull()
+  })
+  it('«del siguiente texto» sin texto sí se descarta', () => {
+    expect(problemaDeCalidad(mc('Del siguiente texto, ¿qué narrador tiene?'))).toBe('cita-sin-texto')
+    expect(problemaDeCalidad(mc('Al siguiente fragmento le falta un conector. ¿Cuál?'))).toBe('cita-sin-texto')
+  })
+  it('mirar una figura o un mapa que se describe, o que es un concepto, no es una cita vacía', () => {
+    for (const p of [
+      'Observá la figura: un triángulo de lados 3, 4 y 5. ¿Es rectángulo?',
+      'Observá el gráfico de f(x)=x² (parábola). ¿Dónde está el vértice?',
+      'Analizá la figura retórica de este verso. ¿Cuál es?',
+      'Según el mapa político de Argentina, ¿cuántas provincias hay?',
+      'Observá este gráfico: 🍎🍎🍎 ¿Cuántas manzanas hay?',
+      'Mirá el mapa conceptual que armaron en clase. ¿Qué relaciona?',
+    ]) {
+      expect(problemaDeCalidad(mc(p)), p).toBeNull()
+    }
+  })
+  it('mirar un gráfico que no está sí se descarta', () => {
+    expect(problemaDeCalidad(mc('Observá este gráfico que muestra los números de las casas. ¿Para qué sirven? 🏠'))).toBe('cita-sin-texto')
+    expect(problemaDeCalidad(mc('Observá el gráfico de la función $f(x)$ que modela un servidor. ¿Dónde crece?'))).toBe('cita-sin-texto')
+  })
+})
