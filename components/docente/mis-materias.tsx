@@ -4,6 +4,7 @@ import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { SubjectContent } from '@/components/subject-content'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Boton } from '@/components/sistema/boton'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -21,7 +22,7 @@ import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
 import { useToast } from '@/hooks/use-toast'
 import { PERFILES, type AreaId, type Caracter } from '@/lib/areas'
 import { caracterDeLaUnidad } from '@/lib/area-del-programa'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { SubirPrograma } from '@/components/docente/subir-programa'
 import { esMateriaPendiente } from '@/lib/materia-pendiente'
 
@@ -73,6 +74,15 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
   // Ronda T · A3: cambiar el área o el carácter de una unidad, sin abrir la edición.
   const { toast } = useToast()
   const [guardandoArea, setGuardandoArea] = useState(false)
+  // El botón de la tarjeta que abrió un diálogo: al cerrarlo, el foco vuelve ahí y no al principio de la página.
+  const disparador = useRef<HTMLElement | null>(null)
+  const tituloDelDetalle = useRef<HTMLHeadingElement | null>(null)
+  const devolverElFoco = (event: Event) => {
+    const boton = disparador.current
+    if (!boton || !boton.isConnected) return
+    event.preventDefault()
+    boton.focus()
+  }
   // AE3: la materia sin programa cuyo temario se está subiendo.
   const [subiendoId, setSubiendoId] = useState<number | null>(null)
   const guardarArea = async (programId: number, cambio: { area: AreaId } | { unidadId: string; caracter: Caracter }) => {
@@ -99,7 +109,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
    * mean jumping to a separate section and picking the materia all over again,
    * so the action now lives on the materia itself.
    */
-  const renderTeacherProgramCard = (program: TeacherProgram, { showCreateQuizAction = false } = {}) => {
+  const renderTeacherProgramCard = (
+    program: TeacherProgram,
+    { showCreateQuizAction = false, alClic = 'detalle' }: { showCreateQuizAction?: boolean; alClic?: 'detalle' | 'elegir' } = {},
+  ) => {
     const subjectId = `teacher-${program.id}`
     const isSelected = activeSubject === subjectId
     const Icon = SUBJECT_ICON_COMPONENTS[program.iconName] ?? BookOpen
@@ -113,24 +126,23 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     return (
       <Card
         key={program.id}
-        className={`relative w-full p-4 pt-4 min-h-[170px] border-2 cursor-pointer transition-all ${isSelected ? 'border-accion bg-accion-tenue' : 'border-border hover:border-primary/40'}`}
-        onClick={() => handleSubjectChange(subjectId)}
-        onDoubleClick={() => {
-          handleSubjectChange(subjectId)
-          setShowDetailDialog(true)
-        }}
+        className={`relative w-full min-h-[170px] gap-0 rounded-lg border p-4 shadow-none transition-colors ${isSelected ? 'border-accion bg-accion-tenue' : 'border-borde bg-superficie-tarjeta hover:border-borde-fuerte'}`}
       >
-        {/* O13: elegir la materia es un botón de verdad (teclado y lector de
-            pantalla), que cubre la tarjeta; los botones de adentro van encima. */}
+        {/* AF3: la tarjeta es un botón de verdad que la cubre (teclado y lector
+            de pantalla); los botones de adentro van encima, sin anidarse.
+            En «Mis materias» UN clic (o Enter) abre el detalle; en el selector
+            de «Crear» elegir la materia es el clic (y conserva aria-pressed). */}
         <button
           type="button"
-          className="absolute inset-0 z-0 rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accion"
-          aria-pressed={isSelected}
-          aria-label={MIS_MATERIAS.elegir(program.subjectName)}
+          className="absolute inset-0 z-0 cursor-pointer rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+          {...(alClic === 'elegir' ? { 'aria-pressed': isSelected } : { 'aria-haspopup': 'dialog' as const })}
+          aria-label={alClic === 'elegir' ? MIS_MATERIAS.elegir(program.subjectName) : MIS_MATERIAS.verDetalle(program.subjectName)}
           aria-describedby={sinPrograma ? idExplicacion : undefined}
           onClick={(event) => {
             event.stopPropagation()
+            disparador.current = event.currentTarget
             handleSubjectChange(subjectId)
+            if (alClic === 'detalle') setShowDetailDialog(true)
           }}
         />
         {/* El lápiz y la X van ADENTRO de la tarjeta, en sus esquinas. Estaban
@@ -139,25 +151,27 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             táctil; el ícono de la materia va centrado y no los toca. */}
         <button
           type="button"
-          className="absolute left-1 top-1 z-10 flex size-11 items-center justify-center rounded-md border border-transparent text-texto-suave hover:border-borde-fuerte hover:text-texto"
+          className="absolute left-1 top-1 z-10 flex size-11 items-center justify-center rounded-md border border-transparent text-texto-suave hover:border-borde-fuerte hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
           onClick={(event) => {
             event.stopPropagation()
+            disparador.current = event.currentTarget
             handleSubjectChange(subjectId)
             setShowEditWizard(true)
           }}
-          aria-label="Editar materia"
+          aria-label={MIS_MATERIAS.editar(program.subjectName)}
         >
           <Pencil className="w-4 h-4" />
         </button>
         <button
           type="button"
-          className="absolute right-1 top-1 z-10 flex size-11 items-center justify-center rounded-md border border-transparent text-texto-suave hover:border-borde-fuerte hover:text-texto"
+          className="absolute right-1 top-1 z-10 flex size-11 items-center justify-center rounded-md border border-transparent text-texto-suave hover:border-borde-fuerte hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
           onClick={(event) => {
             event.stopPropagation()
+            disparador.current = event.currentTarget
             handleSubjectChange(subjectId)
             setShowDeleteDialog(true)
           }}
-          aria-label="Eliminar materia"
+          aria-label={MIS_MATERIAS.eliminar(program.subjectName)}
         >
           <X className="w-4 h-4" />
         </button>
@@ -180,7 +194,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               }}
             >
               <AlertTriangle className="w-3 h-3" />
-              Completá nivel y año
+              {MIS_MATERIAS.completarNivelYAnio}
             </button>
           ) : (
             <p className="text-xs text-muted-foreground">
@@ -205,9 +219,9 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <p id={idExplicacion} className="nota text-texto-suave">
                 {MIS_MATERIAS.sinProgramaExplicacion}
               </p>
-              <Button
-                size="sm"
-                className="mt-1 w-full rounded-xl font-bold text-xs"
+              <Boton
+                variante="secundario"
+                className="relative z-10 mt-1 w-full"
                 onClick={(event) => {
                   event.stopPropagation()
                   setSubiendoId(program.id)
@@ -215,14 +229,14 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               >
                 <FilePlus className="w-3.5 h-3.5 mr-1.5" />
                 {MIS_MATERIAS.subirPrograma}
-              </Button>
+              </Boton>
             </>
           )}
 
           {showCreateQuizAction && !sinPrograma && (
-            <Button
-              size="sm"
-              className="mt-1 w-full rounded-xl font-bold text-xs"
+            <Boton
+              variante="secundario"
+              className="mt-1 w-full"
               onClick={(event) => {
                 event.stopPropagation()
                 handleSubjectChange(subjectId)
@@ -230,8 +244,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               }}
             >
               <FilePlus className="w-3.5 h-3.5 mr-1.5" />
-              Crear cuestionario
-            </Button>
+              {MIS_MATERIAS.crearCuestionario}
+            </Boton>
           )}
         </div>
       </Card>
@@ -245,14 +259,14 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             <div className="flex flex-wrap items-center gap-2">
               <Button onClick={() => setShowCreateWizard(true)} className="rounded-xl font-bold">
                 <Plus className="w-4 h-4 mr-2" />
-                Crear materia
+                {MIS_MATERIAS.crearMateria}
               </Button>
               <Button
                 variant={showFilters ? 'default' : 'outline'}
                 onClick={() => setShowFilters((prev) => !prev)}
               >
                 <Filter className="w-4 h-4 mr-2" />
-                Filtros
+                {MIS_MATERIAS.filtros}
               </Button>
             </div>
 
@@ -324,7 +338,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   {teacherPrograms.length === 0 && (
                     <p className="text-sm text-muted-foreground">Todavia no cargaste materias propias.</p>
                   )}
-                  <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {teacherPrograms.map((program) => renderTeacherProgramCard(program, { showCreateQuizAction: true }))}
                   </div>
                 </>
@@ -354,8 +368,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 )}
 
                 {teacherPrograms.length > 0 && (
-                  <div className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
-                    {teacherPrograms.map((program) => renderTeacherProgramCard(program))}
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {teacherPrograms.map((program) => renderTeacherProgramCard(program, { alClic: 'elegir' }))}
                   </div>
                 )}
               </div>
@@ -417,14 +431,25 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         onProgramCreated={addTeacherProgram}
         onProgramUpdated={(program) => updateTeacherProgram(program.id, program)}
         programToEdit={activeTeacherProgram}
+        onCloseAutoFocus={devolverElFoco}
       />
 
       <Dialog open={showDetailDialog} onOpenChange={setShowDetailDialog}>
-        <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogContent
+          className="max-w-2xl max-h-[85vh] overflow-y-auto"
+          // Al abrir, el foco va al título (no a «Cambiar»); al cerrar, vuelve a la tarjeta que lo abrió.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault()
+            tituloDelDetalle.current?.focus()
+          }}
+          onCloseAutoFocus={devolverElFoco}
+        >
           {activeTeacherProgram && (
             <>
               <DialogHeader>
-                <DialogTitle>{activeTeacherProgram.subjectName}</DialogTitle>
+                <DialogTitle ref={tituloDelDetalle} tabIndex={-1} className="outline-none">
+                  {activeTeacherProgram.subjectName}
+                </DialogTitle>
                 <DialogDescription>
                   {activeTeacherProgram.nivel ?? 'Sin nivel'} · {activeTeacherProgram.grado ?? 'Sin año'}
                 </DialogDescription>
@@ -530,7 +555,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
       </Dialog>
 
       <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
-        <AlertDialogContent>
+        <AlertDialogContent onCloseAutoFocus={devolverElFoco}>
           <AlertDialogHeader>
             <AlertDialogTitle>Esta seguro que desea eliminar esta materia?</AlertDialogTitle>
             <AlertDialogDescription>
