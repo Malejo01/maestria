@@ -27,7 +27,7 @@ function servidor() {
 }
 
 describe('L1 · al terminar de generar el diagnóstico', () => {
-  it('dice que ya quedó guardado y cada cuestionario trae sus cuatro acciones', async () => {
+  it('dice que falta aprobar; antes de aprobar no se ofrece editar y sí revisá y aprobá', async () => {
     vi.stubGlobal('fetch', servidor())
     render(
       <ArmarDiagnostico
@@ -42,11 +42,13 @@ describe('L1 · al terminar de generar el diagnóstico', () => {
       />,
     )
     fireEvent.click(screen.getByRole('radio', { name: /Integral/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Generar y asignar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generar' }))
 
-    expect(await screen.findByText('Listo. Quedaron guardados en la ficha y asignados a Bruno Quiroga.')).toBeTruthy()
+    expect(await screen.findByText('Listo. Quedaron armados para Bruno Quiroga, falta que los apruebes.')).toBeTruthy()
     const titulo = 'Integral'
-    expect(screen.getByRole('button', { name: `Revisar y editar ${titulo}` })).toBeTruthy()
+    // AD1: sin aprobar, nada se manda: está «Revisá y aprobá» y no «Revisar y editar».
+    expect(screen.getByRole('button', { name: `Revisá y aprobá ${titulo}` })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: `Revisar y editar ${titulo}` })).toBeNull()
     expect(screen.getByRole('button', { name: `Ver ${titulo} como alumno` })).toBeTruthy()
     expect(screen.getByRole('button', { name: `Hacer ${titulo} vos` })).toBeTruthy()
     expect(screen.getByRole('link', { name: `Imprimir ${titulo}` }).getAttribute('href')).toBe('/teacher/diagnosticos/imprimir/41?alumno=u9')
@@ -56,7 +58,7 @@ describe('L1 · al terminar de generar el diagnóstico', () => {
     expect(screen.queryByRole('button', { name: /Guardar/ })).toBeNull()
   })
 
-  it('del grupo dice "al grupo"', async () => {
+  it('sin nombre (grupo) no nombra a nadie', async () => {
     vi.stubGlobal('fetch', servidor())
     render(
       <ArmarDiagnostico
@@ -69,7 +71,7 @@ describe('L1 · al terminar de generar el diagnóstico', () => {
         alTerminar={() => {}}
       />,
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Generar y asignar' }))
-    expect(await screen.findByText('Listo. Quedaron guardados y asignados al grupo.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Generar' }))
+    expect(await screen.findByText('Listo. Quedaron armados, falta que los apruebes.')).toBeTruthy()
   })
 })

@@ -34,6 +34,8 @@ export interface CuestionarioConResultado {
   /** De dónde sale lo que se muestra; null si todavía no lo rindió. */
   fuente: 'app' | 'impreso' | null
   fecha: string | null
+  /** AD1: sin asignar todavía: falta «Revisá y aprobá» y nada le llegó al alumno. */
+  porAprobar: boolean
 }
 
 export interface TemaConResultado extends ResultadoDeTema {
@@ -167,6 +169,7 @@ export async function leerResultados(
         preguntas: preguntas.length,
         fuente: elegida?.fuente ?? null,
         fecha: elegida?.dato.fecha ?? null,
+        porAprobar: q.assignment_id === null || q.assignment_id === undefined,
       }
     })
 

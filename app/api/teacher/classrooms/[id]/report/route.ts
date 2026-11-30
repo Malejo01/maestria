@@ -3,7 +3,8 @@ import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { destinatarioDeFila, esDelGrupo } from '@/lib/destinatario'
+import { cantidadDeDestinatarios, destinatarioDeFila, esDelGrupo, esDeVarios } from '@/lib/destinatario'
+import { conDestinatarios, tareasConLista } from '@/lib/destinatarios-server'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
 
 export const dynamic = 'force-dynamic'
@@ -53,6 +54,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Aula no encontrada' }, { status: 404 })
     }
 
+    // AD3a: las tareas para varios alumnos tampoco cuentan para el promedio del grupo (como las individuales).
+    const deLista = await tareasConLista(classroomId)
+
     const [studentRows, topicRows, studentTopicRows, assignmentRows] = await Promise.all([
       sql`
         SELECT m.id AS member_id,
@@ -74,7 +78,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
          AND (a.assignment_id IS NULL OR a.assignment_id NOT IN (
                SELECT ia.id FROM classroom_assignments ia
                WHERE ia.classroom_id = ${classroomId}
-                 AND COALESCE(to_jsonb(ia) ->> 'solo_user_id', to_jsonb(ia) ->> 'solo_invitacion_id') IS NOT NULL))
+                 AND (COALESCE(to_jsonb(ia) ->> 'solo_user_id', to_jsonb(ia) ->> 'solo_invitacion_id') IS NOT NULL
+                      OR ia.id = ANY(${deLista}::int[]))))
         WHERE m.classroom_id = ${classroomId} AND m.status = 'active'
         GROUP BY m.id, m.user_id, m.display_name, m.is_verified, m.joined_at
         ORDER BY m.display_name
@@ -90,7 +95,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           AND (att.assignment_id IS NULL OR att.assignment_id NOT IN (
                 SELECT ia.id FROM classroom_assignments ia
                 WHERE ia.classroom_id = ${classroomId}
-                  AND COALESCE(to_jsonb(ia) ->> 'solo_user_id', to_jsonb(ia) ->> 'solo_invitacion_id') IS NOT NULL))
+                  AND (COALESCE(to_jsonb(ia) ->> 'solo_user_id', to_jsonb(ia) ->> 'solo_invitacion_id') IS NOT NULL
+                       OR ia.id = ANY(${deLista}::int[]))))
         GROUP BY ans.topic_name
       `,
       sql`
@@ -166,6 +172,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     }
 
     const studentCount = students.length
+    const asignaciones = await conDestinatarios(assignmentRows as Record<string, any>[])
     const totalAttempts = (studentRows as Record<string, any>[]).reduce(
       (sum, row) => sum + Number(row.attempt_count ?? 0),
       0
@@ -222,9 +229,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         practicasExtra: extras.get(String(row.user_id)) ?? null,
       })),
       topics,
-      assignments: (assignmentRows as Record<string, any>[]).map((row) => {
+      assignments: asignaciones.map((row) => {
         const submitted = Number(row.submitted_count)
-        const individual = !esDelGrupo(destinatarioDeFila(row))
+        const destinatario = destinatarioDeFila(row)
+        const individual = !esDelGrupo(destinatario) && !esDeVarios(destinatario)
         return {
           id: Number(row.id),
           // W2: el cuestionario, para duplicarlo y mandarlo a otro grupo.
@@ -235,9 +243,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           dueAt: row.due_at,
           maxAttempts: row.max_attempts === null ? null : Number(row.max_attempts),
           submittedCount: submitted,
-          // Una individual tiene un solo destinatario: no suma pendientes al grupo.
-          pendingCount: Math.max(0, (individual ? 1 : studentCount) - submitted),
+          // N son sus destinatarios: el grupo, uno, o los de la lista que siguen en el grupo.
+          pendingCount: Math.max(0, cantidadDeDestinatarios(destinatario, students) - submitted),
           individual,
+          // AD3a: para varios alumnos elegidos (no es «individual»: no tiene un solo destinatario).
+          deVarios: esDeVarios(destinatario),
+          destinatariosTotal: esDeVarios(destinatario) ? cantidadDeDestinatarios(destinatario, students) : null,
           destinatario: individual ? (row.destinatario ? String(row.destinatario) : null) : null,
           attemptCount: Number(row.attempt_count),
           averageScore: row.average_score === null ? null : Number(row.average_score),

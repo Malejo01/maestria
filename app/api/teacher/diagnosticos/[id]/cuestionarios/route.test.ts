@@ -8,6 +8,9 @@ const m = vi.hoisted(() => ({
   validarCuestionario: vi.fn(),
   leerDiagnostico: vi.fn(),
   grupoDelDiagnostico: vi.fn(),
+  guardarParaAprobar: vi.fn(),
+  guardarYAsignar: vi.fn(),
+  separarPorTemasPedidos: vi.fn(),
 }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: m.getTeacherViewer }))
@@ -16,12 +19,13 @@ vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: m.bloqueoParaGenerar }))
 vi.mock('@/lib/quiz-generation', () => ({ generateQuiz: m.generateQuiz }))
 vi.mock('@/lib/diagnostico', () => ({ validarCuestionario: m.validarCuestionario }))
-vi.mock('@/lib/diagnostico-resultados', () => ({ separarPorTemasPedidos: vi.fn() }))
+vi.mock('@/lib/diagnostico-resultados', () => ({ separarPorTemasPedidos: m.separarPorTemasPedidos }))
 vi.mock('@/lib/diagnostico-server', () => ({
   grupoDelDiagnostico: m.grupoDelDiagnostico,
-  guardarYAsignar: vi.fn(),
+  guardarParaAprobar: m.guardarParaAprobar,
+  guardarYAsignar: m.guardarYAsignar,
   leerDiagnostico: m.leerDiagnostico,
-  parametrosDeGeneracion: vi.fn(),
+  parametrosDeGeneracion: vi.fn(async () => ({})),
 }))
 
 import { PROGRAMA_PENDIENTE } from '@/lib/textos'
@@ -63,5 +67,29 @@ describe('POST /api/teacher/diagnosticos/[id]/cuestionarios (AE3)', () => {
     m.leerDiagnostico.mockResolvedValue(null)
     expect((await pedir()).status).toBe(404)
     expect(m.grupoDelDiagnostico).not.toHaveBeenCalled()
+  })
+
+  it('AD1: con todo bien guarda para aprobar y NO asigna', async () => {
+    m.grupoDelDiagnostico.mockResolvedValue({ materia: 'Física', etiqueta: 'Física', unidades: [{ id: 'u1' }], nivel: 'Secundario' })
+    m.validarCuestionario.mockReturnValue({ unidadId: null, temas: [{ id: 't1', nombre: 'T', preguntas: 1 }] })
+    m.guardAiCall.mockResolvedValue({ ok: true, fail: vi.fn(), finish: vi.fn() })
+    m.generateQuiz.mockResolvedValue({ ok: true, questions: [{ id: 'q1' }] })
+    m.separarPorTemasPedidos.mockReturnValue({ dentro: [{ id: 'q1' }], fuera: [] })
+    m.guardarParaAprobar.mockResolvedValue(55)
+    const res = await pedir()
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ quizId: 55, preguntas: 1, descartadas: 0 })
+    expect(m.guardarParaAprobar).toHaveBeenCalledOnce()
+    expect(m.guardarYAsignar).not.toHaveBeenCalled()
+  })
+
+  it('AD1: si la IA no devuelve preguntas, 409 y no guarda nada', async () => {
+    m.grupoDelDiagnostico.mockResolvedValue({ materia: 'Física', unidades: [{ id: 'u1' }], nivel: 'Secundario' })
+    m.validarCuestionario.mockReturnValue({ unidadId: null, temas: [{ id: 't1', nombre: 'T', preguntas: 1 }] })
+    m.guardAiCall.mockResolvedValue({ ok: true, fail: vi.fn(), finish: vi.fn() })
+    m.generateQuiz.mockResolvedValue({ ok: true, questions: [] })
+    const res = await pedir()
+    expect(res.status).toBe(409)
+    expect(m.guardarParaAprobar).not.toHaveBeenCalled()
   })
 })

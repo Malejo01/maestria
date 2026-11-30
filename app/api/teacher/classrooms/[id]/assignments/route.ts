@@ -3,7 +3,7 @@ import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { PROGRAMA_PENDIENTE, TAREA_PARA_VARIOS } from '@/lib/textos'
 import {
   getClassroomAssignments,
   getOwnedClassroom,
@@ -122,6 +122,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     if (opensAt && dueAt && opensAt >= dueAt) {
       return NextResponse.json({ error: 'La fecha límite tiene que ser posterior a la de apertura' }, { status: 400 })
+    }
+
+    // AD3a: si ese cuestionario ya se mandó a algunos alumnos, mandarlo «al grupo» no
+    // lo abre a todos (el upsert no toca la marca): se pide retirarla primero.
+    const previa = (await sql`
+      SELECT to_jsonb(a) ->> 'para_varios' AS para_varios
+      FROM classroom_assignments a
+      WHERE a.classroom_id = ${classroomId} AND a.teacher_quiz_id = ${teacherQuizId}
+      LIMIT 1
+    `) as { para_varios: string | null }[]
+    if (previa[0]?.para_varios === 'true') {
+      return NextResponse.json({ error: TAREA_PARA_VARIOS.yaMandada }, { status: 409 })
     }
 
     const rows = await sql`

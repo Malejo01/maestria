@@ -2,6 +2,7 @@ import { sql } from '@/lib/db'
 import { normalizarNombre } from '@/lib/alumnos-docente'
 import { faltaLa027 } from '@/lib/fichas-server'
 import { consultasDeTraspaso, destinatarioDisponible } from '@/lib/destinatario-server'
+import { consultaDeTraspasoDeLista, olvidarLa052, tieneLa052 } from '@/lib/destinatarios-server'
 import { consultaDeTraspasoDePreparacion, olvidarLa051 } from '@/lib/preparacion-server'
 
 /**
@@ -112,20 +113,27 @@ export async function usarInvitacion({
     sql`DELETE FROM classroom_invitations WHERE id = ${invitacionId} AND classroom_id = ${classroomId}`,
   ]
 
+  // AD3a: su lugar en las tareas para varios alumnos pasa al alumno (sin la 052, nada).
+  const conLista = (await tieneLa052()) ? [consultaDeTraspasoDeLista(invitacionId, userId)] : []
   const conPreparacion = await consultaDeTraspasoDePreparacion(invitacionId, classroomId, userId)
-  try {
-    await sql.transaction(armar(conPreparacion) as never)
-  } catch (error) {
-    if (!faltaLa027(error)) throw error
-    // Mismos códigos para «falta la 027» y «falta la 051»: si llevaba el
-    // traspaso, olvidar el «sí» cacheado y probar una vez más sin él.
-    if (conPreparacion.length === 0) return false
-    olvidarLa051()
+
+  // Los intentos, de más a menos: con todo, sin el de la 051 (conservando el de
+  // la lista: el DELETE de la invitación se llevaría en cascada al alumno de la
+  // lista), y por último sin ninguno. Mismos códigos para «falta la 027», «falta
+  // la 051» y «falta la 052»: ante ellos se olvida el «sí» cacheado y se prueba el siguiente.
+  const intentos: { preparacion: unknown[]; lista: unknown[] }[] = [{ preparacion: conPreparacion, lista: conLista }]
+  if (conPreparacion.length > 0 && conLista.length > 0) intentos.push({ preparacion: [], lista: conLista })
+  if (conPreparacion.length > 0 || conLista.length > 0) intentos.push({ preparacion: [], lista: [] })
+
+  for (const [indice, intento] of intentos.entries()) {
     try {
-      await sql.transaction(armar([]) as never)
-    } catch (segundo) {
-      if (faltaLa027(segundo)) return false
-      throw segundo
+      await sql.transaction(armar([...intento.preparacion, ...intento.lista]) as never)
+      return true
+    } catch (error) {
+      if (!faltaLa027(error)) throw error
+      if (indice === intentos.length - 1) return false
+      if (intento.preparacion.length > 0) olvidarLa051()
+      if (intento.lista.length > 0) olvidarLa052()
     }
   }
   return true

@@ -7,6 +7,7 @@ import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { PantallaDeLimite } from '@/components/docente/pantalla-de-limite'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
+import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { hastaEsteTema, planDiagnostico, resumirPlan, type CuestionarioPlaneado, type ModoDiagnostico } from '@/lib/diagnostico'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
@@ -71,6 +72,8 @@ export function ArmarDiagnostico({
   const [paso, setPaso] = useState<Paso>({ tipo: 'elegir' })
   const [error, setError] = useState<string | null>(null)
   const [bloqueo, setBloqueo] = useState<CuerpoDeBloqueo | null>(null)
+  // AD1: los cuestionarios que ya se aprobaron y se mandaron desde este diálogo.
+  const [mandados, setMandados] = useState<Set<number>>(new Set())
 
   const conTemas = unidades.filter((u) => u.topics.length > 0)
   const plan = useMemo(
@@ -89,6 +92,7 @@ export function ArmarDiagnostico({
       setBloqueo(null)
       setTemasExcluidos(new Set())
       setTitulo('')
+      setMandados(new Set())
     }
   }
 
@@ -193,6 +197,7 @@ export function ArmarDiagnostico({
           <>
             <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
             <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle(materia, deGrupo)}</DialogDescription>
+            {deGrupo && paso.tipo === 'elegir' && <p className="nota text-texto-suave">{T.sirveParaAmbos}</p>}
 
             {paso.tipo === 'elegir' ? (
               <div className="flex flex-col gap-4">
@@ -294,14 +299,30 @@ export function ArmarDiagnostico({
                         <span className="nota block text-texto-suave">{DIAGNOSTICO.preguntas(c.total)}</span>
                       </span>
                       {!ocupado && paso.estados[i] === 'listo' && paso.ids[i] !== null && (
-                        <AccionesDeCuestionario
-                          quizId={paso.ids[i]!}
-                          titulo={c.titulo}
-                          consulta={consulta}
-                          acciones={['revisar', 'verComoAlumno', 'hacerlo', 'imprimir']}
-                          // El cuestionario se abre encima de la ficha: el diálogo se cierra antes.
-                          antesDeAbrir={() => cerrar(false)}
-                        />
+                        <>
+                          {/* AD1: nada le llega al alumno hasta que se aprueba acá. */}
+                          {mandados.has(paso.ids[i]!) ? (
+                            <span className="nota text-texto-suave">{DIAGNOSTICO.aprobar.mandado}</span>
+                          ) : (
+                            <AprobarDiagnostico
+                              quizId={paso.ids[i]!}
+                              diagnosticoId={paso.diagnosticoId}
+                              titulo={c.titulo}
+                              alAprobar={() => {
+                                setMandados((actual) => new Set(actual).add(paso.ids[i]!))
+                                alTerminar()
+                              }}
+                            />
+                          )}
+                          <AccionesDeCuestionario
+                            quizId={paso.ids[i]!}
+                            titulo={c.titulo}
+                            consulta={consulta}
+                            acciones={mandados.has(paso.ids[i]!) ? ['revisar', 'verComoAlumno', 'hacerlo', 'imprimir'] : ['verComoAlumno', 'hacerlo', 'imprimir']}
+                            // El cuestionario se abre encima de la ficha: el diálogo se cierra antes.
+                            antesDeAbrir={() => cerrar(false)}
+                          />
+                        </>
                       )}
                     </li>
                   ))}

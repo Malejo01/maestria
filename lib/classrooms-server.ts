@@ -1,5 +1,7 @@
 import { sql } from '@/lib/db'
 import { generateJoinCode } from '@/lib/classrooms'
+import { cantidadDeDestinatarios, destinatarioDeFila } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
 
 /**
  * Join codes are short by design, so collisions are rare but not impossible.
@@ -77,6 +79,22 @@ export async function getClassroomMembers(classroomId: number) {
  * sólo para un alumno (L0), que vienen marcadas con su destinatario.
  */
 export async function getClassroomAssignments(classroomId: number) {
+  const filas = (await consultarAsignaciones(classroomId)) as Record<string, any>[]
+  // AD3a: las tareas para varios traen su lista y entre cuántos se reparten
+  // (`destinatarios_total`). Sin la 052 no cambia nada.
+  const conLista = await conDestinatarios(filas)
+  if (!conLista.some((f) => Array.isArray(f.destinatarios))) return conLista
+  const activos = ((await sql`
+    SELECT user_id FROM classroom_members WHERE classroom_id = ${classroomId} AND status = 'active'
+  `) as Record<string, any>[]).map((m) => String(m.user_id))
+  return conLista.map((f) =>
+    Array.isArray(f.destinatarios)
+      ? { ...f, destinatarios_total: cantidadDeDestinatarios(destinatarioDeFila(f), activos) }
+      : f,
+  )
+}
+
+async function consultarAsignaciones(classroomId: number) {
   return (await sql`
     SELECT a.id,
            a.teacher_quiz_id,

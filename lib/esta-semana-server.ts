@@ -1,4 +1,6 @@
 import { sql } from '@/lib/db'
+import { destinatarioDeFila, esDeVarios, visibleParaAlumno } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
 import { AGREGAR_ALUMNO } from '@/lib/textos'
@@ -71,7 +73,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       GROUP BY att.user_id
     ` as unknown as Promise<Fila[]>,
     sql`
-      SELECT q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at
+      SELECT a.id AS tarea_id, q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at
       FROM classroom_assignments a
       JOIN classrooms c ON c.id = a.classroom_id
       JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
@@ -103,15 +105,18 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   const fila = ultima[0]
   if (fila && resumen.nadie) {
     const nombres = (await sql`
-      SELECT m.display_name FROM classroom_members m
+      SELECT m.user_id, m.display_name FROM classroom_members m
       WHERE m.classroom_id = ${fila.grupo_id as number} AND m.status = 'active' AND m.user_id <> ${teacherId}
     `) as Fila[]
+    // AD3a: si la tarea es para varios alumnos, se la vuelve a mandar sólo a ellos.
+    const [tarea] = await conDestinatarios([{ id: fila.tarea_id }])
+    const destinatario = destinatarioDeFila(tarea)
     ultimaTarea = {
       materia: String(fila.subject_name),
       temas: temasDe(fila.selected_topics),
       codigo: String(fila.join_code),
       hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null,
-      alumnos: nombres.map((n) => ({ nombre: String(n.display_name ?? '') })),
+      alumnos: nombres.filter((n) => !esDeVarios(destinatario) || visibleParaAlumno(destinatario, String(n.user_id))).map((n) => ({ nombre: String(n.display_name ?? '') })),
     }
   }
 

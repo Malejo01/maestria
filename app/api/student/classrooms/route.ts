@@ -3,6 +3,7 @@ import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
 import { assignmentState } from '@/lib/classrooms'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 
@@ -52,7 +53,7 @@ export async function GET() {
 
     // One query for every assignment across every aula, with this student's
     // attempt count folded in — avoids N+1 when a student is in six aulas.
-    const assignmentRows = (await sql`
+    const assignmentRowsSinLista = (await sql`
       SELECT a.id,
              a.classroom_id,
              a.teacher_quiz_id,
@@ -63,6 +64,8 @@ export async function GET() {
              q.title,
              q.mode,
              q.question_count,
+             -- AD1: 'diagnostico' o 'tarea' (to_jsonb: sin la 027 la columna no está y da NULL).
+             MAX(to_jsonb(q) ->> 'tipo') AS tipo,
              -- L0: a quién va (to_jsonb: sin la 028 da NULL y todo es del grupo).
              to_jsonb(a) ->> 'solo_user_id'       AS solo_user_id,
              to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
@@ -76,6 +79,8 @@ export async function GET() {
       GROUP BY a.id, q.title, q.mode, q.question_count
       ORDER BY a.created_at DESC
     `) as Record<string, any>[]
+    // AD3a: las tareas para varios traen su lista (sin la 052 no cambia nada).
+    const assignmentRows = await conDestinatarios(assignmentRowsSinLista)
 
     const now = new Date()
 
@@ -98,6 +103,7 @@ export async function GET() {
             mode: assignment.mode,
             questionCount: Number(assignment.question_count),
             createdAt: assignment.created_at,
+            tipo: assignment.tipo === 'diagnostico' ? ('diagnostico' as const) : ('tarea' as const),
             ...window,
             attemptsUsed: Number(assignment.attempts_used ?? 0),
             bestScore: assignment.best_score === null ? null : Number(assignment.best_score),

@@ -2,13 +2,27 @@
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { useCallback, useEffect, useState } from 'react'
+import { Lock } from 'lucide-react'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
+import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
+import { Boton } from '@/components/sistema/boton'
+import { ChipTema } from '@/components/sistema/chip-tema'
+import { Cargando } from '@/components/sistema/cargando'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { aciertoDeAlumno, tipoDeDiagnostico, type ResultadoDeAlumno } from '@/lib/diagnostico-alumnos'
+import type { EstadoDeTema } from '@/lib/diagnostico-resultados'
+import type { EstadoTema } from '@/lib/alumnos-docente'
 import { pedirJson } from '@/lib/pedir-json'
 import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { DiagnosticoDelGrupo } from '@/lib/diagnostico-grupo-server'
 import type { ProgramUnit } from '@/lib/types'
 
 const T = MIS_GRUPOS.seguimiento
+const A = T.alumnos
+
+/** El color del chip: acertó en verde, falló en naranja, sin respuesta en gris. El estado va escrito igual. */
+const CHIP: Record<EstadoDeTema, EstadoTema> = { acerto: 'dominado', fallo: 'flojo', no_respondio: 'sin_datos' }
 
 export interface DatosDeDiagnosticos {
   disponible: boolean
@@ -32,36 +46,70 @@ export function useDiagnosticosDelGrupo(grupoId: number) {
 const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
 
 /** M3: la pestaña Diagnósticos (lo de L4, que antes vivía plegado en la tarjeta). */
-export function DiagnosticosDelGrupo({ grupoId, diagnosticos }: { grupoId: number; diagnosticos: DiagnosticoDelGrupo[] }) {
+export function DiagnosticosDelGrupo({
+  grupoId,
+  diagnosticos,
+  alCambiar,
+}: {
+  grupoId: number
+  diagnosticos: DiagnosticoDelGrupo[]
+  /** AD1: se aprobó un cuestionario o se cerró un diagnóstico: que la pestaña se vuelva a leer. */
+  alCambiar: () => void
+}) {
   return (
     <section className="flex flex-col gap-6 rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <ComoFunciona guia="diagnostico" className="self-end" />
       {diagnosticos.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{PAGINA_DEL_GRUPO.diagnosticos.vacio}</p>
       ) : (
-        diagnosticos.map((d) => <SeguimientoDeDiagnostico key={d.id} diagnostico={d} grupoId={grupoId} />)
+        diagnosticos.map((d) => <SeguimientoDeDiagnostico key={d.id} diagnostico={d} grupoId={grupoId} alCambiar={alCambiar} />)
       )}
     </section>
   )
 }
 
 /** L4: por cuestionario, cuántos lo hicieron; por tema, cuántos lo acertaron. */
-function SeguimientoDeDiagnostico({ diagnostico: d, grupoId }: { diagnostico: DiagnosticoDelGrupo; grupoId: number }) {
+function SeguimientoDeDiagnostico({
+  diagnostico: d,
+  grupoId,
+  alCambiar,
+}: {
+  diagnostico: DiagnosticoDelGrupo
+  grupoId: number
+  alCambiar: () => void
+}) {
   return (
     <article className="flex flex-col gap-3">
-      <p className="nota font-semibold text-texto-suave">{T.armado(fechaCorta(d.creadoEl), d.modo)}</p>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p className="nota font-semibold text-texto-suave">
+          {T.tipo[tipoDeDiagnostico(d.cuestionarios.map((c) => c.titulo))]} · {T.armado(fechaCorta(d.creadoEl), d.modo)}
+        </p>
+        <span className="nota rounded-full border border-borde px-2 py-0.5 text-texto-suave">{T.estado[d.estado]}</span>
+        {d.estado === 'abierto' && <CerrarDiagnostico diagnosticoId={d.id} alCerrar={alCambiar} />}
+      </div>
+      {d.estado === 'cerrado' && (
+        <p className="nota flex items-center gap-2 text-texto-suave">
+          <Lock aria-hidden="true" className="size-4 shrink-0" strokeWidth={TRAZO_ICONO} />
+          {T.cerrado}
+        </p>
+      )}
       <ul className="flex flex-col">
         {d.cuestionarios.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borde py-2 last:border-b-0">
             <span className="min-w-0 flex-1 basis-48">
               <span className="cuerpo-s block text-texto">{c.titulo}</span>
-              <span className="nota block text-texto-suave">{T.hicieron(c.preguntas, c.hicieron, c.total)}</span>
+              <span className="nota block text-texto-suave">
+                {c.estado === 'por_aprobar' ? T.cuestionarioSinAprobar(c.preguntas) : T.hicieron(c.preguntas, c.hicieron, c.total)}
+              </span>
             </span>
+            {c.estado === 'por_aprobar' && (
+              <AprobarDiagnostico quizId={c.id} diagnosticoId={d.id} titulo={c.titulo} alAprobar={alCambiar} />
+            )}
             <AccionesDeCuestionario
               quizId={c.id}
               titulo={c.titulo}
               consulta={`grupo=${grupoId}`}
-              acciones={['revisar', 'verComoAlumno', 'hacerlo', 'imprimir']}
+              acciones={c.estado === 'por_aprobar' ? ['verComoAlumno'] : ['revisar', 'verComoAlumno', 'hacerlo', 'imprimir']}
             />
           </li>
         ))}
@@ -86,6 +134,119 @@ function SeguimientoDeDiagnostico({ diagnostico: d, grupoId }: { diagnostico: Di
           </ul>
         </div>
       )}
+      <PorAlumno alumnos={d.alumnos} rindieron={d.rindieron} noRindieron={d.noRindieron} sinAsignar={d.estado === 'por_aprobar'} />
     </article>
+  )
+}
+
+/** AD1: «Cerrar diagnóstico», con la pregunta antes: no se vuelve a abrir desde acá. */
+function CerrarDiagnostico({ diagnosticoId, alCerrar }: { diagnosticoId: number; alCerrar: () => void }) {
+  const [abierto, setAbierto] = useState(false)
+  const [cerrando, setCerrando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function confirmar() {
+    setCerrando(true)
+    setError(null)
+    const respuesta = await pedirJson<{ ok: boolean }>(`/api/teacher/diagnosticos/${diagnosticoId}/cerrar`, { method: 'POST' })
+    setCerrando(false)
+    if ('error' in respuesta) {
+      setError(T.cerrar.fallo)
+      return
+    }
+    setAbierto(false)
+    alCerrar()
+  }
+
+  return (
+    <>
+      <Boton variante="secundario" onClick={() => setAbierto(true)}>
+        {T.cerrar.boton}
+      </Boton>
+      <Dialog open={abierto} onOpenChange={(siguiente) => !cerrando && setAbierto(siguiente)}>
+        <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
+          <DialogTitle className="titulo-m text-texto">{T.cerrar.titulo}</DialogTitle>
+          <DialogDescription className="cuerpo-s text-texto-suave">{T.cerrar.detalle}</DialogDescription>
+          {error && (
+            <p className="nota text-flojo" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Boton variante="secundario" onClick={() => setAbierto(false)} disabled={cerrando}>
+              {T.cerrar.cancelar}
+            </Boton>
+            <Boton onClick={confirmar} disabled={cerrando}>
+              {cerrando && <Cargando />}
+              {cerrando ? T.cerrar.cerrando : T.cerrar.confirmar}
+            </Boton>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+/**
+ * AD1: alumno por alumno. Cada uno que lo rindió se abre para ver su acierto
+ * tema por tema; los que no, quedan juntos al final. Los invitados cuentan igual.
+ */
+function PorAlumno({
+  alumnos,
+  rindieron,
+  noRindieron,
+  sinAsignar,
+}: {
+  alumnos: ResultadoDeAlumno[]
+  rindieron: number
+  noRindieron: number
+  /** Todo está por aprobar: todavía nadie pudo rendir nada, no hay nada que decir. */
+  sinAsignar: boolean
+}) {
+  if (sinAsignar) return null
+  if (alumnos.length === 0) return <p className="cuerpo-s text-texto-suave">{A.sinAlumnos}</p>
+  const quienes = alumnos.filter((a) => a.estado !== 'no_rindio')
+  const faltan = alumnos.filter((a) => a.estado === 'no_rindio')
+
+  return (
+    <div>
+      <h3 className="cuerpo-s font-bold text-texto">{A.titulo}</h3>
+      <p className="nota mt-1 text-texto-suave">{A.resumen(rindieron, rindieron + noRindieron)}</p>
+      {quienes.length > 0 && (
+        <ul className="mt-2 flex flex-col">
+          {quienes.map((a) => (
+            <li key={a.userId} className="border-b border-borde last:border-b-0">
+              <details>
+                <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                  <span className="cuerpo-s min-w-0 flex-1 basis-40 text-texto">{a.nombre}</span>
+                  {a.invitado && <span className="nota text-texto-suave">{A.invitado}</span>}
+                  {a.estado === 'a_medias' && <span className="nota text-texto-suave">{A.aMedias}</span>}
+                  <span className="nota tabular-nums text-texto-suave">{aciertoDeAlumno(a)}</span>
+                </summary>
+                <ul className="mb-3 flex flex-wrap gap-2">
+                  {a.temas.map((t) => (
+                    <li key={t.temaId}>
+                      <ChipTema
+                        tema={`${t.nombre} · ${t.resultado ? A.estadoTema[t.resultado.estado] : A.temaPendiente}`}
+                        estado={t.resultado ? CHIP[t.resultado.estado] : 'sin_datos'}
+                        anuncio={null}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            </li>
+          ))}
+        </ul>
+      )}
+      {faltan.length > 0 && (
+        <div className="mt-3">
+          <h4 className="nota font-semibold text-texto-suave">{A.noRindieron(faltan.length)}</h4>
+          <p className="cuerpo-s mt-1 text-texto">
+            {faltan.map((a) => (a.invitado ? `${a.nombre} (${A.invitado.toLowerCase()})` : a.nombre)).join(', ')}
+          </p>
+        </div>
+      )}
+    </div>
   )
 }

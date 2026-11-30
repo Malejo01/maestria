@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { topeMensualDePracticasExtra } from '@/lib/planes-server'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
 import { resumenDelPlan } from '@/lib/planes-server'
 import {
   configDeLaTarea,
@@ -59,8 +60,9 @@ async function tareaDelAlumno(userId: string, asignacionId: number): Promise<Fil
     JOIN users d ON d.id = c.teacher_id
     WHERE a.id = ${asignacionId}
   `) as FilaDeTarea[]
-  const fila = filas[0]
-  if (!fila) return null
+  if (!filas[0]) return null
+  // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
+  const [fila] = (await conDestinatarios([filas[0]])) as FilaDeTarea[]
   return visibleParaAlumno(destinatarioDeFila(fila as unknown as Record<string, unknown>), userId) ? fila : null
 }
 

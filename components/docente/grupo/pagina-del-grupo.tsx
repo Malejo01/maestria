@@ -290,7 +290,7 @@ export function PaginaDelGrupo({
       ) : pestana === 'temas' ? (
         <TemasDelGrupo temas={informe.topics} />
       ) : (
-        <DiagnosticosDelGrupo grupoId={grupo.id} diagnosticos={listaDeDiagnosticos} />
+        <DiagnosticosDelGrupo grupoId={grupo.id} diagnosticos={listaDeDiagnosticos} alCambiar={() => void leerDiagnosticos()} />
       )}
 
       {diagnosticos?.grupo && (

@@ -661,6 +661,8 @@ export const DIAGNOSTICO = {
     porUnidad: { titulo: 'Por unidad', detalle: 'Un cuestionario por unidad. Se pueden rendir en días distintos.' },
     integral: { titulo: 'Integral', detalle: 'Un solo examen con todo el programa, hasta 40 preguntas.' },
     unidades: 'Qué temas entran',
+    /** AD1: el mismo diálogo arma las dos cosas. */
+    sirveParaAmbos: 'Sirve para un diagnóstico y para una práctica: para una práctica, ponele un título propio abajo.',
     unidadesAyuda: 'Abrí cada unidad para destildar los temas que todavía no vieron.',
     temasDe: (incluidos: number, total: number) => (incluidos === total ? (total === 1 ? '1 tema' : `${total} temas`) : `${incluidos} de ${total} temas`),
     hastaEsteTema: 'Hasta este tema',
@@ -673,13 +675,13 @@ export const DIAGNOSTICO = {
       `${cuestionarios === 1 ? '1 cuestionario' : `${cuestionarios} cuestionarios`} · ${preguntas} preguntas · unos ${minutos} minutos en total`,
     nada: 'Elegí al menos una unidad con temas.',
     tipos: 'Sobre todo opción múltiple y numéricas, de dificultad pareja y sin pistas.',
-    generar: 'Generar y asignar',
+    generar: 'Generar',
     cancelar: 'Cancelar',
     generando: (n: number, total: number) => `Generando ${n} de ${total}…`,
     /** L1: ya quedó guardado; no hace falta un botón de guardar. Sin nombre, es del grupo. */
     listo: (nombre: string | null) =>
-      nombre ? `Listo. Quedaron guardados en la ficha y asignados a ${nombre}.` : 'Listo. Quedaron guardados y asignados al grupo.',
-    listoDetalle: 'Un intento por cuestionario. Antes de que lo rinda, podés revisar y editar cada uno.',
+      nombre ? `Listo. Quedaron armados para ${nombre}, falta que los apruebes.` : 'Listo. Quedaron armados, falta que los apruebes.',
+    listoDetalle: 'Hasta que apruebes cada uno, no le llega a nadie. Un intento por cuestionario.',
     fallaron: (n: number) => (n === 1 ? 'Un cuestionario no se pudo generar.' : `${n} cuestionarios no se pudieron generar.`),
     reintentar: 'Reintentar los que fallaron',
     cerrar: 'Cerrar',
@@ -687,6 +689,19 @@ export const DIAGNOSTICO = {
   },
   armado: (fecha: string, modo: 'por_unidad' | 'integral') => `${modo === 'integral' ? 'Integral' : 'Por unidad'}, armado el ${fecha}`,
   preguntas: (n: number) => (n === 1 ? '1 pregunta' : `${n} preguntas`),
+  /** AD1: «Revisá y aprobá» del diagnóstico: nada le llega al alumno sin tu OK. */
+  aprobar: {
+    boton: 'Revisá y aprobá',
+    botonAria: (titulo: string) => `Revisá y aprobá ${titulo}`,
+    sinAprobar: 'Sin aprobar',
+    ayuda: 'Hasta que lo apruebes no le llega a nadie.',
+    titulo: 'Revisá y aprobá',
+    detalle: (titulo: string) => `${titulo}. Leé las preguntas, corregí lo que haga falta y aprobalas: recién ahí se manda.`,
+    cargando: 'Abriendo el cuestionario…',
+    noSeAbrio: 'No se pudo abrir el cuestionario. Probá de nuevo.',
+    noSeMando: 'Quedó aprobado, pero no se pudo mandar. Volvé a aprobarlo para mandarlo.',
+    mandado: 'Aprobado y mandado.',
+  },
   /** J6: el resultado. */
   resultado: {
     porUnidad: 'Por unidad',
@@ -696,6 +711,7 @@ export const DIAGNOSTICO = {
     deTema: (bien: number, total: number) => (total > 1 ? `${bien} de ${total}` : ''),
     errorDetectado: 'Lo que detectó MaestrIA:',
     noRindio: 'Todavía no lo rindió',
+    sinAprobar: 'Sin aprobar: todavía no le llegó',
     enLaApp: (fecha: string) => `Rendido en la app el ${fecha}`,
     impreso: (fecha: string) => `Cargado del impreso el ${fecha}`,
     sinResultados: 'Cuando lo rinda (en la app o en papel), acá vas a ver tema por tema dónde está.',
@@ -1031,6 +1047,35 @@ export const MIS_GRUPOS = {
     porTema: 'Por tema',
     tema: (nombre: string, acertaron: number, rindieron: number) => `${nombre}: ${acertaron} de ${rindieron} la acertaron`,
     sinRespuestas: 'Cuando lo hagan, acá vas a ver tema por tema cuántos lo acertaron.',
+    /** AD1: en qué está cada diagnóstico. */
+    estado: { por_aprobar: 'Por aprobar', abierto: 'Abierto', cerrado: 'Cerrado' },
+    tipo: { diagnostico: 'Diagnóstico', practica: 'Práctica' },
+    cuestionarioSinAprobar: (preguntas: number) => `${preguntas === 1 ? '1 pregunta' : `${preguntas} preguntas`} · sin aprobar: todavía no le llegó a nadie`,
+    /** AD1: el alumno intenta entregar pasado el margen. */
+    cerradoParaEntregar: 'Tu profe cerró este diagnóstico, así que ya no se puede entregar.',
+    cerrado: 'Cerrado: ya nadie puede rendirlo. Lo que respondieron queda en el reporte.',
+    cerrar: {
+      boton: 'Cerrar diagnóstico',
+      titulo: '¿Cerrar este diagnóstico?',
+      detalle: 'Nadie más va a poder rendirlo. Lo que ya respondieron queda en el reporte y no se borra.',
+      confirmar: 'Sí, cerrarlo',
+      cancelar: 'Todavía no',
+      cerrando: 'Cerrando…',
+      fallo: 'No se pudo cerrar. Probá de nuevo.',
+      listo: 'Diagnóstico cerrado.',
+    },
+    /** AD1: el reporte alumno por alumno. */
+    alumnos: {
+      titulo: 'Por alumno',
+      resumen: (rindieron: number, total: number) => `${rindieron} de ${total} ${total === 1 ? 'lo rindió' : 'lo rindieron'}`,
+      acierto: (bien: number, total: number) => `${bien} de ${total}`,
+      aMedias: 'A medias',
+      invitado: 'Sin cuenta',
+      noRindieron: (n: number) => (n === 1 ? 'No lo rindió (1)' : `No lo rindieron (${n})`),
+      sinAlumnos: 'Todavía no hay alumnos en el grupo.',
+      temaPendiente: 'Todavía no lo rindió',
+      estadoTema: { acerto: 'Acertó', fallo: 'Falló', no_respondio: 'No respondió' },
+    },
   },
   /** M3: abrir la página del grupo tocando la tarjeta. */
   abrir: (grupo: string) => `Abrir el grupo ${grupo}`,
@@ -1445,6 +1490,13 @@ export const MIS_TAREAS_ALUMNO = {
   },
   empezar: 'Empezar tarea',
   volverAHacer: 'Volver a hacerla',
+  /** AD1: el diagnóstico se ve distinto: sin nota y sin asustar. */
+  diagnostico: {
+    etiqueta: 'Diagnóstico',
+    aviso: 'No es una nota: sirve para que tu profe sepa por dónde empezar.',
+    empezar: 'Empezar el diagnóstico',
+    hecho: 'Ya lo rendiste',
+  },
   desde: (fecha: string) => `desde el ${fecha}`,
   hasta: (fecha: string) => `hasta el ${fecha}`,
   intentos: (hechos: number, maximo: number | null) =>
@@ -2720,4 +2772,87 @@ export const FICHA_PREPARACION = {
   guardarEste: 'Guardar qué prepara',
   /** Sin la migración 051 no hay dónde guardarlo. */
   sinActualizar: 'Todavía no se puede guardar esto. Probá más tarde.',
+} as const
+
+/** AD3a · Mandar «al grupo» una tarea que ya se mandó a algunos alumnos. */
+export const TAREA_PARA_VARIOS = {
+  yaMandada: 'Esta tarea ya se mandó a algunos alumnos. Para mandarla a todo el grupo, retirala primero.',
+} as const
+
+/** AD3 · «Mandar la práctica que le corresponde a cada uno», en el reporte del diagnóstico de un grupo. */
+export const REPARTO = {
+  boton: 'Mandar la práctica que le corresponde a cada uno',
+  titulo: 'La práctica que le corresponde a cada uno',
+  detalle: 'Una práctica por unidad, sólo para los alumnos que acertaron menos del 60 % en algún tema de esa unidad. Antes de que les llegue, la revisás y la aprobás.',
+  cargando: 'Armando la propuesta…',
+  noSeLeyo: 'No pudimos armar la propuesta. Probá de nuevo en un rato.',
+  cerrar: 'Cerrar',
+  /** Sin la 052 o la 053. */
+  sinActualizar: 'Todavía no se puede mandar la práctica por alumno. Probá más tarde.',
+  /** Plan Aula: las tareas para algunos alumnos son del plan Particular. */
+  soloParticular: 'Mandar una práctica sólo a algunos alumnos viene con el plan Particular.',
+  vista: {
+    resumen: (practicas: number, alumnos: number) =>
+      `${practicas === 1 ? '1 práctica' : `${practicas} prácticas`} para ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`}`,
+    unidad: (nombre: string) => nombre,
+    recibe: (n: number) => (n === 1 ? 'La recibe 1 alumno' : `La reciben ${n} alumnos`),
+    temas: (temas: string) => `Temas a reforzar: ${temas}`,
+    destildar: (nombre: string, unidad: string) => `${nombre} recibe la práctica de ${unidad}`,
+    sinPractica: (nombres: string) => `No necesitan práctica (todo en 60 % o más): ${nombres}`,
+    noRindieron: (nombres: string) => `No rindieron el diagnóstico: ${nombres}`,
+    nadie: 'Nadie quedó con menos del 60 % en un tema: no hay práctica para mandar.',
+    ninguna: 'Destildaste a todos: no queda ninguna práctica para armar.',
+  },
+  cupo: {
+    gasta: (n: number, quedan: number | null) =>
+      quedan === null
+        ? `${n === 1 ? '1 práctica = 1 cuestionario' : `${n} prácticas = ${n} cuestionarios`}.`
+        : `${n === 1 ? '1 práctica = 1 cuestionario' : `${n} prácticas = ${n} cuestionarios`}. Te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} este mes.`,
+    noEntran: (n: number, quedan: number) =>
+      `Para esta propuesta hacen falta ${n} cuestionarios y te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`}. No mandamos prácticas a medias: destildá alumnos hasta que entren, o esperá al próximo mes.`,
+  },
+  confirmar: (practicas: number) => (practicas === 1 ? 'Armar la práctica' : `Armar las ${practicas} prácticas`),
+  armando: (hechas: number, total: number) => `Armando la práctica ${hechas + 1} de ${total}…`,
+  /** Después de armar: cada práctica espera su revisión. */
+  revisar: {
+    titulo: 'Revisá y aprobá cada práctica',
+    detalle: 'Hasta que la aprobás, no le llega a ningún alumno.',
+    sinAprobar: 'Sin aprobar',
+    mandada: (n: number) => (n === 1 ? 'Mandada a 1 alumno' : `Mandada a ${n} alumnos`),
+    sinGenerar: 'No se pudo armar',
+    generarFaltantes: 'Armar las que faltan',
+    aprobar: 'Revisá y aprobá',
+    aprobarAria: (unidad: string) => `Revisá y aprobá la práctica de ${unidad}`,
+    dialogoTitulo: 'Revisá y aprobá',
+    dialogoDetalle: (unidad: string) => `Práctica de ${unidad}. Al aprobarla se manda sólo a los alumnos que la necesitan.`,
+    noSeAbrio: 'No se pudo abrir la práctica. Probá de nuevo.',
+    noSeMando: 'Quedó aprobada pero no se pudo mandar. Probá de nuevo.',
+  },
+  deshacer: {
+    boton: 'Deshacer el reparto',
+    detalle: 'Podés deshacerlo hasta 24 horas después de mandar cada práctica.',
+    confirmar: 'Se retiran las prácticas mandadas hace menos de 24 horas. Las que ya hicieron algunos alumnos se cierran, no se borran.',
+    confirmarBoton: 'Sí, deshacer',
+    hecho: (retiradas: number, cerradas: number, descartadas: number, fueraDePlazo: number) => {
+      const partes: string[] = []
+      if (retiradas > 0) partes.push(retiradas === 1 ? 'Se retiró 1 práctica.' : `Se retiraron ${retiradas} prácticas.`)
+      if (cerradas > 0) partes.push(cerradas === 1 ? 'Se cerró 1 que ya tenía intentos.' : `Se cerraron ${cerradas} que ya tenían intentos.`)
+      if (descartadas > 0) partes.push(descartadas === 1 ? 'Se descartó 1 que no se había mandado.' : `Se descartaron ${descartadas} que no se habían mandado.`)
+      if (fueraDePlazo > 0) partes.push(fueraDePlazo === 1 ? '1 se mandó hace más de 24 horas y quedó como una tarea más.' : `${fueraDePlazo} se mandaron hace más de 24 horas y quedaron como tareas.`)
+      return partes.length > 0 ? partes.join(' ') : 'No había nada para retirar.'
+    },
+    fallo: 'No se pudo deshacer. Probá de nuevo.',
+  },
+  errores: {
+    sinActualizar: 'Todavía no se puede mandar la práctica por alumno. Probá más tarde.',
+    sinPracticas: 'No hay ninguna práctica para armar con esos alumnos.',
+    noEntran: (necesarios: number, quedan: number) =>
+      `Hacen falta ${necesarios} cuestionarios y te ${quedan === 1 ? 'queda 1' : `quedan ${quedan}`} este mes. No mandamos prácticas a medias: destildá alumnos o esperá al próximo mes.`,
+    noCorresponde: 'Esa práctica no corresponde al programa de la materia.',
+    noEsTuya: 'Esa práctica no es tuya.',
+    sinGenerar: 'Esa práctica todavía no se armó.',
+    sinAprobar: 'Falta aprobar la práctica antes de mandarla.',
+    sinAlumnos: 'Los alumnos de esta práctica ya no están en el grupo.',
+    noSeMando: 'No se pudo mandar la práctica.',
+  },
 } as const

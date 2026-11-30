@@ -8,7 +8,10 @@ import { debugLog } from '@/lib/utils'
 import { getViewer } from '@/lib/auth-session'
 import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/lib/classrooms'
 import { captureRouteFailure } from '@/lib/observability'
+import { puedeEntregarDiagnostico } from '@/lib/diagnostico-alumnos'
+import { MIS_GRUPOS } from '@/lib/textos'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
 import { buscarIntentoPrevio, esDuplicado, limpiarClientAttemptId, type IntentoPrevio } from '@/lib/intento-idempotente-server'
 import { aprueba } from '@/lib/answer-grading'
 import { grupoDeLaPracticaExtra } from '@/lib/practica-extra-server'
@@ -57,7 +60,8 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
 
   if (rows.length === 0) return { error: 'No encontramos ese cuestionario en tus aulas.', status: 404 as const }
 
-  const row = rows[0]
+  // AD3a: si la tarea es para varios, su lista (sin la 052 no cambia nada).
+  const [row] = (await conDestinatarios([rows[0]])) as AssignmentContextRow[]
   // L0: un intento sobre la asignación individual de otra persona se rechaza.
   if (!visibleParaAlumno(destinatarioDeFila(row as unknown as Record<string, unknown>), userId)) {
     return { error: 'Este cuestionario es para otro alumno.', status: 403 as const }
@@ -80,6 +84,19 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
   )
 
   if (!canStartAssignment(state)) {
+    // AD1: un diagnóstico que se cerró hace poco acepta la entrega de quien ya lo estaba rindiendo.
+    if (state === 'vencida') {
+      const tipo = (await sql`
+        SELECT to_jsonb(q) ->> 'tipo' AS tipo FROM teacher_quizzes q
+        JOIN classroom_assignments a ON a.teacher_quiz_id = q.id WHERE a.id = ${assignmentId} LIMIT 1
+      `) as { tipo: string | null }[]
+      if (tipo[0]?.tipo === 'diagnostico') {
+        if (puedeEntregarDiagnostico(state, row.due_at, new Date(), attemptsUsed, row.max_attempts === null ? null : Number(row.max_attempts))) {
+          return { classroomId: Number(row.classroom_id), assignmentId, attemptNumber: attemptsUsed + 1 }
+        }
+        return { error: MIS_GRUPOS.seguimiento.cerradoParaEntregar, status: 403 as const }
+      }
+    }
     return { error: ASSIGNMENT_STATE_LABEL[state], status: 403 as const }
   }
 
