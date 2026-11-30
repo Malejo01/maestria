@@ -71,7 +71,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!(await reservarGeneracion(practica.id))) return NextResponse.json({ error: REPARTO.errores.yaSeEstaArmando }, { status: 409 })
     reservada = practica.id
 
-    const guard = await guardAiCall({ bucket: 'quiz_generation', nivel: grupo.nivel, actor: 'docente' })
+    const guard = await guardAiCall({ bucket: 'quiz_generation', nivel: grupo.nivel, actor: 'docente', uso: 'generar_cuestionario' })
     if (!guard.ok) {
       await liberarGeneracion(practica.id)
       return guard.response
@@ -79,7 +79,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     marcarFalla = guard.fail
 
     const usos: (AiSdkUsage | undefined)[] = []
-    const resultado = await generateQuiz(await parametrosDePractica(teacher.id, grupo, plan), (u) => usos.push(u))
+    const resultado = await generateQuiz(await parametrosDePractica(teacher.id, grupo, plan), (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
     await guard.finish(sumUsage(...usos))
     marcarFalla = null
 

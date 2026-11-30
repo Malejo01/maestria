@@ -98,6 +98,7 @@ export async function POST(req: Request) {
   // anterior es parseo del body: no cuesta tokens.
   const guard = await guardAiCall({
     bucket: autodidacta ? 'autodidacta' : 'quiz_generation',
+    uso: 'generar_cuestionario',
     nivel: params.nivel,
     errorBody: () => ({ questions: [] }),
   })
@@ -122,7 +123,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await generateQuiz(params, collectUsage, observar)
+    const result = await generateQuiz(params, collectUsage, observar, { alRespaldo: guard.alRespaldo })
     await guard.anotarGeneracion?.(cuentas)
 
     if (!result.ok) {
@@ -186,6 +187,7 @@ async function generarPracticaExtra(practicaExtraId: number) {
   const params: QuizRequestParams = { ...practica.params, evitar: await preguntasAEvitar(practica.params.teacherProgramId!) }
   const guard = await guardAiCall({
     bucket: 'quiz_generation',
+    uso: 'generar_cuestionario',
     nivel: params.nivel,
     cobrarA: practica.docente,
     errorBody: () => ({ questions: [] }),
@@ -201,7 +203,7 @@ async function generarPracticaExtra(practicaExtraId: number) {
       descarte: () => {
         cuentas.descartadas++
       },
-    })
+    }, { alRespaldo: guard.alRespaldo })
     await guard.anotarGeneracion?.(cuentas)
     await guard.finish(sumUsage(...usageParts))
     if (!result.ok) return Response.json({ questions: [], error: result.message }, { status: 409 })

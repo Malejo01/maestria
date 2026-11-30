@@ -28,11 +28,11 @@ export async function POST(_req: Request, { params }: { params: Promise<{ answer
   if (!ensayo) return NextResponse.json({ error: 'No encontrada' }, { status: 404 })
   if (ensayo.rubrica.length === 0) return NextResponse.json({ error: 'La pregunta no tiene rúbrica' }, { status: 422 })
 
-  const guard = await guardAiCall({ bucket: 'grading', actor: 'docente' })
+  const guard = await guardAiCall({ bucket: 'grading', actor: 'docente', uso: 'ensayo' })
   if (!guard.ok) return guard.response
   let usage: AiSdkUsage | undefined
   try {
-    const sugerencia = await sugerirCorreccion({ ...ensayo, onUsage: (u) => (usage = u) })
+    const sugerencia = await sugerirCorreccion({ ...ensayo, onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo })
     await guard.finish(usage)
     if (!sugerencia) return NextResponse.json({ error: 'La sugerencia no fue válida' }, { status: 502 })
     await guardarSugerencia(teacher.id, id, sugerencia)

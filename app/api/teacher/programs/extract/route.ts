@@ -7,9 +7,8 @@ import { generateObject } from 'ai'
 import { AREA_IDS, CARACTERES, PERFILES } from '@/lib/areas'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { TIPO_DE_PROGRESO, leerNivelSugerido, type EventoDeLectura } from '@/lib/wizard-temario'
-import { google } from '@ai-sdk/google'
 import { sql } from '@/lib/db'
-import { AI_MODEL } from '@/lib/ai-model'
+import { modeloPara } from '@/lib/modelos-ia'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import {
   NO_SE_PUDO_LEER,
@@ -378,7 +377,7 @@ ${clippedText}`,
 
     try {
       const { object, usage, finishReason } = await generateObject({
-        model: google(AI_MODEL),
+        model: modeloPara('extraer_programa', { alRespaldo: guard.alRespaldo }).modelo,
         schema: parsedProgramSchema,
         schemaName: 'programStructure',
         schemaDescription: 'Estructura curricular con unidades y temas',
@@ -545,7 +544,7 @@ export async function POST(req: Request) {
     // Tipo y tamaño ya validados: un archivo rechazado no consume cupo. El rol
     // va explícito porque requireTeacher acaba de leerlo de la base, y el JWT
     // podría estar desactualizado si el docente cambió de rol recién.
-    const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente' })
+    const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente', uso: 'extraer_programa' })
     if (!guard.ok) return guard.response
 
     // Con `Accept: application/x-ndjson` la respuesta va contando las etapas

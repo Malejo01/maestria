@@ -1,12 +1,11 @@
 import { generateObject, NoObjectGeneratedError } from 'ai'
-import { google } from '@ai-sdk/google'
 import { z } from 'zod'
 import { getEducationContext } from '@/lib/education-context'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure } from '@/lib/observability'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
-import { AI_MODEL } from '@/lib/ai-model'
+import { modeloPara } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
 
 const gradeSchema = z.object({
@@ -111,14 +110,14 @@ export async function POST(req: Request) {
     })
   }
 
-  const guard = await guardAiCall({ bucket: 'grading', nivel })
+  const guard = await guardAiCall({ bucket: 'grading', nivel, uso: 'corregir' })
   if (!guard.ok) return guard.response
 
   const eduCtx = getEducationContext(nivel, grado, materia || 'la materia')
 
   const gradeWithAi = () =>
     generateObject({
-      model: google(AI_MODEL),
+      model: modeloPara('corregir', { alRespaldo: guard.alRespaldo }).modelo,
       schema: gradeSchema,
       schemaName: 'shortAnswerGrade',
       schemaDescription: 'Evaluacion de una respuesta corta de un estudiante basado en la rubrica del docente.',

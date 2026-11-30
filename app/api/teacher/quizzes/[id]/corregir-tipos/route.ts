@@ -6,9 +6,10 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
-import { generarConGemini, proponerCorrecciones } from '@/lib/corregir-tipos-server'
+import { crearGenerarConGemini, proponerCorrecciones } from '@/lib/corregir-tipos-server'
 import { correccionPorRegla, preguntasMarcadas } from '@/lib/corregir-tipos'
 import type { Question } from '@/lib/types'
+import type { AlRespaldo } from '@/lib/modelos-ia'
 
 export const dynamic = 'force-dynamic'
 
@@ -55,19 +56,21 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // Sólo si hay algo que la regla no arregla se pasa por el plan y el límite.
     const necesitaIa = marcadas.some(({ indice }) => !correccionPorRegla(preguntas[indice]))
     const usos: (AiSdkUsage | undefined)[] = []
+    let alRespaldo: (AlRespaldo) | undefined
     let finish: ((usage?: AiSdkUsage | null) => Promise<void>) | null = null
     if (necesitaIa) {
       const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email)
       if (bloqueo) return bloqueo
-      const guard = await guardAiCall({ bucket: 'quiz_generation', errorBody: () => ({ propuestas: [] }) })
+      const guard = await guardAiCall({ bucket: 'quiz_generation', uso: 'corregir_tipos', errorBody: () => ({ propuestas: [] }) })
       if (!guard.ok) return guard.response
       markFailed = guard.fail
       finish = guard.finish
+      alRespaldo = guard.alRespaldo
     }
 
     // Ronda T · A4: el área de la materia del cuestionario (o la inferida de su nombre).
     const area = await areaDeLaMateria(filas[0].teacher_program_id ?? null, filas[0].subject_name ?? '')
-    const propuestas = await proponerCorrecciones(preguntas, generarConGemini, (u) => usos.push(u), area)
+    const propuestas = await proponerCorrecciones(preguntas, crearGenerarConGemini(alRespaldo), (u) => usos.push(u), area)
     if (finish) await finish(sumUsage(...usos))
     return NextResponse.json({ propuestas })
   } catch (error) {

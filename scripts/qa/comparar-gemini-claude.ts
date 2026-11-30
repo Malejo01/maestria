@@ -16,7 +16,7 @@
  *   npx tsx scripts/qa/comparar-gemini-claude.ts --env=staging --simulado
  *     → los dos modelos simulados (sin clave, sin gasto), al scratch: prueba el script.
  *
- * Sin ANTHROPIC_API_KEY (en el entorno o en .env.staging.local) no hace nada:
+ * Sin ANTHROPIC_API_KEY ni AI_GATEWAY_API_KEY (en el entorno o en .env.staging.local) no hace nada:
  * dice el paso manual y termina.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -42,11 +42,12 @@ const staging = leerEnv('.env.staging.local')
 process.env.DATABASE_URL = staging.DATABASE_URL
 process.env.GOOGLE_GENERATIVE_AI_API_KEY ||= staging.GOOGLE_GENERATIVE_AI_API_KEY || leerEnv('.env.local').GOOGLE_GENERATIVE_AI_API_KEY || ''
 process.env.ANTHROPIC_API_KEY ||= staging.ANTHROPIC_API_KEY || ''
+process.env.AI_GATEWAY_API_KEY ||= staging.AI_GATEWAY_API_KEY || ''
 const SIMULADO = process.argv.includes('--simulado')
 const CLAUDE = 'claude-haiku-5-5'
 
-if (!SIMULADO && !process.env.ANTHROPIC_API_KEY) {
-  console.log(`No hay ANTHROPIC_API_KEY (ni en el entorno ni en .env.staging.local): la medición se saltea.
+if (!SIMULADO && !process.env.ANTHROPIC_API_KEY && !process.env.AI_GATEWAY_API_KEY) {
+  console.log(`No hay ANTHROPIC_API_KEY ni AI_GATEWAY_API_KEY (ni en el entorno ni en .env.staging.local): la medición se saltea.
 
 Paso manual para Mauro (PowerShell, desde la carpeta del repo):
   $env:ANTHROPIC_API_KEY = "\${claveDeAnthropic}"
@@ -126,12 +127,9 @@ async function modeloSimulado(nombre: string) {
 
 /** El Haiku real, sin temperature/topP/topK (Claude Haiku 5.5 rechaza valores que no son los de fábrica). */
 async function haikuReal() {
-  const { anthropic } = await import('@ai-sdk/anthropic')
-  const { wrapLanguageModel } = await import('ai')
-  return wrapLanguageModel({
-    model: anthropic(CLAUDE),
-    middleware: { specificationVersion: 'v3', transformParams: async ({ params }) => ({ ...params, temperature: undefined, topP: undefined, topK: undefined }) },
-  })
+  // AH2: por el registro (gateway o clave directa, y sin muestreo), sin respaldo para medir sólo a Claude.
+  const { modeloPara } = await import('../../lib/modelos-ia')
+  return modeloPara('generar_cuestionario', {}, { ...process.env, MAESTRIA_MODELO_GENERAR_CUESTIONARIO: `anthropic/${CLAUDE}`, MAESTRIA_MODELO_RESPALDO: 'ninguno' }).modelo
 }
 
 function aleatorio(semilla: number) {

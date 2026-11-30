@@ -15,7 +15,7 @@ const { generateObject, sqlMock, guard, captureRouteFailure, captureAiSchemaFail
 }))
 
 vi.mock('ai', () => ({ generateObject }))
-vi.mock('@ai-sdk/google', () => ({ google: (modelo: string) => ({ modelo }) }))
+vi.mock('@ai-sdk/google', () => ({ createGoogleGenerativeAI: () => (modelo: string) => ({ modelo }) }))
 vi.mock('@/auth', () => ({ auth: async () => ({ user: { id: 'd1', email: 'd@x.com' } }) }))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar: async () => null }))

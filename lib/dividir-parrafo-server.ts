@@ -1,7 +1,6 @@
 import { generateObject } from 'ai'
-import { google } from '@ai-sdk/google'
 import { z } from 'zod'
-import { AI_MODEL } from '@/lib/ai-model'
+import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import type { AiSdkUsage } from '@/lib/ai-usage'
 import { divisionFiel } from '@/lib/temas-granulares'
 
@@ -13,13 +12,13 @@ import { divisionFiel } from '@/lib/temas-granulares'
  */
 const divisionSchema = z.object({ temas: z.array(z.string().min(2)).min(2).max(15) })
 
-export async function dividirParrafosConIA(parrafos: string[]): Promise<{ divisiones: Map<string, string[]>; usos: (AiSdkUsage | undefined)[] }> {
+export async function dividirParrafosConIA(parrafos: string[], alRespaldo?: AlRespaldo): Promise<{ divisiones: Map<string, string[]>; usos: (AiSdkUsage | undefined)[] }> {
   const divisiones = new Map<string, string[]>()
   const usos: (AiSdkUsage | undefined)[] = []
   for (const parrafo of parrafos.slice(0, 5)) {
     try {
       const { object, usage } = await generateObject({
-        model: google(AI_MODEL),
+        model: modeloPara('dividir_parrafo', { alRespaldo }).modelo,
         schema: divisionSchema,
         schemaName: 'division',
         system: 'Divides un parrafo de un programa de materia en los conceptos que enumera. No resumes ni agregas nada.',

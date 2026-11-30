@@ -16,7 +16,7 @@ export async function POST(req: Request) {
   const consigna = String(body?.consigna ?? '').trim().slice(0, 2000)
   if (consigna.length < 10) return NextResponse.json({ error: 'Falta la consigna' }, { status: 400 })
 
-  const guard = await guardAiCall({ bucket: 'grading', actor: 'docente' })
+  const guard = await guardAiCall({ bucket: 'grading', actor: 'docente', uso: 'rubrica_ensayo' })
   if (!guard.ok) return guard.response
   let usage: AiSdkUsage | undefined
   try {
@@ -25,6 +25,7 @@ export async function POST(req: Request) {
       guia: String(body?.guia ?? '').slice(0, 2000),
       materia: String(body?.materia ?? 'la materia').slice(0, 100),
       onUsage: (u) => (usage = u),
+      alRespaldo: guard.alRespaldo,
     })
     await guard.finish(usage)
     if (criterios.length < MINIMO_CRITERIOS) return NextResponse.json({ error: 'No alcanzaron los criterios' }, { status: 502 })

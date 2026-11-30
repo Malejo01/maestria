@@ -13,16 +13,13 @@ import { generateObject } from 'ai'
 import { AREA_IDS, CARACTERES } from '@/lib/areas'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { granularizarUnidades } from '@/lib/temas-granulares'
-import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { z } from 'zod'
 import { auth } from '@/auth'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
-import { AI_MODEL } from '@/lib/ai-model'
+import { modeloPara } from '@/lib/modelos-ia'
 
 export const runtime = 'nodejs'
-
-const google = createGoogleGenerativeAI({ apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY })
 
 // ── Zod schema ────────────────────────────────────────────────────────────────
 
@@ -133,7 +130,7 @@ export async function POST(req: Request) {
 
   // Después de validar tipo y tamaño: rebotar un archivo inválido no debería
   // gastar cupo. Antes de extraer texto, que en un PDF escaneado significa OCR.
-  const guard = await guardAiCall({ bucket: 'program_upload' })
+  const guard = await guardAiCall({ bucket: 'program_upload', uso: 'leer_programa' })
   if (!guard.ok) return guard.response
 
   try {
@@ -163,7 +160,7 @@ export async function POST(req: Request) {
 
     try {
       const { object, usage } = await generateObject({
-        model: google(AI_MODEL),
+        model: modeloPara('leer_programa', { alRespaldo: guard.alRespaldo }).modelo,
         schema: parsedSchema,
         schemaName: 'programStructure',
         schemaDescription: 'Estructura curricular con unidades y temas',

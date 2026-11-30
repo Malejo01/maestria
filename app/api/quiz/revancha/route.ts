@@ -1,16 +1,11 @@
 import { generateObject, generateText, type RepairTextFunction } from 'ai'
-import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { z } from 'zod'
 import { buildEducationSystemPrompt } from '@/lib/education-context'
 import { inferirArea } from '@/lib/inferir-area'
 import { guardAiCall } from '@/lib/ai-guard'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
-import { AI_MODEL } from '@/lib/ai-model'
-
-const google = createGoogleGenerativeAI({
-  apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-})
+import { modeloPara } from '@/lib/modelos-ia'
 
 const singleQuestionSchema = z.object({
   question: z.string(),
@@ -44,7 +39,7 @@ export async function POST(req: Request) {
       misconceptionText,
     } = await req.json()
 
-    const guard = await guardAiCall({ bucket: 'feedback', nivel })
+    const guard = await guardAiCall({ bucket: 'feedback', nivel, uso: 'revancha' })
     if (!guard.ok) return guard.response
     markFailed = guard.fail
 
@@ -84,7 +79,7 @@ OBJETIVO PEDAGÓGICO:
 
     try {
       const { object, usage } = await generateObject({
-        model: google(AI_MODEL),
+        model: modeloPara('revancha', { alRespaldo: guard.alRespaldo }).modelo,
         schema: singleQuestionSchema,
         schemaName: 'revanchaQuestion',
         schemaDescription: 'Una única pregunta de revancha con question, options (4), correctAnswer (0-based) y explanation.',
@@ -120,7 +115,7 @@ OBJETIVO PEDAGÓGICO:
       // Los tokens de la llamada que falló se pierden (el SDK lanza sin
       // devolver usage), así que el costo de este camino queda subestimado.
       const { text, usage } = await generateText({
-        model: google(AI_MODEL),
+        model: modeloPara('revancha', { alRespaldo: guard.alRespaldo }).modelo,
         system: systemPrompt,
         prompt: userPrompt,
         maxOutputTokens: 2000,

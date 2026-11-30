@@ -163,6 +163,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const guard = await guardAiCall({
       bucket: 'quiz_generation',
+      uso: 'generar_cuestionario',
       nivel: program.nivel ?? undefined,
       errorBody: () => ({ question: null }),
     })
@@ -170,7 +171,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     markFailed = guard.fail
 
     const usageParts: (AiSdkUsage | undefined)[] = []
-    const result = await generateQuiz(params_, (usage) => usageParts.push(usage))
+    const result = await generateQuiz(params_, (usage) => usageParts.push(usage), undefined, { alRespaldo: guard.alRespaldo })
 
     await guard.finish(sumUsage(...usageParts))
 

@@ -1,9 +1,8 @@
 import { generateObject } from 'ai'
-import { google } from '@ai-sdk/google'
 import { z } from 'zod'
 import { getEducationContext } from '@/lib/education-context'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
-import { AI_MODEL } from '@/lib/ai-model'
+import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
 import { correctaEnTexto } from '@/lib/tipos-moodle'
 import { limpiarPista, pistaRevelaLaRespuesta } from '@/lib/pista'
@@ -43,12 +42,13 @@ export async function pensarPista(params: {
   grado?: string
   materia?: string
   onUsage?: (u: AiSdkUsage | undefined) => void
+  alRespaldo?: AlRespaldo
 }): Promise<string | null> {
   const q = params.question
   const edu = getEducationContext(params.nivel, params.grado, params.materia || 'la materia')
   const pedir = (masEstricta: boolean) =>
     generateObject({
-      model: google(AI_MODEL),
+      model: modeloPara('pista', { alRespaldo: params.alRespaldo }).modelo,
       schema: esquema,
       temperature: 0.4,
       maxOutputTokens: 800,

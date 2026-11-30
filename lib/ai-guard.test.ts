@@ -19,6 +19,8 @@ interface LedgerRow {
   userId: string
   isGuest: boolean
   endpoint: string
+  model?: string
+  status?: string
   cost: number | null
   createdAt: Date
 }
@@ -35,8 +37,8 @@ const { state, sqlMock, getViewerMock, captureAiBudgetCutoff } = vi.hoisted(() =
     const text = strings.join('?')
 
     if (text.includes('INSERT INTO ai_usage_log')) {
-      const [userId, isGuest, endpoint] = values as [string, boolean, string]
-      const row: LedgerRow = { id: state.nextId++, userId, isGuest, endpoint, cost: null, createdAt: new Date() }
+      const [userId, isGuest, endpoint, model] = values as [string, boolean, string, string]
+      const row: LedgerRow = { id: state.nextId++, userId, isGuest, endpoint, model, status: 'pending', cost: null, createdAt: new Date() }
       state.rows.push(row)
       return [{ id: row.id }]
     }
@@ -45,11 +47,18 @@ const { state, sqlMock, getViewerMock, captureAiBudgetCutoff } = vi.hoisted(() =
       const cost = values[2] as number | null
       const id = values[3] as number
       const row = state.rows.find((r) => r.id === id)
-      if (row) row.cost = cost
+      if (row) {
+        row.cost = cost
+        row.status = 'ok'
+      }
       return []
     }
 
-    if (text.includes("SET status = 'error'")) return []
+    if (text.includes("SET status = 'error'")) {
+      const row = state.rows.find((r) => r.id === (values[0] as number))
+      if (row) row.status = 'error'
+      return []
+    }
 
     if (text.includes('SUM(estimated_cost_usd)')) {
       const sum = (rows: LedgerRow[]) => rows.reduce((acc, r) => acc + (r.cost ?? 0), 0)
@@ -215,5 +224,60 @@ describe('guestDailyBudgetUsd', () => {
 
     process.env.AI_GUEST_DAILY_BUDGET_USD = '1.5'
     expect(guestDailyBudgetUsd()).toBe(1.5)
+  })
+})
+
+describe('respaldo automático (AH3)', () => {
+  const info = (a = 'claude-haiku-5-5') => ({ de: AI_MODEL_ID, a, error: new Error('429') })
+  let AI_MODEL_ID = ''
+  beforeEach(async () => {
+    AI_MODEL_ID = (await import('@/lib/ai-model')).AI_MODEL
+  })
+
+  it('el principal nunca anduvo: su fila queda en error y la del respaldo, ok con SU modelo y SU precio', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    expect(state.rows.map((r) => r.model)).toEqual([AI_MODEL_ID])
+
+    const terminar = (await guard.alRespaldo!(info())) as (r: { ok: boolean; usage?: { inputTokens: number; outputTokens: number } }) => Promise<void>
+    expect(state.rows.map((r) => [r.model, r.status])).toEqual([[AI_MODEL_ID, 'pending'], ['claude-haiku-5-5', 'pending']])
+    await terminar({ ok: true, usage: { inputTokens: 1000, outputTokens: 1000 } })
+    // El SDK devuelve el uso de la llamada que funcionó; la request lo suma y lo manda a finish.
+    await guard.finish({ inputTokens: 1000, outputTokens: 1000 })
+
+    expect(state.rows.map((r) => [r.model, r.status])).toEqual([[AI_MODEL_ID, 'error'], ['claude-haiku-5-5', 'ok']])
+    expect(state.rows[1].cost).toBeCloseTo(0.0006, 6) // Haiku 0,10 / 0,50, no el de Gemini
+  })
+
+  it('dos llamadas (revancha): la 1.ª cae al respaldo y anda, la 2.ª falla: la fila del respaldo sigue ok', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'revancha' })
+    if (!guard.ok) throw new Error('debía pasar')
+    const terminar = (await guard.alRespaldo!(info())) as (r: { ok: boolean; usage?: { inputTokens: number; outputTokens: number } }) => Promise<void>
+    await terminar({ ok: true, usage: { inputTokens: 500, outputTokens: 500 } })
+    await guard.fail()
+    expect(state.rows.map((r) => [r.model, r.status])).toEqual([[AI_MODEL_ID, 'error'], ['claude-haiku-5-5', 'ok']])
+  })
+
+  it('dos llamadas: una al respaldo y otra con el principal: cada tramo se cobra con su modelo', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'revancha' })
+    if (!guard.ok) throw new Error('debía pasar')
+    const terminar = (await guard.alRespaldo!(info())) as (r: { ok: boolean; usage?: { inputTokens: number; outputTokens: number } }) => Promise<void>
+    await terminar({ ok: true, usage: { inputTokens: 1000, outputTokens: 1000 } })
+    await guard.finish({ inputTokens: 3000, outputTokens: 1500 }) // 1000/1000 del respaldo + 2000/500 del principal
+    expect(state.rows[0]).toMatchObject({ model: AI_MODEL_ID, status: 'ok' })
+    expect(state.rows[1]).toMatchObject({ model: 'claude-haiku-5-5', status: 'ok' })
+  })
+
+  it('si el respaldo también falla, su fila queda en error', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    const terminar = (await guard.alRespaldo!(info())) as (r: { ok: boolean }) => Promise<void>
+    await terminar({ ok: false })
+    await guard.fail()
+    expect(state.rows.map((r) => r.status)).toEqual(['error', 'error'])
   })
 })
