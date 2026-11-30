@@ -2106,6 +2106,31 @@ export const EMBUDO = {
   sinNombre: 'Sin nombre',
   columnas: { docente: 'Docente', paso: 'Paso', desde: 'Desde' },
   vacio: 'Todavía no hay docentes.',
+  /** AI5 · Medición de los mails. */
+  mails: {
+    titulo: 'Mails del embudo',
+    detalle: 'Cuántos se mandaron y cuántos hicieron lo que pedía el mail dentro de las 48 horas. En «Bienvenida 3» y «Tu alumno practicó» no se mide una acción del docente sino actividad de sus alumnos (que un alumno complete un intento). Sólo conteos; no cuenta cuentas de prueba.',
+    sinTabla: 'Todavía no hay mails (falta la migración 054).',
+    sinMails: 'Todavía no se mandó ningún mail.',
+    sinAperturas: 'Resend no informa aperturas todavía',
+    tipos: {
+      bienvenida_1: 'Bienvenida 1',
+      bienvenida_2: 'Bienvenida 2',
+      bienvenida_3: 'Bienvenida 3',
+      practico: 'Tu alumno practicó',
+      semanal: 'Semanal',
+    },
+    columnas: {
+      tipo: 'Mail',
+      enviados: 'Mandados',
+      conError: 'Con error',
+      abiertos: 'Abiertos',
+      conAccion: 'Hicieron lo que pedía (48 h)',
+    },
+    bajas: (b: { bienvenida: number; semanal: number; practico: number; todo: number }) =>
+      `Se dieron de baja: bienvenida ${b.bienvenida} · semanal ${b.semanal} · tu alumno practicó ${b.practico} · de todo ${b.todo}`,
+    acciones: 'Qué se mide en cada uno: bienvenida 1 y 2, cargó una materia con unidades; bienvenida 3 y «tu alumno practicó», un alumno suyo completó un intento; semanal, creó una tarea.',
+  },
 } as const
 
 /** O13: Mis materias. */

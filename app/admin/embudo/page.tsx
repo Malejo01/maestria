@@ -8,6 +8,8 @@ import { ORIGEN, CRITERIO_DE_VERIFICACION as CV } from '@/lib/textos'
 import { contarCriterio, META_ACTIVADOS, META_PAGANDO, resumenDeMeta, type DocenteParaElCriterio } from '@/lib/criterio-de-verificacion'
 import { docentesParaElCriterio } from '@/lib/criterio-de-verificacion-server'
 import { EMBUDO as T } from '@/lib/textos'
+import { medirMailsDelEmbudo } from '@/lib/embudo-mails-server'
+import { porcentajeDe, type ResumenDeMails } from '@/lib/embudo-mails'
 import { cn } from '@/lib/utils'
 
 /**
@@ -35,11 +37,16 @@ export default async function EmbudoAdminPage() {
   const admin = await getAdminViewer()
   if (!admin) notFound()
 
-  const [docentes, personas, paraElCriterio] = await Promise.all([
+  const [docentes, personas, paraElCriterio, mails] = await Promise.all([
     embudoDeDocentes(),
     personasConOrigen().catch(() => []),
     // AA2: si la consulta falla, las dos secciones nuevas no aparecen; el resto del embudo sí.
     docentesParaElCriterio().catch(() => null as DocenteParaElCriterio[] | null),
+    // AI5: null = falta la migración 054; undefined = falló la consulta (la sección no aparece).
+    medirMailsDelEmbudo().catch((error) => {
+      console.error('[embudo] no se pudo medir los mails', error instanceof Error ? error.message : 'error')
+      return undefined
+    }),
   ])
   // V1: por canal, con el paso del embudo de cada docente (la conversión).
   const indice = new Map(docentes.map((d) => [d.id, d.indice]))
@@ -129,7 +136,66 @@ export default async function EmbudoAdminPage() {
           )}
         </>
       )}
+      {mails !== undefined && <MailsDelEmbudo resumen={mails} />}
     </main>
+  )
+}
+
+/** AI5: por tipo de mail, lo mandado, lo abierto y lo que los docentes hicieron en 48 h. */
+function MailsDelEmbudo({ resumen }: { resumen: ResumenDeMails | null }) {
+  const M = T.mails
+  return (
+    <section aria-labelledby="embudo-mails" className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-mails>
+      <h2 id="embudo-mails" className="cuerpo font-bold text-texto">{M.titulo}</h2>
+      {resumen === null ? (
+        <p className="cuerpo-s text-texto-suave">{M.sinTabla}</p>
+      ) : (
+        <>
+          <p className="nota text-texto-suave">{M.detalle}</p>
+          {resumen.total === 0 ? (
+            <p className="cuerpo-s text-texto-suave">{M.sinMails}</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[32rem] text-left">
+                <caption className="sr-only">{M.titulo}</caption>
+                <thead>
+                  <tr className="nota text-texto-suave">
+                    <th scope="col" className="py-2 pr-3 font-semibold">{M.columnas.tipo}</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">{M.columnas.enviados}</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">{M.columnas.conError}</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">{M.columnas.abiertos}</th>
+                    <th scope="col" className="py-2 text-right font-semibold">{M.columnas.conAccion}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {resumen.filas.map((f) => (
+                    <tr key={f.tipo} className="cuerpo-s border-t border-borde text-texto" data-mail={f.tipo}>
+                      <th scope="row" className="py-2 pr-3 font-semibold">{M.tipos[f.tipo]}</th>
+                      <td className="py-2 pr-3 text-right tabular-nums">{f.enviados}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{f.conError}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">
+                        {resumen.hayAperturas ? (
+                          <>
+                            {f.abiertos} <span className="nota text-texto-suave">({porcentajeDe(f.abiertos, f.enviados)})</span>
+                          </>
+                        ) : (
+                          <span className="nota text-texto-suave">{M.sinAperturas}</span>
+                        )}
+                      </td>
+                      <td className="py-2 text-right tabular-nums">
+                        {f.conAccion} <span className="nota text-texto-suave">({porcentajeDe(f.conAccion, f.enviados)})</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="nota text-texto-suave">{M.acciones}</p>
+          <p className="nota text-texto-suave" data-bajas>{M.bajas(resumen.bajas)}</p>
+        </>
+      )}
+    </section>
   )
 }
 
