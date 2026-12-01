@@ -229,6 +229,16 @@ describe('AH3 · respaldo automático', () => {
     expect(m.respaldoId).toBeUndefined()
   })
 
+  it('Claude principal con Gemini de respaldo: sin saldo en Anthropic cae a Gemini', async () => {
+    comportamiento[HAIKU] = () => {
+      throw Object.assign(new Error('Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.'), { statusCode: 400 })
+    }
+    const m = modeloPara('pista', {}, { ANTHROPIC_API_KEY: 'a', MAESTRIA_MODELO_PISTA: 'anthropic/claude-haiku-5-5', MAESTRIA_MODELO_RESPALDO: `google/${AI_MODEL}` })
+    expect(m.respaldoId).toBe(AI_MODEL)
+    await expect(generar(m.modelo)).resolves.toBeDefined()
+    expect(llamadas).toEqual([HAIKU, GEMINI])
+  })
+
   it.each([
     ['400 prompt inválido', { statusCode: 400, message: 'invalid prompt' }],
     ['401 clave mala', { statusCode: 401, message: 'unauthorized' }],
@@ -259,6 +269,7 @@ describe('AH3 · respaldo automático', () => {
     ['402 sin crédito', { statusCode: 402 }],
     ['404 modelo no disponible', { statusCode: 404 }],
     ['400 con "prepayment credits depleted"', { statusCode: 400, message: 'Your prepayment credits are depleted' }],
+    ['400 de Anthropic sin saldo ("credit balance is too low")', { statusCode: 400, message: 'Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits.' }],
     ['red ECONNRESET', { code: 'ECONNRESET' }],
     ['fetch failed', { message: 'fetch failed' }],
     ['causa anidada 503', { message: 'x', cause: { statusCode: 503 } }],
