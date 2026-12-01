@@ -1,6 +1,41 @@
 # MaestrIA — Roadmap
 
-Documento vivo. Última actualización: **28 de noviembre de 2026**.
+Documento vivo. Última actualización: **30 de noviembre de 2026** (AL6: arriba, una sola lista de lo que sigue; lo superado pasó a «Histórico», al final).
+
+## 👉 Lo que sigue — para la próxima cadena, en orden
+
+Una sola lista, de lo más urgente a lo que puede esperar. Armada el 30/11/2026 (AL6) con los informes de todas las tandas. Lo de la cadena AH → AL está **sin mergear** (PR #200 a #222 y la de cierre de AL; van juntas en una PR final contra `main`). «Mauro» marca lo que no puede hacer un agente: claves, producción, decisiones de producto.
+
+1. **Mauro · Rotar la contraseña de `neondb_owner` de producción y revocar la API key vieja de Neon.** Estuvieron versionadas; no hay constancia de que esté hecho. [Cadena AE → AL](informes/cadena-ae-al-2026-11-29.md#pasos-manuales-de-mauro).
+2. **Mauro · Pistas de verdadero/falso y de recuerdo: elegir (a), (b) o (c). [BLOQUEADO], bloqueante de AJ4.** Antes del 4/12: quedan ≈ USD 2,4 de crédito de Claude (contando una corrida de AJ que no se había registrado) para repetir AJ4 con lo que se decida. [Tanda AJ](informes/tanda-aj-2026-11-30.md#pistas--bloqueado).
+3. **Mauro · Devoluciones con 18 % de contenido falso:** leer 10 de Gemini y 10 de Haiku y decidir `MAESTRIA_MODELO_EXPLICAR_ERROR` (con Haiku, 6 %). Queda también el tuteo mezclado. [Tanda AJ](informes/tanda-aj-2026-11-30.md#devoluciones).
+4. **Mauro · Revisar y mergear la PR final de la cadena AH → AL.** [Cadena AH → AL](informes/cadena-ah-al-2026-11-30.md).
+5. **Mauro · Migraciones a producción, en orden: 054 (mails), 055 (práctica de invitados), 056 (temas abiertos a la práctica), 057 (respuestas reveladas, AL0).** Aditivas y con válvula. **La 057, antes o junto con el deploy:** sin ella `/corregir` no fija la primera selección y la clave de una tarea se puede pedir pregunta por pregunta. [Cadena AH → AL](informes/cadena-ah-al-2026-11-30.md#migraciones-nuevas-para-producción-en-orden).
+6. **Mauro · Resend:** verificar el dominio del remitente y cargar `AUTH_RESEND_KEY` y `AUTH_EMAIL_FROM` en Vercel. Lo necesitan el ingreso con email (AH1) y los mails (AI). [Tanda AH](informes/tanda-ah-2026-11-29.md#pasos-de-mauro-para-prenderlo-en-producción).
+7. **Mauro · Claude en Vercel:** con `ANTHROPIC_API_KEY` se prende el respaldo a Haiku (AH3); para no tenerlo todavía, `MAESTRIA_MODELO_RESPALDO=ninguno`. No cargar la `AI_GATEWAY_API_KEY` de `.env.local`: es de Google. [Cadena AH → AL](informes/cadena-ah-al-2026-11-30.md#hallazgos-para-mauro).
+8. **Mauro · Mails al docente:** aprobar los 5 textos, probarlos con su cuenta de `ADMIN_EMAILS` y recién ahí `MAESTRIA_MAILS_ACTIVOS=1`. [Tanda AI](informes/tanda-ai-2026-11-30.md#los-textos-de-los-mails-para-que-mauro-los-apruebe-antes-de-prenderlo).
+9. **Mauro · Aprobar las 15 preguntas de muestra de «Probá cómo es»** (`lib/muestra.ts`) y cerrar el [issue #22](https://github.com/Malejo01/maestria/issues/22), que AG8 implementó. [Tanda AG](informes/tanda-ag-2026-11-29.md#las-15-preguntas-de-muestra-para-que-mauro-las-apruebe).
+10. **Mauro · Cobrar desde `/precios`:** `MERCADOPAGO_ACCESS_TOKEN` (o el link fijo) y los precios cargados; sin eso el docente ve «Escribinos para pasar a pago». Si faltan, también `MAESTRIA_WHATSAPP_CONTACTO` y `CRON_SECRET`. [Cadena AH → AL](informes/cadena-ah-al-2026-11-30.md#pasos-manuales-de-mauro) · [tanda AC](informes/tanda-ac-2026-11-28.md#para-mauro-en-orden).
+11. **Mauro · Decisiones de AK:** el alumno no ve el resultado de un diagnóstico por ninguna vía; «Nota de tareas» es el promedio del mejor intento; los temas dominado/flojo siguen mezclando tareas y práctica. [Tanda AK](informes/tanda-ak-2026-11-30.md#decisiones-tomadas-por-el-lead--para-revisar).
+12. **Mauro · Decisiones que el lead tomó solo en AH, AI y AG:** la barra del docente, `/probar` sin el `QuizEngine`, la baja con un clic de confirmación, la ventana de 14 días, 401/403 sin respaldo, entre otras. Y cerrar el [issue #23](https://github.com/Malejo01/maestria/issues/23) (E3) con lo ya decidido. [Cadena AH → AL](informes/cadena-ah-al-2026-11-30.md#decisiones-tomadas-por-el-lead--para-revisar).
+13. **Mauro · Fixture de calibración:** ¿`quiz_answers.339` es ambigua sin «p > 0»? Si lo es, se reetiqueta y Claude pasa el control. [Tanda AJ](informes/tanda-aj-2026-11-30.md#calibración-aj1).
+14. **Mauro · AL4: la prueba de humo en el CI — [BLOQUEADO].** `e2e/al4-humo.spec.ts` pasa contra staging; para que corra en cada PR falta una branch de Neon para el CI (clonada de staging, marcada `staging`, anonimizada) cargada como secreto `DATABASE_URL_STAGING_CI`. [Tanda AL](informes/tanda-al-2026-11-30.md#al4--una-prueba-de-humo-en-el-ci).
+15. **Equipo · Rendimiento con sesión (AL3):** ninguna pantalla con sesión llega a 60 en celular. El primer pintado (7–8 s) espera `/api/auth/session` (`OnboardingGate` devuelve `null` mientras carga): pasar la sesión desde el servidor y llevar `/teacher`, `/history`, `/aulas` y `/practicar` a Server Components. También el TBT de `/history` y del grupo, y el CLS de 0,12 en `/aulas`. Y **Mauro · decidir `topic_mastery`** (borrar o arreglar, AL5) y mirar los 34 hallazgos de `npm audit`. [Tanda AL](informes/tanda-al-2026-11-30.md#al3--rendimiento-en-celular) · [deuda](deuda-tecnica.md).
+16. **Mauro · Webhook de Mercado Pago con credenciales de prueba — [BLOQUEADO] (AC7):** credenciales `TEST-`, el secreto del webhook y un staging público. [Tanda AC](informes/tanda-ac-2026-11-28.md#ac7--webhook-con-credenciales-de-prueba--bloqueado).
+17. **Mauro · Cerrar el gate de esquema:** rol de sólo lectura en Neon y `DATABASE_URL_READONLY` en GitHub; decidir si se apaga el auto-deploy de Vercel. La [#208](https://github.com/Malejo01/maestria/pull/208) (Ignored Build Step, abierta contra `main`) baja el gasto de builds, pero no es el gate. [Lo que queda del incidente de agosto](#lo-que-queda-de-esto-y-es-de-mauro).
+18. **Mauro · Probar a mano con Google** lo que ningún test cubre: el ingreso, el cambio de rol y un usuario de Google que entra por email (AH1). [Backlog técnico](#antes-de-invitar-usuarios) · [tanda AH](informes/tanda-ah-2026-11-29.md#ah1--ingreso-con-email-y-código).
+19. **Equipo · Staging:** por qué un docente del seed reusado vence su plan enseguida (AK4); volver a anonimizar (un invitado con un nombre que parece real, AF5); limpiar los datos de prueba que listó AG. [Tanda AK](informes/tanda-ak-2026-11-30.md#ak4--recorrido) · [tanda AG](informes/tanda-ag-2026-11-29.md#cola-de-ux-siguiente-tanda).
+20. **Equipo · Cola de UX de AK:** contador por tema en el selector, «Tareas: 1 de 2 entregadas», «Elegir temas» como pestaña con guardado por casilla, plegar «Cómo va en cada tema» a 390; mirar el informe a la familia y el modo oscuro de las tarjetas nuevas. [Tanda AK](informes/tanda-ak-2026-11-30.md#cola-de-ux).
+21. **Equipo · Cola de UX de AG:** la barra no cambia «Alumnos»/«Grupos» hasta recargar; la tabla del grupo a 390; «Agregar alumno» repetido en Hoy; «Nadie practicó todavía» con un alumno que ni entró; «N preguntas» repetido; buscador en `/autodidacta` y en el filtro de materias; `/ayuda`, `/novedades` y `/precios` ya no son estáticas; «tareas vencidas sin revisar» en «Para hoy». [Tanda AG](informes/tanda-ag-2026-11-29.md#cola-de-ux-siguiente-tanda).
+22. **Equipo · Cola de UX de AH y AI:** los enlaces legales dos veces en `/sign-in`, Google arriba en el paso del código, el modo oscuro y los errores de `/sign-in` sin recorrer; los interruptores de `/cuenta/avisos` parecen casillas y «Avisos por mail» no tiene línea de detalle. [Cadena AH → AL](informes/cadena-ah-al-2026-11-30.md#cola-de-ux-no-bloqueante).
+23. **Equipo · UX de AE, AD y AF que ninguna tanda tomó:** la ficha al editar qué prepara (foco, aviso de fecha pasada, «Qué rinde > Materia» superpuesta con la 051), la sombra del pie del modal a 390, 4 paradas de Tab por tarjeta en Mis materias, un código de error estable al cerrar una tarea programada. [Cadena AE → AL](informes/cadena-ae-al-2026-11-29.md#pendientes-de-ux-no-bloqueantes) · [tanda AF](informes/tanda-af-2026-11-29.md#pendientes-y-hallazgos).
+24. **Equipo · Deuda técnica abierta:** el diagnóstico se distingue por el título (`tipoDeDiagnostico`) y tendría que ser una columna (AD1); `topic_mastery` conserva lo que escribieron diagnósticos viejos (AK); 3 `fetch` del lado docente sin `res.ok`; 50 `no-explicit-any` sobre filas de Neon; source maps de Sentry con Turbopack. [Deuda técnica](deuda-tecnica.md) · [cadena AE → AL](informes/cadena-ae-al-2026-11-29.md#decisiones-tomadas-por-el-lead--para-revisar).
+25. **Equipo · Pendientes del rediseño que siguen (AF0):** «Ya lo superó» en la ficha de `/teacher/alumnos`, el onboarding del alumno sin capturas ni prueba con un código real, el invitado sin onboarding, el lado del alumno mirado sólo en parte y la racha (decisión de producto). [Tanda AF](informes/tanda-af-2026-11-29.md#af0--los-pendientes-del-rediseño-uno-por-uno).
+26. **Mauro · Alerta de saldo bajo de Gemini:** la key es prepaga y, si se agota, se corta toda la IA de la app. Ver «Riesgo operativo: Gemini sin crédito prepago», más abajo.
+27. **Mauro · Validar el precio con 5 a 10 docentes reales** (de la vieja FASE 1, ya en «Histórico»).
+28. **Cuando toque:** `next@16.3.1` cierra `postcss` y `sharp` (decidido quedarse en 16.2.x); staging §2.3–§2.5 (OAuth client propio, key de Gemini aparte, proyecto de Vercel); borrar el proyecto Neon de `quiosco-next`. [Backlog técnico](#backlog-técnico) · [staging](#pendiente-de-staging-no-urgente).
+
+---
 
 ## Tesis de producto
 
@@ -92,7 +127,7 @@ Decisiones que conviene no redescubrir:
 Pendiente del bloque 1, a propósito:
 
 - [x] ~~**Verificación con sesión real.**~~ Hecha el 15/11 al arrancar el bloque 2, con el ingreso de desarrollo contra staging: las tres pestañas del docente, el redirect de la raíz a `/teacher` y la vista de alumno con su aviso funcionan con sesión. Sigue sin recorrerse el camino por Google (elegir rol → Google → volver sin que la bienvenida pregunte de nuevo): necesita un OAuth client de staging (`docs/staging.md` §2.3).
-- [ ] **Ingreso por email con código**: fuera de este bloque por decisión de Mauro. Necesita proveedor de correo, una key y una migración de tokens de verificación. Va en su propio PR, apagado por variable de entorno.
+- [x] *(Hecho en AH1, PR #200, sin migración; sin mergear.)* **Ingreso por email con código**: fuera de este bloque por decisión de Mauro. Necesita proveedor de correo, una key y una migración de tokens de verificación. Va en su propio PR, apagado por variable de entorno.
 - [x] *(Resuelto: bloques 3 a 5, tandas AB a AE y AF1 a AF3 — AF0.)* **El panel docente por dentro es el viejo.** Las tres pestañas muestran las secciones que ya existían (aulas, materias, cuestionarios + crear) con los tokens nuevos aplicados por arrastre. Los bloques 3 y 4 lo rehacen; "+ Alumno" de la referencia llega con el bloque 3.
 - [x] *(Resuelto en el bloque 6 — AF0.)* **El inicio viejo del alumno (`/`) desapareció**: racha, contador y adelanto de tips vivían ahí. Siguen accesibles en Mi progreso; el bloque 6 arma el inicio nuevo con accesos a todo lo que puede hacer (pedido de Mauro).
 - [x] *(Resuelto: ficha del alumno y planilla M4 — AF0.)* **Gráficos por tema y planilla por alumno** (pedido de Mauro al elegir maquetas): van en la ficha de alumno, bloque 3.
@@ -151,7 +186,7 @@ Decisiones:
 Pendiente, a propósito:
 
 - [x] *(Resuelto en AF1, #193.)* **"Mis grupos" sigue siendo la gestión vieja**, plegada debajo del listado: códigos, tareas mandadas y seguimiento por grupo. Se va cuando el bloque 5 rehaga el envío de tareas.
-- [ ] **Cerrar el ciclo de "errores que se le repiten"**: la ficha muestra los `student_misconceptions` sin resolver, y sigue sin haber quién los resuelva (ítem 🔺 del backlog). La ficha del docente es el lugar natural para ese botón.
+- [ ] *(En parte: O2, #77, migración 031 — se resuelven con 3 aciertos seguidos o con «Ya lo superó» en el diálogo del alumno que se abre desde la planilla del grupo. En la ficha de `/teacher/alumnos/[userId]` sigue sin botón: AF0.)* **Cerrar el ciclo de "errores que se le repiten"**: la ficha muestra los `student_misconceptions` sin resolver, y sigue sin haber quién los resuelva (ítem 🔺 del backlog). La ficha del docente es el lugar natural para ese botón.
 - [ ] La ficha no se probó con un alumno en dos materias del mismo docente; la regla está en los tests.
 
 ### Bloque 4 — Wizard de temario (rama `rediseno/4-wizard-temario`)
@@ -239,10 +274,10 @@ Lo que el pase rompió y cómo se atrapó (queda escrito porque el script se pue
 
 Pendiente, a propósito:
 
-- [ ] **Sólo se miró en pantalla una parte**: el cuestionario (una pregunta de opción múltiple, bien y mal), Mis tareas, Mi progreso y el primer paso de Practicar. No se recorrieron la pantalla de resultados, la explicación del error, la revancha, ni los inputs numérico, verdadero/falso y respuesta corta. Cambiaron sólo clases, pero no se vieron.
+- [ ] *(Parcial, AF0: AF7 recorre una tarea hecha por un alumno y `/history`.)* **Sólo se miró en pantalla una parte**: el cuestionario (una pregunta de opción múltiple, bien y mal), Mis tareas, Mi progreso y el primer paso de Practicar. No se recorrieron la pantalla de resultados, la explicación del error, la revancha, ni los inputs numérico, verdadero/falso y respuesta corta. Cambiaron sólo clases, pero no se vieron.
 - [x] *(Resuelto en AF4, #196.)* El interior de `/history` conserva su estructura vieja (tarjetas grandes, filtros), ahora con los tokens. No se rediseñó la disposición.
 - [ ] La racha de la home vieja no volvió a ningún lado: vivía en localStorage y contaba otra cosa que lo que decía su etiqueta (ver "Tarjetas de resumen de /history").
-- [ ] `tw-animate-css` sigue importado: lo usan los primitivos de `components/ui/`.
+- [x] *(Se queda a propósito: decisión de AF4, lo usan 26 primitivos de `components/ui/`; AL5 revisa lo que quede sin uso.)* `tw-animate-css` sigue importado: lo usan los primitivos de `components/ui/`.
 
 ### Bloque 7 — Onboarding del alumno (rama `rediseno/7-onboarding-alumno`)
 
@@ -315,16 +350,16 @@ Los siete bloques están en `main` (`f0911c3`) y la 025 corrida en producción. 
   - Sin verificar: **no se corrió el barrido contra las 1.680 respuestas del 10/08**, así que no se sabe si el baseline de 88 hallazgos se mueve (esos alumnos son de Superior: cualquier pregunta con emoji sumaría). El documento cambió sólo en la máquina de Mauro (`design-reference/` no está versionado).
   - Queda: las preguntas generadas para Secundario y Superior no pasan por `quitarEmojis` al generarse, sólo se les pide por prompt (A2). El lint las detecta después; no las limpia.
 
-- [ ] **C1 · Pasar de Gemini a la API de Claude — BLOQUEADA, sin código.** No hay `ANTHROPIC_API_KEY` en `.env.local` ni en `.env.staging.local` (contado el 16/11, sin leer valores), y toda la aceptación de la tarea son llamadas reales: que `generateObject` valide contra los mismos esquemas, que los cuatro tipos de pregunta salgan bien, y el costo medido con tres tandas. **No se escribió el cambio a ciegas a propósito**: mergeado sin la clave cargada en Vercel corta toda la IA de la app, que es el incidente del 30/09 hecho a mano. Lo que hace falta para desbloquearla, y lo que ya se sabe:
+- [x] *(Superada por AH2 + AH3, PR #201, sin mergear: un registro de modelos por uso, Claude por el AI Gateway o con `ANTHROPIC_API_KEY`, y respaldo a Haiku. Medido en AH4 y AJ4: Haiku y Sonnet andan en los cuatro usos, y **no se cambia ningún modelo por defecto**. Ver «Cadena AH → AL».)* **C1 · Pasar de Gemini a la API de Claude — BLOQUEADA, sin código.** No hay `ANTHROPIC_API_KEY` en `.env.local` ni en `.env.staging.local` (contado el 16/11, sin leer valores), y toda la aceptación de la tarea son llamadas reales: que `generateObject` valide contra los mismos esquemas, que los cuatro tipos de pregunta salgan bien, y el costo medido con tres tandas. **No se escribió el cambio a ciegas a propósito**: mergeado sin la clave cargada en Vercel corta toda la IA de la app, que es el incidente del 30/09 hecho a mano. Lo que hace falta para desbloquearla, y lo que ya se sabe:
   - **De Mauro:** la clave en staging (workspace con tope mensual, como pide la sección "Evaluador con Claude") y **qué modelo**. Precios públicos al 16/11, por millón de tokens de entrada / salida: Claude Haiku 5.5 **USD 0,10 / 0,50** (prompts de hasta 100 mil tokens), Claude Sonnet 5.5 2 / 10, Claude Opus 5.5 4 / 20. Hoy `gemini-3.1-flash-lite` cuesta 0,25 / 1,50: **Haiku 5.5 sale más barato que lo actual**; Sonnet, unas 7 veces más caro. Con Haiku, los ~USD 0,0115 promedio por cuestionario bajarían a algo como 0,004, **si usa la misma cantidad de tokens, que es justo lo que hay que medir** (ver el punto del razonamiento, abajo).
   - **No es sólo cambiar el proveedor.** Son 9 llamadas con `google(AI_MODEL)`, y tres cosas de esas llamadas no pasan tal cual: (1) **`temperature`** está fijada en 9 lugares (0,2 a 0,5) y los modelos actuales de Claude rechazan con un 400 cualquier valor que no sea el de fábrica; (2) la corrección de respuesta corta manda `providerOptions.google.thinkingConfig.thinkingBudget: 0`, que es de Gemini; (3) **Haiku 5.5 razona por defecto y esos tokens salen del mismo `maxOutputTokens`**: es exactamente la falla del 10/08 (el JSON cortado antes del veredicto) esperando en otro proveedor. Hay que medir tokens de razonamiento por tipo de llamada y decidir el esfuerzo (`low` para corregir y para la revancha) antes de dar ningún número de costo.
   - Hay que sumar la fila del modelo a `MODEL_PRICING_USD_PER_MTOK` (lo exige un test) y revisar `FALLBACK_PRICING`, que hoy cae a una tarifa de Gemini.
   - Va sola en su PR, como dice el encargo, y el PR no se mergea hasta que la clave esté en Vercel.
-- [ ] **D1 · Ingreso por email con código — BLOQUEADA, se saltó.** No hay `RESEND_API_KEY` ni `AUTH_RESEND_KEY` en ningún entorno. El encargo ya lo preveía ("si al llegar acá no está, se salta"). La migración de tokens de verificación sería la **026**. Nada escrito.
+- [x] *(Hecho en AH1, PR #200, sin mergear. No hizo falta la 026: usa `verification_tokens` de la 006.)* **D1 · Ingreso por email con código — BLOQUEADA, se saltó.** No hay `RESEND_API_KEY` ni `AUTH_RESEND_KEY` en ningún entorno. El encargo ya lo preveía ("si al llegar acá no está, se salta"). La migración de tokens de verificación sería la **026**. Nada escrito.
 - [x] **E1 · El cambio de rol se refleja sin cerrar sesión — ya estaba arreglado; ahora está verificado y con tests que lo ejecutan** (rama `test/e1-refresco-de-sesion`). El defecto (`update()` sin argumento no refresca nada) lo corrigió el bloque 7 con `useRefrescarSesion`; el encargo lo traía como abierto. **Verificado el 16/11 en el navegador contra staging, en las dos direcciones**: una cuenta de alumno pasa a docente desde el menú, sale el `POST /api/auth/session`, la sesión dice `DOCENTE` y cae en el panel con sus tres pestañas; y de vuelta a alumno igual. Sin cerrar sesión en ningún momento. Los tests que había eran léxicos (leían el código); se sumaron seis que lo ejecutan: el hook llama a `update` con argumento y usa la del último render, y el menú de la cuenta guarda el rol, **después** refresca la sesión, no refresca nada si el guardado falla, y no hace nada sin confirmación.
   - Sin verificar: el camino con una cuenta de Google real (staging entra por el ingreso de desarrollo). El test del menú no afirma sobre la navegación final (`window.location.assign` no se puede espiar en jsdom); eso lo cubre la verificación en el navegador.
 
-- [ ] **E2 · Qué reemplaza a la práctica de invitado — propuesta hecha, ESPERA RESPUESTA de Mauro** ([issue #22](https://github.com/Malejo01/maestria/issues/22)). Sin código, como pedía el encargo. La propuesta separa dos personas: el **invitado** de un grupo recupera la práctica del temario de su grupo con tope de **3 por día** (que ya es el límite vigente en `lib/ai-rate-limit.ts`: no se abre ninguna puerta nueva), y el **visitante** sin grupo ve un **cuestionario de muestra fijo, sin IA**. El tope vive en un `lib/planes.ts` (todos en "gratis" hasta la FASE 1: sin migración) y el docente lo ve pero no lo edita. **Revierte "la práctica exige cuenta"** de la sección *Evaluación vs. práctica*, que este documento daba por cerrada: si Mauro lo aprueba, esa sección se corrige. Tres preguntas abiertas en el issue: el número, si va la muestra, y si el docente lo puede apagar por grupo (eso sí es migración).
+- [x] *(Implementada en AG8, PR #216, migración 055, sin mergear: el invitado con 3 por día, la muestra fija en `/probar` y el apagado por grupo. Falta que Mauro cierre el issue #22.)* **E2 · Qué reemplaza a la práctica de invitado — propuesta hecha, ESPERA RESPUESTA de Mauro** ([issue #22](https://github.com/Malejo01/maestria/issues/22)). Sin código, como pedía el encargo. La propuesta separa dos personas: el **invitado** de un grupo recupera la práctica del temario de su grupo con tope de **3 por día** (que ya es el límite vigente en `lib/ai-rate-limit.ts`: no se abre ninguna puerta nueva), y el **visitante** sin grupo ve un **cuestionario de muestra fijo, sin IA**. El tope vive en un `lib/planes.ts` (todos en "gratis" hasta la FASE 1: sin migración) y el docente lo ve pero no lo edita. **Revierte "la práctica exige cuenta"** de la sección *Evaluación vs. práctica*, que este documento daba por cerrada: si Mauro lo aprueba, esa sección se corrige. Tres preguntas abiertas en el issue: el número, si va la muestra, y si el docente lo puede apagar por grupo (eso sí es migración).
 - [x] **E3 · Las decisiones abiertas, en un solo lugar** ([issue #23](https://github.com/Malejo01/maestria/issues/23)). **El informe del rediseño no está en el repo**, así que las "tres decisiones" se dedujeron de lo que este documento y los PRs #6 a #12 marcan como "decide Mauro": los umbrales de dominado y flojo, el papel picado, y los emojis para Primario. Las tres quedaron contestadas por B1, B2 y B3 de esta misma tanda; el issue las lista con lo que se hizo y una recomendación. Suma además las seis que abrió esta tanda y que sí esperan respuesta: el modelo de Claude para C1, el tono de Secundario · Lengua, el tuteo de las explicaciones, el nombre del estado intermedio de un tema, el vocabulario viejo (F7) y en qué pantalla estaba el desborde de A3.
   - Sin verificar: que esas tres sean las del informe.
 
@@ -366,8 +401,8 @@ Objetivo: cobrarle a un docente esta semana sin facturación automática. Orden:
   - Para Mauro: no hay link a `/admin/planes` desde ningún lado (tampoco lo hay a `/admin/ai-usage`); se entra por la dirección. Falta generar los diez links en MercadoPago y cargarlos en Vercel.
 - [x] **G8 · Datos de prueba de staging, limpios.** Sofía Ramírez vuelve a lo que dejó la siembra del 16/11 (01:54 UTC): se borraron los **18 intentos** y los **21 "errores que se repiten"** posteriores —los "Captura" de A1, dos explicaciones enteras guardadas como tipo de error por las verificaciones de A2, y las prácticas y la revancha de G0—, con sus respuestas en cascada. También la tarea que mandó Irina en G0 y las invitaciones y el invitado de las pruebas de G1 y G6. Los docentes de staging vuelven al plan de fábrica (nivel 0, prueba sin arrancar), así el aviso de G2 se puede mostrar en una demo. Sin código.
   - Queda: `topic_mastery` de Sofía conserva lo que esas prácticas sumaron (no se puede deshacer sin saber el valor anterior). Si molesta, la salida limpia es volver a correr la siembra.
-- [ ] **G9 · Migración a Claude (C1) — fuera de esta tanda, a propósito.** `ANTHROPIC_API_KEY` ya está en Vercel, pero se hace con Mauro presente y en su propio PR: lo que hace falta saber está en C1, más arriba.
-- [ ] **G10 · Ingreso por email (D1) — sigue bloqueada.** No hay variable de Resend en ningún archivo local ni en el proyecto de Vercel (mirado el 16/11, sólo nombres).
+- [x] *(Superada por AH2 + AH3: ver C1.)* **G9 · Migración a Claude (C1) — fuera de esta tanda, a propósito.** `ANTHROPIC_API_KEY` ya está en Vercel, pero se hace con Mauro presente y en su propio PR: lo que hace falta saber está en C1, más arriba.
+- [x] *(Hecho en AH1, PR #200, sin mergear.)* **G10 · Ingreso por email (D1) — sigue bloqueada.** No hay variable de Resend en ningún archivo local ni en el proyecto de Vercel (mirado el 16/11, sólo nombres).
 
 ## 🆓 Tanda H — plan gratis, textos y ajustes antes de cobrar (16/11/2026)
 
@@ -407,69 +442,87 @@ Después de leer 16 programas reales de seis institutos (en `C:\Programacion\Mat
 
 ---
 
+## 🔗 Cadena AH → AJ → AI → AG → AK → AL (30/11/2026)
+
+> **Estado (30/11/2026):** AH, AJ, AI, AG y AK cerradas; AL en curso. Una rama y una PR por ítem (#200 a #219, con las integraciones #203, #207, #215, #218 y #220), apiladas, **ninguna mergeada**: van todas juntas en una PR final contra `main`. Migraciones **054, 055 y 056**, con válvula, sólo en staging. Gasto: Claude ≈ USD 12,38 de 15 (AJ); Gemini ≈ USD 0,51 (AH y AJ). Informe general: [docs/informes/cadena-ah-al-2026-11-30.md](informes/cadena-ah-al-2026-11-30.md). Lo que le toca a Mauro está arriba, en «Lo que sigue».
+
+- [x] **AH1 · Ingreso con email y código** (PR [#200](https://github.com/Malejo01/maestria/pull/200), sin migración; sin mergear). Cierra D1, G10 y el pendiente del bloque 1. Cuenta única: un Google sin email verificado no entra. [Informe](informes/tanda-ah-2026-11-29.md).
+- [x] **AH2 + AH3 · Registro de modelos y respaldo** (PR [#201](https://github.com/Malejo01/maestria/pull/201); sin mergear). `MAESTRIA_MODELO_<USO>`, Claude por el AI Gateway o directo con `ANTHROPIC_API_KEY`, respaldo a Haiku ante fallas del proveedor. Reemplaza a C1 y G9.
+- [x] **AH4 · Medir por uso** (PR [#202](https://github.com/Malejo01/maestria/pull/202), Claude medido en AJ4; sin mergear). Haiku y Sonnet andan en los cuatro usos; recomendación: no cambiar los modelos por defecto. [Tabla](calidad/modelos-por-uso-2026-11-30.md).
+- [x] **AH5 · Secretos fuera del repo** (#181, mergeada el 29/11).
+- [x] **AJ1 + AJ5 · `run-agents.ts` y corrida semanal** (PR [#204](https://github.com/Malejo01/maestria/pull/204); sin mergear). `npm run qa:semanal`. [Informe](informes/tanda-aj-2026-11-30.md).
+- [x] **AJ2 + AJ3 · Las 5 personas con generación real y los 3 arreglos más repetidos** (PR [#205](https://github.com/Malejo01/maestria/pull/205); sin mergear). AJ3 bajó los defectos graves en 4 de 5 personas; Lengua sigue siendo la peor.
+- [ ] **AJ4 · Pistas y devoluciones evaluadas por Claude** (PR [#206](https://github.com/Malejo01/maestria/pull/206); sin mergear). Hecho salvo las pistas, **[BLOQUEADO]**: 31 de 89 regalan o dejan servida la respuesta. Devoluciones con 18 % de contenido falso. Decide Mauro.
+- [x] **AI1 a AI6 · Mails al docente** (PR [#209](https://github.com/Malejo01/maestria/pull/209) a [#214](https://github.com/Malejo01/maestria/pull/214), migración 054; sin mergear). Puerta única, preferencias y baja sin login, bienvenida en 3 mails, «tu alumno practicó», el aviso de los lunes por mail y la medición en `/admin/embudo`; e2e 5 de 5. **Todo apagado** hasta `MAESTRIA_MAILS_ACTIVOS=1`. [Informe](informes/tanda-ai-2026-11-30.md).
+- [x] **AG8 · Práctica sin cuenta** (PR [#216](https://github.com/Malejo01/maestria/pull/216), migración 055; sin mergear). Cierra E2 (issue #22): invitado con 3 por día, `/probar` con 5 preguntas fijas sin IA, apagado por grupo. [Informe](informes/tanda-ag-2026-11-29.md).
+- [x] **AG1 a AG7 + AG9 · Que cualquiera encuentre todo** (PR [#217](https://github.com/Malejo01/maestria/pull/217); sin mergear). Mapa de funciones, barra Hoy · Alumnos/Grupos · Materias · Tareas, «Para hoy», estados vacíos con test, errores y confirmaciones, glosario, prueba con personas simuladas y la materia de ejemplo de vuelta. AG0 no aplicó: no existe el feedback de la primera usuaria.
+- [x] **AK0 a AK4 · Evaluación y práctica separadas** (PR [#219](https://github.com/Malejo01/maestria/pull/219), migración 056; sin mergear). Ver «📐 Evaluación vs. práctica». [Informe](informes/tanda-ak-2026-11-30.md).
+- [x] **AL0 · Las respuestas correctas ya no viajan al alumno** (PR [#221](https://github.com/Malejo01/maestria/pull/221), migración 057; sin mergear). Corrección en el servidor (`/corregir`), `save-result` recalcula, primera selección fijada. [Informe](informes/tanda-al-2026-11-30.md#al0--las-respuestas-correctas-ya-no-viajan-al-alumno).
+- [x] **AL1 a AL5 · Salud de la app** (PR [#222](https://github.com/Malejo01/maestria/pull/222); sin mergear). Producción sin errores en 7 días; axe en verde en todas las rutas; CLS resuelto y menos JS; prueba de humo verde contra staging (en el CI, [BLOQUEADO]); 44 componentes sin uso fuera y propuesta de `topic_mastery`. AL6 es esta revisión del roadmap. [Informe](informes/tanda-al-2026-11-30.md).
+
 ## 🧲 Tandas AA + AB — de «comprá el plan» a «empezá gratis con 2 alumnos» (27/11/2026)
 
-> **Cierre (27/11/2026):** 13 PR abiertas (#158–#170), todas con el CI en verde, **ninguna mergeada** (las mergea Mauro, en el orden del informe; un solo conflicto, AB3 con AA1 en `/precios`, resuelto en la rama `tanda-ab/integracion`). **Sin migraciones.** Gemini: USD 0,039 de 0,20. Informe: [docs/informes/tanda-ab-2026-11-27.md](informes/tanda-ab-2026-11-27.md). Sale del análisis Founder (`docs/founder/`): el profe no compra en frío, quiere ver practicar a sus 2 alumnos gratis.
+> **Cierre (27/11/2026):** 13 PR abiertas (#158–#170), todas con el CI en verde, **ninguna mergeada** (las mergea Mauro, en el orden del informe; un solo conflicto, AB3 con AA1 en `/precios`, resuelto en la rama `tanda-ab/integracion`). **Sin migraciones.** Gemini: USD 0,039 de 0,20. Informe: [docs/informes/tanda-ab-2026-11-27.md](informes/tanda-ab-2026-11-27.md). Sale del análisis Founder (`docs/founder/`): el profe no compra en frío, quiere ver practicar a sus 2 alumnos gratis. **Mergeadas en `main` con #180 (29/11/2026).**
 
-- [ ] **AB1 · El análisis al repo** (PR [#158](https://github.com/Malejo01/maestria/pull/158)): `docs/founder/` y `docs/tandas/`.
-- [ ] **AA1 · Sin prueba de 30 días** (PR [#159](https://github.com/Malejo01/maestria/pull/159)). `MAESTRIA_PRUEBA_DIAS` (nueva, por defecto 0): el docente que nunca arrancó la prueba está en el gratis; quien la tiene la termina. Antes, uno que nunca aceptó el aviso quedaba en prueba **sin vencimiento y con cupo 10**. `/precios` sin «30 días». En producción (lectura): 1 en prueba, 5 sin arrancar con 0 alumnos.
-- [ ] **AA2 · Canal Meta y criterio de verificación** (PR [#160](https://github.com/Malejo01/maestria/pull/160)). `origen=meta`; `ref=AD-…` es campaña, no referido (sin migración, en `origen_ref`). `/admin/embudo`: «Anuncio de Meta» por anuncio y «Criterio de verificación» (activados: materia + 2 alumnos que practicaron en 7 días; con 3.er alumno; pagando). Visitas: sin dato.
-- [ ] **AB2 · `/profes` v3, con AA3** (PR [#161](https://github.com/Malejo01/maestria/pull/161)). «Empezá gratis con 2 alumnos.», estática, el botón conserva `origen`/`ref`. Rendimiento en celular ≈ 93 (aproximado con Playwright: Lighthouse no está instalado). Falta `public/profes/reel.mp4`.
-- [ ] **AB3 · `/precios` con una sola oferta** (PR [#162](https://github.com/Malejo01/maestria/pull/162)). Arriba sólo Particular (gratis con 2, bloque de 5 por mes, pase más chico), garantía de 14 días y «sin débito automático»; Aula, Institución y Autodidacta detrás de un botón.
-- [ ] **AB4 · Arranque guiado** (PR [#163](https://github.com/Malejo01/maestria/pull/163)). 3 pasos que se tildan solos hasta que practican 2 alumnos (`lib/arranque-docente.ts`, sin migración).
-- [ ] **AB5 · «Esta semana»** (PR [#164](https://github.com/Malejo01/maestria/pull/164)). Quién practicó, cuánto, % y tema más flojo, con «Copiar resumen». El aviso semanal queda diseñado, sin hacer (no hay email).
-- [ ] **AB6 · El muro del 3.er alumno con evidencia** (PR [#165](https://github.com/Malejo01/maestria/pull/165)). Evidencia, oferta del bloque, garantía y el pago de siempre con «¿Tenés un código?».
-- [ ] **AB7 · «Revisá y aprobá»** (PR [#166](https://github.com/Malejo01/maestria/pull/166)). Contador «7 de 10 revisadas» y «Aprobar todas y mandar». La edición en el lugar de V/F y respuesta corta **ya existía**.
-- [ ] **AB8 · Al vencer el plan no se pierde nada** (PR [#167](https://github.com/Malejo01/maestria/pull/167)), verificado en staging; no hay débito automático. Candidatos a la garantía en `/admin/planes`. Webhook sin probar real: staging no tiene credenciales de Mercado Pago.
-- [ ] **AB9 · Extracción con los PDF reales** (PR [#168](https://github.com/Malejo01/maestria/pull/168)). `scripts/probar-extraccion.ts`: 9 de 9 se leen; el escaneado agrupa temas y pierde uno.
-- [ ] **AA4 · El registro de punta a punta** (PR [#170](https://github.com/Malejo01/maestria/pull/170), y el arreglo «Unidad 1: Unidad 1:» en [#169](https://github.com/Malejo01/maestria/pull/169)). No se traba; grabado en `docs/capturas/aa4-registro/`.
+- [x] **AB1 · El análisis al repo** (PR [#158](https://github.com/Malejo01/maestria/pull/158)): `docs/founder/` y `docs/tandas/`.
+- [x] **AA1 · Sin prueba de 30 días** (PR [#159](https://github.com/Malejo01/maestria/pull/159)). `MAESTRIA_PRUEBA_DIAS` (nueva, por defecto 0): el docente que nunca arrancó la prueba está en el gratis; quien la tiene la termina. Antes, uno que nunca aceptó el aviso quedaba en prueba **sin vencimiento y con cupo 10**. `/precios` sin «30 días». En producción (lectura): 1 en prueba, 5 sin arrancar con 0 alumnos.
+- [x] **AA2 · Canal Meta y criterio de verificación** (PR [#160](https://github.com/Malejo01/maestria/pull/160)). `origen=meta`; `ref=AD-…` es campaña, no referido (sin migración, en `origen_ref`). `/admin/embudo`: «Anuncio de Meta» por anuncio y «Criterio de verificación» (activados: materia + 2 alumnos que practicaron en 7 días; con 3.er alumno; pagando). Visitas: sin dato.
+- [x] **AB2 · `/profes` v3, con AA3** (PR [#161](https://github.com/Malejo01/maestria/pull/161)). «Empezá gratis con 2 alumnos.», estática, el botón conserva `origen`/`ref`. Rendimiento en celular ≈ 93 (aproximado con Playwright: Lighthouse no está instalado). Falta `public/profes/reel.mp4`.
+- [x] **AB3 · `/precios` con una sola oferta** (PR [#162](https://github.com/Malejo01/maestria/pull/162)). Arriba sólo Particular (gratis con 2, bloque de 5 por mes, pase más chico), garantía de 14 días y «sin débito automático»; Aula, Institución y Autodidacta detrás de un botón.
+- [x] **AB4 · Arranque guiado** (PR [#163](https://github.com/Malejo01/maestria/pull/163)). 3 pasos que se tildan solos hasta que practican 2 alumnos (`lib/arranque-docente.ts`, sin migración).
+- [x] **AB5 · «Esta semana»** (PR [#164](https://github.com/Malejo01/maestria/pull/164)). Quién practicó, cuánto, % y tema más flojo, con «Copiar resumen». El aviso semanal queda diseñado, sin hacer (no hay email).
+- [x] **AB6 · El muro del 3.er alumno con evidencia** (PR [#165](https://github.com/Malejo01/maestria/pull/165)). Evidencia, oferta del bloque, garantía y el pago de siempre con «¿Tenés un código?».
+- [x] **AB7 · «Revisá y aprobá»** (PR [#166](https://github.com/Malejo01/maestria/pull/166)). Contador «7 de 10 revisadas» y «Aprobar todas y mandar». La edición en el lugar de V/F y respuesta corta **ya existía**.
+- [x] **AB8 · Al vencer el plan no se pierde nada** (PR [#167](https://github.com/Malejo01/maestria/pull/167)), verificado en staging; no hay débito automático. Candidatos a la garantía en `/admin/planes`. Webhook sin probar real: staging no tiene credenciales de Mercado Pago.
+- [x] **AB9 · Extracción con los PDF reales** (PR [#168](https://github.com/Malejo01/maestria/pull/168)). `scripts/probar-extraccion.ts`: 9 de 9 se leen; el escaneado agrupa temas y pierde uno.
+- [x] **AA4 · El registro de punta a punta** (PR [#170](https://github.com/Malejo01/maestria/pull/170), y el arreglo «Unidad 1: Unidad 1:» en [#169](https://github.com/Malejo01/maestria/pull/169)). No se traba; grabado en `docs/capturas/aa4-registro/`.
 
-**Para decidir (Mauro), salido de AA4:** con la regla de B1 (gratis = 2 particulares + 1 curso de hasta 35), **los alumnos que entran por el link cuentan como curso**: el 3.er alumno que llega por WhatsApp entra gratis y el muro no aparece por ese camino. También: «Compartir» manda sin pasar por «Revisá y aprobá», y el contador puede decir «5 de 2 alumnos». Variables de Vercel y el link del anuncio, en el informe.
+**Para decidir (Mauro), salido de AA4:** con la regla de B1 (gratis = 2 particulares + 1 curso de hasta 35), **los alumnos que entran por el link cuentan como curso**: el 3.er alumno que llega por WhatsApp entra gratis y el muro no aparece por ese camino. También: «Compartir» manda sin pasar por «Revisá y aprobá», y el contador puede decir «5 de 2 alumnos». Variables de Vercel y el link del anuncio, en el informe. *(Resuelto en AC1, AC2 y AC3, mergeadas con #180.)*
 
 ## 🎨 Tanda AF — terminar el rediseño: lo viejo que todavía ve un docente nuevo (30/11/2026)
 
-> **Cierre (30/11/2026):** PR #193 a #197, apiladas, cada una con tests y `tsc` en verde por sí sola, **ninguna mergeada**. Sin migraciones. Gemini: USD 0,0059 de 0,05. Informe: [docs/informes/tanda-af-2026-11-29.md](informes/tanda-af-2026-11-29.md), con la tabla de AF0 (los 27 pendientes de los bloques 1 a 7: 9 resueltos en AF, 7 ya resueltos antes, 1 parcial y 10 que siguen, con el motivo). Tildados arriba, en cada bloque.
+> **Cierre (30/11/2026):** PR #193 a #197, apiladas, cada una con tests y `tsc` en verde por sí sola, **ninguna mergeada**. Sin migraciones. Gemini: USD 0,0059 de 0,05. Informe: [docs/informes/tanda-af-2026-11-29.md](informes/tanda-af-2026-11-29.md), con la tabla de AF0 (los 27 pendientes de los bloques 1 a 7: 9 resueltos en AF, 7 ya resueltos antes, 1 parcial y 10 que siguen, con el motivo). Tildados arriba, en cada bloque. **Mergeadas en `main` con #198 (30/11/2026).**
 
 - [x] **AF0 · Qué de los pendientes del rediseño sigue pendiente** (tabla en el informe).
-- [ ] **AF1 · Mis grupos con la vista nueva** (PR [#193](https://github.com/Malejo01/maestria/pull/193)). Cerrar y reabrir con confirmación y «Deshacer», «Entregaron X de N», «Quién falta», quitar con confirmación; el diagnóstico y la tarea programada no se cierran desde ahí; docente particular con «Tu link para alumnos». `lib/textos.ts` de toda la tanda entra acá.
-- [ ] **AF2 · El interior del armado del temario** (PR [#194](https://github.com/Malejo01/maestria/pull/194)). El wizard separado en pasos (`components/temario/`), `Campo`, `Insignia` y `Opcion` en el sistema, misma lógica; en 390 se lee entero y el pie queda fijo.
-- [ ] **AF3 · Mis materias accesibles** (PR [#195](https://github.com/Malejo01/maestria/pull/195)). La tarjeta es un botón; el foco vuelve a donde estaba.
-- [ ] **AF4 · Lo visual viejo** (PR [#196](https://github.com/Malejo01/maestria/pull/196)). Fuera `math-background`; `/history` con «Ver más» y el dominio por tema agrupado y plegable; «Correctas» e «Incorrectas» como botones. `tw-animate-css` se queda (26 primitivos).
-- [ ] **AF5 · Capturas de diálogos y la ayuda al día** (PR [#197](https://github.com/Malejo01/maestria/pull/197)). `scripts/capturas.mjs` con `ABRIR` y `RECORTE=dialogo`; las 8 guías al día con 8 capturas nuevas.
+- [x] **AF1 · Mis grupos con la vista nueva** (PR [#193](https://github.com/Malejo01/maestria/pull/193)). Cerrar y reabrir con confirmación y «Deshacer», «Entregaron X de N», «Quién falta», quitar con confirmación; el diagnóstico y la tarea programada no se cierran desde ahí; docente particular con «Tu link para alumnos». `lib/textos.ts` de toda la tanda entra acá.
+- [x] **AF2 · El interior del armado del temario** (PR [#194](https://github.com/Malejo01/maestria/pull/194)). El wizard separado en pasos (`components/temario/`), `Campo`, `Insignia` y `Opcion` en el sistema, misma lógica; en 390 se lee entero y el pie queda fijo.
+- [x] **AF3 · Mis materias accesibles** (PR [#195](https://github.com/Malejo01/maestria/pull/195)). La tarjeta es un botón; el foco vuelve a donde estaba.
+- [x] **AF4 · Lo visual viejo** (PR [#196](https://github.com/Malejo01/maestria/pull/196)). Fuera `math-background`; `/history` con «Ver más» y el dominio por tema agrupado y plegable; «Correctas» e «Incorrectas» como botones. `tw-animate-css` se queda (26 primitivos).
+- [x] **AF5 · Capturas de diálogos y la ayuda al día** (PR [#197](https://github.com/Malejo01/maestria/pull/197)). `scripts/capturas.mjs` con `ABRIR` y `RECORTE=dialogo`; las 8 guías al día con 8 capturas nuevas.
 - [x] **AF6 · Word y foto** (sin PR): dos Word reales y la foto de AC4 se leen bien; nada que arreglar por el formato.
-- [ ] **AF7 · Recorrido visual** (en `tanda-af/integracion`). [e2e/af7-recorrido.spec.ts](../e2e/af7-recorrido.spec.ts), docente particular y de curso nuevos, sin IA: en verde, un solo resto viejo (arreglado en #196).
+- [x] **AF7 · Recorrido visual** (en `tanda-af/integracion`). [e2e/af7-recorrido.spec.ts](../e2e/af7-recorrido.spec.ts), docente particular y de curso nuevos, sin IA: en verde, un solo resto viejo (arreglado en #196).
 
 ## 🔬 Tanda AD — «el salto pendiente»: diagnóstico → reporte → nivelar → asignar, sin scripts (29–30/11/2026)
 
-> **Cierre (30/11/2026):** PR #188, #190 y #191, con tests y build en verde, **ninguna mergeada**; aparte, **#189 contra `main`** (privacidad del reporte del 10/08). **Migraciones 052 y 053**, con válvula, sólo en staging. Gemini: USD 0,0299 de 0,10. Informe: [docs/informes/tanda-ad-2026-11-28.md](informes/tanda-ad-2026-11-28.md). AD2 se fusionó con AD3 (decisión de Mauro); AD5 se salteó (la cubre AF).
+> **Cierre (30/11/2026):** PR #188, #190 y #191, con tests y build en verde, **ninguna mergeada**; aparte, **#189 contra `main`** (privacidad del reporte del 10/08). **Migraciones 052 y 053**, con válvula, sólo en staging. Gemini: USD 0,0299 de 0,10. Informe: [docs/informes/tanda-ad-2026-11-28.md](informes/tanda-ad-2026-11-28.md). AD2 se fusionó con AD3 (decisión de Mauro); AD5 se salteó (la cubre AF). **Mergeadas en `main` con #198 (30/11/2026)**; #189 se cerró sin mergear (el arreglo entró con #198). La 052 y la 053 ya están en producción.
 
 - [x] **AD0 · Estado real** (en el informe y arriba, en «🎯 EL SALTO PENDIENTE»).
-- [ ] **AD1 + AD3a · El diagnóstico de punta a punta y tareas para varios alumnos** (PR [#188](https://github.com/Malejo01/maestria/pull/188), **migración 052**). Diagnóstico con «Revisá y aprobá», cerrar (con 2 h de margen para quien lo estaba rindiendo), reporte por alumno y vista de alumno sin nota; el reporte del 10/08 sólo para admin. `classroom_assignment_alumnos` + `para_varios`: una tarea para un subconjunto, respetada en los cuatro caminos del alumno.
-- [ ] **AD3 · Nivelar y mandar la práctica que le corresponde a cada uno** (PR [#190](https://github.com/Malejo01/maestria/pull/190), **migración 053**). Temas bajo el 60 %, una práctica por unidad sólo para quien la necesita, cupo del plan, «Revisá y aprobá», «Deshacer» por 24 h. Incluye los arreglos de AD1 del recorrido (pantalla final «Listo, gracias» sin nota ni racha).
-- [ ] **AD4 · Una docente nueva lo hace sola** (PR [#191](https://github.com/Malejo01/maestria/pull/191)). [e2e/ad4-salto.spec.ts](../e2e/ad4-salto.spec.ts), IA real, 30 clics, sin terminal.
+- [x] **AD1 + AD3a · El diagnóstico de punta a punta y tareas para varios alumnos** (PR [#188](https://github.com/Malejo01/maestria/pull/188), **migración 052**). Diagnóstico con «Revisá y aprobá», cerrar (con 2 h de margen para quien lo estaba rindiendo), reporte por alumno y vista de alumno sin nota; el reporte del 10/08 sólo para admin. `classroom_assignment_alumnos` + `para_varios`: una tarea para un subconjunto, respetada en los cuatro caminos del alumno.
+- [x] **AD3 · Nivelar y mandar la práctica que le corresponde a cada uno** (PR [#190](https://github.com/Malejo01/maestria/pull/190), **migración 053**). Temas bajo el 60 %, una práctica por unidad sólo para quien la necesita, cupo del plan, «Revisá y aprobá», «Deshacer» por 24 h. Incluye los arreglos de AD1 del recorrido (pantalla final «Listo, gracias» sin nota ni racha).
+- [x] **AD4 · Una docente nueva lo hace sola** (PR [#191](https://github.com/Malejo01/maestria/pull/191)). [e2e/ad4-salto.spec.ts](../e2e/ad4-salto.spec.ts), IA real, 30 clics, sin terminal.
 
 ## ✍️ Tanda AE — «Agregar alumno» con nivel, qué prepara, fecha y materia nueva (29/11/2026)
 
-> **Cierre (29/11/2026):** 5 PR (#182–#186), con tests y build en verde, **ninguna mergeada** (cadena AE → AL: se integra al final). **Migración 051**, con válvula, sólo en staging. Sin variables nuevas. Gemini: USD 0,0085 de 0,05. Informe: [docs/informes/tanda-ae-2026-11-28.md](informes/tanda-ae-2026-11-28.md). Primera tanda con **equipo de agentes** (programador, qa, ux-ui; reglas en [docs/tandas/reglas-equipo.md](tandas/reglas-equipo.md)) y del informe general [cadena AE → AL](informes/cadena-ae-al-2026-11-29.md). Cada PR sale de la anterior.
+> **Cierre (29/11/2026):** 5 PR (#182–#186), con tests y build en verde, **ninguna mergeada** (cadena AE → AL: se integra al final). **Migración 051**, con válvula, sólo en staging. Sin variables nuevas. Gemini: USD 0,0085 de 0,05. Informe: [docs/informes/tanda-ae-2026-11-28.md](informes/tanda-ae-2026-11-28.md). Primera tanda con **equipo de agentes** (programador, qa, ux-ui; reglas en [docs/tandas/reglas-equipo.md](tandas/reglas-equipo.md)) y del informe general [cadena AE → AL](informes/cadena-ae-al-2026-11-29.md). Cada PR sale de la anterior. **Mergeadas en `main` con #198 (30/11/2026)**; la 051 ya está en producción.
 
-- [ ] **AE1 · Los datos** (PR [#182](https://github.com/Malejo01/maestria/pull/182), **migración 051**: `preparacion`, `preparacion_otro` y `fecha_examen` en `classroom_invitations` y `classroom_members`, con válvula). Materia sin temario = `teacher_programs` con `units = '[]'` (sin columna nueva). Etiqueta del listado en [lib/preparacion.ts](../lib/preparacion.ts); al aceptar la invitación, los tres campos pasan juntos a la membresía en la misma transacción.
-- [ ] **AE2 · El modal nuevo** (PR [#183](https://github.com/Malejo01/maestria/pull/183)). Nombre, nivel, año, materia (las de ese nivel y año primero, nada preseleccionado con más de una, «Otra materia (todavía no la cargué)»), qué prepara y para cuándo. El cupo de AC1 se chequea antes de crear nada. Sin materias y con la 051, la barra y Mis alumnos ofrecen «Agregar alumno».
-- [ ] **AE3 · Materia nueva: subir el programa o después** (PR [#184](https://github.com/Malejo01/maestria/pull/184)). «Subí el programa de X que te pasó» abre el armado de temario sobre esa misma materia; mientras falte, «Falta el programa de X · Subir» en Mis alumnos, ficha y «Esta semana», «Sin programa» en Mis materias, el alumno ve «Tu profe está preparando tu material» y el servidor no genera ni manda tareas de esa materia.
-- [ ] **AE4 · La fecha y lo que prepara, a la vista** (PR [#185](https://github.com/Malejo01/maestria/pull/185)). Etiqueta y orden «Examen» en Mis alumnos; hasta 3 exámenes cercanos en «Esta semana», cada uno con la materia de su grupo; qué prepara y para cuándo editables **por grupo** en la ficha. Decisión: con la 051 manda la fecha de la preparación; si falta, la de `fichas_alumno` (027).
-- [ ] **AE5 · Recorrido** (PR [#186](https://github.com/Malejo01/maestria/pull/186)). [e2e/ae5-recorrido.spec.ts](../e2e/ae5-recorrido.spec.ts), de punta a punta con lectura real de un programa; capturas en `docs/capturas/ae5-recorrido/`.
+- [x] **AE1 · Los datos** (PR [#182](https://github.com/Malejo01/maestria/pull/182), **migración 051**: `preparacion`, `preparacion_otro` y `fecha_examen` en `classroom_invitations` y `classroom_members`, con válvula). Materia sin temario = `teacher_programs` con `units = '[]'` (sin columna nueva). Etiqueta del listado en [lib/preparacion.ts](../lib/preparacion.ts); al aceptar la invitación, los tres campos pasan juntos a la membresía en la misma transacción.
+- [x] **AE2 · El modal nuevo** (PR [#183](https://github.com/Malejo01/maestria/pull/183)). Nombre, nivel, año, materia (las de ese nivel y año primero, nada preseleccionado con más de una, «Otra materia (todavía no la cargué)»), qué prepara y para cuándo. El cupo de AC1 se chequea antes de crear nada. Sin materias y con la 051, la barra y Mis alumnos ofrecen «Agregar alumno».
+- [x] **AE3 · Materia nueva: subir el programa o después** (PR [#184](https://github.com/Malejo01/maestria/pull/184)). «Subí el programa de X que te pasó» abre el armado de temario sobre esa misma materia; mientras falte, «Falta el programa de X · Subir» en Mis alumnos, ficha y «Esta semana», «Sin programa» en Mis materias, el alumno ve «Tu profe está preparando tu material» y el servidor no genera ni manda tareas de esa materia.
+- [x] **AE4 · La fecha y lo que prepara, a la vista** (PR [#185](https://github.com/Malejo01/maestria/pull/185)). Etiqueta y orden «Examen» en Mis alumnos; hasta 3 exámenes cercanos en «Esta semana», cada uno con la materia de su grupo; qué prepara y para cuándo editables **por grupo** en la ficha. Decisión: con la 051 manda la fecha de la preparación; si falta, la de `fichas_alumno` (027).
+- [x] **AE5 · Recorrido** (PR [#186](https://github.com/Malejo01/maestria/pull/186)). [e2e/ae5-recorrido.spec.ts](../e2e/ae5-recorrido.spec.ts), de punta a punta con lectura real de un programa; capturas en `docs/capturas/ae5-recorrido/`.
 
 ## 🧩 Tanda AC — cerrar los huecos de AB (28/11/2026)
 
 > **Cierre (28/11/2026):** 8 PR (#172–#178), todas con el CI en verde, **ninguna mergeada**; AC7 **[BLOQUEADO]** (staging no tiene credenciales de prueba de Mercado Pago: la lista de lo que falta está en el informe). **Migración 050**, sólo en staging. **`CRON_SECRET`** para Vercel. Gemini: USD 0,0585 de 0,10. Informe: [docs/informes/tanda-ac-2026-11-28.md](informes/tanda-ac-2026-11-28.md). Como las PR de AA + AB no estaban en `main`, las de AC salen de `tanda-ab/integracion`; **`tanda-ac/integracion` junta AB + AC en una sola PR contra `main`** para revisar todo junto. (AB1–AA4 quedan sin tildar arriba hasta que estén en `main`.) **Mergeadas en `main` con #180 (28/11/2026).**
 
-- [ ] **AC1 · La modalidad del docente** (PR [#172](https://github.com/Malejo01/maestria/pull/172), **migración 050**: `users.modalidad` y `avisos_guardados`, con válvula). Hoy la elección de la portada no se guardaba. `particular` (portada y `/profes`) o `curso`; sin dato, la regla B1 de siempre; la bienvenida pregunta una vez; «Cómo das clases» en el menú. Particular: los del link cuentan como particulares (gratis 2), el 3.º nuevo ve «sin lugar» y el docente recibe el muro en la campanita; «Crear grupo» deshabilitado con su ayuda; los que ya tiene no se sacan. Producción (lectura): 1 docente con alumnos por link (2), ninguno pasaría de 2.
-- [ ] **AC2 · «Compartir» pasa por «Revisá y aprobá»** (PR [#173](https://github.com/Malejo01/maestria/pull/173)). La compuerta está adentro del diálogo de mandar: ninguna tarea `pending_share` se manda; «Aprobar todas y mandar» la deja `saved`.
-- [ ] **AC3 · El contador** (PR [#174](https://github.com/Malejo01/maestria/pull/174), sobre AC1). «2 de 2 alumnos · plan gratis» / «Particulares 1 de 2 · Curso 18 de 35»; nunca «5 de 2»; naranja sólo en el tope.
-- [ ] **AC4 · Escaneos** (PR [#175](https://github.com/Malejo01/maestria/pull/175)). `REGLA_PARA_ESCANEOS`, medida: el Güemes escaneado pasa de 26 a 53/51 temas y conserva «valor absoluto»; los PDF de texto, igual. `scripts/qa/rasterizar-pdf.mjs` para generar escaneos de prueba.
-- [ ] **AC5 · El aviso de los lunes** (PR [#176](https://github.com/Malejo01/maestria/pull/176), sobre AC1). Cron de Vercel lunes 12:00 UTC con `CRON_SECRET` (sin ella, 401); idempotente por lunes; fuera ejemplo y prueba.
-- [ ] **AC6 · `.env.local.example`** (PR [#177](https://github.com/Malejo01/maestria/pull/177)).
+- [x] **AC1 · La modalidad del docente** (PR [#172](https://github.com/Malejo01/maestria/pull/172), **migración 050**: `users.modalidad` y `avisos_guardados`, con válvula). Hoy la elección de la portada no se guardaba. `particular` (portada y `/profes`) o `curso`; sin dato, la regla B1 de siempre; la bienvenida pregunta una vez; «Cómo das clases» en el menú. Particular: los del link cuentan como particulares (gratis 2), el 3.º nuevo ve «sin lugar» y el docente recibe el muro en la campanita; «Crear grupo» deshabilitado con su ayuda; los que ya tiene no se sacan. Producción (lectura): 1 docente con alumnos por link (2), ninguno pasaría de 2.
+- [x] **AC2 · «Compartir» pasa por «Revisá y aprobá»** (PR [#173](https://github.com/Malejo01/maestria/pull/173)). La compuerta está adentro del diálogo de mandar: ninguna tarea `pending_share` se manda; «Aprobar todas y mandar» la deja `saved`.
+- [x] **AC3 · El contador** (PR [#174](https://github.com/Malejo01/maestria/pull/174), sobre AC1). «2 de 2 alumnos · plan gratis» / «Particulares 1 de 2 · Curso 18 de 35»; nunca «5 de 2»; naranja sólo en el tope.
+- [x] **AC4 · Escaneos** (PR [#175](https://github.com/Malejo01/maestria/pull/175)). `REGLA_PARA_ESCANEOS`, medida: el Güemes escaneado pasa de 26 a 53/51 temas y conserva «valor absoluto»; los PDF de texto, igual. `scripts/qa/rasterizar-pdf.mjs` para generar escaneos de prueba.
+- [x] **AC5 · El aviso de los lunes** (PR [#176](https://github.com/Malejo01/maestria/pull/176), sobre AC1). Cron de Vercel lunes 12:00 UTC con `CRON_SECRET` (sin ella, 401); idempotente por lunes; fuera ejemplo y prueba.
+- [x] **AC6 · `.env.local.example`** (PR [#177](https://github.com/Malejo01/maestria/pull/177)).
 - [ ] **AC7 · Webhook con credenciales de prueba — [BLOQUEADO]**.
-- [ ] **AC8 · El recorrido de nuevo** (PR [#178](https://github.com/Malejo01/maestria/pull/178)): particular (3.º por el link no entra, muro en la campanita), curso (3.º entra, «Particulares 0 de 2 · Curso 3 de 35») y «Compartir» → revisión.
+- [x] **AC8 · El recorrido de nuevo** (PR [#178](https://github.com/Malejo01/maestria/pull/178)): particular (3.º por el link no entra, muro en la campanita), curso (3.º entra, «Particulares 0 de 2 · Curso 3 de 35») y «Compartir» → revisión.
 
 ## 🌙 Cadena nocturna U → Y (23/11/2026)
 
@@ -682,32 +735,6 @@ Primer tramo del módulo de clases particulares, primero para uso propio de Maur
 
 **Cierre de la tanda J (19/11/2026).** PRs #47 a #53, cada uno mergeado con el CI en verde. **La 027 está lista para correr en producción** y la corre Mauro: `npx tsx scripts/run-migration-027.ts` (sin `--env`: pide el id del proyecto). Hasta entonces, en producción: quitar alumnos anda (con `updated_at`), y la ficha, el perfil para la IA y el diagnóstico no aparecen; el `schema-gate` del push a `main` va a estar en rojo hasta que se corra. Datos de prueba que quedaron en staging: los invitados `stg-j1-*` en Lengua de Irina; en Matemática de Irina, la alumna invitada "ayarde sofia" (entró por el link) con su ficha, los dos diagnósticos (por unidad e integral), un intento del integral y una carga del impreso. La prueba de Irina se devolvió a sin arrancar.
 
-## ⏸️ PENDIENTE ESPERANDO PRESUPUESTO
-
-### Evaluador con Claude para los agentes de QA
-
-**Estado:** código escrito, testeado, con assert que falla claro si falta la clave. Solo falta cargar crédito en la API de Anthropic.
-
-**Qué falta:** `ANTHROPIC_API_KEY` en `.env.staging.local`, generada dentro de un workspace dedicado con tope mensual.
-
-**Costo:** ~$0,52 USD por barrido completo de las 5 personas. Diez iteraciones de rúbrica con caché: ~$3. Con $20 de crédito hay para meses.
-
-**Ojo:** la suscripción de $100 (plan Max) **no cubre la API** — es billing separado. Lo mismo con Gemini: la suscripción de consumidor no cubre la API que ya usa MaestrIA.
-
-**Por qué Claude y no Gemini:** Gemini genera; si Gemini también evalúa, es el mismo modelo juzgando su trabajo con sus mismos puntos ciegos. La combinación es el diseño, no una concesión.
-
-**Primer comando cuando haya crédito:**
-
-```bash
-npx tsx scripts/qa/calibrate.ts --max-usd=2
-```
-
-**Qué verificar en esa primera corrida:** recall 1.0 sobre known-bad reales, precisión ≥0,9 sobre known-good, y sobre todo el **control cruzado** — las mismas preguntas de cónicas marcadas `critical` bajo Superior y aprobadas bajo Secundario 4to. Si marca `critical` en ambas, la rúbrica reacciona a "parece difícil" y hay que ajustarla.
-
-**Disparador:** cuando salga el proyecto de la muni, o cuando haya USD disponibles.
-
----
-
 ## 🏫 Aula de Matemática y su Didáctica — Profesorado de Educación Primaria (30/09/2026)
 
 Programa y aula para 1º año del Profesorado de Educación Primaria (Instituto Jean Piaget Nº 8048, anual 2026), para que los alumnos entren con el código y practiquen todo el programa. Se hizo por script porque el autocompletar del wizard (`/api/teacher/programs/extract`) fallaba por falta de crédito en Gemini (ver riesgo de abajo), no por código.
@@ -762,7 +789,7 @@ El 30/09/2026 el autocompletar del wizard fallaba con `AI_APICallError: Your pre
 
 ### Pendiente de staging (no urgente)
 
-- [ ] §2.3-§2.5 de `docs/staging.md`: OAuth client propio, `AUTH_SECRET` distinto, key de Gemini aparte, y proyecto Vercel de staging. **El `AUTH_SECRET` es el importante:** compartirlo con producción hace que una sesión de staging valga en producción. Hace falta recién para la capa de agentes de UI.
+- [ ] *(El `AUTH_SECRET` distinto ya está desde el 15/11: ver el bloque 2 del rediseño. Falta el resto.)* §2.3-§2.5 de `docs/staging.md`: OAuth client propio, `AUTH_SECRET` distinto, key de Gemini aparte, y proyecto Vercel de staging. **El `AUTH_SECRET` es el importante:** compartirlo con producción hace que una sesión de staging valga en producción. Hace falta recién para la capa de agentes de UI.
 
 ---
 
@@ -867,60 +894,6 @@ Dos cosas, una de layout y una de producto.
 
 ---
 
-## 👉 PENDIENTE DE MAURO — leer esto primero (16/08/2026)
-
-Todo lo de la tanda está mergeado a `main` y desplegado. Queda esto, que sólo podés hacer vos:
-
-### 1. ~~Correr la inscripción~~ — HECHO (24/08/2026)
-
-Medido contra producción el 24/08/2026: el script ya se corrió. Existe el programa **id 14** (Matemática · Superior · 1er Año · `created_from: 'curriculum'`, 7 unidades, creado el 24/08 a las 14:26), su fila en `subjects` (`teacher-14-matematica`) y el **aula id 2** ("Matemática — 1er Año Análisis de Sistemas", código `CRB6S9`), con **32 membresías activas**.
-
-Dos cosas que conviene mirar, no bloqueantes:
-
-- **32 y no 31.** El miembro 32 es la cuenta del propio docente (`lizarragamauroalejandro@gmail.com`), que no tiene intentos del 10/08 y por lo tanto no la inscribió el script — entró por el código. Cuenta como alumno en el roster y en `member_count`. Si molesta, se saca desde la pantalla del aula.
-- **El aula todavía no tiene ninguna asignación ni ningún intento** (`classroom_assignments` 0, `quiz_attempts.classroom_id = 2` 0). Los 31 están adentro pero todavía no hicieron nada ahí.
-
-El texto original de esta sección queda abajo como referencia del comando.
-
-```bash
-npx tsx scripts/inscribir-diagnostico-2026-08-10.ts --docente=TU_EMAIL
-```
-
-Eso es el dry-run y no toca nada. Verificado el 16/08: 31 alumnos, 0 ya miembros, 31 filas a insertar, 7 unidades con 36 temas. Para aplicarlo:
-
-```bash
-npx tsx scripts/inscribir-diagnostico-2026-08-10.ts --docente=TU_EMAIL --apply --metodologia="..."
-```
-
-`--metodologia` es **obligatorio** y no tiene default a propósito: ese texto entra derecho al prompt de generación, y el wizard blanquea las metodologías autocompletadas justamente para que lo escriba una persona. Escribí cómo das la materia, en una o dos oraciones.
-
-El script crea el programa (Superior / 1er Año / Matemática, con las 7 unidades copiadas de `curriculum`), el aula, y las 31 membresías. Escribe un backup en `scripts/backups/` **después de cada paso**, así que una caída a la mitad sigue siendo reversible con `--revert=<archivo.json>`.
-
-### 1b. ~~Decidir cómo se arreglan las fuentes~~ — RESUELTO (16/08/2026)
-
-`app/layout.tsx` importa Manrope y Playfair Display con `next/font/google`, que **descarga en tiempo de build**. Si esa descarga falla, no falla la tipografía: falla el módulo, y la home tira 500. Es lo que viene limitando la verificación en browser hace tres tandas.
-
-Medido el 16/08/2026: `fonts.googleapis.com` responde 200, pero las URLs de **fuente variable** que pide Next dan **404**, mientras que los archivos estáticos del mismo tipo descargan bien. No es lentitud de red — son URLs que no existen más.
-
-**Resuelto con self-hosting**: los dos subsets `latin` viven en `app/fonts/` (63 kB entre ambos, fuentes variables, un archivo por familia) y se cargan con `next/font/local`. El build no toca la red nunca más.
-
-Dos descartes que conviene no volver a proponer: `display: swap` **no arregla nada** (actúa al renderizar, y acá se rompe antes, en el build), y sacar Playfair tampoco alcanzaba porque Manrope venía por el mismo camino.
-
-**Verificado en browser**, que era el punto: el dev server levanta, la home responde **200 donde antes daba 500** y renderiza completa, cero errores de consola, los dos `woff2` se sirven desde `/_next/static/media/` y no hay una sola petición a `fonts.gstatic.com`.
-
-> **Hallazgo preexistente, no corregido:** el wordmark "MaestrIA" de la navbar se dibuja en **Manrope, no en Playfair**. `--font-brand` se declara dentro de un bloque `@theme inline` de `globals.css`, y el modificador `inline` hace que Tailwind sustituya el valor en sus propias utilidades en vez de emitir una custom property usable — así que `[font-family:var(--font-brand)]` resuelve a vacío. `--font-playfair` sí resuelve. Arreglarlo cambia cómo se ve la marca, así que es una decisión tipográfica y queda para vos.
-
-### 2. Verificaciones manuales (no las pude hacer yo)
-
-No puedo autenticarme como alumno ni como docente, y el dev server del sandbox no levanta por el fetch de Google Fonts. Lo que falta mirar con tus ojos:
-
-- **Refresh del JWT.** El que más importa. Entrá con una cuenta de alumno cuyo perfil hayas cambiado en la base y confirmá que `/practicar` muestra el nivel nuevo **sin cerrar sesión**. Si no anda, el síntoma es que sigue mostrando el viejo; si anda mal, el síntoma sería un pedido a `/api/auth` en bucle (mirá la pestaña Network).
-- **Reporte del alumno** en `/history`, logueado como uno de los 31. Verificá que el aviso de respuestas escritas aparece y que el bloque arranca abierto.
-- **Reporte docente** en `/teacher/diagnostico`. Los números están verificados contra producción; lo que no vi renderizado con sesión real es la página entera.
-- **Campo de código de aula** en el inicio: ese sí lo probé end-to-end contra el aula real, hasta la pantalla de "Entrar" (no apreté el botón para no escribir en producción).
-
----
-
 ## 🚀 Tanda de lanzamiento (16/08/2026)
 
 - [x] **Entrada de código de aula en el inicio** — el alumno que recibía un código por WhatsApp no tenía dónde ponerlo. Campo fijo en la rama de ALUMNO que navega a `/aula/<code>`, la pantalla que ya resuelve Google/invitado/invitado-nuevo. No se duplicó el flujo de join.
@@ -949,7 +922,7 @@ No puedo autenticarme como alumno ni como docente, y el dev server del sandbox n
 
 ---
 
-## 🔨 FASE 0.5 — Agentes de QA (EN CURSO)
+## 🔨 FASE 0.5 — Agentes de QA (el evaluador con Claude y `run-agents.ts`, hechos en AJ el 30/11/2026; sin mergear)
 
 ### ✅ Construido y funcionando sin costo
 
@@ -965,9 +938,9 @@ npx tsx scripts/qa/calibrate.ts --lint-only
 
 **Doble freno de gasto** — tope mensual del workspace (te para la factura) + `--max-usd` en `scripts/qa/lib/budget.ts` (te para el loop en el momento).
 
-### ⏸️ Esperando presupuesto
+### ~~⏸️ Esperando presupuesto~~ — hecho en AJ (30/11/2026)
 
-Evaluador con Claude (ver sección de arriba).
+Evaluador con Claude: hecho en la tanda AJ (PR #204 a #206, sin mergear), con Claude Opus 5 y la `ANTHROPIC_API_KEY` que cargó Mauro. Calibración: Superior pasa; el control de Secundario falla por un solo caso discutible (`quiz_answers.339`), que revisa Mauro. [Informe de AJ](informes/tanda-aj-2026-11-30.md). La sección vieja «Pendiente esperando presupuesto» pasó al «Histórico».
 
 ### Diseño de la calibración (ya implementado)
 
@@ -1005,7 +978,7 @@ Solo la persona 4 tiene casos reales del 10/08. Las otras cuatro calibran con ca
   - El escape se acota a la **mitad alta** de Latin-1 (``–`ÿ`). El primer test falló y tenía razón: el patrón ancho también atrapaba `A`, que es una `A` en ASCII y puede ser el tema legítimo de una pregunta de sistemas sobre codificación.
   - La del visual es estrecha (imperativo + deíctico + sustantivo). La versión amplia da un **falso positivo** medido: el id 1071 dice "cuya gráfica se muestra" pero después describe el comportamiento en palabras y se responde sin ver nada.
 
-- [ ] `scripts/qa/run-agents.ts` — ya tiene todas las piezas
+- [x] `scripts/qa/run-agents.ts` — ya tiene todas las piezas *(No existía: faltaba el script que las junta, hallazgo de AH. Lo escribió AJ1, PR #204, sin mergear: `npm run qa:semanal`.)*
 
 **Reglas de lint evaluadas y descartadas** (medidas contra los datos del 10/08; las cuatro primeras el 15/08/2026, las seis siguientes el 16/08):
 
@@ -1091,14 +1064,6 @@ Sobre 128 generaciones reales de `ai_usage_log`: **$0,0115 USD promedio** por cu
 Los límites actuales lo permiten con margen: por alumno, `quiz_generation` en rol ALUMNO es **30/día y 10/hora**; el tope global `AI_DAILY_BUDGET_USD` no está seteado, así que rige el default de **$15/día**, o sea ~1.300 generaciones. Harían falta ~42 prácticas por alumno el mismo día para cortarlo. **No va a cortar una clase.** Lo que sí conviene mirar es el total diario, porque ese presupuesto es compartido con corrección, revancha y extracción de programas.
 
 ---
-
-## FASE 1 — Monetización
-
-- [ ] Tabla `subscriptions`/`plans`, contadores de uso, gating de features premium
-- [ ] Cobro — evaluar MercadoPago
-- [ ] Validar precio con 5-10 docentes reales antes de lanzar el tier pago
-
-Precio de referencia: Docente Pro ~$4.000-7.000 ARS/mes. Costos medidos: IA ~$0,001-0,01 USD por cuestionario. Infra ~$0-50 USD/mes.
 
 ## FASE 2 — Activación del docente
 
@@ -1189,6 +1154,7 @@ Sin ORM · Cold starts de Neon · Corepack (inerte hoy)
 
 ## Lecciones operativas
 
+- **Un script de medición con `--real` gasta aunque nadie lo anote.** El 30/11 una corrida de `comparar-gemini-claude.ts --real` (≈ US$0,32) pisó la medición Y4 del 23/11 y no figuraba en ningún informe; se encontró recién en AL por el `git status`. Toda corrida real va a la tabla de gasto de la tanda en el momento, y un informe con fecha vieja que aparece modificado es una alarma. [Tanda AL](informes/tanda-al-2026-11-30.md#hallazgo-una-corrida-de-modelos-sin-registrar).
 - **Agentes en paralelo solo con worktrees separados.** Ya se pagó dos veces: migración 016 duplicada, y `run-migration-016.ts` modificado en paralelo.
 - **`.env.local` con claves duplicadas** causó un run de backup fallido. Verificar con `(Select-String -Path .env.local -Pattern "^CLAVE=").Count`.
 - **No pegar salidas con connection strings en el chat.** Para chequeos, usar el conteo sin exponer el valor.
@@ -1218,3 +1184,99 @@ Sin ORM · Cold starts de Neon · Corepack (inerte hoy)
 - **Claude Code** — código real. Opus para ambigüedad arquitectónica, Sonnet para implementación con plan confirmado.
 - **Este chat / Projects** — arquitectura y decisiones de producto. Mantener este doc como fuente canónica en Project Knowledge.
 - **Cowork / Gemini** — documentos autocontenidos que no compiten por el repo vivo.
+
+---
+
+## Histórico
+
+Secciones que ya no aplican, movidas acá el 30/11/2026 (AL6) sin cambiarles el texto: lo que pedían está hecho o lo reemplazó otra cosa. Lo que todavía queda de ellas está en «Lo que sigue», arriba. Los encabezados bajaron un nivel.
+
+### ⏸️ PENDIENTE ESPERANDO PRESUPUESTO
+
+> *Archivada: el evaluador con Claude se hizo en la tanda AJ (30/11/2026, PR #204 a #206), con la `ANTHROPIC_API_KEY` que cargó Mauro. Ver la FASE 0.5.*
+
+#### Evaluador con Claude para los agentes de QA
+
+**Estado:** código escrito, testeado, con assert que falla claro si falta la clave. Solo falta cargar crédito en la API de Anthropic.
+
+**Qué falta:** `ANTHROPIC_API_KEY` en `.env.staging.local`, generada dentro de un workspace dedicado con tope mensual.
+
+**Costo:** ~$0,52 USD por barrido completo de las 5 personas. Diez iteraciones de rúbrica con caché: ~$3. Con $20 de crédito hay para meses.
+
+**Ojo:** la suscripción de $100 (plan Max) **no cubre la API** — es billing separado. Lo mismo con Gemini: la suscripción de consumidor no cubre la API que ya usa MaestrIA.
+
+**Por qué Claude y no Gemini:** Gemini genera; si Gemini también evalúa, es el mismo modelo juzgando su trabajo con sus mismos puntos ciegos. La combinación es el diseño, no una concesión.
+
+**Primer comando cuando haya crédito:**
+
+```bash
+npx tsx scripts/qa/calibrate.ts --max-usd=2
+```
+
+**Qué verificar en esa primera corrida:** recall 1.0 sobre known-bad reales, precisión ≥0,9 sobre known-good, y sobre todo el **control cruzado** — las mismas preguntas de cónicas marcadas `critical` bajo Superior y aprobadas bajo Secundario 4to. Si marca `critical` en ambas, la rúbrica reacciona a "parece difícil" y hay que ajustarla.
+
+**Disparador:** cuando salga el proyecto de la muni, o cuando haya USD disponibles.
+
+### 👉 PENDIENTE DE MAURO — leer esto primero (16/08/2026)
+
+> *Archivada: la inscripción y las fuentes estaban hechas; de las verificaciones manuales, el refresco del JWT se verificó en E1 (16/11) y `/teacher/diagnostico` quedó sólo para admin (AD1, #198). Lo que queda de Google está en «Lo que sigue».*
+
+Todo lo de la tanda está mergeado a `main` y desplegado. Queda esto, que sólo podés hacer vos:
+
+#### 1. ~~Correr la inscripción~~ — HECHO (24/08/2026)
+
+Medido contra producción el 24/08/2026: el script ya se corrió. Existe el programa **id 14** (Matemática · Superior · 1er Año · `created_from: 'curriculum'`, 7 unidades, creado el 24/08 a las 14:26), su fila en `subjects` (`teacher-14-matematica`) y el **aula id 2** ("Matemática — 1er Año Análisis de Sistemas", código `CRB6S9`), con **32 membresías activas**.
+
+Dos cosas que conviene mirar, no bloqueantes:
+
+- **32 y no 31.** El miembro 32 es la cuenta del propio docente (`lizarragamauroalejandro@gmail.com`), que no tiene intentos del 10/08 y por lo tanto no la inscribió el script — entró por el código. Cuenta como alumno en el roster y en `member_count`. Si molesta, se saca desde la pantalla del aula.
+- **El aula todavía no tiene ninguna asignación ni ningún intento** (`classroom_assignments` 0, `quiz_attempts.classroom_id = 2` 0). Los 31 están adentro pero todavía no hicieron nada ahí.
+
+El texto original de esta sección queda abajo como referencia del comando.
+
+```bash
+npx tsx scripts/inscribir-diagnostico-2026-08-10.ts --docente=TU_EMAIL
+```
+
+Eso es el dry-run y no toca nada. Verificado el 16/08: 31 alumnos, 0 ya miembros, 31 filas a insertar, 7 unidades con 36 temas. Para aplicarlo:
+
+```bash
+npx tsx scripts/inscribir-diagnostico-2026-08-10.ts --docente=TU_EMAIL --apply --metodologia="..."
+```
+
+`--metodologia` es **obligatorio** y no tiene default a propósito: ese texto entra derecho al prompt de generación, y el wizard blanquea las metodologías autocompletadas justamente para que lo escriba una persona. Escribí cómo das la materia, en una o dos oraciones.
+
+El script crea el programa (Superior / 1er Año / Matemática, con las 7 unidades copiadas de `curriculum`), el aula, y las 31 membresías. Escribe un backup en `scripts/backups/` **después de cada paso**, así que una caída a la mitad sigue siendo reversible con `--revert=<archivo.json>`.
+
+#### 1b. ~~Decidir cómo se arreglan las fuentes~~ — RESUELTO (16/08/2026)
+
+`app/layout.tsx` importa Manrope y Playfair Display con `next/font/google`, que **descarga en tiempo de build**. Si esa descarga falla, no falla la tipografía: falla el módulo, y la home tira 500. Es lo que viene limitando la verificación en browser hace tres tandas.
+
+Medido el 16/08/2026: `fonts.googleapis.com` responde 200, pero las URLs de **fuente variable** que pide Next dan **404**, mientras que los archivos estáticos del mismo tipo descargan bien. No es lentitud de red — son URLs que no existen más.
+
+**Resuelto con self-hosting**: los dos subsets `latin` viven en `app/fonts/` (63 kB entre ambos, fuentes variables, un archivo por familia) y se cargan con `next/font/local`. El build no toca la red nunca más.
+
+Dos descartes que conviene no volver a proponer: `display: swap` **no arregla nada** (actúa al renderizar, y acá se rompe antes, en el build), y sacar Playfair tampoco alcanzaba porque Manrope venía por el mismo camino.
+
+**Verificado en browser**, que era el punto: el dev server levanta, la home responde **200 donde antes daba 500** y renderiza completa, cero errores de consola, los dos `woff2` se sirven desde `/_next/static/media/` y no hay una sola petición a `fonts.gstatic.com`.
+
+> **Hallazgo preexistente, no corregido:** el wordmark "MaestrIA" de la navbar se dibuja en **Manrope, no en Playfair**. `--font-brand` se declara dentro de un bloque `@theme inline` de `globals.css`, y el modificador `inline` hace que Tailwind sustituya el valor en sus propias utilidades en vez de emitir una custom property usable — así que `[font-family:var(--font-brand)]` resuelve a vacío. `--font-playfair` sí resuelve. Arreglarlo cambia cómo se ve la marca, así que es una decisión tipográfica y queda para vos.
+
+#### 2. Verificaciones manuales (no las pude hacer yo)
+
+No puedo autenticarme como alumno ni como docente, y el dev server del sandbox no levanta por el fetch de Google Fonts. Lo que falta mirar con tus ojos:
+
+- **Refresh del JWT.** El que más importa. Entrá con una cuenta de alumno cuyo perfil hayas cambiado en la base y confirmá que `/practicar` muestra el nivel nuevo **sin cerrar sesión**. Si no anda, el síntoma es que sigue mostrando el viejo; si anda mal, el síntoma sería un pedido a `/api/auth` en bucle (mirá la pestaña Network).
+- **Reporte del alumno** en `/history`, logueado como uno de los 31. Verificá que el aviso de respuestas escritas aparece y que el bloque arranca abierto.
+- **Reporte docente** en `/teacher/diagnostico`. Los números están verificados contra producción; lo que no vi renderizado con sesión real es la página entera.
+- **Campo de código de aula** en el inicio: ese sí lo probé end-to-end contra el aula real, hasta la pantalla de "Entrar" (no apreté el botón para no escribir en producción).
+
+### FASE 1 — Monetización
+
+> *Archivada: el cobro se armó en las tandas G, H y AA a AC. Validar el precio con docentes reales sigue en «Lo que sigue».*
+
+- [x] *(Hecho de otra forma: G1, migración 026 — el plan vive en `users`, sin tabla aparte —, después H7 y AA a AC.)* Tabla `subscriptions`/`plans`, contadores de uso, gating de features premium
+- [x] *(G4: links de Mercado Pago y acreditación a mano en `/admin/planes`; después, pago desde `/precios`. El webhook sigue sin probar con credenciales: AC7 [BLOQUEADO].)* Cobro — evaluar MercadoPago
+- [ ] Validar precio con 5-10 docentes reales antes de lanzar el tier pago *(sigue: está en «Lo que sigue»)*
+
+Precio de referencia: Docente Pro ~$4.000-7.000 ARS/mes. Costos medidos: IA ~$0,001-0,01 USD por cuestionario. Infra ~$0-50 USD/mes.

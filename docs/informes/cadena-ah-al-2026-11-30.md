@@ -33,7 +33,11 @@ Claves al arrancar (solo presencia, sin valores): en `.env.local` están `AUTH_R
 | AG | AG1–AG7, AG9 y pendientes de UX | `tanda-ag/ag-navegacion-y-primeras-veces` (sobre AG8) | [#217](https://github.com/Malejo01/maestria/pull/217) | PR abierta; AG7: 2 bloqueantes resueltos; e2e ac8, af7, accesibilidad en verde |
 | AG | Cierre · informe (= integración de AG) | `tanda-ag/integracion` | [#218](https://github.com/Malejo01/maestria/pull/218) | **AG cerrada** |
 | AK | AK0–AK4 y hallazgos de diagnóstico (056) | `tanda-ak/ak-evaluacion-y-practica` (sobre AG) | [#219](https://github.com/Malejo01/maestria/pull/219) | PR abierta; 1 bloqueante del revisor resuelto; e2e AK4 en verde |
-| AK | Cierre · informe (= integración de AK) | `tanda-ak/integracion` | (esta PR) | **AK cerrada** |
+| AK | Cierre · informe (= integración de AK) | `tanda-ak/integracion` | [#220](https://github.com/Malejo01/maestria/pull/220) | **AK cerrada** |
+| AL | AL0 · las respuestas correctas ya no viajan al alumno (057) | `tanda-al/al0-respuestas` (sobre AK) | [#221](https://github.com/Malejo01/maestria/pull/221) | PR abierta; revisor: 3 bloqueantes resueltos, 2.ª pasada limpia |
+| AL | AL1–AL5 · errores, accesibilidad, rendimiento, humo, deuda | `tanda-al/al1-al5-calidad` (sobre AL0) | [#222](https://github.com/Malejo01/maestria/pull/222) | PR abierta; revisor sin bloqueantes; AL4 en el CI **[BLOQUEADO]** |
+| AL | Cierre · informe, AL6 y roadmap (= integración de AL) | `tanda-al/integracion` | (PR de cierre de AL) | **AL cerrada** |
+| — | **Integración final de la cadena** | `cadena-ah-al/integracion` (= `tanda-al/integracion`) | PR única contra `main` | **sin mergear: la revisa y mergea Mauro** |
 
 ## Equipos
 
@@ -42,12 +46,14 @@ Claves al arrancar (solo presencia, sin valores): en `.env.local` están `AUTH_R
 - **AI** (cerrado): `programador-ai`, `programador-ai-2`, `qa-ai`, `ux-ui-ai`.
 - **AG** (cerrado): `programador-ag`, `programador-ag-2`, `qa-ag`, `ux-ui-ag`.
 - **AK** (cerrado): `programador-ak`, `programador-ak-2`, `qa-ak`, `ux-ui-ak`.
+- **AL** (cerrado): `programador-al`, `programador-al-2`, `qa-al`, `ux-ui-al`, y un subagente redactor para AL6.
 
 ## Migraciones nuevas (para producción, en orden)
 
 1. **054 · mails al docente** (AI1): `npx tsx scripts/run-migration-054.ts` (pide el id del proyecto Neon; o `CONFIRM_PRODUCTION=<id>`). Aditiva; sin ella no sale ningún mail. Corrida en staging el 30/11.
 2. **055 · práctica de invitados por grupo** (AG8): `npx tsx scripts/run-migration-055.ts` (pide confirmación). Aditiva (`classrooms.practica_invitados DEFAULT true`); sin ella todo queda prendido y la opción no aparece. Corrida en staging el 30/11.
 3. **056 · temas abiertos a la práctica por grupo** (AK1): `npx tsx scripts/run-migration-056.ts` (pide confirmación). Aditiva (`classrooms.practica_temas JSONB NULL`, NULL = todo el temario); sin ella todo el temario queda abierto como hoy. Corrida en staging el 30/11.
+4. **057 · respuestas reveladas** (AL0): `npx tsx scripts/run-migration-057.ts` (pide confirmación). Aditiva (tabla `respuestas_reveladas`). **Correrla antes o junto con el deploy de AL0**: sin ella todo funciona, pero `/corregir` no fija la primera selección y la clave de una tarea se puede pedir pregunta por pregunta. Corrida en staging el 30/11.
 
 ## Variables para Vercel
 
@@ -96,6 +102,9 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 | | **Total AI** (tope 0) | | **0** |
 | | **Total AG** (tope 0) | | **0** (todo con el proveedor simulado; ad4-salto no se corrió) |
 | | **Total AK** (tope 0,30) | | **0** (todo con el proveedor simulado) |
+| 17:27–18:12 (AR) | **Sin registrar, encontrada en AL** · `comparar-gemini-claude.ts --real` (40 generaciones con cada modelo; pisó la medición Y4 del 23/11; [resultados](../calidad/gemini-vs-claude-2026-11-30-sin-registrar.md)). Gemini ≈ 0,16 · Claude Haiku ≈ 0,16 (estimado del propio informe) | 80 | ≈ 0,31 |
+| | **AJ corregido con esa corrida:** Gemini ≈ 0,64 (**pasa el tope de 0,50**) · Claude ≈ 12,54 de 15 | | |
+| | **Total AL** (tope 0) | | **0** (proveedor simulado; `ad4-salto` no se corrió) |
 
 ## Decisiones tomadas por el lead — para revisar
 
@@ -126,9 +135,18 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 - **AK · «Nota de tareas» = promedio del mejor intento de cada tarea.** *Alternativa:* promedio de todos los intentos.
 - **AK · el límite de temas abiertos aplica sólo a la práctica del grupo** (no a «otro cuestionario» ni «a reforzar»).
 - **AK · el `mode` se muestra como Teoría / Ejercicios / Teoría y ejercicios** (sólo textos) para que «práctica» signifique sólo «sin nota».
+- **AL0 · migración 057** para fijar la primera selección (el revisor mostró que sin estado en el servidor `/corregir` entregaba la clave con cualquier selección). *Descartado:* un token firmado en el cliente (se pedían varios).
+- **AL0 · la práctica que el alumno se genera solo sigue con las respuestas** (sin nota ni tarea); **sin responder = no acertada**; **corta sin veredicto firmado = sin calificar**; `/api/quiz/attempt/[id]` sin la clave mientras queden intentos.
+- **AL2 · contraste con la clase en cada lugar**, sin tocar el token `texto-suave`.
+- **AL3 · sin Server Components ni cambio en la carga de la sesión** al final de la cadena (es lo que sigue). **AL5 · las dependencias sin uso quedan en `package.json`.**
+- **AL · dos PR de código** (AL0 aparte; AL1–AL5 juntos por archivos compartidos). Detalle en [tanda-al](tanda-al-2026-11-30.md#decisiones-tomadas-por-el-lead--para-revisar).
 
 ## Hallazgos para Mauro
 
+- **🔴 AL0 · Hasta esta cadena, la clave de cada tarea viajaba al navegador del alumno.** Cerrado en #221; **la 057 tiene que estar en producción con el deploy** para que también quede cerrado el pedido de la clave pregunta por pregunta.
+- **AL · Una corrida de modelos sin registrar** (≈ US$0,31, en AJ): con ella AJ pasa su tope de Gemini (≈ 0,64 de 0,50). No se pudo saber quién la lanzó. [Detalle](tanda-al-2026-11-30.md#hallazgo-una-corrida-de-modelos-sin-registrar).
+- **AL1 · Producción sin errores en 7 días** (Sentry y Vercel). Los issues abiertos son de dev.
+- **AL3 · Con sesión, ninguna pantalla llega a 60 en celular** (primer pintado de 7–8 s). [Tabla](../calidad/rendimiento-celular-2026-11-30.md).
 - **🔴 AJ4 · Pistas que regalan la respuesta ([BLOQUEADO], bloqueante del encargo).** Con Claude Opus 5 como juez, 31 de 89 pistas del prompt actual regalan o dejan servida la respuesta (sobre todo verdadero/falso: 12 de 18, y opción múltiple de puro recuerdo). AJ3 eliminó el material de clase inventado (24 → 0) pero no los rodeos. Opciones: (a) un chequeo con modelo por pista; (b) pista de estrategia, no de contenido, en V/F y preguntas de recuerdo; (c) ajustar la promesa. [Detalle](../calidad/pistas-por-nivel-2026-11-30-claude.md).
 - **🔴 AJ4 · Devoluciones con contenido falso: 18 %** (Gemini, concentrado en Superior), y el arreglo de prompt no lo bajó. Con Haiku y el mismo prompt: 6 %, pero explica menos a fondo. [Detalle](../calidad/devoluciones-por-nivel-2026-11-30-claude.md).
 - **AJ2/AJ3 · Claude es más severo que el evaluador externo** (Lengua 4 % de preguntas sin hallazgos con los dos); AJ3 bajó los defectos graves en 4 de 5 personas, pero casi todo sigue teniendo algún hallazgo menor. [Claude antes](../calidad/qa-2026-11-30-claude.md) · [después](../calidad/qa-2026-11-30-claude-despues.md).
@@ -146,6 +164,7 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 - AH1: modo oscuro, el 429 y los errores de red de `/sign-in` sin recorrer en el navegador.
 - AI: los interruptores de /cuenta/avisos se ven como casillas; el ítem «Avisos por mail» del menú no tiene línea de detalle (los otros sí).
 - AG: ver la [cola de AG](tanda-ag-2026-11-29.md#cola-de-ux-siguiente-tanda) (la barra no cambia de nombre hasta recargar tras «Cómo das clases»; tablas del grupo en 390; «Agregar alumno» repetido en Hoy; buscador en /autodidacta y en el filtro de materias; /ayuda y /precios dinámicas).
+- AL: ver la [cola de AL](tanda-al-2026-11-30.md#cola-de-ux) («Sumarme a otro grupo» salta en `/aulas`; el foco al abrir un cuestionario; probar ordenar/huecos/emparejar en el navegador).
 - AK: ver la [cola de AK](tanda-ak-2026-11-30.md#cola-de-ux) (contador por tema, «Tareas: 1 de 2 entregadas», pestaña «Práctica» con guardado por casilla, temas flojos mezclados, ficha larga a 390).
 
 ## Pasos manuales de Mauro
@@ -155,7 +174,9 @@ Todas opcionales; ninguna cambia nada sin valor. Detalle en [tanda-ah](tanda-ah-
 3. AJ4: elegir (a), (b) o (c) para las pistas de V/F y de recuerdo; leer 10 devoluciones de Gemini y 10 de Haiku y decidir `MAESTRIA_MODELO_EXPLICAR_ERROR`.
 4. AJ1: revisar el caso 339 del fixture de calibración.
 5. Si se carga `ANTHROPIC_API_KEY` en Vercel, el respaldo a Haiku (AH3) queda activo; para no tenerlo todavía, `MAESTRIA_MODELO_RESPALDO=ninguno`.
-6. Quedan ≈ USD 2,6 del tope de Claude de AJ (crédito que vence el 4/12): sirven para repetir AJ4 cuando se decidan pistas y devoluciones.
+6. Quedan ≈ USD 2,4 del tope de Claude de AJ (contando la corrida sin registrar) (crédito que vence el 4/12): sirven para repetir AJ4 cuando se decidan pistas y devoluciones.
 7. **AI · mails al docente:** aprobar los textos ([tanda-ai](tanda-ai-2026-11-30.md#los-textos-de-los-mails-para-que-mauro-los-apruebe-antes-de-prenderlo)), correr la 054 en producción, verificar Resend, y recién entonces `MAESTRIA_MAILS_ACTIVOS=1` en Vercel (probarlo antes con su propia cuenta de ADMIN_EMAILS).
 8. **AG:** aprobar las 15 preguntas de muestra de «Probá cómo es» ([tanda-ag](tanda-ag-2026-11-29.md#las-15-preguntas-de-muestra-para-que-mauro-las-apruebe)), correr la 055 en producción y revisar el issue #22. Para que un docente con sesión pueda pagar desde /precios hacen falta `MERCADOPAGO_ACCESS_TOKEN` (o el link fijo) y los precios cargados; si no, ve «Escribinos para pasar a pago».
-9. **AK:** correr la 056 en producción; revisar las decisiones de AK (diagnóstico sin resultado para el alumno; definición de «Nota de tareas»). En staging, un docente sembrado vence su plan enseguida si se reusa (visto en el e2e; sin investigar). Para que el docente pueda pagar desde /precios hace falta  (o el link fijo) y los precios cargados; si no, ve «Escribinos para pasar a pago».
+9. **AK:** correr la 056 en producción; revisar las decisiones de AK (diagnóstico sin resultado para el alumno; definición de «Nota de tareas»). En staging, un docente sembrado vence su plan enseguida si se reusa (visto en el e2e; sin investigar).
+10. **AL:** correr la **057 antes o junto con el deploy** (`npx tsx scripts/run-migration-057.ts`); para la prueba de humo en el CI, una branch de Neon clonada de staging, marcada `staging` y anonimizada, como secreto `DATABASE_URL_STAGING_CI`; decidir `topic_mastery`; mirar los 34 hallazgos de `npm audit`; resolver en Sentry MAESTRIA-1Y (ya arreglado).
+11. **Revisar y mergear la PR final** `cadena-ah-al/integracion` → `main` (todo AH → AL junto). Las migraciones 054 → 057, en orden, **justo antes de mergear**: son aditivas y no le cambian nada al código que hoy está en `main`, y así el deploy (automático al mergear) ya las encuentra.
