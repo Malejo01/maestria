@@ -165,3 +165,19 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
 
   return event
 }
+
+/**
+ * AL1e: `POST /monitoring` (el túnel de Sentry) tira «Error: aborted» cuando el
+ * navegador corta el envío (cierra la pestaña, cambia de página). No es un fallo
+ * nuestro ni se puede arreglar del lado del servidor. Se descarta sólo esa
+ * combinación —ruta del túnel y mensaje exacto—: un «aborted» de otra ruta, o
+ * otro error del túnel, siguen llegando.
+ */
+export function esCorteDelTunel(event: {
+  request?: { url?: string }
+  exception?: { values?: Array<{ value?: string }> }
+}): boolean {
+  const url = event.request?.url ?? ''
+  if (!/\/monitoring(?:[/?]|$)/.test(url)) return false
+  return (event.exception?.values ?? []).some((v) => v.value === 'aborted')
+}
