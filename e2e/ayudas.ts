@@ -74,8 +74,9 @@ export async function responderUna(page: Page) {
     await campo.fill('1')
   }
   await page.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click()
+  // Se espera el botón que sigue (un isVisible instantáneo perdía la carrera, sobre todo en la última pregunta).
   const siguiente = page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ })
-  if (await siguiente.isVisible().catch(() => false)) await siguiente.click()
+  if (await siguiente.waitFor({ state: 'visible', timeout: 5000 }).then(() => true, () => false)) await siguiente.click()
 }
 
 /**
