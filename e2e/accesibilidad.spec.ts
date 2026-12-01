@@ -143,20 +143,22 @@ for (const ancho of ANCHOS) {
       page.waitForURL(/\/aulas/, { timeout: 30_000 }).then(() => true),
       sinLugar.waitFor({ timeout: 30_000 }).then(() => false),
     ])
-    // El grupo de Irina en staging puede estar en su cupo: entonces /aulas del invitado no se puede probar.
-    test.info().annotations.push({ type: 'AL2 invitado', description: entro ? 'entró' : 'grupo sin lugar: /aulas del invitado no se probó' })
-    if (entro) {
+    // El grupo puede estar en su cupo (p. ej. sin correr antes e2e/al4-humo.spec.ts): se omite a la vista, no pasa en verde.
+    if (!entro) await contexto.close()
+    test.skip(!entro, 'Grupo sin lugar: /aulas del invitado no se probó (correr antes e2e/al4-humo.spec.ts)')
+    const id = ((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id
+    try {
       await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
       await auditar(page, `AL2 invitado ${ancho} /aulas`)
-      // Limpieza: el invitado sale del grupo (lo quita la docente).
-      const id = ((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id
+    } finally {
+      // Limpieza, aunque la auditoría falle: el invitado sale del grupo (lo quita la docente).
       const docente = await browser.newContext()
       const pd = await docente.newPage()
       await entrarConId(pd, g ? ID_HUMO : ID_DOCENTE)
       await pd.request.delete(`/api/teacher/alumnos/${encodeURIComponent(id)}`)
       await docente.close()
+      await contexto.close()
     }
-    await contexto.close()
   })
 
   test(`AL2 alumna (${ancho} px): rutas, cuestionario abierto y resultados`, async ({ page }) => {

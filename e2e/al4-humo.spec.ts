@@ -19,6 +19,9 @@ import { entrarConId, marca, simularGeneracion, sqlDeStaging } from './ayudas'
  *
  * Usa un docente propio (`stg-al4-humo`, @staging.invalid), que arranca sin
  * materias, y deja sólo las filas "E2E · AL4 …" (el invitado se quita al final).
+ * Si el paso 2 falla a mitad de camino, las filas que haya creado quedan en
+ * staging y las borra el paso 1 de la corrida siguiente (DELETE de sus
+ * teacher_programs, con CASCADE a grupos y cuestionarios).
  */
 test.describe.configure({ mode: 'serial' })
 
@@ -139,10 +142,11 @@ test('3 · un invitado hace la tarea y el docente ve su ficha', async ({ browser
   await invitada.waitForURL(/\/aulas/)
   const invitadoId = ((await (await invitada.request.get('/api/student/viewer')).json()) as { id: string }).id
 
+  try {
   await invitada.getByRole('listitem').filter({ hasText: MATERIA }).first().getByRole('button', { name: 'Empezar tarea' }).click()
   for (let i = 1; i <= 5; i++) {
     await expect(invitada.getByText(new RegExp(`^${i}/5$`))).toBeVisible()
-    // `responderUna` mira "Siguiente" sin esperarlo: se espera acá.
+    // Siempre la primera opción (la tarea simulada es de opción múltiple); se espera el botón de avanzar.
     await invitada.getByRole('radio').first().click()
     await invitada.getByRole('button', { name: 'Verificar' }).click()
     await invitada.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ }).click()
@@ -155,7 +159,10 @@ test('3 · un invitado hace la tarea y el docente ve su ficha', async ({ browser
   await expect(page.getByRole('heading', { name: INVITADO }).first()).toBeVisible()
   await expect(page.locator('main')).toContainText(MATERIA)
 
-  // Limpieza: el docente quita al invitado.
-  await page.request.delete(`/api/teacher/alumnos/${encodeURIComponent(invitadoId)}`)
-  await contexto.close()
+  } finally {
+    // Limpieza, aunque algo falle: el docente quita al invitado.
+    await entrarConId(page, DOCENTE_ID)
+    await page.request.delete(`/api/teacher/alumnos/${encodeURIComponent(invitadoId)}`)
+    await contexto.close()
+  }
 })
