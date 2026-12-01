@@ -56,7 +56,6 @@ export function IntentoDelHistorial({
         type="button"
         data-intento={intento.id}
         aria-expanded={abierto}
-        aria-label={MI_PROGRESO.verRespuestas(intento.subject, fecha)}
         onClick={alAlternar}
         className="flex min-h-11 w-full items-start justify-between gap-3 rounded-lg p-4 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
       >

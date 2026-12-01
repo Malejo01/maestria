@@ -253,6 +253,17 @@ export default function MisAulasPage() {
   const primeraDisponible = tareas.find(({ assignment }) => assignment.state === 'disponible')?.assignment.id ?? null
   const esInvitado = Boolean(viewer?.isGuest)
   const tieneCuenta = status === 'authenticated'
+  // AL3 (CLS): el repaso de hoy entra tarde entre las tareas y lo de abajo. Se
+  // espera a saber si hay (pedido en paralelo) y mientras tanto se reserva el lugar.
+  const [repasoListo, setRepasoListo] = useState(false)
+  const esperaRepaso = tieneCuenta && !esInvitado && !repasoListo
+  const cargando = isLoading || esperaRepaso
+  // Si el repaso se cuelga, a los 4 s se sigue sin él.
+  useEffect(() => {
+    if (!esperaRepaso) return
+    const id = window.setTimeout(() => setRepasoListo(true), 4000)
+    return () => window.clearTimeout(id)
+  }, [esperaRepaso])
   // AG8: el alumno con cuenta siempre puede practicar el temario; el invitado, sólo si el docente no apagó la práctica de invitados.
   const puedePracticar = (classroom: StudentClassroom) =>
     classroom.status !== 'closed' &&
@@ -274,10 +285,12 @@ export default function MisAulasPage() {
     <div className="flex flex-col gap-6">
       <h1 className="titulo-l text-texto">{T.titulo}</h1>
 
-      {isLoading && (
-        <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-          <Cargando /> {T.cargando}
-        </p>
+      {cargando && !loadError && (
+        <div className="min-h-[60vh]">
+          <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+            <Cargando /> {T.cargando}
+          </p>
+        </div>
       )}
 
       {!isLoading && loadError && (
@@ -286,10 +299,10 @@ export default function MisAulasPage() {
         </div>
       )}
 
-      {!isLoading && !loadError && (
+      {!cargando && !loadError && (
         <section aria-label={T.titulo} className="flex flex-col gap-3">
           <Suspense fallback={null}>
-            <IrALaTarea listo={!isLoading} />
+            <IrALaTarea listo={!cargando} />
           </Suspense>
           <div>
             <h2 className="titulo-m text-texto">{T.secciones.tareas}</h2>
@@ -343,9 +356,13 @@ export default function MisAulasPage() {
       )}
 
       {/* X2: el repaso espaciado de lo que le costó (sólo con cuenta). */}
-      {tieneCuenta && !esInvitado && !isLoading && <RepasarHoy />}
+      {tieneCuenta && !esInvitado && (
+        <div hidden={cargando}>
+          <RepasarHoy alResolver={() => setRepasoListo(true)} />
+        </div>
+      )}
 
-      {classrooms.some((c) => c.status !== 'closed') && !isLoading && !loadError && (
+      {classrooms.some((c) => c.status !== 'closed') && !cargando && !loadError && (
         <section aria-labelledby="practicar-sin-nota" className="flex flex-col gap-3" data-seccion="practicar">
           <div>
             <h2 id="practicar-sin-nota" className="titulo-m text-texto">

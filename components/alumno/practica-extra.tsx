@@ -50,7 +50,7 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
 
   if (estado?.motivo === 'tope' || estado?.motivo === 'topeMes') {
     return (
-      <p className="nota rounded-lg border border-borde bg-superficie-suave px-3 py-2 text-center text-texto-suave" role="status">
+      <p className="nota rounded-lg border border-borde bg-superficie-suave px-3 py-2 text-center text-texto" role="status">
         {estado.motivo === 'topeMes' ? T.topeMes : T.tope}
       </p>
     )

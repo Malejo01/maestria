@@ -2,10 +2,10 @@
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, ClipboardCheck, Copy, Lock, MoreHorizontal, Printer, RefreshCw, Send } from 'lucide-react'
-import { ArmarDiagnostico } from '@/components/docente/armar-diagnostico'
 import { CargaFallida } from '@/components/carga-fallida'
 import { formatScore } from '@/components/classroom-report-parts'
 import { Boton } from '@/components/sistema/boton'
@@ -18,19 +18,32 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PESTANAS_DEL_GRUPO, rutaDePestana, type PestanaDelGrupo } from '@/lib/grupo-del-docente'
 import { pedirJson } from '@/lib/pedir-json'
-import { INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T } from '@/lib/textos'
+import { CARGANDO, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
-import { DiagnosticosDelGrupo, useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
-import { MandarTareaAlGrupo } from './mandar-tarea-al-grupo'
+import { useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
 import { PracticaDeInvitados } from './practica-de-invitados'
 import { TemasDePractica } from './temas-de-practica'
-import { PlanillaDelGrupo, type OtroGrupo } from './planilla-del-grupo'
+import type { OtroGrupo } from './planilla-del-grupo'
 import { ReportesDelGrupo } from './reportes-del-grupo'
-import { TareasDelGrupo } from './tareas-del-grupo'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
-import { TemasDelGrupo } from './temas-del-grupo'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
+
+const cargandoLaPestana = () => (
+  <div className="min-h-[24rem]">
+    <p role="status" className="cuerpo-s text-texto-suave">
+      {CARGANDO.pantalla}
+    </p>
+  </div>
+)
+
+// AL3: sólo se baja la pestaña que se mira (y los diálogos cuando se abren), no todas.
+const PlanillaDelGrupo = dynamic(() => import('./planilla-del-grupo').then((m) => m.PlanillaDelGrupo), { ssr: false, loading: cargandoLaPestana })
+const TareasDelGrupo = dynamic(() => import('./tareas-del-grupo').then((m) => m.TareasDelGrupo), { ssr: false, loading: cargandoLaPestana })
+const TemasDelGrupo = dynamic(() => import('./temas-del-grupo').then((m) => m.TemasDelGrupo), { ssr: false, loading: cargandoLaPestana })
+const DiagnosticosDelGrupo = dynamic(() => import('./diagnosticos-del-grupo').then((m) => m.DiagnosticosDelGrupo), { ssr: false, loading: cargandoLaPestana })
+const MandarTareaAlGrupo = dynamic(() => import('./mandar-tarea-al-grupo').then((m) => m.MandarTareaAlGrupo), { ssr: false })
+const ArmarDiagnostico = dynamic(() => import('@/components/docente/armar-diagnostico').then((m) => m.ArmarDiagnostico), { ssr: false })
 
 export interface GrupoDeLaPagina {
   id: number
@@ -332,9 +345,11 @@ export function PaginaDelGrupo({
           <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leerInforme} />
         </div>
       ) : !informe ? (
-        <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-          <Cargando /> {T.cargando}
-        </p>
+        <div className="min-h-[24rem]">
+          <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+            <Cargando /> {T.cargando}
+          </p>
+        </div>
       ) : pestana === 'alumnos' ? (
         <PlanillaDelGrupo
           grupoId={grupo.id}
@@ -391,7 +406,7 @@ export function PaginaDelGrupo({
       {/* AG8: opción secundaria, al pie. Sin la migración 055 no se dibuja. */}
       <PracticaDeInvitados grupoId={grupo.id} />
 
-      {diagnosticos?.grupo && (
+      {diagnosticos?.grupo && armando && (
         <ArmarDiagnostico
           abierto={armando}
           onCambiar={(abre) => {
@@ -406,13 +421,15 @@ export function PaginaDelGrupo({
         />
       )}
 
-      <MandarTareaAlGrupo
-        abierto={mandando}
-        onCambiar={setMandando}
-        grupoId={grupo.id}
-        materiaId={grupo.materiaId}
-        alMandar={releerTodo}
-      />
+      {mandando && (
+        <MandarTareaAlGrupo
+          abierto={mandando}
+          onCambiar={setMandando}
+          grupoId={grupo.id}
+          materiaId={grupo.materiaId}
+          alMandar={releerTodo}
+        />
+      )}
 
       <Dialog open={regenerando} onOpenChange={setRegenerando}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]" onCloseAutoFocus={devolverFoco}>

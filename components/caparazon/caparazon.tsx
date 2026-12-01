@@ -223,19 +223,19 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
 }
 
 /** Franja de aviso bajo la barra: persistente, discreta, nunca modal. */
-function Franja({ children }: { children: ReactNode }) {
+function Franja({ children, etiqueta }: { children: ReactNode; etiqueta: string }) {
   return (
-    <div className="border-b border-accion-tenue-borde bg-accion-tenue">
+    <section aria-label={etiqueta} className="border-b border-accion-tenue-borde bg-accion-tenue">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:px-6 lg:px-8">
         {children}
       </div>
-    </div>
+    </section>
   )
 }
 
 function AvisoInvitado() {
   return (
-    <Franja>
+    <Franja etiqueta={INVITADO.regionAria}>
       <p className="cuerpo-s flex-1 text-texto">
         {INVITADO.aviso} <span className="text-texto-suave">{INVITADO.conCuenta}</span>
       </p>
@@ -257,7 +257,7 @@ function AvisoInvitado() {
 
 function AvisoVistaPrevia() {
   return (
-    <Franja>
+    <Franja etiqueta={CUENTA.vistaAlumno.regionAria}>
       <p className="cuerpo-s flex-1 text-texto">{CUENTA.vistaAlumno.aviso}</p>
       <Boton variante="secundario" className="shrink-0" asChild>
         <Link href="/teacher">{CUENTA.vistaAlumno.volver}</Link>

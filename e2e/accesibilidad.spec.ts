@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { ALUMNA, DOCENTE, GRUPO_LENGUA, entrarComo, responderUna } from './ayudas'
+import { ALUMNA, DOCENTE, GRUPO_LENGUA, entrarComo, entrarConId, responderUna, sqlDeStaging } from './ayudas'
 
 /**
  * O17 · Accesibilidad con axe-core en las pantallas que más se usan: el panel
@@ -86,5 +86,120 @@ for (const modo of MODOS) {
     for (let i = 0; i < 40 && (await contador.isVisible().catch(() => false)); i++) await responderUna(page)
     await expect(guardado).toBeVisible()
     await auditar(page, `${modo} resultados`)
+  })
+}
+
+/**
+ * AL2 · Todas las rutas principales de los cuatro contextos, a 390 y 1280 px
+ * (claro). Incluye las reglas de landmarks (`landmark-one-main`,
+ * `landmark-no-duplicate-main`), que ya entran por la etiqueta `best-practice`
+ * de `auditar`.
+ */
+/** Irina (seed de staging): /sign-in/dev lista sólo doce usuarios y ella puede quedar afuera. */
+const ID_DOCENTE = 'stg-user-0008'
+/** Docente de prueba del humo AL4 (@staging.invalid): su grupo tiene lugar. */
+const ID_HUMO = 'stg-al4-humo'
+const ANCHOS = [390, 1280] as const
+
+const VISITANTE = ['/', '/profes', '/precios', '/ayuda', '/probar', '/sign-in']
+const ALUMNO = ['/aulas', '/practicar', '/history', '/autodidacta']
+const DOCENTE_RUTAS = [
+  '/teacher',
+  '/teacher?seccion=alumnos',
+  '/teacher?seccion=materias',
+  '/teacher?seccion=tareas',
+  `/teacher/grupos/${GRUPO_LENGUA.id}`,
+  '/teacher/alumnos/stg-demo-sofia',
+  '/cuenta/avisos',
+  '/teacher/banco',
+  '/teacher/importar',
+  '/teacher/correcciones',
+]
+
+for (const ancho of ANCHOS) {
+  test(`AL2 visitante (${ancho} px): todas las rutas públicas`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 844 })
+    for (const ruta of VISITANTE) {
+      await page.goto(ruta)
+      await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+      await auditar(page, `AL2 visitante ${ancho} ${ruta}`)
+    }
+  })
+
+  test(`AL2 invitado (${ancho} px): /aulas tras unirse con un código`, async ({ browser }) => {
+    const contexto = await browser.newContext({ viewport: { width: ancho, height: 844 } })
+    const page = await contexto.newPage()
+    // El grupo de Irina puede estar en su cupo: se usa el grupo de la docente de prueba del humo (e2e/al4-humo.spec.ts), con lugar.
+    const sql = await sqlDeStaging()
+    const [g] = (await sql`SELECT join_code FROM classrooms WHERE teacher_id = ${ID_HUMO} AND status = 'open' ORDER BY id DESC LIMIT 1`) as { join_code: string }[]
+    const codigo = g?.join_code ?? GRUPO_LENGUA.codigo
+    await page.goto(`/aula/${codigo}`)
+    await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+    await auditar(page, `AL2 invitado ${ancho} /aula/[codigo] (pantalla de unirse)`)
+    await page.getByRole('textbox').first().fill(`E2E · Invitado AL2 ${ancho}`)
+    await page.getByRole('button', { name: /Entrar/ }).first().click()
+    const sinLugar = page.getByText(/no tiene lugar para alumnos nuevos/)
+    const entro = await Promise.race([
+      page.waitForURL(/\/aulas/, { timeout: 30_000 }).then(() => true),
+      sinLugar.waitFor({ timeout: 30_000 }).then(() => false),
+    ])
+    // El grupo de Irina en staging puede estar en su cupo: entonces /aulas del invitado no se puede probar.
+    test.info().annotations.push({ type: 'AL2 invitado', description: entro ? 'entró' : 'grupo sin lugar: /aulas del invitado no se probó' })
+    if (entro) {
+      await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+      await auditar(page, `AL2 invitado ${ancho} /aulas`)
+      // Limpieza: el invitado sale del grupo (lo quita la docente).
+      const id = ((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id
+      const docente = await browser.newContext()
+      const pd = await docente.newPage()
+      await entrarConId(pd, g ? ID_HUMO : ID_DOCENTE)
+      await pd.request.delete(`/api/teacher/alumnos/${encodeURIComponent(id)}`)
+      await docente.close()
+    }
+    await contexto.close()
+  })
+
+  test(`AL2 alumna (${ancho} px): rutas, cuestionario abierto y resultados`, async ({ page }) => {
+    test.setTimeout(240_000)
+    await page.setViewportSize({ width: ancho, height: 844 })
+    await entrarComo(page, ALUMNA)
+    for (const ruta of ALUMNO) {
+      await page.goto(ruta)
+      await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+      await auditar(page, `AL2 alumna ${ancho} ${ruta}`)
+    }
+    await page.goto('/aulas')
+    const tarjeta = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) })
+    await tarjeta.getByRole('button').first().click()
+    const empezado = page.getByText('Tenés un cuestionario empezado')
+    if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
+      await page.getByRole('button', { name: 'Sí, empezar de nuevo' }).click()
+    }
+    await expect(page.getByText(/^1\/\d+$/)).toBeVisible()
+    await auditar(page, `AL2 alumna ${ancho} cuestionario abierto`)
+    const contador = page.getByRole('progressbar', { name: 'Avance del cuestionario' })
+    for (let i = 0; i < 40 && (await contador.isVisible().catch(() => false)); i++) {
+      const radio = page.getByRole('radio').first()
+      if (await radio.isVisible().catch(() => false)) await radio.click()
+      else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
+      await page.getByRole('button', { name: 'Verificar' }).click()
+      // Espera el botón que sigue (no un isVisible instantáneo): en la última pregunta es "Ver resultados".
+      await page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ }).click()
+    }
+    await expect(page.getByText('Guardado', { exact: true })).toBeVisible()
+    await auditar(page, `AL2 alumna ${ancho} resultados`)
+  })
+
+  test(`AL2 docente (${ancho} px): todas las rutas`, async ({ page }) => {
+    test.setTimeout(240_000)
+    await page.setViewportSize({ width: ancho, height: 844 })
+    await entrarConId(page, ID_DOCENTE)
+    await page.goto('/')
+    for (const ruta of DOCENTE_RUTAS) {
+      await page.goto(ruta)
+      await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+      await auditar(page, `AL2 docente ${ancho} ${ruta}`)
+    }
   })
 }

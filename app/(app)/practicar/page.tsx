@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { AUTODIDACTA, TIPOS_PEDIDOS, ERRORES } from '@/lib/textos'
+import { AUTODIDACTA, CARGANDO, TIPOS_PEDIDOS, ERRORES } from '@/lib/textos'
 import { avisosVigentes, frasesDeAvisos, leerAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { useRouter } from 'next/navigation'
@@ -21,7 +21,7 @@ import { ComoFunciona } from '@/components/sistema/como-funciona'
 
 export default function PracticarPage() {
   const { startQuiz, setTeacherSection } = useAppStore()
-  const { data: session } = useSession()
+  const { data: session, status } = useSession()
   const { toast } = useToast()
   const router = useRouter()
 
@@ -30,6 +30,18 @@ export default function PracticarPage() {
   const [lastSelection, setLastSelection] = useState<CurriculumSelection | null>(null)
 
   const isDocente = session?.user?.role === 'DOCENTE'
+
+  // AL3 (CLS): «Temas de tu profe» entra tarde y empujaba todo lo de abajo. Hasta
+  // saber si hay grupos (y quién mira) se reserva el lugar y no se dibuja el resto.
+  const [temasListos, setTemasListos] = useState(false)
+  const necesitaTemas = Boolean(session?.user) && !isDocente
+  const listo = status !== 'loading' && (!necesitaTemas || temasListos)
+  // Si la lista de grupos se cuelga, a los 4 s se sigue sin ella: la pantalla no queda en blanco.
+  useEffect(() => {
+    if (!necesitaTemas || temasListos) return
+    const id = window.setTimeout(() => setTemasListos(true), 4000)
+    return () => window.clearTimeout(id)
+  }, [necesitaTemas, temasListos])
 
   // E1: la entrada al modo autodidacta, sólo si está disponible (la válvula: sin la 040, no se muestra).
   const [autodidactaDisponible, setAutodidactaDisponible] = useState(false)
@@ -161,32 +173,41 @@ export default function PracticarPage() {
 
   return (
     <>
-      {/* AG2: la guía de esta pantalla, a mano (para el alumno; el docente no practica acá). */}
-      {!isDocente && (
+      {listo && !isDocente && (
         <div className="mx-auto flex max-w-3xl justify-end px-4 pt-2">
           <ComoFunciona guia="practicar-y-mi-progreso" />
         </div>
       )}
-      {/* AK2: quien está en un grupo ve primero los temas que abrió su profe. */}
-      {session?.user && !isDocente && <TemasDeTuProfe />}
-      <CurriculumSelector
-        onStartQuiz={handleStartQuiz}
-        onCancel={() => router.push('/')}
-        initialNivel={!isDocente ? (session?.user?.nivel as Nivel | null) : null}
-        initialGrado={!isDocente ? session?.user?.grado : null}
-      />
-      {/* E1: «Me preparo solo para un examen», una tarjeta propia bajo la elección del nivel. Se muestra a un alumno con cuenta y con la migración 040; no a un docente (ni en la vista previa: crearía una materia personal real en su cuenta y gastaría IA). */}
-      {session?.user && !isDocente && autodidactaDisponible && (
-        <div className="mx-auto max-w-3xl px-4 pb-6 pt-2">
-          <Link
-            href="/autodidacta"
-            className="flex min-h-11 flex-col gap-0.5 rounded-lg border-2 border-accion-tenue-borde bg-accion-tenue p-4 hover:border-accion"
-            data-entrada-autodidacta=""
-          >
-            <span className="cuerpo font-bold text-texto">{AUTODIDACTA.entrada}</span>
-            <span className="cuerpo-s text-texto-suave">{AUTODIDACTA.entradaDetalle}</span>
-          </Link>
+      {necesitaTemas && <TemasDeTuProfe alResolver={() => setTemasListos(true)} />}
+      {!listo && (
+        <div className="min-h-[70vh]">
+          <p role="status" className="cuerpo-s px-4 pt-4 text-center text-texto-suave">
+            {CARGANDO.pantalla}
+          </p>
         </div>
+      )}
+      {listo && (
+        <>
+          <CurriculumSelector
+            onStartQuiz={handleStartQuiz}
+            onCancel={() => router.push('/')}
+            initialNivel={!isDocente ? (session?.user?.nivel as Nivel | null) : null}
+            initialGrado={!isDocente ? session?.user?.grado : null}
+          />
+          {/* E1: «Me preparo solo para un examen», una tarjeta propia bajo la elección del nivel. Se muestra a un alumno con cuenta y con la migración 040; no a un docente (ni en la vista previa: crearía una materia personal real en su cuenta y gastaría IA). */}
+          {session?.user && !isDocente && autodidactaDisponible && (
+            <div className="mx-auto max-w-3xl px-4 pb-6 pt-2">
+              <Link
+                href="/autodidacta"
+                className="flex min-h-11 flex-col gap-0.5 rounded-lg border-2 border-accion-tenue-borde bg-accion-tenue p-4 hover:border-accion"
+                data-entrada-autodidacta=""
+              >
+                <span className="cuerpo font-bold text-texto">{AUTODIDACTA.entrada}</span>
+                <span className="cuerpo-s text-texto-suave">{AUTODIDACTA.entradaDetalle}</span>
+              </Link>
+            </div>
+          )}
+        </>
       )}
       {/* M1: la práctica a medio hacer se ofrece antes de generar otra. */}
       <BorradorDePractica />

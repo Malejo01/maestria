@@ -11,7 +11,18 @@ import { cn } from '@/lib/utils'
  * es sólo un indicio visual; el contenido sigue siendo alcanzable con teclado
  * y con el dedo.
  */
-export function Desplazable({ children, className, indicio = 'Hay más a la derecha' }: { children: ReactNode; className?: string; indicio?: string }) {
+export function Desplazable({
+  children,
+  className,
+  indicio = 'Hay más a la derecha',
+  etiqueta,
+}: {
+  children: ReactNode
+  className?: string
+  indicio?: string
+  /** Con nombre, el área se vuelve una región alcanzable con teclado (axe: scrollable-region-focusable). */
+  etiqueta?: string
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const [hayMas, setHayMas] = useState(false)
 
@@ -41,7 +52,17 @@ export function Desplazable({ children, className, indicio = 'Hay más a la dere
 
   return (
     <div className="relative min-w-0 max-w-full">
-      <div ref={ref} onScroll={medir} className={cn('max-w-full overflow-x-auto', className)} data-desplazable>
+      <div
+        ref={ref}
+        onScroll={medir}
+        className={cn(
+          'max-w-full overflow-x-auto',
+          etiqueta && 'rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
+          className,
+        )}
+        data-desplazable
+        {...(etiqueta ? { role: 'region', 'aria-label': etiqueta, tabIndex: 0 } : {})}
+      >
         {children}
       </div>
       {hayMas && (

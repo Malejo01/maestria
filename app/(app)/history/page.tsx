@@ -4,16 +4,13 @@ import { Suspense, useEffect, useState, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { BookOpen, Zap } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { WeakPointsSection } from '@/components/weak-points-section'
-import { YaLoDominas } from '@/components/alumno/ya-lo-dominas'
-import { TipsDelAlumno } from '@/components/alumno/tips-del-alumno'
-import { DiagnosticReportCard } from '@/components/diagnostic-report-card'
 import { CargaFallida } from '@/components/carga-fallida'
 import { DetalleDelIntento } from '@/components/alumno/progreso/detalle-del-intento'
 import { DominioPorTema } from '@/components/alumno/progreso/dominio-por-tema'
@@ -39,6 +36,12 @@ import type {
   MejorDeTarea,
   ReinforceTopic,
 } from '@/lib/types'
+
+// AL3: lo que vive en pestañas que no están abiertas, o plegado, se baja cuando hace falta.
+const WeakPointsSection = dynamic(() => import('@/components/weak-points-section').then((m) => m.WeakPointsSection), { ssr: false })
+const YaLoDominas = dynamic(() => import('@/components/alumno/ya-lo-dominas').then((m) => m.YaLoDominas), { ssr: false })
+const TipsDelAlumno = dynamic(() => import('@/components/alumno/tips-del-alumno').then((m) => m.TipsDelAlumno), { ssr: false })
+const DiagnosticReportCard = dynamic(() => import('@/components/diagnostic-report-card').then((m) => m.DiagnosticReportCard), { ssr: false })
 
 type ModeFilter = FiltroDeModo
 

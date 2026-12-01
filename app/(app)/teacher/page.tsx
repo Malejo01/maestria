@@ -1,24 +1,18 @@
 'use client'
 
-import { Recomendar } from '@/components/docente/recomendar'
 import { AvisoDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 import { HitosOnboarding } from '@/components/docente/hitos-onboarding'
 import { ArranqueGuiado } from '@/components/docente/arranque-guiado'
-import { ComoDasClases } from '@/components/docente/como-das-clases'
-import { MuroDesdeElAviso } from '@/components/docente/muro-del-tercer-alumno'
 import { cupoGratis as cupoGratisPorDefecto } from '@/lib/planes'
-import { MisAlumnos } from '@/components/docente/mis-alumnos'
 import { EstaSemana } from '@/components/docente/esta-semana'
 import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
 import { useEstaSemana } from '@/components/docente/use-esta-semana'
 import { Cargando } from '@/components/sistema/cargando'
 import { CopiarTuLink } from '@/components/docente/copiar-tu-link'
 import { MIS_GRUPOS, NAVEGACION } from '@/lib/textos'
-import { MisGrupos } from '@/components/docente/mis-grupos'
-import { MisMaterias } from '@/components/docente/mis-materias'
-import { MisTareas } from '@/components/docente/mis-tareas'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoPanel } from '@/components/docente/esqueletos'
 import { AvisoDePrueba } from '@/components/docente/aviso-de-prueba'
@@ -26,6 +20,15 @@ import { EstadoDelPlan } from '@/components/docente/estado-del-plan'
 import { ContadorDelPlan } from '@/components/docente/contador-del-plan'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
+
+// AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
+const Recomendar = dynamic(() => import('@/components/docente/recomendar').then((x) => x.Recomendar), { ssr: false })
+const ComoDasClases = dynamic(() => import('@/components/docente/como-das-clases').then((x) => x.ComoDasClases), { ssr: false })
+const MuroDesdeElAviso = dynamic(() => import('@/components/docente/muro-del-tercer-alumno').then((x) => x.MuroDesdeElAviso), { ssr: false })
+const MisAlumnos = dynamic(() => import('@/components/docente/mis-alumnos').then((x) => x.MisAlumnos), { ssr: false })
+const MisGrupos = dynamic(() => import('@/components/docente/mis-grupos').then((x) => x.MisGrupos), { ssr: false })
+const MisMaterias = dynamic(() => import('@/components/docente/mis-materias').then((x) => x.MisMaterias), { ssr: false })
+const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((x) => x.MisTareas), { ssr: false })
 
 /**
  * El panel del docente, como contenedor: tres pestañas (Mis alumnos, Mis

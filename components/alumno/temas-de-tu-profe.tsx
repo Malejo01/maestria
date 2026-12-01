@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import { vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
 import { pedirJson } from '@/lib/pedir-json'
@@ -14,8 +14,10 @@ const T = MIS_TAREAS_ALUMNO.secciones
  * (un clic practica un tema abierto, sin nota) y debajo queda el flujo libre.
  * Sin grupo, o sin sesión, no se dibuja nada y /practicar queda como estaba.
  */
-export function TemasDeTuProfe() {
+export function TemasDeTuProfe({ alResolver }: { alResolver?: () => void } = {}) {
   const [armando, setArmando] = useState(false)
+  const resolver = useRef(alResolver)
+  resolver.current = alResolver
   const [grupos, setGrupos] = useState<StudentClassroom[] | null>(null)
 
   useEffect(() => {
@@ -23,6 +25,8 @@ export function TemasDeTuProfe() {
     void pedirJson<{ classrooms?: StudentClassroom[] }>('/api/student/classrooms').then((r) => {
       if (!vigente) return
       setGrupos('error' in r ? [] : (r.data.classrooms ?? []))
+      // AL3: avisa que ya se sabe si hay grupos, para que la pantalla no se empuje después.
+      resolver.current?.()
     })
     return () => {
       vigente = false

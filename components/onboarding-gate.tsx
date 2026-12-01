@@ -3,7 +3,18 @@
 import { useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
 import { useAppStore } from '@/lib/store'
-import { Bienvenida } from '@/components/entrada/bienvenida'
+import dynamic from 'next/dynamic'
+import { CARGANDO } from '@/lib/textos'
+
+// AL3: la bienvenida sólo la ve quien no terminó el alta; no viaja con el resto.
+const Bienvenida = dynamic(() => import('@/components/entrada/bienvenida').then((m) => m.Bienvenida), {
+  ssr: false,
+  loading: () => (
+    <p role="status" className="cuerpo-s text-texto-suave">
+      {CARGANDO.pantalla}
+    </p>
+  ),
+})
 
 /**
  * Tapa la app mientras una cuenta no terminó la bienvenida (rol, y para el

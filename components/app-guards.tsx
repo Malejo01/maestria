@@ -1,11 +1,51 @@
 'use client'
 
-import { FeedbackButton } from './feedback-button'
+import dynamic from 'next/dynamic'
+import { useEffect, useRef } from 'react'
 import { OnboardingGate } from './onboarding-gate'
-import { QuizOverlay } from './quiz-overlay'
+import { useAppStore } from '@/lib/store'
+import { CARGANDO } from '@/lib/textos'
 import { Toaster } from '@/components/ui/toaster'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
 import { useRachaDeLaBase } from '@/hooks/use-racha-de-la-base'
+
+// AL3: el motor del cuestionario y el botón de reportar no hacen falta para pintar
+// la pantalla; se bajan aparte, después de hidratar.
+const cargarOverlay = () => import('./quiz-overlay').then((m) => m.QuizOverlay)
+const QuizOverlay = dynamic(cargarOverlay, {
+  ssr: false,
+  loading: () => (
+    <p role="status" className="cuerpo-s fixed inset-0 z-40 flex items-center justify-center bg-background text-texto-suave">
+      {CARGANDO.cuestionario}
+    </p>
+  ),
+})
+const FeedbackButton = dynamic(() => import('./feedback-button').then((m) => m.FeedbackButton), { ssr: false })
+
+/**
+ * AL3: monta el overlay recién cuando hay un cuestionario en curso, y una vez
+ * montado lo deja (guarda el estado con el que evita contar dos veces las
+ * estadísticas de un mismo resultado).
+ */
+function OverlayDelCuestionario() {
+  const activeView = useAppStore((state) => state.activeView)
+  const montado = useRef(false)
+  const hayCuestionario = activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
+  if (hayCuestionario) montado.current = true
+
+  // Con la pantalla ya quieta se baja el motor, para que el primer cuestionario no espere.
+  useEffect(() => {
+    const precargar = () => void cargarOverlay()
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(precargar)
+      return () => window.cancelIdleCallback(id)
+    }
+    const id = window.setTimeout(precargar, 2000)
+    return () => window.clearTimeout(id)
+  }, [])
+
+  return montado.current ? <QuizOverlay /> : null
+}
 
 /**
  * M1: cualquier pantalla reintenta, al cargar, los resultados que quedaron sin
@@ -22,7 +62,7 @@ export function AppGuards({ children }: { children: React.ReactNode }) {
   return (
     <OnboardingGate>
       {children}
-      <QuizOverlay />
+      <OverlayDelCuestionario />
       <ReintentoDePendientes />
       {/*
         Acá y no en el Navbar: este componente envuelve los dos grupos de rutas

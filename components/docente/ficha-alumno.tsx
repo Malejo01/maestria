@@ -32,6 +32,7 @@ import {
 } from '@/lib/alumnos-docente'
 import type { FichaAlumno as Ficha } from '@/lib/alumnos-docente-server'
 import { formatearNotaDeTareas, type DosPoblaciones } from '@/lib/dos-poblaciones'
+import { Desplazable } from '@/components/sistema/desplazable'
 import { CHIP_TEMA, DOS_POBLACIONES, REPORTE_DOS, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -279,7 +280,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
           // `relative`: el texto para lector de pantalla de la celda de temas es
           // `sr-only` (posición absoluta) y, sin un ancestro posicionado, se
           // escapaba del scroll y ensanchaba la página entera a 390 px.
-          <div className="relative mt-4 overflow-x-auto">
+          <Desplazable className="relative mt-4" etiqueta={T.planilla.regionAria}>
             <table className="cuerpo-s w-full min-w-[560px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-borde">
@@ -310,7 +311,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Desplazable>
         )}
       </section>
 
@@ -482,13 +483,13 @@ function DosTarjetas({ poblaciones, temaQueMejoro }: { poblaciones: DosPoblacion
           {REPORTE_DOS.tareas.titulo}
         </h2>
         {tareas.nota === null ? (
-          <p className="cuerpo-s mt-2 text-texto-suave">{REPORTE_DOS.tareas.vacio}</p>
+          <p className="cuerpo-s mt-2 text-texto">{REPORTE_DOS.tareas.vacio}</p>
         ) : (
           <>
             <p className="cuerpo mt-2 text-texto">
               {REPORTE_DOS.tareas.nota}: <span className="font-bold tabular-nums">{formatearNotaDeTareas(tareas.nota)}</span>
             </p>
-            <p className="nota mt-1 text-texto-suave">{REPORTE_DOS.tareas.detalle}</p>
+            <p className="nota mt-1 text-texto">{REPORTE_DOS.tareas.detalle}</p>
           </>
         )}
       </section>
@@ -497,7 +498,7 @@ function DosTarjetas({ poblaciones, temaQueMejoro }: { poblaciones: DosPoblacion
           {REPORTE_DOS.practica.titulo}
         </h2>
         {practica.ejercicios === 0 ? (
-          <p className="cuerpo-s mt-2 text-texto-suave">{DOS_POBLACIONES.practica.sin}</p>
+          <p className="cuerpo-s mt-2 text-texto">{DOS_POBLACIONES.practica.sin}</p>
         ) : (
           <p className="cuerpo mt-2 text-texto">{REPORTE_DOS.practica.resumen(practica.ejercicios, practica.mejora, temaQueMejoro)}</p>
         )}

@@ -162,6 +162,8 @@ export const INVITADO = {
   aviso: 'Estás entrando como invitado. Creá tu cuenta para no perder tu progreso.',
   conCuenta: 'Con tu cuenta también vas a poder practicar por tu cuenta y ver cómo te va en cada tema.',
   crearCuenta: 'Crear mi cuenta',
+  /** Nombre de la franja, para que el aviso quede dentro de un punto de referencia. */
+  regionAria: 'Aviso para invitados',
 } as const
 
 export const CUENTA = {
@@ -182,6 +184,7 @@ export const CUENTA = {
   verComoAlumnoDetalle: 'Se abre en otra pestaña',
   vistaAlumno: {
     aviso: 'Estás viendo la vista de alumno. Tu cuenta sigue siendo de docente.',
+    regionAria: 'Aviso de vista previa',
     volver: 'Volver a mi panel',
   },
   cambiar: {
@@ -655,6 +658,8 @@ export const FICHA_ALUMNO = {
   planilla: {
     titulo: 'Sus prácticas',
     detalle: 'Las últimas 50, de la más reciente a la más vieja.',
+    /** Nombre de la región que se desplaza (la tabla es más ancha que el celular). */
+    regionAria: 'Tabla de sus prácticas, se desplaza hacia los costados',
     vacio: 'Todavía no hizo ninguna.',
     fecha: 'Fecha',
     que: 'Tarea o práctica',
@@ -1925,7 +1930,6 @@ export const MI_PROGRESO = {
   /** AK: un diagnóstico no lleva nota para el alumno. */
   diagnosticoHecho: (fecha: string) => `Diagnóstico hecho el ${fecha}`,
   diagnosticoSinNota: 'No lleva nota: tu docente lo usa para saber por dónde empezar.',
-  verRespuestas: (materia: string, fecha: string) => `Ver las respuestas de ${materia}, ${fecha}`,
   bien: 'Bien',
   mal: 'Mal',
   tuRespuesta: 'Tu respuesta:',
@@ -1935,7 +1939,8 @@ export const MI_PROGRESO = {
   noSePudoExplicar: 'No se pudo cargar la explicación.',
   dominio: 'Dominio por tema',
   verMas: 'Ver más',
-  temasDeLaMateria: (materia: string, n: number) => `${materia} (${n === 1 ? '1 tema' : `${n} temas`})`,
+  /** El nombre accesible del botón de cada materia: el mismo texto que se ve (AL2, WCAG 2.5.3). */
+  temasDeLaMateria: (materia: string, n: number) => `${materia} ${n === 1 ? '1 tema' : `${n} temas`}`,
   /** El conteo suelto, como nota a la derecha del nombre de la materia. */
   /** Con una materia elegida en los filtros que todavía no tiene temas con nota. */
   sinTemasEnLaMateria: (materia: string) => `Todavía no hay temas con nota en ${materia}.`,
@@ -3680,4 +3685,10 @@ export const DOS_POBLACIONES = {
     mejora: (puntos: number) => `mejora de ${puntos} ${puntos === 1 ? 'punto' : 'puntos'}`,
     sin: 'Sin práctica todavía',
   },
+} as const
+
+/** AL3: lo que dice (y lee un lector de pantalla) el hueco reservado mientras baja un bloque de la pantalla. */
+export const CARGANDO = {
+  pantalla: 'Cargando…',
+  cuestionario: 'Abriendo el cuestionario…',
 } as const

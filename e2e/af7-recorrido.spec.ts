@@ -386,7 +386,7 @@ test.describe('AF7 · /history de una alumna con cuenta', () => {
     await expect(page.getByRole('heading', { name: 'Mi progreso' })).toBeVisible({ timeout: 60_000 })
     await page.waitForLoadState('networkidle').catch(() => undefined)
     await pantalla(page, 'alumna', notas, 'history-lo-que-hice')
-    const intento = page.getByRole('button', { name: /^Ver las respuestas de/ }).first()
+    const intento = page.locator('button[data-intento]').first()
     if (await intento.isVisible().catch(() => false)) {
       await intento.click()
       await page.waitForTimeout(800)
