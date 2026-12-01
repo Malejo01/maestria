@@ -36,8 +36,8 @@ Claves al arrancar (solo presencia, sin valores): en `.env.local` están `AUTH_R
 | AK | Cierre · informe (= integración de AK) | `tanda-ak/integracion` | [#220](https://github.com/Malejo01/maestria/pull/220) | **AK cerrada** |
 | AL | AL0 · las respuestas correctas ya no viajan al alumno (057) | `tanda-al/al0-respuestas` (sobre AK) | [#221](https://github.com/Malejo01/maestria/pull/221) | PR abierta; revisor: 3 bloqueantes resueltos, 2.ª pasada limpia |
 | AL | AL1–AL5 · errores, accesibilidad, rendimiento, humo, deuda | `tanda-al/al1-al5-calidad` (sobre AL0) | [#222](https://github.com/Malejo01/maestria/pull/222) | PR abierta; revisor sin bloqueantes; AL4 en el CI **[BLOQUEADO]** |
-| AL | Cierre · informe, AL6 y roadmap (= integración de AL) | `tanda-al/integracion` | (PR de cierre de AL) | **AL cerrada** |
-| — | **Integración final de la cadena** | `cadena-ah-al/integracion` (= `tanda-al/integracion`) | PR única contra `main` | **sin mergear: la revisa y mergea Mauro** |
+| AL | Cierre · informe, AL6 y roadmap (= integración de AL) | `tanda-al/integracion` | [#223](https://github.com/Malejo01/maestria/pull/223) | **AL cerrada** |
+| — | **Integración final de la cadena** | `cadena-ah-al/integracion` (= `tanda-al/integracion`) | [#224](https://github.com/Malejo01/maestria/pull/224) → `main` | **sin mergear: la revisa y mergea Mauro** |
 
 ## Equipos
 
