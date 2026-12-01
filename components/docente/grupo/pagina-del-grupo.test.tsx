@@ -57,6 +57,9 @@ function simularRed(modalidad: string | null) {
 
 const dibujar = () => render(<PaginaDelGrupo grupo={grupo} pestana="alumnos" nuevo={false} />)
 
+import userEvent from '@testing-library/user-event'
+import { CONFIRMAR, INFORME_IMPRESO, PAGINA_DEL_GRUPO as T } from '@/lib/textos'
+
 describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
   it('particular: «Tu link para alumnos» arriba de todo, antes del nombre del grupo, con su explicación', async () => {
     simularRed('particular')
@@ -123,5 +126,52 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     dibujar()
     expect(await screen.findByText(/\/aula\/ABC123/)).toBeTruthy()
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
+  })
+})
+
+describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', () => {
+  it('Copiar link queda a la vista; Regenerar código, Imprimir y Cerrar van en «Más acciones»', async () => {
+    simularRed('curso')
+    const usuario = userEvent.setup()
+    dibujar()
+    await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    expect(screen.getByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.nombre) })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: T.regenerarCodigo })).toBeNull()
+    expect(screen.queryByRole('button', { name: MIS_GRUPOS.cerrar })).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: T.mas }))
+    expect(await screen.findByRole('menuitem', { name: T.regenerarCodigo })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: MIS_GRUPOS.cerrar })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: INFORME_IMPRESO.boton })).toBeTruthy()
+  })
+
+  it('«Cerrar grupo» desde el menú pregunta antes de cerrar', async () => {
+    simularRed('curso')
+    const usuario = userEvent.setup()
+    dibujar()
+    await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    await usuario.click(screen.getByRole('button', { name: T.mas }))
+    await usuario.click(await screen.findByRole('menuitem', { name: MIS_GRUPOS.cerrar }))
+    expect(await screen.findByText(CONFIRMAR.cerrarGrupo.titulo(grupo.nombre))).toBeTruthy()
+    const llamadas = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls
+    expect(llamadas.some((c) => (c[1] as RequestInit | undefined)?.method === 'PATCH')).toBe(false)
+  })
+
+  it('con teclado: «Más» → «Cerrar grupo» → el diálogo toma el foco → Escape lo devuelve al disparador y no deja la página bloqueada', async () => {
+    simularRed('curso')
+    const usuario = userEvent.setup()
+    dibujar()
+    await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    const mas = screen.getByRole('button', { name: T.mas })
+    mas.focus()
+    await usuario.keyboard('{Enter}')
+    const cerrar = await screen.findByRole('menuitem', { name: MIS_GRUPOS.cerrar })
+    cerrar.focus()
+    await usuario.keyboard('{Enter}')
+    const dialogo = await screen.findByRole('dialog')
+    expect(dialogo.contains(document.activeElement)).toBe(true)
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(mas))
+    expect(document.body.style.pointerEvents).not.toBe('none')
   })
 })

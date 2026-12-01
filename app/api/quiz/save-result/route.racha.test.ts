@@ -42,6 +42,7 @@ vi.mock('@/lib/db', () => {
   )
   return { sql }
 })
+vi.mock('@/lib/mail-practico-server', () => ({ avisarQuePractico: vi.fn(async () => null) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/racha-server', () => ({ anotarIntentoEnLaRacha: m.anotar }))
 vi.mock('@/lib/auth-session', () => ({
@@ -50,8 +51,14 @@ vi.mock('@/lib/auth-session', () => ({
 
 import { POST } from './route'
 
+/** AL0: una tarea se corrige con las preguntas de la base. */
+const PREGUNTA = { id: 'q1', type: 'true_false', topic: 't1', topicName: 'Fuerza', question: '¿Cierto?', explanation: '', correctAnswer: true }
+const BIEN = [{ questionId: 'q1', seleccionServidor: { type: 'true_false', value: true } }]
+const MAL = [{ questionId: 'q1', seleccionServidor: { type: 'true_false', value: false } }]
+
 function responder(c: Consulta): unknown {
   const t = c.texto
+  if (t.includes('SELECT q.questions')) return [{ questions: [PREGUNTA] }]
   if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) {
     return [
       {
@@ -95,7 +102,7 @@ function entregar(extra: Record<string, unknown> = {}) {
         ungradedAnswers: 0,
         score: 10,
         assignmentId: 12,
-        answers: [],
+        answers: BIEN,
         ...extra,
       }),
     }),
@@ -120,7 +127,7 @@ describe('save-result y la racha (AD1)', () => {
   })
 
   it('un diagnóstico desaprobado tampoco corta la racha (no se anota nada)', async () => {
-    await entregar({ score: 0, correctAnswers: 0 })
+    await entregar({ answers: MAL })
     expect(m.anotar).not.toHaveBeenCalled()
   })
 
@@ -133,7 +140,7 @@ describe('save-result y la racha (AD1)', () => {
 
   it('una tarea desaprobada también anota (la racha vuelve a cero)', async () => {
     m.asignacion = { due_at: null, tipo: 'tarea' }
-    await entregar({ score: 0, correctAnswers: 0 })
+    await entregar({ answers: MAL })
     expect(m.anotar).toHaveBeenCalledWith('alumno-1', false)
   })
 

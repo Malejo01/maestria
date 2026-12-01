@@ -6,6 +6,7 @@ import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
+import { abiertosDeLaColumna, abiertosVivos, filtrarUnidades } from '@/lib/practica-temas'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,6 +36,8 @@ export async function GET() {
              p.icon_name,
              p.color_name,
              p.units,
+             -- AK1: los temas abiertos a la práctica (to_jsonb: sin la 056 la columna no está y da NULL = todo el temario).
+             to_jsonb(c) -> 'practica_temas' AS practica_temas,
              p.pedagogy_profile,
              COALESCE(t.name, 'Docente') AS teacher_name
       FROM classroom_members m
@@ -106,7 +109,8 @@ export async function GET() {
             tipo: assignment.tipo === 'diagnostico' ? ('diagnostico' as const) : ('tarea' as const),
             ...window,
             attemptsUsed: Number(assignment.attempts_used ?? 0),
-            bestScore: assignment.best_score === null ? null : Number(assignment.best_score),
+            // AK: un diagnóstico no es una nota: el servidor no la manda.
+            bestScore: assignment.tipo === 'diagnostico' || assignment.best_score === null ? null : Number(assignment.best_score),
             state: assignmentState(window, Number(assignment.attempts_used ?? 0), now, row.status),
           }
         })
@@ -123,6 +127,8 @@ export async function GET() {
         colorName: row.color_name,
         teacherProgramId: Number(row.teacher_program_id),
         units: Array.isArray(row.units) ? row.units : [],
+        // AK1: el temario de la práctica: lo que el docente abrió (todo, si no eligió).
+        unidadesDePractica: filtrarUnidades(Array.isArray(row.units) ? row.units : [], abiertosVivos(row.units, abiertosDeLaColumna(row.practica_temas))),
         // AE3: la materia todavía espera su programa; el alumno ve la espera.
         programaPendiente: aulaSinPrograma(row.units),
         pedagogyProfile: row.pedagogy_profile ?? undefined,

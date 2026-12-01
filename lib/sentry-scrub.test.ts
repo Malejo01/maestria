@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { REDACTED, isSensitiveKey, redactDeep, redactUrl, scrubEvent } from '@/lib/sentry-scrub'
+import { REDACTED, esCorteDelTunel, isSensitiveKey, redactDeep, redactUrl, scrubEvent } from '@/lib/sentry-scrub'
 
 describe('isSensitiveKey', () => {
   it('reconoce la misma clave en cualquier convención de nombre', () => {
@@ -103,5 +103,23 @@ describe('scrubEvent', () => {
   it('no rompe cuando el evento viene casi vacío', () => {
     expect(() => scrubEvent({})).not.toThrow()
     expect(scrubEvent({ extra: undefined })).toEqual({ extra: undefined })
+  })
+})
+
+describe('esCorteDelTunel (AL1e)', () => {
+  it('descarta el "aborted" del túnel de Sentry: es el navegador cortando el envío', () => {
+    const e = { request: { url: 'https://x.test/monitoring?o=1' }, exception: { values: [{ type: 'Error', value: 'aborted' }] } }
+    expect(esCorteDelTunel(e)).toBe(true)
+  })
+  it('conserva un "aborted" de cualquier otra ruta', () => {
+    const e = { request: { url: 'https://x.test/api/quiz/save-result' }, exception: { values: [{ type: 'Error', value: 'aborted' }] } }
+    expect(esCorteDelTunel(e)).toBe(false)
+  })
+  it('conserva otros errores del túnel', () => {
+    const e = { request: { url: 'https://x.test/monitoring' }, exception: { values: [{ type: 'Error', value: 'socket hang up' }] } }
+    expect(esCorteDelTunel(e)).toBe(false)
+  })
+  it('no falla sin request ni excepción', () => {
+    expect(esCorteDelTunel({})).toBe(false)
   })
 })

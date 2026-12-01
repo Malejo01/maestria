@@ -157,8 +157,17 @@ describe('Mis materias — la tarjeta es un botón (AF3)', () => {
 
   it('sin materias: dice que no hay y no dibuja ninguna tarjeta', () => {
     dibujar(armarPanel({ teacherPrograms: [] }))
-    expect(screen.getByText(/Todavia no cargaste materias propias/)).toBeTruthy()
+    expect(screen.getByText(MIS_MATERIAS.vacio.titulo)).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: MIS_MATERIAS.vacio.crear }).length).toBeGreaterThan(0)
     expect(screen.queryByRole('button', { name: /^Ver el detalle de/ })).toBeNull()
+  })
+
+  it('en «Crear», mientras se leen las materias no dice que no hay ninguna', () => {
+    dibujar(armarPanel({ teacherSection: 'crear', teacherPrograms: [], materiasLeidas: false }))
+    expect(screen.queryByText(MIS_MATERIAS.vacio.titulo)).toBeNull()
+    cleanup()
+    dibujar(armarPanel({ teacherSection: 'crear', teacherPrograms: [], materiasLeidas: true }))
+    expect(screen.getByText(MIS_MATERIAS.vacio.titulo)).toBeTruthy()
   })
 
   it('con muchas materias hay un botón de detalle por cada una', () => {

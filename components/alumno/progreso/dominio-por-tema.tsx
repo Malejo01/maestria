@@ -60,8 +60,7 @@ export function DominioPorTema({
               <button
                 type="button"
                 aria-expanded={abierta}
-                // El nombre accesible es el de siempre, con la materia completa y la cuenta de temas.
-                aria-label={MI_PROGRESO.temasDeLaMateria(materia, lista.length)}
+                // AL2: sin aria-label; el nombre accesible es el texto visible (materia y cantidad de temas), WCAG 2.5.3.
                 aria-controls={abierta ? idLista : undefined}
                 onClick={() => alternar(materia, abierta)}
                 className="flex min-h-11 w-full items-center gap-3 rounded-lg p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
@@ -72,6 +71,7 @@ export function DominioPorTema({
                 <span title={materia} className="cuerpo-s min-w-0 flex-1 truncate font-semibold text-texto">
                   {materia}
                 </span>
+                {/* El espacio separa materia y cantidad en el nombre accesible. */}{' '}
                 <span className="nota shrink-0 text-texto-suave">{MI_PROGRESO.cantidadDeTemas(lista.length)}</span>
                 <ChevronDown
                   aria-hidden="true"

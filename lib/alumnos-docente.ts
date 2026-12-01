@@ -206,9 +206,15 @@ export interface ActividadCruda {
   userId: string
   ultimaVez: string | null
   intentos: number
+  /** AK3 · Tareas entregadas, sin diagnósticos. */
   tareasEntregadas: number
+  /** AK3 · Intentos de PRÁCTICA (sin tarea). */
+  practicas?: number
+  /** AK3 · Sólo de la PRÁCTICA (sin tarea). La nota de tareas va aparte, en `notaDeTareas`: nunca juntas. */
   correctas: number
   calificadas: number
+  /** AK3 · La nota de tareas: promedio del mejor intento de cada una (sin diagnósticos), sobre 10. */
+  notaDeTareas?: number | null
 }
 
 export interface FilaAlumno {
@@ -226,8 +232,13 @@ export interface FilaAlumno {
   ultimaVez: string | null
   intentos: number
   tareasEntregadas: number
+  /** AK3 · Intentos de práctica (sin tarea ni diagnósticos). */
+  practicas?: number
+  /** AK3 · Respuestas de la PRÁCTICA (sin tarea). */
   correctas: number
   calificadas: number
+  /** AK3 · La «Nota de tareas»: promedio del mejor intento de cada tarea, sin diagnósticos. */
+  notaDeTareas?: number | null
   /**
    * J2: la invitación con la que entró (o la pendiente misma). Es por donde se
    * encuentra la ficha armada antes de que el alumno entrara.
@@ -398,6 +409,8 @@ export function armarFilas(
       tareasEntregadas: suActividad?.tareasEntregadas ?? 0,
       correctas: suActividad?.correctas ?? 0,
       calificadas: suActividad?.calificadas ?? 0,
+      practicas: suActividad?.practicas ?? 0,
+      notaDeTareas: suActividad?.notaDeTareas ?? null,
       invitacionId: suInvitacion?.id ?? null,
       fechaExamen: null,
       seSumoEl: membresias.map((m) => m.seSumoEl).filter(Boolean).sort()[0] ?? null,

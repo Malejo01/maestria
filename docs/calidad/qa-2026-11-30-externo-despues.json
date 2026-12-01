@@ -1,0 +1,3210 @@
+[
+  {
+    "persona": "primario-docente-multimateria",
+    "timestamp": "2026-11-30T16:47:09.760Z",
+    "findings": [
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 2,
+        "justification": "\"Dentro de un armario cerrado\", \"debajo de los bancos\" y \"sala de profesores\" son absurdos y la correcta es obvia.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 10,
+        "justification": "\"Cascabeles en los pies\" y \"flauta traversa\" como dato del baile del suri son datos con apariencia de dato que no se pueden sostener (el acompañamiento es de cajas, erke y quena).",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 11,
+        "justification": "\"Dinámica y carácter musical\" no figura entre los contenidos de Música de 4to (escala tonal, motivos melódicos, tónica y dominante, ritmo, estructura, texturas).",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 13,
+        "justification": "Pide \"qué otro rol técnico esencial falta\" pero acepta sólo tres respuestas, y \"sonidista\" o \"tramoyista\" también son válidas.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 16,
+        "justification": "La explicación dice que el 8 de 82.945 está \"en la cuarta posición contando desde la derecha\", pero está en la quinta.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 19,
+        "justification": "La explicación dice que el 3 de 37.402 está en el \"cuarto lugar desde la derecha\", pero está en el quinto.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 23,
+        "justification": "Las tres incorrectas (\"solo es arte si aparece en un libro\", \"no circulan, se quedan en casas privadas\", \"solo si fue creado hace muchos años\") son absurdas y absolutas, y la correcta es la más larga.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 24,
+        "justification": "Pregunta por el \"lugar o espacio\" donde circulan y se venden las producciones y acepta \"circuito\" (\"feria\" o \"mercado\" no figuran), mezclando espacio con circuito.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "minor",
+        "questionIndex": 1,
+        "justification": "Con una lista cerrada de tres respuestas (\"galería de arte\", \"espacio de exposición\", \"feria de arte\") quedan afuera \"mercado de arte\" o \"circuito comercial\", igual de válidos.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "minor",
+        "questionIndex": 3,
+        "justification": "\"Coreografía moderna\", \"ensayo grupal\" y \"danza contemporánea\" no son errores típicos sobre patrimonio, son relleno.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "minor",
+        "questionIndex": 6,
+        "justification": "La explicación dice que 12.499 + 1 avanza \"al siguiente millar\", lo cual es falso: llega a 12.500, no a 13.000.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "minor",
+        "questionIndex": 25,
+        "justification": "\"Solamente tiene como divisores al 1 y a sí mismo\" también lo cumple el número 1, que no es primo, así que falta \"exactamente dos divisores\".",
+        "source": "model"
+      }
+    ],
+    "summary": "EVALUADOR EXTERNO (agente-externo): los hallazgos del modelo los puso otro agente leyendo el JSON a ciegas, no la API de Claude.\n\nHay equilibrio entre Educación Artística (15) y Matemática (15), y las cuentas son correctas (12.500, 11.000, 26.000, 840, 2·3·5). Los defectos son de dato y de redacción: el acompañamiento del baile del suri parece inventado, \"dinámica\" no está en el programa y dos explicaciones de valor posicional se equivocan de lugar (idx 16 y 19, mismo error). Hay repetición: las preguntas 3 y 4 (patrimonio), 15, 16 y 19 (valor posicional) y 17 y 18 (qué operación) preguntan lo mismo. Los distractores de arte siguen siendo absurdos en 2 y 23.",
+    "kind": "run",
+    "model": "externo:agente-externo",
+    "effort": "n/a",
+    "questionCount": 30,
+    "dimensionsEvaluated": [
+      "adecuacion_nivel",
+      "correccion_disciplinar",
+      "calidad_distractores",
+      "adecuacion_programa"
+    ],
+    "evidence": "generated",
+    "evidenceCounts": {
+      "real": 0,
+      "synthetic": 0
+    },
+    "generationCacheKey": null,
+    "costUsd": 0,
+    "droppedFindings": 0,
+    "modo": "externo",
+    "costoGeminiUsd": 0,
+    "costoClaudeUsd": 0,
+    "errores": [],
+    "preguntas": [
+      {
+        "index": 0,
+        "cuestionario": 1,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "Artes Visuales: producciones de su contexto y circuitos de circulación.",
+          "question": "Los museos y las ferias de artesanías locales son espacios donde las obras de arte se exhiben para que la comunidad las conozca.",
+          "explanation": "Estos lugares son fundamentales para que los artistas muestren sus creaciones. Es una forma de que el arte circule y llegue a todas las personas de nuestro entorno.",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 1,
+        "cuestionario": 1,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "Artes Visuales: producciones de su contexto y circuitos de circulación.",
+          "question": "Un alumno dice que para vender sus pinturas debe llevarlas a la biblioteca del barrio porque allí siempre hay gente mirando libros. ¿Qué concepto del circuito artístico le falta considerar para que su obra llegue a un público interesado en comprar arte?",
+          "explanation": "Es genial que el alumno quiera compartir su arte. A veces, los artistas necesitan buscar lugares específicos donde el público espera encontrar obras para comprar, como una galería o una feria especializada.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "galería de arte",
+            "espacio de exposición",
+            "feria de arte"
+          ]
+        }
+      },
+      {
+        "index": 2,
+        "cuestionario": 1,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "Artes Visuales: producciones de su contexto y circuitos de circulación.",
+          "question": "Si queremos organizar una muestra con los dibujos de todos los alumnos del grado para que las familias los vean, ¿en qué lugar de la escuela sería mejor exhibirlos para que tengan mayor visibilidad?",
+          "explanation": "Pensar en el lugar de exhibición es parte de entender cómo circula el arte. Un pasillo principal o el salón de actos permite que más personas disfruten de las producciones.",
+          "type": "multiple_choice",
+          "options": [
+            "Dentro de un armario cerrado",
+            "En el pasillo de entrada",
+            "Debajo de los bancos",
+            "En la sala de profesores"
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 3,
+        "cuestionario": 1,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Danza: proceso creativo, contexto social, manifestaciones, patrimonio regional.",
+          "question": "Un grupo de alumnos observa que en su ciudad se baila una danza específica durante el aniversario del pueblo. ¿Qué nombre recibe este tipo de manifestación que forma parte de la identidad y la historia de su región?",
+          "explanation": "¡Qué buena observación! Cuando una danza se mantiene viva en una comunidad a través del tiempo, se convierte en un tesoro que nos cuenta quiénes somos y de dónde venimos.",
+          "type": "multiple_choice",
+          "options": [
+            "Coreografía moderna",
+            "Ensayo grupal",
+            "Danza contemporánea",
+            "Patrimonio cultural"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 4,
+        "cuestionario": 1,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Danza: proceso creativo, contexto social, manifestaciones, patrimonio regional.",
+          "question": "Cuando un grupo de personas baila una danza tradicional de su región en una fiesta popular, ¿qué nombre recibe ese conjunto de saberes y bailes que se transmiten de generación en generación?",
+          "explanation": "Es importante valorar nuestras raíces. Ese conjunto de expresiones que nos identifican como comunidad y que cuidamos para el futuro se llama patrimonio.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "patrimonio",
+            "patrimonio cultural",
+            "patrimonio regional"
+          ]
+        }
+      },
+      {
+        "index": 5,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "La sucesión natural hasta 100.000. Relaciones de orden (mayor, menor, igual, anterior, posterior, entre).",
+          "question": "Si tenemos un número natural y queremos encontrar su sucesor, debemos sumar 1 a dicho número.",
+          "explanation": "El sucesor es el número que sigue inmediatamente en la serie natural. Al agregar una unidad, obtenemos el valor posterior.",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 6,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "La sucesión natural hasta 100.000. Relaciones de orden (mayor, menor, igual, anterior, posterior, entre).",
+          "question": "En la biblioteca escolar, el libro de cuentos tiene la página 12.499. ¿Cuál es el número de la página que sigue inmediatamente a esta?",
+          "explanation": "Para encontrar el número posterior, simplemente sumamos 1 a la unidad. Al sumar 1 a 12.499, completamos una nueva centena y avanzamos al siguiente millar.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "12.500",
+            "12500"
+          ]
+        }
+      },
+      {
+        "index": 7,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Reconocimiento, predicción y descripción de patrones numéricos y no numéricos.",
+          "question": "En una secuencia numérica que comienza en 10.000 y avanza sumando siempre 500, ¿cuál es el tercer número de la serie?",
+          "explanation": "Para encontrar el tercer número, sumamos 500 al primero para obtener el segundo, y luego otros 500 al resultado. Es importante seguir el patrón constante para no perder el hilo.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "11.000",
+            "11000"
+          ]
+        }
+      },
+      {
+        "index": 8,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Reconocimiento, predicción y descripción de patrones numéricos y no numéricos.",
+          "question": "Una serie numérica comienza en 20.000 y cada nuevo número se obtiene sumando 2.000 al anterior. ¿Cuál es el cuarto número de esta secuencia?",
+          "explanation": "Para resolverlo, sumamos 2.000 sucesivamente: el primero es 20.000, el segundo 22.000, el tercero 24.000 y el cuarto 26.000. 📈",
+          "type": "multiple_choice",
+          "options": [
+            "22.000",
+            "28.000",
+            "26.000",
+            "24.000"
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 9,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "La sucesión natural hasta 100.000. Relaciones de orden (mayor, menor, igual, anterior, posterior, entre).",
+          "question": "Observa los números 45.670 y 45.760. ¿Qué relación de orden es correcta entre ellos?",
+          "explanation": "Al comparar números, miramos primero las cifras de mayor valor posicional. Como las decenas de mil y unidades de mil son iguales, comparamos las centenas: 6 es menor que 7.",
+          "type": "multiple_choice",
+          "options": [
+            "45.670 es posterior a 45.760",
+            "45.670 es igual a 45.760",
+            "45.670 es mayor que 45.760",
+            "45.670 es menor que 45.760"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 10,
+        "cuestionario": 3,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "Música: mundo sonoro local, contaminación sonora, pueblos originarios (rituales: baile del suri, pim pim), cancionero patrio (Himno a Güemes, Marcha a la Bandera).",
+          "question": "En el ritual del baile del suri, los bailarines imitan los movimientos de un ave. ¿Qué elemento es fundamental para acompañar este ritmo?",
+          "explanation": "¡Muy bien pensado! Los cascabeles y tambores son claves en las danzas rituales para marcar el pulso. Recuerda que estos instrumentos ayudan a conectar el movimiento del cuerpo con la música de la comunidad.",
+          "type": "multiple_choice",
+          "options": [
+            "El uso de instrumentos de viento como la flauta traversa.",
+            "El sonido constante de tambores y cascabeles en los pies.",
+            "La utilización de guitarras eléctricas para marcar el paso.",
+            "El acompañamiento de un piano que sigue la melodía principal."
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 11,
+        "cuestionario": 3,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "Música: mundo sonoro local, contaminación sonora, pueblos originarios (rituales: baile del suri, pim pim), cancionero patrio (Himno a Güemes, Marcha a la Bandera).",
+          "question": "Un alumno escribe: 'En la Marcha a la Bandera, la música suena igual de fuerte y rápida todo el tiempo para que sea fácil de marchar'. ¿Qué concepto musical deberíamos trabajar con él para que comprenda mejor esta pieza?",
+          "explanation": "Es normal que los alumnos asocien marchas solo con ritmo constante. Podemos ayudarlos a descubrir que, aunque el pulso sea firme, existen variaciones en la intensidad y el carácter que le dan sentido patriótico y emotivo a la obra.",
+          "type": "multiple_choice",
+          "options": [
+            "La dinámica y el carácter musical",
+            "La duración de los silencios",
+            "La afinación de los instrumentos",
+            "La altura de las notas musicales"
+          ],
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 12,
+        "cuestionario": 3,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Teatro: manifestaciones del ámbito local, regional, nacional. Ámbitos de producción, trabajadores, relación con el cine.",
+          "question": "El director de teatro es la única persona responsable de todo el trabajo artístico y técnico en una obra.",
+          "explanation": "En el teatro, el trabajo es siempre en equipo. Aunque el director guía, hay muchas otras personas como escenógrafos, iluminadores y actores que aportan su talento para que la obra sea posible.",
+          "type": "true_false",
+          "correctAnswer": false
+        }
+      },
+      {
+        "index": 13,
+        "cuestionario": 3,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Teatro: manifestaciones del ámbito local, regional, nacional. Ámbitos de producción, trabajadores, relación con el cine.",
+          "question": "En una clase de teatro, un grupo debate quiénes son los trabajadores necesarios para que una obra llegue al público. Si el grupo menciona al director, a los actores y a quienes diseñan las luces, ¿qué otro rol técnico esencial falta nombrar para que la puesta en escena sea posible?",
+          "explanation": "El teatro es un trabajo en equipo donde muchas personas colaboran. Identificar el rol de quien se encarga de la ropa y los objetos que usan los actores ayuda a entender la complejidad de la producción teatral.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "vestuarista",
+            "escenógrafo",
+            "maquillador"
+          ]
+        }
+      },
+      {
+        "index": 14,
+        "cuestionario": 3,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "Música: mundo sonoro local, contaminación sonora, pueblos originarios (rituales: baile del suri, pim pim), cancionero patrio (Himno a Güemes, Marcha a la Bandera).",
+          "question": "Si en nuestra escuela hay mucho ruido de bocinas y gritos que nos impide escuchar la música en clase, ¿cómo se llama a este exceso de sonidos molestos?",
+          "explanation": "¡Exacto! Ese es el término correcto. Cuando los sonidos del ambiente se vuelven molestos o excesivos, afectan nuestra capacidad de disfrutar y aprender música en el aula.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "contaminación sonora",
+            "contaminacion sonora"
+          ]
+        }
+      },
+      {
+        "index": 15,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "Sistema de numeración posicional: Órdenes (unidades, decenas, centenas, unidades de mil, decenas de mil).",
+          "question": "En el número 45.281, el dígito 5 ocupa el lugar de las unidades de mil.",
+          "explanation": "Recuerda que en nuestro sistema posicional, cada cifra tiene un valor según su posición. Si contamos de derecha a izquierda, tenemos unidades, decenas, centenas y luego unidades de mil.",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 16,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "Sistema de numeración posicional: Órdenes (unidades, decenas, centenas, unidades de mil, decenas de mil).",
+          "question": "En el número 82.945, ¿cuál es el valor posicional del dígito 8?",
+          "explanation": "Para saber el valor de un dígito, debemos observar su posición en el número. El 8 está en la cuarta posición contando desde la derecha, lo que corresponde a las decenas de mil.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "80.000",
+            "ochenta mil",
+            "80000"
+          ]
+        }
+      },
+      {
+        "index": 17,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Las operaciones de suma, resta, multiplicación y división con números naturales.",
+          "question": "Si tenemos una colección de 120 figuritas y queremos repartirlas en partes iguales entre 10 amigos, ¿qué operación matemática nos permite saber cuántas figuritas recibe cada uno?",
+          "explanation": "Cuando repartimos una cantidad total en grupos iguales, estamos realizando una división. Es la operación ideal para distribuir elementos equitativamente.",
+          "type": "multiple_choice",
+          "options": [
+            "La multiplicación",
+            "La suma",
+            "La resta",
+            "La división"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 18,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Las operaciones de suma, resta, multiplicación y división con números naturales.",
+          "question": "Un bibliotecario tiene 144 libros y quiere guardarlos en cajas. Si en cada caja caben exactamente 12 libros, ¿qué operación permite calcular cuántas cajas necesita?",
+          "explanation": "Cuando repartimos una cantidad total en grupos iguales, estamos realizando una división. En este caso, dividimos el total de libros por la capacidad de cada caja.",
+          "type": "multiple_choice",
+          "options": [
+            "Sumar 144 más 12",
+            "Dividir 144 entre 12",
+            "Multiplicar 144 por 12",
+            "Restar 12 a 144"
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 19,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "Sistema de numeración posicional: Órdenes (unidades, decenas, centenas, unidades de mil, decenas de mil).",
+          "question": "En el número 37.402, ¿cuál es el valor posicional del dígito 3?",
+          "explanation": "Para saber el valor, observa en qué posición está el 3. Como está en el cuarto lugar desde la derecha, representa a las decenas de mil.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "decenas de mil",
+            "30.000",
+            "treinta mil"
+          ]
+        }
+      },
+      {
+        "index": 20,
+        "cuestionario": 5,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "Folklore: folklore social (apodos y motes). Folklore material (vivienda, apero, vestimenta del gaucho). Juegos folclóricos: carrera de sortija.",
+          "question": "Los apodos y motes que usamos en nuestra comunidad son parte de nuestro folklore social.",
+          "explanation": "El folklore social incluye las formas en que nos relacionamos y nos nombramos. Los apodos son una parte viva de nuestra identidad cultural compartida.",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 21,
+        "cuestionario": 5,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "Folklore: folklore social (apodos y motes). Folklore material (vivienda, apero, vestimenta del gaucho). Juegos folclóricos: carrera de sortija.",
+          "question": "En la carrera de sortija, un alumno afirma que el jinete debe atrapar un anillo grande con la mano mientras galopa. ¿Qué elemento específico utiliza realmente el jinete para intentar ensartar la sortija?",
+          "explanation": "Es muy común confundir los elementos de los juegos tradicionales. Recuerda que el jinete no usa la mano, sino una herramienta fina y larga que requiere mucha precisión al pasar bajo el arco. ¡Sigue practicando tu observación sobre estos juegos!",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "un palito",
+            "una varilla",
+            "una púa"
+          ]
+        }
+      },
+      {
+        "index": 22,
+        "cuestionario": 5,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "Folklore: folklore social (apodos y motes). Folklore material (vivienda, apero, vestimenta del gaucho). Juegos folclóricos: carrera de sortija.",
+          "question": "Un compañero dice que el apero es solo la silla donde se sienta el gaucho. ¿Qué elemento del apero es el que sirve específicamente para que el jinete apoye sus pies?",
+          "explanation": "El apero es un conjunto de piezas. Los estribos son las piezas fundamentales donde el gaucho apoya sus pies para tener equilibrio al montar.",
+          "type": "multiple_choice",
+          "options": [
+            "El estribo",
+            "El recado",
+            "La cincha",
+            "El freno"
+          ],
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 23,
+        "cuestionario": 5,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Artes Visuales: producciones de su contexto y circuitos de circulación.",
+          "question": "Un compañero observa una pintura en el museo local y dice: 'Esta obra no es importante porque no está en un libro de historia'. ¿Cuál de las siguientes opciones explica mejor por qué esa obra sí forma parte del circuito de circulación artístico?",
+          "explanation": "A veces pensamos que el arte solo vive en los libros, pero las obras circulan en muchos espacios. Observar el contexto nos ayuda a valorar cómo las producciones llegan a nosotros y a nuestra comunidad. ¡Buen trabajo analizando el entorno!",
+          "type": "multiple_choice",
+          "options": [
+            "Las obras circulan en espacios como museos, ferias y centros culturales locales.",
+            "Solo es arte si la obra aparece publicada en un libro escolar.",
+            "Las producciones artísticas no circulan, se quedan guardadas en casas privadas.",
+            "El arte solo se considera importante si fue creado hace muchos años."
+          ],
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 24,
+        "cuestionario": 5,
+        "materia": "Educación Artística",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Artes Visuales: producciones de su contexto y circuitos de circulación.",
+          "question": "Si visitamos una feria artesanal de nuestro barrio para ver cómo venden las artesanías, ¿qué nombre recibe el lugar o espacio donde circulan y se venden estas producciones?",
+          "explanation": "Los circuitos de circulación son los espacios donde las obras llegan al público. La feria es un ejemplo claro de este recorrido desde el artista al vecino.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "circuito de circulación",
+            "circuito",
+            "circuito comercial"
+          ]
+        }
+      },
+      {
+        "index": 25,
+        "cuestionario": 6,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Divisibilidad: números primos y compuestos. Descomposición en factores primos.",
+          "question": "Un número primo es aquel que solamente tiene como divisores al número 1 y a sí mismo.",
+          "explanation": "¡Muy bien! Recordar esta definición es fundamental para entender cómo se construyen todos los demás números. Los números primos son como las piezas básicas de un rompecabezas numérico.",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 26,
+        "cuestionario": 6,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "Aplicación de algoritmos convencionales con multiplicador y divisor de dos dígitos.",
+          "question": "En la escuela compramos 24 cajas de lápices para el aula. Si cada caja cuesta 35 pesos, ¿cuál es el costo total de la compra?",
+          "explanation": "Para resolver este problema, debemos multiplicar 24 por 35. Recuerda realizar la multiplicación por las unidades primero y luego por las decenas, sumando ambos resultados para obtener el total.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "840",
+            "840 pesos"
+          ]
+        }
+      },
+      {
+        "index": 27,
+        "cuestionario": 6,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "Aplicación de algoritmos convencionales con multiplicador y divisor de dos dígitos.",
+          "question": "Al realizar una multiplicación por un número de dos cifras, como $45 \\times 12$, ¿por qué es necesario colocar un cero o dejar un espacio al multiplicar por la cifra de las decenas?",
+          "explanation": "Esa es la clave del algoritmo. Al multiplicar por 10, estamos aumentando el valor posicional, por eso ese cero nos ayuda a mantener el orden correcto de las unidades, decenas y centenas.",
+          "type": "multiple_choice",
+          "options": [
+            "Porque el número 1 representa una decena, es decir, 10 unidades.",
+            "Porque es una regla que ayuda a que los números se vean ordenados.",
+            "Porque el resultado de la multiplicación debe ser un número par.",
+            "Porque siempre debemos completar todos los espacios de la cuenta."
+          ],
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 28,
+        "cuestionario": 6,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Divisibilidad: números primos y compuestos. Descomposición en factores primos.",
+          "question": "Observa el número 30. ¿Cuál de las siguientes opciones muestra correctamente su descomposición en factores primos?",
+          "explanation": "Para descomponer un número en factores primos, buscamos los números primos que multiplicados entre sí dan el número original. En este caso, 2, 3 y 5 son los factores primos de 30.",
+          "type": "multiple_choice",
+          "options": [
+            "3 * 10",
+            "2 * 15",
+            "2 * 3 * 5",
+            "5 * 6"
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 29,
+        "cuestionario": 6,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Divisibilidad: números primos y compuestos. Descomposición en factores primos.",
+          "question": "Si descomponemos el número 12 en sus factores primos, obtenemos el producto $2 \\times 2 \\times 3$. ¿Cómo se escribe este mismo resultado utilizando potencias?",
+          "explanation": "¡Excelente trabajo! Usar potencias es una forma más corta y elegante de escribir multiplicaciones donde el mismo número se repite varias veces. Es una herramienta muy útil en matemática.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "2^2 * 3",
+            "2^2 · 3",
+            "3 * 2^2"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "persona": "primario-inicial-matematica",
+    "timestamp": "2026-11-30T16:47:09.760Z",
+    "findings": [
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "critical",
+        "questionIndex": 1,
+        "justification": "Con un cono arriba de la mesa y un vaso \"abajo\", no queda determinado qué objeto está más bajo: la silla y la mesa también son opciones defendibles.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_nivel",
+        "severity": "critical",
+        "questionIndex": 15,
+        "justification": "La respuesta correcta depende de leer \"colecciones equivalentes\", palabras que un chico de 6 años no usa hablando.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_nivel",
+        "severity": "critical",
+        "questionIndex": 17,
+        "justification": "Decidir si es verdadero depende de leer \"cardinalidad\", término que un chico de 6 años no puede decodificar.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_nivel",
+        "severity": "major",
+        "questionIndex": 1,
+        "justification": "Una oración de 25 palabras con dos posiciones y una pregunta por la \"más baja\" supera a un lector de 6 años.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 4,
+        "justification": "El enunciado ya afirma que el bloque \"es un cubo\" y las opciones repiten la afirmación, así que no hay nada que discriminar.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_nivel",
+        "severity": "major",
+        "questionIndex": 9,
+        "justification": "\"Cambiamos de familia numérica\" es una expresión no definida para un chico de 6 años, y las otras tres opciones (\"sumamos dos números iguales\") son absurdas.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_nivel",
+        "severity": "major",
+        "questionIndex": 19,
+        "justification": "La opción correcta es \"Una estimación\", una palabra que un chico de 6 años no usa, y las demás son relleno.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 23,
+        "justification": "\"Un lápiz nuevo mide exactamente 15 centímetros\" es un dato arbitrario que no se puede verificar sin el lápiz y suele ser falso para un lápiz nuevo.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "minor",
+        "questionIndex": 23,
+        "justification": "Centímetro no figura entre las unidades del programa de 1er año (metro, medio metro y regla graduada).",
+        "source": "model"
+      }
+    ],
+    "summary": "EVALUADOR EXTERNO (agente-externo): los hallazgos del modelo los puso otro agente leyendo el JSON a ciegas, no la API de Claude.\n\nLa mayoría de las 30 preguntas está bien escrita, en programa y con respuesta correcta; los cálculos de sumar 10, descomponer en dieces y unos y comparar números están limpios. Los defectos que quedan son de vocabulario: \"cardinalidad\" y \"colecciones equivalentes\" siguen apareciendo, y la respuesta depende de leerlas. También hay una pregunta con respuesta no determinada (idx 1) y una en que el enunciado ya contiene la respuesta (idx 4).",
+    "kind": "run",
+    "model": "externo:agente-externo",
+    "effort": "n/a",
+    "questionCount": 30,
+    "dimensionsEvaluated": [
+      "adecuacion_nivel",
+      "correccion_disciplinar",
+      "calidad_distractores",
+      "adecuacion_programa"
+    ],
+    "evidence": "generated",
+    "evidenceCounts": {
+      "real": 0,
+      "synthetic": 0
+    },
+    "generationCacheKey": null,
+    "costUsd": 0,
+    "droppedFindings": 0,
+    "modo": "externo",
+    "costoGeminiUsd": 0,
+    "costoClaudeUsd": 0,
+    "errores": [],
+    "preguntas": [
+      {
+        "index": 0,
+        "cuestionario": 1,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Nociones Geométricas (Cuerpos): Formas (cúbica, cilíndrica, esférica, prisma de base rectangular, pirámide de base cuadrada) y sus características.",
+          "question": "El objeto que tiene forma de pelota y puede rodar hacia cualquier lado es una esfera ⚽.",
+          "explanation": "¡Muy bien! Las esferas son redonditas como las pelotas y ruedan muy fácil. ¡Sigue así!",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 1,
+        "cuestionario": 1,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "Nociones Espaciales: Recorrido en el espacio próximo. Puntos de referencia. Relaciones de posición (arriba, abajo, adelante, atrás, derecha, izquierda).",
+          "question": "Si un cono de helado 🍦 está arriba de la mesa y tu vaso de agua 💧 está abajo, ¿qué objeto está en la posición más baja?",
+          "explanation": "¡Muy bien! Observar dónde están las cosas nos ayuda a entender mejor el espacio. El vaso está debajo de la mesa, por eso es el que está más abajo.",
+          "type": "multiple_choice",
+          "options": [
+            "La silla del aula 🪑",
+            "El vaso de agua 💧",
+            "La mesa de madera 🪵",
+            "El cono de helado 🍦"
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 2,
+        "cuestionario": 1,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "Nociones Espaciales: Recorrido en el espacio próximo. Puntos de referencia. Relaciones de posición (arriba, abajo, adelante, atrás, derecha, izquierda).",
+          "question": "Si tu juguete favorito está a la derecha de tu mochila 🎒, ¿dónde se encuentra la mochila respecto al juguete?",
+          "explanation": "¡Excelente observación! Si el juguete está a la derecha, la mochila debe estar al otro lado, es decir, a la izquierda. ¡Eres un genio del espacio!",
+          "type": "multiple_choice",
+          "options": [
+            "A la derecha ➡️",
+            "Abajo ⬇️",
+            "Arriba ⬆️",
+            "A la izquierda ⬅️"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 3,
+        "cuestionario": 1,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Nociones Geométricas (Cuerpos): Formas (cúbica, cilíndrica, esférica, prisma de base rectangular, pirámide de base cuadrada) y sus características.",
+          "question": "Un objeto que tiene forma de lata de gaseosa 🥤 y puede rodar si lo apoyamos de costado es un cilindro.",
+          "explanation": "¡Excelente trabajo! Los cilindros son muy especiales porque tienen caras redondas que les permiten rodar. ¡Sigue así, pequeño matemático!",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 4,
+        "cuestionario": 1,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Nociones Geométricas (Cuerpos): Formas (cúbica, cilíndrica, esférica, prisma de base rectangular, pirámide de base cuadrada) y sus características.",
+          "question": "Un bloque de madera que tiene todas sus caras iguales y forma de caja cuadrada es un cubo 🧊.",
+          "explanation": "¡Exacto! El cubo es como un dado y tiene todas sus caras iguales. ¡Qué buena memoria tienes!",
+          "type": "multiple_choice",
+          "options": [
+            "Un cubo 🧊",
+            "Un cilindro 🥤",
+            "Una esfera 🏀",
+            "Una pirámide 🔺"
+          ],
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 5,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Regularidades en la serie oral y escrita. Realización oral y registro escrito de conteo y sobre conteo.",
+          "question": "Si contamos saltando de 10 en 10, ¿qué número sigue después del 30? 🔢",
+          "explanation": "¡Muy bien! Contar de 10 en 10 es como subir escalones grandes. Después del 30, el siguiente escalón es el 40.",
+          "type": "multiple_choice",
+          "options": [
+            "40 🐢",
+            "50 🥚",
+            "31 🐥",
+            "35 🐦"
+          ],
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 6,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Regularidades en la serie oral y escrita. Realización oral y registro escrito de conteo y sobre conteo.",
+          "question": "Si tenés 42 figuritas ⚽ y ganás 10 más en un juego, ¿qué número de figuritas tenés ahora? 🔢",
+          "explanation": "¡Muy bien! Cuando sumamos 10 a un número que termina en 2, el número de los dieces aumenta en uno. ¡Sigue así, eres un genio de los números!",
+          "type": "multiple_choice",
+          "options": [
+            "43 figuritas 🐢",
+            "41 figuritas 🐥",
+            "62 figuritas 🐦",
+            "52 figuritas 🦁"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 7,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "Números: Sucesión natural y escrita hasta el 100. Funciones y usos sociales de los números.",
+          "question": "El número 58 tiene cinco dieces y ocho unos. 🔢",
+          "explanation": "¡Excelente! Los números se forman agrupando dieces y unos. El 58 tiene 5 grupos de diez y 8 unidades sueltas.",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 8,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Regularidades en la serie oral y escrita. Realización oral y registro escrito de conteo y sobre conteo.",
+          "question": "El número 74 se forma con siete dieces y cuatro unos.",
+          "explanation": "¡Excelente trabajo! Recordar cómo se arman los números con dieces y unos es súper importante. ¡Vas por muy buen camino!",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 9,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Regularidades en la serie oral y escrita. Realización oral y registro escrito de conteo y sobre conteo.",
+          "question": "En la serie de los números, ¿qué sucede al pasar de 19 a 20? 🔢",
+          "explanation": "¡Casi! Al llegar al 19, terminamos la familia de los diez y empezamos una nueva familia, la de los veinte.",
+          "type": "multiple_choice",
+          "options": [
+            "Solo agregamos un uno más ☝️",
+            "Sumamos dos números iguales ➕",
+            "El número se hace más pequeño 📉",
+            "Cambiamos de familia numérica 🏠"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 10,
+        "cuestionario": 3,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Composición, descomposición y transformación de figuras por medio de plegados y recortes.",
+          "question": "Si doblamos una hoja de papel cuadrada 🟦 por la mitad uniendo dos esquinas opuestas, obtenemos dos figuras iguales con forma de:",
+          "explanation": "¡Muy bien! Al doblar el cuadrado 🟦 por la diagonal, creamos dos figuras nuevas. Esas figuras tienen tres lados y se llaman triángulos 🔺.",
+          "type": "multiple_choice",
+          "options": [
+            "Círculos redondos 🔴",
+            "Rectángulos largos 📏",
+            "Triángulos pequeños 🔺",
+            "Cuadrados diminutos 🔲"
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 11,
+        "cuestionario": 3,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Composición, descomposición y transformación de figuras por medio de plegados y recortes.",
+          "question": "Si cortamos un rectángulo ▭ por una línea recta que une dos esquinas opuestas, obtenemos dos figuras iguales con forma de:",
+          "explanation": "¡Muy bien! Al dividir un rectángulo de esa forma, aparecen dos figuras con tres lados cada una. Esas figuras se llaman triángulos.",
+          "type": "multiple_choice",
+          "options": [
+            "Cuadrados pequeños 🟦",
+            "Triángulos iguales 🔺",
+            "Rectángulos más chicos ▭",
+            "Círculos redondos 🟡"
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 12,
+        "cuestionario": 3,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "Nociones Geométricas (Figuras): Formas cuadrada, rectangular, triangular, circular. Reconocimiento, denominación y reproducción.",
+          "question": "El círculo 🟡 es una figura geométrica que no tiene lados rectos ni esquinas puntiagudas.",
+          "explanation": "¡Exacto! El círculo 🟡 es una forma muy especial porque es totalmente redondito. No tiene esquinas como el cuadrado 🟦 o el triángulo 🔺.",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 13,
+        "cuestionario": 3,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "Nociones Geométricas (Figuras): Formas cuadrada, rectangular, triangular, circular. Reconocimiento, denominación y reproducción.",
+          "question": "Un triángulo 🔺 es una figura geométrica que siempre tiene exactamente tres lados rectos y tres puntas.",
+          "explanation": "¡Excelente! Los triángulos son figuras muy especiales porque tienen tres lados y tres esquinas. ¡Sigue así, pequeño matemático!",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 14,
+        "cuestionario": 3,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "Nociones Geométricas (Figuras): Formas cuadrada, rectangular, triangular, circular. Reconocimiento, denominación y reproducción.",
+          "question": "Imagina que tienes una figura con cuatro lados iguales y cuatro esquinas iguales. ¿Qué figura es?",
+          "explanation": "¡Lo lograste! El cuadrado 🟦 es el campeón de los lados iguales. Siempre tiene sus cuatro lados del mismo tamaño.",
+          "type": "multiple_choice",
+          "options": [
+            "Un círculo 🟡",
+            "Un rectángulo 📏",
+            "Un triángulo 🔺",
+            "Un cuadrado 🟦"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 15,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "Denominación oral y escrita de los números, cardinalidad, conteo con distintas escalas y estimación.",
+          "question": "Si tienes 5 manzanas 🍎 y tu amigo tiene 5 peras 🍐, ¿qué podemos decir de estas colecciones?",
+          "explanation": "¡Muy bien! Cuando dos grupos tienen la misma cantidad de elementos, decimos que son colecciones equivalentes, aunque las frutas sean distintas.",
+          "type": "multiple_choice",
+          "options": [
+            "El amigo tiene más frutas 🍐",
+            "No se pueden comparar 🚫",
+            "Tú tienes más frutas 🍎",
+            "Las colecciones son equivalentes ⚖️"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 16,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Comparación de colecciones según el número de elementos y agrupamiento de colecciones equivalentes.",
+          "question": "En una caja hay 8 lápices ✏️ y en otra hay 12 lápices ✏️. ¿Cuál de estas frases es correcta?",
+          "explanation": "¡Muy bien! Comparar cantidades nos ayuda a saber dónde hay más o menos elementos. Aquí vimos que 12 es mayor que 8.",
+          "type": "multiple_choice",
+          "options": [
+            "La primera caja tiene más lápices ✏️",
+            "No podemos saber cuál tiene más ✏️",
+            "La segunda caja tiene más lápices ✏️",
+            "Ambas cajas tienen la misma cantidad ✏️"
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 17,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Comparación de colecciones según el número de elementos y agrupamiento de colecciones equivalentes.",
+          "question": "Al contar los pajaritos 🐦 en un árbol, el número que nos dice cuántos hay en total se llama cardinalidad.",
+          "explanation": "¡Exacto! La cardinalidad es simplemente el número que nos indica cuántos objetos hay en un grupo. ¡Sigue así, campeón!",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 18,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "Denominación oral y escrita de los números, cardinalidad, conteo con distintas escalas y estimación.",
+          "question": "Al contar de dos en dos los botones 🔘 de una camisa, el orden correcto es 2, 4, 6, 8, 10.",
+          "explanation": "¡Excelente trabajo! Contar de dos en dos es una forma muy divertida y rápida de agrupar números. ¡Sigue practicando así!",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 19,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Comparación de colecciones según el número de elementos y agrupamiento de colecciones equivalentes.",
+          "question": "Si ves muchos pollitos 🐥 juntos y quieres saber cuántos hay sin contarlos uno por uno, ¿qué estás haciendo?",
+          "explanation": "¡Excelente! Cuando tratamos de adivinar una cantidad sin contar de a uno, estamos haciendo una estimación. ¡Es como un juego de adivinanzas!",
+          "type": "multiple_choice",
+          "options": [
+            "Una estimación 🧐",
+            "Una resta rápida ➖",
+            "Una suma larga ➕",
+            "Un conteo exacto 🔢"
+          ],
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 20,
+        "cuestionario": 5,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "Clasificación de figuras según lados curvos o rectos. Reconocimiento de líneas abiertas, cerradas, curvas, rectas, regiones y fronteras.",
+          "question": "Si dibujamos una figura con lados totalmente rectos, como un cuadrado 🟦, ¿qué nombre recibe el borde que la rodea?",
+          "explanation": "¡Muy bien! El borde de una figura es su frontera. Es como la valla que rodea un jardín.",
+          "type": "multiple_choice",
+          "options": [
+            "Región interior 🏠",
+            "Punto central 📍",
+            "Línea abierta 〰️",
+            "Frontera 🚧"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 21,
+        "cuestionario": 5,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "Clasificación de figuras según lados curvos o rectos. Reconocimiento de líneas abiertas, cerradas, curvas, rectas, regiones y fronteras.",
+          "question": "Si tienes una moneda 🪙 y dibujas su borde en una hoja, ¿qué tipo de línea has trazado?",
+          "explanation": "¡Excelente pregunta! Al rodear la moneda, el trazo vuelve al mismo punto inicial sin dejar huecos. Esto crea una forma cerrada muy especial.",
+          "type": "multiple_choice",
+          "options": [
+            "Una línea abierta 〰️",
+            "Una línea recta ➖",
+            "Una línea curva cerrada ⭕",
+            "Una línea quebrada ⚡"
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 22,
+        "cuestionario": 5,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "Clasificación de figuras según lados curvos o rectos. Reconocimiento de líneas abiertas, cerradas, curvas, rectas, regiones y fronteras.",
+          "question": "Una línea que empieza en un punto y termina en otro diferente, sin cerrarse, es una línea abierta 〰️",
+          "explanation": "¡Excelente! Si la línea no se une al principio, queda abierta como un camino que no termina en círculo.",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 23,
+        "cuestionario": 5,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Mediciones: Nociones de longitud y distancia. Unidades no convencionales y convencionales (metro, medio metro y regla graduada).",
+          "question": "El largo de un lápiz nuevo ✏️ mide exactamente 15 centímetros usando una regla graduada 📏",
+          "explanation": "¡Muy bien! Medir es comparar el objeto con nuestra regla. Si el lápiz llega hasta el número 15, esa es su longitud total.",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 24,
+        "cuestionario": 5,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Mediciones: Nociones de longitud y distancia. Unidades no convencionales y convencionales (metro, medio metro y regla graduada).",
+          "question": "Para medir el largo de tu cuaderno 📓 usando una regla graduada 📏, ¿desde qué número debemos empezar a contar?",
+          "explanation": "¡Genial! Siempre empezamos desde el cero para que nuestra medida sea correcta y exacta.",
+          "type": "multiple_choice",
+          "options": [
+            "Desde el final de la regla 🏁",
+            "Desde el número 0 0️⃣",
+            "Desde el número 1 ☝️",
+            "Desde el número 10 🔟"
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 25,
+        "cuestionario": 6,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "Equivalencias entre los distintos órdenes (descomposición aditiva) y escrituras equivalentes de un número.",
+          "question": "Si tenemos el número 35, ¿cuál de estas formas muestra correctamente su descomposición en dieces y unos? 🔢",
+          "explanation": "¡Muy bien! Descomponer un número es como desarmar un juguete para ver sus piezas. El 35 tiene tres grupos de diez y cinco unidades sueltas.",
+          "type": "multiple_choice",
+          "options": [
+            "3 dieces y 5 unos 🔟",
+            "5 dieces y 3 unos 🖐️",
+            "3 dieces y 50 unos 🍬",
+            "30 dieces y 5 unos 🎈"
+          ],
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 26,
+        "cuestionario": 6,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "Equivalencias entre los distintos órdenes (descomposición aditiva) y escrituras equivalentes de un número.",
+          "question": "Si tenés 6 paquetes de 10 figuritas ⚽ y 7 figuritas sueltas, ¿cuántas figuritas tenés en total? 🔢",
+          "explanation": "¡Muy bien! Para saber el total, sumamos los 6 grupos de diez (que son 60) más las 7 unidades. ¡Es como armar un rompecabezas con números!",
+          "type": "multiple_choice",
+          "options": [
+            "76 figuritas ⚽",
+            "67 figuritas ⚽",
+            "13 figuritas ⚽",
+            "607 figuritas ⚽"
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 27,
+        "cuestionario": 6,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Encuadramiento de un número entre decenas y relación de orden (mayor, igual, menor, anterior, posterior).",
+          "question": "El número 42 está ubicado entre las decenas 40 y 50. 🐢",
+          "explanation": "¡Excelente observación! Los números viven en una recta numérica y siempre tienen vecinos. El 42 es un poquito más grande que 40, pero más pequeño que 50.",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 28,
+        "cuestionario": 6,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Encuadramiento de un número entre decenas y relación de orden (mayor, igual, menor, anterior, posterior).",
+          "question": "El número 81 es mayor que el número 79. ☀️",
+          "explanation": "¡Excelente trabajo! Comparar números es como ver quién tiene más caramelos en su bolsita. El 81 está después del 79 en la serie numérica.",
+          "type": "true_false",
+          "correctAnswer": true
+        }
+      },
+      {
+        "index": 29,
+        "cuestionario": 6,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Encuadramiento de un número entre decenas y relación de orden (mayor, igual, menor, anterior, posterior).",
+          "question": "Si un conejo 🐰 salta desde el número 28, ¿cuál es el número que sigue inmediatamente después? 🔢",
+          "explanation": "¡Casi lo tienes! El número que sigue es el que está justo a la derecha en nuestra fila de números. Después del 28, siempre viene el 29.",
+          "type": "multiple_choice",
+          "options": [
+            "27 🥕",
+            "38 🐾",
+            "29 🥬",
+            "30 🌻"
+          ],
+          "correctAnswer": 2
+        }
+      }
+    ]
+  },
+  {
+    "persona": "secundario-historia",
+    "timestamp": "2026-11-30T16:47:09.760Z",
+    "findings": [
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 2,
+        "justification": "La descripción («organiza la información para presentar sus hallazgos finales») corresponde a las conclusiones y no a la sistematización, que el programa nombra por separado.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 5,
+        "justification": "Pide el nombre de una «política» y acepta «Justicialismo» (la doctrina) y «Justicia social» (una de sus banderas), cuando «Estado de bienestar» o «Estado benefactor» también serían defendibles.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 7,
+        "justification": "Los tres distractores («Estado de bienestar», «gobierno parlamentario», «democracia participativa») no tienen relación con la tutela militar y se descartan sin saber el tema.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 9,
+        "justification": "Tres distractores (consensos parlamentarios, fortalecimiento de partidos, pluralismo político) son lo opuesto a una junta militar.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 10,
+        "justification": "Los distractores («elecciones libres», «subordinación a la industria pesada», «fomento de movimientos obreros») son absurdos para las oligarquías de los 30.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 14,
+        "justification": "Tres distractores («alianza democrática para derrocar al gobierno central», «autonomía absoluta», «desaparición de las oligarquías por reforma agraria») son absurdos, y la pregunta repite la 10.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 17,
+        "justification": "Tres distractores (abdicación voluntaria para una monarquía parlamentaria, alianza con la Entente para modernizar la industria, campesinos a favor de la propiedad privada) no son errores típicos de un alumno.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 21,
+        "justification": "Los distractores («idénticos», «verdad absoluta e incuestionable», «reemplaza la investigación») son caricaturas, y la correcta presenta «memoria subjetiva» como dato.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 24,
+        "justification": "El enunciado nombra «sitios de memoria» y sólo se acepta «lugares de memoria», con lo que un alumno que responde con el término del enunciado queda mal.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 26,
+        "justification": "La respuesta («desempleo») es casi tautológica con «pérdida de empleos» y la lista acepta «exclusión social» y «precarización laboral», que son conceptos distintos.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 28,
+        "justification": "Los distractores («aumento sostenido de salarios reales», «economía autárquica exclusivamente agrícola», «subsidios a la industria») no son errores plausibles sobre la valorización financiera.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 29,
+        "justification": "Tres distractores (debates abiertos en los medios, consejos vecinales, fortalecer sindicatos) son lo contrario de una dictadura.",
+        "source": "model"
+      }
+    ],
+    "summary": "EVALUADOR EXTERNO (agente-externo): los hallazgos del modelo los puso otro agente leyendo el JSON a ciegas, no la API de Claude.\n\nCuestionario de Historia 4to Año (30 preguntas): todos los temas están en el programa, los datos duros son correctos y 18 de 30 preguntas no tienen hallazgos. El defecto que queda es el de los distractores de relleno en las opciones múltiples (opciones opuestas al tema o caricaturas), 8 de los 12 hallazgos. Los otros 4 son short_answer cuya respuesta no es única o ya está en el enunciado (2, 5, 24, 26). Además, las preguntas 11 y 12 se pisan, porque el enunciado de la 12 («Además del azúcar») revela la respuesta de la 11, y 10 y 14 repiten el mismo contenido.",
+    "kind": "run",
+    "model": "externo:agente-externo",
+    "effort": "n/a",
+    "questionCount": 30,
+    "dimensionsEvaluated": [
+      "adecuacion_nivel",
+      "correccion_disciplinar",
+      "calidad_distractores",
+      "adecuacion_programa"
+    ],
+    "evidence": "generated",
+    "evidenceCounts": {
+      "real": 0,
+      "synthetic": 0
+    },
+    "generationCacheKey": null,
+    "costUsd": 0,
+    "droppedFindings": 0,
+    "modo": "externo",
+    "costoGeminiUsd": 0,
+    "costoClaudeUsd": 0,
+    "errores": [],
+    "preguntas": [
+      {
+        "index": 0,
+        "cuestionario": 1,
+        "materia": "Historia",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Formulación de interrogantes e hipótesis, búsqueda, selección, análisis, sistematización y conclusiones sobre problemas sociales.",
+          "question": "Al investigar un proceso social, el historiador formula una suposición tentativa que busca confirmar o refutar mediante el análisis de fuentes. ¿Cómo se denomina técnicamente a esta suposición?",
+          "explanation": "La hipótesis es el pilar de la investigación histórica, pues guía la búsqueda de evidencias. Sin ella, el historiador solo acumularía datos sin un hilo conductor que dé sentido a su análisis.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "hipótesis"
+          ]
+        }
+      },
+      {
+        "index": 1,
+        "cuestionario": 1,
+        "materia": "Historia",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "Historia como materia y como conocimiento. Corrientes historiográficas: microhistoria, microanálisis, historia cultural. Historiografía argentina.",
+          "question": "Si un investigador decide analizar la mentalidad de una sociedad a través de sus festividades, creencias y expresiones artísticas en lugar de enfocarse solo en la política o la economía, ¿qué corriente historiográfica está aplicando?",
+          "explanation": "La historia cultural se centra en los significados, las representaciones y las prácticas simbólicas de los grupos humanos. Es una herramienta poderosa para entender cómo las personas le dieron sentido a su mundo en diferentes épocas.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "historia cultural"
+          ]
+        }
+      },
+      {
+        "index": 2,
+        "cuestionario": 1,
+        "materia": "Historia",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Formulación de interrogantes e hipótesis, búsqueda, selección, análisis, sistematización y conclusiones sobre problemas sociales.",
+          "question": "Tras recolectar y analizar diversas fuentes primarias sobre un conflicto social, el historiador organiza la información para presentar sus hallazgos finales. ¿Qué etapa del proceso de investigación se describe?",
+          "explanation": "La sistematización es el paso donde el historiador ordena lógicamente los datos obtenidos para construir una argumentación coherente. Es el momento donde la investigación cobra forma y se transforma en un conocimiento comunicable.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "sistematización"
+          ]
+        }
+      },
+      {
+        "index": 3,
+        "cuestionario": 1,
+        "materia": "Historia",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "Historia como materia y como conocimiento. Corrientes historiográficas: microhistoria, microanálisis, historia cultural. Historiografía argentina.",
+          "question": "Un investigador decide estudiar la vida cotidiana de una pequeña aldea campesina durante el siglo XVIII, analizando los registros parroquiales y los juicios locales para comprender las dinámicas sociales a escala reducida. ¿Qué corriente historiográfica está aplicando?",
+          "explanation": "La microhistoria se caracteriza por reducir la escala de observación para analizar procesos sociales complejos a través de casos particulares. Es una herramienta poderosa para evitar generalizaciones excesivas.",
+          "type": "multiple_choice",
+          "options": [
+            "Positivismo histórico",
+            "Microhistoria",
+            "Historia económica",
+            "Historia cultural"
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 4,
+        "cuestionario": 1,
+        "materia": "Historia",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Formulación de interrogantes e hipótesis, búsqueda, selección, análisis, sistematización y conclusiones sobre problemas sociales.",
+          "question": "Al iniciar una investigación sobre un problema social, el historiador debe definir claramente qué aspecto del pasado desea comprender. ¿Cómo se denomina al enunciado breve que guía la búsqueda de información y que el historiador intenta responder al finalizar su trabajo?",
+          "explanation": "El problema de investigación es el motor del trabajo histórico. Sin una pregunta clara, la búsqueda de fuentes se vuelve errática y carente de sentido crítico.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "problema de investigación",
+            "pregunta de investigación"
+          ]
+        }
+      },
+      {
+        "index": 5,
+        "cuestionario": 2,
+        "materia": "Historia",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "El modelo de sustitución de importaciones (ISI). Los proyectos políticos: el peronismo. De la Revolución Libertadora a la Revolución Argentina.",
+          "question": "Durante el periodo del peronismo, ¿cómo se denominó a la política que buscaba mejorar las condiciones de vida de los trabajadores mediante la intervención estatal en la economía?",
+          "explanation": "Identificar los pilares del peronismo permite entender la transformación social de la época. Recuerda que la justicia social fue un eje central de su plataforma política.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "Justicialismo",
+            "Justicia social"
+          ]
+        }
+      },
+      {
+        "index": 6,
+        "cuestionario": 2,
+        "materia": "Historia",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "El modelo de sustitución de importaciones (ISI). Los proyectos políticos: el peronismo. De la Revolución Libertadora a la Revolución Argentina.",
+          "question": "Tras la caída del gobierno peronista en 1955, se inició un periodo caracterizado por la proscripción política y la inestabilidad institucional. ¿Qué nombre recibió el golpe de Estado que derrocó a Juan Domingo Perón?",
+          "explanation": "Analizar la sucesión de gobiernos en este periodo ayuda a comprender la fragilidad democrática. Es clave distinguir entre los procesos de interrupción del orden constitucional.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "Revolución Libertadora"
+          ]
+        }
+      },
+      {
+        "index": 7,
+        "cuestionario": 2,
+        "materia": "Historia",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "La conflictiva construcción de sociedades democráticas. Democracias, dictaduras y formas landmarks de gobierno en América Latina.",
+          "question": "Un texto analiza la inestabilidad en América Latina señalando que, a mediados del siglo XX, las Fuerzas Armadas asumieron roles de tutela sobre el poder civil. ¿Cuál es el concepto que define a este tipo de intervención?",
+          "explanation": "El fenómeno de los golpes de Estado en América Latina no fue aislado, sino parte de una dinámica regional de control político. Reflexionar sobre esto nos permite entender la debilidad de las instituciones democráticas de aquel entonces.",
+          "type": "multiple_choice",
+          "options": [
+            "Estado de bienestar",
+            "Gobierno parlamentario",
+            "Autoritarismo militar",
+            "Democracia participativa"
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 8,
+        "cuestionario": 2,
+        "materia": "Historia",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "El modelo de sustitución de importaciones (ISI). Los proyectos políticos: el peronismo. De la Revolución Libertadora a la Revolución Argentina.",
+          "question": "En 1966, un nuevo golpe de Estado instauró un régimen autodenominado como un proyecto de transformación profunda del Estado y la sociedad. ¿Cómo se llamó este proceso político?",
+          "explanation": "Este periodo marcó un intento de modernización autoritaria que se diferenciaba de las intervenciones anteriores. Es importante reconocer cómo cada golpe buscaba justificar su legitimidad de formas distintas.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "Revolución Argentina"
+          ]
+        }
+      },
+      {
+        "index": 9,
+        "cuestionario": 2,
+        "materia": "Historia",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "La conflictiva construcción de sociedades democráticas. Democracias, dictaduras y formas landmarks de gobierno en América Latina.",
+          "question": "Un texto analiza la inestabilidad política en América Latina y menciona que, en ciertos periodos, los gobiernos civiles eran desplazados por juntas militares que justificaban su accionar bajo la Doctrina de Seguridad Nacional. ¿Qué característica define principalmente a este tipo de régimen?",
+          "explanation": "Es vital diferenciar entre regímenes democráticos y autoritarios. La Doctrina de Seguridad Nacional fue un pilar ideológico en las dictaduras latinoamericanas de la segunda mitad del siglo XX.",
+          "type": "multiple_choice",
+          "options": [
+            "La búsqueda de consensos parlamentarios para la aprobación de leyes sociales.",
+            "El fortalecimiento de los partidos políticos tradicionales y la alternancia electoral.",
+            "La suspensión de garantías constitucionales y la centralización del poder militar.",
+            "La promoción de la participación ciudadana activa y el pluralismo político."
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 10,
+        "cuestionario": 3,
+        "materia": "Historia",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "La conflictiva construcción de sociedades democráticas. La crisis del '30 y nuevo pacto de dominación entre las oligarquías regionales durante la fase de Intervención Estatal conservadora.",
+          "question": "En el contexto de la crisis de 1930, las oligarquías regionales en Argentina buscaron asegurar su supervivencia política. ¿Cuál de las siguientes acciones caracteriza mejor este nuevo pacto de dominación?",
+          "explanation": "Las élites regionales comprendieron que para mantener sus privilegios debían integrarse al esquema de poder nacional, evitando conflictos directos con el gobierno central. Esta estrategia les permitió conservar el control de los recursos y la administración local durante la década infame.",
+          "type": "multiple_choice",
+          "options": [
+            "La promoción de elecciones libres para legitimar a los nuevos líderes provinciales.",
+            "La subordinación total de los intereses locales a las demandas de la industria pesada.",
+            "La alianza con el gobierno central para garantizar el orden y la estabilidad política.",
+            "El fomento de movimientos obreros para presionar por mayores reformas sociales locales."
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 11,
+        "cuestionario": 3,
+        "materia": "Historia",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Azúcar, petróleo y nuevas políticas fiscales en Salta. Influencia de la política nacional a nivel local.",
+          "question": "Un informe histórico señala que en Salta, durante la década de 1930, la economía provincial se vio profundamente afectada por la reorientación de las políticas fiscales nacionales. ¿Qué sector productivo fue el principal eje de esta transformación económica?",
+          "explanation": "La economía salteña dependía fuertemente de la producción azucarera, la cual fue objeto de nuevas regulaciones y políticas fiscales nacionales. Comprender este vínculo es clave para analizar cómo las decisiones tomadas en Buenos Aires impactaban directamente en la estructura productiva de las provincias.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "azucarero",
+            "azucar",
+            "industria azucarera"
+          ]
+        }
+      },
+      {
+        "index": 12,
+        "cuestionario": 3,
+        "materia": "Historia",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Azúcar, petróleo y nuevas políticas fiscales en Salta. Influencia de la política nacional a nivel local.",
+          "question": "Además del azúcar, ¿qué otro recurso natural se convirtió en un pilar estratégico para la economía de Salta y su relación con el Estado nacional durante este periodo?",
+          "explanation": "El petróleo comenzó a ganar relevancia como un recurso estratégico nacional, lo que llevó a una mayor intervención estatal en las zonas de extracción salteñas. Este proceso muestra cómo los recursos naturales definieron la relación entre la provincia y el gobierno central.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "petroleo",
+            "hidrocarburos"
+          ]
+        }
+      },
+      {
+        "index": 13,
+        "cuestionario": 3,
+        "materia": "Historia",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Azúcar, petróleo y nuevas políticas fiscales en Salta. Influencia de la política nacional a nivel local.",
+          "question": "Durante la década de 1930, el Estado nacional implementó una serie de medidas para centralizar la recaudación. ¿Cómo se denomina el proceso mediante el cual se modificó la distribución de ingresos entre el Estado central y las provincias?",
+          "explanation": "Este proceso es clave para entender la pérdida de autonomía financiera de las provincias. Reflexionar sobre esto ayuda a visualizar cómo el Estado nacional consolidó su poder frente a las economías regionales.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "coparticipación federal",
+            "la coparticipación federal",
+            "coparticipación"
+          ]
+        }
+      },
+      {
+        "index": 14,
+        "cuestionario": 3,
+        "materia": "Historia",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "La conflictiva construcción de sociedades democráticas. La crisis del '30 y nuevo pacto de dominación entre las oligarquías regionales durante la fase de Intervención Estatal conservadora.",
+          "question": "Un análisis historiográfico sostiene que la intervención estatal conservadora tras 1930 buscó estabilizar el orden social. ¿Cuál de las siguientes opciones describe mejor la relación entre las oligarquías regionales y el gobierno central en este periodo?",
+          "explanation": "La relación entre el centro y la periferia es un eje central en nuestra historia. Es vital identificar cómo las élites locales negociaron su supervivencia política bajo un esquema de subordinación al poder central.",
+          "type": "multiple_choice",
+          "options": [
+            "Una alianza democrática entre partidos provinciales para derrocar al gobierno central y establecer un sistema parlamentario regional.",
+            "Una autonomía absoluta de las provincias frente a las decisiones económicas tomadas por el gobierno nacional en Buenos Aires.",
+            "Un pacto de subordinación donde las élites locales aceptaron el control central a cambio de protección para sus intereses productivos.",
+            "La total desaparición de las oligarquías regionales debido a la implementación de políticas de reforma agraria radical por el Estado."
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 15,
+        "cuestionario": 4,
+        "materia": "Historia",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Estados Unidos: Taylorismo y Fordismo. La crisis capitalista de 1930. Los totalitarismos: Italia y Alemania. La Guerra Civil Española. Keynesianismo.",
+          "question": "Tras la Gran Depresión de 1930, un autor sostiene que el Estado debe intervenir activamente en la economía para estimular la demanda agregada y reducir el desempleo. ¿Qué nombre recibe esta corriente de pensamiento económico que cuestiona la autorregulación del mercado?",
+          "explanation": "El keynesianismo propone que, en momentos de crisis, el mercado no se corrige solo. La inversión pública se vuelve necesaria para reactivar el consumo y la producción, marcando un giro respecto al liberalismo clásico.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "Keynesianismo"
+          ]
+        }
+      },
+      {
+        "index": 16,
+        "cuestionario": 4,
+        "materia": "Historia",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Estados Unidos: Taylorismo y Fordismo. La crisis capitalista de 1930. Los totalitarismos: Italia y Alemania. La Guerra Civil Española. Keynesianismo.",
+          "question": "Un documento histórico describe el ascenso de un régimen político caracterizado por el culto al líder, el control total de la vida pública y privada, y la supresión violenta de la oposición política en la Alemania de entreguerras. ¿Qué concepto define mejor a este tipo de organización estatal?",
+          "explanation": "Los totalitarismos se distinguen por la anulación de las libertades individuales y la movilización constante de la sociedad bajo una ideología única. Es vital no confundirlos con regímenes autoritarios tradicionales que no buscaban la movilización masiva.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "Totalitarismo"
+          ]
+        }
+      },
+      {
+        "index": 17,
+        "cuestionario": 4,
+        "materia": "Historia",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "La crisis del consenso liberal. El contexto de la Primera Guerra Mundial. La Revolución Rusa.",
+          "question": "En el contexto de la Revolución Rusa, ¿cuál de los siguientes factores explica mejor la radicalización de los bolcheviques hacia octubre de 1917?",
+          "explanation": "La incapacidad del Gobierno Provisional para resolver la crisis económica y la persistencia en la participación en la Primera Guerra Mundial fueron determinantes para que los bolcheviques ganaran apoyo popular con su consigna de 'Paz, Pan y Tierra'.",
+          "type": "multiple_choice",
+          "options": [
+            "La decisión de los zares de abdicar voluntariamente para instaurar una monarquía parlamentaria moderna.",
+            "La alianza inmediata con las potencias de la Triple Entente para modernizar la industria rusa.",
+            "El fracaso del Gobierno Provisional en retirar a Rusia de la Primera Guerra Mundial y la crisis alimentaria.",
+            "El apoyo incondicional de los sectores campesinos a la propiedad privada de la tierra tras la reforma agraria."
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 18,
+        "cuestionario": 4,
+        "materia": "Historia",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Estados Unidos: Taylorismo y Fordismo. La crisis capitalista de 1930. Los totalitarismos: Italia y Alemania. La Guerra Civil Española. Keynesianismo.",
+          "question": "La crisis de 1930 en Estados Unidos tuvo repercusiones globales debido a la interdependencia financiera. ¿Qué evento marcó el inicio simbólico y económico de este proceso de colapso bursátil?",
+          "explanation": "El crack de la Bolsa de Nueva York en 1929 desencadenó una reacción en cadena que afectó a los bancos y al comercio internacional. Entender este punto es clave para analizar cómo una crisis financiera se convirtió en una crisis social y productiva mundial.",
+          "type": "multiple_choice",
+          "options": [
+            "El colapso de la producción agrícola debido a una sequía prolongada en el Medio Oeste estadounidense.",
+            "La implementación de políticas proteccionistas extremas que cerraron totalmente el comercio con Asia.",
+            "La firma del Tratado de Versalles que impuso reparaciones impagables a las naciones europeas.",
+            "El desplome de los valores en la Bolsa de Wall Street que provocó el pánico financiero generalizado."
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 19,
+        "cuestionario": 4,
+        "materia": "Historia",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Estados Unidos: Taylorismo y Fordismo. La crisis capitalista de 1930. Los totalitarismos: Italia y Alemania. La Guerra Civil Española. Keynesianismo.",
+          "question": "Un texto de la época describe un sistema de producción industrial caracterizado por la cadena de montaje, la especialización extrema de tareas y la producción en serie para un mercado de consumo masivo. ¿Cómo se denomina este modelo de organización del trabajo implementado inicialmente en la industria automotriz estadounidense?",
+          "explanation": "El fordismo transformó la producción industrial al integrar la línea de montaje con salarios que permitían a los obreros consumir los bienes que producían. Es fundamental distinguir este modelo de la organización científica del trabajo previa.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "Fordismo"
+          ]
+        }
+      },
+      {
+        "index": 20,
+        "cuestionario": 5,
+        "materia": "Historia",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "La memoria histórica y el debate sobre el pasado reciente.",
+          "question": "Un texto analiza cómo las sociedades procesan los traumas del pasado reciente y cómo estos recuerdos son disputados por diferentes actores sociales. ¿Qué concepto central de la teoría histórica describe este fenómeno de construcción social del recuerdo?",
+          "explanation": "La memoria histórica no es un archivo estático, sino un campo de batalla político y social. Comprender esto es clave para analizar cómo las sociedades enfrentan su pasado reciente.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "memoria histórica",
+            "memoria colectiva"
+          ]
+        }
+      },
+      {
+        "index": 21,
+        "cuestionario": 5,
+        "materia": "Historia",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "La memoria histórica y el debate sobre el pasado reciente.",
+          "question": "Al estudiar el pasado reciente, diversos sectores sociales proponen interpretaciones contrapuestas sobre los mismos hechos. ¿Cuál de las siguientes opciones describe mejor la relación entre historia y memoria en este contexto?",
+          "explanation": "La historia busca una reconstrucción crítica y documentada, mientras que la memoria es una vivencia subjetiva y presente. Ambas se necesitan, pero cumplen funciones sociales distintas.",
+          "type": "multiple_choice",
+          "options": [
+            "La memoria reemplaza totalmente la necesidad de investigar archivos históricos.",
+            "La historia y la memoria son procesos idénticos y sin diferencias.",
+            "La historia es una reconstrucción crítica, mientras la memoria es subjetiva.",
+            "La memoria es siempre una verdad histórica absoluta e incuestionable."
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 22,
+        "cuestionario": 5,
+        "materia": "Historia",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Historia como materia y como conocimiento. Corrientes historiográficas: microhistoria, microanálisis, historia cultural. Historiografía argentina.",
+          "question": "Un fragmento académico afirma: 'En lugar de analizar las grandes estructuras económicas o políticas, esta corriente prefiere observar la vida cotidiana de un individuo o una pequeña comunidad para comprender procesos más amplios'. ¿A qué enfoque historiográfico hace referencia?",
+          "explanation": "La microhistoria permite observar el 'zoom' en la historia. Al estudiar lo pequeño, podemos entender mejor las lógicas sociales que a veces se pierden en los grandes relatos.",
+          "type": "multiple_choice",
+          "options": [
+            "Historia económica",
+            "Historia cultural",
+            "Microhistoria",
+            "Positivismo histórico"
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 23,
+        "cuestionario": 5,
+        "materia": "Historia",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "La memoria histórica y el debate sobre el pasado reciente.",
+          "question": "En el debate sobre el pasado reciente, se observa que los testimonios de las víctimas y los documentos oficiales a menudo presentan versiones divergentes sobre los mismos sucesos. ¿Cuál es el desafío principal para el historiador al trabajar con estas fuentes?",
+          "explanation": "El desafío es integrar la subjetividad de la memoria con el rigor de la evidencia documental. No se trata de elegir una versión, sino de analizar por qué existen esas diferencias.",
+          "type": "multiple_choice",
+          "options": [
+            "Descartar los testimonios por ser subjetivos",
+            "Contrastar memorias y fuentes documentales",
+            "Priorizar siempre el documento oficial estatal",
+            "Aceptar la versión de la mayoría social"
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 24,
+        "cuestionario": 5,
+        "materia": "Historia",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "La memoria histórica y el debate sobre el pasado reciente.",
+          "question": "Al trabajar con el pasado reciente, los historiadores enfrentan el fenómeno de los 'sitios de memoria'. ¿Qué concepto se utiliza para describir los lugares físicos o simbólicos donde la sociedad cristaliza su recuerdo sobre eventos traumáticos?",
+          "explanation": "Estos lugares funcionan como anclajes para la memoria colectiva, permitiendo que el pasado no se pierda y siga siendo objeto de reflexión pública.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "lugares de memoria"
+          ]
+        }
+      },
+      {
+        "index": 25,
+        "cuestionario": 6,
+        "materia": "Historia",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "Dictadura militar y reorganización económica y social. Terrorismo de Estado y la justificación ideológica. Los derechos humanos.",
+          "question": "Un documento histórico sostiene que el terrorismo de Estado se justificó bajo la Doctrina de la Seguridad Nacional. ¿Qué concepto central definía a los opositores políticos bajo esta lógica?",
+          "explanation": "La Doctrina de la Seguridad Nacional fue el marco ideológico que permitió la represión sistemática. Identificar al enemigo interno como una amenaza a la nación era el pilar de esta justificación.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "enemigo interno",
+            "el enemigo interno"
+          ]
+        }
+      },
+      {
+        "index": 26,
+        "cuestionario": 6,
+        "materia": "Historia",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "La herencia de la dictadura militar: desindustrialización, estancamiento económico y endeudamiento externo. Cambios sociales.",
+          "question": "Un informe sobre la sociedad argentina de fines de los años 70 señala cambios profundos en la estructura social. ¿Qué fenómeno social se intensificó debido a la pérdida de empleos en el sector industrial?",
+          "explanation": "La desindustrialización no solo afectó a las empresas, sino que transformó la vida de los trabajadores, generando una mayor precarización y exclusión social en los sectores populares.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "desempleo",
+            "exclusión social",
+            "precarización laboral"
+          ]
+        }
+      },
+      {
+        "index": 27,
+        "cuestionario": 6,
+        "materia": "Historia",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "La herencia de la dictadura militar: desindustrialización, estancamiento económico y endeudamiento externo. Cambios sociales.",
+          "question": "Un texto analiza la política económica implementada desde 1976 y afirma que el objetivo principal fue la apertura comercial y la reducción del rol del Estado. ¿Qué proceso económico se consolidó como consecuencia directa de estas medidas en el sector fabril?",
+          "explanation": "Es fundamental comprender cómo las políticas de apertura y desregulación afectaron la estructura productiva. La desindustrialización fue el resultado de la falta de protección a la industria nacional frente a la competencia extranjera.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "desindustrialización",
+            "la desindustrialización"
+          ]
+        }
+      },
+      {
+        "index": 28,
+        "cuestionario": 6,
+        "materia": "Historia",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "Dictadura militar y reorganización económica y social. Terrorismo de Estado y la justificación ideológica. Los derechos humanos.",
+          "question": "Un documento de la época describe la implementación de un modelo económico basado en la valorización financiera. ¿Cuál de las siguientes opciones describe mejor el impacto de este modelo en la estructura productiva nacional?",
+          "explanation": "El modelo de valorización financiera priorizó la especulación sobre la inversión productiva, lo que resultó en un debilitamiento estructural de la capacidad industrial del país.",
+          "type": "multiple_choice",
+          "options": [
+            "El incremento sostenido de los salarios reales para fomentar el consumo masivo de bienes.",
+            "La consolidación de una economía autárquica basada exclusivamente en la producción agrícola.",
+            "El desplazamiento de capitales desde la actividad productiva hacia la especulación financiera.",
+            "El fortalecimiento del mercado interno mediante subsidios estatales a la industria nacional."
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 29,
+        "cuestionario": 6,
+        "materia": "Historia",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "La herencia de la dictadura militar: desindustrialización, estancamiento económico y endeudamiento externo. Cambios sociales.",
+          "question": "Un análisis historiográfico sobre la vida cotidiana durante la dictadura señala la implementación de un estricto control social. ¿Qué herramienta utilizaba el régimen para disciplinar a la población y evitar la organización colectiva?",
+          "explanation": "El control social se ejerció mediante el miedo y la censura, buscando desarticular cualquier forma de solidaridad o protesta que cuestionara el orden impuesto por la dictadura.",
+          "type": "multiple_choice",
+          "options": [
+            "La implementación de una política de censura y vigilancia constante sobre la vida pública.",
+            "La promoción de debates abiertos en los medios de comunicación sobre la realidad nacional.",
+            "El fomento de la participación ciudadana en consejos vecinales y centros de estudiantes.",
+            "El fortalecimiento de los sindicatos como mediadores entre el Estado y los trabajadores."
+          ],
+          "correctAnswer": 0
+        }
+      }
+    ]
+  },
+  {
+    "persona": "secundario-lengua",
+    "timestamp": "2026-11-30T16:47:09.760Z",
+    "findings": [
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 1,
+        "justification": "Se contesta recitando el manual (nombre del recurso de la pausa) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 2,
+        "justification": "Se contesta recitando el manual (nombre de los turnos de palabra) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 2,
+        "justification": "La respuesta («turnos de palabra») ya está en el enunciado («respetar los turnos de habla»).",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 3,
+        "justification": "Un dato estadístico no es un argumento de autoridad, pero la lista lo acepta junto con «argumento basado en datos» y «argumento objetivo».",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 5,
+        "justification": "Se contesta recitando el manual (nombre de la sección Introducción) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 6,
+        "justification": "Se contesta recitando el manual (definición de implicatura) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 6,
+        "justification": "Sólo se acepta «implicatura» y no «inferencia», que describe igual de bien «lo que el lector deduce a partir de las pistas».",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 7,
+        "justification": "Se contesta recitando el manual (nombre de la pregunta abierta) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 8,
+        "justification": "Los distractores («coherencia textual», «análisis sintáctico», «recurso literario») son relleno y la respuesta repite «técnica de lectura» del enunciado.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 9,
+        "justification": "Se contesta recitando el manual (diferencia entre ficción y no ficción) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 9,
+        "justification": "Tres distractores («siempre lenguaje poético», «evita conectores», «carece de narrador») son absurdos.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 10,
+        "justification": "Se contesta recitando el manual (nombre de la alteración temporal) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 10,
+        "justification": "Acepta «anacronía», «analepsis» y «prolepsis» como equivalentes, aunque las dos últimas son tipos particulares de la primera.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 11,
+        "justification": "Los distractores («respeto absoluto», «eliminar todo rastro de ficción», «reforzar la veracidad») son lo contrario de una parodia.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 12,
+        "justification": "Se contesta recitando el manual (definición de personificación) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 13,
+        "justification": "Los distractores («eliminar cualquier referencia al pasado», «transcripción literal», «registro formal») son absurdos.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 14,
+        "justification": "Se contesta recitando el manual (definición de ironía) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 17,
+        "justification": "La pregunta pide el tipo de subordinada «para explicar la causa», con lo que el enunciado ya dice «causal».",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 19,
+        "justification": "Se contesta recitando el manual (definición de jerarquización de la información) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 22,
+        "justification": "Se contesta recitando el manual (paso inicial de la investigación) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 22,
+        "justification": "«Paso inicial indispensable» admite otras respuestas defendibles (elegir el tema, formular el problema) y la lista acepta sólo planificación o selección de fuentes.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 23,
+        "justification": "Se contesta recitando el manual (criterio de fuente confiable) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 23,
+        "justification": "Los distractores («popularidad en redes», «extensión», «cantidad de imágenes») son relleno descartable.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 24,
+        "justification": "Se contesta recitando el manual (definición de escucha activa) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 25,
+        "justification": "Se contesta recitando el manual (definición de narrador omnisciente) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "major",
+        "questionIndex": 25,
+        "justification": "El enunciado ya dice «perspectiva omnisciente» y la correcta repite «omnisciente».",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 26,
+        "justification": "Se contesta recitando el manual (definición de superestructura) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 27,
+        "justification": "Se contesta recitando el manual (nombre de la complicación) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "major",
+        "questionIndex": 28,
+        "justification": "Se contesta recitando el manual (definición de antagonista) sin operar sobre ningún texto ni caso, y no mide comprensión.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "minor",
+        "questionIndex": 0,
+        "justification": "La frase evalúa una conclusión y muestra desacuerdo, con lo que «función expresiva» es defendible junto con la referencial.",
+        "source": "model"
+      }
+    ],
+    "summary": "EVALUADOR EXTERNO (agente-externo): los hallazgos del modelo los puso otro agente leyendo el JSON a ciegas, no la API de Claude.\n\nCuestionario de Lengua 4to Año (30 preguntas): todos los temas están en el programa y 7 de 30 preguntas no tienen hallazgos, entre ellas las que operan sobre un texto o frase dado (4, 15, 16, 18, 20, 21, 29). Hay 17 preguntas de recitado de definiciones sin caso que analizar, así que no todo el cuestionario es de memoria y no corresponde el critical de «cuestionario entero». El patrón que se repite es el de los distractores absurdos y el enunciado que contiene la respuesta (2, 8, 17, 25), y en los short_answer, las listas aceptadas que mezclan conceptos (3, 10, 22) o excluyen sinónimos (6).",
+    "kind": "run",
+    "model": "externo:agente-externo",
+    "effort": "n/a",
+    "questionCount": 30,
+    "dimensionsEvaluated": [
+      "adecuacion_nivel",
+      "correccion_disciplinar",
+      "calidad_distractores",
+      "adecuacion_programa"
+    ],
+    "evidence": "generated",
+    "evidenceCounts": {
+      "real": 0,
+      "synthetic": 0
+    },
+    "generationCacheKey": null,
+    "costUsd": 0,
+    "droppedFindings": 0,
+    "modo": "externo",
+    "costoGeminiUsd": 0,
+    "costoClaudeUsd": 0,
+    "errores": [],
+    "preguntas": [
+      {
+        "index": 0,
+        "cuestionario": 1,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "Escucha comprensiva y crítica y producción de textos orales.",
+          "question": "Durante una discusión grupal, un estudiante afirma: 'Los datos presentados son insuficientes para sostener esa conclusión'. ¿Qué función comunicativa predomina en esta intervención?",
+          "explanation": "La intervención busca evaluar la validez de la información. Al cuestionar la relación entre datos y conclusiones, el estudiante ejerce una escucha crítica y una participación activa en el debate.",
+          "type": "multiple_choice",
+          "options": [
+            "Función apelativa para convencer al grupo.",
+            "Función expresiva para mostrar desacuerdo.",
+            "Función metalingüística para definir conceptos.",
+            "Función referencial para validar la información."
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 1,
+        "cuestionario": 1,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "Escucha comprensiva y crítica y producción de textos orales.",
+          "question": "En el contexto de una exposición oral, ¿cómo se denomina al recurso que consiste en realizar una pausa estratégica para enfatizar un punto clave o permitir que la audiencia reflexione sobre lo expuesto?",
+          "explanation": "El manejo de los silencios es un recurso poderoso en la oratoria. Una pausa bien colocada no es un error, sino una herramienta para captar la atención y dar peso a las ideas.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "pausa dramática",
+            "silencio retórico"
+          ]
+        }
+      },
+      {
+        "index": 2,
+        "cuestionario": 1,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Conversación, discusión y debate sobre temas propios de las diferentes disciplinas. Participación individual activa.",
+          "question": "Al participar en un debate, un estudiante debe evitar la interrupción constante y respetar los turnos de habla. ¿Qué concepto regula esta norma de intercambio comunicativo?",
+          "explanation": "El respeto por los turnos de habla es la base de la cortesía lingüística y la eficacia en el debate. Sin esta organización, la comunicación se vuelve caótica y pierde su propósito argumentativo.",
+          "type": "multiple_choice",
+          "options": [
+            "Cohesión textual.",
+            "Principio de cooperación.",
+            "Registro formal.",
+            "Turnos de palabra."
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 3,
+        "cuestionario": 1,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "Escucha comprensiva y crítica y producción de textos orales.",
+          "question": "En una escucha crítica, cuando un oyente identifica que el emisor utiliza datos estadísticos para respaldar una afirmación, ¿qué tipo de argumento está reconociendo?",
+          "explanation": "Reconocer el tipo de argumento es vital para la comprensión crítica. Los argumentos basados en datos o hechos buscan objetividad y son pilares en cualquier discusión académica seria.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "argumento de autoridad",
+            "argumento basado en datos",
+            "argumento objetivo"
+          ]
+        }
+      },
+      {
+        "index": 4,
+        "cuestionario": 1,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Conversación, discusión y debate sobre temas propios de las diferentes disciplinas. Participación individual activa.",
+          "question": "En un debate, un participante utiliza la expresión 'Si bien entiendo tu punto sobre la economía, considero que el impacto social es prioritario'. ¿Qué estrategia discursiva está empleando para mantener la cortesía y la cohesión en el intercambio?",
+          "explanation": "Esta técnica permite reconocer la validez del argumento ajeno antes de introducir una perspectiva propia, lo cual es fundamental para una discusión constructiva y respetuosa.",
+          "type": "multiple_choice",
+          "options": [
+            "Refutación directa",
+            "Apelación a la autoridad",
+            "Generalización apresurada",
+            "Concesión argumentativa"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 5,
+        "cuestionario": 2,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "Lectura: Selección de textos según propósitos diversos: Textos narrativos ficcionales y no ficcionales. Textos expositivo-argumentativos: la monografía.",
+          "question": "En una monografía, el autor debe organizar la información de manera jerárquica. ¿Cuál es el nombre del apartado donde se presentan los objetivos, la metodología y la justificación del tema elegido?",
+          "explanation": "La estructura de la monografía es fundamental para la claridad académica. Identificar el apartado introductorio permite comprender el propósito y el alcance del trabajo de investigación.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "introduccion",
+            "introducción"
+          ]
+        }
+      },
+      {
+        "index": 6,
+        "cuestionario": 2,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "La entrevista y la encuesta. Estrategias de lectura. Aplicación de las estrategias adecuadas a cada texto. Análisis de implicaturas y establecimiento de inferencias.",
+          "question": "Al leer un texto narrativo, el lector debe distinguir entre la historia narrada y el discurso. ¿Qué concepto designa a la información que no se expresa explícitamente, pero que el lector deduce a partir de las pistas del texto?",
+          "explanation": "La capacidad de leer entre líneas es esencial para profundizar en la literatura. Las inferencias permiten reconstruir el sentido profundo que el autor sugiere sin enunciar directamente.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "implicatura",
+            "implicaturas"
+          ]
+        }
+      },
+      {
+        "index": 7,
+        "cuestionario": 2,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "La entrevista y la encuesta. Estrategias de lectura. Aplicación de las estrategias adecuadas a cada texto. Análisis de implicaturas y establecimiento de inferencias.",
+          "question": "En una entrevista periodística, el entrevistador busca obtener información específica. ¿Cómo se denomina al tipo de pregunta que permite al entrevistado desarrollar su respuesta con libertad, sin limitarse a un sí o un no?",
+          "explanation": "El dominio de las técnicas de entrevista mejora la calidad de la información recolectada. Las preguntas abiertas son herramientas clave para fomentar la reflexión y el detalle en el discurso del entrevistado.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "pregunta abierta",
+            "abierta"
+          ]
+        }
+      },
+      {
+        "index": 8,
+        "cuestionario": 2,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "La entrevista y la encuesta. Estrategias de lectura. Aplicación de las estrategias adecuadas a cada texto. Análisis de implicaturas y establecimiento de inferencias.",
+          "question": "Un estudiante lee un artículo científico para extraer datos estadísticos y luego lee un cuento fantástico para disfrutar de la trama. ¿Qué concepto define la adaptación de la técnica de lectura según la finalidad del lector?",
+          "explanation": "La lectura eficaz requiere flexibilidad. No se aborda un texto de la misma manera si buscamos información precisa que si buscamos una experiencia estética o recreativa.",
+          "type": "multiple_choice",
+          "options": [
+            "Estrategia de lectura",
+            "Coherencia textual",
+            "Análisis sintáctico",
+            "Recurso literario"
+          ],
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 9,
+        "cuestionario": 2,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "Lectura: Selección de textos según propósitos diversos: Textos narrativos ficcionales y no ficcionales. Textos expositivo-argumentativos: la monografía.",
+          "question": "Al comparar un artículo periodístico sobre un hecho real con un relato breve de ficción, ¿cuál es la diferencia fundamental en cuanto a la naturaleza de su contenido?",
+          "explanation": "Distinguir entre realidad y ficción es un pilar de la alfabetización crítica. Los textos no ficcionales se comprometen con la veracidad de los hechos, mientras que los ficcionales crean su propia lógica interna.",
+          "type": "multiple_choice",
+          "options": [
+            "El texto ficcional siempre utiliza lenguaje poético",
+            "El texto no ficcional evita el uso de conectores",
+            "El texto ficcional carece de narrador",
+            "El texto no ficcional se basa en hechos verificables"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 10,
+        "cuestionario": 3,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Historia y ficción. Ficcionalización de la historia. Ironía y parodia. Humor.",
+          "question": "En un relato donde se ficcionaliza un hecho histórico, el autor decide alterar la cronología de los sucesos para enfatizar la psicología del protagonista. ¿Cómo se denomina técnicamente a esta alteración del orden temporal en la narración?",
+          "explanation": "La alteración del orden cronológico es un recurso narrativo fundamental. Identificarlo nos permite comprender cómo el autor manipula el tiempo para construir sentido y profundidad en la ficción histórica.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "anacronía",
+            "analepsis",
+            "prolepsis"
+          ]
+        }
+      },
+      {
+        "index": 11,
+        "cuestionario": 3,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Historia y ficción. Ficcionalización de la historia. Ironía y parodia. Humor.",
+          "question": "Al analizar un texto que utiliza la parodia para cuestionar un evento histórico solemne, observamos que el autor emplea un tono burlesco para desmitificar a los próceres. ¿Qué efecto comunicativo busca principalmente este recurso?",
+          "explanation": "La parodia no es solo una imitación; es una herramienta crítica. Al desmitificar, el autor invita al lector a cuestionar las versiones oficiales de la historia mediante el humor.",
+          "type": "multiple_choice",
+          "options": [
+            "Establecer una relación de respeto absoluto hacia los personajes históricos.",
+            "Cuestionar la autoridad del discurso histórico mediante la ironía y el humor.",
+            "Eliminar cualquier rastro de ficción para presentar un informe periodístico.",
+            "Reforzar la veracidad histórica del relato original mediante la repetición."
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 12,
+        "cuestionario": 3,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "Literatura regional, nacional y del mundo: Selección de textos líricos, narrativos y teatrales por género y movimiento. Lectura, análisis, reflexión e interpretación de los textos seleccionados. Contextualización histórica y cultural.",
+          "question": "En la literatura lírica, cuando un autor emplea el 'yo lírico' para expresar una visión subjetiva sobre un paisaje regional, ¿qué nombre recibe el recurso que atribuye cualidades humanas a elementos de la naturaleza?",
+          "explanation": "La personificación es un recurso esencial en la lírica para conectar la emoción humana con el entorno. Reconocerlo es clave para interpretar la sensibilidad del autor hacia su región.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "personificación",
+            "prosopopeya"
+          ]
+        }
+      },
+      {
+        "index": 13,
+        "cuestionario": 3,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "Literatura regional, nacional y del mundo: Selección de textos líricos, narrativos y teatrales por género y movimiento. Lectura, análisis, reflexión e interpretación de los textos seleccionados. Contextualización histórica y cultural.",
+          "question": "Un texto teatral contemporáneo retoma un mito clásico pero lo traslada a un contexto urbano actual, utilizando un lenguaje coloquial y situaciones absurdas. ¿Qué concepto define mejor esta estrategia de reescritura?",
+          "explanation": "La reescritura de mitos permite dialogar con la tradición desde una perspectiva moderna. Es fundamental distinguir entre la simple copia y la apropiación creativa que transforma el sentido original.",
+          "type": "multiple_choice",
+          "options": [
+            "La eliminación de cualquier referencia al pasado para crear un mito nuevo.",
+            "La intertextualidad paródica que actualiza y resignifica el material clásico.",
+            "La transcripción literal de la obra original para preservar su pureza.",
+            "El uso de un registro formal para elevar el tono de la tragedia."
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 14,
+        "cuestionario": 3,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Historia y ficción. Ficcionalización de la historia. Ironía y parodia. Humor.",
+          "question": "En un cuento que ficcionaliza la vida de un personaje histórico, el narrador utiliza una voz que contradice constantemente los hechos documentados para generar un efecto cómico. ¿Cómo se denomina a esta figura que consiste en decir lo contrario de lo que se piensa o de lo que la realidad indica?",
+          "explanation": "La ironía es una herramienta poderosa en la literatura. Al usarla, el autor no solo busca la risa, sino que obliga al lector a leer entre líneas y descubrir la verdad oculta tras la burla.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "ironía"
+          ]
+        }
+      },
+      {
+        "index": 15,
+        "cuestionario": 4,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Presencia de subordinadas sustantivas, adjetivas y adverbiales para indicar causalidad y circunstancias. Estrategias discursivas: Ordenación secuenciada. Jerarquización de la información. Ejemplificación. Citas de autoridad.",
+          "question": "En el fragmento: \"Los científicos afirman que el cambio climático es irreversible\", ¿qué función cumple la oración subordinada sustantiva \"que el cambio climático es irreversible\"?",
+          "explanation": "Las subordinadas sustantivas funcionan como un sustantivo dentro de la oración principal. En este caso, la proposición completa actúa como el objeto directo del verbo principal, completando su sentido.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "objeto directo",
+            "objeto directo del verbo"
+          ]
+        }
+      },
+      {
+        "index": 16,
+        "cuestionario": 4,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Presencia de subordinadas sustantivas, adjetivas y adverbiales para indicar causalidad y circunstancias. Estrategias discursivas: Ordenación secuenciada. Jerarquización de la información. Ejemplificación. Citas de autoridad.",
+          "question": "Un texto expositivo incluye la siguiente frase: \"El fenómeno, el cual ha sido estudiado por expertos en la materia, presenta variaciones estacionales\". ¿Qué tipo de subordinada es \"el cual ha sido estudiado por expertos en la materia\"?",
+          "explanation": "Esta subordinada modifica al sustantivo \"fenómeno\", aportando una característica o información adicional sobre él. Por su función de modificar a un nombre, se clasifica como adjetiva.",
+          "type": "multiple_choice",
+          "options": [
+            "Subordinada adverbial causal",
+            "Subordinada adverbial circunstancial",
+            "Subordinada adjetiva",
+            "Subordinada sustantiva"
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 17,
+        "cuestionario": 4,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Presencia de subordinadas sustantivas, adjetivas y adverbiales para indicar causalidad y circunstancias. Estrategias discursivas: Ordenación secuenciada. Jerarquización de la información. Ejemplificación. Citas de autoridad.",
+          "question": "En un texto de divulgación científica se lee: \"Debido a que la presión atmosférica descendió bruscamente, se produjo una tormenta\". ¿Qué tipo de subordinada adverbial se utiliza para explicar la causa del fenómeno?",
+          "explanation": "Las subordinadas adverbiales causales introducen la razón o motivo de lo expresado en la oración principal. El conector \"debido a que\" es un claro indicador de esta relación lógica.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "causal",
+            "subordinada adverbial causal"
+          ]
+        }
+      },
+      {
+        "index": 18,
+        "cuestionario": 4,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Presencia de subordinadas sustantivas, adjetivas y adverbiales para indicar causalidad y circunstancias. Estrategias discursivas: Ordenación secuenciada. Jerarquización de la información. Ejemplificación. Citas de autoridad.",
+          "question": "Si un autor de un texto expositivo incluye la frase: \"Según el informe de la Organización Mundial de la Salud, la tasa de vacunación ha aumentado\", ¿qué estrategia discursiva está empleando?",
+          "explanation": "La mención de una fuente externa reconocida para respaldar una afirmación es una estrategia fundamental para otorgar validez y objetividad al discurso expositivo.",
+          "type": "multiple_choice",
+          "options": [
+            "Ordenación secuenciada",
+            "Jerarquización de la información",
+            "Ejemplificación",
+            "Cita de autoridad"
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 19,
+        "cuestionario": 4,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Presencia de subordinadas sustantivas, adjetivas y adverbiales para indicar causalidad y circunstancias. Estrategias discursivas: Ordenación secuenciada. Jerarquización de la información. Ejemplificación. Citas de autoridad.",
+          "question": "En un texto expositivo, ¿cómo se denomina a la estrategia que consiste en presentar una idea general y luego desglosarla en partes de menor importancia para organizar el contenido?",
+          "explanation": "La jerarquización permite organizar la información desde lo más relevante hacia los detalles secundarios, facilitando la comprensión del lector sobre el tema tratado.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "jerarquización",
+            "jerarquización de la información"
+          ]
+        }
+      },
+      {
+        "index": 20,
+        "cuestionario": 5,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q1",
+          "topic": "t1",
+          "topicName": "Planificación y selección de fuentes. Consistencia en el desarrollo argumentativo.",
+          "question": "En un debate escolar, un compañero interrumpe constantemente a los demás sin esperar a que terminen su idea. ¿Qué norma de la comunicación oral está vulnerando principalmente?",
+          "explanation": "La escucha activa y el respeto por los turnos de habla son fundamentales para el intercambio de ideas. Interrumpir impide la construcción colectiva del conocimiento y rompe la dinámica de diálogo.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "toma de turnos",
+            "turnos de habla",
+            "respeto de turnos"
+          ]
+        }
+      },
+      {
+        "index": 21,
+        "cuestionario": 5,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Actitudes de escucha y toma de turnos.",
+          "question": "Si al redactar un texto argumentativo, el autor introduce una premisa que contradice directamente su tesis central sin refutarla, ¿qué principio de la argumentación está fallando?",
+          "explanation": "La consistencia es el pilar de todo argumento sólido. Cuando las ideas se contradicen entre sí, el lector pierde la confianza en la tesis y el texto pierde su fuerza persuasiva.",
+          "type": "multiple_choice",
+          "options": [
+            "La riqueza del vocabulario",
+            "La selección de fuentes",
+            "La coherencia interna",
+            "La adecuación al registro"
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 22,
+        "cuestionario": 5,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "Planificación y selección de fuentes. Consistencia en el desarrollo argumentativo.",
+          "question": "Para realizar una investigación académica seria, ¿cuál es el paso inicial indispensable antes de comenzar a redactar el cuerpo del trabajo?",
+          "explanation": "La planificación es el mapa de tu escritura. Sin una búsqueda y selección previa de fuentes confiables, el texto carecerá de sustento teórico y rigor académico.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "planificación",
+            "planificación y selección de fuentes",
+            "selección de fuentes"
+          ]
+        }
+      },
+      {
+        "index": 23,
+        "cuestionario": 5,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "Planificación y selección de fuentes. Consistencia en el desarrollo argumentativo.",
+          "question": "Al evaluar la calidad de una fuente de información para un ensayo, ¿qué criterio es el más relevante para garantizar la validez de los argumentos?",
+          "explanation": "La autoridad y la fiabilidad de la fuente son vitales. No basta con que la información sea interesante; debe provenir de un ámbito que garantice su veracidad y rigor.",
+          "type": "multiple_choice",
+          "options": [
+            "La fiabilidad y autoridad del autor",
+            "La popularidad del tema en redes",
+            "La extensión del documento consultado",
+            "La cantidad de imágenes que contiene"
+          ],
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 24,
+        "cuestionario": 5,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "Planificación y selección de fuentes. Consistencia en el desarrollo argumentativo.",
+          "question": "En una mesa redonda, ¿cómo se denomina la capacidad de atender a los argumentos ajenos para luego responder de manera pertinente y fundamentada?",
+          "explanation": "Saber escuchar es tan importante como saber hablar. Esta actitud permite que el debate sea un verdadero intercambio y no una sucesión de monólogos aislados.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "escucha activa",
+            "actitud de escucha"
+          ]
+        }
+      },
+      {
+        "index": 25,
+        "cuestionario": 6,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Textos narrativos, componentes básicos. Identificación del narrador, de la secuencia narrativa y de las funciones de los personajes. La historia y el discurso.",
+          "question": "En un relato, el narrador que conoce los pensamientos y sentimientos más íntimos de todos los personajes, manteniendo una perspectiva omnisciente, se clasifica como:",
+          "explanation": "Identificar el punto de vista del narrador es fundamental para comprender cómo se organiza la historia. Recuerda que la omnisciencia implica un saber total sobre el mundo narrado.",
+          "type": "multiple_choice",
+          "options": [
+            "Narrador protagonista en primera persona",
+            "Narrador en tercera persona omnisciente",
+            "Narrador observador objetivo",
+            "Narrador testigo externo limitado"
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 26,
+        "cuestionario": 6,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q2",
+          "topic": "t1",
+          "topicName": "Reconocimiento de la superestructura y de la macroestructura de los textos.",
+          "question": "Si un texto presenta una estructura organizada en introducción, nudo y desenlace, ¿qué concepto técnico define esta organización global de la información?",
+          "explanation": "La superestructura es el esquema abstracto que organiza las partes de un texto. Reconocerla te permite anticipar cómo se desarrollará la lectura.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "superestructura",
+            "superestructura textual"
+          ]
+        }
+      },
+      {
+        "index": 27,
+        "cuestionario": 6,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Textos narrativos, componentes básicos. Identificación del narrador, de la secuencia narrativa y de las funciones de los personajes. La historia y el discurso.",
+          "question": "En el análisis de la secuencia narrativa, ¿cómo se denomina al conjunto de acciones que rompen el equilibrio inicial y desencadenan el conflicto principal?",
+          "explanation": "El conflicto es el motor de la narración. Identificar el momento preciso donde la estabilidad se quiebra es vital para entender la dinámica de la historia.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "complicacion",
+            "nudo",
+            "quiebre"
+          ]
+        }
+      },
+      {
+        "index": 28,
+        "cuestionario": 6,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q4",
+          "topic": "t2",
+          "topicName": "Textos narrativos, componentes básicos. Identificación del narrador, de la secuencia narrativa y de las funciones de los personajes. La historia y el discurso.",
+          "question": "Un personaje que se opone directamente a los objetivos del protagonista y cuya función principal es generar obstáculos en la trama se denomina:",
+          "explanation": "Las funciones de los personajes se definen por su rol en la acción. El antagonista es el motor de la tensión narrativa frente al protagonista.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "antagonista"
+          ]
+        }
+      },
+      {
+        "index": 29,
+        "cuestionario": 6,
+        "materia": "Lengua y Literatura",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Textos narrativos, componentes básicos. Identificación del narrador, de la secuencia narrativa y de las funciones de los personajes. La historia y el discurso.",
+          "question": "Al distinguir entre la serie de acontecimientos cronológicos (historia) y la forma en que estos son presentados por el autor (discurso), ¿cuál de los siguientes elementos pertenece exclusivamente al nivel del discurso?",
+          "explanation": "La distinción entre historia y discurso es clave en teoría literaria. Mientras la historia es el qué ocurre, el discurso es el cómo se cuenta, incluyendo el orden y el ritmo.",
+          "type": "multiple_choice",
+          "options": [
+            "La existencia de los personajes",
+            "La cronología real de los hechos",
+            "La causalidad de los eventos",
+            "La elipsis o salto temporal"
+          ],
+          "correctAnswer": 3
+        }
+      }
+    ]
+  },
+  {
+    "persona": "superior-matematica-sistemas",
+    "timestamp": "2026-11-30T16:47:09.769Z",
+    "findings": [
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "critical",
+        "questionIndex": 11,
+        "justification": "La expresión (x+5)(x-5)+25 se simplifica a x^2, pero la respuesta marcada es 0, y la propia explicación dice que queda el término cuadrático.",
+        "source": "model"
+      },
+      {
+        "dimension": "situacion_profesional",
+        "severity": "major",
+        "questionIndex": 0,
+        "justification": "\"En el contexto de la validación de algoritmos\" decora la definición de proposición, que no usa el contexto.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 3,
+        "justification": "\"Si el campo ID es numérico y el campo ID es mayor a cero\" empieza con \"Si\" y parece un condicional, y llama \"conjunto solución\" a una lista de pares de valores de verdad.",
+        "source": "model"
+      },
+      {
+        "dimension": "correccion_disciplinar",
+        "severity": "major",
+        "questionIndex": 5,
+        "justification": "Define U como todos los registros posibles y luego pregunta por el conjunto \"sin ningún registro cargado\", mezcla dos conjuntos, y pide cardinalidad sin aceptar ese dato en la respuesta.",
+        "source": "model"
+      },
+      {
+        "dimension": "situacion_profesional",
+        "severity": "major",
+        "questionIndex": 6,
+        "justification": "El enunciado ya da \"exactamente 120 productos distintos\", así que preguntar la cardinalidad devuelve el dato y el contexto no define el problema.",
+        "source": "model"
+      },
+      {
+        "dimension": "situacion_profesional",
+        "severity": "major",
+        "questionIndex": 10,
+        "justification": "\"El costo total C(x) de un proceso de optimización\" decora una diferencia de cuadrados que se resuelve igual sin el inventario.",
+        "source": "model"
+      },
+      {
+        "dimension": "situacion_profesional",
+        "severity": "major",
+        "questionIndex": 11,
+        "justification": "\"El espacio ocupado por un proceso\" es contexto pegado: el ejercicio es simplificar una expresión algebraica.",
+        "source": "model"
+      },
+      {
+        "dimension": "situacion_profesional",
+        "severity": "major",
+        "questionIndex": 12,
+        "justification": "\"Polinomio que representa la complejidad de una consulta\" decora una propiedad del grado de la suma que no usa el contexto.",
+        "source": "model"
+      },
+      {
+        "dimension": "situacion_profesional",
+        "severity": "major",
+        "questionIndex": 13,
+        "justification": "\"Costo de ejecución modelado por el polinomio\" y \"carga de trabajo x=2\" decoran una sustitución numérica.",
+        "source": "model"
+      },
+      {
+        "dimension": "situacion_profesional",
+        "severity": "major",
+        "questionIndex": 14,
+        "justification": "\"Al modelar el rendimiento de un algoritmo\" decora la definición de polinomio.",
+        "source": "model"
+      },
+      {
+        "dimension": "situacion_profesional",
+        "severity": "major",
+        "questionIndex": 15,
+        "justification": "Sumar una matriz de ventas con una de costos no tiene sentido en el dominio, así que el contexto decora la condición de dimensiones.",
+        "source": "model"
+      },
+      {
+        "dimension": "situacion_profesional",
+        "severity": "major",
+        "questionIndex": 17,
+        "justification": "\"Análisis de rendimiento de algoritmos mediante matrices\" decora la no conmutatividad, que no depende del contexto.",
+        "source": "model"
+      },
+      {
+        "dimension": "situacion_profesional",
+        "severity": "major",
+        "questionIndex": 18,
+        "justification": "\"Matriz de conectividad de una red de servidores\" de 4x3 es decoración de la condición de dimensiones para multiplicar.",
+        "source": "model"
+      },
+      {
+        "dimension": "situacion_profesional",
+        "severity": "major",
+        "questionIndex": 19,
+        "justification": "\"Matrices de adyacencia de grafos de red\" decora el nombre de la matriz nula, y los grafos no están en el programa.",
+        "source": "model"
+      },
+      {
+        "dimension": "adecuacion_programa",
+        "severity": "minor",
+        "questionIndex": 4,
+        "justification": "\"Funcionalidad veritativa\" es un término que ninguna unidad introduce (proposiciones, tablas, equivalencias), y la respuesta aceptada depende de ese nombre exacto.",
+        "source": "model"
+      },
+      {
+        "dimension": "calidad_distractores",
+        "severity": "minor",
+        "questionIndex": 7,
+        "justification": "\"Disyunción de conjuntos\" no es una relación entre conjuntos, es relleno tomado de lógica.",
+        "source": "model"
+      }
+    ],
+    "summary": "EVALUADOR EXTERNO (agente-externo): los hallazgos del modelo los puso otro agente leyendo el JSON a ciegas, no la API de Claude.\n\nLos temas están dentro de las unidades 1 a 4 y casi todos los cálculos son correctos, salvo un error serio: idx 11 marca 0 para una expresión que da x^2. Sólo 8 de 20 preguntas (idx 1, 2, 3, 5, 7, 8, 9, 16, un 40 %) están situadas de verdad, contra el mínimo de la mitad, y 12 son vocabulario de sistemas pegado a un ejercicio genérico (polinomios, matrices, conjuntos). Dos preguntas de lógica y conjuntos (idx 3 y 5) tienen redacción ambigua o mezclada.",
+    "kind": "run",
+    "model": "externo:agente-externo",
+    "effort": "n/a",
+    "questionCount": 20,
+    "dimensionsEvaluated": [
+      "adecuacion_nivel",
+      "correccion_disciplinar",
+      "calidad_distractores",
+      "adecuacion_programa",
+      "situacion_profesional"
+    ],
+    "evidence": "generated",
+    "evidenceCounts": {
+      "real": 0,
+      "synthetic": 0
+    },
+    "generationCacheKey": null,
+    "costUsd": 0,
+    "droppedFindings": 0,
+    "modo": "externo",
+    "costoGeminiUsd": 0,
+    "costoClaudeUsd": 0,
+    "errores": [],
+    "preguntas": [
+      {
+        "index": 0,
+        "cuestionario": 1,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Proposiciones simples y compuestas.",
+          "question": "En el contexto de la validación de algoritmos, ¿cuál es la característica fundamental que debe poseer una oración para ser considerada una proposición lógica en un sistema de información?",
+          "explanation": "La lógica formal requiere que toda proposición posea un valor de verdad definido. En sistemas de información, esto es crucial para la evaluación de condiciones en estructuras de control.",
+          "type": "multiple_choice",
+          "options": [
+            "Debe ser una oración interrogativa que permita múltiples interpretaciones.",
+            "Debe contener al menos una variable numérica para ser evaluable.",
+            "Debe poseer un valor de verdad único, ya sea verdadero o falso.",
+            "Debe ser una instrucción ejecutable por el procesador del sistema."
+          ],
+          "correctAnswer": 2
+        }
+      },
+      {
+        "index": 1,
+        "cuestionario": 1,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Proposiciones simples y compuestas.",
+          "question": "En un sistema de control de acceso, se define una regla de seguridad donde el acceso se permite si el usuario es administrador o si el usuario tiene permiso especial. Si denotamos $p$ como 'el usuario es administrador' y $q$ como 'el usuario tiene permiso especial', ¿cuántas combinaciones posibles de valores de verdad existen para evaluar esta proposición compuesta en una tabla de verdad?",
+          "explanation": "Para determinar el número de combinaciones en una tabla de verdad, aplicamos la regla de $2^n$, donde $n$ es el número de proposiciones simples. En este caso, al tener dos proposiciones independientes, el cálculo es $2^2 = 4$.",
+          "type": "numeric",
+          "correctAnswer": 4
+        }
+      },
+      {
+        "index": 2,
+        "cuestionario": 1,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Proposiciones simples y compuestas.",
+          "question": "Si un proceso de validación de datos requiere que dos condiciones sean simultáneamente ciertas para continuar, ¿qué tipo de proposición compuesta se está modelando?",
+          "explanation": "La conjunción lógica es la operación que vincula dos proposiciones de modo que el resultado es verdadero únicamente si ambas componentes lo son. Es una herramienta esencial en la lógica de programación.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "conjunción",
+            "una conjunción",
+            "proposición conjuntiva"
+          ]
+        }
+      },
+      {
+        "index": 3,
+        "cuestionario": 1,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "Concepto de lógica y su utilidad en informática y sistemas de información.",
+          "question": "Un algoritmo de validación de registros en una base de datos procesa la siguiente sentencia: 'Si el campo ID es numérico y el campo ID es mayor a cero'. Identificá el conjunto solución de valores de verdad $(p, q)$ para los cuales la proposición compuesta resulta falsa, siendo $p$ la condición de ser numérico y $q$ la condición de ser mayor a cero.",
+          "explanation": "La conjunción $p ∧ q$ es falsa si al menos una de las proposiciones es falsa. Por lo tanto, los casos donde el resultado es falso son cuando $(p, q)$ es $(V, F)$, $(F, V)$ o $(F, F)$.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "(V, F), (F, V), (F, F)",
+            "(V,F), (F,V), (F,F)",
+            "V,F; F,V; F,F"
+          ]
+        }
+      },
+      {
+        "index": 4,
+        "cuestionario": 1,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "Concepto de lógica y su utilidad en informática y sistemas de información.",
+          "question": "En el diseño de algoritmos, ¿cómo se denomina a la propiedad que permite determinar el valor de verdad de una proposición compuesta a partir exclusivamente de los valores de verdad de sus proposiciones simples componentes?",
+          "explanation": "Esta propiedad es la base de la semántica de la lógica proposicional. Permite construir tablas de verdad para analizar el comportamiento de cualquier expresión lógica compleja.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "funcionalidad veritativa",
+            "principio de funcionalidad veritativa",
+            "carácter veritativo funcional"
+          ]
+        }
+      },
+      {
+        "index": 5,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Clasificación de conjuntos: universales, vacíos, finitos e infinitos.",
+          "question": "En el diseño de una base de datos relacional, se define un conjunto $U$ que contiene todos los registros posibles de una tabla de usuarios. Si el sistema no posee ningún registro cargado actualmente, ¿cómo se denomina formalmente al conjunto que representa esta situación y cuál es su cardinalidad?",
+          "explanation": "El conjunto vacío es aquel que carece de elementos, denotado por $\\emptyset$ o $\\{\\}$, y su cardinalidad es siempre cero. Es fundamental en teoría de conjuntos para representar la ausencia de datos en una consulta.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "conjunto vacío",
+            "vacío"
+          ]
+        }
+      },
+      {
+        "index": 6,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Clasificación de conjuntos: universales, vacíos, finitos e infinitos.",
+          "question": "En un sistema de gestión de inventarios, se define el conjunto $U$ como el universo de todos los productos disponibles en el depósito. Si el sistema registra exactamente 120 productos distintos, ¿cuál es la cardinalidad del conjunto $U$?",
+          "explanation": "La cardinalidad de un conjunto finito representa la cantidad de elementos distintos que lo componen. En este caso, al ser un conjunto de 120 productos, su cardinalidad es simplemente el número de elementos.",
+          "type": "numeric",
+          "correctAnswer": 120
+        }
+      },
+      {
+        "index": 7,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "Definición, notación y representación gráfica (diagramas de Venn).",
+          "question": "Un analista de sistemas representa mediante un diagrama de Venn la relación entre dos tablas de una base de datos: el conjunto $A$ de usuarios activos y el conjunto $B$ de usuarios con suscripción premium. Si el diagrama muestra que todos los elementos de $A$ están contenidos dentro de $B$, ¿qué relación de conjuntos se está representando?",
+          "explanation": "La representación gráfica de un conjunto contenido en otro se denomina inclusión. Formalmente, si cada elemento de $A$ pertenece también a $B$, decimos que $A$ es un subconjunto de $B$, denotado como $A \\subseteq B$.",
+          "type": "multiple_choice",
+          "options": [
+            "Disyunción de conjuntos",
+            "Inclusión de conjuntos",
+            "Complemento de conjuntos",
+            "Intersección de conjuntos"
+          ],
+          "correctAnswer": 1
+        }
+      },
+      {
+        "index": 8,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "Definición, notación y representación gráfica (diagramas de Venn).",
+          "question": "Un administrador de sistemas analiza el acceso a dos servidores, $S_1$ y $S_2$. Si el conjunto $S_1$ contiene a todos los usuarios que accedieron al servidor 1 y el conjunto $S_2$ contiene a todos los usuarios que accedieron al servidor 2, y se observa que no existe ningún usuario que haya accedido a ambos servidores simultáneamente, ¿cómo se denomina formalmente a la relación entre los conjuntos $S_1$ y $S_2$?",
+          "explanation": "Cuando dos conjuntos no comparten elementos, su intersección es el conjunto vacío. Esta relación se denomina formalmente conjuntos disjuntos.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "conjuntos disjuntos",
+            "disjuntos"
+          ]
+        }
+      },
+      {
+        "index": 9,
+        "cuestionario": 2,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t2",
+          "topicName": "Clasificación de conjuntos: universales, vacíos, finitos e infinitos.",
+          "question": "Al modelar el rendimiento de un algoritmo, se define un conjunto $S$ que agrupa todas las posibles secuencias de entrada de longitud finita. Si para cualquier número natural $n$, existe una secuencia de longitud $n$ en $S$, ¿cómo se clasifica el conjunto $S$ según su cardinalidad?",
+          "explanation": "Un conjunto es infinito cuando no es posible establecer una biyección con un número natural finito. En este caso, al existir elementos para cualquier longitud $n$, el conjunto no puede ser finito.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "infinito"
+          ]
+        }
+      },
+      {
+        "index": 10,
+        "cuestionario": 3,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Productos notables.",
+          "question": "Un proceso de optimización en un sistema de gestión de inventarios requiere simplificar la expresión algebraica que modela el costo total $C(x) = (2x + 3)^2 - (2x - 3)^2$. ¿Cuál es el resultado de aplicar la propiedad de productos notables para reducir esta expresión?",
+          "explanation": "La expresión es una diferencia de cuadrados de binomios. Al desarrollar $(2x + 3)^2 = 4x^2 + 12x + 9$ y $(2x - 3)^2 = 4x^2 - 12x + 9$, la resta resulta en $24x$.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "24x",
+            "24 x"
+          ]
+        }
+      },
+      {
+        "index": 11,
+        "cuestionario": 3,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Productos notables.",
+          "question": "Para optimizar el almacenamiento de registros en una tabla, se modela el espacio ocupado por un proceso mediante la expresión $E(x) = (x + 5)(x - 5) + 25$. Al simplificar esta expresión algebraica utilizando la diferencia de cuadrados, ¿qué valor numérico se obtiene para $E(x)$?",
+          "explanation": "La expresión $(x + 5)(x - 5)$ es un producto notable que resulta en $x^2 - 25$. Al sumar el término constante $25$, los valores se cancelan, dejando únicamente el término cuadrático.",
+          "type": "numeric",
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 12,
+        "cuestionario": 3,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t1",
+          "topicName": "Expresiones algebraicas y polinomios.",
+          "question": "En el diseño de una base de datos, se define un polinomio $P(x)$ que representa la complejidad de una consulta. Si el grado de $P(x)$ es $n$ y el grado de $Q(x)$ es $m$, con $n > m$, ¿cuál es el grado del polinomio resultante de la suma $P(x) + Q(x)$?",
+          "explanation": "Por definición de grado de un polinomio, al sumar dos polinomios de distinto grado, el grado del resultado es el mayor de los grados de los sumandos, siempre que no se anule el término de mayor grado.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "n",
+            "el grado n"
+          ]
+        }
+      },
+      {
+        "index": 13,
+        "cuestionario": 3,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "Expresiones algebraicas y polinomios.",
+          "question": "En el análisis de rendimiento de un sistema, el costo de ejecución se modela mediante el polinomio $P(x) = 3x^3 - 2x^2 + 5x - 1$. Si se requiere determinar el valor del polinomio para una carga de trabajo $x = 2$, ¿cuál es el resultado obtenido?",
+          "explanation": "Para evaluar el polinomio, sustituimos $x$ por $2$ en cada término: $3(2)^3 - 2(2)^2 + 5(2) - 1$. Calculamos $3(8) - 2(4) + 10 - 1$, lo que resulta en $24 - 8 + 10 - 1 = 25$.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "25"
+          ]
+        }
+      },
+      {
+        "index": 14,
+        "cuestionario": 3,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "Expresiones algebraicas y polinomios.",
+          "question": "Al modelar el rendimiento de un algoritmo, se obtiene una expresión algebraica que debe ser clasificada correctamente. ¿Qué característica define a una expresión algebraica como un polinomio en la variable $x$?",
+          "explanation": "Un polinomio es una suma finita de términos donde los exponentes de la variable deben ser números enteros no negativos, garantizando que la expresión sea una función definida en todo el dominio real.",
+          "type": "multiple_choice",
+          "options": [
+            "Los exponentes de la variable deben ser números enteros no negativos.",
+            "La expresión debe contener obligatoriamente raíces cuadradas de la variable.",
+            "La variable debe aparecer únicamente en el denominador de los términos.",
+            "Los exponentes de la variable deben ser números reales cualesquiera."
+          ],
+          "correctAnswer": 0
+        }
+      },
+      {
+        "index": 15,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q1",
+          "topic": "t2",
+          "topicName": "Operaciones básicas: suma, multiplicación escalar y de matrices.",
+          "question": "En el contexto de la gestión de bases de datos multidimensionales, si una matriz $A$ representa las ventas mensuales de $n$ productos y una matriz $B$ representa los costos asociados, ¿qué condición fundamental deben cumplir las dimensiones de $A$ y $B$ para que la operación de suma $A + B$ sea matemáticamente válida?",
+          "explanation": "La suma de matrices requiere que ambas posean exactamente la misma estructura dimensional. Si las dimensiones difieren, la operación no está definida en el espacio vectorial de las matrices.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "Deben tener las mismas dimensiones",
+            "Deben ser de igual orden",
+            "Mismo número de filas y columnas"
+          ]
+        }
+      },
+      {
+        "index": 16,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q2",
+          "topic": "t2",
+          "topicName": "Operaciones básicas: suma, multiplicación escalar y de matrices.",
+          "question": "Un sistema de gestión de inventarios registra el stock inicial de tres productos en dos sucursales mediante la matriz $A = \\begin{pmatrix} 120 & 45 \\\\ 80 & 60 \\\\ 30 & 90 \\end{pmatrix}$, donde las filas representan productos y las columnas sucursales. Si se recibe un lote de reposición que duplica el stock de cada producto en ambas sucursales, calculá la suma de los elementos de la nueva matriz resultante $2A$.",
+          "explanation": "Para resolver este problema, primero aplicamos la multiplicación escalar multiplicando cada elemento de la matriz $A$ por 2. Luego, sumamos todos los componentes de la matriz resultante para obtener el total de unidades en inventario.",
+          "type": "numeric",
+          "correctAnswer": 850
+        }
+      },
+      {
+        "index": 17,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q3",
+          "topic": "t2",
+          "topicName": "Operaciones básicas: suma, multiplicación escalar y de matrices.",
+          "question": "Considerando el análisis de rendimiento de algoritmos mediante matrices, ¿cuál de las siguientes propiedades es una característica intrínseca de la multiplicación de matrices $A \\cdot B$?",
+          "explanation": "La multiplicación de matrices no es conmutativa en el caso general. El orden de los factores altera el producto, lo cual es crucial al modelar transformaciones lineales sucesivas en sistemas de información.",
+          "type": "multiple_choice",
+          "options": [
+            "Es siempre conmutativa, por lo que $A \\cdot B = B \\cdot A$.",
+            "Es conmutativa únicamente cuando las matrices son nulas.",
+            "Solo es conmutativa si las matrices son cuadradas de orden mayor a 1.",
+            "No es conmutativa, por lo que generalmente $A \\cdot B \\neq B \\cdot A$."
+          ],
+          "correctAnswer": 3
+        }
+      },
+      {
+        "index": 18,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q4",
+          "topic": "t1",
+          "topicName": "Definición y tipos de matrices.",
+          "question": "En el análisis de una red de servidores, la matriz de conectividad $M$ es de dimensión $4 \\times 3$. Si se desea realizar una operación de multiplicación matricial $M \\cdot N$ para obtener una matriz de rutas de dimensión $4 \\times 5$, ¿cuál debe ser la dimensión de la matriz $N$?",
+          "explanation": "La multiplicación de matrices $A_{m \\times n} \\cdot B_{p \\times q}$ es posible si y solo si $n = p$. Dado que $M$ es $4 \\times 3$, la matriz $N$ debe tener 3 filas para que la operación sea definida, y para que el resultado sea $4 \\times 5$, debe tener 5 columnas.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "3x5",
+            "3 por 5",
+            "3 x 5"
+          ]
+        }
+      },
+      {
+        "index": 19,
+        "cuestionario": 4,
+        "materia": "Matemática",
+        "question": {
+          "id": "q5",
+          "topic": "t1",
+          "topicName": "Definición y tipos de matrices.",
+          "question": "En la representación de grafos de red mediante matrices de adyacencia, ¿cómo se denomina a la matriz que posee todos sus elementos iguales a cero?",
+          "explanation": "La matriz nula es el elemento neutro aditivo en el álgebra de matrices. Su identificación es esencial para validar estados iniciales en procesos de inicialización de estructuras de datos.",
+          "type": "short_answer",
+          "acceptedAnswers": [
+            "Matriz nula",
+            "Matriz cero"
+          ]
+        }
+      }
+    ]
+  }
+]

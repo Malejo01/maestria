@@ -12,9 +12,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "check:schema": "npx tsx scripts/check-schema-drift.ts"
+    "check:schema": "npx tsx scripts/check-schema-drift.ts",
+    "qa:semanal": "npx tsx scripts/qa/run-agents.ts --env=staging"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "3.0.139",
+    "@ai-sdk/gateway": "3.0.104",
     "@ai-sdk/google": "^3.0.64",
     "@hookform/resolvers": "^3.9.1",
     "@neondatabase/serverless": "^1.1.0",
@@ -78,7 +81,6 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
-    "@ai-sdk/anthropic": "3.0.139",
     "@anthropic-ai/sdk": "^0.117.1",
     "@axe-core/playwright": "4.14.0",
     "@playwright/test": "1.63.0",

@@ -111,3 +111,35 @@ describe('computeHistoryStats — temas a reforzar', () => {
     expect(conModo).toBe(sinModo)
   })
 })
+
+describe('AK3 · tareas y práctica no se promedian juntas', () => {
+  const totals = [
+    { subject: 'Física', mode: 'practico' as const, attempts: 2, correct: 18, graded: 20, deTarea: true },
+    { subject: 'Física', mode: 'practico' as const, attempts: 3, correct: 5, graded: 20, deTarea: false },
+  ]
+
+  const mejores = [{ subject: 'Física', mode: 'practico' as const, correct: 9, graded: 10 }]
+
+  it('el promedio es sólo de la práctica y la nota sólo de las tareas', () => {
+    const s = computeHistoryStats(totals, [], 'Física', 'all', mejores)
+    expect(s.promedio).toBe(2.5)
+    expect(s.notaDeTareas).toBe(9)
+    expect(s.total).toBe(5)
+  })
+
+  it('con sólo tareas, no hay promedio de práctica', () => {
+    const s = computeHistoryStats([totals[0]], [], 'all', 'all', mejores)
+    expect(s.promedio).toBeNull()
+    expect(s.notaDeTareas).toBe(9)
+  })
+})
+
+describe('AK3 · la nota de tareas es el mejor intento de cada una', () => {
+  it('3/10 y 9/10 de la misma tarea dan 9 (llegan como un solo mejor intento), y con otra tarea de 5/10 da 7', () => {
+    const mejores = [
+      { subject: 'Física', mode: 'practico' as const, correct: 9, graded: 10 },
+      { subject: 'Física', mode: 'practico' as const, correct: 5, graded: 10 },
+    ]
+    expect(computeHistoryStats([], [], 'Física', 'all', mejores).notaDeTareas).toBe(7)
+  })
+})

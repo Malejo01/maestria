@@ -1,7 +1,6 @@
 import { generateObject } from 'ai'
-import { google } from '@ai-sdk/google'
 import { z } from 'zod'
-import { AI_MODEL } from '@/lib/ai-model'
+import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import type { AiSdkUsage } from '@/lib/ai-usage'
 import { limpiarRubrica, NIVELES, sugerenciaValida, type CriterioDeRubrica, type Correccion } from '@/lib/ensayo'
 
@@ -26,9 +25,10 @@ export async function sugerirCorreccion(params: {
   rubrica: CriterioDeRubrica[]
   respuesta: string
   onUsage?: (u: AiSdkUsage | undefined) => void
+  alRespaldo?: AlRespaldo
 }): Promise<Correccion | null> {
   const { object, usage } = await generateObject({
-    model: google(AI_MODEL),
+    model: modeloPara('ensayo', { alRespaldo: params.alRespaldo }).modelo,
     schema: esquemaDeSugerencia,
     temperature: 0.2,
     maxOutputTokens: 3000,
@@ -56,9 +56,9 @@ Para cada criterio, elegí un nivel: "logrado", "parcial" o "no_logrado", con su
 
 const esquemaDeRubrica = z.object({ criterios: z.array(z.string()) })
 
-export async function proponerRubrica(params: { materia: string; consigna: string; guia: string; onUsage?: (u: AiSdkUsage | undefined) => void }): Promise<CriterioDeRubrica[]> {
+export async function proponerRubrica(params: { materia: string; consigna: string; guia: string; onUsage?: (u: AiSdkUsage | undefined) => void; alRespaldo?: AlRespaldo }): Promise<CriterioDeRubrica[]> {
   const { object, usage } = await generateObject({
-    model: google(AI_MODEL),
+    model: modeloPara('rubrica_ensayo', { alRespaldo: params.alRespaldo }).modelo,
     schema: esquemaDeRubrica,
     temperature: 0.3,
     maxOutputTokens: 1500,

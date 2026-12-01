@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getViewer } from '@/lib/auth-session'
 import { inicioDe } from '@/lib/navegacion'
-import { ENTRADA, PORTADA } from '@/lib/textos'
+import { ENTRADA, PORTADA, PRACTICA_SIN_CUENTA } from '@/lib/textos'
 import { TarjetaEntrada, TituloEntrada, BajadaEntrada, Separador } from '@/components/entrada/tarjeta-entrada'
 import { ElegirRol } from '@/components/entrada/elegir-rol'
 import { CampoCodigo } from '@/components/entrada/campo-codigo'
@@ -63,6 +63,9 @@ export default async function RaizPage() {
           </Boton>
           <Boton asChild variante="secundario">
             <Link href="#entrar">{PORTADA.tengoCodigo}</Link>
+          </Boton>
+          <Boton asChild variante="secundario">
+            <Link href="/probar">{PRACTICA_SIN_CUENTA.muestra.entrada}</Link>
           </Boton>
         </div>
       </Aparecer>

@@ -243,7 +243,7 @@ test('AE5 · del alumno con materia nueva al material subido, de punta a punta',
 
   // ── 6 · El docente sube el programa de Física desde «Subir» ─────────────
   if (!IA_REAL) await simularLecturaDePrograma(page)
-  await page.goto('/teacher')
+  await page.goto('/teacher?seccion=alumnos&vista=alumnos')
   await page.getByRole('button', { name: MIS_ALUMNOS.programaPendiente.subirDe('Física') }).first().click()
   const wizard = page.getByRole('dialog', { name: 'Editar materia' })
   await expect(wizard).toBeVisible({ timeout: 30_000 })
@@ -274,7 +274,7 @@ test('AE5 · del alumno con materia nueva al material subido, de punta a punta',
   }
   await expect(wizard).toBeHidden({ timeout: 60_000 })
   // Con programa, la advertencia desaparece del listado y de Mis materias.
-  await page.goto('/teacher')
+  await page.goto('/teacher?seccion=alumnos&vista=alumnos')
   // Primero algo POSITIVO (que el listado cargó): «no hay aviso» también se cumple con los esqueletos.
   const filaDeJuan = page.getByText('Juan Prueba AE5').first()
   await expect(filaDeJuan).toBeVisible({ timeout: 60_000 })

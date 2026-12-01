@@ -1,5 +1,4 @@
 import { generateText } from 'ai'
-import { google } from '@ai-sdk/google'
 import {
   buildExplainErrorPrompt,
   getEducationContext,
@@ -8,7 +7,7 @@ import {
 } from '@/lib/education-context'
 import { getSession } from '@/lib/auth-session'
 import { guardAiCall } from '@/lib/ai-guard'
-import { AI_MODEL } from '@/lib/ai-model'
+import { modeloPara } from '@/lib/modelos-ia'
 
 export async function POST(req: Request) {
   const {
@@ -43,7 +42,7 @@ export async function POST(req: Request) {
     perfil: session?.user ? { nivel: session.user.nivel, grado: session.user.grado } : null,
   })
 
-  const guard = await guardAiCall({ bucket: 'feedback', nivel })
+  const guard = await guardAiCall({ bucket: 'feedback', nivel, uso: 'explicar_error' })
   if (!guard.ok) return guard.response
 
   const eduCtx = getEducationContext(nivel, grado, subject || 'la materia')
@@ -51,7 +50,7 @@ export async function POST(req: Request) {
   // `.catch` en vez de try/catch: sólo hace falta marcar la fila como fallida
   // y dejar que el error siga su curso.
   const generation = await generateText({
-    model: google(AI_MODEL),
+    model: modeloPara('explicar_error', { alRespaldo: guard.alRespaldo }).modelo,
     messages: [
       {
         role: 'user',

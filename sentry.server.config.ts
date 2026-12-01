@@ -3,7 +3,7 @@
  * Se carga desde `instrumentation.ts`.
  */
 import * as Sentry from '@sentry/nextjs'
-import { scrubEvent } from '@/lib/sentry-scrub'
+import { esCorteDelTunel, scrubEvent } from '@/lib/sentry-scrub'
 
 Sentry.init({
   dsn: process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -33,6 +33,7 @@ Sentry.init({
     Sentry.captureConsoleIntegration({ levels: ['error'] }),
   ],
 
-  beforeSend: (event) => scrubEvent(event),
+  // AL1e: el «aborted» del túnel /monitoring es el navegador cortando el envío.
+  beforeSend: (event) => (esCorteDelTunel(event) ? null : scrubEvent(event)),
   beforeSendTransaction: (event) => scrubEvent(event),
 })

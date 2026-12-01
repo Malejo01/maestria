@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlanillaDelGrupo } from './planilla-del-grupo'
 import type { AlumnoDelInforme } from './use-informe-del-grupo'
+import { CONFIRMAR, PAGINA_DEL_GRUPO } from '@/lib/textos'
 
 /**
  * M4. La planilla del grupo se ordena tocando el encabezado, se filtra con la
@@ -27,6 +28,8 @@ const alumno = (memberId: number, displayName: string, a: Partial<AlumnoDelInfor
   isVerified: false,
   joinedAt: '2026-11-01',
   attemptCount: 1,
+  tareasHechas: 1,
+  ejerciciosPractica: 0,
   averageScore: 7,
   bestScore: 8,
   passedCount: 1,
@@ -38,7 +41,7 @@ const alumno = (memberId: number, displayName: string, a: Partial<AlumnoDelInfor
 const alumnos = [
   alumno(1, 'clarita Zolorza', { averageScore: 5.5, weakTopics: [{ topicName: 'Inecuaciones', correct: 1, total: 3, accuracy: 0.33 }] }),
   alumno(2, 'Bruno Quiroga', { averageScore: 9 }),
-  alumno(3, 'Ana Pérez', { attemptCount: 0, averageScore: null, bestScore: null, lastAttemptAt: null }),
+  alumno(3, 'Ana Pérez', { attemptCount: 0, tareasHechas: 0, averageScore: null, bestScore: null, lastAttemptAt: null }),
 ]
 
 function dibujar() {
@@ -65,15 +68,15 @@ describe('planilla del grupo', () => {
     expect(screen.getByRole('columnheader', { name: /Alumno/ }).getAttribute('aria-sort')).toBe('ascending')
   })
 
-  it('tocar Promedio ordena de mayor a menor (vacíos al final) y lo guarda en la URL; otro toque invierte', async () => {
+  it('tocar Nota de tareas ordena de mayor a menor (vacíos al final) y lo guarda en la URL; otro toque invierte', async () => {
     const { rerender } = dibujar()
-    await userEvent.click(screen.getByRole('button', { name: 'Ordenar por Promedio' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ordenar por Nota de tareas' }))
     expect(replace).toHaveBeenLastCalledWith('/teacher/grupos/4?orden=promedio', { scroll: false })
     rerender(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="Grupo 4" codigo="XYZ789" alumnos={alumnos} otrosGrupos={[]} alCambiar={() => {}} />)
     expect(nombresEnOrden()).toEqual(['Bruno Quiroga', 'clarita Zolorza', 'Ana Pérez'])
-    expect(screen.getByRole('columnheader', { name: /Promedio/ }).getAttribute('aria-sort')).toBe('descending')
+    expect(screen.getByRole('columnheader', { name: /Nota de tareas/ }).getAttribute('aria-sort')).toBe('descending')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Ordenar por Promedio' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ordenar por Nota de tareas' }))
     expect(replace).toHaveBeenLastCalledWith('/teacher/grupos/4?orden=promedio&dir=asc', { scroll: false })
     rerender(<PlanillaDelGrupo grupoId={4} nombreDelGrupo="Grupo 4" codigo="XYZ789" alumnos={alumnos} otrosGrupos={[]} alCambiar={() => {}} />)
     expect(nombresEnOrden()).toEqual(['clarita Zolorza', 'Bruno Quiroga', 'Ana Pérez'])
@@ -112,5 +115,43 @@ describe('planilla del grupo', () => {
     expect(filas.map((f) => f.split(';')[0])).toEqual(['"Alumno"', '"Bruno Quiroga"', '"clarita Zolorza"', '"Ana Pérez"'])
     click.mockRestore()
     vi.unstubAllGlobals()
+  })
+})
+
+describe('PlanillaDelGrupo — confirmaciones y vacío (AG4, AG5)', () => {
+  it('quitar a un alumno pide confirmación y sólo quita al confirmar', async () => {
+    const usuario = userEvent.setup()
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ success: true }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    dibujar()
+    await usuario.click(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.planilla.quitar('Bruno Quiroga') }))
+    expect(screen.getByText(CONFIRMAR.quitarAlumno.titulo('Bruno Quiroga'))).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+    await usuario.click(screen.getByRole('button', { name: CONFIRMAR.quitarAlumno.no }))
+    expect(fetchMock).not.toHaveBeenCalled()
+    await usuario.click(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.planilla.quitar('Bruno Quiroga') }))
+    await usuario.click(screen.getByRole('button', { name: CONFIRMAR.quitarAlumno.si }))
+    expect(fetchMock).toHaveBeenCalledWith('/api/teacher/classrooms/4/members/2', { method: 'DELETE' })
+    vi.unstubAllGlobals()
+  })
+
+  it('sin alumnos: abierto ofrece copiar el link; cerrado explica y no lo ofrece', () => {
+    const vacia = (cerrado: boolean) => (
+      <PlanillaDelGrupo grupoId={4} nombreDelGrupo="Grupo 4" codigo="XYZ789" alumnos={[]} otrosGrupos={[]} alCambiar={() => {}} cerrado={cerrado} />
+    )
+    const { rerender } = render(vacia(false))
+    expect(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.planilla.vacio.copiar })).toBeTruthy()
+    rerender(vacia(true))
+    expect(screen.queryByRole('button', { name: PAGINA_DEL_GRUPO.planilla.vacio.copiar })).toBeNull()
+    expect(screen.getByText(PAGINA_DEL_GRUPO.planilla.vacio.cerrado)).toBeTruthy()
+  })
+
+  it('AG2 · cada alumno tiene un link a su ficha que vuelve a este grupo', () => {
+    dibujar()
+    const href = screen.getByRole('link', { name: PAGINA_DEL_GRUPO.planilla.verFicha('Bruno Quiroga') }).getAttribute('href')!
+    const url = new URL(href, 'http://x')
+    expect(url.pathname).toBe('/teacher/alumnos/u2')
+    expect(url.searchParams.get('volver')).toBe('/teacher/grupos/4')
+    expect(url.searchParams.get('grupo')).toBe('Grupo 4')
   })
 })

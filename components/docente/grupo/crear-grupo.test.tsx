@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { CrearGrupo } from './crear-grupo'
 import type { TeacherProgram } from '@/lib/types'
 
@@ -23,5 +23,29 @@ describe('CrearGrupo · AC1', () => {
     cleanup()
     render(<CrearGrupo materias={materias} />)
     expect(screen.getByRole('button', { name: /Crear grupo/ }).hasAttribute('disabled')).toBe(false)
+  })
+})
+
+describe('CrearGrupo · AG, la materia viene elegida', () => {
+  const dos = [...materias, { id: 2, subjectName: 'Física' }] as unknown as TeacherProgram[]
+
+  it('con una sola materia, el diálogo la trae preseleccionada', () => {
+    render(<CrearGrupo materias={materias} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    expect(screen.getByRole('button', { name: /Matemática/ }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('si la lista llega después de abrir la pantalla, también', () => {
+    const { rerender } = render(<CrearGrupo materias={[]} modalidad="curso" />)
+    rerender(<CrearGrupo materias={materias} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    expect(screen.getByRole('button', { name: /Matemática/ }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('con varias materias no elige por el docente', () => {
+    render(<CrearGrupo materias={dos} modalidad="curso" />)
+    fireEvent.click(screen.getByRole('button', { name: /Crear grupo/ }))
+    expect(screen.getByRole('button', { name: /Matemática/ }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: /Física/ }).getAttribute('aria-pressed')).toBe('false')
   })
 })

@@ -2,14 +2,14 @@
 titulo: Grupos y alumnos
 resumen: Cómo sumás a tus alumnos, qué ves de cada uno y cómo seguir tu semana.
 orden: 4
-accion: /teacher
-accionTexto: Ir a Mis alumnos
+accion: /teacher?seccion=alumnos
+accionTexto: Ir a Alumnos
 ---
-En **Mis alumnos** ves a cada alumno en una fila: los temas donde se equivoca y cuándo practicó por última vez. Un **grupo** es un curso o un conjunto de alumnos de una materia, con su código y su link.
+En **Alumnos** ves a cada alumno en una fila: los temas donde se equivoca y cuándo practicó por última vez. Un **grupo** es un curso o un conjunto de alumnos de una materia, con su código y su link.
 
 ## Agregar un alumno
 
-1. En **Mis alumnos**, tocá **Agregar alumno**.
+1. En **Alumnos**, tocá **Agregar alumno**.
 2. Escribí su nombre y apellido y elegí la materia. Si todavía no la cargaste, elegí **Otra materia**: la dejamos creada sin programa y lo subís después.
 3. Elegí el nivel y el año.
 4. Si querés, contá **qué prepara** (mesa de examen, parcial o final, ingreso, apoyo durante el año u otro) y **para cuándo**. Te sirve para ubicarlo en el listado.
@@ -27,15 +27,15 @@ El plan gratis llega hasta 2 alumnos particulares. Al querer sumar el tercero, t
 
 ## Cómo seguir tu semana
 
-En el panel de **Mis alumnos**, arriba, está **Esta semana**: los últimos 7 días en tus grupos.
+En **Hoy**, la pantalla de inicio, están **Para hoy** (lo urgente, una línea por cosa con su botón) y **Esta semana**: los últimos 7 días en tus grupos.
 
 - Una frase con cuántos practicaron.
 - Una fila por alumno: **Practicó** (con cuántos ejercicios y qué porcentaje bien) o **No practicó**, y qué tema **le falta**.
-- Los **exámenes que se acercan**, si cargaste la fecha: «A Sofía le quedan 3 días para la mesa».
+- Los **exámenes que se acercan**, si cargaste la fecha, van arriba en **Para hoy**: «A Sofía le quedan 3 días para la mesa».
 - **Copiar resumen**, para pasárselo por WhatsApp a quien quieras.
 - Si nadie practicó, **Copiar el link para WhatsApp** y reenviás la última tarea.
 
-Sin alumnos, no se dibuja: primero agregá al primero.
+Sin alumnos, **Esta semana** te explica qué es y te lleva a agregar al primero.
 
 ![Esta semana: quién practicó y qué le falta a cada alumno](/ayuda/esta-semana.png)
 

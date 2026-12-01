@@ -43,7 +43,7 @@ describe('POST /api/teacher/programs/[id]/separar-tema', () => {
   it('proponer sin corte seguro: la IA divide sólo ese párrafo y se cobra', async () => {
     const r = await (await pedir({ unidadId: 'u1', temaId: 't2', accion: 'proponer' })).json()
     expect(r).toEqual({ pedazos: ['La experiencia subjetiva del padecimiento', 'Las respuestas de cada sociedad'], viaIA: true })
-    expect(dividir).toHaveBeenCalledWith([SIN_CORTE])
+    expect(dividir).toHaveBeenCalledWith([SIN_CORTE], undefined)
     expect(guard.finish).toHaveBeenCalled()
   })
 

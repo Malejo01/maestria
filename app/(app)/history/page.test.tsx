@@ -98,6 +98,14 @@ const dibujar = async () => {
   await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
 }
 
+/** Los botones de intento (no los chips de filtro, que llevan el mismo nombre de materia). */
+const botonesDeIntentos = () => screen.queryAllByRole('button').filter((b) => b.hasAttribute('data-intento'))
+const botonDe = (materia: string) => botonesDeIntentos().find((b) => (b.textContent ?? '').startsWith(materia)) ?? null
+const esperarBotonDe = async (materia: string) => {
+  await waitFor(() => expect(botonDe(materia)).not.toBeNull())
+  return botonDe(materia) as HTMLElement
+}
+
 describe('/history — el resumen (AF4)', () => {
   it('con todas las materias: «Cuestionarios» suma los totales del servidor y NO muestra el promedio', async () => {
     await dibujar()
@@ -138,8 +146,8 @@ describe('/history — los filtros (AF4)', () => {
     await userEvent.click(within(filtros).getByRole('button', { name: 'Historia de Prueba' }))
     expect(within(filtros).getByRole('button', { name: 'Historia de Prueba' }).getAttribute('aria-pressed')).toBe('true')
     expect(within(filtros).getByRole('button', { name: MI_PROGRESO.filtros.todasLasMaterias }).getAttribute('aria-pressed')).toBe('false')
-    expect(screen.getByRole('button', { name: /^Ver las respuestas de Historia de Prueba/ })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ })).toBeNull()
+    expect(botonDe('Historia de Prueba')).toBeTruthy()
+    expect(botonDe('Álgebra de Prueba')).toBeNull()
   })
 
   it('una combinación sin resultados dice que ningún cuestionario coincide (no el vacío de «todavía no hiciste»)', async () => {
@@ -155,7 +163,7 @@ describe('/history — los filtros (AF4)', () => {
 describe('/history — un intento se abre y se cierra (AF4)', () => {
   it('es un botón real con aria-expanded; abrir lee el detalle de ESE intento una sola vez', async () => {
     await dibujar()
-    const boton = await screen.findByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ })
+    const boton = await esperarBotonDe('Álgebra de Prueba')
     expect(boton.tagName).toBe('BUTTON')
     expect(boton.getAttribute('aria-expanded')).toBe('false')
 
@@ -176,7 +184,7 @@ describe('/history — un intento se abre y se cierra (AF4)', () => {
 
   it('con el teclado: Enter sobre el botón lo abre', async () => {
     await dibujar()
-    const boton = await screen.findByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ })
+    const boton = await esperarBotonDe('Álgebra de Prueba')
     boton.focus()
     await userEvent.keyboard('{Enter}')
     expect(boton.getAttribute('aria-expanded')).toBe('true')
@@ -184,8 +192,8 @@ describe('/history — un intento se abre y se cierra (AF4)', () => {
 
   it('abrir otro intento cierra el primero', async () => {
     await dibujar()
-    const a = await screen.findByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ })
-    const b = screen.getByRole('button', { name: /^Ver las respuestas de Historia de Prueba/ })
+    const a = await esperarBotonDe('Álgebra de Prueba')
+    const b = botonDe('Historia de Prueba') as HTMLElement
     await userEvent.click(a)
     await userEvent.click(b)
     expect(a.getAttribute('aria-expanded')).toBe('false')
@@ -194,7 +202,7 @@ describe('/history — un intento se abre y se cierra (AF4)', () => {
 
   it('el detalle: lo correcto en verde de token, lo errado en naranja de token, y nunca rojo', async () => {
     await dibujar()
-    await userEvent.click(await screen.findByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ }))
+    await userEvent.click(await esperarBotonDe('Álgebra de Prueba'))
     const bien = (await screen.findByText('Pregunta bien respondida')).closest('div.rounded-md')!
     const mal = screen.getByText('Pregunta mal respondida').closest('div.rounded-md')!
     expect(bien.className).toContain('border-logrado')
@@ -222,7 +230,7 @@ describe('/history — un intento se abre y se cierra (AF4)', () => {
       }),
     )
     await dibujar()
-    await userEvent.click(await screen.findByRole('button', { name: /^Ver las respuestas de Álgebra de Prueba/ }))
+    await userEvent.click(await esperarBotonDe('Álgebra de Prueba'))
     expect(await screen.findByText(MI_PROGRESO.sinDetalles)).toBeTruthy()
   })
 })
@@ -251,13 +259,13 @@ describe('/history — el vacío y los errores (AF4)', () => {
 const muchosIntentos = (n: number) =>
   Array.from({ length: n }, (_, i) => intento(`m${i + 1}`, i % 2 === 0 ? 'Álgebra de Prueba' : 'Historia de Prueba', 'practico', 8, 3))
 
-const botonesDeIntento = () => screen.queryAllByRole('button', { name: /^Ver las respuestas de/ })
+const botonesDeIntento = botonesDeIntentos
 
 describe('/history — «Ver más» (AF4)', () => {
   it('con 25 intentos muestra 10, dice «Mostrando 10 de 25» y suma de a 10 hasta el final', async () => {
     simularRed({ ...HISTORIAL, attempts: muchosIntentos(25) })
     await dibujar()
-    await screen.findAllByRole('button', { name: /^Ver las respuestas de/ })
+    await waitFor(() => expect(botonesDeIntento().length).toBeGreaterThan(0))
     expect(botonesDeIntento()).toHaveLength(10)
     expect(screen.getByText(MI_PROGRESO.mostrando(10, 25))).toBeTruthy()
 
@@ -275,7 +283,7 @@ describe('/history — «Ver más» (AF4)', () => {
   it('con 10 o menos no hay «Ver más»', async () => {
     simularRed({ ...HISTORIAL, attempts: muchosIntentos(10) })
     await dibujar()
-    await screen.findAllByRole('button', { name: /^Ver las respuestas de/ })
+    await waitFor(() => expect(botonesDeIntento().length).toBeGreaterThan(0))
     expect(botonesDeIntento()).toHaveLength(10)
     expect(screen.queryByRole('button', { name: MI_PROGRESO.verMas })).toBeNull()
   })
@@ -283,7 +291,7 @@ describe('/history — «Ver más» (AF4)', () => {
   it('cambiar un filtro vuelve a 10', async () => {
     simularRed({ ...HISTORIAL, attempts: muchosIntentos(40) })
     await dibujar()
-    await screen.findAllByRole('button', { name: /^Ver las respuestas de/ })
+    await waitFor(() => expect(botonesDeIntento().length).toBeGreaterThan(0))
     await userEvent.click(screen.getByRole('button', { name: MI_PROGRESO.verMas }))
     expect(botonesDeIntento()).toHaveLength(20)
 

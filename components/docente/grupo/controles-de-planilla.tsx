@@ -48,9 +48,12 @@ export function EncabezadoOrdenable({
   estado,
   onCambiar,
   className,
+  titulo,
 }: {
   columna: Columna
   etiqueta: string
+  /** Un detalle que se lee al apoyar el mouse o el foco (el nombre accesible sigue siendo la etiqueta). */
+  titulo?: string
   estado: EstadoDePlanilla
   onCambiar: (estado: EstadoDePlanilla) => void
   className?: string
@@ -63,6 +66,7 @@ export function EncabezadoOrdenable({
         type="button"
         onClick={() => onCambiar(tocarEncabezado(estado, columna))}
         aria-label={PAGINA_DEL_GRUPO.planilla.ordenarPor(etiqueta)}
+        title={titulo}
         className={cn(
           'nota flex min-h-11 w-full items-center gap-1 px-3 py-2 text-left font-semibold uppercase tracking-wider hover:text-texto',
           orden === 'none' ? 'text-texto-suave' : 'text-texto',

@@ -228,3 +228,24 @@ describe('leerEstaSemana (AE4) · exámenes cercanos', () => {
     expect((await leerEstaSemana('docente')).examenes).toHaveLength(1)
   })
 })
+
+describe('leerEstaSemana — el diagnóstico no cuenta como práctica (AG)', () => {
+  it('la consulta de intentos de la semana excluye los de un cuestionario de tipo diagnóstico', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    await leerEstaSemana('docente')
+    const consultas = (sqlMock.mock.calls as unknown as [TemplateStringsArray][]).map((c) => c[0].join('?'))
+    const deIntentos = consultas.find((q) => q.includes('FROM quiz_attempts'))
+    expect(deIntentos).toBeTruthy()
+    expect(deIntentos).toMatch(/tipo[^?]*<>\s*'diagnostico'/)
+  })
+
+  it('no descarta los intentos sin tarea (assignment_id NULL): LEFT JOIN y COALESCE a «tarea»', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([alumno('ana', 'Ana', [MATE])], []))
+    await leerEstaSemana('docente')
+    const consultas = (sqlMock.mock.calls as unknown as [TemplateStringsArray][]).map((c) => c[0].join('?'))
+    const deIntentos = consultas.find((q) => q.includes('FROM quiz_attempts')) ?? ''
+    expect(deIntentos).toMatch(/LEFT JOIN classroom_assignments/)
+    expect(deIntentos).toMatch(/LEFT JOIN teacher_quizzes/)
+    expect(deIntentos).toMatch(/COALESCE\(to_jsonb\(tq\) ->> 'tipo', 'tarea'\) <> 'diagnostico'/)
+  })
+})

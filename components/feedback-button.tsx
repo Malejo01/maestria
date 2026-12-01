@@ -11,7 +11,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
-import { REPORTAR } from '@/lib/textos'
+import { REPORTAR, ERRORES } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
 
 /**
  * Lo que se adjunta al reporte, congelado en el momento de abrir el panel.
@@ -211,14 +212,14 @@ export function FeedbackButton() {
       const data = await response.json().catch(() => null)
 
       if (!response.ok) {
-        throw new Error(data?.error || 'No pudimos guardar tu reporte.')
+        throw new Error(data?.error || ERRORES.guardarReporte)
       }
 
       setStatus('sent')
       setDescription('')
     } catch (error) {
       setStatus('error')
-      setErrorMessage(error instanceof Error ? error.message : 'No pudimos guardar tu reporte.')
+      setErrorMessage(textoDelError(error, ERRORES.guardarReporte))
     }
   }
 
@@ -237,7 +238,7 @@ export function FeedbackButton() {
         'fixed right-4 sm:right-6 z-[45] flex flex-col items-end gap-3 print:hidden',
         // Los guiones bajos son espacios: dentro de calc(), el `+` necesita
         // espacio a los lados o el valor entero es inválido.
-        '[--feedback-bottom:calc(1rem_+_var(--alto-barra-inferior,0px)_+_env(safe-area-inset-bottom))]',
+        '[--feedback-bottom:calc(0.5rem_+_var(--alto-barra-inferior,0px)_+_env(safe-area-inset-bottom))]',
         'sm:[--feedback-bottom:calc(1.5rem_+_env(safe-area-inset-bottom))]',
         // env(safe-area-inset-bottom) es 0px en un monitor y ~34px en un
         // teléfono con barra de gestos: sin esto el botón queda debajo de la
@@ -351,7 +352,8 @@ export function FeedbackButton() {
         className={cn(
           // px-3.5 no es arbitrario: 14 + 20 (ícono) + 14 = 48 = h-12, así que
           // colapsado el botón es un círculo exacto y no un óvalo.
-          'group flex h-12 items-center rounded-full border border-border/60 bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-secondary',
+          // En el celular, de 44 px (el mínimo táctil) y más pegado a la barra: tapa menos texto. Desde sm, el de siempre.
+          'group flex h-11 items-center rounded-full border border-border/60 bg-card px-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary sm:h-12 sm:px-3.5',
           open && 'bg-secondary'
         )}
       >

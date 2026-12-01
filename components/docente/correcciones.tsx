@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import { NIVELES, notaDeLosCriterios, type Correccion, type Nivel } from '@/lib/ensayo'
@@ -177,7 +178,15 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
             {aviso}
           </p>
         )}
-        <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
+        <EstadoVacio
+          titulo={T.vacio.titulo}
+          detalle={T.vacio.detalle}
+          accion={
+            <Boton asChild variante="secundario">
+              <Link href="/teacher?seccion=tareas">{T.vacio.irATareas}</Link>
+            </Boton>
+          }
+        />
       </div>
     )
   }

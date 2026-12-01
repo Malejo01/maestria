@@ -48,3 +48,25 @@ export interface AvisoSemanal {
 export function armarAvisoSemanal(resumen: ResumenDeLaSemana, ahora: Date, titulo: string): AvisoSemanal {
   return { clave: claveDelAvisoSemanal(ahora), titulo, detalle: textoParaCopiar(resumen, ahora), href: '/teacher' }
 }
+
+export interface DatosDelMailSemanal {
+  hayActividad: boolean
+  /** El texto de «Esta semana» (sólo si hay actividad). */
+  resumen: string | null
+}
+
+/**
+ * AI4 · Qué lleva el mail de los lunes, o null si no se manda. Con alumnos que
+ * practicaron: el resumen de siempre. Si nadie practicó, el mail no dice «0 de 0»
+ * sino qué hacer; eso sólo si el docente tiene al menos un grupo o una tarea
+ * (si no tiene nada, lo cubre la bienvenida).
+ */
+export function datosDelMailSemanal(
+  resumen: ResumenDeLaSemana,
+  tieneGrupoOTarea: boolean,
+  ahora: Date,
+): DatosDelMailSemanal | null {
+  if (resumen.total > 0 && resumen.conActividad > 0) return { hayActividad: true, resumen: textoParaCopiar(resumen, ahora) }
+  if (resumen.total > 0 || tieneGrupoOTarea) return { hayActividad: false, resumen: null }
+  return null
+}

@@ -1,0 +1,80 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { cn } from '@/lib/utils'
+
+/**
+ * AG · Un contenedor que se desplaza en horizontal y avisa cuando todavía hay
+ * más a la derecha (una flecha, sin degradé: el sistema no los usa). La flecha
+ * es sólo un indicio visual; el contenido sigue siendo alcanzable con teclado
+ * y con el dedo.
+ */
+export function Desplazable({
+  children,
+  className,
+  indicio = 'Hay más a la derecha',
+  etiqueta,
+}: {
+  children: ReactNode
+  className?: string
+  indicio?: string
+  /** Con nombre, el área se vuelve una región alcanzable con teclado (axe: scrollable-region-focusable). */
+  etiqueta?: string
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [hayMas, setHayMas] = useState(false)
+
+  const medir = useCallback(() => {
+    const el = ref.current
+    if (!el) return
+    setHayMas(el.scrollWidth - el.clientWidth - el.scrollLeft > 4)
+  }, [])
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    medir()
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir)
+    observador?.observe(el)
+    // El contenido también cambia (pestañas que aparecen, cuentas que llegan): se mide cuando cambia su tamaño o sus hijos.
+    if (el.firstElementChild) observador?.observe(el.firstElementChild)
+    const cambios = typeof MutationObserver === 'undefined' ? null : new MutationObserver(medir)
+    cambios?.observe(el, { childList: true, subtree: true, characterData: true })
+    window.addEventListener('resize', medir)
+    return () => {
+      observador?.disconnect()
+      cambios?.disconnect()
+      window.removeEventListener('resize', medir)
+    }
+  }, [medir])
+
+  return (
+    <div className="relative min-w-0 max-w-full">
+      <div
+        ref={ref}
+        onScroll={medir}
+        className={cn(
+          'max-w-full overflow-x-auto',
+          etiqueta && 'rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
+          className,
+        )}
+        data-desplazable
+        {...(etiqueta ? { role: 'region', 'aria-label': etiqueta, tabIndex: 0 } : {})}
+      >
+        {children}
+      </div>
+      {hayMas && (
+        <span
+          aria-hidden="true"
+          title={indicio}
+          data-hay-mas
+          className="pointer-events-none absolute inset-y-0 right-0 flex w-7 items-center justify-center rounded-r-md bg-superficie-tarjeta text-texto-suave"
+        >
+          <ChevronRight className="size-4" strokeWidth={TRAZO_ICONO} />
+        </span>
+      )}
+    </div>
+  )
+}

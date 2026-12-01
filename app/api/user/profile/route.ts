@@ -1,11 +1,13 @@
 import { auth } from '@/auth'
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { MODALIDADES } from '@/lib/modalidad'
 import { guardarModalidad } from '@/lib/modalidad-server'
 import { sql } from '@/lib/db'
 import type { UserRole } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
+import { correspondeLaBienvenida1 } from '@/lib/mails-bienvenida'
+import { enviarBienvenida1, rolYAltaDe } from '@/lib/mails-bienvenida-server'
 
 export async function GET() {
   const session = await auth()
@@ -88,6 +90,9 @@ export async function PATCH(req: Request) {
       return NextResponse.json({ modalidad: modalidadGuardada })
     }
 
+    // AI2: el rol de ANTES del UPDATE, para mandar la bienvenida sólo si cambia a DOCENTE.
+    const antes = role === 'DOCENTE' ? await rolYAltaDe(userId) : null
+
     // role is still required to complete onboarding — nivel/grado are optional
     // extras collected right after (only meaningful for ALUMNO).
     const rows = role
@@ -114,6 +119,19 @@ export async function PATCH(req: Request) {
 
     if (rows.length === 0) {
       return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 })
+    }
+
+    // AI2: el primer mail de bienvenida, sólo si el rol CAMBIA a DOCENTE (o la cuenta
+    // es nueva, sin rol) y el alta es reciente: ni un PATCH repetido ni un docente
+    // viejo lo reciben. Después de responder y sin esperar: ni demora ni rompe esta
+    // respuesta (enviarBienvenida1 no lanza; la puerta no repite: clave 'unico').
+    if (role === 'DOCENTE' && antes && correspondeLaBienvenida1({ rolPrevio: antes.rol, altaEl: antes.altaEl, ahora: new Date() })) {
+      try {
+        after(() => enviarBienvenida1(userId))
+      } catch {
+        // `after` sólo existe dentro de un request de Next (en tests o scripts no): se lanza igual, sin esperar.
+        void enviarBienvenida1(userId)
+      }
     }
 
     return NextResponse.json({

@@ -87,7 +87,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   await pa.waitForURL(/\/aulas/)
 
   // 09 · Propuesta 3: con su alumna recién llegada, no se ofrece quitarla.
-  await page.goto('/teacher')
+  await page.goto('/teacher?seccion=alumnos&vista=alumnos')
   await expect(page.getByText(`P5 · Alumna ${sello}`).first()).toBeVisible()
   await expect(page.getByRole('button', { name: /Quitar a los que nunca respondieron/ })).toHaveCount(0)
   await foto(page, '09-alumna-recien-llegada-sin-quitar')
@@ -103,7 +103,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-  await page.getByRole('button', { name: /^(Examen práctico|Práctico:)/ }).click()
+  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Compartir' }).click()
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
@@ -123,6 +123,6 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   // 17 · Propuesta 4: el "¡Listo!" ya habla de la resolución.
   await page.goto('/teacher')
   await expect(page.getByText('Ya mandaste tu primera tarea.')).toBeVisible()
-  await expect(page.getByText('Ya hay una resolución. En Mis alumnos ves en qué se equivocó.')).toBeVisible()
+  await expect(page.getByText('Ya hay una resolución. En Alumnos ves en qué se equivocó.')).toBeVisible()
   await foto(page, '17-listo-con-la-primera-resolucion')
 })

@@ -63,7 +63,10 @@ export async function getClassroomMembers(classroomId: number) {
            m.is_verified,
            m.joined_at,
            COUNT(a.id)::int   AS attempt_count,
-           AVG(a.score)       AS average_score,
+           -- AK3: la nota es sólo de las tareas (sin práctica ni diagnósticos).
+           AVG(a.score) FILTER (WHERE a.assignment_id IS NOT NULL AND NOT EXISTS (
+             SELECT 1 FROM classroom_assignments da JOIN teacher_quizzes dq ON dq.id = da.teacher_quiz_id
+             WHERE da.id = a.assignment_id AND COALESCE(to_jsonb(dq) ->> 'tipo', 'tarea') = 'diagnostico')) AS average_score,
            MAX(a.completed_at) AS last_attempt_at
     FROM classroom_members m
     LEFT JOIN quiz_attempts a

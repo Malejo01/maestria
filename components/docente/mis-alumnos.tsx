@@ -1,8 +1,10 @@
 'use client'
 
+import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { UserMinus, X } from 'lucide-react'
+import { Desplazable } from '@/components/sistema/desplazable'
 import { CargaFallida } from '@/components/carga-fallida'
 import { AgregarAlumno } from '@/components/docente/agregar-alumno'
 import { SubirPrograma } from '@/components/docente/subir-programa'
@@ -18,9 +20,11 @@ import type { MisAlumnos as Datos } from '@/lib/alumnos-docente-server'
 import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
-import { MIS_ALUMNOS as T } from '@/lib/textos'
+import { CONFIRMAR, MIS_ALUMNOS as T } from '@/lib/textos'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
+import { ComoFunciona } from '@/components/sistema/como-funciona'
 
 type Vista = 'lista' | 'planilla'
 type Orden = 'reciente' | 'examen'
@@ -94,8 +98,15 @@ export function MisAlumnos({
     alCambiarAlumnos?.()
   }, [leer, alCambiarAlumnos])
 
+  // AG5: quitar a quien todavía no entró también mata su link, así que se pregunta antes.
+  const [invitacionAQuitar, setInvitacionAQuitar] = useState<{ id: number; nombre: string } | null>(null)
+  const [fallaAlQuitar, setFallaAlQuitar] = useState(false)
+
   async function quitar(invitacionId: number) {
-    await fetch(`/api/teacher/alumnos/invitaciones/${invitacionId}`, { method: 'DELETE' }).catch(() => null)
+    setFallaAlQuitar(false)
+    const respuesta = await fetch(`/api/teacher/alumnos/invitaciones/${invitacionId}`, { method: 'DELETE' }).catch(() => null)
+    if (!respuesta?.ok) return setFallaAlQuitar(true)
+    setInvitacionAQuitar(null)
     void releerTrasCambio()
   }
 
@@ -127,7 +138,10 @@ export function MisAlumnos({
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="titulo-l text-texto">{T.titulo}</h1>
+        <div className="flex items-center gap-1">
+          <h1 className="titulo-l text-texto">{T.titulo}</h1>
+          <ComoFunciona guia="grupos-y-alumnos" soloIcono />
+        </div>
         {alumnos.length > 0 && (
           <div role="group" aria-label={T.vista.etiqueta} className="flex gap-2">
             {(['lista', 'planilla'] as const).map((opcion) => (
@@ -172,7 +186,7 @@ export function MisAlumnos({
               <Fila
                 alumno={alumno}
                 ahora={ahora}
-                onQuitar={quitar}
+                onQuitar={(id, nombre) => { setFallaAlQuitar(false); setInvitacionAQuitar({ id, nombre }) }}
                 onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
                 programa={programaDe(alumno)}
                 onSubirPrograma={setSubiendo}
@@ -250,6 +264,24 @@ export function MisAlumnos({
 
       <ListaQuitados quitados={quitados} alCambiar={releerTrasCambio} materias={materias} />
 
+      <Dialog open={invitacionAQuitar !== null} onOpenChange={(abierto) => !abierto && setInvitacionAQuitar(null)}>
+        <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
+          <DialogTitle className="titulo-m text-texto">{CONFIRMAR.quitarInvitacion.titulo(invitacionAQuitar?.nombre ?? '')}</DialogTitle>
+          <DialogDescription className="cuerpo-s text-texto-suave">{CONFIRMAR.quitarInvitacion.detalle}</DialogDescription>
+          {fallaAlQuitar && (
+            <p className="nota text-flojo" role="alert">
+              {CONFIRMAR.quitarInvitacion.fallo}
+            </p>
+          )}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Boton variante="secundario" autoFocus onClick={() => setInvitacionAQuitar(null)}>
+              {CONFIRMAR.quitarInvitacion.no}
+            </Boton>
+            <Boton onClick={() => invitacionAQuitar && void quitar(invitacionAQuitar.id)}>{CONFIRMAR.quitarInvitacion.si}</Boton>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <ConfirmarQuitar
         quienes={aQuitar?.quienes ?? null}
         lote={aQuitar?.lote ?? false}
@@ -303,7 +335,7 @@ function Fila({
 }: {
   alumno: FilaAlumno
   ahora: Date
-  onQuitar: (invitacionId: number) => void
+  onQuitar: (invitacionId: number, nombre: string) => void
   onQuitarAlumno: (quien: AQuitar) => void
   programa: ProgramaPendiente | null
   onSubirPrograma: (materiaId: number) => void
@@ -348,7 +380,7 @@ function Fila({
             <Boton
               variante="icono"
               aria-label={T.quitar(alumno.nombre)}
-              onClick={() => onQuitar(alumno.pendiente!.invitacionId)}
+              onClick={() => onQuitar(alumno.pendiente!.invitacionId, alumno.nombre)}
             >
               <X aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             </Boton>
@@ -479,12 +511,12 @@ function Planilla({
   const P = T.planilla
   const celda = 'px-3 py-3 align-top'
   return (
-    <div className="overflow-x-auto rounded-lg border border-borde bg-superficie-tarjeta">
+    <Desplazable className="rounded-lg border border-borde bg-superficie-tarjeta">
       <table className="cuerpo-s w-full min-w-[720px] border-collapse text-left">
         <caption className="sr-only">{P.titulo}</caption>
         <thead>
           <tr className="border-b border-borde">
-            {[P.alumno, P.prepara, P.ultima, P.practicas, P.tareas, P.aciertos, P.flojo].map((titulo) => (
+            {[P.alumno, P.prepara, P.ultima, P.practicas, P.tareas, P.notaDeTareas, P.aciertos, P.flojo].map((titulo) => (
               <th key={titulo} scope="col" className="etiqueta px-3 py-3 uppercase text-texto-suave">
                 {titulo}
               </th>
@@ -519,8 +551,11 @@ function Planilla({
                   ? T.todaviaNoEntro
                   : haceCuanto(alumno.ultimaVez ? new Date(alumno.ultimaVez) : null, ahora)}
               </td>
-              <td className={cn(celda, 'tabular-nums text-texto')}>{alumno.intentos}</td>
+              <td className={cn(celda, 'tabular-nums text-texto')}>{alumno.practicas ?? 0}</td>
               <td className={cn(celda, 'tabular-nums text-texto')}>{alumno.tareasEntregadas}</td>
+              <td className={cn(celda, 'tabular-nums text-texto')}>
+                {alumno.notaDeTareas != null ? formatearNotaDeTareas(alumno.notaDeTareas) : P.sinDato}
+              </td>
               <td className={cn(celda, 'tabular-nums text-texto')}>
                 {alumno.calificadas > 0
                   ? `${alumno.correctas} de ${alumno.calificadas} (${Math.round((alumno.correctas / alumno.calificadas) * 100)} %)`
@@ -533,6 +568,6 @@ function Planilla({
           ))}
         </tbody>
       </table>
-    </div>
+    </Desplazable>
   )
 }

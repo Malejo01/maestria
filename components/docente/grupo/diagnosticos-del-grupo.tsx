@@ -7,6 +7,7 @@ import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestio
 import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
 import { MandarPractica } from '@/components/docente/reparto/mandar-practica'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -15,6 +16,7 @@ import { aciertoDeAlumno, tipoDeDiagnostico, type ResultadoDeAlumno } from '@/li
 import type { EstadoDeTema } from '@/lib/diagnostico-resultados'
 import type { EstadoTema } from '@/lib/alumnos-docente'
 import { pedirJson } from '@/lib/pedir-json'
+import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { DiagnosticoDelGrupo } from '@/lib/diagnostico-grupo-server'
 import type { ProgramUnit } from '@/lib/types'
@@ -52,14 +54,24 @@ export function DiagnosticosDelGrupo({
   diagnosticos,
   alCambiar,
   cargando = false,
+  alArmar,
+  cerrado = false,
 }: {
   grupoId: number
   diagnosticos: DiagnosticoDelGrupo[]
+  /** AG4 · El primer paso del vacío: abre «Armar diagnóstico» de la página del grupo. */
+  alArmar?: () => void
   /** AD1: todavía se está leyendo: se muestra la espera, nunca el vacío. */
   cargando?: boolean
   /** AD1: se aprobó un cuestionario o se cerró un diagnóstico: que la pestaña se vuelva a leer. */
   alCambiar: () => void
+  /** AG4 · Con el grupo cerrado el vacío dice por qué no hay botón. */
+  cerrado?: boolean
 }) {
+  // AG7: dos cuestionarios con el mismo título (de dos diagnósticos) se distinguen por la fecha y las preguntas.
+  const todos = diagnosticos.flatMap((d) => d.cuestionarios.map((c) => ({ id: c.id, titulo: c.titulo, creada: d.creadoEl, preguntas: c.preguntas })))
+  const nombres = etiquetasDeTareas(todos)
+  const etiquetas = new Map(todos.map((t, i) => [t.id, nombres[i]]))
   return (
     <section className="flex flex-col gap-6 rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <ComoFunciona guia="diagnostico" className="self-end" />
@@ -68,9 +80,15 @@ export function DiagnosticosDelGrupo({
           <Cargando /> {T.cargando}
         </p>
       ) : diagnosticos.length === 0 ? (
-        <p className="cuerpo-s text-texto-suave">{PAGINA_DEL_GRUPO.diagnosticos.vacio}</p>
+        <EstadoVacio
+          nivel="h3"
+          className="border-0 p-0"
+          titulo={PAGINA_DEL_GRUPO.diagnosticos.vacio.titulo}
+          detalle={cerrado ? PAGINA_DEL_GRUPO.diagnosticos.vacio.cerrado : PAGINA_DEL_GRUPO.diagnosticos.vacio.detalle}
+          accion={alArmar && <Boton onClick={alArmar}>{PAGINA_DEL_GRUPO.diagnosticos.vacio.armar}</Boton>}
+        />
       ) : (
-        diagnosticos.map((d) => <SeguimientoDeDiagnostico key={d.id} diagnostico={d} grupoId={grupoId} alCambiar={alCambiar} />)
+        diagnosticos.map((d) => <SeguimientoDeDiagnostico key={d.id} diagnostico={d} grupoId={grupoId} alCambiar={alCambiar} etiquetas={etiquetas} />)
       )}
     </section>
   )
@@ -81,10 +99,12 @@ function SeguimientoDeDiagnostico({
   diagnostico: d,
   grupoId,
   alCambiar,
+  etiquetas,
 }: {
   diagnostico: DiagnosticoDelGrupo
   grupoId: number
   alCambiar: () => void
+  etiquetas: Map<number, string>
 }) {
   return (
     <article className="flex flex-col gap-3">
@@ -105,17 +125,17 @@ function SeguimientoDeDiagnostico({
         {d.cuestionarios.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-borde py-2 last:border-b-0">
             <span className="min-w-0 flex-1 basis-48">
-              <span className="cuerpo-s block text-texto">{c.titulo}</span>
+              <span className="cuerpo-s block text-texto">{etiquetas.get(c.id) ?? c.titulo}</span>
               <span className="nota block text-texto-suave">
                 {c.estado === 'por_aprobar' ? T.cuestionarioSinAprobar(c.preguntas) : T.hicieron(c.preguntas, c.hicieron, c.total)}
               </span>
             </span>
             {c.estado === 'por_aprobar' && (
-              <AprobarDiagnostico quizId={c.id} diagnosticoId={d.id} titulo={c.titulo} alAprobar={alCambiar} />
+              <AprobarDiagnostico quizId={c.id} diagnosticoId={d.id} titulo={etiquetas.get(c.id) ?? c.titulo} alAprobar={alCambiar} />
             )}
             <AccionesDeCuestionario
               quizId={c.id}
-              titulo={c.titulo}
+              titulo={etiquetas.get(c.id) ?? c.titulo}
               consulta={`grupo=${grupoId}`}
               acciones={c.estado === 'por_aprobar' ? ['verComoAlumno'] : ['revisar', 'verComoAlumno', 'hacerlo', 'imprimir']}
             />

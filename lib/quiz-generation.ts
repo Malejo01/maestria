@@ -20,7 +20,6 @@ import { MOTIVO_DE_CALIDAD, problemaDeCalidad, type ProblemaDeCalidad } from '@/
 import { generateObject, generateText, type LanguageModel, type RepairTextFunction } from 'ai'
 import { anclarTema } from '@/lib/a-reforzar'
 import { seccionEvitar, type PreguntaAEvitar } from '@/lib/valoraciones'
-import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { z } from 'zod'
 import { buildEducationSystemPrompt, type ContextoProfesionalCarrera } from '@/lib/education-context'
 import type { PerfilAlumnos } from '@/lib/perfil-alumnos'
@@ -39,7 +38,7 @@ import {
   type QuestionTypeMix,
 } from '@/lib/question-mix'
 import { sql } from '@/lib/db'
-import { AI_MODEL } from '@/lib/ai-model'
+import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import { isConceptualNumericQuestion, questionTypesForMode, scopeUnitsToTopics } from '@/lib/quiz-scope'
 import { limitarMezcla, maximoPorTipo, tiposPermitidos, type AreaId, type Modo } from '@/lib/areas'
 import {
@@ -64,9 +63,6 @@ import {
   type AvisoDeTipo,
 } from '@/lib/tipos-garantizados'
 
-const google = createGoogleGenerativeAI({
-  apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY,
-});
 
 /**
  * Ronda X · X3 — El gráfico de funciones. Va en el system prompt sólo si los
@@ -573,6 +569,7 @@ async function generateQuizBatchWithFallback({
   sinCalculo,
   onUsage,
   modelo,
+  alRespaldo,
 }: {
   subject: string
   curriculum: string
@@ -608,6 +605,8 @@ async function generateQuizBatchWithFallback({
   onUsage?: (usage: AiSdkUsage | undefined) => void
   /** Ronda Y · Y4: SÓLO para medir otro modelo (scripts/qa/comparar-gemini-claude.ts). Sin esto, el de siempre. */
   modelo?: LanguageModel
+  /** AH3: se llama si el principal falló y se pasó al respaldo (para anotar el modelo real en ai_usage_log). */
+  alRespaldo?: AlRespaldo
 }) {
   const educationPrompt = buildEducationSystemPrompt({
     nivel,
@@ -660,7 +659,7 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
 
   try {
     const { object, usage } = await generateObject({
-      model: modelo ?? google(AI_MODEL),
+      model: modelo ?? modeloPara('generar_cuestionario', { alRespaldo }).modelo,
       schema: quizSchema,
       schemaName: 'quizQuestions',
       schemaDescription: `Objeto JSON con exactamente ${questionCount} preguntas, cada una con los campos correspondientes a su "type" (${questionTypes.join(', ')}).`,
@@ -690,7 +689,7 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
     for (let retryAttempt = 0; retryAttempt < 2; retryAttempt++) {
       try {
         const response = await generateText({
-          model: modelo ?? google(AI_MODEL),
+          model: modelo ?? modeloPara('generar_cuestionario', { alRespaldo }).modelo,
           system: systemPrompt,
           prompt: userPrompt,
           maxOutputTokens: 8000,
@@ -1209,7 +1208,7 @@ export async function generateQuiz(
   onUsage?: (usage: AiSdkUsage | undefined) => void,
   observar?: ObservadorDeGeneracion,
   /** Ronda Y · Y4: SÓLO para medir otro modelo. La app nunca lo pasa: el modelo por defecto no cambia. */
-  opciones?: { modelo?: LanguageModel },
+  opciones?: { modelo?: LanguageModel; alRespaldo?: AlRespaldo },
 ): Promise<GenerateQuizResult> {
   const {
     subject,
@@ -1463,7 +1462,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
 
   /** U4: la tanda del modelo, tal cual, para quien observa; después se filtra como siempre. */
   const pedirTanda = async (p: Parameters<typeof generateQuizBatch>[0]) => {
-    const tanda = await generateQuizBatch(opciones?.modelo ? { ...p, modelo: opciones.modelo } : p)
+    const extra = { ...(opciones?.modelo ? { modelo: opciones.modelo } : {}), ...(opciones?.alRespaldo ? { alRespaldo: opciones.alRespaldo } : {}) }
+    const tanda = await generateQuizBatch(Object.keys(extra).length ? { ...p, ...extra } : p)
     observar?.tanda?.(tanda as Record<string, unknown>[])
     return tanda
   }

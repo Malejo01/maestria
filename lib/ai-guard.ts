@@ -41,6 +41,7 @@ import {
 } from '@/lib/ai-usage'
 import { captureAiBudgetCutoff } from '@/lib/observability'
 import { AI_MODEL } from '@/lib/ai-model'
+import { idModeloPara, type AlRespaldo, type UsoIA } from '@/lib/modelos-ia'
 
 export const DEFAULT_AI_MODEL = AI_MODEL
 
@@ -54,6 +55,15 @@ export interface AiGuardGranted {
   fail: () => Promise<void>
   /** Y1: cuántas preguntas devolvió el modelo y cuántas descartaron los validadores (sin la 049, nada). */
   anotarGeneracion?: (cuentas: { crudas: number; descartadas: number }) => Promise<void>
+  /**
+   * AH3: se pasa como `modeloPara(uso, { alRespaldo: guard.alRespaldo })`. Cuando el principal falla y
+   * se reintenta con el respaldo se abre una fila con el modelo REAL del respaldo, que se cierra en
+   * cuanto ESA llamada termina (ok con sus tokens, o error). La fila de la request (la del principal)
+   * se cierra en `finish` con lo que quede después de descontar lo del respaldo; si no quedó nada
+   * (el principal nunca anduvo), queda en 'error'. Una request con varias llamadas (revancha) queda
+   * bien anotada aunque unas caigan al respaldo y otras no. Supone llamadas en serie, no en paralelo.
+   */
+  alRespaldo?: AlRespaldo
 }
 
 export type AiGuardResult = AiGuardGranted | { ok: false; response: Response }
@@ -61,6 +71,8 @@ export type AiGuardResult = AiGuardGranted | { ok: false; response: Response }
 export interface GuardAiCallOptions {
   bucket: AiBucket
   model?: string
+  /** AH2: el uso (lib/modelos-ia.ts). Se anota el id del modelo que ese uso tenga configurado. */
+  uso?: UsoIA
   /** Ajusta el tono del mensaje de corte (primaria recibe otro registro). */
   nivel?: string | null
   /**
@@ -123,7 +135,8 @@ function jsonError(
 }
 
 export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardResult> {
-  const { bucket, model = DEFAULT_AI_MODEL, nivel, errorBody } = options
+  const { bucket, nivel, errorBody } = options
+  const model = options.model ?? (options.uso ? idModeloPara(options.uso) : DEFAULT_AI_MODEL)
   const extra = (message: string) => (errorBody ? errorBody(message) : {})
 
   const viewer = await getViewer()
@@ -225,25 +238,50 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
     model,
   })
 
+  const sumarAlGasto = (cost: number | null) => {
+    // Sumar el costo recién medido mantiene la caché caliente y aproximada,
+    // en vez de invalidarla y forzar un SELECT en cada request — que era
+    // justo lo que la caché venía a evitar.
+    if (cost != null && spendCache) {
+      spendCache.value.totalUsd += cost
+      if (cuenta.isGuest) spendCache.value.guestUsd += cost
+    }
+  }
+  // Lo que ya se cerró en filas de respaldo: no se vuelve a cobrar en la fila del principal.
+  const delRespaldo = { inputTokens: 0, outputTokens: 0, usado: false }
+
   return {
     ok: true,
     viewer,
     actor,
     finish: async (usage) => {
-      const cost = await finishAiUsage(usageId, { model, usage })
-      // Sumar el costo recién medido mantiene la caché caliente y aproximada,
-      // en vez de invalidarla y forzar un SELECT en cada request — que era
-      // justo lo que la caché venía a evitar.
-      if (cost != null && spendCache) {
-        spendCache.value.totalUsd += cost
-        if (cuenta.isGuest) spendCache.value.guestUsd += cost
+      if (delRespaldo.usado) {
+        const entrada = Math.max(0, (usage?.inputTokens ?? 0) - delRespaldo.inputTokens)
+        const salida = Math.max(0, (usage?.outputTokens ?? 0) - delRespaldo.outputTokens)
+        if (entrada === 0 && salida === 0) {
+          await failAiUsage(usageId)
+          return
+        }
+        usage = { inputTokens: entrada, outputTokens: salida, totalTokens: entrada + salida }
       }
+      const cost = await finishAiUsage(usageId, { model, usage })
+      sumarAlGasto(cost)
     },
     fail: async () => {
       await failAiUsage(usageId)
     },
     anotarGeneracion: async (cuentas) => {
       await anotarGeneracion(usageId, cuentas)
+    },
+    alRespaldo: async (info) => {
+      delRespaldo.usado = true
+      const id = await startAiUsage({ userId: cuenta.id, isGuest: cuenta.isGuest, bucket, model: info.a })
+      return async ({ ok, usage }) => {
+        if (!ok) return failAiUsage(id)
+        delRespaldo.inputTokens += usage?.inputTokens ?? 0
+        delRespaldo.outputTokens += usage?.outputTokens ?? 0
+        sumarAlGasto(await finishAiUsage(id, { model: info.a, usage }))
+      }
     },
   }
 }

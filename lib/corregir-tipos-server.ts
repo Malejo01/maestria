@@ -1,6 +1,5 @@
 import { generateObject } from 'ai'
-import { createGoogleGenerativeAI } from '@ai-sdk/google'
-import { AI_MODEL } from '@/lib/ai-model'
+import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import type { AiSdkUsage } from '@/lib/ai-usage'
 import {
   afirmacionSchema,
@@ -25,12 +24,11 @@ import type { AreaId } from '@/lib/areas'
 /** Pide al modelo UNA reescritura. Inyectable para los tests (modelo simulado). */
 export type GenerarReescritura = (objetivo: Objetivo, prompt: string) => Promise<{ object: unknown; usage?: AiSdkUsage }>
 
-const google = createGoogleGenerativeAI({ apiKey: process.env.GOOGLE_GENERATIVE_AI_API_KEY })
 
 /** El mismo modelo del generador, con `generateObject` + Zod. */
-export const generarConGemini: GenerarReescritura = async (objetivo, prompt) => {
+export const crearGenerarConGemini = (alRespaldo?: AlRespaldo): GenerarReescritura => async (objetivo, prompt) => {
   const { object, usage } = await generateObject({
-    model: google(AI_MODEL),
+    model: modeloPara('corregir_tipos', { alRespaldo }).modelo,
     schema: objetivo === 'afirmacion' ? afirmacionSchema : opcionMultipleSchema,
     schemaName: objetivo === 'afirmacion' ? 'afirmacion' : 'opcionMultiple',
     prompt,
@@ -39,6 +37,8 @@ export const generarConGemini: GenerarReescritura = async (objetivo, prompt) => 
   })
   return { object, usage }
 }
+
+export const generarConGemini: GenerarReescritura = crearGenerarConGemini()
 
 /**
  * Una propuesta por pregunta marcada: primero la regla (sin IA), después el

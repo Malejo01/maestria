@@ -241,11 +241,14 @@ export const useAppStore = create<AppState>()(
 
         // Update streak
         const passed = aprueba(score)
-        get().updateStreak(passed)
+        // AL0: una tarea sin devolución (diagnóstico) no le dice al navegador
+        // cómo le fue: todo queda sin calificar y no hay nada que sumar ni cortar.
+        const sinNadaCorregido = Boolean(config?.correccionEnServidor) && tally.graded === 0
+        if (!sinNadaCorregido) get().updateStreak(passed)
 
         // Add weak points for incorrect answers
         if (config) {
-          get().updateSubjectAverage(config.subject, score)
+          if (!sinNadaCorregido) get().updateSubjectAverage(config.subject, score)
 
           // Sólo los errores confirmados alimentan los puntos débiles: un tema
           // que no se pudo corregir no es evidencia de que el alumno falle ahí.

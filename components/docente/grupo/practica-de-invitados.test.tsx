@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { PracticaDeInvitados } from './practica-de-invitados'
+import { PRACTICA_SIN_CUENTA } from '@/lib/textos'
+
+/** AG8 · La opción secundaria del grupo y su válvula (sin la 055 no se dibuja). Fetch simulado. */
+const T = PRACTICA_SIN_CUENTA.docente
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function simular(get: unknown, patch?: { status: number; cuerpo: unknown }) {
+  const llamadas: { url: string; metodo: string; cuerpo?: string }[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      llamadas.push({ url: String(url), metodo: init?.method ?? 'GET', cuerpo: init?.body as string | undefined })
+      if (init?.method === 'PATCH') return new Response(JSON.stringify(patch?.cuerpo ?? {}), { status: patch?.status ?? 200 })
+      return new Response(JSON.stringify(get), { status: 200 })
+    }),
+  )
+  return llamadas
+}
+
+describe('PracticaDeInvitados (AG8)', () => {
+  it('sin la 055 (disponible:false) no dibuja nada: la opción no aparece', async () => {
+    const llamadas = simular({ disponible: false, activa: true })
+    const { container } = render(<PracticaDeInvitados grupoId={4} />)
+    await waitFor(() => expect(llamadas.length).toBe(1))
+    expect(container.innerHTML).toBe('')
+  })
+
+  it('si la lectura falla tampoco dibuja nada (la práctica sigue prendida en el servidor)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
+    const { container } = render(<PracticaDeInvitados grupoId={4} />)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(container.innerHTML).toBe('')
+  })
+
+  it('con la 055: aparece prendida por defecto, con título y el detalle de los 3 por día', async () => {
+    simular({ disponible: true, activa: true })
+    render(<PracticaDeInvitados grupoId={4} />)
+    const interruptor = (await screen.findByRole('switch', { name: new RegExp(T.etiqueta) })) as HTMLInputElement
+    expect(interruptor.checked).toBe(true)
+    expect(screen.getByText(T.titulo)).toBeTruthy()
+    expect(screen.getByText(new RegExp(T.activada))).toBeTruthy()
+  })
+
+  it('apagada: el interruptor llega destildado y dice que sólo hacen las tareas', async () => {
+    simular({ disponible: true, activa: false })
+    render(<PracticaDeInvitados grupoId={4} />)
+    const interruptor = (await screen.findByRole('switch')) as HTMLInputElement
+    expect(interruptor.checked).toBe(false)
+    expect(screen.getByText(new RegExp(T.desactivada))).toBeTruthy()
+  })
+
+  it('apagarla manda PATCH {activa:false} al grupo y refleja el cambio', async () => {
+    const llamadas = simular({ disponible: true, activa: true }, { status: 200, cuerpo: { activa: false } })
+    render(<PracticaDeInvitados grupoId={4} />)
+    fireEvent.click(await screen.findByRole('switch'))
+    await waitFor(() => expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(false))
+    const patch = llamadas.find((l) => l.metodo === 'PATCH')
+    expect(patch?.url).toBe('/api/teacher/classrooms/4/practica-invitados')
+    expect(JSON.parse(patch?.cuerpo ?? '{}')).toEqual({ activa: false })
+  })
+
+  it('si guardar falla: avisa con el texto propio y no cambia el estado', async () => {
+    simular({ disponible: true, activa: true }, { status: 500, cuerpo: { error: 'x' } })
+    render(<PracticaDeInvitados grupoId={4} />)
+    fireEvent.click(await screen.findByRole('switch'))
+    expect((await screen.findByRole('alert')).textContent).toBe(T.errorAlGuardar)
+    expect((screen.getByRole('switch') as HTMLInputElement).checked).toBe(true)
+  })
+})

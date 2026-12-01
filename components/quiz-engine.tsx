@@ -2,12 +2,10 @@
 
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { limpiarRespuesta } from '@/lib/ensayo'
-import { ENSAYO } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
-import { SIMULACRO } from '@/lib/textos'
 import { revanchaPermitida } from '@/lib/revancha'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
@@ -20,14 +18,14 @@ import { X, ChevronRight, ChevronLeft, Check, Pencil, Sparkles, Eye, Zap, AlertC
 import { useAppStore } from '@/lib/store'
 import { LaTeXRenderer } from './latex-renderer'
 import { ExplanationModal } from './explanation-modal'
-import { ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO } from '@/lib/textos'
 import { AyudaDeAtajos, PistaDeAtajos, useAtajosDeCuestionario, useEsEscritorio } from './quiz-atajos'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { AnswerInput, emptySelectionFor, type AnswerSelection } from './quiz-answer-inputs'
 import { AnswerRecap, answerRecapLine } from './answer-recap'
 import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse } from '@/lib/answer-grading'
-import { esFactorizacion } from '@/lib/factorizacion'
+import { construirRespuesta } from '@/lib/construir-respuesta'
+import { seleccionAlEspacioCompleto } from '@/lib/seleccion-alumno'
 import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
 import { cn } from '@/lib/utils'
 import type { Answer, Question, ShortAnswerQuestion } from '@/lib/types'
@@ -53,6 +51,29 @@ type AnswerState = {
    * `submitted`: enviada y `isCorrect === null` es "sin calificar".
    */
   isCorrect: boolean | null
+}
+
+/** ¿Lo elegido alcanza para responder? (lo mismo que decide si «Verificar» se habilita). */
+function respuestaLista(selection: AnswerSelection): boolean {
+  switch (selection.type) {
+    case 'multiple_choice':
+    case 'true_false':
+    case 'numeric':
+    case 'missing_word':
+    case 'calculated':
+      return selection.value !== null
+    case 'short_answer':
+    case 'essay':
+      return selection.value.trim().length > 0
+    case 'multiple_response':
+      return selection.value.length > 0
+    case 'matching':
+    case 'gapselect':
+    case 'ddwtos':
+      return selection.value.every((v) => v !== null)
+    case 'ordering':
+      return true
+  }
 }
 
 export function QuizEngine() {
@@ -121,15 +142,20 @@ export function QuizEngine() {
   return <QuizQuestionRunner key={`${currentIndex}:${currentQuestion.id}`} question={currentQuestion} />
 }
 
-function QuizQuestionRunner({ question: currentQuestion }: { question: Question }) {
+function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Question }) {
   // P6: la barra de abajo publica su alto para que "Reportar" se apoye encima.
   // Este componente se monta de nuevo con cada pregunta: el ref sigue a la barra.
   const refDeLaBarra = useBarraDeAccion()
   const { currentQuiz, answerQuestion, nextQuestion, previousQuestion, setActiveView, finishQuiz, updateQuestions } = useAppStore()
   const { questions, currentIndex, config } = currentQuiz
 
+  // AL0: en una tarea la pregunta llega SIN la respuesta correcta. Al corregir,
+  // el servidor devuelve la completa y se muestra esa (con la explicación).
+  const [revelada, setRevelada] = useState<Question | null>(null)
+  const currentQuestion = revelada ?? preguntaDelAlumno
+
   const [answerState, setAnswerState] = useState<AnswerState>({
-    selection: emptySelectionFor(currentQuestion),
+    selection: emptySelectionFor(preguntaDelAlumno),
     submitted: false,
     isCorrect: null
   })
@@ -156,6 +182,8 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
   // J5: sin devolución hasta el final. Responder guarda la respuesta y pasa a
   // la siguiente; lo que acertó o erró, y la explicación, recién en resultados.
   const alFinal = config?.devolucion === 'al_final' && !isPreviewMode
+  // AL0: la corrección la hace el servidor (sin la respuesta correcta en el navegador).
+  const enServidor = Boolean(config?.correccionEnServidor) && !isPreviewMode && Boolean(config?.assignmentId)
   const progress = isPreviewMode
     ? ((currentIndex + 1) / questions.length) * 100
     : ((currentIndex + (answerState.submitted ? 1 : 0)) / questions.length) * 100
@@ -259,71 +287,7 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
     selection: AnswerSelection,
     isCorrect: boolean,
     gradingStatus?: 'graded' | 'ungraded',
-  ): Answer => {
-    const base = {
-      questionId: question.id,
-      questionText: question.question,
-      isCorrect,
-      topic: question.topic,
-      topicName: question.topicName,
-      explanation: question.explanation,
-      ...(gradingStatus === 'ungraded' ? { gradingStatus } : {}),
-    }
-    if (question.type === 'multiple_choice' && selection.type === 'multiple_choice') {
-      return { ...base, type: 'multiple_choice', options: question.options, selectedAnswer: selection.value ?? -1, correctAnswer: question.correctAnswer }
-    }
-    if (question.type === 'true_false' && selection.type === 'true_false') {
-      return { ...base, type: 'true_false', selectedAnswer: selection.value ?? false, correctAnswer: question.correctAnswer }
-    }
-    if (question.type === 'numeric' && selection.type === 'numeric') {
-      return {
-        ...base,
-        type: 'numeric',
-        selectedValue: selection.value ?? NaN,
-        correctAnswer: question.correctAnswer,
-        tolerance: question.tolerance,
-        ...(selection.texto ? { selectedText: selection.texto } : {}),
-        ...(question.fraccion ? { fraccion: question.fraccion, exigeIrreducible: question.exigeIrreducible === true } : {}),
-        // L3: para mostrar la correcta como producto de potencias.
-        ...(esFactorizacion(question) ? { forma: 'factorizacion' as const } : {}),
-      }
-    }
-    if (question.type === 'short_answer' && selection.type === 'short_answer') {
-      return { ...base, type: 'short_answer', selectedText: selection.value, acceptedAnswers: question.acceptedAnswers }
-    }
-    if (question.type === 'multiple_response' && selection.type === 'multiple_response') {
-      return { ...base, type: 'multiple_response', options: question.options, selectedAnswers: selection.value, correctAnswers: question.correctAnswers }
-    }
-    if (question.type === 'matching' && selection.type === 'matching') {
-      return { ...base, type: 'matching', pairs: question.pairs, selectedRights: selection.value }
-    }
-    if (question.type === 'ordering' && selection.type === 'ordering') {
-      return { ...base, type: 'ordering', items: question.items, selectedOrder: selection.value }
-    }
-    if ((question.type === 'gapselect' || question.type === 'ddwtos') && (selection.type === 'gapselect' || selection.type === 'ddwtos')) {
-      return { ...base, type: question.type, text: question.text, choices: question.choices, selectedChoices: selection.value }
-    }
-    if (question.type === 'calculated' && selection.type === 'calculated') {
-      return {
-        ...base,
-        type: 'calculated',
-        formula: question.formula,
-        valores: question.valores,
-        correctAnswer: question.correctAnswer,
-        tolerance: question.tolerance,
-        selectedValue: selection.value ?? NaN,
-        ...(selection.texto ? { selectedText: selection.texto } : {}),
-      }
-    }
-    if (question.type === 'missing_word' && selection.type === 'missing_word') {
-      return { ...base, type: 'missing_word', text: question.text, options: question.options, selectedAnswer: selection.value ?? -1, correctAnswer: question.correctAnswer }
-    }
-    // W5: el ensayo no se corrige acá: queda sin calificar hasta que el docente confirme.
-    if (question.type === 'essay' && selection.type === 'essay') {
-      return { ...base, isCorrect: false, gradingStatus: 'ungraded', type: 'essay', selectedText: limpiarRespuesta(selection.value), rubrica: question.rubrica }
-    }
-    throw new Error('Selection type does not match question type')
-  }, [])
+  ): Answer => construirRespuesta(question, selection, isCorrect, gradingStatus), [])
 
   /**
    * Corrección de una respuesta corta, en dos etapas.
@@ -410,19 +374,6 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
     }
   }, [answerQuestion, buildAnswer, config])
 
-  /** Reintento manual de la corrección, desde el aviso de "sin calificar". */
-  const retryShortAnswerGrading = useCallback(async () => {
-    if (currentQuestion.type !== 'short_answer') return
-    const selection = answerState.selection
-    if (selection.type !== 'short_answer') return
-
-    // Volver a "sin enviar" para que el reintento pase por el mismo camino y
-    // pueda terminar en cualquiera de los tres estados, no sólo en el actual.
-    setAnswerState(prev => ({ ...prev, submitted: false, isCorrect: null }))
-    setShortAnswerFeedback(null)
-    await gradeShortAnswer(currentQuestion, selection)
-  }, [currentQuestion, answerState.selection, gradeShortAnswer])
-
   /** J5, `al_final`: la respuesta ya quedó guardada; se pasa a la siguiente sin mostrar nada. */
   const avanzarSinDevolucion = useCallback(() => {
     if (!alFinal) return
@@ -434,9 +385,95 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
     }
   }, [alFinal, isLastQuestion, finishQuiz, nextQuestion, setActiveView])
 
+  /**
+   * AL0 · Corrección de una tarea en el servidor. El navegador no tiene la
+   * respuesta correcta: manda lo que eligió y recibe, después, si acertó y la
+   * pregunta completa (con la respuesta y la explicación) para mostrarla.
+   *
+   * Sin devolución (`al_final`) y en el ensayo no hay nada que preguntar ahora:
+   * se guarda lo elegido y save-result corrige el intento entero.
+   */
+  const corregirEnElServidor = useCallback(async (selection: AnswerSelection) => {
+    if (!respuestaLista(selection)) return
+    const pregunta = preguntaDelAlumno
+    const conSeleccion = (answer: Answer, veredicto?: string): Answer => ({
+      ...answer,
+      seleccionServidor: selection,
+      ...(veredicto ? { veredicto } : {}),
+    })
+
+    if (alFinal || pregunta.type === 'essay') {
+      setAnswerState(prev => ({ ...prev, selection, submitted: true, isCorrect: null }))
+      answerQuestion(conSeleccion(buildAnswer(pregunta, selection, false, 'ungraded')))
+      avanzarSinDevolucion()
+      return
+    }
+
+    const sinCalificar = (mensaje: string) => {
+      setShortAnswerFeedback(mensaje)
+      setAnswerState(prev => ({ ...prev, submitted: true, isCorrect: null }))
+      answerQuestion(conSeleccion(buildAnswer(pregunta, selection, false, 'ungraded')))
+    }
+
+    setIsGradingShortAnswer(true)
+    try {
+      const response = await fetch(`/api/student/assignments/${config?.assignmentId}/corregir`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ questionId: pregunta.id, seleccion: selection, nivel: config?.nivel, grado: config?.grado }),
+      })
+      if (!response.ok) {
+        sinCalificar((await aiCutoffMessage(response)) ?? 'No pudimos corregir esta respuesta.')
+        return
+      }
+      const data = await response.json()
+      const completa = data?.pregunta as Question | undefined
+      if (!completa || typeof data?.isCorrect !== 'boolean') {
+        sinCalificar('No pudimos corregir esta respuesta.')
+        return
+      }
+      // El servidor fija la primera selección de cada pregunta: si ya había una
+      // (otra pestaña, un intento abandonado), vale esa, no la de ahora.
+      const efectiva = (data.seleccionFijada && typeof data.seleccionFijada === 'object' ? data.seleccionFijada : selection) as AnswerSelection
+      // Con la pregunta completa, el orden de los elementos es el de la base.
+      const enLaCompleta = seleccionAlEspacioCompleto(pregunta, completa, efectiva)
+      setRevelada(completa)
+      setShortAnswerFeedback(typeof data.feedback === 'string' ? data.feedback : null)
+      setAnswerState({ selection: enLaCompleta, submitted: true, isCorrect: data.isCorrect })
+      answerQuestion({ ...conSeleccion(buildAnswer(completa, enLaCompleta, data.isCorrect), typeof data.veredicto === 'string' ? data.veredicto : undefined), seleccionServidor: efectiva })
+    } catch {
+      sinCalificar('No pudimos conectarnos para corregir.')
+    } finally {
+      setIsGradingShortAnswer(false)
+    }
+  }, [alFinal, answerQuestion, avanzarSinDevolucion, buildAnswer, config, preguntaDelAlumno])
+
+  /** Reintento manual de la corrección, desde el aviso de "sin calificar". */
+  const retryShortAnswerGrading = useCallback(async () => {
+    if (enServidor) {
+      setAnswerState(prev => ({ ...prev, submitted: false, isCorrect: null }))
+      setShortAnswerFeedback(null)
+      await corregirEnElServidor(answerState.selection)
+      return
+    }
+    if (currentQuestion.type !== 'short_answer') return
+    const selection = answerState.selection
+    if (selection.type !== 'short_answer') return
+
+    // Volver a "sin enviar" para que el reintento pase por el mismo camino y
+    // pueda terminar en cualquiera de los tres estados, no sólo en el actual.
+    setAnswerState(prev => ({ ...prev, submitted: false, isCorrect: null }))
+    setShortAnswerFeedback(null)
+    await gradeShortAnswer(currentQuestion, selection)
+  }, [currentQuestion, answerState.selection, gradeShortAnswer, enServidor, corregirEnElServidor])
+
   const handleSubmit = useCallback(async () => {
     if (isEditingQuestion) return
     const selection = answerState.selection
+    if (enServidor) {
+      await corregirEnElServidor(selection)
+      return
+    }
 
     if (currentQuestion.type === 'multiple_choice' && selection.type === 'multiple_choice') {
       if (selection.value === null) return
@@ -538,7 +575,7 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
       answerQuestion(buildAnswer(currentQuestion, selection, false, 'ungraded'))
       avanzarSinDevolucion()
     }
-  }, [answerState.selection, currentQuestion, answerQuestion, isEditingQuestion, buildAnswer, gradeShortAnswer, avanzarSinDevolucion])
+  }, [answerState.selection, currentQuestion, answerQuestion, isEditingQuestion, buildAnswer, gradeShortAnswer, avanzarSinDevolucion, enServidor, corregirEnElServidor])
 
   const handleNext = useCallback(() => {
     if (isPreviewMode) {
@@ -650,7 +687,8 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
       // Auto-save tip to student's tips chest / misconceptions.
       // Never from the teacher preview — it would file the tip under the
       // teacher's own account as if they had got the question wrong.
-      if (!isPreviewMode && data.tipText && config?.subjectName && currentQuestion.topicName) {
+      // AK: un diagnóstico (devolución al final) no deja apuntes en «a reforzar».
+      if (!isPreviewMode && !alFinal && data.tipText && config?.subjectName && currentQuestion.topicName) {
         fetch('/api/user/tips', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -669,7 +707,7 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
     } finally {
       setIsLoadingExplanation(false)
     }
-  }, [currentQuestion, currentAnswer, config, detailedExplanation, isPreviewMode])
+  }, [currentQuestion, currentAnswer, config, detailedExplanation, isPreviewMode, alFinal])
 
   const handleExit = useCallback(() => {
     if (isPreviewMode) {
@@ -891,7 +929,7 @@ function QuizQuestionRunner({ question: currentQuestion }: { question: Question 
           {isGradingShortAnswer && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground px-1">
               <Cargando className="w-4 h-4" />
-              Corrigiendo con IA...
+              Corrigiendo tu respuesta...
             </div>
           )}
 

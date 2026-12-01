@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { notaDeProporciones } from '@/lib/dos-poblaciones'
 import { destinatarioDeFila, esDeVarios, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
@@ -22,7 +23,7 @@ export interface EstaSemana {
   /** AE3: la primera materia sin programa de un alumno del listado, para ofrecer subirlo en vez de «Ir a mis tareas». */
   programaPendiente: { materiaId: number; nombre: string } | null
   /** AE4: los exámenes de los próximos 14 días, el más cercano primero («A Juan le quedan 9 días para la mesa de Física»). */
-  examenes: { clave: string; frase: string; dias: number }[]
+  examenes: { clave: string; frase: string; dias: number; /** El primer nombre del alumno (para el nombre accesible del botón). */ nombre?: string }[]
 }
 
 /**
@@ -51,26 +52,44 @@ type Fila = Record<string, unknown>
  * AB5 · Los datos de «Esta semana». Los alumnos y su tema más flojo salen del
  * mismo listado que Mis alumnos (`leerMisAlumnos`, que arma la ficha de cada
  * uno); lo de los últimos 7 días, de `quiz_attempts` en sus grupos abiertos.
- * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan. Sólo lee.
+ * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan, ni los intentos de un diagnóstico (AG: no es práctica). Sólo lee.
  */
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
-  const [listado, miembros, semana, ultima] = await Promise.all([
+  const [listado, miembros, semana, tareasDeLaSemana, ultima] = await Promise.all([
     leerMisAlumnos(teacherId),
     leerMiembros(teacherId),
     sql`
       SELECT att.user_id,
              COUNT(*)::int AS intentos,
-             COALESCE(SUM(att.total_questions), 0)::int AS ejercicios,
-             COALESCE(SUM(att.correct_answers), 0)::int AS correctas,
-             COALESCE(SUM(att.total_questions - COALESCE(att.ungraded_answers, 0)), 0)::int AS calificadas
+             -- AK3: la práctica (sin tarea) y las tareas, cada una por su lado. Nunca juntas.
+             COALESCE(SUM(att.total_questions) FILTER (WHERE att.assignment_id IS NULL), 0)::int AS ejercicios,
+             COALESCE(SUM(att.correct_answers) FILTER (WHERE att.assignment_id IS NULL), 0)::int AS correctas,
+             COALESCE(SUM(att.total_questions - COALESCE(att.ungraded_answers, 0)) FILTER (WHERE att.assignment_id IS NULL), 0)::int AS calificadas
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
+      LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE c.teacher_id = ${teacherId}
         AND c.status = 'open'
         AND att.user_id <> ${teacherId}
+        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
         AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
       GROUP BY att.user_id
+    ` as unknown as Promise<Fila[]>,
+    // AK3: las tareas de la semana por alumno y tarea (sin diagnósticos): de cada una cuenta el mejor intento.
+    sql`
+      SELECT att.user_id, att.assignment_id,
+             MAX(att.correct_answers::float / NULLIF(att.total_questions - COALESCE(att.ungraded_answers, 0), 0)) AS mejor
+      FROM quiz_attempts att
+      JOIN classrooms c ON c.id = att.classroom_id
+      JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
+      WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id <> ${teacherId}
+        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+        AND att.completed_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA})
+      GROUP BY att.user_id, att.assignment_id
     ` as unknown as Promise<Fila[]>,
     sql`
       SELECT a.id AS tarea_id, q.subject_name, q.selected_topics, c.id AS grupo_id, c.join_code, a.due_at
@@ -85,6 +104,13 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   ])
 
   const deEjemplo = new Set(miembros.filter((m) => m.ejemplo).map((m) => m.userId))
+  // La nota: el promedio del mejor intento de cada tarea (lib/dos-poblaciones.ts).
+  const mejoresPorAlumno = new Map<string, number[]>()
+  for (const f of tareasDeLaSemana) {
+    if (f.mejor === null || f.mejor === undefined) continue
+    mejoresPorAlumno.set(String(f.user_id), [...(mejoresPorAlumno.get(String(f.user_id)) ?? []), Number(f.mejor)])
+  }
+  const notaDeTareas = new Map([...mejoresPorAlumno].map(([userId, mejores]) => [userId, notaDeProporciones(mejores)]))
   const porAlumno = new Map(semana.map((f) => [String(f.user_id), f]))
   const alumnos: AlumnoDeLaSemana[] = listado.alumnos
     .filter((fila) => !fila.userId || !deEjemplo.has(fila.userId))
@@ -96,6 +122,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         ejercicios: Number(s?.ejercicios ?? 0),
         correctas: Number(s?.correctas ?? 0),
         calificadas: Number(s?.calificadas ?? 0),
+        notaDeTareas: fila.userId ? notaDeTareas.get(fila.userId) ?? null : null,
         temaMasFlojo: fila.temaMasFlojo,
       }
     })
@@ -146,9 +173,10 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
           ? fraseDeExamenCercano({ nombre: alumno.nombre, materia: examen.materia, preparacion: examen.preparacion }, ahora)
           : fraseSinMateria(alumno.nombre, examen.preparacion, ahora),
         dias: examen.preparacion.fecha ? diasHasta(examen.preparacion.fecha, ahora) : Number.POSITIVE_INFINITY,
+        nombre: alumno.nombre.trim().split(/\s+/)[0] || alumno.nombre,
       })),
     )
-    .filter((e): e is { clave: string; frase: string; dias: number } => e.frase !== null)
+    .filter((e): e is typeof e & { frase: string } => e.frase !== null)
     .sort((a, b) => a.dias - b.dias)
     .slice(0, MAXIMO_DE_EXAMENES)
 

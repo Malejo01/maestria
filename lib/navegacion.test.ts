@@ -22,9 +22,24 @@ describe('resolverCaparazon — cada quien ve su navegación y nada más', () =>
     expect(etiquetas(alumno, '/aulas')).toEqual(['Mis tareas', 'Practicar', 'Mi progreso'])
   })
 
-  it('el docente ve Mis alumnos, Mis materias y Mis tareas, con alumnos primero', () => {
-    expect(etiquetas(docente, '/teacher')).toEqual(['Mis alumnos', 'Mis materias', 'Mis tareas'])
+  it('el docente ve cuatro destinos: Hoy, Alumnos, Materias y Tareas', () => {
+    expect(etiquetas(docente, '/teacher')).toEqual(['Hoy', 'Alumnos', 'Materias', 'Tareas'])
     expect(resolverCaparazon(docente, '/teacher/diagnostico').contexto).toBe('docente')
+  })
+
+  it('AG2 · el destino de los alumnos se llama Grupos para quien da clases en un curso', () => {
+    const particular = { ...docente, modalidad: 'particular' as const }
+    const curso = { ...docente, modalidad: 'curso' as const }
+    expect(etiquetas(particular, '/teacher')).toEqual(['Hoy', 'Alumnos', 'Materias', 'Tareas'])
+    expect(etiquetas(curso, '/teacher')).toEqual(['Hoy', 'Grupos', 'Materias', 'Tareas'])
+    // Sin dato (docentes de antes de la 050) se queda en Alumnos.
+    expect(etiquetas({ ...docente, modalidad: null }, '/teacher')).toEqual(['Hoy', 'Alumnos', 'Materias', 'Tareas'])
+  })
+
+  it('AG2 · cada destino del docente lleva a su sección y la barra no repite ids', () => {
+    const entradas = resolverCaparazon(docente, '/teacher').entradas
+    expect(entradas.map((e) => e.href)).toEqual(['/teacher', '/teacher?seccion=alumnos', '/teacher?seccion=materias', '/teacher?seccion=tareas'])
+    expect(new Set(entradas.map((e) => e.id)).size).toBe(4)
   })
 
   it('el docente NO ve la navegación de alumno en su panel', () => {
@@ -56,8 +71,23 @@ describe('resolverCaparazon — cada quien ve su navegación y nada más', () =>
 })
 
 describe('entradaActiva', () => {
-  it('sin ?seccion=, el inicio del docente es Mis alumnos', () => {
-    expect(entradaActiva('docente', '/teacher', null)).toBe('alumnos')
+  it('sin ?seccion=, el inicio del docente es Hoy', () => {
+    expect(entradaActiva('docente', '/teacher', null)).toBe('hoy')
+  })
+
+  it('AG2 · los links de siempre (?vista=, ?agregar=1) marcan Alumnos/Grupos', () => {
+    expect(entradaActiva('docente', '/teacher', null, { vista: 'grupos' })).toBe('alumnos')
+    expect(entradaActiva('docente', '/teacher', null, { agregar: true })).toBe('alumnos')
+    expect(entradaActiva('docente', '/teacher', 'alumnos')).toBe('alumnos')
+  })
+
+  it('AG2 · grupos, fichas y diagnósticos cuelgan de Alumnos/Grupos; banco, importar y correcciones, de Tareas', () => {
+    for (const ruta of ['/teacher/grupos/4', '/teacher/alumnos/u1', '/teacher/alumnos/invitacion/3', '/teacher/diagnosticos/cargar/9']) {
+      expect(entradaActiva('docente', ruta, null)).toBe('alumnos')
+    }
+    for (const ruta of ['/teacher/banco', '/teacher/importar', '/teacher/correcciones', '/teacher/tareas/7/revisar']) {
+      expect(entradaActiva('docente', ruta, null)).toBe('tareas')
+    }
   })
 
   it('la sección del docente la manda la URL', () => {
@@ -65,11 +95,11 @@ describe('entradaActiva', () => {
     expect(entradaActiva('docente', '/teacher', 'tareas')).toBe('tareas')
   })
 
-  it('una sección desconocida cae en Mis alumnos en vez de no marcar nada', () => {
-    expect(entradaActiva('docente', '/teacher', 'cualquiera')).toBe('alumnos')
+  it('una sección desconocida cae en Hoy en vez de no marcar nada', () => {
+    expect(entradaActiva('docente', '/teacher', 'cualquiera')).toBe('hoy')
   })
 
-  it('el diagnóstico cuelga de Mis alumnos, diga lo que diga ?seccion=', () => {
+  it('el diagnóstico cuelga de Alumnos/Grupos, diga lo que diga ?seccion=', () => {
     expect(entradaActiva('docente', '/teacher/diagnostico', 'tareas')).toBe('alumnos')
   })
 
@@ -99,7 +129,7 @@ describe('inicioDe — a dónde va cada quien desde la raíz', () => {
     expect(inicioDe(visitante)).toBeNull()
   })
 
-  it('el docente va a su panel, que abre en Mis alumnos', () => {
+  it('el docente va a su panel, que abre en Hoy', () => {
     expect(inicioDe(docente)).toBe('/teacher')
   })
 
@@ -140,5 +170,17 @@ describe('W1 · el banco y la revisión de una tarea son de "Mis tareas"', () =>
     expect(entradaActiva('docente', '/teacher/banco', null)).toBe('tareas')
     expect(entradaActiva('docente', '/teacher/tareas/12/revisar', null)).toBe('tareas')
     expect(entradaActiva('docente', '/teacher/grupos/3', null)).toBe('alumnos')
+  })
+})
+
+describe('AG2 · ayuda, novedades y precios llevan la barra de quien mira', () => {
+  it.each(['/ayuda', '/ayuda/diagnostico', '/novedades', '/novedades/x', '/precios', '/precios/pagar'])('un docente en %s sigue en su barra', (ruta) => {
+    expect(resolverCaparazon({ rol: 'DOCENTE', esInvitado: false }, ruta)).toMatchObject({ contexto: 'docente', vistaPrevia: false })
+  })
+
+  it('el alumno en esas rutas sigue con la suya, y /autodidacta marca «practicar»', () => {
+    expect(resolverCaparazon({ rol: 'ALUMNO', esInvitado: false }, '/ayuda')).toMatchObject({ contexto: 'alumno', vistaPrevia: false })
+    expect(entradaActiva('alumno', '/autodidacta', null)).toBe('practicar')
+    expect(entradaActiva('alumno', '/autodidacta/5', null)).toBe('practicar')
   })
 })

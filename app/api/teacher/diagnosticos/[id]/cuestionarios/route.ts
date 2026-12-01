@@ -59,12 +59,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const bloqueo = await bloqueoParaGenerar(teacher.id, teacher.email, {}, { cuestionario: true })
     if (bloqueo) return bloqueo
 
-    const guard = await guardAiCall({ bucket: 'quiz_generation', nivel: grupo.nivel, actor: 'docente' })
+    const guard = await guardAiCall({ bucket: 'quiz_generation', nivel: grupo.nivel, actor: 'docente', uso: 'generar_cuestionario' })
     if (!guard.ok) return guard.response
     marcarFalla = guard.fail
 
     const usos: (AiSdkUsage | undefined)[] = []
-    const resultado = await generateQuiz(await parametrosDeGeneracion(teacher.id, grupo, cuestionario), (u) => usos.push(u))
+    const resultado = await generateQuiz(await parametrosDeGeneracion(teacher.id, grupo, cuestionario), (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
     await guard.finish(sumUsage(...usos))
     marcarFalla = null
 

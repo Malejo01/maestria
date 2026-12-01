@@ -99,6 +99,6 @@ describe('ProgramFileImport — fallas con salida (I4)', () => {
     montar()
     elegir(archivoDe('foto.jpg', 'image/jpeg', 1000))
     fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
-    expect(await screen.findByText('Es una imagen: la estoy leyendo con IA…')).toBeTruthy()
+    expect(await screen.findByText('Es una imagen: la estoy leyendo. Puede tardar un poco.')).toBeTruthy()
   })
 })

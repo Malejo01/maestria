@@ -239,3 +239,79 @@ describe('QuizEngine — decisión 1 de la tanda P: la Revancha sólo en la prá
     expect(screen.queryAllByText(/revancha/i)).toHaveLength(0)
   })
 })
+
+describe('QuizEngine — AL0, corrección de la tarea en el servidor', () => {
+  const tareaConfig: QuizConfig = { ...config, questionCount: 1, assignmentId: 12, classroomId: 4, correccionEnServidor: true }
+  /** Lo que el GET entrega: sin la correcta ni la explicación. */
+  const sinRespuesta = { ...multipleChoice, explanation: '' } as unknown as Question
+  delete (sinRespuesta as { correctAnswer?: number }).correctAnswer
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  async function responderYVerificar(textoDeLaOpcion: string) {
+    act(() => {
+      screen.getAllByRole('radio').filter((b) => b.textContent?.includes(textoDeLaOpcion))[0].click()
+    })
+    await act(async () => {
+      screen.getByRole('button', { name: 'Verificar' }).click()
+    })
+  }
+
+  it('manda lo elegido al servidor y, con su respuesta, muestra la corrección con la explicación', async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ isCorrect: false, pregunta: multipleChoice }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    act(() => {
+      useAppStore.getState().startQuiz(tareaConfig, [sinRespuesta])
+    })
+    render(<QuizEngine />)
+    // Antes de responder no hay nada que delate la respuesta.
+    expect(screen.queryByText(multipleChoice.explanation)).toBeNull()
+
+    await responderYVerificar('2')
+
+    const correcciones = (fetchMock.mock.calls as unknown as [string, RequestInit][]).filter(([u]) => String(u).includes('/corregir'))
+    expect(correcciones).toHaveLength(1)
+    const [url, init] = correcciones[0]
+    expect(url).toBe('/api/student/assignments/12/corregir')
+    expect(JSON.parse(String(init.body))).toMatchObject({ questionId: 'q1', seleccion: { type: 'multiple_choice', value: 2 } })
+    expect(screen.getByText('Respuesta incorrecta')).toBeTruthy()
+    expect(screen.getByText(multipleChoice.explanation)).toBeTruthy()
+
+    // La respuesta guardada lleva lo que eligió y la correcta que devolvió el servidor.
+    const guardada = useAppStore.getState().currentQuiz.answers[0] as unknown as Record<string, unknown>
+    expect(guardada).toMatchObject({ isCorrect: false, correctAnswer: 1, selectedAnswer: 2, seleccionServidor: { type: 'multiple_choice', value: 2 } })
+  })
+
+  it('si el servidor no contesta, queda «sin calificar» (no cuenta como error) y se puede reintentar', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
+    act(() => {
+      useAppStore.getState().startQuiz(tareaConfig, [sinRespuesta])
+    })
+    render(<QuizEngine />)
+    await responderYVerificar('2')
+    expect(screen.getByText('Sin calificar')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Reintentar la corrección/ })).toBeTruthy()
+    expect(useAppStore.getState().currentQuiz.answers[0]).toMatchObject({ gradingStatus: 'ungraded' })
+  })
+
+  it('en un diagnóstico no pregunta nada al servidor al responder: guarda lo elegido y sigue', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    act(() => {
+      useAppStore.getState().startQuiz({ ...tareaConfig, devolucion: 'al_final' }, [sinRespuesta])
+    })
+    render(<QuizEngine />)
+    act(() => {
+      screen.getByRole('button', { name: 'Empezar' }).click()
+    })
+    act(() => {
+      screen.getAllByRole('radio').filter((b) => b.textContent?.includes('2'))[0].click()
+    })
+    await act(async () => {
+      screen.getByRole('button', { name: 'Terminar' }).click()
+    })
+    expect((fetchMock.mock.calls as unknown as [string][]).filter(([u]) => String(u).includes('/corregir'))).toHaveLength(0)
+    expect(useAppStore.getState().activeView).toBe('results')
+    expect(useAppStore.getState().currentQuiz.answers[0]).toMatchObject({ seleccionServidor: { type: 'multiple_choice', value: 2 } })
+  })
+})

@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ArmarDiagnostico } from './armar-diagnostico'
+import { DIAGNOSTICO } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 
@@ -73,5 +74,20 @@ describe('L1 · al terminar de generar el diagnóstico', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Generar' }))
     expect(await screen.findByText('Listo. Quedaron armados, falta que los apruebes.')).toBeTruthy()
+  })
+})
+
+describe('AG · nombres accesibles de cierre', () => {
+  it('nunca hay dos botones llamados «Cerrar»: la X se nombra distinto', async () => {
+    vi.stubGlobal('fetch', servidor())
+    render(
+      <ArmarDiagnostico abierto onCambiar={() => {}} destino={{ alumno: 'u9' }} nombre="Bruno Quiroga" materia="Matemática" unidades={unidades} temasDificiles={[]} alTerminar={() => {}} />,
+    )
+    expect(screen.getByRole('button', { name: DIAGNOSTICO.dialogo.cerrarSinArmar })).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: /Integral/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Generar' }))
+    await screen.findByText('Listo. Quedaron armados para Bruno Quiroga, falta que los apruebes.')
+    expect(screen.getAllByRole('button', { name: 'Cerrar' })).toHaveLength(1)
+    expect(screen.getByRole('button', { name: DIAGNOSTICO.dialogo.cerrarVentana })).toBeTruthy()
   })
 })

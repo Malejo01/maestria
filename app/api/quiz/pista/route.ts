@@ -21,12 +21,12 @@ export async function POST(req: Request) {
     return Response.json({ error: 'En este cuestionario no hay pistas.' }, { status: 403 })
   }
 
-  const guard = await guardAiCall({ bucket: 'hint', nivel: body?.nivel })
+  const guard = await guardAiCall({ bucket: 'hint', nivel: body?.nivel, uso: 'pista' })
   if (!guard.ok) return guard.response
 
   let usage: AiSdkUsage | undefined
   try {
-    const pista = await pensarPista({ question: q, nivel: body?.nivel, grado: body?.grado, materia: body?.materia, onUsage: (u) => (usage = u) })
+    const pista = await pensarPista({ question: q, nivel: body?.nivel, grado: body?.grado, materia: body?.materia, onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo })
     await guard.finish(usage)
     if (!pista) return Response.json({ error: 'Para esta pregunta no hay una pista que no regale la respuesta.' }, { status: 422 })
     return Response.json({ pista })

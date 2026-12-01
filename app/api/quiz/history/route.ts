@@ -2,8 +2,9 @@ import { sql } from '@/lib/db'
 import { auth } from '@/auth'
 import { NextResponse } from 'next/server'
 import { debugLog } from '@/lib/utils'
-import type { ReinforceTopic, SubjectModeTotals } from '@/lib/types'
+import type { MejorDeTarea, ReinforceTopic, SubjectModeTotals } from '@/lib/types'
 import { temasAReforzar } from '@/lib/a-reforzar-alumno-server'
+import { intentoParaElAlumno } from '@/lib/diagnostico-intento'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,6 +30,8 @@ interface AttemptRow {
   score: string
   passed: boolean
   completed_at: Date | null
+  /** AK: el intento es de un diagnóstico; al alumno no se le manda cómo le fue. */
+  es_diagnostico: boolean
 }
 
 /**
@@ -74,19 +77,22 @@ export async function GET(req: Request) {
     debugLog('[v0] Fetching quiz attempts...')
     const rawAttempts = (await sql`
       SELECT
-        id,
-        subject,
-        mode,
-        topics,
-        total_questions,
-        correct_answers,
-        incorrect_answers,
-        score,
-        passed,
-        completed_at
-      FROM quiz_attempts
-      WHERE user_id = ${userId}
-      ORDER BY completed_at DESC
+        att.id,
+        att.subject,
+        att.mode,
+        att.topics,
+        att.total_questions,
+        att.correct_answers,
+        att.incorrect_answers,
+        att.score,
+        att.passed,
+        att.completed_at,
+        (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico
+      FROM quiz_attempts att
+      LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
+      WHERE att.user_id = ${userId}
+      ORDER BY att.completed_at DESC
       LIMIT 20
     `) as AttemptRow[]
     const attempts = rawAttempts.filter((attempt) => {
@@ -98,7 +104,7 @@ export async function GET(req: Request) {
       const matchesDate = Number.isNaN(createdAfterTime) || completedTime >= createdAfterTime
 
       return matchesSubject && matchesMode && matchesDate
-    })
+    }).map((attempt) => intentoParaElAlumno(attempt))
     debugLog('[v0] Found', attempts.length, 'attempts')
 
     // Obtener dominio de temas
@@ -121,16 +127,36 @@ export async function GET(req: Request) {
     // comentario de SubjectModeTotalsRow.
     const totals = (await sql`
       SELECT
-        subject,
-        mode,
+        att.subject,
+        att.mode,
+        -- AK3: las tareas (con nota) y la práctica (sin tarea) son filas distintas: nunca se promedian juntas.
+        (att.assignment_id IS NOT NULL) AS "deTarea",
         COUNT(*)::int                                          AS attempts,
-        COALESCE(SUM(correct_answers), 0)::int                 AS correct,
-        COALESCE(SUM(correct_answers + incorrect_answers), 0)::int AS graded
-      FROM quiz_attempts
-      WHERE user_id = ${userId}
-      GROUP BY subject, mode
-      ORDER BY subject, mode
+        COALESCE(SUM(att.correct_answers), 0)::int             AS correct,
+        COALESCE(SUM(att.correct_answers + att.incorrect_answers), 0)::int AS graded
+      FROM quiz_attempts att
+      LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
+      WHERE att.user_id = ${userId}
+        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      GROUP BY att.subject, att.mode, (att.assignment_id IS NOT NULL)
+      ORDER BY att.subject, att.mode, "deTarea"
     `) as SubjectModeTotals[]
+
+    // AK3: la nota de tareas sale del mejor intento de cada tarea (sin diagnósticos).
+    const mejoresDeTareas = (await sql`
+      SELECT DISTINCT ON (att.assignment_id)
+             att.subject, att.mode, att.correct_answers AS correct,
+             (att.correct_answers + att.incorrect_answers)::int AS graded
+      FROM quiz_attempts att
+      JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
+      WHERE att.user_id = ${userId}
+        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND att.correct_answers + att.incorrect_answers > 0
+      ORDER BY att.assignment_id,
+               att.correct_answers::float / (att.correct_answers + att.incorrect_answers) DESC
+    `) as MejorDeTarea[]
 
     const reinforce = (await sql`
       SELECT DISTINCT subject, topic_id AS "topicId"
@@ -150,6 +176,7 @@ export async function GET(req: Request) {
       attempts,
       mastery,
       totals,
+      mejoresDeTareas,
       reinforce,
       aReforzar,
       dominados: dominados.map(({ materia, tema, superadoEl }) => ({ materia, tema, superadoEl })),

@@ -3,6 +3,10 @@ import { registrarReferido } from '@/lib/referidos-server'
 import NextAuth, { type DefaultSession } from 'next-auth'
 import Google from 'next-auth/providers/google'
 import Credentials from 'next-auth/providers/credentials'
+import { CredentialsSignin } from 'next-auth'
+import { randomUUID } from 'node:crypto'
+import { EMAIL_PROVIDER_ID, emailDisponible, googleConEmailVerificado, normalizarCodigo, normalizarEmail } from '@/lib/ingreso-email'
+import { resolverIdDeUsuario, verificarCodigo } from '@/lib/ingreso-email-server'
 import { DEV_LOGIN_PROVIDER_ID, devLoginConfigurado, usuarioDeDesarrollo } from '@/lib/dev-login'
 import { sql } from '@/lib/db'
 
@@ -30,6 +34,11 @@ declare module '@auth/core/jwt' {
     grado: string | null
   }
 }
+
+/** Errores del ingreso con código: el cliente lee `code` para decir qué hacer. */
+class CodigoVencido extends CredentialsSignin { code = 'codigo_vencido' }
+class CodigoIncorrecto extends CredentialsSignin { code = 'codigo_incorrecto' }
+class CodigoSinIntentos extends CredentialsSignin { code = 'codigo_sin_intentos' }
 
 // ─── NextAuth configuration ───────────────────────────────────────────────────
 export const { handlers, signIn, signOut, auth } = NextAuth({
@@ -59,6 +68,29 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           }),
         ]
       : []),
+    // Ingreso con email y código de 6 dígitos. Sin AUTH_RESEND_KEY /
+    // AUTH_EMAIL_FROM el proveedor no se registra (la válvula).
+    ...(emailDisponible()
+      ? [
+          Credentials({
+            id: EMAIL_PROVIDER_ID,
+            name: 'Email y código',
+            credentials: { email: {}, codigo: {} },
+            async authorize(credentials) {
+              const email = normalizarEmail(credentials?.email)
+              const codigo = normalizarCodigo(credentials?.codigo)
+              if (!email || !codigo) throw new CodigoIncorrecto()
+              const resultado = await verificarCodigo(email, codigo)
+              if (resultado === 'vencido') throw new CodigoVencido()
+              if (resultado === 'sin_intentos') throw new CodigoSinIntentos()
+              if (resultado !== 'ok') throw new CodigoIncorrecto()
+              // Misma cuenta: si ya hay un usuario con este email, es SU id.
+              const id = await resolverIdDeUsuario(email, randomUUID())
+              return { id, email, name: null }
+            },
+          }),
+        ]
+      : []),
   ],
 
   // JWT strategy: no DB hit on every request. Role is cached in the token.
@@ -75,19 +107,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
      * The user.id provided by NextAuth for Google without a DB adapter is not
      * the Google sub — we use account.providerAccountId as the stable user ID.
      */
-    async signIn({ user, account }) {
+    async signIn({ user, account, profile }) {
       if (!account || !user.email) return false
+      // Cuenta única por email: un Google sin email verificado no puede entrar.
+      if (!googleConEmailVerificado(account.provider, profile)) return false
 
-      const userId = account.providerAccountId
+      const esEmail = account.provider === EMAIL_PROVIDER_ID
 
       try {
-        // One-time migration guard: if an old row exists with this email but
-        // a different ID (e.g. a Clerk ID from before), delete it so the upsert
-        // below can proceed. The DELETE cascades to quiz_attempts, mastery, etc.
-        await sql`
-          DELETE FROM users
-          WHERE email = ${user.email} AND id != ${userId}
-        `
+        // Misma cuenta: si ya hay un usuario con este email se usa SU id (entró
+        // antes por Google o por email). Nunca se borra: el DELETE de la guarda
+        // vieja de Clerk cascadeaba a quiz_attempts, mastery, etc.
+        const userId = await resolverIdDeUsuario(user.email, account.providerAccountId)
 
         // Upsert user — first login creates the row; subsequent logins update
         // mutable fields (name, image) but never overwrite role or is_onboarded.
@@ -103,9 +134,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           )
           ON CONFLICT (id) DO UPDATE
           SET
-            email      = EXCLUDED.email,
-            name       = EXCLUDED.name,
-            image      = EXCLUDED.image,
+            email      = CASE WHEN ${esEmail}::boolean THEN users.email ELSE EXCLUDED.email END,
+            name       = COALESCE(EXCLUDED.name, users.name),
+            image      = COALESCE(EXCLUDED.image, users.image),
             updated_at = NOW()
           RETURNING (xmax = 0) AS nuevo
         `) as { nuevo?: boolean }[]
@@ -155,10 +186,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
      *   Call useSession().update() on the client after role assignment.
      * - On every other request: uses the cached values in the token (no DB hit).
      */
-    async jwt({ token, account, trigger }) {
+    async jwt({ token, account, user, trigger }) {
       if (account) {
-        // Initial sign-in: set the stable user ID and load profile
-        token.id = account.providerAccountId
+        // Initial sign-in: set the stable user ID (el de la cuenta única por
+        // email, que para un usuario de Google existente es el mismo de siempre)
+        const email = user?.email ?? token.email
+        token.id = email ? await resolverIdDeUsuario(email, account.providerAccountId) : account.providerAccountId
         const rows = await sql`
           SELECT role, is_onboarded, nivel, grado
           FROM users

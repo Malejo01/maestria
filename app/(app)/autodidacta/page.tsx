@@ -3,11 +3,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
 import { pedirJson } from '@/lib/pedir-json'
 import { diasHastaElExamen } from '@/lib/autodidacta'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -54,7 +56,16 @@ export default function AutodidactaPage() {
               {T.misMaterias}
             </h2>
             {estado.materias.length === 0 ? (
-              <p className="cuerpo-s text-texto-suave">{T.ninguna}</p>
+              <EstadoVacio
+                nivel="h3"
+                titulo={T.ninguna}
+                detalle={T.vacio.detalle}
+                accion={
+                  <Boton asChild>
+                    <a href="#nueva-materia">{T.vacio.ir}</a>
+                  </Boton>
+                }
+              />
             ) : (
               <ul className="space-y-2">
                 {estado.materias.map((m) => (
@@ -136,7 +147,7 @@ function NuevaMateria() {
       setLeido(cuerpo)
       if (!nombre) setNombre(archivo.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' '))
     } catch (e) {
-      setError(e instanceof Error ? e.message : T.noSePudoLeer)
+      setError(textoDelError(e, T.noSePudoLeer))
     } finally {
       setLeyendo(false)
     }

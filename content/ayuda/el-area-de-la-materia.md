@@ -3,7 +3,7 @@ titulo: El área de la materia
 resumen: Por qué importa y cómo la cambiás si no es la que corresponde.
 orden: 2
 accion: /teacher?seccion=materias
-accionTexto: Ir a Mis materias
+accionTexto: Ir a Materias
 ---
 Cada materia tiene un **área** (Matemática, Economía, Ciencias sociales, Salud, Derecho, Educación y otras). La detectamos sola al leer el programa y cambia cómo se arman las preguntas:
 
@@ -13,6 +13,6 @@ Cada materia tiene un **área** (Matemática, Economía, Ciencias sociales, Salu
 
 ## Cómo la cambiás
 
-En **Mis materias**, tocá la tarjeta de la materia (un toque, o Enter si usás teclado): se abre su detalle. Arriba dice el área: tocá **Cambiar** y elegí otra. Si dice "Nos parece que es…", es porque no estábamos seguros: confirmala o cambiala.
+En **Materias**, tocá la tarjeta de la materia (un toque, o Enter si usás teclado): se abre su detalle. Arriba dice el área: tocá **Cambiar** y elegí otra. Si dice "Nos parece que es…", es porque no estábamos seguros: confirmala o cambiala.
 
 Cada unidad también puede ser de cálculo, conceptual o mixta. Si una unidad conceptual quedó marcada de cálculo, cambiala ahí mismo.

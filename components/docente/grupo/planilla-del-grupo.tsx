@@ -2,14 +2,18 @@
 
 import { useMemo, useState } from 'react'
 import { BadgeCheck, Download, UserMinus } from 'lucide-react'
+import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Desplazable } from '@/components/sistema/desplazable'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { ClassroomStudentDialog } from '@/components/classroom-student-dialog'
 import { formatDateTime, formatPercent, formatScore } from '@/components/classroom-report-parts'
 import { pedirJson } from '@/lib/pedir-json'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { PAGINA_DEL_GRUPO, PRACTICA_EXTRA } from '@/lib/textos'
+import { CONFIRMAR, PAGINA_DEL_GRUPO, PRACTICA_EXTRA } from '@/lib/textos'
 import { TraerAlumnos } from '@/components/docente/grupo/traer-alumnos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
@@ -42,10 +46,11 @@ export function filasDelCsv(alumnos: AlumnoDelInforme[]): string[][] {
     ...alumnos.map((alumno) => [
       alumno.displayName,
       alumno.isVerified ? T.si : T.no,
-      String(alumno.attemptCount),
+      String(alumno.tareasHechas ?? 0),
       notaCsv(alumno.averageScore),
       notaCsv(alumno.bestScore),
       String(alumno.passedCount),
+      String(alumno.ejerciciosPractica ?? 0),
       alumno.lastAttemptAt ? formatDateTime(alumno.lastAttemptAt) : '',
       alumno.weakTopics.map((tema) => `${tema.topicName} (${formatPercent(tema.accuracy)})`).join(' | '),
     ]),
@@ -66,7 +71,8 @@ const aNumero = (valor: number | string | null) => (valor === null || valor === 
 export function filasDelGrupo(alumnos: AlumnoDelInforme[]): FilaDelGrupo[] {
   return alumnos.map((alumno) => ({
     nombre: alumno.displayName,
-    resueltos: Number(alumno.attemptCount),
+    resueltos: Number(alumno.tareasHechas ?? 0),
+    practica: Number(alumno.ejerciciosPractica ?? 0),
     promedio: aNumero(alumno.averageScore),
     mejor: aNumero(alumno.bestScore),
     ultimaActividad: alumno.lastAttemptAt,
@@ -92,6 +98,7 @@ export function PlanillaDelGrupo({
   alumnos,
   otrosGrupos,
   alCambiar,
+  cerrado = false,
 }: {
   grupoId: number
   nombreDelGrupo: string
@@ -99,9 +106,21 @@ export function PlanillaDelGrupo({
   alumnos: AlumnoDelInforme[]
   otrosGrupos: OtroGrupo[]
   alCambiar: () => void
+  /** AG4 · Con el grupo cerrado no se ofrece copiar el link. */
+  cerrado?: boolean
 }) {
+  const [porQuitar, setPorQuitar] = useState<AlumnoDelInforme | null>(null)
   const [abierto, setAbierto] = useState<AlumnoDelInforme | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [linkCopiado, setLinkCopiado] = useState(false)
+  async function copiarLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/aula/${codigo}`)
+      setLinkCopiado(true)
+    } catch {
+      setLinkCopiado(false)
+    }
+  }
   const [ocupado, setOcupado] = useState(false)
   const { estado, cambiar } = useEstadoDePlanilla()
   const todas = useMemo(() => filasDelGrupo(alumnos), [alumnos])
@@ -113,7 +132,8 @@ export function PlanillaDelGrupo({
     setOcupado(true)
     const respuesta = await pedirJson(`/api/teacher/classrooms/${grupoId}/members/${alumno.memberId}`, { method: 'DELETE' })
     setOcupado(false)
-    setAviso('error' in respuesta ? respuesta.error : null)
+    setPorQuitar(null)
+    setAviso('error' in respuesta ? CONFIRMAR.quitarAlumno.fallo : null)
     alCambiar()
   }
 
@@ -125,7 +145,7 @@ export function PlanillaDelGrupo({
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+    <section className="flex min-w-0 max-w-full flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="cuerpo font-bold text-texto">{T.titulo}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -154,7 +174,17 @@ export function PlanillaDelGrupo({
       )}
 
       {alumnos.length === 0 ? (
-        <p className="cuerpo-s text-texto-suave">{T.vacio(codigo)}</p>
+        <EstadoVacio
+          titulo={T.vacio.titulo}
+          detalle={cerrado ? T.vacio.cerrado : T.vacio.detalle(codigo)}
+          accion={
+            !cerrado && (
+              <Boton variante="secundario" onClick={() => void copiarLink()}>
+                <span aria-live="polite">{linkCopiado ? T.vacio.copiado : T.vacio.copiar}</span>
+              </Boton>
+            )
+          }
+        />
       ) : (
         <>
           <BarraDePlanilla
@@ -170,15 +200,16 @@ export function PlanillaDelGrupo({
           <p className="nota text-texto-suave" aria-live="polite">
             {T.mostrando(visibles.length, todas.length)}
           </p>
-          <div className={C.contenedor}>
+          <Desplazable className={C.contenedor}>
             <table className={C.tabla}>
               <caption className="sr-only">{T.titulo}</caption>
               <thead>
                 <tr>
                   <EncabezadoOrdenable columna="alumno" etiqueta={T.alumno} estado={estado} onCambiar={cambiar} className={C.esquina} />
                   <EncabezadoOrdenable columna="resueltos" etiqueta={T.resueltos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
-                  <EncabezadoOrdenable columna="promedio" etiqueta={T.promedio} estado={estado} onCambiar={cambiar} className={C.encabezado} />
+                  <EncabezadoOrdenable columna="promedio" etiqueta={T.promedio} titulo={T.promedioDetalle} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="mejor" etiqueta={T.mejor} estado={estado} onCambiar={cambiar} className={C.encabezado} />
+                  <EncabezadoOrdenable columna="practica" etiqueta={T.practica} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="temas" etiqueta={T.temasFlojos} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <EncabezadoOrdenable columna="actividad" etiqueta={T.ultimaActividad} estado={estado} onCambiar={cambiar} className={C.encabezado} />
                   <th scope="col" className={C.encabezado}>
@@ -189,7 +220,7 @@ export function PlanillaDelGrupo({
               <tbody>
                 {visibles.length === 0 && (
                   <tr>
-                    <td colSpan={7} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
+                    <td colSpan={8} className={cn(C.celda, 'cuerpo-s text-texto-suave')}>
                       {T.ningunoCoincide}
                     </td>
                   </tr>
@@ -217,9 +248,14 @@ export function PlanillaDelGrupo({
                         )}
                       </button>
                     </th>
-                    <td className={cn(C.celda, 'tabular-nums')}>{alumno.attemptCount}</td>
-                    <td className={cn(C.celda, 'font-semibold tabular-nums')}>{formatScore(alumno.averageScore)}</td>
+                    <td className={cn(C.celda, 'tabular-nums')}>{alumno.tareasHechas ?? 0}</td>
+                    <td className={cn(C.celda, 'font-semibold tabular-nums')} title={alumno.averageScore === null ? T.sinTareas : undefined}>
+                      {formatScore(alumno.averageScore)}
+                    </td>
                     <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>{formatScore(alumno.bestScore)}</td>
+                    <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>
+                      {(alumno.ejerciciosPractica ?? 0) > 0 ? T.ejercicios(alumno.ejerciciosPractica ?? 0) : '—'}
+                    </td>
                     <td className={C.celda}>
                       {alumno.weakTopics.length === 0 ? (
                         <span className="nota text-texto-suave">—</span>
@@ -238,11 +274,24 @@ export function PlanillaDelGrupo({
                       )}
                     </td>
                     <td className={cn(C.celda, 'whitespace-nowrap text-texto-suave')}>{formatDateTime(alumno.lastAttemptAt)}</td>
-                    <td className={cn(C.celda, 'text-right')}>
+                    <td className={cn(C.celda, 'whitespace-nowrap text-right')}>
+                      {/* AG2: de la lista del grupo a la ficha; la miga de la ficha vuelve acá. */}
+                      {alumno.userId && (
+                        <Link
+                          href={`/teacher/alumnos/${encodeURIComponent(alumno.userId)}?volver=${encodeURIComponent(`/teacher/grupos/${grupoId}`)}&grupo=${encodeURIComponent(nombreDelGrupo)}`}
+                          className="nota mr-1 inline-flex min-h-11 items-center rounded-sm px-1 font-semibold text-accion hover:text-accion-hover"
+                        >
+                          {/* Un solo hijo del flex y el espacio en el texto visible: si no, el nombre accesible queda «Ver fichade X». */}
+                          <span>
+                            {T.verFichaCorto}{' '}
+                            <span className="sr-only">{T.deAlumno(alumno.displayName)}</span>
+                          </span>
+                        </Link>
+                      )}
                       <button
                         type="button"
                         disabled={ocupado}
-                        onClick={() => void quitar(alumno)}
+                        onClick={() => setPorQuitar(alumno)}
                         aria-label={T.quitar(alumno.displayName)}
                         className="inline-flex size-11 items-center justify-center rounded-md text-texto-suave hover:bg-superficie-suave hover:text-texto"
                       >
@@ -253,12 +302,26 @@ export function PlanillaDelGrupo({
                 ))}
               </tbody>
             </table>
-          </div>
+          </Desplazable>
         </>
       )}
 
       <p className="nota text-texto-suave">{T.pie}</p>
 
+      <Dialog open={porQuitar !== null} onOpenChange={(abre) => !abre && setPorQuitar(null)}>
+        <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
+          <DialogTitle className="titulo-m text-texto">{CONFIRMAR.quitarAlumno.titulo(porQuitar?.displayName ?? '')}</DialogTitle>
+          <DialogDescription className="cuerpo-s text-texto-suave">{CONFIRMAR.quitarAlumno.detalle}</DialogDescription>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Boton variante="secundario" autoFocus onClick={() => setPorQuitar(null)}>
+              {CONFIRMAR.quitarAlumno.no}
+            </Boton>
+            <Boton disabled={ocupado} onClick={() => porQuitar && void quitar(porQuitar)}>
+              {CONFIRMAR.quitarAlumno.si}
+            </Boton>
+          </div>
+        </DialogContent>
+      </Dialog>
       <ClassroomStudentDialog classroomId={grupoId} student={abierto} onOpenChange={(abre) => !abre && setAbierto(null)} />
     </section>
   )

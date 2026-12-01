@@ -8,7 +8,10 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
-import { MIS_TAREAS_ALUMNO as T, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
+import { ERRORES, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { textoDeTope } from '@/lib/practica-invitado'
 import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
 import { SubjectContent } from '@/components/subject-content'
 import { useAppStore } from '@/lib/store'
@@ -18,6 +21,9 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
 import { pedirJson } from '@/lib/pedir-json'
+import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
+import { PracticaExtra } from '@/components/alumno/practica-extra'
+import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
 
 /** The aula's temario as a Subject, so SubjectContent can drive free practice. */
@@ -34,7 +40,7 @@ function classroomToSubject(classroom: StudentClassroom): Subject {
     // O3: la práctica del grupo genera con el nivel y el año del programa.
     nivel: classroom.nivel,
     grado: classroom.grado,
-    units: (classroom.units ?? []).map((unit) => ({
+    units: (classroom.unidadesDePractica ?? classroom.units ?? []).map((unit) => ({
       id: unit.id,
       name: unit.name,
       topics: unit.topics.map((topic) => ({ id: topic.id, name: topic.name, completed: false })),
@@ -49,6 +55,10 @@ export default function MisAulasPage() {
 
   const [classrooms, setClassrooms] = useState<StudentClassroom[]>([])
   const [viewer, setViewer] = useState<{ isGuest: boolean; displayName: string } | null>(null)
+  // AG8: lo que le queda hoy al invitado y en qué grupos el docente apagó la práctica.
+  const [practicaInvitado, setPracticaInvitado] = useState<{ quedan: number; apagados: number[] } | null>(null)
+  // AK2: mientras un «Practicar <tema>» arma su cuestionario, los demás esperan (dos clics = dos cuestionarios).
+  const [armandoTema, setArmandoTema] = useState(false)
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
@@ -73,6 +83,17 @@ export default function MisAulasPage() {
       const list: StudentClassroom[] = Array.isArray(res.data.classrooms) ? res.data.classrooms : []
       setClassrooms(list)
       setViewer(res.data.viewer ?? null)
+      if (res.data.viewer?.isGuest) {
+        // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
+        const practica = await pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica')
+        if (!('error' in practica) && practica.data.invitado && typeof practica.data.quedan === 'number') {
+          setPracticaInvitado({ quedan: practica.data.quedan, apagados: practica.data.gruposApagados ?? [] })
+        } else {
+          setPracticaInvitado(null)
+        }
+      } else {
+        setPracticaInvitado(null)
+      }
     }
     setIsLoading(false)
   }, [])
@@ -163,7 +184,7 @@ export default function MisAulasPage() {
       await load()
       setActiveId(Number(data.classroomId))
     } catch (error) {
-      toast({ title: 'No pudimos sumarte', description: error instanceof Error ? error.message : 'Error desconocido' })
+      toast({ title: 'No pudimos sumarte', description: textoDelError(error, ERRORES.generico) })
     } finally {
       setIsJoining(false)
     }
@@ -200,12 +221,14 @@ export default function MisAulasPage() {
           dueAt: assignment.dueAt ?? null,
           // J5: el diagnóstico se rinde de corrido; la devolución, al final.
           devolucion: assignment.tipo === 'diagnostico' ? 'al_final' : 'inmediata',
+          // AL0: las preguntas llegan sin la respuesta correcta; las corrige el servidor.
+          correccionEnServidor: true,
         },
         assignment.questions
       )
       setActiveView('quiz')
     } catch (error) {
-      toast({ title: 'No se pudo abrir', description: error instanceof Error ? error.message : 'Error desconocido' })
+      toast({ title: 'No se pudo abrir', description: textoDelError(error, ERRORES.generico) })
       // The state may have changed since the page loaded (deadline passed,
       // attempts spent) — refresh so the badge tells the truth.
       load()
@@ -225,15 +248,36 @@ export default function MisAulasPage() {
         String(a.assignment.dueAt ?? '9').localeCompare(String(b.assignment.dueAt ?? '9'))
       )
     })
+  // AG7: tres «Diagnóstico integral · Lengua» no se distinguen: cada una suma su fecha y sus preguntas.
+  const nombresDeTareas = etiquetasDeTareas(tareas.map(({ assignment }) => ({ titulo: assignment.title, creada: assignment.createdAt, preguntas: assignment.questionCount })))
   const primeraDisponible = tareas.find(({ assignment }) => assignment.state === 'disponible')?.assignment.id ?? null
   const esInvitado = Boolean(viewer?.isGuest)
   const tieneCuenta = status === 'authenticated'
+  // AL3 (CLS): el repaso de hoy entra tarde entre las tareas y lo de abajo. Se
+  // espera a saber si hay (pedido en paralelo) y mientras tanto se reserva el lugar.
+  const [repasoListo, setRepasoListo] = useState(false)
+  const esperaRepaso = tieneCuenta && !esInvitado && !repasoListo
+  const cargando = isLoading || esperaRepaso
+  // Si el repaso se cuelga, a los 4 s se sigue sin él.
+  useEffect(() => {
+    if (!esperaRepaso) return
+    const id = window.setTimeout(() => setRepasoListo(true), 4000)
+    return () => window.clearTimeout(id)
+  }, [esperaRepaso])
+  // AG8: el alumno con cuenta siempre puede practicar el temario; el invitado, sólo si el docente no apagó la práctica de invitados.
+  const puedePracticar = (classroom: StudentClassroom) =>
+    classroom.status !== 'closed' &&
+    vistaDelAulaParaAlumno(classroom) === 'material' &&
+    (!esInvitado || !practicaInvitado?.apagados.includes(classroom.id))
+  // AG4: el primer paso del vacío con grupo es practicar el temario, si algún grupo lo permite.
+  const grupoParaPracticar = classrooms.find(puedePracticar) ?? null
   const vacio =
     classrooms.length === 0
       ? T.sinGrupo
       : {
           esperando: PROGRAMA_PENDIENTE.sinTareas.esperando,
-          invitado: PROGRAMA_PENDIENTE.sinTareas.invitado,
+          // AG4: si el invitado puede practicar, el detalle lo dice (el botón está en la tarjeta de su grupo).
+          invitado: grupoParaPracticar ? T.sinTareas : PROGRAMA_PENDIENTE.sinTareas.invitado,
           conPractica: T.sinTareas,
         }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
 
@@ -241,10 +285,12 @@ export default function MisAulasPage() {
     <div className="flex flex-col gap-6">
       <h1 className="titulo-l text-texto">{T.titulo}</h1>
 
-      {isLoading && (
-        <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-          <Cargando /> {T.cargando}
-        </p>
+      {cargando && !loadError && (
+        <div className="min-h-[60vh]">
+          <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+            <Cargando /> {T.cargando}
+          </p>
+        </div>
       )}
 
       {!isLoading && loadError && (
@@ -253,28 +299,55 @@ export default function MisAulasPage() {
         </div>
       )}
 
-      {!isLoading && !loadError && (
+      {!cargando && !loadError && (
         <section aria-label={T.titulo} className="flex flex-col gap-3">
           <Suspense fallback={null}>
-            <IrALaTarea listo={!isLoading} />
+            <IrALaTarea listo={!cargando} />
           </Suspense>
+          <div>
+            <h2 className="titulo-m text-texto">{T.secciones.tareas}</h2>
+            <p className="cuerpo-s text-texto-suave">{T.secciones.tareasDetalle}</p>
+          </div>
           {tareas.length === 0 ? (
-            <div className="rounded-lg border border-borde bg-superficie-tarjeta p-6">
-              <h2 className="titulo-m text-texto">{vacio.titulo}</h2>
-              <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{vacio.detalle}</p>
-            </div>
+            <EstadoVacio
+              nivel="h3"
+              titulo={vacio.titulo}
+              detalle={vacio.detalle}
+              accion={
+                classrooms.length === 0 ? (
+                  <Boton onClick={() => document.getElementById('join-code')?.focus()}>{T.sinGrupo.accion}</Boton>
+                ) : (
+                  grupoParaPracticar && (
+                    <Boton
+                      onClick={() => {
+                        // Sólo lleva a la sección y al primer «Practicar <tema>»: no abre «Elegir varios temas».
+                        document.getElementById('practicar-sin-nota')?.scrollIntoView({ block: 'start' })
+                        document.querySelector<HTMLElement>(`[data-practica-grupo="${grupoParaPracticar.id}"] [data-unidad-toggle], [data-practica-grupo="${grupoParaPracticar.id}"] [data-practicar-tema]`)?.focus()
+                      }}
+                    >
+                      {T.sinTareas.accion}
+                    </Boton>
+                  )
+                )
+              }
+            />
           ) : (
             <ul className="flex flex-col gap-3">
-              {tareas.map(({ assignment, classroom }) => (
+              {tareas.map(({ assignment, classroom }, i) => (
                 <TarjetaDeTarea
                   key={assignment.id}
-                  assignment={assignment}
+                  assignment={{ ...assignment, title: nombresDeTareas[i] }}
                   materia={classroom.subjectName}
                   docente={classroom.teacherName}
                   principal={assignment.id === primeraDisponible}
                   abriendo={startingAssignmentId === assignment.id}
                   alEmpezar={() => handleStartAssignment(assignment.id, classroom)}
                   ancla={`tarea-${assignment.id}`}
+                  extra={
+                    assignment.state === 'sin_intentos' && assignment.tipo !== 'diagnostico' && !(esInvitado && practicaInvitado?.quedan === 0) ? (
+                      <PracticaExtra asignacionId={assignment.id} etiqueta={T.practicarLosMismos} />
+                    ) : undefined
+                  }
                 />
               ))}
             </ul>
@@ -283,71 +356,77 @@ export default function MisAulasPage() {
       )}
 
       {/* X2: el repaso espaciado de lo que le costó (sólo con cuenta). */}
-      {tieneCuenta && !esInvitado && !isLoading && <RepasarHoy />}
-
-      {/* Lo demás que puede hacer un alumno con cuenta. El invitado ve sólo su
-          grupo: la práctica libre y el progreso necesitan cuenta. */}
       {tieneCuenta && !esInvitado && (
-        <nav aria-label={T.accesos.etiqueta} className="grid gap-3 sm:grid-cols-2">
-          {[
-            { href: '/practicar', ...T.accesos.practicar },
-            { href: '/history', ...T.accesos.progreso },
-          ].map((acceso) => (
-            <Link
-              key={acceso.href}
-              href={acceso.href}
-              className="rounded-lg border border-borde bg-superficie-tarjeta p-4 transition-colors hover:border-borde-fuerte"
-            >
-              <span className="cuerpo block text-texto">{acceso.titulo}</span>
-              <span className="nota block text-texto-suave">{acceso.detalle}</span>
-            </Link>
-          ))}
-        </nav>
+        <div hidden={cargando}>
+          <RepasarHoy alResolver={() => setRepasoListo(true)} />
+        </div>
       )}
 
-      {classrooms.length > 0 && (
-        <section aria-labelledby="mis-grupos" className="flex flex-col gap-3">
-          <h2 id="mis-grupos" className="titulo-m text-texto">
-            {T.grupos.titulo}
-          </h2>
+      {classrooms.some((c) => c.status !== 'closed') && !cargando && !loadError && (
+        <section aria-labelledby="practicar-sin-nota" className="flex flex-col gap-3" data-seccion="practicar">
+          <div>
+            <h2 id="practicar-sin-nota" className="titulo-m text-texto">
+              {T.secciones.practicar}
+            </h2>
+            <p className="cuerpo-s text-texto-suave">{T.secciones.practicarDetalle}</p>
+            {/* AG8: el tope a la vista, sólo para el invitado. */}
+            {esInvitado && practicaInvitado && classrooms.some(puedePracticar) && (
+              <p className="cuerpo-s mt-1 font-semibold text-texto" role="status" data-tope-invitado="">
+                {textoDeTope(practicaInvitado.quedan)}
+              </p>
+            )}
+          </div>
           <ul className="flex flex-col gap-3">
             {classrooms.map((classroom) => {
               const abierto = activeId === classroom.id
+              const temas = (classroom.unidadesDePractica ?? classroom.units ?? []).flatMap((u) => u.topics)
+              const sinCupo = esInvitado && practicaInvitado?.quedan === 0
               return (
-                <li key={classroom.id} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                    <div className="min-w-0 flex-1">
-                      <p className="nota text-texto-suave">{T.grupos.teInvito(classroom.teacherName)}</p>
-                      <h3 className="cuerpo text-texto">{classroom.subjectName}</h3>
-                      {classroom.status === 'closed' && <p className="nota text-texto-suave">{T.grupos.cerrado}</p>}
-                    </div>
-                    {!esInvitado && classroom.status !== 'closed' && vistaDelAulaParaAlumno(classroom) === 'material' && (
-                      <Boton
-                        variante="secundario"
-                        className="shrink-0"
-                        aria-expanded={abierto}
-                        onClick={() => setActiveId(abierto ? null : classroom.id)}
-                      >
-                        {abierto ? T.grupos.cerrarPractica : T.grupos.practicar}
-                      </Boton>
-                    )}
-                  </div>
+                <li key={classroom.id} className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-practica-grupo={classroom.id}>
+                  <h3 className="cuerpo text-texto">{classroom.subjectName}</h3>
+                  <p className="nota text-texto-suave">{T.grupos.teInvito(classroom.teacherName)}</p>
+                  {classroom.status === 'closed' && <p className="nota mt-1 text-texto-suave">{T.grupos.cerrado}</p>}
 
                   {vistaDelAulaParaAlumno(classroom) === 'espera' ? (
                     <div className="mt-3 border-t border-borde pt-3" role="status">
                       <p className="cuerpo text-texto">{PROGRAMA_PENDIENTE.alumno.titulo}</p>
                       <p className="nota text-texto-suave">{PROGRAMA_PENDIENTE.alumno.detalle}</p>
                     </div>
-                  ) : (
-                    esInvitado && <p className="nota mt-3 text-texto-suave">{T.grupos.practicaConCuenta}</p>
-                  )}
-
-                  {abierto && !esInvitado && vistaDelAulaParaAlumno(classroom) === 'material' && (
-                    <div className="mt-4 border-t border-borde pt-4">
-                      <p className="cuerpo-s mb-3 text-texto-suave">{T.grupos.practicaDetalle}</p>
-                      <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} />
-                    </div>
-                  )}
+                  ) : esInvitado && practicaInvitado?.apagados.includes(classroom.id) ? (
+                    <p className="nota mt-3 text-texto-suave">{PRACTICA_SIN_CUENTA.invitado.apagada}</p>
+                  ) : puedePracticar(classroom) ? (
+                    temas.length === 0 ? (
+                      <div className="mt-3 flex flex-col gap-3 border-t border-borde pt-3">
+                        <p className="cuerpo-s text-texto-suave">{T.secciones.sinTemas}</p>
+                        {tieneCuenta && !esInvitado && (
+                          <div>
+                            <Boton asChild variante="secundario">
+                              <Link href="/practicar">{T.secciones.porMiCuenta}</Link>
+                            </Boton>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="mt-3 flex flex-col gap-3 border-t border-borde pt-3">
+                        {!sinCupo && (
+                          <TemasPorUnidad classroom={classroom} bloqueado={armandoTema} alCambiar={setArmandoTema} />
+                        )}
+                        {!sinCupo && (
+                          <div>
+                            <Boton variante="secundario" aria-expanded={abierto} onClick={() => setActiveId(abierto ? null : classroom.id)}>
+                              {abierto ? T.secciones.cerrarVariosTemas : T.secciones.variosTemas}
+                            </Boton>
+                          </div>
+                        )}
+                        {abierto && !sinCupo && (
+                          <div className="border-t border-borde pt-4">
+                            <p className="cuerpo-s mb-3 text-texto-suave">{T.grupos.practicaDetalle}</p>
+                            <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} />
+                          </div>
+                        )}
+                      </div>
+                    )
+                  ) : null}
 
                   {/* El panel del docente es nominal: se dice de frente. */}
                   <p className="nota mt-3 text-texto-suave">{T.grupos.queVe(classroom.teacherName)}</p>

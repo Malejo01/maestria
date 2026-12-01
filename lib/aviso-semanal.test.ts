@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarAvisoSemanal, claveDelAvisoSemanal, esDocenteDePrueba, lunesDe, recibeElAviso } from './aviso-semanal'
+import { armarAvisoSemanal, datosDelMailSemanal, claveDelAvisoSemanal, esDocenteDePrueba, lunesDe, recibeElAviso } from './aviso-semanal'
 import { resumenDeLaSemana } from './esta-semana'
 
 describe('el aviso de los lunes (AC5)', () => {
@@ -39,7 +39,25 @@ describe('el aviso de los lunes (AC5)', () => {
     const aviso = armarAvisoSemanal(resumen, new Date('2026-11-30T12:00:00Z'), 'Tu resumen de la semana')
     expect(aviso.clave).toBe('semana|2026-11-30')
     expect(aviso.detalle).toContain('Tu alumno practicó esta semana.')
-    expect(aviso.detalle).toContain('Juan: 5 ejercicios, 80 % bien.')
+    expect(aviso.detalle).toContain('Juan practicó 5 ejercicios, 80 % de aciertos.')
     expect(aviso.href).toBe('/teacher')
+  })
+})
+
+describe('el mail de los lunes (AI4)', () => {
+  const ahora = new Date('2026-11-30T12:00:00Z')
+  const juan = { nombre: 'Juan', intentos: 1, ejercicios: 5, correctas: 4, calificadas: 5, temaMasFlojo: null }
+  it('con actividad lleva el resumen', () => {
+    const d = datosDelMailSemanal(resumenDeLaSemana([juan]), true, ahora)
+    expect(d?.hayActividad).toBe(true)
+    expect(d?.resumen).toContain('Juan practicó 5 ejercicios')
+  })
+  it('si nadie practicó dice qué hacer, sin resumen de 0 de 0', () => {
+    const d = datosDelMailSemanal(resumenDeLaSemana([{ ...juan, intentos: 0 }]), true, ahora)
+    expect(d).toEqual({ hayActividad: false, resumen: null })
+  })
+  it('sin alumnos: sólo si tiene un grupo o una tarea', () => {
+    expect(datosDelMailSemanal(resumenDeLaSemana([]), true, ahora)).toEqual({ hayActividad: false, resumen: null })
+    expect(datosDelMailSemanal(resumenDeLaSemana([]), false, ahora)).toBeNull()
   })
 })

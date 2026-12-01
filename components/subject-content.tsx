@@ -1,7 +1,7 @@
 'use client'
 import { TeacherQuizReview } from '@/components/teacher-quiz-review'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { REVISA_Y_APROBA } from '@/lib/textos'
+import { REVISA_Y_APROBA, contar, TIPOS_PEDIDOS, ERRORES } from '@/lib/textos'
 import { inferirArea } from '@/lib/inferir-area'
 import { sinPrefijoDeUnidad } from '@/lib/nombre-de-unidad'
 import { useRef, useState } from 'react'
@@ -21,13 +21,13 @@ import { exportarParaMoodle, type FormatoMoodle } from '@/lib/moodle-xml'
 import type { ProgramUnit, Question, QuestionType, QuizActionMode, SubjectColorName, SubjectIconName, TeacherQuiz } from '@/lib/types'
 import { DEFAULT_QUESTION_TYPES } from '@/lib/question-types'
 import { useToast } from '@/hooks/use-toast'
-import { contar, TIPOS_PEDIDOS } from '@/lib/textos'
 import { avisosVigentes, frasesDeAvisos, leerAvisos, repartirEntreMitades, type AvisoDeTipo } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
 import { cuantasGenerar, sumarDelBanco, type PreguntaDelBanco } from '@/lib/banco'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
+import { textoDelError } from '@/lib/mensaje-de-error'
 
 interface SubjectContentProps {
   subject: Subject
@@ -243,6 +243,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
           previousQuestionIds: getUsedQuestionIds(),
           // J3: para que el servidor sume lo pedagógico de las fichas del grupo.
           ...(subject.source === 'teacher' && subject.programId ? { teacherProgramId: subject.programId } : {}),
+          // AK1: sólo la práctica del temario dentro de un grupo se limita a los temas que el docente abrió.
+          ...(classroomId ? { origen: 'practica-grupo' } : {}),
         })
       })
       
@@ -330,7 +332,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         teacherProgramId,
-        title: `${subject.name} - ${mode === 'teorico' ? 'Teórico' : mode === 'practico' ? 'Práctico' : 'Mixto'} - ${new Date().toLocaleDateString('es-AR')}`,
+        title: `${subject.name} - ${mode === 'teorico' ? 'Teoría' : mode === 'practico' ? 'Ejercicios' : 'Teoría y ejercicios'} - ${new Date().toLocaleDateString('es-AR')}`,
         subjectName: subject.name,
         mode,
         status,
@@ -479,8 +481,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       }
     } catch (error) {
       toast({
-        title: 'Error',
-        description: error instanceof Error ? error.message : 'Error desconocido',
+        title: ERRORES.armarCuestionario.titulo,
+        description: textoDelError(error, ERRORES.armarCuestionario.detalle),
       })
       if (useLoadingScreen) {
         setActiveView('dashboard')
@@ -505,8 +507,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       setShowShareDialog(false)
     } catch (error) {
       toast({
-        title: 'No se pudo exportar',
-        description: error instanceof Error ? error.message : 'Error desconocido al exportar a Moodle.',
+        title: ERRORES.exportarMoodle.titulo,
+        description: textoDelError(error, ERRORES.exportarMoodle.detalle),
       })
     } finally {
       setIsExportingMoodle(false)

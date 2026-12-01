@@ -94,7 +94,7 @@ test('AC8 · el docente de curso: su 3.er alumno entra por el link; y «Comparti
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-  await page.getByRole('button', { name: /^(Examen práctico|Práctico:)/ }).first().click()
+  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first().click()
   await page.getByRole('dialog').getByRole('button', { name: 'Compartir' }).click()
   const revision = page.locator('[data-revision-al-compartir]')
   await expect(revision).toBeVisible({ timeout: 60_000 })
@@ -103,6 +103,7 @@ test('AC8 · el docente de curso: su 3.er alumno entra por el link; y «Comparti
   await expect(revision.locator('[data-contador-revisadas]')).toHaveText('0 de 5 revisadas')
   await page.screenshot({ path: `${DIR}/02-compartir-abre-la-revision.png` })
   await revision.getByRole('button', { name: /Aprobar todas y mandar/ }).click()
+  await revision.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }).click()
   await expect(page.getByRole('dialog', { name: 'Mandar la tarea' })).toBeVisible({ timeout: 30_000 })
   await page.screenshot({ path: `${DIR}/03-aprobada-recien-ahi-mandar.png` })
   notas.compartir = 'Compartir → «Revisá y aprobá» (0 de 5 revisadas) → «Aprobar todas y mandar» → «Mandar la tarea»'

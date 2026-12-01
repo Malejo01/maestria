@@ -2,10 +2,9 @@
 
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
-import { AUTODIDACTA } from '@/lib/textos'
+import { AUTODIDACTA, ENSAYO, RACHA, RESULTADOS } from '@/lib/textos'
 import { revanchaPermitida } from '@/lib/revancha'
 import { formatearNumero } from '@/lib/numeros'
-import { ENSAYO, RACHA, RESULTADOS } from '@/lib/textos'
 import { DiagnosticoTerminado } from '@/components/alumno/diagnostico-terminado'
 import { textoDeRacha } from '@/lib/racha'
 import { Cargando } from '@/components/sistema/cargando'
@@ -250,7 +249,8 @@ export function ResultsScreen() {
       setExplanations(prev => ({ ...prev, [answer.questionId]: data.explanation }))
       setSelectedModalExplanation(data.explanation)
 
-      if (data.tipText && config?.subjectName) {
+      // AK: un diagnóstico no deja apuntes en «a reforzar».
+      if (data.tipText && config?.subjectName && !esDiagnostico) {
         fetch('/api/user/tips', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -268,7 +268,7 @@ export function ResultsScreen() {
     } finally {
       setLoadingExplanation(null)
     }
-  }, [explanations, config])
+  }, [explanations, config, esDiagnostico])
 
   // Decisión 1 de la tanda P: sin Revancha en lo que tiene nota (lib/revancha.ts).
   const conRevancha = revanchaPermitida(config)
@@ -781,7 +781,7 @@ export function ResultsScreen() {
           question={selectedModalAnswer.questionText}
           userAnswer={answerRecapLine(selectedModalAnswer, 'selected')}
           correctAnswer={answerRecapLine(selectedModalAnswer, 'correct')}
-          explanation={selectedModalExplanation || 'Cargando explicación con IA...'}
+          explanation={selectedModalExplanation || 'Preparando la explicación...'}
           topic={selectedModalAnswer.topic}
           topicName={selectedModalAnswer.topicName}
           subject={config?.subjectName}

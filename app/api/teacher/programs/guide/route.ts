@@ -3,11 +3,10 @@ import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { generateObject } from 'ai'
-import { google } from '@ai-sdk/google'
 import { sql } from '@/lib/db'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
-import { AI_MODEL } from '@/lib/ai-model'
+import { modeloPara } from '@/lib/modelos-ia'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import {
   NO_SE_PUDO_LEER,
@@ -427,7 +426,7 @@ export async function POST(req: Request) {
 
     // Con el archivo temporal ya localizado: si no existe, la request murió
     // antes de costar nada y no tiene por qué consumir cupo.
-    const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente' })
+    const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente', uso: 'guia_programa' })
     if (!guard.ok) return guard.response
 
     const upload = uploads[0] as { file_name: string; mime_type: string; file_data: Buffer | Uint8Array }
@@ -515,7 +514,7 @@ ${section.slice(0, 12000)}`,
 
     try {
       const { object, usage } = await generateObject({
-        model: google(AI_MODEL),
+        model: modeloPara('guia_programa', { alRespaldo: guard.alRespaldo }).modelo,
         schema: continuationSchema,
         schemaName: 'guidedProgramContinuation',
         schemaDescription: 'Continuacion curricular en formato unidades y temas',

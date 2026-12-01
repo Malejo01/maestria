@@ -3,11 +3,11 @@
 import { useSearchParams } from 'next/navigation'
 import { caminoAlMandar, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { REVISA_Y_APROBA } from '@/lib/textos'
-import { AbrirCorrecciones } from '@/components/docente/correcciones'
+import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { pedirJson } from '@/lib/pedir-json'
 import { DUPLICAR_TAREA } from '@/lib/textos'
-import { BANCO, EXAMEN_IMPRESO, IMPORTAR_MOODLE } from '@/lib/textos'
+import { EXAMEN_IMPRESO } from '@/lib/textos'
 import Link from 'next/link'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { ExportarMoodle } from '@/components/docente/exportar-moodle'
@@ -130,34 +130,10 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
           las tareas ya armadas y el armado de una nueva. El bloque 3 del
           rediseño parte esta página; hasta entonces se alterna con estos dos. */}
       {(teacherSection === 'cuestionarios' || teacherSection === 'crear') && (
-        <div className="flex flex-wrap gap-2">
-          <Boton
-            variante="secundario"
-            aria-pressed={teacherSection === 'cuestionarios'}
-            className="aria-pressed:border-texto"
-            onClick={() => setTeacherSection('cuestionarios')}
-          >
-            {PANEL_DOCENTE.tareas.guardadas}
-          </Boton>
-          <Boton
-            variante="secundario"
-            aria-pressed={teacherSection === 'crear'}
-            className="aria-pressed:border-texto"
-            onClick={() => setTeacherSection('crear')}
-          >
-            {PANEL_DOCENTE.tareas.armar}
-          </Boton>
-          {/* W1: el banco de preguntas. */}
-          <Boton variante="secundario" asChild>
-            <Link href="/teacher/banco">{BANCO.abrir}</Link>
-          </Boton>
-          {/* W3: traer preguntas de Moodle. */}
-          <Boton variante="secundario" asChild>
-            <Link href="/teacher/importar">{IMPORTAR_MOODLE.abrir}</Link>
-          </Boton>
-          {/* W5: los ensayos que esperan corrección. */}
-          <AbrirCorrecciones />
-        </div>
+        <PestanasDeTareas
+          activa={teacherSection === 'crear' ? 'armar' : 'guardadas'}
+          alElegir={(cual) => setTeacherSection(cual === 'armar' ? 'crear' : 'cuestionarios')}
+        />
       )}
 
         {teacherSection === 'cuestionarios' && (

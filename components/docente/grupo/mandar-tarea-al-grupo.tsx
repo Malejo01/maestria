@@ -10,6 +10,7 @@ import { tamanoDeTarea } from '@/lib/diagnostico'
 import { exportarParaMoodle } from '@/lib/moodle-xml'
 import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
+import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 
@@ -34,6 +35,8 @@ export function MandarTareaAlGrupo({
   alMandar: () => void
 }) {
   const [tareas, setTareas] = useState<TeacherQuiz[] | null>(null)
+  // AG7: dos tareas con el mismo nombre se distinguen por la fecha y las preguntas.
+  const etiquetas = etiquetasDeTareas((tareas ?? []).map((t) => ({ titulo: t.title, creada: t.createdAt, preguntas: t.questionCount })))
   const [error, setError] = useState<string | null>(null)
   const [elegida, setElegida] = useState<TeacherQuiz | null>(null)
 
@@ -80,7 +83,7 @@ export function MandarTareaAlGrupo({
             </div>
           ) : (
             <ul className="flex max-h-[50vh] flex-col overflow-y-auto rounded-md border border-borde">
-              {tareas.map((tarea) => (
+              {tareas.map((tarea, i) => (
                 <li key={tarea.id} className="border-b border-borde last:border-b-0">
                   <button
                     type="button"
@@ -91,7 +94,7 @@ export function MandarTareaAlGrupo({
                     className="flex min-h-11 w-full items-center justify-between gap-3 p-3 text-left hover:bg-superficie-suave"
                   >
                     <span className="min-w-0">
-                      <span className="cuerpo-s block break-words text-texto">{tarea.title}</span>
+                      <span className="cuerpo-s block break-words text-texto">{etiquetas[i]}</span>
                       <span className="nota block text-texto-suave">{tamanoDeTarea(tarea.questionCount)}</span>
                     </span>
                     <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" />

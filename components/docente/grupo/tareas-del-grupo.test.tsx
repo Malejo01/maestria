@@ -173,7 +173,7 @@ describe('TareasDelGrupo — «Entregaron X de N» (AF1)', () => {
 
   it('una lista vacía dice que no hay tareas', () => {
     dibujar([])
-    expect(screen.getByText(T.vacio)).toBeTruthy()
+    expect(screen.getByText(T.vacio.titulo)).toBeTruthy()
   })
 
   it('las tareas individuales no entran en la lista del grupo', () => {

@@ -12,7 +12,7 @@ import { getSession } from '@/lib/auth-session'
 import { POST } from './route'
 
 vi.mock('ai', () => ({ generateText: vi.fn() }))
-vi.mock('@ai-sdk/google', () => ({ google: (modelId: string) => ({ modelId }) }))
+vi.mock('@ai-sdk/google', () => ({ createGoogleGenerativeAI: () => (modelId: string) => ({ modelId }) }))
 vi.mock('@/lib/ai-guard', () => ({ guardAiCall: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({ getSession: vi.fn() }))
 

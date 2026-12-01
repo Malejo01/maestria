@@ -75,8 +75,20 @@ export async function leerResultados(
     WHERE teacher_id = ${teacherId} AND classroom_id = ${grupo.classroomId}
     ORDER BY created_at DESC, id DESC
   `) as Fila[]
+  // AK: el diagnóstico de todo el grupo (sin destinatario) también es de este
+  // alumno si lo rindió: se lo deja pasar y más abajo se descarta si no hay
+  // resultado suyo. Antes la ficha decía «Todavía no le armaste un diagnóstico»
+  // aunque en «Sus prácticas» figurara el del grupo. Se calcula una sola vez de
+  // quién es cada uno.
+  const esDeEsteAlumno = new Map<number, boolean>()
+  const delGrupoEntero = new Set<number>()
+  for (const d of delGrupo) {
+    const destinatario = destinatarioDeDiagnostico(d)
+    esDeEsteAlumno.set(Number(d.id), diagnosticoEsDe(destinatario, { userId, invitacionId }))
+    if (destinatario === null) delGrupoEntero.add(Number(d.id))
+  }
   const diagnosticos = conDestinatario
-    ? delGrupo.filter((d) => diagnosticoEsDe(destinatarioDeDiagnostico(d), { userId, invitacionId }))
+    ? delGrupo.filter((d) => esDeEsteAlumno.get(Number(d.id)) || delGrupoEntero.has(Number(d.id)))
     : delGrupo
   if (diagnosticos.length === 0) return []
   const ids = diagnosticos.map((d) => Number(d.id))
@@ -181,5 +193,5 @@ export async function leerResultados(
       unidades: resumenPorUnidad(temas, grupo.unidades),
       temas: temas.map((t) => ({ ...t, error: t.estado === 'fallo' ? errorDe(t.nombre) : null })),
     }
-  }).filter((d) => d.cuestionarios.length > 0)
+  }).filter((d) => d.cuestionarios.length > 0 && (!(conDestinatario && delGrupoEntero.has(d.id)) || d.cuestionarios.some((c) => c.fuente !== null)))
 }

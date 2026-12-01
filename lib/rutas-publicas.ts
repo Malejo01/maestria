@@ -14,6 +14,7 @@ export const RUTAS_PUBLICAS = [
   '/terminos',            // Legales: los linkea la pantalla de ingreso, y Google
   '/privacidad',          //   pide la política de privacidad pública
   '/api/auth',            // NextAuth's own routes
+  '/api/ingreso',         // AH1: pedir el código de ingreso por email (no hay sesión todavía)
   '/api/generate-quiz',   // Guests generate inside an aula
   '/api/explain-error',   // Explicación del error tras responder mal
   '/aula',                // Join-by-code page
@@ -32,11 +33,14 @@ export const RUTAS_PUBLICAS = [
   '/sitemap.xml',         // V5: para los buscadores
   '/robots.txt',
   '/opengraph-image',     // V5: la imagen para compartir el link
+  '/probar',              // AG8: «Probá cómo es», el cuestionario de muestra sin cuenta (fijo, sin IA)
   '/ayuda',               // V6: el centro de ayuda (sirve antes de registrarse)
   '/sin-conexion',        // X4: la página que muestra el service worker sin internet
   '/icono-pwa',           // X4: los íconos de la app instalada
   '/api/cron',            // Y2: el cron de Vercel (cada ruta exige su secreto)
   '/novedades',           // Y3: lo nuevo de MaestrIA (sirve antes de registrarse)
+  '/avisos-mail/baja',    // AI1: «No quiero recibir estos mails» (lo autoriza el token firmado del link)
+  '/api/avisos-mail/baja', // AI1: el one-click de List-Unsubscribe-Post (mismo token)
 ] as const
 
 export function esRutaPublica(pathname: string): boolean {

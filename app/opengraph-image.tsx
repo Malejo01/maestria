@@ -36,7 +36,7 @@ export default async function ImagenParaCompartir() {
         <div style={{ display: 'flex', fontSize: 72, fontWeight: 800, lineHeight: 1.1, letterSpacing: -1 }}>{PORTADA.titular}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, fontSize: 30, color: t['texto-suave'] }}>
           <div style={{ display: 'flex', width: 56, height: 8, borderRadius: 4, background: t.accion }} />
-          <span>Tareas y práctica con IA, para cualquier materia</span>
+          <span>Tareas y práctica para cualquier materia</span>
         </div>
       </div>
     ),

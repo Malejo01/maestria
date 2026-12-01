@@ -50,9 +50,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const separado = separarTemaLargo(tema.name)
     if (separado.seguro || separado.pedazos.length > 1) return NextResponse.json({ pedazos: separado.pedazos, viaIA: false })
 
-    const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente', errorBody: () => ({ pedazos: [tema.name], viaIA: false }) })
+    const guard = await guardAiCall({ bucket: 'program_extraction', actor: 'docente', uso: 'dividir_parrafo', errorBody: () => ({ pedazos: [tema.name], viaIA: false }) })
     if (!guard.ok) return guard.response
-    const { divisiones, usos } = await dividirParrafosConIA([tema.name])
+    const { divisiones, usos } = await dividirParrafosConIA([tema.name], guard.alRespaldo)
     await guard.finish(sumUsage(...usos))
     const dividido = divisiones.get(tema.name.replace(/\s+/g, ' ').trim())
     return NextResponse.json({ pedazos: dividido ?? [tema.name], viaIA: Boolean(dividido) })

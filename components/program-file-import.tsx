@@ -4,7 +4,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
-import { LECTURA_DE_ARCHIVO as T, SUBIR_PROGRAMA } from '@/lib/textos'
+import { LECTURA_DE_ARCHIVO as T, SUBIR_PROGRAMA, ERRORES } from '@/lib/textos'
 import { TIPO_DE_PROGRESO, leerNivelSugerido, type EventoDeLectura, type NivelSugerido } from '@/lib/wizard-temario'
 import { Campo, Etiqueta } from '@/components/sistema/campo'
 import { Superficie } from '@/components/temario/temario-ui'
@@ -19,6 +19,7 @@ import {
 } from '@/lib/lectura-programa'
 import type { ProgramUnit } from '@/lib/types'
 import { esAreaId, esCaracter, type AreaId } from '@/lib/areas'
+import { textoDelError } from '@/lib/mensaje-de-error'
 
 export interface ProgramSourceMeta {
   sourceFileName: string
@@ -307,7 +308,7 @@ export function ProgramFileImport({
     } catch (error) {
       // El motivo queda escrito al lado del archivo, no en un aviso que se va.
       setFalloDeLectura(
-        agotado ? NO_SE_PUDO_LEER : error instanceof Error && error.message ? error.message : NO_SE_PUDO_LEER,
+        agotado ? NO_SE_PUDO_LEER : textoDelError(error, NO_SE_PUDO_LEER),
       )
     } finally {
       if (vigia.current) clearTimeout(vigia.current)
@@ -369,7 +370,7 @@ export function ProgramFileImport({
     } catch (error) {
       toast({
         title: T.avisos.noGuioTitulo,
-        description: error instanceof Error ? error.message : T.avisos.errorDesconocido,
+        description: textoDelError(error, T.avisos.errorDesconocido),
       })
     } finally {
       setIsGuiding(false)
@@ -467,12 +468,7 @@ export function ProgramFileImport({
 
       {extractSummary && (
         <p className={`cuerpo-s ${extractSummary.lowConfidence ? 'text-flojo' : 'text-logrado'}`}>
-          {T.resultado.resumen(
-            extractSummary.unitCount,
-            extractSummary.topicCount,
-            Math.round(extractSummary.extractionConfidence * 100),
-            extractSummary.extractionMethod === 'heuristic',
-          )}
+          {T.resultado.resumen(extractSummary.unitCount, extractSummary.topicCount)}
           {extractSummary.lowConfidence ? T.resultado.bajaConfianza : ''}
         </p>
       )}
@@ -536,13 +532,7 @@ export function ProgramFileImport({
 
           {guideSummary && (
             <p className={`cuerpo-s ${guideSummary.lowConfidence ? 'text-flojo' : 'text-logrado'}`}>
-              {T.guia.resumen(
-                guideSummary.unitCount,
-                guideSummary.topicCount,
-                Math.round(guideSummary.guideConfidence * 100),
-                guideSummary.extractionMethod === 'heuristic',
-                guideSummary.strategy,
-              )}
+              {T.guia.resumen(guideSummary.unitCount, guideSummary.topicCount)}
             </p>
           )}
 

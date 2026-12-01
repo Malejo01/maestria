@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { Logo } from '@/components/sistema/logo'
+import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
 import { leerInformePublico } from '@/lib/informe-familia-server'
 import { INFORME_FAMILIA } from '@/lib/textos'
 
@@ -62,7 +63,8 @@ export default async function InformePage({ params }: { params: Promise<{ token:
       <section className="space-y-1">
         <p className="cuerpo text-texto">{T.practico(informe.cuestionarios)}</p>
         {informe.ultimaVez && <p className="cuerpo-s text-texto-suave">{T.ultimaVez(fecha(informe.ultimaVez))}</p>}
-        {informe.aciertosDelMes !== null && <p className="cuerpo-s text-texto-suave">{T.aciertos(informe.aciertosDelMes)}</p>}
+        <p className="cuerpo-s text-texto-suave">{informe.notaDeTareas === null ? T.sinTareas : T.tareas(formatearNotaDeTareas(informe.notaDeTareas))}</p>
+        {informe.practica.ejercicios > 0 && <p className="cuerpo-s text-texto-suave">{T.practicaPropia(informe.practica.ejercicios, informe.practica.mejora)}</p>}
       </section>
 
       <Lista titulo={T.dominados} temas={informe.dominados} clase="border-logrado text-logrado" />

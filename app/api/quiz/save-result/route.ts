@@ -3,7 +3,7 @@ import { laBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 import { esTipoMoodle, payloadDeRespuesta } from '@/lib/tipos-moodle'
 import { anotarIntentoEnLaRacha } from '@/lib/racha-server'
 import { resolverPorAciertos } from '@/lib/a-reforzar-server'
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { debugLog } from '@/lib/utils'
 import { getViewer } from '@/lib/auth-session'
 import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/lib/classrooms'
@@ -15,6 +15,11 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
 import { buscarIntentoPrevio, esDuplicado, limpiarClientAttemptId, type IntentoPrevio } from '@/lib/intento-idempotente-server'
 import { aprueba } from '@/lib/answer-grading'
 import { grupoDeLaPracticaExtra } from '@/lib/practica-extra-server'
+import { avisarQuePractico } from '@/lib/mail-practico-server'
+import { preguntasDeLaTarea } from '@/lib/tarea-alumno-server'
+import { recalcularIntento } from '@/lib/corregir-servidor'
+import { leerVeredicto } from '@/lib/veredicto-corta'
+import { reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -122,12 +127,19 @@ export async function POST(req: Request) {
       subject,
       mode,
       topics,
-      totalQuestions,
-      correctAnswers,
-      ungradedAnswers: rawUngradedAnswers,
-      score,
-      answers
+      totalQuestions: totalDelCliente,
+      correctAnswers: correctasDelCliente,
+      ungradedAnswers: sinCalificarDelCliente,
+      score: notaDelCliente,
+      answers: respuestasDelCliente,
     } = body
+    // AL0: en una tarea, estas cifras y las respuestas se recalculan abajo con
+    // las preguntas de la base; las del cliente sólo valen para la práctica.
+    let totalQuestions = totalDelCliente
+    let correctAnswers = correctasDelCliente
+    let rawUngradedAnswers = sinCalificarDelCliente
+    let score = notaDelCliente
+    let answers = respuestasDelCliente
 
     const cleanSubject = subject || 'Matemática'
 
@@ -181,6 +193,36 @@ export async function POST(req: Request) {
         `
         if (membership.length > 0) classroomId = rawClassroomId
       }
+    }
+
+    // AL0: una tarea se corrige acá, con las preguntas guardadas. Del cliente
+    // sólo se toma qué eligió en cada una (y el veredicto firmado de la IA en
+    // las cortas): ni `isCorrect`, ni el puntaje, ni la respuesta correcta.
+    if (assignmentId !== null) {
+      const preguntas = await preguntasDeLaTarea(assignmentId)
+      // Sin preguntas guardadas no hay contra qué corregir: no se toman las cifras del cliente.
+      if (preguntas.length === 0) {
+        return NextResponse.json({ error: 'No pudimos corregir esta tarea. Volvé a abrirla.' }, { status: 400 })
+      }
+      // 057: lo que /corregir fijó en este intento manda sobre lo que diga el cliente.
+      const fijadas = (await tieneLa057()) ? await reveladasDelIntento(userId, assignmentId, attemptNumber ?? 1) : undefined
+      const recalculado = recalcularIntento(
+        preguntas,
+        Array.isArray(respuestasDelCliente) ? respuestasDelCliente : [],
+        (respuesta, texto) =>
+          leerVeredicto(respuesta.veredicto, { userId, assignmentId: assignmentId as number, questionId: String(respuesta.questionId), texto }),
+        fijadas,
+      )
+      // Un cuerpo ilegible es un error; una entrega vacía (se acabó el tiempo, o
+      // no respondió nada) se guarda como intento con nota 0, todo sin responder.
+      if (recalculado.answers.length === 0 && (!Array.isArray(respuestasDelCliente) || recalculado.ilegibles > 0)) {
+        return NextResponse.json({ error: 'No pudimos leer tus respuestas. Volvé a abrir la tarea.' }, { status: 400 })
+      }
+      answers = recalculado.answers
+      totalQuestions = recalculado.total
+      correctAnswers = recalculado.correctas
+      rawUngradedAnswers = recalculado.sinCalificar
+      score = recalculado.nota
     }
 
     // 1. Verificar/crear usuario en nuestra DB
@@ -383,8 +425,9 @@ export async function POST(req: Request) {
     }
     const racha = esDiagnostico ? null : await anotarIntentoEnLaRacha(userId, passed)
 
-    // 5. Actualizar topic_mastery si la nota aprueba
-    if (aprueba(score)) {
+    // 5. Actualizar topic_mastery si la nota aprueba. AK: un diagnóstico no es
+    // una nota y no escribe topic_mastery (lo ya guardado no se toca).
+    if (!esDiagnostico && aprueba(score)) {
       const topicsArray = Array.isArray(topics) ? topics : [topics]
       
       for (const topic of topicsArray) {
@@ -433,6 +476,13 @@ export async function POST(req: Request) {
     // O2: un tema "a reforzar" sale con 3 aciertos seguidos en ese tema del
     // programa. Nunca lanza: no puede tumbar el guardado del intento.
     await resolverPorAciertos(userId)
+
+    // AI3: «tu alumno practicó». Después de guardar, sin esperar y sin poder romper nada.
+    try {
+      after(() => avisarQuePractico(quizAttemptId))
+    } catch {
+      void avisarQuePractico(quizAttemptId)
+    }
 
     debugLog('[v0] Save completed successfully')
     return NextResponse.json({

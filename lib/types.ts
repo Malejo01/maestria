@@ -262,6 +262,12 @@ export interface QuizConfig {
    */
   devolucion?: 'inmediata' | 'al_final'
   /**
+   * AL0: las preguntas de esta tarea llegaron SIN la respuesta correcta. El
+   * motor las corrige en el servidor (POST /api/student/assignments/[id]/corregir)
+   * y save-result vuelve a corregir el intento entero con las de la base.
+   */
+  correccionEnServidor?: boolean
+  /**
    * P4: la práctica extra reservada de la que salen estas preguntas. Viaja a
    * save-result para que el intento quede como "Práctica extra" de la tarea
    * (y no como un intento de la tarea).
@@ -304,6 +310,14 @@ interface BaseAnswer {
    * suelto contando como error algo que nadie había corregido.
    */
   gradingStatus?: 'graded' | 'ungraded'
+  /**
+   * AL0: lo que eligió el alumno, tal como lo mandó al servidor (sobre la
+   * pregunta que se le entregó). save-result corrige con esto, no con
+   * `isCorrect`. Sólo en las tareas.
+   */
+  seleccionServidor?: unknown
+  /** AL0: el veredicto firmado de la IA para una respuesta corta (lib/veredicto-corta.ts). */
+  veredicto?: string
 }
 
 export interface MultipleChoiceAnswer extends BaseAnswer {
@@ -468,8 +482,10 @@ export interface QuizAttempt {
   mode: string
   topics: string[]
   total_questions: number
-  correct_answers: number
-  score: number
+  /** AK: ausentes en un diagnóstico (`diagnostico: true`): el servidor no le manda al alumno cómo le fue. */
+  correct_answers?: number
+  score?: number
+  diagnostico?: boolean
   completed_at: string
 }
 
@@ -501,6 +517,19 @@ export interface SubjectModeTotals {
   subject: string
   mode: 'teorico' | 'practico' | 'mixto'
   attempts: number
+  correct: number
+  graded: number
+  /**
+   * AK3 · `true`: son intentos de tareas (`assignment_id` no nulo, sin diagnósticos),
+   * que llevan nota. Ausente o `false`: práctica. Nunca se promedian juntos.
+   */
+  deTarea?: boolean
+}
+
+/** AK3 · El mejor intento de una tarea (sin diagnósticos): de cada tarea cuenta sólo ése para la nota. */
+export interface MejorDeTarea {
+  subject: string
+  mode: 'teorico' | 'practico' | 'mixto'
   correct: number
   graded: number
 }
@@ -747,6 +776,8 @@ export interface StudentClassroom {
   colorName: SubjectColorName
   teacherProgramId: number
   units: ProgramUnit[]
+  /** AK1: el temario de la práctica sin nota (los temas que el docente abrió; todo el temario si no eligió). */
+  unidadesDePractica?: ProgramUnit[]
   /** AE3: la materia todavía no tiene programa; el alumno ve «Tu profe está preparando tu material». */
   programaPendiente: boolean
   pedagogyProfile?: PedagogyProfile

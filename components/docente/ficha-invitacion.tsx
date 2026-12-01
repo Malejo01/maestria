@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
@@ -11,9 +10,13 @@ import { EditorPreparacion } from '@/components/docente/editor-preparacion'
 import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { Boton } from '@/components/sistema/boton'
-import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import type { FichaLeida } from '@/lib/fichas-server'
-import { FICHA_ALUMNO, FICHA_PEDAGOGICA as T, MIS_ALUMNOS } from '@/lib/textos'
+import { FICHA_PEDAGOGICA as T, MIGAS, MIS_ALUMNOS, ERRORES } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { ComoFunciona } from '@/components/sistema/como-funciona'
+import { Migas } from '@/components/sistema/migas'
+import { migasDeLaFicha } from '@/lib/migas'
+import { useSearchParams } from 'next/navigation'
 
 /**
  * J2: la ficha de alguien que todavía no entró. Así el docente arma la ficha
@@ -41,7 +44,7 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
     try {
       respuesta = await fetch(url)
     } catch (causa) {
-      setError(causa instanceof Error ? causa.message : 'No se pudo conectar')
+      setError(textoDelError(causa, ERRORES.generico))
       return
     }
     if (respuesta.status === 404) {
@@ -74,14 +77,16 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
     void leer()
   }, [leer])
 
+  // AG2: miga «Alumnos > Nombre», o «Grupos > Grupo > Nombre» si se llegó desde un grupo (`?volver=`).
+  const parametros = useSearchParams()
   const volver = (
-    <Link
-      href="/teacher"
-      className="cuerpo-s inline-flex min-h-11 items-center gap-2 self-start rounded-sm font-semibold text-texto-suave hover:text-texto"
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-      {FICHA_ALUMNO.volver}
-    </Link>
+    <Migas
+      migas={migasDeLaFicha({
+        nombre: nombre || MIGAS.ficha,
+        volver: parametros?.get('volver'),
+        grupo: parametros?.get('grupo'),
+      })}
+    />
   )
 
   if (yaEntro) {
@@ -92,7 +97,7 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
           <h1 className="titulo-m text-texto">{MIS_ALUMNOS.invitacionUsada.titulo}</h1>
           <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{MIS_ALUMNOS.invitacionUsada.detalle}</p>
           <Boton className="mt-4" asChild>
-            <Link href="/teacher">{MIS_ALUMNOS.invitacionUsada.ir}</Link>
+            <Link href="/teacher?seccion=alumnos&vista=alumnos">{MIS_ALUMNOS.invitacionUsada.ir}</Link>
           </Boton>
         </section>
       </div>
@@ -126,7 +131,10 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
           {(nombre.trim()[0] ?? '?').toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1">
           <h1 className="titulo-l text-texto">{nombre}</h1>
+          <ComoFunciona guia="grupos-y-alumnos" soloIcono />
+        </div>
           <p className="nota mt-1 text-texto-suave">
             {T.todaviaNoEntro} · {T.pasaleElLink}
           </p>

@@ -51,7 +51,7 @@ interface QuizModeDialogProps {
 const modeCards = [
   {
     mode: 'teorico' as const,
-    title: 'Examen teórico',
+    title: 'Teoría',
     description: 'Conceptos, definiciones, propiedades y fundamentos.',
     icon: BookOpen,
     accent: 'bg-accion',
@@ -60,7 +60,7 @@ const modeCards = [
   },
   {
     mode: 'practico' as const,
-    title: 'Examen práctico',
+    title: 'Ejercicios',
     description: 'Resolucion de ejercicios, cuentas y aplicacion directa.',
     icon: Calculator,
     accent: 'bg-flojo',
@@ -69,7 +69,7 @@ const modeCards = [
   },
   {
     mode: 'mixto' as const,
-    title: 'Examen Mixto',
+    title: 'Teoría y ejercicios',
     description: 'Combina ejercicios teoricos y practicos.',
     icon: BookOpen,
     accent: 'bg-accion',
@@ -85,7 +85,7 @@ export function QuizModeDialog({
   onBack,
   isLoading = false,
   title = 'Elegir tipo de cuestionario',
-  description = 'Seleccioná si querés practicar con un examen teórico o práctico.',
+  description = 'Elegí si querés preguntas de teoría, de ejercicios o de las dos.',
   showQuestionCountSelector = true,
   questionCountValue = '10',
   onQuestionCountValueChange,

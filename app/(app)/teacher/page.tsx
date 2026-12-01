@@ -1,27 +1,34 @@
 'use client'
 
-import { Recomendar } from '@/components/docente/recomendar'
 import { AvisoDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
+import { useEffect, useState } from 'react'
 import { HitosOnboarding } from '@/components/docente/hitos-onboarding'
 import { ArranqueGuiado } from '@/components/docente/arranque-guiado'
-import { ComoDasClases } from '@/components/docente/como-das-clases'
-import { MuroDesdeElAviso } from '@/components/docente/muro-del-tercer-alumno'
 import { cupoGratis as cupoGratisPorDefecto } from '@/lib/planes'
-import { MisAlumnos } from '@/components/docente/mis-alumnos'
 import { EstaSemana } from '@/components/docente/esta-semana'
+import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
+import { useEstaSemana } from '@/components/docente/use-esta-semana'
 import { Cargando } from '@/components/sistema/cargando'
-import { MIS_GRUPOS } from '@/lib/textos'
-import { MisGrupos } from '@/components/docente/mis-grupos'
-import { cn } from '@/lib/utils'
-import { MisMaterias } from '@/components/docente/mis-materias'
-import { MisTareas } from '@/components/docente/mis-tareas'
+import { CopiarTuLink } from '@/components/docente/copiar-tu-link'
+import { MIS_GRUPOS, NAVEGACION } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoPanel } from '@/components/docente/esqueletos'
 import { AvisoDePrueba } from '@/components/docente/aviso-de-prueba'
 import { EstadoDelPlan } from '@/components/docente/estado-del-plan'
 import { ContadorDelPlan } from '@/components/docente/contador-del-plan'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
+import { ComoFunciona } from '@/components/sistema/como-funciona'
+
+// AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
+const Recomendar = dynamic(() => import('@/components/docente/recomendar').then((x) => x.Recomendar), { ssr: false })
+const ComoDasClases = dynamic(() => import('@/components/docente/como-das-clases').then((x) => x.ComoDasClases), { ssr: false })
+const MuroDesdeElAviso = dynamic(() => import('@/components/docente/muro-del-tercer-alumno').then((x) => x.MuroDesdeElAviso), { ssr: false })
+const MisAlumnos = dynamic(() => import('@/components/docente/mis-alumnos').then((x) => x.MisAlumnos), { ssr: false })
+const MisGrupos = dynamic(() => import('@/components/docente/mis-grupos').then((x) => x.MisGrupos), { ssr: false })
+const MisMaterias = dynamic(() => import('@/components/docente/mis-materias').then((x) => x.MisMaterias), { ssr: false })
+const MisTareas = dynamic(() => import('@/components/docente/mis-tareas').then((x) => x.MisTareas), { ssr: false })
 
 /**
  * El panel del docente, como contenedor: tres pestañas (Mis alumnos, Mis
@@ -43,7 +50,8 @@ export default function TeacherPage() {
     agregarDesdeLaUrl,
     agregarAlumno,
     setAgregarAlumno,
-    vista,
+    vistaDeLaUrl,
+    crearGrupoDesdeLaUrl,
     setShowOnboardingModal,
     userProfile,
     teacherPrograms,
@@ -56,6 +64,20 @@ export default function TeacherPage() {
   const { datos: planDatos, recargar: recargarPlan, cargado: planCargado } = usePlanDocente(
     `${teacherPrograms.length}-${teacherQuizzes.length}-${version}`,
   )
+
+  // AG3 · «Para hoy» y «Esta semana» comparten una sola lectura; el arranque dice qué se omite arriba.
+  const [arranqueMostrado, setArranqueMostrado] = useState<'lista' | 'listo' | null | undefined>(undefined)
+  const lecturaDeLaSemana = useEstaSemana(version, seccionDeLaBarra === 'hoy')
+  // AG2 · Alumnos y Grupos son un solo destino: el docente de curso abre en sus grupos y el resto en sus alumnos; `?vista=` lo fija.
+  const modalidad = planDatos?.plan.modalidad ?? null
+  const vista: 'alumnos' | 'grupos' = vistaDeLaUrl ?? (agregarDesdeLaUrl ? 'alumnos' : modalidad === 'curso' ? 'grupos' : 'alumnos')
+  const vistaPendiente = !vistaDeLaUrl && !agregarDesdeLaUrl && !planCargado
+  // Si el arranque no informa en 3 s, se trata como que no corresponde y «Para hoy» aparece igual.
+  useEffect(() => {
+    if (arranqueMostrado !== undefined) return
+    const espera = setTimeout(() => setArranqueMostrado((actual) => (actual === undefined ? null : actual)), 3000)
+    return () => clearTimeout(espera)
+  }, [arranqueMostrado])
 
   if (isSignedIn && userProfile && !isTeacher) {
     return null
@@ -75,67 +97,81 @@ export default function TeacherPage() {
       <EstadoDelPlan datos={planDatos} />
       <AvisoDeEjemplo />
       {/* AC1: «Cómo das clases» (?comoDasClases=1) y el muro desde la campanita (?muro=1). */}
-      <ComoDasClases actual={planDatos?.plan.modalidad ?? null} alGuardar={recargarPlan} />
+      <ComoDasClases
+        actual={planDatos?.plan.modalidad ?? null}
+        alGuardar={() => {
+          recargarPlan()
+          // La barra llama «Grupos» o «Alumnos» a su destino según la modalidad: se vuelve a leer en el servidor.
+          router.refresh()
+        }}
+      />
       <MuroDesdeElAviso
         cupoGratis={planDatos?.plan.cupoGratis ?? cupoGratisPorDefecto()}
         precioBloque={planDatos?.renovar?.nivel === 1 ? (planDatos.renovar.mensual?.monto ?? null) : null}
       />
 
-      {/* AB4: mientras 2 alumnos no practicaron, el arranque guiado reemplaza a los primeros pasos. */}
-      <ArranqueGuiado
-        tareas={teacherQuizzes}
-        onSubirPrograma={() => setShowOnboardingModal(true)}
-        onArmar={() => router.push('/teacher?seccion=tareas&armar=1')}
-        refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
-      >
-        <HitosOnboarding
-          onCrearMateria={() => setShowOnboardingModal(true)}
-          onCargarTemario={() => router.push('/teacher?seccion=materias')}
-          onArmarTarea={() => router.push('/teacher?seccion=tareas&armar=1')}
-          onMandarTarea={() => router.push('/teacher?seccion=tareas')}
-          refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
-        />
-      </ArranqueGuiado>
+      {/* AG2 · Hoy: lo urgente, la semana, el arranque y Recomendar. */}
+      {seccionDeLaBarra === 'hoy' && (
+        <div className="space-y-4">
+          <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
+          {/* AG2: la guía de esta pantalla, a la vista (el título «Hoy» es sólo para el lector de pantalla). */}
+          <div className="flex justify-end">
+            {/* Mientras no hay alumnos lo que hace falta es cargar el temario; después, cómo seguir a los alumnos. */}
+            <ComoFunciona guia={(lecturaDeLaSemana.datos?.resumen.total ?? 0) === 0 ? 'cargar-el-programa' : 'grupos-y-alumnos'} />
+          </div>
+          {/* AB4: mientras 2 alumnos no practicaron, el arranque guiado reemplaza a los primeros pasos. */}
+          <ArranqueGuiado
+            tareas={teacherQuizzes}
+            onSubirPrograma={() => setShowOnboardingModal(true)}
+            onArmar={() => router.push('/teacher?seccion=tareas&armar=1')}
+            refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
+            alMostrar={setArranqueMostrado}
+          >
+            <HitosOnboarding
+              onCrearMateria={() => setShowOnboardingModal(true)}
+              onCargarTemario={() => router.push('/teacher?seccion=materias')}
+              onArmarTarea={() => router.push('/teacher?seccion=tareas&armar=1')}
+              onMandarTarea={() => router.push('/teacher?seccion=tareas')}
+              refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
+            />
+          </ArranqueGuiado>
+          <InicioDelDocente
+            tareas={teacherQuizzes}
+            lectura={lecturaDeLaSemana}
+            arranque={arranqueMostrado}
+            alAgregarAlumno={() => router.push('/teacher?seccion=alumnos&vista=alumnos&agregar=1')}
+          />
+          <EstaSemana lectura={lecturaDeLaSemana} sinExamenes />
+          <Recomendar />
+        </div>
+      )}
 
       <MisTareas panel={panel} />
       <MisMaterias panel={panel} />
-      <Recomendar />
 
-        {teacherSection === 'aulas' && (
-          <div className="space-y-4">
-            {/* AB5: quién practicó esta semana y qué le falta a cada uno. */}
-            <EstaSemana refrescarCon={version} />
-            {/* L4: Mis alumnos | Mis grupos, al mismo nivel. La pestaña va en la URL. */}
-            <nav aria-label={MIS_GRUPOS.pestanas.etiqueta} className="flex gap-1 border-b border-borde">
-              {(['alumnos', 'grupos'] as const).map((pestana) => (
+      {seccionDeLaBarra === 'alumnos' && (
+        <div className="space-y-4">
+          {vistaPendiente ? (
+            <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+              <Cargando /> {MIS_GRUPOS.cargando}
+            </p>
+          ) : vista === 'alumnos' ? (
+            <>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                {modalidad === 'particular' && <CopiarTuLink refrescarCon={version} />}
                 <Link
-                  key={pestana}
-                  href={pestana === 'grupos' ? '/teacher?vista=grupos' : '/teacher'}
-                  aria-current={vista === pestana ? 'page' : undefined}
-                  className={cn(
-                    'cuerpo-s -mb-px flex min-h-11 items-center border-b-2 px-4 font-bold',
-                    vista === pestana ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
-                  )}
+                  href="/teacher?seccion=alumnos&vista=grupos"
+                  className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
                 >
-                  {pestana === 'grupos' && !planCargado ? (
-                    // Hasta saber la modalidad no se adivina el nombre: se reserva el lugar.
-                    <span className="invisible">{MIS_GRUPOS.pestanas.grupos}</span>
-                  ) : pestana === 'grupos' && planDatos?.plan.modalidad === 'particular' ? (
-                    MIS_GRUPOS.particular.pestana
-                  ) : (
-                    MIS_GRUPOS.pestanas[pestana]
-                  )}
+                  {modalidad === 'particular' ? MIS_GRUPOS.verLink : MIS_GRUPOS.verGrupos}
                 </Link>
-              ))}
-            </nav>
-
-            {vista === 'alumnos' ? (
+              </div>
               <MisAlumnos
                 agregarAbierto={agregarAlumno}
                 onAgregarCambia={(abierto) => {
                   setAgregarAlumno(abierto)
                   // Saca ?agregar=1 de la URL: si no, recargar reabre el diálogo.
-                  if (!abierto && agregarDesdeLaUrl) router.replace('/teacher')
+                  if (!abierto && agregarDesdeLaUrl) router.replace('/teacher?seccion=alumnos')
                 }}
                 onArmarTarea={(materiaId) =>
                   router.push(`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`)
@@ -144,17 +180,31 @@ export default function TeacherPage() {
                 // K4: el contador del plan y los hitos se releen con `version`.
                 alCambiarAlumnos={() => panel.setVersion((v) => v + 1)}
               />
-            ) : (
-              !planCargado ? (
-                <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-                  <Cargando /> {MIS_GRUPOS.cargando}
-                </p>
-              ) : (
-              <MisGrupos materias={teacherPrograms} alCambiar={() => panel.setVersion((v) => v + 1)} modalidad={planDatos?.plan.modalidad ?? null} />
-              )
-            )}
-          </div>
-        )}
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-1">
+                  <h1 className="titulo-l text-texto">{modalidad === 'particular' ? MIS_GRUPOS.tituloParticular : MIS_GRUPOS.titulo}</h1>
+                  <ComoFunciona guia="grupos-y-alumnos" soloIcono />
+                </div>
+                <Link
+                  href="/teacher?seccion=alumnos&vista=alumnos"
+                  className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+                >
+                  {MIS_GRUPOS.verAlumnos}
+                </Link>
+              </div>
+              <MisGrupos
+                materias={teacherPrograms}
+                alCambiar={() => panel.setVersion((v) => v + 1)}
+                modalidad={modalidad}
+                abrirCrear={crearGrupoDesdeLaUrl}
+              />
+            </>
+          )}
+        </div>
+      )}
     </div>
   )
 }

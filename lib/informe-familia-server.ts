@@ -91,7 +91,7 @@ export async function leerInformePublico(token: unknown, ahora = new Date()): Pr
     if (!ficha) return null
     if (!f.visto_el) await sql`UPDATE informes_compartidos SET visto_el = NOW() WHERE id = ${f.id}`
     const informe = armarInforme(
-      { nombre: ficha.nombre, materias: ficha.materias.map((m) => m.nombre), temas: ficha.temas, intentos: ficha.intentos },
+      { nombre: ficha.nombre, materias: ficha.materias.map((m) => m.nombre), temas: ficha.temas, intentos: ficha.intentos.map((i) => ({ ...i, ejercicios: i.calificadas + i.sinCalificar })) },
       f.proximos_pasos,
       ahora,
     )

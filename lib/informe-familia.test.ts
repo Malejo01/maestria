@@ -29,7 +29,8 @@ describe('el informe para la familia (V4)', () => {
       materias: ['Matemática I'],
       cuestionarios: 3,
       ultimaVez: '2026-11-22T10:00:00Z',
-      aciertosDelMes: 81,
+      notaDeTareas: null,
+      practica: { ejercicios: 16, mejora: 13 },
       dominados: ['Fracciones'],
       aReforzar: ['Ecuaciones'],
       enCamino: ['Potencias'],
@@ -42,7 +43,8 @@ describe('el informe para la familia (V4)', () => {
       nombre: 'Tomás',
       cuestionarios: 0,
       ultimaVez: null,
-      aciertosDelMes: null,
+      notaDeTareas: null,
+      practica: { ejercicios: 0, mejora: null },
     })
   })
 
@@ -66,5 +68,49 @@ describe('el informe para la familia (V4)', () => {
     expect(tokenConForma('a'.repeat(43))).toBe(true)
     expect(tokenConForma('a'.repeat(42))).toBe(false)
     expect(tokenConForma("x' OR 1=1 --")).toBe(false)
+  })
+})
+
+describe('AK3 · el informe no mezcla tareas y práctica', () => {
+  it('la nota es sólo de tareas, la práctica va aparte y el diagnóstico no suma a ninguna', () => {
+    const informe = armarInforme(
+      {
+        nombre: 'Camila Ríos',
+        materias: [],
+        temas: [],
+        intentos: [
+          { completadoEl: '2026-11-20T10:00:00Z', correctas: 9, calificadas: 10, ejercicios: 10, deTarea: true },
+          { completadoEl: '2026-11-21T10:00:00Z', correctas: 2, calificadas: 10, ejercicios: 10 },
+          { completadoEl: '2026-11-22T10:00:00Z', correctas: 6, calificadas: 10, ejercicios: 10 },
+          { completadoEl: '2026-11-19T10:00:00Z', correctas: 1, calificadas: 10, ejercicios: 10, deTarea: true, diagnostico: true },
+        ],
+      },
+      '',
+      ahora,
+    )
+    expect(informe.notaDeTareas).toBe(9)
+    expect(informe.practica).toEqual({ ejercicios: 20, mejora: 40 })
+    expect(JSON.stringify(informe)).not.toContain('aciertosDelMes')
+  })
+})
+
+describe('AK3 · el informe: una nota y un conteo sin diagnósticos', () => {
+  it('la nota es el mejor intento de cada tarea y los diagnósticos no suman a los cuestionarios', () => {
+    const informe = armarInforme(
+      {
+        nombre: 'Camila Ríos',
+        materias: [],
+        temas: [],
+        intentos: [
+          { completadoEl: '2026-11-20T10:00:00Z', correctas: 3, calificadas: 10, deTarea: true, asignacionId: 5 },
+          { completadoEl: '2026-11-21T10:00:00Z', correctas: 9, calificadas: 10, deTarea: true, asignacionId: 5 },
+          { completadoEl: '2026-11-22T10:00:00Z', correctas: 1, calificadas: 10, deTarea: true, diagnostico: true, asignacionId: 6 },
+        ],
+      },
+      '',
+      ahora,
+    )
+    expect(informe.notaDeTareas).toBe(9)
+    expect(informe.cuestionarios).toBe(2)
   })
 })

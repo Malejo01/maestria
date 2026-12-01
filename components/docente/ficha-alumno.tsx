@@ -7,7 +7,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, UserMinus } from 'lucide-react'
+import { UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
 import { Boton } from '@/components/sistema/boton'
@@ -31,8 +31,15 @@ import {
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
 import type { FichaAlumno as Ficha } from '@/lib/alumnos-docente-server'
-import { CHIP_TEMA, FICHA_ALUMNO as T, MIS_ALUMNOS } from '@/lib/textos'
+import { formatearNotaDeTareas, type DosPoblaciones } from '@/lib/dos-poblaciones'
+import { Desplazable } from '@/components/sistema/desplazable'
+import { CHIP_TEMA, DOS_POBLACIONES, REPORTE_DOS, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { ComoFunciona } from '@/components/sistema/como-funciona'
+import { Migas } from '@/components/sistema/migas'
+import { migasDeLaFicha } from '@/lib/migas'
+import { useSearchParams } from 'next/navigation'
 
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
 
@@ -61,13 +68,13 @@ export function FichaAlumno({ userId }: { userId: string }) {
     try {
       const res = await fetch(`/api/teacher/alumnos/${encodeURIComponent(userId)}`)
       const data = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(res.status === 404 ? T.noEsTuAlumno : data?.error || `HTTP ${res.status}`)
+      if (!res.ok) throw new Error(res.status === 404 ? T.noEsTuAlumno : data?.error || ERRORES.leerFicha)
       setFicha(data.ficha)
       setPreparacion({ hayLa051: Boolean(data.hayLa051), grupos: Array.isArray(data.grupos) ? data.grupos : [] })
       setAhora(new Date())
       setError(null)
     } catch (causa) {
-      setError(causa instanceof Error ? causa.message : String(causa))
+      setError(textoDelError(causa, ERRORES.leerFicha))
     }
   }, [userId])
 
@@ -106,14 +113,16 @@ export function FichaAlumno({ userId }: { userId: string }) {
     }
   }, [userId, versionFicha])
 
+  // AG2: miga «Alumnos > Nombre», o «Grupos > Grupo > Nombre» si se llegó desde un grupo (`?volver=`).
+  const parametros = useSearchParams()
   const volver = (
-    <Link
-      href="/teacher"
-      className="cuerpo-s inline-flex min-h-11 items-center gap-2 self-start rounded-sm font-semibold text-texto-suave hover:text-texto"
-    >
-      <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-      {T.volver}
-    </Link>
+    <Migas
+      migas={migasDeLaFicha({
+        nombre: ficha?.nombre ?? MIGAS.ficha,
+        volver: parametros?.get('volver'),
+        grupo: parametros?.get('grupo'),
+      })}
+    />
   )
 
   if (error && !ficha) {
@@ -148,7 +157,10 @@ export function FichaAlumno({ userId }: { userId: string }) {
           {(ficha.nombre.trim()[0] ?? '?').toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1">
           <h1 className="titulo-l text-texto">{ficha.nombre}</h1>
+          <ComoFunciona guia="grupos-y-alumnos" soloIcono />
+        </div>
           <p className="nota mt-1 text-texto-suave">
             {ficha.materias.map((materia) => etiquetaPorId(materia, pedagogica?.materias ?? [])).join(' · ')}
             {' · '}
@@ -157,6 +169,8 @@ export function FichaAlumno({ userId }: { userId: string }) {
               : T.nuncaPractico}
             {ficha.sinCuenta ? ` · ${T.sinCuenta}` : ''}
           </p>
+          {/* AK3: lo evaluado y lo practicado, arriba y a la vista, antes de los formularios. */}
+          {ficha.poblaciones && <DosTarjetas poblaciones={ficha.poblaciones} temaQueMejoro={ficha.temaQueMejoro ?? null} />}
           {sinPrograma && (
             <p className="mt-2 flex flex-wrap items-center gap-2">
               <span className="nota font-semibold text-flojo">{sinPrograma.texto}</span>
@@ -254,6 +268,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
         )}
       </section>
 
+
       <section className={TARJETA} aria-labelledby="ficha-practicas">
         <h2 id="ficha-practicas" className="titulo-m text-texto">
           {T.planilla.titulo}
@@ -265,7 +280,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
           // `relative`: el texto para lector de pantalla de la celda de temas es
           // `sr-only` (posición absoluta) y, sin un ancestro posicionado, se
           // escapaba del scroll y ensanchaba la página entera a 390 px.
-          <div className="relative mt-4 overflow-x-auto">
+          <Desplazable className="relative mt-4" etiqueta={T.planilla.regionAria}>
             <table className="cuerpo-s w-full min-w-[560px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-borde">
@@ -296,7 +311,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </Desplazable>
         )}
       </section>
 
@@ -311,7 +326,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
         quienes={confirmandoQuitar ? [{ userId: ficha.userId, nombre: ficha.nombre }] : null}
         lote={false}
         onCerrar={() => setConfirmandoQuitar(false)}
-        alQuitar={() => router.push('/teacher')}
+        alQuitar={() => router.push('/teacher?seccion=alumnos&vista=alumnos')}
       />
     </div>
   )
@@ -454,5 +469,40 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
         {estado === 'guardado' ? T.contexto.guardado : estado === 'fallo' ? T.contexto.fallo : ''}
       </p>
     </form>
+  )
+}
+
+
+/** AK3 · Lo evaluado y lo practicado, en dos tarjetas que no se mezclan: la nota es sólo de las tareas; la práctica no lleva nota. */
+function DosTarjetas({ poblaciones, temaQueMejoro }: { poblaciones: DosPoblaciones; temaQueMejoro: string | null }) {
+  const { tareas, practica } = poblaciones
+  return (
+    <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <section className="rounded-md border border-borde bg-superficie-suave p-3" aria-labelledby="ficha-tareas">
+        <h2 id="ficha-tareas" className="cuerpo font-bold text-texto">
+          {REPORTE_DOS.tareas.titulo}
+        </h2>
+        {tareas.nota === null ? (
+          <p className="cuerpo-s mt-2 text-texto">{REPORTE_DOS.tareas.vacio}</p>
+        ) : (
+          <>
+            <p className="cuerpo mt-2 text-texto">
+              {REPORTE_DOS.tareas.nota}: <span className="font-bold tabular-nums">{formatearNotaDeTareas(tareas.nota)}</span>
+            </p>
+            <p className="nota mt-1 text-texto">{REPORTE_DOS.tareas.detalle}</p>
+          </>
+        )}
+      </section>
+      <section className="rounded-md border border-borde bg-superficie-suave p-3" aria-labelledby="ficha-practica">
+        <h2 id="ficha-practica" className="cuerpo font-bold text-texto">
+          {REPORTE_DOS.practica.titulo}
+        </h2>
+        {practica.ejercicios === 0 ? (
+          <p className="cuerpo-s mt-2 text-texto">{DOS_POBLACIONES.practica.sin}</p>
+        ) : (
+          <p className="cuerpo mt-2 text-texto">{REPORTE_DOS.practica.resumen(practica.ejercicios, practica.mejora, temaQueMejoro)}</p>
+        )}
+      </section>
+    </div>
   )
 }

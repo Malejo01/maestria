@@ -25,7 +25,7 @@ vi.mock('ai', async (importOriginal) => {
 })
 
 vi.mock('@ai-sdk/google', () => ({
-  google: (modelId: string) => ({ modelId }),
+  createGoogleGenerativeAI: () => (modelId: string) => ({ modelId }),
 }))
 
 vi.mock('@/lib/ai-guard', () => ({

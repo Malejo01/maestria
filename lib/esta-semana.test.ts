@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renglonDelAlumno, resumenDeLaSemana, temaParaFrase, textoParaCopiar, type AlumnoDeLaSemana } from './esta-semana'
+import { partesDelAlumno, renglonDelAlumno, resumenDeLaSemana, temaParaFrase, textoParaCopiar, type AlumnoDeLaSemana } from './esta-semana'
 
 const alumno = (nombre: string, parcial: Partial<AlumnoDeLaSemana> = {}): AlumnoDeLaSemana => ({
   nombre,
@@ -23,7 +23,7 @@ describe('resumenDeLaSemana (AB5)', () => {
   it('un alumno que practicó', () => {
     const r = resumenDeLaSemana([alumno('Juan Pérez', { intentos: 2, ejercicios: 12, correctas: 7, calificadas: 12, temaMasFlojo: 'Logaritmos: propiedades' })])
     expect(r.frase).toBe('Tu alumno practicó esta semana. A Juan le falta logaritmos.')
-    expect(renglonDelAlumno(r.filas[0])).toBe('Juan: 12 ejercicios, 58 % bien. Le falta: logaritmos.')
+    expect(renglonDelAlumno(r.filas[0])).toBe('Juan practicó 12 ejercicios, 58 % de aciertos. Le falta: logaritmos.')
   })
 
   it('un alumno que no practicó: nadie, y se ofrece reenviar el link', () => {
@@ -62,22 +62,63 @@ describe('resumenDeLaSemana (AB5)', () => {
       'Esta semana en MaestrIA (del 20/11 al 27/11)',
       '3 de tus 4 alumnos practicaron esta semana. A Juan le falta logaritmos.',
       '',
-      'Juan: 5 ejercicios, 40 % bien. Le falta: logaritmos.',
-      'Ana: 20 ejercicios, 90 % bien. Le falta: funciones.',
-      'Pedro: 10 ejercicios, 100 % bien.',
+      'Juan practicó 5 ejercicios, 40 % de aciertos. Le falta: logaritmos.',
+      'Ana practicó 20 ejercicios, 90 % de aciertos. Le falta: funciones.',
+      'Pedro practicó 10 ejercicios, 100 % de aciertos.',
       'Lucía: no practicó.',
     ])
   })
 
   it('el singular y el «todos» bien dichos', () => {
     expect(resumenDeLaSemana([alumno('A', { intentos: 1, ejercicios: 1 }), alumno('B')]).frase).toBe('1 de tus 2 alumnos practicó esta semana.')
-    expect(resumenDeLaSemana([alumno('A', { intentos: 1 }), alumno('B', { intentos: 2 })]).frase).toBe('Tus 2 alumnos practicaron esta semana.')
+    expect(resumenDeLaSemana([alumno('A', { intentos: 1, ejercicios: 3 }), alumno('B', { intentos: 2, ejercicios: 5 })]).frase).toBe('Tus 2 alumnos practicaron esta semana.')
   })
 
   it('no inventa: sin respuestas corregidas no hay porcentaje; sin tema flojo no se nombra a nadie', () => {
     const r = resumenDeLaSemana([alumno('Sofía', { intentos: 1, ejercicios: 1, correctas: 0, calificadas: 0 })])
     expect(r.frase).toBe('Tu alumno practicó esta semana.')
-    expect(renglonDelAlumno(r.filas[0])).toBe('Sofía: 1 ejercicio.')
+    expect(renglonDelAlumno(r.filas[0])).toBe('Sofía practicó 1 ejercicio.')
     expect(textoParaCopiar(r, AHORA)).not.toMatch(/%|undefined|null|NaN/)
+  })
+})
+
+describe('AK3 · tareas y práctica nunca se mezclan', () => {
+  it('dice la nota de tareas y la práctica por separado, sin un porcentaje juntando las dos', () => {
+    const r = resumenDeLaSemana([alumno('Juan', { intentos: 3, ejercicios: 12, correctas: 6, calificadas: 12, notaDeTareas: 8 })])
+    expect(renglonDelAlumno(r.filas[0])).toBe('Juan: Tareas de esta semana: nota 8,0. Practicó 12 ejercicios, 50 % de aciertos.')
+    expect(r.filas[0]).toMatchObject({ notaDeTareas: 8, porcentajePractica: 50 })
+  })
+
+  it('con sólo tareas no inventa una práctica', () => {
+    const r = resumenDeLaSemana([alumno('Ana', { intentos: 1, notaDeTareas: 9 })])
+    expect(renglonDelAlumno(r.filas[0])).toBe('Ana: Tareas de esta semana: nota 9,0.')
+    expect(r.filas[0].porcentajePractica).toBeNull()
+  })
+})
+
+describe('AK3 · las dos líneas de «Esta semana»', () => {
+  it('una línea por población, con la nota igual que en el resto de las pantallas', () => {
+    const r = resumenDeLaSemana([alumno('Sofía', { intentos: 3, ejercicios: 20, correctas: 10, calificadas: 20, notaDeTareas: 1.7 })])
+    expect(partesDelAlumno(r.filas[0])).toEqual(['Tareas de esta semana: nota 1,7', 'Práctica: 20 ejercicios esta semana'])
+  })
+
+  it('sólo práctica o sólo tareas: una sola línea', () => {
+    expect(partesDelAlumno(resumenDeLaSemana([alumno('A', { intentos: 1, ejercicios: 1 })]).filas[0])).toEqual(['Práctica: 1 ejercicio esta semana'])
+    expect(partesDelAlumno(resumenDeLaSemana([alumno('B', { intentos: 1, notaDeTareas: 8 })]).filas[0])).toEqual(['Tareas de esta semana: nota 8,0'])
+  })
+})
+
+describe('AK3 · el titular cuenta sólo la práctica propia', () => {
+  it('quien sólo hizo una tarea no cuenta como «practicó», pero tampoco como «no hizo nada»', () => {
+    const r = resumenDeLaSemana([alumno('Ana', { intentos: 1, notaDeTareas: 9 }), alumno('Bruno')])
+    expect(r.practicaron).toBe(0)
+    expect(r.conActividad).toBe(1)
+    expect(r.nadie).toBe(false)
+    expect(r.frase).toBe('Nadie practicó por su cuenta esta semana.')
+  })
+
+  it('con práctica de por medio, «1 de tus 2 alumnos practicó» y la tarea no suma', () => {
+    const r = resumenDeLaSemana([alumno('Ana', { intentos: 2, ejercicios: 5 }), alumno('Bruno', { intentos: 1, notaDeTareas: 7 })])
+    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana.')
   })
 })

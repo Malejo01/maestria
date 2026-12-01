@@ -146,7 +146,7 @@ for (const [i, d] of DOCENTES.entries()) {
     const opcionMultiple = page.getByRole('button', { name: /^Opción múltiple/ })
     if ((await opcionMultiple.getAttribute('aria-pressed')) === 'true') await opcionMultiple.click()
     await foto(page, `${i + 1}b-tipos-elegidos`)
-    await page.getByRole('button', { name: /^(Examen práctico|Práctico:)/ }).click()
+    await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Compartir' }).click()
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar.getByText(/5 preguntas/)).toBeVisible({ timeout: 240_000 })

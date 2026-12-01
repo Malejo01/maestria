@@ -6,7 +6,7 @@ import { Brain, Sparkles, BookOpen, Zap } from 'lucide-react'
 
 const loadingMessages = [
   { text: 'Analizando el curriculum...', icon: BookOpen },
-  { text: 'Generando preguntas con IA...', icon: Brain },
+  { text: 'Armando tus preguntas...', icon: Brain },
   { text: 'Calibrando dificultad...', icon: Zap },
   { text: 'Preparando opciones...', icon: Sparkles },
   { text: 'Casi listo...', icon: Brain },

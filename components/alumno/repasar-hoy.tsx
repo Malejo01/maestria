@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { RotateCcw } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -15,9 +15,11 @@ import { REPASO as T } from '@/lib/textos'
  * tocan hoy (lib/repaso.ts). El repaso es práctica: sin nota de tarea, con
  * pista y revancha, y sus respuestas vuelven a alimentar el espaciado.
  */
-export function RepasarHoy({ materia, nivel }: { materia?: string; nivel?: string }) {
+export function RepasarHoy({ materia, nivel, alResolver }: { materia?: string; nivel?: string; alResolver?: () => void }) {
   const { startQuiz, setActiveView } = useAppStore()
   const sinMovimiento = useReducedMotion()
+  const resolver = useRef(alResolver)
+  resolver.current = alResolver
   const [preguntas, setPreguntas] = useState<Question[]>([])
 
   useEffect(() => {
@@ -25,6 +27,8 @@ export function RepasarHoy({ materia, nivel }: { materia?: string; nivel?: strin
     const url = materia ? `/api/student/repaso?materia=${encodeURIComponent(materia)}` : '/api/student/repaso'
     void pedirJson<{ preguntas: Question[] }>(url).then((r) => {
       if (vigente && 'data' in r) setPreguntas(r.data.preguntas ?? [])
+      // AL3: la pantalla espera a saber si hay repaso, para no empujar lo de abajo después.
+      if (vigente) resolver.current?.()
     })
     return () => {
       vigente = false
@@ -62,7 +66,7 @@ export function RepasarHoy({ materia, nivel }: { materia?: string; nivel?: strin
         <h2 id="repasar-hoy" className="titulo-s text-texto">
           {T.titulo}
         </h2>
-        <p className="cuerpo-s text-texto-suave">{T.detalle(preguntas.length)}</p>
+        <p className="cuerpo-s text-texto">{T.detalle(preguntas.length)}</p>
       </div>
       {/* Secundario: la acción principal de la pantalla es la tarea que toca. */}
       <Boton variante="secundario" onClick={empezar} className="shrink-0">

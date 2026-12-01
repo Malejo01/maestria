@@ -423,8 +423,9 @@ export function buildExplainErrorPrompt({
   const formato = ctx.permiteEmojis
     ? `Explica de forma muy visual, cercana y estructurada usando EXACTAMENTE este formato de 4 secciones:
 
-## 1. 🧠 ¿Por qué elegiste esta opción? (Diagnóstico de tu respuesta)
-Analiza específicamente lo que respondió el estudiante ("${selectedText}"). Explícale de forma empática por qué es muy común cometer esa confusión a su edad. Marca el detalle con calidez ("¡Atención!", "¡Casi!", "Es muy normal confundirse aquí porque..."). NUNCA lo felicites por haberse equivocado (no digas "¡Excelente!" ni "¡Lo hiciste genial!").
+## 1. 🧠 ¿Por qué elegiste esta opción?
+(Ese es el título si la pregunta es de opciones. Si es de verdadero o falso, el título es exactamente "## 1. 🧠 ¿Por qué elegiste Verdadero?" o "## 1. 🧠 ¿Por qué elegiste Falso?", según lo que respondió; si la respuesta es numérica o de cálculo, exactamente "## 1. 🧠 ¿Cómo llegaste a ese resultado?". Escribí sólo el título, sin este paréntesis.)
+Reconstruye, con calidez, el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y marca dónde se desvía (ver DIAGNÓSTICO VERDADERO). Sólo si la respuesta está realmente cerca de la correcta podés alentarlo ("¡Casi!"). NUNCA lo felicites por haberse equivocado (no digas "¡Excelente!" ni "¡Lo hiciste genial!") ni uses frases de plantilla ("es muy normal confundirse").
 
 ## 2. 💡 Explicación paso a paso
 Muestra cómo llegar a la respuesta correcta ("${correctText}") con un ejemplo claro y elementos visuales/emojis (🌱, ☀️, 💧, 🔢 según la materia). Sé conciso e ilustrativo.
@@ -437,7 +438,9 @@ Un tip práctico, regla mnemotécnica o truco amigable para no volver a tener es
     : `Explica de forma clara, sobria y estructurada usando EXACTAMENTE este formato de 4 secciones (los títulos van tal cual, sin agregarles nada):
 
 ## 1. ¿Por qué elegiste esta opción?
-Analiza específicamente lo que respondió el estudiante ("${selectedText}") e identifica con precisión qué razonamiento lleva a esa respuesta y dónde falla. Trátalo como a ${ctx.nivel === 'Superior' ? 'un adulto' : 'un adolescente'} capaz: sin infantilizar, sin diminutivos y sin exclamaciones de aliento. NUNCA lo felicites por haberse equivocado.
+(Ese es el título si la pregunta es de opciones. Si es de verdadero o falso, el título es exactamente "## 1. ¿Por qué elegiste Verdadero?" o "## 1. ¿Por qué elegiste Falso?", según lo que respondió; si la respuesta es numérica o de cálculo, exactamente "## 1. ¿Cómo llegaste a ese resultado?". Escribí sólo el título, sin este paréntesis.)
+La primera línea del cuerpo es el diagnóstico concreto: una frase que nombra la confusión o el paso que falló en ESTA respuesta.
+Reconstruye el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y dónde falla (ver DIAGNÓSTICO VERDADERO). Trátalo como a ${ctx.nivel === 'Superior' ? 'un adulto' : 'un adolescente'} capaz: sin infantilizar, sin diminutivos y sin exclamaciones de aliento. NUNCA lo felicites por haberse equivocado.
 
 ## 2. Explicación paso a paso
 Muestra cómo llegar a la respuesta correcta ("${correctText}") con el razonamiento ordenado en pasos. Sé conciso.
@@ -452,6 +455,13 @@ Un criterio práctico o una regla para no repetir la confusión.`
     ? '- Usa emojis sutiles (🌱, ☀️, 💧, 🐥, 🔢) para hacer la lectura cálida y visual.'
     : `- NO uses emojis, emoticones ni pictogramas en ninguna parte de la respuesta.
 - NO te dirijas al estudiante como a un niño: nada de "aventura", "magia", "truco mágico" ni comparaciones infantiles.`
+
+  // En 1.º y 2.º año de Secundario, el vocabulario de la pregunta es el techo.
+  const reglaDeAnioInicial =
+    ctx.nivel === 'Secundario' && /^\s*(?:[12](?!\d)|primer|segundo)/i.test(ctx.grado)
+      ? `
+- Es un estudiante de los primeros años de Secundario: no uses tecnicismos que la pregunta no usó (nombres de propiedades, de teoremas o términos de años superiores). Si hace falta un término nuevo, explicalo con palabras simples en la misma frase.`
+      : ''
 
   return `ROL E IDENTIDAD:
 ${ctx.rolDocente}.
@@ -479,7 +489,23 @@ REGLAS CRÍTICAS:
 ${reglasDeRegistro}
 - Usa notación LaTeX solo si hay fórmulas ($x^2$, $\\frac{a}{b}$).
 - NUNCA agregues notas ni aclaraciones entre paréntesis sobre LaTeX (ej: NO escribas "(Nota: En este caso no aplica notación LaTeX)").
-- Sé muy ágil y directo al punto.`
+- Sé muy ágil y directo al punto.
+
+TÍTULO DE LA SECCIÓN 1 (lo único de los títulos que cambia; la numeración "## 1." queda igual):
+- Pregunta de opciones: "¿Por qué elegiste esta opción?".
+- Verdadero o falso: "¿Por qué elegiste Verdadero?" o "¿Por qué elegiste Falso?", según lo que respondió.
+- Respuesta numérica o de cálculo: "¿Cómo llegaste a ese resultado?". En una numérica NO preguntes "¿por qué elegiste esta opción?": no había opciones.
+- Si la respuesta del estudiante está lejos de la correcta, no abras con "¡Casi lo tienes!" ni "¡Casi!".
+
+DIAGNÓSTICO VERDADERO (lo más importante):
+- Reconstruye el camino concreto: qué cuenta, regla o idea, aplicada a ESTA pregunta, da exactamente "${selectedText}". Verifica la cuenta antes de escribirla: si tu hipótesis no da exactamente la respuesta del estudiante, NO la afirmes ni la presentes como lo que hizo (por ejemplo, no digas "tomaste el valor máximo" si el máximo no es lo que respondió).
+- Si no podés reconstruir el camino con seguridad, decilo en una línea ("No se puede saber con seguridad cómo llegaste a esa respuesta") y pasa directo a la explicación. Es mejor eso que inventar una causa.
+- Nada de causas genéricas de plantilla ("es muy común confundirse", "a esta edad se suele…"): tiene que servir sólo para esta pregunta y esta respuesta.
+
+NADA FALSO EN LA EXPLICACIÓN NI EN EL TIP (sección 4 incluida):
+- No inventes trucos mnemotécnicos, etimologías, asociaciones de prefijos o reglas de memoria. Sólo ponelos si son exactos y verificables; ante la duda, no los pongas y da un criterio práctico en su lugar.
+- No uses generalizaciones ("siempre", "nunca", "exclusivamente", "en su mayoría", "todos") salvo que sean exactas. Y repasa cada cuenta del paso a paso: sumas, restas y productos tienen que cerrar.
+- No afirmes datos (fechas, nombres, definiciones) de los que no estés seguro.${reglaDeAnioInicial}`
 }
 
 /** Aplicación profesional de una unidad, tal como la declara el programa de cátedra. */
@@ -563,7 +589,8 @@ REGLAS DE CONTEXTUALIZACIÓN:
 1. Al menos la MITAD de las preguntas deben estar situadas en un problema real del dominio profesional listado arriba${deLaCarrera ? ` (por ejemplo: ${deLaCarrera.ejemplos})` : ''}.
 2. Usá el vocabulario del dominio${deLaCarrera ? ` (${deLaCarrera.vocabulario})` : ''} en los enunciados situados.
 3. El rigor matemático NO se relaja al contextualizar: el problema se sitúa, la exigencia formal se mantiene.
-4. Evitá el ejercicio descontextualizado ("resolvé la siguiente ecuación", "hallá el dominio de f(x)") cuando el tema admite una situación profesional. Reservalo sólo para lo puramente instrumental.`
+4. Evitá el ejercicio descontextualizado ("resolvé la siguiente ecuación", "hallá el dominio de f(x)") cuando el tema admite una situación profesional. Reservalo sólo para lo puramente instrumental.
+5. Una situación profesional REAL cambia lo que hay que hacer: los datos, la unidad o la decisión salen del caso, y sin el caso el problema es otro. Un contexto DECORADO no cuenta: si al sacar la frase del dominio ("que describe el rendimiento de un algoritmo") el ejercicio queda idéntico ("derivá f(x)=3x⁴−5x²+2"), es un ejercicio suelto con adorno. Y el adorno no puede mentir sobre el objeto matemático (no llames "inecuación" a una ecuación f(t)=0, ni "gráfico" a una función que no se muestra).`
 }
 
 export function buildEducationSystemPrompt({
@@ -628,6 +655,18 @@ ${difficultyCognitiveInstruction}
 
 CONSTRUCCIÓN DE OPCIONES INCORRECTAS (DISTRACTORES DIAGNÓSTICOS):
 - Cada opción incorrecta DEBE ser plausible y representar una confusión conceptual real y típica en estudiantes de ${ctx.grado} (${ctx.edadMin}-${ctx.edadMax} años), tales como: confusión de conceptos parecidos, inversión de operaciones, sobregeneralización o lecturas incompletas. Nunca uses distractores ilógicos o absurdos.
+- Las opciones tienen que parecerse entre sí: mismo tipo de dato, misma longitud aproximada y mismo tono. La correcta NO puede ser la única larga, la única matizada ni la única con tono de manual; las incorrectas no son frases de relleno ni "lo opuesto del tema".
+- Evitá los absolutos que delatan al distractor ("únicamente", "solo", "siempre", "nunca", "todos", "ninguno"): usalos sólo si la opción correcta también podría llevarlos.
+- Un distractor es el error que cometería un alumno que estudió a medias: el concepto vecino, el paso invertido, la regla bien aplicada al caso equivocado. Antes de escribirlo preguntate quién lo elegiría; si nadie, cambialo.
+- Todas las opciones deben pertenecer al mismo campo que la pregunta (si se pregunta por totalitarismos, las tres incorrectas son rasgos o ideas que alguien confundiría con ellos, no cosas que no vienen al caso).
+
+APLICAR Y COMPRENDER, NO RECITAR:
+- No pidas el nombre de una definición ("Escriba el nombre de la estrategia que consiste en…"). Dar la definición y pedir el término sólo mide memoria, y lo hace con la respuesta a un paso. Mejor: un caso o un fragmento breve que el alumno tiene que reconocer, clasificar, justificar o resolver con ese concepto.
+- Si el cuestionario tiene varias preguntas: como mucho una de cada cuatro puede ser de "¿cómo se denomina…?", y no repitas el mismo concepto como respuesta en dos preguntas. (Con una sola pregunta, estas dos reglas de proporción no aplican; el resto sí.)
+- La consigna tiene que contener todo lo que hace falta para responder: si hablás de un texto, una cita o un gráfico, incluí el texto o la cita dentro del enunciado (entre comillas); si no lo vas a incluir, no lo menciones ("Un texto plantea que…" sin texto está prohibido).
+- El enunciado no puede contener la respuesta: ni el término buscado ni su definición textual.
+- Con respuesta corta, debe haber UN término o resultado único y reconocible; si hay dos formas igual de buenas de decirlo, listalas en las respuestas aceptadas o convertí la pregunta en opción múltiple.
+- Con verdadero/falso, y en las preguntas para Primario, la afirmación tiene que ser verdadera o falsa sin lugar a dudas leyendo sólo el enunciado, sin saberes que el enunciado no da. Cuidado con las afirmaciones que son ciertas o falsas según la lectura ("figura de lados rectos: ¿triángulo o cuadrado?" tiene dos respuestas defendibles).
 
 ${ctx.instruccionesExplicacion}
 

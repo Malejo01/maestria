@@ -1,0 +1,58 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, render, screen } from '@testing-library/react'
+import { EstaSemana } from './esta-semana'
+import { EVENTO_VER_DETALLE_SEMANA } from './use-esta-semana'
+import { ESTA_SEMANA } from '@/lib/textos'
+
+/** AG4 · «Esta semana» nunca queda en blanco: sin alumnos y con la lectura caída dice qué es y qué hacer. */
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('EstaSemana — estados vacíos (AG4)', () => {
+  it('sin alumnos: explica y ofrece agregar el primero', async () => {
+    const datos = { resumen: { total: 0, filas: [], frase: '', nadie: true }, ultimaTarea: null, programaPendiente: null, examenes: [] }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+    render(<EstaSemana />)
+    expect(await screen.findByText(ESTA_SEMANA.vacio.detalle)).toBeTruthy()
+    expect(screen.getByRole('link', { name: ESTA_SEMANA.vacio.agregar }).getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=alumnos&agregar=1')
+  })
+
+  it('si falla la lectura: lo dice y deja reintentar', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
+    render(<EstaSemana />)
+    expect(await screen.findByText(ESTA_SEMANA.fallo.detalle)).toBeTruthy()
+    expect(screen.getByRole('button', { name: ESTA_SEMANA.fallo.reintentar })).toBeTruthy()
+  })
+
+  it('mientras la promesa está pendiente no aparece el vacío (ni «sin alumnos» ni el error)', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    const { container } = render(<EstaSemana />)
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 30))
+    })
+    expect(container.querySelector('[data-esta-semana-vacia]')).toBeNull()
+    expect(screen.queryByText(ESTA_SEMANA.vacio.detalle)).toBeNull()
+    expect(screen.queryByText(ESTA_SEMANA.fallo.detalle)).toBeNull()
+  })
+
+  it('«Ver quién» (del inicio) abre el detalle plegado', async () => {
+    const datos = {
+      resumen: { total: 1, practicaron: 0, nadie: false, frase: 'Frase', filas: [{ nombre: 'Ana', intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, porcentajePractica: null, notaDeTareas: null }] },
+      ultimaTarea: null,
+      programaPendiente: null,
+      examenes: [],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+    render(<EstaSemana />)
+    const boton = await screen.findByRole('button', { name: ESTA_SEMANA.verDetalle(1) })
+    expect(boton.getAttribute('aria-expanded')).toBe('false')
+    act(() => {
+      window.dispatchEvent(new Event(EVENTO_VER_DETALLE_SEMANA))
+    })
+    expect(screen.getByRole('button', { name: ESTA_SEMANA.ocultarDetalle }).getAttribute('aria-expanded')).toBe('true')
+  })
+})

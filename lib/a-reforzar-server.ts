@@ -38,7 +38,10 @@ export async function resolverPorAciertos(userId: string): Promise<number[]> {
       SELECT a.subject, a.topics, a.started_at, a.completed_at, q.topic_name, q.is_correct, q.question_index
       FROM quiz_attempts a
       JOIN quiz_answers q ON q.quiz_attempt_id = a.id
+      LEFT JOIN classroom_assignments asg ON asg.id = a.assignment_id
+      LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE a.user_id = ${userId} AND a.completed_at > ${desde}::timestamptz
+        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
       ORDER BY a.completed_at, q.question_index
       LIMIT 3000
     `) as {

@@ -1,0 +1,51 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+
+vi.mock('@/lib/store', () => ({ useAppStore: (sel: (s: unknown) => unknown) => sel({ startQuiz: vi.fn(), setActiveView: vi.fn(), getUsedQuestionIds: () => [] }) }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+
+import { TemasDeTuProfe } from './temas-de-tu-profe'
+import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
+
+const T = MIS_TAREAS_ALUMNO.secciones
+const unidades = [{ id: 'u1', name: 'N', topics: [{ id: 't1', name: 'Suma' }, { id: 't2', name: 'Resta' }] }]
+const grupo = (extra: Record<string, unknown> = {}) => ({ id: 3, status: 'open', subjectName: 'Matemática', teacherProgramId: 7, units: unidades, programaPendiente: false, assignments: [], ...extra })
+
+function conGrupos(classrooms: unknown[]) {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ classrooms }), { status: 200 })))
+}
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('AK2 · «Temas de tu profe» en /practicar', () => {
+  it('sin grupo no dibuja nada (/practicar queda como hoy)', async () => {
+    conGrupos([])
+    const { container } = render(<TemasDeTuProfe />)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(container.innerHTML).toBe('')
+  })
+
+  it('con grupo: un botón «Practicar [tema]» por tema abierto', async () => {
+    conGrupos([grupo({ unidadesDePractica: [{ ...unidades[0], topics: [unidades[0].topics[1]] }] })])
+    render(<TemasDeTuProfe />)
+    expect(await screen.findByRole('heading', { name: T.temasDeTuProfe })).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.practicarTema('Resta') })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: T.practicarTema('Suma') })).toBeNull()
+  })
+
+  it('un grupo cerrado no se ofrece', async () => {
+    conGrupos([grupo({ status: 'closed' })])
+    const { container } = render(<TemasDeTuProfe />)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(container.innerHTML).toBe('')
+  })
+
+  it('sin temas abiertos dice qué hacer', async () => {
+    conGrupos([grupo({ units: [], unidadesDePractica: [] })])
+    render(<TemasDeTuProfe />)
+    expect(await screen.findByText(T.sinTemas)).toBeTruthy()
+  })
+});

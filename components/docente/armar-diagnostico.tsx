@@ -190,7 +190,11 @@ export function ArmarDiagnostico({
 
   return (
     <Dialog open={abierto} onOpenChange={cerrar}>
-      <DialogContent className={cn('rounded-lg border-borde', bloqueo ? 'sm:max-w-[560px]' : 'sm:max-w-[520px]')}>
+      <DialogContent
+        className={cn('rounded-lg border-borde', bloqueo ? 'sm:max-w-[560px]' : 'sm:max-w-[520px]')}
+        // AG · El pie ya dice «Cerrar»: la X se nombra distinto para que no se oigan dos iguales.
+        etiquetaDeCierre={paso.tipo === 'generando' ? T.cerrarVentana : T.cerrarSinArmar}
+      >
         {bloqueo ? (
           <PantallaDeLimite bloqueo={bloqueo} onVolver={() => setBloqueo(null)} />
         ) : (

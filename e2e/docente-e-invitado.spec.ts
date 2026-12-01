@@ -64,7 +64,7 @@ async function crearYMandarTarea(page: Page) {
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   // 5 preguntas: el mínimo, para que el invitado termine rápido.
   await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-  await page.getByRole('button', { name: /^(Examen práctico|Práctico:)/ }).click()
+  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Compartir' }).click()
 
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
@@ -127,7 +127,7 @@ test('2 · un invitado entra por código y hace la tarea', async ({ browser }) =
   await expect(page.getByText(/Te quedan 2 por hoy/)).toBeVisible()
   // El resultado se guardó: la tarjeta cuenta el intento.
   await page.goto('/aulas')
-  await expect(page.getByRole('listitem').filter({ hasText: MATERIA }).first()).toContainText(/1 de|tu mejor nota|Volver a hacerla/)
+  await expect(page.getByRole('listitem').filter({ hasText: MATERIA }).first()).toContainText(/Te quedan|Usaste|Tu mejor nota|Hacer otro intento/)
   await contexto.close()
 })
 

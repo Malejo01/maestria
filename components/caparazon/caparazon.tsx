@@ -19,7 +19,7 @@ import { ICONO_NAV, TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Logo } from '@/components/sistema/logo'
 import { entradaActiva, resolverCaparazon, type EntradaNav } from '@/lib/navegacion'
 import { guardarRolElegido } from '@/lib/rol-elegido'
-import { CUENTA, INVITADO, MIS_ALUMNOS, NAVEGACION } from '@/lib/textos'
+import { CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION } from '@/lib/textos'
 import type { QuienEntro } from '@/lib/quien-entro'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/lib/store'
@@ -49,9 +49,11 @@ export function Caparazon({ quien, children }: { quien: QuienEntro | null; child
 }
 
 function MarcoConUrl({ quien, children }: { quien: QuienEntro | null; children: ReactNode }) {
-  const seccion = useSearchParams().get('seccion')
+  const parametros = useSearchParams()
+  const seccion = parametros.get('seccion')
+  const pistas = { vista: parametros.get('vista'), agregar: parametros.get('agregar') === '1' }
   return (
-    <Marco quien={quien} seccion={seccion}>
+    <Marco quien={quien} seccion={seccion} pistas={pistas}>
       {children}
     </Marco>
   )
@@ -60,18 +62,20 @@ function MarcoConUrl({ quien, children }: { quien: QuienEntro | null; children: 
 function Marco({
   quien,
   seccion,
+  pistas,
   children,
 }: {
   quien: QuienEntro | null
   seccion: string | null
+  pistas?: { vista?: string | null; agregar?: boolean }
   children: ReactNode
 }) {
   const pathname = usePathname()
   const { contexto, entradas, vistaPrevia, campanita } = resolverCaparazon(
-    quien ? { rol: quien.rol, esInvitado: quien.esInvitado } : null,
+    quien ? { rol: quien.rol, esInvitado: quien.esInvitado, modalidad: quien.modalidad ?? null } : null,
     pathname,
   )
-  const activa = entradaActiva(contexto, pathname, seccion)
+  const activa = entradaActiva(contexto, pathname, seccion, pistas)
   const tieneBarraInferior = entradas.length > 0
   // P8: con el cuestionario a pantalla completa (QuizOverlay, encima), la app
   // de atrás queda inerte: ni el foco ni el lector de pantalla llegan a una
@@ -80,6 +84,13 @@ function Marco({
 
   return (
     <div className="flex min-h-dvh flex-col bg-superficie-base" inert={cuestionarioAbierto}>
+      {/* AG · «Saltar al contenido»: el primer foco de la página, visible sólo al enfocarlo. */}
+      <a
+        href="#contenido"
+        className="cuerpo-s sr-only rounded-md bg-accion px-4 py-2 font-bold text-texto-sobre-accion focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50"
+      >
+        {NAVEGACION.saltar}
+      </a>
       {quien && !quien.esInvitado && <SesionAlDia />}
 
       {/* z-30: sobre el contenido, debajo del cuestionario a pantalla completa
@@ -113,7 +124,7 @@ function Marco({
             {/* P1: el panel de administrador, sólo para ADMIN_EMAILS. */}
             {quien && <BotonAdmin esAdmin={quien.esAdmin} />}
             {/* La acción del panel docente, como en la referencia: siempre a mano. */}
-            {contexto === 'docente' && <AccionDelDocente />}
+            {contexto === 'docente' && <AccionDelDocente modalidad={quien?.modalidad ?? null} />}
             {quien && !quien.esInvitado && quien.rol && (
               <MenuUsuario
                 nombre={quien.nombre}
@@ -132,7 +143,7 @@ function Marco({
       {/* N1: a quien reportó algo que ya se corrigió (cuenta o invitado). */}
       {quien && <AvisoDeReporte quien={quien.email ?? `invitado:${quien.nombre}`} />}
 
-      <main className={cn('flex-1', tieneBarraInferior && 'pb-16 md:pb-0')}>
+      <main id="contenido" tabIndex={-1} className={cn('flex-1 outline-none', tieneBarraInferior && 'pb-28 md:pb-0')}>
         <PageContainer>
           {children}
         </PageContainer>
@@ -179,7 +190,8 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
     <nav
       aria-label={NAVEGACION.etiquetaNav}
       data-barra-inferior
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-borde bg-superficie-tarjeta pb-[env(safe-area-inset-bottom)] md:hidden"
+      style={{ gridTemplateColumns: `repeat(${entradas.length}, minmax(0, 1fr))` }}
+      className="fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-superficie-tarjeta pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {entradas.map((entrada) => {
         const Icono = ICONO_NAV[entrada.icono]
@@ -211,19 +223,19 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
 }
 
 /** Franja de aviso bajo la barra: persistente, discreta, nunca modal. */
-function Franja({ children }: { children: ReactNode }) {
+function Franja({ children, etiqueta }: { children: ReactNode; etiqueta: string }) {
   return (
-    <div className="border-b border-accion-tenue-borde bg-accion-tenue">
+    <section aria-label={etiqueta} className="border-b border-accion-tenue-borde bg-accion-tenue">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:px-6 lg:px-8">
         {children}
       </div>
-    </div>
+    </section>
   )
 }
 
 function AvisoInvitado() {
   return (
-    <Franja>
+    <Franja etiqueta={INVITADO.regionAria}>
       <p className="cuerpo-s flex-1 text-texto">
         {INVITADO.aviso} <span className="text-texto-suave">{INVITADO.conCuenta}</span>
       </p>
@@ -245,7 +257,7 @@ function AvisoInvitado() {
 
 function AvisoVistaPrevia() {
   return (
-    <Franja>
+    <Franja etiqueta={CUENTA.vistaAlumno.regionAria}>
       <p className="cuerpo-s flex-1 text-texto">{CUENTA.vistaAlumno.aviso}</p>
       <Boton variante="secundario" className="shrink-0" asChild>
         <Link href="/teacher">{CUENTA.vistaAlumno.volver}</Link>
@@ -259,7 +271,7 @@ function AvisoVistaPrevia() {
  * 2): mientras no tenga una materia, "+ Alumno" llevaba a "Primero armá tu
  * materia"; ahora la barra ofrece directamente crearla.
  */
-function AccionDelDocente() {
+function AccionDelDocente({ modalidad }: { modalidad: QuienEntro['modalidad'] }) {
   const materias = useAppStore((s) => s.materiasDelDocente)
   const hayLa051 = useAppStore((s) => s.hayLa051DelDocente)
   if (accionDeLaBarraDocente(materias, hayLa051) === 'crearMateria') {
@@ -274,9 +286,17 @@ function AccionDelDocente() {
       </Boton>
     )
   }
+  // AG2: en un curso la unidad es el grupo, así que la acción primaria es «+ Grupo».
+  if (modalidad === 'curso') {
+    return (
+      <Boton asChild className="px-3 sm:px-4">
+        <Link href="/teacher?seccion=alumnos&crear=grupo">{MIS_GRUPOS.agregarCorto}</Link>
+      </Boton>
+    )
+  }
   return (
     <Boton asChild className="px-3 sm:px-4">
-      <Link href="/teacher?agregar=1">{MIS_ALUMNOS.agregarCorto}</Link>
+      <Link href="/teacher?seccion=alumnos&agregar=1">{MIS_ALUMNOS.agregarCorto}</Link>
     </Boton>
   )
 }

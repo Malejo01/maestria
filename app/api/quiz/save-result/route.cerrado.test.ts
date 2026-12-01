@@ -44,6 +44,7 @@ vi.mock('@/lib/db', () => {
   )
   return { sql }
 })
+vi.mock('@/lib/mail-practico-server', () => ({ avisarQuePractico: vi.fn(async () => null) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/auth-session', () => ({
   getViewer: vi.fn().mockResolvedValue({ id: 'alumno-1', role: 'ALUMNO', isGuest: false, displayName: 'Clara', email: null }),
@@ -54,8 +55,14 @@ import { ASSIGNMENT_STATE_LABEL } from '@/lib/classrooms'
 import { GET as abrirTarea } from '@/app/api/student/assignments/[id]/route'
 import { POST } from './route'
 
+/** AL0: una tarea se corrige con las preguntas de la base. */
+const PREGUNTA = { id: 'q1', type: 'true_false', topic: 't1', topicName: 'Fuerza', question: '¿Cierto?', explanation: '', correctAnswer: true }
+const BIEN = [{ questionId: 'q1', seleccionServidor: { type: 'true_false', value: true } }]
+const MAL = [{ questionId: 'q1', seleccionServidor: { type: 'true_false', value: false } }]
+
 function responder(c: Consulta): unknown {
   const t = c.texto
+  if (t.includes('SELECT q.questions')) return [{ questions: [PREGUNTA] }]
   if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) {
     return [
       {
@@ -101,7 +108,7 @@ function entregar() {
         ungradedAnswers: 0,
         score: 10,
         assignmentId: 12,
-        answers: [],
+        answers: BIEN,
       }),
     }),
   )
