@@ -340,7 +340,7 @@ function resumen(error: unknown): string {
 }
 
 const CODIGOS_DE_RED = new Set(['ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'ECONNREFUSED', 'EAI_AGAIN', 'EPIPE', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET', 'UND_ERR_HEADERS_TIMEOUT'])
-const MENSAJES_DE_CUOTA = /prepayment credits|credits? (are|is) (depleted|exhausted)|insufficient (credit|funds|quota)|exceeded your (current )?quota|rate.?limit|resource.?exhausted|overloaded/i
+const MENSAJES_DE_CUOTA = /prepayment credits|credit balance is too low|credits? (are|is) (depleted|exhausted)|insufficient (credit|funds|quota)|exceeded your (current )?quota|rate.?limit|resource.?exhausted|overloaded/i
 const MENSAJES_DE_RED = /fetch failed|network|socket hang up|terminated|ECONNRESET|ETIMEDOUT|timed? ?out/i
 
 /**
@@ -358,7 +358,7 @@ export function esFalloDelProveedor(error: unknown, depth = 0): boolean {
   if (typeof status === 'number') {
     if (status === 429 || status === 402 || status === 404 || status === 408 || (status >= 500 && status <= 599)) return true
     // 401/403 nunca: una clave mal puesta tiene que verse. Un 400 sólo si el texto es de crédito/cuota.
-    if (status === 400) return /credits? (are|is) (depleted|exhausted)|prepayment credits|insufficient (credit|funds|quota)/i.test(String(e.message ?? ''))
+    if (status === 400) return /credits? (are|is) (depleted|exhausted)|credit balance is too low|prepayment credits|insufficient (credit|funds|quota)/i.test(String(e.message ?? ''))
     return false
   }
   if (e.code && CODIGOS_DE_RED.has(e.code)) return true
