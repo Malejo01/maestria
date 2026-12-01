@@ -16,6 +16,35 @@ por pedido. Quedan las 6 vulnerabilidades de `npm audit`, ninguna resuelta.**
 
 ---
 
+## Estado al 30/11/2026 (tanda AL, ítem AL5)
+
+Lo que cambió desde agosto, contra lo que dice el resto del documento. Los renglones
+de abajo no se reescribieron: se tacharon o se anotaron donde corresponde.
+
+| Tema | Estado hoy |
+|---|---|
+| `next` / `next-auth` (§3b) | **Hecho el 16/08**: `next@16.2.12`, `next-auth@5.0.0-beta.32`. Se queda en la línea 16.2.x (decisión del 16/08). |
+| Rutas que se tragaban el error (§6b) | **Cerrado el 25/08/2026.** |
+| `fetch` de cliente sin `res.ok` (§6a) | Camino del alumno cerrado el 25/08 (`lib/pedir-json.ts`). **Quedan 3 del lado docente** (también en el roadmap, «Deuda técnica abierta»). |
+| Interfaces `Db*` sin uso de `lib/db.ts` | **Borradas el 25/08/2026** (comentario en `lib/db.ts`). |
+| `student_misconceptions.resolved` (§7, «no es un caso aislado») | **Cerrado en O2** (PR [#77](https://github.com/Malejo01/maestria/pull/77), migración 031): 3 aciertos seguidos o el docente a mano. |
+| `topic_mastery` (§7) | **Abierto**, con propuesta y números de staging abajo. Decide Mauro. |
+| Fallas disfrazadas / tests que pasan con el bug (§6, §8) | Cerrados los de §6b y los 3 de §8; el resto, aceptado. |
+| `components/ui/` y `tw-animate-css` (AL5) | **Hecho en AL**: 44 archivos sin uso fuera (en `components/ui/`, `hooks/` y `components/theme-provider.tsx`; algunos quedaron huérfanos por arrastre al borrar los primeros). `tw-animate-css` **se queda**: lo usan `alert-dialog`, `dialog`, `dropdown-menu`, `popover`, `toast` y componentes propios (`animate-in`, `fade-in`, `zoom-in`). |
+| ESLint (§4) | **Subió: 128 warnings, 0 errores** (eran 70 el 06/08). Sin tanda que lo ataque; sigue siendo mayormente `no-explicit-any` sobre filas de Neon. |
+| `npm audit` (§3b) | **Medido hoy: 34 hallazgos (5 low, 13 moderate, 14 high, 2 critical)**, contra los 3 high que quedaban el 16/08. No se analizó uno por uno: es lo primero que hay que mirar en una tanda de dependencias (la cadena `@vercel/blob → @vercel/oidc` aparece en la cola del reporte). |
+| Source maps con Turbopack (§5) | **Sin arreglo** (bug upstream `sentry-javascript#18248`); workaround `next build --webpack`. |
+| Migración 016 en dos pasos (Prioridades, 3) | Quedó como lección operativa; las migraciones siguientes llevan válvula (la app funciona sin ellas). |
+
+Dependencias de `package.json` que quedaron sin ningún import (**no se tocó `package.json` ni el
+lockfile**; lo hace el lead): `@hookform/resolvers`, `react-hook-form`, `cmdk`, `vaul`, `recharts`,
+`sonner`, `next-themes`, `react-day-picker`, `date-fns`, `react-resizable-panels`, `input-otp`,
+`embla-carousel-react`, y los `@radix-ui/react-*` de accordion, aspect-ratio, avatar, collapsible,
+context-menu, hover-card, label, menubar, navigation-menu, radio-group, scroll-area, select,
+separator, slider, switch, toggle, toggle-group y tooltip.
+
+---
+
 ## Ya resuelto
 
 | Commit | Qué |
@@ -698,8 +727,7 @@ comportándose así, cualquier agente que modifique archivos existentes necesita
 
 ### Próximo sprint
 
-4. **Borrar o corregir las interfaces `Db*` sin uso de `lib/db.ts`** (ver 3a). No rompen
-   nada, pero son tipos equivocados esperando que alguien los adopte de buena fe.
+4. ~~**Borrar o corregir las interfaces `Db*` sin uso de `lib/db.ts`**~~ — **hecho el 25/08/2026** (borradas).
 5. ~~**Primeros dos pasos del orden sugerido de ESLint**~~ — **hecho**, junto con los pasos 3
    y 4 (93 → 70). Lo que sigue es el paso 5: los 50 `no-explicit-any` sobre filas de Neon,
    empezando por los 18 de `generate-quiz`.
@@ -893,6 +921,54 @@ responde con seguridad a una pregunta que no sabe contestar.
 > `topic_mastery` al absorber un invitado en una cuenta, con `GREATEST` sobre
 > `highest_score` y suma de `attempts_count`. Cualquiera de las dos salidas
 > tiene que pasar por ahí.
+
+### Propuesta para decidir (AL5, 30/11/2026) — sin ejecutar nada
+
+**Números de staging, de sólo lectura** (staging es una clonación anonimizada con los
+datos de los e2e y de prueba; la forma es la de producción, los valores no):
+
+| Medida | Valor |
+|---|---|
+| Filas en `topic_mastery` | **433** · 76 alumnos · 349 temas distintos |
+| `attempts_count` | promedio 1,40 · máximo 12 |
+| `highest_score` | entre 6,00 y 10,00 (por construcción: sólo se escribe al aprobar) |
+| `mastered_at` | **0 de 433** poblados (nulos: 433). Sigue siendo letra muerta. |
+| `quiz_attempts` (la fuente que sí registra todo) | **444** intentos · 139 alumnos · 246 práctico, 194 mixto, 4 teórico |
+| Filas de `topic_mastery` sin ningún intento de esa materia | 1 |
+| Pares (alumno, materia) con un intento aprobado y **sin** fila en `topic_mastery` | 12 (intentos de diagnóstico viejos o de antes de la tabla; ya no se escriben, AK) |
+
+Además, 139 alumnos tienen intentos y sólo 76 tienen fila: **63 alumnos no existen para
+`topic_mastery`** (los que nunca aprobaron, que son los que importan).
+
+**Usos en el código** (todos los lugares que tocan la tabla):
+
+| Qué | Dónde |
+|---|---|
+| Escribe (la única vez, sólo si aprueba y no es diagnóstico) | [save-result/route.ts:398-430](../app/api/quiz/save-result/route.ts#L398) |
+| Lee, para «Dominio por tema» de Mi progreso | [history/route.ts:112-122](../app/api/quiz/history/route.ts#L112) → [history/page.tsx:126](../app/(app)/history/page.tsx#L126) y [:446](../app/(app)/history/page.tsx#L446) → [dominio-por-tema.tsx](../components/alumno/progreso/dominio-por-tema.tsx) |
+| Fusiona al absorber un invitado | [guest/claim/route.ts:64-81](../app/api/student/guest/claim/route.ts#L64) |
+| Está en la lista de respaldo | [lib/respaldo.ts:41](../lib/respaldo.ts#L41) |
+| Tipo `TopicMastery` | [lib/types.ts:478](../lib/types.ts#L478) |
+
+Es **un solo consumidor visible** (la tarjeta «Dominio por tema») y tres caminos de código.
+
+**Recomendación: borrarla.** `quiz_attempts` ya trae, por intento, `topics[]`, `score`,
+`completed_at` y `mode`; el máximo por tema, la cantidad de intentos y la trayectoria salen
+de una consulta (`unnest(topics)` agrupado por alumno, materia y tema, sin diagnósticos,
+con `MAX(score)` y `COUNT(*)`). Arreglarla agregaría una segunda fuente de verdad que hay
+que mantener sincronizada con la primera, y sin consumidor que necesite la velocidad.
+Lo que cuesta borrar: (1) cambiar la consulta de `history/route.ts`; (2) sacar el bloque 5
+de `save-result` (menos escrituras por intento); (3) sacar el `INSERT … ON CONFLICT` del
+reclamo de invitado (los intentos ya se reasignan); (4) sacarla de `respaldo.ts`;
+(5) una migración `DROP TABLE` **con válvula** (primero se despliega el código que ya no
+la usa; recién después se dropea). Ojo: en producción el `unnest(topics)` hereda la
+mala calidad de los nombres de tema (358 valores distintos en 1.680 respuestas, ver más
+abajo); «Dominio por tema» hoy ya sufre eso, así que no empeora.
+
+**Si Mauro prefiere arreglarla:** `save-result` escribe en todo intento no diagnóstico
+(apruebe o no), `attempts_count` cuenta intentos, se agrega `ultimo_puntaje` y `mastered_at`
+se escribe al cruzar 6 por primera vez; más un backfill desde `quiz_attempts` para los 63
+alumnos faltantes. Es más trabajo que borrar y deja las dos fuentes.
 
 ### No es un caso aislado — 25/08/2026
 
