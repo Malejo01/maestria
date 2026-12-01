@@ -262,6 +262,12 @@ export interface QuizConfig {
    */
   devolucion?: 'inmediata' | 'al_final'
   /**
+   * AL0: las preguntas de esta tarea llegaron SIN la respuesta correcta. El
+   * motor las corrige en el servidor (POST /api/student/assignments/[id]/corregir)
+   * y save-result vuelve a corregir el intento entero con las de la base.
+   */
+  correccionEnServidor?: boolean
+  /**
    * P4: la práctica extra reservada de la que salen estas preguntas. Viaja a
    * save-result para que el intento quede como "Práctica extra" de la tarea
    * (y no como un intento de la tarea).
@@ -304,6 +310,14 @@ interface BaseAnswer {
    * suelto contando como error algo que nadie había corregido.
    */
   gradingStatus?: 'graded' | 'ungraded'
+  /**
+   * AL0: lo que eligió el alumno, tal como lo mandó al servidor (sobre la
+   * pregunta que se le entregó). save-result corrige con esto, no con
+   * `isCorrect`. Sólo en las tareas.
+   */
+  seleccionServidor?: unknown
+  /** AL0: el veredicto firmado de la IA para una respuesta corta (lib/veredicto-corta.ts). */
+  veredicto?: string
 }
 
 export interface MultipleChoiceAnswer extends BaseAnswer {

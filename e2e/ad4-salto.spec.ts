@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
-import { entrarConId } from './ayudas'
+import { entrarConId, sqlDeStaging } from './ayudas'
 import { CREAR_GRUPO, DIAGNOSTICO, DIAGNOSTICO_TERMINADO, REPARTO } from '../lib/textos'
 
 /**
@@ -125,11 +125,12 @@ async function capturar(page: Page, nombre: string, celular = false, enfocar?: L
 const sinTildes = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
 interface PreguntaDeApi {
+  id?: string
   type: string
   topic?: string
   topicName?: string
   options?: string[]
-  correctAnswer: unknown
+  correctAnswer?: unknown
   fraccion?: { numerador: number; denominador: number }
 }
 
@@ -208,7 +209,19 @@ async function rinde(a: Alumno, falla: string[]): Promise<{ clics: number; pregu
   const diagnostico = tareas.find((t) => t.tipo === 'diagnostico')
   expect(diagnostico, `${a.nombre} no ve el diagnóstico`).toBeTruthy()
   const api = (await (await pagina.request.get(`/api/student/assignments/${diagnostico!.id}`)).json()) as { assignment: { questions: PreguntaDeApi[] } }
-  const preguntas = api.assignment.questions
+  // AL0: la API del alumno ya no trae la respuesta correcta (ni la fracción esperada).
+  // Para acertar o errar a propósito se lee de la base de staging, no del navegador.
+  const sql = await sqlDeStaging()
+  const guardadas = (await sql`
+    SELECT q.questions FROM classroom_assignments a
+    JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id WHERE a.id = ${diagnostico!.id}
+  `) as { questions: PreguntaDeApi[] }[]
+  const completas = new Map((guardadas[0]?.questions ?? []).map((q) => [q.id, q]))
+  const preguntas = api.assignment.questions.map((q) => ({
+    ...q,
+    correctAnswer: completas.get(q.id ?? '')?.correctAnswer,
+    fraccion: completas.get(q.id ?? '')?.fraccion ?? q.fraccion,
+  }))
   expect(preguntas.length).toBeGreaterThan(0)
 
   const tarjeta = pagina.getByRole('listitem').filter({ hasText: DIAGNOSTICO.titulo }).first()

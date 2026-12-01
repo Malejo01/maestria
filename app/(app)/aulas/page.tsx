@@ -221,6 +221,8 @@ export default function MisAulasPage() {
           dueAt: assignment.dueAt ?? null,
           // J5: el diagnóstico se rinde de corrido; la devolución, al final.
           devolucion: assignment.tipo === 'diagnostico' ? 'al_final' : 'inmediata',
+          // AL0: las preguntas llegan sin la respuesta correcta; las corrige el servidor.
+          correccionEnServidor: true,
         },
         assignment.questions
       )

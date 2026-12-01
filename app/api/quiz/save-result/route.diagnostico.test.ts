@@ -40,8 +40,14 @@ vi.mock('@/lib/auth-session', () => ({
 
 import { POST } from './route'
 
+/** AL0: una tarea se corrige con las preguntas de la base. */
+const PREGUNTA = { id: 'q1', type: 'true_false', topic: 't1', topicName: 'Fuerza', question: '¿Cierto?', explanation: '', correctAnswer: true }
+const BIEN = [{ questionId: 'q1', seleccionServidor: { type: 'true_false', value: true } }]
+const MAL = [{ questionId: 'q1', seleccionServidor: { type: 'true_false', value: false } }]
+
 function responder(c: Consulta): unknown {
   const t = c.texto
+  if (t.includes('SELECT q.questions')) return [{ questions: [PREGUNTA] }]
   if (t.includes('FROM classroom_assignments a') && t.includes('JOIN classroom_members m')) {
     return [
       {
@@ -84,7 +90,7 @@ function entregar() {
         ungradedAnswers: 0,
         score: 10,
         assignmentId: 12,
-        answers: [],
+        answers: BIEN,
       }),
     }),
   )

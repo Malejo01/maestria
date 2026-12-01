@@ -5,6 +5,8 @@ import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/l
 import { captureRouteFailure } from '@/lib/observability'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { preguntasGuardadas } from '@/lib/tarea-alumno-server'
+import { preguntasParaElAlumno } from '@/lib/pregunta-alumno'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +17,8 @@ export const dynamic = 'force-dynamic'
  * they belong to the aula and the assignment is actually open for them. This
  * is the authoritative check: the list endpoint computes the same state for
  * display, but a student could always call this URL directly.
+ *
+ * AL0: las preguntas salen SIN la respuesta correcta (lib/pregunta-alumno.ts).
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const viewer = await getViewer()
@@ -106,7 +110,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         subjectName: row.subject_name,
         mode: row.mode,
         questionCount: Number(row.question_count),
-        questions: Array.isArray(row.questions) ? row.questions : [],
+        // AL0: sin la respuesta correcta ni la explicación; eso vuelve al corregir (POST .../corregir).
+        questions: preguntasParaElAlumno(preguntasGuardadas(row.questions)),
         selectedTopics: Array.isArray(row.selected_topics) ? row.selected_topics : [],
         pedagogyContext: row.pedagogy_context ?? undefined,
         attemptsUsed,

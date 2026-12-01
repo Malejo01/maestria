@@ -16,6 +16,10 @@ import { buscarIntentoPrevio, esDuplicado, limpiarClientAttemptId, type IntentoP
 import { aprueba } from '@/lib/answer-grading'
 import { grupoDeLaPracticaExtra } from '@/lib/practica-extra-server'
 import { avisarQuePractico } from '@/lib/mail-practico-server'
+import { preguntasDeLaTarea } from '@/lib/tarea-alumno-server'
+import { recalcularIntento } from '@/lib/corregir-servidor'
+import { leerVeredicto } from '@/lib/veredicto-corta'
+import { reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -123,12 +127,19 @@ export async function POST(req: Request) {
       subject,
       mode,
       topics,
-      totalQuestions,
-      correctAnswers,
-      ungradedAnswers: rawUngradedAnswers,
-      score,
-      answers
+      totalQuestions: totalDelCliente,
+      correctAnswers: correctasDelCliente,
+      ungradedAnswers: sinCalificarDelCliente,
+      score: notaDelCliente,
+      answers: respuestasDelCliente,
     } = body
+    // AL0: en una tarea, estas cifras y las respuestas se recalculan abajo con
+    // las preguntas de la base; las del cliente sólo valen para la práctica.
+    let totalQuestions = totalDelCliente
+    let correctAnswers = correctasDelCliente
+    let rawUngradedAnswers = sinCalificarDelCliente
+    let score = notaDelCliente
+    let answers = respuestasDelCliente
 
     const cleanSubject = subject || 'Matemática'
 
@@ -182,6 +193,36 @@ export async function POST(req: Request) {
         `
         if (membership.length > 0) classroomId = rawClassroomId
       }
+    }
+
+    // AL0: una tarea se corrige acá, con las preguntas guardadas. Del cliente
+    // sólo se toma qué eligió en cada una (y el veredicto firmado de la IA en
+    // las cortas): ni `isCorrect`, ni el puntaje, ni la respuesta correcta.
+    if (assignmentId !== null) {
+      const preguntas = await preguntasDeLaTarea(assignmentId)
+      // Sin preguntas guardadas no hay contra qué corregir: no se toman las cifras del cliente.
+      if (preguntas.length === 0) {
+        return NextResponse.json({ error: 'No pudimos corregir esta tarea. Volvé a abrirla.' }, { status: 400 })
+      }
+      // 057: lo que /corregir fijó en este intento manda sobre lo que diga el cliente.
+      const fijadas = (await tieneLa057()) ? await reveladasDelIntento(userId, assignmentId, attemptNumber ?? 1) : undefined
+      const recalculado = recalcularIntento(
+        preguntas,
+        Array.isArray(respuestasDelCliente) ? respuestasDelCliente : [],
+        (respuesta, texto) =>
+          leerVeredicto(respuesta.veredicto, { userId, assignmentId: assignmentId as number, questionId: String(respuesta.questionId), texto }),
+        fijadas,
+      )
+      // Un cuerpo ilegible es un error; una entrega vacía (se acabó el tiempo, o
+      // no respondió nada) se guarda como intento con nota 0, todo sin responder.
+      if (recalculado.answers.length === 0 && (!Array.isArray(respuestasDelCliente) || recalculado.ilegibles > 0)) {
+        return NextResponse.json({ error: 'No pudimos leer tus respuestas. Volvé a abrir la tarea.' }, { status: 400 })
+      }
+      answers = recalculado.answers
+      totalQuestions = recalculado.total
+      correctAnswers = recalculado.correctas
+      rawUngradedAnswers = recalculado.sinCalificar
+      score = recalculado.nota
     }
 
     // 1. Verificar/crear usuario en nuestra DB
