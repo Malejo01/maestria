@@ -85,7 +85,8 @@ function valor(argv: string[], nombre: string): string | undefined {
 }
 
 function leerEnv(archivo: string): Record<string, string> {
-  const ruta = resolve(process.cwd(), archivo)
+  // MAESTRIA_RAIZ_ENV: la carpeta con los .env (un worktree no los tiene).
+  const ruta = resolve(process.env.MAESTRIA_RAIZ_ENV || process.cwd(), archivo)
   return existsSync(ruta) ? dotenv.parse(readFileSync(ruta)) : {}
 }
 
