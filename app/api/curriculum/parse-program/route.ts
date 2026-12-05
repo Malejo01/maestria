@@ -164,7 +164,7 @@ export async function POST(req: Request) {
         schema: parsedSchema,
         schemaName: 'programStructure',
         schemaDescription: 'Estructura curricular con unidades y temas',
-        system: 'Eres un asistente académico. Extrae la estructura curricular jerárquica del programa.',
+        system: 'Sos un asistente académico. Extrae la estructura curricular jerárquica del programa.',
         prompt: `Extrae las Unidades y sus Temas del siguiente programa de materia.
 Normaliza ejes, bloques o módulos como "Unidad".
 No inventes contenido que no esté en el documento.

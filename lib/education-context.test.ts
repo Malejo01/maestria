@@ -177,7 +177,7 @@ describe('registro de la explicación, por nivel', () => {
       expect(prompt, nivel).toContain('"exclusivamente"')
       expect(prompt, nivel).toContain('¿Cómo llegaste a ese resultado?')
       expect(prompt, nivel).toContain('¿Por qué elegiste Verdadero?')
-      expect(prompt, nivel).toContain('no abras con "¡Casi lo tienes!"')
+      expect(prompt, nivel).toContain('no abras con "¡Casi lo tenés!"')
       // Títulos literales por tipo, sin placeholders que puedan salir tal cual en pantalla.
       expect(prompt, nivel).toMatch(/## 1\.[^\n]*¿Por qué elegiste esta opción\?/)
       expect(prompt, nivel).not.toMatch(/## \d\.[^\n]*[<>]/)
