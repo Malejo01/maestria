@@ -240,6 +240,21 @@ describe('AH3 · respaldo automático', () => {
   })
 
   it.each([
+    ['403 de Gemini con saldo impago', { statusCode: 403, message: 'Your billing account has an outstanding balance. Make a payment at https://aistudio.google.com/billing to restore service. For more information, see https://ai.google.dev/gemini-api/docs/troubleshooting#project-unavailable.' }],
+    ['403 de proyecto suspendido', { statusCode: 403, message: "Permission denied: Consumer 'api_key:x' has been suspended." }],
+    ['403 de organización deshabilitada', { statusCode: 403, message: 'This organization has been disabled.' }],
+  ])('%s SÍ dispara respaldo', async (_n, props) => {
+    comportamiento[GEMINI] = () => {
+      throw Object.assign(new Error(String(props.message)), props)
+    }
+    // Como en producción: Gemini principal y la clave de Anthropic directa.
+    const m = modeloPara('pista', {}, { ANTHROPIC_API_KEY: 'a' })
+    await expect(generar(m.modelo)).resolves.toBeDefined()
+    expect(llamadas).toEqual([GEMINI, HAIKU])
+  })
+
+  it.each([
+    ['403 de clave sin permiso', { statusCode: 403, message: 'Method doesn\'t allow unregistered callers (callers without established identity). Please use API Key or other form of API consumer identity to call this API.' }],
     ['400 prompt inválido', { statusCode: 400, message: 'invalid prompt' }],
     ['401 clave mala', { statusCode: 401, message: 'unauthorized' }],
     ['403 sin crédito de texto ajeno', { statusCode: 403, message: 'forbidden' }],
