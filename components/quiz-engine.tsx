@@ -30,6 +30,7 @@ import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
 import { cn } from '@/lib/utils'
 import type { Answer, Question, ShortAnswerQuestion } from '@/lib/types'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
+import { datosDeLaDevolucion, leerTextoEnVivo } from '@/app/api/explain-error/devolucion'
 import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useRetomar } from './quiz-borrador'
 import {
   AlertDialog,
@@ -164,6 +165,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const [detailedExplanation, setDetailedExplanation] = useState<string | null>(null)
   const [showExplanationModal, setShowExplanationModal] = useState(false)
   const [isLoadingExplanation, setIsLoadingExplanation] = useState(false)
+  /** AM2: la devolución llega a medida que se escribe (ver app/api/explain-error). */
+  const [explanationStreaming, setExplanationStreaming] = useState<'escribiendo' | 'terminado' | null>(null)
   const [isEditingQuestion, setIsEditingQuestion] = useState(false)
   const [questionDraft, setQuestionDraft] = useState('')
   const [optionsDraft, setOptionsDraft] = useState<string[]>([])
@@ -656,7 +659,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     try {
       const response = await fetch('/api/explain-error', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // `Accept: text/plain` pide la devolución en streaming; los cortes y errores siguen viniendo en JSON.
+        headers: { 'Content-Type': 'application/json', Accept: 'text/plain, application/json;q=0.5' },
         body: JSON.stringify({
           question: currentQuestion.question,
           questionType: currentQuestion.type,
@@ -680,9 +684,28 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       }
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
-      const data = await response.json()
-      setDetailedExplanation(data.explanation)
-      setShowExplanationModal(true)
+      let data: { explanation: string; misconceptionType?: string; tipText?: string }
+      if ((response.headers.get('content-type') ?? '').includes('text/plain')) {
+        // AM2: el modal se abre con el primer pedazo y el texto se pinta a medida que llega.
+        let abierto = false
+        const texto = await leerTextoEnVivo(response, (acumulado) => {
+          if (!acumulado) return
+          setDetailedExplanation(acumulado)
+          if (!abierto) {
+            abierto = true
+            setExplanationStreaming('escribiendo')
+            setShowExplanationModal(true)
+          }
+        })
+        if (!texto.trim()) throw new Error('Devolución vacía')
+        setExplanationStreaming('terminado')
+        data = { explanation: texto, ...datosDeLaDevolucion(texto) }
+      } else {
+        data = await response.json()
+        setExplanationStreaming(null)
+        setDetailedExplanation(data.explanation)
+        setShowExplanationModal(true)
+      }
 
       // Auto-save tip to student's tips chest / misconceptions.
       // Never from the teacher preview — it would file the tip under the
@@ -702,6 +725,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         }).catch((err) => console.warn('Could not auto-save tip:', err))
       }
     } catch {
+      setExplanationStreaming(null)
       setDetailedExplanation('No se pudo cargar la explicación. Por favor intentá de nuevo.')
       setShowExplanationModal(true)
     } finally {
@@ -1269,6 +1293,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           userAnswer={answerRecapLine(currentAnswer, 'selected')}
           correctAnswer={answerRecapLine(currentAnswer, 'correct')}
           explanation={detailedExplanation || currentQuestion.explanation}
+          streaming={explanationStreaming}
           topic={currentQuestion.topic}
           topicName={currentQuestion.topicName}
           subject={config?.subjectName}

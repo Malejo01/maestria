@@ -1,4 +1,4 @@
-import { generateText } from 'ai'
+import { generateText, streamText } from 'ai'
 import {
   buildExplainErrorPrompt,
   getEducationContext,
@@ -8,6 +8,7 @@ import {
 import { getSession } from '@/lib/auth-session'
 import { guardAiCall } from '@/lib/ai-guard'
 import { modeloPara } from '@/lib/modelos-ia'
+import { datosDeLaDevolucion, pideStreaming } from './devolucion'
 
 export async function POST(req: Request) {
   const {
@@ -47,13 +48,11 @@ export async function POST(req: Request) {
 
   const eduCtx = getEducationContext(nivel, grado, subject || 'la materia')
 
-  // `.catch` en vez de try/catch: sólo hace falta marcar la fila como fallida
-  // y dejar que el error siga su curso.
-  const generation = await generateText({
+  const pedido = {
     model: modeloPara('explicar_error', { alRespaldo: guard.alRespaldo }).modelo,
     messages: [
       {
-        role: 'user',
+        role: 'user' as const,
         content: buildExplainErrorPrompt({
           ctx: eduCtx,
           question,
@@ -67,7 +66,56 @@ export async function POST(req: Request) {
     ],
     maxOutputTokens: 4000,
     temperature: 0.5,
-  }).catch(async (error) => {
+  }
+
+  // AM2: con `Accept: text/plain` (o `?stream=1`) la devolución sale a medida que se escribe.
+  // El cliente saca el tipo de confusión y el apunte del texto entero (`datosDeLaDevolucion`).
+  if (pideStreaming(req)) {
+    const resultado = streamText({
+      ...pedido,
+      // El uso se anota al terminar el stream; si falla, la fila queda como fallida.
+      onFinish: async ({ usage }) => {
+        await guard.finish(usage)
+      },
+      onError: async () => {
+        await guard.fail()
+      },
+    })
+
+    // Primario conserva los emojis: el stream sale tal cual.
+    if (eduCtx.permiteEmojis) return resultado.toTextStreamResponse()
+
+    // El resto, sin emojis aunque el modelo los escriba: se limpia el acumulado y se manda lo nuevo.
+    // Un emoji partido entre dos pedazos (media pareja de sustitutos) espera al pedazo siguiente.
+    const codificador = new TextEncoder()
+    const cuerpo = new ReadableStream<Uint8Array>({
+      async start(controlador) {
+        let acumulado = ''
+        let enviado = 0
+        try {
+          for await (const pedazo of resultado.textStream) {
+            acumulado += pedazo
+            const listo = /[\uD800-\uDBFF]$/.test(acumulado) ? acumulado.slice(0, -1) : acumulado
+            const limpio = quitarEmojis(listo)
+            if (limpio.length > enviado) {
+              controlador.enqueue(codificador.encode(limpio.slice(enviado)))
+              enviado = limpio.length
+            }
+          }
+          const final = quitarEmojis(acumulado)
+          if (final.length > enviado) controlador.enqueue(codificador.encode(final.slice(enviado)))
+          controlador.close()
+        } catch (error) {
+          controlador.error(error)
+        }
+      },
+    })
+    return new Response(cuerpo, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache, no-transform' } })
+  }
+
+  // `.catch` en vez de try/catch: sólo hace falta marcar la fila como fallida
+  // y dejar que el error siga su curso.
+  const generation = await generateText(pedido).catch(async (error) => {
     await guard.fail()
     throw error
   })
@@ -78,26 +126,11 @@ export async function POST(req: Request) {
   await guard.finish(generation.usage)
 
   // Extraer sección 1 y sección 4 para guardar apunte / diagnóstico
-  let misconceptionType = 'Confusión conceptual'
-  let tipText = ''
-
-  const sec1Match = text.match(/## 1\.[^\n]*\n([\s\S]*?)(?=## 2\.|$)/i)
-  if (sec1Match && sec1Match[1]) {
-    const rawLines = sec1Match[1].split('\n').map(l => l.trim()).filter(Boolean)
-    if (rawLines.length > 0) {
-      misconceptionType = rawLines[0].replace(/^[-*•\s]+/, '').substring(0, 110)
-    }
-  }
-
-  const sec4Match = text.match(/## 4\.[^\n]*\n([\s\S]*?)$/i)
-  if (sec4Match && sec4Match[1]) {
-    tipText = sec4Match[1].trim()
-  }
+  const { misconceptionType, tipText } = datosDeLaDevolucion(text)
 
   return Response.json({
     explanation: text,
     misconceptionType,
-    tipText: tipText || text.substring(0, 200),
+    tipText,
   })
 }
-

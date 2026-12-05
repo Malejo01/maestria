@@ -3129,6 +3129,22 @@ export const PISTA = {
   tope: 'Ya usaste las pistas de hoy. Mañana tenés de nuevo.',
   sinPista: 'Para esta pregunta no hay una pista que no regale la respuesta. Probá con lo que sepas.',
   error: 'No se pudo pensar una pista. Probá de nuevo.',
+  /**
+   * AM2: la pista de estrategia sin IA, para cuando el chequeo dice que la pensada regala la respuesta
+   * (dos veces) o no llegó a tiempo. Enseña cómo pensar, no da contenido.
+   */
+  estrategia: {
+    true_false:
+      'Fijate si la frase trae una palabra absoluta como «siempre» o «nunca»: suelen avisar que algo no se cumple. Después preguntate si se te ocurre un ejemplo que la desmienta.',
+    multiple_choice:
+      'Descartá primero las opciones que sabés que no van y después comparás las que quedan con lo que pide el enunciado. ¿En qué unidad del temario apareció esto?',
+    numeric:
+      'Anotá qué datos te dan y qué te piden, y recién después elegí la operación. Cuando tengas el resultado, fijate si tiene sentido para el problema.',
+    short_answer:
+      'Pensá en qué unidad del temario apareció esto y con qué otros conceptos se relacionaba. Probá escribir con tus palabras lo que recordás antes de responder.',
+    otros:
+      'Releé el enunciado despacio y marcá qué te piden exactamente. ¿En qué unidad del temario apareció algo parecido?',
+  },
 } as const
 
 /** Ronda X · X2: "Repasar hoy", el repaso espaciado de lo que te costó. */

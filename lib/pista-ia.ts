@@ -5,19 +5,75 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
 import { correctaEnTexto } from '@/lib/tipos-moodle'
-import { limpiarPista, mandaAMaterialQueNoExiste, pistaRevelaLaRespuesta } from '@/lib/pista'
+import { esDePuroRecuerdo, limpiarPista, mandaAMaterialQueNoExiste, pistaDeEstrategia, pistaRevelaLaRespuesta } from '@/lib/pista'
 import type { Question } from '@/lib/types'
 
 /**
- * Ronda X · X1 — Pensar la pista con la IA. Se mira antes de devolverla: si
- * dice la respuesta, se pide otra una vez; si la segunda también la dice,
- * `null` (no hay pista). La usan la ruta y scripts/qa/medir-pistas.ts.
+ * Ronda X · X1 — Pensar la pista con la IA. La usan la ruta y los scripts de scripts/qa.
+ *
+ * AM2: la pista llega entera (no se muestra en streaming) porque se chequea antes.
+ *  1. En V/F y en opción múltiple de puro recuerdo (`esDePuroRecuerdo`) el prompt es de estrategia:
+ *     enseña cómo pensar, no da contenido.
+ *  2. Lo pensado pasa por el chequeo local (`pistaRevelaLaRespuesta`) y por el de Haiku
+ *     (`{ regala, motivo }`, tope de 2 s). Si regala se rehace UNA vez, pasándole el motivo.
+ *  3. Si vuelve a regalar, o el chequeo falla o tarda más de 2 s, va la pista de estrategia
+ *     determinística (sin IA, `pistaDeEstrategia`). El chequeo nunca bloquea.
  */
 const esquema = z.object({ pista: z.string() })
+const esquemaChequeo = z.object({ regala: z.boolean(), motivo: z.string() })
 
-/** Encabezado del pedido de reintento. Lo comparten el prompt y el simulador de scripts/qa/medir-pistas-por-nivel.ts. */
+/** Encabezado del pedido de reintento (único mecanismo de reintento). Lo comparte el simulador de scripts/qa. */
 export const MARCA_REINTENTO = 'La pista anterior no servía'
+/** Lo que espera el chequeo antes de rendirse y mostrar la pista de estrategia. */
+export const TOPE_CHEQUEO_MS = 2000
 const OPCIONES = { google: { thinkingConfig: { thinkingBudget: 0 } } }
+
+const MODO_ESTRATEGIA = `
+ESTA PREGUNTA ES DE PURO RECUERDO (verdadero/falso o un dato de memoria). Acá la pista NO da contenido: ni un dato del tema, ni un rasgo de la respuesta, ni una descripción. Enseña CÓMO PENSAR: una técnica que sirva para cualquier pregunta parecida. Por ejemplo: fijarse si hay una palabra absoluta como «siempre» o «nunca», descartar primero las opciones que se sabe que no van, buscar la que no encaja con el resto, preguntarse en qué unidad del temario apareció esto, probar con un ejemplo que la contradiga. Una o dos oraciones.`
+
+export interface MedidaDePista {
+  /** Lo que tarda la primera pista, sin chequeo: lo que costaba antes de AM2. */
+  primeraPistaMs: number
+  totalMs: number
+  rehizo: boolean
+  /** Se mostró la pista de estrategia sin IA. */
+  deterministica: boolean
+  chequeoFallo: boolean
+  /** El prompt fue el de estrategia (V/F o recuerdo). */
+  deEstrategia: boolean
+}
+
+/** El chequeo de Haiku: ¿esta pista regala la respuesta? Nunca bloquea: ante cualquier falla, `null`. */
+async function chequear(
+  pista: string,
+  q: Question,
+  params: { alRespaldo?: AlRespaldo; topeMs: number },
+): Promise<{ regala: boolean; motivo: string; usage?: AiSdkUsage } | null> {
+  const control = new AbortController()
+  const temporizador = setTimeout(() => control.abort(), params.topeMs)
+  try {
+    const llamada = generateObject({
+      model: modeloPara('pista', { alRespaldo: params.alRespaldo }).modelo,
+      schema: esquemaChequeo,
+      temperature: 0,
+      maxOutputTokens: 200,
+      abortSignal: control.signal,
+      providerOptions: OPCIONES,
+      system: `Sos un revisor de pistas escolares. Decidís si una pista REGALA la respuesta. Regala si: nombra la respuesta o un sinónimo, traducción o equivalente; la describe con un rasgo que la identifica sola; señala una opción (por texto, letra, posición o descartando las otras); da un dato que junto con la pregunta deja una única respuesta posible; da el resultado de un paso que ya es la respuesta; o en verdadero/falso afirma si es verdadera o falsa. NO regala si sólo orienta el método: una técnica para pensar, una pregunta guía general, el concepto sin identificar la respuesta. Respondé con regala (true/false) y un motivo de una oración, en castellano rioplatense.`,
+      prompt: `PREGUNTA: ${q.question}${opcionesEnTexto(q)}\nRESPUESTA CORRECTA: ${laRespuesta(q)}\nPISTA: ${pista}`,
+    })
+    // Si el modelo ignora la señal, igual no se espera de más.
+    llamada.catch(() => undefined)
+    const vencida = new Promise<null>((resolve) => control.signal.addEventListener('abort', () => resolve(null)))
+    const r = await Promise.race([llamada, vencida])
+    if (!r) return null
+    return { regala: r.object.regala, motivo: r.object.motivo, usage: r.usage }
+  } catch {
+    return null
+  } finally {
+    clearTimeout(temporizador)
+  }
+}
 
 function laRespuesta(q: Question): string {
   switch (q.type) {
@@ -46,10 +102,16 @@ export async function pensarPista(params: {
   materia?: string
   onUsage?: (u: AiSdkUsage | undefined) => void
   alRespaldo?: AlRespaldo
+  /** Para los tests: cuánto espera el chequeo (por defecto `TOPE_CHEQUEO_MS`). */
+  topeChequeoMs?: number
+  /** Para scripts/qa/medir-pistas-am2.ts: tiempos y qué camino tomó. */
+  onMedida?: (m: MedidaDePista) => void
 }): Promise<string | null> {
   const q = params.question
   const edu = getEducationContext(params.nivel, params.grado, params.materia || 'la materia')
-  const pedir = (masEstricta: boolean) =>
+  const deEstrategia = esDePuroRecuerdo(q)
+  /** `motivo`: por qué no servía la anterior; si viene, es el reintento. */
+  const pedir = (motivo?: string) =>
     generateObject({
       model: modeloPara('pista', { alRespaldo: params.alRespaldo }).modelo,
       schema: esquema,
@@ -75,28 +137,59 @@ Ejemplos (otra materia, sólo para que entiendas el criterio):
 - Pregunta «¿Quién escribió el Martín Fierro?». Mala: «Su apellido empieza con H, como el de un famoso gaucho.» Buena: «Pensá en el género gauchesco y en qué autor argentino del siglo XIX lo hizo famoso.»
 - Pregunta «¿Qué gas necesitan las plantas para la fotosíntesis?». Mala: «Es el que exhalamos y su fórmula tiene un carbono.» Buena: «Recordá qué entra por las hojas y qué sale como oxígeno.»
 ${edu.registroLinguistico}
-
+${deEstrategia ? MODO_ESTRATEGIA : ''}
 ${NOTACION_DEL_ALUMNO}`,
       prompt: `PREGUNTA: ${q.question}${opcionesEnTexto(q)}
 
 LA RESPUESTA (sólo para que sepas qué NO decir): ${laRespuesta(q)}
-${masEstricta ? `\n${MARCA_REINTENTO}` + ' (regalaba la respuesta o mandaba a material de clase que no conocés). Esta vez no menciones la respuesta de ninguna forma: ni la palabra, ni el número, ni un sinónimo, ni una descripción que la identifique, ni una opción por su letra o posición; y no menciones apuntes, carpetas, cuadernos, listas ni nada que se haya visto en clase.' : ''}
+${motivo !== undefined ? `\n${MARCA_REINTENTO}` + ` (${motivo || 'regalaba la respuesta o mandaba a material de clase que no conocés'}). Esta vez no menciones la respuesta de ninguna forma: ni la palabra, ni el número, ni un sinónimo, ni una descripción que la identifique, ni una opción por su letra o posición; y no menciones apuntes, carpetas, cuadernos, listas ni nada que se haya visto en clase.` : ''}
 Escribí la pista.`,
     })
 
   let usage: AiSdkUsage | undefined
   try {
-    const primera = await pedir(false)
+    const topeMs = params.topeChequeoMs ?? TOPE_CHEQUEO_MS
+    const deEstrategiaSinIa = () => pistaDeEstrategia(q)
+    /** Por qué no sirve, o `null` si sirve (o si el chequeo no llegó: `undefined`). */
+    const juzgar = async (pista: string): Promise<string | null | undefined> => {
+      // Lo que el chequeo local ya descarta no gasta la llamada de Haiku.
+      if (pista.length === 0) return 'la pista salió vacía'
+      if (pistaRevelaLaRespuesta(pista, q)) return 'dice la respuesta o señala una opción'
+      if (mandaAMaterialQueNoExiste(pista)) return 'manda a material de clase que no conocés'
+      const c = await chequear(pista, q, { alRespaldo: params.alRespaldo, topeMs })
+      if (!c) return undefined
+      usage = sumUsage(usage, c.usage)
+      return c.regala ? c.motivo || 'regalaba la respuesta' : null
+    }
+
+    const inicio = Date.now()
+    const medida: MedidaDePista = { primeraPistaMs: 0, totalMs: 0, rehizo: false, deterministica: false, chequeoFallo: false, deEstrategia }
+    const terminar = (pista: string, deterministica = false) => {
+      medida.deterministica = deterministica
+      medida.totalMs = Date.now() - inicio
+      params.onMedida?.(medida)
+      return pista
+    }
+
+    const primera = await pedir()
+    medida.primeraPistaMs = Date.now() - inicio
     usage = primera.usage
     let pista = limpiarPista(primera.object.pista)
-    // Una pista sirve si no regala la respuesta ni manda a material de clase que la app no conoce.
-    const sirve = (p: string) => p.length > 0 && !pistaRevelaLaRespuesta(p, q) && !mandaAMaterialQueNoExiste(p)
-    if (!sirve(pista)) {
-      const segunda = await pedir(true)
-      usage = sumUsage(usage, segunda.usage)
-      pista = limpiarPista(segunda.object.pista)
+    let veredicto = await juzgar(pista)
+    if (veredicto === undefined) {
+      medida.chequeoFallo = true
+      return terminar(deEstrategiaSinIa(), true)
     }
-    return sirve(pista) ? pista : null
+    if (veredicto === null) return terminar(pista)
+
+    medida.rehizo = true
+    const segunda = await pedir(veredicto)
+    usage = sumUsage(usage, segunda.usage)
+    pista = limpiarPista(segunda.object.pista)
+    veredicto = await juzgar(pista)
+    if (veredicto === null) return terminar(pista)
+    medida.chequeoFallo = veredicto === undefined
+    return terminar(deEstrategiaSinIa(), true)
   } finally {
     params.onUsage?.(usage)
   }
