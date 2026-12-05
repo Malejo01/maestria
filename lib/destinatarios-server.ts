@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { cuestionarioEsBorrador } from '@/lib/borrador-docente-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { pendientesDelGrupo } from '@/lib/invitacion-al-entrar-server'
 
@@ -115,6 +116,7 @@ export type MotivoSinTarea =
   | 'fechas'
   | 'alumnoAjeno'
   | 'yaAsignada'
+  | 'borrador'
 
 export type ResultadoDeCrearTarea = { ok: true; assignmentId: number } | { ok: false; motivo: MotivoSinTarea }
 
@@ -164,6 +166,8 @@ export async function crearTareaParaAlumnos(
   `) as Fila[]
   if (cuestionario.length === 0) return { ok: false, motivo: 'cuestionarioAjeno' }
   if (Number(cuestionario[0].teacher_program_id) !== Number(grupo.teacher_program_id)) return { ok: false, motivo: 'otraMateria' }
+  // AM5: un borrador no se asigna.
+  if (await cuestionarioEsBorrador(datos.teacherQuizId, teacherId)) return { ok: false, motivo: 'borrador' }
 
   const opensAt = datos.opensAt ?? null
   const dueAt = datos.dueAt ?? null

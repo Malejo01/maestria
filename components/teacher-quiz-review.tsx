@@ -832,7 +832,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
 
 // ─── Vista de una pregunta ───────────────────────────────────────────────────
 
-function VistaDePregunta({ question }: { question: Question }) {
+export function VistaDePregunta({ question }: { question: Question }) {
   return (
     <div className="space-y-2 text-sm">
       <LaTeXRenderer content={question.question} className="font-medium" />
@@ -971,7 +971,7 @@ function VistaDePregunta({ question }: { question: Question }) {
 
 // ─── Editor de una pregunta ──────────────────────────────────────────────────
 
-function EditorDePregunta({
+export function EditorDePregunta({
   question,
   onChange,
 }: {
