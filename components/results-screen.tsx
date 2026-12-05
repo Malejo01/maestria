@@ -768,6 +768,7 @@ export function ResultsScreen() {
         open={showRetryModal}
         onOpenChange={setShowRetryModal}
         onSelectMode={handleRetry}
+        rol={isAlumno ? 'alumno' : 'docente'}
         isLoading={isRetrying}
         title="Reintentar cuestionario"
         description="Seleccioná si querés regenerar este cuestionario en modo teórico, práctico o mixto con los mismos temas."

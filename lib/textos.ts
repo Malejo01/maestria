@@ -3692,3 +3692,29 @@ export const CARGANDO = {
   pantalla: 'Cargando…',
   cuestionario: 'Abriendo el cuestionario…',
 } as const
+
+/** AM4: elegir el modo y la cantidad, y un botón que dice lo que va a pasar. */
+export const MODO_Y_CANTIDAD = {
+  grupoDeModos: 'Tipo de preguntas',
+  cantidad: 'Cantidad de preguntas',
+  disminuir: 'Una pregunta menos',
+  aumentar: 'Una pregunta más',
+  atajos: 'Cantidades rápidas',
+  atajo: (n: number) => `${n} preguntas`,
+  rango: (min: number, max: number) => `Rango permitido: ${min} a ${max}.`,
+  rangoInvalido: (min: number, max: number) => `Ingresá un número entero entre ${min} y ${max}.`,
+  motivoSinModo: 'Elegí qué tipo de preguntas querés',
+  motivoCantidad: (min: number, max: number) => `Ingresá una cantidad entre ${min} y ${max}`,
+  /** «Generar 10 preguntas teóricas»; sin cantidad (revancha, práctica): «Generar preguntas teóricas». */
+  boton: (cantidad: number | null, modo: 'teorico' | 'practico' | 'mixto') => {
+    const palabras = {
+      teorico: ['teórica', 'teóricas'],
+      practico: ['práctica', 'prácticas'],
+      mixto: ['mixta', 'mixtas'],
+    }[modo]
+    if (cantidad === null) return `Generar preguntas ${palabras[1]}`
+    return cantidad === 1
+      ? `Generar 1 pregunta ${palabras[0]}`
+      : `Generar ${cantidad} preguntas ${palabras[1]}`
+  },
+} as const
