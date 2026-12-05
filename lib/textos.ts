@@ -3703,6 +3703,8 @@ export const MODO_Y_CANTIDAD = {
   atajo: (n: number) => `${n} preguntas`,
   rango: (min: number, max: number) => `Rango permitido: ${min} a ${max}.`,
   rangoInvalido: (min: number, max: number) => `Ingresá un número entero entre ${min} y ${max}.`,
+  generar: 'Generar preguntas',
+  volver: 'Volver atrás',
   motivoSinModo: 'Elegí qué tipo de preguntas querés',
   motivoCantidad: (min: number, max: number) => `Ingresá una cantidad entre ${min} y ${max}`,
   /** «Generar 10 preguntas teóricas»; sin cantidad (revancha, práctica): «Generar preguntas teóricas». */

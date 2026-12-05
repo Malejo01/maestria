@@ -280,6 +280,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
           open={Boolean(practiceModalSubjectId)}
           onOpenChange={(open) => setPracticeModalSubjectId(open ? practiceModalSubjectId : null)}
           rol="alumno"
+          showQuestionCountSelector={false}
           onSelectMode={(mode) => {
             const points = groupedWeakPoints[practiceModalSubjectId] || []
             handlePractice(practiceModalSubjectId, points, mode)

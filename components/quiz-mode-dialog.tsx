@@ -136,6 +136,13 @@ export function QuizModeDialog({
   const puedeGenerar = !isLoading && motivo === null
 
   const moverConFlechas = (event: KeyboardEvent<HTMLButtonElement>) => {
+    if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      const extremo = event.key === 'Home' ? tarjetas[0].mode : tarjetas[tarjetas.length - 1].mode
+      setModo(extremo)
+      opcionesRef.current[extremo]?.focus()
+      return
+    }
     const paso =
       event.key === 'ArrowRight' || event.key === 'ArrowDown'
         ? 1
@@ -182,7 +189,7 @@ export function QuizModeDialog({
               className="min-h-11 px-2 text-xs font-bold text-muted-foreground hover:text-foreground gap-1 -ml-2 self-start"
             >
               <ChevronLeft className="w-4 h-4" />
-              <span>Volver atrás</span>
+              <span>{MODO_Y_CANTIDAD.volver}</span>
             </Button>
           )}
           <DialogTitle className="text-xl font-black text-foreground">{title}</DialogTitle>
@@ -220,7 +227,7 @@ export function QuizModeDialog({
                   className={cn(
                     'h-12 min-w-0 flex-1 rounded-md border bg-background px-3 text-center text-3xl font-black outline-none',
                     'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                    !isQuestionCountValid && 'border-destructive text-destructive focus-visible:ring-destructive',
+                    !isQuestionCountValid && 'border-flojo text-flojo focus-visible:ring-flojo',
                   )}
                   aria-label={MODO_Y_CANTIDAD.cantidad}
                 />
@@ -254,7 +261,7 @@ export function QuizModeDialog({
                   </Button>
                 ))}
               </div>
-              <p className={cn('text-center text-xs', isQuestionCountValid ? 'text-muted-foreground' : 'text-destructive')}>
+              <p className={cn('text-center text-xs', isQuestionCountValid ? 'text-muted-foreground' : 'text-flojo')}>
                 {isQuestionCountValid
                   ? MODO_Y_CANTIDAD.rango(minQuestionCount, maxQuestionCount)
                   : MODO_Y_CANTIDAD.rangoInvalido(minQuestionCount, maxQuestionCount)}
@@ -325,10 +332,10 @@ export function QuizModeDialog({
               className="min-h-12 w-full rounded-2xl text-base font-bold whitespace-normal"
             >
               {isLoading ? <Cargando className="h-5 w-5" /> : null}
-              {modo ? textoDelBoton(modo, cantidad) : 'Generar preguntas'}
+              {modo ? textoDelBoton(modo, cantidad) : MODO_Y_CANTIDAD.generar}
             </Button>
             {motivo && (
-              <p id="motivo-generar" className="text-center text-sm text-muted-foreground">
+              <p id="motivo-generar" role="status" aria-live="polite" className="text-center text-sm text-muted-foreground">
                 {motivo}
               </p>
             )}
