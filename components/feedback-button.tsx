@@ -102,6 +102,8 @@ export function FeedbackButton() {
   // El ref sobrevive al doble montaje de StrictMode: sin él, la segunda pasada
   // ya vería «visto» y la píldora quedaría sin su temporizador.
   const primeraVez = useRef<boolean | null>(null)
+  const reducidoAlMontar = useRef(false)
+  reducidoAlMontar.current = Boolean(reduceMotion)
 
   useEffect(() => {
     if (primeraVez.current === null) {
@@ -112,12 +114,16 @@ export function FeedbackButton() {
     setPildora(true)
     // Con movimiento reducido no hay animación: el texto queda visible esa
     // primera vez en lugar de achicarse solo.
-    if (reduceMotion) return
+    if (reducidoAlMontar.current) return
     const id = window.setTimeout(() => setPildora(false), MS_DE_LA_PILDORA)
     return () => window.clearTimeout(id)
-  }, [reduceMotion])
+    // Solo el montaje: `useReducedMotion()` pasa de null a true un instante
+    // después, y eso no tiene que reiniciar los 3 s.
+  }, [])
 
-  const verTexto = pildora || sobre || open
+  // Con el formulario abierto el botón es «cerrar» y no muestra texto: así el
+  // nombre accesible siempre contiene lo que se ve (WCAG 2.5.3).
+  const verTexto = (pildora || sobre) && !open
   // El cuestionario y la pantalla de resultados tienen una barra de acciones
   // fija abajo. En resultados no se medía, y el botón quedaba encima de
   // "Tomar revancha".
@@ -376,13 +382,26 @@ export function FeedbackButton() {
         transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
         whileTap={reduceMotion ? undefined : { scale: 0.94 }}
         onClick={() => (open ? close() : openWithContext())}
-        onMouseEnter={() => setSobre(true)}
-        onMouseLeave={() => setSobre(false)}
-        onFocus={() => setSobre(true)}
+        // Solo puntero que no sea táctil y foco de teclado: tras un toque en el
+        // celular o tras cerrar el formulario con el mouse no queda desplegado.
+        onPointerEnter={(e) => {
+          if (e.pointerType !== 'touch') setSobre(true)
+        }}
+        onPointerLeave={() => setSobre(false)}
+        onFocus={(e) => {
+          let porTeclado = false
+          try {
+            porTeclado = e.currentTarget.matches(':focus-visible')
+          } catch {
+            porTeclado = false
+          }
+          if (porTeclado) setSobre(true)
+        }}
         onBlur={() => setSobre(false)}
+        style={{ borderRadius: 9999 }}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={open ? REPORTAR.cerrar : REPORTAR.abrir}
+        aria-label={open ? REPORTAR.cerrar : verTexto ? undefined : REPORTAR.abrir}
         className={cn(
           // Colapsado es un círculo exacto: h-11/w-11 en el celular (44 px, el
           // mínimo táctil) y h-12/w-12 desde sm. Con texto, crece a lo ancho.
@@ -397,7 +416,6 @@ export function FeedbackButton() {
         {verTexto && (
           <motion.span
             layout={reduceMotion ? false : 'position'}
-            aria-hidden="true"
             className="ml-2 whitespace-nowrap"
           >
             {pildora ? REPORTAR.pildora : REPORTAR.etiqueta}

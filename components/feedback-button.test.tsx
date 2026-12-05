@@ -25,7 +25,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const disparador = () => screen.getByRole('button', { name: 'Reportar un problema' })
+const disparador = () => document.querySelector('button[aria-controls]') as HTMLButtonElement
 
 describe('AM6 · el botón de reportar se encuentra', () => {
   it('la primera vez entra como píldora con el texto y a los 3 s queda el círculo', () => {
@@ -46,15 +46,60 @@ describe('AM6 · el botón de reportar se encuentra', () => {
     expect(screen.queryByText('Reportar problema')).toBeNull()
   })
 
-  it('con hover o foco se despliega el texto', () => {
+  it('con el puntero se despliega el texto y al salir se achica', () => {
     window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
     render(<FeedbackButton />)
+    fireEvent.pointerEnter(disparador(), { pointerType: 'mouse' })
+    expect(screen.getByText('Reportar problema')).toBeTruthy()
+    fireEvent.pointerLeave(disparador(), { pointerType: 'mouse' })
+    expect(screen.queryByText('Reportar problema')).toBeNull()
+  })
+
+  it('un toque en el celular no deja el texto desplegado', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    fireEvent.pointerEnter(disparador(), { pointerType: 'touch' })
+    expect(screen.queryByText('Reportar problema')).toBeNull()
+  })
+
+  it('con el foco del teclado se despliega; con foco de mouse, no', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    const matches = vi.spyOn(HTMLElement.prototype, 'matches')
+    matches.mockImplementation(() => false)
+    render(<FeedbackButton />)
+    fireEvent.focus(disparador())
+    expect(screen.queryByText('Reportar problema')).toBeNull()
+    matches.mockImplementation((q: string) => q === ':focus-visible')
     fireEvent.focus(disparador())
     expect(screen.getByText('Reportar problema')).toBeTruthy()
     fireEvent.blur(disparador())
     expect(screen.queryByText('Reportar problema')).toBeNull()
-    fireEvent.mouseEnter(disparador())
-    expect(screen.getByText('Reportar problema')).toBeTruthy()
+  })
+
+  it('el nombre accesible contiene el texto visible', () => {
+    render(<FeedbackButton />)
+    expect(screen.getByRole('button', { name: PILDORA })).toBeTruthy()
+  })
+
+  it('el temporizador de los 3 s no se reinicia si cambia el movimiento reducido', () => {
+    const { rerender } = render(<FeedbackButton />)
+    act(() => {
+      vi.advanceTimersByTime(2000)
+    })
+    reducido = true
+    rerender(<FeedbackButton />)
+    act(() => {
+      vi.advanceTimersByTime(1100)
+    })
+    expect(screen.queryByText(PILDORA)).toBeNull()
+  })
+
+  it('al desmontar se limpia el temporizador', () => {
+    const limpiar = vi.spyOn(window, 'clearTimeout')
+    const { unmount } = render(<FeedbackButton />)
+    unmount()
+    expect(limpiar).toHaveBeenCalled()
+    expect(() => vi.advanceTimersByTime(MS_DE_LA_PILDORA * 2)).not.toThrow()
   })
 
   it('con el almacenamiento roto no explota y cuenta como primera vez', () => {
