@@ -12,6 +12,7 @@ MaestrIA (formerly "Malejo Math") is a Next.js 16 (App Router, React 19, TypeScr
 
 - No pedir previews de Vercel salvo que haga falta revisar UI; para eso, poner `[preview]` en el último commit de la rama. La verificación la hace GitHub Actions (`.github/workflows/ci.yml`: tests y build).
 - `main` construye solo si cambió algo de la app. Los docs, `design-reference/`, `qa-fixtures/`, `tests/`, `e2e/`, los `*.test.ts` y los `.md` de la raíz no construyen. `content/**/*.md` sí: es ayuda y novedades de la app.
+- Un **Redeploy** del mismo commit (para tomar variables nuevas) sí construye.
 - La regla vive en [scripts/vercel-ignore.sh](scripts/vercel-ignore.sh) (`ignoreCommand` de [vercel.json](vercel.json)). Sus casos se prueban con `bash scripts/vercel-ignore.test.sh`, también en CI. Ante la duda (sin commit anterior o clone superficial) construye.
 - Varios merges seguidos a `main` arman un deploy de producción cada uno: si una tanda deja varios PRs, mejor juntarlos en uno de integración. En noviembre había ~25 builds por día y eran la mitad del gasto de Vercel.
 

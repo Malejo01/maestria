@@ -9,6 +9,8 @@
 #   - Ramas que no son main (previews): solo si el último commit dice [preview].
 #   - main (producción): solo si cambió algo que afecta a la app. Los docs,
 #     las maquetas, las capturas, los tests y los e2e no construyen.
+#   - main con el mismo SHA que el deploy anterior: es un Redeploy a mano
+#     (variables nuevas en Vercel): construir. El 5/12 uno se canceló por esto.
 #   - Ante la duda (sin SHA anterior, clone superficial, git falla): construir.
 #     Mejor gastar un build de más que saltear un deploy real.
 #
@@ -45,6 +47,12 @@ fi
 # main: ¿cambió algo de la app entre el deploy anterior y este?
 if [ -z "$anterior" ]; then
   construir "main sin VERCEL_GIT_PREVIOUS_SHA (primer deploy o redeploy)"
+fi
+
+# Mismo commit que el deploy anterior = un Redeploy pedido a mano (por ejemplo, para
+# tomar variables de entorno nuevas). Un push a main nunca repite el SHA anterior.
+if [ "$anterior" = "$actual" ]; then
+  construir "main: redeploy del mismo commit ${actual:0:7} (variables nuevas)"
 fi
 
 raiz="$(git rev-parse --show-toplevel 2>/dev/null)" || construir "no se encontró el repo git"
