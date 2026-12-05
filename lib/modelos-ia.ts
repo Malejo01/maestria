@@ -44,7 +44,8 @@
  * (`ninguno` lo apaga), y por defecto `anthropic/claude-haiku-5-5` si hay
  * `ANTHROPIC_API_KEY` o `AI_GATEWAY_API_KEY`. Sin clave no hay respaldo y todo
  * es igual que antes. NO dispara respaldo: el abort del usuario, un 400 por
- * prompt inválido, 401/403 (una clave mal puesta tiene que verse, no taparse),
+ * prompt inválido, 401/403 (una clave mal puesta tiene que verse, no taparse;
+ * salvo el 403 de facturación o cuenta suspendida, que sí cae al respaldo),
  * ni la validación del esquema (ocurre después, en `generateObject`).
  * Quien quiera que el uso quede en `ai_usage_log` con el modelo real pasa
  * `alRespaldo`: `guardAiCall` ya lo ofrece (`guard.alRespaldo`).
@@ -342,6 +343,13 @@ function resumen(error: unknown): string {
 const CODIGOS_DE_RED = new Set(['ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'ECONNREFUSED', 'EAI_AGAIN', 'EPIPE', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET', 'UND_ERR_HEADERS_TIMEOUT'])
 const MENSAJES_DE_CUOTA = /prepayment credits|credit balance is too low|credits? (are|is) (depleted|exhausted)|insufficient (credit|funds|quota)|exceeded your (current )?quota|rate.?limit|resource.?exhausted|overloaded/i
 const MENSAJES_DE_RED = /fetch failed|network|socket hang up|terminated|ECONNRESET|ETIMEDOUT|timed? ?out/i
+/**
+ * 403 por facturación o cuenta suspendida (no por clave mala): el proveedor no
+ * atiende, pero el otro sí puede. Texto real de Gemini del 4/12/2026: «Your
+ * billing account has an outstanding balance. Make a payment at
+ * https://aistudio.google.com/billing to restore service».
+ */
+const MENSAJES_DE_CUENTA_SUSPENDIDA = /billing account|outstanding balance|make a payment|billing (is )?(not )?(enabled|disabled)|requires billing|project-unavailable|has been suspended|consumer .{0,80}suspended|(account|organization) (is |has been )?disabled/i
 
 /**
  * ¿La falla es del proveedor (y entonces otro proveedor puede salvar el pedido)?
@@ -357,7 +365,9 @@ export function esFalloDelProveedor(error: unknown, depth = 0): boolean {
   const status = e.statusCode ?? e.status
   if (typeof status === 'number') {
     if (status === 429 || status === 402 || status === 404 || status === 408 || (status >= 500 && status <= 599)) return true
-    // 401/403 nunca: una clave mal puesta tiene que verse. Un 400 sólo si el texto es de crédito/cuota.
+    // 401 nunca: una clave mal puesta tiene que verse. Un 403 sólo si es de facturación o suspensión.
+    if (status === 403) return MENSAJES_DE_CUENTA_SUSPENDIDA.test(String(e.message ?? ''))
+    // Un 400 sólo si el texto es de crédito/cuota.
     if (status === 400) return /credits? (are|is) (depleted|exhausted)|credit balance is too low|prepayment credits|insufficient (credit|funds|quota)/i.test(String(e.message ?? ''))
     return false
   }
