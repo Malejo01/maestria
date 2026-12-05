@@ -1638,7 +1638,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       return {
         ok: false,
         reason: 'insufficient_variety',
-        message: 'No se pudo generar un cuestionario mixto con suficiente variedad. Intenta otra vez.',
+        message: 'No se pudo generar un cuestionario mixto con suficiente variedad. Probá otra vez.',
       }
     }
 
@@ -1697,7 +1697,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     return {
       ok: false,
       reason: 'insufficient_variety',
-      message: 'No se pudo generar un nuevo cuestionario completamente distinto. Intenta otra vez.',
+      message: 'No se pudo generar un nuevo cuestionario completamente distinto. Probá otra vez.',
     }
   }
 

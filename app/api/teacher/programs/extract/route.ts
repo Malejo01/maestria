@@ -381,7 +381,7 @@ ${clippedText}`,
         schema: parsedProgramSchema,
         schemaName: 'programStructure',
         schemaDescription: 'Estructura curricular con unidades y temas',
-        system: 'Eres un asistente academico. Extrae una estructura curricular jerarquica precisa.',
+        system: 'Sos un asistente académico. Extrae una estructura curricular jerarquica precisa.',
         ...entrada,
         temperature: 0.2,
         // I2: con temas más finos la respuesta crece (la 05 y la 14 ya tienen
