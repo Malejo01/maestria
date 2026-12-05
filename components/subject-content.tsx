@@ -773,6 +773,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         open={showModeDialog}
         onOpenChange={setShowModeDialog}
         onSelectMode={handleStartQuiz}
+        rol={userProfile?.role === 'DOCENTE' ? 'docente' : 'alumno'}
         area={areaDeLaMateria}
         isLoading={isLoading}
         title="Empezar cuestionario"
