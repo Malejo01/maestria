@@ -380,7 +380,7 @@ describe('AM3 · prompts de IA', () => {
         const src = readFileSync(join(RAIZ, f), 'utf8')
         const usaElBuilder = /education-context/.test(src)
         // lib/revancha.ts no tiene prompt: solo se exige que siga sin tenerlo.
-        const sinPrompt = !/(system|prompt)\s*:/.test(sinComentarios(src))
+        const sinPrompt = !/\b(system|prompt)\s*:/.test(sinComentarios(src))
         expect(f === 'lib/revancha.ts' ? sinPrompt : usaElBuilder, `${f}: ya no hereda el voseo de education-context (${HEREDAN_EL_VOSEO[f]})`).toBe(true)
         return
       }
