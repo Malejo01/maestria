@@ -48,6 +48,7 @@ caso "main: código de lib"          1 VERCEL_GIT_COMMIT_REF=main VERCEL_GIT_PRE
 caso "main: texto de ayuda (content)" 1 VERCEL_GIT_COMMIT_REF=main VERCEL_GIT_PREVIOUS_SHA="$lib" VERCEL_GIT_COMMIT_SHA="$ayuda"
 caso "main: lockfile"               1 VERCEL_GIT_COMMIT_REF=main VERCEL_GIT_PREVIOUS_SHA="$ayuda" VERCEL_GIT_COMMIT_SHA="$lock"
 caso "main: solo .claude"            0 VERCEL_GIT_COMMIT_REF=main VERCEL_GIT_PREVIOUS_SHA="$lock" VERCEL_GIT_COMMIT_SHA="$agente"
+caso "main: redeploy del mismo commit (docs)" 1 VERCEL_GIT_COMMIT_REF=main VERCEL_GIT_PREVIOUS_SHA="$agente" VERCEL_GIT_COMMIT_SHA="$agente"
 caso "main: docs + app juntos"      1 VERCEL_GIT_COMMIT_REF=main VERCEL_GIT_PREVIOUS_SHA="$base" VERCEL_GIT_COMMIT_SHA="$readme"
 
 echo "fallas: $fallas"
