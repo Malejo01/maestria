@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
-import { ArrowLeftRight, CircleHelp, ExternalLink, GraduationCap, LogOut, Mail, Megaphone, ShieldCheck, Undo2, Wallet } from 'lucide-react'
+import { ArrowLeftRight, CircleHelp, ExternalLink, GraduationCap, ListChecks, LogOut, Mail, Megaphone, ShieldCheck, Undo2, Wallet } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -25,9 +25,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Boton } from '@/components/sistema/boton'
+import { Recorrido } from '@/components/sistema/recorrido'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { inicioDe } from '@/lib/navegacion'
-import { ADMIN, BUZON, CUENTA, DISTINTIVO_DEL_PLAN, MODALIDAD } from '@/lib/textos'
+import { ADMIN, BUZON, CUENTA, DISTINTIVO_DEL_PLAN, MODALIDAD, PRIMEROS_PASOS } from '@/lib/textos'
+import { almacenLocal, EVENTO_PRIMEROS_PASOS, guardarMarcas, leerMarcas } from '@/lib/onboarding-docente'
 import { RUTA_COMO_DAS_CLASES } from '@/components/docente/como-das-clases'
 import { DistintivoPlan } from '@/components/sistema/distintivo-plan'
 import { estadoEnElAvatar, etiquetaDelAvatar, huellaDelPlan, seAcreditoUnPlan } from '@/lib/distintivo-del-plan'
@@ -106,6 +108,8 @@ export function MenuUsuario({
 
   return (
     <>
+      {/* AM7: el globo del recorrido guiado vive acá porque el menú está en toda pantalla del docente. */}
+      {rol === 'DOCENTE' && !vistaPrevia && <Recorrido />}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
@@ -147,6 +151,9 @@ export function MenuUsuario({
               </a>
             </DropdownMenuItem>
           )}
+
+          {/* AM7: retomar la guía de los primeros pasos (la que se cerró, o la que falta). */}
+          {rol === 'DOCENTE' && !vistaPrevia && <ItemPrimerosPasos />}
 
           {/* AC1: cómo da clases (cambia cómo cuentan los alumnos en el gratis). */}
           {rol === 'DOCENTE' && !vistaPrevia && (
@@ -266,6 +273,35 @@ export function MenuUsuario({
         </AlertDialogContent>
       </AlertDialog>
     </>
+  )
+}
+
+/**
+ * AM7 · «Tus primeros pasos»: lleva al inicio y vuelve a abrir la lista si se
+ * había cerrado. Desaparece cuando ya se la felicitó por terminar los cinco.
+ * El menú se arma recién al abrirse (en el navegador), así que leer las marcas
+ * acá no choca con la hidratación.
+ */
+function ItemPrimerosPasos() {
+  const [terminada] = useState(() => leerMarcas(almacenLocal()).felicitado)
+  if (terminada) return null
+  return (
+    <DropdownMenuItem asChild className={ITEM}>
+      <Link
+        href="/teacher"
+        data-menu-primeros-pasos
+        onClick={() => {
+          guardarMarcas(almacenLocal(), { cerrado: false })
+          window.dispatchEvent(new Event(EVENTO_PRIMEROS_PASOS))
+        }}
+      >
+        <ListChecks aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+        <span>
+          {PRIMEROS_PASOS.menu}
+          <span className="nota block text-texto-suave">{PRIMEROS_PASOS.menuDetalle}</span>
+        </span>
+      </Link>
+    </DropdownMenuItem>
   )
 }
 

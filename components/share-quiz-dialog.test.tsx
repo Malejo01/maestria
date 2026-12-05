@@ -55,7 +55,6 @@ describe('AC2 · los caminos que abren el diálogo de mandar', () => {
       .map((ruta) => ruta.slice(RAIZ.length + 1).split(String.fromCharCode(92)).join('/'))
       .sort()
     expect(conDialogo).toEqual([
-      'components/docente/arranque-guiado.tsx', // AB4: la tarea más nueva (guardada; si está sin aprobar, la compuerta)
       'components/docente/grupo/mandar-tarea-al-grupo.tsx', // una tarea guardada, desde la página del grupo
       'components/docente/grupo/tareas-del-grupo.tsx', // duplicar una tarea ya mandada a otro grupo
       'components/docente/mis-tareas.tsx', // «Mandar a mi grupo» y «Duplicar y mandar» (sin aprobar → revisión)
