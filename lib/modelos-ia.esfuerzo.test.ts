@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const recibidos: Array<{ provider: string; modelId: string; params: any }> = []
 let googleFalla = false
+let sonnetFalla = false
 
 function falso(provider: string, modelId: string) {
   return {
@@ -15,6 +16,7 @@ function falso(provider: string, modelId: string) {
     doGenerate: async (params: any) => {
       recibidos.push({ provider, modelId, params })
       if (provider === 'google' && googleFalla) throw Object.assign(new Error('boom'), { statusCode: 503 })
+      if (modelId === 'claude-sonnet-5-5' && sonnetFalla) throw Object.assign(new Error('boom'), { statusCode: 503 })
       return { ok: modelId }
     },
     doStream: async () => ({ stream: modelId }),
@@ -35,6 +37,7 @@ const CLAVE = { ANTHROPIC_API_KEY: 'x' }
 beforeEach(() => {
   recibidos.length = 0
   googleFalla = false
+  sonnetFalla = false
   captureMessage.mockClear()
   reiniciarAvisosDeModelos()
 })
@@ -80,7 +83,7 @@ describe('AM0 · aplicación en el modelo', () => {
     expect(recibidos[0].params.providerOptions.anthropic.effort).toBe('low')
   })
   it('Google no recibe anthropic', async () => {
-    await generar(modeloPara('pista', {}, { MAESTRIA_ESFUERZO_PISTA: 'medio', MAESTRIA_MODELO_RESPALDO: 'ninguno' }).modelo, { providerOptions: { google: { a: 1 } } })
+    await generar(modeloPara('pista', {}, { MAESTRIA_MODELO_PISTA: 'google/gemini-2.5-flash', MAESTRIA_ESFUERZO_PISTA: 'medio', MAESTRIA_MODELO_RESPALDO: 'ninguno' }).modelo, { providerOptions: { google: { a: 1 } } })
     expect(recibidos[0].provider).toBe('google')
     expect(recibidos[0].params.providerOptions).toEqual({ google: { a: 1 } })
   })
@@ -101,5 +104,14 @@ describe('AM0 · aplicación en el modelo', () => {
     const resp = recibidos.find((x) => x.provider === 'anthropic')!
     expect(resp.params.providerOptions.anthropic).toEqual({ thinking: { type: 'adaptive' }, effort: 'low' })
     expect(resp.params.providerOptions.google).toEqual({ a: 1 })
+  })
+  it('principal Sonnet con respaldo Haiku: los dos reciben el esfuerzo del uso', async () => {
+    sonnetFalla = true
+    const e = { ...CLAVE, MAESTRIA_MODELO_PISTA: 'anthropic/claude-sonnet-5-5', MAESTRIA_ESFUERZO_PISTA: 'medio' }
+    const r = await generar(modeloPara('pista', {}, e).modelo)
+    expect(r).toEqual({ ok: 'claude-haiku-5-5' })
+    const esperado = { thinking: { type: 'adaptive' }, effort: 'medium' }
+    expect(recibidos.map((x) => x.modelId)).toEqual(['claude-sonnet-5-5', 'claude-haiku-5-5'])
+    for (const x of recibidos) expect(x.params.providerOptions.anthropic).toEqual(esperado)
   })
 })
