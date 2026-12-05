@@ -3693,7 +3693,6 @@ export const CARGANDO = {
   cuestionario: 'Abriendo el cuestionario…',
 } as const
 
-<<<<<<< HEAD
 /** AM5: «Primero revisar, después guardar». El borrador y la pantalla de revisión. */
 export const BORRADOR = {
   etiqueta: 'Borrador',
@@ -3729,7 +3728,9 @@ export const REVISAR_CUESTIONARIO = {
     asignar: 'Asignar a un grupo',
     compartir: 'Compartir',
     probar: 'Probarlo yo',
-=======
+  },
+} as const
+
 /** AM4: elegir el modo y la cantidad, y un botón que dice lo que va a pasar. */
 export const MODO_Y_CANTIDAD = {
   grupoDeModos: 'Tipo de preguntas',
@@ -3755,6 +3756,5 @@ export const MODO_Y_CANTIDAD = {
     return cantidad === 1
       ? `Generar 1 pregunta ${palabras[0]}`
       : `Generar ${cantidad} preguntas ${palabras[1]}`
->>>>>>> origin/tanda-am/integracion
   },
 } as const
