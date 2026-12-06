@@ -357,7 +357,13 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                   ancla={`tarea-${assignment.id}`}
                   extra={
                     assignment.tipo === 'diagnostico' ? (
-                      <ResultadoDelDiagnostico asignacionId={assignment.id} classroom={classroom} />
+                      esInvitado && (practicaInvitado?.quedan === 0 || practicaInvitado?.apagados.includes(classroom.id)) ? undefined : (
+                        <ResultadoDelDiagnostico
+                          asignacionId={assignment.id}
+                          classroom={classroom}
+                          alGenerar={() => setPracticaInvitado((p) => (esInvitado && p ? { ...p, quedan: Math.max(0, p.quedan - 1) } : p))}
+                        />
+                      )
                     ) : assignment.state === 'sin_intentos' && !(esInvitado && practicaInvitado?.quedan === 0) ? (
                       <PracticaExtra asignacionId={assignment.id} etiqueta={T.practicarLosMismos} />
                     ) : undefined

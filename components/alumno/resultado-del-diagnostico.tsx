@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Check, Target } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -33,8 +33,9 @@ const TOPE_DE_PREGUNTAS = 10
  * (no sólo el color). Mientras el diagnóstico está abierto el servidor no manda
  * nada y esto no dibuja nada.
  */
-export function ResultadoDelDiagnostico({ asignacionId, classroom }: { asignacionId: number; classroom: StudentClassroom }) {
+export function ResultadoDelDiagnostico({ asignacionId, classroom, alGenerar }: { asignacionId: number; classroom: StudentClassroom; alGenerar?: () => void }) {
   const sinMovimiento = useReducedMotion()
+  const idDelTitulo = useId()
   const [lectura, setLectura] = useState<Lectura | null>(null)
   const [armando, setArmando] = useState(false)
   const enCurso = useRef(false)
@@ -96,6 +97,7 @@ export function ResultadoDelDiagnostico({ asignacionId, classroom }: { asignacio
         toast({ title: T.noSePudo, description: corte ?? (respuesta.status === 403 && datos?.error ? datos.error : T.noSePudoDetalle) })
         return
       }
+      alGenerar?.()
       startQuiz(
         {
           subject: `classroom-${classroom.id}`,
@@ -121,7 +123,7 @@ export function ResultadoDelDiagnostico({ asignacionId, classroom }: { asignacio
 
   return (
     <motion.section
-      aria-label={T.titulo}
+      aria-labelledby={idDelTitulo}
       data-resultado-diagnostico=""
       className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4"
       initial={sinMovimiento ? false : { opacity: 0, y: 8 }}
@@ -129,7 +131,7 @@ export function ResultadoDelDiagnostico({ asignacionId, classroom }: { asignacio
       transition={{ duration: 0.25, ease: 'easeOut' }}
     >
       <div>
-        <h4 className="cuerpo font-semibold text-texto">{T.titulo}</h4>
+        <h4 id={idDelTitulo} className="cuerpo font-semibold text-texto">{T.titulo}</h4>
         <p className="nota text-texto-suave">{T.detalle}</p>
       </div>
       <Grupo titulo={T.bien} vacio={T.sinBien} temas={bien} marca={T.marcaBien} tono="logrado" />
