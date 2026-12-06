@@ -7,6 +7,8 @@
 
 /** Del `answer_payload`, sólo lo que eligió el alumno (el resto delata la correcta). */
 const CAMPOS_ELEGIDOS = ['selectedAnswer', 'selectedAnswers', 'selectedValue', 'selectedText', 'selectedRights', 'selectedOrder', 'selectedChoices']
+/** AQ7 · Del ensayo, la devolución del docente: no delata clave (los ensayos no tienen una). */
+const CAMPOS_DE_CORRECCION = ['estadoDeCorreccion', 'correccion']
 
 export function respuestaSinClave<T extends object>(fila: T): T {
   const f = { ...(fila as Record<string, unknown>) }
@@ -15,7 +17,7 @@ export function respuestaSinClave<T extends object>(fila: T): T {
   if ('error_explanation' in f) f.error_explanation = null
   const payload = f.answer_payload
   if (payload && typeof payload === 'object') {
-    f.answer_payload = Object.fromEntries(Object.entries(payload as Record<string, unknown>).filter(([k]) => CAMPOS_ELEGIDOS.includes(k)))
+    f.answer_payload = Object.fromEntries(Object.entries(payload as Record<string, unknown>).filter(([k]) => CAMPOS_ELEGIDOS.includes(k) || CAMPOS_DE_CORRECCION.includes(k)))
   }
   return f as T
 }

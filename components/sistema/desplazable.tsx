@@ -56,7 +56,8 @@ export function Desplazable({
         ref={ref}
         onScroll={medir}
         className={cn(
-          'max-w-full overflow-x-auto',
+          // `relative`: lo posicionado adentro (el texto `sr-only` de una tabla) se contiene en el área que se desplaza y no ensancha la página.
+          'relative max-w-full overflow-x-auto',
           etiqueta && 'rounded-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
           className,
         )}
