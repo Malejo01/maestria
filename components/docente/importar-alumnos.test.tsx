@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ImportarAlumnos } from './importar-alumnos'
+
+const pedidos: { url: string; init?: RequestInit }[] = []
+let lectura: Record<string, unknown>
+
+beforeEach(() => {
+  pedidos.length = 0
+  lectura = { existentes: ['Cami Paz'], libres: null, limite: null }
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    pedidos.push({ url, init })
+    const cuerpo = init?.method === 'POST' ? { creados: 2, saltados: [{ nombre: 'Cami Paz', motivo: 'ya_esta' }], limite: null } : lectura
+    return new Response(JSON.stringify(cuerpo), { status: 200, headers: { 'Content-Type': 'application/json' } })
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+async function abrir(props: Partial<Parameters<typeof ImportarAlumnos>[0]> = {}) {
+  const alImportar = vi.fn()
+  render(<ImportarAlumnos grupoId={4} nombreDelGrupo="Matemática 1" alImportar={alImportar} {...props} />)
+  await userEvent.click(screen.getByRole('button', { name: 'Importar una lista' }))
+  await screen.findByRole('textbox', { name: /Pegá la lista/ })
+  return alImportar
+}
+
+describe('ImportarAlumnos', () => {
+  it('muestra la vista previa con duplicados y filas vacías, e importa solo los nuevos', async () => {
+    const alImportar = await abrir()
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), {
+      target: { value: 'Ana Gómez\n\nGómez, Ana\nCami Paz\nBeto Ruiz\n' },
+    })
+    await screen.findByRole('table')
+    expect(screen.getByText('Se crean 2 alumnos.')).toBeTruthy()
+    expect(screen.getByText('1 repetido en la lista.')).toBeTruthy()
+    expect(screen.getByText('1 ya está en el grupo.')).toBeTruthy()
+    expect(screen.getByText('1 fila vacía descartada.')).toBeTruthy()
+    expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Nombre', 'Qué pasa'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 alumnos a Matemática 1' }))
+    await screen.findByText('Se crearon 2 alumnos.')
+    const post = pedidos.find((p) => p.init?.method === 'POST')!
+    expect(post.url).toBe('/api/teacher/grupos/4/importar')
+    expect(JSON.parse(String(post.init!.body))).toEqual({ nombres: ['Ana Gómez', 'Beto Ruiz'] })
+    expect(alImportar).toHaveBeenCalledWith({ creados: 2 })
+  })
+
+  it('avisa antes de importar cuando la lista pasa el cupo', async () => {
+    lectura = { existentes: [], libres: 1, limite: { error: 'x', plan: { motivo: 'sin_cupo', estado: 'gratis' } } }
+    await abrir()
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana\nBeto\nCami' } })
+    await screen.findByText(/Tu plan tiene lugar para 1 más: entran los primeros 1 de 3/)
+    expect(screen.getByRole('button', { name: 'Ver cómo sumar más lugares' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Importar 1 alumno a Matemática 1' })).toBeTruthy()
+  })
+
+  it('un archivo de Excel da el texto de «Guardalo como CSV»', async () => {
+    await abrir()
+    const entrada = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(entrada, { target: { files: [new File(['x'], 'curso.xlsx')] } })
+    await waitFor(() => expect(document.querySelector('[data-aviso-archivo]')?.textContent).toMatch(/Guardalo como CSV desde Excel/))
+  })
+
+  it('un CSV subido llena la lista', async () => {
+    await abrir()
+    const entrada = document.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(entrada, { target: { files: [new File(['nombre,curso\nAna Gómez,4A\nBeto Ruiz,4B'], 'curso.csv')] } })
+    await screen.findByText('Se crean 2 alumnos.')
+  })
+
+  it('con varios grupos deja elegir a cuál van', async () => {
+    await abrir({ otrosGrupos: [{ id: 9, name: 'Matemática 2' }] })
+    await userEvent.selectOptions(screen.getByRole('combobox'), '9')
+    await waitFor(() => expect(pedidos.some((p) => p.url === '/api/teacher/grupos/9/importar')).toBe(true))
+  })
+})
