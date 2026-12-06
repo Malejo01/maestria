@@ -1,0 +1,123 @@
+// @vitest-environment jsdom
+import { StrictMode } from 'react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { Subject } from '@/lib/types'
+
+const { tienda, revision, vivo } = vi.hoisted(() => ({
+  vivo: { generar: vi.fn(async () => {}), agregar: vi.fn(), cancelar: vi.fn(), reemplazar: vi.fn(), quitar: vi.fn(), completarFaltantes: vi.fn(), estado: 'inactivo', total: 0, preguntas: [], avisos: [], error: null, bloqueo: null },
+  tienda: { rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', startQuiz: vi.fn(), setActiveView: vi.fn() },
+  revision: vi.fn(),
+}))
+
+vi.mock('@/lib/store', () => ({
+  useAppStore: () => ({
+    selectedTopics: [{ id: 't1', name: 'Tema 1' }],
+    toggleTopic: vi.fn(),
+    setActiveView: tienda.setActiveView,
+    startQuiz: tienda.startQuiz,
+    getUsedQuestionIds: () => [],
+    addTeacherQuiz: vi.fn(),
+    updateTeacherQuiz: vi.fn(),
+    userProfile: { role: tienda.rol },
+    currentQuiz: null,
+  }),
+}))
+vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => vivo }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+vi.mock('./quiz-mode-dialog', () => ({
+  QuizModeDialog: ({ open, onSelectMode }: { open: boolean; onSelectMode: (m: 'teorico' | 'practico' | 'mixto') => void }) =>
+    open ? (
+      <div>
+        <button onClick={() => onSelectMode('teorico')}>modo teórico</button>
+        <button onClick={() => onSelectMode('mixto')}>modo mixto</button>
+      </div>
+    ) : null,
+}))
+vi.mock('@/components/docente/revision-en-vivo', () => ({
+  RevisionEnVivo: (p: unknown) => {
+    revision(p)
+    return <p>revisión abierta</p>
+  },
+}))
+vi.mock('@/components/docente/banco-de-preguntas', () => ({ ElegirDelBanco: () => null }))
+vi.mock('./share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
+vi.mock('@/components/docente/pantalla-de-limite', () => ({ DialogoDeLimite: () => null }))
+
+import { SubjectContent } from './subject-content'
+
+const subject = {
+  id: 'fisica',
+  name: 'Física',
+  source: 'teacher',
+  programId: 5,
+  units: [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Tema 1' }] }],
+} as unknown as Subject
+
+const fetchMock = vi.fn()
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  tienda.rol = 'DOCENTE'
+  fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [] }) })
+  vi.stubGlobal('fetch', fetchMock)
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('SubjectContent · AM5 parte 2', () => {
+  it('docente: «Generar» abre la revisión, con el mismo cuerpo de siempre y sin pedir nada antes', async () => {
+    render(<SubjectContent subject={subject} />)
+    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+
+    await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(vivo.generar).toHaveBeenCalledTimes(1)
+    const { fuente, cuerpoParaAgregar } = revision.mock.calls[0][0] as { fuente: { tipo: string; cuerpo: Record<string, unknown> }; cuerpoParaAgregar: unknown }
+    expect(fuente.tipo).toBe('generar')
+    expect(fuente.cuerpo).toMatchObject({ subject: 'Física', mode: 'teorico', questionCount: 10, teacherProgramId: 5 })
+    expect(cuerpoParaAgregar).toBeTruthy()
+    // Ya no hay «realizar, guardar o compartir» de entrada.
+    expect(screen.queryByText('¿Qué querés hacer?')).toBeNull()
+  })
+
+  it('docente: el mixto va en UNA llamada, con mode tal cual', async () => {
+    render(<SubjectContent subject={subject} />)
+    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo mixto' }))
+    await waitFor(() => expect(revision).toHaveBeenCalled())
+    const { fuente } = revision.mock.calls[0][0] as { fuente: { cuerpo: Record<string, unknown> } }
+    expect(fuente.cuerpo.mode).toBe('mixto')
+    expect(fuente.cuerpo.questionCount).toBe(10)
+  })
+
+  it('alumno: sigue con el camino de siempre (JSON) y no abre la revisión', async () => {
+    tienda.rol = 'ALUMNO'
+    fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: Array.from({ length: 10 }, (_, i) => ({ id: `q${i}`, question: `P${i}` })) }) })
+    render(<SubjectContent subject={subject} />)
+    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+
+    await waitFor(() => expect(tienda.startQuiz).toHaveBeenCalled())
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/generate-quiz')
+    expect((fetchMock.mock.calls[0][1] as RequestInit).headers).toEqual({ 'Content-Type': 'application/json' })
+    expect(revision).not.toHaveBeenCalled()
+  })
+
+  it('con StrictMode, la generación se pide una sola vez', async () => {
+    render(
+      <StrictMode>
+        <SubjectContent subject={subject} />
+      </StrictMode>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await waitFor(() => expect(screen.getByText('revisión abierta')).toBeTruthy())
+    expect(vivo.generar).toHaveBeenCalledTimes(1)
+    expect(vivo.agregar).not.toHaveBeenCalled()
+  })
+})

@@ -1,6 +1,6 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
-import { entrarConId, marca, responderUna, simularGeneracion } from './ayudas'
+import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
  * Tanda AA · AA4 — El registro de un docente nuevo, de punta a punta, en
@@ -168,7 +168,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   await page.goto('/teacher')
   await cerrarPaso(page, 5, 'materia-desde-pdf', leido)
 
-  // ── 6 · Un cuestionario de 5, revisado y aprobado (AB7) ─────────────────
+  // ── 6 · Un cuestionario de 5, revisado en vivo y guardado (AM5) ─────────────────
   if (!IA_REAL) await simularGeneracion(page)
   await clic(page.locator('[data-arranque="lista"]').getByRole('button', { name: /^Mostrame dónde: Armá y revisá un cuestionario/ }))
   await page.waitForURL(/seccion=tareas/)
@@ -178,18 +178,15 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   await expect(primeraUnidad).toBeVisible({ timeout: 60_000 })
   await clic(primeraUnidad)
   await clic(page.getByRole('button', { name: /^Generar cuestionario/ }))
-  await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-  await clic(page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first())
-  await clic(page.getByRole('dialog').getByRole('button', { name: 'Guardar' }))
-  // Al guardar, la app vuelve sola a la lista de tareas.
-  await expect(page.getByText('Guardadas (1)')).toBeVisible({ timeout: 120_000 })
-  await clic(page.getByRole('button', { name: 'Revisá y aprobá' }).first())
-  await expect(page.locator('[data-contador-revisadas]')).toHaveText('0 de 5 revisadas', { timeout: 30_000 })
-  await clic(page.getByRole('button', { name: 'Aprobar la pregunta 1' }))
-  await expect(page.locator('[data-contador-revisadas]')).toHaveText('1 de 5 revisadas')
-  await page.screenshot({ path: `${DIR}/06a-revisa-y-aproba.png` })
-  await clic(page.getByRole('button', { name: /Aprobar todas y mandar/ }))
-  await cerrarPaso(page, 6, 'revisa-y-aproba', IA_REAL ? 'IA real' : 'IA simulada')
+  // AM4/AM5: modo (radio) + cantidad + «Generar N preguntas»; se revisa en vivo y recién ahí se guarda.
+  await elegirYGenerar(page, 5)
+  clics += 2 // el modo y «Generar»
+  await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 120_000 })
+  await expect(page.getByRole('button', { name: 'Editar la pregunta 1' })).toBeVisible()
+  await page.screenshot({ path: `${DIR}/06a-revisa-tu-cuestionario.png` })
+  await guardarYSeguir(page, 'Asignar a un grupo')
+  clics += 2 // «Listo: guardar» y «Asignar a un grupo»
+  await cerrarPaso(page, 6, 'revisa-y-guarda', IA_REAL ? 'IA real' : 'IA simulada')
 
   // ── 7 · El mensaje para WhatsApp e invitar a 2 alumnos ──────────────────
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })

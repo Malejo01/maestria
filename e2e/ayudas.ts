@@ -47,6 +47,32 @@ export async function simularGeneracion(page: Page) {
   })
 }
 
+/** Los modos de práctica del diálogo de generar (radio «Enfoque del cuestionario»). */
+export const MODO_PRACTICO = /^(Ejercicios|Examen práctico|Práctico:)/
+
+/**
+ * AM4: en el diálogo de generar se elige el modo (radio) y la cantidad, y recién
+ * el botón «Generar N preguntas …» genera. Con el diálogo abierto (después de
+ * «Generar cuestionario»), deja al docente en «Revisá tu cuestionario» (AM5).
+ */
+export async function elegirYGenerar(page: Page, cantidad: number, modo: RegExp = MODO_PRACTICO) {
+  await page.getByRole('radio', { name: modo }).first().click()
+  await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill(String(cantidad))
+  await page.getByRole('button', { name: /^Generar \d+ preguntas?/ }).click()
+}
+
+/**
+ * AM5: con la revisión abierta, «Listo: guardar» y la acción de después
+ * («Asignar a un grupo», «Compartir» o «Probarlo yo»).
+ */
+export async function guardarYSeguir(page: Page, despues: 'Asignar a un grupo' | 'Compartir' | 'Probarlo yo') {
+  await expect(page.getByRole('heading', { name: /^Revisá tu cuestionario/ })).toBeVisible({ timeout: 120_000 })
+  const guardar = page.getByRole('button', { name: 'Listo: guardar' })
+  await expect(guardar).toBeEnabled({ timeout: 120_000 })
+  await guardar.click()
+  await page.getByRole('button', { name: despues, exact: true }).click({ timeout: 60_000 })
+}
+
 /** Las preguntas que devuelve la IA simulada. */
 export function preguntasSimuladas(cantidad = 3) {
   return Array.from({ length: cantidad }, (_, i) => ({

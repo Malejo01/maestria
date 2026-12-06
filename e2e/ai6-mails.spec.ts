@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import { firmarBaja } from '../lib/email/baja'
 import { armarMail, type DatosDeMail } from '../lib/email/plantillas'
 import { MAILS_DOCENTE } from '../lib/textos'
-import { entrarConId, preguntasSimuladas, responderUna, simularGeneracion, sqlDeStaging } from './ayudas'
+import { entrarConId, preguntasSimuladas, responderUna, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
  * BORRADOR · Tanda AI · AI6 — Los mails al docente, de punta a punta en staging.
@@ -207,13 +207,8 @@ test('3 · con materia y sin práctica, «día 5» → mandar la tarea a 2 alumn
   await page.waitForURL(/seccion=tareas/)
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-  await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first().click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
-  await expect(page.getByText('Guardadas (1)')).toBeVisible({ timeout: 120_000 })
-  await page.getByRole('button', { name: 'Revisá y aprobá' }).first().click()
-  await page.getByRole('button', { name: /Aprobar todas y mandar/ }).click()
-  await page.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }).click()
+  await elegirYGenerar(page, 5)
+  await guardarYSeguir(page, 'Asignar a un grupo')
   await page.getByRole('dialog', { name: 'Mandar la tarea' }).getByRole('button', { name: 'Mandar la tarea' }).click()
   await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
   const link = await page.getByRole('dialog').getByRole('textbox').first().inputValue()

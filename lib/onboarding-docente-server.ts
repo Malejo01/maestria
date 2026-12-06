@@ -17,8 +17,8 @@ export async function leerOnboardingDocente(teacherId: string): Promise<Onboardi
       WHERE user_id = ${teacherId} AND status = 'active'
         -- E1: la materia personal (autodidacta) no cuenta como materia del docente.
         AND COALESCE((to_jsonb(teacher_programs) ->> 'personal')::boolean, false) = false
-        -- V2: la materia de ejemplo tampoco.
-        AND COALESCE((to_jsonb(teacher_programs) ->> 'ejemplo')::boolean, false) = false
+        -- AM7b: la materia de ejemplo (AG9) SÍ cuenta, pero sólo para el paso 1: es su atajo.
+        -- Los pasos 2 a 5 siguen contando datos reales (grupos, cuestionarios y alumnos de verdad).
     ` as unknown as Promise<{ id: number; units: unknown }[]>,
     sql`
       SELECT c.id,
@@ -34,6 +34,8 @@ export async function leerOnboardingDocente(teacherId: string): Promise<Onboardi
     sql`
       SELECT COUNT(*)::int AS total FROM teacher_quizzes q
       WHERE q.user_id = ${teacherId} AND COALESCE(q.status, '') <> 'pending_share'
+        -- AM5: un borrador todavía no cuenta como «Generar y revisar»: cuenta al guardarlo (sin la 058, to_jsonb da NULL).
+        AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
         AND NOT EXISTS (SELECT 1 FROM teacher_programs p WHERE p.id = q.teacher_program_id AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false))
     ` as unknown as Promise<{ total: number }[]>,
   ])
