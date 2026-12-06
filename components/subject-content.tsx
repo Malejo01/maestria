@@ -1,7 +1,8 @@
 'use client'
+import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { contar, TIPOS_PEDIDOS, ERRORES } from '@/lib/textos'
+import { contar, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO } from '@/lib/textos'
 import { inferirArea } from '@/lib/inferir-area'
 import { sinPrefijoDeUnidad } from '@/lib/nombre-de-unidad'
 import { useRef, useState } from 'react'
@@ -95,6 +96,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
   const [expandedUnits, setExpandedUnits] = useState<Record<string, boolean>>({})
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
   const { toast } = useToast()
+  // AM5: la generación en vivo del docente. Se pide en la acción del usuario (empezarRevision), no en un efecto.
+  const vivo = useGenerarEnVivo()
   // Un 402 del plan (vencido o tope del gratis) abre la pantalla de límite en
   // vez del aviso genérico de "no se pudo generar". El ref es para saberlo en
   // el mismo turno, sin esperar el render.
@@ -335,14 +338,23 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
    * revisión y las preguntas aparecen a medida que llegan (hook de AM1).
    */
   const empezarRevision = (mode: 'teorico' | 'practico' | 'mixto', questionCount: number) => {
-    if (selectedTopics.length === 0) return
+    if (selectedTopics.length === 0) {
+      toast({ title: REVISAR_CUESTIONARIO.sinTemas })
+      return
+    }
     bloqueoRef.current = null
     // W1: las elegidas del banco van tal cual; la IA completa las que faltan.
     const delBanco = [...bancoElegidas.values()].map((p) => p.pregunta).slice(0, questionCount) as unknown as Question[]
     delBancoRef.current = delBanco as unknown as Record<string, unknown>[]
     const faltan = cuantasGenerar(questionCount, delBanco.length)
     const base = cuerpoDeGeneracion(datosDelPedido(mode, 1))
-    setRevision({ cuerpo: faltan === 0 ? null : { ...base, questionCount: faltan }, base, delBanco, mode })
+    const cuerpo = faltan === 0 ? null : { ...base, questionCount: faltan }
+    setRevision({ cuerpo, base, delBanco, mode })
+    if (cuerpo) {
+      void vivo.generar(cuerpo)
+      // W1: las del banco van tal cual, una sola vez (generar() ya dejó el estado en blanco).
+      for (const pregunta of delBanco) vivo.agregar(pregunta)
+    }
   }
 
   const datosDelPedido = (mode: 'teorico' | 'practico' | 'mixto', questionCount: number) => {
@@ -475,6 +487,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
     return (
       <>
         <RevisionEnVivo
+          vivo={vivo}
           fuente={{
             tipo: 'generar',
             cuerpo: revision.cuerpo,
@@ -488,6 +501,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
           cuerpoParaAgregar={revision.base}
           alCerrar={() => setRevision(null)}
           alCrearBorrador={(quiz) => addTeacherQuiz(quiz)}
+          alCambiar={(quiz) => updateTeacherQuiz(quiz.id, quiz)}
           alGuardar={(quiz) => updateTeacherQuiz(quiz.id, { ...quiz, borrador: false })}
           alBloquear={(bloqueo) => {
             bloqueoRef.current = bloqueo

@@ -1,6 +1,7 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
@@ -10,6 +11,9 @@ import { EditorDePregunta, VistaDePregunta } from '@/components/teacher-quiz-rev
 import { puedeCompletar, type EstadoDeLaRevision } from '@/lib/borrador-docente'
 import { REVISAR_CUESTIONARIO as T } from '@/lib/textos'
 import type { Question } from '@/lib/types'
+
+/** Cuánto se espera sin preguntas nuevas para anunciar cuántas llegaron. */
+export const ESPERA_DEL_ANUNCIO_MS = 1500
 
 export interface PreguntaEnRevision {
   /** Estable: con él funcionan editar y rehacer antes de guardar. */
@@ -38,6 +42,8 @@ export interface RevisarCuestionarioProps {
   agregando?: boolean
   /** Avisos que acompañan (tipos que no salieron, guardado sin borrador…). */
   avisos?: string[]
+  /** El borrador no se pudo crear: se ofrece «Probar de nuevo». */
+  onReintentarBorrador?: () => void
   despuesDeGuardar?: { onAsignar: () => void; onCompartir: () => void; onProbar: () => void }
 }
 
@@ -63,6 +69,7 @@ export function RevisarCuestionario({
   rehaciendo = [],
   agregando = false,
   avisos = [],
+  onReintentarBorrador,
   despuesDeGuardar,
 }: RevisarCuestionarioProps) {
   const [editandoId, setEditandoId] = useState<string | null>(null)
@@ -71,6 +78,24 @@ export function RevisarCuestionario({
   const refDelPie = useBarraDeAccion()
 
   const llegaron = preguntas.length
+
+  // Al abrir, el foco va al título: quien usa teclado o lector de pantalla sabe dónde está.
+  const refDelTitulo = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    refDelTitulo.current?.focus()
+  }, [])
+
+  // Lo que se anuncia: «Llegaron N de M», agrupado (no pregunta por pregunta).
+  const [anuncio, setAnuncio] = useState('')
+  useEffect(() => {
+    const texto = T.llegaron(llegaron, total)
+    if (estado !== 'generando') {
+      setAnuncio(texto)
+      return
+    }
+    const espera = setTimeout(() => setAnuncio(texto), ESPERA_DEL_ANUNCIO_MS)
+    return () => clearTimeout(espera)
+  }, [llegaron, total, estado])
   const esqueletos = estado === 'generando' ? Math.max(0, total - llegaron) : 0
   const guardado = Boolean(despuesDeGuardar)
 
@@ -87,7 +112,12 @@ export function RevisarCuestionario({
   return (
     <section aria-label={titulo} className="min-w-0 space-y-4 pb-28">
       <header className="space-y-1">
-        <h2 className="titulo-l text-texto">{T.titulo(total)}</h2>
+        <h2 ref={refDelTitulo} tabIndex={-1} className="titulo-l text-texto outline-none">
+          {T.titulo(total)}
+        </h2>
+        <p role="status" className="sr-only">
+          {anuncio}
+        </p>
         <p className="cuerpo-s text-texto-suave">{titulo}</p>
         {estado === 'generando' && <p className="nota text-texto-suave">{T.generando(llegaron, total)}</p>}
         {estado === 'cortado' && (
@@ -165,10 +195,12 @@ export function RevisarCuestionario({
 
         {esqueletos > 0 && (
           <li className="list-none">
-            <ZonaDeCarga etiqueta={T.generando(llegaron, total)} className="space-y-3">
+            <ZonaDeCarga etiqueta={T.armandoTodo} className="space-y-3">
               {Array.from({ length: esqueletos }, (_, i) => (
                 <div key={i} data-esqueleto className="min-w-0 space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-                  <p className="cuerpo-s text-texto-suave">{T.armando(llegaron + i + 1, total)}</p>
+                  <p aria-hidden="true" className="cuerpo-s text-texto-suave">
+                    {T.armando(llegaron + i + 1, total)}
+                  </p>
                   <Esqueleto className="h-4 w-4/5" />
                   <Esqueleto className="h-4 w-3/5" />
                 </div>
@@ -181,6 +213,12 @@ export function RevisarCuestionario({
       {!guardado && estado !== 'generando' && (
         <Boton variante="secundario" disabled={agregando} onClick={onAgregar}>
           {agregando ? T.agregando : T.agregar}
+        </Boton>
+      )}
+
+      {onReintentarBorrador && (
+        <Boton variante="secundario" onClick={onReintentarBorrador}>
+          {T.probarDeNuevo}
         </Boton>
       )}
 
@@ -202,17 +240,26 @@ export function RevisarCuestionario({
           </div>
         </div>
       ) : (
-        <div
-          ref={refDelPie}
-          data-pie-de-revision
-          className="fixed inset-x-0 bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] z-30 border-t border-borde bg-superficie-tarjeta p-4"
-        >
-          <div className="mx-auto max-w-3xl">
-            <Boton ancho disabled={guardando || estado === 'generando' || llegaron === 0} onClick={onGuardar}>
-              {guardando ? T.guardando : T.guardar}
-            </Boton>
-          </div>
-        </div>
+        // En el <body>: un ancestro con `transform` (una animación de entrada) haría que `fixed` se ancle a él y no a la pantalla.
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            ref={refDelPie}
+            data-pie-de-revision
+            className="fixed inset-x-0 bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] z-30 border-t border-borde bg-superficie-tarjeta p-4"
+          >
+            <div className="mx-auto max-w-3xl">
+              <Boton
+                ancho
+                disabled={guardando || estado === 'generando' || llegaron === 0 || rehaciendo.length > 0 || agregando}
+                onClick={onGuardar}
+              >
+                {guardando ? T.guardando : T.guardar}
+              </Boton>
+            </div>
+          </div>,
+          document.body,
+        )
       )}
     </section>
   )

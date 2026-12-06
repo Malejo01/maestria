@@ -3678,6 +3678,7 @@ export const BORRADOR = {
   seguirRevisando: 'Seguir revisando',
   /** El 409 de asignar, compartir o duplicar un borrador. */
   noSePuede: 'Este cuestionario todavía es un borrador. Revisalo y tocá «Listo: guardar» antes de asignarlo, compartirlo o duplicarlo.',
+  noSePudoAbrir: 'No pudimos abrir el borrador. Probá de nuevo.',
   noSePudoSaber: 'No pudimos comprobar si el cuestionario está listo. Probá de nuevo en unos instantes.',
   noSePudoGuardar: 'No se pudo dejar el cuestionario listo. Probá de nuevo.',
 } as const
@@ -3689,6 +3690,10 @@ export const REVISAR_CUESTIONARIO = {
   correcta: 'Respuesta correcta marcada',
   editar: 'Editar',
   rehacer: 'Rehacer',
+  llegaron: (cuantas: number, total: number) => `Llegaron ${cuantas} de ${total} preguntas.`,
+  armandoTodo: 'Armando tu cuestionario…',
+  probarDeNuevo: 'Probar de nuevo',
+  sinTemas: 'Elegí al menos un tema para generar el cuestionario.',
   rehaciendo: 'Rehaciendo…',
   borrar: 'Borrar',
   agregando: 'Agregando…',

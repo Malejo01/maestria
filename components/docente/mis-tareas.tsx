@@ -31,6 +31,8 @@ import { contarMarcadas } from '@/lib/corregir-tipos'
 import { guardarPreguntas } from '@/lib/guardar-preguntas'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
 import { BORRADOR, CORREGIR_TIPOS } from '@/lib/textos'
+import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
+import { useAppStore } from '@/lib/store'
 import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
 import type { TeacherQuiz } from '@/lib/types'
@@ -119,6 +121,22 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 
   /** AM5: el borrador que se retoma con «Seguir revisando». */
   const [retomando, setRetomando] = useState<TeacherQuiz | null>(null)
+  const [abriendoBorrador, setAbriendoBorrador] = useState<number | null>(null)
+  const vivo = useGenerarEnVivo()
+
+  // Se pide el cuestionario a la base antes de mostrarlo: la lista puede traer datos viejos de esta sesión.
+  async function seguirRevisando(quiz: TeacherQuiz) {
+    setAbriendoBorrador(quiz.id)
+    const res = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${quiz.id}`)
+    setAbriendoBorrador(null)
+    if ('error' in res) {
+      toast({ variant: 'destructive', title: BORRADOR.noSePudoAbrir, description: res.error })
+      return
+    }
+    const fresco = tareaDesdeFila(res.data.quiz)
+    useAppStore.getState().updateTeacherQuiz(fresco.id, { ...fresco, borrador: Boolean(fresco.borrador) })
+    setRetomando({ ...fresco, borrador: Boolean(fresco.borrador) })
+  }
 
   // N2: corregir en lote las preguntas cuyo tipo no encaja con la consigna.
   const { toast } = useToast()
@@ -191,6 +209,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 
             {retomando ? (
               <RevisionEnVivo
+                vivo={vivo}
                 fuente={{ tipo: 'borrador', quiz: retomando }}
                 resolverMateria={async () => retomando.teacherProgramId}
                 cuerpoParaAgregar={cuerpoParaAgregarAlBorrador(
@@ -198,9 +217,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   teacherPrograms.find((p) => p.id === retomando.teacherProgramId),
                 )}
                 alCerrar={() => setRetomando(null)}
-                alGuardar={(guardado) =>
-                  setTeacherQuizzes(teacherQuizzes.map((q) => (q.id === guardado.id ? { ...q, ...guardado, borrador: false } : q)))
-                }
+                alCambiar={(cambiado) => useAppStore.getState().updateTeacherQuiz(cambiado.id, cambiado)}
+                alGuardar={(guardado) => useAppStore.getState().updateTeacherQuiz(guardado.id, { ...guardado, borrador: false })}
                 alBloquear={setBloqueoPlan}
                 alAsignar={(guardado) => {
                   setRetomando(null)
@@ -287,7 +305,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 
                       {/* AM5: un borrador no se manda ni se comparte: se sigue revisando. */}
                       {quiz.borrador ? (
-                        <Boton className="self-start" onClick={() => setRetomando(quiz)}>
+                        <Boton className="self-start" disabled={abriendoBorrador === quiz.id} onClick={() => void seguirRevisando(quiz)}>
                           {BORRADOR.seguirRevisando}
                         </Boton>
                       ) : (
