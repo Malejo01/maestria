@@ -1,4 +1,4 @@
-﻿import { getTeacherViewer } from '@/lib/auth-session'
+﻿import { leerDocente } from '@/lib/docente-de-quizzes'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import type { Question, TeacherQuizStatus } from '@/lib/types'
@@ -35,7 +35,10 @@ interface TeacherQuizRow {
 }
 
 export async function GET(req: Request) {
-  const teacher = await getTeacherViewer()
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
+    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  }
   if (!teacher) {
     return NextResponse.json({ quizzes: [] })
   }
@@ -94,7 +97,10 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const teacher = await getTeacherViewer()
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
+    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden guardar cuestionarios' }, { status: 403 })
   }
@@ -186,7 +192,7 @@ export async function POST(req: Request) {
     let borrador = false
     if (body?.borrador === true) {
       try {
-        borrador = await marcarBorrador(Number(rows[0].id), userId, true)
+        borrador = (await marcarBorrador(Number(rows[0].id), userId, true)) === 'hecho'
       } catch (error) {
         await sql`DELETE FROM teacher_quizzes WHERE id = ${Number(rows[0].id)} AND user_id = ${userId}`
         throw error

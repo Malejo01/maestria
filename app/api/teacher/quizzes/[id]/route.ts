@@ -1,9 +1,9 @@
-﻿import { getTeacherViewer } from '@/lib/auth-session'
+﻿import { leerDocente } from '@/lib/docente-de-quizzes'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { getQuizImpact } from '@/lib/teacher-quizzes-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { cuestionarioEsBorrador, marcarBorrador, respuestaDeBorrador } from '@/lib/borrador-docente-server'
+import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -34,7 +34,10 @@ async function heredarDiagnostico(originalId: number, copiaId: number): Promise<
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const teacher = await getTeacherViewer()
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
+    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden ver este recurso' }, { status: 403 })
   }
@@ -71,7 +74,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const teacher = await getTeacherViewer()
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
+    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden editar cuestionarios' }, { status: 403 })
   }
@@ -114,6 +120,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // de la UI es cortesía, la garantía tiene que estar del lado del servidor.
     // Y nunca es automático — se responde 409 con el detalle para que el
     // docente decida, que es exactamente lo que pidió el pedido.
+    // AM5: un borrador no se manda a compartir (`pending_share`): primero «Listo: guardar».
+    if (body?.status === 'pending_share') {
+      const freno = await frenoPorBorrador(quizId, userId)
+      if (freno) return freno
+    }
+
     const cambianLasPreguntas = Array.isArray(body?.questions)
     const strategy = body?.strategy === 'copy' ? 'copy' : 'in_place'
 
@@ -188,7 +200,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // guardado (y quizá asignado) no vuelve a ser borrador por un PATCH.
     let borrador: string | null = null
     if (body?.borrador === false) {
-      await marcarBorrador(quizId, userId, false)
+      if ((await marcarBorrador(quizId, userId, false)) === 'ninguna') {
+        return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      }
     } else {
       borrador = (await cuestionarioEsBorrador(quizId, userId)) ? 'true' : null
     }
@@ -204,7 +218,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const teacher = await getTeacherViewer()
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
+    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden eliminar cuestionarios' }, { status: 403 })
   }
@@ -238,7 +255,10 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const teacher = await getTeacherViewer()
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
+    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden duplicar cuestionarios' }, { status: 403 })
   }
@@ -271,7 +291,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const source = sourceRows[0]
 
     // AM5: un borrador no se duplica; primero se guarda.
-    if (await cuestionarioEsBorrador(quizId, userId)) return respuestaDeBorrador()
+    const freno = await frenoPorBorrador(quizId, userId)
+    if (freno) return freno
 
     const newRows = await sql`
       INSERT INTO teacher_quizzes (

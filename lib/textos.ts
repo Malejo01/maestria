@@ -3699,6 +3699,7 @@ export const BORRADOR = {
   seguirRevisando: 'Seguir revisando',
   /** El 409 de asignar, compartir o duplicar un borrador. */
   noSePuede: 'Este cuestionario todavía es un borrador. Revisalo y tocá «Listo: guardar» antes de asignarlo, compartirlo o duplicarlo.',
+  noSePudoSaber: 'No pudimos comprobar si el cuestionario está listo. Probá de nuevo en unos instantes.',
   noSePudoGuardar: 'No se pudo dejar el cuestionario listo. Probá de nuevo.',
 } as const
 

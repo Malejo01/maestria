@@ -4,7 +4,7 @@ const { sqlMock, getTeacherViewer, getOwnedClassroom, estado } = vi.hoisted(() =
   sqlMock: vi.fn(),
   getTeacherViewer: vi.fn(),
   getOwnedClassroom: vi.fn(),
-  estado: { hayColumna: true, borrador: 'true' as string | null },
+  estado: { hayColumna: true, falla: false, borrador: 'true' as string | null },
 }))
 
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
@@ -30,12 +30,16 @@ beforeEach(() => {
   olvidarLa058()
   estado.hayColumna = true
   estado.borrador = 'true'
+  estado.falla = false
   getTeacherViewer.mockResolvedValue({ id: 'docente', email: 'd@example.com' })
   getOwnedClassroom.mockResolvedValue({ id: 9, teacher_program_id: 31, status: 'active' })
   sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
     const q = partes.join('?')
     if (q.includes('information_schema.columns')) return [{ marca: estado.hayColumna }]
-    if (q.includes("->> 'borrador'")) return [{ borrador: estado.borrador }]
+    if (q.includes("->> 'borrador'")) {
+      if (estado.falla) throw new Error('caída')
+      return [{ borrador: estado.hayColumna ? estado.borrador : null }]
+    }
     if (q.includes('FROM teacher_programs')) return [{ subject_name: 'Física', units: [{ id: 'u1' }] }]
     if (q.includes('FROM teacher_quizzes')) return [{ id: 4, teacher_program_id: 31 }]
     if (q.includes('INSERT INTO classroom_assignments')) return [{ id: 50 }]
@@ -55,6 +59,13 @@ describe('POST assignments · AM5: un borrador no se asigna', () => {
     estado.borrador = 'false'
     const res = await pedir()
     expect(res.status).not.toBe(409)
+  })
+
+  it('si no se pudo saber si es borrador: 503 y no asigna', async () => {
+    estado.falla = true
+    const res = await pedir()
+    expect(res.status).toBe(503)
+    expect(textos().some((q) => q.includes('INSERT INTO classroom_assignments'))).toBe(false)
   })
 
   it('sin la 058 (válvula): se asigna como antes', async () => {

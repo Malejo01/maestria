@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { cuestionarioEsBorrador, respuestaDeBorrador } from '@/lib/borrador-docente-server'
+import { frenoPorBorrador } from '@/lib/borrador-docente-server'
 import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -99,7 +99,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     // AM5: un borrador no se asigna: primero «Listo: guardar».
-    if (await cuestionarioEsBorrador(teacherQuizId, teacher.id)) return respuestaDeBorrador()
+    const freno = await frenoPorBorrador(teacherQuizId, teacher.id)
+    if (freno) return freno
 
     // An aula hands out one subject; assigning a quiz from a different program
     // would show students topics that aren't in their temario.

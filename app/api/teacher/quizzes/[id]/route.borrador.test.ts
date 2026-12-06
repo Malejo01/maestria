@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { sqlMock, estado } = vi.hoisted(() => ({ sqlMock: vi.fn(), estado: { hayColumna: true, borrador: 'true' as string | null } }))
+const { sqlMock, estado, getViewer, getTeacherViewer } = vi.hoisted(() => ({
+  sqlMock: vi.fn(),
+  estado: { hayColumna: true, borrador: 'true' as string | null, hayFila: true },
+  getViewer: vi.fn(),
+  getTeacherViewer: vi.fn(),
+}))
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
-vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'doc', email: 'd@x.com' }) }))
+vi.mock('@/lib/auth-session', () => ({ getViewer, getTeacherViewer }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/teacher-quizzes-server', () => ({ getQuizImpact: async () => ({ assignments: [], totalAttempts: 0, totalStudents: 0, requiresDecision: false }) }))
 
@@ -19,11 +24,14 @@ beforeEach(() => {
   olvidarLa058()
   estado.hayColumna = true
   estado.borrador = 'true'
+  estado.hayFila = true
+  getViewer.mockResolvedValue({ id: 'doc', email: 'd@x.com', isGuest: false })
+  getTeacherViewer.mockResolvedValue({ id: 'doc', email: 'd@x.com' })
   sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
     const q = partes.join('?')
     if (q.includes('information_schema.columns')) return [{ marca: estado.hayColumna }]
     if (q.includes("->> 'borrador'")) return [{ borrador: estado.borrador }]
-    if (q.includes('SET borrador')) return []
+    if (q.includes('SET borrador')) return estado.hayFila ? [{ id: 5 }] : []
     if (q.includes('UPDATE teacher_quizzes')) return [{ ...existente }]
     if (q.includes('FROM teacher_quizzes')) return [existente]
     return []
@@ -59,6 +67,37 @@ describe('PATCH /api/teacher/quizzes/[id] · AM5', () => {
     const res = await patch({ questions: [{ id: 'q1' }], borrador: false })
     expect(res.status).toBe(200)
     expect(textos().some((q) => q.includes('SET borrador'))).toBe(false)
+  })
+})
+
+describe('PATCH · más reglas del borrador', () => {
+  it('un borrador no pasa a pending_share: 409', async () => {
+    const res = await patch({ status: 'pending_share' })
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe(BORRADOR.noSePuede)
+  })
+
+  it('si «Listo: guardar» no tocó ninguna fila del docente: 404', async () => {
+    estado.hayFila = false
+    const res = await patch({ borrador: false })
+    expect(res.status).toBe(404)
+  })
+
+  it('si no se pudo saber si es borrador: 503, no «no es borrador»', async () => {
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      if (q.includes("->> 'borrador'")) throw new Error('caída')
+      return [existente]
+    })
+    expect((await patch({ status: 'pending_share' })).status).toBe(503)
+  })
+
+  it('sin sesión 401, sin ser docente 403', async () => {
+    getViewer.mockResolvedValue(null)
+    expect((await patch({})).status).toBe(401)
+    getViewer.mockResolvedValue({ id: 'a', isGuest: false })
+    getTeacherViewer.mockResolvedValue(null)
+    expect((await patch({})).status).toBe(403)
   })
 })
 

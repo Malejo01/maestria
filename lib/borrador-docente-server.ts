@@ -40,20 +40,42 @@ export function olvidarLa058(): void {
   sinColumnaDesde = 0
 }
 
-/** ¿Ese cuestionario del docente sigue siendo un borrador? Sin la 058, nunca. */
+/**
+ * ¿Ese cuestionario del docente sigue siendo un borrador? Falla CERRADO: no usa la
+ * válvula (to_jsonb(q) ->> 'borrador' es NULL sin la columna, así que es seguro sin la
+ * 058) y, si la consulta falla, el error sube: «no pude saberlo» no es «no es borrador».
+ */
 export async function cuestionarioEsBorrador(quizId: number, userId: string): Promise<boolean> {
-  if (!(await tieneLa058())) return false
   const filas = (await sql`
     SELECT to_jsonb(q) ->> 'borrador' AS borrador FROM teacher_quizzes q WHERE id = ${quizId} AND user_id = ${userId} LIMIT 1
   `) as { borrador: string | null }[]
   return esBorrador(filas[0]?.borrador)
 }
 
-/** Marca (o desmarca) el borrador. Devuelve false si no hay 058 y no se hizo nada. */
-export async function marcarBorrador(quizId: number, userId: string, valor: boolean): Promise<boolean> {
-  if (!(await tieneLa058())) return false
-  await sql`UPDATE teacher_quizzes SET borrador = ${valor}, updated_at = NOW() WHERE id = ${quizId} AND user_id = ${userId}`
-  return true
+/**
+ * Marca (o desmarca) el borrador. 'sin058': no hay columna y no se hizo nada;
+ * 'ninguna': no había ningún cuestionario de ese docente; 'hecho': se escribió.
+ */
+export async function marcarBorrador(quizId: number, userId: string, valor: boolean): Promise<'sin058' | 'ninguna' | 'hecho'> {
+  if (!(await tieneLa058())) return 'sin058'
+  const filas = (await sql`
+    UPDATE teacher_quizzes SET borrador = ${valor}, updated_at = NOW() WHERE id = ${quizId} AND user_id = ${userId} RETURNING id
+  `) as { id: number }[]
+  return filas.length > 0 ? 'hecho' : 'ninguna'
+}
+
+/** El 503 de cuando no se pudo saber si es un borrador. */
+export function respuestaDeNoSePudoSaber(): NextResponse {
+  return NextResponse.json({ error: BORRADOR.noSePudoSaber }, { status: 503 })
+}
+
+/** Para asignar, duplicar y compartir: la respuesta que frena (409 borrador, 503 sin saber) o null. */
+export async function frenoPorBorrador(quizId: number, userId: string): Promise<NextResponse | null> {
+  try {
+    return (await cuestionarioEsBorrador(quizId, userId)) ? respuestaDeBorrador() : null
+  } catch {
+    return respuestaDeNoSePudoSaber()
+  }
 }
 
 /** El 409 de asignar, compartir o duplicar un borrador. */

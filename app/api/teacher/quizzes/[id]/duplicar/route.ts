@@ -3,7 +3,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
 import { preguntasDeLaCopia, tituloDeCopia } from '@/lib/duplicar-tarea'
 import { captureRouteFailure } from '@/lib/observability'
-import { cuestionarioEsBorrador, respuestaDeBorrador } from '@/lib/borrador-docente-server'
+import { frenoPorBorrador } from '@/lib/borrador-docente-server'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,7 +24,8 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
     `) as Record<string, unknown>[]
     if (!original) return NextResponse.json({ error: 'Esa tarea no es tuya' }, { status: 404 })
     // AM5: un borrador no se duplica; primero se guarda.
-    if (await cuestionarioEsBorrador(id, teacher.id)) return respuestaDeBorrador()
+    const freno = await frenoPorBorrador(id, teacher.id)
+    if (freno) return freno
     const titulos = (await sql`
       SELECT title FROM teacher_quizzes WHERE user_id = ${teacher.id} AND teacher_program_id = ${original.teacher_program_id}
     `) as { title: string }[]
