@@ -50,3 +50,23 @@ describe('armado en papel con textos repetidos (AQ5)', () => {
   })
   it('letra', () => expect(letra(0)).toBe('A'))
 })
+
+// Valores de referencia calculados con lib/examen-ab.ts de antes de AQ5 (origin/tanda-aq/integracion):
+// las hojas ya impresas tienen que reproducirse igual con la misma semilla.
+const DEFINICIONES: Record<string, unknown>[] = [
+  { type: 'multiple_choice', question: 'q', options: ['a', 'b', 'c', 'd'], correctAnswer: 2 },
+  { type: 'multiple_response', question: 'q', options: ['a', 'b', 'c', 'd'], correctAnswers: [0, 3] },
+  { type: 'matching', question: 'q', pairs: [{ left: 'a', right: '1' }, { left: 'b', right: '2' }, { left: 'c', right: '3' }, { left: 'd', right: '4' }], distractors: ['5'] },
+  { type: 'ordering', question: 'q', items: ['uno', 'dos', 'tres', 'cuatro', 'cinco'] },
+  { type: 'gapselect', question: 'q', text: 'x [[1]] y [[2]]', choices: ['p', 'q', 'r'] },
+]
+const REFERENCIA = [{"papel":{"forma":"opciones","opciones":["c","a","b","d"],"varias":false},"correcta":"A. c"},{"papel":{"forma":"opciones","opciones":["d","c","b","a"],"varias":true},"correcta":"A) d · D) a"},{"papel":{"forma":"unir","izquierda":["d","c","b","a"],"derecha":["2","4","5","1","3"]},"correcta":"1 → B · 2 → E · 3 → A · 4 → D"},{"papel":{"forma":"ordenar","pasos":["cinco","tres","cuatro","uno","dos"]},"correcta":"D → E → B → C → A"},{"papel":{"forma":"huecos","texto":"x (1) __________ y (2) __________","banco":["p","r","q"]},"correcta":"(1) p · (2) q"}]
+
+describe('permutaciones de referencia (AQ5)', () => {
+  DEFINICIONES.forEach((def, i) => {
+    it('examen A, pregunta ' + (i + 1) + ' (' + String(def.type) + '): igual que antes del cambio', () => {
+      const p = preguntaEnTema(def, i + 1, 'ref:A:' + i)
+      expect({ papel: p.papel, correcta: p.correcta }).toEqual(REFERENCIA[i])
+    })
+  })
+})

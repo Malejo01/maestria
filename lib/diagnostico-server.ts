@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { tipoPorTitulo } from '@/lib/diagnostico-alumnos'
 import { preguntasAEvitar } from '@/lib/valoraciones-server'
 import { etiquetaDeMateriaDe } from '@/lib/etiqueta-materia-server'
 import { invitacionDe } from '@/lib/alumnos-docente'
@@ -262,9 +263,9 @@ export async function guardarParaAprobar(params: {
   titulo?: string
 }): Promise<number> {
   const { teacherId, diagnostico, materia, etiqueta, cuestionario, preguntas, titulo } = params
-  // AQ5: un título propio del docente es una práctica; con la 062 se guarda, sin ella se sigue leyendo del título.
+  // AQ5: con la 062 se guarda la variante con la misma regla del título (la del relleno); sin ella se sigue leyendo del título.
   if (await tieneLa062()) {
-    const variante = titulo?.trim() ? 'practica' : 'diagnostico'
+    const variante = tipoPorTitulo([tituloDeCuestionario(etiqueta ?? materia, cuestionario, titulo)])
     const conVariante = (await sql`
       INSERT INTO teacher_quizzes (
         user_id, teacher_program_id, title, subject_name, mode, status, selected_topics,

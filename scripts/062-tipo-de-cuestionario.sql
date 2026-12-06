@@ -19,5 +19,5 @@
 ALTER TABLE teacher_quizzes ADD COLUMN IF NOT EXISTS variante TEXT;
 
 UPDATE teacher_quizzes
-SET variante = CASE WHEN btrim(title) = '' OR title ~* '^\s*diagn[oó]stico' THEN 'diagnostico' ELSE 'practica' END
+SET variante = CASE WHEN btrim(title, E' \t\r\n') = '' OR title ~* '^[[:space:]]*diagn[oOóÓ]stico' THEN 'diagnostico' ELSE 'practica' END
 WHERE diagnostico_id IS NOT NULL AND variante IS NULL;

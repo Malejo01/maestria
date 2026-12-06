@@ -22,6 +22,12 @@ async function heredarDiagnostico(originalId: number, copiaId: number): Promise<
       RETURNING c.tipo, c.diagnostico_id
     `) as { tipo: string; diagnostico_id: number | null }[]
     if (filas[0]?.diagnostico_id !== null && filas[0]?.diagnostico_id !== undefined) {
+      // AQ5: la copia también hereda la `variante` (062). Sin la columna (42703) no pasa nada: queda el título.
+      try {
+        await sql`UPDATE teacher_quizzes c SET variante = o.variante FROM teacher_quizzes o WHERE c.id = ${copiaId} AND o.id = ${originalId}`
+      } catch (error) {
+        if ((error as { code?: string })?.code !== '42703') throw error
+      }
       await sql`UPDATE teacher_quizzes SET diagnostico_id = NULL WHERE id = ${originalId}`
       await sql`UPDATE diagnostico_resultados_impresos SET teacher_quiz_id = ${copiaId} WHERE teacher_quiz_id = ${originalId}`
     }
