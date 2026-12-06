@@ -1,5 +1,6 @@
 'use client'
 
+import { useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { SubjectContent } from '@/components/subject-content'
 import { Card } from '@/components/ui/card'
@@ -39,6 +40,8 @@ import { esMateriaPendiente } from '@/lib/materia-pendiente'
  * temario se rehace en el bloque 4 del rediseño.
  */
 export function MisMaterias({ panel }: { panel: PanelDocente }) {
+  // AN2: la demo ilumina la tarjeta de la materia de ejemplo, no la primera que haya.
+  const ejemplos = useMateriaDeEjemplo()
   const {
     dismissOnboarding,
     selectedSubject,
@@ -135,6 +138,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             de «Crear» elegir la materia es el clic (y conserva aria-pressed). */}
         <button
           type="button"
+          data-recorrido={ejemplos?.ejemplos?.some((e) => e.materiaId === program.id) ? 'materia' : undefined}
           className="absolute inset-0 z-0 cursor-pointer rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
           {...(alClic === 'elegir' ? { 'aria-pressed': isSelected } : { 'aria-haspopup': 'dialog' as const })}
           aria-label={alClic === 'elegir' ? MIS_MATERIAS.elegir(program.subjectName) : MIS_MATERIAS.verDetalle(program.subjectName)}
@@ -259,7 +263,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         {teacherSection === 'materias' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => setShowCreateWizard(true)} className="rounded-xl font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : undefined}>
+              <Button onClick={() => setShowCreateWizard(true)} className="rounded-xl font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
                 <Plus className="w-4 h-4 mr-2" />
                 {MIS_MATERIAS.crearMateria}
               </Button>

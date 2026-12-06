@@ -328,6 +328,7 @@ export function PaginaDelGrupo({
               key={p}
               href={rutaDePestana(grupo.id, p, new URLSearchParams(consulta?.toString() ?? ''))}
               scroll={false}
+              data-recorrido={`grupo-${p}`}
               aria-current={pestana === p ? 'page' : undefined}
               className={cn(
                 'cuerpo-s -mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold',

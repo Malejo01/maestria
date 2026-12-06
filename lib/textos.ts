@@ -2815,7 +2815,6 @@ export const ETIQUETA_DE_TAREA = {
 /** AG3 · El inicio del docente: lo urgente de hoy y los accesos directos. */
 export const INICIO_DOCENTE = {
   titulo: 'Para hoy',
-  accesosEtiqueta: 'Lo que más usás',
   examen: { boton: 'Armar práctica', etiqueta: (nombre: string) => `Armar práctica para ${nombre}` },
   sinAprobar: {
     texto: (n: number) => (n === 1 ? 'Tenés 1 tarea sin aprobar.' : `Tenés ${n} tareas sin aprobar.`),
@@ -2834,10 +2833,28 @@ export const INICIO_DOCENTE = {
     boton: 'Ver avisos',
     etiqueta: (n: number) => `Ver avisos sin leer (${n})`,
   },
-  accesos: {
-    agregarAlumno: 'Agregar alumno',
-    armarTarea: 'Armar una tarea',
-    misMaterias: 'Mis materias',
+} as const
+
+/** AN3 · La primera pantalla del docente: cuatro accesos grandes y el buscador. */
+export const ACCESOS_GRANDES = {
+  etiqueta: 'Lo que más usás',
+  generar: 'Generar',
+  agregarAlumno: 'Agregar alumno',
+  misTareas: 'Mis tareas',
+  misAlumnos: 'Mis alumnos',
+  misCursos: 'Mis cursos',
+  /** El plegable de «Tus primeros pasos» cuando la lista sigue incompleta. */
+  primerosPasos: {
+    mostrar: 'Tus primeros pasos',
+    /** «Tus primeros pasos · 1 de 5»: lo que se ve en el botón plegado. */
+    conteo: (hechos: number, total: number) => `Tus primeros pasos · ${hechos} de ${total}`,
+    detalle: 'Ver la guía',
+    ocultar: 'Ocultar la guía',
+  },
+  buscador: {
+    cargando: 'Cargando tus alumnos…',
+    fallo: 'No pudimos cargar tus alumnos.',
+    reintentar: 'Reintentar',
   },
 } as const
 
@@ -3865,4 +3882,38 @@ export const COMO_HAGO = {
   preguntaLarga: (max: number) => `Escribí una pregunta más corta (hasta ${max} letras).`,
   soloDocentes: 'El buscador de ayuda es para docentes.',
   paraEscribir: 'Hasta 300 letras',
+} as const
+
+/** AN2 · La demo guiada con datos de ejemplo. */
+export const DEMO = {
+  /** El ítem del menú de la cuenta. */
+  menu: 'Ver la demo',
+  menuDetalle: 'Un paseo de 2 minutos con datos de ejemplo',
+  oferta: {
+    titulo: 'Mirá cómo funciona en 2 minutos',
+    detalle: 'Armamos una materia de ejemplo con alumnos ficticios que ya hicieron una tarea. Te mostramos, botón por botón, qué hacés vos. No cuenta para tu plan ni le llega nada a nadie, y la borrás con un clic.',
+    ver: 'Ver la demo',
+    armando: 'Armando el ejemplo…',
+    ahoraNo: 'Ahora no',
+    noSePudo: 'No pudimos armar la demo ahora. Probá de nuevo en un rato.',
+  },
+  /** Lo que se ve cuando la demo ya empezó: seguir con lo propio o limpiar. */
+  fin: {
+    titulo: 'Tu demo está lista',
+    detalle: 'Los datos de ejemplo siguen ahí por si querés volver a mirarlos. Cuando quieras, empezá con tu materia.',
+    conTuMateria: 'Ahora con tu materia',
+    borrar: 'Borrar los datos de ejemplo',
+    borrando: 'Borrando…',
+    verDeNuevo: 'Ver la demo de nuevo',
+    noSePudoBorrar: 'No pudimos borrar el ejemplo. Probá de nuevo.',
+  },
+  pasos: {
+    materia: 'Esta es una materia. Guarda el temario: la lista de temas que das. Las preguntas salen sólo de esos temas.',
+    alumnos: 'Estos son los alumnos del grupo (ficticios). A tus alumnos reales los sumás con su nombre y un link.',
+    generar: 'Acá armás una tarea nueva: marcás los temas y MaestrIA genera las preguntas. En la demo no lo hacemos, para no gastar nada.',
+    revisar: 'Las tareas quedan guardadas acá. Las abrís y revisás cada pregunta antes de mandarlas: nada le llega a un alumno sin tu OK.',
+    resultados: 'Tocá acá para ver quién hizo la tarea y cómo le fue a cada uno.',
+    ficha: 'Y en la ficha de cada alumno ves qué respondió, pregunta por pregunta, y qué le falta reforzar.',
+    final: 'Ahora con tu materia: tocá este botón y cargá la tuya. Los datos de ejemplo los borrás desde el aviso de arriba.',
+  },
 } as const

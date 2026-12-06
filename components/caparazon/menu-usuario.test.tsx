@@ -17,6 +17,7 @@ import { EVENTO_PRIMEROS_PASOS, leerMarcas } from '@/lib/onboarding-docente'
  * sesión, y recién entonces irse — y que un guardado fallido no refresque nada.
  */
 vi.mock('next-auth/react', () => ({ useSession: vi.fn(), signOut: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/teacher', useSearchParams: () => new URLSearchParams() }))
 
 const useSessionMock = vi.mocked(useSession)
 const update = vi.fn(async () => null)

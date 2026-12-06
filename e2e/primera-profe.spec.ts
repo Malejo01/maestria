@@ -58,6 +58,20 @@ async function toque(objetivo: Locator) {
   toques++
   await objetivo.click()
 }
+/**
+ * AN3: en el inicio «Tus primeros pasos» llega plegada, con un botón que dice cuántos van. Se
+ * despliega si hace falta; si la lista ya no corresponde (los cinco hechos), no hay botón y sigue.
+ */
+async function desplegarPrimerosPasos(page: Page) {
+  const boton = page.getByRole('button', { name: /Tus primeros pasos/ })
+  try {
+    await boton.waitFor({ state: 'visible', timeout: 20_000 })
+  } catch {
+    return
+  }
+  if ((await boton.getAttribute('aria-expanded')) === 'false') await toque(boton)
+}
+
 async function escribir(objetivo: Locator, texto: string) {
   toques++
   await objetivo.fill(texto)
@@ -154,6 +168,8 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await foto(page, 1, 'entrada-docente-nueva')
 
     // ── 2 · «Tus primeros pasos», «0 de 5» ──────────────────────────────────
+    // AN3: en el inicio la lista llega plegada: se despliega con su botón (se recuerda en este navegador).
+    await desplegarPrimerosPasos(page)
     const lista = page.locator('[data-arranque="lista"]')
     await expect(lista).toBeVisible({ timeout: 60_000 })
     await expect(lista.getByText('Tus primeros pasos', { exact: true })).toBeVisible()
@@ -309,6 +325,7 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
       )
       .toBe(5)
     await page.goto('/teacher')
+    await desplegarPrimerosPasos(page)
     // Con los cinco hechos la lista se felicita (una vez) y se va; si todavía está, marca «5 de 5».
     await expect(page.locator('[data-arranque="listo"]').or(page.getByText('5 de 5', { exact: true }))).toBeVisible({ timeout: 60_000 })
     await foto(page, 16, 'primeros-pasos-5-de-5')
