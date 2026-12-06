@@ -14,13 +14,15 @@ const T = MIS_TAREAS_ALUMNO.secciones
  * (un clic practica un tema abierto, sin nota) y debajo queda el flujo libre.
  * Sin grupo, o sin sesión, no se dibuja nada y /practicar queda como estaba.
  */
-export function TemasDeTuProfe({ alResolver }: { alResolver?: () => void } = {}) {
+export function TemasDeTuProfe({ alResolver, inicial }: { alResolver?: () => void; inicial?: StudentClassroom[] } = {}) {
   const [armando, setArmando] = useState(false)
   const resolver = useRef(alResolver)
   resolver.current = alResolver
-  const [grupos, setGrupos] = useState<StudentClassroom[] | null>(null)
+  const [grupos, setGrupos] = useState<StudentClassroom[] | null>(inicial ?? null)
 
   useEffect(() => {
+    // AQ1: si la página ya trajo los grupos desde el servidor no se vuelven a pedir.
+    if (inicial) return
     let vigente = true
     void pedirJson<{ classrooms?: StudentClassroom[] }>('/api/student/classrooms').then((r) => {
       if (!vigente) return
@@ -31,7 +33,7 @@ export function TemasDeTuProfe({ alResolver }: { alResolver?: () => void } = {})
     return () => {
       vigente = false
     }
-  }, [])
+  }, [inicial])
 
   const abiertos = (grupos ?? []).filter((g) => g.status !== 'closed' && vistaDelAulaParaAlumno(g) === 'material')
   if (abiertos.length === 0) return null
