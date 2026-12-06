@@ -93,6 +93,43 @@ export function textoDeLaRespuesta(pregunta: Question, seleccion: unknown): stri
   return texto ? cortar(texto) : null
 }
 
+/**
+ * AO7 · La respuesta correcta en palabras, sólo para el docente (esta lectura es
+ * de él). Se lee contra la pregunta completa, no la del alumno. `null` si no
+ * hay una única correcta que mostrar (ensayo, huecos).
+ */
+export function textoDeLaCorrecta(pregunta: Question): string | null {
+  const q = pregunta as Question & Record<string, unknown>
+  const opcion = (i: unknown) => (typeof i === 'number' && Array.isArray(q.options) ? String((q.options as string[])[i] ?? '') : '')
+  let texto: string | null = null
+  switch (pregunta.type) {
+    case 'multiple_choice':
+    case 'missing_word':
+      texto = opcion(q.correctAnswer) || null
+      break
+    case 'true_false':
+      texto = q.correctAnswer === true ? TR.verdadero : q.correctAnswer === false ? TR.falso : null
+      break
+    case 'numeric':
+    case 'calculated':
+      texto = typeof q.correctAnswer === 'number' ? String(q.correctAnswer) : null
+      break
+    case 'short_answer':
+      texto = Array.isArray(q.acceptedAnswers) ? (q.acceptedAnswers as string[]).filter(Boolean).slice(0, 3).join(' / ') || null : null
+      break
+    case 'multiple_response':
+      texto = Array.isArray(q.correctAnswers) ? (q.correctAnswers as number[]).map(opcion).filter(Boolean).join(', ') || null : null
+      break
+    case 'matching':
+      texto = Array.isArray(q.pairs) ? (q.pairs as { left: string; right: string }[]).map((p) => `${p.left} → ${p.right}`).join(' · ') || null : null
+      break
+    case 'ordering':
+      texto = Array.isArray(q.items) ? (q.items as string[]).join(' → ') || null : null
+      break
+  }
+  return texto ? cortar(texto) : null
+}
+
 // ── Lo que lee el servidor y lo que arma esta función ────────────────────────
 
 export interface AlumnoParaEnVivo {
@@ -132,6 +169,8 @@ export interface CasillaEnVivo {
   /** Sólo en tareas; `null` si no se corrige pregunta por pregunta (diagnóstico, ensayo, sin 057). */
   acierto: boolean | null
   respuesta: string | null
+  /** AO7 · La correcta, para que el docente la compare. Sólo en tareas. */
+  correcta: string | null
 }
 
 export type EstadoDeAlumno = 'sin_empezar' | 'rindiendo' | 'a_medias' | 'termino'
@@ -160,6 +199,43 @@ export interface EntradaDeEnVivo {
   progreso: readonly ProgresoDeFila[]
   /** Reloj (ms) para decidir «a medias»; por defecto, ahora. */
   ahora?: number
+}
+
+/** AO7 · Sin ningún latido más de esto, «rindiendo» ya no es cierto: dejó de responder. */
+export const MINUTOS_SIN_LATIDO = 2
+
+/** Cuántos minutos hace del último latido (entero hacia abajo), o `null` si no hay. */
+export function minutosSinLatido(ultimaActividad: string | null, ahora: number): number | null {
+  if (!ultimaActividad) return null
+  return Math.max(0, Math.floor((ahora - new Date(ultimaActividad).getTime()) / 60_000))
+}
+
+/**
+ * AO7 · Lo que se muestra de cada alumno según el reloj de quien mira: un
+ * «rindiendo» cuyo último latido tiene más de 2 minutos pasa a «dejó de
+ * responder» (y no cuenta como rindiendo). Los 30 minutos de «a medias» siguen
+ * siendo del servidor.
+ */
+export type EstadoVisible = EstadoDeAlumno | 'dejo_de_responder'
+export function estadoVisible(fila: Pick<FilaEnVivo, 'estado' | 'ultimaActividad'>, ahora: number): EstadoVisible {
+  if (fila.estado !== 'rindiendo') return fila.estado
+  const min = minutosSinLatido(fila.ultimaActividad, ahora)
+  return min !== null && ahora - new Date(fila.ultimaActividad as string).getTime() > MINUTOS_SIN_LATIDO * 60_000 ? 'dejo_de_responder' : 'rindiendo'
+}
+
+/** AO7 · Cuántos están rindiendo de verdad ahora (sin los que dejaron de responder). */
+export function contarRindiendo(filas: readonly Pick<FilaEnVivo, 'estado' | 'ultimaActividad'>[], ahora: number): number {
+  return filas.filter((f) => estadoVisible(f, ahora) === 'rindiendo').length
+}
+
+/** AO7 · «3 de 14 respondidas · 1 ✓ 1 ✗» para filas largas: los números de la fila. */
+export function resumenDeCasillas(casillas: readonly CasillaEnVivo[]): { respondidas: number; total: number; correctas: number; incorrectas: number } {
+  return {
+    respondidas: casillas.filter((c) => c.estado === 'respondida').length,
+    total: casillas.length,
+    correctas: casillas.filter((c) => c.estado === 'respondida' && c.acierto === true).length,
+    incorrectas: casillas.filter((c) => c.estado === 'respondida' && c.acierto === false).length,
+  }
 }
 
 const masReciente = (a: string | null, b: string | null) => (a === null ? b : b === null ? a : a >= b ? a : b)
@@ -204,6 +280,7 @@ export function armarFilas({ preguntas, tipo, alumnos, reveladas, progreso, ahor
         estado: respondida ? 'respondida' : 'sin_responder',
         acierto: tipo === 'tarea' && r ? r.isCorrect : null,
         respuesta: textoDeLaRespuesta(q, r ? r.seleccion : p?.respondida ? p.respuesta : null),
+        correcta: tipo === 'tarea' ? textoDeLaCorrecta(q) : null,
       })
     }
     if (abierta !== null) casillas[abierta.numero - 1] = { ...casillas[abierta.numero - 1], estado: 'abierta' }

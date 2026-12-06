@@ -31,11 +31,14 @@ describe('OrigenDelTema (AO3)', () => {
     expect(screen.getByText('1 tarea, 1 práctica')).toBeTruthy()
     expect(screen.getByText('Fechas: 2 nov')).toBeTruthy()
   })
-  it('sólo prácticas: no dice «0 tareas»', async () => {
+  it('AO7 · siempre los dos números, y la explicación larga va plegada en «Cómo se cuenta»', async () => {
     render(<OrigenDelTema origen={{ tareas: 0, practicas: 2, fechas: [] }} estado="Flojo"><span>X</span></OrigenDelTema>)
     await userEvent.click(screen.getByRole('button'))
-    expect(screen.getByText('2 prácticas')).toBeTruthy()
+    expect(screen.getByText('0 tareas, 2 prácticas')).toBeTruthy()
     expect(screen.getByText(T.sinFechas)).toBeTruthy()
+    const como = screen.getByText(T.comoSeCuenta)
+    expect(como.closest('details')).toBeTruthy()
+    expect(como.closest('details')?.hasAttribute('open')).toBe(false)
   })
   it('sin origen dibuja sólo el chip, sin botón', () => {
     render(<OrigenDelTema origen={null} estado="Flojo"><span>Chip</span></OrigenDelTema>)

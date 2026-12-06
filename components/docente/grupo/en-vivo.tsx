@@ -3,8 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Check, X } from 'lucide-react'
 import { Aparecer } from '@/components/sistema/aparecer'
-import { Desplazable } from '@/components/sistema/desplazable'
-import type { CasillaEnVivo, FilaEnVivo } from '@/lib/en-vivo'
+import { contarRindiendo, estadoVisible, minutosSinLatido, resumenDeCasillas, type CasillaEnVivo, type FilaEnVivo } from '@/lib/en-vivo'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -98,7 +97,7 @@ function Casilla({ casilla, activa, onTocar }: { casilla: CasillaEnVivo; activa:
       aria-pressed={activa}
       aria-label={etiquetaDeCasilla(casilla)}
       className={cn(
-        'relative flex size-9 shrink-0 items-center justify-center rounded-md border text-sm font-semibold tabular-nums',
+        'relative flex size-11 shrink-0 items-center justify-center rounded-md border text-sm font-semibold tabular-nums',
         'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
         estado === 'sin_responder' && 'border-dashed border-borde-fuerte text-texto-suave',
         estado === 'abierta' && 'border-2 border-accion bg-accion-tenue text-accion',
@@ -132,10 +131,18 @@ function Detalle({ casilla, enunciado, total, onCerrar }: { casilla: CasillaEnVi
         </div>
         <p className="cuerpo-s whitespace-pre-line break-words text-texto">{enunciado}</p>
         {casilla.estado === 'respondida' ? (
-          <p className="cuerpo-s break-words text-texto">
-            <span className="font-semibold">{T.detalle.respondio}:</span> {casilla.respuesta ?? '—'}
-            {veredicto && <span className="nota ml-2 font-semibold text-texto-suave">· {veredicto}</span>}
-          </p>
+          <>
+            <p className="cuerpo-s break-words text-texto">
+              <span className="font-semibold">{T.detalle.respondio}:</span> {casilla.respuesta ?? '—'}
+              {veredicto && <span className="nota ml-2 font-semibold text-texto-suave">· {veredicto}</span>}
+            </p>
+            {/* Sólo el docente ve esta lectura: la correcta no llega al alumno. */}
+            {casilla.correcta && (
+              <p className="cuerpo-s break-words text-texto">
+                <span className="font-semibold">{T.correctaEs}:</span> {casilla.correcta}
+              </p>
+            )}
+          </>
         ) : (
           <p className="cuerpo-s text-texto-suave">{T.detalle.sinResponder}</p>
         )}
@@ -151,7 +158,10 @@ function FilaDeAlumno({ fila, datos, ahora }: { fila: FilaEnVivo; datos: DatosEn
   const enunciado = casilla ? datos.preguntas.find((p) => p.numero === casilla.numero)?.enunciado ?? '' : ''
 
   let linea: string
-  if (fila.estado === 'termino' || fila.estado === 'a_medias') linea = fila.ultimaActividad ? T.ultima(T.hace(segundosDesde(fila.ultimaActividad, ahora))) : ''
+  const visible = estadoVisible(fila, ahora)
+  const resumen = total > 10 ? resumenDeCasillas(fila.casillas) : null
+  if (visible === 'dejo_de_responder') linea = T.dejoDeResponder(minutosSinLatido(fila.ultimaActividad, ahora) ?? 0)
+  else if (fila.estado === 'termino' || fila.estado === 'a_medias') linea = fila.ultimaActividad ? T.ultima(T.hace(segundosDesde(fila.ultimaActividad, ahora))) : ''
   else if (fila.abierta) linea = T.abierta(fila.abierta.numero, total, T.hace(segundosDesde(fila.abierta.desde, ahora)))
   else linea = datos.conProgreso ? T.sinAbierta : T.sinLatido
 
@@ -160,17 +170,18 @@ function FilaDeAlumno({ fila, datos, ahora }: { fila: FilaEnVivo; datos: DatosEn
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="cuerpo-s break-words font-semibold text-texto">{fila.nombre}</p>
         <p className="nota text-texto-suave">
-          {T.estado[fila.estado === 'termino' ? 'termino' : fila.estado === 'a_medias' ? 'aMedias' : 'rindiendo']}
+          {visible === 'dejo_de_responder' ? T.estado.dejoDeResponder : T.estado[fila.estado === 'termino' ? 'termino' : fila.estado === 'a_medias' ? 'aMedias' : 'rindiendo']}
           {fila.intento !== null && fila.intento > 1 ? ` · ${T.intento(fila.intento)}` : ''}
         </p>
       </div>
-      <Desplazable etiqueta={T.filaDe(fila.nombre)}>
-        <div className="flex gap-1.5 p-1">
-          {fila.casillas.map((c) => (
-            <Casilla key={c.id} casilla={c} activa={abierta === c.numero} onTocar={() => setAbierta(abierta === c.numero ? null : c.numero)} />
-          ))}
-        </div>
-      </Desplazable>
+      {resumen && (
+        <p className="nota font-semibold text-texto">{T.resumenFila(resumen.respondidas, resumen.total, resumen.correctas, resumen.incorrectas)}</p>
+      )}
+      <div className="flex flex-wrap gap-1.5 p-1" role="group" aria-label={T.filaDe(fila.nombre)}>
+        {fila.casillas.map((c) => (
+          <Casilla key={c.id} casilla={c} activa={abierta === c.numero} onTocar={() => setAbierta(abierta === c.numero ? null : c.numero)} />
+        ))}
+      </div>
       {linea && <p className="nota text-texto-suave">{linea}</p>}
       {casilla && <Detalle casilla={casilla} enunciado={enunciado} total={total} onCerrar={() => setAbierta(null)} />}
     </li>
@@ -197,7 +208,7 @@ export function EnVivo({ grupoId, tareaId }: { grupoId: number; tareaId: number 
   }, [datos, tic])
 
   const empezaron = useMemo(() => (datos?.alumnos ?? []).filter((a) => a.estado !== 'sin_empezar'), [datos])
-  const rindiendo = empezaron.filter((a) => a.estado === 'rindiendo').length
+  const rindiendo = contarRindiendo(empezaron, ahora)
 
   return (
     <section aria-label={T.titulo} className="flex flex-col gap-2 rounded-md border border-borde p-3" data-en-vivo>

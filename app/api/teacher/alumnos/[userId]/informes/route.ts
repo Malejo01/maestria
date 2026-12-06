@@ -1,14 +1,16 @@
 import { NextResponse } from 'next/server'
 import { getTeacherViewer } from '@/lib/auth-session'
+import { examenParaElInforme } from '@/lib/informe-familia'
+import { examenesDelAlumno } from '@/lib/informe-examenes-server'
 import { crearLinkDeInforme, informesDisponibles, linksDelAlumno } from '@/lib/informe-familia-server'
-import { urlDelSitio } from '@/lib/sitio'
+import { urlDelPedido } from '@/lib/sitio'
 import { captureRouteFailure } from '@/lib/observability'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * Ronda V · V4 — Los links del informe para la familia de un alumno.
- *   GET  → { disponible, links }   (sin la 047, disponible: false)
+ *   GET  → { disponible, links, examen }   (sin la 047, disponible: false; `examen`: el que va en el informe, o null)
  *   POST { proximosPasos } → { link, venceEl }   (el token se ve una sola vez)
  * Sólo de alumnos del docente.
  */
@@ -18,7 +20,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
   const { userId } = await params
   try {
     if (!(await informesDisponibles())) return NextResponse.json({ disponible: false, links: [] })
-    return NextResponse.json({ disponible: true, links: await linksDelAlumno(teacher.id, decodeURIComponent(userId)) })
+    const alumno = decodeURIComponent(userId)
+    // AO7: qué examen va a ir en el informe (el mismo que arma el informe público); sin él, el diálogo lo avisa.
+    const examen = await examenesDelAlumno(teacher.id, alumno)
+      .then((lista) => examenParaElInforme(lista, new Date()))
+      .catch(() => null)
+    return NextResponse.json({ disponible: true, links: await linksDelAlumno(teacher.id, alumno), examen: examen ? { fecha: examen.fecha, materia: examen.materia } : null })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]/informes', operation: 'GET' })
     return NextResponse.json({ disponible: false, links: [] })
@@ -34,7 +41,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ userId:
     if (!(await informesDisponibles())) return NextResponse.json({ error: 'Todavía no está disponible.' }, { status: 409 })
     const creado = await crearLinkDeInforme(teacher.id, decodeURIComponent(userId), String(cuerpo?.proximosPasos ?? ''))
     if (!creado) return NextResponse.json({ error: 'Ese alumno no está en tus grupos.' }, { status: 404 })
-    return NextResponse.json({ link: `${urlDelSitio()}/informe/${creado.token}`, venceEl: creado.venceEl })
+    return NextResponse.json({ link: `${urlDelPedido(req)}/informe/${creado.token}`, venceEl: creado.venceEl })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]/informes', operation: 'POST' })
     return NextResponse.json({ error: 'No se pudo armar el link' }, { status: 500 })

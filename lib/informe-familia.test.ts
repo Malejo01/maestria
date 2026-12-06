@@ -152,3 +152,23 @@ describe('AO6 · examen y privacidad del informe', () => {
     for (const t of ['', 'abc', null, undefined, 'a'.repeat(44), "x' OR 1=1 --".padEnd(43, 'a')]) expect(tokenConForma(t)).toBe(false)
   })
 })
+
+describe('AO7 · partirTemas', () => {
+  it('muestra 5 y deja el resto para «Ver los otros N»', async () => {
+    const { partirTemas } = await import('./informe-familia')
+    const temas = Array.from({ length: 21 }, (_, i) => `Tema ${i + 1}`)
+    const { visibles, resto } = partirTemas(temas)
+    expect(visibles).toHaveLength(5)
+    expect(resto).toHaveLength(16)
+    expect(partirTemas(['a', 'b'])).toEqual({ visibles: ['a', 'b'], resto: [] })
+  })
+})
+
+describe('AO7 · primerasPalabras', () => {
+  it('corta en 6 palabras con «…» y no toca lo corto', async () => {
+    const { primerasPalabras } = await import('./informe-familia')
+    expect(primerasPalabras('Repasar ecuaciones antes del parcial del viernes')).toBe('Repasar ecuaciones antes del parcial del…')
+    expect(primerasPalabras('  Repasar   fracciones ')).toBe('Repasar fracciones')
+    expect(primerasPalabras('   ')).toBe('')
+  })
+})

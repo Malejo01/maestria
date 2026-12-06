@@ -10,7 +10,7 @@ import { EnlacesLegales } from '@/components/legal-notice'
  */
 export default function EntradaLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-dvh flex-col bg-superficie-base">
+    <div className="flex min-h-dvh flex-col bg-superficie-base print:bg-white">
       <div className="flex justify-end px-4 pt-4 print:hidden">
         <BotonModo />
       </div>
