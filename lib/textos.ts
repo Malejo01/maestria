@@ -4152,7 +4152,7 @@ export const DEMO = {
   menuDetalle: 'Un paseo de 2 minutos con datos de ejemplo',
   oferta: {
     titulo: 'Mirá cómo funciona en 2 minutos',
-    detalle: 'Armamos una materia de ejemplo con alumnos ficticios que ya hicieron una tarea. Te mostramos, botón por botón, qué hacés vos. No cuenta para tu plan ni le llega nada a nadie, y la borrás con un clic.',
+    detalle: 'Con una materia y alumnos de ejemplo, botón por botón. No cuenta para tu plan y la borrás con un clic.',
     ver: 'Ver la demo',
     armando: 'Armando el ejemplo…',
     ahoraNo: 'Ahora no',

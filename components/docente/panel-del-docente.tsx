@@ -128,7 +128,8 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
       <AvisoDePrueba plan={planDatos?.plan} onArranco={recargarPlan} />
       <ContadorDelPlan datos={planDatos} />
       <EstadoDelPlan datos={planDatos} />
-      <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
+      {/* AR2: en «Hoy» el aviso del ejemplo va debajo de los accesos (llega del cliente y arriba empujaba la página). */}
+      {seccionDeLaBarra !== 'hoy' && <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />}
       {/* AC1: «Cómo das clases» (?comoDasClases=1) y el muro desde la campanita (?muro=1). */}
       <ComoDasClases
         actual={planDatos?.plan.modalidad ?? null}
@@ -180,6 +181,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
           <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
           {/* AN2: la demo guiada (se ofrece la primera vez), debajo de los accesos. */}
           <DemoGuiada />
+          <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
           {/* Lo urgente, la semana y Recomendar quedan debajo del pliegue. */}
           <InicioDelDocente
             tareas={teacherQuizzes}
