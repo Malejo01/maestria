@@ -27,6 +27,7 @@ import { leerPerfilGuardado, perfilEfectivo, vistaPorDefecto, type PerfilDeInici
 const Recomendar = dynamic(() => import('@/components/docente/recomendar').then((x) => x.Recomendar), { ssr: false })
 const ComoDasClases = dynamic(() => import('@/components/docente/como-das-clases').then((x) => x.ComoDasClases), { ssr: false })
 const MuroDesdeElAviso = dynamic(() => import('@/components/docente/muro-del-tercer-alumno').then((x) => x.MuroDesdeElAviso), { ssr: false })
+const CLAVE_PRIMEROS_PASOS_ABIERTOS = 'maestria:primeros-pasos-abiertos'
 const MisAlumnos = dynamic(() => import('@/components/docente/mis-alumnos').then((x) => x.MisAlumnos), { ssr: false })
 const MisGrupos = dynamic(() => import('@/components/docente/mis-grupos').then((x) => x.MisGrupos), { ssr: false })
 const MisMaterias = dynamic(() => import('@/components/docente/mis-materias').then((x) => x.MisMaterias), { ssr: false })
@@ -80,7 +81,25 @@ export default function TeacherPage() {
   }, [])
   const vista: 'alumnos' | 'grupos' =
     vistaDeLaUrl ?? (agregarDesdeLaUrl ? 'alumnos' : vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad))
+  // AN3: «Tus primeros pasos» plegada o abierta; se recuerda en este navegador para no replegarla en cada visita.
   const [primerosPasosAbiertos, setPrimerosPasosAbiertos] = useState(false)
+  const [conteoDePasos, setConteoDePasos] = useState<{ hechos: number; total: number } | null>(null)
+  useEffect(() => {
+    try {
+      setPrimerosPasosAbiertos(window.localStorage.getItem(CLAVE_PRIMEROS_PASOS_ABIERTOS) === '1')
+    } catch {
+      /* sin storage: plegada */
+    }
+  }, [])
+  function alternarPrimerosPasos() {
+    const abierto = !primerosPasosAbiertos
+    setPrimerosPasosAbiertos(abierto)
+    try {
+      window.localStorage.setItem(CLAVE_PRIMEROS_PASOS_ABIERTOS, abierto ? '1' : '0')
+    } catch {
+      /* sin storage: vale en esta visita */
+    }
+  }
   const vistaPendiente = !vistaDeLaUrl && !agregarDesdeLaUrl && (!planCargado || !perfilLeido)
   // Si el arranque no informa en 3 s, se trata como que no corresponde y «Para hoy» aparece igual.
   useEffect(() => {
@@ -125,15 +144,21 @@ export default function TeacherPage() {
         <div className="space-y-4">
           <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
           {/* AN3 · La primera pantalla: «Tus primeros pasos» (plegada, así los cuatro accesos entran en 390 × 844) y los accesos grandes con el buscador. */}
+          {/* Mientras no se sabe si la lista corresponde, se reserva su alto: el primer pintado no salta. */}
+          {arranqueMostrado === undefined && <div aria-hidden="true" className="min-h-14" />}
           {arranqueMostrado === 'lista' && (
             <button
               type="button"
               aria-expanded={primerosPasosAbiertos}
               aria-controls="primeros-pasos-plegable"
-              onClick={() => setPrimerosPasosAbiertos((abierto) => !abierto)}
+              onClick={alternarPrimerosPasos}
               className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border border-accion-tenue-borde bg-accion-tenue px-4 py-2 text-left"
             >
-              <span className="cuerpo font-bold text-texto">{ACCESOS_GRANDES.primerosPasos.mostrar}</span>
+              <span className="cuerpo font-bold text-texto">
+                {conteoDePasos
+                  ? ACCESOS_GRANDES.primerosPasos.conteo(conteoDePasos.hechos, conteoDePasos.total)
+                  : ACCESOS_GRANDES.primerosPasos.mostrar}
+              </span>
               <span className="nota text-texto-suave">
                 {primerosPasosAbiertos ? ACCESOS_GRANDES.primerosPasos.ocultar : ACCESOS_GRANDES.primerosPasos.detalle}
               </span>
@@ -145,9 +170,10 @@ export default function TeacherPage() {
             <PrimerosPasos
               refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
               alMostrar={setArranqueMostrado}
+              alContar={setConteoDePasos}
             />
           </div>
-          <AccesosGrandes vista={vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad)} />
+          <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
           {/* Lo urgente, la semana y Recomendar quedan debajo del pliegue. */}
           <InicioDelDocente
             tareas={teacherQuizzes}

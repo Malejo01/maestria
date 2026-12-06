@@ -26,8 +26,6 @@ export function InicioDelDocente({
   lectura: LecturaDeLaSemana
   /** undefined = el arranque todavía no se leyó: no se dibuja nada hasta saberlo. */
   arranque: 'lista' | 'listo' | null | undefined
-  /** AN3: los accesos pasaron a la primera pantalla (accesos-grandes.tsx); ya no se usa. */
-  alAgregarAlumno?: () => void
 }) {
   // El conteo lo publica la campanita (una sola lectura de avisos para las dos).
   const avisosSinLeer = useAvisosSinLeer() ?? 0

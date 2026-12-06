@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { ClipboardList, Sparkles, UserPlus, Users, type LucideIcon } from 'lucide-react'
 import { BuscadorDeAlumnos } from '@/components/docente/buscador-de-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
+import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import type { AlumnoBuscable } from '@/lib/buscar-alumno'
 import { pedirJson } from '@/lib/pedir-json'
@@ -22,17 +23,24 @@ import { cn } from '@/lib/utils'
  * El buscador lee los alumnos recién al enfocarlo, con la lectura que ya usa
  * «Alumnos» (`/api/teacher/alumnos`): el inicio no la pide si nadie busca.
  */
-export function AccesosGrandes({ vista }: { vista: 'alumnos' | 'grupos' }) {
+export function AccesosGrandes({ vista }: { vista: 'alumnos' | 'grupos' | null }) {
   const lista = vista === 'alumnos'
   const [alumnos, setAlumnos] = useState<AlumnoBuscable[]>([])
+  const [lectura, setLectura] = useState<'sin-pedir' | 'cargando' | 'fallo' | 'lista'>('sin-pedir')
   const pedido = useRef(false)
 
   const leerAlumnos = useCallback(async () => {
     if (pedido.current) return
     pedido.current = true
+    setLectura('cargando')
     const res = await pedirJson<{ alumnos: AlumnoBuscable[] }>('/api/teacher/alumnos')
-    if ('error' in res) pedido.current = false
-    else setAlumnos(res.data.alumnos ?? [])
+    if ('error' in res) {
+      pedido.current = false
+      setLectura('fallo')
+    } else {
+      setAlumnos(res.data.alumnos ?? [])
+      setLectura('lista')
+    }
   }, [])
 
   return (
@@ -48,17 +56,36 @@ export function AccesosGrandes({ vista }: { vista: 'alumnos' | 'grupos' }) {
           <Acceso href="/teacher?seccion=tareas" icono={ClipboardList} recorrido="acceso-mis-tareas">
             {T.misTareas}
           </Acceso>
-          <Acceso
-            href={`/teacher?seccion=alumnos&vista=${vista}`}
-            icono={Users}
-            recorrido={lista ? 'acceso-mis-alumnos' : 'acceso-mis-cursos'}
-          >
-            {lista ? T.misAlumnos : T.misCursos}
-          </Acceso>
+          {vista === null ? (
+            // Mientras no se sabe cuál es (perfil y modalidad sin leer): mismo alto, sin saltos ni cambios de texto.
+            <div aria-hidden="true" data-acceso-pendiente className="min-h-14 rounded-lg border border-borde bg-superficie-suave" />
+          ) : (
+            <Acceso
+              href={`/teacher?seccion=alumnos&vista=${vista}`}
+              icono={Users}
+              recorrido={lista ? 'acceso-mis-alumnos' : 'acceso-mis-cursos'}
+            >
+              {lista ? T.misAlumnos : T.misCursos}
+            </Acceso>
+          )}
         </div>
-        <div onFocusCapture={() => void leerAlumnos()} onPointerEnter={() => void leerAlumnos()}>
+        {/* La lectura sale al enfocar o tocar el campo (no al pasar por los links). */}
+        <div onFocusCapture={() => void leerAlumnos()} onPointerDownCapture={() => void leerAlumnos()}>
           <BuscadorDeAlumnos alumnos={alumnos} />
         </div>
+        {lectura === 'cargando' && (
+          <p role="status" aria-busy="true" className="nota text-texto-suave">
+            {T.buscador.cargando}
+          </p>
+        )}
+        {lectura === 'fallo' && (
+          <div role="alert" className="flex flex-wrap items-center gap-3">
+            <p className="nota text-flojo">{T.buscador.fallo}</p>
+            <Boton variante="secundario" onClick={() => void leerAlumnos()}>
+              {T.buscador.reintentar}
+            </Boton>
+          </div>
+        )}
       </section>
     </Aparecer>
   )

@@ -46,6 +46,14 @@ describe('AccesosGrandes (AN3)', () => {
     expect(screen.queryByRole('link', { name: T.misAlumnos })).toBeNull()
   })
 
+  it('sin saber la vista, el cuarto es un placeholder del mismo alto y no hay texto que cambie', () => {
+    const { container } = render(<AccesosGrandes vista={null} />)
+    expect(screen.getAllByRole('link')).toHaveLength(3)
+    const hueco = container.querySelector('[data-acceso-pendiente]')
+    expect(hueco?.className).toContain('min-h-14')
+    expect(hueco?.getAttribute('aria-hidden')).toBe('true')
+  })
+
   it('el buscador lee los alumnos al enfocarlo, una sola vez, y Enter abre la ficha', async () => {
     const f = vi.fn(async () => new Response(JSON.stringify({ alumnos: [alumno('u7', 'Mónica Paz'), alumno('u8', 'Nico Gil')] }), { status: 200 }))
     vi.stubGlobal('fetch', f)
@@ -60,5 +68,21 @@ describe('AccesosGrandes (AN3)', () => {
     await screen.findByRole('option')
     fireEvent.keyDown(campo, { key: 'Enter' })
     expect(push).toHaveBeenCalledWith('/teacher/alumnos/u7')
+  })
+
+  it('el buscador no lee al pasar por los links; avisa que carga y, si falla, deja reintentar', async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(new Response('{}', { status: 500 }))
+      .mockResolvedValue(new Response(JSON.stringify({ alumnos: [alumno('u7', 'Mónica Paz')] }), { status: 200 }))
+    vi.stubGlobal('fetch', f)
+    render(<AccesosGrandes vista="alumnos" />)
+    fireEvent.focus(screen.getByRole('link', { name: T.generar }))
+    expect(f).not.toHaveBeenCalled()
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Buscar alumno' }))
+    expect((await screen.findByRole('alert')).textContent).toContain(T.buscador.fallo)
+    fireEvent.click(screen.getByRole('button', { name: T.buscador.reintentar }))
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+    expect(f).toHaveBeenCalledTimes(2)
   })
 })
