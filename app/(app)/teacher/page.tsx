@@ -205,7 +205,12 @@ export default function TeacherPage() {
           ) : vista === 'alumnos' ? (
             <>
               <div className="flex flex-wrap items-center justify-end gap-3">
-                <Link href="/teacher/calendario" className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">{CALENDARIO_DE_EXAMENES.enlace}</Link>
+                <Link
+                  href="/teacher/calendario"
+                  className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+                >
+                  {CALENDARIO_DE_EXAMENES.enlace}
+                </Link>
                 {modalidad === 'particular' && <CopiarTuLink refrescarCon={version} />}
                 <Link
                   href="/teacher?seccion=alumnos&vista=grupos"
@@ -237,13 +242,18 @@ export default function TeacherPage() {
                   <ComoFunciona guia="grupos-y-alumnos" soloIcono />
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link href="/teacher/calendario" className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">{CALENDARIO_DE_EXAMENES.enlace}</Link>
-                <Link
-                  href="/teacher?seccion=alumnos&vista=alumnos"
-                  className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
-                >
-                  {MIS_GRUPOS.verAlumnos}
-                </Link>
+                  <Link
+                    href="/teacher/calendario"
+                    className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+                  >
+                    {CALENDARIO_DE_EXAMENES.enlace}
+                  </Link>
+                  <Link
+                    href="/teacher?seccion=alumnos&vista=alumnos"
+                    className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+                  >
+                    {MIS_GRUPOS.verAlumnos}
+                  </Link>
                 </div>
               </div>
               <MisGrupos

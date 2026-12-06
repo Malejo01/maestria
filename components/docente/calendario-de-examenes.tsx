@@ -13,6 +13,7 @@ import {
   alumnosParaCalendario,
   armarEventos,
   armarMes,
+  type CeldaDelMes,
   fraseDeDias,
   mesDe,
   mesesAdelante,
@@ -49,7 +50,6 @@ export function TarjetaDeExamen({ evento, curso }: { evento: EventoDeExamen; cur
         <Link
           href={linkDeTarea(evento.materiaId)}
           className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline"
-          aria-describedby={undefined}
         >
           {T.mandar}
         </Link>
@@ -82,36 +82,58 @@ function MesDeExamenes({ eventos, hoy, curso }: { eventos: EventoDeExamen[]; hoy
     ? foco
     : `${mes.anio}-${String(mes.mes).padStart(2, '0')}-01`
 
+  /** Teclado y clic eligen con la misma regla: sólo los días de este mes. */
+  function elegir(celda: CeldaDelMes) {
+    if (celda.delMes) setElegido(celda.fecha)
+  }
+
+  function irAlMes(nuevo: Mes) {
+    setMes(nuevo)
+    setElegido(null)
+  }
+
   function mover(fecha: string, dias: number) {
     const [a, m, d] = fecha.split('-').map(Number)
-    const nueva = new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10)
+    irANuevaFecha(new Date(Date.UTC(a, m - 1, d + dias)).toISOString().slice(0, 10))
+  }
+
+  function irANuevaFecha(nueva: string) {
     setFoco(nueva)
-    setMes(mesDe(nueva))
+    if (mesDe(nueva).mes !== mes.mes || mesDe(nueva).anio !== mes.anio) irAlMes(mesDe(nueva))
     // Después de pintar, el foco real va a la celda nueva.
     requestAnimationFrame(() => grilla.current?.querySelector<HTMLElement>(`[data-fecha="${nueva}"]`)?.focus())
   }
 
-  function alTeclear(e: KeyboardEvent<HTMLTableCellElement>, fecha: string) {
+  function alTeclear(e: KeyboardEvent<HTMLTableCellElement>, celda: CeldaDelMes) {
     const pasos: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }
     if (e.key in pasos) {
       e.preventDefault()
-      mover(fecha, pasos[e.key])
+      mover(celda.fecha, pasos[e.key])
+    } else if (e.key === 'PageUp' || e.key === 'PageDown') {
+      e.preventDefault()
+      const otro = mesesAdelante(mes, e.key === 'PageUp' ? -1 : 1)
+      irANuevaFecha(`${otro.anio}-${String(otro.mes).padStart(2, '0')}-01`)
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault()
+      const [a, m, d] = celda.fecha.split('-').map(Number)
+      const lunesAlDomingo = (new Date(Date.UTC(a, m - 1, d)).getUTCDay() + 6) % 7
+      mover(celda.fecha, e.key === 'Home' ? -lunesAlDomingo : 6 - lunesAlDomingo)
     } else if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      setElegido(fecha)
+      elegir(celda)
     }
   }
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
-        <Boton variante="secundario" aria-label={T.mes.anterior} onClick={() => setMes(mesesAdelante(mes, -1))}>
+        <Boton variante="secundario" aria-label={T.mes.anterior} onClick={() => irAlMes(mesesAdelante(mes, -1))}>
           <ChevronLeft aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         </Boton>
         <h2 className="cuerpo font-bold capitalize text-texto" aria-live="polite">
           {nombreDelMes} {mes.anio}
         </h2>
-        <Boton variante="secundario" aria-label={T.mes.siguiente} onClick={() => setMes(mesesAdelante(mes, 1))}>
+        <Boton variante="secundario" aria-label={T.mes.siguiente} onClick={() => irAlMes(mesesAdelante(mes, 1))}>
           <ChevronRight aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         </Boton>
       </div>
@@ -138,10 +160,10 @@ function MesDeExamenes({ eventos, hoy, curso }: { eventos: EventoDeExamen[]; hoy
                   aria-selected={elegido === celda.fecha}
                   aria-label={T.mes.celda(fechaLarga(celda.fecha), celda.eventos.length)}
                   onFocus={() => setFoco(celda.fecha)}
-                  onClick={() => celda.delMes && setElegido(celda.fecha)}
-                  onKeyDown={(e) => alTeclear(e, celda.fecha)}
+                  onClick={() => elegir(celda)}
+                  onKeyDown={(e) => alTeclear(e, celda)}
                   className={cn(
-                    'cuerpo-s h-12 cursor-pointer rounded-md border text-center align-top text-texto',
+                    'cuerpo-s h-12 cursor-pointer rounded-md border text-center align-top text-texto outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
                     celda.delMes ? 'border-borde bg-superficie-tarjeta' : 'border-transparent text-texto-suave opacity-60',
                     celda.esHoy && 'border-texto font-bold',
                     elegido === celda.fecha && 'bg-accion-tenue',
@@ -150,7 +172,7 @@ function MesDeExamenes({ eventos, hoy, curso }: { eventos: EventoDeExamen[]; hoy
                 >
                   <span>{celda.dia}</span>
                   {celda.eventos.length > 0 && (
-                    <span className="mx-auto mt-0.5 block w-fit rounded-full bg-accion px-1.5 text-[11px] leading-4 text-texto-sobre-accion" aria-hidden="true">
+                    <span className="mx-auto mt-0.5 block w-fit rounded-full bg-accion px-1.5 nota leading-4 text-texto-sobre-accion" aria-hidden="true">
                       {celda.eventos.length}
                     </span>
                   )}
@@ -212,7 +234,8 @@ export function CalendarioDeExamenes() {
   const perfilActual = perfilEfectivo(plan?.plan.modalidad ?? null, perfil)
   const grupo: Agrupar = agrupar ?? (perfilActual === 'alumnos' ? 'alumnos' : 'cursos')
   const hoy = hoyArgentino()
-  const eventos = useMemo(() => (alumnos ? armarEventos(alumnos) : null), [alumnos])
+  // El memo depende del día: una pestaña abierta de un día para otro recalcula los días que faltan.
+  const eventos = useMemo(() => (alumnos ? armarEventos(alumnos, new Date()) : null), [alumnos, hoy]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const cargando = !alumnos && !error || !cargado || !perfilLeido
   const lista = eventos ? (grupo === 'alumnos' ? eventos.porAlumno : eventos.porCurso) : []

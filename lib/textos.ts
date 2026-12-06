@@ -4084,6 +4084,4 @@ export const CALENDARIO_DE_EXAMENES = {
   flojea: (temas: string) => `Flojea: ${temas}`,
   sinFlojos: 'Todavía no hay temas flojos medidos.',
   mandar: 'Mandar práctica de lo que flojea',
-  mandarAyuda: 'Te lleva a armar la tarea de esa materia. No se genera nada hasta que lo pidas.',
-  fecha: (dia: string) => dia,
 } as const
