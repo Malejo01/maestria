@@ -124,7 +124,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
               <BadgeCheck className="w-4 h-4 text-logrado" aria-label="Cuenta verificada" />
             ) : (
               <Badge variant="outline" className="h-5 text-[10px] px-1.5">
-                sin verificar
+                Entró con su nombre
               </Badge>
             )}
           </DialogTitle>

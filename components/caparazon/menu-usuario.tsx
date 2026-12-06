@@ -156,7 +156,7 @@ export function MenuUsuario({
             )}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72 rounded-lg border-borde-fuerte p-2">
+        <DropdownMenuContent align="end" className="max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(100dvh-5rem))] w-72 overflow-y-auto rounded-lg border-borde-fuerte p-2">
           <DropdownMenuLabel className="px-3 pb-3 font-normal">
             <span className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
             {email && <span className="nota block truncate text-texto-suave">{email}</span>}
@@ -194,6 +194,12 @@ export function MenuUsuario({
               >
                 {(['alumnos', 'cursos', 'ambos'] as const).map((perfil) => (
                   <DropdownMenuRadioItem key={perfil} value={perfil} className={`${ITEM} pl-8`}>
+                    {/* El círculo vacío dice que es una opción para elegir; el lleno (del ítem) marca la elegida. */}
+                    <span
+                      aria-hidden="true"
+                      data-circulo-de-opcion
+                      className="pointer-events-none absolute left-2 size-3.5 rounded-full border border-borde-fuerte"
+                    />
                     {MI_INICIO.opciones[perfil]}
                   </DropdownMenuRadioItem>
                 ))}

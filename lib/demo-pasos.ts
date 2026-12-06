@@ -23,7 +23,7 @@ export function pasosDeLaDemo(grupoId: number | null): PasoDelRecorrido[] {
     grupoId === null ? [] : [{ ruta: rutaDePestana(grupoId, pestana), objetivo, texto }]
   return [
     { ruta: RUTA_DE_MATERIAS, objetivo: 'materia', texto: DEMO.pasos.materia },
-    ...delGrupo('alumnos', 'grupo-alumnos', DEMO.pasos.alumnos),
+    ...delGrupo('alumnos', 'grupo-lista-alumnos', DEMO.pasos.alumnos),
     { ruta: '/teacher?seccion=tareas', objetivo: 'tareas-armar', texto: DEMO.pasos.generar },
     { ruta: '/teacher?seccion=tareas', objetivo: 'tareas-guardadas', texto: DEMO.pasos.revisar },
     ...delGrupo('tareas', 'grupo-quienes', DEMO.pasos.resultados),
