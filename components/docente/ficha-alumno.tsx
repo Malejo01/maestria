@@ -259,18 +259,6 @@ export function FichaAlumno({ userId }: { userId: string }) {
 
       <SeccionDiagnostico destino={{ alumno: ficha.userId }} nombre={ficha.nombre} alMarcarTemas={() => setVersionFicha((v) => v + 1)} />
 
-      {pedagogica?.disponible && (
-        <FichaPedagogica
-          key={lecturaFicha}
-          sinFechaDeExamen={Boolean(preparacion?.hayLa051)}
-          url={`/api/teacher/fichas?alumno=${encodeURIComponent(ficha.userId)}`}
-          nombreInicial={pedagogica.nombre}
-          inicial={pedagogica.ficha}
-          materias={pedagogica.materias}
-          alGuardar={(nombre) => setFicha((actual) => (actual ? { ...actual, nombre } : actual))}
-        />
-      )}
-
       {/* AN4 · Sin ninguna actividad, una sola explicación y un solo paso en vez de tres secciones vacías. */}
       {ficha.temas.length === 0 && ficha.errores.length === 0 && ficha.intentos.length === 0 ? (
         <EstadoVacio
@@ -356,6 +344,27 @@ export function FichaAlumno({ userId }: { userId: string }) {
         )}
       </section>
       </>
+      )}
+
+      {/* AR0 · El formulario va después de lo que más mira el docente (temas y errores) y plegado; abierto si ya tiene datos. */}
+      {pedagogica?.disponible && (
+        <details
+          key={`ficha-${pedagogica.origen}`}
+          open={pedagogica.origen !== 'vacia'}
+          className="flex flex-col gap-3"
+          data-completar-la-ficha
+        >
+          <summary className="cuerpo flex min-h-11 cursor-pointer items-center font-bold text-accion">{T.completarLaFicha}</summary>
+          <FichaPedagogica
+            key={lecturaFicha}
+            sinFechaDeExamen={Boolean(preparacion?.hayLa051)}
+            url={`/api/teacher/fichas?alumno=${encodeURIComponent(ficha.userId)}`}
+            nombreInicial={pedagogica.nombre}
+            inicial={pedagogica.ficha}
+            materias={pedagogica.materias}
+            alGuardar={(nombre) => setFicha((actual) => (actual ? { ...actual, nombre } : actual))}
+          />
+        </details>
       )}
 
       {/* J1: quitar es reversible y va al final, lejos de la acción principal. */}

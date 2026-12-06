@@ -152,9 +152,13 @@ export function TemasDePractica({ grupoId, lectura }: { grupoId: number; lectura
                       onChange={(e) => alternar([tema.id], e.target.checked)}
                       className="size-5 shrink-0 accent-accion"
                     />
-                    <span className="cuerpo-s min-w-0 flex-1 break-words text-texto">{tema.name}</span>
-                    <span className="nota shrink-0 text-texto-suave" data-ejercicios-del-tema>
-                      {T.ejerciciosEstaSemana(ejercicios[tema.id] ?? 0)}
+                    <span className="flex min-w-0 flex-1 flex-col py-1">
+                      <span className="cuerpo-s break-words text-texto">{tema.name}</span>
+                      {(ejercicios[tema.id] ?? 0) > 0 && (
+                        <span className="nota text-texto-suave" data-ejercicios-del-tema>
+                          {T.ejerciciosEstaSemana(ejercicios[tema.id] ?? 0)}
+                        </span>
+                      )}
                     </span>
                   </label>
                 ))}

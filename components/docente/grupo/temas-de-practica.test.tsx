@@ -60,7 +60,8 @@ describe('TemasDePractica (AK1)', () => {
     expect((screen.getByRole('checkbox', { name: /^Suma/ }) as HTMLInputElement).checked).toBe(true)
     expect(screen.getByText('12 ejercicios esta semana')).toBeTruthy()
     expect(screen.getByText('1 ejercicio esta semana')).toBeTruthy()
-    expect(screen.getByText('Sin ejercicios esta semana')).toBeTruthy()
+    // AR0: sin ejercicios no hay contador.
+    expect(screen.queryByText('Sin ejercicios esta semana')).toBeNull()
     // Con todo abierto no hay nada que restablecer.
     expect(screen.queryByRole('button', { name: T.todoElTemario })).toBeNull()
   })

@@ -104,6 +104,7 @@ export function PaginaDelGrupo({
   const [cerrando, setCerrando] = useState(false)
   // Los diálogos que se abren desde «Más» devuelven el foco al disparador (el ítem del menú ya no existe).
   const masRef = useRef<HTMLButtonElement>(null)
+  const pestanasRef = useRef<HTMLElement>(null)
   const devolverFoco = (evento: Event) => {
     evento.preventDefault()
     masRef.current?.focus()
@@ -130,6 +131,18 @@ export function PaginaDelGrupo({
     if (este) setGrupo((g) => ({ ...g, codigo: este.join_code, estado: este.status, nombre: este.name }))
     setOtros(todos.filter((g) => Number(g.id) !== grupo.id))
   }, [grupo.id])
+
+  // AR0: a 390 px la pestaña activa queda a la vista dentro de la fila que se desplaza (sin mover la página).
+  useEffect(() => {
+    const activa = pestanasRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    // El que se desplaza es el contenedor de `Desplazable` (relative): el offsetLeft de la pestaña ya es relativo a él.
+    const caja = activa?.closest<HTMLElement>('[data-desplazable]') ?? null
+    if (!activa || !caja || caja.scrollWidth <= caja.clientWidth) return
+    const izquierda = activa.offsetLeft
+    if (izquierda < caja.scrollLeft || izquierda + activa.offsetWidth > caja.scrollLeft + caja.clientWidth) {
+      caja.scrollLeft = Math.max(0, izquierda - (caja.clientWidth - activa.offsetWidth) / 2)
+    }
+  }, [mostrada, informe])
 
   useEffect(() => {
     void leerGrupo()
@@ -302,7 +315,8 @@ export function PaginaDelGrupo({
       <ReportesDelGrupo grupoId={grupo.id} />
 
       {informe?.summary && (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <Desplazable className="-mx-4 px-4 sm:mx-0 sm:px-0" etiqueta={T.resumen.regionAria}>
+        <dl className="flex gap-3 sm:grid sm:grid-cols-5">
           {[
             [String(informe.summary.studentCount), T.resumen.alumnos],
             [formatScore(informe.summary.groupAverage), T.resumen.promedio],
@@ -313,7 +327,7 @@ export function PaginaDelGrupo({
             <div
               key={etiqueta}
               className={cn(
-                'rounded-lg border border-borde bg-superficie-tarjeta p-3',
+                'min-w-28 shrink-0 rounded-lg border border-borde bg-superficie-tarjeta p-3 sm:min-w-0',
                 i === 4 && informe.summary!.inactiveCount > 0 && 'border-flojo bg-flojo-fondo',
               )}
             >
@@ -325,10 +339,11 @@ export function PaginaDelGrupo({
             </div>
           ))}
         </dl>
+        </Desplazable>
       )}
 
       <Desplazable className="-mx-4 border-b border-borde px-4 sm:mx-0 sm:px-0">
-        <nav aria-label={T.pestanas.etiqueta} className="flex gap-1">
+        <nav ref={pestanasRef} aria-label={T.pestanas.etiqueta} className="flex gap-1">
           {PESTANAS_DEL_GRUPO.filter((p) => p !== 'practica' || hayPractica).map((p) => (
             <Link
               key={p}

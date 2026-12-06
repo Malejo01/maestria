@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { AGREGAR_ALUMNO as T, FICHA_PREPARACION, ONBOARDING_DOCENTE, ERRORES } from '@/lib/textos'
+import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { SubirPrograma } from '@/components/docente/subir-programa'
 import { PantallaDeLimite } from '@/components/docente/pantalla-de-limite'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
@@ -35,6 +36,7 @@ import type { Nivel } from '@/lib/types'
 import { textoDelError } from '@/lib/mensaje-de-error'
 
 const L = ONBOARDING_DOCENTE.link
+const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre.trim()
 const CAMPO =
   'h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70'
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
@@ -289,7 +291,7 @@ export function AgregarAlumno({
             <div className="flex flex-col gap-3">
               <div>
                 <label htmlFor={`${id}-link`} className={ETIQUETA}>
-                  {L.etiquetaLink}
+                  {L.etiquetaLinkDe(primerNombre(listo.nombre))}
                 </label>
                 <input
                   id={`${id}-link`}
@@ -307,6 +309,7 @@ export function AgregarAlumno({
                 )}
                 <span aria-live="polite">{copiado === 'si' ? L.copiado : L.copiar}</span>
               </Boton>
+              <BotonWhatsApp mensaje={L.mensajeWhatsApp(primerNombre(listo.nombre), link)} etiqueta={L.whatsApp} para={listo.nombre} />
               {copiado === 'fallo' && (
                 <p className="nota text-flojo" role="alert">
                   {L.noSeCopio}

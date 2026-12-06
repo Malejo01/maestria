@@ -110,7 +110,7 @@ export function EstaSemana({
           <h2 id="esta-semana-titulo" className="cuerpo font-bold text-texto">
             {T.titulo}
           </h2>
-          <p className="nota text-texto-suave">{T.detalle}</p>
+          <p className="nota text-texto-suave">{resumen.filas.every((f) => f.soloParticular) ? T.detalleSinGrupos : T.detalle}</p>
         </div>
         <p className="cuerpo text-texto" data-frase>
           {resumen.frase}
@@ -145,7 +145,14 @@ export function EstaSemana({
         </ul>
 
         <div className="flex flex-col gap-2 sm:flex-row">
-          {resumen.nadie && mensaje ? (
+          {resumen.nadie && resumen.filas.every((f) => f.todaviaNoEntro) ? (
+            // AR0 · Nadie entró: lo que sirve es el link de la invitación, no ir a Tareas.
+            <Boton asChild variante="secundario">
+              <Link href={resumen.filas.length === 1 && resumen.filas[0].invitacionId ? `/teacher/alumnos/invitacion/${resumen.filas[0].invitacionId}` : '/teacher?seccion=alumnos&vista=alumnos'}>
+                {resumen.filas.length === 1 ? T.verSuLink : T.verSusLinks}
+              </Link>
+            </Boton>
+          ) : resumen.nadie && mensaje ? (
             <>
               <Boton onClick={() => void copiar(mensaje, 'link')}>
                 <span aria-live="polite">{copiado === 'link' ? T.copiado : T.reenviar}</span>

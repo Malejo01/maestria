@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -59,6 +60,10 @@ export function ImportarAlumnos({
   const [error, setError] = useState<string | null>(null)
   const [importando, setImportando] = useState(false)
   const [resultado, setResultado] = useState<Resultado | null>(null)
+  // AR0: después de pegar o subir, la página va suave a «Vista previa» (queda detrás del teclado y del pie si no).
+  const previaRef = useRef<HTMLElement>(null)
+  const verLaVista = useRef(false)
+  const sinMovimiento = useReducedMotion()
   const [limiteAbierto, setLimiteAbierto] = useState<CuerpoDeBloqueo | null>(null)
 
   const grupos = useMemo(
@@ -86,6 +91,11 @@ export function ImportarAlumnos({
 
   const lista = useMemo(() => leerLista(texto), [texto])
   const vista = useMemo(() => (lectura ? armarVista(lista.nombres, lectura.existentes, lectura.libres) : null), [lista, lectura])
+  useEffect(() => {
+    if (!verLaVista.current || !vista || vista.filas.length === 0) return
+    verLaVista.current = false
+    previaRef.current?.scrollIntoView?.({ block: 'start', behavior: sinMovimiento ? 'auto' : 'smooth' })
+  }, [vista, sinMovimiento])
   const excedeElCupo = Boolean(vista && lectura && lectura.libres !== null && vista.sinCupo.length > 0)
 
   function reiniciar() {
@@ -118,6 +128,7 @@ export function ImportarAlumnos({
       return
     }
     try {
+      verLaVista.current = true
       setTexto(await archivoElegido.text())
       setArchivo(archivoElegido.name)
     } catch {
@@ -206,6 +217,9 @@ export function ImportarAlumnos({
                   id={`${id}-lista`}
                   rows={5}
                   value={texto}
+                  onPaste={() => {
+                    verLaVista.current = true
+                  }}
                   onChange={(e) => {
                     setTexto(e.target.value)
                     setArchivo(null)
@@ -253,7 +267,7 @@ export function ImportarAlumnos({
               )}
 
               {vista && lectura && (
-                <section aria-labelledby={`${id}-previa`} className="flex flex-col gap-2">
+                <section ref={previaRef} aria-labelledby={`${id}-previa`} className="flex scroll-mt-4 flex-col gap-2">
                   <h3 id={`${id}-previa`} className="cuerpo font-bold text-texto">
                     {T.vistaPrevia}
                   </h3>

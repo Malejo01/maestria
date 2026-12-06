@@ -31,7 +31,7 @@ import {
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ERRORES } from '@/lib/textos'
+import { ERRORES, PRACTICAR_DOCENTE } from '@/lib/textos'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -522,7 +522,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
               className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
-              Volver a Mis tareas
+              {isDocente ? PRACTICAR_DOCENTE.volver : PRACTICAR_DOCENTE.volverAlumno}
             </button>
           )
         )}
@@ -530,6 +530,11 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         {/* ── STEP: Nivel ─────────────────────────────────────────────────── */}
         {step === 'nivel' && (
           <div>
+            {isDocente && (
+              <p role="note" className="mb-4 rounded-md border border-borde bg-superficie-suave p-3 text-sm text-texto" data-practicar-docente>
+                {PRACTICAR_DOCENTE.aviso}
+              </p>
+            )}
             <h1 className="text-2xl font-bold text-foreground mb-1">¿Qué nivel querés trabajar?</h1>
             <p className="text-muted-foreground text-sm mb-8">Seleccioná el nivel educativo para comenzar.</p>
 

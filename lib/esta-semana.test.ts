@@ -17,8 +17,8 @@ describe('resumenDeLaSemana (AB5)', () => {
   it('sin alumnos: lo dice y no inventa nada', () => {
     const r = resumenDeLaSemana([])
     expect(r).toMatchObject({ total: 0, practicaron: 0, nadie: false })
-    expect(r.frase).toBe('Todavía no tenés alumnos en tus grupos.')
-    expect(textoParaCopiar(r, AHORA)).toBe('Esta semana en MaestrIA (del 20/11 al 27/11)\nTodavía no tenés alumnos en tus grupos.')
+    expect(r.frase).toBe('Todavía no tenés alumnos.')
+    expect(textoParaCopiar(r, AHORA)).toBe('Esta semana en MaestrIA (del 20/11 al 27/11)\nTodavía no tenés alumnos.')
   })
 
   it('un alumno que practicó', () => {

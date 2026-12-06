@@ -174,7 +174,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
         <>
           <CurriculumSelector
             onStartQuiz={handleStartQuiz}
-            onCancel={() => router.push('/')}
+            onCancel={() => router.push(isDocente ? '/teacher' : '/')}
             initialNivel={!isDocente ? (session?.user?.nivel as Nivel | null) : null}
             initialGrado={!isDocente ? session?.user?.grado : null}
           />
