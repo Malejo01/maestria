@@ -230,99 +230,74 @@ export const PANEL_DOCENTE = {
 } as const
 
 /**
- * Tanda AB · AB4: el arranque guiado del docente nuevo. Tres pasos que se
- * tildan solos hasta que 2 alumnos practican (lib/arranque-docente.ts).
+ * Tanda AM · AM7: «Tus primeros pasos». Cinco pasos que se tildan solos
+ * (lib/onboarding-docente.ts), cada uno con «Mostrame dónde» (components/sistema/recorrido.tsx).
+ * Escrito para una docente que nunca usó nada parecido: sin jerga.
  */
-export const ARRANQUE = {
-  etiqueta: 'Tu arranque',
-  titulo: 'Tres pasos para que 2 alumnos practiquen esta semana',
-  progreso: (hechos: number) => `${hechos} de 3`,
+export const PRIMEROS_PASOS = {
+  etiqueta: 'Tus primeros pasos',
+  /** El nombre accesible de la lista y del ítem del menú de la cuenta. */
+  menu: 'Tus primeros pasos',
+  menuDetalle: 'Una guía para empezar',
+  titulo: 'Cinco pasos para empezar',
+  progreso: (hechos: number, total: number) => `${hechos} de ${total}`,
+  progresoAria: (hechos: number, total: number) => `Hiciste ${hechos} de ${total} pasos`,
+  hecho: 'Hecho',
+  pendiente: 'Falta',
+  /** El botón de cada paso: lleva a la pantalla y marca el botón exacto. */
+  mostrarDonde: 'Mostrame dónde',
+  cerrarLista: 'Cerrar la lista',
+  /** Después de cerrarla: dónde se vuelve a abrir. */
+  cerrada: 'Cerraste la lista. La volvés a abrir desde el menú de tu cuenta, en «Tus primeros pasos».',
+  queCargamos: 'tus primeros pasos',
   pasos: {
-    programa: {
-      titulo: 'Subí tu programa',
-      detalle: 'MaestrIA arma la práctica por tema con lo que vos das.',
-      /** AG · Con la materia de ejemplo ya creada: primero mirarla, después subir lo propio. */
-      detalleConEjemplo: 'Mirá la ficha y el diagnóstico del ejemplo; cuando quieras, subí tu programa.',
-      verEjemplo: 'Ver el grupo de ejemplo',
-      boton: 'Subir mi programa',
-      cargamelo: 'Pedime que te lo cargue',
-      mensajeCargamelo: 'Hola Mauro, quiero que me ayudes a cargar mi programa en MaestrIA',
+    temario: {
+      titulo: 'Cargá tu temario',
+      detalle: 'Escribí o subí la lista de temas que das. Con eso MaestrIA sabe sobre qué hacer las preguntas.',
+      globo: 'Tocá este botón para crear tu materia y cargar los temas que das.',
     },
-    aprobado: {
-      titulo: 'Revisá y aprobá tu primer cuestionario',
-      detalle: 'Nada le llega a tu alumno sin tu OK.',
-      boton: 'Armar el cuestionario',
+    alumno: {
+      titulo: 'Agregá un alumno',
+      detalle: 'Alcanza con su nombre. Así después ves cómo le va.',
+      globo: 'Tocá «+ Alumno» y escribí su nombre. Con eso ya queda anotado.',
     },
-    mandado: {
-      titulo: 'Mandáselo a 2 alumnos',
-      detalle: 'Entran desde el link, con su nombre, sin crear cuenta.',
-      boton: 'Mandarlo',
-      esperando: (practicaron: number) =>
-        practicaron === 0 ? 'Todavía no practicó ninguno. ¿Se lo reenviás?' : `Ya practicó ${practicaron}. Falta uno: ¿se lo reenviás?`,
+    cuestionario: {
+      titulo: 'Armá y revisá un cuestionario',
+      detalle: 'Elegís los temas, MaestrIA arma las preguntas y vos las mirás antes de aprobarlas. Nada le llega a tu alumno sin tu OK.',
+      globo: 'Elegí tu materia y los temas, y después tocá este botón. MaestrIA arma las preguntas para que las mires.',
+    },
+    asignar: {
+      titulo: 'Mandáselo a un grupo',
+      detalle: 'Elegí el cuestionario que aprobaste y mandalo. Tus alumnos lo reciben y lo resuelven desde su celular.',
+      globo: 'Tocá este botón para mandarle el cuestionario a tu grupo.',
+    },
+    ficha: {
+      titulo: 'Mirá cómo le fue a un alumno',
+      detalle: 'Cuando un alumno resuelva el cuestionario, abrí su ficha: ahí ves en qué acertó y en qué se equivocó.',
+      globo: 'Tocá el nombre de un alumno para abrir su ficha y ver cómo le fue.',
     },
   },
-  copiar: 'Copiar para WhatsApp',
-  copiado: 'Copiado',
-  noSeCopio: 'No se pudo copiar. Seleccioná el texto y copialo a mano.',
-  abrirWhatsApp: 'Abrir WhatsApp',
-  hecho: 'Hecho',
-  listo: 'Listo. El lunes te mostramos quién practicó.',
-  cerrar: 'Cerrar',
-  queCargamos: 'tu arranque',
+  felicitacion: {
+    titulo: '¡Listo! Ya hiciste los cinco primeros pasos.',
+    detalle: 'Desde acá sos vos: armá más cuestionarios y mirá cómo le va a cada alumno.',
+    boton: 'Gracias',
+  },
 } as const
 
+/** AM7 · El globo del recorrido guiado (lo reusan la demo guiada y «¿Cómo hago…?»). */
+export const RECORRIDO = {
+  etiquetaDelGlobo: 'Guía paso a paso',
+  entendido: 'Entendido',
+  paso: (n: number, total: number) => `Paso ${n} de ${total}`,
+  noEncontrado: {
+    titulo: 'No vemos ese botón en esta pantalla',
+    detalle: 'Puede que primero haga falta elegir algo, o que ahora no esté disponible. Podés seguir sin la guía.',
+    seguir: 'Seguir',
+  },
+} as const
+
+/** El link del grupo que se le pasa a un alumno (lo usa «Agregar alumno»). */
 export const ONBOARDING_DOCENTE = {
-  etiqueta: 'Primeros pasos',
-  progreso: (hechos: number, total: number) => `${hechos} de ${total} pasos`,
-  hitos: {
-    materia: 'Tu materia',
-    temario: 'Tu temario',
-    alumno: 'Tu primer alumno',
-    tarea: 'Tu primera tarea',
-  },
-  hecho: 'Hecho',
-  pendiente: 'Pendiente',
-  materia: {
-    titulo: 'Empecemos por tu materia',
-    detalle: 'Decinos qué materia das y cargá el temario. Podés subir el archivo que ya tenés.',
-    boton: 'Crear mi materia',
-  },
-  temario: {
-    titulo: (materia: string) => `Cargá el temario de ${materia}`,
-    detalle: 'Con el temario, MaestrIA sabe sobre qué preguntar. Podés subir el archivo o escribirlo.',
-    boton: 'Cargar el temario',
-  },
-  alumno: {
-    titulo: 'Sumá a tu primer alumno',
-    detalle: 'Le pasás un link y entra con su nombre, sin crear una cuenta.',
-    boton: 'Invitar a mi primer alumno',
-    esperando: {
-      titulo: 'Esperando a tu primer alumno',
-      detalle: 'Cuando entre con el link, lo vas a ver en Alumnos.',
-      boton: 'Ver el link de nuevo',
-    },
-    mientrasTanto: 'Mientras tanto, armar la tarea',
-  },
-  tarea: {
-    titulo: 'Armá tu primera tarea',
-    detalle: 'Elegís los temas y MaestrIA arma las preguntas. Las revisás antes de mandarlas.',
-    boton: 'Armar la primera tarea',
-    mandar: {
-      titulo: 'Mandale la tarea a tu grupo',
-      detalle: 'Ya la tenés armada. Elegila en tus tareas guardadas y mandásela.',
-      boton: 'Mandar la tarea',
-    },
-  },
-  listo: {
-    titulo: 'Ya mandaste tu primera tarea.',
-    detalle: 'Cuando tus alumnos la resuelvan, acá vas a ver en qué se equivoca cada uno.',
-    /** P5 (O13, propuesta 4): ya la resolvió al menos uno. */
-    detalleConIntentos: (n: number) =>
-      n === 1
-        ? 'Ya hay una resolución. En Alumnos ves en qué se equivocó.'
-        : `Ya hay ${n} resoluciones. En Alumnos ves en qué se equivoca cada uno.`,
-    boton: 'Cerrar este aviso',
-  },
   link: {
     titulo: 'El link para tu alumno',
     detalle: (materia: string) => `Con este link entra al grupo de ${materia}. Sirve para todos tus alumnos de esa materia.`,
@@ -336,7 +311,6 @@ export const ONBOARDING_DOCENTE = {
     reintentar: 'Probar de nuevo',
     noSeCopio: 'No pudimos copiarlo. Seleccioná el link y copialo a mano.',
   },
-  queCargamos: 'tu progreso',
 } as const
 
 export const CAMINOS_TEMARIO = {

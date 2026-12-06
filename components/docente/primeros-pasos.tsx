@@ -1,0 +1,260 @@
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { motion, useReducedMotion } from 'framer-motion'
+import { Check } from 'lucide-react'
+import { CargaFallida } from '@/components/carga-fallida'
+import { ProbarConEjemplo } from '@/components/docente/materia-de-ejemplo'
+import { Aparecer } from '@/components/sistema/aparecer'
+import { Boton } from '@/components/sistema/boton'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
+import {
+  almacenLocal,
+  EVENTO_PRIMEROS_PASOS,
+  guardarMarcas,
+  leerMarcas,
+  PASOS,
+  queMostrar,
+  RUTA_DEL_PASO,
+  type MarcasDeLaLista,
+  type Paso,
+} from '@/lib/onboarding-docente'
+import type { OnboardingDocente } from '@/lib/onboarding-docente-server'
+import { pedirJson } from '@/lib/pedir-json'
+import { iniciarRecorrido } from '@/lib/recorrido'
+import { PRIMEROS_PASOS as T } from '@/lib/textos'
+import { cn } from '@/lib/utils'
+
+interface Props {
+  /** Cambia cuando el docente creó o borró algo: se relee. */
+  refrescarCon: unknown
+  /** Avisa qué muestra la lista ahora (el inicio no repite lo que ella ya pide). */
+  alMostrar?: (mostrar: 'lista' | 'listo' | null) => void
+}
+
+/**
+ * AM7 · «Tus primeros pasos»: cinco pasos que se tildan solos según los datos
+ * reales (lib/onboarding-docente.ts), cada uno con «Mostrame dónde», que lleva
+ * a la pantalla y ilumina el botón exacto (components/sistema/recorrido.tsx).
+ *
+ * Reemplaza a los hitos de siempre y al arranque de la tanda AB: una sola lista.
+ * Se puede cerrar y retomar desde el menú de la cuenta. Al completar los cinco
+ * se felicita una vez y desaparece.
+ */
+export function PrimerosPasos({ refrescarCon, alMostrar }: Props) {
+  const router = useRouter()
+  const [estado, setEstado] = useState<OnboardingDocente | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  // Lectura perezosa y no un efecto: no se dibuja nada hasta que llega el fetch,
+  // así que ni el servidor ni la hidratación ven este valor.
+  const [marcas, setMarcas] = useState<MarcasDeLaLista>(() => leerMarcas(almacenLocal()))
+  const [felicitando, setFelicitando] = useState(false)
+  const [recienCerrada, setRecienCerrada] = useState(false)
+
+  const leer = useCallback(async () => {
+    const res = await pedirJson<{ onboarding: OnboardingDocente }>('/api/teacher/onboarding')
+    if ('error' in res) {
+      setError(res.error)
+      return
+    }
+    setError(null)
+    setEstado(res.data.onboarding)
+  }, [])
+
+  useEffect(() => {
+    void leer()
+  }, [leer, refrescarCon])
+
+  // El último paso se completa en OTRO dispositivo (el del alumno): al volver a esta pestaña se relee.
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState === 'visible') void leer()
+    }
+    const alMandar = () => void leer()
+    document.addEventListener('visibilitychange', alVolver)
+    window.addEventListener(EVENTO_TAREA_MANDADA, alMandar)
+    return () => {
+      document.removeEventListener('visibilitychange', alVolver)
+      window.removeEventListener(EVENTO_TAREA_MANDADA, alMandar)
+    }
+  }, [leer])
+
+  // El menú de la cuenta la reabre («Tus primeros pasos»).
+  useEffect(() => {
+    const alRetomar = () => {
+      setMarcas(leerMarcas(almacenLocal()))
+      setRecienCerrada(false)
+    }
+    window.addEventListener(EVENTO_PRIMEROS_PASOS, alRetomar)
+    return () => window.removeEventListener(EVENTO_PRIMEROS_PASOS, alRetomar)
+  }, [])
+
+  const queToca = estado ? queMostrar(estado, marcas) : null
+  const completo = estado?.completo ?? false
+
+  // Sólo se felicita a quien vio la lista con pasos por hacer: se anota acá, y la felicitación, una sola vez.
+  useEffect(() => {
+    if (!estado || completo || marcas.vistaIncompleta) return
+    setMarcas(guardarMarcas(almacenLocal(), { vistaIncompleta: true }))
+  }, [estado, completo, marcas.vistaIncompleta])
+
+  useEffect(() => {
+    if (queToca !== 'felicitacion') return
+    setFelicitando(true)
+    setMarcas(guardarMarcas(almacenLocal(), { felicitado: true }))
+  }, [queToca])
+
+  const mostrar = felicitando ? 'felicitacion' : queToca
+  const queEstaViendo = error && !estado ? null : !estado ? undefined : mostrar === 'lista' ? 'lista' : mostrar === 'felicitacion' ? 'listo' : null
+  useEffect(() => {
+    if (queEstaViendo !== undefined) alMostrar?.(queEstaViendo)
+  }, [queEstaViendo, alMostrar])
+
+  if (error && !estado) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+  if (!estado) return null
+
+  if (mostrar === 'felicitacion') {
+    return (
+      <Aparecer>
+        <section
+          aria-label={T.etiqueta}
+          className="flex flex-col gap-3 rounded-lg border border-accion-tenue-borde bg-accion-tenue p-4 sm:flex-row sm:items-center"
+          data-arranque="listo"
+        >
+          <div className="flex-1">
+            <h2 className="cuerpo text-texto">{T.felicitacion.titulo}</h2>
+            <p className="cuerpo-s text-texto-suave">{T.felicitacion.detalle}</p>
+          </div>
+          <Boton variante="secundario" className="shrink-0" onClick={() => setFelicitando(false)}>
+            {T.felicitacion.boton}
+          </Boton>
+        </section>
+      </Aparecer>
+    )
+  }
+
+  if (recienCerrada) {
+    return (
+      <p role="status" className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4 text-texto">
+        {T.cerrada}
+      </p>
+    )
+  }
+
+  if (mostrar !== 'lista') return null
+
+  function mostrarDonde(paso: Paso) {
+    const ruta = RUTA_DEL_PASO[paso]
+    iniciarRecorrido([{ ruta, objetivo: paso, texto: T.pasos[paso].globo }])
+    router.push(ruta)
+  }
+
+  function cerrarLista() {
+    setMarcas(guardarMarcas(almacenLocal(), { cerrado: true }))
+    setRecienCerrada(true)
+  }
+
+  return (
+    <section
+      aria-labelledby="primeros-pasos-titulo"
+      className="rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6"
+      data-arranque="lista"
+    >
+      <div className="mb-2 flex items-baseline justify-between gap-3">
+        <p className="etiqueta uppercase text-texto-suave">{T.etiqueta}</p>
+        <p className="nota text-texto-suave">{T.progreso(estado.cantidadHechos, PASOS.length)}</p>
+      </div>
+      <h2 id="primeros-pasos-titulo" className="titulo-m mb-3 text-texto">
+        {T.titulo}
+      </h2>
+      <BarraDeProgreso hechos={estado.cantidadHechos} total={PASOS.length} />
+
+      <ol className="mt-4 space-y-3">
+        {PASOS.map((paso, i) => {
+          const hecho = estado.hechos[paso]
+          const actual = paso === estado.siguiente
+          return (
+            <li
+              key={paso}
+              aria-current={actual ? 'step' : undefined}
+              data-paso={paso}
+              data-hecho={hecho ? 'si' : 'no'}
+              className={cn('rounded-lg border p-3', actual ? 'border-accion bg-superficie-base' : 'border-borde')}
+            >
+              <div className="flex items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'etiqueta flex size-7 shrink-0 items-center justify-center rounded-full',
+                    hecho
+                      ? 'bg-logrado text-texto-sobre-accion'
+                      : actual
+                        ? 'bg-accion text-texto-sobre-accion'
+                        : 'bg-superficie-suave text-texto-suave',
+                  )}
+                >
+                  {hecho ? <Check className="size-4" strokeWidth={TRAZO_ICONO} /> : i + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className={cn('cuerpo font-semibold', hecho ? 'text-texto-suave' : 'text-texto')}>
+                    {T.pasos[paso].titulo}
+                    {/* El estado no puede depender sólo del color ni del ícono. */}
+                    <span className="sr-only">: {hecho ? T.hecho : T.pendiente}</span>
+                  </p>
+                  {actual && <p className="cuerpo-s mt-1 text-texto-suave">{T.pasos[paso].detalle}</p>}
+                  {!hecho && (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <Boton
+                        variante={actual ? 'principal' : 'secundario'}
+                        aria-label={`${T.mostrarDonde}: ${T.pasos[paso].titulo}`}
+                        onClick={() => mostrarDonde(paso)}
+                      >
+                        {T.mostrarDonde}
+                      </Boton>
+                      {/* AG9 · El atajo del paso 1: ver cómo queda antes de cargar nada. */}
+                      {paso === 'temario' && actual && <ProbarConEjemplo />}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+
+      <div className="mt-3 flex justify-end">
+        <button
+          type="button"
+          onClick={cerrarLista}
+          className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+        >
+          {T.cerrarLista}
+        </button>
+      </div>
+    </section>
+  )
+}
+
+function BarraDeProgreso({ hechos, total }: { hechos: number; total: number }) {
+  const sinMovimiento = useReducedMotion()
+  return (
+    <div
+      role="progressbar"
+      aria-label={T.etiqueta}
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={hechos}
+      aria-valuetext={T.progresoAria(hechos, total)}
+      className="h-1.5 overflow-hidden rounded-full bg-borde"
+    >
+      <motion.div
+        className="h-full rounded-full bg-accion"
+        initial={false}
+        animate={{ width: `${(hechos / total) * 100}%` }}
+        transition={sinMovimiento ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}
+      />
+    </div>
+  )
+}

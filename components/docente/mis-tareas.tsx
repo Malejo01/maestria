@@ -263,7 +263,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                         </Boton>
                       ) : (
                         /* Una sola acción principal por tarea: mandarla. */
-                        <Boton className="self-start" onClick={() => mandarOAprobar(quiz)}>
+                        <Boton className="self-start" data-recorrido="asignar" onClick={() => mandarOAprobar(quiz)}>
                           {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandar}
                         </Boton>
                       )}
