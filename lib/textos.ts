@@ -3882,7 +3882,7 @@ export const DEMO = {
   },
   /** Lo que se ve cuando la demo ya empezó: seguir con lo propio o limpiar. */
   fin: {
-    titulo: 'Ya viste cómo funciona',
+    titulo: 'Tu demo está lista',
     detalle: 'Los datos de ejemplo siguen ahí por si querés volver a mirarlos. Cuando quieras, empezá con tu materia.',
     conTuMateria: 'Ahora con tu materia',
     borrar: 'Borrar los datos de ejemplo',

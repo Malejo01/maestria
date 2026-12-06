@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { DemoGuiada, CLAVE_DEMO, CLAVE_OFERTA } from './demo-guiada'
+import { AccionesDeLaDemo, DemoGuiada, ItemVerLaDemo, CLAVE_DEMO, CLAVE_OFERTA, CLAVE_FALLO_DEMO } from './demo-guiada'
+import { AvisoDeEjemplo } from './materia-de-ejemplo'
+import { DropdownMenu, DropdownMenuContent } from '@/components/ui/dropdown-menu'
 import { almacenDeSesion, leerRecorrido } from '@/lib/recorrido'
 import { DEMO as T } from '@/lib/textos'
 
@@ -61,16 +63,6 @@ describe('DemoGuiada (AN2)', () => {
     expect(window.localStorage.getItem(CLAVE_DEMO)).toBe('iniciada')
   })
 
-  it('si el ejemplo ya existe no lo vuelve a crear', async () => {
-    ejemplos = [{ materiaId: 1, materia: 'Matemática', grupoId: 9 }]
-    red()
-    window.localStorage.setItem(CLAVE_DEMO, 'iniciada')
-    render(<DemoGuiada />)
-    fireEvent.click(await screen.findByRole('button', { name: T.fin.verDeNuevo }))
-    await waitFor(() => expect(empujar).toHaveBeenCalled())
-    expect(llamadas).not.toContain('POST /api/teacher/ejemplo')
-  })
-
   it('«Ahora no» se recuerda', async () => {
     red()
     const { unmount } = render(<DemoGuiada />)
@@ -98,16 +90,42 @@ describe('DemoGuiada (AN2)', () => {
     expect(empujar).not.toHaveBeenCalled()
   })
 
-  it('al final: «Ahora con tu materia» lleva a crearla y «Borrar los datos de ejemplo» borra', async () => {
+  it('con la demo iniciada hay UN solo aviso: el de ejemplo, con un solo «borrar» y las acciones de la demo', async () => {
     ejemplos = [{ materiaId: 1, materia: 'Matemática', grupoId: 9 }]
     red()
     window.localStorage.setItem(CLAVE_DEMO, 'iniciada')
-    render(<DemoGuiada />)
+    render(
+      <>
+        <DemoGuiada />
+        <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
+      </>,
+    )
     fireEvent.click(await screen.findByRole('button', { name: T.fin.conTuMateria }))
     expect(empujar).toHaveBeenCalledWith('/teacher?seccion=materias')
     expect(leerRecorrido(almacenDeSesion())?.pasos[0].objetivo).toBe('crear-materia')
-    fireEvent.click(screen.getByRole('button', { name: T.fin.borrar }))
-    await waitFor(() => expect(llamadas).toContain('DELETE /api/teacher/ejemplo'))
-    await waitFor(() => expect(screen.queryByText(T.fin.titulo)).toBeNull())
+    expect(screen.getAllByRole('button', { name: /Borrar/ })).toHaveLength(1)
+    expect(screen.getByText(T.fin.titulo)).toBeTruthy()
+    // «Ver la demo de nuevo» no recrea el ejemplo.
+    fireEvent.click(screen.getByRole('button', { name: T.fin.verDeNuevo }))
+    await waitFor(() => expect(empujar).toHaveBeenCalledTimes(2))
+    expect(llamadas).not.toContain('POST /api/teacher/ejemplo')
+  })
+
+  it('si el menú no puede armar la demo, lleva al inicio y ahí se ve el error', async () => {
+    red({ falla: true })
+    const { unmount } = render(
+      <DropdownMenu open>
+        <DropdownMenuContent>
+          <ItemVerLaDemo />
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    )
+    fireEvent.click(await screen.findByRole('menuitem', { name: new RegExp(T.menu) }))
+    await waitFor(() => expect(empujar).toHaveBeenCalledWith('/teacher'))
+    expect(window.sessionStorage.getItem(CLAVE_FALLO_DEMO)).toBe('1')
+    unmount()
+    window.localStorage.setItem(CLAVE_OFERTA, 'no')
+    render(<DemoGuiada />)
+    expect((await screen.findByRole('alert')).textContent).toBe(T.oferta.noSePudo)
   })
 })

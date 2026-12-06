@@ -23,6 +23,9 @@ import { DEMO as T } from '@/lib/textos'
 
 export const CLAVE_OFERTA = 'maestria:demo-oferta'
 export const CLAVE_DEMO = 'maestria:demo'
+/** El menú no pudo armar la demo: el inicio muestra el aviso (sessionStorage + evento, por si hay que navegar antes). */
+export const CLAVE_FALLO_DEMO = 'maestria:demo-fallo'
+export const EVENTO_FALLO_DEMO = 'maestria:demo-fallo'
 
 function leer(clave: string): string | null {
   try {
@@ -81,8 +84,20 @@ export function useDemo() {
 /** El ítem «Ver la demo» del menú de la cuenta (sólo docentes). */
 export function ItemVerLaDemo({ className }: { className?: string }) {
   const { arrancar } = useDemo()
+  const router = useRouter()
+  async function alElegir() {
+    if (await arrancar()) return
+    // Desde otra pantalla no se vería el error: se lleva al docente al inicio, donde se muestra.
+    try {
+      window.sessionStorage.setItem(CLAVE_FALLO_DEMO, '1')
+    } catch {
+      // Sin almacenamiento, el evento alcanza si ya está en el inicio.
+    }
+    window.dispatchEvent(new Event(EVENTO_FALLO_DEMO))
+    router.push('/teacher')
+  }
   return (
-    <DropdownMenuItem className={className} onSelect={() => void arrancar()} data-menu-demo>
+    <DropdownMenuItem className={className} onSelect={() => void alElegir()} data-menu-demo>
       <PlayCircle aria-hidden="true" strokeWidth={TRAZO_ICONO} />
       <span>
         {T.menu}
@@ -102,63 +117,45 @@ export function DemoGuiada() {
   const reducido = useReducedMotion()
   const { arrancar, creando, error } = useDemo()
   const [descartada, setDescartada] = useState(true)
-  const [iniciada, setIniciada] = useState(false)
-  const [borrando, setBorrando] = useState(false)
-  const [falloBorrar, setFalloBorrar] = useState(false)
+  const [falloDelMenu, setFalloDelMenu] = useState(false)
 
   useEffect(() => {
     setDescartada(leer(CLAVE_OFERTA) === 'no')
-    setIniciada(leer(CLAVE_DEMO) === 'iniciada')
   }, [estado])
 
-  if (!estado?.disponible) return null
-  const tieneEjemplo = estado.ejemplos.length > 0
+  useEffect(() => {
+    const leerFallo = () => {
+      try {
+        if (window.sessionStorage.getItem(CLAVE_FALLO_DEMO)) {
+          window.sessionStorage.removeItem(CLAVE_FALLO_DEMO)
+          setFalloDelMenu(true)
+        }
+      } catch {
+        // Sin almacenamiento no hay aviso diferido.
+      }
+    }
+    leerFallo()
+    window.addEventListener(EVENTO_FALLO_DEMO, leerFallo)
+    return () => window.removeEventListener(EVENTO_FALLO_DEMO, leerFallo)
+  }, [])
 
-  async function borrar() {
-    setBorrando(true)
-    setFalloBorrar(false)
-    const res = await pedirJson('/api/teacher/ejemplo', { method: 'DELETE' })
-    setBorrando(false)
-    if ('error' in res) return setFalloBorrar(true)
-    guardar(CLAVE_OFERTA, 'no')
-    window.dispatchEvent(new Event(EVENTO_EJEMPLO))
-  }
 
-  function conTuMateria() {
-    iniciarRecorrido([PASO_CON_TU_MATERIA])
-    router.push(RUTA_DE_MATERIAS)
-  }
-
+  const tieneEjemplo = (estado?.ejemplos.length ?? 0) > 0
   const animacion = {
     initial: reducido ? false : { opacity: 0, y: -4 },
     animate: { opacity: 1, y: 0 },
     transition: { duration: reducido ? 0 : 0.18 },
   } as const
 
-  if (tieneEjemplo && iniciada) {
+  if (falloDelMenu) {
     return (
-      <motion.section {...animacion} className="space-y-3 rounded-lg border border-borde bg-superficie-suave p-4" data-demo="fin">
-        <h2 className="titulo-s text-texto">{T.fin.titulo}</h2>
-        <p className="cuerpo-s text-texto-suave">{T.fin.detalle}</p>
-        <div className="flex flex-wrap gap-2">
-          <Boton onClick={conTuMateria}>{T.fin.conTuMateria}</Boton>
-          <Boton variante="secundario" disabled={creando || borrando} onClick={() => void arrancar()}>
-            {T.fin.verDeNuevo}
-          </Boton>
-          <Boton variante="secundario" disabled={borrando} onClick={() => void borrar()}>
-            {borrando ? T.fin.borrando : T.fin.borrar}
-          </Boton>
-        </div>
-        {(falloBorrar || error) && (
-          <p className="nota text-flojo" role="alert">
-            {falloBorrar ? T.fin.noSePudoBorrar : error}
-          </p>
-        )}
-      </motion.section>
+      <p role="alert" className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4 text-flojo" data-demo="fallo">
+        {T.oferta.noSePudo}
+      </p>
     )
   }
 
-  if (!tieneEjemplo && !descartada) {
+  if (estado?.disponible && !tieneEjemplo && !descartada) {
     return (
       <motion.section {...animacion} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-demo="oferta">
         <h2 className="titulo-s text-texto">{T.oferta.titulo}</h2>
@@ -188,4 +185,41 @@ export function DemoGuiada() {
     )
   }
   return null
+}
+
+/**
+ * Los botones de la demo dentro del aviso de ejemplo (un solo aviso, con un solo «borrar»): seguir con la
+ * materia propia o volver a ver la demo. Sólo aparecen cuando la demo ya empezó.
+ */
+export function AccionesDeLaDemo() {
+  const router = useRouter()
+  const { arrancar, creando, error } = useDemo()
+  const [iniciada, setIniciada] = useState(false)
+  useEffect(() => {
+    setIniciada(leer(CLAVE_DEMO) === 'iniciada')
+  }, [])
+  if (!iniciada) return null
+  return (
+    <div className="space-y-2" data-demo="acciones">
+      <p className="cuerpo-s font-semibold text-texto">{T.fin.titulo}</p>
+      <div className="flex flex-wrap gap-2">
+        <Boton
+          onClick={() => {
+            iniciarRecorrido([PASO_CON_TU_MATERIA])
+            router.push(RUTA_DE_MATERIAS)
+          }}
+        >
+          {T.fin.conTuMateria}
+        </Boton>
+        <Boton variante="secundario" disabled={creando} onClick={() => void arrancar()}>
+          {T.fin.verDeNuevo}
+        </Boton>
+      </div>
+      {error && (
+        <p className="nota text-flojo" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
 }
