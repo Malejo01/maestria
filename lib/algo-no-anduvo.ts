@@ -8,6 +8,9 @@ export const CLAVE_ALGO_NO_ANDUVO = 'maestria:algo-no-anduvo-visto'
 /** Cuánto queda la píldora antes de achicarse. */
 export const MS_DE_LA_PILDORA = 3000
 
+/** Con movimiento reducido no hay animación, así que se le da más tiempo para leerla antes de pasar al círculo. */
+export const MS_DE_LA_PILDORA_REDUCIDA = 6000
+
 type Almacen = Pick<Storage, 'getItem' | 'setItem'>
 
 function almacenDelNavegador(): Almacen | null {

@@ -12,7 +12,7 @@ import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { REPORTAR, ERRORES } from '@/lib/textos'
-import { MS_DE_LA_PILDORA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
+import { MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
 import { textoDelError } from '@/lib/mensaje-de-error'
 
 /**
@@ -112,9 +112,19 @@ export function FeedbackButton() {
     }
     if (!primeraVez.current) return
     setPildora(true)
-    // Con movimiento reducido no hay animación: el texto queda visible esa
-    // primera vez en lugar de achicarse solo.
-    if (reducidoAlMontar.current) return
+    // Con movimiento reducido no hay animación, pero la píldora no se queda
+    // para siempre tapando la pantalla: pasa al círculo (sin transición) a los
+    // 6 s o al primer toque, tecla o scroll.
+    if (reducidoAlMontar.current) {
+      const achicar = () => setPildora(false)
+      const id = window.setTimeout(achicar, MS_DE_LA_PILDORA_REDUCIDA)
+      const eventos = ['pointerdown', 'keydown', 'scroll'] as const
+      for (const e of eventos) window.addEventListener(e, achicar, { once: true, passive: true, capture: true })
+      return () => {
+        window.clearTimeout(id)
+        for (const e of eventos) window.removeEventListener(e, achicar, { capture: true })
+      }
+    }
     const id = window.setTimeout(() => setPildora(false), MS_DE_LA_PILDORA)
     return () => window.clearTimeout(id)
     // Solo el montaje: `useReducedMotion()` pasa de null a true un instante
@@ -272,8 +282,8 @@ export function FeedbackButton() {
         'fixed right-4 sm:right-6 z-[45] flex flex-col items-end gap-3 print:hidden',
         // Los guiones bajos son espacios: dentro de calc(), el `+` necesita
         // espacio a los lados o el valor entero es inválido.
-        '[--feedback-bottom:calc(0.5rem_+_var(--alto-barra-inferior,0px)_+_env(safe-area-inset-bottom))]',
-        'sm:[--feedback-bottom:calc(1.5rem_+_env(safe-area-inset-bottom))]',
+        '[--feedback-bottom:calc(0.5rem_+_var(--alto-barra-inferior,0px)_+_env(safe-area-inset-bottom)_+_var(--alto-barra-de-accion,0px))]',
+        'sm:[--feedback-bottom:calc(1.5rem_+_env(safe-area-inset-bottom)_+_var(--alto-barra-de-accion,0px))]',
         // env(safe-area-inset-bottom) es 0px en un monitor y ~34px en un
         // teléfono con barra de gestos: sin esto el botón queda debajo de la
         // barrita de "home" en iPhone y en los Android de gestos.

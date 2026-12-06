@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import {
@@ -11,6 +11,7 @@ import {
   cerrarRecorrido,
   elegirObjetivo,
   EVENTO_RECORRIDO,
+  iniciarRecorrido,
   leerRecorrido,
   pasoParaMostrar,
   SEGUNDOS_DE_ESPERA,
@@ -84,6 +85,8 @@ interface Caja {
 const ESPERA_SIN_OBJETIVO = 250
 const ESPERA_CON_OBJETIVO = 1000
 const MARGEN = 12
+/** Lo que ocupa el encabezado de arriba: el globo no sube por debajo de él. */
+const ALTO_DE_LA_BARRA = 68
 const ANCHO_DEL_GLOBO = 320
 
 function seVe(elemento: HTMLElement) {
@@ -103,6 +106,7 @@ function Globo({
   segundosDeEspera: number
 }) {
   const sinMovimiento = useReducedMotion()
+  const router = useRouter()
   const idDelTexto = useId()
   const globo = useRef<HTMLDivElement>(null)
   const [elemento, setElemento] = useState<HTMLElement | null>(null)
@@ -191,13 +195,26 @@ function Globo({
     ? { initial: false as const }
     : { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: entrada }
 
+  // Sin el botón: el aviso propio del paso (qué falta) o el genérico.
+  const aviso = paso.sinObjetivo
+  function irAlPasoQueFalta() {
+    const destino = aviso?.accion?.paso
+    if (!destino) return avanzarRecorrido()
+    iniciarRecorrido([destino])
+    router.push(destino.ruta)
+  }
+
   let posicion: CSSProperties
   if (caja && typeof window !== 'undefined') {
     const ancho = Math.min(ANCHO_DEL_GLOBO, window.innerWidth - MARGEN * 2)
     const arriba = caja.top + caja.height / 2 > window.innerHeight / 2
+    // Un botón en una barra fija de abajo deja el globo arriba de él: con tope de alto, para no tapar lo que hay que marcar.
+    const lugar = arriba ? caja.top - MARGEN * 2 - ALTO_DE_LA_BARRA : window.innerHeight - (caja.top + caja.height) - MARGEN * 2
     posicion = {
       width: ancho,
       left: Math.max(MARGEN, Math.min(caja.left, window.innerWidth - ancho - MARGEN)),
+      maxHeight: Math.max(120, Math.min(window.innerHeight * 0.35, lugar)),
+      overflowY: 'auto',
       ...(arriba ? { bottom: window.innerHeight - caja.top + MARGEN } : { top: caja.top + caja.height + MARGEN }),
     }
   } else {
@@ -229,7 +246,9 @@ function Globo({
       >
         {total > 1 && <p className="etiqueta uppercase text-texto-suave">{T.paso(numero, total)}</p>}
         <div id={idDelTexto} className="space-y-1" role={faltante ? 'status' : undefined} aria-live={faltante ? 'polite' : undefined}>
-          {faltante ? (
+          {faltante && aviso ? (
+            <p className="cuerpo text-texto">{aviso.texto}</p>
+          ) : faltante ? (
             <>
               <p className="cuerpo font-semibold text-texto">{T.noEncontrado.titulo}</p>
               <p className="cuerpo-s text-texto-suave">{T.noEncontrado.detalle}</p>
@@ -238,10 +257,19 @@ function Globo({
             <p className="cuerpo text-texto">{paso.texto}</p>
           )}
         </div>
-        <div className="flex justify-end">
-          <Boton onClick={faltante ? () => avanzarRecorrido() : entendido}>
-            {faltante ? T.noEncontrado.seguir : T.entendido}
-          </Boton>
+        <div className="flex flex-wrap justify-end gap-2">
+          {faltante && aviso?.accion ? (
+            <>
+              <Boton variante="secundario" onClick={() => avanzarRecorrido()}>
+                {T.entendido}
+              </Boton>
+              <Boton onClick={irAlPasoQueFalta}>{aviso.accion.texto}</Boton>
+            </>
+          ) : (
+            <Boton onClick={faltante ? () => avanzarRecorrido() : entendido}>
+              {faltante ? (aviso ? T.entendido : T.noEncontrado.seguir) : T.entendido}
+            </Boton>
+          )}
         </div>
       </motion.div>
     </>

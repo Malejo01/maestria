@@ -255,28 +255,35 @@ export const PRIMEROS_PASOS = {
       titulo: 'Cargá tu temario',
       detalle: 'Escribí o subí la lista de temas que das. Con eso MaestrIA sabe sobre qué hacer las preguntas.',
       globo: 'Tocá este botón para crear tu materia y cargar los temas que das.',
+      sinObjetivo: 'No vemos el botón para cargar el temario en esta pantalla. Entrá a «Mis materias» y buscalo ahí.',
     },
     alumno: {
       titulo: 'Agregá un alumno',
-      detalle: 'Alcanza con su nombre. Así después ves cómo le va.',
-      globo: 'Tocá «+ Alumno» y escribí su nombre. Con eso ya queda anotado.',
+      detalle: 'Alcanza con su nombre. Pasale el link; cuando entre vas a ver cómo le va.',
+      globo: 'Tocá este botón y escribí su nombre. Con eso ya queda anotado.',
+      sinObjetivo: 'Primero cargá tu temario (paso 1). Cuando lo tengas, acá aparece el botón para agregar a tu alumno.',
     },
     cuestionario: {
       titulo: 'Armá y revisá un cuestionario',
       detalle: 'Elegís los temas, MaestrIA arma las preguntas y vos las mirás antes de aprobarlas. Nada le llega a tu alumno sin tu OK.',
-      globo: 'Elegí tu materia y los temas, y después tocá este botón. MaestrIA arma las preguntas para que las mires.',
+      globo: 'Marcá los temas y tocá este botón: MaestrIA arma las preguntas para que las mires.',
+      sinObjetivo: 'Primero elegí tu materia y marcá algunos temas. Cuando los marques, acá aparece «Generar cuestionario». Si todavía no cargaste tu temario, empezá por el paso 1.',
     },
     asignar: {
       titulo: 'Mandáselo a un grupo',
       detalle: 'Elegí el cuestionario que aprobaste y mandalo. Tus alumnos lo reciben y lo resuelven desde su celular.',
       globo: 'Tocá este botón para mandarle el cuestionario a tu grupo.',
+      sinObjetivo: 'Primero tenés que armar y guardar un cuestionario (paso 3). Cuando lo tengas, acá aparece «Mandar a mi grupo».',
     },
     ficha: {
       titulo: 'Mirá cómo le fue a un alumno',
       detalle: 'Cuando un alumno resuelva el cuestionario, abrí su ficha: ahí ves en qué acertó y en qué se equivocó.',
       globo: 'Tocá el nombre de un alumno para abrir su ficha y ver cómo le fue.',
+      sinObjetivo: 'Todavía ningún alumno entró. Cuando resuelva una tarea, tocá su nombre acá para ver cómo le fue.',
     },
   },
+  /** El botón del globo que lleva al paso que falta. */
+  irAlPaso: (numero: number) => `Ir al paso ${numero}`,
   felicitacion: {
     titulo: '¡Listo! Ya hiciste los cinco primeros pasos.',
     detalle: 'Desde acá sos vos: armá más cuestionarios y mirá cómo le va a cada alumno.',
@@ -364,6 +371,8 @@ export const ESTA_SEMANA = {
   },
   practico: 'Practicó',
   noPractico: 'No practicó',
+  /** AM7c · Para quien el docente agregó y todavía no entró con su link. */
+  todaviaNoEntro: (nombre: string) => `${nombre} todavía no entró`,
   leFalta: 'Le falta',
   copiar: 'Copiar resumen',
   copiado: 'Copiado',
@@ -1326,7 +1335,7 @@ export const MIS_GRUPOS = {
 export const REPORTAR = {
   /** AM6: la píldora de la primera vez y la etiqueta que se despliega después. */
   pildora: '¿Algo no anduvo? Contanos acá',
-  etiqueta: 'Reportar problema',
+  etiqueta: 'Algo no anduvo',
   abrir: 'Reportar un problema',
   cerrar: 'Cerrar el formulario de reporte',
   sobreLaPregunta: (n: number, cuestionario?: string) =>

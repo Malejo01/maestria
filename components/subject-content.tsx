@@ -6,6 +6,7 @@ import { contar, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO } from '@/lib/text
 import { inferirArea } from '@/lib/inferir-area'
 import { sinPrefijoDeUnidad } from '@/lib/nombre-de-unidad'
 import { useRef, useState } from 'react'
+import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { parametrosDeLaPractica } from '@/lib/practica-del-grupo'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -102,6 +103,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
   // vez del aviso genérico de "no se pudo generar". El ref es para saberlo en
   // el mismo turno, sin esperar el render.
   const [bloqueoPlan, setBloqueoPlan] = useState<CuerpoDeBloqueo | null>(null)
+  // AM7c: la barra fija de «Generar» publica su alto para que el círculo de «Algo no anduvo» suba y no la tape.
+  const refDeLaBarra = useBarraDeAccion()
   const bloqueoRef = useRef<CuerpoDeBloqueo | null>(null)
   const avisosDeTiposRef = useRef<AvisoDeTipo[]>([])
   // W1: las preguntas elegidas del banco para la tarea que se está armando.
@@ -738,7 +741,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       {/* Floating Sticky Generar Cuestionario Bar. O13: en el celular va ENCIMA
           de la barra inferior de navegación (que lo tapaba entero): se corre lo
           que mide esa barra, la misma variable que usa el botón de reportar. */}
-      <div className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-background/80 border-t-2 border-border/80 z-30 transition-all md:bottom-0">
+      <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-background/80 border-t-2 border-border/80 z-30 transition-all md:bottom-0">
         <div className="max-w-4xl mx-auto space-y-2">
           {/* W1: sumar preguntas del banco (sólo el docente, con su materia). */}
           {userProfile?.role === 'DOCENTE' && subject.source === 'teacher' && subject.programId && selectedTopics.length > 0 && (

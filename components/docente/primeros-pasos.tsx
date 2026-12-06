@@ -16,6 +16,7 @@ import {
   guardarMarcas,
   leerMarcas,
   PASOS,
+  pasoDelRecorrido,
   queMostrar,
   RUTA_DEL_PASO,
   type MarcasDeLaLista,
@@ -147,7 +148,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar }: Props) {
 
   function mostrarDonde(paso: Paso) {
     const ruta = RUTA_DEL_PASO[paso]
-    iniciarRecorrido([{ ruta, objetivo: paso, texto: T.pasos[paso].globo }])
+    iniciarRecorrido([pasoDelRecorrido(paso)])
     router.push(ruta)
   }
 

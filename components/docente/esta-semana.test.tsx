@@ -39,6 +39,24 @@ describe('EstaSemana — estados vacíos (AG4)', () => {
     expect(screen.queryByText(ESTA_SEMANA.fallo.detalle)).toBeNull()
   })
 
+  it('un alumno que todavía no entró dice «Camila todavía no entró», no «No practicó» (AM7c)', async () => {
+    const fila = { intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null }
+    const datos = {
+      resumen: { total: 2, practicaron: 0, nadie: true, frase: 'Frase', filas: [{ ...fila, nombre: 'Camila Gómez', todaviaNoEntro: true }, { ...fila, nombre: 'Luis Paz' }] },
+      ultimaTarea: null,
+      programaPendiente: null,
+      examenes: [],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+    render(<EstaSemana />)
+    await screen.findByRole('button', { name: ESTA_SEMANA.verDetalle(2) })
+    act(() => {
+      window.dispatchEvent(new Event(EVENTO_VER_DETALLE_SEMANA))
+    })
+    expect(screen.getByText(ESTA_SEMANA.todaviaNoEntro('Camila'))).toBeTruthy()
+    expect(screen.getAllByText(ESTA_SEMANA.noPractico)).toHaveLength(1)
+  })
+
   it('«Ver quién» (del inicio) abre el detalle plegado', async () => {
     const datos = {
       resumen: { total: 1, practicaron: 0, nadie: false, frase: 'Frase', filas: [{ nombre: 'Ana', intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, porcentajePractica: null, notaDeTareas: null }] },

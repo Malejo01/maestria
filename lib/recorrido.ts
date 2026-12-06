@@ -23,6 +23,15 @@ export interface PasoDelRecorrido {
   ruta: string
   objetivo: string
   texto: string
+  /**
+   * Qué decir si el botón no está en la pantalla (casi siempre porque falta
+   * algo antes). Si el paso no lo trae, el globo dice el aviso genérico y ofrece «Seguir».
+   */
+  sinObjetivo?: {
+    texto: string
+    /** Un botón que lleva al paso que falta: empieza ese recorrido y va a su pantalla. */
+    accion?: { texto: string; paso: PasoDelRecorrido }
+  }
 }
 
 export interface EstadoDelRecorrido {
@@ -56,7 +65,11 @@ function esPaso(valor: unknown): valor is PasoDelRecorrido {
     typeof paso?.ruta === 'string' &&
     typeof paso.objetivo === 'string' &&
     paso.objetivo !== '' &&
-    typeof paso.texto === 'string'
+    typeof paso.texto === 'string' &&
+    (paso.sinObjetivo === undefined ||
+      (typeof paso.sinObjetivo?.texto === 'string' &&
+        (paso.sinObjetivo.accion === undefined ||
+          (typeof paso.sinObjetivo.accion?.texto === 'string' && esPaso(paso.sinObjetivo.accion.paso)))))
   )
 }
 

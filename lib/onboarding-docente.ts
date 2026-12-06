@@ -28,7 +28,10 @@
  * lib/onboarding-docente-server.ts.
  */
 
-export const PASOS = ['temario', 'alumno', 'cuestionario', 'asignar', 'ficha'] as const
+import type { PasoDelRecorrido } from '@/lib/recorrido'
+import { PRIMEROS_PASOS as T } from '@/lib/textos'
+
+export const PASOS =['temario', 'alumno', 'cuestionario', 'asignar', 'ficha'] as const
 export type Paso = (typeof PASOS)[number]
 
 /**
@@ -37,10 +40,39 @@ export type Paso = (typeof PASOS)[number]
  */
 export const RUTA_DEL_PASO: Record<Paso, string> = {
   temario: '/teacher?seccion=materias',
-  alumno: '/teacher?seccion=alumnos',
+  // `vista=alumnos`: un docente de curso abre en sus grupos, donde no está «+ Alumno».
+  alumno: '/teacher?seccion=alumnos&vista=alumnos',
   cuestionario: '/teacher?seccion=tareas&armar=1',
   asignar: '/teacher?seccion=tareas',
   ficha: '/teacher?seccion=alumnos&vista=alumnos',
+}
+
+/** Si el botón de un paso no está, casi siempre falta hacer este otro antes. */
+const PASO_QUE_FALTA: Record<Exclude<Paso, 'temario'>, Paso> = {
+  alumno: 'temario',
+  cuestionario: 'temario',
+  asignar: 'cuestionario',
+  ficha: 'asignar',
+}
+
+/**
+ * El recorrido de un paso: la pantalla, el botón (`data-recorrido`), el texto
+ * del globo y, si el botón no aparece, qué falta hacer antes con un botón que
+ * lleva a ese paso.
+ */
+export function pasoDelRecorrido(paso: Paso, conAviso = true): PasoDelRecorrido {
+  const base: PasoDelRecorrido = { ruta: RUTA_DEL_PASO[paso], objetivo: paso, texto: T.pasos[paso].globo }
+  if (!conAviso) return base
+  const faltante = paso === 'temario' ? null : PASO_QUE_FALTA[paso]
+  return {
+    ...base,
+    sinObjetivo: {
+      texto: T.pasos[paso].sinObjetivo,
+      ...(faltante
+        ? { accion: { texto: T.irAlPaso(PASOS.indexOf(faltante) + 1), paso: pasoDelRecorrido(faltante, false) } }
+        : {}),
+    },
+  }
 }
 
 /** Lo que hay que saber del docente para deducir en qué paso está. */

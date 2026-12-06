@@ -199,6 +199,9 @@ function FilaAlumno({ fila }: { fila: FilaDeLaSemana }) {
               {linea}
             </p>
           ))
+        ) : fila.todaviaNoEntro ? (
+          // AM7c: quien todavía no entró no «dejó de practicar»: falta que entre.
+          <p className="nota text-texto-suave">{T.todaviaNoEntro(fila.nombre.trim().split(/\s+/)[0] || fila.nombre)}</p>
         ) : (
           <p className={cn('nota', fila.activo ? 'text-texto-suave' : 'text-flojo')}>{fila.activo ? T.practico : T.noPractico}</p>
         )}
