@@ -1748,6 +1748,49 @@ export const PAGINA_DEL_GRUPO = {
       },
       columnas: ['Alumno', 'Intentos', 'Mejor nota', 'Promedio', 'Última vez'],
     },
+    /** AO1 · Seguimiento en vivo de lo que rinde cada alumno. */
+    enVivo: {
+      titulo: 'En vivo',
+      bajada: 'Se actualiza solo cada 10 segundos. Tocá un número para ver la pregunta y lo que respondió.',
+      cargando: 'Buscando quién está rindiendo…',
+      noActualiza: 'No pudimos actualizar. Lo seguimos intentando.',
+      nadie: 'Nadie está rindiendo ahora. Cuando alguien empiece, lo ves acá.',
+      resumen: (n: number) => (n === 1 ? '1 alumno rindiendo ahora' : `${n} alumnos rindiendo ahora`),
+      /** La fila de un alumno: «1 2 3 …». */
+      filaDe: (nombre: string) => `Preguntas de ${nombre}`,
+      estado: { rindiendo: 'Rindiendo', aMedias: 'Dejó a medias', termino: 'Terminó' },
+      respuesta: { verdadero: 'Verdadero', falso: 'Falso', vacio: '—' },
+      intento: (n: number) => `Intento ${n}`,
+      abierta: (numero: number, total: number, hace: string) => `Tiene abierta la pregunta ${numero} de ${total}, ${hace}`,
+      sinAbierta: 'Respondió y está por pasar a la siguiente',
+      sinLatido: 'Todavía no sabemos qué pregunta tiene abierta',
+      ultima: (hace: string) => `Última actividad ${hace}`,
+      /** El número de la fila, para quien usa lector de pantalla. */
+      casilla: {
+        sinResponder: (n: number) => `Pregunta ${n}: sin responder`,
+        abierta: (n: number) => `Pregunta ${n}: la tiene abierta`,
+        respondida: (n: number) => `Pregunta ${n}: respondida`,
+        correcta: (n: number) => `Pregunta ${n}: respondida, correcta`,
+        incorrecta: (n: number) => `Pregunta ${n}: respondida, incorrecta`,
+      },
+      detalle: {
+        titulo: (n: number, total: number) => `Pregunta ${n} de ${total}`,
+        respondio: 'Respondió',
+        sinResponder: 'Todavía no respondió esta pregunta.',
+        correcta: 'Correcta',
+        incorrecta: 'Incorrecta',
+        sinCorreccion: 'Respondida (sin corrección automática)',
+        cerrar: 'Cerrar la pregunta',
+      },
+      hace: (segundos: number) =>
+        segundos < 10
+          ? 'hace un momento'
+          : segundos < 60
+            ? `hace ${segundos} s`
+            : segundos < 3600
+              ? `hace ${Math.floor(segundos / 60)} min`
+              : `hace ${Math.floor(segundos / 3600)} h`,
+    },
   },
   temas: {
     titulo: 'Cómo le fue al grupo por tema',
@@ -1840,6 +1883,24 @@ export const DIAGNOSTICO_TERMINADO = {
   titulo: 'Listo, gracias',
   detalle: 'Tu profe va a ver por dónde empezar.',
   volver: 'Volver a mis tareas',
+  /** AO2: el resultado llega cuando el docente cierra el diagnóstico. */
+  cuandoCierre: 'Cuando tu profe lo cierre, vas a ver cómo te fue.',
+} as const
+
+/** AO2 · Lo que el alumno ve de su diagnóstico una vez cerrado: sin nota, sin porcentaje. */
+export const RESULTADO_DEL_DIAGNOSTICO = {
+  titulo: 'Cómo te fue en el diagnóstico',
+  detalle: 'No es una nota: es por dónde seguir.',
+  bien: 'Lo que ya tenés bien',
+  aReforzar: 'Lo que conviene reforzar',
+  marcaBien: 'Bien',
+  marcaReforzar: 'A reforzar',
+  sinBien: 'Todavía no hay temas que figuren como bien.',
+  sinReforzar: 'No te quedó nada para reforzar. Muy bien.',
+  practicar: 'Practicar lo que me falta',
+  armando: 'Armando tus preguntas…',
+  noSePudo: 'No pudimos armar la práctica',
+  noSePudoDetalle: 'Probá de nuevo en un rato.',
 } as const
 
 export const MIS_TAREAS_ALUMNO = {
