@@ -53,3 +53,10 @@ describe('armarTareaImpresa (AP2)', () => {
     expect(armarTareaImpresa([ma, or], 's')).toEqual(armarTareaImpresa([ma, or], 's'))
   })
 })
+
+describe('AP5 · clave de respuesta abierta', () => {
+  it('con varias formas aceptadas, la primera y el aviso', () => {
+    const hoja = armarTareaImpresa([{ type: 'short_answer', question: 'Capital', acceptedAnswers: ['Lima', 'lima', 'Ciudad de Lima'] }], 's')
+    expect(hoja[0].correcta).toBe('Lima (y otras formas equivalentes)')
+  })
+})

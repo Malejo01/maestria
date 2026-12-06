@@ -3151,7 +3151,8 @@ export const AYUDA = {
 /** Ronda W · W1: el banco de preguntas del docente. */
 export const BANCO = {
   titulo: 'Banco de preguntas',
-  detalle: 'Todas las preguntas de tus cuestionarios, sin repetidas. Buscalas y sumalas a una tarea nueva: MaestrIA completa el resto.',
+  detalle: 'Todas las preguntas de tus cuestionarios, sin repetidas. Las que guardás con «Guardar en mi banco» aparecen acá y las editás acá. Buscalas y sumalas a una tarea nueva: MaestrIA completa el resto.',
+  filtrosTitulo: 'Filtros',
   abrir: 'Banco de preguntas',
   buscar: 'Buscar en el texto',
   todas: 'Todas',
@@ -3183,7 +3184,9 @@ export const BANCO = {
 /** AP3: «Guardar en mi banco» y las preguntas guardadas. */
 export const BANCO_GUARDADAS = {
   guardar: 'Guardar en mi banco',
-  guardarAria: (n: number) => `Guardar la pregunta ${n} en mi banco`,
+  guardarAria: (n: number) => `Guardar en mi banco (pregunta ${n})`,
+  /** El nombre accesible contiene el texto visible: el número va como sufijo. */
+  conNumero: (texto: string, n: number) => `${texto} (pregunta ${n})`,
   guardando: 'Guardando…',
   guardada: 'Guardada en tu banco',
   yaEstaba: 'Ya estaba en tu banco',
@@ -3255,7 +3258,8 @@ export const IMPORTAR_MOODLE = {
 
 /** Ronda W · W4: el examen impreso con temas A y B. */
 export const EXAMEN_IMPRESO = {
-  abrir: 'Imprimir temas A y B',
+  otrasFormas: '(y otras formas equivalentes)',
+  abrir: 'Imprimir examen con dos temas (A y B)',
   volver: 'Tareas',
   imprimir: 'Imprimir',
   ayuda: 'Se imprime el tema A, el tema B y, en una hoja aparte, las respuestas de los dos. Para guardarlo en PDF, elegí "Guardar como PDF" en la impresora.',
@@ -3263,7 +3267,7 @@ export const EXAMEN_IMPRESO = {
   alumno: 'Nombre y apellido',
   fecha: 'Fecha',
   curso: 'Curso',
-  verdaderoFalso: 'Verdadero     Falso',
+  verdaderoFalso: '( ) Verdadero     ( ) Falso',
   respuesta: 'Respuesta:',
   unir: 'Escribí al lado de cada número la letra que le corresponde.',
   ordenar: 'Escribí el número de orden en cada casillero.',
@@ -3276,11 +3280,11 @@ export const EXAMEN_IMPRESO = {
 
 /** AP2: la tarea guardada, impresa en una sola versión, con la clave aparte. */
 export const TAREA_IMPRESA = {
-  abrir: 'Imprimir una versión',
-  abrirAria: (titulo: string) => `Imprimir ${titulo}`,
+  abrir: 'Imprimir para los alumnos',
+  abrirAria: (titulo: string) => `Imprimir para los alumnos: ${titulo}`,
   volver: 'Tareas',
   imprimir: 'Imprimir o guardar en PDF',
-  ayuda: 'Se imprime la hoja para el alumno y, en una hoja aparte, la clave con las respuestas. Para guardarlo en PDF, elegí "Guardar como PDF" en la impresora.',
+  ayuda: 'Se imprime la hoja para el alumno y, en otra hoja, la clave con las respuestas. En el celular, elegí "Compartir" o "Guardar como PDF" en el menú de imprimir.',
   alumno: 'Nombre y apellido',
   fecha: 'Fecha',
   hojaDocente: 'Clave de respuestas · para el docente',
@@ -4112,7 +4116,7 @@ export const CALENDARIO_DE_EXAMENES = {
   titulo: 'Calendario de exámenes',
   detalle: 'Las fechas de examen que cargaste, ordenadas. Desde cada una, mandá práctica de lo que flojea.',
   enlace: 'Calendario de exámenes',
-  volver: 'Volver a Alumnos',
+  volver: (destino: string) => `Volver a ${destino}`,
   cargando: 'Buscando las fechas de examen…',
   fallo: 'No pudimos leer las fechas. Probá de nuevo.',
   hoy: 'Hoy',
@@ -4130,13 +4134,16 @@ export const CALENDARIO_DE_EXAMENES = {
     diasCortos: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
     descripcion: (mes: string, anio: number) => `Exámenes de ${mes} de ${anio}`,
     sinExamenes: 'Sin exámenes este mes.',
+    /** `fecha` ya viene en largo: «jueves 10 de diciembre». */
     celda: (fecha: string, cuantos: number) => (cuantos === 0 ? fecha : `${fecha}: ${cuantos === 1 ? '1 examen' : `${cuantos} exámenes`}`),
     detalleDelDia: (fecha: string) => `Exámenes del ${fecha}`,
   },
   alumnos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
-  flojea: (temas: string) => `Flojea: ${temas}`,
+  flojea: (temas: string, resto = 0) => `Flojea: ${temas}${resto > 0 ? ` y ${resto} más` : ''}`,
   sinFlojos: 'Todavía no hay temas flojos medidos.',
   mandar: 'Mandar práctica de lo que flojea',
+  armarDeLaMateria: 'Armar práctica de esta materia',
+  irA: (destino: string) => `Ir a mis ${destino.toLowerCase()}`,
 }
 
 /** AP1 · Importar alumnos de una lista (pegar o subir un CSV), como invitaciones del grupo. */
@@ -4173,6 +4180,7 @@ export const IMPORTAR_ALUMNOS = {
     repetidos: (n: number) => (n === 1 ? '1 repetido en la lista.' : `${n} repetidos en la lista.`),
     yaEstan: (n: number) => (n === 1 ? '1 ya está en el grupo.' : `${n} ya están en el grupo.`),
     vacias: (n: number) => (n === 1 ? '1 fila vacía descartada.' : `${n} filas vacías descartadas.`),
+    sinCupo: (n: number) => (n === 1 ? '1 no entra por el cupo.' : `${n} no entran por el cupo.`),
     otros: (n: number) => (n === 1 ? '1 no se puede importar.' : `${n} no se pueden importar.`),
   },
   cupo: {
@@ -4180,10 +4188,12 @@ export const IMPORTAR_ALUMNOS = {
       libres === 0
         ? 'No te queda lugar en tu plan para sumar alumnos. No se crea ninguno.'
         : `Tu plan tiene lugar para ${libres} más: entran los primeros ${entran} de ${total}. Los demás no se crean.`,
+    faltan: (total: number, faltan: number) => `Para sumar los ${total} te faltan ${faltan} ${faltan === 1 ? 'lugar' : 'lugares'}.`,
     ver: 'Ver cómo sumar más lugares',
   },
   sinNombres: 'Todavía no hay nombres para importar.',
-  confirmar: (n: number, grupo: string) => (n === 1 ? `Importar 1 alumno a ${grupo}` : `Importar ${n} alumnos a ${grupo}`),
+  confirmar: (n: number) => (n === 0 ? 'No hay nadie para importar' : n === 1 ? 'Importar 1 alumno' : `Importar ${n} alumnos`),
+  comoSeLee: 'Cómo se lee la lista',
   cancelar: 'Cancelar',
   cerrar: 'Listo',
   importando: 'Importando…',

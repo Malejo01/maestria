@@ -103,3 +103,11 @@ describe('planearImportacion (lo mismo, para el servidor)', () => {
     ])
   })
 })
+
+describe('AP5 · filas de puros separadores', () => {
+  it('una fila «;;» cuenta como vacía', () => {
+    const r = leerLista('Ana;1\n;;\nBeto;2')
+    expect(r.nombres).toEqual(['Ana', 'Beto'])
+    expect(r.vacias).toBe(1)
+  })
+})

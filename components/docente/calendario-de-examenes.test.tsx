@@ -35,8 +35,15 @@ describe('CalendarioDeExamenes', () => {
     expect(screen.getByText(/Faltan 2 días/)).toBeTruthy()
     expect(screen.getByText('Flojea: Límites')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Mandar práctica de lo que flojea' }).getAttribute('href')).toBe(
-      '/teacher?seccion=tareas&armar=1&materia=7',
+      '/teacher?seccion=tareas&armar=1&materia=7&temas=L%C3%ADmites',
     )
+  })
+
+  it('AP5: «Volver» se llama como la barra y el botón de práctica lleva los temas flojos', async () => {
+    render(<CalendarioDeExamenes />)
+    await screen.findByText('Ana Gómez')
+    expect(screen.getByRole('link', { name: 'Volver a Alumnos' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Mandar práctica de lo que flojea' }).className).toContain('min-h-11')
   })
 
   it('la vista de mes es una grilla con encabezados y se navega por meses', async () => {

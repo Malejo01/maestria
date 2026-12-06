@@ -107,7 +107,10 @@ export function leerLista(texto: string): ListaLeida {
   const colNombre = cabecera.findIndex((c) => ES_NOMBRE.test(c))
   const colApellido = cabecera.findIndex((c) => ES_APELLIDO.test(c))
   const hayEncabezado = colNombre >= 0 || colApellido >= 0
-  const cuerpo = hayEncabezado ? filas.slice(1) : filas
+  const todoElCuerpo = hayEncabezado ? filas.slice(1) : filas
+  // Una fila de puros separadores («;;») cuenta como vacía.
+  const sinCeldas = todoElCuerpo.filter((celdas) => celdas.every((c) => c === '')).length
+  const cuerpo = todoElCuerpo.filter((celdas) => !celdas.every((c) => c === ''))
 
   const nombres = cuerpo
     .map((celdas) => {
@@ -124,7 +127,7 @@ export function leerLista(texto: string): ListaLeida {
       return normalizarNombreImportado(celdas[0] ?? '')
     })
     .filter(Boolean)
-  return { nombres, vacias, encabezado: hayEncabezado }
+  return { nombres, vacias: vacias + sinCeldas, encabezado: hayEncabezado }
 }
 
 /** Un archivo de Excel (no se lee sin una librería): se le pide al docente que lo guarde como CSV. */
