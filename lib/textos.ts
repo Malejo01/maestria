@@ -295,6 +295,8 @@ export const PRIMEROS_PASOS = {
 export const RECORRIDO = {
   etiquetaDelGlobo: 'Guía paso a paso',
   entendido: 'Entendido',
+  siguiente: 'Siguiente',
+  listo: 'Listo',
   paso: (n: number, total: number) => `Paso ${n} de ${total}`,
   noEncontrado: {
     titulo: 'No vemos ese botón en esta pantalla',
@@ -441,6 +443,7 @@ export const MIS_ALUMNOS = {
   sinMateria: {
     titulo: 'Primero armá tu materia',
     detalle: 'Para sumar alumnos necesitás al menos una materia con su temario.',
+    crear: 'Armar mi primera materia',
   },
   /** AE2 · Con la 051 y sin materias: el primer alumno se carga con «Otra materia». */
   primerAlumno: {
@@ -644,6 +647,12 @@ export const FICHA_ALUMNO = {
     fallo: 'No se pudo guardar. Probá de nuevo.',
   },
   asignar: 'Asignarle una tarea',
+  /** AN4 · Sin respuestas, errores ni prácticas: una sola explicación y el primer paso. */
+  sinActividad: {
+    titulo: 'Todavía no hay actividad de este alumno',
+    detalle: 'Acá vas a ver cómo le va en cada tema, los errores que se le repiten y sus prácticas. Aparece apenas resuelva su primera tarea.',
+    accion: 'Armar una tarea para él',
+  },
   temas: {
     titulo: 'Cómo le va en cada tema',
     /** Los dos números salen de `lib/alumnos-docente.ts`: el texto no puede decir otra cosa que la regla. */
@@ -1064,7 +1073,11 @@ export const MIS_TAREAS = {
   guardadasSinContar: 'Guardadas',
   hechasSinContar: 'Las que probé yo',
   masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
-  sinHechas: 'Todavía no probaste ninguna.',
+  sinHechas: {
+    titulo: 'Todavía no probaste ninguna tarea',
+    detalle: 'Cuando resuelvas una de tus tareas como si fueras alumno, queda acá con tu nota. Sirve para ver cómo la va a vivir tu grupo antes de mandarla.',
+    armar: 'Armar una tarea',
+  },
   vacio: {
     titulo: 'Todavía no armaste ninguna tarea',
     detalle: 'Elegís los temas y MaestrIA arma las preguntas. Las revisás antes de mandarlas.',
@@ -1267,7 +1280,6 @@ export const MIS_GRUPOS = {
     titulo: 'Todavía no tenés grupos abiertos',
     detalle: 'Un grupo se crea solo cuando sumás un alumno o mandás una tarea desde una materia.',
     agregar: 'Agregar alumno',
-    tarea: 'Mandar una tarea',
   },
   resumen: (codigo: string, alumnos: number, tareas: number) =>
     `Código ${codigo} · ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`} · ${tareas === 1 ? '1 tarea mandada' : `${tareas} tareas mandadas`}`,
@@ -1484,6 +1496,7 @@ export const AVISOS = {
 export const AVISOS_ALUMNO = {
   vacio: 'No tenés avisos nuevos.',
   vacioDetalle: 'Cuando tu docente te mande una tarea o se acerque una fecha, te avisamos acá.',
+  vacioAccion: { texto: 'Ver mis tareas', href: '/aulas' },
   tareaNueva: 'Tarea nueva',
   vencePronto: (horas: number) => (horas < 1 ? 'Vence en menos de 1 h' : `Vence en ${horas} h`),
   detalleTarea: (grupo: string, tarea: string) => `${grupo} · ${tarea}`,
@@ -1515,6 +1528,7 @@ export const REPORTE_PROPIO = {
 export const AVISOS_DOCENTE = {
   vacio: 'Nada nuevo en las últimas dos semanas.',
   vacioDetalle: 'Cuando tus alumnos terminen una tarea o entren a un grupo, te avisamos acá.',
+  vacioAccion: { texto: 'Ver mis grupos', href: '/teacher?seccion=alumnos&vista=grupos' },
   terminaron: (n: number) => (n === 1 ? '1 alumno terminó la tarea' : `${n} terminaron la tarea`),
   nuevos: (n: number) => (n === 1 ? '1 alumno nuevo' : `${n} alumnos nuevos`),
   nuevosDetalle: (n: number, grupo: string) => `${n === 1 ? 'Entró' : 'Entraron'} a ${grupo}`,
@@ -1625,7 +1639,7 @@ export const PAGINA_DEL_GRUPO = {
     sinTareas: 'Sin tareas hechas todavía',
     temasFlojos: 'Temas flojos',
     ultimaActividad: 'Última actividad',
-    sinVerificar: 'sin verificar',
+    sinVerificar: 'Entró con su nombre',
     verificada: 'Cuenta verificada',
     quitar: (nombre: string) => `Quitar a ${nombre}`,
     descargar: 'Descargar notas',
@@ -1651,7 +1665,7 @@ export const PAGINA_DEL_GRUPO = {
       trayendo: 'Trayendo…',
     },
     copiados: (n: number) => (n === 1 ? '1 alumno ahora también está en este grupo.' : `${n} alumnos ahora también están en este grupo.`),
-    pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. Los "sin verificar" entraron con su nombre, sin cuenta.',
+    pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. «Entró con su nombre» quiere decir que entró sin cuenta.',
     columnas: ['Alumno', 'Verificado', 'Tareas hechas', 'Nota de tareas', 'Mejor nota', 'Aprobados', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
     // M4: ordenar, buscar y filtrar.
     buscar: 'Buscar por nombre',
@@ -2874,7 +2888,6 @@ export const MATERIA_DE_EJEMPLO = {
   creando: 'Armando el ejemplo…',
   noSePudo: 'No se pudo armar el ejemplo. Probá de nuevo.',
   activo: (materia: string) => `Tenés la materia de ejemplo ${materia}. Los alumnos son ficticios: no cuentan para tu plan ni te avisan nada.`,
-  verGrupo: 'Ver el grupo de ejemplo',
   borrar: 'Borrar el ejemplo',
   borrando: 'Borrando…',
   confirmar: '¿Borrar la materia de ejemplo? Se borran la materia, el grupo, los alumnos ficticios y sus respuestas. Lo tuyo no se toca.',
@@ -3904,7 +3917,6 @@ export const DEMO = {
     conTuMateria: 'Ahora con tu materia',
     borrar: 'Borrar los datos de ejemplo',
     borrando: 'Borrando…',
-    verDeNuevo: 'Ver la demo de nuevo',
     noSePudoBorrar: 'No pudimos borrar el ejemplo. Probá de nuevo.',
   },
   pasos: {
@@ -3913,7 +3925,7 @@ export const DEMO = {
     generar: 'Acá armás una tarea nueva: marcás los temas y MaestrIA genera las preguntas. En la demo no lo hacemos, para no gastar nada.',
     revisar: 'Las tareas quedan guardadas acá. Las abrís y revisás cada pregunta antes de mandarlas: nada le llega a un alumno sin tu OK.',
     resultados: 'Tocá acá para ver quién hizo la tarea y cómo le fue a cada uno.',
-    ficha: 'Y en la ficha de cada alumno ves qué respondió, pregunta por pregunta, y qué le falta reforzar.',
+    ficha: 'En la ficha de cada alumno ves cómo le fue en cada tarea y en cada tema, y qué le falta reforzar.',
     final: 'Ahora con tu materia: tocá este botón y cargá la tuya. Los datos de ejemplo los borrás desde el aviso de arriba.',
   },
 } as const

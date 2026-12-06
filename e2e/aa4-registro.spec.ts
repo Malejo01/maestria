@@ -134,7 +134,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   // AM7: «Mostrame dónde» lleva a Mis materias y marca el botón real (data-recorrido="temario").
   await clic(arranque.getByRole('button', { name: /^Mostrame dónde: Cargá tu temario/ }))
   await page.waitForURL(/seccion=materias/)
-  await clic(page.getByRole('dialog', { name: 'Guía paso a paso' }).getByRole('button', { name: 'Entendido' }))
+  await clic(page.getByRole('dialog', { name: 'Guía paso a paso' }).getByRole('button', { name: 'Listo' }))
   await clic(page.locator('[data-recorrido="temario"]').first())
   const subirArchivo = page.getByRole('button', { name: /Subir el archivo que ya tengo/ })
   if (await subirArchivo.isVisible({ timeout: 3_000 }).catch(() => false)) await clic(subirArchivo)

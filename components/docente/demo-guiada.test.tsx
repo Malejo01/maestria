@@ -105,9 +105,10 @@ describe('DemoGuiada (AN2)', () => {
     expect(leerRecorrido(almacenDeSesion())?.pasos[0].objetivo).toBe('crear-materia')
     expect(screen.getAllByRole('button', { name: /Borrar/ })).toHaveLength(1)
     expect(screen.getByText(T.fin.titulo)).toBeTruthy()
-    // «Ver la demo de nuevo» no recrea el ejemplo.
-    fireEvent.click(screen.getByRole('button', { name: T.fin.verDeNuevo }))
-    await waitFor(() => expect(empujar).toHaveBeenCalledTimes(2))
+    // Una sola invitación: el aviso trae sólo «Ahora con tu materia» y «Borrar»; ver la demo de nuevo y el grupo están en el menú.
+    expect(screen.queryByRole('button', { name: /Ver la demo/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /grupo/i })).toBeNull()
+    expect(screen.getAllByRole('button')).toHaveLength(2)
     expect(llamadas).not.toContain('POST /api/teacher/ejemplo')
   })
 

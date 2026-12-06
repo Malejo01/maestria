@@ -182,7 +182,7 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     const globo = page.getByRole('dialog', { name: 'Guía paso a paso' })
     await expect(globo).toBeVisible()
     await foto(page, 3, 'mostrame-donde-el-globo')
-    await toque(globo.getByRole('button', { name: 'Entendido' }))
+    await toque(globo.getByRole('button', { name: 'Listo' }))
     await expect(globo).toBeHidden()
 
     // ── 4 · La materia de ejemplo (se mira y se borra) ──────────────────────

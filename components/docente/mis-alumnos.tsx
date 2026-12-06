@@ -24,6 +24,7 @@ import { EsqueletoMisAlumnos } from '@/components/docente/esqueletos'
 import { ConfirmarQuitar, ListaQuitados, type AQuitar } from '@/components/docente/quitar-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { haceCuanto, nuncaRespondieron, temaCorto, type FilaAlumno } from '@/lib/alumnos-docente'
@@ -563,18 +564,23 @@ function Vacio({ hayMateria, hayLa051, onAgregar }: { hayMateria: boolean; hayLa
   // Con la 051 un docente sin materias igual puede cargar a su primer alumno («Otra materia»).
   const puedeAgregar = hayMateria || hayLa051
   const textos = hayMateria ? T.vacio : hayLa051 ? T.primerAlumno : T.sinMateria
+  // AN4 · Un solo botón: agregar al primer alumno o, sin materia, armar la materia (su primer paso).
   return (
-    <section className="rounded-lg border border-borde bg-superficie-tarjeta p-6">
-      <h2 className="titulo-m text-texto">{textos.titulo}</h2>
-      <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{textos.detalle}</p>
-      {/* Sin materia, el paso siguiente lo marca la tarjeta de primeros pasos
-          de arriba: acá no se repite el botón, para que haya uno solo. */}
-      {puedeAgregar && (
-        <Boton className="mt-4" onClick={onAgregar} data-recorrido="alumno">
-          {T.agregar}
-        </Boton>
-      )}
-    </section>
+    <EstadoVacio
+      titulo={textos.titulo}
+      detalle={textos.detalle}
+      accion={
+        puedeAgregar ? (
+          <Boton onClick={onAgregar} data-recorrido="alumno">
+            {T.agregar}
+          </Boton>
+        ) : (
+          <Boton asChild>
+            <Link href="/teacher?seccion=materias&crear=materia">{T.sinMateria.crear}</Link>
+          </Boton>
+        )
+      }
+    />
   )
 }
 

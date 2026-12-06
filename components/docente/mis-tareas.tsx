@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react'
 import { MIS_TAREAS as T } from '@/lib/textos'
 
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { PANEL_DOCENTE } from '@/lib/textos'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TeacherQuizReview } from '@/components/teacher-quiz-review'
@@ -264,13 +265,11 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
               <TabsContent value="guardados" className="space-y-3">
                 {!tareasLeidas && teacherQuizzes.length === 0 && <EsqueletoListaDeTareas />}
                 {tareasLeidas && teacherQuizzes.length === 0 && (
-                  <div className="rounded-lg border border-borde p-4">
-                    <p className="cuerpo text-texto">{T.vacio.titulo}</p>
-                    <p className="cuerpo-s mt-1 text-texto-suave">{T.vacio.detalle}</p>
-                    <Boton className="mt-3" onClick={() => setTeacherSection('crear')}>
-                      {PANEL_DOCENTE.tareas.armar}
-                    </Boton>
-                  </div>
+                  <EstadoVacio
+                    titulo={T.vacio.titulo}
+                    detalle={T.vacio.detalle}
+                    accion={<Boton onClick={() => setTeacherSection('crear')}>{PANEL_DOCENTE.tareas.armar}</Boton>}
+                  />
                 )}
                 {tareasLeidas && teacherQuizzes.length > 0 && visibles.length === 0 && (
                   <p className="cuerpo-s text-texto-suave">{T.sinDelTipo}</p>
@@ -391,7 +390,11 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
               </TabsContent>
               <TabsContent value="realizados" className="space-y-3">
                 {tareasLeidas && performedQuizzes.length === 0 && (
-                  <p className="cuerpo-s text-texto-suave">{T.sinHechas}</p>
+                  <EstadoVacio
+                    titulo={T.sinHechas.titulo}
+                    detalle={T.sinHechas.detalle}
+                    accion={<Boton onClick={() => setTeacherSection('crear')}>{T.sinHechas.armar}</Boton>}
+                  />
                 )}
                 <ul className="grid gap-3 lg:grid-cols-2">
                   {performedQuizzes.map((attempt) => (
