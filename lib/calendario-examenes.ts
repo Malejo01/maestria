@@ -1,0 +1,169 @@
+import { diasHasta, hoyArgentino } from '@/lib/preparacion'
+import { CALENDARIO_DE_EXAMENES as T } from '@/lib/textos'
+
+/**
+ * AP4 · Calendario de exámenes: la parte pura. Toma las fechas que ya existen
+ * (la preparación de cada alumno, AE) y arma los eventos por alumno y por curso,
+ * y la grilla de un mes. No hay fecha de examen propia de un grupo: la del curso
+ * es la de sus alumnos, agrupada por materia (un grupo por materia) y por día.
+ * Los días que faltan se cuentan en hora de Argentina.
+ */
+
+export interface AlumnoParaCalendario {
+  clave: string
+  nombre: string
+  examenes: { fecha: string | null; materiaId: number; materia: string }[]
+  /** Temas que flojea (estado «flojo»). */
+  flojos: string[]
+}
+
+export interface EventoDeExamen {
+  clave: string
+  /** AAAA-MM-DD. */
+  fecha: string
+  /** Días desde hoy (Argentina): 0 es hoy. */
+  dias: number
+  /** El alumno, o la materia (curso). */
+  titulo: string
+  materia: string
+  /** 0 = sin materia conocida: el link de armar tarea va sin materia. */
+  materiaId: number
+  /** Los alumnos de la fecha (curso) o el alumno (alumno). */
+  alumnos: string[]
+  flojos: string[]
+}
+
+export function fraseDeDias(dias: number): string {
+  return dias <= 0 ? T.hoy : dias === 1 ? T.manana : T.faltan(dias)
+}
+
+const MAXIMO_DE_TEMAS = 3
+
+function masRepetidos(listas: string[][]): string[] {
+  const cuenta = new Map<string, number>()
+  for (const lista of listas) for (const tema of new Set(lista)) cuenta.set(tema, (cuenta.get(tema) ?? 0) + 1)
+  return [...cuenta]
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
+    .slice(0, MAXIMO_DE_TEMAS)
+    .map(([tema]) => tema)
+}
+
+const porFechaYTitulo = (a: EventoDeExamen, b: EventoDeExamen) =>
+  a.fecha.localeCompare(b.fecha) || a.titulo.localeCompare(b.titulo, 'es')
+
+export function armarEventos(
+  alumnos: AlumnoParaCalendario[],
+  ahora: Date = new Date(),
+): { porAlumno: EventoDeExamen[]; porCurso: EventoDeExamen[] } {
+  const porAlumno: EventoDeExamen[] = []
+  const cursos = new Map<string, { evento: EventoDeExamen; flojos: string[][] }>()
+
+  for (const alumno of alumnos) {
+    for (const examen of alumno.examenes) {
+      if (!examen.fecha) continue
+      const dias = diasHasta(examen.fecha, ahora)
+      if (dias < 0) continue
+      porAlumno.push({
+        clave: `${alumno.clave}|${examen.materiaId}|${examen.fecha}`,
+        fecha: examen.fecha,
+        dias,
+        titulo: alumno.nombre,
+        materia: examen.materia,
+        materiaId: examen.materiaId,
+        alumnos: [alumno.nombre],
+        flojos: alumno.flojos.slice(0, MAXIMO_DE_TEMAS),
+      })
+      const claveCurso = `${examen.materiaId}|${examen.fecha}`
+      const actual = cursos.get(claveCurso)
+      if (actual) {
+        actual.evento.alumnos.push(alumno.nombre)
+        actual.flojos.push(alumno.flojos)
+      } else {
+        cursos.set(claveCurso, {
+          evento: {
+            clave: `curso|${claveCurso}`,
+            fecha: examen.fecha,
+            dias,
+            titulo: examen.materia || T.sinMateria,
+            materia: examen.materia,
+            materiaId: examen.materiaId,
+            alumnos: [alumno.nombre],
+            flojos: [],
+          },
+          flojos: [alumno.flojos],
+        })
+      }
+    }
+  }
+
+  const porCurso = [...cursos.values()].map(({ evento, flojos }) => ({ ...evento, flojos: masRepetidos(flojos) }))
+  return { porAlumno: porAlumno.sort(porFechaYTitulo), porCurso: porCurso.sort(porFechaYTitulo) }
+}
+
+export interface Mes {
+  anio: number
+  /** 1 a 12. */
+  mes: number
+}
+
+export function mesDe(fecha: string): Mes {
+  const [anio, mes] = fecha.split('-').map(Number)
+  return { anio, mes }
+}
+
+export function mesesAdelante(mes: Mes, cuantos: number): Mes {
+  const indice = mes.anio * 12 + (mes.mes - 1) + cuantos
+  return { anio: Math.floor(indice / 12), mes: (indice % 12) + 1 }
+}
+
+export interface CeldaDelMes {
+  fecha: string
+  dia: number
+  delMes: boolean
+  esHoy: boolean
+  eventos: EventoDeExamen[]
+}
+
+const aIso = (ms: number) => new Date(ms).toISOString().slice(0, 10)
+
+/** Las semanas del mes (lunes a domingo), completas con los días de los meses vecinos. */
+export function armarMes(mes: Mes, eventos: EventoDeExamen[], hoy: string = hoyArgentino()): CeldaDelMes[][] {
+  const primero = Date.UTC(mes.anio, mes.mes - 1, 1)
+  const ultimo = Date.UTC(mes.anio, mes.mes, 0)
+  const DIA = 86_400_000
+  const lunesDelPrimero = primero - ((new Date(primero).getUTCDay() + 6) % 7) * DIA
+  const semanas: CeldaDelMes[][] = []
+  for (let inicio = lunesDelPrimero; inicio <= ultimo; inicio += 7 * DIA) {
+    semanas.push(
+      Array.from({ length: 7 }, (_, i) => {
+        const ms = inicio + i * DIA
+        const fecha = aIso(ms)
+        return {
+          fecha,
+          dia: new Date(ms).getUTCDate(),
+          delMes: ms >= primero && ms <= ultimo,
+          esHoy: fecha === hoy,
+          eventos: eventos.filter((e) => e.fecha === fecha),
+        }
+      }),
+    )
+  }
+  return semanas
+}
+
+/** De lo que devuelve «Mis alumnos» (GET /api/teacher/alumnos) a lo que el calendario necesita. */
+export function alumnosParaCalendario(
+  alumnos: {
+    clave: string
+    nombre: string
+    chips?: { tema: string; estado: string }[]
+    examenes?: { preparacion: { fecha: string | null }; materiaId: number; materia: string }[]
+  }[],
+): AlumnoParaCalendario[] {
+  return alumnos.map((a) => ({
+    clave: a.clave,
+    nombre: a.nombre,
+    examenes: (a.examenes ?? []).map((e) => ({ fecha: e.preparacion?.fecha ?? null, materiaId: e.materiaId, materia: e.materia })),
+    flojos: (a.chips ?? []).filter((c) => c.estado === 'flojo').map((c) => c.tema),
+  }))
+}

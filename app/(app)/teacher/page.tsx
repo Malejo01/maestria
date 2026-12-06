@@ -21,7 +21,7 @@ import { ContadorDelPlan } from '@/components/docente/contador-del-plan'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { AccesosGrandes } from '@/components/docente/accesos-grandes'
-import { ACCESOS_GRANDES } from '@/lib/textos'
+import { ACCESOS_GRANDES, CALENDARIO_DE_EXAMENES } from '@/lib/textos'
 import { leerPerfilGuardado, perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 
 // AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
@@ -205,6 +205,7 @@ export default function TeacherPage() {
           ) : vista === 'alumnos' ? (
             <>
               <div className="flex flex-wrap items-center justify-end gap-3">
+                <Link href="/teacher/calendario" className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">{CALENDARIO_DE_EXAMENES.enlace}</Link>
                 {modalidad === 'particular' && <CopiarTuLink refrescarCon={version} />}
                 <Link
                   href="/teacher?seccion=alumnos&vista=grupos"
@@ -235,12 +236,15 @@ export default function TeacherPage() {
                   <h1 className="titulo-l text-texto">{modalidad === 'particular' ? MIS_GRUPOS.tituloParticular : MIS_GRUPOS.titulo}</h1>
                   <ComoFunciona guia="grupos-y-alumnos" soloIcono />
                 </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link href="/teacher/calendario" className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover">{CALENDARIO_DE_EXAMENES.enlace}</Link>
                 <Link
                   href="/teacher?seccion=alumnos&vista=alumnos"
                   className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
                 >
                   {MIS_GRUPOS.verAlumnos}
                 </Link>
+                </div>
               </div>
               <MisGrupos
                 materias={teacherPrograms}
