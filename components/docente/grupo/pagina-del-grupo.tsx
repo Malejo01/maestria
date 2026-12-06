@@ -204,7 +204,7 @@ export function PaginaDelGrupo({
   )
 
   return (
-    <div className="flex min-w-0 max-w-full flex-col gap-4">
+    <div className="flex min-w-0 max-w-full flex-col gap-4 overflow-x-clip">
       {/* AG2: miga «Grupos > [Grupo]» (en particular, «Tu link para alumnos > [Grupo]»). */}
       <Migas
         migas={[
