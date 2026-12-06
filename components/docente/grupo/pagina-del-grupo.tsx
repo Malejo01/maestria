@@ -135,10 +135,10 @@ export function PaginaDelGrupo({
   // AR0: a 390 px la pestaña activa queda a la vista dentro de la fila que se desplaza (sin mover la página).
   useEffect(() => {
     const activa = pestanasRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
-    let caja: HTMLElement | null = activa?.parentElement ?? null
-    while (caja && caja.scrollWidth <= caja.clientWidth) caja = caja.parentElement
-    if (!activa || !caja) return
-    const izquierda = activa.offsetLeft - caja.offsetLeft
+    // El que se desplaza es el contenedor de `Desplazable` (relative): el offsetLeft de la pestaña ya es relativo a él.
+    const caja = activa?.closest<HTMLElement>('[data-desplazable]') ?? null
+    if (!activa || !caja || caja.scrollWidth <= caja.clientWidth) return
+    const izquierda = activa.offsetLeft
     if (izquierda < caja.scrollLeft || izquierda + activa.offsetWidth > caja.scrollLeft + caja.clientWidth) {
       caja.scrollLeft = Math.max(0, izquierda - (caja.clientWidth - activa.offsetWidth) / 2)
     }
