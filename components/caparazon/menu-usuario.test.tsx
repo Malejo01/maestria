@@ -220,3 +220,40 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
     })
   })
 })
+
+describe('MenuUsuario — Mi inicio (AN1)', () => {
+  async function abrir(inicio: 'alumnos' | 'cursos' | 'ambos' | null, modalidad: 'particular' | 'curso' | null = 'curso') {
+    const usuario = userEvent.setup()
+    render(<MenuUsuario nombre="Laura" email="l@x.com" rol="DOCENTE" vistaPrevia={false} modalidad={modalidad} inicio={inicio} />)
+    await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
+    await screen.findByRole('menuitemradio', { name: 'Los dos' })
+    return usuario
+  }
+
+  it('marca el perfil que sale de la modalidad, sin preguntar', async () => {
+    await abrir(null, 'particular')
+    expect(screen.getByRole('menuitemradio', { name: 'Mis alumnos' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('menuitemradio', { name: 'Mis cursos' }).getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('elegir «Los dos» lo guarda en este navegador y en la cookie, sin tocar la modalidad', async () => {
+    window.localStorage.clear()
+    const recargar = vi.fn()
+    Object.defineProperty(window, 'location', { value: { ...window.location, href: 'http://localhost/teacher', reload: recargar, assign: vi.fn() }, configurable: true })
+    const usuario = await abrir('cursos')
+    await usuario.click(screen.getByRole('menuitemradio', { name: 'Los dos' }))
+    expect(window.localStorage.getItem('maestria:inicio')).toBe('ambos')
+    expect(document.cookie).toContain('maestria_inicio=ambos')
+    expect(recargar).toHaveBeenCalled()
+    // Es de vista: no escribe nada en el servidor (ni modalidad ni plan).
+    expect(fetchMock.mock.calls.filter(([, pedido]) => pedido?.method === 'PATCH')).toHaveLength(0)
+  })
+
+  it('el alumno no ve «Mi inicio»', async () => {
+    const usuario = userEvent.setup()
+    render(<MenuUsuario nombre="Ana" email={null} rol="ALUMNO" vistaPrevia={false} />)
+    await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
+    await screen.findByRole('menuitem', { name: 'Cerrar sesión' })
+    expect(screen.queryByRole('menuitemradio')).toBeNull()
+  })
+})
