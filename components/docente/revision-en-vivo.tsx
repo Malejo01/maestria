@@ -509,6 +509,7 @@ export function RevisionEnVivo({
         onCompletarFaltantes={() => void vivo.completarFaltantes()}
         onGuardar={() => void guardar()}
         guardando={guardando}
+        bancoMateria={() => resolverMateria().catch(() => null)}
         rehaciendo={rehaciendo}
         agregando={agregando}
         avisos={avisos}

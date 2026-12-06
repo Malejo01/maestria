@@ -11,7 +11,8 @@ import { pedirJson } from '@/lib/pedir-json'
 import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
-import { BANCO as T } from '@/lib/textos'
+import { EditarGuardada } from '@/components/docente/editar-guardada'
+import { BANCO as T, BANCO_GUARDADAS as G } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 interface Facetas {
@@ -32,6 +33,8 @@ export interface FiltrosEnPantalla {
   tema: string
   tipo: string
   valoracion: string
+  /** AP3: '1' = sólo las guardadas. */
+  guardadas: string
 }
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
@@ -68,13 +71,18 @@ export function ListaDelBanco({
   elegidas?: Map<string, PreguntaDelBanco>
   onElegir?: (p: PreguntaDelBanco, elegida: boolean) => void
 }) {
-  const [f, setF] = useState<FiltrosEnPantalla>({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', ...inicial })
+  const [f, setF] = useState<FiltrosEnPantalla>({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '', ...inicial })
+  // AP3: editar o sacar una guardada vuelve a leer el banco.
+  const [recarga, setRecarga] = useState(0)
+  const [editando, setEditando] = useState<PreguntaDelBanco | null>(null)
+  const [sacando, setSacando] = useState<number | null>(null)
+  const [aviso, setAviso] = useState('')
   const [datos, setDatos] = useState<RespuestaDelBanco | null>(null)
   const [cargando, setCargando] = useState(true)
   const consulta = useMemo(() => {
     const q = new URLSearchParams()
     const todos = { ...f, ...fijos }
-    for (const k of ['texto', 'materia', 'unidad', 'tema', 'tipo', 'valoracion'] as const) if (todos[k]) q.set(k, String(todos[k]))
+    for (const k of ['texto', 'materia', 'unidad', 'tema', 'tipo', 'valoracion', 'guardadas'] as const) if (todos[k]) q.set(k, String(todos[k]))
     return q.toString()
   }, [f, fijos])
 
@@ -92,9 +100,23 @@ export function ListaDelBanco({
       vigente = false
       clearTimeout(t)
     }
-  }, [consulta])
+  }, [consulta, recarga])
 
-  const cambiar = (k: keyof FiltrosEnPantalla) => (v: string) => setF((x) => ({ ...x, [k]: v }))
+  async function sacar(id: number) {
+    const r = await pedirJson(`/api/teacher/banco/guardadas/${id}`, { method: 'DELETE' })
+    setSacando(null)
+    if ('error' in r) {
+      setAviso(r.error)
+      return
+    }
+    setAviso(G.borrada)
+    setRecarga((n) => n + 1)
+  }
+
+  const cambiar = (k: keyof FiltrosEnPantalla) => (v: string) => {
+    setAviso('')
+    setF((x) => ({ ...x, [k]: v }))
+  }
   const facetas = datos?.facetas
   const visibles = (datos?.preguntas ?? []).filter((p) => !fijos.temas?.length || fijos.temas.includes(p.tema))
 
@@ -119,10 +141,14 @@ export function ListaDelBanco({
           onCambiar={cambiar('valoracion')}
           opciones={(['arriba', 'abajo', 'sin'] as Valoracion[]).map((v) => ({ valor: v, texto: T.valoraciones[v] }))}
         />
+        <label className="cuerpo-s flex min-h-11 items-center gap-2 text-texto">
+          <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={f.guardadas === '1'} onChange={(e) => cambiar('guardadas')(e.target.checked ? '1' : '')} />
+          {G.soloGuardadas}
+        </label>
       </div>
 
       <p className="nota text-texto-suave" role="status">
-        {cargando ? T.cargando : datos ? T.resultados(visibles.length, fijos.temas?.length ? visibles.length : datos.total) : ''}
+        {cargando ? T.cargando : aviso || (datos ? T.resultados(visibles.length, fijos.temas?.length ? visibles.length : datos.total) : '')}
       </p>
 
       {!cargando && datos && visibles.length === 0 && (datos.facetas.materias.length === 0 ? (
@@ -142,7 +168,7 @@ export function ListaDelBanco({
           titulo={T.vacio.titulo}
           detalle={T.vacio.detalle}
           accion={
-            <Boton variante="secundario" onClick={() => setF({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '' })}>
+            <Boton variante="secundario" onClick={() => setF({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '' })}>
               {T.vacio.limpiar}
             </Boton>
           }
@@ -160,7 +186,7 @@ export function ListaDelBanco({
                 {p.unidad ? ` · ${p.unidad}` : ''}
                 {p.tema ? ` · ${p.tema}` : ''}
               </p>
-              <p className="nota text-texto-suave">{T.deCuestionario(p.cuestionario)}</p>
+              <p className="nota text-texto-suave">{p.guardadaId !== undefined ? G.etiqueta : T.deCuestionario(p.cuestionario)}</p>
             </>
           )
           return (
@@ -173,6 +199,29 @@ export function ListaDelBanco({
               ) : (
                 <div className="min-w-0 flex-1">{contenido}</div>
               )}
+              {!onElegir && p.guardadaId !== undefined && (
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  {sacando === p.guardadaId ? (
+                    <>
+                      <Boton variante="secundario" className="border-flojo text-flojo hover:border-flojo hover:text-flojo" onClick={() => void sacar(p.guardadaId!)}>
+                        {G.confirmarBorrar}
+                      </Boton>
+                      <Boton variante="secundario" onClick={() => setSacando(null)}>
+                        {G.noBorrar}
+                      </Boton>
+                    </>
+                  ) : (
+                    <>
+                      <Boton variante="secundario" aria-label={G.editarAria(String(p.pregunta.question))} onClick={() => setEditando(p)}>
+                        {G.editar}
+                      </Boton>
+                      <Boton variante="secundario" aria-label={G.borrarAria(String(p.pregunta.question))} onClick={() => setSacando(p.guardadaId!)}>
+                        {G.borrar}
+                      </Boton>
+                    </>
+                  )}
+                </div>
+              )}
               {p.valoracion !== 'sin' &&
                 (p.valoracion === 'arriba' ? (
                   <ThumbsUp className="size-4 shrink-0 text-logrado" aria-label={T.valoraciones.arriba} strokeWidth={TRAZO_ICONO} />
@@ -183,6 +232,18 @@ export function ListaDelBanco({
           )
         })}
       </ul>
+      {editando?.guardadaId !== undefined && (
+        <EditarGuardada
+          id={editando.guardadaId}
+          pregunta={editando.pregunta}
+          onCerrar={() => setEditando(null)}
+          onGuardada={() => {
+            setEditando(null)
+            setAviso(G.editada)
+            setRecarga((n) => n + 1)
+          }}
+        />
+      )}
     </div>
   )
 }
