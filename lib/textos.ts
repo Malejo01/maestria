@@ -3720,7 +3720,10 @@ export const REVISAR_CUESTIONARIO = {
 
 /** AM4: elegir el modo y la cantidad, y un botón que dice lo que va a pasar. */
 export const MODO_Y_CANTIDAD = {
-  grupoDeModos: 'Tipo de preguntas',
+  grupoDeModos: 'Enfoque del cuestionario',
+  formatoTitulo: 'Formato',
+  cambiar: 'Cambiar',
+  listoFormato: 'Listo',
   cantidad: 'Cantidad de preguntas',
   disminuir: 'Una pregunta menos',
   aumentar: 'Una pregunta más',

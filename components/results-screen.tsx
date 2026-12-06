@@ -771,7 +771,7 @@ export function ResultsScreen() {
         rol={session?.user?.role === 'DOCENTE' ? 'docente' : 'alumno'}
         isLoading={isRetrying}
         title="Reintentar cuestionario"
-        description="Seleccioná si querés regenerar este cuestionario en modo teórico, práctico o mixto con los mismos temas."
+        description="Elegí de qué querés practicar de nuevo: teoría, ejercicios o las dos."
         showQuestionCountSelector={false}
       />
 

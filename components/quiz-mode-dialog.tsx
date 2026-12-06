@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { tarjetaDeModo } from '@/lib/area-interfaz'
 import type { AreaId } from '@/lib/areas'
 import { Cargando } from '@/components/sistema/cargando'
 
-import { BookOpen, Calculator, ChevronLeft, Minus, Plus } from 'lucide-react'
+import { BookOpen, Calculator, Check, ChevronLeft, Layers, Minus, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -17,6 +18,7 @@ import {
 import { QuestionTypeSelector } from '@/components/question-type-selector'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
+import { QUESTION_TYPE_OPTIONS } from '@/lib/question-types'
 import { MODO_Y_CANTIDAD } from '@/lib/textos'
 import {
   atajosEnRango,
@@ -85,7 +87,7 @@ const modeCards = [
     mode: 'mixto' as const,
     title: 'Teoría y ejercicios',
     description: 'Combina ejercicios teóricos y prácticos.',
-    icon: BookOpen,
+    icon: Layers,
   },
 ]
 
@@ -114,11 +116,29 @@ export function QuizModeDialog({
 }: QuizModeDialogProps) {
   const [modo, setModo] = useState<ModoDeCuestionario | null>(null)
   const opcionesRef = useRef<Record<string, HTMLButtonElement | null>>({})
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  const sinMovimiento = useReducedMotion()
+  const idDelTitulo = useId()
+  const idDeFormatos = useId()
+  // El error de cantidad aparece al salir del campo, no mientras se tipea.
+  const [cantidadTocada, setCantidadTocada] = useState(false)
+  const [formatosAbiertos, setFormatosAbiertos] = useState(false)
+  // «Generar» sin modo: el motivo se destaca un momento.
+  const [resaltarMotivo, setResaltarMotivo] = useState(false)
+  const temporizador = useRef<number | null>(null)
+  useEffect(
+    () => () => {
+      if (temporizador.current !== null) window.clearTimeout(temporizador.current)
+    },
+    [],
+  )
 
   // Al abrir: el docente sin nada marcado; el alumno con el último modo que usó.
   useEffect(() => {
     if (!open) return
     setModo(rol === 'alumno' ? leerUltimoModo() : null)
+    setCantidadTocada(false)
+    setFormatosAbiertos(false)
   }, [open, rol])
 
   const tarjetas = area
@@ -134,6 +154,10 @@ export function QuizModeDialog({
   const cantidadOk = !showQuestionCountSelector || (isQuestionCountValid && cantidad !== null)
   const motivo = motivoDeshabilitado(modo, cantidadOk, minQuestionCount, maxQuestionCount)
   const puedeGenerar = !isLoading && motivo === null
+  const mostrarError = cantidadTocada && !isQuestionCountValid && questionCountValue.trim() !== ''
+  const resumenDeFormatos = QUESTION_TYPE_OPTIONS.filter((o) => questionTypes.includes(o.value))
+    .map((o) => o.label)
+    .join(' · ')
 
   const moverConFlechas = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key === 'Home' || event.key === 'End') {
@@ -156,8 +180,28 @@ export function QuizModeDialog({
     opcionesRef.current[siguiente]?.focus()
   }
 
+  const resaltar = () => {
+    setResaltarMotivo(true)
+    if (temporizador.current !== null) window.clearTimeout(temporizador.current)
+    temporizador.current = window.setTimeout(() => setResaltarMotivo(false), 1500)
+  }
+
   const generar = () => {
-    if (!modo || !puedeGenerar) return
+    // Deshabilitado solo en apariencia (aria-disabled): el toque responde y lleva a lo que falta.
+    if (isLoading) return
+    if (!modo) {
+      const primero = opcionesRef.current[tarjetas[0].mode]
+      primero?.scrollIntoView?.({ block: 'center', behavior: sinMovimiento ? 'auto' : 'smooth' })
+      primero?.focus()
+      resaltar()
+      return
+    }
+    if (!puedeGenerar) {
+      setCantidadTocada(true)
+      inputRef.current?.focus()
+      resaltar()
+      return
+    }
     if (rol === 'alumno') guardarUltimoModo(modo)
     if (showQuestionCountSelector && cantidad !== null) onSelectMode(modo, cantidad)
     else onSelectMode(modo)
@@ -200,7 +244,7 @@ export function QuizModeDialog({
 
         {/* `min-h-0` es imprescindible: sin eso un hijo flex no baja de su
             altura de contenido y el `overflow-y-auto` nunca llega a activarse. */}
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 space-y-3">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 space-y-3">
           {showQuestionCountSelector && (
             <div className="rounded-2xl border-2 border-border/70 bg-muted/20 p-4 space-y-3">
               <p className="text-sm font-semibold text-foreground">{MODO_Y_CANTIDAD.cantidad}</p>
@@ -216,6 +260,7 @@ export function QuizModeDialog({
                   <Minus className="h-5 w-5" />
                 </Button>
                 <input
+                  ref={inputRef}
                   type="number"
                   inputMode="numeric"
                   min={minQuestionCount}
@@ -223,11 +268,12 @@ export function QuizModeDialog({
                   step={1}
                   value={questionCountValue}
                   onChange={(event) => onQuestionCountValueChange?.(event.target.value)}
+                  onBlur={() => setCantidadTocada(true)}
                   disabled={isLoading}
                   className={cn(
                     'h-12 min-w-0 flex-1 rounded-md border bg-background px-3 text-center text-3xl font-black outline-none',
                     'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-                    !isQuestionCountValid && 'border-flojo text-flojo focus-visible:ring-flojo',
+                    mostrarError && 'border-flojo text-flojo focus-visible:ring-flojo',
                   )}
                   aria-label={MODO_Y_CANTIDAD.cantidad}
                 />
@@ -253,35 +299,27 @@ export function QuizModeDialog({
                     aria-label={MODO_Y_CANTIDAD.atajo(n)}
                     aria-pressed={cantidad === n}
                     className={cn(
-                      'min-h-11 min-w-14 rounded-full px-4 font-bold',
-                      cantidad === n && 'border-accion bg-accion-tenue',
+                      'min-h-11 min-w-14 gap-1 rounded-full px-4 font-bold',
+                      cantidad === n && 'border-accion bg-accion-tenue font-black',
                     )}
                   >
+                    {cantidad === n && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
                     {n}
                   </Button>
                 ))}
               </div>
-              <p className={cn('text-center text-xs', isQuestionCountValid ? 'text-muted-foreground' : 'text-flojo')}>
-                {isQuestionCountValid
-                  ? MODO_Y_CANTIDAD.rango(minQuestionCount, maxQuestionCount)
-                  : MODO_Y_CANTIDAD.rangoInvalido(minQuestionCount, maxQuestionCount)}
+              <p className={cn('text-center text-xs', mostrarError ? 'text-flojo' : 'text-muted-foreground')}>
+                {mostrarError
+                  ? MODO_Y_CANTIDAD.rangoInvalido(minQuestionCount, maxQuestionCount)
+                  : MODO_Y_CANTIDAD.rango(minQuestionCount, maxQuestionCount)}
               </p>
             </div>
           )}
 
-          {showQuestionTypeSelector && (
-            <div className="rounded-2xl border-2 border-border/70 bg-muted/20 p-4 space-y-2">
-              <p className="text-sm font-semibold text-foreground">Tipos de pregunta</p>
-              <QuestionTypeSelector
-                conMasTipos={conMasTipos}
-                value={questionTypes}
-                onChange={(next) => onQuestionTypesChange?.(next)}
-                disabled={isLoading}
-              />
-            </div>
-          )}
-
-          <div role="radiogroup" aria-label={MODO_Y_CANTIDAD.grupoDeModos} className="space-y-3">
+          <p id={idDelTitulo} className="pt-1 text-sm font-semibold text-foreground">
+            {MODO_Y_CANTIDAD.grupoDeModos}
+          </p>
+          <div role="radiogroup" aria-labelledby={idDelTitulo} className="space-y-2">
             {tarjetas.map(({ mode, title: modeTitle, description: modeDescription, icon: Icon }) => {
               const elegido = modo === mode
               return (
@@ -298,7 +336,7 @@ export function QuizModeDialog({
                   onClick={() => setModo(mode)}
                   onKeyDown={moverConFlechas}
                   className={cn(
-                    'flex min-h-11 w-full items-center gap-4 rounded-2xl border-2 px-4 py-4 text-left transition-colors',
+                    'flex min-h-11 w-full items-center gap-3 rounded-2xl border-2 px-3 py-3 text-left transition-colors',
                     'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                     'disabled:pointer-events-none disabled:opacity-50',
                     elegido
@@ -306,6 +344,15 @@ export function QuizModeDialog({
                       : 'border-border bg-background hover:border-accion',
                   )}
                 >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2',
+                      elegido ? 'border-accion bg-accion' : 'border-border',
+                    )}
+                  >
+                    {elegido && <Check className="h-3 w-3 text-texto-sobre-accion" />}
+                  </span>
                   <div
                     className={cn(
                       'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl',
@@ -323,23 +370,69 @@ export function QuizModeDialog({
             })}
           </div>
 
-          <div className="space-y-2 pt-1">
-            <Button
-              type="button"
-              onClick={generar}
-              disabled={!puedeGenerar}
-              aria-describedby={motivo ? 'motivo-generar' : undefined}
-              className="min-h-12 w-full rounded-2xl text-base font-bold whitespace-normal"
-            >
-              {isLoading ? <Cargando className="h-5 w-5" /> : null}
-              {modo ? textoDelBoton(modo, cantidad) : MODO_Y_CANTIDAD.generar}
-            </Button>
-            {motivo && (
-              <p id="motivo-generar" role="status" aria-live="polite" className="text-center text-sm text-muted-foreground">
-                {motivo}
-              </p>
+          {showQuestionTypeSelector && (
+            <div className="rounded-2xl border-2 border-border/70 bg-muted/20 p-3 space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <p className="min-w-0 text-sm text-foreground">
+                  <span className="font-semibold">{MODO_Y_CANTIDAD.formatoTitulo}: </span>
+                  {resumenDeFormatos}
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={formatosAbiertos}
+                  aria-controls={idDeFormatos}
+                  onClick={() => setFormatosAbiertos((v) => !v)}
+                  className="min-h-11 shrink-0 px-3 font-bold"
+                >
+                  {formatosAbiertos ? MODO_Y_CANTIDAD.listoFormato : MODO_Y_CANTIDAD.cambiar}
+                </Button>
+              </div>
+              {formatosAbiertos && (
+                <div id={idDeFormatos}>
+                  <QuestionTypeSelector
+                    conMasTipos={conMasTipos}
+                    value={questionTypes}
+                    onChange={(next) => onQuestionTypesChange?.(next)}
+                    disabled={isLoading}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+        <div
+          data-pie-del-dialogo
+          className="shrink-0 space-y-2 border-t border-border bg-background px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+        >
+          <Button
+            type="button"
+            onClick={generar}
+            disabled={isLoading}
+            aria-disabled={motivo !== null || undefined}
+            aria-describedby={motivo ? 'motivo-generar' : undefined}
+            className={cn(
+              'min-h-12 w-full rounded-2xl text-base font-bold whitespace-normal',
+              motivo !== null && 'opacity-50',
             )}
-          </div>
+          >
+            {isLoading ? <Cargando className="h-5 w-5" /> : null}
+            {modo ? textoDelBoton(modo, cantidad) : MODO_Y_CANTIDAD.generar}
+          </Button>
+          {motivo && (
+            <p
+              id="motivo-generar"
+              role="status"
+              aria-live="polite"
+              className={cn(
+                'text-center text-sm transition-colors',
+                resaltarMotivo ? 'font-bold text-foreground' : 'text-muted-foreground',
+              )}
+            >
+              {motivo}
+            </p>
+          )}
         </div>
       </DialogContent>
     </Dialog>
