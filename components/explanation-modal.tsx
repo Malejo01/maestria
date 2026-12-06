@@ -4,6 +4,7 @@ import { Cargando } from '@/components/sistema/cargando'
 
 
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import {
   Dialog,
   DialogContent,
@@ -35,6 +36,26 @@ interface ExplanationModalProps {
   onRevanchaSuccess?: () => void
   /** Revancha only makes sense for multiple_choice questions today — pass false to hide it. */
   allowRevancha?: boolean
+  /**
+   * AM2: la explicación llegó (o está llegando) en streaming. `escribiendo`: el texto crece y se
+   * muestra tal cual, con un cursor; `terminado`: ya está entera y no se vuelve a animar.
+   * Sin esta prop, el efecto máquina-de-escribir de siempre.
+   */
+  streaming?: 'escribiendo' | 'terminado' | null
+}
+
+/** El cursor de la explicación que se está escribiendo; quieto con movimiento reducido. */
+function CursorDeEscritura() {
+  const reducido = useReducedMotion()
+  return (
+    <motion.span
+      aria-hidden="true"
+      data-testid="cursor-de-escritura"
+      className="ml-0.5 inline-block h-4 w-0.5 translate-y-0.5 rounded-full bg-primary"
+      animate={reducido ? undefined : { opacity: [1, 0.2, 1] }}
+      transition={reducido ? undefined : { duration: 1, repeat: Infinity, ease: 'easeInOut' }}
+    />
+  )
 }
 
 /** Cuántos caracteres se muestran de entrada, antes del primer tick del intervalo. */
@@ -62,6 +83,7 @@ export function ExplanationModal({
   initialMode = 'explain',
   onRevanchaSuccess,
   allowRevancha = true,
+  streaming = null,
 }: ExplanationModalProps) {
   const [revanchaState, setRevanchaState] = useState<'idle' | 'loading' | 'active' | 'success' | 'failed'>(
     initialMode === 'revancha' && allowRevancha ? 'loading' : 'idle'
@@ -95,7 +117,7 @@ export function ExplanationModal({
   useEffect(() => {
     // Un texto corto no se anima: aparece entero, y eso ya lo resuelve el
     // cálculo de `displayedText` sin necesidad de tocar el estado.
-    if (!explanation || isLoadingExplanation || explanation.length < 100) return
+    if (!explanation || isLoadingExplanation || explanation.length < 100 || streaming) return
 
     const interval = setInterval(() => {
       setReveal((prev) => {
@@ -108,15 +130,16 @@ export function ExplanationModal({
     }, 25)
 
     return () => clearInterval(interval)
-  }, [explanation, isLoadingExplanation])
+  }, [explanation, isLoadingExplanation, streaming])
 
   const displayedText = useMemo(() => {
     if (!explanation || isLoadingExplanation) return ''
-    if (explanation.length < 100) return explanation
+    // En streaming el texto ya llega de a poco: se muestra lo que hay.
+    if (streaming || explanation.length < 100) return explanation
 
     const revealed = reveal.source === explanation ? reveal.length : TYPEWRITER_START
     return explanation.substring(0, revealed)
-  }, [explanation, isLoadingExplanation, reveal])
+  }, [explanation, isLoadingExplanation, reveal, streaming])
 
   /**
    * Sólo el pedido en sí. Separado de `handleStartRevancha` porque el modal
@@ -289,6 +312,7 @@ export function ExplanationModal({
                   <span>Explicación de MaestrIA:</span>
                 </div>
                 <ExplicacionMarkdown content={displayedText || explanation} />
+                {streaming === 'escribiendo' && <CursorDeEscritura />}
               </div>
             )}
 

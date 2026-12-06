@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { RevisarCuestionario, type RevisarCuestionarioProps } from './revisar-cuestionario'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { ESPERA_DEL_ANUNCIO_MS, RevisarCuestionario, type RevisarCuestionarioProps } from './revisar-cuestionario'
 import type { Question } from '@/lib/types'
 
 afterEach(cleanup)
@@ -114,9 +114,11 @@ describe('RevisarCuestionario', () => {
   })
 
   it('«Listo: guardar» queda en un pie fijo que publica --alto-barra-de-accion (para que el círculo de feedback no lo tape)', () => {
-    const { container } = render(<RevisarCuestionario {...props()} />)
-    const pie = container.querySelector('[data-pie-de-revision]')!
+    render(<RevisarCuestionario {...props()} />)
+    const pie = document.querySelector('[data-pie-de-revision]')!
     expect(pie.className).toContain('fixed')
+    // En el <body>: un ancestro con transform no lo desancla.
+    expect(pie.parentElement).toBe(document.body)
     expect(pie.contains(screen.getByRole('button', { name: 'Listo: guardar' }))).toBe(true)
     expect(document.documentElement.style.getPropertyValue('--alto-barra-de-accion')).not.toBe('')
   })
@@ -125,5 +127,37 @@ describe('RevisarCuestionario', () => {
     render(<RevisarCuestionario {...props({ rehaciendo: ['q2'] })} />)
     expect((screen.getByRole('button', { name: 'Rehacer la pregunta 2' }) as HTMLButtonElement).disabled).toBe(true)
     expect((screen.getByRole('button', { name: 'Rehacer la pregunta 1' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('el título recibe el foco al abrir', () => {
+    render(<RevisarCuestionario {...props()} />)
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá tu cuestionario (10)' }))
+  })
+
+  it('anuncia «Llegaron N de M» agrupado, no pregunta por pregunta', () => {
+    vi.useFakeTimers()
+    try {
+      const { rerender } = render(<RevisarCuestionario {...props({ estado: 'generando', preguntas: [] })} />)
+      const zona = () => document.querySelector('p.sr-only[role="status"]')!
+      const tres = props({ estado: 'generando' }).preguntas
+      for (const n of [1, 2, 3]) {
+        rerender(<RevisarCuestionario {...props({ estado: 'generando', preguntas: tres.slice(0, n) })} />)
+        act(() => { vi.advanceTimersByTime(200) })
+      }
+      expect(zona().textContent).toBe('')
+      act(() => { vi.advanceTimersByTime(ESPERA_DEL_ANUNCIO_MS) })
+      expect(zona().textContent).toBe('Llegaron 3 de 10 preguntas.')
+      rerender(<RevisarCuestionario {...props({ estado: 'listo', preguntas: tres })} />)
+      expect(zona().textContent).toBe('Llegaron 3 de 10 preguntas.')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('«Listo: guardar» espera mientras se rehace o se agrega', () => {
+    const { rerender } = render(<RevisarCuestionario {...props({ rehaciendo: ['q1'] })} />)
+    expect((screen.getByRole('button', { name: 'Listo: guardar' }) as HTMLButtonElement).disabled).toBe(true)
+    rerender(<RevisarCuestionario {...props({ agregando: true })} />)
+    expect((screen.getByRole('button', { name: 'Listo: guardar' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

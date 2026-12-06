@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import type { GeneracionEnVivo } from '@/hooks/use-generar-en-vivo'
 import type { PreguntaEnVivo } from '@/lib/generacion-en-vivo'
 import type { Question, TeacherQuiz } from '@/lib/types'
 
 const { hook } = vi.hoisted(() => ({ hook: { current: null as unknown as Record<string, unknown> } }))
-vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => hook.current }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
 import { ESPERA_DEL_BORRADOR_MS, RevisionEnVivo, type RevisionEnVivoProps } from './revision-en-vivo'
@@ -67,11 +68,13 @@ const fuenteGenerar = {
 
 function props(extra: Partial<RevisionEnVivoProps> = {}): RevisionEnVivoProps {
   return {
+    vivo: hook.current as unknown as GeneracionEnVivo,
     fuente: fuenteGenerar,
     resolverMateria: async () => 3,
     cuerpoParaAgregar: { mode: 'teorico' },
     alCerrar: vi.fn(),
     alCrearBorrador: vi.fn(),
+    alCambiar: vi.fn(),
     alGuardar: vi.fn(),
     alBloquear: vi.fn(),
     alAsignar: vi.fn(),
@@ -85,11 +88,16 @@ const esperar = (ms: number) => act(async () => { await vi.advanceTimersByTimeAs
 const posts = () => llamadas.filter((l) => l.url === '/api/teacher/quizzes' && l.metodo === 'POST')
 const patches = () => llamadas.filter((l) => l.metodo === 'PATCH')
 
+/** Mismo objeto durante todo el test (es la prop `vivo`): se le cambian los campos y se vuelve a pintar. */
+function definirHook(parcial: Record<string, unknown> = {}) {
+  hook.current = Object.assign(hook.current ?? {}, crearHook(parcial))
+}
+
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   borradorEnPost = 'true'
   simularRed()
-  hook.current = crearHook()
+  definirHook()
 })
 afterEach(() => {
   cleanup()
@@ -98,22 +106,31 @@ afterEach(() => {
 })
 
 describe('RevisionEnVivo · AM5 parte 2', () => {
-  it('abre la revisión y pide la generación con el cuerpo; las preguntas aparecen a medida que llegan', async () => {
+  it('abre la revisión; las preguntas aparecen a medida que llegan', () => {
     const { rerender } = render(<RevisionEnVivo {...props()} />)
-    expect((hook.current.generar as ReturnType<typeof vi.fn>)).toHaveBeenCalledWith(fuenteGenerar.cuerpo)
     expect(screen.getByRole('heading', { name: 'Revisá tu cuestionario (4)' })).toBeTruthy()
     expect(screen.queryByText('Enunciado 1')).toBeNull()
 
-    hook.current = crearHook({ preguntas: [enVivo(1), enVivo(2)] })
+    definirHook({ preguntas: [enVivo(1), enVivo(2)] })
     rerender(<RevisionEnVivo {...props()} />)
     expect(screen.getByText('Enunciado 1')).toBeTruthy()
     expect(screen.getByText('Enunciado 2')).toBeTruthy()
     expect(screen.getByText('Armando la pregunta 3 de 4…')).toBeTruthy()
   })
 
-  it('las del banco se suman a la generación', () => {
-    render(<RevisionEnVivo {...props({ fuente: { ...fuenteGenerar, delBanco: [pregunta(8)] } })} />)
-    expect(hook.current.agregar).toHaveBeenCalledWith(pregunta(8))
+  it('no pide la generación él mismo: con StrictMode no hay doble pedido ni banco duplicado', () => {
+    render(
+      <StrictMode>
+        <RevisionEnVivo {...props({ fuente: { ...fuenteGenerar, delBanco: [pregunta(8)] } })} />
+      </StrictMode>,
+    )
+    expect(hook.current.generar).not.toHaveBeenCalled()
+    expect(hook.current.agregar).not.toHaveBeenCalled()
+  })
+
+  it('al abrir, el foco va al título', () => {
+    render(<RevisionEnVivo {...props()} />)
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá tu cuestionario (4)' }))
   })
 
   it('el borrador se crea con la primera pregunta (borrador: true) y no antes', async () => {
@@ -122,7 +139,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     await esperar(50)
     expect(posts()).toHaveLength(0)
 
-    hook.current = crearHook({ preguntas: [enVivo(1)] })
+    definirHook({ preguntas: [enVivo(1)] })
     rerender(<RevisionEnVivo {...p} />)
     await esperar(50)
     await waitFor(() => expect(posts()).toHaveLength(1))
@@ -133,13 +150,13 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
   it('las que siguen llegando se juntan en un solo PATCH, no uno por pregunta', async () => {
     const p = props()
     const { rerender } = render(<RevisionEnVivo {...p} />)
-    hook.current = crearHook({ preguntas: [enVivo(1)] })
+    definirHook({ preguntas: [enVivo(1)] })
     rerender(<RevisionEnVivo {...p} />)
     await esperar(50)
     await waitFor(() => expect(posts()).toHaveLength(1))
 
     for (const n of [2, 3, 4]) {
-      hook.current = crearHook({ preguntas: [1, 2, 3, 4].slice(0, n).map(enVivo) })
+      definirHook({ preguntas: [1, 2, 3, 4].slice(0, n).map(enVivo) })
       rerender(<RevisionEnVivo {...p} />)
       await esperar(100)
     }
@@ -152,7 +169,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
   it('se puede editar una pregunta mientras llegan las demás', async () => {
     const p = props()
     const { rerender } = render(<RevisionEnVivo {...p} />)
-    hook.current = crearHook({ preguntas: [enVivo(1), enVivo(2)] })
+    definirHook({ preguntas: [enVivo(1), enVivo(2)] })
     rerender(<RevisionEnVivo {...p} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
@@ -164,13 +181,13 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     expect((reemplazar.mock.calls[0][1] as Question).question).toBe('Editado')
 
     // Siguen llegando: la pantalla las muestra.
-    hook.current = crearHook({ preguntas: [enVivo(1), enVivo(2), enVivo(3)] })
+    definirHook({ preguntas: [enVivo(1), enVivo(2), enVivo(3)] })
     rerender(<RevisionEnVivo {...p} />)
     expect(screen.getByText('Enunciado 3')).toBeTruthy()
   })
 
   it('cortado: «Completar las que faltan» pide las que faltan', () => {
-    hook.current = crearHook({ estado: 'cortado', preguntas: [enVivo(1), enVivo(2)] })
+    definirHook({ estado: 'cortado', preguntas: [enVivo(1), enVivo(2)] })
     render(<RevisionEnVivo {...props()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Completar las que faltan' }))
     expect(hook.current.completarFaltantes).toHaveBeenCalled()
@@ -178,7 +195,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
 
   it('«Listo: guardar» hace PATCH con borrador: false y recién ahí aparecen las acciones de después', async () => {
     const p = props()
-    hook.current = crearHook({ estado: 'listo', total: 2, preguntas: [enVivo(1), enVivo(2)] })
+    definirHook({ estado: 'listo', total: 2, preguntas: [enVivo(1), enVivo(2)] })
     render(<RevisionEnVivo {...p} />)
     await esperar(50)
     await waitFor(() => expect(posts()).toHaveLength(1))
@@ -199,7 +216,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
 
   it('402: muestra el muro del plan y cierra la pantalla', () => {
     const bloqueo = { error: 'Tu plan venció', plan: { motivo: 'vencido', siguiente: null } }
-    hook.current = crearHook({ estado: 'error', bloqueo })
+    definirHook({ estado: 'error', bloqueo })
     const p = props()
     render(<RevisionEnVivo {...p} />)
     expect(p.alBloquear).toHaveBeenCalledWith(bloqueo)
@@ -208,7 +225,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
 
   it('sin la 058 no rompe: queda guardado como listo, la pantalla lo dice y «Listo: guardar» anda', async () => {
     borradorEnPost = null
-    hook.current = crearHook({ estado: 'listo', total: 1, preguntas: [enVivo(1)] })
+    definirHook({ estado: 'listo', total: 1, preguntas: [enVivo(1)] })
     render(<RevisionEnVivo {...props()} />)
     await esperar(50)
     await waitFor(() => expect(screen.getByText(/Se guardó como cuestionario listo/)).toBeTruthy())
@@ -217,7 +234,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
   })
 
   it('retomar un borrador: se abre listo, sin generar, y Rehacer usa la ruta de regenerar con su posición', async () => {
-    hook.current = crearHook({ estado: 'inactivo' })
+    definirHook({ estado: 'inactivo' })
     const quiz = { id: 77, title: 'Guardado', mode: 'teorico', teacherProgramId: 3, subjectName: 'Física', selectedTopics: [], questionCount: 2, questions: [pregunta(1), pregunta(2)], borrador: true } as unknown as TeacherQuiz
     render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz } })} />)
     expect(hook.current.generar).not.toHaveBeenCalled()
@@ -230,12 +247,90 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
   })
 
   it('+ Agregar otra pregunta pide una sola, sin repetir las que hay', async () => {
-    hook.current = crearHook({ estado: 'listo', total: 1, preguntas: [enVivo(1)] })
+    definirHook({ estado: 'listo', total: 1, preguntas: [enVivo(1)] })
     render(<RevisionEnVivo {...props()} />)
     fireEvent.click(screen.getByRole('button', { name: '+ Agregar otra pregunta' }))
     await waitFor(() => expect(llamadas.some((l) => l.url === '/api/generate-quiz')).toBe(true))
     const pedido = llamadas.find((l) => l.url === '/api/generate-quiz')!.cuerpo
     expect(pedido.questionCount).toBe(1)
     expect((pedido.previousQuestions as unknown[]).length).toBe(1)
+  })
+
+  it('cada PATCH confirmado avisa a la lista (alCambiar) y al volver también', async () => {
+    const p = props()
+    definirHook({ estado: 'listo', total: 1, preguntas: [enVivo(1)] })
+    const { rerender } = render(<RevisionEnVivo {...p} />)
+    await esperar(50)
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    definirHook({ estado: 'listo', total: 1, preguntas: [{ ...enVivo(1), pregunta: { ...pregunta(1), question: 'Cambiada' } as Question }] })
+    rerender(<RevisionEnVivo {...props({ ...p, vivo: hook.current as unknown as GeneracionEnVivo })} />)
+    await esperar(ESPERA_DEL_BORRADOR_MS + 50)
+    await waitFor(() => expect(p.alCambiar).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Volver' }))
+    await waitFor(() => expect(p.alCerrar).toHaveBeenCalled())
+    const ultimo = (p.alCambiar as ReturnType<typeof vi.fn>).mock.calls.at(-1)![0] as TeacherQuiz
+    expect(ultimo.id).toBe(77)
+    expect(ultimo.questions[0].question).toBe('Cambiada')
+  })
+
+  it('rehacer sobre una base desfasada (el PATCH falló) no rehace', async () => {
+    const quiz = { id: 77, title: 'G', mode: 'teorico', teacherProgramId: 3, subjectName: 'Física', selectedTopics: [], questionCount: 1, questions: [pregunta(1)], borrador: true } as unknown as TeacherQuiz
+    const p = props({ fuente: { tipo: 'borrador', quiz } })
+    render(<RevisionEnVivo {...p} />)
+    ;(globalThis.fetch as ReturnType<typeof vi.fn>).mockImplementation(async (url: string, init?: RequestInit) => {
+      llamadas.push({ url, metodo: init?.method ?? 'GET', cuerpo: {} })
+      return { ok: false, status: 500, json: async () => ({}) }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    fireEvent.change(screen.getByDisplayValue('Enunciado 1'), { target: { value: 'Editada' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Rehacer la pregunta 1' }))
+    await waitFor(() => expect(patches().length).toBeGreaterThan(0))
+    await esperar(50)
+    expect(llamadas.some((l) => l.url.endsWith('/regenerate-question'))).toBe(false)
+  })
+
+  it('«Listo: guardar» espera mientras se rehace una pregunta', async () => {
+    const quiz = { id: 77, title: 'G', mode: 'teorico', teacherProgramId: 3, subjectName: 'Física', selectedTopics: [], questionCount: 1, questions: [pregunta(1)], borrador: true } as unknown as TeacherQuiz
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz } })} />)
+    expect((screen.getByRole('button', { name: 'Listo: guardar' }) as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Rehacer la pregunta 1' }))
+    expect((screen.getByRole('button', { name: 'Listo: guardar' }) as HTMLButtonElement).disabled).toBe(true)
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Listo: guardar' }) as HTMLButtonElement).disabled).toBe(false))
+  })
+
+  it('lo que cambia después de guardar también se persiste', async () => {
+    const p = props()
+    definirHook({ estado: 'listo', total: 1, preguntas: [enVivo(1)] })
+    const { rerender } = render(<RevisionEnVivo {...p} />)
+    await esperar(50)
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Asignar a un grupo' })).toBeTruthy())
+    const antes = patches().length
+    definirHook({ estado: 'listo', total: 1, preguntas: [{ ...enVivo(1), pregunta: { ...pregunta(1), question: 'Tarde' } as Question }] })
+    rerender(<RevisionEnVivo {...props({ ...p, vivo: hook.current as unknown as GeneracionEnVivo })} />)
+    await esperar(ESPERA_DEL_BORRADOR_MS + 50)
+    await waitFor(() => expect(patches().length).toBe(antes + 1))
+  })
+
+  it('si el POST del borrador falla no se reintenta solo: se ofrece «Probar de nuevo»', async () => {
+    const p = props()
+    ;(globalThis.fetch as ReturnType<typeof vi.fn>).mockImplementation(async (url: string, init?: RequestInit) => {
+      llamadas.push({ url, metodo: init?.method ?? 'GET', cuerpo: {} })
+      return { ok: false, status: 500, json: async () => ({}) }
+    })
+    definirHook({ preguntas: [enVivo(1)] })
+    const { rerender } = render(<RevisionEnVivo {...p} />)
+    await esperar(50)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Probar de nuevo' })).toBeTruthy())
+    definirHook({ preguntas: [enVivo(1), enVivo(2)] })
+    rerender(<RevisionEnVivo {...props({ ...p, vivo: hook.current as unknown as GeneracionEnVivo })} />)
+    await esperar(100)
+    expect(posts()).toHaveLength(1)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Probar de nuevo' }))
+    await waitFor(() => expect(posts()).toHaveLength(2))
   })
 })

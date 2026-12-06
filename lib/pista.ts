@@ -1,4 +1,5 @@
 import type { Question } from '@/lib/types'
+import { PISTA } from '@/lib/textos'
 
 /**
  * Ronda X · X1 — La pista antes de responder.
@@ -290,3 +291,72 @@ export function limpiarPista(cruda: unknown): string {
     .trim()
     .slice(0, LARGO_MAXIMO_PISTA)
 }
+
+// ─── AM2 · Pistas de estrategia ──────────────────────────────────────────────
+/** Niveles de Bloom que cuentan como puro recuerdo (si la pregunta lo trae). */
+const BLOOM_RECUERDO = /^(?:recordar|recuerdo|recordatorio|conocer|conocimiento|remember|recall|knowledge)$/
+const BLOOM_SUPERIOR = /^(?:comprender|comprension|aplicar|aplicacion|analizar|analisis|evaluar|evaluacion|crear|creacion|sintesis|understand|apply|analyze|analyse|evaluate|create)$/
+
+/** Enunciados de memoria: quién, cuándo, cómo se llama, cuál es la capital, qué es. */
+const SENAL_DE_RECUERDO = /(?<![\p{L}\d_])(?:quien(?:es)?|cuando|donde|en que (?:ano|siglo|fecha|epoca)|como se llama(?:n)?|como se denomina|cual es (?:el|la|los|las) (?:capital|simbolo|nombre|autor|creador|unidad|termino|organela|figura|tipo|rio|ley|principio)|que (?:\p{L}+ ){0,3}?(?:es|son) (?:un|una|el|la|lo)|que significa|se conoce como|se denomina|que (?:parte|organela|figura|tipo|ley|medida|estado|enlace|enzima|gas|rio|criterio|ciudad)|definicion de)(?![\p{L}\d_])/u
+/** Enunciados que piden razonar o calcular: no son de puro recuerdo aunque tengan opciones. */
+const SENAL_DE_RAZONAR = /(?<![\p{L}\d_])(?:calcula\w*|resolve\w*|cuanto|cuantos|cuantas|por que|explica\w*|justifica\w*|compara\w*|interpreta\w*|deduci\w*|que pasaria|que ocurriria|que sucederia|cual es el resultado|aplicando|segun el texto|a partir de|suponiendo)(?![\p{L}\d_])/u
+const HAY_CUENTA = /\d\s*[-+×x*/÷^=]\s*\d|[a-z]\s*[=²³]|\d{3,}/i
+
+function sinTildes(t: string): string {
+  return t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+}
+
+/**
+ * AM2: ¿la pregunta es de puro recuerdo? Ahí la pista no puede dar contenido: enseña a pensar.
+ * Primero el nivel de Bloom, si la pregunta lo trae (`bloom`); si no, el tipo y señales del enunciado.
+ * Verdadero/falso siempre; opción múltiple y respuesta corta sólo si el enunciado pide un dato de
+ * memoria y no pide razonar ni tiene cuentas. Las numéricas y los demás tipos, nunca.
+ */
+export function esDePuroRecuerdo(q: Question): boolean {
+  if (q.type === 'true_false') return true
+  if (q.type !== 'multiple_choice' && q.type !== 'short_answer') return false
+  // OJO: `Question` todavía NO tiene un campo `bloom` (nada lo genera ni lo guarda). Esta rama queda lista para
+  // cuando exista; hoy decide el enunciado. Si se agrega el campo, tipalo en lib/types.ts y quitá el cast.
+  const bloom = sinTildes(String((q as { bloom?: unknown }).bloom ?? '')).trim()
+  if (BLOOM_RECUERDO.test(bloom)) return true
+  if (BLOOM_SUPERIOR.test(bloom)) return false
+  const enunciado = sinTildes(q.question)
+  if (SENAL_DE_RAZONAR.test(enunciado) || HAY_CUENTA.test(enunciado)) return false
+  return SENAL_DE_RECUERDO.test(enunciado)
+}
+
+/** Número estable a partir de un texto (para elegir una variante sin azar). */
+function hashEstable(texto: string): number {
+  let h = 0
+  for (let i = 0; i < texto.length; i++) h = (h * 31 + texto.charCodeAt(i)) >>> 0
+  return h
+}
+
+/** Las variantes de estrategia de un tipo de pregunta. */
+function variantesDeEstrategia(q: Question): readonly string[] {
+  switch (q.type) {
+    case 'true_false':
+      return PISTA.estrategia.true_false
+    case 'multiple_choice':
+      return PISTA.estrategia.multiple_choice
+    case 'numeric':
+    case 'calculated':
+      return PISTA.estrategia.numeric
+    case 'short_answer':
+      return PISTA.estrategia.short_answer
+    default:
+      return PISTA.estrategia.otros
+  }
+}
+
+/**
+ * AM2: la pista de estrategia determinística (sin IA), según el tipo de pregunta. Con varias variantes por
+ * tipo, la elige el id de la pregunta (o su enunciado si no tiene): la misma pregunta siempre da la misma pista,
+ * y preguntas distintas no repiten siempre lo mismo.
+ */
+export function pistaDeEstrategia(q: Question): string {
+  const variantes = variantesDeEstrategia(q)
+  return variantes[hashEstable(q.id || q.question) % variantes.length]
+}
+
