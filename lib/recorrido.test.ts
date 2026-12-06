@@ -80,6 +80,23 @@ describe('el estado del recorrido sobrevive en el almacén', () => {
   })
 })
 
+describe('sinObjetivo: qué decir cuando falta el botón', () => {
+  const anterior = paso({ objetivo: 'cuestionario', ruta: '/teacher?seccion=tareas&armar=1' })
+  const conAviso = paso({ sinObjetivo: { texto: 'Primero armá un cuestionario.', accion: { texto: 'Ir al paso 3', paso: anterior } } })
+
+  it('se guarda y se lee junto con el paso', () => {
+    const almacen = memoria()
+    iniciarRecorrido([conAviso], almacen)
+    expect(leerRecorrido(almacen)?.pasos[0].sinObjetivo?.accion?.paso.objetivo).toBe('cuestionario')
+  })
+
+  it('un aviso mal formado invalida el recorrido', () => {
+    const almacen = memoria()
+    expect(iniciarRecorrido([paso({ sinObjetivo: { texto: 3 } as never })], almacen)).toBeNull()
+    expect(iniciarRecorrido([paso({ sinObjetivo: { texto: 'x', accion: { texto: 'y', paso: { ruta: '' } } } as never })], almacen)).toBeNull()
+  })
+})
+
 describe('pasoParaMostrar', () => {
   const estado = { pasos: [paso()], indice: 0 }
   it('muestra el paso sólo en su pantalla', () => {

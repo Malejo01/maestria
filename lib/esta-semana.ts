@@ -32,6 +32,8 @@ export interface AlumnoDeLaSemana {
   notaDeTareas?: number | null
   /** El tema más flojo de su ficha (de todo lo que practicó con el docente), o null si no hay. */
   temaMasFlojo: string | null
+  /** AM7c · Lo agregó el docente pero todavía no entró con su link: «Camila todavía no entró», no «no practicó». */
+  todaviaNoEntro?: boolean
 }
 
 export interface FilaDeLaSemana extends AlumnoDeLaSemana {

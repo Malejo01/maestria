@@ -488,7 +488,7 @@ function Vacio({ hayMateria, hayLa051, onAgregar }: { hayMateria: boolean; hayLa
       {/* Sin materia, el paso siguiente lo marca la tarjeta de primeros pasos
           de arriba: acá no se repite el botón, para que haya uno solo. */}
       {puedeAgregar && (
-        <Boton className="mt-4" onClick={onAgregar}>
+        <Boton className="mt-4" onClick={onAgregar} data-recorrido="alumno">
           {T.agregar}
         </Boton>
       )}

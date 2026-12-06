@@ -124,6 +124,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         calificadas: Number(s?.calificadas ?? 0),
         notaDeTareas: fila.userId ? notaDeTareas.get(fila.userId) ?? null : null,
         temaMasFlojo: fila.temaMasFlojo,
+        todaviaNoEntro: Boolean(fila.pendiente),
       }
     })
   const resumen = resumenDeLaSemana(alumnos)

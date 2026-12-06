@@ -24,13 +24,15 @@ export async function leerOnboardingDocente(teacherId: string): Promise<Onboardi
       SELECT c.id,
              (SELECT COUNT(*)::int FROM classroom_members m
                WHERE m.classroom_id = c.id AND m.status = 'active' AND m.user_id <> ${teacherId}) AS alumnos,
+             -- AM7c: una alumna invitada («Todavía no entró») ya está agregada: cuenta para el paso 2.
+             (SELECT COUNT(*)::int FROM classroom_invitations i WHERE i.classroom_id = c.id) AS invitados,
              -- L0: cuentan también las individuales (un diagnóstico armado para un alumno).
              (SELECT COUNT(*)::int FROM classroom_assignments a WHERE a.classroom_id = c.id) AS tareas_mandadas,
              (SELECT COUNT(*)::int FROM quiz_attempts att
                WHERE att.classroom_id = c.id AND att.assignment_id IS NOT NULL AND att.user_id <> ${teacherId}) AS intentos
       FROM classrooms c
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
-    ` as unknown as Promise<{ id: number; alumnos: number; tareas_mandadas: number; intentos: number }[]>,
+    ` as unknown as Promise<{ id: number; alumnos: number; invitados: number; tareas_mandadas: number; intentos: number }[]>,
     sql`
       SELECT COUNT(*)::int AS total FROM teacher_quizzes q
       WHERE q.user_id = ${teacherId} AND COALESCE(q.status, '') <> 'pending_share'
@@ -40,13 +42,13 @@ export async function leerOnboardingDocente(teacherId: string): Promise<Onboardi
     ` as unknown as Promise<{ total: number }[]>,
   ])
 
-  const suma = (campo: 'alumnos' | 'tareas_mandadas' | 'intentos') =>
+  const suma = (campo: 'alumnos' | 'invitados' | 'tareas_mandadas' | 'intentos') =>
     grupos.reduce((total, grupo) => total + Number(grupo[campo] ?? 0), 0)
 
   return calcularOnboarding({
     materias: programas.length,
     temas: programas.reduce((total, programa) => total + contarTemas(programa.units), 0),
-    alumnos: suma('alumnos'),
+    alumnos: suma('alumnos') + suma('invitados'),
     tareasAprobadas: Number(aprobadas[0]?.total ?? 0),
     tareasMandadas: suma('tareas_mandadas'),
     intentos: suma('intentos'),
