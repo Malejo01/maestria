@@ -292,7 +292,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
           }}
           isLoading={Boolean(loadingSubjectId)}
           title="Practicar temas a reforzar"
-          description="Elegí el tipo de examen para generar preguntas sobre los temas que necesitás reforzar."
+          description="Elegí sobre qué querés que sean las preguntas."
         />
       )}
     </section>

@@ -41,7 +41,7 @@ describe('AM4 · el diálogo de modo y cantidad', () => {
   it('el docente abre sin ningún modo marcado y «Generar» está deshabilitado con su motivo', () => {
     render(<Prueba rol="docente" alElegir={() => {}} />)
     for (const r of screen.getAllByRole('radio')) expect(r.getAttribute('aria-checked')).toBe('false')
-    expect((boton() as HTMLButtonElement).disabled).toBe(true)
+    expect(boton().getAttribute('aria-disabled')).toBe('true')
     expect(screen.getByText('Elegí qué tipo de preguntas querés')).toBeTruthy()
   })
 
@@ -100,5 +100,46 @@ describe('AM4 · el diálogo de modo y cantidad', () => {
     window.localStorage.setItem(CLAVE_ULTIMO_MODO, 'mixto')
     render(<Prueba rol="docente" alElegir={() => {}} />)
     for (const r of screen.getAllByRole('radio')) expect(r.getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('el pie con «Generar» y su motivo está fuera del área con scroll', () => {
+    render(<Prueba rol="docente" alElegir={() => {}} />)
+    const pie = document.querySelector('[data-pie-del-dialogo]') as HTMLElement
+    expect(pie).toBeTruthy()
+    expect(pie.contains(boton())).toBe(true)
+    const area = document.querySelector('.min-h-0.overflow-y-auto') as HTMLElement
+    expect(area).toBeTruthy()
+    expect(area.contains(pie)).toBe(false)
+    expect(area.contains(screen.getAllByRole('radio')[0])).toBe(true)
+  })
+
+  it('tocar «Generar» sin modo lleva el foco al primer radio y no llama al callback', () => {
+    const alElegir = vi.fn()
+    render(<Prueba rol="docente" alElegir={alElegir} />)
+    fireEvent.click(boton())
+    expect(document.activeElement).toBe(screen.getAllByRole('radio')[0])
+    expect(alElegir).not.toHaveBeenCalled()
+  })
+
+  it('el error de cantidad aparece recién al salir del campo', () => {
+    render(<Prueba rol="docente" alElegir={() => {}} />)
+    const campo = screen.getByRole('spinbutton')
+    fireEvent.change(campo, { target: { value: '3' } })
+    expect(screen.queryByText(/Ingresá un número entero/)).toBeNull()
+    fireEvent.blur(campo)
+    expect(screen.getByText(/Ingresá un número entero entre 5 y 50/)).toBeTruthy()
+  })
+
+  it('con el campo vacío el rango se muestra en tono neutro', () => {
+    render(<Prueba rol="docente" alElegir={() => {}} />)
+    const campo = screen.getByRole('spinbutton')
+    fireEvent.change(campo, { target: { value: '' } })
+    fireEvent.blur(campo)
+    expect(screen.getByText('Rango permitido: 5 a 50.')).toBeTruthy()
+  })
+
+  it('el grupo de modos tiene título visible y está asociado', () => {
+    render(<Prueba rol="docente" alElegir={() => {}} />)
+    expect(screen.getByRole('radiogroup', { name: 'Enfoque del cuestionario' })).toBeTruthy()
   })
 })

@@ -3740,7 +3740,10 @@ export const REVISAR_CUESTIONARIO = {
 
 /** AM4: elegir el modo y la cantidad, y un botón que dice lo que va a pasar. */
 export const MODO_Y_CANTIDAD = {
-  grupoDeModos: 'Tipo de preguntas',
+  grupoDeModos: 'Enfoque del cuestionario',
+  formatoTitulo: 'Formato',
+  cambiar: 'Cambiar',
+  listoFormato: 'Listo',
   cantidad: 'Cantidad de preguntas',
   disminuir: 'Una pregunta menos',
   aumentar: 'Una pregunta más',
@@ -3764,4 +3767,13 @@ export const MODO_Y_CANTIDAD = {
       ? `Generar 1 pregunta ${palabras[0]}`
       : `Generar ${cantidad} preguntas ${palabras[1]}`
   },
+} as const
+
+/** Lo que se le avisa a quien genera cuando algo no salió del todo (voseo, sin tecnicismos). */
+export const AVISOS_EN_VIVO = {
+  loteCaido: 'Una parte del cuestionario no salió. Podés completar las que faltan con un botón.',
+  noValidaron: (cuantas: number) =>
+    cuantas === 1
+      ? 'Una pregunta no salió bien armada y la descartamos. Podés completar las que faltan.'
+      : `${cuantas} preguntas no salieron bien armadas y las descartamos. Podés completar las que faltan.`,
 } as const
