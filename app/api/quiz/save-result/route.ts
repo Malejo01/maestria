@@ -1,7 +1,6 @@
 import { sql } from '@/lib/db'
 import { laBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 import { esTipoMoodle, payloadDeRespuesta } from '@/lib/tipos-moodle'
-import { anotarIntentoEnLaRacha } from '@/lib/racha-server'
 import { resolverPorAciertos } from '@/lib/a-reforzar-server'
 import { NextResponse, after } from 'next/server'
 import { debugLog } from '@/lib/utils'
@@ -412,18 +411,7 @@ export async function POST(req: Request) {
     debugLog('[v0] Quiz attempt created with ID:', quizAttemptId)
     debugLog('[v0] All answers saved')
 
-    // O4: la racha, en la base. Aprobar suma, no aprobar vuelve a cero. Nunca
-    // lanza; sin la 032 devuelve null y la pantalla usa la del navegador.
-    // AD1: un diagnóstico no es una nota: no suma ni corta la racha.
-    let esDiagnostico = false
-    if (assignmentId !== null) {
-      const filas = (await sql`
-        SELECT to_jsonb(q) ->> 'tipo' AS tipo FROM teacher_quizzes q
-        JOIN classroom_assignments a ON a.teacher_quiz_id = q.id WHERE a.id = ${assignmentId} LIMIT 1
-      `) as { tipo: string | null }[]
-      esDiagnostico = filas[0]?.tipo === 'diagnostico'
-    }
-    const racha = esDiagnostico ? null : await anotarIntentoEnLaRacha(userId, passed)
+    // AO4: la racha ya no se anota (la tabla rachas_alumno queda, sin escribirse).
 
     // 5. AM12: acá se escribía `topic_mastery`. Ya no: el dominio por tema se
     // deriva de `quiz_attempts` (app/api/quiz/history) y la tabla se retira con
@@ -447,7 +435,6 @@ export async function POST(req: Request) {
       classroomId,
       assignmentId,
       attemptNumber,
-      ...(racha !== null ? { racha } : {}),
       message: 'Resultado guardado exitosamente'
     })
 

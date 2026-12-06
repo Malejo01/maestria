@@ -6,6 +6,10 @@ import { leerRacha, migrarRachaDelNavegador } from '@/lib/racha-server'
 export const dynamic = 'force-dynamic'
 
 /**
+ * AO4: DEUDA. La racha se sacó de la interfaz, los avisos y los mails; nadie
+ * llama a esta ruta. Queda (con `lib/racha*.ts` y `rachas_alumno`) hasta retirarla:
+ * ver docs/deuda-tecnica.md, «Racha».
+ *
  * O4 · La racha del viewer (cuenta o invitado), de `rachas_alumno` (032).
  *
  * GET  → `{ racha: number | null }`: null si todavía no tiene fila (o falta la 032).
