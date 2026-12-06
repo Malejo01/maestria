@@ -3229,7 +3229,7 @@ export const EXAMEN_IMPRESO = {
 
 /** AP2: la tarea guardada, impresa en una sola versión, con la clave aparte. */
 export const TAREA_IMPRESA = {
-  abrir: 'Imprimir',
+  abrir: 'Imprimir una versión',
   abrirAria: (titulo: string) => `Imprimir ${titulo}`,
   volver: 'Tareas',
   imprimir: 'Imprimir o guardar en PDF',
