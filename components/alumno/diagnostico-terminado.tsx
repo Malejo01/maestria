@@ -20,6 +20,7 @@ export function DiagnosticoTerminado({ alVolver }: { alVolver: () => void }) {
       </span>
       <h1 id={idDelTitulo} className="titulo-m text-texto">{T.titulo}</h1>
       <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
+      <p className="cuerpo-s text-texto-suave">{T.cuandoCierre}</p>
       <Boton onClick={alVolver}>{T.volver}</Boton>
     </section>
   )
