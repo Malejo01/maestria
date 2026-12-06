@@ -26,6 +26,7 @@ export async function GET(req: Request) {
         unidad: q.get('unidad') || null,
         tema: q.get('tema') || null,
         tipo: tipo && (QUESTION_TYPE_VALUES as readonly string[]).includes(tipo) ? (tipo as QuestionType) : null,
+        soloGuardadas: q.get('guardadas') === '1',
         valoracion: valoracion === 'arriba' || valoracion === 'abajo' || valoracion === 'sin' ? valoracion : null,
       }),
     )
