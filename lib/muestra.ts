@@ -1,7 +1,8 @@
 /**
  * AG8: el cuestionario de muestra para quien todavía no tiene cuenta.
  *
- * Quince preguntas fijas, cinco por nivel, escritas y revisadas a mano. Sin
+ * Quince preguntas fijas, cinco por nivel. En AM9 (05/12/2026) se rehicieron con
+ * Claude Haiku 5.5 y se juzgaron con el juez de AJ; se revisan a mano antes de publicarlas. Sin
  * modelo: este módulo no importa nada de IA ni hace pedidos de red (lo exige
  * lib/muestra.test.ts). Son los mismos tipos que el resto del motor
  * (lib/types.ts) y se corrigen con las mismas funciones (lib/answer-grading.ts).
@@ -50,7 +51,7 @@ const PRIMARIO: Question[] = [
     question: 'El número 508 es mayor que el número 85.',
     correctAnswer: true,
     explanation:
-      '¡Muy bien! El 508 tiene tres cifras y el 85 tiene solo dos. Como tiene más cifras, el 508 es más grande, así que la afirmación es verdadera.',
+      'El 508 tiene tres cifras y el 85 tiene solo dos. Como tiene más cifras, el 508 es más grande, así que la afirmación es verdadera.',
   },
   {
     id: 'muestra-primario-3',
@@ -65,13 +66,13 @@ const PRIMARIO: Question[] = [
   {
     id: 'muestra-primario-4',
     type: 'multiple_choice',
-    topic: 'sustantivos',
+    topic: 'clases-de-palabras',
     topicName: 'Clases de palabras',
-    question: 'Mirá la oración: «Mi hermana pintó un dibujo muy colorido en la escuela». ¿Cuál de estas palabras es un adjetivo?',
+    question: 'Mirá la oración: «Lucía pintó un dibujo muy colorido en la escuela». ¿Cuál de estas palabras es un adjetivo?',
     options: ['pintó', 'dibujo', 'colorido', 'muy'],
     correctAnswer: 2,
     explanation:
-      'Un adjetivo dice cómo es un sustantivo. «Colorido» describe el dibujo, pero «pintó» es un verbo, «dibujo» es un sustantivo y «muy» solo acompaña a otra palabra.',
+      'Un adjetivo dice cómo es un sustantivo. «Colorido» describe el dibujo, pero «pintó» es un verbo, «dibujo» es un sustantivo y «muy» es un adverbio: dice cuánto de colorido es el dibujo.',
   },
   {
     id: 'muestra-primario-5',
@@ -115,14 +116,14 @@ const SECUNDARIO: Question[] = [
     question: 'La invasión napoleónica a España en 1808 debilitó el control de la monarquía sobre sus colonias americanas y contribuyó a que se abrieran los procesos independentistas en el Río de la Plata.',
     correctAnswer: true,
     explanation:
-      'Cuando Napoleón ocupó España, la monarquía quedó acéfala y se produjo una crisis de legitimidad que llevó a los criollos a cuestionar quién debía gobernar en América. Esa vacancia del poder fue una causa de los procesos independentistas, aunque no la única, por lo que conviene relacionarla con las tensiones internas previas.',
+      'Cuando Napoleón ocupó España, la monarquía quedó acéfala y se produjo una crisis de legitimidad que llevó a los criollos a cuestionar quién debía gobernar en América. Esa vacancia del poder fue una causa de los procesos independentistas, aunque no la única.',
   },
   {
     id: 'muestra-secundario-4',
     type: 'multiple_choice',
     topic: 'velocidad',
     topicName: 'Velocidad media',
-    question: 'Una moto recorre 60 km a 60 km/h y, sin detenerse, otros 60 km a 30 km/h. ¿Cuál es su velocidad media en todo el trayecto?',
+    question: 'Una moto recorre en línea recta 60 km a 60 km/h y, sin detenerse, otros 60 km a 30 km/h. ¿Cuál es su velocidad media en todo el trayecto?',
     options: ['30 km/h', '40 km/h', '45 km/h', '60 km/h'],
     correctAnswer: 1,
     explanation:
@@ -155,12 +156,12 @@ const SUPERIOR: Question[] = [
   {
     id: 'muestra-superior-2',
     type: 'numeric',
-    topic: 'promedio',
-    topicName: 'Media aritmética',
-    question: 'El promedio de 5 notas es 7,4. Cuatro de ellas son 6, 8, 7 y 9. ¿Cuál es la quinta nota?',
-    correctAnswer: 7,
+    topic: 'dispersion',
+    topicName: 'Medidas de dispersión',
+    question: 'Calculá la desviación estándar poblacional de estos datos: 2, 4, 4, 4, 5, 5, 7, 9.',
+    correctAnswer: 2,
     explanation:
-      'Si el promedio de 5 notas es 7,4, la suma total es 5 × 7,4 = 37. Las cuatro conocidas suman 6 + 8 + 7 + 9 = 30, así que la que falta es 37 − 30 = 7.',
+      'La media es 40 ÷ 8 = 5. Los desvíos al cuadrado son 9, 1, 1, 1, 0, 0, 4 y 16, que suman 32. La varianza poblacional es 32 ÷ 8 = 4, y la desviación estándar es la raíz: √4 = 2.',
   },
   {
     id: 'muestra-superior-3',
