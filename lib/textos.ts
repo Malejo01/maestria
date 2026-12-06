@@ -4054,6 +4054,38 @@ export const DEMO = {
   },
 } as const
 
+/** AP4 · Calendario de exámenes: las fechas que ya cargaste, en un mes y en una lista. */
+export const CALENDARIO_DE_EXAMENES = {
+  titulo: 'Calendario de exámenes',
+  detalle: 'Las fechas de examen que cargaste, ordenadas. Desde cada una, mandá práctica de lo que flojea.',
+  enlace: 'Calendario de exámenes',
+  volver: 'Volver a Alumnos',
+  cargando: 'Buscando las fechas de examen…',
+  fallo: 'No pudimos leer las fechas. Probá de nuevo.',
+  hoy: 'Hoy',
+  manana: 'Mañana',
+  faltan: (n: number) => `Faltan ${n} días`,
+  sinMateria: 'Sin materia',
+  vacio: 'Todavía no hay fechas de examen por venir. Cargalas desde la ficha de cada alumno.',
+  vista: { etiqueta: 'Cómo verlo', lista: 'Lista', mes: 'Mes' },
+  agrupar: { etiqueta: 'Agrupar', alumnos: 'Por alumno', cursos: 'Por curso' },
+  mes: {
+    anterior: 'Mes anterior',
+    siguiente: 'Mes siguiente',
+    nombres: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    dias: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+    diasCortos: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+    descripcion: (mes: string, anio: number) => `Exámenes de ${mes} de ${anio}`,
+    sinExamenes: 'Sin exámenes este mes.',
+    celda: (fecha: string, cuantos: number) => (cuantos === 0 ? fecha : `${fecha}: ${cuantos === 1 ? '1 examen' : `${cuantos} exámenes`}`),
+    detalleDelDia: (fecha: string) => `Exámenes del ${fecha}`,
+  },
+  alumnos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
+  flojea: (temas: string) => `Flojea: ${temas}`,
+  sinFlojos: 'Todavía no hay temas flojos medidos.',
+  mandar: 'Mandar práctica de lo que flojea',
+}
+
 /** AP1 · Importar alumnos de una lista (pegar o subir un CSV), como invitaciones del grupo. */
 export const IMPORTAR_ALUMNOS = {
   boton: 'Importar una lista',
