@@ -45,7 +45,7 @@ function coloresDelSistema(): string[] {
 export function ResultsScreen() {
   // P6: la barra de abajo publica su alto para que "Reportar" se apoye encima.
   const refDeLaBarra = useBarraDeAccion()
-  const { currentQuiz, userProgress, resetQuiz, setActiveView, startQuiz } = useAppStore()
+  const { currentQuiz, resetQuiz, setActiveView, startQuiz } = useAppStore()
   const { answers, questions, config } = currentQuiz
   const [showCorrect, setShowCorrect] = useState(false)
   const [showIncorrect, setShowIncorrect] = useState(false)
