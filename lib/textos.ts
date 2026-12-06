@@ -46,7 +46,7 @@ export const NAVEGACION = {
   /** AG · El primer foco de cada pantalla con caparazón. */
   saltar: 'Saltar al contenido',
   alumno: { tareas: 'Mis tareas', practicar: 'Practicar', progreso: 'Mi progreso' },
-  docente: { hoy: 'Hoy', alumnos: 'Alumnos', grupos: 'Grupos', materias: 'Materias', tareas: 'Tareas' },
+  docente: { hoy: 'Hoy', alumnos: 'Alumnos', grupos: 'Cursos', materias: 'Materias', tareas: 'Tareas' },
   ingresar: 'Ingresar',
 } as const
 
@@ -483,7 +483,7 @@ export const MIS_ALUMNOS = {
     sinDato: 'Sin datos',
   },
   grupos: {
-    titulo: 'Mis grupos',
+    titulo: 'Mis cursos',
     detalle: 'Códigos, tareas mandadas y seguimiento por grupo.',
     mostrar: 'Ver mis grupos',
     ocultar: 'Ocultar mis grupos',
@@ -1774,6 +1774,13 @@ export const PAGINA_DEL_GRUPO = {
     vacio: 'Todavía no armaste tareas para esta materia.',
     armar: 'Armar una tarea',
   },
+} as const
+
+/** AN1 · «Mi inicio»: qué lista ve primero el docente (preferencia de vista; no toca el cupo ni el plan). */
+export const MI_INICIO = {
+  titulo: 'Mi inicio',
+  detalle: 'Qué ves primero. No cambia tu plan.',
+  opciones: { alumnos: 'Mis alumnos', cursos: 'Mis cursos', ambos: 'Los dos' },
 } as const
 
 /** M3: crear un grupo nuevo (antes "Crear aula", escondido en la gestión). */

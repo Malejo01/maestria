@@ -18,6 +18,7 @@ import { BotonModo } from '@/components/sistema/boton-modo'
 import { ICONO_NAV, TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Logo } from '@/components/sistema/logo'
 import { entradaActiva, resolverCaparazon, type EntradaNav } from '@/lib/navegacion'
+import { perfilEfectivo } from '@/lib/perfil-de-inicio'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION } from '@/lib/textos'
 import type { QuienEntro } from '@/lib/quien-entro'
@@ -72,10 +73,11 @@ function Marco({
 }) {
   const pathname = usePathname()
   const { contexto, entradas, vistaPrevia, campanita } = resolverCaparazon(
-    quien ? { rol: quien.rol, esInvitado: quien.esInvitado, modalidad: quien.modalidad ?? null } : null,
+    quien ? { rol: quien.rol, esInvitado: quien.esInvitado, modalidad: quien.modalidad ?? null, inicio: quien.inicio ?? null } : null,
     pathname,
   )
-  const activa = entradaActiva(contexto, pathname, seccion, pistas)
+  const ambos = contexto === 'docente' && perfilEfectivo(quien?.modalidad, quien?.inicio) === 'ambos'
+  const activa = entradaActiva(contexto, pathname, seccion, { ...pistas, ambos: ambos ? { modalidad: quien?.modalidad } : undefined })
   const tieneBarraInferior = entradas.length > 0
   // P8: con el cuestionario a pantalla completa (QuizOverlay, encima), la app
   // de atrás queda inerte: ni el foco ni el lector de pantalla llegan a una
@@ -132,6 +134,8 @@ function Marco({
                 rol={quien.rol}
                 vistaPrevia={vistaPrevia}
                 esAdmin={quien.esAdmin}
+                modalidad={quien.modalidad ?? null}
+                inicio={quien.inicio ?? null}
               />
             )}
           </div>

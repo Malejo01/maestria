@@ -1,8 +1,10 @@
+import { cookies } from 'next/headers'
 import { AppGuards } from '@/components/app-guards'
 import { Caparazon } from '@/components/caparazon/caparazon'
 import { SessionProvider } from 'next-auth/react'
 import { getSession, getViewer } from '@/lib/auth-session'
 import { leerModalidad } from '@/lib/modalidad-server'
+import { COOKIE_DE_PERFIL, normalizarPerfil } from '@/lib/perfil-de-inicio'
 import { quienEntroDe } from '@/lib/quien-entro'
 
 /**
@@ -21,10 +23,13 @@ export default async function AppShellLayout({ children }: { children: React.Rea
   // AG2: sólo el docente con cuenta necesita la modalidad (para llamar «Grupos» o «Alumnos» a su destino).
   const modalidad = viewer && !viewer.isGuest && viewer.role === 'DOCENTE' ? await leerModalidad(viewer.id) : null
 
+  // AN1: la preferencia de vista del inicio viaja en una cookie con sólo el nombre del perfil.
+  const inicio = normalizarPerfil((await cookies()).get(COOKIE_DE_PERFIL)?.value)
+
   return (
     <SessionProvider session={session}>
       <AppGuards>
-        <Caparazon quien={quienEntroDe(viewer, modalidad)}>{children}</Caparazon>
+        <Caparazon quien={quienEntroDe(viewer, modalidad, inicio)}>{children}</Caparazon>
       </AppGuards>
     </SessionProvider>
   )

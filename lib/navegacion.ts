@@ -18,6 +18,7 @@
  */
 import { NAVEGACION } from '@/lib/textos'
 import type { Modalidad } from '@/lib/modalidad'
+import { perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import type { UserRole } from '@/lib/types'
 
 export type Contexto = 'visitante' | 'invitado' | 'alumno' | 'docente'
@@ -27,6 +28,8 @@ export interface QuienMira {
   esInvitado: boolean
   /** AG2 · Cómo da clases el docente: decide si el destino se llama «Alumnos» o «Grupos». */
   modalidad?: Modalidad | null
+  /** AN1 · La preferencia de vista guardada (null: la que sale de la modalidad). No toca el cupo. */
+  inicio?: PerfilDeInicio | null
 }
 
 export type IconoNav = 'inicio' | 'personas' | 'libro' | 'tarea' | 'lapiz' | 'avance'
@@ -50,19 +53,29 @@ const NAV_ALUMNO: EntradaNav[] = [
 ]
 
 /**
- * AG2 · La barra del docente: cuatro destinos. El de los alumnos se llama
- * «Grupos» para quien da clases en un curso (su unidad es el grupo) y
- * «Alumnos» para el resto (el particular, y quien todavía no eligió).
+ * AG2/AN1 · La barra del docente: cuatro destinos. El de los alumnos depende del
+ * perfil de inicio (preferencia de vista, no la modalidad: ésa decide el cupo):
+ * «Alumnos» (perfil alumnos), «Cursos» (perfil cursos) o las dos entradas
+ * (perfil ambos). Sin preferencia, el perfil sale de la modalidad.
  */
-export function navDelDocente(modalidad: Modalidad | null | undefined): EntradaNav[] {
+export function navDelDocente(modalidad: Modalidad | null | undefined, inicio?: PerfilDeInicio | null): EntradaNav[] {
+  const perfil = perfilEfectivo(modalidad, inicio)
+  const alumnos: EntradaNav = {
+    id: 'alumnos',
+    etiqueta: NAVEGACION.docente.alumnos,
+    href: '/teacher?seccion=alumnos&vista=alumnos',
+    icono: 'personas',
+  }
+  const cursos: EntradaNav = {
+    id: perfil === 'ambos' ? 'cursos' : 'alumnos',
+    etiqueta: NAVEGACION.docente.grupos,
+    href: '/teacher?seccion=alumnos&vista=grupos',
+    icono: 'personas',
+  }
+  const destinos = perfil === 'ambos' ? [alumnos, cursos] : perfil === 'cursos' ? [cursos] : [alumnos]
   return [
     { id: 'hoy', etiqueta: NAVEGACION.docente.hoy, href: '/teacher', icono: 'inicio' },
-    {
-      id: 'alumnos',
-      etiqueta: modalidad === 'curso' ? NAVEGACION.docente.grupos : NAVEGACION.docente.alumnos,
-      href: '/teacher?seccion=alumnos',
-      icono: 'personas',
-    },
+    ...destinos,
     { id: 'materias', etiqueta: NAVEGACION.docente.materias, href: '/teacher?seccion=materias', icono: 'libro' },
     { id: 'tareas', etiqueta: NAVEGACION.docente.tareas, href: '/teacher?seccion=tareas', icono: 'tarea' },
   ]
@@ -105,7 +118,7 @@ export function resolverCaparazon(quien: QuienMira | null, pathname: string): Ca
 
   if (quien.rol === 'DOCENTE') {
     if (esRutaDocente(pathname) || esRutaNeutral(pathname)) {
-      return { contexto: 'docente', entradas: navDelDocente(quien.modalidad), vistaPrevia: false, campanita: 'docente' }
+      return { contexto: 'docente', entradas: navDelDocente(quien.modalidad, quien.inicio), vistaPrevia: false, campanita: 'docente' }
     }
     return { contexto: 'alumno', entradas: NAV_ALUMNO, vistaPrevia: true, campanita: null }
   }
@@ -121,17 +134,28 @@ export function entradaActiva(
   pathname: string,
   seccion: string | null | undefined,
   /** AG2 · Pistas de la URL que mandan a Alumnos/Grupos aun sin `?seccion=` (`?vista=` y `?agregar=1`). */
-  pistas: { vista?: string | null; agregar?: boolean } = {},
+  pistas: {
+    vista?: string | null
+    agregar?: boolean
+    /** AN1: con «los dos», para distinguir Alumnos de Cursos. */
+    ambos?: { modalidad: Modalidad | null | undefined }
+  } = {},
 ): string | null {
   if (contexto === 'docente') {
     if (!esRutaDocente(pathname)) return null
     // W1: el banco y la revisión de una tarea cuelgan de "Tareas".
     if (pathname === '/teacher/banco' || pathname === '/teacher/importar' || pathname === '/teacher/correcciones' || pathname.startsWith('/teacher/tareas/')) return 'tareas'
-    // Grupos, fichas y diagnósticos cuelgan de Alumnos/Grupos.
-    if (pathname !== '/teacher') return 'alumnos'
+    // Grupos, fichas y diagnósticos cuelgan de Alumnos/Cursos; con «los dos», los grupos cuelgan de Cursos.
+    if (pathname !== '/teacher') return pistas.ambos && pathname.startsWith('/teacher/grupos') ? 'cursos' : 'alumnos'
+    const destino = (): string => {
+      if (!pistas.ambos) return 'alumnos'
+      const vista = pistas.vista === 'grupos' || pistas.vista === 'alumnos' ? pistas.vista : vistaPorDefecto('ambos', pistas.ambos.modalidad)
+      return vista === 'grupos' ? 'cursos' : 'alumnos'
+    }
+    if (seccion === 'alumnos') return destino()
     if (esSeccionDocente(seccion)) return seccion
-    // Los links de siempre (`/teacher?vista=grupos`, `/teacher?agregar=1`) siguen yendo a Alumnos/Grupos.
-    if (pistas.vista === 'grupos' || pistas.vista === 'alumnos' || pistas.agregar) return 'alumnos'
+    // Los links de siempre (`/teacher?vista=grupos`, `/teacher?agregar=1`) siguen yendo a Alumnos/Cursos.
+    if (pistas.vista === 'grupos' || pistas.vista === 'alumnos' || pistas.agregar) return destino()
     return SECCION_DOCENTE_POR_DEFECTO
   }
 

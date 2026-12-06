@@ -20,6 +20,7 @@ import { EstadoDelPlan } from '@/components/docente/estado-del-plan'
 import { ContadorDelPlan } from '@/components/docente/contador-del-plan'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
+import { leerPerfilGuardado, perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 
 // AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
 const Recomendar = dynamic(() => import('@/components/docente/recomendar').then((x) => x.Recomendar), { ssr: false })
@@ -69,8 +70,16 @@ export default function TeacherPage() {
   const lecturaDeLaSemana = useEstaSemana(version, seccionDeLaBarra === 'hoy')
   // AG2 · Alumnos y Grupos son un solo destino: el docente de curso abre en sus grupos y el resto en sus alumnos; `?vista=` lo fija.
   const modalidad = planDatos?.plan.modalidad ?? null
-  const vista: 'alumnos' | 'grupos' = vistaDeLaUrl ?? (agregarDesdeLaUrl ? 'alumnos' : modalidad === 'curso' ? 'grupos' : 'alumnos')
-  const vistaPendiente = !vistaDeLaUrl && !agregarDesdeLaUrl && !planCargado
+  // AN1: el perfil de inicio (preferencia de vista, guardada en este navegador) decide qué lista abre sin `?vista=`; sin preferencia, sale de la modalidad.
+  const [perfilGuardado, setPerfilGuardado] = useState<PerfilDeInicio | null>(null)
+  const [perfilLeido, setPerfilLeido] = useState(false)
+  useEffect(() => {
+    setPerfilGuardado(leerPerfilGuardado())
+    setPerfilLeido(true)
+  }, [])
+  const vista: 'alumnos' | 'grupos' =
+    vistaDeLaUrl ?? (agregarDesdeLaUrl ? 'alumnos' : vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad))
+  const vistaPendiente = !vistaDeLaUrl && !agregarDesdeLaUrl && (!planCargado || !perfilLeido)
   // Si el arranque no informa en 3 s, se trata como que no corresponde y «Para hoy» aparece igual.
   useEffect(() => {
     if (arranqueMostrado !== undefined) return
