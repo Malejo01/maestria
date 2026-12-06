@@ -39,6 +39,8 @@ import {
 } from '@/lib/question-mix'
 import { sql } from '@/lib/db'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
+import { idDePregunta } from '@/lib/stream-generacion'
+import { AVISOS_EN_VIVO, repartirEnLotes, repartirTemas } from '@/lib/generacion-en-vivo'
 import { isConceptualNumericQuestion, questionTypesForMode, scopeUnitsToTopics } from '@/lib/quiz-scope'
 import { limitarMezcla, maximoPorTipo, tiposPermitidos, type AreaId, type Modo } from '@/lib/areas'
 import {
@@ -56,6 +58,7 @@ import { MOTIVO_DE_AREA, problemaDeArea } from '@/lib/validar-area'
 import {
   completarTipos,
   planDeTipos,
+  repartirEntreMitades,
   sinTiposDeCalculo,
   tiposFaltantes,
   TIPOS_CON_CALCULO,
@@ -1191,9 +1194,39 @@ export type GenerateQuizResult =
    * (una calculada en una unidad conceptual, por ejemplo). La interfaz los
    * muestra; el cuestionario igual se arma.
    */
-  | { ok: true; questions: GeneratedQuestion[]; avisosDeTipos?: AvisoDeTipo[] }
+  | { ok: true; questions: GeneratedQuestion[]; avisosDeTipos?: AvisoDeTipo[]; /** AM1: sólo en vivo: las que se pidieron y no llegaron. */ faltan?: number }
   /** No se juntó variedad suficiente. La ruta lo traduce a un 409. */
   | { ok: false; reason: 'insufficient_variety'; message: string }
+
+/**
+ * AM1 · Genera en lotes de 3–4 en paralelo y entrega cada pregunta apenas
+ * queda validada, con el lugar que le toca en el cuestionario (`indice`).
+ */
+export interface GeneracionEnParalelo {
+  alPregunta: (p: { id: string; indice: number; pregunta: GeneratedQuestion }) => void | Promise<void>
+  /** Un aviso para quien genera (un lote caído, preguntas que no validaron). */
+  alAviso?: (mensaje: string) => void
+}
+
+/**
+ * AM1 · El respaldo de UN lote. `generateQuiz` llama a los lotes en paralelo, y
+ * cada uno tiene que abrir y cerrar su propia fila de `ai_usage_log`: este
+ * envoltorio garantiza que cada cierre se llame una sola vez y que no dependa
+ * del orden en que terminen los demás lotes.
+ */
+export function respaldoPorLote(base: AlRespaldo | undefined): AlRespaldo | undefined {
+  if (!base) return undefined
+  return async (info) => {
+    const alTerminar = await base(info)
+    if (typeof alTerminar !== 'function') return alTerminar
+    let cerrada = false
+    return async (resultado) => {
+      if (cerrada) return
+      cerrada = true
+      await alTerminar(resultado)
+    }
+  }
+}
 
 /**
  * Genera el cuestionario.
@@ -1208,7 +1241,7 @@ export async function generateQuiz(
   onUsage?: (usage: AiSdkUsage | undefined) => void,
   observar?: ObservadorDeGeneracion,
   /** Ronda Y · Y4: SÓLO para medir otro modelo. La app nunca lo pasa: el modelo por defecto no cambia. */
-  opciones?: { modelo?: LanguageModel; alRespaldo?: AlRespaldo },
+  opciones?: { modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo },
 ): Promise<GenerateQuizResult> {
   const {
     subject,
@@ -1461,8 +1494,9 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
   const collectedQuestions = []
 
   /** U4: la tanda del modelo, tal cual, para quien observa; después se filtra como siempre. */
-  const pedirTanda = async (p: Parameters<typeof generateQuizBatch>[0]) => {
-    const extra = { ...(opciones?.modelo ? { modelo: opciones.modelo } : {}), ...(opciones?.alRespaldo ? { alRespaldo: opciones.alRespaldo } : {}) }
+  const pedirTanda = async (p: Parameters<typeof generateQuizBatch>[0], alRespaldoDelLote?: AlRespaldo) => {
+    const respaldo = alRespaldoDelLote ?? opciones?.alRespaldo
+    const extra = { ...(opciones?.modelo ? { modelo: opciones.modelo } : {}), ...(respaldo ? { alRespaldo: respaldo } : {}) }
     const tanda = await generateQuizBatch(Object.keys(extra).length ? { ...p, ...extra } : p)
     observar?.tanda?.(tanda as Record<string, unknown>[])
     return tanda
@@ -1555,6 +1589,300 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     return { preguntas: actuales, avisos: unirAvisos(avisos) }
   }
   const conAvisos = (avisos: AvisoDeTipo[]) => (avisos.length > 0 ? { avisosDeTipos: avisos } : {})
+
+  /**
+   * AM1 · Generar en paralelo y a la vista.
+   *
+   * Los mismos filtros y reglas que el camino de siempre (`shouldDrop`, el tope
+   * por tipo, la dedup, los tipos garantizados), pero repartidos en lotes de 3
+   * a 4 que corren a la vez. Cada pregunta se entrega apenas pasa la validación
+   * por pregunta (Zod + `shouldDrop`) y con el lugar que le toca en el
+   * cuestionario: como los lotes terminan en cualquier orden, el `indice` sale
+   * del lugar y no de la llegada. En el mixto, las teóricas ocupan los lugares
+   * pares y las prácticas los impares (el mismo entrelazado de siempre).
+   *
+   * Los tipos garantizados no se pueden reemplazar después de emitidos, así que
+   * se cuidan antes: cada lote recibe una parte de ellos como pedido y, mientras
+   * falte alguno, se reservan lugares para él (la pregunta de otro tipo que
+   * llegaría a ocupar ese lugar queda de reserva). Lo que falte se pide en una
+   * tanda chica; si no sale, va en los avisos.
+   */
+  const generarEnParalelo = async (enVivo: GeneracionEnParalelo): Promise<GenerateQuizResult> => {
+    const esMixto = mode === 'mixto'
+    const tiposGlobales = esMixto ? finalQuestionTypes : batchQuestionTypes
+
+    interface Parte {
+      nombre: string
+      total: number
+      tipos: QuestionType[]
+      mix: QuestionTypeMix | undefined
+      modeDescription: string
+      seccion: string
+      /** El lugar en el cuestionario de la k-ésima pregunta de esta parte. */
+      lugar: (k: number) => number
+      emitidas: any[]
+      reserva: any[]
+      cuenta: Map<QuestionType, number>
+      maximo: number
+      /** Lugares (0…total-1) ya ocupados y lugares apartados para un lote en marcha. */
+      usados: Set<number>
+      apartados: Set<number>
+    }
+    const nuevaParte = (p: Pick<Parte, 'nombre' | 'total' | 'tipos' | 'mix' | 'modeDescription' | 'seccion' | 'lugar'>): Parte => ({
+      ...p,
+      emitidas: [],
+      reserva: [],
+      cuenta: new Map(),
+      maximo: maximoPorTipo(p.total, p.tipos.length),
+      usados: new Set(),
+      apartados: new Set(),
+    })
+    const teoricoCount = Math.ceil(questionCount / 2)
+    const practicoCount = Math.floor(questionCount / 2)
+    const partes: Parte[] = esMixto
+      ? [
+          nuevaParte({ nombre: 'teorico', total: teoricoCount, tipos: teoricoQuestionTypes, mix: teoricoQuestionMix, modeDescription: descripcionDelModo(areaCtx, 'teorico'), seccion: seccionDeArea(areaCtx, 'teorico'), lugar: (k) => 2 * k }),
+          nuevaParte({ nombre: 'practico', total: practicoCount, tipos: finalQuestionTypes, mix: questionMix, modeDescription: descripcionDelModo(areaCtx, 'practico'), seccion: seccionDeArea(areaCtx, 'practico'), lugar: (k) => 2 * k + 1 }),
+        ].filter((p) => p.total > 0)
+      : [nuevaParte({ nombre: modoDeLaTanda, total: questionCount, tipos: batchQuestionTypes, mix: batchQuestionMix, modeDescription, seccion: seccionArea, lugar: (k) => k })]
+
+    // U1 · lo que hay que garantizar (igual que `garantizarTipos`).
+    const plan = planDeTipos(pedidosAMano.filter((t) => tiposGlobales.includes(t)), tiposGlobales, questionCount)
+    const garantizar = plan.garantizar.length > 1 ? plan.garantizar : []
+    const avisosBase: AvisoDeTipo[] = [
+      ...(!tiposPorDefecto && explicitQuestionTypes.includes('calculated') && !finalQuestionTypes.includes('calculated')
+        ? [{ tipo: 'calculated' as QuestionType, motivo: 'sin-calculos' as const }]
+        : []),
+      ...plan.avisos,
+    ]
+    const repartoMitades = esMixto ? repartirEntreMitades(garantizar, teoricoCount, practicoCount) : null
+    const garantizadosDe = (parte: Parte): QuestionType[] =>
+      !repartoMitades ? garantizar : parte.nombre === 'teorico' ? repartoMitades.teorico : repartoMitades.practico
+
+    const todas: any[] = []
+    const salida: { indice: number; pregunta: any }[] = []
+    let fallos = 0
+    let ultimoError: unknown
+    let sinValidar = 0
+
+    /** Los lugares de la parte que no están ocupados ni apartados, de menor a mayor. */
+    const lugaresLibres = (parte: Parte) =>
+      Array.from({ length: parte.total }, (_, k) => k).filter((k) => !parte.usados.has(k) && !parte.apartados.has(k))
+
+    const emitir = (parte: Parte, q: any, lote?: Lote): Promise<void> => {
+      // El lugar se toma ya, antes de cualquier espera: dos lotes no se pisan.
+      // Es el de su lote (así la pantalla sabe qué esqueleto llenar), o el primero libre.
+      const propio = lote?.lugares.find((k) => !parte.usados.has(k))
+      const k = propio ?? lugaresLibres(parte)[0]
+      if (lote && propio !== undefined) lote.lugares.splice(lote.lugares.indexOf(propio), 1)
+      parte.usados.add(k)
+      const indice = parte.lugar(k)
+      parte.emitidas.push(q)
+      todas.push(q)
+      parte.cuenta.set(q.type, (parte.cuenta.get(q.type) ?? 0) + 1)
+      const pregunta = shuffleAndRenumber(anclarTema(q, topics ?? []), `q${indice + 1}`)
+      salida.push({ indice, pregunta })
+      return Promise.resolve(enVivo.alPregunta({ id: idDePregunta(), indice, pregunta })).catch(() => {})
+    }
+
+    /** Entra al cuestionario, o queda de reserva (tope por tipo, o lugar guardado para un tipo que falta). */
+    const aceptar = (parte: Parte, q: any, lote: Lote): Promise<void> | null => {
+      if (parte.emitidas.length >= parte.total) return null
+      if (!lote.lugares.some((k) => !parte.usados.has(k)) && lugaresLibres(parte).length === 0) return null
+      const faltan = tiposFaltantes(garantizar, todas)
+      if (!faltan.includes(q.type)) {
+        if (parte.tipos.length > 1 && excedeElTope(parte.cuenta, q.type, parte.maximo)) {
+          parte.reserva.push(q)
+          return null
+        }
+        if (questionCount - todas.length - 1 < faltan.length) {
+          parte.reserva.push(q)
+          return null
+        }
+      }
+      return emitir(parte, q, lote)
+    }
+
+    interface Lote {
+      parte: Parte
+      cantidad: number
+      tipos: QuestionType[]
+      temas: { id: string; name: string }[]
+      enfoque?: string
+      garantizados: QuestionType[]
+      /** Los lugares de la parte que le tocan a este lote (los esqueletos que llena). */
+      lugares: number[]
+      numero: number
+      de: number
+      reintento?: boolean
+    }
+
+    const correrLote = async (lote: Lote): Promise<void> => {
+      const { parte } = lote
+      const pista = [
+        lote.enfoque
+          ? `\nENFOQUE DE ESTE LOTE: dedicá las preguntas sobre todo al tema "${lote.enfoque}"; otros lotes del mismo cuestionario se ocupan de los demás.`
+          : '',
+        lote.de > 1 ? '\nEste lote es una parte de un cuestionario más grande: elegí situaciones y números poco obvios, para no repetir lo que otros lotes podrían preguntar.' : '',
+        lote.garantizados.length > 0 ? `\nINCLUÍ al menos una pregunta de cada uno de estos tipos: ${lote.garantizados.join(', ')}.` : '',
+      ].join('')
+      let tanda: any[]
+      try {
+        tanda = await pedirTanda(
+          {
+            subject,
+            curriculum,
+            modeDescription: parte.modeDescription,
+            topicsText: lote.temas.map((t) => `- ${t.name}`).join('\n'),
+            questionCount: lote.cantidad,
+            previousNote: buildPreviousNote() + pista,
+            pedagogyNote,
+            specialistRole,
+            difficulty,
+            nivel,
+            grado,
+            contextoProfesional,
+            perfilAlumnos,
+            contenido,
+            questionTypes: lote.tipos,
+            questionMix: lote.tipos === parte.tipos ? parte.mix : undefined,
+            area: areaCtx.area,
+            seccionArea: parte.seccion,
+            notacion,
+            sinCalculo,
+            onUsage,
+          },
+          // El respaldo de ESTE lote: cada uno abre y cierra su propia fila de uso.
+          respaldoPorLote(opciones?.alRespaldo),
+        )
+      } catch (error) {
+        fallos++
+        ultimoError = error
+        console.warn(`[generate-quiz] El lote ${lote.numero}/${lote.de} falló:`, error instanceof Error ? error.message : error)
+        return
+      }
+      const emisiones: Promise<void>[] = []
+      let invalidas = 0
+      for (const crudo of tanda) {
+        // Zod por pregunta, no por lote: una mal armada no tira a las demás.
+        if (!quizSchema.safeParse({ questions: [crudo] }).success) {
+          invalidas++
+          observar?.descarte?.(crudo as Record<string, unknown>, 'forma:zod')
+          continue
+        }
+        const q = { ...crudo, id: crudo.id || `q${todas.length + 1}`, topic: crudo.topic || 'unknown', topicName: crudo.topicName || 'Unknown Topic' }
+        if (shouldDrop(q, lote.tipos)) continue
+        const emision = aceptar(parte, q, lote)
+        if (emision) emisiones.push(emision)
+      }
+      await Promise.all(emisiones)
+      if (invalidas > 0) {
+        // Se reintenta sólo lo que no validó, una vez, sobre los mismos lugares que le quedaban.
+        if (lote.reintento) sinValidar += invalidas
+        else await correrLote({ ...lote, cantidad: invalidas, garantizados: [], reintento: true })
+      }
+      // Lo que no se usó vuelve a quedar libre.
+      if (!lote.reintento) for (const k of lote.lugares) parte.apartados.delete(k)
+    }
+
+    /** Parte la necesidad de cada parte en lotes de 3–4 y reparte los temas entre ellos. */
+    const armarLotes = (necesidad: (p: Parte) => number, temasEnOrden: { id: string; name: string }[]): Lote[] => {
+      const planes = partes.flatMap((parte) => repartirEnLotes(Math.max(0, necesidad(parte))).map((cantidad) => ({ parte, cantidad })))
+      const reparto = repartirTemas(temasEnOrden, planes.length)
+      const lotes: Lote[] = planes.map((pl, i) => ({
+        ...pl,
+        tipos: pl.parte.tipos,
+        temas: reparto[i].temas.length > 0 ? reparto[i].temas : (topics ?? []),
+        enfoque: reparto[i].enfoque?.name,
+        garantizados: [],
+        lugares: [],
+        numero: i + 1,
+        de: planes.length,
+      }))
+      for (const parte of partes) {
+        const libres = lugaresLibres(parte)
+        for (const lote of lotes.filter((l) => l.parte === parte)) {
+          lote.lugares = libres.splice(0, lote.cantidad)
+          for (const k of lote.lugares) parte.apartados.add(k)
+        }
+      }
+      for (const parte of partes) {
+        const suyos = lotes.filter((l) => l.parte === parte)
+        garantizadosDe(parte).forEach((tipo, i) => {
+          const lote = suyos[i % Math.max(1, suyos.length)]
+          if (lote && lote.garantizados.length < lote.cantidad) lote.garantizados.push(tipo)
+        })
+      }
+      return lotes
+    }
+
+    const primeros = armarLotes((p) => p.total, topics ?? [])
+    await Promise.all(primeros.map(correrLote))
+    if (todas.length === 0 && fallos === primeros.length && fallos > 0) throw ultimoError
+
+    // Lo que faltó (descartadas, lotes caídos, un tipo que no salió): hasta dos tandas más.
+    for (let ronda = 0; ronda < 2 && todas.length < questionCount; ronda++) {
+      const antes = todas.length
+      const tiposPorParte = new Map<Parte, QuestionType[]>()
+      for (const tipo of tiposFaltantes(garantizar, todas)) {
+        const parte = partes.find((p) => p.tipos.includes(tipo) && p.emitidas.length < p.total)
+        if (parte) tiposPorParte.set(parte, [...(tiposPorParte.get(parte) ?? []), tipo])
+      }
+      const lotesDeTipos: Lote[] = [...tiposPorParte].map(([parte, tipos], i) => ({
+        parte,
+        cantidad: tipos.length,
+        tipos,
+        temas: topics ?? [],
+        garantizados: [],
+        lugares: [],
+        numero: i + 1,
+        de: 1,
+      }))
+      for (const lote of lotesDeTipos) {
+        lote.lugares = lugaresLibres(lote.parte).slice(0, lote.cantidad)
+        for (const k of lote.lugares) lote.parte.apartados.add(k)
+      }
+      const cobertura = (t: { name: string }) => todas.filter((q) => normalizeQuestionText(String(q.topicName ?? '')) === normalizeQuestionText(t.name)).length
+      const menosCubiertosPrimero = [...(topics ?? [])].sort((a, b) => cobertura(a) - cobertura(b))
+      const lotesDeCantidad = armarLotes((p) => p.total - p.emitidas.length - (tiposPorParte.get(p)?.length ?? 0), menosCubiertosPrimero)
+      const lotes = [...lotesDeTipos, ...lotesDeCantidad]
+      if (lotes.length === 0) break
+      await Promise.all(lotes.map(correrLote))
+      if (todas.length === antes) break
+    }
+
+    // El tope por tipo es una regla de calidad, no un motivo para dejar sin cuestionario: la reserva completa.
+    for (const parte of partes) {
+      while (parte.emitidas.length < parte.total && parte.reserva.length > 0) {
+        const faltan = tiposFaltantes(garantizar, todas)
+        const i = parte.reserva.findIndex((q) => faltan.includes(q.type))
+        await emitir(parte, parte.reserva.splice(i >= 0 ? i : 0, 1)[0])
+      }
+    }
+
+    if (todas.length === 0) {
+      return {
+        ok: false,
+        reason: 'insufficient_variety',
+        message: esMixto
+          ? 'No se pudo generar un cuestionario mixto con suficiente variedad. Intenta otra vez.'
+          : 'No se pudo generar un nuevo cuestionario completamente distinto. Intenta otra vez.',
+      }
+    }
+
+    const faltan = Math.max(0, questionCount - todas.length)
+    if (faltan > 0 && fallos > 0) enVivo.alAviso?.(AVISOS_EN_VIVO.loteCaido)
+    if (faltan > 0 && sinValidar > 0) enVivo.alAviso?.(AVISOS_EN_VIVO.noValidaron(sinValidar))
+    const avisos = unirAvisos([...avisosBase, ...tiposFaltantes(garantizar, todas).map((tipo) => ({ tipo, motivo: 'no-salio' as const }))])
+    return {
+      ok: true,
+      questions: salida.sort((a, b) => a.indice - b.indice).map((s) => s.pregunta),
+      faltan,
+      ...conAvisos(avisos),
+    }
+  }
+
+  if (opciones?.enVivo) return generarEnParalelo(opciones.enVivo)
 
   if (mode === 'mixto') {
     const teoricoCount = Math.ceil(questionCount / 2)

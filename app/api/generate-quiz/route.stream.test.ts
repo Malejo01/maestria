@@ -1,0 +1,181 @@
+/**
+ * Tanda AM · AM1 — `POST /api/generate-quiz` con `Accept: application/x-ndjson`.
+ * Con modelo simulado. Sin ese encabezado la ruta responde como siempre (lo
+ * cubren route.test.ts, invitado.test.ts y practica-extra.test.ts, sin tocar).
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { generateObject, generateText, guardFinish, guardFail, guardAiCall, sqlMock, getViewer, bloqueoParaGenerar, perfilSinRomper, accesoParaGenerar, registrarUso } = vi.hoisted(() => ({
+  generateObject: vi.fn(),
+  generateText: vi.fn(),
+  guardFinish: vi.fn(),
+  guardFail: vi.fn(),
+  guardAiCall: vi.fn(),
+  sqlMock: vi.fn(),
+  getViewer: vi.fn(),
+  bloqueoParaGenerar: vi.fn(),
+  perfilSinRomper: vi.fn(),
+  accesoParaGenerar: vi.fn(),
+  registrarUso: vi.fn(),
+}))
+
+vi.mock('ai', () => ({ generateObject, generateText }))
+vi.mock('@ai-sdk/google', () => ({ createGoogleGenerativeAI: () => (model: string) => ({ modelId: model }) }))
+vi.mock('@/lib/ai-guard', () => ({ guardAiCall }))
+vi.mock('@/lib/observability', () => ({ captureAiSchemaFailure: vi.fn(), captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+vi.mock('@/lib/auth-session', () => ({ getViewer }))
+vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar }))
+vi.mock('@/lib/fichas-server', () => ({ perfilSinRomper }))
+vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar, registrarUso }))
+
+import { crearLectorDeEventos, TIPO_NDJSON, type EventoDeGeneracion } from '@/lib/stream-generacion'
+import { POST } from './route'
+
+const LETRAS = 'abcdefghijklmnopqrstuvwxyz'
+let n = 0
+function preguntas(cantidad: number) {
+  return Array.from({ length: cantidad }, (_, j) => {
+    n++
+    return {
+      id: `g${n}`,
+      topic: 'algebra',
+      topicName: 'Álgebra',
+      question: `Explicá el concepto ${LETRAS[n % 26]}${LETRAS[Math.floor(n / 26) % 26]}${LETRAS[j]}`,
+      explanation: 'Porque sí.',
+      type: 'multiple_choice' as const,
+      options: ['uno', 'dos', 'tres', 'cuatro'],
+      correctAnswer: 1,
+    }
+  })
+}
+
+const cantidadPedida = (args: { schemaDescription: string }) => Number(args.schemaDescription.match(/exactamente (\d+) preguntas/)?.[1] ?? 0)
+
+function request(body: Record<string, unknown> = {}, accept: string | null = TIPO_NDJSON) {
+  return new Request('http://localhost/api/generate-quiz', {
+    method: 'POST',
+    headers: accept ? { accept } : {},
+    body: JSON.stringify({
+      subject: 'Matemática',
+      topics: [{ id: 't1', name: 'Álgebra' }, { id: 't2', name: 'Funciones' }],
+      mode: 'practico',
+      questionCount: 8,
+      nivel: 'Secundario',
+      grado: '4to Año',
+      questionTypes: ['multiple_choice'],
+      ...body,
+    }),
+  })
+}
+
+async function leer(response: Response): Promise<EventoDeGeneracion[]> {
+  const lector = crearLectorDeEventos()
+  const texto = await response.text()
+  return [...lector.empujar(texto), ...lector.cerrar()]
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  n = 0
+  for (const m of ['log', 'warn', 'error'] as const) vi.spyOn(console, m).mockImplementation(() => {})
+  getViewer.mockResolvedValue(null)
+  bloqueoParaGenerar.mockResolvedValue(null)
+  accesoParaGenerar.mockResolvedValue({ personal: false })
+  guardAiCall.mockResolvedValue({
+    ok: true,
+    viewer: { id: 'u1', role: 'ALUMNO', isGuest: false, displayName: 'A', email: 'a@b.c' },
+    actor: 'alumno',
+    finish: guardFinish,
+    fail: guardFail,
+  })
+  sqlMock.mockResolvedValue([])
+  generateText.mockRejectedValue(new Error('sin texto'))
+  generateObject.mockImplementation(async (args: { schemaDescription: string }) => ({ object: { questions: preguntas(cantidadPedida(args)) }, usage: undefined }))
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+describe('POST con Accept ndjson', () => {
+  it('inicio, una pregunta por pregunta y fin; el uso se cierra una sola vez', async () => {
+    const response = await POST(request())
+    expect(response.status).toBe(200)
+    expect(response.headers.get('content-type')).toContain(TIPO_NDJSON)
+    const eventos = await leer(response)
+    expect(eventos[0]).toEqual({ tipo: 'inicio', total: 8 })
+    const delStream = eventos.filter((e) => e.tipo === 'pregunta') as Extract<EventoDeGeneracion, { tipo: 'pregunta' }>[]
+    expect(delStream).toHaveLength(8)
+    expect(delStream.map((e) => e.indice).sort((a, b) => a - b)).toEqual([0, 1, 2, 3, 4, 5, 6, 7])
+    expect(new Set(delStream.map((e) => e.id)).size).toBe(8)
+    expect(eventos.at(-1)).toEqual({ tipo: 'fin', recibidas: 8, faltan: 0 })
+    // Dos lotes (4/4) en paralelo; la fila de uso es una.
+    expect(generateObject).toHaveBeenCalledTimes(2)
+    expect(guardFinish).toHaveBeenCalledTimes(1)
+    expect(guardFail).not.toHaveBeenCalled()
+  })
+
+  it('un lote caído: llegan las demás, hay un aviso y fin.faltan > 0', async () => {
+    generateObject.mockImplementation(async (args: { schemaDescription: string; prompt: string }) => {
+      const temas = String(args.prompt).split('ÚNICO ALCANCE DEL CUESTIONARIO:\n')[1]?.split('\n\n')[0] ?? ''
+      if (temas.includes('Funciones')) throw new Error('Claude caído')
+      return { object: { questions: preguntas(cantidadPedida(args)) }, usage: undefined }
+    })
+    const eventos = await leer(await POST(request()))
+    const fin = eventos.at(-1)
+    expect(fin).toMatchObject({ tipo: 'fin' })
+    expect((fin as { faltan: number }).faltan).toBeGreaterThan(0)
+    expect(eventos.some((e) => e.tipo === 'aviso')).toBe(true)
+    expect(eventos.filter((e) => e.tipo === 'pregunta').length).toBe((fin as { recibidas: number }).recibidas)
+    expect(guardFinish).toHaveBeenCalledTimes(1)
+  })
+
+  it('si cae todo: una línea de error y la fila queda fallida', async () => {
+    generateObject.mockRejectedValue(new Error('todo caído'))
+    const response = await POST(request())
+    expect(response.status).toBe(200)
+    const eventos = await leer(response)
+    expect(eventos.at(-1)).toMatchObject({ tipo: 'error', status: 502 })
+    expect(eventos.some((e) => e.tipo === 'pregunta')).toBe(false)
+    expect(guardFail).toHaveBeenCalledTimes(1)
+  })
+
+  it('el modo mixto sale en una sola llamada', async () => {
+    const eventos = await leer(await POST(request({ mode: 'mixto', questionCount: 6 })))
+    expect(eventos.filter((e) => e.tipo === 'pregunta')).toHaveLength(6)
+    expect(eventos.at(-1)).toEqual({ tipo: 'fin', recibidas: 6, faltan: 0 })
+  })
+
+  it('los errores antes de empezar siguen siendo JSON con su status', async () => {
+    const malo = await POST(request({ questionCount: 99 }))
+    expect(malo.status).toBe(400)
+    expect(malo.headers.get('content-type')).toContain('application/json')
+
+    getViewer.mockResolvedValue({ id: 'd1', role: 'DOCENTE', isGuest: false, displayName: 'D', email: 'd@x.com' })
+    bloqueoParaGenerar.mockResolvedValue(Response.json({ questions: [], error: 'Tu plan venció.', plan: { motivo: 'vencido' } }, { status: 402 }))
+    const plan = await POST(request())
+    expect(plan.status).toBe(402)
+    expect(plan.headers.get('content-type')).toContain('application/json')
+    expect(await plan.json()).toMatchObject({ plan: { motivo: 'vencido' } })
+
+    bloqueoParaGenerar.mockResolvedValue(null)
+    guardAiCall.mockResolvedValue({ ok: false, response: Response.json({ questions: [], error: 'tope' }, { status: 429 }) })
+    expect((await POST(request())).status).toBe(429)
+  })
+})
+
+describe('POST sin el encabezado', () => {
+  it('responde { questions } como siempre, con una sola llamada al modelo', async () => {
+    const response = await POST(request({ questionCount: 8 }, null))
+    expect(response.headers.get('content-type')).toContain('application/json')
+    const body = await response.json()
+    expect(body.questions).toHaveLength(8)
+    expect(generateObject).toHaveBeenCalledTimes(1)
+  })
+
+  it('un Accept de otro tipo tampoco activa el stream', async () => {
+    const response = await POST(request({ questionCount: 3 }, 'application/json'))
+    expect((await response.json()).questions).toHaveLength(3)
+  })
+})
