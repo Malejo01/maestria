@@ -225,7 +225,7 @@ const PANTALLAS_AF = [
   'components/docente/mis-materias.tsx',
   'components/quiz-engine.tsx',
   'components/results-screen.tsx',
-  'app/(app)/practicar/page.tsx',
+  'app/(app)/practicar/practicar-cliente.tsx',
   'app/(app)/history/page.tsx',
 ]
 

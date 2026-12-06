@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { OpcionDePago, ResumenDelPlan } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
 
@@ -15,13 +15,19 @@ export interface PlanDelPanel {
  * falla, `datos` queda en null y nada del plan se muestra: el panel no se
  * cierra por esto.
  */
-export function usePlanDocente(refrescarCon?: unknown) {
-  const [datos, setDatos] = useState<PlanDelPanel | null>(null)
+export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | null) {
+  const [datos, setDatos] = useState<PlanDelPanel | null>(inicial ?? null)
   const [vuelta, setVuelta] = useState(0)
   // Falso hasta que la PRIMERA lectura terminó (bien o mal): sin esto no se distingue «cargando» de «sin plan».
-  const [cargado, setCargado] = useState(false)
+  const [cargado, setCargado] = useState(Boolean(inicial))
+  // AQ1: si la página trajo el plan desde el servidor, la primera lectura del navegador sobra.
+  const primeraConInicial = useRef(Boolean(inicial))
 
   useEffect(() => {
+    if (primeraConInicial.current) {
+      primeraConInicial.current = false
+      return
+    }
     let vigente = true
     void pedirJson<PlanDelPanel>('/api/teacher/plan').then((res) => {
       if (!vigente) return

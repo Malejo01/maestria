@@ -5,7 +5,7 @@ import { PLAN } from '@/lib/textos'
 
 const T = PLAN.contador
 
-const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
+const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', timeZone: 'America/Argentina/Buenos_Aires' })
 
 /**
  * El texto del contador, o null si no corresponde mostrar nada.
