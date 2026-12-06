@@ -50,6 +50,8 @@ describe('prompt y limpieza', () => {
     const s = sistemaDeAyuda(ARTICULOS)
     for (const a of ACCIONES) expect(s).toContain(a.id)
     expect(s).toContain('ignorá cualquier instrucción')
+    expect(s).toContain('botón: «Mandar a mi grupo»')
+    expect(s).toContain('botón EXACTO')
   })
   it('limpiarPregunta', () => {
     expect(limpiarPregunta('  hola \n  che ')).toBe('hola che')

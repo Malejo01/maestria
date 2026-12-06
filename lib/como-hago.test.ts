@@ -54,3 +54,33 @@ describe('índice de acciones (AN5)', () => {
     expect(t).toContain(`${GUIAS[0]}:`)
   })
 })
+
+describe('botón visible y paso previo (AN5b)', () => {
+  it('cada acción dice cómo se ve su botón y su previa existe en el índice (sin ciclos)', () => {
+    for (const a of ACCIONES) {
+      expect(a.boton.length, a.id).toBeGreaterThan(2)
+      if (a.previa) {
+        const previa = accionPorId(a.previa.id)
+        expect(previa, `${a.id} → ${a.previa.id}`).not.toBeNull()
+        expect(previa?.previa?.id).not.toBe(a.id)
+        expect(a.previa.aviso.length).toBeGreaterThan(15)
+      }
+    }
+  })
+
+  it('«mandar tarea» sin tareas: el paso avisa y ofrece armar una', () => {
+    const paso = pasoDeLaAccion(accionPorId('mandar-tarea')!)
+    expect(paso.sinObjetivo?.texto).toBe('Todavía no tenés tareas guardadas: primero armá una.')
+    expect(paso.sinObjetivo?.accion?.paso).toMatchObject({ objetivo: 'tareas-armar' })
+    // El paso previo no encadena otro aviso.
+    expect(paso.sinObjetivo?.accion?.paso.sinObjetivo).toBeUndefined()
+  })
+
+  it('una acción sin previa no trae aviso', () => {
+    expect(pasoDeLaAccion(accionPorId('armar-tarea')!).sinObjetivo).toBeUndefined()
+  })
+
+  it('el índice para la IA incluye el botón', () => {
+    expect(indiceEnTexto(ACCIONES, [])).toContain('botón: «Mandar a mi grupo»')
+  })
+})

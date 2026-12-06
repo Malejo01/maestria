@@ -10,6 +10,7 @@ import {
   filtroATexto,
   filtroDesdeTexto,
   gruposDe,
+  hayFiltros,
   type Filtro,
 } from '@/lib/buscar-alumno'
 import Link from 'next/link'
@@ -175,7 +176,8 @@ export function MisAlumnos({
   }))
   const ordenados = secciones.flatMap((seccion) => seccion.alumnos)
   const hayParticulares = alumnos.some(esParticular)
-  const conTitulos = grupos.length > 0
+  const conFiltros = hayFiltros(alumnos)
+  const conTitulos = conFiltros
   const sinRespuestas = nuncaRespondieron(alumnos)
 
   return (
@@ -205,8 +207,9 @@ export function MisAlumnos({
       {alumnos.length > 0 && <BuscadorDeAlumnos alumnos={alumnos} />}
 
       {/* AN0: sin grupos (sólo particulares) no hay filtros que no sirvan. */}
-      {alumnos.length > 0 && grupos.length > 0 && (
-        <div role="group" aria-label={B.filtro.etiqueta} className="flex flex-wrap items-center gap-2">
+      {alumnos.length > 0 && conFiltros && (
+        // Con nombres largos los chips se desplazan de costado en el celular: la página no se ensancha.
+        <div role="group" aria-label={B.filtro.etiqueta} className="-mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 py-1 sm:flex-wrap">
           <span className="nota shrink-0 text-texto-suave">{B.filtro.etiqueta}</span>
           {[
             { clave: 'todos', texto: B.filtro.todos, valor: { tipo: 'todos' } as Filtro },
@@ -217,10 +220,11 @@ export function MisAlumnos({
               key={opcion.clave}
               variante="secundario"
               aria-pressed={filtroATexto(filtro) === filtroATexto(opcion.valor)}
-              className="px-3 aria-pressed:border-accion aria-pressed:bg-accion-tenue"
+              title={opcion.texto}
+              className="max-w-[16rem] shrink-0 px-3 aria-pressed:border-accion aria-pressed:bg-accion-tenue"
               onClick={() => elegirFiltro(opcion.valor)}
             >
-              {opcion.texto}
+              <span className="truncate">{opcion.texto}</span>
             </Boton>
           ))}
         </div>
@@ -252,7 +256,7 @@ export function MisAlumnos({
           {secciones.map((seccion) => (
             <section key={seccion.clave} aria-labelledby={conTitulos ? `seccion-${seccion.clave}` : undefined} className="flex flex-col gap-3">
               {conTitulos && (
-                <h2 id={`seccion-${seccion.clave}`} className="titulo-m text-texto">
+                <h2 id={`seccion-${seccion.clave}`} className="titulo-m break-words text-texto">
                   {seccion.titulo}
                 </h2>
               )}

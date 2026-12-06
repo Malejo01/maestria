@@ -43,7 +43,9 @@ export function normalizar(texto: string): string {
     .trim()
 }
 
-const tituloDe = (p: Pick<Pertenencia, 'materia' | 'grupo'>) => `${p.materia} · ${p.grupo}`
+/** «Matemática · 3.º B»; si materia y grupo se llaman igual, el nombre una sola vez («Física»). */
+export const tituloDe = (p: Pick<Pertenencia, 'materia' | 'grupo'>) =>
+  normalizar(p.materia) === normalizar(p.grupo) ? p.materia : `${p.materia} · ${p.grupo}`
 const compararTitulos = (a: string, b: string) => a.localeCompare(b, 'es')
 
 export const esParticular = (a: AlumnoBuscable) => !a.pertenencias?.length || a.pertenencias.some((p) => p.particular)
@@ -56,6 +58,15 @@ export function gruposDe(alumnos: AlumnoBuscable[]): { id: number; titulo: strin
     for (const p of gruposSinParticular(alumno)) porId.set(p.grupoId, tituloDe(p))
   }
   return [...porId].map(([id, titulo]) => ({ id, titulo })).sort((a, b) => compararTitulos(a.titulo, b.titulo))
+}
+
+/**
+ * ¿Sirven los filtros? Con un solo grupo y ningún particular el chip equivale a
+ * «Todos», y sin grupos no hay nada que filtrar.
+ */
+export function hayFiltros(alumnos: AlumnoBuscable[]): boolean {
+  const grupos = gruposDe(alumnos).length
+  return grupos > 1 || (grupos === 1 && alumnos.some(esParticular))
 }
 
 /** Las etiquetas de una fila: «Particular» y/o el grupo («Matemática · 3.º B»), una por grupo. */
