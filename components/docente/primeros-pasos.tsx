@@ -33,6 +33,8 @@ interface Props {
   refrescarCon: unknown
   /** Avisa qué muestra la lista ahora (el inicio no repite lo que ella ya pide). */
   alMostrar?: (mostrar: 'lista' | 'listo' | null) => void
+  /** AN3: cuántos pasos lleva hechos, para el botón plegado del inicio. */
+  alContar?: (conteo: { hechos: number; total: number }) => void
 }
 
 /**
@@ -44,7 +46,7 @@ interface Props {
  * Se puede cerrar y retomar desde el menú de la cuenta. Al completar los cinco
  * se felicita una vez y desaparece.
  */
-export function PrimerosPasos({ refrescarCon, alMostrar }: Props) {
+export function PrimerosPasos({ refrescarCon, alMostrar, alContar }: Props) {
   const router = useRouter()
   const [estado, setEstado] = useState<OnboardingDocente | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -112,6 +114,11 @@ export function PrimerosPasos({ refrescarCon, alMostrar }: Props) {
   useEffect(() => {
     if (queEstaViendo !== undefined) alMostrar?.(queEstaViendo)
   }, [queEstaViendo, alMostrar])
+
+  const hechosAhora = estado?.cantidadHechos
+  useEffect(() => {
+    if (hechosAhora !== undefined) alContar?.({ hechos: hechosAhora, total: PASOS.length })
+  }, [hechosAhora, alContar])
 
   if (error && !estado) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
   if (!estado) return null
