@@ -146,6 +146,7 @@ describe('el filtro recordado', () => {
     expect(filtroATexto({ tipo: 'grupo', id: 4 })).toBe('grupo:4')
     expect(filtroDesdeTexto('grupo:4', [4])).toEqual({ tipo: 'grupo', id: 4 })
     expect(filtroDesdeTexto('particulares', [])).toEqual({ tipo: 'particulares' })
+    expect(filtroDesdeTexto('particulares', [], false)).toEqual({ tipo: 'todos' })
     expect(filtroDesdeTexto('grupo:9', [4])).toEqual({ tipo: 'todos' })
     expect(filtroDesdeTexto(null, [4])).toEqual({ tipo: 'todos' })
     expect(filtroDesdeTexto('basura', [4])).toEqual({ tipo: 'todos' })

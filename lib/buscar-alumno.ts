@@ -46,7 +46,7 @@ export function normalizar(texto: string): string {
 const tituloDe = (p: Pick<Pertenencia, 'materia' | 'grupo'>) => `${p.materia} · ${p.grupo}`
 const compararTitulos = (a: string, b: string) => a.localeCompare(b, 'es')
 
-export const esParticular =(a: AlumnoBuscable) => !a.pertenencias?.length || a.pertenencias.some((p) => p.particular)
+export const esParticular = (a: AlumnoBuscable) => !a.pertenencias?.length || a.pertenencias.some((p) => p.particular)
 const gruposSinParticular = (a: AlumnoBuscable) => (a.pertenencias ?? []).filter((p) => !p.particular)
 
 /** Los chips de grupo: uno por grupo donde alguien entró por el código, por título. Sin grupos, ninguno. */
@@ -136,9 +136,9 @@ export function filtroATexto(filtro: Filtro): string {
   return filtro.tipo === 'grupo' ? `grupo:${filtro.id}` : filtro.tipo
 }
 
-/** Lo que había guardado, o «todos» si no sirve (otro formato, o un grupo que ya no está). */
-export function filtroDesdeTexto(texto: string | null, gruposQueHay: number[]): Filtro {
-  if (texto === 'particulares') return { tipo: 'particulares' }
+/** Lo que había guardado, o «todos» si no sirve (otro formato, un grupo que ya no está o ya no hay particulares). */
+export function filtroDesdeTexto(texto: string | null, gruposQueHay: number[], hayParticulares = true): Filtro {
+  if (texto === 'particulares') return hayParticulares ? { tipo: 'particulares' } : { tipo: 'todos' }
   const grupo = /^grupo:(\d+)$/.exec(texto ?? '')
   if (grupo && gruposQueHay.includes(Number(grupo[1]))) return { tipo: 'grupo', id: Number(grupo[1]) }
   return { tipo: 'todos' }

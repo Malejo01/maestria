@@ -132,8 +132,8 @@ export function MisAlumnos({
   const todosLosAlumnos = datos?.alumnos
   const grupos = useMemo(() => gruposDe(todosLosAlumnos ?? []), [todosLosAlumnos])
   const filtro = useMemo(
-    () => filtroDesdeTexto(guardado, grupos.map((g) => g.id)),
-    [guardado, grupos],
+    () => filtroDesdeTexto(guardado, grupos.map((g) => g.id), (todosLosAlumnos ?? []).some(esParticular)),
+    [guardado, grupos, todosLosAlumnos],
   )
   function elegirFiltro(nuevo: Filtro) {
     const texto = filtroATexto(nuevo)
