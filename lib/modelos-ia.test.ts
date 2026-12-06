@@ -16,7 +16,7 @@ vi.mock('@sentry/nextjs', () => ({ captureMessage: mocks.captureMessage }))
 
 import { AI_MODEL } from '@/lib/ai-model'
 import { MODEL_PRICING_USD_PER_MTOK } from '@/lib/ai-usage'
-import { CATALOGO, modeloPara, reiniciarAvisosDeModelos } from '@/lib/modelos-ia'
+import { CATALOGO, USOS_IA, modeloPara, reiniciarAvisosDeModelos } from '@/lib/modelos-ia'
 
 const esquema = z.object({ n: z.number() })
 const respuesta = (texto: string) => ({
@@ -139,5 +139,13 @@ describe('respaldo con generateObject', () => {
     const terminar = vi.fn()
     await generateObject({ model: modeloPara('pista', { alRespaldo: () => terminar }, ENV).modelo, schema: esquema, prompt: 'x', maxRetries: 0 })
     expect(terminar).toHaveBeenCalledWith(expect.objectContaining({ ok: true, usage: { inputTokens: 1, outputTokens: 1 } }))
+  })
+})
+
+describe('uso «ayuda» (AN5)', () => {
+  it('sin variable queda en el modelo de siempre y con la variable usa Haiku', () => {
+    expect(USOS_IA).toContain('ayuda')
+    expect(modeloPara('ayuda', {}, ENV).id).toBe(AI_MODEL)
+    expect(modeloPara('ayuda', {}, { ...ENV, MAESTRIA_MODELO_AYUDA: 'anthropic/claude-haiku-5-5' }).id).toBe('claude-haiku-5-5')
   })
 })

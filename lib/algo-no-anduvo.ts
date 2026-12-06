@@ -37,3 +37,6 @@ export function marcarComoVisto(almacen: Almacen | null = almacenDelNavegador())
     // Sin almacenamiento, la próxima vez vuelve a entrar como píldora.
   }
 }
+
+/** AN5: otra parte de la app (por ejemplo «¿Cómo hago…?») pide abrir el formulario de «Algo no anduvo». */
+export const EVENTO_ABRIR_REPORTE = 'maestria:abrir-reporte'
