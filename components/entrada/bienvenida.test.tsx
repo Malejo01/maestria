@@ -39,3 +39,19 @@ describe('Bienvenida · AC1, la modalidad del docente', () => {
     expect(localStorage.getItem('maestria-modalidad-elegida')).toBeNull()
   })
 })
+
+describe('Bienvenida · AQ4, el foco en las pantallas del alumno', () => {
+  it('al seguir de una pantalla a la otra el foco va al título nuevo, no se pierde en el body', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    render(<Bienvenida />)
+    const seguir = await screen.findByRole('button', { name: 'Seguir' })
+    // La primera pantalla no roba el foco: recién se abrió.
+    expect(document.activeElement).toBe(document.body)
+    await userEvent.click(seguir)
+    const titulo2 = await screen.findByRole('heading', { level: 1 })
+    await waitFor(() => expect(document.activeElement).toBe(titulo2))
+    await userEvent.click(screen.getByRole('button', { name: 'Todavía no tengo código' }))
+    const titulo3 = await screen.findByRole('heading', { level: 1, name: /Mis tareas/ })
+    await waitFor(() => expect(document.activeElement).toBe(titulo3))
+  })
+})

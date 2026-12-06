@@ -3,6 +3,7 @@ import { correctaEnTexto, esTipoMoodle } from '@/lib/tipos-moodle'
 import type { Question } from '@/lib/types'
 import { comaDecimal, respuestaCorrectaNumerica } from '@/lib/numeros'
 import { fraccionValida } from '@/lib/fraccion'
+import { EXAMEN_IMPRESO } from '@/lib/textos'
 
 /**
  * J7: la versión para imprimir y la carga a mano. Parte pura.
@@ -24,6 +25,13 @@ export interface PreguntaImpresa {
 
 const LETRAS = ['A', 'B', 'C', 'D', 'E', 'F']
 export const letra = (i: number) => LETRAS[i] ?? String(i + 1)
+
+/** La primera forma aceptada; con más de una, se avisa que hay otras equivalentes. */
+function formasAceptadas(aceptadas: unknown): string {
+  if (!Array.isArray(aceptadas) || aceptadas.length === 0) return ''
+  const primera = comaDecimal(String(aceptadas[0]))
+  return aceptadas.length > 1 ? `${primera} ${EXAMEN_IMPRESO.otrasFormas}` : primera
+}
 
 /** Una pregunta de `teacher_quizzes.questions` lista para el papel. */
 export function preguntaImpresa(cruda: unknown, indice: number): PreguntaImpresa {
@@ -54,7 +62,7 @@ export function preguntaImpresa(cruda: unknown, indice: number): PreguntaImpresa
     })
     if (fraccionValida(q.fraccion) && q.exigeIrreducible === true) correcta += ' (irreducible)'
   } else {
-    correcta = Array.isArray(q.acceptedAnswers) ? comaDecimal(q.acceptedAnswers.map(String).join(' / ')) : ''
+    correcta = formasAceptadas(q.acceptedAnswers)
   }
   return {
     indice,

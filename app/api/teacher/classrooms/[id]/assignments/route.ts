@@ -5,6 +5,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { PROGRAMA_PENDIENTE, TAREA_PARA_VARIOS } from '@/lib/textos'
+import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import {
   getClassroomAssignments,
   getOwnedClassroom,
@@ -126,7 +127,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     if (opensAt && dueAt && opensAt >= dueAt) {
-      return NextResponse.json({ error: 'La fecha límite tiene que ser posterior a la de apertura' }, { status: 400 })
+      return NextResponse.json({ error: 'La fecha límite tiene que ser posterior a la de apertura', codigo: CODIGO_CIERRE_ANTES_DE_APERTURA }, { status: 400 })
     }
 
     // AD3a: si ese cuestionario ya se mandó a algunos alumnos, mandarlo «al grupo» no

@@ -483,6 +483,8 @@ export interface IntentoDeAlumno {
 }
 
 export interface ErrorRecurrente {
+  /** `student_misconceptions.id`: lo que el docente usa para marcarlo «Ya lo superó». */
+  id: number
   tema: string
   /** El diagnóstico que escribió la IA: habla del razonamiento, no de la nota. */
   diagnostico: string
@@ -504,6 +506,8 @@ export interface FichaAlumno {
   /** AK3 · El tema de la práctica en el que más mejoró, si se puede decir. */
   temaQueMejoro: string | null
   errores: ErrorRecurrente[]
+  /** AQ4: un grupo del docente donde está el alumno; la ruta de «Ya lo superó» pide uno. */
+  grupoParaMarcar: number | null
 }
 
 /** La ficha de un alumno, o null si no es alumno de ese docente. */
@@ -554,7 +558,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     ` as unknown as Promise<Fila[]>,
     // Sólo los de las materias de este docente, y sólo los que siguen abiertos.
     sql`
-      SELECT topic_name, misconception_type, tip, created_at
+      SELECT id, topic_name, misconception_type, tip, created_at
       FROM student_misconceptions
       WHERE user_id = ${userId}
         AND subject = ANY(${nombresDeMaterias})
@@ -612,7 +616,9 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       temaQueMasMejoro(
         respuestasDePractica.map((f) => ({ tema: String(f.topic_name), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
       )?.tema ?? null,
+    grupoParaMarcar: membresias[0]?.grupoId ?? null,
     errores: errorFilas.map((error) => ({
+      id: Number(error.id),
       tema: String(error.topic_name),
       diagnostico: String(error.tip || error.misconception_type),
       detectadoEl: new Date(error.created_at as string).toISOString(),

@@ -148,6 +148,38 @@ async function run() {
     `
     console.log('  ✔ classroom_members: display_name')
 
+    // AQ6 · Alumnos agregados por nombre (los invitados que todavía no entraron):
+    // el nombre vive en classroom_invitations.nombre y nada de lo de arriba lo
+    // toca, así que un invitado con un nombre de persona real sobrevivía a la
+    // anonimización (AF5). Se reemplaza por uno ficticio y estable por fila.
+    // Costo conocido: la lista funde una invitación con el miembro que tiene el
+    // mismo nombre; como los miembros ya tienen nombre nuevo, esa fusión se pierde
+    // y quien había entrado puede verse repetido en staging. Es aceptable.
+    await sql`
+      UPDATE classroom_invitations
+      SET nombre = 'Alumno invitado ' || id
+    `
+    console.log('  ✔ classroom_invitations: nombre')
+
+    // AQ6 · Las fichas guardan texto libre y datos de contacto de terceros
+    // (el alumno y su familia): teléfono o mail, nombre del responsable,
+    // escuela y observaciones. Ninguno se preserva.
+    await sql`
+      UPDATE fichas_alumno
+      SET contacto = NULL, responsable = NULL, institucion = NULL, observaciones = NULL
+    `
+    await sql`UPDATE fichas_alumno SET como_evalua = NULL, temas_dificiles = '[]'::jsonb`
+    await sql`UPDATE classroom_invitations SET contexto = NULL`
+    await sql`UPDATE classroom_members SET contexto = NULL`
+    // preparacion_otro es de la migración 051: si esta branch no la tiene, no es un error.
+    try {
+      await sql`UPDATE classroom_invitations SET preparacion_otro = NULL`
+      await sql`UPDATE classroom_members SET preparacion_otro = NULL`
+    } catch {
+      console.log('  · preparacion_otro no existe en esta branch (migración 051): se omite')
+    }
+    console.log('  ✔ fichas_alumno: contacto, responsable, institución, observaciones, como_evalua, temas_dificiles · contexto de invitaciones y miembros')
+
     // identifier is an email address; the table is unused in the Google-only
     // JWT flow, so there is nothing to preserve.
     await sql`DELETE FROM verification_tokens`

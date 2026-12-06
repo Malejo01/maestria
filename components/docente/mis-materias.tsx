@@ -150,7 +150,9 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             if (alClic === 'detalle') setShowDetailDialog(true)
           }}
         />
-        {/* El lápiz y la X van ADENTRO de la tarjeta, en sus esquinas. Estaban
+        {/* AQ4: con el detalle abierto por la tarjeta, el lápiz y la X quedan fuera del orden de Tab (cuatro paradas por tarjeta cansaban):
+            con el teclado se llega a «Editar materia» y «Eliminar materia» desde el detalle; con el mouse y el dedo siguen ahí.
+        El lápiz y la X van ADENTRO de la tarjeta, en sus esquinas. Estaban
             colgados afuera (-top-3 / -left-3) y pisaban el título de la sección
             y la tarjeta de arriba. Siguen midiendo 44 px, que es el mínimo
             táctil; el ícono de la materia va centrado y no los toca. */}
@@ -164,6 +166,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             setShowEditWizard(true)
           }}
           aria-label={MIS_MATERIAS.editar(program.subjectName)}
+          {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
         >
           <Pencil className="w-4 h-4" />
         </button>
@@ -177,6 +180,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             setShowDeleteDialog(true)
           }}
           aria-label={MIS_MATERIAS.eliminar(program.subjectName)}
+          {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
         >
           <X className="w-4 h-4" />
         </button>
@@ -556,7 +560,17 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     setShowEditWizard(true)
                   }}
                 >
-                  Editar materia
+                  {MIS_MATERIAS.editarMateria}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setShowDetailDialog(false)
+                    setShowDeleteDialog(true)
+                  }}
+                >
+                  {MIS_MATERIAS.eliminarMateria}
                 </Button>
               </div>
             </>

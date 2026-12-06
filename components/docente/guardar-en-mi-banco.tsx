@@ -35,6 +35,7 @@ export function GuardarEnMiBanco({
   if (!disponible) return null
 
   async function guardar() {
+    if (estado === 'guardando' || estado === 'guardada' || estado === 'yaEstaba') return
     setEstado('guardando')
     setError(false)
     const materia = materiaId ?? (resolverMateria ? await resolverMateria().catch(() => null) : null)
@@ -52,11 +53,19 @@ export function GuardarEnMiBanco({
   }
 
   const lista = estado === 'guardada' || estado === 'yaEstaba'
+  const textoVisible = estado === 'guardando' ? T.guardando : estado === 'guardada' ? T.guardada : estado === 'yaEstaba' ? T.yaEstaba : T.guardar
   return (
     <div className="flex flex-col items-start gap-1" data-guardar-en-banco>
-      <Boton variante="secundario" aria-label={T.guardarAria(numero)} disabled={estado === 'guardando' || lista} onClick={() => void guardar()}>
+      <Boton
+        variante="secundario"
+        aria-label={T.conNumero(textoVisible, numero)}
+        disabled={estado === 'guardando'}
+        aria-disabled={lista || estado === 'guardando' ? true : undefined}
+        className={lista ? 'cursor-default hover:border-borde-fuerte' : undefined}
+        onClick={() => void guardar()}
+      >
         {lista ? <BookmarkCheck aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} /> : <BookmarkPlus aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />}
-        {estado === 'guardando' ? T.guardando : estado === 'guardada' ? T.guardada : estado === 'yaEstaba' ? T.yaEstaba : T.guardar}
+        {textoVisible}
       </Boton>
       <p className="nota text-flojo" role="alert" hidden={!error}>
         {error ? T.noSePudo : ''}

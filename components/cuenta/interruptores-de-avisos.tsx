@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { Interruptor } from '@/components/sistema/interruptor'
 import { MAILS_DOCENTE } from '@/lib/textos'
 import { noLeLlegaNingunMail, PREFERENCIAS, type Preferencia, type Preferencias } from '@/lib/email/tipos'
 
@@ -9,7 +10,7 @@ const T = MAILS_DOCENTE.avisos
 type Estado = 'quieto' | 'guardando' | 'guardado' | 'error'
 
 /**
- * AI1 · Los tres interruptores de /cuenta/avisos. Cada uno es una casilla con su
+ * AI1 · Los tres interruptores de /cuenta/avisos. Cada uno es un interruptor (role="switch") con su
  * etiqueta (se activa con el teclado, el foco se ve) y guarda al tocarla. Si
  * no se puede guardar, vuelve a como estaba y lo dice.
  */
@@ -56,15 +57,12 @@ export function InterruptoresDeAvisos({ inicial, deshabilitado = false }: { inic
               htmlFor={id}
               className={`flex min-h-11 items-start gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-foco ${deshabilitado ? 'opacity-60' : 'cursor-pointer'}`}
             >
-              <input
+              <Interruptor
                 id={id}
-                type="checkbox"
-                role="switch"
                 disabled={deshabilitado}
                 checked={prefs[clave] && !prefs.bajaTotalEl}
                 onChange={(e) => void cambiar(clave, e.target.checked)}
                 aria-describedby={`${id}-detalle`}
-                className="mt-1 size-5 shrink-0 accent-accion"
               />
               <span className="space-y-1">
                 <span className="cuerpo-s block font-bold text-texto">{textos.titulo}</span>

@@ -54,6 +54,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   /** null: todavía no se sabe. Se pregunta al llegar a la segunda pantalla. */
   const [yaEstaEnUnGrupo, setYaEstaEnUnGrupo] = useState<boolean | null>(null)
   const arranco = useRef(false)
+  const cuerpo = useRef<HTMLDivElement>(null)
 
   const guardar = useCallback(
     async (rol: RolElegido, despues?: string, modalidad?: Modalidad) => {
@@ -126,6 +127,20 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     }
   }, [paso, yaEstaEnUnGrupo])
 
+  // AQ4: al pasar de una pantalla a otra el botón que se tocó desaparece y el foco se perdía en el body:
+  // se lleva al título de la pantalla nueva (también para un lector de pantalla). No en la primera lectura.
+  const pasoAnterior = useRef<Paso>('leyendo')
+  useEffect(() => {
+    const anterior = pasoAnterior.current
+    pasoAnterior.current = paso
+    if (paso === 'leyendo' || paso === 'guardando' || anterior === 'leyendo') return
+    const titulo = cuerpo.current?.querySelector('h1')
+    if (!titulo) return
+    titulo.setAttribute('tabindex', '-1')
+    titulo.classList.add('outline-none')
+    titulo.focus()
+  }, [paso, yaEstaEnUnGrupo])
+
   function entrarConCodigo(evento: FormEvent) {
     evento.preventDefault()
     if (!isValidJoinCode(codigo)) {
@@ -150,6 +165,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
 
   return (
     <TarjetaEntrada>
+      <div ref={cuerpo}>
       {(paso === 'leyendo' || paso === 'guardando') && (
         <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
           <Cargando />
@@ -272,6 +288,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
           <div className="mt-1">{volver('alumno-2')}</div>
         </Aparecer>
       )}
+      </div>
     </TarjetaEntrada>
   )
 }

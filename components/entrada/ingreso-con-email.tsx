@@ -11,7 +11,8 @@ import { INGRESO } from '@/lib/textos'
 
 const T = INGRESO.email
 
-type Paso = 'cerrado' | 'email' | 'codigo'
+export type PasoDeIngresoConEmail = 'cerrado' | 'email' | 'codigo'
+type Paso = PasoDeIngresoConEmail
 
 /** Segundos antes de poder pedir otro código. */
 const ESPERA_PARA_OTRO = 30
@@ -21,8 +22,21 @@ const ESPERA_PARA_OTRO = 30
  * lugar: botón cerrado, email, código. El rol y la modalidad se guardan antes
  * de entrar (`alEntrar`), igual que con Google.
  */
-export function IngresoConEmail({ callbackUrl, alEntrar }: { callbackUrl: string; alEntrar: () => void }) {
-  const [paso, setPaso] = useState<Paso>('cerrado')
+export function IngresoConEmail({
+  callbackUrl,
+  alEntrar,
+  alCambiarDePaso,
+}: {
+  callbackUrl: string
+  alEntrar: () => void
+  /** AQ4: para que la pantalla ponga a Google como alternativa mientras se escribe el email o el código. */
+  alCambiarDePaso?: (paso: PasoDeIngresoConEmail) => void
+}) {
+  const [paso, setPasoLocal] = useState<Paso>('cerrado')
+  function setPaso(nuevo: Paso) {
+    setPasoLocal(nuevo)
+    alCambiarDePaso?.(nuevo)
+  }
   const [email, setEmail] = useState('')
   const [codigo, setCodigo] = useState('')
   const [error, setError] = useState<string | undefined>()

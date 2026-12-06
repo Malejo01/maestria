@@ -4,7 +4,7 @@ import { puedeExportarAMoodle } from '@/lib/puede-exportar'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
 import { PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { EVENTO_EJEMPLO } from '@/components/docente/materia-de-ejemplo'
 import { useAppStore } from '@/lib/store'
 import { SECCION_DOCENTE_POR_DEFECTO, esSeccionDocente, type SeccionDocente } from '@/lib/navegacion'
@@ -17,6 +17,7 @@ import { parseCreatedFrom, parseNivel } from '@/lib/teacher-programs'
 import type { TeacherProgram, TeacherQuiz } from '@/lib/types'
 import { configDeTarea, tareaDesdeFila } from '@/lib/tarea-docente'
 import { materiaInicialParaArmar } from '@/lib/primer-uso-docente'
+import { temasParaTildar } from '@/lib/calendario-examenes'
 
 type TeacherProgramApiShape = TeacherProgram & {
   user_id?: string
@@ -127,6 +128,9 @@ export function usePanelDocente() {
   const agregarDesdeLaUrl = parametros.get('agregar') === '1'
   // `&materia=<id>` deja elegida la materia al armar una tarea para un alumno.
   const materiaDesdeLaUrl = Number(parametros.get('materia')) || null
+  // AP5: `&temas=` (uno por parámetro, ids o nombres) llega del calendario: el armado arranca con esos temas tildados.
+  const temasDesdeLaUrl = parametros.getAll('temas').filter(Boolean)
+  const temasYaTildados = useRef(false)
   const [agregarAlumno, setAgregarAlumno] = useState(false)
   // AG2: la lista de alumnos y la de grupos viven en el mismo destino de la barra (Alumnos o Grupos,
   // según la modalidad). `?vista=` la fija; sin él, el docente de curso ve sus grupos y el resto, sus alumnos.
@@ -298,6 +302,16 @@ export function usePanelDocente() {
     const materia = teacherSubjects.find((subject) => subject.programId === materiaParaArmar)
     if (materia) setActiveSubject(materia.id)
   }, [materiaParaArmar, teacherSubjects])
+
+  // AP5: una sola vez, con la materia ya elegida, se tildan los temas pedidos. No genera nada solo.
+  const claveDeTemas = temasDesdeLaUrl.join('|')
+  useEffect(() => {
+    if (temasYaTildados.current || !armarDesdeLaUrl || !claveDeTemas || !selectedSubject) return
+    if (materiaDesdeLaUrl && selectedSubject.programId !== materiaDesdeLaUrl) return
+    temasYaTildados.current = true
+    const aTildar = temasParaTildar(claveDeTemas.split('|'), selectedSubject.units)
+    if (aTildar.length > 0) useAppStore.setState({ selectedTopics: aTildar })
+  }, [armarDesdeLaUrl, claveDeTemas, materiaDesdeLaUrl, selectedSubject])
 
   useEffect(() => {
     if (!isSignedIn || !isTeacher) return
