@@ -15,7 +15,7 @@ export default function EntradaLayout({ children }: { children: React.ReactNode 
         <BotonModo />
       </div>
       <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-6">{children}</main>
-      <footer className="flex justify-center px-4 pb-4 print:hidden">
+      <footer className="flex justify-center pb-4 pl-4 pr-20 print:hidden">
         <EnlacesLegales />
       </footer>
     </div>

@@ -155,7 +155,7 @@ function Marco({
       </main>
 
       <footer className={cn('border-t border-borde', tieneBarraInferior && 'mb-16 md:mb-0')}>
-        <div className="mx-auto flex w-full max-w-7xl justify-center px-4 py-2 sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-7xl justify-center py-2 pl-4 pr-20 sm:pl-6 lg:pl-8">
           <EnlacesLegales />
         </div>
       </footer>

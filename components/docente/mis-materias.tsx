@@ -555,6 +555,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <Button
                   type="button"
                   variant="outline"
+                  className="min-h-11"
                   onClick={() => {
                     setShowDetailDialog(false)
                     setShowEditWizard(true)
@@ -565,6 +566,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <Button
                   type="button"
                   variant="outline"
+                  className="min-h-11"
                   onClick={() => {
                     setShowDetailDialog(false)
                     setShowDeleteDialog(true)

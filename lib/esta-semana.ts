@@ -37,6 +37,10 @@ export interface AlumnoDeLaSemana {
   /** AQ2 · Tareas que tiene a la vista esta semana (abiertas, o vencidas en los últimos 7 días) y cuántas de ésas ya entregó. Ausente: no se sabe. */
   tareasAsignadas?: number
   tareasEntregadas?: number
+  /** AR0 · La invitación pendiente (si todavía no entró): lleva a su link. */
+  invitacionId?: number | null
+  /** AR0 · Sólo está como particular (sin grupo): el texto dice «tus alumnos», no «tus grupos». */
+  soloParticular?: boolean
 }
 
 export interface FilaDeLaSemana extends AlumnoDeLaSemana {
@@ -82,7 +86,7 @@ function porcentajeDe(correctas: number, calificadas: number): number | null {
 
 /** «3 de tus 4 alumnos practicaron esta semana.», con el singular y el «todos» bien dichos. */
 export function cuantosPracticaron(practicaron: number, total: number): string {
-  if (total === 0) return 'Todavía no tenés alumnos en tus grupos.'
+  if (total === 0) return 'Todavía no tenés alumnos.'
   if (practicaron === 0) return 'Nadie practicó todavía. ¿Les reenviás el link?'
   if (total === 1) return 'Tu alumno practicó esta semana.'
   if (practicaron === total) return `Tus ${total} alumnos practicaron esta semana.`

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ErroresDelAlumno } from './errores-del-alumno'
+import { ErroresDelAlumno, enunciadoCorto } from './errores-del-alumno'
 import { A_REFORZAR } from '@/lib/textos'
 
 afterEach(() => {
@@ -43,5 +43,16 @@ describe('AQ4 · «Ya lo superó» en la ficha', () => {
     render(<ErroresDelAlumno errores={errores} userId="alu-1" grupoId={null} ahora={ahora} />)
     expect(screen.queryByRole('button')).toBeNull()
     expect(screen.getByText('Suma numeradores y denominadores')).toBeTruthy()
+  })
+})
+
+describe('AR0 · el enunciado del error', () => {
+  it('el genérico «Error en la práctica» se dice con el tema', () => {
+    expect(enunciadoCorto({ tema: 'Fracciones', diagnostico: 'Error en la práctica' })).toBe('Se equivocó en Fracciones.')
+  })
+  it('un enunciado largo se corta sin partir una palabra', () => {
+    const corto = enunciadoCorto({ tema: 'X', diagnostico: 'Suma los numeradores y los denominadores '.repeat(8) })
+    expect(corto.length).toBeLessThanOrEqual(141)
+    expect(corto.endsWith('…')).toBe(true)
   })
 })

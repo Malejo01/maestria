@@ -9,6 +9,20 @@ import { A_REFORZAR, FICHA_ALUMNO } from '@/lib/textos'
 
 const T = FICHA_ALUMNO.errores
 
+const LARGO_DEL_ENUNCIADO = 140
+
+/**
+ * AR0 · El enunciado corto del error. El genérico que entra del navegador
+ * («Error en la práctica») no dice nada: se reemplaza por el tema.
+ */
+export function enunciadoCorto(item: Pick<ErrorRecurrente, 'tema' | 'diagnostico'>): string {
+  const texto = item.diagnostico.trim()
+  if (!texto || /^error en la práctica\.?$/i.test(texto)) return T.sinEnunciado(item.tema)
+  if (texto.length <= LARGO_DEL_ENUNCIADO) return texto
+  const corte = texto.slice(0, LARGO_DEL_ENUNCIADO)
+  return `${corte.slice(0, Math.max(corte.lastIndexOf(' '), 40)).replace(/[,;:\s]+$/, '')}…`
+}
+
 /**
  * AQ4 · «Errores que se le repiten» en la ficha, con «Ya lo superó» / «Volver a
  * reforzar» (O2). Antes el botón sólo existía en el diálogo del alumno de la
@@ -63,7 +77,7 @@ export function ErroresDelAlumno({
           const superado = superados.has(item.id)
           return (
             <li key={item.id} className="border-l-2 border-flojo pl-3" data-error-del-alumno data-superado={superado || undefined}>
-              <p className="cuerpo-s text-texto">{item.diagnostico}</p>
+              <p className="cuerpo-s text-texto">{enunciadoCorto(item)}</p>
               <p className="nota text-texto-suave">
                 {item.tema} · {ahora ? haceCuanto(new Date(item.detectadoEl), ahora) : ''}
                 {superado && <span className="font-semibold text-logrado"> · {A_REFORZAR.superado}</span>}

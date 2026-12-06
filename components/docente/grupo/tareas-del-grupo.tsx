@@ -198,7 +198,10 @@ export function TareasDelGrupo({
           const sinAbrir = tarea.opensAt !== null && new Date(tarea.opensAt).getTime() > ahora
           const destinatarios = tarea.submittedCount + tarea.pendingCount
           return (
-          <li key={tarea.id} className="flex flex-col gap-2 self-start rounded-md border border-borde p-3">
+          <li
+            key={tarea.id}
+            className={`flex flex-col gap-2 self-start rounded-md border border-borde p-3${tareaAbierta?.id === tarea.id ? ' [grid-column:1/-1]' : ''}`}
+          >
             <div>
               <p className="cuerpo-s break-words font-semibold text-texto">{tarea.title}</p>
               <p className="nota text-texto-suave">{tamanoDeTarea(tarea.questionCount)}</p>
@@ -285,6 +288,19 @@ export function TareasDelGrupo({
                 {T.quitar}
               </Button>
             </div>
+            {/* AR0: el panel se abre dentro de su tarjeta, no al final de todas. */}
+            {tareaAbierta?.id === tarea.id && (
+              <div ref={planillaRef} className="border-t border-borde pt-4">
+                <PlanillaDeTarea
+                  key={tareaAbierta.id}
+                  grupoId={grupoId}
+                  tareaId={tareaAbierta.id}
+                  titulo={tareaAbierta.title}
+                  mensaje={recordatorioDe(tareaAbierta)}
+                  cerrada={tareaAbierta.dueAt !== null && new Date(tareaAbierta.dueAt).getTime() <= ahora}
+                />
+              </div>
+            )}
           </li>
           )
         })}
@@ -321,19 +337,6 @@ export function TareasDelGrupo({
           </div>
         </DialogContent>
       </Dialog>
-
-      {tareaAbierta && (
-        <div ref={planillaRef} className="border-t border-borde pt-4">
-          <PlanillaDeTarea
-            key={tareaAbierta.id}
-            grupoId={grupoId}
-            tareaId={tareaAbierta.id}
-            titulo={tareaAbierta.title}
-            mensaje={recordatorioDe(tareaAbierta)}
-            cerrada={tareaAbierta.dueAt !== null && new Date(tareaAbierta.dueAt).getTime() <= ahora}
-          />
-        </div>
-      )}
 
       {/* L0: lo armado para un solo alumno va aparte y no cuenta para el grupo. */}
       {individuales.length > 0 && (

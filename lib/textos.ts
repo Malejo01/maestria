@@ -95,7 +95,7 @@ export const INGRESO = {
   abriendoGoogle: 'Abriendo Google…',
   /** AQ4: lo que dice /sign-in cuando Auth.js lo vuelve a abrir con `?error=`. */
   errores: {
-    cuentaDistinta: 'Ese email ya tiene una cuenta que entró de otra manera. Probá con la misma forma que usaste la primera vez.',
+    cuentaDistinta: 'Ese email ya tiene una cuenta. Entrá con Google o con tu email, como la hiciste la primera vez.',
     sinPermiso: 'No pudimos darte acceso con esa cuenta. Probá con otra o pedí un código por email.',
     configuracion: 'El ingreso no está andando bien ahora. Probá de nuevo en unos minutos.',
     enlaceVencido: 'Ese enlace ya no sirve. Pedí uno nuevo.',
@@ -321,6 +321,11 @@ export const ONBOARDING_DOCENTE = {
     detalle: (materia: string) => `Con este link entra al grupo de ${materia}. Sirve para todos tus alumnos de esa materia.`,
     preparando: 'Preparando el link…',
     etiquetaLink: 'Link del grupo',
+    /** AR0 · Para un alumno particular el link es suyo, no de un grupo. */
+    etiquetaLinkDe: (nombre: string) => `Link de ${nombre}`,
+    /** AR0 · El mensaje armado para WhatsApp. */
+    mensajeWhatsApp: (nombre: string, link: string) => `Hola ${nombre}, entrá acá para practicar: ${link}`,
+    whatsApp: 'Mandarle el link',
     copiar: 'Copiar el link',
     copiado: 'Link copiado',
     recordatorio: 'Entra con su nombre. No necesita cuenta.',
@@ -385,6 +390,11 @@ export const CHIP_TEMA = {
 export const ESTA_SEMANA = {
   titulo: 'Esta semana',
   detalle: 'Los últimos 7 días en tus grupos.',
+  /** AR0 · Con alumnos sólo particulares, sin grupos. */
+  detalleSinGrupos: 'Los últimos 7 días de tus alumnos.',
+  /** AR0 · Si nadie entró todavía: el link está en la ficha de la invitación. */
+  verSuLink: 'Ver su link',
+  verSusLinks: 'Ver sus links',
   /** AE4 · Nombre accesible de la lista de exámenes que se acercan. */
   examenes: 'Exámenes que se acercan',
   /** AG · En el celular el detalle por alumno va plegado. */
@@ -662,6 +672,8 @@ export const MIGAS = {
 export const FICHA_ALUMNO = {
   volver: 'Volver a Alumnos',
   queCargamos: 'la ficha',
+  /** AR0 · El formulario de la ficha, plegado debajo de lo que más se mira. */
+  completarLaFicha: 'Completar la ficha',
   noEsTuAlumno: 'Ese alumno no está en tus grupos.',
   sinCuenta: 'Entra con su nombre, sin cuenta',
   ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
@@ -707,6 +719,8 @@ export const FICHA_ALUMNO = {
     ayudaSuperar: 'Si ya lo superó, marcalo y sale de «A reforzar». También sale solo con 3 aciertos seguidos en ese tema.',
     marcarEtiqueta: (tema: string) => `Ya lo superó: ${tema}`,
     volverEtiqueta: (tema: string) => `Volver a reforzar: ${tema}`,
+    /** AR0 · Cuando el error no trae enunciado propio («Error en la práctica»), se dice con el tema. */
+    sinEnunciado: (tema: string) => `Se equivocó en ${tema}.`,
     noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
   },
   planilla: {
@@ -1680,6 +1694,8 @@ export const PAGINA_DEL_GRUPO = {
     practica: () => 'Práctica',
   },
   resumen: {
+    /** AR0 · Nombre de la fila de números que se desplaza a 390 px. */
+    regionAria: 'Resumen del grupo, se desplaza hacia los costados',
     alumnos: 'alumnos',
     promedio: 'nota de tareas del grupo',
     resueltos: 'tareas entregadas',
@@ -3680,6 +3696,8 @@ export const MAILS_DOCENTE = {
     noDisponibleDetalle: 'Cuando esté listo, vas a poder elegir desde acá cuáles te llegan.',
     apagados: 'Por ahora no mandamos mails',
     apagadosDetalle: 'Tus elecciones se guardan igual.',
+    /** AR0 · Cuando el cartel de «Por ahora no mandamos mails» ya dice que se guardan, no se repite. */
+    sinEmailVerificadoCorto: 'Para recibir avisos necesitamos un email verificado.',
     sinEmailVerificado: 'Para recibir avisos necesitamos un email verificado. Tus elecciones se guardan igual.',
     ningunMail: 'No te llega ningún mail.',
     interruptores: {
@@ -4260,4 +4278,11 @@ export const IMPORTAR_ALUMNOS = {
     leer: 'No se pudo leer el grupo',
     crear: 'No se pudo importar la lista',
   },
+} as const
+
+/** AR0 · `/practicar` visto por un docente: es la vista de alumno y no guarda nada. */
+export const PRACTICAR_DOCENTE = {
+  aviso: 'Estás viendo la vista de alumno. Lo que practiques acá no se guarda y no cuenta para nadie.',
+  volver: 'Volver a mi panel',
+  volverAlumno: 'Volver a Mis tareas',
 } as const

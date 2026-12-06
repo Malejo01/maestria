@@ -62,7 +62,7 @@ export default async function AvisosDeLaCuentaPage() {
           <p className="cuerpo-s text-texto-suave">{T.apagadosDetalle}</p>
         </section>
       )}
-      {conMigracion && !verificado && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto">{T.sinEmailVerificado}</p>}
+      {conMigracion && !verificado && <p className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-4 text-texto">{enviando ? T.sinEmailVerificado : T.sinEmailVerificadoCorto}</p>}
       <InterruptoresDeAvisos inicial={preferencias} deshabilitado={!conMigracion} />
     </div>
   )

@@ -17,7 +17,7 @@ export function Interruptor({ className, ...props }: Omit<InputHTMLAttributes<HT
       <input type="checkbox" role="switch" className="peer absolute inset-0 z-10 m-0 size-full cursor-[inherit] appearance-none rounded-full opacity-0" {...props} />
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-0 rounded-full border border-borde-fuerte bg-superficie-suave transition-colors peer-checked:border-accion peer-checked:bg-accion peer-disabled:opacity-60 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco"
+        className="pointer-events-none absolute inset-0 rounded-full border border-texto-suave bg-superficie-suave transition-colors peer-checked:border-accion peer-checked:bg-accion peer-disabled:opacity-60 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-foco"
       />
       <span
         aria-hidden

@@ -144,6 +144,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         notaDeTareas: fila.userId ? notaDeTareas.get(fila.userId) ?? null : null,
         temaMasFlojo: fila.temaMasFlojo,
         todaviaNoEntro: Boolean(fila.pendiente),
+        invitacionId: fila.pendiente?.invitacionId ?? null,
+        soloParticular: fila.pendiente ? true : (fila.pertenencias?.length ?? 0) > 0 && (fila.pertenencias ?? []).every((x) => x.particular),
         tareasAsignadas: fila.userId ? Number(tareasPorAlumno.get(fila.userId)?.asignadas ?? 0) : 0,
         tareasEntregadas: fila.userId ? Number(tareasPorAlumno.get(fila.userId)?.entregadas ?? 0) : 0,
       }

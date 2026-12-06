@@ -82,3 +82,27 @@ describe('EstaSemana — estados vacíos (AG4)', () => {
     expect(screen.getByRole('button', { name: ESTA_SEMANA.ocultarDetalle }).getAttribute('aria-expanded')).toBe('true')
   })
 })
+
+describe('AR0 · nadie entró todavía', () => {
+  const base = { intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null, todaviaNoEntro: true }
+  const leer = (filas: object[]) => {
+    const datos = { resumen: { total: filas.length, practicaron: 0, nadie: true, frase: 'Frase', filas }, ultimaTarea: null, programaPendiente: null, examenes: [] }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+  }
+
+  it('con un solo alumno: «Ver su link» lleva a la ficha de su invitación', async () => {
+    leer([{ ...base, nombre: 'Camila', invitacionId: 9, soloParticular: true }])
+    render(<EstaSemana />)
+    const enlace = await screen.findByRole('link', { name: ESTA_SEMANA.verSuLink })
+    expect(enlace.getAttribute('href')).toBe('/teacher/alumnos/invitacion/9')
+    expect(screen.queryByRole('link', { name: ESTA_SEMANA.irATareas })).toBeNull()
+    expect(screen.getByText(ESTA_SEMANA.detalleSinGrupos)).toBeTruthy()
+  })
+
+  it('con varios: «Ver sus links» lleva a la lista de alumnos', async () => {
+    leer([{ ...base, nombre: 'Camila', invitacionId: 9 }, { ...base, nombre: 'Luis', invitacionId: 10 }])
+    render(<EstaSemana />)
+    const enlace = await screen.findByRole('link', { name: ESTA_SEMANA.verSusLinks })
+    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=alumnos')
+  })
+})
