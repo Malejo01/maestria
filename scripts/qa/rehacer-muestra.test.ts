@@ -106,7 +106,10 @@ describe('AM9 · reescribir lib/muestra.ts', () => {
     expect(ids(nuevo)).toEqual(ids(fuente))
     expect(nuevo.split('const PRIMARIO')[0]).toBe(fuente.split('const PRIMARIO')[0])
     expect(nuevo).toContain('export const PREGUNTAS_DE_MUESTRA')
-    expect(renderizarPregunta(PREGUNTAS_DE_MUESTRA.Superior[3])).toContain('Un campo (o conjunto de campos)')
+    // Independiente del contenido: la pregunta renderizada lleva su id y su enunciado.
+    const q = PREGUNTAS_DE_MUESTRA.Superior[3]
+    expect(renderizarPregunta(q)).toContain(`id: '${q.id}'`)
+    expect(renderizarPregunta(q)).toContain(q.question.slice(0, 30))
   })
   it('escapa comillas simples', () => {
     expect(renderizarPregunta({ ...q, question: "¿Qué es l'eau? ¿Y esto otro más?" } as Question)).toContain("l\\'eau")
