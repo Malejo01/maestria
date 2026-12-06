@@ -1,0 +1,56 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { sql } from '@/lib/db'
+import { vistaDelGrupo } from './vista-del-grupo-server'
+
+vi.mock('@/lib/db', () => ({ sql: vi.fn() }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/auth-session', () => ({
+  getViewer: vi.fn().mockResolvedValue({ id: 'u1', displayName: 'Ana', isGuest: true }),
+}))
+vi.mock('@/lib/invitacion-al-entrar-server', () => ({
+  pendientesDelGrupo: vi.fn().mockResolvedValue([{ id: 7, nombre: 'Juan' }]),
+}))
+
+const grupo = { id: 3, name: '3° A', status: 'active', subject_name: 'Matemática', nivel: 'Secundario', grado: '3°', icon_name: null, color_name: null, teacher_name: 'Irina' }
+
+beforeEach(() => vi.mocked(sql).mockReset())
+
+describe('AM8 · la vista del grupo que lee el servidor', () => {
+  it('un código que no tiene 6 caracteres es un 400, sin tocar la base', async () => {
+    const r = await vistaDelGrupo('AB')
+    expect(r).toMatchObject({ ok: false, status: 400 })
+    expect(sql).not.toHaveBeenCalled()
+  })
+
+  it('un código que no existe es un 404', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([] as never)
+    expect(await vistaDelGrupo('ABC234')).toMatchObject({ ok: false, status: 404 })
+  })
+
+  it('un grupo cerrado es un 403', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([{ ...grupo, status: 'closed' }] as never)
+    expect(await vistaDelGrupo('ABC234')).toMatchObject({ ok: false, status: 403 })
+  })
+
+  it('un grupo abierto devuelve el grupo, quién mira y los alumnos esperando', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([grupo] as never).mockResolvedValueOnce([] as never)
+    const r = await vistaDelGrupo('abc234')
+    expect(r.ok).toBe(true)
+    if (r.ok) {
+      expect(r.vista.classroom.subject_name).toBe('Matemática')
+      expect(r.vista.viewer).toEqual({ displayName: 'Ana', isGuest: true })
+      expect(r.vista.pendientes).toEqual([{ id: 7, nombre: 'Juan' }])
+    }
+  })
+
+  it('quien ya es miembro no ve la lista de pendientes', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([grupo] as never).mockResolvedValueOnce([{ '?column?': 1 }] as never)
+    const r = await vistaDelGrupo('ABC234')
+    expect(r.ok && r.vista.pendientes).toEqual([])
+  })
+
+  it('si la base falla devuelve 500 y no lanza', async () => {
+    vi.mocked(sql).mockRejectedValueOnce(new Error('caída'))
+    expect(await vistaDelGrupo('ABC234')).toMatchObject({ ok: false, status: 500 })
+  })
+})

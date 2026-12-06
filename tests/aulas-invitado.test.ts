@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const fuente = readFileSync(join(__dirname, '..', 'app/(app)/aulas/page.tsx'), 'utf8')
+const fuente = readFileSync(join(__dirname, '..', 'components/alumno/mis-aulas.tsx'), 'utf8')
 
 describe('AG8 · aulas para el invitado', () => {
   it('lee cuántas le quedan de /api/student/guest/practica', () => {
