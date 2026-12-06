@@ -139,6 +139,7 @@ export async function POST(req: Request) {
 Tu tarea es corregir la respuesta de un estudiante a una pregunta de respuesta corta.
 Se flexible con errores de tipeo, orden de palabras o sinónimos — evalúa el CONTENIDO conceptual, no la redacción exacta (excepto si la rúbrica lo penaliza estrictamente).
 ${eduCtx.registroLinguistico}
+El feedback al estudiante va SIEMPRE en voseo rioplatense («fijate», «probá», «tenés», «sabés»).
 
 ${NOTACION_DEL_ALUMNO}
 

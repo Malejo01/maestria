@@ -1350,6 +1350,11 @@ export const MIS_GRUPOS = {
 
 /** M6: el botón de reportar y el buzón. */
 export const REPORTAR = {
+  /** AM6: la píldora de la primera vez y la etiqueta que se despliega después. */
+  pildora: '¿Algo no anduvo? Contanos acá',
+  etiqueta: 'Reportar problema',
+  abrir: 'Reportar un problema',
+  cerrar: 'Cerrar el formulario de reporte',
   sobreLaPregunta: (n: number, cuestionario?: string) =>
     cuestionario ? `Sobre la pregunta ${n} de «${cuestionario}»` : `Sobre la pregunta ${n} de este cuestionario`,
 } as const
@@ -3691,4 +3696,71 @@ export const DOS_POBLACIONES = {
 export const CARGANDO = {
   pantalla: 'Cargando…',
   cuestionario: 'Abriendo el cuestionario…',
+} as const
+
+/** AM5: «Primero revisar, después guardar». El borrador y la pantalla de revisión. */
+export const BORRADOR = {
+  etiqueta: 'Borrador',
+  seguirRevisando: 'Seguir revisando',
+  /** El 409 de asignar, compartir o duplicar un borrador. */
+  noSePuede: 'Este cuestionario todavía es un borrador. Revisalo y tocá «Listo: guardar» antes de asignarlo, compartirlo o duplicarlo.',
+  noSePudoSaber: 'No pudimos comprobar si el cuestionario está listo. Probá de nuevo en unos instantes.',
+  noSePudoGuardar: 'No se pudo dejar el cuestionario listo. Probá de nuevo.',
+} as const
+
+export const REVISAR_CUESTIONARIO = {
+  titulo: (total: number) => `Revisá tu cuestionario (${total})`,
+  generando: (cuantas: number, total: number) => `Llegaron ${cuantas} de ${total}. Podés ir revisando mientras tanto.`,
+  armando: (indice: number, total: number) => `Armando la pregunta ${indice} de ${total}…`,
+  correcta: 'Respuesta correcta marcada',
+  editar: 'Editar',
+  rehacer: 'Rehacer',
+  borrar: 'Borrar',
+  aplicar: 'Aplicar cambios',
+  cancelar: 'Cancelar',
+  aria: {
+    editar: (n: number) => `Editar la pregunta ${n}`,
+    rehacer: (n: number) => `Rehacer la pregunta ${n}`,
+    borrar: (n: number) => `Borrar la pregunta ${n}`,
+  },
+  agregar: '+ Agregar otra pregunta',
+  completarFaltantes: 'Completar las que faltan',
+  cortado: (cuantas: number, total: number) => `Se cortó la generación: llegaron ${cuantas} de ${total}.`,
+  error: 'No pudimos armar el cuestionario. Lo que llegó ya está guardado como borrador.',
+  guardar: 'Listo: guardar',
+  guardando: 'Guardando…',
+  guardado: 'Cuestionario guardado',
+  despues: {
+    asignar: 'Asignar a un grupo',
+    compartir: 'Compartir',
+    probar: 'Probarlo yo',
+  },
+} as const
+
+/** AM4: elegir el modo y la cantidad, y un botón que dice lo que va a pasar. */
+export const MODO_Y_CANTIDAD = {
+  grupoDeModos: 'Tipo de preguntas',
+  cantidad: 'Cantidad de preguntas',
+  disminuir: 'Una pregunta menos',
+  aumentar: 'Una pregunta más',
+  atajos: 'Cantidades rápidas',
+  atajo: (n: number) => `${n} preguntas`,
+  rango: (min: number, max: number) => `Rango permitido: ${min} a ${max}.`,
+  rangoInvalido: (min: number, max: number) => `Ingresá un número entero entre ${min} y ${max}.`,
+  generar: 'Generar preguntas',
+  volver: 'Volver atrás',
+  motivoSinModo: 'Elegí qué tipo de preguntas querés',
+  motivoCantidad: (min: number, max: number) => `Ingresá una cantidad entre ${min} y ${max}`,
+  /** «Generar 10 preguntas teóricas»; sin cantidad (revancha, práctica): «Generar preguntas teóricas». */
+  boton: (cantidad: number | null, modo: 'teorico' | 'practico' | 'mixto') => {
+    const palabras = {
+      teorico: ['teórica', 'teóricas'],
+      practico: ['práctica', 'prácticas'],
+      mixto: ['mixta', 'mixtas'],
+    }[modo]
+    if (cantidad === null) return `Generar preguntas ${palabras[1]}`
+    return cantidad === 1
+      ? `Generar 1 pregunta ${palabras[0]}`
+      : `Generar ${cantidad} preguntas ${palabras[1]}`
+  },
 } as const
