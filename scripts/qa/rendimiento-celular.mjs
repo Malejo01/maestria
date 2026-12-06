@@ -9,7 +9,12 @@
 // Correr contra un BUILD de producción (next build + next start), no contra
 // `next dev`, que no minifica ni comprime:
 //   node scripts/qa/rendimiento-celular.mjs http://localhost:3100/profes [veces=3]
+//
+// Con sesión (AM8): MAESTRIA_COOKIE=<archivo.json> con {"name":"…","value":"…"}
+// (la cookie de sesión de staging) la inyecta en el navegador. Además informa
+// los KB de JavaScript transferidos (comprimidos) durante la carga.
 import { chromium } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 
 const url = process.argv[2]
 const veces = Number(process.argv[3] ?? 3)
@@ -42,9 +47,17 @@ for (let i = 0; i < veces; i++) {
     hasTouch: true,
     userAgent: 'Mozilla/5.0 (Linux; Android 11; moto g power (2022)) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36',
   })
+  if (process.env.MAESTRIA_COOKIE) {
+    const { name, value } = JSON.parse(readFileSync(process.env.MAESTRIA_COOKIE, 'utf8'))
+    await contexto.addCookies([{ name, value, url: new URL(url).origin, httpOnly: true, sameSite: 'Lax' }])
+  }
   const pagina = await contexto.newPage()
   const cdp = await contexto.newCDPSession(pagina)
   await cdp.send('Network.enable')
+  const scripts = new Set()
+  let bytesJs = 0
+  cdp.on('Network.responseReceived', (e) => { if (e.type === 'Script') scripts.add(e.requestId) })
+  cdp.on('Network.loadingFinished', (e) => { if (scripts.has(e.requestId)) bytesJs += e.encodedDataLength })
   await cdp.send('Network.setCacheDisabled', { cacheDisabled: true })
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 })
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
@@ -68,10 +81,13 @@ for (let i = 0; i < veces; i++) {
     cls: puntaje(m.cls, 0.1, 0.25),
   }
   const total = Math.round(100 * (0.1 * s.fcp + 0.1 * s.si + 0.25 * s.lcp + 0.3 * s.tbt + 0.25 * s.cls))
+  m.js = Math.round(bytesJs / 1024)
   resultados.push({ ...m, total })
-  console.log(`corrida ${i + 1}: FCP ${Math.round(m.fcp)} ms · LCP ${Math.round(m.lcp)} ms · TBT ${Math.round(m.tbt)} ms · CLS ${m.cls.toFixed(3)} → ≈ ${total}`)
+  console.log(`corrida ${i + 1}: FCP ${Math.round(m.fcp)} ms · LCP ${Math.round(m.lcp)} ms · TBT ${Math.round(m.tbt)} ms · CLS ${m.cls.toFixed(3)} · JS ${m.js} KB → ≈ ${total}`)
   await contexto.close()
 }
 await navegador.close()
 const mediana = resultados.map((r) => r.total).sort((a, b) => a - b)[Math.floor(resultados.length / 2)]
+const med = (k) => resultados.map((r) => r[k]).sort((a, b) => a - b)[Math.floor(resultados.length / 2)]
+console.log(`MEDIANAS: FCP ${Math.round(med('fcp'))} · LCP ${Math.round(med('lcp'))} · TBT ${Math.round(med('tbt'))} · CLS ${med('cls').toFixed(3)} · JS ${med('js')} KB`)
 console.log(`Puntaje aproximado (mediana de ${resultados.length}): ${mediana}`)

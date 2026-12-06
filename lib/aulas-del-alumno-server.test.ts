@@ -1,0 +1,57 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { sql } from '@/lib/db'
+import { aulasDelAlumno } from './aulas-del-alumno-server'
+
+vi.mock('@/lib/db', () => ({ sql: vi.fn() }))
+vi.mock('@/lib/destinatarios-server', () => ({ conDestinatarios: async (filas: unknown[]) => filas }))
+
+const alumno = { id: 'alu-1', role: 'ALUMNO' as const, isGuest: false, displayName: 'Ana', email: null }
+
+const aula = {
+  id: 1, name: '3° A', status: 'active', teacher_program_id: 9, joined_at: '2026-11-01T00:00:00Z',
+  subject_name: 'Lengua', nivel: 'Secundario', grado: '3°', icon_name: 'book-open', color_name: 'teal',
+  units: [], practica_temas: null, pedagogy_profile: null, teacher_name: 'Irina',
+}
+const tarea = (extra: Record<string, unknown>) => ({
+  id: 10, classroom_id: 1, teacher_quiz_id: 5, opens_at: null, due_at: null, max_attempts: null,
+  created_at: '2026-11-02T00:00:00Z', title: 'Tarea', mode: 'practico', question_count: 5, tipo: 'tarea',
+  solo_user_id: null, solo_invitacion_id: null, attempts_used: 1, best_score: 80, ...extra,
+})
+
+beforeEach(() => vi.mocked(sql).mockReset())
+
+describe('AM8 · las aulas del alumno, leídas en el servidor', () => {
+  it('sin aulas devuelve la lista vacía', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([] as never)
+    expect(await aulasDelAlumno(alumno)).toEqual({ classrooms: [] })
+  })
+
+  it('una tarea que es sólo de otro alumno no la ve; las del grupo y las suyas, sí', async () => {
+    vi.mocked(sql)
+      .mockResolvedValueOnce([aula] as never)
+      .mockResolvedValueOnce([
+        tarea({ id: 10 }),
+        tarea({ id: 11, solo_user_id: 'otro' }),
+        tarea({ id: 12, solo_user_id: 'alu-1' }),
+      ] as never)
+    const r = await aulasDelAlumno(alumno)
+    const ids = (r.classrooms[0] as { assignments: { id: number }[] }).assignments.map((a) => a.id)
+    expect(ids).toEqual([10, 12])
+  })
+
+  it('un diagnóstico no manda la nota; una tarea sí', async () => {
+    vi.mocked(sql)
+      .mockResolvedValueOnce([aula] as never)
+      .mockResolvedValueOnce([tarea({ id: 10, tipo: 'diagnostico', best_score: 70 }), tarea({ id: 11, best_score: 80 })] as never)
+    const r = await aulasDelAlumno(alumno)
+    const [diag, comun] = (r.classrooms[0] as { assignments: { tipo: string; bestScore: number | null }[] }).assignments
+    expect(diag).toMatchObject({ tipo: 'diagnostico', bestScore: null })
+    expect(comun).toMatchObject({ tipo: 'tarea', bestScore: 80 })
+  })
+
+  it('devuelve quién mira', async () => {
+    vi.mocked(sql).mockResolvedValueOnce([aula] as never).mockResolvedValueOnce([] as never)
+    const r = await aulasDelAlumno(alumno)
+    expect(r).toMatchObject({ viewer: { isGuest: false, displayName: 'Ana' } })
+  })
+})

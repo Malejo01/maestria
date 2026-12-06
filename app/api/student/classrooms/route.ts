@@ -1,12 +1,7 @@
 import { NextResponse } from 'next/server'
-import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
-import { assignmentState } from '@/lib/classrooms'
-import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
-import { conDestinatarios } from '@/lib/destinatarios-server'
+import { aulasDelAlumno } from '@/lib/aulas-del-alumno-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { abiertosDeLaColumna, abiertosVivos, filtrarUnidades } from '@/lib/practica-temas'
 
 export const dynamic = 'force-dynamic'
 
@@ -24,120 +19,7 @@ export async function GET() {
   }
 
   try {
-    const classroomRows = (await sql`
-      SELECT c.id,
-             c.name,
-             c.status,
-             c.teacher_program_id,
-             m.joined_at,
-             p.subject_name,
-             p.nivel,
-             p.grado,
-             p.icon_name,
-             p.color_name,
-             p.units,
-             -- AK1: los temas abiertos a la práctica (to_jsonb: sin la 056 la columna no está y da NULL = todo el temario).
-             to_jsonb(c) -> 'practica_temas' AS practica_temas,
-             p.pedagogy_profile,
-             COALESCE(t.name, 'Docente') AS teacher_name
-      FROM classroom_members m
-      JOIN classrooms c ON c.id = m.classroom_id
-      JOIN teacher_programs p ON p.id = c.teacher_program_id
-      JOIN users t ON t.id = c.teacher_id
-      WHERE m.user_id = ${viewer.id} AND m.status = 'active'
-      ORDER BY m.joined_at DESC
-    `) as Record<string, any>[]
-
-    if (classroomRows.length === 0) {
-      return NextResponse.json({ classrooms: [] })
-    }
-
-    const classroomIds = classroomRows.map((row) => Number(row.id))
-
-    // One query for every assignment across every aula, with this student's
-    // attempt count folded in — avoids N+1 when a student is in six aulas.
-    const assignmentRowsSinLista = (await sql`
-      SELECT a.id,
-             a.classroom_id,
-             a.teacher_quiz_id,
-             a.opens_at,
-             a.due_at,
-             a.max_attempts,
-             a.created_at,
-             q.title,
-             q.mode,
-             q.question_count,
-             -- AD1: 'diagnostico' o 'tarea' (to_jsonb: sin la 027 la columna no está y da NULL).
-             MAX(to_jsonb(q) ->> 'tipo') AS tipo,
-             -- L0: a quién va (to_jsonb: sin la 028 da NULL y todo es del grupo).
-             to_jsonb(a) ->> 'solo_user_id'       AS solo_user_id,
-             to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
-             COUNT(att.id)::int AS attempts_used,
-             MAX(att.score)     AS best_score
-      FROM classroom_assignments a
-      JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
-      LEFT JOIN quiz_attempts att
-        ON att.assignment_id = a.id AND att.user_id = ${viewer.id}
-      WHERE a.classroom_id = ANY(${classroomIds})
-      GROUP BY a.id, q.title, q.mode, q.question_count
-      ORDER BY a.created_at DESC
-    `) as Record<string, any>[]
-    // AD3a: las tareas para varios traen su lista (sin la 052 no cambia nada).
-    const assignmentRows = await conDestinatarios(assignmentRowsSinLista)
-
-    const now = new Date()
-
-    const classrooms = classroomRows.map((row) => {
-      const assignments = assignmentRows
-        .filter((assignment) => Number(assignment.classroom_id) === Number(row.id))
-        // L0: las del grupo y las que son sólo para él. Nunca las de otro.
-        .filter((assignment) => visibleParaAlumno(destinatarioDeFila(assignment), viewer.id))
-        .map((assignment) => {
-          const window = {
-            opensAt: assignment.opens_at ? new Date(assignment.opens_at).toISOString() : null,
-            dueAt: assignment.due_at ? new Date(assignment.due_at).toISOString() : null,
-            maxAttempts: assignment.max_attempts === null ? null : Number(assignment.max_attempts),
-          }
-
-          return {
-            id: Number(assignment.id),
-            teacherQuizId: Number(assignment.teacher_quiz_id),
-            title: String(assignment.title),
-            mode: assignment.mode,
-            questionCount: Number(assignment.question_count),
-            createdAt: assignment.created_at,
-            tipo: assignment.tipo === 'diagnostico' ? ('diagnostico' as const) : ('tarea' as const),
-            ...window,
-            attemptsUsed: Number(assignment.attempts_used ?? 0),
-            // AK: un diagnóstico no es una nota: el servidor no la manda.
-            bestScore: assignment.tipo === 'diagnostico' || assignment.best_score === null ? null : Number(assignment.best_score),
-            state: assignmentState(window, Number(assignment.attempts_used ?? 0), now, row.status),
-          }
-        })
-
-      return {
-        id: Number(row.id),
-        name: row.name,
-        status: row.status,
-        teacherName: row.teacher_name,
-        subjectName: row.subject_name,
-        nivel: row.nivel,
-        grado: row.grado,
-        iconName: row.icon_name,
-        colorName: row.color_name,
-        teacherProgramId: Number(row.teacher_program_id),
-        units: Array.isArray(row.units) ? row.units : [],
-        // AK1: el temario de la práctica: lo que el docente abrió (todo, si no eligió).
-        unidadesDePractica: filtrarUnidades(Array.isArray(row.units) ? row.units : [], abiertosVivos(row.units, abiertosDeLaColumna(row.practica_temas))),
-        // AE3: la materia todavía espera su programa; el alumno ve la espera.
-        programaPendiente: aulaSinPrograma(row.units),
-        pedagogyProfile: row.pedagogy_profile ?? undefined,
-        joinedAt: row.joined_at,
-        assignments,
-      }
-    })
-
-    return NextResponse.json({ classrooms, viewer: { isGuest: viewer.isGuest, displayName: viewer.displayName } })
+    return NextResponse.json(await aulasDelAlumno(viewer))
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/classrooms', operation: 'GET' })
     return NextResponse.json(

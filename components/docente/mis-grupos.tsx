@@ -213,7 +213,7 @@ export function MisGrupos({
           accion={
             <>
               <Boton asChild>
-                <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1">{T.vacio.agregar}</Link>
+                <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" data-recorrido="alumno">{T.vacio.agregar}</Link>
               </Boton>
               <Boton asChild variante="secundario">
                 <Link href="/teacher?seccion=tareas">{T.vacio.tarea}</Link>

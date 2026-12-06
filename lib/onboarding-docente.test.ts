@@ -4,6 +4,9 @@ import {
   contarTemas,
   guardarMarcas,
   leerMarcas,
+  PASOS,
+  pasoDelRecorrido,
+  RUTA_DEL_PASO,
   queMostrar,
   SIN_MARCAS,
   type DatosOnboarding,
@@ -66,6 +69,31 @@ describe('calcularOnboarding (AM7: cinco pasos)', () => {
     const despues = con({ materias: 0, temas: 0 })
     expect(antes.hechos.temario).toBe(true)
     expect(despues.hechos.temario).toBe(false)
+  })
+})
+
+describe('pasoDelRecorrido (AM7c)', () => {
+  it('cada paso lleva su pantalla, su data-recorrido y su globo', () => {
+    for (const p of PASOS) {
+      const r = pasoDelRecorrido(p)
+      expect(r.objetivo).toBe(p)
+      expect(r.ruta).toBe(RUTA_DEL_PASO[p])
+      expect(r.sinObjetivo?.texto).toBeTruthy()
+    }
+  })
+
+  it('si el botón falta, el globo manda al paso que falta antes', () => {
+    expect(pasoDelRecorrido('asignar').sinObjetivo?.accion).toMatchObject({ texto: 'Ir al paso 3', paso: { objetivo: 'cuestionario' } })
+    expect(pasoDelRecorrido('alumno').sinObjetivo?.accion).toMatchObject({ texto: 'Ir al paso 1', paso: { objetivo: 'temario' } })
+    expect(pasoDelRecorrido('temario').sinObjetivo?.accion).toBeUndefined()
+  })
+
+  it('el paso al que se manda no vuelve a mandar a otro (sin cadena infinita)', () => {
+    expect(pasoDelRecorrido('asignar').sinObjetivo?.accion?.paso.sinObjetivo).toBeUndefined()
+  })
+
+  it('el alumno se busca en la vista de alumnos, también para un docente de curso', () => {
+    expect(RUTA_DEL_PASO.alumno).toContain('vista=alumnos')
   })
 })
 

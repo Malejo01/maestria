@@ -1,0 +1,502 @@
+'use client'
+
+import { Cargando } from '@/components/sistema/cargando'
+
+
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
+import Link from 'next/link'
+import { useSession } from 'next-auth/react'
+import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
+import { ERRORES, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { textoDeTope } from '@/lib/practica-invitado'
+import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
+import { SubjectContent } from '@/components/subject-content'
+import { useAppStore } from '@/lib/store'
+import { useToast } from '@/hooks/use-toast'
+import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
+import { CargaFallida } from '@/components/carga-fallida'
+import { RepasarHoy } from '@/components/alumno/repasar-hoy'
+import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
+import { pedirJson } from '@/lib/pedir-json'
+import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
+import { PracticaExtra } from '@/components/alumno/practica-extra'
+import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
+import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
+
+/** The aula's temario as a Subject, so SubjectContent can drive free practice. */
+function classroomToSubject(classroom: StudentClassroom): Subject {
+  return {
+    id: `classroom-${classroom.id}`,
+    name: classroom.subjectName,
+    icon: classroom.iconName,
+    color: classroom.colorName,
+    progress: 0,
+    source: 'teacher',
+    programId: classroom.teacherProgramId,
+    pedagogyProfile: classroom.pedagogyProfile,
+    // O3: la práctica del grupo genera con el nivel y el año del programa.
+    nivel: classroom.nivel,
+    grado: classroom.grado,
+    units: (classroom.unidadesDePractica ?? classroom.units ?? []).map((unit) => ({
+      id: unit.id,
+      name: unit.name,
+      topics: unit.topics.map((topic) => ({ id: topic.id, name: topic.name, completed: false })),
+    })),
+  }
+}
+
+export interface AulasIniciales {
+  classrooms: StudentClassroom[]
+  viewer?: { isGuest: boolean; displayName: string } | null
+}
+
+export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
+  const { status } = useSession()
+  const { toast } = useToast()
+  const { startQuiz, setActiveView } = useAppStore()
+
+  // AM8: con la lista que leyó el servidor la pantalla llega con las tareas dibujadas.
+  const [classrooms, setClassrooms] = useState<StudentClassroom[]>(inicial?.classrooms ?? [])
+  const [viewer, setViewer] = useState<{ isGuest: boolean; displayName: string } | null>(inicial?.viewer ?? null)
+  // AG8: lo que le queda hoy al invitado y en qué grupos el docente apagó la práctica.
+  const [practicaInvitado, setPracticaInvitado] = useState<{ quedan: number; apagados: number[] } | null>(null)
+  // AK2: mientras un «Practicar <tema>» arma su cuestionario, los demás esperan (dos clics = dos cuestionarios).
+  const [armandoTema, setArmandoTema] = useState(false)
+  const [isLoading, setIsLoading] = useState(!inicial)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [activeId, setActiveId] = useState<number | null>(null)
+  const [joinCode, setJoinCode] = useState('')
+  const [isJoining, setIsJoining] = useState(false)
+  const [startingAssignmentId, setStartingAssignmentId] = useState<number | null>(null)
+  const hasClaimedRef = useRef(false)
+
+  const load = useCallback(async () => {
+    setIsLoading(true)
+    setLoadError(null)
+    // "Falló la consulta" y "no estás en ninguna aula" tienen que verse
+    // distintos: el catch viejo pintaba el 500 como lista vacía (§6a).
+    const res = await pedirJson<{
+      classrooms?: StudentClassroom[]
+      viewer?: { isGuest: boolean; displayName: string } | null
+    }>('/api/student/classrooms')
+    if ('error' in res) {
+      setClassrooms([])
+      setLoadError(res.error)
+    } else {
+      const list: StudentClassroom[] = Array.isArray(res.data.classrooms) ? res.data.classrooms : []
+      setClassrooms(list)
+      setViewer(res.data.viewer ?? null)
+      if (res.data.viewer?.isGuest) {
+        // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
+        const practica = await pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica')
+        if (!('error' in practica) && practica.data.invitado && typeof practica.data.quedan === 'number') {
+          setPracticaInvitado({ quedan: practica.data.quedan, apagados: practica.data.gruposApagados ?? [] })
+        } else {
+          setPracticaInvitado(null)
+        }
+      } else {
+        setPracticaInvitado(null)
+      }
+    }
+    setIsLoading(false)
+  }, [])
+
+  useEffect(() => {
+    // El invitado necesita además su contador de prácticas: para él se lee todo como siempre.
+    if (inicial && !inicial.viewer?.isGuest) return
+    load()
+    // `inicial` no cambia en la vida del componente: la página lo lee una vez en el servidor.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load])
+
+
+  /**
+   * K4: la tarea se rinde en el cuestionario que se abre encima de esta
+   * pantalla (`startQuiz`), sin navegar: al cerrarlo, esta página sigue
+   * montada con lo que leyó antes, y la tarea seguía diciendo "0 de 1 intento"
+   * hasta apretar F5. Se vuelve a leer cuando se sale del cuestionario.
+   */
+  const vista = useAppStore((state) => state.activeView)
+  const vistaAnterior = useRef(vista)
+  useEffect(() => {
+    const antes = vistaAnterior.current
+    vistaAnterior.current = vista
+    const enCuestionario = (v: typeof vista) => v === 'quiz' || v === 'results' || v === 'loading'
+    if (enCuestionario(antes) && !enCuestionario(vista)) void load()
+  }, [vista, load])
+
+  // K4: una tarea que el docente manda mientras esta pestaña está abierta
+  // aparece al volver a ella, sin recargar (como los hitos del docente).
+  useEffect(() => {
+    const alVolver = () => {
+      if (document.visibilityState === 'visible' && !['quiz', 'results', 'loading'].includes(useAppStore.getState().activeView)) {
+        void load()
+      }
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => document.removeEventListener('visibilitychange', alVolver)
+  }, [load])
+
+  /**
+   * A student who practised as a guest and then signed in arrives here with
+   * both identities. Claiming once on mount folds the guest's attempts and
+   * memberships into the account; it no-ops when there's no guest cookie.
+   */
+  useEffect(() => {
+    if (status !== 'authenticated' || hasClaimedRef.current) return
+    hasClaimedRef.current = true
+
+    fetch('/api/student/guest/claim', { method: 'POST' })
+      .then((res) => res.json())
+      .then((data) => {
+        if (!data?.claimed) return
+        toast({
+          title: 'Progreso recuperado',
+          description: 'Lo que practicaste como invitado quedó en tu cuenta.',
+        })
+        load()
+      })
+      .catch(() => {
+        // Nothing to recover is the normal case; never bother the student.
+      })
+  }, [status, toast, load])
+
+  const handleJoin = async () => {
+    const code = normalizeJoinCode(joinCode)
+    if (!isValidJoinCode(code)) {
+      toast({ title: 'Código incompleto', description: 'Tiene que tener 6 caracteres.' })
+      return
+    }
+
+    setIsJoining(true)
+    try {
+      const response = await fetch('/api/classrooms/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      })
+      const data = await response.json()
+
+      if (!response.ok) {
+        // A brand-new guest needs to give a name; that flow lives on the join page.
+        if (data?.needsName) {
+          window.location.href = `/aula/${code}`
+          return
+        }
+        throw new Error(data?.error || 'No pudimos sumarte al aula')
+      }
+
+      toast({ title: 'Listo', description: `Ya estás en ${data.classroomName}.` })
+      setJoinCode('')
+      await load()
+      setActiveId(Number(data.classroomId))
+    } catch (error) {
+      toast({ title: 'No pudimos sumarte', description: textoDelError(error, ERRORES.generico) })
+    } finally {
+      setIsJoining(false)
+    }
+  }
+
+  const handleStartAssignment = async (assignmentId: number, classroom: StudentClassroom) => {
+    setStartingAssignmentId(assignmentId)
+
+    try {
+      const response = await fetch(`/api/student/assignments/${assignmentId}`)
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data?.error || 'No se pudo abrir el cuestionario')
+      }
+
+      const assignment = data.assignment
+      startQuiz(
+        {
+          subject: `classroom-${classroom.id}`,
+          subjectName: assignment.subjectName || classroom.subjectName,
+          // El nivel es el del grupo, no el del perfil del alumno: es lo que
+          // decide con qué registro se le explica un error.
+          nivel: classroom.nivel ?? undefined,
+          grado: classroom.grado ?? undefined,
+          topics: assignment.selectedTopics ?? [],
+          mode: assignment.mode,
+          questionCount: assignment.questions.length,
+          pedagogyContext: assignment.pedagogyContext,
+          classroomId: classroom.id,
+          assignmentId: assignment.id,
+          teacherQuizId: assignment.quizId,
+          quizTitle: assignment.title,
+          dueAt: assignment.dueAt ?? null,
+          // J5: el diagnóstico se rinde de corrido; la devolución, al final.
+          devolucion: assignment.tipo === 'diagnostico' ? 'al_final' : 'inmediata',
+          // AL0: las preguntas llegan sin la respuesta correcta; las corrige el servidor.
+          correccionEnServidor: true,
+        },
+        assignment.questions
+      )
+      setActiveView('quiz')
+    } catch (error) {
+      toast({ title: 'No se pudo abrir', description: textoDelError(error, ERRORES.generico) })
+      // The state may have changed since the page loaded (deadline passed,
+      // attempts spent) — refresh so the badge tells the truth.
+      load()
+    } finally {
+      setStartingAssignmentId(null)
+    }
+  }
+
+  // Todas las tareas de todos los grupos en una sola lista: lo que hay para
+  // hacer primero, y dentro de eso lo que vence antes.
+  const tareas = classrooms
+    .flatMap((classroom) => classroom.assignments.map((assignment) => ({ assignment, classroom })))
+    .sort((a, b) => {
+      const orden = (estado: AssignmentState) => (estado === 'disponible' ? 0 : estado === 'programada' ? 1 : 2)
+      return (
+        orden(a.assignment.state) - orden(b.assignment.state) ||
+        String(a.assignment.dueAt ?? '9').localeCompare(String(b.assignment.dueAt ?? '9'))
+      )
+    })
+  // AG7: tres «Diagnóstico integral · Lengua» no se distinguen: cada una suma su fecha y sus preguntas.
+  const nombresDeTareas = etiquetasDeTareas(tareas.map(({ assignment }) => ({ titulo: assignment.title, creada: assignment.createdAt, preguntas: assignment.questionCount })))
+  const primeraDisponible = tareas.find(({ assignment }) => assignment.state === 'disponible')?.assignment.id ?? null
+  const esInvitado = Boolean(viewer?.isGuest)
+  const tieneCuenta = status === 'authenticated'
+  // AL3 (CLS): el repaso de hoy entra tarde entre las tareas y lo de abajo. Se
+  // espera a saber si hay (pedido en paralelo) y mientras tanto se reserva el lugar.
+  const [repasoListo, setRepasoListo] = useState(false)
+  const esperaRepaso = tieneCuenta && !esInvitado && !repasoListo
+  const cargando = isLoading || esperaRepaso
+  // Si el repaso se cuelga, a los 4 s se sigue sin él.
+  useEffect(() => {
+    if (!esperaRepaso) return
+    const id = window.setTimeout(() => setRepasoListo(true), 4000)
+    return () => window.clearTimeout(id)
+  }, [esperaRepaso])
+  // AG8: el alumno con cuenta siempre puede practicar el temario; el invitado, sólo si el docente no apagó la práctica de invitados.
+  const puedePracticar = (classroom: StudentClassroom) =>
+    classroom.status !== 'closed' &&
+    vistaDelAulaParaAlumno(classroom) === 'material' &&
+    (!esInvitado || !practicaInvitado?.apagados.includes(classroom.id))
+  // AG4: el primer paso del vacío con grupo es practicar el temario, si algún grupo lo permite.
+  const grupoParaPracticar = classrooms.find(puedePracticar) ?? null
+  const vacio =
+    classrooms.length === 0
+      ? T.sinGrupo
+      : {
+          esperando: PROGRAMA_PENDIENTE.sinTareas.esperando,
+          // AG4: si el invitado puede practicar, el detalle lo dice (el botón está en la tarjeta de su grupo).
+          invitado: grupoParaPracticar ? T.sinTareas : PROGRAMA_PENDIENTE.sinTareas.invitado,
+          conPractica: T.sinTareas,
+        }[mensajeSinTareas({ todosPendientes: classrooms.every((c) => c.programaPendiente), esInvitado })]
+
+  return (
+    <div className="flex flex-col gap-6">
+      <h1 className="titulo-l text-texto">{T.titulo}</h1>
+
+      {isLoading && !loadError && (
+        <div className="min-h-[60vh]">
+          <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+            <Cargando /> {T.cargando}
+          </p>
+        </div>
+      )}
+
+      {!isLoading && loadError && (
+        <div className="rounded-lg border border-borde bg-superficie-tarjeta">
+          <CargaFallida que={T.queCargamos} detalle={loadError} onReintentar={load} />
+        </div>
+      )}
+
+      {/* AM8: las tareas se dibujan en cuanto están; sólo el repaso y la práctica (que van debajo) esperan al repaso. */}
+      {!isLoading && !loadError && (
+        <section aria-label={T.titulo} className="flex flex-col gap-3">
+          <Suspense fallback={null}>
+            <IrALaTarea listo={!cargando} />
+          </Suspense>
+          <div>
+            <h2 className="titulo-m text-texto">{T.secciones.tareas}</h2>
+            <p className="cuerpo-s text-texto-suave">{T.secciones.tareasDetalle}</p>
+          </div>
+          {tareas.length === 0 ? (
+            <EstadoVacio
+              nivel="h3"
+              titulo={vacio.titulo}
+              detalle={vacio.detalle}
+              accion={
+                classrooms.length === 0 ? (
+                  <Boton onClick={() => document.getElementById('join-code')?.focus()}>{T.sinGrupo.accion}</Boton>
+                ) : (
+                  grupoParaPracticar && (
+                    <Boton
+                      onClick={() => {
+                        // Sólo lleva a la sección y al primer «Practicar <tema>»: no abre «Elegir varios temas».
+                        document.getElementById('practicar-sin-nota')?.scrollIntoView({ block: 'start' })
+                        document.querySelector<HTMLElement>(`[data-practica-grupo="${grupoParaPracticar.id}"] [data-unidad-toggle], [data-practica-grupo="${grupoParaPracticar.id}"] [data-practicar-tema]`)?.focus()
+                      }}
+                    >
+                      {T.sinTareas.accion}
+                    </Boton>
+                  )
+                )
+              }
+            />
+          ) : (
+            <ul className="flex flex-col gap-3">
+              {tareas.map(({ assignment, classroom }, i) => (
+                <TarjetaDeTarea
+                  key={assignment.id}
+                  assignment={{ ...assignment, title: nombresDeTareas[i] }}
+                  materia={classroom.subjectName}
+                  docente={classroom.teacherName}
+                  principal={assignment.id === primeraDisponible}
+                  abriendo={startingAssignmentId === assignment.id}
+                  alEmpezar={() => handleStartAssignment(assignment.id, classroom)}
+                  ancla={`tarea-${assignment.id}`}
+                  extra={
+                    assignment.state === 'sin_intentos' && assignment.tipo !== 'diagnostico' && !(esInvitado && practicaInvitado?.quedan === 0) ? (
+                      <PracticaExtra asignacionId={assignment.id} etiqueta={T.practicarLosMismos} />
+                    ) : undefined
+                  }
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {esperaRepaso && !isLoading && !loadError && (
+        <div className="min-h-[30vh]">
+          <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+            <Cargando /> {T.cargando}
+          </p>
+        </div>
+      )}
+
+      {/* X2: el repaso espaciado de lo que le costó (sólo con cuenta). */}
+      {tieneCuenta && !esInvitado && (
+        <div hidden={cargando}>
+          <RepasarHoy alResolver={() => setRepasoListo(true)} />
+        </div>
+      )}
+
+      {classrooms.some((c) => c.status !== 'closed') && !cargando && !loadError && (
+        <section aria-labelledby="practicar-sin-nota" className="flex flex-col gap-3" data-seccion="practicar">
+          <div>
+            <h2 id="practicar-sin-nota" className="titulo-m text-texto">
+              {T.secciones.practicar}
+            </h2>
+            <p className="cuerpo-s text-texto-suave">{T.secciones.practicarDetalle}</p>
+            {/* AG8: el tope a la vista, sólo para el invitado. */}
+            {esInvitado && practicaInvitado && classrooms.some(puedePracticar) && (
+              <p className="cuerpo-s mt-1 font-semibold text-texto" role="status" data-tope-invitado="">
+                {textoDeTope(practicaInvitado.quedan)}
+              </p>
+            )}
+          </div>
+          <ul className="flex flex-col gap-3">
+            {classrooms.map((classroom) => {
+              const abierto = activeId === classroom.id
+              const temas = (classroom.unidadesDePractica ?? classroom.units ?? []).flatMap((u) => u.topics)
+              const sinCupo = esInvitado && practicaInvitado?.quedan === 0
+              return (
+                <li key={classroom.id} className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-practica-grupo={classroom.id}>
+                  <h3 className="cuerpo text-texto">{classroom.subjectName}</h3>
+                  <p className="nota text-texto-suave">{T.grupos.teInvito(classroom.teacherName)}</p>
+                  {classroom.status === 'closed' && <p className="nota mt-1 text-texto-suave">{T.grupos.cerrado}</p>}
+
+                  {vistaDelAulaParaAlumno(classroom) === 'espera' ? (
+                    <div className="mt-3 border-t border-borde pt-3" role="status">
+                      <p className="cuerpo text-texto">{PROGRAMA_PENDIENTE.alumno.titulo}</p>
+                      <p className="nota text-texto-suave">{PROGRAMA_PENDIENTE.alumno.detalle}</p>
+                    </div>
+                  ) : esInvitado && practicaInvitado?.apagados.includes(classroom.id) ? (
+                    <p className="nota mt-3 text-texto-suave">{PRACTICA_SIN_CUENTA.invitado.apagada}</p>
+                  ) : puedePracticar(classroom) ? (
+                    temas.length === 0 ? (
+                      <div className="mt-3 flex flex-col gap-3 border-t border-borde pt-3">
+                        <p className="cuerpo-s text-texto-suave">{T.secciones.sinTemas}</p>
+                        {tieneCuenta && !esInvitado && (
+                          <div>
+                            <Boton asChild variante="secundario">
+                              <Link href="/practicar">{T.secciones.porMiCuenta}</Link>
+                            </Boton>
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="mt-3 flex flex-col gap-3 border-t border-borde pt-3">
+                        {!sinCupo && (
+                          <TemasPorUnidad classroom={classroom} bloqueado={armandoTema} alCambiar={setArmandoTema} />
+                        )}
+                        {!sinCupo && (
+                          <div>
+                            <Boton variante="secundario" aria-expanded={abierto} onClick={() => setActiveId(abierto ? null : classroom.id)}>
+                              {abierto ? T.secciones.cerrarVariosTemas : T.secciones.variosTemas}
+                            </Boton>
+                          </div>
+                        )}
+                        {abierto && !sinCupo && (
+                          <div className="border-t border-borde pt-4">
+                            <p className="cuerpo-s mb-3 text-texto-suave">{T.grupos.practicaDetalle}</p>
+                            <SubjectContent subject={classroomToSubject(classroom)} classroomId={classroom.id} />
+                          </div>
+                        )}
+                      </div>
+                    )
+                  ) : null}
+
+                  {/* El panel del docente es nominal: se dice de frente. */}
+                  <p className="nota mt-3 text-texto-suave">{T.grupos.queVe(classroom.teacherName)}</p>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
+
+      <section className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <label htmlFor="join-code" className="nota mb-2 block font-semibold text-texto-suave">
+          {T.sumarme.etiqueta}
+        </label>
+        <div className="flex max-w-sm gap-2">
+          <input
+            id="join-code"
+            placeholder={T.sumarme.ejemplo}
+            value={joinCode}
+            onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') handleJoin()
+            }}
+            autoComplete="off"
+            maxLength={12}
+            className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+          />
+          <Boton variante="secundario" onClick={handleJoin} disabled={isJoining}>
+            {isJoining && <Cargando />}
+            {T.sumarme.boton}
+          </Boton>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+/**
+ * P3: un aviso de la campanita trae `?tarea=12`. Las tareas llegan después del
+ * primer pintado, así que se busca la tarjeta cuando terminan de cargar (y
+ * cada vez que cambia el parámetro), se la lleva a la vista y se la destaca.
+ */
+function IrALaTarea({ listo }: { listo: boolean }) {
+  const tarea = useSearchParams().get('tarea')
+  useEffect(() => {
+    if (!listo || !tarea) return
+    const tarjeta = document.getElementById(`tarea-${tarea}`)
+    if (!tarjeta) return
+    document.querySelectorAll('[data-destacada]').forEach((el) => el.removeAttribute('data-destacada'))
+    tarjeta.setAttribute('data-destacada', '')
+    tarjeta.scrollIntoView({ block: 'center' })
+  }, [listo, tarea])
+  return null
+}

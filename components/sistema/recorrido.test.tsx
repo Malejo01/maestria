@@ -5,10 +5,12 @@ import { Recorrido } from './recorrido'
 import { iniciarRecorrido, leerRecorrido, almacenDeSesion } from '@/lib/recorrido'
 import { RECORRIDO as T } from '@/lib/textos'
 
+const empujar = vi.hoisted(() => vi.fn())
 const ubicacion = { camino: '/teacher', consulta: 'seccion=alumnos' }
 vi.mock('next/navigation', () => ({
   usePathname: () => ubicacion.camino,
   useSearchParams: () => new URLSearchParams(ubicacion.consulta),
+  useRouter: () => ({ push: empujar }),
 }))
 
 const PASO = { ruta: '/teacher?seccion=alumnos', objetivo: 'alumno', texto: 'Tocá «+ Alumno» y escribí su nombre.' }
@@ -119,6 +121,19 @@ describe('Recorrido (AM7)', () => {
     fireEvent.click(screen.getByRole('button', { name: T.noEncontrado.seguir }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(leerRecorrido(almacenDeSesion())).toBeNull()
+  })
+
+  it('si el paso trae su propio aviso, lo muestra en lugar del genérico y lleva al paso que falta', async () => {
+    const anterior = { ruta: '/teacher?seccion=tareas&armar=1', objetivo: 'cuestionario', texto: 'Generá el cuestionario.' }
+    render(<Recorrido segundosDeEspera={0.05} />)
+    act(() => void iniciarRecorrido([{ ...PASO, sinObjetivo: { texto: 'Primero armá un cuestionario (paso 3).', accion: { texto: 'Ir al paso 3', paso: anterior } } }]))
+    const globo = await screen.findByRole('dialog')
+    expect(globo.textContent).toContain('Primero armá un cuestionario (paso 3).')
+    expect(globo.textContent).not.toContain(T.noEncontrado.titulo)
+    expect(screen.queryByRole('button', { name: T.noEncontrado.seguir })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Ir al paso 3' }))
+    expect(empujar).toHaveBeenCalledWith('/teacher?seccion=tareas&armar=1')
+    expect(leerRecorrido(almacenDeSesion())?.pasos[0].objetivo).toBe('cuestionario')
   })
 
   it('un objetivo oculto no cuenta: se usa el que se ve', async () => {
