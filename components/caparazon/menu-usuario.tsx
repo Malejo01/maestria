@@ -137,7 +137,8 @@ export function MenuUsuario({
       {/* AM7: el globo del recorrido guiado vive acá porque el menú está en toda pantalla del docente. */}
       {rol === 'DOCENTE' && !vistaPrevia && <Recorrido />}
       {rol === 'DOCENTE' && !vistaPrevia && <ComoHagoDialogo abierto={comoHago} alCambiar={setComoHago} />}
-      <DropdownMenu>
+      {/* AR2: no modal, así Radix no oculta (aria-hidden) la barra dejando foco adentro: axe «aria-hidden-focus». */}
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <button
             ref={avatarRef}

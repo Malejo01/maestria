@@ -218,7 +218,8 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
 
     // ── 5 · Agregar un alumno ───────────────────────────────────────────────
     await page.goto('/teacher')
-    await toque(page.getByRole('banner').getByRole('link', { name: '+ Alumno' }))
+    // AQ2: a 390 px el «+ Alumno» de la barra se oculta en «Hoy»; el camino es el acceso grande.
+    await toque(page.locator('[data-accesos-grandes]').getByRole('link', { name: 'Agregar alumno' }))
     const agregar = page.getByRole('dialog')
     await escribir(agregar.getByRole('textbox', { name: 'Nombre y apellido' }), ALUMNO)
     await toque(agregar.getByRole('button', { name: 'Agregar alumno', exact: true }))
