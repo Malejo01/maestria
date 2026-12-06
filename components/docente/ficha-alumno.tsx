@@ -21,6 +21,9 @@ import { EditorPreparacion } from '@/components/docente/editor-preparacion'
 import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import type { FichaLeida } from '@/lib/fichas-server'
+import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
+import { mensajeComoLeFue, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
+import { MENSAJES_WHATSAPP } from '@/lib/textos'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import {
@@ -146,6 +149,12 @@ export function FichaAlumno({ userId }: { userId: string }) {
     })),
   )
 
+  // AO5: «Contarle cómo le fue» con la última tarea que hizo.
+  const paraContar = ultimaTareaParaContar(
+    ficha.intentos,
+    ficha.temas.filter((t) => t.estado === 'flojo').map((t) => t.tema),
+  )
+
   return (
     <div className="flex flex-col gap-3">
       {volver}
@@ -210,6 +219,12 @@ export function FichaAlumno({ userId }: { userId: string }) {
           </Boton>
           {/* V4: el informe para el alumno y la familia. */}
           <CompartirInforme userId={ficha.userId} nombre={ficha.nombre} />
+          {paraContar && (
+            <BotonWhatsApp
+              etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
+              mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
+            />
+          )}
         </div>
       </header>
 

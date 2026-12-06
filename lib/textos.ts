@@ -1027,6 +1027,31 @@ export const LECTURA_DE_ARCHIVO = {
   },
 } as const
 
+/** AO5 · Mensajes de WhatsApp que el docente manda a mano. Nada sale solo. */
+export const MENSAJES_WHATSAPP = {
+  botones: {
+    recordarle: 'Recordarle',
+    recordarATodos: 'Recordarle a todos',
+    contarComoLeFue: 'Contarle cómo le fue',
+    whatsapp: 'WhatsApp',
+    copiar: 'Copiar el mensaje',
+    copiado: 'Mensaje copiado',
+    noSePudoCopiar: 'No se pudo copiar. Probá de nuevo.',
+    de: (accion: string, nombre: string) => `${accion}: ${nombre}`,
+  },
+  saludo: (nombre: string | null) => (nombre ? `Hola ${nombre}` : 'Hola'),
+  recordatorio: (tarea: string, fecha: string | null) => `te recuerdo la tarea de ${tarea}${fecha ? ` para ${fecha}` : ''}:`,
+  recordatorioGrupo: (tarea: string, fecha: string | null) => `les recuerdo la tarea de ${tarea}${fecha ? ` para ${fecha}` : ''}.`,
+  faltan: (nombres: string) => `Todavía no la hicieron: ${nombres}.`,
+  faltaUno: (nombres: string) => `Todavía no la hizo: ${nombres}.`,
+  yMas: (n: number) => `y ${n} más`,
+  y: 'y',
+  comoLeFue: (tarea: string, nota: string | null) =>
+    nota ? `hiciste la tarea de ${tarea}. Tu mejor nota fue ${nota}.` : `hiciste la tarea de ${tarea}.`,
+  reforzar: (temas: string) => `Para reforzar: ${temas}.`,
+  seguiAsi: 'Muy bien, seguí así.',
+} as const
+
 export const COMPARTIR_TAREA = {
   mandar: {
     titulo: 'Mandar la tarea',

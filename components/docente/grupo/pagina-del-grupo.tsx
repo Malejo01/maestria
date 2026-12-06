@@ -364,6 +364,7 @@ export function PaginaDelGrupo({
       ) : pestana === 'tareas' ? (
         <TareasDelGrupo
           grupoId={grupo.id}
+          codigo={grupo.codigo}
           tareas={informe.assignments}
           alCambiar={releerTodo}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}

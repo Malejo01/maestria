@@ -35,12 +35,15 @@ function mensajeLegible(error: string, propio: string): string {
  */
 export function TareasDelGrupo({
   grupoId,
+  codigo,
   tareas,
   alCambiar,
   alMandarTarea,
   cerrado = false,
 }: {
   grupoId: number
+  /** AO5 · El código del grupo: arma el link que va en los mensajes de WhatsApp. */
+  codigo?: string
   tareas: TareaDelInforme[]
   alCambiar: () => void
   /** AG4 · El primer paso del vacío: abre «Mandar tarea» de la página del grupo. */
@@ -113,6 +116,10 @@ export function TareasDelGrupo({
     setCopia(tareaDesdeFila(res.data.quiz))
   }
   const delGrupo = tareas.filter((t) => !t.individual)
+  const recordatorioDe = (tarea: TareaDelInforme) =>
+    codigo
+      ? { tarea: tarea.title, hasta: tarea.dueAt ? new Date(tarea.dueAt) : null, link: `${window.location.origin}/aula/${codigo}` }
+      : undefined
   const router = useRouter()
   const ruta = usePathname()
   const consulta = useSearchParams()
@@ -187,7 +194,7 @@ export function TareasDelGrupo({
               {cerrada && <span className="nota rounded-sm border border-borde px-2 py-0.5 text-texto">{T.cerrada}</span>}
             </p>
             {esDiagnostico && !cerrada && <p className="nota text-texto-suave">{T.seCierraDesdeDiagnosticos}</p>}
-            <QuienFalta key={`${tarea.id}-${tarea.submittedCount}`} grupoId={grupoId} tareaId={tarea.id} cantidad={tarea.pendingCount} />
+            <QuienFalta key={`${tarea.id}-${tarea.submittedCount}`} grupoId={grupoId} tareaId={tarea.id} cantidad={tarea.pendingCount} recordatorio={recordatorioDe(tarea)} />
             <ul className="nota flex flex-col gap-0.5 text-texto-suave">
               <li>{T.promedio(formatScore(tarea.averageScore))}</li>
               <li>{T.desde(formatDateTime(tarea.opensAt))}</li>
@@ -285,7 +292,7 @@ export function TareasDelGrupo({
 
       {tareaAbierta && (
         <div ref={planillaRef} className="border-t border-borde pt-4">
-          <PlanillaDeTarea key={tareaAbierta.id} grupoId={grupoId} tareaId={tareaAbierta.id} titulo={tareaAbierta.title} />
+          <PlanillaDeTarea key={tareaAbierta.id} grupoId={grupoId} tareaId={tareaAbierta.id} titulo={tareaAbierta.title} mensaje={recordatorioDe(tareaAbierta)} />
         </div>
       )}
 
