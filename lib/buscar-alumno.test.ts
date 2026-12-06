@@ -6,6 +6,8 @@ import {
   filtroDesdeTexto,
   filtroATexto,
   gruposDe,
+  hayFiltros,
+  tituloDe,
   hrefDeFicha,
   normalizar,
   type AlumnoBuscable,
@@ -150,5 +152,23 @@ describe('el filtro recordado', () => {
     expect(filtroDesdeTexto('grupo:9', [4])).toEqual({ tipo: 'todos' })
     expect(filtroDesdeTexto(null, [4])).toEqual({ tipo: 'todos' })
     expect(filtroDesdeTexto('basura', [4])).toEqual({ tipo: 'todos' })
+  })
+})
+
+describe('AN0b · nombres y filtros que sirven', () => {
+  it('materia y grupo con el mismo nombre se muestran una vez (sin tildes ni mayúsculas)', () => {
+    expect(tituloDe({ materia: 'Física', grupo: 'FISICA' })).toBe('Física')
+    expect(tituloDe({ materia: 'Física', grupo: '5.º A' })).toBe('Física · 5.º A')
+    const f = enGrupo('Ana', { grupoId: 9, grupo: 'Física', materia: 'Física' })
+    expect(gruposDe([f])).toEqual([{ id: 9, titulo: 'Física' }])
+    expect(etiquetasDe(f)).toEqual(['Física'])
+    expect(agruparEnSecciones([f], { tipo: 'todos' })[0].titulo).toBe('Física')
+  })
+
+  it('con un solo grupo y ningún particular no hay filtros; con particulares o con dos grupos, sí', () => {
+    expect(hayFiltros([enGrupo('A'), enGrupo('B')])).toBe(false)
+    expect(hayFiltros([enGrupo('A'), particular('B', grupoB)])).toBe(true)
+    expect(hayFiltros([enGrupo('A'), enGrupo('B', grupoB)])).toBe(true)
+    expect(hayFiltros([alumno('A'), alumno('B')])).toBe(false)
   })
 })
