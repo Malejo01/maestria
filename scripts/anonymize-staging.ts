@@ -168,7 +168,17 @@ async function run() {
       UPDATE fichas_alumno
       SET contacto = NULL, responsable = NULL, institucion = NULL, observaciones = NULL
     `
-    console.log('  ✔ fichas_alumno: contacto, responsable, institución, observaciones')
+    await sql`UPDATE fichas_alumno SET como_evalua = NULL, temas_dificiles = '[]'::jsonb`
+    await sql`UPDATE classroom_invitations SET contexto = NULL`
+    await sql`UPDATE classroom_members SET contexto = NULL`
+    // preparacion_otro es de la migración 051: si esta branch no la tiene, no es un error.
+    try {
+      await sql`UPDATE classroom_invitations SET preparacion_otro = NULL`
+      await sql`UPDATE classroom_members SET preparacion_otro = NULL`
+    } catch {
+      console.log('  · preparacion_otro no existe en esta branch (migración 051): se omite')
+    }
+    console.log('  ✔ fichas_alumno: contacto, responsable, institución, observaciones, como_evalua, temas_dificiles · contexto de invitaciones y miembros')
 
     // identifier is an email address; the table is unused in the Google-only
     // JWT flow, so there is nothing to preserve.

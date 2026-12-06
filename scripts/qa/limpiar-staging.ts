@@ -22,6 +22,11 @@ async function main() {
   const resultados = await limpiar((texto, parametros) => target.sql.query(texto, parametros) as Promise<unknown[]>, borrar)
   for (const r of resultados) {
     console.log(`  ${r.error ? '✖' : '·'} ${r.etiqueta}: ${r.cantidad} ${borrar ? 'borrado(s)' : 'por borrar'}${r.error ? ` — ${r.error}` : ''}`)
+    if (r.muestra?.length) console.log(`      ej.: ${r.muestra.join(' | ')}`)
+  }
+  if (borrar && resultados.some((r) => r.error)) {
+    console.error('\nSe cortó en el primer error: lo que sigue no se tocó.')
+    process.exitCode = 1
   }
 }
 

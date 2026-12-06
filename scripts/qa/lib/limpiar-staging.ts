@@ -38,6 +38,8 @@ export interface Paso {
   tabla: string
   condicion: string
   parametros: unknown[]
+  /** Columna que se muestra como muestra en el modo seco. */
+  muestra: string
 }
 
 export function opcionesDe(argv: string[]): { env: string | null; borrar: boolean } {
@@ -61,14 +63,22 @@ const comoPatrones = (prefijos: readonly string[]) => prefijos.map((p) => `${p}%
 export function pasosDeLimpieza(): Paso[] {
   const nombres = comoPatrones(PREFIJOS_DE_NOMBRE)
   return [
-    { etiqueta: 'alumnos agregados por nombre', tabla: 'classroom_invitations', condicion: 'nombre LIKE ANY($1)', parametros: [nombres] },
-    { etiqueta: 'grupos de prueba', tabla: 'classrooms', condicion: 'name LIKE ANY($1)', parametros: [nombres] },
-    { etiqueta: 'materias de prueba', tabla: 'teacher_programs', condicion: 'subject_name LIKE ANY($1)', parametros: [nombres] },
+    // Las invitaciones cuelgan de un grupo: se protegen por el dueño del grupo.
+    {
+      etiqueta: 'alumnos agregados por nombre',
+      tabla: 'classroom_invitations',
+      condicion: 'nombre LIKE ANY($1) AND NOT EXISTS (SELECT 1 FROM classrooms c WHERE c.id = classroom_id AND c.teacher_id LIKE ANY($2))',
+      parametros: [nombres, [...IDS_PROTEGIDOS]],
+      muestra: 'nombre',
+    },
+    { etiqueta: 'grupos de prueba', tabla: 'classrooms', condicion: 'name LIKE ANY($1) AND NOT (teacher_id LIKE ANY($2))', parametros: [nombres, [...IDS_PROTEGIDOS]], muestra: 'name' },
+    { etiqueta: 'materias de prueba', tabla: 'teacher_programs', condicion: 'subject_name LIKE ANY($1) AND NOT (user_id LIKE ANY($2))', parametros: [nombres, [...IDS_PROTEGIDOS]], muestra: 'subject_name' },
     {
       etiqueta: 'usuarios de prueba',
       tabla: 'users',
       condicion: '(id LIKE ANY($1) OR name LIKE ANY($2)) AND NOT (id LIKE ANY($3))',
       parametros: [comoPatrones(PREFIJOS_DE_ID), nombres, [...IDS_PROTEGIDOS]],
+      muestra: 'id',
     },
   ]
 }
@@ -76,23 +86,37 @@ export function pasosDeLimpieza(): Paso[] {
 export const sqlDeConteo = (p: Paso) => `SELECT count(*)::int AS n FROM ${p.tabla} WHERE ${p.condicion}`
 export const sqlDeBorrado = (p: Paso) => `DELETE FROM ${p.tabla} WHERE ${p.condicion}`
 
+export const sqlDeMuestra = (p: Paso) => `SELECT ${p.muestra}::text AS m FROM ${p.tabla} WHERE ${p.condicion} LIMIT 5`
+
 export interface Resultado {
   etiqueta: string
   cantidad: number
   error?: string
+  /** Hasta 5 nombres o ids (sólo en seco). */
+  muestra?: string[]
 }
 
-/** `--seco` (por defecto) sólo cuenta; `borrar` ejecuta los DELETE. Un paso que falla no frena a los demás. */
+/**
+ * `--seco` (por defecto) cuenta y muestra hasta 5 ejemplos por paso; `borrar`
+ * ejecuta los DELETE y CORTA en el primer error (no sigue a `users` si falló
+ * un paso anterior).
+ */
 export async function limpiar(ejecutar: Ejecutar, borrar: boolean): Promise<Resultado[]> {
   const salida: Resultado[] = []
   for (const paso of pasosDeLimpieza()) {
     try {
       const filas = (await ejecutar(sqlDeConteo(paso), paso.parametros)) as { n: number }[]
       const cantidad = filas[0]?.n ?? 0
-      if (borrar && cantidad > 0) await ejecutar(sqlDeBorrado(paso), paso.parametros)
-      salida.push({ etiqueta: paso.etiqueta, cantidad })
+      let muestra: string[] | undefined
+      if (borrar) {
+        if (cantidad > 0) await ejecutar(sqlDeBorrado(paso), paso.parametros)
+      } else if (cantidad > 0) {
+        muestra = ((await ejecutar(sqlDeMuestra(paso), paso.parametros)) as { m: string }[]).map((f) => f.m)
+      }
+      salida.push({ etiqueta: paso.etiqueta, cantidad, muestra })
     } catch (e) {
       salida.push({ etiqueta: paso.etiqueta, cantidad: 0, error: e instanceof Error ? e.message : String(e) })
+      if (borrar) break
     }
   }
   return salida

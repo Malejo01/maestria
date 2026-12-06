@@ -83,9 +83,15 @@ describe('PrimerosPasos (AM7)', () => {
   it('avisa qué muestra: la lista', async () => {
     red({})
     const avisar = vi.fn()
-    dibujar(avisar)
-    await screen.findByText(T.progreso(0, 5))
-    expect(avisar).toHaveBeenLastCalledWith('lista')
+    vi.useFakeTimers()
+    try {
+      dibujar(avisar)
+      await asentar()
+      expect(screen.getByText(T.progreso(0, 5))).toBeTruthy()
+      expect(avisar).toHaveBeenLastCalledWith('lista')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('se puede cerrar: dice dónde retomarla, y el menú la vuelve a abrir', async () => {

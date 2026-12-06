@@ -8,6 +8,13 @@ describe('scripts/anonymize-staging.ts', () => {
     expect(fuente).toMatch(/UPDATE classroom_invitations\s+SET nombre/)
     expect(fuente).toMatch(/UPDATE fichas_alumno\s+SET contacto = NULL, responsable = NULL/)
   })
+  it('AQ6b · también anula contexto, preparacion_otro, como_evalua y temas_dificiles', () => {
+    expect(fuente).toContain('UPDATE classroom_invitations SET contexto = NULL')
+    expect(fuente).toContain('UPDATE classroom_members SET contexto = NULL')
+    expect(fuente).toContain('como_evalua = NULL')
+    expect(fuente).toContain('temas_dificiles')
+    expect(fuente).toContain('preparacion_otro = NULL')
+  })
   it('sigue cerrando con markEnvironment (la regla de «sin emails reales» no se toca)', () => {
     expect(fuente).toContain("markEnvironment(target, 'staging'")
   })

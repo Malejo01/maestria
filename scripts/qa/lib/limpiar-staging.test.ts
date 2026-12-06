@@ -22,7 +22,7 @@ describe('limpiar-staging (AQ6)', () => {
     expect(opcionesDe(['--env=staging']).borrar).toBe(false)
     const { llamadas, ejecutar } = baseSimulada()
     const r = await limpiar(ejecutar, false)
-    expect(llamadas.every((l) => l.texto.startsWith('SELECT count'))).toBe(true)
+    expect(llamadas.some((l) => l.texto.startsWith('DELETE'))).toBe(false)
     expect(r.every((x) => x.cantidad === 2)).toBe(true)
   })
 
@@ -60,4 +60,32 @@ describe('limpiar-staging (AQ6)', () => {
     expect(r[0].error).toContain('no existe')
     expect(r.slice(1).every((x) => x.cantidad === 1)).toBe(true)
   })
+
+  it('grupos, materias e invitaciones del seed protegido no se borran aunque lleven el prefijo', () => {
+    for (const p of pasosDeLimpieza().filter((x) => x.tabla !== 'users')) {
+      expect(p.condicion).toContain('LIKE ANY($2)')
+      expect(p.parametros[1]).toEqual([...IDS_PROTEGIDOS])
+    }
+    const cols = Object.fromEntries(pasosDeLimpieza().map((p) => [p.tabla, p.condicion]))
+    expect(cols.classrooms).toContain('teacher_id')
+    expect(cols.teacher_programs).toContain('user_id')
+  })
+
+  it('con --borrar corta al primer error: no sigue a users', async () => {
+    const vistos: string[] = []
+    const r = await limpiar(async (texto) => {
+      vistos.push(texto)
+      if (texto.startsWith('DELETE FROM classrooms')) throw new Error('FK')
+      return texto.startsWith('SELECT') ? [{ n: 1 }] : []
+    }, true)
+    expect(r.some((x) => x.error)).toBe(true)
+    expect(vistos.some((t) => t.includes('FROM users'))).toBe(false)
+  })
+
+  it('en seco muestra hasta 5 ejemplos por paso', async () => {
+    const r = await limpiar(async (texto) => (texto.includes('count(*)') ? [{ n: 9 }] : [{ m: 'a' }, { m: 'b' }]), false)
+    expect(texto5(r)).toBe(true)
+  })
 })
+
+const texto5 = (r: { muestra?: string[] }[]) => r.every((x) => x.muestra && x.muestra.length <= 5 && x.muestra.length > 0)
