@@ -147,8 +147,9 @@ describe('RevisarCuestionario', () => {
       expect(zona().textContent).toBe('')
       act(() => { vi.advanceTimersByTime(ESPERA_DEL_ANUNCIO_MS) })
       expect(zona().textContent).toBe('Llegaron 3 de 10 preguntas.')
+      // Ya no se genera: «N preguntas».
       rerender(<RevisarCuestionario {...props({ estado: 'listo', preguntas: tres })} />)
-      expect(zona().textContent).toBe('Llegaron 3 de 10 preguntas.')
+      expect(zona().textContent).toBe('3 preguntas')
     } finally {
       vi.useRealTimers()
     }
@@ -159,5 +160,47 @@ describe('RevisarCuestionario', () => {
     expect((screen.getByRole('button', { name: 'Listo: guardar' }) as HTMLButtonElement).disabled).toBe(true)
     rerender(<RevisarCuestionario {...props({ agregando: true })} />)
     expect((screen.getByRole('button', { name: 'Listo: guardar' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('mientras genera: pide dejar la pantalla abierta, cuenta «(0 de 5)» y dice por qué no se puede guardar', () => {
+    render(<RevisarCuestionario {...props({ estado: 'generando', total: 5, preguntas: [] })} />)
+    expect(screen.getByText('Dejá esta pantalla abierta unos segundos')).toBeTruthy()
+    expect(screen.getByText('Armando tus preguntas… (0 de 5)')).toBeTruthy()
+    expect(screen.queryByText(/Podés ir revisando/)).toBeNull()
+    expect((screen.getByRole('button', { name: 'Listo: guardar' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(document.querySelector('[data-motivo-de-espera]')!.textContent).toBe('Esperá que lleguen las preguntas')
+  })
+
+  it('con todo listo no hay motivo de espera ni el pedido de esperar', () => {
+    render(<RevisarCuestionario {...props()} />)
+    expect(document.querySelector('[data-motivo-de-espera]')).toBeNull()
+    expect(screen.queryByText('Dejá esta pantalla abierta unos segundos')).toBeNull()
+  })
+
+  it('la tarjeta borrada ofrece Deshacer', () => {
+    const p = props({ borrandoIds: ['q2'], onDeshacerBorrar: vi.fn() })
+    render(<RevisarCuestionario {...p} />)
+    expect(screen.queryByText('Enunciado 2')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(p.onDeshacerBorrar).toHaveBeenCalledWith('q2')
+  })
+
+  it('el foco pedido va al título de esa pregunta, o al título de la pantalla', () => {
+    const { rerender } = render(<RevisarCuestionario {...props({ foco: null })} />)
+    rerender(<RevisarCuestionario {...props({ foco: { id: 'q2', clave: 1 } })} />)
+    expect(document.activeElement?.getAttribute('data-titulo-de')).toBe('q2')
+    rerender(<RevisarCuestionario {...props({ foco: { id: null, clave: 2 } })} />)
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Revisá tu cuestionario (10)' }))
+  })
+
+  it('después de guardar el título dice «Tu cuestionario está guardado»', () => {
+    render(<RevisarCuestionario {...props({ despuesDeGuardar: { onAsignar: vi.fn(), onCompartir: vi.fn(), onProbar: vi.fn() } })} />)
+    expect(screen.getByRole('heading', { level: 2, name: 'Tu cuestionario está guardado' })).toBeTruthy()
+  })
+
+  it('«Borrar» lleva el token de acción destructiva (flojo) y el cuerpo de la pregunta un ancho de lectura', () => {
+    const { container } = render(<RevisarCuestionario {...props()} />)
+    expect(screen.getByRole('button', { name: 'Borrar la pregunta 1' }).className).toContain('text-flojo')
+    expect(container.querySelector('.max-w-prose')).toBeTruthy()
   })
 })
