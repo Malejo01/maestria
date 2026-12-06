@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { sql } from '@/lib/db'
-import { leerFichaAlumno, leerMisAlumnos } from '@/lib/alumnos-docente-server'
+import { leerFichaAlumno } from '@/lib/alumnos-docente-server'
+import { examenesDelAlumno } from '@/lib/informe-examenes-server'
 import { armarInforme, DIAS_DEL_LINK, examenParaElInforme, limpiarProximosPasos, linkVigente, tokenConForma, type ExamenParaLaFamilia, type InformeParaLaFamilia } from '@/lib/informe-familia'
 
 /**
@@ -98,12 +99,9 @@ export async function leerInformePublico(token: unknown, ahora = new Date()): Pr
     // AO6: la fecha de examen es de ESTE alumno; si no se puede leer, el informe sale igual sin ella.
     let examen: ExamenParaLaFamilia | null = null
     try {
-      const fila = (await leerMisAlumnos(f.teacher_id, ahora)).alumnos.find((a) => a.userId === f.alumno_id)
-      examen = examenParaElInforme(
-        (fila?.examenes ?? []).map((e) => ({ fecha: e.preparacion.fecha, materia: e.materia })),
-        ahora,
-      )
-    } catch {
+      examen = examenParaElInforme(await examenesDelAlumno(f.teacher_id, f.alumno_id), ahora)
+    } catch (error) {
+      console.error('informe: no se pudo leer la fecha de examen', (error as { code?: string })?.code ?? 'error')
       examen = null
     }
     return { ...informe, venceEl: new Date(f.vence_el).toISOString(), examen }
