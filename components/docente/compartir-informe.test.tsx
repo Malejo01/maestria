@@ -72,3 +72,40 @@ describe('CompartirInforme · revocar (AG5)', () => {
     expect(f.mock.calls.filter(([, i]) => (i as RequestInit | undefined)?.method === 'DELETE')).toHaveLength(1)
   })
 })
+
+describe('CompartirInforme · AO7', () => {
+  function simularConExamen(examen: { fecha: string; materia: string | null } | null) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            disponible: true,
+            examen,
+            links: [{ id: 5, creadoEl: '2026-12-03T15:00:00Z', venceEl: '2026-12-30T00:00:00Z', vistoEl: null, proximosPasos: 'Repasar ecuaciones antes del parcial del viernes' }],
+          }),
+          { status: 200 },
+        ),
+      ),
+    )
+  }
+
+  it('dice de dónde sale el examen que va en el informe', async () => {
+    simularConExamen({ fecha: '2026-12-12', materia: 'Lengua' })
+    await abrir()
+    expect(await screen.findByText('En el informe va el examen: Lengua, 12 de diciembre')).toBeTruthy()
+  })
+
+  it('sin examen avisa y enlaza a la ficha', async () => {
+    simularConExamen(null)
+    await abrir()
+    expect(await screen.findByText(new RegExp(INFORME_FAMILIA.sinExamen))).toBeTruthy()
+    expect(screen.getByRole('link', { name: INFORME_FAMILIA.cargarExamen }).getAttribute('href')).toBe('#ficha-prepara')
+  })
+
+  it('los links activos traen la fecha de creación y las primeras palabras de los próximos pasos', async () => {
+    simularConExamen(null)
+    await abrir()
+    expect(await screen.findByText(/creado el 3\/12 · «Repasar ecuaciones antes del parcial del…»/)).toBeTruthy()
+  })
+})

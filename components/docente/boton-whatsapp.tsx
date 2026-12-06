@@ -19,6 +19,8 @@ export function BotonWhatsApp({
   telefono = null,
   etiqueta,
   para,
+  compacto = false,
+  copiarAria,
 }: {
   mensaje: string
   telefono?: string | null
@@ -26,6 +28,10 @@ export function BotonWhatsApp({
   etiqueta: string
   /** A quién: lo lee el lector de pantalla cuando hay varios botones iguales. */
   para?: string
+  /** AO7 · «Copiar» como ícono de 44 px con nombre accesible, para listas y barras de acciones. */
+  compacto?: boolean
+  /** AO7 · El nombre accesible del ícono (por defecto, «Copiar lo que le cuento»). */
+  copiarAria?: string
 }) {
   const [estado, setEstado] = useState<'nada' | 'copiado' | 'fallo'>('nada')
   // El «copiado» vuelve solo a los 3 s, o enseguida si el mensaje cambia.
@@ -54,11 +60,17 @@ export function BotonWhatsApp({
           {etiqueta}
         </a>
       </Boton>
-      <Boton variante="secundario" onClick={() => void copiar()}>
-        {estado === 'copiado' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
-        {estado === 'copiado' ? T.copiado : estado === 'fallo' ? T.noSePudoCopiar : T.copiar}
-        {para && <span className="sr-only">: {para}</span>}
-      </Boton>
+      {compacto ? (
+        <Boton variante="icono" onClick={() => void copiar()} aria-label={copiarAria ?? T.copiarAria} title={copiarAria ?? T.copiarAria}>
+          {estado === 'copiado' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
+        </Boton>
+      ) : (
+        <Boton variante="secundario" onClick={() => void copiar()}>
+          {estado === 'copiado' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
+          {estado === 'copiado' ? T.copiado : estado === 'fallo' ? T.noSePudoCopiar : T.copiar}
+          {para && <span className="sr-only">: {para}</span>}
+        </Boton>
+      )}
       <span role="status" className="sr-only">
         {estado === 'copiado' ? T.copiado : estado === 'fallo' ? T.noSePudoCopiar : ''}
       </span>

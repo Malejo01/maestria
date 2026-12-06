@@ -46,10 +46,30 @@ describe('mensajeRecordatorioAlGrupo', () => {
 describe('mensajeComoLeFue', () => {
   it('con nota y temas a reforzar', () => {
     const m = mensajeComoLeFue({ nombre: 'Lu', tarea: 'Fracciones', mejor: 7.5, reforzar: ['suma', 'resta', 'producto', 'otro'] })
-    expect(m).toBe('Hola Lu, hiciste la tarea de Fracciones. Tu mejor nota fue 7,5. Para reforzar: suma, resta y producto.')
+    expect(m).toBe('Hola Lu, hiciste la tarea de Fracciones. Tu mejor nota fue 7,5. Para reforzar: suma y resta.')
   })
-  it('sin temas y nota que no aprueba, cierre neutro', () => {
-    expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: 4, reforzar: [] })).toMatch(/Seguimos practicando.$/)
+  it('sin temas y nota que no aprueba, cierre neutro y sin la nota', () => {
+    const m = mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: 4, reforzar: [] })
+    expect(m).toMatch(/Seguimos practicando.$/)
+    expect(m).not.toMatch(/\d/)
+  })
+  it('AO7 · nota menor a 6: no dice el número, dice que hay temas para repasar', () => {
+    expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'Fracciones', mejor: 4.5, reforzar: ['suma'] })).toBe(
+      'Hola Lu, hiciste la tarea de Fracciones y hay temas para repasar. Para reforzar: suma.',
+    )
+  })
+  it('AO7 · temas: máximo 2, nombre corto hasta «:» o «.», sin doble punto', () => {
+    const m = mensajeComoLeFue({
+      nombre: 'Lu',
+      tarea: 'X',
+      mejor: 8,
+      reforzar: ['Fracciones: suma de fracciones con distinto denominador.', 'Ecuaciones. Despeje de incógnitas.', 'Tercero'],
+    })
+    expect(m).toBe('Hola Lu, hiciste la tarea de X. Tu mejor nota fue 8,0. Para reforzar: Fracciones y Ecuaciones.')
+    expect(m).not.toContain('..')
+  })
+  it('AO7 · la nota 6 sí se dice', () => {
+    expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: 6, reforzar: [] })).toContain('6,0')
   })
   it('sin nada que reforzar felicita; sin nota no la nombra', () => {
     expect(mensajeComoLeFue({ nombre: null, tarea: 'X', mejor: 10, reforzar: [] })).toBe(
