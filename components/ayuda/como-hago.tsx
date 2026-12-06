@@ -100,7 +100,7 @@ export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void
             onChange={(evento) => setPregunta(evento.target.value)}
             placeholder={T.placeholder}
             autoComplete="off"
-            className="h-12 min-w-0 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
+            className="h-12 min-h-12 w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave sm:flex-1"
           />
           <Boton type="submit" disabled={buscando}>
             {buscando ? <Cargando /> : null}
@@ -123,7 +123,7 @@ export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void
             className="space-y-3 rounded-lg border border-borde bg-superficie-suave p-4"
             data-respuesta=""
           >
-            <p className="cuerpo text-texto">{estado.respuesta}</p>
+            <p className="cuerpo-s text-texto">{estado.respuesta}</p>
             <div className="flex flex-wrap gap-2">
               {estado.accion && <Boton onClick={() => mostrarDonde(estado.accion!)}>{T.mostrarDonde}</Boton>}
               {estado.articulo && (
@@ -144,7 +144,7 @@ export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void
             className="space-y-3 rounded-lg border border-borde bg-superficie-suave p-4"
             data-sin-respuesta=""
           >
-            <p className="cuerpo text-texto">{estado.texto}</p>
+            <p className="cuerpo-s text-texto">{estado.texto}</p>
             <Boton variante="secundario" onClick={reportar}>
               {T.contarloEnReporte}
             </Boton>

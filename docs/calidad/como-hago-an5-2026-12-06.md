@@ -1,6 +1,6 @@
 # «¿Cómo hago…?»: medición de acierto (AN5)
 
-Modo: **real**, modelo `claude-haiku-5-5`, esfuerzo bajo, sin respaldo. Costo: **USD 0.0078** (tope USD 0.50).
+Modo: **real**, modelo `claude-haiku-5-5`, esfuerzo bajo, sin respaldo. Costo: **USD 0.0086** (tope USD 0.50).
 
 **Acierto: 30 de 30 (100 %).**
 
@@ -35,7 +35,7 @@ Modo: **real**, modelo `claude-haiku-5-5`, esfuerzo bajo, sin respaldo. Costo: *
 | 19 | Laura | ver las tareas que ya mandé | mis-tareas | mis-tareas | sí |
 | 20 | Laura | una pregunta salió mal, cómo la reporto | algo-no-anduvo o reportar-un-problema | algo-no-anduvo | sí |
 | 21 | Martín | subir el programa de la cátedra en PDF | subir-programa o cargar-el-programa | subir-programa | sí |
-| 22 | Martín | cómo hago un diagnóstico para los alumnos antes de arrancar la cursada | diagnostico | armar-tarea | sí |
+| 22 | Martín | cómo hago un diagnóstico para los alumnos antes de arrancar la cursada | diagnostico | diagnostico | sí |
 | 23 | Martín | mandar una práctica distinta a cada alumno según el diagnóstico | repartir-la-practica | repartir-la-practica | sí |
 | 24 | Martín | el área de la materia está mal, cómo la cambio | el-area-de-la-materia | el-area-de-la-materia | sí |
 | 25 | Martín | cargar la unidad 3 con sus temas | cargar-temario o cargar-el-programa | cargar-temario | sí |

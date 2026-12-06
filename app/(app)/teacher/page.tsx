@@ -5,6 +5,7 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 import { PrimerosPasos } from '@/components/docente/primeros-pasos'
+import { AccionesDeLaDemo, DemoGuiada } from '@/components/docente/demo-guiada'
 import { cupoGratis as cupoGratisPorDefecto } from '@/lib/planes'
 import { EstaSemana } from '@/components/docente/esta-semana'
 import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
@@ -124,7 +125,7 @@ export default function TeacherPage() {
       <AvisoDePrueba plan={planDatos?.plan} onArranco={recargarPlan} />
       <ContadorDelPlan datos={planDatos} />
       <EstadoDelPlan datos={planDatos} />
-      <AvisoDeEjemplo />
+      <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
       {/* AC1: «Cómo das clases» (?comoDasClases=1) y el muro desde la campanita (?muro=1). */}
       <ComoDasClases
         actual={planDatos?.plan.modalidad ?? null}
@@ -174,6 +175,8 @@ export default function TeacherPage() {
             />
           </div>
           <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
+          {/* AN2: la demo guiada (se ofrece la primera vez), debajo de los accesos. */}
+          <DemoGuiada />
           {/* Lo urgente, la semana y Recomendar quedan debajo del pliegue. */}
           <InicioDelDocente
             tareas={teacherQuizzes}

@@ -85,3 +85,21 @@ describe('ComoHago (AN5)', () => {
     expect(f).not.toHaveBeenCalled()
   })
 })
+
+describe('ComoHago · pantalla chica (AN5b)', () => {
+  it('el campo ocupa todo el ancho en el celular, es alto y no usa opacidad', () => {
+    render(<ComoHago />)
+    const campo = screen.getByLabelText(T.etiqueta)
+    expect(campo.className).toContain('w-full')
+    expect(campo.className).toContain('sm:flex-1')
+    expect(campo.className).toContain('h-12')
+    expect(campo.className).not.toContain('opacity')
+    expect(campo.className).not.toMatch(/(^|\s)flex-1/)
+  })
+  it('«Mostrame dónde» con acción con previa guarda el aviso en el recorrido', async () => {
+    red(200, { respuesta: 'Tocá «Mandar a mi grupo».', accion: 'mandar-tarea', articulo: null, sabe: true })
+    await preguntar()
+    fireEvent.click(await screen.findByRole('button', { name: T.mostrarDonde }))
+    expect(leerRecorrido(almacenDeSesion())?.pasos[0].sinObjetivo?.texto).toMatch(/primero armá una/)
+  })
+})

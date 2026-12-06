@@ -22,6 +22,13 @@ export interface AccionDeAyuda {
   titulo: string
   /** Lo que dice el globo del recorrido. */
   texto: string
+  /** Lo que dice el botón o la pestaña tal como se ve en pantalla: la respuesta lo cita. */
+  boton: string
+  /**
+   * Algo que tiene que existir antes para que el botón aparezca (otra acción del índice). Si el botón no
+   * está, el recorrido lo dice con `aviso` y ofrece ir a esa acción.
+   */
+  previa?: { id: string; aviso: string }
   /** Maneras de decirlo (la docente escribe como habla). */
   sinonimos: readonly string[]
 }
@@ -29,6 +36,7 @@ export interface AccionDeAyuda {
 export const ACCIONES: readonly AccionDeAyuda[] = [
   {
     id: 'cargar-temario',
+    boton: '«Crear materia»',
     ruta: '/teacher?seccion=materias',
     objetivo: 'temario',
     titulo: 'Crear mi materia y cargar el temario',
@@ -37,6 +45,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'subir-programa',
+    boton: '«Crear materia»',
     ruta: '/teacher?seccion=materias',
     objetivo: 'temario',
     titulo: 'Subir el programa de la materia (PDF o foto)',
@@ -45,6 +54,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'agregar-alumno',
+    boton: '«+ Alumno»',
+    previa: { id: 'cargar-temario', aviso: 'Primero cargá tu temario (paso 1). Cuando lo tengas, acá aparece el botón para agregar a tu alumno.' },
     ruta: '/teacher?seccion=alumnos&vista=alumnos',
     objetivo: 'alumno',
     titulo: 'Agregar un alumno',
@@ -53,6 +64,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'ver-ficha',
+    boton: 'el nombre del alumno',
+    previa: { id: 'agregar-alumno', aviso: 'Todavía no tenés alumnos: primero agregá uno.' },
     ruta: '/teacher?seccion=alumnos&vista=alumnos',
     objetivo: 'ficha',
     titulo: 'Ver cómo le va a un alumno (su ficha)',
@@ -61,6 +74,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'informe-familia',
+    boton: '«Compartir informe» (dentro de la ficha del alumno)',
+    previa: { id: 'agregar-alumno', aviso: 'Todavía no tenés alumnos: primero agregá uno.' },
     ruta: '/teacher?seccion=alumnos&vista=alumnos',
     objetivo: 'ficha',
     titulo: 'Mandarle un informe a la familia',
@@ -69,6 +84,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'crear-grupo',
+    boton: '«Crear grupo»',
+    previa: { id: 'cargar-temario', aviso: 'Un grupo trabaja con una materia: primero creá una.' },
     ruta: '/teacher?seccion=alumnos&vista=grupos',
     objetivo: 'crear-grupo',
     titulo: 'Crear un grupo o curso',
@@ -77,6 +94,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'mis-tareas',
+    boton: '«Guardadas»',
     ruta: '/teacher?seccion=tareas',
     objetivo: 'tareas-guardadas',
     titulo: 'Ver mis tareas guardadas',
@@ -85,6 +103,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'armar-tarea',
+    boton: '«Armar»',
     ruta: '/teacher?seccion=tareas',
     objetivo: 'tareas-armar',
     titulo: 'Armar una tarea nueva',
@@ -93,6 +112,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'generar-cuestionario',
+    boton: '«Generar cuestionario»',
+    previa: { id: 'cargar-temario', aviso: 'Primero cargá tu temario y marcá algunos temas: recién ahí aparece el botón.' },
     ruta: '/teacher?seccion=tareas&armar=1',
     objetivo: 'cuestionario',
     titulo: 'Generar las preguntas de un cuestionario',
@@ -101,6 +122,8 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'mandar-tarea',
+    boton: '«Mandar a mi grupo»',
+    previa: { id: 'armar-tarea', aviso: 'Todavía no tenés tareas guardadas: primero armá una.' },
     ruta: '/teacher?seccion=tareas',
     objetivo: 'asignar',
     titulo: 'Mandar una tarea a un grupo',
@@ -109,6 +132,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
   },
   {
     id: 'algo-no-anduvo',
+    boton: '«Algo no anduvo»',
     ruta: '/teacher',
     objetivo: 'reportar',
     titulo: 'Avisarnos que algo no anduvo',
@@ -123,9 +147,18 @@ export function accionPorId(id: string | null | undefined): AccionDeAyuda | null
   return ACCIONES.find((a) => a.id === id) ?? null
 }
 
-/** El paso del recorrido de AM7 para una acción. */
-export function pasoDeLaAccion(accion: AccionDeAyuda): PasoDelRecorrido {
-  return { ruta: accion.ruta, objetivo: accion.objetivo, texto: accion.texto }
+/**
+ * El paso del recorrido de AM7 para una acción. Si la acción depende de otra (`previa`), el paso trae qué
+ * decir cuando el botón no está (cuenta vacía) y un botón que lleva al paso previo.
+ */
+export function pasoDeLaAccion(accion: AccionDeAyuda, conPrevia = true): PasoDelRecorrido {
+  const base: PasoDelRecorrido = { ruta: accion.ruta, objetivo: accion.objetivo, texto: accion.texto }
+  const previa = conPrevia && accion.previa ? accionPorId(accion.previa.id) : null
+  if (!accion.previa || !previa) return base
+  return {
+    ...base,
+    sinObjetivo: { texto: accion.previa.aviso, accion: { texto: `Ir a: ${previa.titulo}`, paso: pasoDeLaAccion(previa, false) } },
+  }
 }
 
 export interface ArticuloDeAyuda {
@@ -140,7 +173,7 @@ export function articulosDeAyuda(guias: readonly GuiaLeida[]): ArticuloDeAyuda[]
 
 /** El índice como lo lee la IA: una línea por acción y por artículo. */
 export function indiceEnTexto(acciones: readonly AccionDeAyuda[], articulos: readonly ArticuloDeAyuda[]): string {
-  const a = acciones.map((x) => `- ${x.id}: ${x.titulo} (también: ${x.sinonimos.join(', ')})`)
+  const a = acciones.map((x) => `- ${x.id}: ${x.titulo} (botón: ${x.boton}; también: ${x.sinonimos.join(', ')})`)
   const g = articulos.map((x) => `- ${x.slug}: ${x.titulo}. ${x.resumen}`)
   return `ACCIONES (botones que se pueden mostrar):\n${a.join('\n')}\n\nARTÍCULOS DE LA AYUDA:\n${g.join('\n') || '(ninguno)'}`
 }
