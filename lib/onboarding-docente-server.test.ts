@@ -6,31 +6,25 @@ vi.mock('@/lib/classrooms-server', () => ({ createUniqueJoinCode: vi.fn() }))
 
 import { leerOnboardingDocente } from './onboarding-docente-server'
 
-const consulta = (fragmento: string) =>
-  sqlMock.mock.calls.map(([p]) => (p as TemplateStringsArray).join('?')).find((q) => q.includes(fragmento)) ?? ''
+const consultas: string[] = []
 
 beforeEach(() => {
   vi.clearAllMocks()
+  consultas.length = 0
   sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
     const q = partes.join('?')
-    if (q.includes('FROM teacher_programs') && q.includes('SELECT id, units')) return [{ id: 1, units: [{ topics: [{}, {}] }] }]
+    consultas.push(q)
+    if (q.includes('FROM teacher_programs') && q.includes('units')) return []
+    if (q.includes('FROM classrooms c')) return []
+    if (q.includes('FROM teacher_quizzes q')) return [{ total: 0 }]
     return []
   })
 })
 
-describe('leerOnboardingDocente · la materia de ejemplo (AM7b)', () => {
-  it('la materia de ejemplo cuenta para el paso 1: la consulta no la excluye, pero sí la personal', async () => {
-    const estado = await leerOnboardingDocente('docente')
-    const q = consulta('SELECT id, units')
-    expect(q).toContain("'personal'")
-    expect(q).not.toMatch(/->> 'ejemplo'/)
-    expect(estado.hechos.temario).toBe(true)
-  })
-
-  it('no arrastra a los pasos 2 a 5: grupos y cuestionarios de ejemplo siguen afuera', async () => {
-    const estado = await leerOnboardingDocente('docente')
-    expect(consulta('FROM classrooms c')).toContain("'ejemplo'")
-    expect(consulta('FROM teacher_quizzes q')).toContain("'ejemplo'")
-    expect(estado.hechos).toMatchObject({ alumno: false, cuestionario: false, asignar: false, ficha: false })
+describe('«Tus primeros pasos» · paso 3 (AM5)', () => {
+  it('la cuenta de tareas aprobadas deja afuera los borradores (y anda sin la 058: to_jsonb da NULL)', async () => {
+    await leerOnboardingDocente('doc')
+    const cuenta = consultas.find((q) => q.includes('FROM teacher_quizzes q'))!
+    expect(cuenta).toContain("COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false")
   })
 })

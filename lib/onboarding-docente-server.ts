@@ -34,6 +34,8 @@ export async function leerOnboardingDocente(teacherId: string): Promise<Onboardi
     sql`
       SELECT COUNT(*)::int AS total FROM teacher_quizzes q
       WHERE q.user_id = ${teacherId} AND COALESCE(q.status, '') <> 'pending_share'
+        -- AM5: un borrador todavía no cuenta como «Generar y revisar»: cuenta al guardarlo (sin la 058, to_jsonb da NULL).
+        AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
         AND NOT EXISTS (SELECT 1 FROM teacher_programs p WHERE p.id = q.teacher_program_id AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false))
     ` as unknown as Promise<{ total: number }[]>,
   ])
