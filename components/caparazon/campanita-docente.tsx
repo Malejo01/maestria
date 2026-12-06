@@ -9,5 +9,5 @@ import { AVISOS_DOCENTE as T } from '@/lib/textos'
  * (components/sistema/campanita.tsx y aviso-item.tsx). No hay correo ni push.
  */
 export function CampanitaDocente() {
-  return <Campanita endpoint="/api/teacher/avisos" vacio={T.vacio} vacioDetalle={T.vacioDetalle} />
+  return <Campanita endpoint="/api/teacher/avisos" vacio={T.vacio} vacioDetalle={T.vacioDetalle} vacioAccion={T.vacioAccion} />
 }

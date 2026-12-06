@@ -11,6 +11,7 @@ import { UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
 import { ConfirmarQuitar } from '@/components/docente/quitar-alumnos'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
@@ -235,6 +236,20 @@ export function FichaAlumno({ userId }: { userId: string }) {
         />
       )}
 
+      {/* AN4 · Sin ninguna actividad, una sola explicación y un solo paso en vez de tres secciones vacías. */}
+      {ficha.temas.length === 0 && ficha.errores.length === 0 && ficha.intentos.length === 0 ? (
+        <EstadoVacio
+          data-ficha-vacia
+          titulo={T.sinActividad.titulo}
+          detalle={T.sinActividad.detalle}
+          accion={
+            <Boton asChild>
+              <Link href={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}>{T.sinActividad.accion}</Link>
+            </Boton>
+          }
+        />
+      ) : (
+      <>
       <section className={TARJETA} aria-labelledby="ficha-temas">
         <h2 id="ficha-temas" className="titulo-m text-texto">
           {T.temas.titulo}
@@ -314,6 +329,8 @@ export function FichaAlumno({ userId }: { userId: string }) {
           </Desplazable>
         )}
       </section>
+      </>
+      )}
 
       {/* J1: quitar es reversible y va al final, lejos de la acción principal. */}
       <div>
