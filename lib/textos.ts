@@ -383,6 +383,27 @@ export const ESTA_SEMANA = {
   queCargamos: 'la semana de tus alumnos',
 } as const
 
+/** AN0 · Encontrar a un alumno: filtros de la lista y buscador por nombre. */
+export const BUSCAR_ALUMNO = {
+  particular: 'Particular',
+  particulares: 'Particulares',
+  filtro: {
+    etiqueta: 'Mostrar',
+    todos: 'Todos',
+    particulares: 'Particulares',
+    /** Los chips de grupo llevan «Materia · Grupo». */
+    sinResultados: 'Ningún alumno en este filtro.',
+  },
+  buscador: {
+    etiqueta: 'Buscar alumno',
+    placeholder: 'Buscar un alumno por nombre',
+    lista: 'Alumnos encontrados',
+    ninguno: 'No encontramos a nadie con ese nombre.',
+    cantidad: (n: number) => (n === 1 ? '1 alumno encontrado' : `${n} alumnos encontrados`),
+    todaviaNoEntro: 'Todavía no entró',
+  },
+}
+
 export const MIS_ALUMNOS = {
   /** P5: en la barra, mientras el docente no tenga una materia. */
   crearMateriaPrimero: 'Primero creá una materia',
