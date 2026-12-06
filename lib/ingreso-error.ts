@@ -9,7 +9,6 @@ export function textoDeErrorDeIngreso(codigo: string | null | undefined): string
   if (!codigo) return undefined
   switch (codigo) {
     case 'OAuthAccountNotLinked':
-    case 'EmailSignin':
       return INGRESO.errores.cuentaDistinta
     case 'AccessDenied':
       return INGRESO.errores.sinPermiso
