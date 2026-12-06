@@ -328,6 +328,7 @@ const PROMPTS_AL_ALUMNO = [
 
 /** Prompts de IA para el docente (se revisa que no tuteen). */
 const PROMPTS_AL_DOCENTE = [
+  'lib/como-hago-ia.ts',
   'lib/corregir-tipos-server.ts',
   'lib/corregir-tipos.ts',
   'lib/dividir-parrafo-server.ts',
