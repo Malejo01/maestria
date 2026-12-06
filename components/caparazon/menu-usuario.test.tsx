@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useSession } from 'next-auth/react'
 import { MenuUsuario } from './menu-usuario'
+import { EVENTO_PRIMEROS_PASOS, leerMarcas } from '@/lib/onboarding-docente'
 
 /**
  * E1 (16/11/2026): cambiar el rol desde el menú de la cuenta se tiene que
@@ -188,5 +189,34 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
   it('el admin no ve «Mi plan» (no tiene plan)', async () => {
     await abrir({ rol: 'DOCENTE', esAdmin: true })
     expect(item(/^Mi plan/)).toBeNull()
+  })
+
+  describe('«Tus primeros pasos» (AM7)', () => {
+    beforeEach(() => window.localStorage.clear())
+
+    it('el docente lo ve y, al tocarlo, reabre la lista cerrada y avisa a la pantalla', async () => {
+      window.localStorage.setItem('maestria-primeros-pasos', JSON.stringify({ cerrado: true, vistaIncompleta: true, felicitado: false }))
+      const avisos = vi.fn()
+      window.addEventListener(EVENTO_PRIMEROS_PASOS, avisos)
+      await abrir({ rol: 'DOCENTE' })
+      const entrada = item(/^Tus primeros pasos/)
+      expect(entrada?.getAttribute('href')).toBe('/teacher')
+      await userEvent.setup().click(entrada!)
+      expect(leerMarcas(window.localStorage).cerrado).toBe(false)
+      expect(avisos).toHaveBeenCalled()
+      window.removeEventListener(EVENTO_PRIMEROS_PASOS, avisos)
+    })
+
+    it('no está para el alumno, en la vista previa, ni después de la felicitación', async () => {
+      await abrir({ rol: 'ALUMNO' })
+      expect(item(/^Tus primeros pasos/)).toBeNull()
+      cleanup()
+      await abrir({ rol: 'DOCENTE', vistaPrevia: true })
+      expect(item(/^Tus primeros pasos/)).toBeNull()
+      cleanup()
+      window.localStorage.setItem('maestria-primeros-pasos', JSON.stringify({ cerrado: false, vistaIncompleta: true, felicitado: true }))
+      await abrir({ rol: 'DOCENTE' })
+      expect(item(/^Tus primeros pasos/)).toBeNull()
+    })
   })
 })

@@ -222,6 +222,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               </p>
               <Boton
                 variante="secundario"
+                data-recorrido="temario"
                 className="relative z-10 mt-1 w-full"
                 onClick={(event) => {
                   event.stopPropagation()
@@ -258,7 +259,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         {teacherSection === 'materias' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => setShowCreateWizard(true)} className="rounded-xl font-bold">
+              <Button onClick={() => setShowCreateWizard(true)} className="rounded-xl font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : undefined}>
                 <Plus className="w-4 h-4 mr-2" />
                 {MIS_MATERIAS.crearMateria}
               </Button>

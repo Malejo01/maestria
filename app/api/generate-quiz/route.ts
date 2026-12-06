@@ -30,6 +30,11 @@ import { acotarPedidoDelInvitado, mensajeDeRechazo, permisoDePracticaDelInvitado
 import { gruposDelInvitado } from '@/lib/practica-invitado-server'
 import { temasPedidosAbiertos } from '@/lib/practica-temas'
 import { temasAbiertosParaElAlumno } from '@/lib/practica-temas-server'
+import { codificarEvento, pideStream, TIPO_NDJSON, type EventoDeGeneracion } from '@/lib/stream-generacion'
+import { avisosVigentes, frasesDeAvisos } from '@/lib/tipos-garantizados'
+import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
+import { TIPOS_PEDIDOS } from '@/lib/textos'
+import type { Question } from '@/lib/types'
 
 export async function POST(req: Request) {
   const body = await req.json()
@@ -167,6 +172,12 @@ export async function POST(req: Request) {
     },
   }
 
+  // AM1: con `Accept: application/x-ndjson` la respuesta es un stream (lib/stream-generacion.ts).
+  // Todo lo de arriba (400/402/403/409 y el guard) ya respondió JSON como siempre.
+  if (pideStream(req.headers)) {
+    return respuestaEnVivo({ params, guard, collectUsage, observar, usageParts, cuentas, autodidacta, signal: req.signal })
+  }
+
   try {
     const result = await generateQuiz(params, collectUsage, observar, { alRespaldo: guard.alRespaldo })
     await guard.anotarGeneracion?.(cuentas)
@@ -217,6 +228,108 @@ export async function POST(req: Request) {
       { status: 502 }
     )
   }
+}
+
+/**
+ * AM1 · La generación en streaming: una línea JSON por evento (contrato en
+ * lib/stream-generacion.ts). Los lotes corren en paralelo y cada pregunta sale
+ * apenas queda validada. El uso de IA se cierra igual que en la respuesta de
+ * siempre: una sola fila con lo sumado de todos los lotes.
+ */
+function respuestaEnVivo(ctx: {
+  params: QuizRequestParams
+  guard: Extract<Awaited<ReturnType<typeof guardAiCall>>, { ok: true }>
+  collectUsage: (usage: AiSdkUsage | undefined) => void
+  observar: Parameters<typeof generateQuiz>[2]
+  usageParts: (AiSdkUsage | undefined)[]
+  cuentas: { crudas: number; descartadas: number }
+  autodidacta: { userId: string; programId: number; tipo: TipoDeResultado } | null
+  /** El pedido del navegador: si se va, no se piden más lotes. */
+  signal?: AbortSignal
+}) {
+  const { params, guard, usageParts, cuentas, autodidacta } = ctx
+  const corte = new AbortController()
+  ctx.signal?.addEventListener('abort', () => corte.abort(), { once: true })
+  const codificador = new TextEncoder()
+  let cerrado = false
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const enviar = (evento: EventoDeGeneracion) => {
+        if (cerrado) return
+        try {
+          controller.enqueue(codificador.encode(codificarEvento(evento)))
+        } catch {
+          // El navegador cortó: se sigue hasta cerrar el uso, sin escribir más.
+          cerrado = true
+        }
+      }
+      let recibidas = 0
+      // finish ya se llamó (bien o mal): el catch no cierra la fila dos veces.
+      let finishIntentado = false
+      let finishOk = false
+      enviar({ tipo: 'inicio', total: params.questionCount })
+      try {
+        const result = await generateQuiz(params, ctx.collectUsage, ctx.observar, {
+          alRespaldo: guard.alRespaldo,
+          signal: corte.signal,
+          enVivo: {
+            alPregunta: ({ id, indice, pregunta }) => {
+              recibidas++
+              enviar({ tipo: 'pregunta', id, indice, pregunta: pregunta as unknown as Question })
+            },
+            alAviso: (mensaje) => enviar({ tipo: 'aviso', mensaje }),
+          },
+        })
+        await guard.anotarGeneracion?.(cuentas)
+        finishIntentado = true
+        await guard.finish(sumUsage(...usageParts))
+        finishOk = true
+        if (!result.ok) {
+          enviar({ tipo: 'error', mensaje: result.message, status: 409 })
+        } else {
+          if (autodidacta) await registrarUso(autodidacta.userId, autodidacta.programId, autodidacta.tipo)
+          const frases = frasesDeAvisos(avisosVigentes(result.avisosDeTipos ?? [], result.questions), (t) => ETIQUETA_DE_TIPO[t], TIPOS_PEDIDOS)
+          for (const mensaje of frases) enviar({ tipo: 'aviso', mensaje })
+          enviar({ tipo: 'fin', recibidas, faltan: result.faltan ?? Math.max(0, params.questionCount - recibidas) })
+        }
+      } catch (error) {
+        if (!finishOk) {
+          // Si se gastó algo antes de romperse, se cierra con lo gastado; si no, la fila queda fallida.
+          if (!finishIntentado && usageParts.some(Boolean)) {
+            try {
+              await guard.finish(sumUsage(...usageParts))
+            } catch {
+              await guard.fail()
+            }
+          } else {
+            await guard.fail()
+          }
+        }
+        captureRouteFailure(error, { endpoint: '/api/generate-quiz', status: 500, operation: 'generate_quiz_stream' })
+        enviar({ tipo: 'error', mensaje: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.', status: 502 })
+      } finally {
+        cerrado = true
+        try {
+          controller.close()
+        } catch {
+          // Ya estaba cerrado.
+        }
+      }
+    },
+    cancel() {
+      cerrado = true
+      corte.abort()
+    },
+  })
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': `${TIPO_NDJSON}; charset=utf-8`,
+      'Cache-Control': 'no-store, no-transform',
+      'X-Accel-Buffering': 'no',
+    },
+  })
 }
 
 /**

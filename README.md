@@ -22,7 +22,7 @@ MaestrIA es una plataforma web de generación y gestión de cuestionarios educat
 1. **Onboarding**: elige nivel/grado (persistido en `users.nivel/grado` y cacheado en el JWT) — no se le vuelve a preguntar en sesiones futuras.
 2. **Practicar** (`/practicar`): elige materia/tema y genera un cuestionario on-demand vía IA, adaptado a su nivel y dificultad.
 3. **Aulas** (`/aulas`, `/aula/[codigo]`): se une a un aula de un docente con un código, ve cuestionarios asignados con ventana de disponibilidad (`opensAt`/`dueAt`) y límite de intentos, y puede entrar **como invitado** (sin cuenta Google) tipeando solo un nombre.
-4. **Historial** (`/history`): ve intentos pasados, dominio de temas (`topic_mastery`), racha de días (`streak`) y "puntos débiles" (`weak_points`) detectados automáticamente.
+4. **Historial** (`/history`): ve intentos pasados, dominio de temas (derivado de `quiz_attempts`; `topic_mastery` se retiró en AM12), racha de días (`streak`) y "puntos débiles" (`weak_points`) detectados automáticamente.
 5. **Tips** (`/tips`): consejos personalizados generados por IA a partir de errores recurrentes (misconceptions) detectados en sus intentos.
 
 ### DOCENTE
@@ -54,7 +54,7 @@ Evita que un alumno reciba el mismo ejercicio disfrazado de otro tipo o redacci�
 Migraciones SQL numeradas en `scripts/`, aplicadas manualmente vía runners TS. Tablas principales:
 - `users`, `accounts` — identidad (NextAuth + rol ALUMNO/DOCENTE + nivel/grado persistido).
 - `quiz_attempts`, `quiz_answers` — historial de intentos y respuestas (con `question_type` + `answer_payload` polimórfico desde la migración 013).
-- `topic_mastery`, `student_misconceptions`, `student_tips` — seguimiento de progreso y tips generados.
+- `student_misconceptions`, `student_tips` — seguimiento de progreso y tips generados.
 - `curriculum` — currículum oficial precargado (actualmente jurisdicción Salta, desacoplado vía `DEFAULT_JURISDICTION`).
 - `subjects` — registro de metadata (ícono/color) tanto para materias curriculares como creadas libremente por docentes.
 - `teacher_programs` — programas de materia de cada docente (unidades/temas, perfil pedagógico, nivel/grado/jurisdicción).

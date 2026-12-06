@@ -42,7 +42,7 @@ describe('plantillas de mail al docente', () => {
 
   it('«Tu alumno practicó» dice quién, qué tema y cuánto', () => {
     const m = armarMail(CASOS[3], { urlDeBaja: BAJA })
-    expect(m.asunto).toBe('Juan practicó funciones')
+    expect(m.asunto).toBe('Tu alumno respondió: Juan, funciones')
     expect(m.texto).toContain('Juan practicó funciones: 7 de 10.')
     expect(m.texto).toContain('Le cuesta la pendiente.')
     expect(m.texto).toContain('otros 2 alumnos')
@@ -73,18 +73,18 @@ describe('plantillas de mail al docente', () => {
 
   it('«Tu alumno practicó» sin tema o sin total no inventa datos', () => {
     const sinTema = armarMail({ tipo: 'practico', nombre: 'Ana', urlDelBoton: BOTON, alumno: 'Juan', tema: '', aciertos: 0, total: 0 }, { urlDeBaja: BAJA })
-    expect(sinTema.asunto).toBe('Juan practicó en MaestrIA')
+    expect(sinTema.asunto).toBe('Tu alumno respondió: Juan')
     expect(sinTema.texto).toContain('Juan practicó en MaestrIA.')
     expect(sinTema.texto).not.toMatch(/0 de 0|: 0 de/)
     const sinNada = armarMail({ tipo: 'practico', nombre: null, urlDelBoton: BOTON, alumno: 'Juan', aciertos: 0, total: 0 }, { urlDeBaja: BAJA })
-    expect(sinNada.asunto).toBe('Juan practicó en MaestrIA')
+    expect(sinNada.asunto).toBe('Tu alumno respondió: Juan')
   })
 
   it('«Tu alumno practicó»: «Le cuesta X» va en su línea destacada y «Entrá para ver cómo le fue» no se repite', () => {
     const m = armarMail(CASOS[3], { urlDeBaja: BAJA })
     expect(m.html).toContain('border-left:4px solid')
     expect(m.texto).not.toContain('Entrá para ver')
-    expect(m.texto.indexOf('Le cuesta la pendiente.')).toBeLessThan(m.texto.indexOf('Ver cómo le fue:'))
+    expect(m.texto.indexOf('Le cuesta la pendiente.')).toBeLessThan(m.texto.indexOf('Ver sus respuestas:'))
   })
 
   it('el semanal lleva el dato en el asunto', () => {
@@ -95,7 +95,7 @@ describe('plantillas de mail al docente', () => {
     expect(con({}).boton.texto).toBe('Ver el resumen')
     const sin = armarMail(CASOS[5], { urlDeBaja: BAJA })
     expect(sin.asunto).toBe('Esta semana nadie practicó')
-    expect(sin.texto).toContain('todavía no tienen grupo')
+    expect(sin.texto).toContain('todavía no tenés un grupo')
   })
 
   it('el WhatsApp del mail 2 va como texto con link wa.me, y sin número no hay línea', () => {

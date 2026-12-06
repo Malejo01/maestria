@@ -61,7 +61,8 @@ export interface AiGuardGranted {
    * cuanto ESA llamada termina (ok con sus tokens, o error). La fila de la request (la del principal)
    * se cierra en `finish` con lo que quede después de descontar lo del respaldo; si no quedó nada
    * (el principal nunca anduvo), queda en 'error'. Una request con varias llamadas (revancha) queda
-   * bien anotada aunque unas caigan al respaldo y otras no. Supone llamadas en serie, no en paralelo.
+   * bien anotada aunque unas caigan al respaldo y otras no. AM1: también vale en paralelo (los lotes de generateQuiz): cada llamada abre
+   * y cierra SU fila, y `finish` descuenta la suma de lo cerrado recién cuando terminaron todas (la ruta espera a todos los lotes).
    */
   alRespaldo?: AlRespaldo
 }

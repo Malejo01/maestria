@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { RevisarCuestionario, type RevisarCuestionarioProps } from './revisar-cuestionario'
+import type { Question } from '@/lib/types'
+
+afterEach(cleanup)
+
+const pregunta = (n: number): Question =>
+  ({ id: `q${n}`, type: 'true_false', question: `Enunciado ${n}`, correctAnswer: true, explanation: 'x', topic: 't', topicName: 'Tema' }) as Question
+
+function props(extra: Partial<RevisarCuestionarioProps> = {}): RevisarCuestionarioProps {
+  return {
+    titulo: 'Fotosíntesis',
+    total: 10,
+    estado: 'listo',
+    preguntas: [1, 2, 3].map((n) => ({ id: `q${n}`, indice: n, pregunta: pregunta(n) })),
+    onEditar: vi.fn(),
+    onRehacer: vi.fn(),
+    onBorrar: vi.fn(),
+    onAgregar: vi.fn(),
+    onCompletarFaltantes: vi.fn(),
+    onGuardar: vi.fn(),
+    guardando: false,
+    ...extra,
+  }
+}
+
+describe('RevisarCuestionario', () => {
+  it('dice «Revisá tu cuestionario (10)» y cada pregunta trae Editar, Rehacer y Borrar', () => {
+    render(<RevisarCuestionario {...props()} />)
+    expect(screen.getByRole('heading', { name: 'Revisá tu cuestionario (10)' })).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /^Editar la pregunta/ })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: /^Rehacer la pregunta/ })).toHaveLength(3)
+    expect(screen.getAllByRole('button', { name: /^Borrar la pregunta/ })).toHaveLength(3)
+  })
+
+  it('las acciones llaman con el id estable de la pregunta', () => {
+    const p = props()
+    render(<RevisarCuestionario {...p} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Rehacer la pregunta 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 3' }))
+    expect(p.onRehacer).toHaveBeenCalledWith('q2')
+    expect(p.onBorrar).toHaveBeenCalledWith('q3')
+  })
+
+  it('generando: las que faltan son esqueletos con «Armando la pregunta 4 de 10…» y se puede editar una que ya llegó', () => {
+    const p = props({ estado: 'generando' })
+    const { container } = render(<RevisarCuestionario {...p} />)
+    expect(container.querySelectorAll('[data-esqueleto]')).toHaveLength(7)
+    expect(screen.getByText('Armando la pregunta 4 de 10…')).toBeTruthy()
+    expect(screen.getByText('Armando la pregunta 10 de 10…')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    expect(screen.getByRole('button', { name: 'Aplicar cambios' })).toBeTruthy()
+  })
+
+  it('editar aplica con el id y la pregunta cambiada', () => {
+    const p = props()
+    render(<RevisarCuestionario {...p} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Editar la pregunta 1' }))
+    fireEvent.change(screen.getByDisplayValue('Enunciado 1'), { target: { value: 'Otro enunciado' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios' }))
+    expect(p.onEditar).toHaveBeenCalledTimes(1)
+    const [id, q] = (p.onEditar as ReturnType<typeof vi.fn>).mock.calls[0]
+    expect(id).toBe('q1')
+    expect((q as Question).question).toBe('Otro enunciado')
+  })
+
+  it('sin esqueletos cuando no está generando', () => {
+    const { container } = render(<RevisarCuestionario {...props({ estado: 'listo' })} />)
+    expect(container.querySelectorAll('[data-esqueleto]')).toHaveLength(0)
+  })
+
+  it('«Completar las que faltan» sólo con cortado', () => {
+    const cortado = props({ estado: 'cortado' })
+    const { unmount } = render(<RevisarCuestionario {...cortado} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Completar las que faltan' }))
+    expect(cortado.onCompletarFaltantes).toHaveBeenCalled()
+    unmount()
+
+    for (const estado of ['generando', 'listo', 'error'] as const) {
+      const { unmount: sacar } = render(<RevisarCuestionario {...props({ estado })} />)
+      expect(screen.queryByRole('button', { name: 'Completar las que faltan' })).toBeNull()
+      sacar()
+    }
+  })
+
+  it('un solo botón principal: «Listo: guardar»; las acciones de después todavía no están', () => {
+    const p = props()
+    render(<RevisarCuestionario {...p} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
+    expect(p.onGuardar).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Asignar a un grupo' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Probarlo yo' })).toBeNull()
+    expect(screen.getByRole('button', { name: '+ Agregar otra pregunta' })).toBeTruthy()
+  })
+
+  it('guardando: el botón se deshabilita', () => {
+    render(<RevisarCuestionario {...props({ guardando: true })} />)
+    expect((screen.getByRole('button', { name: 'Guardando…' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('después de guardar aparecen Asignar, Compartir y Probarlo yo, y se va «Listo: guardar»', () => {
+    const despuesDeGuardar = { onAsignar: vi.fn(), onCompartir: vi.fn(), onProbar: vi.fn() }
+    render(<RevisarCuestionario {...props({ despuesDeGuardar })} />)
+    expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Asignar a un grupo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Compartir' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Probarlo yo' }))
+    expect(despuesDeGuardar.onAsignar).toHaveBeenCalled()
+    expect(despuesDeGuardar.onCompartir).toHaveBeenCalled()
+    expect(despuesDeGuardar.onProbar).toHaveBeenCalled()
+  })
+})

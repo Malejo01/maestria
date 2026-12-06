@@ -746,6 +746,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
           )}
           <Button
             onClick={() => setShowModeDialog(true)}
+            data-recorrido="cuestionario"
             disabled={isLoading || selectedTopics.length === 0}
             className={cn(
               'w-full h-16 text-lg font-bold gap-3 rounded-2xl transition-all duration-300',
@@ -772,6 +773,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         open={showModeDialog}
         onOpenChange={setShowModeDialog}
         onSelectMode={handleStartQuiz}
+        rol={userProfile?.role === 'DOCENTE' ? 'docente' : 'alumno'}
         area={areaDeLaMateria}
         isLoading={isLoading}
         title="Empezar cuestionario"
