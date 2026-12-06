@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
@@ -52,6 +52,20 @@ function Selector({ etiqueta, valor, opciones, onCambiar }: { etiqueta: string; 
         ))}
       </select>
     </label>
+  )
+}
+
+/** A partir de 640 px los filtros se ven siempre; en el celular van en un «Filtros» cerrado. */
+function useAncho() {
+  return useSyncExternalStore(
+    (avisar) => {
+      if (typeof window.matchMedia !== 'function') return () => {}
+      const m = window.matchMedia('(min-width: 640px)')
+      m.addEventListener('change', avisar)
+      return () => m.removeEventListener('change', avisar)
+    },
+    () => (typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 640px)').matches : true),
+    () => true,
   )
 }
 
@@ -118,34 +132,53 @@ export function ListaDelBanco({
     setF((x) => ({ ...x, [k]: v }))
   }
   const facetas = datos?.facetas
+  const ancho = useAncho()
   const visibles = (datos?.preguntas ?? []).filter((p) => !fijos.temas?.length || fijos.temas.includes(p.tema))
+
+  const filtros = (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {!fijos.materia && (
+        <Selector etiqueta={T.filtros.materia} valor={f.materia} onCambiar={cambiar('materia')} opciones={(facetas?.materias ?? []).map((m) => ({ valor: String(m.id), texto: m.nombre }))} />
+      )}
+      <Selector etiqueta={T.filtros.unidad} valor={f.unidad} onCambiar={cambiar('unidad')} opciones={(facetas?.unidades ?? []).map((u) => ({ valor: u, texto: u }))} />
+      {!fijos.temas?.length && (
+        <Selector etiqueta={T.filtros.tema} valor={f.tema} onCambiar={cambiar('tema')} opciones={(facetas?.temas ?? []).map((t) => ({ valor: t, texto: t }))} />
+      )}
+      <Selector etiqueta={T.filtros.tipo} valor={f.tipo} onCambiar={cambiar('tipo')} opciones={(facetas?.tipos ?? []).map((t) => ({ valor: t, texto: ETIQUETA_DE_TIPO[t] ?? t }))} />
+      <Selector
+        etiqueta={T.filtros.valoracion}
+        valor={f.valoracion}
+        onCambiar={cambiar('valoracion')}
+        opciones={(['arriba', 'abajo', 'sin'] as Valoracion[]).map((v) => ({ valor: v, texto: T.valoraciones[v] }))}
+      />
+    </div>
+  )
 
   return (
     <div className="space-y-4" data-banco>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="block space-y-1 sm:col-span-2 lg:col-span-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="block min-w-0 flex-1 basis-60 space-y-1">
           <span className="nota font-semibold text-texto">{T.buscar}</span>
           <input className={CAMPO} value={f.texto} maxLength={100} onChange={(e) => cambiar('texto')(e.target.value)} type="search" />
         </label>
-        {!fijos.materia && (
-          <Selector etiqueta={T.filtros.materia} valor={f.materia} onCambiar={cambiar('materia')} opciones={(facetas?.materias ?? []).map((m) => ({ valor: String(m.id), texto: m.nombre }))} />
-        )}
-        <Selector etiqueta={T.filtros.unidad} valor={f.unidad} onCambiar={cambiar('unidad')} opciones={(facetas?.unidades ?? []).map((u) => ({ valor: u, texto: u }))} />
-        {!fijos.temas?.length && (
-          <Selector etiqueta={T.filtros.tema} valor={f.tema} onCambiar={cambiar('tema')} opciones={(facetas?.temas ?? []).map((t) => ({ valor: t, texto: t }))} />
-        )}
-        <Selector etiqueta={T.filtros.tipo} valor={f.tipo} onCambiar={cambiar('tipo')} opciones={(facetas?.tipos ?? []).map((t) => ({ valor: t, texto: ETIQUETA_DE_TIPO[t] ?? t }))} />
-        <Selector
-          etiqueta={T.filtros.valoracion}
-          valor={f.valoracion}
-          onCambiar={cambiar('valoracion')}
-          opciones={(['arriba', 'abajo', 'sin'] as Valoracion[]).map((v) => ({ valor: v, texto: T.valoraciones[v] }))}
-        />
-        <label className="cuerpo-s flex min-h-11 items-center gap-2 text-texto">
+        <label
+          className={cn(
+            'cuerpo-s inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-texto',
+            f.guardadas === '1' ? 'border-accion bg-accion-tenue' : 'border-borde-fuerte bg-superficie-tarjeta',
+          )}
+        >
           <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={f.guardadas === '1'} onChange={(e) => cambiar('guardadas')(e.target.checked ? '1' : '')} />
           {G.soloGuardadas}
         </label>
       </div>
+      {ancho ? (
+        filtros
+      ) : (
+        <details className="rounded-md border border-borde bg-superficie-tarjeta px-3" data-filtros-del-banco>
+          <summary className="cuerpo-s min-h-11 cursor-pointer py-3 font-semibold text-texto">{T.filtrosTitulo}</summary>
+          <div className="pb-3">{filtros}</div>
+        </details>
+      )}
 
       <p className="nota text-texto-suave" role="status">
         {cargando ? T.cargando : aviso || (datos ? T.resultados(visibles.length, fijos.temas?.length ? visibles.length : datos.total) : '')}

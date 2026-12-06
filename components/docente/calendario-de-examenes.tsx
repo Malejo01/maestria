@@ -14,7 +14,10 @@ import {
   armarEventos,
   armarMes,
   type CeldaDelMes,
+  fechaLarga as fechaLargaEs,
   fraseDeDias,
+  linkDeTarea,
+  resumirTemas,
   mesDe,
   mesesAdelante,
   type EventoDeExamen,
@@ -23,16 +26,16 @@ import {
 import { pedirJson } from '@/lib/pedir-json'
 import { leerPerfilGuardado, perfilEfectivo, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { hoyArgentino } from '@/lib/preparacion'
-import { CALENDARIO_DE_EXAMENES as T } from '@/lib/textos'
+import { CALENDARIO_DE_EXAMENES as T, NAVEGACION } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 type Agrupar = 'alumnos' | 'cursos'
 
-const linkDeTarea = (materiaId: number) => `/teacher?seccion=tareas&armar=1${materiaId > 0 ? `&materia=${materiaId}` : ''}`
 const fechaLarga = (fecha: string) => fecha.split('-').reverse().join('/')
 
 /** Una fecha de examen, con «faltan N días» y el camino a armar la práctica (no genera nada solo). */
 export function TarjetaDeExamen({ evento, curso }: { evento: EventoDeExamen; curso: boolean }) {
+  const flojos = resumirTemas(evento.flojos)
   return (
     <li className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-examen={evento.clave}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -45,14 +48,11 @@ export function TarjetaDeExamen({ evento, curso }: { evento: EventoDeExamen; cur
         {curso ? T.alumnos(evento.alumnos.length) : evento.materia || T.sinMateria}
         {curso && evento.alumnos.length <= 4 ? ` · ${evento.alumnos.join(', ')}` : ''}
       </p>
-      <p className="cuerpo-s text-texto">{evento.flojos.length > 0 ? T.flojea(evento.flojos.join(', ')) : T.sinFlojos}</p>
+      <p className="cuerpo-s text-texto">{flojos.visibles.length > 0 ? T.flojea(flojos.visibles.join(', '), flojos.resto) : T.sinFlojos}</p>
       <div>
-        <Link
-          href={linkDeTarea(evento.materiaId)}
-          className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline"
-        >
-          {T.mandar}
-        </Link>
+        <Boton variante="secundario" asChild>
+          <Link href={linkDeTarea(evento.materiaId, evento.flojos)}>{evento.flojos.length > 0 ? T.mandar : T.armarDeLaMateria}</Link>
+        </Boton>
       </div>
     </li>
   )
@@ -158,7 +158,7 @@ function MesDeExamenes({ eventos, hoy, curso }: { eventos: EventoDeExamen[]; hoy
                   data-fecha={celda.fecha}
                   tabIndex={celda.fecha === enfocable ? 0 : -1}
                   aria-selected={elegido === celda.fecha}
-                  aria-label={T.mes.celda(fechaLarga(celda.fecha), celda.eventos.length)}
+                  aria-label={T.mes.celda(fechaLargaEs(celda.fecha), celda.eventos.length)}
                   onFocus={() => setFoco(celda.fecha)}
                   onClick={() => elegir(celda)}
                   onKeyDown={(e) => alTeclear(e, celda)}
@@ -187,7 +187,7 @@ function MesDeExamenes({ eventos, hoy, curso }: { eventos: EventoDeExamen[]; hoy
 
       {elegido && delDia.length > 0 && (
         <Aparecer>
-          <section aria-label={T.mes.detalleDelDia(fechaLarga(elegido))} className="flex flex-col gap-2">
+          <section aria-label={T.mes.detalleDelDia(fechaLargaEs(elegido))} className="flex flex-col gap-2">
             <ListaDeExamenes eventos={delDia} curso={curso} />
           </section>
         </Aparecer>
@@ -233,6 +233,10 @@ export function CalendarioDeExamenes() {
 
   const perfilActual = perfilEfectivo(plan?.plan.modalidad ?? null, perfil)
   const grupo: Agrupar = agrupar ?? (perfilActual === 'alumnos' ? 'alumnos' : 'cursos')
+  const destinoDeVolver =
+    perfilActual === 'cursos'
+      ? { nombre: NAVEGACION.docente.grupos, href: '/teacher?seccion=alumnos&vista=grupos' }
+      : { nombre: NAVEGACION.docente.alumnos, href: '/teacher?seccion=alumnos&vista=alumnos' }
   const hoy = hoyArgentino()
   // El memo depende del día: una pestaña abierta de un día para otro recalcula los días que faltan.
   const eventos = useMemo(() => (alumnos ? armarEventos(alumnos, new Date()) : null), [alumnos, hoy]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -242,8 +246,8 @@ export function CalendarioDeExamenes() {
 
   return (
     <div className="flex flex-col gap-4">
-      <Link href="/teacher?seccion=alumnos" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline">
-        {T.volver}
+      <Link href={destinoDeVolver.href} className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline">
+        {T.volver(destinoDeVolver.nombre)}
       </Link>
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
@@ -280,7 +284,14 @@ export function CalendarioDeExamenes() {
           </div>
 
           {lista.length === 0 ? (
-            <EstadoVacio titulo={T.vacio} />
+            <EstadoVacio
+              titulo={T.vacio}
+              accion={
+                <Boton asChild>
+                  <Link href={destinoDeVolver.href}>{T.irA(destinoDeVolver.nombre)}</Link>
+                </Boton>
+              }
+            />
           ) : (
             <Aparecer key={`${vista}-${grupo}`}>
               {vista === 'lista' ? (

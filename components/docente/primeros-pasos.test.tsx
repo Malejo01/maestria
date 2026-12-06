@@ -32,6 +32,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** Deja correr los fetch simulados y los efectos con el reloj falso (sin esperar tiempo real). */
+const asentar = () => act(async () => { await vi.advanceTimersByTimeAsync(100) })
+
 const dibujar = (alMostrar?: (m: 'lista' | 'listo' | null) => void) => render(<PrimerosPasos refrescarCon={0} alMostrar={alMostrar} />)
 
 describe('PrimerosPasos (AM7)', () => {
@@ -80,9 +83,15 @@ describe('PrimerosPasos (AM7)', () => {
   it('avisa qué muestra: la lista', async () => {
     red({})
     const avisar = vi.fn()
-    dibujar(avisar)
-    await screen.findByText(T.progreso(0, 5))
-    expect(avisar).toHaveBeenLastCalledWith('lista')
+    vi.useFakeTimers()
+    try {
+      dibujar(avisar)
+      await asentar()
+      expect(screen.getByText(T.progreso(0, 5))).toBeTruthy()
+      expect(avisar).toHaveBeenLastCalledWith('lista')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('se puede cerrar: dice dónde retomarla, y el menú la vuelve a abrir', async () => {
@@ -111,26 +120,34 @@ describe('PrimerosPasos (AM7)', () => {
   })
 
   it('al completar los cinco felicita una sola vez y desaparece', async () => {
-    // Primera visita, con pasos por hacer: queda anotado que la vio incompleta.
-    red({ materias: 1, temas: 2, alumnos: 1 })
-    const primera = dibujar()
-    await screen.findByText(T.progreso(2, 5))
-    expect(leerMarcas(window.localStorage).vistaIncompleta).toBe(true)
-    primera.unmount()
+    // AQ6: reloj falso. Sin él, las esperas reales (findBy de 1 s, pausas de 30 ms) fallaban bajo carga.
+    vi.useFakeTimers()
+    try {
+      // Primera visita, con pasos por hacer: queda anotado que la vio incompleta.
+      red({ materias: 1, temas: 2, alumnos: 1 })
+      const primera = dibujar()
+      await asentar()
+      expect(screen.getByText(T.progreso(2, 5))).toBeTruthy()
+      expect(leerMarcas(window.localStorage).vistaIncompleta).toBe(true)
+      primera.unmount()
 
-    // Después completa todo.
-    red({ materias: 1, temas: 2, alumnos: 1, tareasAprobadas: 1, tareasMandadas: 1, intentos: 3 })
-    const segunda = dibujar()
-    expect(await screen.findByText(T.felicitacion.titulo)).toBeTruthy()
-    expect(leerMarcas(window.localStorage).felicitado).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: T.felicitacion.boton }))
-    expect(screen.queryByText(T.felicitacion.titulo)).toBeNull()
-    segunda.unmount()
+      // Después completa todo.
+      red({ materias: 1, temas: 2, alumnos: 1, tareasAprobadas: 1, tareasMandadas: 1, intentos: 3 })
+      const segunda = dibujar()
+      await asentar()
+      expect(screen.getByText(T.felicitacion.titulo)).toBeTruthy()
+      expect(leerMarcas(window.localStorage).felicitado).toBe(true)
+      fireEvent.click(screen.getByRole('button', { name: T.felicitacion.boton }))
+      expect(screen.queryByText(T.felicitacion.titulo)).toBeNull()
+      segunda.unmount()
 
-    // Otra visita: nada.
-    const tercera = dibujar()
-    await new Promise((r) => setTimeout(r, 30))
-    expect(tercera.container.textContent).toBe('')
+      // Otra visita: nada.
+      const tercera = dibujar()
+      await asentar()
+      expect(tercera.container.textContent).toBe('')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('quien ya había terminado antes de que existiera la lista no recibe felicitación', async () => {

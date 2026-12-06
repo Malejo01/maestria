@@ -362,9 +362,9 @@ const diaCorto = (iso: string) => `${Number(iso.slice(8, 10))} ${meses[Number(is
 export const ORIGEN_DEL_TEMA = {
   tareas: (n: number) => (n === 1 ? '1 tarea' : `${n} tareas`),
   practicas: (n: number) => (n === 1 ? '1 práctica' : `${n} prácticas`),
-  /** «3 tareas, 12 prácticas»; si falta una de las dos, sólo la otra. */
-  resumen: (tareas: number, practicas: number) =>
-    [tareas > 0 ? ORIGEN_DEL_TEMA.tareas(tareas) : '', practicas > 0 ? ORIGEN_DEL_TEMA.practicas(practicas) : ''].filter(Boolean).join(', '),
+  /** «3 tareas, 12 prácticas»; AO7: siempre los dos números («1 tarea, 0 prácticas»). */
+  resumen: (tareas: number, practicas: number) => `${ORIGEN_DEL_TEMA.tareas(tareas)}, ${ORIGEN_DEL_TEMA.practicas(practicas)}`,
+  comoSeCuenta: 'Cómo se cuenta',
   boton: (estado: string) => `${estado}: de dónde sale`,
   titulo: 'De dónde sale este estado',
   nota: 'Cuenta tareas y práctica juntas. Una tarea se cuenta una vez aunque la haya repetido; cada práctica, una por vez que practicó.',
@@ -675,6 +675,11 @@ export const FICHA_ALUMNO = {
     fallo: 'No se pudo guardar. Probá de nuevo.',
   },
   asignar: 'Asignarle una tarea',
+  /** AO7 · El grupo de acciones bajo el nombre (para el lector de pantalla). */
+  acciones: 'Acciones con este alumno',
+  /** AO7 · «Qué prepara» sin nada cargado va plegado. */
+  cargarPreparacion: 'Cargar qué prepara y para cuándo',
+  cargarPreparacionDe: (materia: string) => `Cargar qué prepara en ${materia}`,
   /** AN4 · Sin respuestas, errores ni prácticas: una sola explicación y el primer paso. */
   sinActividad: {
     titulo: 'Todavía no hay actividad de este alumno',
@@ -1078,6 +1083,8 @@ export const MENSAJES_WHATSAPP = {
     contarComoLeFue: 'Contarle cómo le fue',
     whatsapp: 'WhatsApp',
     copiar: 'Copiar el mensaje',
+    /** AO7 · El ícono solo (44 px) lleva este nombre accesible. */
+    copiarAria: 'Copiar lo que le cuento',
     copiado: 'Mensaje copiado',
     noSePudoCopiar: 'No se pudo copiar. Probá de nuevo.',
     de: (accion: string, nombre: string) => `${accion}: ${nombre}`,
@@ -1089,8 +1096,8 @@ export const MENSAJES_WHATSAPP = {
   faltaUno: (nombres: string) => `Todavía no la hizo: ${nombres}.`,
   yMas: (n: number) => `y ${n} más`,
   y: 'y',
-  comoLeFue: (tarea: string, nota: string | null) =>
-    nota ? `hiciste la tarea de ${tarea}. Tu mejor nota fue ${nota}.` : `hiciste la tarea de ${tarea}.`,
+  comoLeFue: (tarea: string, nota: string | null, paraRepasar = false) =>
+    paraRepasar ? `hiciste la tarea de ${tarea} y hay temas para repasar.` : nota ? `hiciste la tarea de ${tarea}. Tu mejor nota fue ${nota}.` : `hiciste la tarea de ${tarea}.`,
   reforzar: (temas: string) => `Para reforzar: ${temas}.`,
   seguiAsi: 'Muy bien, seguí así.',
   seguimos: 'Seguimos practicando.',
@@ -1771,8 +1778,11 @@ export const PAGINA_DEL_GRUPO = {
     quienFalta: (n: number) => `Quién falta (${n})`,
     nadieFalta: 'Todos la entregaron.',
     buscandoQuienFalta: 'Buscando quién falta…',
+    /** AO7 · Una línea para toda la lista: el botón de cada alumno se explica solo. */
+    avisoWhatsApp: 'Se abre WhatsApp con el mensaje armado. Elegí a quién se lo mandás.',
+    copiarAria: (nombre: string) => `Copiar el mensaje para ${nombre}`,
     noSePudoQuienFalta: 'No se pudo ver quién falta. Probá de nuevo.',
-    sinCuenta: 'sin cuenta',
+    sinCuenta: 'Entró con su nombre',
     // AF1: cerrar y reabrir UNA tarea. Cerrar pone la fecha límite en este momento.
     cerrada: 'Cerrada',
     cerrar: 'Cerrar tarea',
@@ -1801,7 +1811,13 @@ export const PAGINA_DEL_GRUPO = {
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',
+    /** AO7 · En una tarea abierta, el botón lleva a lo que pasa ahora. */
+    verComoVan: 'Ver cómo van',
     ocultarQuienes: 'Ocultar',
+    /** AO7 · La pastilla de la tarjeta cuando alguien está rindiendo. */
+    rindiendoAhora: (n: number) => `${n} rindiendo ahora`,
+    /** AO7 · Tareas cerradas o vencidas: no se recuerda lo que ya no se puede hacer. */
+    seCerroEl: (fecha: string) => `Se cerró el ${fecha}. Reabrila si querés que la hagan.`,
     planilla: {
       titulo: (tarea: string) => `Quién hizo «${tarea}»`,
       cargando: 'Buscando quién la hizo…',
@@ -1823,13 +1839,19 @@ export const PAGINA_DEL_GRUPO = {
     enVivo: {
       titulo: 'En vivo',
       bajada: 'Se actualiza solo cada 10 segundos. Tocá un número para ver la pregunta y lo que respondió.',
-      cargando: 'Buscando quién está rindiendo…',
+      cargando: 'Mirando…',
       noActualiza: 'No pudimos actualizar. Lo seguimos intentando.',
-      nadie: 'Nadie está rindiendo ahora. Cuando alguien empiece, lo ves acá.',
+      nadie: 'Ahora no hay nadie rindiendo. Cuando alguien empiece, lo vas a ver acá sin recargar.',
+      /** AO7 · Su último latido es viejo: ya no cuenta como rindiendo. */
+      dejoDeResponder: (min: number) => `Dejó de responder hace ${min} min`,
+      /** AO7 · Filas largas: el resumen va arriba de los números. */
+      resumenFila: (respondidas: number, total: number, correctas: number, incorrectas: number) =>
+        `${respondidas} de ${total} respondidas${correctas + incorrectas > 0 ? ` · ${correctas} ✓ ${incorrectas} ✗` : ''}`,
+      correctaEs: 'La correcta',
       resumen: (n: number) => (n === 1 ? '1 alumno rindiendo ahora' : `${n} alumnos rindiendo ahora`),
       /** La fila de un alumno: «1 2 3 …». */
       filaDe: (nombre: string) => `Preguntas de ${nombre}`,
-      estado: { rindiendo: 'Rindiendo', aMedias: 'Dejó a medias', termino: 'Terminó' },
+      estado: { rindiendo: 'Rindiendo', aMedias: 'Dejó a medias', termino: 'Terminó', dejoDeResponder: 'Sin novedades' },
       respuesta: { verdadero: 'Verdadero', falso: 'Falso', vacio: '—' },
       intento: (n: number) => `Intento ${n}`,
       abierta: (numero: number, total: number, hace: string) => `Tiene abierta la pregunta ${numero} de ${total}, ${hace}`,
@@ -3064,6 +3086,12 @@ ${link}`,
   activos: 'Links activos',
   sinActivos: 'No hay links activos.',
   venceEl: (fecha: string) => `vence el ${fecha}`,
+  /** AO7 · Para distinguir un link de otro. */
+  creadoEl: (fecha: string) => `creado el ${fecha}`,
+  /** AO7 · De dónde sale el examen del informe. */
+  enElInforme: (materia: string | null, fecha: string) => (materia ? `En el informe va el examen: ${materia}, ${fecha}` : `En el informe va el examen del ${fecha}`),
+  sinExamen: 'Todavía no cargaste la fecha del examen.',
+  cargarExamen: 'Cargala en la ficha',
   visto: 'ya lo abrieron',
   noVisto: 'todavía no lo abrieron',
   revocar: 'Revocar',
@@ -3072,7 +3100,8 @@ ${link}`,
   pagina: {
     titulo: (nombre: string) => `Cómo viene ${nombre}`,
     materias: (materias: string) => `En ${materias}`,
-    practico: (n: number) => (n === 0 ? 'Todavía no practicó.' : n === 1 ? 'Practicó 1 cuestionario.' : `Practicó ${n} cuestionarios.`),
+    practico: (n: number) => (n === 0 ? 'Todavía no practicó.' : n === 1 ? 'Practicó 1 vez.' : `Practicó ${n} veces.`),
+    verLosOtros: (n: number) => (n === 1 ? 'Ver el otro' : `Ver los otros ${n}`),
     ultimaVez: (fecha: string) => `La última vez fue el ${fecha}.`,
     // AK3: la nota es de las tareas; lo practicado por su cuenta va aparte y sin nota.
     tareas: (nota: string) => `En las tareas de este período: nota ${nota}.`,
@@ -3171,7 +3200,8 @@ export const AYUDA = {
 /** Ronda W · W1: el banco de preguntas del docente. */
 export const BANCO = {
   titulo: 'Banco de preguntas',
-  detalle: 'Todas las preguntas de tus cuestionarios, sin repetidas. Buscalas y sumalas a una tarea nueva: MaestrIA completa el resto.',
+  detalle: 'Todas las preguntas de tus cuestionarios, sin repetidas. Las que guardás con «Guardar en mi banco» aparecen acá y las editás acá. Buscalas y sumalas a una tarea nueva: MaestrIA completa el resto.',
+  filtrosTitulo: 'Filtros',
   abrir: 'Banco de preguntas',
   buscar: 'Buscar en el texto',
   todas: 'Todas',
@@ -3203,7 +3233,9 @@ export const BANCO = {
 /** AP3: «Guardar en mi banco» y las preguntas guardadas. */
 export const BANCO_GUARDADAS = {
   guardar: 'Guardar en mi banco',
-  guardarAria: (n: number) => `Guardar la pregunta ${n} en mi banco`,
+  guardarAria: (n: number) => `Guardar en mi banco (pregunta ${n})`,
+  /** El nombre accesible contiene el texto visible: el número va como sufijo. */
+  conNumero: (texto: string, n: number) => `${texto} (pregunta ${n})`,
   guardando: 'Guardando…',
   guardada: 'Guardada en tu banco',
   yaEstaba: 'Ya estaba en tu banco',
@@ -3275,7 +3307,8 @@ export const IMPORTAR_MOODLE = {
 
 /** Ronda W · W4: el examen impreso con temas A y B. */
 export const EXAMEN_IMPRESO = {
-  abrir: 'Imprimir temas A y B',
+  otrasFormas: '(y otras formas equivalentes)',
+  abrir: 'Imprimir examen con dos temas (A y B)',
   volver: 'Tareas',
   imprimir: 'Imprimir',
   ayuda: 'Se imprime el tema A, el tema B y, en una hoja aparte, las respuestas de los dos. Para guardarlo en PDF, elegí "Guardar como PDF" en la impresora.',
@@ -3283,7 +3316,7 @@ export const EXAMEN_IMPRESO = {
   alumno: 'Nombre y apellido',
   fecha: 'Fecha',
   curso: 'Curso',
-  verdaderoFalso: 'Verdadero     Falso',
+  verdaderoFalso: '( ) Verdadero     ( ) Falso',
   respuesta: 'Respuesta:',
   unir: 'Escribí al lado de cada número la letra que le corresponde.',
   ordenar: 'Escribí el número de orden en cada casillero.',
@@ -3296,11 +3329,11 @@ export const EXAMEN_IMPRESO = {
 
 /** AP2: la tarea guardada, impresa en una sola versión, con la clave aparte. */
 export const TAREA_IMPRESA = {
-  abrir: 'Imprimir una versión',
-  abrirAria: (titulo: string) => `Imprimir ${titulo}`,
+  abrir: 'Imprimir para los alumnos',
+  abrirAria: (titulo: string) => `Imprimir para los alumnos: ${titulo}`,
   volver: 'Tareas',
   imprimir: 'Imprimir o guardar en PDF',
-  ayuda: 'Se imprime la hoja para el alumno y, en una hoja aparte, la clave con las respuestas. Para guardarlo en PDF, elegí "Guardar como PDF" en la impresora.',
+  ayuda: 'Se imprime la hoja para el alumno y, en otra hoja, la clave con las respuestas. En el celular, elegí "Compartir" o "Guardar como PDF" en el menú de imprimir.',
   alumno: 'Nombre y apellido',
   fecha: 'Fecha',
   hojaDocente: 'Clave de respuestas · para el docente',
@@ -4132,7 +4165,7 @@ export const CALENDARIO_DE_EXAMENES = {
   titulo: 'Calendario de exámenes',
   detalle: 'Las fechas de examen que cargaste, ordenadas. Desde cada una, mandá práctica de lo que flojea.',
   enlace: 'Calendario de exámenes',
-  volver: 'Volver a Alumnos',
+  volver: (destino: string) => `Volver a ${destino}`,
   cargando: 'Buscando las fechas de examen…',
   fallo: 'No pudimos leer las fechas. Probá de nuevo.',
   hoy: 'Hoy',
@@ -4150,13 +4183,16 @@ export const CALENDARIO_DE_EXAMENES = {
     diasCortos: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
     descripcion: (mes: string, anio: number) => `Exámenes de ${mes} de ${anio}`,
     sinExamenes: 'Sin exámenes este mes.',
+    /** `fecha` ya viene en largo: «jueves 10 de diciembre». */
     celda: (fecha: string, cuantos: number) => (cuantos === 0 ? fecha : `${fecha}: ${cuantos === 1 ? '1 examen' : `${cuantos} exámenes`}`),
     detalleDelDia: (fecha: string) => `Exámenes del ${fecha}`,
   },
   alumnos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
-  flojea: (temas: string) => `Flojea: ${temas}`,
+  flojea: (temas: string, resto = 0) => `Flojea: ${temas}${resto > 0 ? ` y ${resto} más` : ''}`,
   sinFlojos: 'Todavía no hay temas flojos medidos.',
   mandar: 'Mandar práctica de lo que flojea',
+  armarDeLaMateria: 'Armar práctica de esta materia',
+  irA: (destino: string) => `Ir a mis ${destino.toLowerCase()}`,
 }
 
 /** AP1 · Importar alumnos de una lista (pegar o subir un CSV), como invitaciones del grupo. */
@@ -4193,6 +4229,7 @@ export const IMPORTAR_ALUMNOS = {
     repetidos: (n: number) => (n === 1 ? '1 repetido en la lista.' : `${n} repetidos en la lista.`),
     yaEstan: (n: number) => (n === 1 ? '1 ya está en el grupo.' : `${n} ya están en el grupo.`),
     vacias: (n: number) => (n === 1 ? '1 fila vacía descartada.' : `${n} filas vacías descartadas.`),
+    sinCupo: (n: number) => (n === 1 ? '1 no entra por el cupo.' : `${n} no entran por el cupo.`),
     otros: (n: number) => (n === 1 ? '1 no se puede importar.' : `${n} no se pueden importar.`),
   },
   cupo: {
@@ -4200,10 +4237,12 @@ export const IMPORTAR_ALUMNOS = {
       libres === 0
         ? 'No te queda lugar en tu plan para sumar alumnos. No se crea ninguno.'
         : `Tu plan tiene lugar para ${libres} más: entran los primeros ${entran} de ${total}. Los demás no se crean.`,
+    faltan: (total: number, faltan: number) => `Para sumar los ${total} te faltan ${faltan} ${faltan === 1 ? 'lugar' : 'lugares'}.`,
     ver: 'Ver cómo sumar más lugares',
   },
   sinNombres: 'Todavía no hay nombres para importar.',
-  confirmar: (n: number, grupo: string) => (n === 1 ? `Importar 1 alumno a ${grupo}` : `Importar ${n} alumnos a ${grupo}`),
+  confirmar: (n: number) => (n === 0 ? 'No hay nadie para importar' : n === 1 ? 'Importar 1 alumno' : `Importar ${n} alumnos`),
+  comoSeLee: 'Cómo se lee la lista',
   cancelar: 'Cancelar',
   cerrar: 'Listo',
   importando: 'Importando…',

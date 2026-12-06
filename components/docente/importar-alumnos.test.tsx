@@ -43,7 +43,7 @@ describe('ImportarAlumnos', () => {
     expect(screen.getByText('1 fila vacía descartada.')).toBeTruthy()
     expect(screen.getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Nombre', 'Qué pasa'])
 
-    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 alumnos a Matemática 1' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Importar 2 alumnos' }))
     await screen.findByText('Se crearon 2 alumnos.')
     const post = pedidos.find((p) => p.init?.method === 'POST')!
     expect(post.url).toBe('/api/teacher/grupos/4/importar')
@@ -57,7 +57,9 @@ describe('ImportarAlumnos', () => {
     fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana\nBeto\nCami' } })
     await screen.findByText(/Tu plan tiene lugar para 1 más: entran los primeros 1 de 3/)
     expect(screen.getByRole('button', { name: 'Ver cómo sumar más lugares' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Importar 1 alumno a Matemática 1' })).toBeTruthy()
+    expect(screen.getByText('Para sumar los 3 te faltan 2 lugares.')).toBeTruthy()
+    expect(screen.getByText('2 no entran por el cupo.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Importar 1 alumno' })).toBeTruthy()
   })
 
   it('un archivo de Excel da el texto de «Guardalo como CSV»', async () => {

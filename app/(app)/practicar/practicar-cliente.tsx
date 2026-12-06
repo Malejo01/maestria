@@ -10,7 +10,6 @@ import { useSession } from 'next-auth/react'
 import { useAppStore } from '@/lib/store'
 import { CurriculumSelector, type CurriculumSelection } from '@/components/curriculum-selector'
 import type { Nivel } from '@/lib/nivel-options'
-import { TeacherQuizGenerated } from '@/components/teacher-quiz-generated'
 import { LoadingScreen } from '@/components/loading-screen'
 import { useToast } from '@/hooks/use-toast'
 import type { Question, StudentClassroom } from '@/lib/types'
@@ -26,14 +25,12 @@ export interface PracticarInicial {
 }
 
 export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
-  const { startQuiz, setTeacherSection } = useAppStore()
+  const { startQuiz, startQuizPreview } = useAppStore()
   const { data: session, status } = useSession()
   const { toast } = useToast()
   const router = useRouter()
 
   const [isGenerating, setIsGenerating] = useState(false)
-  const [generatedQuestions, setGeneratedQuestions] = useState<Question[] | null>(null)
-  const [lastSelection, setLastSelection] = useState<CurriculumSelection | null>(null)
 
   const isDocente = session?.user?.role === 'DOCENTE'
 
@@ -116,35 +113,31 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
   }
 
   const handleStartQuiz = async (selection: CurriculumSelection) => {
-    setLastSelection(selection)
     setIsGenerating(true)
 
     try {
       const questions = await generateQuiz(selection)
 
-      if (isDocente) {
-        setGeneratedQuestions(questions)
-      } else {
-        startQuiz(
-          {
-            subject: selection.materia,
-            subjectName: selection.materia,
-            nivel: selection.nivel,
-            grado: selection.grado,
-            difficulty: selection.difficulty,
-            topics: selection.selectedTopics.map((t) => ({ id: t.id, name: t.name })),
-            mode: selection.mode,
-            questionCount: questions.length,
-            questionTypes: selection.questionTypes,
-            pedagogyContext: [
-              `Nivel: ${selection.nivel}`,
-              selection.grado ? `Grado/Año: ${selection.grado}` : null,
-              `Dificultad: ${selection.difficulty}`,
-            ].filter(Boolean).join(' | '),
-          },
-          questions,
-        )
+      const config = {
+        subject: selection.materia,
+        subjectName: selection.materia,
+        nivel: selection.nivel,
+        grado: selection.grado,
+        difficulty: selection.difficulty,
+        topics: selection.selectedTopics.map((t) => ({ id: t.id, name: t.name })),
+        mode: selection.mode,
+        questionCount: questions.length,
+        questionTypes: selection.questionTypes,
+        pedagogyContext: [
+          `Nivel: ${selection.nivel}`,
+          selection.grado ? `Grado/Año: ${selection.grado}` : null,
+          `Dificultad: ${selection.difficulty}`,
+        ].filter(Boolean).join(' | '),
       }
+      // AQ3: un docente que practica está en vista previa del alumno (no guarda ni suma al progreso);
+      // guardar y mandar cuestionarios se hace desde /teacher, con la revisión en vivo.
+      if (isDocente) startQuizPreview(config, questions)
+      else startQuiz(config, questions)
     } catch (err) {
       console.error('Error generating quiz:', err)
       const errorMsg = textoDelError(err, ERRORES.generico)
@@ -160,21 +153,6 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
 
   if (isGenerating) {
     return <LoadingScreen />
-  }
-
-  if (isDocente && generatedQuestions && generatedQuestions.length > 0 && lastSelection) {
-    return (
-      <TeacherQuizGenerated
-        questions={generatedQuestions}
-        selection={lastSelection}
-        onBack={() => setGeneratedQuestions(null)}
-        onGoToSavedQuizzes={() => {
-          setGeneratedQuestions(null)
-          setTeacherSection('cuestionarios')
-          router.push('/teacher')
-        }}
-      />
-    )
   }
 
   return (

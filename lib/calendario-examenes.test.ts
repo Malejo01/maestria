@@ -3,6 +3,10 @@ import {
   armarEventos,
   armarMes,
   fraseDeDias,
+  fechaLarga,
+  linkDeTarea,
+  resumirTemas,
+  temasParaTildar,
   mesDe,
   mesesAdelante,
   type AlumnoParaCalendario,
@@ -106,5 +110,39 @@ describe('alumnosParaCalendario', () => {
       },
     ])
     expect(r[0]).toEqual({ clave: 'a', nombre: 'Ana', examenes: [{ fecha: '2026-12-12', materiaId: 1, materia: 'Análisis I' }], flojos: ['Límites'] })
+  })
+})
+
+describe('AP5 · temas flojos, fecha larga y link de práctica', () => {
+  it('fechaLarga escribe el día de la semana y el mes', () => {
+    expect(fechaLarga('2026-12-10')).toBe('jueves 10 de diciembre')
+    expect(fechaLarga('2026-12-06')).toBe('domingo 6 de diciembre')
+  })
+
+  it('resumirTemas deja 2 y cuenta el resto', () => {
+    expect(resumirTemas(['A', 'B'])).toEqual({ visibles: ['A', 'B'], resto: 0 })
+    expect(resumirTemas(['A', 'B', 'C'])).toEqual({ visibles: ['A', 'B'], resto: 1 })
+    expect(resumirTemas([])).toEqual({ visibles: [], resto: 0 })
+  })
+
+  it('linkDeTarea lleva la materia y los temas flojos (uno por parámetro)', () => {
+    expect(linkDeTarea(7, [])).toBe('/teacher?seccion=tareas&armar=1&materia=7')
+    expect(linkDeTarea(0, [])).toBe('/teacher?seccion=tareas&armar=1')
+    const url = linkDeTarea(7, ['Límites', 'Derivadas, parciales'])
+    const q = new URL(url, 'http://x').searchParams
+    expect(q.getAll('temas')).toEqual(['Límites', 'Derivadas, parciales'])
+    expect(q.get('materia')).toBe('7')
+  })
+
+  it('temasParaTildar encuentra los temas de la materia por nombre (sin tildes ni mayúsculas) o por id', () => {
+    const unidades = [
+      { id: 'u1', name: 'U1', topics: [{ id: 't1', name: 'Límites', completed: false }, { id: 't2', name: 'Derivadas', completed: false }] },
+      { id: 'u2', name: 'U2', topics: [{ id: 't3', name: 'Integrales', completed: false }] },
+    ]
+    expect(temasParaTildar(['limites', 't3', 'Inexistente'], unidades)).toEqual([
+      { id: 't1', name: 'Límites' },
+      { id: 't3', name: 'Integrales' },
+    ])
+    expect(temasParaTildar([], unidades)).toEqual([])
   })
 })
