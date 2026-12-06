@@ -5,6 +5,7 @@ import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
 import { PrimerosPasos } from '@/components/docente/primeros-pasos'
+import { DemoGuiada } from '@/components/docente/demo-guiada'
 import { cupoGratis as cupoGratisPorDefecto } from '@/lib/planes'
 import { EstaSemana } from '@/components/docente/esta-semana'
 import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
@@ -122,6 +123,8 @@ export default function TeacherPage() {
             refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
             alMostrar={setArranqueMostrado}
           />
+          {/* AN2: la demo guiada (se ofrece la primera vez). */}
+          <DemoGuiada />
           <InicioDelDocente
             tareas={teacherQuizzes}
             lectura={lecturaDeLaSemana}

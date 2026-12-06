@@ -279,6 +279,7 @@ export function PlanillaDelGrupo({
                       {alumno.userId && (
                         <Link
                           href={`/teacher/alumnos/${encodeURIComponent(alumno.userId)}?volver=${encodeURIComponent(`/teacher/grupos/${grupoId}`)}&grupo=${encodeURIComponent(nombreDelGrupo)}`}
+                          data-recorrido="grupo-ficha"
                           className="nota mr-1 inline-flex min-h-11 items-center rounded-sm px-1 font-semibold text-accion hover:text-accion-hover"
                         >
                           {/* Un solo hijo del flex y el espacio en el texto visible: si no, el nombre accesible queda «Ver fichade X». */}

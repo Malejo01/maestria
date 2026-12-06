@@ -27,6 +27,7 @@ import {
 import { Boton } from '@/components/sistema/boton'
 import { Recorrido } from '@/components/sistema/recorrido'
 import { ComoHagoDialogo } from '@/components/ayuda/como-hago'
+import { ItemVerLaDemo } from '@/components/docente/demo-guiada'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { inicioDe } from '@/lib/navegacion'
 import { ADMIN, BUZON, COMO_HAGO, CUENTA, DISTINTIVO_DEL_PLAN, MODALIDAD, PRIMEROS_PASOS } from '@/lib/textos'
@@ -157,6 +158,8 @@ export function MenuUsuario({
 
           {/* AM7: retomar la guía de los primeros pasos (la que se cerró, o la que falta). */}
           {rol === 'DOCENTE' && !vistaPrevia && <ItemPrimerosPasos />}
+          {/* AN2: la demo guiada con datos de ejemplo. */}
+          {rol === 'DOCENTE' && !vistaPrevia && <ItemVerLaDemo className={ITEM} />}
 
           {/* AC1: cómo da clases (cambia cómo cuentan los alumnos en el gratis). */}
           {rol === 'DOCENTE' && !vistaPrevia && (
