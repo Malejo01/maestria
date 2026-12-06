@@ -13,6 +13,7 @@ import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/plan
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
+import { EnVivo } from './en-vivo'
 import { descargarCsv } from './planilla-del-grupo'
 
 const T = PAGINA_DEL_GRUPO.tareas.planilla
@@ -114,6 +115,8 @@ export function PlanillaDeTarea({ grupoId, tareaId, titulo }: { grupoId: number;
           {T.descargar}
         </Boton>
       </div>
+      {/* AO1: lo que rinde cada alumno ahora mismo. */}
+      <EnVivo grupoId={grupoId} tareaId={tareaId} />
       {alumnos.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (

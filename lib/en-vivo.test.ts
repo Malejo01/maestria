@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest'
+import type { Question } from '@/lib/types'
+import { base, preguntasDeEjemplo } from '@/lib/pregunta-alumno.ejemplos'
+import { preguntaParaElAlumno } from '@/lib/pregunta-alumno'
+import { armarFilas, numerarPreguntas, ordenDelAlumno, textoDeLaRespuesta, type ProgresoDeFila, type ReveladaDeFila } from './en-vivo'
+
+/** AO1 · el armado de la fila «1 2 3 …». Datos ficticios. */
+const mc = (id: string, enunciado: string): Question => ({ ...base, id, type: 'multiple_choice', question: enunciado, options: ['A', 'B', 'C'], correctAnswer: 1 })
+const tres = [mc('q1', 'Primera'), mc('q2', 'Segunda'), mc('q3', 'Tercera')]
+
+const rev = (userId: string, questionId: string, extra: Partial<ReveladaDeFila> = {}): ReveladaDeFila => ({
+  userId,
+  questionId,
+  intentoClave: 1,
+  seleccion: { type: 'multiple_choice', value: 0 },
+  isCorrect: true,
+  creadoEl: '2026-12-06T10:00:00.000Z',
+  ...extra,
+})
+const prog = (userId: string, questionId: string, extra: Partial<ProgresoDeFila> = {}): ProgresoDeFila => ({
+  userId,
+  questionId,
+  intentoClave: 1,
+  respuesta: null,
+  respondida: false,
+  abiertaDesde: '2026-12-06T10:00:00.000Z',
+  actualizadaEl: '2026-12-06T10:00:00.000Z',
+  ...extra,
+})
+const ana = { userId: 'ana', nombre: 'Ana', intentosGuardados: 0 }
+
+describe('numeración del alumno', () => {
+  it('es el orden en que el alumno recibe las preguntas: la sexta es la «Pregunta 6»', () => {
+    const diez = Array.from({ length: 10 }, (_, i) => mc(`p${i + 1}`, `Enunciado ${i + 1}`))
+    const n = numerarPreguntas(diez)
+    expect(n[5]).toEqual({ numero: 6, id: 'p6', enunciado: 'Enunciado 6' })
+    expect(ordenDelAlumno(diez).map((q) => q.id)).toEqual(diez.map((q) => q.id))
+  })
+
+  it('las opciones o pasos barajados por el servidor no cambian el número de la pregunta', () => {
+    const [ordenar] = preguntasDeEjemplo.filter((q) => q.type === 'ordering')
+    const n = numerarPreguntas([tres[0], ordenar, tres[2]])
+    expect(n.map((p) => p.numero)).toEqual([1, 2, 3])
+  })
+})
+
+describe('textoDeLaRespuesta', () => {
+  it('lee la opción elegida y no inventa nada sin respuesta', () => {
+    expect(textoDeLaRespuesta(tres[0], { type: 'multiple_choice', value: 2 })).toBe('C')
+    expect(textoDeLaRespuesta(tres[0], { type: 'multiple_choice', value: null })).toBeNull()
+    expect(textoDeLaRespuesta(tres[0], null)).toBeNull()
+  })
+
+  it('el orden se lee sobre los pasos que vio el alumno (barajados), no sobre los de la base', () => {
+    const ordenar = preguntasDeEjemplo.find((q) => q.id === 'or')!
+    const vistos = (preguntaParaElAlumno(ordenar) as unknown as { items: string[] }).items
+    expect(textoDeLaRespuesta(ordenar, { type: 'ordering', value: [0, 1, 2, 3] })).toBe(vistos.join(' → '))
+  })
+
+  it('cada tipo da un texto', () => {
+    const t = (id: string, sel: unknown) => textoDeLaRespuesta(preguntasDeEjemplo.find((q) => q.id === id)!, sel)
+    expect(t('tf', { type: 'true_false', value: false })).toBe('Falso')
+    expect(t('nu', { type: 'numeric', value: 3.5 })).toBe('3.5')
+    expect(t('nu', { type: 'numeric', value: 0.75, texto: '3/4' })).toBe('3/4')
+    expect(t('sa', { type: 'short_answer', value: ' una definición ' })).toBe('una definición')
+    expect(t('mr', { type: 'multiple_response', value: [0, 2] })).toBe('a, c')
+    expect(t('ma', { type: 'matching', value: ['DER-1', null, 'DER-3'] })).toBe('IZQ-1 → DER-1 · IZQ-2 → — · IZQ-3 → DER-3')
+    expect(t('mw', { type: 'missing_word', value: 1 })).toBe('y')
+  })
+
+  it('corta las respuestas larguísimas', () => {
+    expect(textoDeLaRespuesta(preguntasDeEjemplo.find((q) => q.id === 'sa')!, { type: 'short_answer', value: 'x'.repeat(2000) })!.length).toBe(400)
+  })
+})
+
+describe('armarFilas', () => {
+  const armar = (extra: Partial<Parameters<typeof armarFilas>[0]> = {}) =>
+    armarFilas({ preguntas: tres, tipo: 'tarea', alumnos: [ana], reveladas: [], progreso: [], ...extra })
+
+  it('sin nada: sin empezar y sin casillas', () => {
+    expect(armar()[0]).toMatchObject({ estado: 'sin_empezar', intento: null, casillas: [], abierta: null, ultimaActividad: null })
+  })
+
+  it('en una tarea, lo fijado por la 057 da respondida, ✓/✗ y la respuesta', () => {
+    const [f] = armar({ reveladas: [rev('ana', 'q1'), rev('ana', 'q2', { isCorrect: false, seleccion: { type: 'multiple_choice', value: 2 } })] })
+    expect(f.estado).toBe('rindiendo')
+    expect(f.casillas.map((c) => [c.numero, c.estado, c.acierto, c.respuesta])).toEqual([
+      [1, 'respondida', true, 'A'],
+      [2, 'respondida', false, 'C'],
+      [3, 'sin_responder', null, null],
+    ])
+  })
+
+  it('la pregunta abierta y desde cuándo salen del latido (060); es la última abierta sin responder', () => {
+    const [f] = armar({
+      reveladas: [rev('ana', 'q1')],
+      progreso: [prog('ana', 'q1', { respondida: true }), prog('ana', 'q2', { abiertaDesde: '2026-12-06T10:05:00.000Z', actualizadaEl: '2026-12-06T10:05:00.000Z' })],
+    })
+    expect(f.abierta).toEqual({ numero: 2, desde: '2026-12-06T10:05:00.000Z' })
+    expect(f.casillas[1].estado).toBe('abierta')
+    expect(f.ultimaActividad).toBe('2026-12-06T10:05:00.000Z')
+  })
+
+  it('en un diagnóstico hay respuesta pero nunca ✓/✗, aunque haya filas de la 057', () => {
+    const [f] = armar({
+      tipo: 'diagnostico',
+      reveladas: [rev('ana', 'q1')],
+      progreso: [prog('ana', 'q2', { respondida: true, respuesta: { type: 'multiple_choice', value: 1 } })],
+    })
+    expect(f.casillas.every((c) => c.acierto === null)).toBe(true)
+    expect(f.casillas[1]).toMatchObject({ estado: 'respondida', respuesta: 'B' })
+  })
+
+  it('una tarea sin devolución (sin 057) igual figura respondida por el latido, con acierto desconocido', () => {
+    const [f] = armar({ progreso: [prog('ana', 'q1', { respondida: true, respuesta: { type: 'multiple_choice', value: 0 } })] })
+    expect(f.casillas[0]).toMatchObject({ estado: 'respondida', acierto: null, respuesta: 'A' })
+  })
+
+  it('con el intento ya guardado muestra «terminó» con el último intento, sin pregunta abierta', () => {
+    const [f] = armar({ alumnos: [{ ...ana, intentosGuardados: 1 }], reveladas: [rev('ana', 'q1')], progreso: [prog('ana', 'q2')] })
+    expect(f.estado).toBe('termino')
+    expect(f.intento).toBe(1)
+    expect(f.abierta).toBeNull()
+  })
+
+  it('un segundo intento en curso no mezcla las filas del primero', () => {
+    const [f] = armar({
+      alumnos: [{ ...ana, intentosGuardados: 1 }],
+      reveladas: [rev('ana', 'q1'), rev('ana', 'q2'), rev('ana', 'q3'), rev('ana', 'q1', { intentoClave: 2, isCorrect: false })],
+    })
+    expect(f.estado).toBe('rindiendo')
+    expect(f.intento).toBe(2)
+    expect(f.casillas.map((c) => c.estado)).toEqual(['respondida', 'sin_responder', 'sin_responder'])
+  })
+
+  it('las filas de un alumno no se mezclan con las de otro', () => {
+    const filas = armar({ alumnos: [ana, { userId: 'beto', nombre: 'Beto', intentosGuardados: 0 }], reveladas: [rev('ana', 'q1')] })
+    expect(filas[0].casillas[0].estado).toBe('respondida')
+    expect(filas[1].estado).toBe('sin_empezar')
+  })
+})
