@@ -63,3 +63,18 @@ describe('el banco de preguntas (W1)', () => {
     expect(final[0]).toMatchObject({ question: 'del banco' })
   })
 })
+
+describe('guardadas en el banco (AP3)', () => {
+  it('se suman, se marcan con su id y ganan sobre la misma pregunta de una tarea', () => {
+    const guardada = fila(0, 0, mc('¿Qué pasa con la demanda si sube el precio?'), { guardadaId: 5, creadoEl: '2026-01-01T00:00:00Z' })
+    const banco = armarBanco([...FILAS, guardada], unidades)
+    const esa = banco.filter((b) => String(b.pregunta.question).startsWith('¿Qué pasa con la demanda'))
+    expect(esa).toHaveLength(1)
+    expect(esa[0]).toMatchObject({ clave: 'g:5', guardadaId: 5 })
+  })
+  it('filtra sólo las guardadas', () => {
+    const guardada = fila(0, 0, mc('Una guardada propia'), { guardadaId: 9 })
+    const solo = armarBanco([...FILAS, guardada], unidades, { soloGuardadas: true })
+    expect(solo.map((b) => b.guardadaId)).toEqual([9])
+  })
+})

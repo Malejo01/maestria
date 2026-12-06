@@ -24,6 +24,8 @@ export interface FilaDelBanco {
   pregunta: Record<string, unknown>
   /** 1, -1 o null. */
   valor: number | null
+  /** AP3: viene de `banco_guardadas` (id de la fila); quizId/indice no cuentan. */
+  guardadaId?: number
 }
 
 export interface PreguntaDelBanco {
@@ -40,6 +42,8 @@ export interface PreguntaDelBanco {
   valoracion: Valoracion
   creadoEl: string
   pregunta: Record<string, unknown>
+  /** AP3: si es una guardada, su id; editarla o borrarla sólo toca esa copia. */
+  guardadaId?: number
 }
 
 export interface FiltrosDelBanco {
@@ -49,6 +53,8 @@ export interface FiltrosDelBanco {
   tema?: string | null
   tipo?: QuestionType | null
   valoracion?: Valoracion | null
+  /** AP3: sólo las que se guardaron en el banco. */
+  soloGuardadas?: boolean
 }
 
 /** Las unidades de cada materia: id o nombre del tema → nombre de la unidad. */
@@ -78,7 +84,13 @@ const sinTildes = (s: string) =>
 export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPorMateria, filtros: FiltrosDelBanco = {}): PreguntaDelBanco[] {
   const vistas = new Set<string>()
   const salida: PreguntaDelBanco[] = []
-  const ordenadas = [...filas].sort((a, b) => (a.creadoEl < b.creadoEl ? 1 : a.creadoEl > b.creadoEl ? -1 : a.indice - b.indice))
+  // Las guardadas van primero: si la misma pregunta está en una tarea y en el banco, gana la copia guardada (la editada).
+  const ordenadas = [...filas].sort((a, b) => {
+    const ga = a.guardadaId !== undefined ? 0 : 1
+    const gb = b.guardadaId !== undefined ? 0 : 1
+    if (ga !== gb) return ga - gb
+    return a.creadoEl < b.creadoEl ? 1 : a.creadoEl > b.creadoEl ? -1 : a.indice - b.indice
+  })
   const buscado = filtros.texto ? sinTildes(filtros.texto.trim()) : ''
   for (const f of ordenadas) {
     const p = f.pregunta
@@ -91,7 +103,7 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
     const unidad = deLaMateria?.get(String(p.topic ?? '')) ?? deLaMateria?.get(tema) ?? null
     const valoracion: Valoracion = f.valor === 1 ? 'arriba' : f.valor === -1 ? 'abajo' : 'sin'
     const item: PreguntaDelBanco = {
-      clave: `${f.quizId}:${f.indice}`,
+      clave: f.guardadaId !== undefined ? `g:${f.guardadaId}` : `${f.quizId}:${f.indice}`,
       quizId: f.quizId,
       indice: f.indice,
       cuestionario: f.titulo,
@@ -103,11 +115,13 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
       valoracion,
       creadoEl: f.creadoEl,
       pregunta: p,
+      ...(f.guardadaId !== undefined ? { guardadaId: f.guardadaId } : {}),
     }
     if (filtros.materiaId && item.materiaId !== filtros.materiaId) continue
     if (filtros.unidad && item.unidad !== filtros.unidad) continue
     if (filtros.tema && item.tema !== filtros.tema) continue
     if (filtros.tipo && item.tipo !== filtros.tipo) continue
+    if (filtros.soloGuardadas && item.guardadaId === undefined) continue
     if (filtros.valoracion && item.valoracion !== filtros.valoracion) continue
     if (buscado && !sinTildes(contenidoParaComparar(p as never)).includes(buscado)) continue
     salida.push(item)

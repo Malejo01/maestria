@@ -3172,6 +3172,42 @@ export const BANCO = {
   elegir: (texto: string) => `Elegir: ${texto.slice(0, 60)}`,
 } as const
 
+/** AP3: «Guardar en mi banco» y las preguntas guardadas. */
+export const BANCO_GUARDADAS = {
+  guardar: 'Guardar en mi banco',
+  guardarAria: (n: number) => `Guardar la pregunta ${n} en mi banco`,
+  guardando: 'Guardando…',
+  guardada: 'Guardada en tu banco',
+  yaEstaba: 'Ya estaba en tu banco',
+  noSePudo: 'No se pudo guardar en el banco. Probá de nuevo.',
+  etiqueta: 'Guardada',
+  soloGuardadas: 'Sólo las que guardé',
+  editar: 'Editar',
+  editarAria: (texto: string) => `Editar: ${texto.slice(0, 60)}`,
+  borrar: 'Sacar del banco',
+  borrarAria: (texto: string) => `Sacar del banco: ${texto.slice(0, 60)}`,
+  confirmarBorrar: 'Sí, sacarla',
+  noBorrar: 'No, dejarla',
+  borrada: 'Pregunta sacada del banco.',
+  editarTitulo: 'Editar la pregunta guardada',
+  editarAviso: 'Cambia sólo la copia de tu banco. Las tareas que ya armaste o mandaste con esta pregunta quedan como están.',
+  enunciado: 'Enunciado',
+  explicacion: 'Explicación',
+  opcion: (n: number) => `Opción ${n}`,
+  esLaCorrecta: (n: number) => `La opción ${n} es la correcta`,
+  sonCorrectas: (n: number) => `La opción ${n} es una de las correctas`,
+  verdadero: 'Verdadero',
+  falso: 'Falso',
+  respuestaCorrecta: 'Respuesta correcta',
+  respuestasAceptadas: 'Respuestas aceptadas (una por línea)',
+  soloTexto: 'De este tipo de pregunta se puede cambiar el enunciado y la explicación.',
+  guardar2: 'Guardar cambios',
+  cancelar: 'Cancelar',
+  editada: 'Cambios guardados en tu banco.',
+  noSePudoEditar: 'No se pudieron guardar los cambios.',
+  sinGuardadasDetalle: 'Todavía no guardaste ninguna. Tocá «Guardar en mi banco» en una pregunta cuando la revisás.',
+} as const
+
 /** Ronda W · W2: duplicar una tarea y mandarla a otro grupo. */
 export const DUPLICAR_TAREA = {
   boton: 'Duplicar y mandar',
