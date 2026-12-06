@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { entrarConId, marca, responderUna, simularGeneracion } from './ayudas'
+import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
 import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
 
 /**
@@ -318,15 +318,9 @@ for (const { perfil, id, modalidad } of PASADAS) {
       await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
       await pantalla(page, perfil, notas, 'tareas-armar')
       await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-      await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-      await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).first().click()
-      await page.getByRole('dialog').getByRole('button', { name: 'Guardar' }).click()
-      await expect(page.getByText('Guardadas (1)')).toBeVisible({ timeout: 120_000 })
-      await page.getByRole('button', { name: 'Revisá y aprobá' }).first().click()
-      await expect(page.locator('[data-contador-revisadas]')).toHaveText('0 de 5 revisadas', { timeout: 30_000 })
-      await pantalla(page, perfil, notas, 'tareas-revisa-y-aproba')
-      await page.getByRole('button', { name: /Aprobar todas y mandar/ }).click()
-      await page.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }).click()
+      await elegirYGenerar(page, 5)
+      await guardarYSeguir(page, 'Asignar a un grupo')
+      await pantalla(page, perfil, notas, 'tareas-guardada')
       const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
       await expect(mandar).toBeVisible({ timeout: 30_000 })
       await pantalla(page, perfil, notas, 'tareas-mandar')
