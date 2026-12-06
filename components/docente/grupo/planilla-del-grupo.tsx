@@ -13,8 +13,9 @@ import { formatDateTime, formatPercent, formatScore } from '@/components/classro
 import { pedirJson } from '@/lib/pedir-json'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { CONFIRMAR, PAGINA_DEL_GRUPO, PRACTICA_EXTRA } from '@/lib/textos'
+import { CONFIRMAR, IMPORTAR_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EXTRA } from '@/lib/textos'
 import { TraerAlumnos } from '@/components/docente/grupo/traer-alumnos'
+import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import type { AlumnoDelInforme } from './use-informe-del-grupo'
@@ -160,6 +161,18 @@ export function PlanillaDelGrupo({
               alCambiar()
             }}
           />
+          {/* AP1: pegar o subir una lista; se crean como invitaciones del grupo. */}
+          {!cerrado && (
+            <ImportarAlumnos
+              grupoId={grupoId}
+              nombreDelGrupo={nombreDelGrupo}
+              otrosGrupos={otrosGrupos}
+              alImportar={(r) => {
+                setAviso(IMPORTAR_ALUMNOS.creados(r.creados))
+                alCambiar()
+              }}
+            />
+          )}
           <Boton variante="secundario" disabled={visibles.length === 0} onClick={descargar}>
             <Download aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {T.descargar}

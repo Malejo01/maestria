@@ -10,7 +10,7 @@ vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/alumnos-docente-server', () => ({ contarAlumnosDelDocente }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
 
-import { bloqueoParaGenerar, bloqueoParaSumarAlumno, lineaDeAcreditacion, resumenDelPlan } from './planes-server'
+import { bloqueoParaGenerar, bloqueoParaSumarAlumno, lineaDeAcreditacion, lugaresParaImportar, resumenDelPlan } from './planes-server'
 
 const columnaInexistente = Object.assign(new Error('column "plan_nivel" does not exist'), { code: '42703' })
 
@@ -242,5 +242,24 @@ describe('iniciarPrueba (G2)', () => {
     expect(consulta).toMatch(/prueba_iniciada_el IS NULL/)
     expect(consulta).toMatch(/plan_vence_el IS NULL/)
     vi.unstubAllEnvs()
+  })
+})
+
+describe('AP1 · lugares para importar', () => {
+  it('activo con 3 de 5: quedan 2, y el límite es sin_cupo', async () => {
+    sqlMock.mockResolvedValue([{ plan_nivel: 1, plan_vence_el: '2099-01-01T00:00:00Z', prueba_iniciada_el: null }])
+    contarAlumnosDelDocente.mockResolvedValue(3)
+    const { libres, limite } = await lugaresParaImportar('d1', 'd@x.com')
+    expect(libres).toBe(2)
+    expect(limite?.plan.motivo).toBe('sin_cupo')
+  })
+  it('vencido: ninguno', async () => {
+    sqlMock.mockResolvedValue([{ plan_nivel: 1, plan_vence_el: '2020-01-01T00:00:00Z', prueba_iniciada_el: null }])
+    contarAlumnosDelDocente.mockResolvedValue(3)
+    expect((await lugaresParaImportar('d1', 'd@x.com')).libres).toBe(0)
+  })
+  it('exento: sin tope', async () => {
+    sqlMock.mockRejectedValue(columnaInexistente)
+    expect(await lugaresParaImportar('d1', 'd@x.com')).toEqual({ libres: null, limite: null })
   })
 })

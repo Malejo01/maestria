@@ -1,0 +1,338 @@
+'use client'
+
+import { useEffect, useId, useMemo, useState } from 'react'
+import { Boton } from '@/components/sistema/boton'
+import { Cargando } from '@/components/sistema/cargando'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
+import { armarVista, esArchivoDeExcel, leerLista, TOPE_POR_PEDIDO, type EstadoDeFila } from '@/lib/importar-alumnos'
+import { type CuerpoDeBloqueo } from '@/lib/planes'
+import { pedirJson } from '@/lib/pedir-json'
+import { IMPORTAR_ALUMNOS as T } from '@/lib/textos'
+
+export interface GrupoParaImportar {
+  id: number
+  name: string
+}
+
+interface LecturaDelGrupo {
+  existentes: string[]
+  libres: number | null
+  limite: CuerpoDeBloqueo | null
+}
+
+interface Resultado {
+  creados: number
+  saltados: { nombre: string; motivo: string }[]
+}
+
+const etiquetaDeEstado = (estado: EstadoDeFila) =>
+  estado === 'sobre_el_tope' ? T.estados.sobre_el_tope(TOPE_POR_PEDIDO) : T.estados[estado]
+
+/**
+ * AP1 · Importar alumnos de una lista. Se pega o se sube un CSV, se ve una
+ * vista previa (duplicados, filas vacías, cupo) y se crean de una vez como
+ * invitaciones del grupo. Con varios grupos, se elige a cuál van. Si la lista
+ * pasa el cupo, se dice antes y se ofrece el muro con evidencia (AA).
+ */
+const TOPE_DE_ARCHIVO = 1024 * 1024
+
+export function ImportarAlumnos({
+  grupoId,
+  nombreDelGrupo,
+  otrosGrupos = [],
+  alImportar,
+}: {
+  grupoId: number
+  nombreDelGrupo: string
+  otrosGrupos?: GrupoParaImportar[]
+  /** Cuántos se crearon, para releer el grupo. */
+  alImportar: (resultado: { creados: number }) => void
+}) {
+  const id = useId()
+  const [abierto, setAbierto] = useState(false)
+  const [destino, setDestino] = useState(grupoId)
+  const [texto, setTexto] = useState('')
+  const [archivo, setArchivo] = useState<string | null>(null)
+  const [avisoDeArchivo, setAvisoDeArchivo] = useState<string | null>(null)
+  const [lectura, setLectura] = useState<LecturaDelGrupo | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [importando, setImportando] = useState(false)
+  const [resultado, setResultado] = useState<Resultado | null>(null)
+  const [limiteAbierto, setLimiteAbierto] = useState<CuerpoDeBloqueo | null>(null)
+
+  const grupos = useMemo(
+    () => [{ id: grupoId, name: nombreDelGrupo }, ...otrosGrupos.filter((g) => g.id !== grupoId)],
+    [grupoId, nombreDelGrupo, otrosGrupos],
+  )
+  const nombreDestino = grupos.find((g) => g.id === destino)?.name ?? nombreDelGrupo
+
+  useEffect(() => {
+    if (!abierto) return
+    let vigente = true
+    void pedirJson<LecturaDelGrupo>(`/api/teacher/grupos/${destino}/importar`).then((r) => {
+      if (!vigente) return
+      if ('error' in r) {
+        setError(r.error || T.noSePudoLeerElGrupo)
+        return
+      }
+      setError(null)
+      setLectura({ existentes: r.data.existentes ?? [], libres: r.data.libres ?? null, limite: r.data.limite ?? null })
+    })
+    return () => {
+      vigente = false
+    }
+  }, [abierto, destino])
+
+  const lista = useMemo(() => leerLista(texto), [texto])
+  const vista = useMemo(() => (lectura ? armarVista(lista.nombres, lectura.existentes, lectura.libres) : null), [lista, lectura])
+  const excedeElCupo = Boolean(vista && lectura && lectura.libres !== null && vista.sinCupo.length > 0)
+
+  function reiniciar() {
+    setTexto('')
+    setArchivo(null)
+    setAvisoDeArchivo(null)
+    setLectura(null)
+    setError(null)
+    setResultado(null)
+    setDestino(grupoId)
+  }
+
+  function abrirOCerrar(abre: boolean) {
+    if (importando) return
+    setAbierto(abre)
+    if (!abre) reiniciar()
+  }
+
+  async function leerArchivo(archivoElegido: File | undefined) {
+    if (!archivoElegido) return
+    setAvisoDeArchivo(null)
+    if (esArchivoDeExcel(archivoElegido.name)) {
+      setArchivo(null)
+      setAvisoDeArchivo(T.excel)
+      return
+    }
+    if (archivoElegido.size > TOPE_DE_ARCHIVO) {
+      setArchivo(null)
+      setAvisoDeArchivo(T.archivoGrande)
+      return
+    }
+    try {
+      setTexto(await archivoElegido.text())
+      setArchivo(archivoElegido.name)
+    } catch {
+      setAvisoDeArchivo(T.archivoIlegible)
+    }
+  }
+
+  async function importar() {
+    if (!vista || vista.entran.length === 0) return
+    setImportando(true)
+    setError(null)
+    const r = await pedirJson<Resultado & { limite: CuerpoDeBloqueo | null }>(`/api/teacher/grupos/${destino}/importar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombres: vista.entran.map((f) => f.nombre) }),
+    })
+    setImportando(false)
+    if ('error' in r) {
+      setError(r.error)
+      return
+    }
+    setResultado({ creados: Number(r.data.creados ?? 0), saltados: r.data.saltados ?? [] })
+    alImportar({ creados: Number(r.data.creados ?? 0) })
+  }
+
+  const campo = 'cuerpo-s min-h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 text-texto'
+
+  return (
+    <>
+      <Boton variante="secundario" onClick={() => abrirOCerrar(true)}>
+        {T.boton}
+      </Boton>
+      <Dialog open={abierto} onOpenChange={abrirOCerrar}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto overflow-x-hidden sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="break-words">{T.titulo(nombreDestino)}</DialogTitle>
+            <DialogDescription>{T.detalle}</DialogDescription>
+          </DialogHeader>
+
+          {resultado ? (
+            <div className="flex flex-col gap-3" role="status">
+              <p className="cuerpo font-bold text-texto">{T.resultado.creados(resultado.creados)}</p>
+              {resultado.saltados.length > 0 && (
+                <div>
+                  <p className="cuerpo-s text-texto-suave">{T.resultado.saltados(resultado.saltados.length)}</p>
+                  <ul className="cuerpo-s mt-1 max-h-40 list-disc overflow-auto pl-5 text-texto">
+                    {resultado.saltados.map((s, i) => (
+                      <li key={`${s.nombre}-${i}`}>
+                        {s.nombre} <span className="nota text-texto-suave">· {etiquetaDeEstado(s.motivo as EstadoDeFila)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <DialogFooter>
+                <Boton onClick={() => abrirOCerrar(false)}>{T.cerrar}</Boton>
+              </DialogFooter>
+            </div>
+          ) : (
+            <>
+              {grupos.length > 1 && (
+                <label className="flex flex-col gap-1">
+                  <span className="nota font-semibold text-texto-suave">{T.grupo}</span>
+                  <select
+                    className={campo}
+                    value={destino}
+                    onChange={(e) => {
+                      setLectura(null)
+                      setDestino(Number(e.target.value))
+                    }}
+                  >
+                    {grupos.map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {g.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor={`${id}-lista`} className="nota font-semibold text-texto-suave">
+                  {T.pegar.etiqueta}
+                </label>
+                <textarea
+                  id={`${id}-lista`}
+                  rows={5}
+                  value={texto}
+                  onChange={(e) => {
+                    setTexto(e.target.value)
+                    setArchivo(null)
+                  }}
+                  aria-describedby={`${id}-ayuda`}
+                  placeholder={T.pegar.ejemplo}
+                  className="cuerpo-s w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto placeholder:text-texto-suave placeholder:opacity-70"
+                />
+                <p id={`${id}-ayuda`} className="nota text-texto-suave">
+                  {T.pegar.ayuda}
+                </p>
+                <p className="nota text-texto-suave">{T.notaColumnas}</p>
+                <p className="nota text-texto-suave">{T.notaPreparacion}</p>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <label htmlFor={`${id}-archivo`} className="nota font-semibold text-texto-suave">
+                  {T.subir}
+                </label>
+                <input
+                  id={`${id}-archivo`}
+                  type="file"
+                  accept=".csv,.tsv,.txt,.xlsx,.xls,text/csv,text/plain"
+                  onChange={(e) => {
+                    void leerArchivo(e.target.files?.[0])
+                    e.target.value = ''
+                  }}
+                  className="cuerpo-s text-texto file:mr-3 file:min-h-11 file:rounded-md file:border file:border-borde-fuerte file:bg-superficie-tarjeta file:px-3 file:text-texto"
+                />
+                {archivo && <p className="nota text-texto-suave">{T.archivo(archivo)}</p>}
+                {avisoDeArchivo && (
+                  <p className="cuerpo-s text-texto" role="alert" data-aviso-archivo>
+                    {avisoDeArchivo}
+                  </p>
+                )}
+              </div>
+
+              {!lectura && !error && (
+                <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+                  <Cargando /> {T.buscando}
+                </p>
+              )}
+
+              {vista && lectura && (
+                <section aria-labelledby={`${id}-previa`} className="flex flex-col gap-2">
+                  <h3 id={`${id}-previa`} className="cuerpo font-bold text-texto">
+                    {T.vistaPrevia}
+                  </h3>
+                  {vista.filas.length === 0 ? (
+                    <p className="cuerpo-s text-texto-suave">{T.sinNombres}</p>
+                  ) : (
+                    <>
+                      <ul className="cuerpo-s text-texto" data-resumen>
+                        <li className="font-semibold">{T.resumen.crean(vista.entran.length)}</li>
+                        {vista.repetidos.length > 0 && <li>{T.resumen.repetidos(vista.repetidos.length)}</li>}
+                        {vista.yaEstan.length > 0 && <li>{T.resumen.yaEstan(vista.yaEstan.length)}</li>}
+                        {lista.vacias > 0 && <li>{T.resumen.vacias(lista.vacias)}</li>}
+                      </ul>
+
+                      {excedeElCupo && lectura.libres !== null && (
+                        <div className="rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" role="alert" data-cupo>
+                          <p className="cuerpo-s text-texto">
+                            {T.cupo.aviso(vista.entran.length, vista.entran.length + vista.sinCupo.length, lectura.libres)}
+                          </p>
+                          {lectura.limite && (
+                            <Boton variante="secundario" className="mt-2" onClick={() => setLimiteAbierto(lectura.limite)}>
+                              {T.cupo.ver}
+                            </Boton>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="max-h-64 overflow-auto rounded-md border border-borde">
+                        <table className="w-full border-separate border-spacing-0 text-sm">
+                          <caption className="sr-only">{T.tablaDescripcion}</caption>
+                          <thead>
+                            <tr>
+                              <th scope="col" className="sticky top-0 border-b border-borde bg-superficie-tarjeta px-3 py-2 text-left font-semibold text-texto">
+                                {T.columnas.nombre}
+                              </th>
+                              <th scope="col" className="sticky top-0 border-b border-borde bg-superficie-tarjeta px-3 py-2 text-left font-semibold text-texto">
+                                {T.columnas.estado}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {vista.filas.map((f, i) => (
+                              <tr key={`${f.nombre}-${i}`} data-estado={f.estado}>
+                                <th scope="row" className="break-words border-b border-borde px-3 py-2 text-left font-normal text-texto">
+                                  {f.nombre}
+                                </th>
+                                <td className={`border-b border-borde px-3 py-2 ${f.estado === 'nuevo' ? 'text-texto' : 'text-texto-suave'}`}>
+                                  {etiquetaDeEstado(f.estado)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </>
+                  )}
+                </section>
+              )}
+
+              {error && (
+                <p className="cuerpo-s text-flojo" role="alert">
+                  {error}
+                </p>
+              )}
+
+              <DialogFooter className="gap-2">
+                <Boton variante="secundario" disabled={importando} onClick={() => abrirOCerrar(false)}>
+                  {T.cancelar}
+                </Boton>
+                <Boton
+                  className="h-auto min-h-11 whitespace-normal py-2"
+                  disabled={importando || !vista || vista.entran.length === 0}
+                  onClick={() => void importar()}
+                >
+                  {importando ? T.importando : T.confirmar(vista?.entran.length ?? 0, nombreDestino)}
+                </Boton>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+      <DialogoDeLimite bloqueo={limiteAbierto} onCerrar={() => setLimiteAbierto(null)} />
+    </>
+  )
+}
