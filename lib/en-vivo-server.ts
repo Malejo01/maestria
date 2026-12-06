@@ -183,6 +183,6 @@ export async function leerEnVivo(classroomId: number, assignmentId: number): Pro
     tipo,
     conProgreso,
     preguntas: numerarPreguntas(preguntas),
-    alumnos: armarFilas({ preguntas, tipo, alumnos, reveladas, progreso }),
+    alumnos: armarFilas({ preguntas, tipo, alumnos, reveladas, progreso, ahora: Date.now() }),
   }
 }

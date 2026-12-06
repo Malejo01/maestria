@@ -68,6 +68,18 @@ describe('POST /api/student/en-vivo (AO1)', () => {
     expect(guardarLatido).not.toHaveBeenCalled()
   })
 
+  it('guarda sólo la selección acotada, sin campos extra del cliente', async () => {
+    await pedir({ ...abre, evento: 'responde', seleccion: { type: 'multiple_choice', value: 1, extra: 'x'.repeat(5000) } })
+    expect(guardarLatido).toHaveBeenCalledWith(expect.objectContaining({ respuesta: { type: 'multiple_choice', value: 1 } }))
+  })
+
+  it('una respuesta de más de ~8 KB: 400 y no guarda', async () => {
+    abrirTareaParaCorregir.mockResolvedValue({ ok: true, preguntas: [{ ...base, id: 'q1', type: 'essay', question: 'Escribí', rubrica: '' }], tipo: 'tarea', classroomId: 3, intentosUsados: 0 })
+    const res = await pedir({ ...abre, evento: 'responde', seleccion: { type: 'essay', value: 'x'.repeat(9000) } })
+    expect(res.status).toBe(400)
+    expect(guardarLatido).not.toHaveBeenCalled()
+  })
+
   it('límite de frecuencia: 429', async () => {
     latidoPermitido.mockReturnValue(false)
     expect((await pedir(abre)).status).toBe(429)

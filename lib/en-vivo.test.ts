@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Question } from '@/lib/types'
 import { base, preguntasDeEjemplo } from '@/lib/pregunta-alumno.ejemplos'
 import { preguntaParaElAlumno } from '@/lib/pregunta-alumno'
-import { armarFilas, numerarPreguntas, ordenDelAlumno, textoDeLaRespuesta, type ProgresoDeFila, type ReveladaDeFila } from './en-vivo'
+import { BYTES_MAXIMOS_RESPUESTA, armarFilas, seleccionAcotada, numerarPreguntas, ordenDelAlumno, textoDeLaRespuesta, type ProgresoDeFila, type ReveladaDeFila } from './en-vivo'
 
 /** AO1 · el armado de la fila «1 2 3 …». Datos ficticios. */
 const mc = (id: string, enunciado: string): Question => ({ ...base, id, type: 'multiple_choice', question: enunciado, options: ['A', 'B', 'C'], correctAnswer: 1 })
@@ -75,7 +75,7 @@ describe('textoDeLaRespuesta', () => {
 
 describe('armarFilas', () => {
   const armar = (extra: Partial<Parameters<typeof armarFilas>[0]> = {}) =>
-    armarFilas({ preguntas: tres, tipo: 'tarea', alumnos: [ana], reveladas: [], progreso: [], ...extra })
+    armarFilas({ preguntas: tres, tipo: 'tarea', alumnos: [ana], reveladas: [], progreso: [], ahora: Date.parse('2026-12-06T10:10:00.000Z'), ...extra })
 
   it('sin nada: sin empezar y sin casillas', () => {
     expect(armar()[0]).toMatchObject({ estado: 'sin_empezar', intento: null, casillas: [], abierta: null, ultimaActividad: null })
@@ -137,5 +137,33 @@ describe('armarFilas', () => {
     const filas = armar({ alumnos: [ana, { userId: 'beto', nombre: 'Beto', intentosGuardados: 0 }], reveladas: [rev('ana', 'q1')] })
     expect(filas[0].casillas[0].estado).toBe('respondida')
     expect(filas[1].estado).toBe('sin_empezar')
+  })
+})
+
+describe('«Dejó a medias»', () => {
+  const ahora = Date.parse('2026-12-06T11:00:00.000Z')
+  const armar = (hasta: string) =>
+    armarFilas({ preguntas: tres, tipo: 'tarea', alumnos: [ana], reveladas: [], progreso: [prog('ana', 'q1', { abiertaDesde: hasta, actualizadaEl: hasta })], ahora })[0]
+
+  it('con la última actividad de hace más de 30 min deja de estar rindiendo', () => {
+    const f = armar('2026-12-06T10:20:00.000Z')
+    expect(f.estado).toBe('a_medias')
+    expect(f.abierta).toBeNull()
+    expect(f.ultimaActividad).toBe('2026-12-06T10:20:00.000Z')
+  })
+  it('con actividad reciente sigue rindiendo', () => {
+    expect(armar('2026-12-06T10:40:00.000Z').estado).toBe('rindiendo')
+  })
+})
+
+describe('seleccionAcotada', () => {
+  it('guarda sólo type, value y texto', () => {
+    const a = seleccionAcotada({ type: 'numeric', value: 3, texto: '3', basura: 'x'.repeat(50), otra: { a: 1 } })
+    expect(a).toEqual({ type: 'numeric', value: 3, texto: '3' })
+  })
+  it('null si pasa de ~8 KB o no es una selección', () => {
+    expect(seleccionAcotada({ type: 'essay', value: 'x'.repeat(BYTES_MAXIMOS_RESPUESTA) })).toBeNull()
+    expect(seleccionAcotada(null)).toBeNull()
+    expect(seleccionAcotada({ value: 1 })).toBeNull()
   })
 })

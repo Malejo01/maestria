@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getViewer } from '@/lib/auth-session'
 import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
 import { guardarLatido, latidoPermitido, tieneLa060 } from '@/lib/en-vivo-server'
+import { seleccionAcotada } from '@/lib/en-vivo'
 import { seleccionRespondida, seleccionValida } from '@/lib/corregir-servidor'
 import { captureRouteFailure } from '@/lib/observability'
 
@@ -16,6 +17,9 @@ export const dynamic = 'force-dynamic'
  * misma regla que abrir la tarea (es del aula, es para él, la ventana está
  * abierta y le quedan intentos). No devuelve nada del contenido: ni la clave ni
  * datos de otros alumnos; sólo 204.
+ *
+ * El límite de 40 por minuto es por instancia (en memoria): frena un bucle, no es un
+ * control duro. La respuesta se guarda acotada (type/value/texto, hasta ~8 KB).
  *
  * Sin la 060 no guarda nada y responde 204: el alumno no nota la diferencia.
  */
@@ -44,13 +48,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Falta la respuesta' }, { status: 400 })
     }
 
+    let respuesta: ReturnType<typeof seleccionAcotada> | undefined
+    if (cuerpo.evento === 'responde') {
+      respuesta = seleccionAcotada(cuerpo.seleccion)
+      if (!respuesta) return NextResponse.json({ error: 'La respuesta es demasiado larga' }, { status: 400 })
+    }
+
     await guardarLatido({
       userId: viewer.id,
       assignmentId,
       intentoClave: tarea.intentosUsados + 1,
       questionId: pregunta.id,
       evento: cuerpo.evento,
-      respuesta: cuerpo.evento === 'responde' ? cuerpo.seleccion : undefined,
+      respuesta,
     })
     return new Response(null, { status: 204 })
   } catch (error) {

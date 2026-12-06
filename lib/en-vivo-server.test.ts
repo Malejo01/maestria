@@ -26,6 +26,8 @@ const preguntas = [
 ]
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-06T10:05:00Z'))
   vi.clearAllMocks()
   olvidarLa060()
   olvidarLa057()

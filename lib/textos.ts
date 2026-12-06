@@ -1760,7 +1760,8 @@ export const PAGINA_DEL_GRUPO = {
       resumen: (n: number) => (n === 1 ? '1 alumno rindiendo ahora' : `${n} alumnos rindiendo ahora`),
       /** La fila de un alumno: «1 2 3 …». */
       filaDe: (nombre: string) => `Preguntas de ${nombre}`,
-      estado: { rindiendo: 'Rindiendo', termino: 'Terminó' },
+      estado: { rindiendo: 'Rindiendo', aMedias: 'Dejó a medias', termino: 'Terminó' },
+      respuesta: { verdadero: 'Verdadero', falso: 'Falso', vacio: '—' },
       intento: (n: number) => `Intento ${n}`,
       abierta: (numero: number, total: number, hace: string) => `Tiene abierta la pregunta ${numero} de ${total}, ${hace}`,
       sinAbierta: 'Respondió y está por pasar a la siguiente',

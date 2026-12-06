@@ -32,3 +32,6 @@ CREATE TABLE IF NOT EXISTS progreso_en_vivo (
 );
 
 CREATE INDEX IF NOT EXISTS idx_progreso_en_vivo_tarea ON progreso_en_vivo (assignment_id);
+
+-- La vista en vivo lee respuestas_reveladas (057) por tarea.
+CREATE INDEX IF NOT EXISTS idx_respuestas_reveladas_tarea ON respuestas_reveladas (assignment_id);

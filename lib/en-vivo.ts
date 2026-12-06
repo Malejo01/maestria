@@ -1,5 +1,8 @@
 import type { Question } from '@/lib/types'
 import { preguntaParaElAlumno } from '@/lib/pregunta-alumno'
+import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+
+const TR = PAGINA_DEL_GRUPO.tareas.enVivo.respuesta
 
 /**
  * AO1 · Seguimiento en vivo. Parte pura: arma, por alumno, la fila «1 2 3 …» de
@@ -57,7 +60,7 @@ export function textoDeLaRespuesta(pregunta: Question, seleccion: unknown): stri
       texto = opcion(valor) || null
       break
     case 'true_false':
-      texto = valor === true ? 'Verdadero' : valor === false ? 'Falso' : null
+      texto = valor === true ? TR.verdadero : valor === false ? TR.falso : null
       break
     case 'numeric':
     case 'calculated':
@@ -72,7 +75,7 @@ export function textoDeLaRespuesta(pregunta: Question, seleccion: unknown): stri
       break
     case 'matching': {
       const pares = (q.pairs as { left: string }[] | undefined) ?? []
-      texto = Array.isArray(valor) ? valor.map((v, i) => `${pares[i]?.left ?? i + 1} → ${v ?? '—'}`).join(' · ') : null
+      texto = Array.isArray(valor) ? valor.map((v, i) => `${pares[i]?.left ?? i + 1} → ${v ?? TR.vacio}`).join(' · ') : null
       break
     }
     case 'ordering': {
@@ -83,7 +86,7 @@ export function textoDeLaRespuesta(pregunta: Question, seleccion: unknown): stri
     case 'gapselect':
     case 'ddwtos': {
       const palabras = (q.choices as string[] | undefined) ?? []
-      texto = Array.isArray(valor) ? valor.map((i, n) => `(${n + 1}) ${typeof i === 'number' ? palabras[i] ?? '—' : '—'}`).join(' · ') : null
+      texto = Array.isArray(valor) ? valor.map((i, n) => `(${n + 1}) ${typeof i === 'number' ? palabras[i] ?? TR.vacio : TR.vacio}`).join(' · ') : null
       break
     }
   }
@@ -131,7 +134,10 @@ export interface CasillaEnVivo {
   respuesta: string | null
 }
 
-export type EstadoDeAlumno = 'sin_empezar' | 'rindiendo' | 'termino'
+export type EstadoDeAlumno = 'sin_empezar' | 'rindiendo' | 'a_medias' | 'termino'
+
+/** Sin actividad más de esto en el intento en curso: abrió y se fue. */
+export const MINUTOS_PARA_DEJAR_A_MEDIAS = 30
 
 export interface FilaEnVivo {
   userId: string
@@ -152,6 +158,8 @@ export interface EntradaDeEnVivo {
   alumnos: readonly AlumnoParaEnVivo[]
   reveladas: readonly ReveladaDeFila[]
   progreso: readonly ProgresoDeFila[]
+  /** Reloj (ms) para decidir «a medias»; por defecto, ahora. */
+  ahora?: number
 }
 
 const masReciente = (a: string | null, b: string | null) => (a === null ? b : b === null ? a : a >= b ? a : b)
@@ -161,7 +169,7 @@ const masReciente = (a: string | null, b: string | null) => (a === null ? b : b 
  * curso; «terminó» si sólo tiene las de un intento ya guardado; «sin empezar» si
  * no tiene ninguna ni intentos. En un diagnóstico nunca hay ✓/✗.
  */
-export function armarFilas({ preguntas, tipo, alumnos, reveladas, progreso }: EntradaDeEnVivo): FilaEnVivo[] {
+export function armarFilas({ preguntas, tipo, alumnos, reveladas, progreso, ahora = Date.now() }: EntradaDeEnVivo): FilaEnVivo[] {
   const ordenadas = ordenDelAlumno(preguntas)
   return alumnos.map((alumno) => {
     const suyasR = reveladas.filter((r) => r.userId === alumno.userId)
@@ -199,6 +207,23 @@ export function armarFilas({ preguntas, tipo, alumnos, reveladas, progreso }: En
       })
     }
     if (abierta !== null) casillas[abierta.numero - 1] = { ...casillas[abierta.numero - 1], estado: 'abierta' }
-    return { userId: alumno.userId, nombre: alumno.nombre, estado, intento, casillas, abierta, ultimaActividad: ultima }
+    const parada = estado === 'rindiendo' && ultima !== null && ahora - new Date(ultima).getTime() > MINUTOS_PARA_DEJAR_A_MEDIAS * 60_000
+    return { userId: alumno.userId, nombre: alumno.nombre, estado: parada ? 'a_medias' : estado, intento, casillas, abierta: parada ? null : abierta, ultimaActividad: ultima }
   })
+}
+
+/** Lo más que se guarda de una respuesta en curso (serializada). */
+export const BYTES_MAXIMOS_RESPUESTA = 8 * 1024
+
+/**
+ * La selección acotada que se guarda en progreso_en_vivo: sólo `type`, `value` y
+ * `texto` (si es texto), nunca el objeto del cliente entero. `null` si pesa más
+ * de ~8 KB serializada. Quien llama ya validó la forma con `seleccionValida`.
+ */
+export function seleccionAcotada(seleccion: unknown): { type: string; value: unknown; texto?: string } | null {
+  if (!seleccion || typeof seleccion !== 'object') return null
+  const s = seleccion as { type?: unknown; value?: unknown; texto?: unknown }
+  if (typeof s.type !== 'string') return null
+  const acotada = { type: s.type, value: s.value, ...(typeof s.texto === 'string' ? { texto: s.texto } : {}) }
+  return JSON.stringify(acotada).length > BYTES_MAXIMOS_RESPUESTA ? null : acotada
 }

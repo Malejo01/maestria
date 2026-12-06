@@ -118,6 +118,27 @@ describe('EnVivo (AO1)', () => {
     expect(await screen.findByText(T.noActualiza)).toBeTruthy()
   })
 
+  it('un alumno «a medias» no cuenta entre los que rinden ahora y se rotula aparte', async () => {
+    const medio = { ...datos.alumnos[0], estado: 'a_medias' as const, abierta: null, ultimaActividad: new Date(Date.now() - 45 * 60_000).toISOString() }
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk({ ...datos, alumnos: [medio] })))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    expect(await screen.findByText(T.nadie)).toBeTruthy()
+    expect(screen.getByText(T.estado.aMedias)).toBeTruthy()
+    expect(screen.getByText(/Última actividad hace 45 min/)).toBeTruthy()
+  })
+
+  it('al volver a la pestaña lee enseguida', async () => {
+    const f = vi.fn(async () => respuestaOk(datos))
+    vi.stubGlobal('fetch', f)
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    expect(f).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(f).toHaveBeenCalledTimes(2)
+  })
+
   it('al desmontar deja de leer', async () => {
     const f = vi.fn(async () => respuestaOk(datos))
     vi.stubGlobal('fetch', f)

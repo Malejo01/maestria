@@ -63,8 +63,16 @@ export function useEnVivo(grupoId: number, tareaId: number): { datos: DatosEnViv
     }
 
     void leer()
+    // Al volver a la pestaña, se lee enseguida (y se reprograma el ritmo).
+    function alVolver() {
+      if (document.visibilityState !== 'visible' || !vigente) return
+      if (timer) clearTimeout(timer)
+      void leer()
+    }
+    document.addEventListener('visibilitychange', alVolver)
     return () => {
       vigente = false
+      document.removeEventListener('visibilitychange', alVolver)
       if (timer) clearTimeout(timer)
     }
   }, [grupoId, tareaId])
@@ -143,7 +151,7 @@ function FilaDeAlumno({ fila, datos, ahora }: { fila: FilaEnVivo; datos: DatosEn
   const enunciado = casilla ? datos.preguntas.find((p) => p.numero === casilla.numero)?.enunciado ?? '' : ''
 
   let linea: string
-  if (fila.estado === 'termino') linea = fila.ultimaActividad ? T.ultima(T.hace(segundosDesde(fila.ultimaActividad, ahora))) : ''
+  if (fila.estado === 'termino' || fila.estado === 'a_medias') linea = fila.ultimaActividad ? T.ultima(T.hace(segundosDesde(fila.ultimaActividad, ahora))) : ''
   else if (fila.abierta) linea = T.abierta(fila.abierta.numero, total, T.hace(segundosDesde(fila.abierta.desde, ahora)))
   else linea = datos.conProgreso ? T.sinAbierta : T.sinLatido
 
@@ -152,7 +160,7 @@ function FilaDeAlumno({ fila, datos, ahora }: { fila: FilaEnVivo; datos: DatosEn
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <p className="cuerpo-s break-words font-semibold text-texto">{fila.nombre}</p>
         <p className="nota text-texto-suave">
-          {T.estado[fila.estado === 'termino' ? 'termino' : 'rindiendo']}
+          {T.estado[fila.estado === 'termino' ? 'termino' : fila.estado === 'a_medias' ? 'aMedias' : 'rindiendo']}
           {fila.intento !== null && fila.intento > 1 ? ` · ${T.intento(fila.intento)}` : ''}
         </p>
       </div>
