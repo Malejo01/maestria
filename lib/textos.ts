@@ -441,6 +441,7 @@ export const MIS_ALUMNOS = {
   sinMateria: {
     titulo: 'Primero armá tu materia',
     detalle: 'Para sumar alumnos necesitás al menos una materia con su temario.',
+    crear: 'Armar mi primera materia',
   },
   /** AE2 · Con la 051 y sin materias: el primer alumno se carga con «Otra materia». */
   primerAlumno: {
@@ -644,6 +645,12 @@ export const FICHA_ALUMNO = {
     fallo: 'No se pudo guardar. Probá de nuevo.',
   },
   asignar: 'Asignarle una tarea',
+  /** AN4 · Sin respuestas, errores ni prácticas: una sola explicación y el primer paso. */
+  sinActividad: {
+    titulo: 'Todavía no hay actividad de este alumno',
+    detalle: 'Acá vas a ver cómo le va en cada tema, los errores que se le repiten y sus prácticas. Aparece apenas resuelva su primera tarea.',
+    accion: 'Armar una tarea para él',
+  },
   temas: {
     titulo: 'Cómo le va en cada tema',
     /** Los dos números salen de `lib/alumnos-docente.ts`: el texto no puede decir otra cosa que la regla. */
@@ -1064,7 +1071,11 @@ export const MIS_TAREAS = {
   guardadasSinContar: 'Guardadas',
   hechasSinContar: 'Las que probé yo',
   masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
-  sinHechas: 'Todavía no probaste ninguna.',
+  sinHechas: {
+    titulo: 'Todavía no probaste ninguna tarea',
+    detalle: 'Cuando resuelvas una de tus tareas como si fueras alumno, queda acá con tu nota. Sirve para ver cómo la va a vivir tu grupo antes de mandarla.',
+    armar: 'Armar una tarea',
+  },
   vacio: {
     titulo: 'Todavía no armaste ninguna tarea',
     detalle: 'Elegís los temas y MaestrIA arma las preguntas. Las revisás antes de mandarlas.',
@@ -1267,7 +1278,6 @@ export const MIS_GRUPOS = {
     titulo: 'Todavía no tenés grupos abiertos',
     detalle: 'Un grupo se crea solo cuando sumás un alumno o mandás una tarea desde una materia.',
     agregar: 'Agregar alumno',
-    tarea: 'Mandar una tarea',
   },
   resumen: (codigo: string, alumnos: number, tareas: number) =>
     `Código ${codigo} · ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`} · ${tareas === 1 ? '1 tarea mandada' : `${tareas} tareas mandadas`}`,
@@ -1484,6 +1494,7 @@ export const AVISOS = {
 export const AVISOS_ALUMNO = {
   vacio: 'No tenés avisos nuevos.',
   vacioDetalle: 'Cuando tu docente te mande una tarea o se acerque una fecha, te avisamos acá.',
+  vacioAccion: { texto: 'Ver mis tareas', href: '/aulas' },
   tareaNueva: 'Tarea nueva',
   vencePronto: (horas: number) => (horas < 1 ? 'Vence en menos de 1 h' : `Vence en ${horas} h`),
   detalleTarea: (grupo: string, tarea: string) => `${grupo} · ${tarea}`,
@@ -1515,6 +1526,7 @@ export const REPORTE_PROPIO = {
 export const AVISOS_DOCENTE = {
   vacio: 'Nada nuevo en las últimas dos semanas.',
   vacioDetalle: 'Cuando tus alumnos terminen una tarea o entren a un grupo, te avisamos acá.',
+  vacioAccion: { texto: 'Ver mis grupos', href: '/teacher?seccion=alumnos&vista=grupos' },
   terminaron: (n: number) => (n === 1 ? '1 alumno terminó la tarea' : `${n} terminaron la tarea`),
   nuevos: (n: number) => (n === 1 ? '1 alumno nuevo' : `${n} alumnos nuevos`),
   nuevosDetalle: (n: number, grupo: string) => `${n === 1 ? 'Entró' : 'Entraron'} a ${grupo}`,
