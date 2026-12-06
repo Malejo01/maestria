@@ -17,14 +17,29 @@ export function urlDelSitio(): string {
  * propio); si no, el origen del pedido, así en staging o en una vista previa
  * el link abre ahí y no en producción. Sin ninguno, el de siempre.
  */
+/** Sólo se confía en el host del pedido si es local, una vista previa de Vercel o el del sitio. */
+export function hostConfiable(anfitrion: string): boolean {
+  const host = anfitrion.toLowerCase().replace(/:\d+$/, '')
+  if (host === 'localhost' || host === '127.0.0.1') return true
+  if (host.endsWith('.vercel.app')) return true
+  try {
+    return host === new URL(urlDelSitio()).hostname
+  } catch {
+    return false
+  }
+}
+
 export function urlDelPedido(req: Request): string {
   const env = process.env.NEXT_PUBLIC_SITE_URL?.trim()
   if (env && /^https?:\/\//.test(env)) return env.replace(/\/+$/, '')
   try {
     const anfitrion = req.headers.get('x-forwarded-host') ?? req.headers.get('host')
     const protocolo = req.headers.get('x-forwarded-proto') ?? new URL(req.url).protocol.replace(':', '')
-    if (anfitrion && /^[a-z0-9.-]+(:\d+)?$/i.test(anfitrion) && (protocolo === 'http' || protocolo === 'https')) return `${protocolo}://${anfitrion}`
-    return new URL(req.url).origin
+    if (anfitrion && /^[a-z0-9.-]+(:\d+)?$/i.test(anfitrion) && (protocolo === 'http' || protocolo === 'https') && hostConfiable(anfitrion)) {
+      return `${protocolo}://${anfitrion}`
+    }
+    const origen = new URL(req.url)
+    return hostConfiable(origen.host) ? origen.origin : urlDelSitio()
   } catch {
     return urlDelSitio()
   }

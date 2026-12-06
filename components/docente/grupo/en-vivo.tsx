@@ -31,7 +31,7 @@ export function segundosDesde(iso: string, ahora: number): number {
  * Lee cada ~10 s con `If-None-Match`: si nada cambió el servidor responde 304
  * y se queda lo que ya había. Con la pestaña oculta no pregunta.
  */
-export function useEnVivo(grupoId: number, tareaId: number): { datos: DatosEnVivo | null; falla: boolean } {
+export function useEnVivo(grupoId: number, tareaId: number, cadaMs: number = CADA_MS): { datos: DatosEnVivo | null; falla: boolean } {
   const [datos, setDatos] = useState<DatosEnVivo | null>(null)
   const [falla, setFalla] = useState(false)
 
@@ -58,7 +58,7 @@ export function useEnVivo(grupoId: number, tareaId: number): { datos: DatosEnViv
           if (vigente) setFalla(true)
         }
       }
-      if (vigente) timer = setTimeout(leer, CADA_MS)
+      if (vigente) timer = setTimeout(leer, cadaMs)
     }
 
     void leer()

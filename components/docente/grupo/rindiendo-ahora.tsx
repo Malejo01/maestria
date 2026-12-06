@@ -17,7 +17,8 @@ const REVISAR_MS = 15_000
  * abre el panel de la tarea, con «En vivo» arriba.
  */
 export function RindiendoAhora({ grupoId, tareaId, alTocar }: { grupoId: number; tareaId: number; alTocar: () => void }) {
-  const { datos } = useEnVivo(grupoId, tareaId)
+  // La pastilla de la tarjeta mira más despacio que el panel abierto (puede haber hasta 8 tarjetas a la vez).
+  const { datos } = useEnVivo(grupoId, tareaId, 30_000)
   const [ahora, setAhora] = useState(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => setAhora(Date.now()), REVISAR_MS)

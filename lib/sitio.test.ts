@@ -9,7 +9,7 @@ describe('urlDelPedido (AO7)', () => {
   it('sin variable, sale del origen del pedido (staging no apunta a producción)', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', '')
     expect(urlDelPedido(pedido('http://localhost:3000/api/x'))).toBe('http://localhost:3000')
-    expect(urlDelPedido(pedido('http://interno/api/x', { 'x-forwarded-host': 'staging.example.com', 'x-forwarded-proto': 'https' }))).toBe('https://staging.example.com')
+    expect(urlDelPedido(pedido('http://interno/api/x', { 'x-forwarded-host': 'maestria-staging.vercel.app', 'x-forwarded-proto': 'https' }))).toBe('https://maestria-staging.vercel.app')
   })
   it('con la variable cargada manda la variable', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://mi-dominio.example/')
@@ -18,6 +18,10 @@ describe('urlDelPedido (AO7)', () => {
   it('un anfitrión raro no se usa', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', '')
     expect(urlDelPedido(pedido('http://localhost:3000/x', { 'x-forwarded-host': 'a.com/evil', 'x-forwarded-proto': 'https' }))).toBe('http://localhost:3000')
+  })
+  it('un host ajeno con forma válida no se usa: va el sitio', () => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', '')
+    expect(urlDelPedido(pedido('http://interno/x', { 'x-forwarded-host': 'evil.com', 'x-forwarded-proto': 'https' }))).toBe(URL_DEL_SITIO_POR_DEFECTO)
   })
   it('urlDelSitio no cambia', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', '')
