@@ -3849,7 +3849,7 @@ export const COMO_HAGO = {
   titulo: '¿Cómo hago…?',
   detalle: 'Escribí lo que querés hacer, con tus palabras, y te mostramos dónde está.',
   etiqueta: 'Tu pregunta',
-  placeholder: 'Por ejemplo: ¿cómo mando una tarea a un grupo?',
+  placeholder: 'Ej.: cómo mando una tarea',
   preguntar: 'Preguntar',
   preguntando: 'Buscando…',
   cerrar: 'Cerrar',
@@ -3860,7 +3860,7 @@ export const COMO_HAGO = {
   /** El tope de 20 por día. */
   tope: 'Hoy ya hiciste muchas preguntas. Volvé mañana, o mirá las guías de la ayuda: ahí está todo.',
   error: 'No pudimos buscar la respuesta ahora. Probá de nuevo en un rato.',
-  contarloEnReporte: 'Contanos qué pasó',
+  contarloEnReporte: 'Algo no anduvo',
   preguntaVacia: 'Escribí qué querés hacer.',
   preguntaLarga: (max: number) => `Escribí una pregunta más corta (hasta ${max} letras).`,
   soloDocentes: 'El buscador de ayuda es para docentes.',

@@ -6,7 +6,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { ComoHago } from '@/components/ayuda/como-hago'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { leerGuias } from '@/lib/ayuda-server'
-import { AYUDA } from '@/lib/textos'
+import { AYUDA, COMO_HAGO } from '@/lib/textos'
 
 /** Ronda V · V6 — El índice del centro de ayuda (público: sirve antes de registrarse). */
 export const metadata: Metadata = { title: 'Ayuda · MaestrIA', description: AYUDA.detalle }
@@ -23,7 +23,15 @@ export default async function AyudaPage() {
         <p className="cuerpo-s text-texto-suave">{AYUDA.detalle}</p>
       </header>
       {/* AN5: sólo docentes (el buscador consulta a la IA y tiene tope diario). */}
-      {docente && <ComoHago />}
+      {docente && (
+        <section aria-labelledby="como-hago-titulo" className="space-y-2">
+          <h2 id="como-hago-titulo" className="titulo-m text-texto">
+            {COMO_HAGO.titulo}
+          </h2>
+          <p className="cuerpo-s text-texto-suave">{COMO_HAGO.detalle}</p>
+          <ComoHago />
+        </section>
+      )}
       <ul className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta" data-guias>
         {guias.map((g) => (
           <li key={g.slug} className="border-b border-borde last:border-b-0">
