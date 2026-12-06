@@ -1,0 +1,40 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { TareaImpresa } from './tarea-impresa'
+import { armarTareaImpresa } from '@/lib/tarea-impresa'
+import { TAREA_IMPRESA as T } from '@/lib/textos'
+
+afterEach(cleanup)
+
+const preguntas = armarTareaImpresa(
+  [
+    { type: 'numeric', question: 'Cuánto es 6 por 7', correctAnswer: 42, tolerance: 0 },
+    { type: 'multiple_choice', question: 'Cuál es par', options: ['3', '8'], correctAnswer: 1 },
+  ],
+  'tarea-1',
+)
+
+describe('TareaImpresa (AP2)', () => {
+  it('la hoja del alumno lleva nombre, fecha y preguntas numeradas, sin respuestas; la clave va en otra hoja', () => {
+    render(<TareaImpresa titulo="Tabla del 7" materia="Matemática" preguntas={preguntas} />)
+    const hojas = [...document.querySelectorAll('article')]
+    expect(hojas).toHaveLength(2)
+    const [alumno, clave] = hojas
+    expect(alumno.textContent).toContain(T.alumno)
+    expect(alumno.textContent).toContain(T.fecha)
+    expect(alumno.textContent).toContain('1.')
+    expect(alumno.textContent).toContain('2.')
+    expect(alumno.textContent).not.toContain('42')
+    expect(alumno.textContent).not.toContain(T.hojaDocente)
+    expect(clave.className).toContain('break-before-page')
+    expect(clave.textContent).toContain(T.hojaDocente)
+    expect(clave.textContent).toContain('42')
+    expect(clave.textContent).toContain('B. 8')
+  })
+
+  it('la interfaz no sale en el papel', () => {
+    render(<TareaImpresa titulo="x" materia="y" preguntas={preguntas} />)
+    expect(screen.getByRole('button', { name: T.imprimir }).parentElement!.className).toContain('print:hidden')
+  })
+})
