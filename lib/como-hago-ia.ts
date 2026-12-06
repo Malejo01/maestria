@@ -92,7 +92,7 @@ export function generarConIA(alRespaldo?: AlRespaldo): GenerarAyuda {
       maxOutputTokens: 600,
       providerOptions: OPCIONES,
       system: sistema,
-      prompt: `<pregunta>${pregunta}</pregunta>`,
+      prompt: `<pregunta>${pregunta.replace(/[<>]/g, "")}</pregunta>`,
     })
     return { object: r.object, usage: r.usage }
   }
