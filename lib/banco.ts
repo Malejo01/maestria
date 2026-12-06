@@ -24,6 +24,8 @@ export interface FilaDelBanco {
   pregunta: Record<string, unknown>
   /** 1, -1 o null. */
   valor: number | null
+  /** AP3: viene de `banco_guardadas` (id de la fila); quizId/indice no cuentan. */
+  guardadaId?: number
 }
 
 export interface PreguntaDelBanco {
@@ -40,6 +42,8 @@ export interface PreguntaDelBanco {
   valoracion: Valoracion
   creadoEl: string
   pregunta: Record<string, unknown>
+  /** AP3: si es una guardada, su id; editarla o borrarla sólo toca esa copia. */
+  guardadaId?: number
 }
 
 export interface FiltrosDelBanco {
@@ -49,6 +53,8 @@ export interface FiltrosDelBanco {
   tema?: string | null
   tipo?: QuestionType | null
   valoracion?: Valoracion | null
+  /** AP3: sólo las que se guardaron en el banco. */
+  soloGuardadas?: boolean
 }
 
 /** Las unidades de cada materia: id o nombre del tema → nombre de la unidad. */
@@ -78,38 +84,69 @@ const sinTildes = (s: string) =>
 export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPorMateria, filtros: FiltrosDelBanco = {}): PreguntaDelBanco[] {
   const vistas = new Set<string>()
   const salida: PreguntaDelBanco[] = []
-  const ordenadas = [...filas].sort((a, b) => (a.creadoEl < b.creadoEl ? 1 : a.creadoEl > b.creadoEl ? -1 : a.indice - b.indice))
+  // Las guardadas van primero: si la misma pregunta está en una tarea y en el banco, gana la copia guardada (la editada).
+  const ordenadas = [...filas].sort((a, b) => {
+    const ga = a.guardadaId !== undefined ? 0 : 1
+    const gb = b.guardadaId !== undefined ? 0 : 1
+    if (ga !== gb) return ga - gb
+    return a.creadoEl < b.creadoEl ? 1 : a.creadoEl > b.creadoEl ? -1 : a.indice - b.indice
+  })
   const buscado = filtros.texto ? sinTildes(filtros.texto.trim()) : ''
+  const huellaDe = (p: Record<string, unknown>) => normalizeQuestionText(contenidoParaComparar(p as never))
+  // Lo que la guardada no tiene (materia, valoración) lo toma de la derivada con la misma huella (la más nueva).
+  const herencia = new Map<string, { materia?: FilaDelBanco; valor?: FilaDelBanco }>()
+  for (const f of ordenadas) {
+    if (f.guardadaId !== undefined || typeof f.pregunta?.question !== 'string') continue
+    const h = huellaDe(f.pregunta)
+    if (!h) continue
+    const e = herencia.get(h) ?? {}
+    if (!e.materia && f.materiaId !== null) e.materia = f
+    if (!e.valor && f.valor !== null) e.valor = f
+    herencia.set(h, e)
+  }
   for (const f of ordenadas) {
     const p = f.pregunta
     if (typeof p?.question !== 'string' || typeof p.type !== 'string') continue
-    const huella = normalizeQuestionText(contenidoParaComparar(p as never))
+    const huella = huellaDe(p)
     if (!huella || vistas.has(huella)) continue
-    vistas.add(huella)
+    let materiaId = f.materiaId
+    let materia = f.materia
+    let valor = f.valor
+    if (f.guardadaId !== undefined) {
+      const h = herencia.get(huella)
+      if (materiaId === null && h?.materia) {
+        materiaId = h.materia.materiaId
+        materia = h.materia.materia
+      }
+      if (valor === null && h?.valor) valor = h.valor.valor
+    }
     const tema = typeof p.topicName === 'string' ? p.topicName : ''
-    const deLaMateria = f.materiaId !== null ? unidades.get(f.materiaId) : undefined
+    const deLaMateria = materiaId !== null ? unidades.get(materiaId) : undefined
     const unidad = deLaMateria?.get(String(p.topic ?? '')) ?? deLaMateria?.get(tema) ?? null
-    const valoracion: Valoracion = f.valor === 1 ? 'arriba' : f.valor === -1 ? 'abajo' : 'sin'
+    const valoracion: Valoracion = valor === 1 ? 'arriba' : valor === -1 ? 'abajo' : 'sin'
     const item: PreguntaDelBanco = {
-      clave: `${f.quizId}:${f.indice}`,
+      clave: f.guardadaId !== undefined ? `g:${f.guardadaId}` : `${f.quizId}:${f.indice}`,
       quizId: f.quizId,
       indice: f.indice,
       cuestionario: f.titulo,
-      materiaId: f.materiaId,
-      materia: f.materia,
+      materiaId,
+      materia,
       unidad,
       tema,
       tipo: p.type as QuestionType,
       valoracion,
       creadoEl: f.creadoEl,
       pregunta: p,
+      ...(f.guardadaId !== undefined ? { guardadaId: f.guardadaId } : {}),
     }
     if (filtros.materiaId && item.materiaId !== filtros.materiaId) continue
     if (filtros.unidad && item.unidad !== filtros.unidad) continue
     if (filtros.tema && item.tema !== filtros.tema) continue
     if (filtros.tipo && item.tipo !== filtros.tipo) continue
+    if (filtros.soloGuardadas && item.guardadaId === undefined) continue
     if (filtros.valoracion && item.valoracion !== filtros.valoracion) continue
     if (buscado && !sinTildes(contenidoParaComparar(p as never)).includes(buscado)) continue
+    vistas.add(huella)
     salida.push(item)
   }
   return salida
