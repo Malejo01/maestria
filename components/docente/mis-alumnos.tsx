@@ -1,7 +1,17 @@
 'use client'
 
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BuscadorDeAlumnos } from '@/components/docente/buscador-de-alumnos'
+import {
+  agruparEnSecciones,
+  CLAVE_DE_FILTRO,
+  esParticular,
+  filtroATexto,
+  filtroDesdeTexto,
+  gruposDe,
+  type Filtro,
+} from '@/lib/buscar-alumno'
 import Link from 'next/link'
 import { UserMinus, X } from 'lucide-react'
 import { Desplazable } from '@/components/sistema/desplazable'
@@ -20,7 +30,7 @@ import type { MisAlumnos as Datos } from '@/lib/alumnos-docente-server'
 import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
-import { CONFIRMAR, MIS_ALUMNOS as T } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, MIS_ALUMNOS as T } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -110,6 +120,31 @@ export function MisAlumnos({
     void releerTrasCambio()
   }
 
+  // AN0: el filtro se recuerda en este navegador. Sin storage (modo privado, bloqueado), anda igual.
+  const [guardado, setGuardado] = useState<string | null>(null)
+  useEffect(() => {
+    try {
+      setGuardado(window.localStorage.getItem(CLAVE_DE_FILTRO))
+    } catch {
+      /* sin storage: queda en «Todos» */
+    }
+  }, [])
+  const todosLosAlumnos = datos?.alumnos
+  const grupos = useMemo(() => gruposDe(todosLosAlumnos ?? []), [todosLosAlumnos])
+  const filtro = useMemo(
+    () => filtroDesdeTexto(guardado, grupos.map((g) => g.id), (todosLosAlumnos ?? []).some(esParticular)),
+    [guardado, grupos, todosLosAlumnos],
+  )
+  function elegirFiltro(nuevo: Filtro) {
+    const texto = filtroATexto(nuevo)
+    setGuardado(texto)
+    try {
+      window.localStorage.setItem(CLAVE_DE_FILTRO, texto)
+    } catch {
+      /* sin storage: vale en esta visita */
+    }
+  }
+
   if (error && !datos) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
   // Antes devolvía null: la pantalla de inicio del docente quedaba en blanco
   // mientras respondía el servidor.
@@ -132,7 +167,14 @@ export function MisAlumnos({
   // AE4: «Examen más cercano» sólo se ofrece si alguien tiene una fecha por venir.
   const hoy = hoyArgentino(ahora)
   const hayFechas = alumnos.some((a) => a.fechaExamen !== null && a.fechaExamen >= hoy)
-  const ordenados = hayFechas && orden === 'examen' ? ordenarPorExamen(alumnos, ahora) : alumnos
+  // AN0: secciones (particulares primero, después cada grupo); el orden se aplica dentro de cada una.
+  const secciones = agruparEnSecciones(alumnos, filtro).map((seccion) => ({
+    ...seccion,
+    alumnos: hayFechas && orden === 'examen' ? ordenarPorExamen(seccion.alumnos, ahora) : seccion.alumnos,
+  }))
+  const ordenados = secciones.flatMap((seccion) => seccion.alumnos)
+  const hayParticulares = alumnos.some(esParticular)
+  const conTitulos = grupos.length > 0
   const sinRespuestas = nuncaRespondieron(alumnos)
 
   return (
@@ -159,6 +201,30 @@ export function MisAlumnos({
         )}
       </div>
 
+      {alumnos.length > 0 && <BuscadorDeAlumnos alumnos={alumnos} />}
+
+      {/* AN0: sin grupos (sólo particulares) no hay filtros que no sirvan. */}
+      {alumnos.length > 0 && grupos.length > 0 && (
+        <div role="group" aria-label={B.filtro.etiqueta} className="flex flex-wrap items-center gap-2">
+          <span className="nota shrink-0 text-texto-suave">{B.filtro.etiqueta}</span>
+          {[
+            { clave: 'todos', texto: B.filtro.todos, valor: { tipo: 'todos' } as Filtro },
+            ...(hayParticulares ? [{ clave: 'particulares', texto: B.filtro.particulares, valor: { tipo: 'particulares' } as Filtro }] : []),
+            ...grupos.map((g) => ({ clave: `grupo-${g.id}`, texto: g.titulo, valor: { tipo: 'grupo', id: g.id } as Filtro })),
+          ].map((opcion) => (
+            <Boton
+              key={opcion.clave}
+              variante="secundario"
+              aria-pressed={filtroATexto(filtro) === filtroATexto(opcion.valor)}
+              className="px-3 aria-pressed:border-accion aria-pressed:bg-accion-tenue"
+              onClick={() => elegirFiltro(opcion.valor)}
+            >
+              {opcion.texto}
+            </Boton>
+          ))}
+        </div>
+      )}
+
       {hayFechas && (
         <div role="group" aria-label={T.orden.etiqueta} className="flex flex-nowrap items-center gap-2">
           <span className="nota shrink-0 text-texto-suave">{T.orden.etiqueta}</span>
@@ -180,21 +246,33 @@ export function MisAlumnos({
       {alumnos.length === 0 ? (
         <Vacio hayMateria={materias.length > 0} hayLa051={hayLa051} onAgregar={() => onAgregarCambia(true)} />
       ) : vista === 'lista' ? (
-        <ul className="flex flex-col gap-3">
-          {ordenados.map((alumno) => (
-            <li key={alumno.clave}>
-              <Fila
-                alumno={alumno}
-                ahora={ahora}
-                onQuitar={(id, nombre) => { setFallaAlQuitar(false); setInvitacionAQuitar({ id, nombre }) }}
-                onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
-                programa={programaDe(alumno)}
-                onSubirPrograma={setSubiendo}
-                invitarACargar={hayLa051 && !alumno.preparacion}
-              />
-            </li>
+        <div className="flex flex-col gap-5">
+          {secciones.length === 0 && <p className="cuerpo-s text-texto-suave">{B.filtro.sinResultados}</p>}
+          {secciones.map((seccion) => (
+            <section key={seccion.clave} aria-labelledby={conTitulos ? `seccion-${seccion.clave}` : undefined} className="flex flex-col gap-3">
+              {conTitulos && (
+                <h2 id={`seccion-${seccion.clave}`} className="titulo-m text-texto">
+                  {seccion.titulo}
+                </h2>
+              )}
+              <ul className="flex flex-col gap-3">
+                {seccion.alumnos.map((alumno) => (
+                  <li key={alumno.clave}>
+                    <Fila
+                      alumno={alumno}
+                      ahora={ahora}
+                      onQuitar={(id, nombre) => { setFallaAlQuitar(false); setInvitacionAQuitar({ id, nombre }) }}
+                      onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
+                      programa={programaDe(alumno)}
+                      onSubirPrograma={setSubiendo}
+                      invitarACargar={hayLa051 && !alumno.preparacion}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       ) : (
         <Planilla alumnos={ordenados} ahora={ahora} programaDe={programaDe} onSubirPrograma={setSubiendo} hayLa051={hayLa051} />
       )}
