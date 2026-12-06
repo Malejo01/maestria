@@ -1665,7 +1665,7 @@ export const PAGINA_DEL_GRUPO = {
       trayendo: 'Trayendo…',
     },
     copiados: (n: number) => (n === 1 ? '1 alumno ahora también está en este grupo.' : `${n} alumnos ahora también están en este grupo.`),
-    pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. Los "sin verificar" entraron con su nombre, sin cuenta.',
+    pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. «Entró con su nombre» quiere decir que entró sin cuenta.',
     columnas: ['Alumno', 'Verificado', 'Tareas hechas', 'Nota de tareas', 'Mejor nota', 'Aprobados', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
     // M4: ordenar, buscar y filtrar.
     buscar: 'Buscar por nombre',

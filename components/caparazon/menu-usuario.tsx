@@ -156,7 +156,7 @@ export function MenuUsuario({
             )}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(100dvh-5rem))] w-72 overflow-y-autorounded-lg border-borde-fuerte p-2">
+        <DropdownMenuContent align="end" className="max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(100dvh-5rem))] w-72 overflow-y-auto rounded-lg border-borde-fuerte p-2">
           <DropdownMenuLabel className="px-3 pb-3 font-normal">
             <span className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
             {email && <span className="nota block truncate text-texto-suave">{email}</span>}
