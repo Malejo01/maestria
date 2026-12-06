@@ -21,6 +21,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
@@ -29,7 +31,9 @@ import { Recorrido } from '@/components/sistema/recorrido'
 import { ComoHagoDialogo } from '@/components/ayuda/como-hago'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { inicioDe } from '@/lib/navegacion'
-import { ADMIN, BUZON, COMO_HAGO, CUENTA, DISTINTIVO_DEL_PLAN, MODALIDAD, PRIMEROS_PASOS } from '@/lib/textos'
+import { ADMIN, BUZON, COMO_HAGO, CUENTA, DISTINTIVO_DEL_PLAN, MI_INICIO, MODALIDAD, PRIMEROS_PASOS } from '@/lib/textos'
+import { guardarPerfil, normalizarPerfil, perfilEfectivo, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
+import type { Modalidad } from '@/lib/modalidad'
 import { almacenLocal, EVENTO_PRIMEROS_PASOS, guardarMarcas, leerMarcas } from '@/lib/onboarding-docente'
 import { RUTA_COMO_DAS_CLASES } from '@/components/docente/como-das-clases'
 import { DistintivoPlan } from '@/components/sistema/distintivo-plan'
@@ -60,6 +64,8 @@ export function MenuUsuario({
   rol,
   vistaPrevia,
   esAdmin = false,
+  modalidad = null,
+  inicio = null,
 }: {
   nombre: string
   email: string | null
@@ -72,6 +78,9 @@ export function MenuUsuario({
    * otra cuenta el menú no cambia.
    */
   esAdmin?: boolean
+  /** AN1 · Cómo da clases y qué inicio eligió: de ahí sale el perfil marcado en «Mi inicio». */
+  modalidad?: Modalidad | null
+  inicio?: PerfilDeInicio | null
 }) {
   const actualizarSesion = useRefrescarSesion()
   const avatarRef = useRef<HTMLButtonElement>(null)
@@ -87,6 +96,20 @@ export function MenuUsuario({
   const destino: UserRole = rol === 'DOCENTE' ? 'ALUMNO' : 'DOCENTE'
   const textos = destino === 'ALUMNO' ? CUENTA.cambiar.aAlumno : CUENTA.cambiar.aDocente
   const inicial = (nombre.trim()[0] ?? '?').toUpperCase()
+
+  // AN1: el perfil se guarda (localStorage + cookie) y la página se vuelve a cargar: la barra se dibuja en el servidor.
+  function elegirInicio(valor: string) {
+    const perfil = normalizarPerfil(valor)
+    if (!perfil) return
+    guardarPerfil(perfil)
+    const url = new URL(window.location.href)
+    if (perfil !== 'ambos' && url.pathname === '/teacher' && url.searchParams.get('seccion') === 'alumnos') {
+      url.searchParams.set('vista', perfil === 'alumnos' ? 'alumnos' : 'grupos')
+      window.location.assign(url.pathname + url.search)
+    } else {
+      window.location.reload()
+    }
+  }
 
   async function cambiarDeRol() {
     setCambiando(true)
@@ -153,6 +176,29 @@ export function MenuUsuario({
                 </span>
               </a>
             </DropdownMenuItem>
+          )}
+
+          {/* AN1: qué lista ve primero (preferencia de vista; el cupo y el plan siguen con «Cómo das clases»). */}
+          {rol === 'DOCENTE' && !vistaPrevia && (
+            <>
+              <DropdownMenuLabel className="px-3 pb-0 pt-2 font-normal">
+                <span className="cuerpo-s block font-bold text-texto">{MI_INICIO.titulo}</span>
+                <span className="nota block text-texto-suave">{MI_INICIO.detalle}</span>
+              </DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                aria-label={MI_INICIO.titulo}
+                data-menu-mi-inicio
+                value={perfilEfectivo(modalidad, inicio)}
+                onValueChange={elegirInicio}
+              >
+                {(['alumnos', 'cursos', 'ambos'] as const).map((perfil) => (
+                  <DropdownMenuRadioItem key={perfil} value={perfil} className={`${ITEM} pl-8`}>
+                    {MI_INICIO.opciones[perfil]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator className="bg-borde" />
+            </>
           )}
 
           {/* AM7: retomar la guía de los primeros pasos (la que se cerró, o la que falta). */}

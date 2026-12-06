@@ -22,23 +22,23 @@ describe('resolverCaparazon — cada quien ve su navegación y nada más', () =>
     expect(etiquetas(alumno, '/aulas')).toEqual(['Mis tareas', 'Practicar', 'Mi progreso'])
   })
 
-  it('el docente ve cuatro destinos: Hoy, Alumnos, Materias y Tareas', () => {
-    expect(etiquetas(docente, '/teacher')).toEqual(['Hoy', 'Alumnos', 'Materias', 'Tareas'])
+  it('el docente ve cuatro destinos: Hoy, Cursos (sin modalidad), Materias y Tareas', () => {
+    expect(etiquetas(docente, '/teacher')).toEqual(['Hoy', 'Cursos', 'Materias', 'Tareas'])
     expect(resolverCaparazon(docente, '/teacher/diagnostico').contexto).toBe('docente')
   })
 
-  it('AG2 · el destino de los alumnos se llama Grupos para quien da clases en un curso', () => {
+  it('AG2/AN1 · el destino de los alumnos se llama Cursos para quien da clases en un curso', () => {
     const particular = { ...docente, modalidad: 'particular' as const }
     const curso = { ...docente, modalidad: 'curso' as const }
     expect(etiquetas(particular, '/teacher')).toEqual(['Hoy', 'Alumnos', 'Materias', 'Tareas'])
-    expect(etiquetas(curso, '/teacher')).toEqual(['Hoy', 'Grupos', 'Materias', 'Tareas'])
-    // Sin dato (docentes de antes de la 050) se queda en Alumnos.
-    expect(etiquetas({ ...docente, modalidad: null }, '/teacher')).toEqual(['Hoy', 'Alumnos', 'Materias', 'Tareas'])
+    expect(etiquetas(curso, '/teacher')).toEqual(['Hoy', 'Cursos', 'Materias', 'Tareas'])
+    // AN1: sin dato (docentes de antes de la 050) arranca como el curso.
+    expect(etiquetas({ ...docente, modalidad: null }, '/teacher')).toEqual(['Hoy', 'Cursos', 'Materias', 'Tareas'])
   })
 
   it('AG2 · cada destino del docente lleva a su sección y la barra no repite ids', () => {
     const entradas = resolverCaparazon(docente, '/teacher').entradas
-    expect(entradas.map((e) => e.href)).toEqual(['/teacher', '/teacher?seccion=alumnos', '/teacher?seccion=materias', '/teacher?seccion=tareas'])
+    expect(entradas.map((e) => e.href)).toEqual(['/teacher', '/teacher?seccion=alumnos&vista=grupos', '/teacher?seccion=materias', '/teacher?seccion=tareas'])
     expect(new Set(entradas.map((e) => e.id)).size).toBe(4)
   })
 
@@ -67,6 +67,36 @@ describe('resolverCaparazon — cada quien ve su navegación y nada más', () =>
 
   it('/teacherx no es una ruta de docente: el prefijo se compara por segmento', () => {
     expect(resolverCaparazon(docente, '/teacherx').vistaPrevia).toBe(true)
+  })
+})
+
+describe('AN1 · el perfil de inicio en la barra', () => {
+  const con = (modalidad: 'particular' | 'curso' | null, inicio: 'alumnos' | 'cursos' | 'ambos' | null) => ({ ...docente, modalidad, inicio })
+
+  it('sin preferencia sale de la modalidad; la preferencia manda y no toca la modalidad', () => {
+    expect(etiquetas(con('particular', null), '/teacher')).toEqual(['Hoy', 'Alumnos', 'Materias', 'Tareas'])
+    expect(etiquetas(con('curso', null), '/teacher')).toEqual(['Hoy', 'Cursos', 'Materias', 'Tareas'])
+    expect(etiquetas(con('particular', 'cursos'), '/teacher')).toEqual(['Hoy', 'Cursos', 'Materias', 'Tareas'])
+    expect(etiquetas(con('curso', 'alumnos'), '/teacher')).toEqual(['Hoy', 'Alumnos', 'Materias', 'Tareas'])
+  })
+
+  it('con «los dos» hay las dos entradas, con ids distintos y cada una a su lista', () => {
+    const entradas = resolverCaparazon(con('curso', 'ambos'), '/teacher').entradas
+    expect(entradas.map((e) => e.etiqueta)).toEqual(['Hoy', 'Alumnos', 'Cursos', 'Materias', 'Tareas'])
+    expect(entradas.map((e) => e.href)).toContain('/teacher?seccion=alumnos&vista=alumnos')
+    expect(entradas.map((e) => e.href)).toContain('/teacher?seccion=alumnos&vista=grupos')
+    expect(new Set(entradas.map((e) => e.id)).size).toBe(5)
+  })
+
+  it('con «los dos» la activa sigue a la vista; sin ?vista=, a la de la modalidad', () => {
+    const ambos = { modalidad: 'curso' as const }
+    expect(entradaActiva('docente', '/teacher', 'alumnos', { vista: 'alumnos', ambos })).toBe('alumnos')
+    expect(entradaActiva('docente', '/teacher', 'alumnos', { vista: 'grupos', ambos })).toBe('cursos')
+    expect(entradaActiva('docente', '/teacher', 'alumnos', { ambos })).toBe('cursos')
+    expect(entradaActiva('docente', '/teacher', 'alumnos', { ambos: { modalidad: 'particular' } })).toBe('alumnos')
+    expect(entradaActiva('docente', '/teacher/grupos/4', null, { ambos })).toBe('cursos')
+    expect(entradaActiva('docente', '/teacher/alumnos/u1', null, { ambos })).toBe('alumnos')
+    expect(entradaActiva('docente', '/teacher', 'materias', { ambos })).toBe('materias')
   })
 })
 
