@@ -109,4 +109,37 @@ describe('TemasDePractica (AK1)', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(T.errorAlGuardar)
     await waitFor(() => expect((screen.getByRole('checkbox', { name: /^Suma/ }) as HTMLInputElement).checked).toBe(true))
   })
+
+  it('si el guardado falla, relee lo que tiene el servidor (no vuelve a un estado optimista)', async () => {
+    const llamadas = simular({ disponible: true, unidades, abiertos: ['t1', 't2'] }, { status: 500, cuerpo: { error: 'x' } })
+    render(<TemasDePractica grupoId={4} />)
+    fireEvent.click(await screen.findByRole('checkbox', { name: /^Suma/ }))
+    await screen.findByRole('alert')
+    expect(llamadas.filter((l) => l.metodo === 'GET').length).toBe(2)
+  })
+
+  it('los guardados van de a uno, en orden', async () => {
+    let enCurso = 0
+    let maximo = 0
+    const cuerpos: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method !== 'PATCH') return new Response(JSON.stringify({ disponible: true, unidades, abiertos: null }), { status: 200 })
+        enCurso++
+        maximo = Math.max(maximo, enCurso)
+        cuerpos.push(String(init.body))
+        await new Promise((r) => setTimeout(r, 15))
+        enCurso--
+        return new Response(JSON.stringify({ abiertos: null }), { status: 200 })
+      }),
+    )
+    render(<TemasDePractica grupoId={4} />)
+    fireEvent.click(await screen.findByRole('checkbox', { name: /^Suma/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Resta/ }))
+    await waitFor(() => expect(cuerpos.length).toBe(2))
+    await new Promise((r) => setTimeout(r, 40))
+    expect(maximo).toBe(1)
+    expect(JSON.parse(cuerpos[1]).temas).toEqual(['t3'])
+  })
 })

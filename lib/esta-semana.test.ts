@@ -1,3 +1,4 @@
+import { REPORTE_DOS } from '@/lib/textos'
 import { describe, expect, it } from 'vitest'
 import { partesDelAlumno, renglonDelAlumno, resumenDeLaSemana, temaParaFrase, textoParaCopiar, type AlumnoDeLaSemana } from './esta-semana'
 
@@ -35,10 +36,10 @@ describe('resumenDeLaSemana (AB5)', () => {
 
   it('AQ2 · quien todavía no entró no «dejó de practicar»: el titular y el renglón lo dicen', () => {
     const uno = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true })])
-    expect(uno.frase).toBe('Tu alumno todavía no entró. ¿Le reenviás el link?')
-    expect(renglonDelAlumno(uno.filas[0])).toBe('Ana: todavía no entró.')
+    expect(uno.frase).toBe(REPORTE_DOS.todaviaNoEntro.uno)
+    expect(renglonDelAlumno(uno.filas[0])).toBe(REPORTE_DOS.todaviaNoEntro.renglon('Ana'))
     const varios = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true }), alumno('Beto', { todaviaNoEntro: true })])
-    expect(varios.frase).toBe('Tus 2 alumnos todavía no entraron. ¿Les reenviás el link?')
+    expect(varios.frase).toBe(REPORTE_DOS.todaviaNoEntro.varios(2))
     // Uno entró y no practicó: sigue siendo «nadie practicó».
     const mezcla = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true }), alumno('Beto')])
     expect(mezcla.frase).toBe('Nadie practicó todavía. ¿Les reenviás el link?')

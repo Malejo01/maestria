@@ -24,6 +24,8 @@ export interface LecturaDeTemas {
   /** null = todavía no se leyó. */
   estado: EstadoDeTemas | null
   alCambiarAbiertos: (abiertos: string[] | null) => void
+  /** Vuelve a leer lo que el servidor tiene guardado. */
+  releer: () => Promise<void>
 }
 
 /** La lectura de los temas abiertos del grupo: la comparten la pestaña (¿hay opción?) y su contenido. */
@@ -42,7 +44,7 @@ export function useTemasDePractica(grupoId: number): LecturaDeTemas {
 
   const alCambiarAbiertos = useCallback((abiertos: string[] | null) => setEstado((e) => (e ? { ...e, abiertos } : e)), [])
 
-  return { estado, alCambiarAbiertos }
+  return { estado, alCambiarAbiertos, releer: leer }
 }
 
 /** ¿Hay algo que elegir? Sin la migración 056 o sin temario, no. */
@@ -58,10 +60,12 @@ export const hayTemasParaElegir = (estado: EstadoDeTemas | null): boolean =>
  */
 export function TemasDePractica({ grupoId, lectura }: { grupoId: number; lectura?: LecturaDeTemas }) {
   const propia = useTemasDePractica(grupoId)
-  const { estado, alCambiarAbiertos } = lectura ?? propia
+  const { estado, alCambiarAbiertos, releer } = lectura ?? propia
   const [mensaje, setMensaje] = useState<{ texto: string; error: boolean } | null>(null)
   // Cada toque numera su pedido: sólo el último cuenta (si tocás rápido, no se pisan).
   const ultimoPedido = useRef(0)
+  // Los PATCH van de a uno, en el orden en que se tocó: no llegan desordenados al servidor.
+  const cola = useRef<Promise<unknown>>(Promise.resolve())
 
   if (!estado?.disponible) return null
   const todos = estado.unidades.flatMap((u) => u.topics.map((t) => t.id))
@@ -71,19 +75,22 @@ export function TemasDePractica({ grupoId, lectura }: { grupoId: number; lectura
 
   async function guardar(siguiente: string[] | null) {
     if (siguiente !== null && siguiente.length === 0) return setMensaje({ texto: T.sinElegir, error: true })
-    const anterior = estado?.abiertos ?? null
     const pedido = ++ultimoPedido.current
     setMensaje(null)
-    // Se ve ya; si el servidor no lo guarda, vuelve a lo de antes.
+    // Se ve ya; si el servidor no lo guarda, se relee lo que sí tiene.
     alCambiarAbiertos(siguiente !== null && siguiente.length === todos.length ? null : siguiente)
-    const respuesta = await pedirJson<{ abiertos: string[] | null }>(`/api/teacher/classrooms/${grupoId}/practica-temas`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ temas: siguiente }),
-    })
+    const enviar = () =>
+      pedirJson<{ abiertos: string[] | null }>(`/api/teacher/classrooms/${grupoId}/practica-temas`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ temas: siguiente }),
+      })
+    const turno = cola.current.then(enviar, enviar)
+    cola.current = turno
+    const respuesta = await turno
     if (pedido !== ultimoPedido.current) return
     if ('error' in respuesta) {
-      alCambiarAbiertos(anterior)
+      await releer()
       return setMensaje({ texto: T.errorAlGuardar, error: true })
     }
     alCambiarAbiertos(respuesta.data.abiertos)

@@ -3853,6 +3853,12 @@ export const CONFIRMAR = {
 
 /** AK3 · Las dos poblaciones del reporte: tareas (con nota) y práctica (sin nota). Nunca un promedio que las mezcle. */
 export const REPORTE_DOS = {
+  /** AQ2 · Nadie del grupo entró todavía: falta que entren, no que practiquen. */
+  todaviaNoEntro: {
+    uno: 'Tu alumno todavía no entró. ¿Le reenviás el link?',
+    varios: (n: number) => `Tus ${n} alumnos todavía no entraron. ¿Les reenviás el link?`,
+    renglon: (nombre: string) => `${nombre}: todavía no entró.`,
+  },
   /** «Esta semana»: dos líneas cortas por alumno, una por población. */
   semana: {
     tareas: (nota: string) => `Tareas de esta semana: nota ${nota}`,

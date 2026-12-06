@@ -119,7 +119,7 @@ export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): Resumen
   let frase = total > 0 && practicaron === 0 && conActividad > 0 ? 'Nadie practicó por su cuenta esta semana.' : cuantosPracticaron(practicaron, total)
   // AQ2 · Si nadie entró todavía, lo que falta es que entren: no «nadie practicó».
   if (nadie && filas.every((f) => f.todaviaNoEntro)) {
-    frase = total === 1 ? 'Tu alumno todavía no entró. ¿Le reenviás el link?' : `Tus ${total} alumnos todavía no entraron. ¿Les reenviás el link?`
+    frase = total === 1 ? REPORTE_DOS.todaviaNoEntro.uno : REPORTE_DOS.todaviaNoEntro.varios(total)
   }
   const nombrado = nadie ? null : aQuienNombrar(filas)
   if (nombrado?.temaMasFlojo) frase += ` ${cerrar(`A ${primerNombre(nombrado.nombre)} le falta ${temaParaFrase(nombrado.temaMasFlojo)}`)}`
@@ -157,7 +157,7 @@ export function partesDelAlumno(f: FilaDeLaSemana): string[] {
  */
 export function renglonDelAlumno(f: FilaDeLaSemana): string {
   const nombre = primerNombre(f.nombre)
-  if (!f.activo) return f.todaviaNoEntro ? `${nombre}: todavía no entró.` : `${nombre}: no practicó.`
+  if (!f.activo) return f.todaviaNoEntro ? REPORTE_DOS.todaviaNoEntro.renglon(nombre) : `${nombre}: no practicó.`
   const tareas = lineaDeTareas(f)
   const ejercicios = `${f.ejercicios} ${f.ejercicios === 1 ? 'ejercicio' : 'ejercicios'}`
   const practica = f.ejercicios > 0 ? `practicó ${ejercicios}${f.porcentajePractica === null ? '' : `, ${f.porcentajePractica} % de aciertos`}` : null

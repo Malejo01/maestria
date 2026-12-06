@@ -219,3 +219,8 @@
   top: 0.125rem;
   right: 0.125rem;
 }
+
+/* Un título largo no queda debajo de la X de 44 px. */
+[data-slot='dialog-content'] [data-slot='dialog-title'] {
+  padding-right: 2.5rem;
+}
