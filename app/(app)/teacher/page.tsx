@@ -11,8 +11,9 @@ export const dynamic = 'force-dynamic'
  * llega con los avisos y los accesos de «Hoy» ya dibujados en el HTML. Antes la
  * página era toda del navegador: dibujaba un esqueleto, esperaba a bajar y
  * ejecutar el JavaScript y a que volviera `/api/teacher/plan`, y recién ahí
- * aparecía el contenido (LCP 5,7 s en un celular). Si la lectura falla, el
- * panel cae al camino de siempre (pedir el plan desde el navegador).
+ * aparecía el contenido (LCP 5,7 s en un celular). Sin sesión de docente, el
+ * panel pide el plan desde el navegador; si la lectura del plan falla, se usa
+ * el mismo respaldo «exento» que ya tenía `GET /api/teacher/plan`.
  *
  * Los demás datos (materias, tareas, la semana, los primeros pasos) siguen
  * llegando por consulta del navegador; la presentación y el estado están en

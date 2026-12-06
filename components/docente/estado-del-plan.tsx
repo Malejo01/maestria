@@ -14,7 +14,7 @@ import { PLAN } from '@/lib/textos'
 const T = PLAN.vencimiento
 
 const fechaCorta = (iso: string) =>
-  new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', year: 'numeric' })
+  new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })
 
 /** Qué mostrar arriba del panel según el plan: nada, el aviso de días o la pantalla de vencido. */
 export function queMostrar(datos: PlanDelPanel | null): 'nada' | 'por-vencer' | 'vencido' {
