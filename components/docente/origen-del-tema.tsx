@@ -39,7 +39,7 @@ export function OrigenDelTema({
         aria-controls={idPanel}
         aria-label={T.boton(estado)}
         onClick={() => setAbierto((v) => !v)}
-        className="inline-flex max-w-full items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="inline-flex max-w-full items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
       >
         {children}
         <ChevronDown aria-hidden="true" className={cn('size-3.5 shrink-0 text-texto-suave transition-transform', abierto && 'rotate-180')} />
