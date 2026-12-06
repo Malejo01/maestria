@@ -57,6 +57,43 @@ describe('Recorrido (AM7)', () => {
     expect(leerRecorrido(almacenDeSesion())).toBeNull()
   })
 
+  it('Escape cierra aunque el foco esté en otro lado de la pantalla', async () => {
+    boton('alumno')
+    const otro = document.createElement('input')
+    document.body.appendChild(otro)
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([PASO]))
+    await screen.findByRole('dialog')
+    otro.focus()
+    fireEvent.keyDown(otro, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(leerRecorrido(almacenDeSesion())).toBeNull()
+  })
+
+  it('el foco va al globo una sola vez por paso: no se lo quita a quien ya siguió', async () => {
+    const objetivo = boton('alumno')
+    const otro = document.createElement('input')
+    document.body.appendChild(otro)
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([PASO]))
+    const globo = await screen.findByRole('dialog')
+    expect(document.activeElement).toBe(globo)
+    otro.focus()
+    // El objetivo desaparece y vuelve a aparecer.
+    objetivo.getBoundingClientRect = () => ({ top: 0, left: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    await new Promise((r) => setTimeout(r, 400))
+    objetivo.getBoundingClientRect = () => ({ top: 100, left: 40, width: 90, height: 44, right: 130, bottom: 144, x: 40, y: 100, toJSON: () => ({}) }) as DOMRect
+    await screen.findByRole('dialog')
+    await new Promise((r) => setTimeout(r, 400))
+    expect(document.activeElement).toBe(otro)
+  })
+
+  it('«no lo vemos» se anuncia como estado', async () => {
+    render(<Recorrido segundosDeEspera={0.05} />)
+    act(() => void iniciarRecorrido([PASO]))
+    expect((await screen.findByRole('status')).textContent).toContain(T.noEncontrado.titulo)
+  })
+
   it('«Entendido» pasa al paso siguiente y, en el último, termina', async () => {
     boton('alumno')
     render(<Recorrido />)

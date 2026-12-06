@@ -131,8 +131,13 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   await cerrarPaso(page, 4, 'arranque', (await arranque.innerText()).replace(/\s+/g, ' ').slice(0, 200))
 
   // ── 5 · La primera materia desde un PDF ─────────────────────────────────
-  await clic(arranque.getByRole('button', { name: 'Subir mi programa' }))
-  await clic(page.getByRole('button', { name: /Subir el archivo que ya tengo/ }))
+  // AM7: «Mostrame dónde» lleva a Mis materias y marca el botón real (data-recorrido="temario").
+  await clic(arranque.getByRole('button', { name: /^Mostrame dónde: Cargá tu temario/ }))
+  await page.waitForURL(/seccion=materias/)
+  await clic(page.getByRole('dialog', { name: 'Guía paso a paso' }).getByRole('button', { name: 'Entendido' }))
+  await clic(page.locator('[data-recorrido="temario"]').first())
+  const subirArchivo = page.getByRole('button', { name: /Subir el archivo que ya tengo/ })
+  if (await subirArchivo.isVisible({ timeout: 3_000 }).catch(() => false)) await clic(subirArchivo)
   const wizard = page.getByRole('dialog', { name: 'Crear materia' })
   await expect(wizard).toBeVisible()
   // Materia → Temario → Nivel y año → Cómo das la materia.
@@ -165,8 +170,10 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
 
   // ── 6 · Un cuestionario de 5, revisado y aprobado (AB7) ─────────────────
   if (!IA_REAL) await simularGeneracion(page)
-  await clic(page.locator('[data-arranque="lista"]').getByRole('button', { name: 'Armar el cuestionario' }))
+  await clic(page.locator('[data-arranque="lista"]').getByRole('button', { name: /^Mostrame dónde: Armá y revisá un cuestionario/ }))
   await page.waitForURL(/seccion=tareas/)
+  // El botón «Generar» recién aparece al elegir temas: la guía avisa y se cierra con Escape.
+  await page.keyboard.press('Escape')
   const primeraUnidad = page.getByRole('button', { name: /Unidad 1:/ }).first()
   await expect(primeraUnidad).toBeVisible({ timeout: 60_000 })
   await clic(primeraUnidad)
@@ -214,7 +221,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   await cerrarPaso(page, 9, 'esta-semana-y-ficha', frase)
 
   // ── 10 · El 3.er alumno ─────────────────────────────────────────────────
-  // a) por el link del grupo, como lo propone el arranque. AC1: quien llegó
+  // a) por el link del grupo (el mismo que se mandó en el paso 7). AC1: quien llegó
   //    por /profes es docente particular: el 3.º ve «sin lugar» y el docente
   //    recibe el muro en la campanita.
   const a3 = await alumnoEntraYPractica(browser, codigo, `AA4 Alumno Tres ${sello}`, false)

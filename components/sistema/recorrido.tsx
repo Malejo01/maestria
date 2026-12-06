@@ -80,6 +80,9 @@ interface Caja {
   height: number
 }
 
+/** Cada cuánto se vuelve a mirar la pantalla: seguido mientras se busca, despacio una vez hallado. */
+const ESPERA_SIN_OBJETIVO = 250
+const ESPERA_CON_OBJETIVO = 1000
 const MARGEN = 12
 const ANCHO_DEL_GLOBO = 320
 
@@ -105,6 +108,8 @@ function Globo({
   const [elemento, setElemento] = useState<HTMLElement | null>(null)
   const [caja, setCaja] = useState<Caja | null>(null)
   const [esperaTerminada, setEsperaTerminada] = useState(false)
+  const hallado = useRef(false)
+  const yaEnfocado = useRef(false)
 
   // Busca el objetivo por data-recorrido y sigue su posición (scroll, giro, cambios de la pantalla).
   useEffect(() => {
@@ -112,26 +117,35 @@ function Globo({
     const revisar = () => {
       const candidatos = Array.from(document.querySelectorAll<HTMLElement>(selector))
       const i = elegirObjetivo(candidatos.map((c) => ({ visible: seVe(c) })))
-      const hallado = i >= 0 ? candidatos[i] : null
-      setElemento((anterior) => (anterior === hallado ? anterior : hallado))
-      if (!hallado) {
+      const encontrado = i >= 0 ? candidatos[i] : null
+      hallado.current = encontrado !== null
+      setElemento((anterior) => (anterior === encontrado ? anterior : encontrado))
+      if (!encontrado) {
         setCaja(null)
         return
       }
-      const r = hallado.getBoundingClientRect()
+      const r = encontrado.getBoundingClientRect()
       setCaja((anterior) =>
         anterior && anterior.top === r.top && anterior.left === r.left && anterior.width === r.width && anterior.height === r.height
           ? anterior
           : { top: r.top, left: r.left, width: r.width, height: r.height },
       )
     }
+    // Mientras no aparece, mira seguido; una vez hallado, el scroll y el giro ya avisan y esto sólo cubre cambios de la pantalla.
+    let vuelta: ReturnType<typeof setTimeout>
+    const programar = () => {
+      vuelta = setTimeout(() => {
+        revisar()
+        programar()
+      }, hallado.current ? ESPERA_CON_OBJETIVO : ESPERA_SIN_OBJETIVO)
+    }
     revisar()
-    const vuelta = setInterval(revisar, 250)
+    programar()
     const espera = setTimeout(() => setEsperaTerminada(true), segundosDeEspera * 1000)
     window.addEventListener('scroll', revisar, true)
     window.addEventListener('resize', revisar)
     return () => {
-      clearInterval(vuelta)
+      clearTimeout(vuelta)
       clearTimeout(espera)
       window.removeEventListener('scroll', revisar, true)
       window.removeEventListener('resize', revisar)
@@ -143,25 +157,33 @@ function Globo({
     elemento?.scrollIntoView?.({ block: 'center', behavior: sinMovimiento ? 'auto' : 'smooth' })
   }, [elemento, sinMovimiento])
 
-  const hallado = Boolean(elemento && caja)
-  const faltante = !hallado && esperaTerminada
+  const visible = Boolean(elemento && caja)
+  const faltante = !visible && esperaTerminada
 
-  // El foco va al globo en cuanto aparece (y de nuevo si pasa de «buscando» a «no está»).
+  // El foco va al globo una sola vez por paso: si el objetivo reaparece, no se le vuelve a quitar a quien está escribiendo.
   useEffect(() => {
-    if (hallado || faltante) globo.current?.focus({ preventScroll: true })
-  }, [hallado, faltante])
+    if ((visible || faltante) && !yaEnfocado.current) {
+      yaEnfocado.current = true
+      globo.current?.focus({ preventScroll: true })
+    }
+  }, [visible, faltante])
 
-  if (!hallado && !faltante) return null
+  // Escape cierra aunque el foco ya no esté en el globo.
+  useEffect(() => {
+    const alTeclear = (evento: KeyboardEvent) => {
+      if (evento.key === 'Escape') cerrarRecorrido()
+    }
+    document.addEventListener('keydown', alTeclear)
+    return () => document.removeEventListener('keydown', alTeclear)
+  }, [])
+
+  if (!visible && !faltante) return null
 
   function entendido() {
     const objetivo = elemento
     avanzarRecorrido()
     // El foco vuelve al botón señalado, para que el siguiente toque sea ahí.
     objetivo?.focus?.({ preventScroll: true })
-  }
-
-  function cerrar() {
-    cerrarRecorrido()
   }
 
   const entrada = sinMovimiento ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' as const }
@@ -200,19 +222,13 @@ function Globo({
         aria-describedby={idDelTexto}
         tabIndex={-1}
         data-recorrido-globo={faltante ? 'faltante' : 'hallado'}
-        onKeyDown={(evento) => {
-          if (evento.key === 'Escape') {
-            evento.stopPropagation()
-            cerrar()
-          }
-        }}
         // z-[48]: encima del círculo de «¿Algo no anduvo?» (z-45) y debajo de las capas de Radix (z-50).
         className="fixed z-[48] space-y-3 rounded-lg border border-borde-fuerte bg-superficie-tarjeta p-4 outline-none"
         style={posicion}
         {...animacion}
       >
         {total > 1 && <p className="etiqueta uppercase text-texto-suave">{T.paso(numero, total)}</p>}
-        <div id={idDelTexto} className="space-y-1">
+        <div id={idDelTexto} className="space-y-1" role={faltante ? 'status' : undefined} aria-live={faltante ? 'polite' : undefined}>
           {faltante ? (
             <>
               <p className="cuerpo font-semibold text-texto">{T.noEncontrado.titulo}</p>

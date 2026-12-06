@@ -203,8 +203,7 @@ test('3 · con materia y sin práctica, «día 5» → mandar la tarea a 2 alumn
 
   // Un cuestionario de 5 aprobado y mandado (mismo camino que AA4, IA simulada).
   await simularGeneracion(page)
-  await page.goto('/teacher')
-  await page.locator('[data-arranque="lista"]').getByRole('button', { name: 'Armar el cuestionario' }).click()
+  await page.goto('/teacher?seccion=tareas&armar=1')
   await page.waitForURL(/seccion=tareas/)
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
