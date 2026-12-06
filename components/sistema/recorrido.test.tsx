@@ -130,15 +130,23 @@ describe('Recorrido (AM7)', () => {
   })
 
   it('si el objetivo no aparece, lo dice y ofrece seguir', async () => {
-    render(<Recorrido segundosDeEspera={0.05} />)
-    act(() => void iniciarRecorrido([PASO]))
-    const globo = await screen.findByRole('dialog')
-    expect(globo.textContent).toContain(T.noEncontrado.titulo)
-    expect(document.querySelector('[data-recorrido-marca]')).toBeNull()
-    expect(document.activeElement).toBe(globo)
-    fireEvent.click(screen.getByRole('button', { name: T.noEncontrado.seguir }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-    expect(leerRecorrido(almacenDeSesion())).toBeNull()
+    // AQ6: reloj falso; la espera de 50 ms no depende de lo cargada que esté la máquina.
+    vi.useFakeTimers()
+    try {
+      render(<Recorrido segundosDeEspera={0.05} />)
+      act(() => void iniciarRecorrido([PASO]))
+      await act(async () => { await vi.advanceTimersByTimeAsync(100) })
+      const globo = screen.getByRole('dialog')
+      expect(globo.textContent).toContain(T.noEncontrado.titulo)
+      expect(document.querySelector('[data-recorrido-marca]')).toBeNull()
+      expect(document.activeElement).toBe(globo)
+      fireEvent.click(screen.getByRole('button', { name: T.noEncontrado.seguir }))
+      await act(async () => { await vi.advanceTimersByTimeAsync(500) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(leerRecorrido(almacenDeSesion())).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('si el paso trae su propio aviso, lo muestra en lugar del genérico y lleva al paso que falta', async () => {
