@@ -337,8 +337,8 @@ export function usePanelDocente() {
           fetch(`/api/quiz/history?${historyQuery.toString()}`),
         ])
 
-        const savedData = await savedRes.json()
-        const historyData = await historyRes.json()
+        const savedData = await savedRes.json().catch(() => ({}))
+        const historyData = await historyRes.json().catch(() => ({}))
 
         if (!isMounted) return
 

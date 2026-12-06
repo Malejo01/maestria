@@ -113,7 +113,18 @@ export function aciertoDeAlumno(alumno: Pick<ResultadoDeAlumno, 'bien' | 'total'
  * se llama «Diagnóstico · …» o «Diagnóstico integral · …»; con uno, es una
  * práctica. Se distingue por el título, que es lo único que queda guardado.
  */
-export function tipoDeDiagnostico(titulos: readonly string[]): 'diagnostico' | 'practica' {
+export function tipoDeDiagnostico(
+  titulos: readonly string[],
+  /** AQ5 · `teacher_quizzes.variante` de cada cuestionario (migración 062); null o ausente = la regla del título. */
+  variantes: readonly (string | null | undefined)[] = [],
+): 'diagnostico' | 'practica' {
+  const guardada = variantes.find((v) => v === 'diagnostico' || v === 'practica')
+  if (guardada === 'diagnostico' || guardada === 'practica') return guardada
+  return tipoPorTitulo(titulos)
+}
+
+/** La regla de siempre, por el título: la válvula cuando la columna no está o viene vacía. */
+export function tipoPorTitulo(titulos: readonly string[]): 'diagnostico' | 'practica' {
   const primero = titulos[0]?.trim() ?? ''
   return primero === '' || /^diagn[oó]stico/i.test(primero) ? 'diagnostico' : 'practica'
 }

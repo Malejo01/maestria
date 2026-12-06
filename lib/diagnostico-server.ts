@@ -230,6 +230,19 @@ export function tituloDeCuestionario(materia: string, cuestionario: Cuestionario
   return cuestionario.unidadId ? `Diagnóstico · ${cuestionario.titulo}` : `Diagnóstico integral · ${materia}`
 }
 
+let con062 = false
+/** AQ5 · ¿Está la columna `teacher_quizzes.variante` (062)? Sólo se recuerda el sí. */
+export async function tieneLa062(): Promise<boolean> {
+  if (con062) return true
+  try {
+    await sql`SELECT variante FROM teacher_quizzes LIMIT 0`
+    con062 = true
+  } catch {
+    return false
+  }
+  return true
+}
+
 /**
  * AD1: guarda el cuestionario generado como `teacher_quizzes` tipo diagnóstico
  * SIN asignarlo. Queda `pending_share`: es el mismo estado de «Compartir» sin
@@ -249,6 +262,22 @@ export async function guardarParaAprobar(params: {
   titulo?: string
 }): Promise<number> {
   const { teacherId, diagnostico, materia, etiqueta, cuestionario, preguntas, titulo } = params
+  // AQ5: un título propio del docente es una práctica; con la 062 se guarda, sin ella se sigue leyendo del título.
+  if (await tieneLa062()) {
+    const variante = titulo?.trim() ? 'practica' : 'diagnostico'
+    const conVariante = (await sql`
+      INSERT INTO teacher_quizzes (
+        user_id, teacher_program_id, title, subject_name, mode, status, selected_topics,
+        question_count, questions, pedagogy_context, tipo, diagnostico_id, unidad_id, variante, created_at, updated_at
+      ) VALUES (
+        ${teacherId}, ${diagnostico.materiaId}, ${tituloDeCuestionario(etiqueta ?? materia, cuestionario, titulo)}, ${materia}, 'practico', 'pending_share',
+        ${JSON.stringify(cuestionario.temas.map((t) => ({ id: t.id, name: t.nombre })))}, ${preguntas.length}, ${JSON.stringify(preguntas)}, NULL,
+        'diagnostico', ${diagnostico.id}, ${cuestionario.unidadId}, ${variante}, NOW(), NOW()
+      )
+      RETURNING id
+    `) as { id: number | string }[]
+    return Number(conVariante[0].id)
+  }
   const temas = cuestionario.temas.map((t) => ({ id: t.id, name: t.nombre }))
   const filas = (await sql`
     INSERT INTO teacher_quizzes (

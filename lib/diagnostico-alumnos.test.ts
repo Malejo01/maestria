@@ -161,3 +161,16 @@ describe('tipoDeDiagnostico', () => {
     expect(tipoDeDiagnostico(['Diagnósticos previos'])).toBe('diagnostico')
   })
 })
+
+describe('tipoDeDiagnostico con la columna variante (AQ5, migración 062)', () => {
+  it('la columna manda sobre el título', () => {
+    expect(tipoDeDiagnostico(['Diagnóstico · X'], ['practica'])).toBe('practica')
+    expect(tipoDeDiagnostico(['Práctica parcial'], ['diagnostico'])).toBe('diagnostico')
+  })
+  it('sin la columna (null, undefined, vacío o un valor raro) cae a la regla del título', () => {
+    expect(tipoDeDiagnostico(['Práctica parcial'], [null])).toBe('practica')
+    expect(tipoDeDiagnostico(['Diagnóstico · X'], [undefined])).toBe('diagnostico')
+    expect(tipoDeDiagnostico(['Práctica parcial'], ['otra cosa'])).toBe('practica')
+    expect(tipoDeDiagnostico(['Práctica parcial'])).toBe('practica')
+  })
+})
