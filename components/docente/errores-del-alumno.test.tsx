@@ -1,0 +1,47 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ErroresDelAlumno } from './errores-del-alumno'
+import { A_REFORZAR } from '@/lib/textos'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const errores = [{ id: 7, tema: 'Fracciones', diagnostico: 'Suma numeradores y denominadores', detectadoEl: '2026-12-01T10:00:00Z' }]
+const ahora = new Date('2026-12-05T10:00:00Z')
+
+describe('AQ4 · «Ya lo superó» en la ficha', () => {
+  it('cada error tiene su botón «Ya lo superó», que dice de qué tema es', () => {
+    render(<ErroresDelAlumno errores={errores} userId="alu-1" grupoId={3} ahora={ahora} />)
+    const boton = screen.getByRole('button', { name: /Ya lo superó: Fracciones/ })
+    expect(boton.textContent).toBe(A_REFORZAR.marcarSuperado)
+  })
+
+  it('marca por la ruta del grupo y deja el error visible como «superado», con «Volver a reforzar»', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    render(<ErroresDelAlumno errores={errores} userId="alu-1" grupoId={3} ahora={ahora} />)
+    await userEvent.click(screen.getByRole('button', { name: /Ya lo superó: Fracciones/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /Volver a reforzar: Fracciones/ })).toBeTruthy())
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/teacher/classrooms/3/students/alu-1')
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({ misconceptionId: 7, superado: true })
+    expect(screen.getByText(new RegExp(A_REFORZAR.superado))).toBeTruthy()
+  })
+
+  it('si el servidor falla, lo dice y no cambia el estado', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
+    render(<ErroresDelAlumno errores={errores} userId="alu-1" grupoId={3} ahora={ahora} />)
+    await userEvent.click(screen.getByRole('button', { name: /Ya lo superó: Fracciones/ }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Volver a reforzar/ })).toBeNull()
+  })
+
+  it('sin grupo donde marcar, muestra la lista sin botones', () => {
+    render(<ErroresDelAlumno errores={errores} userId="alu-1" grupoId={null} ahora={ahora} />)
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.getByText('Suma numeradores y denominadores')).toBeTruthy()
+  })
+})

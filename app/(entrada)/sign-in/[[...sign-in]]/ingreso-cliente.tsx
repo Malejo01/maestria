@@ -19,6 +19,7 @@ import { IngresoConEmail } from '@/components/entrada/ingreso-con-email'
 import { esRolElegido, guardarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { guardarModalidadElegida, normalizarModalidad } from '@/lib/modalidad'
 import { safeCallbackUrl } from '@/lib/safe-callback-url'
+import { textoDeErrorDeIngreso } from '@/lib/ingreso-error'
 import { ENTRADA, INGRESO } from '@/lib/textos'
 
 /**
@@ -50,14 +51,31 @@ function IngresoDesdeLaUrl({ conEmail }: { conEmail: boolean }) {
     if (modalidad) guardarModalidadElegida(modalidad)
   }, [modalidad])
   return (
-    <Ingreso rol={esRolElegido(rol) ? rol : null} callbackUrl={safeCallbackUrl(params.get('callbackUrl'))} conEmail={conEmail} />
+    <Ingreso
+      rol={esRolElegido(rol) ? rol : null}
+      callbackUrl={safeCallbackUrl(params.get('callbackUrl'))}
+      conEmail={conEmail}
+      errorDeAuth={textoDeErrorDeIngreso(params.get('error'))}
+    />
   )
 }
 
-function Ingreso({ rol, callbackUrl, conEmail }: { rol: RolElegido | null; callbackUrl: string; conEmail: boolean }) {
+function Ingreso({
+  rol,
+  callbackUrl,
+  conEmail,
+  errorDeAuth,
+}: {
+  rol: RolElegido | null
+  callbackUrl: string
+  conEmail: boolean
+  errorDeAuth?: string
+}) {
   const router = useRouter()
   const { status } = useSession()
   const [abriendo, setAbriendo] = useState(false)
+  // Con el camino del email abierto, el formulario es lo principal y Google queda arriba como alternativa.
+  const [conEmailAbierto, setConEmailAbierto] = useState(false)
 
   // Con sesión abierta no hay nada que hacer acá.
   useEffect(() => {
@@ -80,7 +98,13 @@ function Ingreso({ rol, callbackUrl, conEmail }: { rol: RolElegido | null; callb
       <TituloEntrada>{textos.titulo}</TituloEntrada>
       <BajadaEntrada>{callbackUrl === '/practicar' ? INGRESO.paraPracticar : bajada}</BajadaEntrada>
 
-      <Boton ancho onClick={entrarConGoogle} disabled={abriendo}>
+      {errorDeAuth && (
+        <p role="alert" data-error-de-ingreso className="cuerpo-s mb-4 rounded-lg border border-flojo bg-flojo-fondo p-3 text-texto">
+          {errorDeAuth}
+        </p>
+      )}
+
+      <Boton ancho variante={conEmailAbierto ? 'secundario' : 'principal'} onClick={entrarConGoogle} disabled={abriendo}>
         {abriendo && <Cargando />}
         {abriendo ? INGRESO.abriendoGoogle : INGRESO.conGoogle}
       </Boton>
@@ -90,6 +114,7 @@ function Ingreso({ rol, callbackUrl, conEmail }: { rol: RolElegido | null; callb
           <Separador>{INGRESO.email.separador}</Separador>
           <IngresoConEmail
             callbackUrl={callbackUrl}
+            alCambiarDePaso={(paso) => setConEmailAbierto(paso !== 'cerrado')}
             alEntrar={() => {
               if (rol) guardarRolElegido(rol)
             }}

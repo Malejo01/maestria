@@ -524,9 +524,9 @@ function Fila({
 /** AE4 · Con la 051, una fila sin «qué prepara» invita a cargarlo: lleva a la ficha (o a la de la invitación). */
 function CargarPreparacion({ alumno, className }: { alumno: FilaAlumno; className?: string }) {
   const href = alumno.pendiente
-    ? `/teacher/alumnos/invitacion/${alumno.pendiente.invitacionId}`
+    ? `/teacher/alumnos/invitacion/${alumno.pendiente.invitacionId}?preparar=1`
     : alumno.userId
-      ? `/teacher/alumnos/${encodeURIComponent(alumno.userId)}`
+      ? `/teacher/alumnos/${encodeURIComponent(alumno.userId)}?preparar=1`
       : null
   if (!href) return null
   return (

@@ -113,20 +113,36 @@ describe('Mis materias — la tarjeta es un botón (AF3)', () => {
     expect(panel.setShowDetailDialog).toHaveBeenCalledTimes(2)
   })
 
-  it('Tab llega a los tres botones de cada tarjeta: el detalle, el lápiz y el tacho', async () => {
+  it('AQ4: Tab se detiene una vez por tarjeta (el detalle); el lápiz y el tacho siguen ahí para el mouse y el dedo', async () => {
     dibujar(armarPanel({ teacherPrograms: [programa(1, 'Física de Prueba')] }))
-    const esperados = [
-      MIS_MATERIAS.verDetalle('Física de Prueba'),
-      MIS_MATERIAS.editar('Física de Prueba'),
-      MIS_MATERIAS.eliminar('Física de Prueba'),
-    ]
+    const lapiz = screen.getByRole('button', { name: MIS_MATERIAS.editar('Física de Prueba') })
+    const tacho = screen.getByRole('button', { name: MIS_MATERIAS.eliminar('Física de Prueba') })
+    expect(lapiz.getAttribute('tabindex')).toBe('-1')
+    expect(tacho.getAttribute('tabindex')).toBe('-1')
     const alcanzados = new Set<string>()
     for (let i = 0; i < 12; i++) {
       await userEvent.tab()
       const nombre = document.activeElement?.getAttribute('aria-label')
       if (nombre) alcanzados.add(nombre)
     }
-    for (const nombre of esperados) expect(alcanzados.has(nombre), nombre).toBe(true)
+    expect(alcanzados.has(MIS_MATERIAS.verDetalle('Física de Prueba'))).toBe(true)
+    expect(alcanzados.has(MIS_MATERIAS.editar('Física de Prueba'))).toBe(false)
+    expect(alcanzados.has(MIS_MATERIAS.eliminar('Física de Prueba'))).toBe(false)
+  })
+
+  it('AQ4: lo que el lápiz y el tacho hacían con el mouse, el teclado lo hace desde el detalle', async () => {
+    const panel = armarPanel({
+      teacherPrograms: [programa(1, 'Física de Prueba')],
+      showDetailDialog: true,
+      activeTeacherProgram: programa(1, 'Física de Prueba'),
+      activeSubject: 'teacher-1',
+    })
+    dibujar(panel)
+    await userEvent.click(screen.getByRole('button', { name: MIS_MATERIAS.eliminarMateria }))
+    expect(panel.setShowDetailDialog).toHaveBeenCalledWith(false)
+    expect(panel.setShowDeleteDialog).toHaveBeenCalledWith(true)
+    await userEvent.click(screen.getByRole('button', { name: MIS_MATERIAS.editarMateria }))
+    expect(panel.setShowEditWizard).toHaveBeenCalledWith(true)
   })
 
   it('el lápiz y el tacho son botones aparte, con aria-label propio y fuera del botón del detalle', () => {

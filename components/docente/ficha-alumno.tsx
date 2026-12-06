@@ -18,6 +18,7 @@ import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
 import { SubirPrograma } from '@/components/docente/subir-programa'
 import { EditorPreparacion } from '@/components/docente/editor-preparacion'
+import { ErroresDelAlumno } from '@/components/docente/errores-del-alumno'
 import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import type { FichaLeida } from '@/lib/fichas-server'
@@ -214,12 +215,13 @@ export function FichaAlumno({ userId }: { userId: string }) {
           <span id="ficha-prepara" className="block" />
           {preparacion?.hayLa051 ? (
             pedagogicaLeida &&
-            preparacion.grupos.map((grupo) => {
+            preparacion.grupos.map((grupo, i) => {
               const editor = (
                 <EditorPreparacion
                   key={grupo.classroomId}
                   url={`/api/teacher/alumnos/${encodeURIComponent(ficha.userId)}`}
                   classroomId={grupo.classroomId}
+                  enfocarAlAbrir={i === 0}
                   titulo={preparacion.grupos.length > 1 ? grupo.materia : undefined}
                   inicial={grupo.preparacion}
                   fechaDeRespaldo={pedagogica?.disponible ? pedagogica.ficha.fechaExamen : null}
@@ -303,16 +305,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
         {ficha.errores.length === 0 ? (
           <p className="cuerpo-s mt-4 text-texto-suave">{T.errores.vacio}</p>
         ) : (
-          <ul className="mt-4 flex flex-col gap-3">
-            {ficha.errores.map((error, indice) => (
-              <li key={indice} className="border-l-2 border-flojo pl-3">
-                <p className="cuerpo-s text-texto">{error.diagnostico}</p>
-                <p className="nota text-texto-suave">
-                  {error.tema} · {haceCuanto(new Date(error.detectadoEl), ahora)}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <ErroresDelAlumno errores={ficha.errores} userId={ficha.userId} grupoId={ficha.grupoParaMarcar ?? null} ahora={ahora} />
         )}
       </section>
 

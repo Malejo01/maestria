@@ -5,6 +5,7 @@ import { getOwnedClassroom, parseOptionalDate, parseOptionalPositiveInt } from '
 import { captureRouteFailure } from '@/lib/observability'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 
 export const dynamic = 'force-dynamic'
 
@@ -154,7 +155,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const maxAttempts = parsedMaxAttempts === undefined ? existing[0].max_attempts : parsedMaxAttempts
 
     if (opensAt && dueAt && new Date(opensAt) >= new Date(dueAt)) {
-      return NextResponse.json({ error: 'La fecha límite tiene que ser posterior a la de apertura' }, { status: 400 })
+      return NextResponse.json({ error: 'La fecha límite tiene que ser posterior a la de apertura', codigo: CODIGO_CIERRE_ANTES_DE_APERTURA }, { status: 400 })
     }
 
     const rows = await sql`
