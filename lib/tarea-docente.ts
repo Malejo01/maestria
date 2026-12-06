@@ -1,3 +1,4 @@
+import { esBorrador } from '@/lib/borrador-docente'
 import type { QuizConfig, TeacherQuiz } from '@/lib/types'
 
 /**
@@ -26,6 +27,8 @@ export function tareaDesdeFila(quiz: Record<string, unknown>): TeacherQuiz {
     updatedAt: String(quiz.updated_at || new Date().toISOString()),
     // L1: sin la 027 la columna no existe y todo es tarea.
     tipo: quiz.tipo === 'diagnostico' ? 'diagnostico' : 'tarea',
+    // AM5: sin la 058 la columna no existe y nada es borrador.
+    ...(esBorrador(quiz.borrador) ? { borrador: true } : {}),
   }
 }
 

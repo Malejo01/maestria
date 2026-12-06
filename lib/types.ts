@@ -686,6 +686,8 @@ export interface TeacherQuiz {
   updatedAt: string
   /** L1: 'diagnostico' para los cuestionarios de un diagnóstico (J4). Sin la 027, 'tarea'. */
   tipo?: 'tarea' | 'diagnostico'
+  /** AM5: borrador sin «Listo: guardar» (058). No se asigna ni se comparte. Sin la 058, nunca. */
+  borrador?: boolean
 }
 
 export interface TeacherProgramFilters {

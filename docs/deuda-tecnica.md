@@ -16,6 +16,18 @@ por pedido. Quedan las 6 vulnerabilidades de `npm audit`, ninguna resuelta.**
 
 ---
 
+## Estado al 05/12/2026 (tanda AM, ítem AM12)
+
+- **`topic_mastery` (§7): retirada.** Nada la lee ni la escribe: el «Dominio por tema» de Mi progreso sale de `quiz_attempts` (mejor nota por tema, intentos y último intento, sin diagnósticos). La migración **059** la borra, con copia previa de las filas en `scripts/backups/`. **En producción va después del deploy** (el código viejo la lee). Antes, los números eran sólo de los intentos aprobados; ahora cuentan todos.
+- **`npm audit`: de 36 hallazgos (3 críticos, 14 altos) a 17 (1 crítico, 6 altos)** con `npm audit fix` sin `--force` (subió `@sentry/nextjs` a 10.78.0, que cierra el crítico del túnel, y dependencias transitivas). `next` sigue en **16.2.12**. Lo que queda, justificado:
+
+  | Paquete | Severidad | Por qué queda | Qué lo cierra |
+  |---|---|---|---|
+  | `next` 16.2.12 | crítico (varios RCE) y alto | El arreglo es `next@16.5.0`: subir de línea menor está prohibido en el loop. **No son alcanzables hoy**: la optimización de imágenes está apagada (`images.unoptimized`), no hay `use cache` ni Server Actions, los dos `ImageResponse` de `next/og` son estáticos (`force-static`, parámetros de una lista fija) y Vercel no corre en Windows. Si algo de eso cambia, el riesgo vuelve. | Mauro: decidir subir a 16.5.x. Es **lo más urgente de dependencias**. |
+  | `postcss`, `sharp` | alto | Vienen dentro de `next`. `sharp` sólo corre con la optimización de imágenes, que está apagada. `postcss` sólo procesa nuestro CSS en el build. | El mismo salto de `next`. |
+  | `@vercel/blob` → `@vercel/oidc`, `@vercel/cli-config` | alto | El «arreglo» que propone npm es bajar a 2.4.0 (major). Sólo lo usa el respaldo diario (`lib/respaldo-server.ts`), con credenciales nuestras. | Una versión nueva de `@vercel/blob`. |
+  | `zod` 3.25 | alto (memoria con colecciones gigantes) | El arreglo es zod 4 (major), y el AI SDK depende de la 3.25. No se relevó qué rutas validan colecciones que manda el cliente sin tope de tamaño. | Migración a zod 4 en una tanda de dependencias. |
+
 ## Estado al 30/11/2026 (tanda AL, ítem AL5)
 
 Lo que cambió desde agosto, contra lo que dice el resto del documento. Los renglones

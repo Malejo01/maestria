@@ -71,9 +71,12 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   await foto(page, '05-con-materia-vuelve-mas-alumno')
 
   // 06 · El link para el primer alumno.
-  await page.getByRole('button', { name: 'Invitar a mi primer alumno' }).click()
+  // AM7: ya no hay «Invitar a mi primer alumno»; el link sale de «+ Alumno» (sin verificar contra staging).
+  await page.goto('/teacher?agregar=1')
   const link = page.getByRole('dialog')
-  const texto = await link.getByRole('textbox').first().inputValue()
+  await link.getByRole('textbox', { name: 'Nombre y apellido' }).fill('Primer Alumno')
+  await link.getByRole('button', { name: 'Agregar alumno', exact: true }).click()
+  const texto = await link.locator('input[readonly]').inputValue()
   const codigo = texto.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
   expect(codigo).toMatch(/^[A-Z0-9]{4,}$/)
   await page.keyboard.press('Escape')

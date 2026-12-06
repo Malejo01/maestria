@@ -19,7 +19,6 @@ export const dynamic = 'force-dynamic'
  *
  * Everything is moved by re-pointing user_id, so nothing is copied or lost:
  *  - quiz_attempts    → straight UPDATE (no uniqueness to worry about)
- *  - topic_mastery    → merged, keeping the better score and the sum of tries
  *  - misconceptions   → straight UPDATE
  *  - memberships      → moved, upgrading the row to verified; if the account
  *                       was already in that aula, the guest row is dropped
@@ -57,28 +56,7 @@ export async function POST() {
       UPDATE quiz_attempts SET user_id = ${userId} WHERE user_id = ${guestId} RETURNING id
     `
 
-    // topic_mastery is UNIQUE(user_id, subject, topic_id): merge instead of
-    // moving, so a topic practised under both identities keeps one row with
-    // the best score and the combined attempt count.
-    await sql`
-      INSERT INTO topic_mastery (user_id, subject, topic_id, topic_name, highest_score, attempts_count, last_attempt_at, mastered_at, created_at, updated_at)
-      SELECT ${userId}, subject, topic_id, topic_name, highest_score, attempts_count, last_attempt_at, mastered_at, NOW(), NOW()
-      FROM topic_mastery
-      WHERE user_id = ${guestId}
-      ON CONFLICT (user_id, subject, topic_id) DO UPDATE
-        SET highest_score  = GREATEST(topic_mastery.highest_score, EXCLUDED.highest_score),
-            attempts_count = topic_mastery.attempts_count + EXCLUDED.attempts_count,
-            last_attempt_at = GREATEST(
-              COALESCE(topic_mastery.last_attempt_at, EXCLUDED.last_attempt_at),
-              COALESCE(EXCLUDED.last_attempt_at, topic_mastery.last_attempt_at)
-            ),
-            mastered_at = LEAST(
-              COALESCE(topic_mastery.mastered_at, EXCLUDED.mastered_at),
-              COALESCE(EXCLUDED.mastered_at, topic_mastery.mastered_at)
-            ),
-            updated_at = NOW()
-    `
-    await sql`DELETE FROM topic_mastery WHERE user_id = ${guestId}`
+    // AM12: topic_mastery ya no se usa (el dominio por tema sale de quiz_attempts, que ya se movió).
 
     await sql`UPDATE student_misconceptions SET user_id = ${userId} WHERE user_id = ${guestId}`
 

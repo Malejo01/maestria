@@ -1,8 +1,9 @@
-﻿import { auth } from '@/auth'
+﻿import { leerDocente } from '@/lib/docente-de-quizzes'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import type { Question, TeacherQuizStatus } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
+import { marcarBorrador } from '@/lib/borrador-docente-server'
 
 /**
  * Forma del SELECT sobre `teacher_quizzes` — ver
@@ -29,37 +30,21 @@ interface TeacherQuizRow {
   updated_at: Date | null
   /** L1: 'tarea' | 'diagnostico' (027), leído con to_jsonb: NULL sin la migración. */
   tipo: string | null
-}
-
-function isTeacherRole(role: unknown): boolean {
-  return role === 'DOCENTE'
-}
-
-async function requireTeacher(userId: string) {
-  const rows = await sql`
-    SELECT COALESCE(role, 'ALUMNO') AS role
-    FROM users
-    WHERE id = ${userId}
-    LIMIT 1
-  `
-
-  return rows.length > 0 && isTeacherRole(rows[0].role)
+  /** AM5: 'true' si es un borrador (058), leído con to_jsonb: NULL sin la migración. */
+  borrador: string | null
 }
 
 export async function GET(req: Request) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
-
-  if (!userId) {
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
+  if (!teacher) {
+    return NextResponse.json({ quizzes: [] })
+  }
+  const userId = teacher.id
 
   try {
-    const isTeacher = await requireTeacher(userId)
-    if (!isTeacher) {
-      return NextResponse.json({ quizzes: [] })
-    }
-
     const { searchParams } = new URL(req.url)
     const rawProgramId = searchParams.get('programId')
     const hasProgramFilter = rawProgramId !== null && rawProgramId.trim().length > 0
@@ -75,14 +60,16 @@ export async function GET(req: Request) {
     const rows = (hasProgramFilter
       ? await sql`
           SELECT id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at,
-                 to_jsonb(q) ->> 'tipo' AS tipo
+                 to_jsonb(q) ->> 'tipo' AS tipo,
+                 to_jsonb(q) ->> 'borrador' AS borrador
           FROM teacher_quizzes q
           WHERE user_id = ${userId} AND teacher_program_id = ${programId}
           ORDER BY created_at DESC
         `
       : await sql`
           SELECT id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at,
-                 to_jsonb(q) ->> 'tipo' AS tipo
+                 to_jsonb(q) ->> 'tipo' AS tipo,
+                 to_jsonb(q) ->> 'borrador' AS borrador
           FROM teacher_quizzes q
           WHERE user_id = ${userId}
           ORDER BY created_at DESC
@@ -110,19 +97,16 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
-
-  if (!userId) {
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
+  if (!teacher) {
+    return NextResponse.json({ error: 'Solo docentes pueden guardar cuestionarios' }, { status: 403 })
+  }
+  const userId = teacher.id
 
   try {
-    const isTeacher = await requireTeacher(userId)
-    if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden guardar cuestionarios' }, { status: 403 })
-    }
-
     const body = await req.json()
 
     const teacherProgramId = Number(body?.teacherProgramId)
@@ -202,7 +186,20 @@ export async function POST(req: Request) {
       RETURNING id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at
     `
 
-    return NextResponse.json({ quiz: rows[0] })
+    // AM5: «Primero revisar, después guardar». Con la 058 queda como borrador; sin ella,
+    // el cuestionario normal de siempre. Si no se pudo marcar, no queda un cuestionario
+    // asignable a medias: se borra y el error sube.
+    let borrador = false
+    if (body?.borrador === true) {
+      try {
+        borrador = (await marcarBorrador(Number(rows[0].id), userId, true)) === 'hecho'
+      } catch (error) {
+        await sql`DELETE FROM teacher_quizzes WHERE id = ${Number(rows[0].id)} AND user_id = ${userId}`
+        throw error
+      }
+    }
+
+    return NextResponse.json({ quiz: { ...rows[0], borrador: borrador ? 'true' : null } })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'POST' })
     return NextResponse.json(

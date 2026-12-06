@@ -18,6 +18,7 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
       CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END)
         WITH ORDINALITY AS e(pregunta, indice)
       WHERE q.user_id = ${docenteId}
+        AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
         AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false) = false
       ORDER BY q.created_at DESC
       LIMIT 3000
