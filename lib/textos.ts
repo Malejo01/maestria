@@ -4084,6 +4084,8 @@ export const CALENDARIO_DE_EXAMENES = {
   flojea: (temas: string) => `Flojea: ${temas}`,
   sinFlojos: 'Todavía no hay temas flojos medidos.',
   mandar: 'Mandar práctica de lo que flojea',
+}
+
 /** AP1 · Importar alumnos de una lista (pegar o subir un CSV), como invitaciones del grupo. */
 export const IMPORTAR_ALUMNOS = {
   boton: 'Importar una lista',
