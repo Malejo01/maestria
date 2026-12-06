@@ -1776,15 +1776,15 @@ export const PAGINA_DEL_GRUPO = {
   },
 } as const
 
-/** M3: crear un grupo nuevo (antes "Crear aula", escondido en la gestión). */
-/** Tanda AC · AC1: la modalidad del docente (lib/modalidad.ts). */
 /** AN1 · «Mi inicio»: qué lista ve primero el docente (preferencia de vista; no toca el cupo ni el plan). */
 export const MI_INICIO = {
   titulo: 'Mi inicio',
   detalle: 'Qué ves primero. No cambia tu plan.',
   opciones: { alumnos: 'Mis alumnos', cursos: 'Mis cursos', ambos: 'Los dos' },
-}
+} as const
 
+/** M3: crear un grupo nuevo (antes "Crear aula", escondido en la gestión). */
+/** Tanda AC · AC1: la modalidad del docente (lib/modalidad.ts). */
 export const MODALIDAD = {
   pregunta: '¿Cómo das clases?',
   preguntaDetalle: 'Así te mostramos el plan que te sirve. Lo podés cambiar cuando quieras.',

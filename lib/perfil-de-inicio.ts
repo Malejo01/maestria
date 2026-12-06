@@ -57,22 +57,38 @@ export function perfilDeLaCookie(cookie: string | null | undefined): PerfilDeIni
   return normalizarPerfil(par?.slice(COOKIE_DE_PERFIL.length + 1))
 }
 
-/** localStorage primero; si no hay (o está bloqueado), la cookie. */
+/**
+ * La cookie es la fuente (la usa el servidor para dibujar la barra). Si no hay
+ * cookie pero sí localStorage, se reescribe la cookie con ese valor, sin recargar.
+ */
 export function leerPerfilGuardado(
   almacen: Almacen | null = almacenDelNavegador(),
   cookie: string | null = typeof document === 'undefined' ? null : document.cookie,
 ): PerfilDeInicio | null {
+  const deLaCookie = perfilDeLaCookie(cookie)
+  if (deLaCookie) return deLaCookie
+  let guardado: PerfilDeInicio | null = null
   try {
-    const guardado = normalizarPerfil(almacen?.getItem(CLAVE_DE_PERFIL))
-    if (guardado) return guardado
+    guardado = normalizarPerfil(almacen?.getItem(CLAVE_DE_PERFIL))
   } catch {
-    /* sin storage: queda la cookie */
+    /* sin storage: no hay nada que recuperar */
   }
-  return perfilDeLaCookie(cookie)
+  if (guardado) escribirCookie(guardado)
+  return guardado
 }
 
-export function cookieDePerfil(perfil: PerfilDeInicio): string {
-  return `${COOKIE_DE_PERFIL}=${perfil}; path=/; max-age=31536000; samesite=lax`
+export function cookieDePerfil(perfil: PerfilDeInicio, seguro = false): string {
+  return `${COOKIE_DE_PERFIL}=${perfil}; path=/; max-age=31536000; samesite=lax${seguro ? '; secure' : ''}`
+}
+
+function escribirCookie(perfil: PerfilDeInicio): void {
+  try {
+    if (typeof document === 'undefined') return
+    // Secure sólo en https: en http (desarrollo) el navegador la descartaría.
+    document.cookie = cookieDePerfil(perfil, typeof location !== 'undefined' && location.protocol === 'https:')
+  } catch {
+    /* sin cookies: vale en esta visita */
+  }
 }
 
 /** Guarda en localStorage y en la cookie. Nada de esto puede romper la pantalla. */
@@ -82,9 +98,5 @@ export function guardarPerfil(perfil: PerfilDeInicio, almacen: Almacen | null = 
   } catch {
     /* sin storage: vale por la cookie */
   }
-  try {
-    if (typeof document !== 'undefined') document.cookie = cookieDePerfil(perfil)
-  } catch {
-    /* sin cookies: vale en esta visita */
-  }
+  escribirCookie(perfil)
 }

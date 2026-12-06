@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import {
   CLAVE_DE_PERFIL,
@@ -57,9 +58,25 @@ describe('perfil de inicio (AN1)', () => {
     expect(leerPerfilGuardado(roto, null)).toBeNull()
     expect(() => guardarPerfil('alumnos', roto)).not.toThrow()
     expect(leerPerfilGuardado(null, null)).toBeNull()
-    // Sin storage, la cookie.
+    // La cookie manda sobre el storage.
     expect(leerPerfilGuardado(roto, 'a=1; maestria_inicio=cursos')).toBe('cursos')
+    const b = almacen()
+    b.setItem(CLAVE_DE_PERFIL, 'alumnos')
+    expect(leerPerfilGuardado(b, 'maestria_inicio=ambos')).toBe('ambos')
     expect(perfilDeLaCookie('maestria_inicio=basura')).toBeNull()
+  })
+
+  it('sin cookie pero con storage, usa el storage y reescribe la cookie', () => {
+    document.cookie = 'maestria_inicio=; path=/; max-age=0'
+    const a = almacen()
+    a.setItem(CLAVE_DE_PERFIL, 'cursos')
+    expect(leerPerfilGuardado(a, '')).toBe('cursos')
+    expect(document.cookie).toContain('maestria_inicio=cursos')
+  })
+
+  it('la cookie lleva Secure sólo si se pide (https)', () => {
+    expect(cookieDePerfil('ambos')).not.toMatch(/secure/)
+    expect(cookieDePerfil('ambos', true)).toMatch(/; secure$/)
   })
 
   it('la cookie es sólo el nombre del perfil, sin datos de la persona', () => {

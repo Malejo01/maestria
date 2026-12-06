@@ -180,12 +180,17 @@ export function MenuUsuario({
 
           {/* AN1: qué lista ve primero (preferencia de vista; el cupo y el plan siguen con «Cómo das clases»). */}
           {rol === 'DOCENTE' && !vistaPrevia && (
-            <div role="group" aria-label={MI_INICIO.titulo} data-menu-mi-inicio>
+            <>
               <DropdownMenuLabel className="px-3 pb-0 pt-2 font-normal">
                 <span className="cuerpo-s block font-bold text-texto">{MI_INICIO.titulo}</span>
                 <span className="nota block text-texto-suave">{MI_INICIO.detalle}</span>
               </DropdownMenuLabel>
-              <DropdownMenuRadioGroup value={perfilEfectivo(modalidad, inicio)} onValueChange={elegirInicio}>
+              <DropdownMenuRadioGroup
+                aria-label={MI_INICIO.titulo}
+                data-menu-mi-inicio
+                value={perfilEfectivo(modalidad, inicio)}
+                onValueChange={elegirInicio}
+              >
                 {(['alumnos', 'cursos', 'ambos'] as const).map((perfil) => (
                   <DropdownMenuRadioItem key={perfil} value={perfil} className={`${ITEM} pl-8`}>
                     {MI_INICIO.opciones[perfil]}
@@ -193,7 +198,7 @@ export function MenuUsuario({
                 ))}
               </DropdownMenuRadioGroup>
               <DropdownMenuSeparator className="bg-borde" />
-            </div>
+            </>
           )}
 
           {/* AM7: retomar la guía de los primeros pasos (la que se cerró, o la que falta). */}
