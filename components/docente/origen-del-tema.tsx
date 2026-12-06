@@ -32,17 +32,17 @@ export function OrigenDelTema({
   const fechas = fechasDelOrigen(origen)
 
   return (
-    <span className={cn('inline-flex min-w-0 flex-col items-start', className)}>
+    <span className={cn('inline-flex min-w-0 max-w-full flex-col items-start', abierto && 'w-full basis-full', className)}>
       <button
         type="button"
         aria-expanded={abierto}
         aria-controls={idPanel}
         aria-label={T.boton(estado)}
         onClick={() => setAbierto((v) => !v)}
-        className="inline-flex max-w-full items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
+        className="inline-flex min-h-11 max-w-full items-center gap-1 rounded-md border border-borde-fuerte px-2 hover:border-texto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
       >
         {children}
-        <ChevronDown aria-hidden="true" className={cn('size-3.5 shrink-0 text-texto-suave transition-transform', abierto && 'rotate-180')} />
+        <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-texto transition-transform', abierto && 'rotate-180')} />
       </button>
       <AnimatePresence initial={false}>
         {abierto && (
@@ -55,7 +55,7 @@ export function OrigenDelTema({
             animate={{ opacity: 1, height: 'auto' }}
             exit={sinMovimiento ? { opacity: 0 } : { opacity: 0, height: 0 }}
             transition={sinMovimiento ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' }}
-            className="nota mt-1 flex flex-col gap-0.5 overflow-hidden rounded-md border border-borde bg-superficie-base px-3 py-2 text-texto"
+            className="nota mt-1 flex w-full min-w-0 flex-col gap-0.5 overflow-hidden break-words rounded-md border border-borde bg-superficie-base px-3 py-2 text-texto"
           >
             <span className="font-semibold">{T.resumen(origen.tareas, origen.practicas)}</span>
             <span className="text-texto-suave">
@@ -63,7 +63,10 @@ export function OrigenDelTema({
               {fechas.tipo === 'lista' && T.fechas(fechas.fechas)}
               {fechas.tipo === 'rango' && T.rango(fechas.primera, fechas.ultima)}
             </span>
-            <span className="text-texto-suave">{T.nota}</span>
+            <details className="text-texto-suave">
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-accion">{T.comoSeCuenta}</summary>
+              <span className="block">{T.nota}</span>
+            </details>
           </motion.span>
         )}
       </AnimatePresence>

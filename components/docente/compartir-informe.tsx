@@ -7,14 +7,24 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { linkDeWhatsApp } from '@/lib/compartir-tarea'
 import { pedirJson } from '@/lib/pedir-json'
-import { LARGO_MAXIMO_PROXIMOS_PASOS, nombreCorto } from '@/lib/informe-familia'
+import { LARGO_MAXIMO_PROXIMOS_PASOS, nombreCorto, primerasPalabras } from '@/lib/informe-familia'
 import { CONFIRMAR, INFORME_FAMILIA as T } from '@/lib/textos'
 
 interface LinkActivo {
   id: number
   venceEl: string
   vistoEl: string | null
+  creadoEl?: string
+  proximosPasos?: string
 }
+
+/** AO7 · El examen que va en el informe, tal como lo devuelve la lectura. */
+interface ExamenDelInforme {
+  fecha: string
+  materia: string | null
+}
+
+const fechaLarga = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' })
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
 
@@ -32,6 +42,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   const [copiado, setCopiado] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [activos, setActivos] = useState<LinkActivo[]>([])
+  const [examen, setExamen] = useState<ExamenDelInforme | null>(null)
   const url = `/api/teacher/alumnos/${encodeURIComponent(userId)}/informes`
   // AG5: dejar de compartir no se deshace (el link deja de abrir), así que primero se pregunta.
   const [porRevocar, setPorRevocar] = useState<number | null>(null)
@@ -52,10 +63,11 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   }
 
   const leer = useCallback(async () => {
-    const res = await pedirJson<{ disponible: boolean; links: LinkActivo[] }>(url)
+    const res = await pedirJson<{ disponible: boolean; links: LinkActivo[]; examen?: ExamenDelInforme | null }>(url)
     if ('error' in res) return
     setDisponible(res.data.disponible)
     setActivos(res.data.links)
+    setExamen(res.data.examen ?? null)
   }, [url])
 
   useEffect(() => {
@@ -160,6 +172,19 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
                   onChange={(e) => setPasos(e.target.value)}
                 />
               </label>
+              {/* AO7: de dónde sale el examen que lleva el informe. */}
+              <p className="nota text-texto-suave" data-examen-del-informe>
+                {examen ? (
+                  T.enElInforme(examen.materia, fechaLarga(examen.fecha))
+                ) : (
+                  <>
+                    {T.sinExamen}{' '}
+                    <a href="#ficha-prepara" onClick={() => setAbierto(false)} className="inline-flex min-h-11 items-center font-semibold text-accion underline">
+                      {T.cargarExamen}
+                    </a>
+                  </>
+                )}
+              </p>
               <Boton type="submit" disabled={armando}>
                 {armando ? T.armando : T.armar}
               </Boton>
@@ -178,7 +203,9 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
               <ul className="space-y-1">
                 {activos.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="nota text-texto-suave">
+                    <span className="nota min-w-0 break-words text-texto-suave">
+                      {a.creadoEl ? `${T.creadoEl(fecha(a.creadoEl))} · ` : ''}
+                      {a.proximosPasos && primerasPalabras(a.proximosPasos) ? `«${primerasPalabras(a.proximosPasos)}» · ` : ''}
                       {T.venceEl(fecha(a.venceEl))} · {a.vistoEl ? T.visto : T.noVisto}
                     </span>
                     {porRevocar === a.id ? null : (

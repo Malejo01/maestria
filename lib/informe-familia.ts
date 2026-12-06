@@ -121,3 +121,18 @@ export function examenParaElInforme(examenes: { fecha: string | null; materia?: 
     .sort((a, b) => a.dias - b.dias)
   return porVenir[0] ?? null
 }
+
+/** AO7 · Hasta cuántos temas de «Lo que falta» se ven de entrada; el resto va plegado. */
+export const MAX_TEMAS_VISIBLES = 5
+
+/** AO7 · Parte una lista larga de temas en los que se ven y los que van en «Ver los otros N». */
+export function partirTemas<T>(temas: readonly T[], maximo = MAX_TEMAS_VISIBLES): { visibles: T[]; resto: T[] } {
+  return { visibles: temas.slice(0, maximo), resto: temas.slice(maximo) }
+}
+
+/** AO7 · Las primeras palabras de un texto («Repasar ecuaciones antes del…»), para distinguir un link de otro. Vacío si no hay texto. */
+export function primerasPalabras(texto: string, palabras = 6): string {
+  const lista = texto.trim().split(/\s+/).filter(Boolean)
+  if (lista.length === 0) return ''
+  return lista.length <= palabras ? lista.join(' ') : `${lista.slice(0, palabras).join(' ')}…`
+}
