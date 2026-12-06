@@ -3227,6 +3227,19 @@ export const EXAMEN_IMPRESO = {
   noEncontrada: 'Esa tarea no existe o no es tuya.',
 } as const
 
+/** AP2: la tarea guardada, impresa en una sola versión, con la clave aparte. */
+export const TAREA_IMPRESA = {
+  abrir: 'Imprimir',
+  abrirAria: (titulo: string) => `Imprimir ${titulo}`,
+  volver: 'Tareas',
+  imprimir: 'Imprimir o guardar en PDF',
+  ayuda: 'Se imprime la hoja para el alumno y, en una hoja aparte, la clave con las respuestas. Para guardarlo en PDF, elegí "Guardar como PDF" en la impresora.',
+  alumno: 'Nombre y apellido',
+  fecha: 'Fecha',
+  hojaDocente: 'Clave de respuestas · para el docente',
+  noEntregar: 'No se entrega a los alumnos.',
+} as const
+
 /** Ronda W · W5: la respuesta larga (ensayo) y su corrección. */
 export const ENSAYO = {
   loQueSeEspera: 'Lo que se va a mirar en tu respuesta:',
