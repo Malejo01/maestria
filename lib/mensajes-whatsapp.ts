@@ -7,6 +7,7 @@
  * `wa.me/?text=` y WhatsApp deja elegir a quién. Si algún día hay número, va
  * en `telefono` y no cambia nada más.
  */
+import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { notaDeMejoresIntentos } from '@/lib/dos-poblaciones'
 import { formatearNumero } from '@/lib/numeros'
 import { fechaParaMensaje } from '@/lib/compartir-tarea'
@@ -61,7 +62,7 @@ export function mensajeComoLeFue({
   reforzar: string[]
 }): string {
   const temas = [...new Set(reforzar.map((t) => t.trim()).filter(Boolean))].slice(0, MAX_TEMAS)
-  const cierre = temas.length > 0 ? M.reforzar(listaConY(temas)) : M.seguiAsi
+  const cierre = temas.length > 0 ? M.reforzar(listaConY(temas)) : (mejor !== null && mejor >= NOTA_DE_APROBACION ? M.seguiAsi : M.seguimos)
   return `${M.saludo(nombre ? primerNombre(nombre) : null)}, ${M.comoLeFue(tarea.trim(), mejor === null ? null : notaParaMensaje(mejor))} ${cierre}`
 }
 

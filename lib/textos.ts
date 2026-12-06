@@ -1050,6 +1050,7 @@ export const MENSAJES_WHATSAPP = {
     nota ? `hiciste la tarea de ${tarea}. Tu mejor nota fue ${nota}.` : `hiciste la tarea de ${tarea}.`,
   reforzar: (temas: string) => `Para reforzar: ${temas}.`,
   seguiAsi: 'Muy bien, seguí así.',
+  seguimos: 'Seguimos practicando.',
 } as const
 
 export const COMPARTIR_TAREA = {

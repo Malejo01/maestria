@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Check, Copy, MessageCircle } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -28,6 +28,13 @@ export function BotonWhatsApp({
   para?: string
 }) {
   const [estado, setEstado] = useState<'nada' | 'copiado' | 'fallo'>('nada')
+  // El «copiado» vuelve solo a los 3 s, o enseguida si el mensaje cambia.
+  useEffect(() => {
+    if (estado === 'nada') return
+    const espera = setTimeout(() => setEstado('nada'), 3000)
+    return () => clearTimeout(espera)
+  }, [estado])
+  useEffect(() => setEstado('nada'), [mensaje])
   const nombre = para ? T.de(etiqueta, para) : etiqueta
 
   async function copiar() {
@@ -47,10 +54,14 @@ export function BotonWhatsApp({
           {etiqueta}
         </a>
       </Boton>
-      <Boton variante="secundario" aria-label={para ? `${T.copiar}: ${para}` : undefined} onClick={() => void copiar()}>
+      <Boton variante="secundario" onClick={() => void copiar()}>
         {estado === 'copiado' ? <Check aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
-        <span aria-live="polite">{estado === 'copiado' ? T.copiado : estado === 'fallo' ? T.noSePudoCopiar : T.copiar}</span>
+        {estado === 'copiado' ? T.copiado : estado === 'fallo' ? T.noSePudoCopiar : T.copiar}
+        {para && <span className="sr-only">: {para}</span>}
       </Boton>
+      <span role="status" className="sr-only">
+        {estado === 'copiado' ? T.copiado : estado === 'fallo' ? T.noSePudoCopiar : ''}
+      </span>
     </span>
   )
 }

@@ -118,7 +118,7 @@ export function TareasDelGrupo({
   const delGrupo = tareas.filter((t) => !t.individual)
   const recordatorioDe = (tarea: TareaDelInforme) =>
     codigo
-      ? { tarea: tarea.title, hasta: tarea.dueAt ? new Date(tarea.dueAt) : null, link: `${window.location.origin}/aula/${codigo}` }
+      ? { tarea: tarea.title, hasta: tarea.dueAt ? new Date(tarea.dueAt) : null, link: `${typeof window === 'undefined' ? '' : window.location.origin}/aula/${codigo}` }
       : undefined
   const router = useRouter()
   const ruta = usePathname()

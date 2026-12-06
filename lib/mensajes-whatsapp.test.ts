@@ -48,11 +48,14 @@ describe('mensajeComoLeFue', () => {
     const m = mensajeComoLeFue({ nombre: 'Lu', tarea: 'Fracciones', mejor: 7.5, reforzar: ['suma', 'resta', 'producto', 'otro'] })
     expect(m).toBe('Hola Lu, hiciste la tarea de Fracciones. Tu mejor nota fue 7,5. Para reforzar: suma, resta y producto.')
   })
+  it('sin temas y nota que no aprueba, cierre neutro', () => {
+    expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: 4, reforzar: [] })).toMatch(/Seguimos practicando.$/)
+  })
   it('sin nada que reforzar felicita; sin nota no la nombra', () => {
     expect(mensajeComoLeFue({ nombre: null, tarea: 'X', mejor: 10, reforzar: [] })).toBe(
       'Hola, hiciste la tarea de X. Tu mejor nota fue 10,0. Muy bien, seguí así.',
     )
-    expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: null, reforzar: [] })).not.toContain('nota')
+    expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: null, reforzar: [] })).not.toContain('Muy bien')
   })
 })
 
