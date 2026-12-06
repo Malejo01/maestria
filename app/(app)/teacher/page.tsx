@@ -4,8 +4,7 @@ import { AvisoDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
 import { useEffect, useState } from 'react'
-import { HitosOnboarding } from '@/components/docente/hitos-onboarding'
-import { ArranqueGuiado } from '@/components/docente/arranque-guiado'
+import { PrimerosPasos } from '@/components/docente/primeros-pasos'
 import { cupoGratis as cupoGratisPorDefecto } from '@/lib/planes'
 import { EstaSemana } from '@/components/docente/esta-semana'
 import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
@@ -52,7 +51,6 @@ export default function TeacherPage() {
     setAgregarAlumno,
     vistaDeLaUrl,
     crearGrupoDesdeLaUrl,
-    setShowOnboardingModal,
     userProfile,
     teacherPrograms,
     teacherQuizzes,
@@ -119,22 +117,11 @@ export default function TeacherPage() {
             {/* Mientras no hay alumnos lo que hace falta es cargar el temario; después, cómo seguir a los alumnos. */}
             <ComoFunciona guia={(lecturaDeLaSemana.datos?.resumen.total ?? 0) === 0 ? 'cargar-el-programa' : 'grupos-y-alumnos'} />
           </div>
-          {/* AB4: mientras 2 alumnos no practicaron, el arranque guiado reemplaza a los primeros pasos. */}
-          <ArranqueGuiado
-            tareas={teacherQuizzes}
-            onSubirPrograma={() => setShowOnboardingModal(true)}
-            onArmar={() => router.push('/teacher?seccion=tareas&armar=1')}
+          {/* AM7: «Tus primeros pasos», una sola lista que se tilda sola. */}
+          <PrimerosPasos
             refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
             alMostrar={setArranqueMostrado}
-          >
-            <HitosOnboarding
-              onCrearMateria={() => setShowOnboardingModal(true)}
-              onCargarTemario={() => router.push('/teacher?seccion=materias')}
-              onArmarTarea={() => router.push('/teacher?seccion=tareas&armar=1')}
-              onMandarTarea={() => router.push('/teacher?seccion=tareas')}
-              refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
-            />
-          </ArranqueGuiado>
+          />
           <InicioDelDocente
             tareas={teacherQuizzes}
             lectura={lecturaDeLaSemana}

@@ -206,8 +206,8 @@ export function usePanelDocente() {
   }, [isSignedIn, userProfile, isTeacher, router])
 
   // Los caminos para armar el temario ya no se abren solos en la primera
-  // visita: los abre el docente desde el primer hito del onboarding
-  // (components/docente/hitos-onboarding.tsx). `teacher_tour_seen_at` se sigue
+  // visita: los abre el docente desde el primer paso de «Tus primeros pasos»
+  // (components/docente/primeros-pasos.tsx). `teacher_tour_seen_at` se sigue
   // estampando al cerrarlos — ver `dismissOnboarding`.
 
   /**

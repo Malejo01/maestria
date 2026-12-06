@@ -107,19 +107,27 @@ export async function GET(req: Request) {
     }).map((attempt) => intentoParaElAlumno(attempt))
     debugLog('[v0] Found', attempts.length, 'attempts')
 
-    // Obtener dominio de temas
+    // AM12: el dominio por tema sale de los intentos, no de `topic_mastery`
+    // (que sólo guardaba los aprobados y nunca escribía `mastered_at`; se retira
+    // con la migración 059). La mejor nota de cada tema, cuántas veces se rindió
+    // y cuándo fue la última. Los diagnósticos no son una nota y no cuentan (AK).
     debugLog('[v0] Fetching topic mastery...')
     const mastery = await sql`
-      SELECT 
-        subject,
-        topic_id,
-        topic_name,
-        highest_score AS max_score,
-        attempts_count,
-        last_attempt_at
-      FROM topic_mastery
-      WHERE user_id = ${userId}
-      ORDER BY subject, topic_name
+      SELECT
+        att.subject,
+        t.tema                     AS topic_id,
+        t.tema                     AS topic_name,
+        MAX(att.score)::float      AS max_score,
+        COUNT(*)::int              AS attempts_count,
+        MAX(att.completed_at)      AS last_attempt_at
+      FROM quiz_attempts att
+      CROSS JOIN LATERAL unnest(att.topics) AS t(tema)
+      LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
+      WHERE att.user_id = ${userId}
+        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      GROUP BY att.subject, t.tema
+      ORDER BY att.subject, t.tema
     `
     debugLog('[v0] Found', mastery.length, 'mastery records')
 

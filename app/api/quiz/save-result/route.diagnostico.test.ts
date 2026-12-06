@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * AK · Un diagnóstico aprobado no escribe topic_mastery (no es una nota); una
- * tarea aprobada sí, como siempre.
+ * AK · Un diagnóstico aprobado no escribe topic_mastery (no es una nota).
+ * AM12 · Desde que el dominio por tema sale de quiz_attempts, nada la escribe.
  */
 interface Consulta {
   texto: string
@@ -114,9 +114,9 @@ describe('topic_mastery y los diagnósticos', () => {
     expect(JSON.stringify(cuerpo)).not.toMatch(/score|passed|correct|racha/i)
   })
 
-  it('una tarea aprobada sí escribe topic_mastery', async () => {
+  it('AM12: una tarea aprobada tampoco toca topic_mastery', async () => {
     m.tipo = 'tarea'
     expect((await entregar()).status).toBe(200)
-    expect(tocoTopicMastery()).toBe(true)
+    expect(tocoTopicMastery()).toBe(false)
   })
 })
