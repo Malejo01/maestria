@@ -1252,7 +1252,7 @@ export const MIS_GRUPOS = {
   tituloParticular: 'Tu link para alumnos',
   verAlumnos: 'Ver todos tus alumnos',
   verGrupos: 'Ver tus grupos',
-  verLink: 'Ver tu link y tus grupos',
+  verLink: 'Ver tu link',
   /** AG · búsqueda y filtro cuando hay muchos grupos. */
   busqueda: {
     buscar: 'Buscar un grupo por nombre o materia',
@@ -2112,7 +2112,7 @@ export const PLAN = {
     /** H7: lo que pasa después depende de cuántos alumnos tiene. */
     despuesGratis: (cupo: number) => `Después seguís gratis con hasta ${cupo} alumnos particulares y un curso.`,
     despuesPlan: (alumnos: number, esPrueba: boolean) =>
-      `Después, con ${alumnos} alumnos, ${esPrueba ? 'necesitás un plan' : 'necesitás renovarlo'}.`,
+      `Después, con ${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'}, ${esPrueba ? 'necesitás un plan' : 'necesitás renovarlo'}.`,
     mirarPrecios: 'Mirá los precios.',
     verPlanes: 'Ver planes',
     planesTitulo: 'Elegí cómo seguir',
@@ -2121,7 +2121,7 @@ export const PLAN = {
     detalle: (fecha: string) => `Venció el ${fecha}. Nada se borró.`,
     /** H7: por qué está en solo lectura y cómo volver al gratis sin pagar. */
     detalleGratis: (alumnos: number, cupo: number) =>
-      `Tenés ${alumnos} alumnos y el plan gratis llega hasta ${cupo}. Elegí un plan, o quitá alumnos hasta quedar en ${cupo} y seguís gratis.`,
+      `Tenés ${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'} y el plan gratis llega hasta ${cupo}. Elegí un plan, o quitá alumnos hasta quedar en ${cupo} y seguís gratis.`,
     podes: 'Podés seguir',
     puede: (cupo: number) => [
       'Viendo tus materias, tus grupos y tus tareas.',
