@@ -153,6 +153,7 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
           {preparacion?.hayLa051 && (
             <EditorPreparacion
               key={invitacionId}
+              enfocarAlAbrir
               url={urlPreparacion}
               inicial={preparacion.grupos[0]?.preparacion ?? null}
               fechaDeRespaldo={datos.disponible ? datos.ficha.fechaExamen : null}

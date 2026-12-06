@@ -93,6 +93,14 @@ export const INGRESO = {
   paraPracticar: 'Para practicar por tu cuenta necesitás una cuenta. Es gratis.',
   conGoogle: 'Continuar con Google',
   abriendoGoogle: 'Abriendo Google…',
+  /** AQ4: lo que dice /sign-in cuando Auth.js lo vuelve a abrir con `?error=`. */
+  errores: {
+    cuentaDistinta: 'Ese email ya tiene una cuenta que entró de otra manera. Probá con la misma forma que usaste la primera vez.',
+    sinPermiso: 'No pudimos darte acceso con esa cuenta. Probá con otra o pedí un código por email.',
+    configuracion: 'El ingreso no está andando bien ahora. Probá de nuevo en unos minutos.',
+    enlaceVencido: 'Ese enlace ya no sirve. Pedí uno nuevo.',
+    generico: 'No pudimos completar el ingreso. Probá de nuevo.',
+  },
   /** AH1: entrar con email y código de 6 dígitos. */
   email: {
     abrir: 'Entrar con mi email',
@@ -130,7 +138,7 @@ export const BIENVENIDA = {
 export const GRUPO = {
   buscando: 'Buscando el grupo…',
   teInvito: (docente: string) => `Te invitó ${docente}`,
-  bajadaInvitado: 'Entrás con tu nombre. No necesitás cuenta.',
+  bajadaInvitado: 'Entrás con tu nombre. No necesitás cuenta; para volver, abrí este mismo link desde este mismo dispositivo.',
   nombre: { etiqueta: '¿Cómo te llamás?', ejemplo: 'Nombre y apellido' },
   entrar: 'Entrar al grupo',
   entrarComo: (nombre: string) => `Entrar como ${nombre}`,
@@ -174,6 +182,7 @@ export const CUENTA = {
   cerrarSesion: 'Cerrar sesión',
   /** AI1: el ítem del menú que lleva a /cuenta/avisos. */
   avisos: 'Mails que recibís',
+  avisosDetalle: 'Elegí cuáles te llegan',
   /** AG2: el plan, en un solo lugar del menú. */
   miPlan: 'Mi plan',
   miPlanVer: 'Ver planes y precios',
@@ -689,6 +698,11 @@ export const FICHA_ALUMNO = {
     titulo: 'Errores que se le repiten',
     detalle: 'Lo que detectó MaestrIA en sus respuestas. Habla del razonamiento, no de la nota.',
     vacio: 'Todavía no detectamos ninguno.',
+    /** AQ4: «Ya lo superó» en la ficha. */
+    ayudaSuperar: 'Si ya lo superó, marcalo y sale de «A reforzar». También sale solo con 3 aciertos seguidos en ese tema.',
+    marcarEtiqueta: (tema: string) => `Ya lo superó: ${tema}`,
+    volverEtiqueta: (tema: string) => `Volver a reforzar: ${tema}`,
+    noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
   },
   planilla: {
     titulo: 'Sus prácticas',
@@ -715,6 +729,8 @@ export const FICHA_PEDAGOGICA = {
     alumno: 'El alumno',
     donde: 'Dónde estudia',
     rinde: 'Qué rinde',
+    /** AQ4: con la 051 qué prepara y para cuándo se cargan arriba; acá queda sólo la materia de los temas. */
+    rindeSinPreparacion: 'Materia de los temas',
     evalua: 'Cómo lo evalúan',
     cuesta: 'Qué le cuesta',
     observaciones: 'Observaciones',
@@ -736,7 +752,8 @@ export const FICHA_PEDAGOGICA = {
     observaciones: { etiqueta: 'Observaciones', ejemplo: 'Lo que quieras recordar de este alumno' },
   },
   cuesta: {
-    sinMateria: 'Elegí la materia en "Qué rinde" para marcar los temas que le cuestan.',
+    sinMateria: 'Elegí la materia arriba para marcar los temas que le cuestan.',
+    materiaAyuda: 'Qué prepara y para cuándo se carga más arriba, en «Qué prepara y para cuándo».',
     sinTemas: 'Esa materia todavía no tiene temas cargados.',
     marcados: (n: number) => (n === 1 ? '1 tema marcado' : `${n} temas marcados`),
   },
@@ -2424,6 +2441,9 @@ export const MIS_MATERIAS = {
     crear: 'Crear materia',
   },
   elegir: (materia: string) => `Elegir ${materia}`,
+  /** AQ4: los dos botones del pie del detalle (lo que antes sólo hacían el lápiz y la X de la tarjeta). */
+  editarMateria: 'Editar materia',
+  eliminarMateria: 'Eliminar materia',
   /** AF3: un clic en la tarjeta abre el detalle de la materia. */
   completarNivelYAnio: 'Completá nivel y año',
   crearMateria: 'Crear materia',

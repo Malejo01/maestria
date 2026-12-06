@@ -235,7 +235,10 @@ export function MenuUsuario({
             <DropdownMenuItem asChild className={ITEM}>
               <Link href="/cuenta/avisos" data-menu-avisos>
                 <Mail aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                <span>{CUENTA.avisos}</span>
+                <span>
+                  {CUENTA.avisos}
+                  <span className="nota block text-texto-suave">{CUENTA.avisosDetalle}</span>
+                </span>
               </Link>
             </DropdownMenuItem>
           )}

@@ -1,0 +1,56 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { IngresoCliente } from './ingreso-cliente'
+import { INGRESO } from '@/lib/textos'
+
+let busqueda = ''
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(busqueda),
+}))
+vi.mock('next-auth/react', () => ({ signIn: vi.fn(), useSession: () => ({ status: 'unauthenticated' }) }))
+
+afterEach(() => {
+  cleanup()
+  busqueda = ''
+})
+
+describe('/sign-in · AQ4', () => {
+  it('con ?error= de Auth.js dice qué pasó con un texto claro, nunca el código crudo', () => {
+    busqueda = 'rol=docente&error=OAuthAccountNotLinked'
+    render(<IngresoCliente conEmail />)
+    const aviso = screen.getByRole('alert')
+    expect(aviso.textContent).toBe(INGRESO.errores.cuentaDistinta)
+    expect(aviso.textContent).not.toContain('OAuth')
+  })
+
+  it('un error desconocido cae en el texto general', () => {
+    busqueda = 'error=Rarisimo'
+    render(<IngresoCliente conEmail={false} />)
+    expect(screen.getByRole('alert').textContent).toBe(INGRESO.errores.generico)
+  })
+
+  it('sin error no hay aviso', () => {
+    render(<IngresoCliente conEmail />)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('el aviso legal está una sola vez en la tarjeta (el pie de la entrada se esconde si hay uno)', () => {
+    render(<IngresoCliente conEmail />)
+    expect(document.querySelectorAll('[data-aviso-legal]')).toHaveLength(1)
+  })
+
+  it('al abrir el camino del email, Google sigue arriba pero pasa a ser la alternativa', async () => {
+    render(<IngresoCliente conEmail />)
+    const google = screen.getByRole('button', { name: INGRESO.conGoogle })
+    const clasePrincipal = google.className
+    await userEvent.click(screen.getByRole('button', { name: INGRESO.email.abrir }))
+    const googleAhora = screen.getByRole('button', { name: INGRESO.conGoogle })
+    expect(googleAhora.className).not.toBe(clasePrincipal)
+    // Sigue antes que el formulario del email en el orden del documento.
+    const campo = screen.getByLabelText(INGRESO.email.etiquetaEmail)
+    expect(googleAhora.compareDocumentPosition(campo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})

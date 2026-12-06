@@ -1,5 +1,6 @@
 'use client'
 
+import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import type { TeacherQuiz } from '@/lib/types'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { exportarParaMoodle } from '@/lib/moodle-xml'
@@ -79,7 +80,7 @@ export function TareasDelGrupo({
     if ('error' in respuesta) {
       // El 400 de «la fecha límite tiene que ser posterior a la apertura» (una tarea que abrió
       // mientras tanto, o una pantalla vieja) se dice con texto propio; el resto, como lo dio el servidor.
-      setError(/posterior a la de apertura/.test(respuesta.error) ? T.noSePudoCerrarAntesDeAbrir : mensajeLegible(respuesta.error, T.noSePudoCerrar))
+      setError(respuesta.codigo === CODIGO_CIERRE_ANTES_DE_APERTURA ? T.noSePudoCerrarAntesDeAbrir : mensajeLegible(respuesta.error, T.noSePudoCerrar))
       return false
     }
     setError(null)

@@ -22,7 +22,7 @@ export function LegalNotice({
   const enlace = 'underline underline-offset-2 hover:text-texto'
 
   return (
-    <p className={cn('nota text-texto-suave', className)}>
+    <p data-aviso-legal className={cn('nota text-texto-suave', className)}>
       {texto.antes}
       <Link href="/terminos" className={enlace}>
         {LEGALES.terminos}

@@ -220,7 +220,7 @@ describe('TareasDelGrupo — lo que no se puede cerrar (AF1, revisión)', () => 
   })
 
   it('el 400 de «la fecha límite tiene que ser posterior a la de apertura» tiene texto propio', async () => {
-    simularRed(() => new Response(JSON.stringify({ error: 'La fecha límite tiene que ser posterior a la de apertura.' }), { status: 400 }))
+    simularRed(() => new Response(JSON.stringify({ error: 'La fecha límite tiene que ser posterior a la de apertura', codigo: 'cierre_antes_de_apertura' }), { status: 400 }))
     dibujar([tarea(10)])
     await userEvent.click(screen.getByRole('button', { name: T.cerrar }))
     await userEvent.click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
