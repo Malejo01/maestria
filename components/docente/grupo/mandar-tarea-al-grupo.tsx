@@ -95,7 +95,7 @@ export function MandarTareaAlGrupo({
                   >
                     <span className="min-w-0">
                       <span className="cuerpo-s block break-words text-texto">{etiquetas[i]}</span>
-                      <span className="nota block text-texto-suave">{tamanoDeTarea(tarea.questionCount)}</span>
+                      <span className="nota block text-texto-suave">{tamanoDeTarea(tarea.questionCount, { sinPreguntas: etiquetas[i] !== tarea.title })}</span>
                     </span>
                     <ChevronRight aria-hidden="true" className="size-4 shrink-0 text-texto-suave" />
                   </button>

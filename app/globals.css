@@ -206,3 +206,21 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* AQ2 · La X de cierre de los diálogos (components/ui/dialog.tsx, vendido) medía
+   16 × 16 px: un área táctil de 44 px, con el ícono en el mismo lugar. Fuera de
+   @layer a propósito, para ganarle a las utilidades del vendido sin editarlo. */
+[data-slot='dialog-content'] > [data-slot='dialog-close'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  top: 0.125rem;
+  right: 0.125rem;
+}
+
+/* Un título largo no queda debajo de la X de 44 px. */
+[data-slot='dialog-content'] [data-slot='dialog-title'] {
+  padding-right: 2.5rem;
+}

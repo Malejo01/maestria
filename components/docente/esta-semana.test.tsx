@@ -21,6 +21,14 @@ describe('EstaSemana — estados vacíos (AG4)', () => {
     expect(screen.getByRole('link', { name: ESTA_SEMANA.vacio.agregar }).getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=alumnos&agregar=1')
   })
 
+  it('AQ2 · en «Hoy» (sinAgregar) no repite «Agregar alumno»', async () => {
+    const datos = { resumen: { total: 0, filas: [], frase: '', nadie: true }, ultimaTarea: null, programaPendiente: null, examenes: [] }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+    render(<EstaSemana sinAgregar />)
+    expect(await screen.findByText(ESTA_SEMANA.vacio.detalle)).toBeTruthy()
+    expect(screen.queryByRole('link', { name: ESTA_SEMANA.vacio.agregar })).toBeNull()
+  })
+
   it('si falla la lectura: lo dice y deja reintentar', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
     render(<EstaSemana />)

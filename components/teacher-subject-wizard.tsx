@@ -656,7 +656,9 @@ export function TeacherSubjectWizard({
 
       toast({
         title: isEditing ? A.actualizada : A.creada,
-        description: `${normalizedProgram.subjectName} · ${contar(cleanUnits.length, 'unidad lista', 'unidades listas')} para generar cuestionarios.`,
+        description: isEditing
+          ? `${normalizedProgram.subjectName} · ${contar(cleanUnits.length, 'unidad', 'unidades')}.`
+          : A.creadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades')),
       })
       onOpenChange(false)
     } catch (error) {

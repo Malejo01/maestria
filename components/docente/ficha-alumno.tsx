@@ -421,20 +421,27 @@ const BARRA: Record<EstadoTema, string> = {
  * en cada fila: el gráfico se lee igual sin ver el color y con lector de
  * pantalla, así que no necesita una tabla aparte.
  */
+/** AQ2 · A 390 px la lista de temas se pliega: primero los más flojos (ya van arriba), el resto con un botón. */
+const TEMAS_A_LA_VISTA_EN_CELULAR = 4
+
 function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
   const sinMovimiento = useReducedMotion()
+  const [verTodos, setVerTodos] = useState(false)
+  const listaId = useId()
   const proporcion = (tema: TemaDeAlumno) => (tema.calificadas > 0 ? tema.correctas / tema.calificadas : 0)
   const orden: Record<EstadoTema, number> = { flojo: 0, dominado: 1, sin_datos: 2 }
   const ordenados = [...temas].sort(
     (a, b) => orden[a.estado] - orden[b.estado] || proporcion(a) - proporcion(b) || a.tema.localeCompare(b.tema, 'es'),
   )
 
+  const plegable = ordenados.length > TEMAS_A_LA_VISTA_EN_CELULAR
   return (
-    <ul aria-label={T.temas.grafico} className="mt-4 flex flex-col gap-4">
-      {ordenados.map((tema) => {
+    <>
+    <ul id={listaId} aria-label={T.temas.grafico} className="mt-4 flex flex-col gap-4" data-temas-de-la-ficha>
+      {ordenados.map((tema, i) => {
         const porcentaje = Math.round(proporcion(tema) * 100)
         return (
-          <li key={tema.tema}>
+          <li key={tema.tema} className={cn(plegable && !verTodos && i >= TEMAS_A_LA_VISTA_EN_CELULAR && 'max-sm:hidden')}>
             {/* En celular el resultado baja a su propio renglón; desde `sm` va
                 a la derecha y NO se achica: el nombre largo es el que cede, a
                 dos renglones como mucho, con el nombre entero en `title`. */}
@@ -465,6 +472,18 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
         )
       })}
     </ul>
+    {plegable && (
+      <button
+        type="button"
+        aria-expanded={verTodos}
+        aria-controls={listaId}
+        onClick={() => setVerTodos((v) => !v)}
+        className="cuerpo-s mt-3 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover sm:hidden"
+      >
+        {verTodos ? T.temas.verMenos : T.temas.verTodos(ordenados.length)}
+      </button>
+    )}
+    </>
   )
 }
 

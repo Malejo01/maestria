@@ -3,7 +3,7 @@
  * URL (`?pestaña=alumnos|tareas|temas|diagnosticos`) para que volver atrás,
  * recargar o compartir el link deje al docente donde estaba.
  */
-export const PESTANAS_DEL_GRUPO = ['alumnos', 'tareas', 'temas', 'diagnosticos'] as const
+export const PESTANAS_DEL_GRUPO = ['alumnos', 'tareas', 'temas', 'diagnosticos', 'practica'] as const
 export type PestanaDelGrupo = (typeof PESTANAS_DEL_GRUPO)[number]
 
 /** Lo que llega por la URL, a una pestaña válida (por defecto, Alumnos). */

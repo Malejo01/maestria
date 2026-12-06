@@ -126,7 +126,7 @@ function Marco({
             {/* P1: el panel de administrador, sólo para ADMIN_EMAILS. */}
             {quien && <BotonAdmin esAdmin={quien.esAdmin} />}
             {/* La acción del panel docente, como en la referencia: siempre a mano. */}
-            {contexto === 'docente' && <AccionDelDocente modalidad={quien?.modalidad ?? null} />}
+            {contexto === 'docente' && <AccionDelDocente modalidad={quien?.modalidad ?? null} enHoy={pathname === '/teacher' && (!seccion || seccion === 'hoy')} />}
             {quien && !quien.esInvitado && quien.rol && (
               <MenuUsuario
                 nombre={quien.nombre}
@@ -147,7 +147,8 @@ function Marco({
       {/* N1: a quien reportó algo que ya se corrigió (cuenta o invitado). */}
       {quien && <AvisoDeReporte quien={quien.email ?? `invitado:${quien.nombre}`} />}
 
-      <main id="contenido" tabIndex={-1} className={cn('flex-1 outline-none', tieneBarraInferior && 'pb-28 md:pb-0')}>
+      <main id="contenido" tabIndex={-1} className={cn('flex-1 outline-none', tieneBarraInferior ? 'pb-28 md:pb-20' : 'pb-20')}>
+        {/* AQ2: el final de cada pantalla queda libre del botón flotante «¿Algo no anduvo?» (círculo de 48 px abajo a la derecha). */}
         <PageContainer>
           {children}
         </PageContainer>
@@ -275,7 +276,7 @@ function AvisoVistaPrevia() {
  * 2): mientras no tenga una materia, "+ Alumno" llevaba a "Primero armá tu
  * materia"; ahora la barra ofrece directamente crearla.
  */
-function AccionDelDocente({ modalidad }: { modalidad: QuienEntro['modalidad'] }) {
+function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalidad']; enHoy: boolean }) {
   const materias = useAppStore((s) => s.materiasDelDocente)
   const hayLa051 = useAppStore((s) => s.hayLa051DelDocente)
   if (accionDeLaBarraDocente(materias, hayLa051) === 'crearMateria') {
@@ -299,7 +300,8 @@ function AccionDelDocente({ modalidad }: { modalidad: QuienEntro['modalidad'] })
     )
   }
   return (
-    <Boton asChild className="px-3 sm:px-4">
+    // AQ2: en «Hoy» el celular ya trae el acceso grande «Agregar alumno» (AN3): uno solo por pantalla.
+    <Boton asChild className={cn('px-3 sm:px-4', enHoy && 'max-sm:hidden')}>
       <Link href="/teacher?seccion=alumnos&agregar=1" data-recorrido="alumno">{MIS_ALUMNOS.agregarCorto}</Link>
     </Boton>
   )

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   abiertosDeLaColumna,
   abiertosVivos,
+  ejerciciosPorTema,
   filtrarUnidades,
   idsDelTemario,
   temasPedidosAbiertos,
@@ -95,4 +96,23 @@ describe('AK1 · abiertosVivos (temas que ya no están en el programa)', () => {
   it('sin lista: null', () => expect(abiertosVivos(unidades, null)).toBeNull())
   it('descarta los que ya no existen', () => expect(abiertosVivos(unidades, ['t1', 'viejo'])).toEqual(['t1']))
   it('si ninguno sigue vivo: todo el temario (null)', () => expect(abiertosVivos(unidades, ['viejo'])).toBeNull())
+})
+
+describe('AQ2 · ejerciciosPorTema', () => {
+  const unidades = [{ id: 'u1', name: 'N', topics: [{ id: 't1', name: 'Números racionales' }, { id: 't2', name: 'Resta' }] }]
+  it('empareja por nombre (sin tildes ni mayúsculas), suma y descarta lo que ya no está en el programa', () => {
+    expect(
+      ejerciciosPorTema(unidades, [
+        { topic_name: 'numeros  RACIONALES', total: 4 },
+        { topic_name: 'Números racionales', total: 2 },
+        { topic_name: 'Tema que ya no está', total: 9 },
+        { topic_name: 'Resta', total: 0 },
+        { topic_name: null, total: 3 },
+      ]),
+    ).toEqual({ t1: 6 })
+  })
+  it('sin temario o sin filas: vacío', () => {
+    expect(ejerciciosPorTema(null, [{ topic_name: 'x', total: 1 }])).toEqual({})
+    expect(ejerciciosPorTema(unidades, [])).toEqual({})
+  })
 })
