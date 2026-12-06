@@ -12,10 +12,9 @@ const base: EntradaDelInicio = {
 const tipos = (e: Partial<EntradaDelInicio>) => armarInicio({ ...base, ...e }).urgentes.map((u) => u.tipo)
 
 describe('armarInicio', () => {
-  it('sin nada urgente: ninguna fila, pero los accesos están', () => {
+  it('sin nada urgente: ninguna fila', () => {
     const r = armarInicio(base)
     expect(r.urgentes).toEqual([])
-    expect(r.accesos).toBe(true)
   })
 
   it('el orden es examen, tareas sin aprobar, alumnos sin practicar y avisos', () => {
@@ -54,7 +53,7 @@ describe('armarInicio', () => {
     expect(texto(['Ana', 'Luis', 'Eva', 'Teo'])).toBe('Ana, Luis y 2 más no practicaron esta semana.')
   })
 
-  it('con el arranque a la vista se omite lo que el arranque ya pide y los accesos', () => {
+  it('con el arranque a la vista se omite lo que el arranque ya pide ', () => {
     const r = armarInicio({
       ...base,
       arranque: 'lista',
@@ -65,7 +64,6 @@ describe('armarInicio', () => {
       avisosSinLeer: 1,
     })
     expect(r.urgentes.map((u) => u.tipo)).toEqual(['examen', 'avisos'])
-    expect(r.accesos).toBe(false)
   })
 
   it('los avisos sin leer se dicen en singular y plural; con 0 no hay fila', () => {

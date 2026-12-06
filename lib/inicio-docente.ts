@@ -35,8 +35,6 @@ export interface Urgente {
 
 export interface Inicio {
   urgentes: Urgente[]
-  /** Los accesos directos (agregar alumno, armar tarea, mis materias). */
-  accesos: boolean
 }
 
 /** Más que esto es una lista, no un vistazo. */
@@ -67,5 +65,5 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   if (e.avisosSinLeer > 0) {
     urgentes.push({ clave: 'avisos', tipo: 'avisos', texto: T.avisos.texto(e.avisosSinLeer), boton: T.avisos.boton, etiqueta: T.avisos.etiqueta(e.avisosSinLeer), href: null })
   }
-  return { urgentes, accesos: !conArranque }
+  return { urgentes }
 }

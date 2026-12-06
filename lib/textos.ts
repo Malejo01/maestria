@@ -2815,7 +2815,6 @@ export const ETIQUETA_DE_TAREA = {
 /** AG3 · El inicio del docente: lo urgente de hoy y los accesos directos. */
 export const INICIO_DOCENTE = {
   titulo: 'Para hoy',
-  accesosEtiqueta: 'Lo que más usás',
   examen: { boton: 'Armar práctica', etiqueta: (nombre: string) => `Armar práctica para ${nombre}` },
   sinAprobar: {
     texto: (n: number) => (n === 1 ? 'Tenés 1 tarea sin aprobar.' : `Tenés ${n} tareas sin aprobar.`),
@@ -2834,10 +2833,28 @@ export const INICIO_DOCENTE = {
     boton: 'Ver avisos',
     etiqueta: (n: number) => `Ver avisos sin leer (${n})`,
   },
-  accesos: {
-    agregarAlumno: 'Agregar alumno',
-    armarTarea: 'Armar una tarea',
-    misMaterias: 'Mis materias',
+} as const
+
+/** AN3 · La primera pantalla del docente: cuatro accesos grandes y el buscador. */
+export const ACCESOS_GRANDES = {
+  etiqueta: 'Lo que más usás',
+  generar: 'Generar',
+  agregarAlumno: 'Agregar alumno',
+  misTareas: 'Mis tareas',
+  misAlumnos: 'Mis alumnos',
+  misCursos: 'Mis cursos',
+  /** El plegable de «Tus primeros pasos» cuando la lista sigue incompleta. */
+  primerosPasos: {
+    mostrar: 'Tus primeros pasos',
+    /** «Tus primeros pasos · 1 de 5»: lo que se ve en el botón plegado. */
+    conteo: (hechos: number, total: number) => `Tus primeros pasos · ${hechos} de ${total}`,
+    detalle: 'Ver la guía',
+    ocultar: 'Ocultar la guía',
+  },
+  buscador: {
+    cargando: 'Cargando tus alumnos…',
+    fallo: 'No pudimos cargar tus alumnos.',
+    reintentar: 'Reintentar',
   },
 } as const
 
