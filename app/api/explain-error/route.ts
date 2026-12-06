@@ -8,6 +8,7 @@ import {
 import { getSession } from '@/lib/auth-session'
 import { guardAiCall } from '@/lib/ai-guard'
 import { modeloPara } from '@/lib/modelos-ia'
+import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { datosDeLaDevolucion, pideStreaming } from './devolucion'
 
 export async function POST(req: Request) {
@@ -80,6 +81,14 @@ export async function POST(req: Request) {
       onError: async () => {
         await guard.fail()
       },
+      // Si el alumno corta (cierra el modal, cambia de pregunta), la fila no queda en «pending»:
+      // se cierra con lo que alcanzó a usar el modelo, o como fallida si no hay nada.
+      abortSignal: req.signal,
+      onAbort: async ({ steps }) => {
+        const usado = sumUsage(...(steps ?? []).map((s) => s.usage as AiSdkUsage | undefined))
+        if ((usado.inputTokens ?? 0) + (usado.outputTokens ?? 0) > 0) await guard.finish(usado)
+        else await guard.fail()
+      },
     })
 
     // Primario conserva los emojis: el stream sale tal cual.
@@ -88,26 +97,42 @@ export async function POST(req: Request) {
     // El resto, sin emojis aunque el modelo los escriba: se limpia el acumulado y se manda lo nuevo.
     // Un emoji partido entre dos pedazos (media pareja de sustitutos) espera al pedazo siguiente.
     const codificador = new TextEncoder()
+    const iterador = resultado.textStream[Symbol.asyncIterator]()
+    let cancelado = false
     const cuerpo = new ReadableStream<Uint8Array>({
       async start(controlador) {
         let acumulado = ''
         let enviado = 0
+        // Sobre un stream cancelado, enqueue/close/error lanzan: se ignoran.
+        const enviar = (texto: string) => {
+          if (cancelado) return
+          try { controlador.enqueue(codificador.encode(texto)) } catch { cancelado = true }
+        }
         try {
-          for await (const pedazo of resultado.textStream) {
+          for (;;) {
+            const { done, value: pedazo } = await iterador.next()
+            if (done || cancelado) break
             acumulado += pedazo
             const listo = /[\uD800-\uDBFF]$/.test(acumulado) ? acumulado.slice(0, -1) : acumulado
             const limpio = quitarEmojis(listo)
             if (limpio.length > enviado) {
-              controlador.enqueue(codificador.encode(limpio.slice(enviado)))
+              enviar(limpio.slice(enviado))
               enviado = limpio.length
             }
           }
+          if (cancelado) return
           const final = quitarEmojis(acumulado)
-          if (final.length > enviado) controlador.enqueue(codificador.encode(final.slice(enviado)))
-          controlador.close()
+          if (final.length > enviado) enviar(final.slice(enviado))
+          try { controlador.close() } catch { /* ya cerrado o cancelado */ }
         } catch (error) {
-          controlador.error(error)
+          if (cancelado) return
+          try { controlador.error(error) } catch { /* ya cancelado */ }
         }
+      },
+      // El cliente cortó: se deja de leer y se suelta el iterador (el modelo se corta con `req.signal`).
+      async cancel() {
+        cancelado = true
+        await iterador.return?.(undefined).catch(() => undefined)
       },
     })
     return new Response(cuerpo, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-cache, no-transform' } })

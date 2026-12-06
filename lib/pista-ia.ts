@@ -29,7 +29,7 @@ export const TOPE_CHEQUEO_MS = 2000
 const OPCIONES = { google: { thinkingConfig: { thinkingBudget: 0 } } }
 
 const MODO_ESTRATEGIA = `
-ESTA PREGUNTA ES DE PURO RECUERDO (verdadero/falso o un dato de memoria). Acá la pista NO da contenido: ni un dato del tema, ni un rasgo de la respuesta, ni una descripción. Enseña CÓMO PENSAR: una técnica que sirva para cualquier pregunta parecida. Por ejemplo: fijarse si hay una palabra absoluta como «siempre» o «nunca», descartar primero las opciones que se sabe que no van, buscar la que no encaja con el resto, preguntarse en qué unidad del temario apareció esto, probar con un ejemplo que la contradiga. Una o dos oraciones.`
+ESTA PREGUNTA ES DE PURO RECUERDO (verdadero/falso o un dato de memoria). Acá la pista NO da contenido: ni un dato del tema, ni un rasgo de la respuesta, ni una descripción. Enseña CÓMO PENSAR: una técnica que sirva para cualquier pregunta parecida. Por ejemplo: fijarse si la frase generaliza (todo, siempre, nunca) y buscar un caso que la confirme o la contradiga, sin inclinarse a verdadero ni a falso, descartar primero las opciones que se sabe que no van, buscar la que no encaja con el resto, preguntarse en qué tema lo vio. Una o dos oraciones.`
 
 export interface MedidaDePista {
   /** Lo que tarda la primera pista, sin chequeo: lo que costaba antes de AM2. */

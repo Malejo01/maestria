@@ -49,7 +49,7 @@ describe('AM2 · pistaDeEstrategia', () => {
       expect(mandaAMaterialQueNoExiste(p), q.type).toBe(false)
     }
   })
-  it('V/F habla de palabras absolutas', () => {
-    expect(pistaDeEstrategia(tipos[0])).toMatch(/siempre/)
+  it('V/F habla de generalizar sin inclinarse', () => {
+    expect(pistaDeEstrategia(tipos[0])).toMatch(/generaliza/)
   })
 })

@@ -316,6 +316,8 @@ function sinTildes(t: string): string {
 export function esDePuroRecuerdo(q: Question): boolean {
   if (q.type === 'true_false') return true
   if (q.type !== 'multiple_choice' && q.type !== 'short_answer') return false
+  // OJO: `Question` todavía NO tiene un campo `bloom` (nada lo genera ni lo guarda). Esta rama queda lista para
+  // cuando exista; hoy decide el enunciado. Si se agrega el campo, tipalo en lib/types.ts y quitá el cast.
   const bloom = sinTildes(String((q as { bloom?: unknown }).bloom ?? '')).trim()
   if (BLOOM_RECUERDO.test(bloom)) return true
   if (BLOOM_SUPERIOR.test(bloom)) return false

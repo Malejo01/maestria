@@ -3135,15 +3135,15 @@ export const PISTA = {
    */
   estrategia: {
     true_false:
-      'Fijate si la frase trae una palabra absoluta como «siempre» o «nunca»: suelen avisar que algo no se cumple. Después preguntate si se te ocurre un ejemplo que la desmienta.',
+      'Fijate si la frase generaliza (todo, siempre, nunca) y buscá un caso que la confirme o la contradiga.',
     multiple_choice:
-      'Descartá primero las opciones que sabés que no van y después comparás las que quedan con lo que pide el enunciado. ¿En qué unidad del temario apareció esto?',
+      'Descartá primero las opciones que sabés que no van y después comparás las que quedan con lo que pide el enunciado. ¿En qué tema lo viste?',
     numeric:
       'Anotá qué datos te dan y qué te piden, y recién después elegí la operación. Cuando tengas el resultado, fijate si tiene sentido para el problema.',
     short_answer:
-      'Pensá en qué unidad del temario apareció esto y con qué otros conceptos se relacionaba. Probá escribir con tus palabras lo que recordás antes de responder.',
+      'Pensá en qué tema lo viste y con qué otros conceptos se relacionaba. Probá escribir con tus palabras lo que recordás antes de responder.',
     otros:
-      'Releé el enunciado despacio y marcá qué te piden exactamente. ¿En qué unidad del temario apareció algo parecido?',
+      'Releé el enunciado despacio y marcá qué te piden exactamente. ¿En qué tema viste algo parecido?',
   },
 } as const
 

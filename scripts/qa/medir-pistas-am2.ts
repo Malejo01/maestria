@@ -56,7 +56,23 @@ function instalarGeminiSimulado(casos: { q: Question }[], correctas: (q: Questio
   }) as typeof fetch
 }
 
+/** Lo que corre en producción para la pista (AM0): Haiku, esfuerzo bajo, sin respaldo que cambie el modelo medido. */
+export function fijarModelosDeProduccion(env: Record<string, string | undefined> = process.env): void {
+  env.MAESTRIA_MODELO_PISTA = 'anthropic/claude-haiku-5-5'
+  env.MAESTRIA_ESFUERZO_PISTA = 'bajo'
+  env.MAESTRIA_MODELO_RESPALDO = 'ninguno'
+}
+
+/** La guardia: la medición real sólo vale con un modelo de Anthropic (el tope del loop para Gemini es USD 0). */
+export function exigirModeloAnthropic(idModelo: string): void {
+  if (!/^claude-/.test(idModelo)) {
+    throw new Error(`La pista saldría con «${idModelo}», que no es un modelo de Anthropic: la medición real no corre.`)
+  }
+}
+
 async function main() {
+  // Antes de importar nada que lea el entorno.
+  if (real) fijarModelosDeProduccion()
   const { CASOS, motivoDeFuga } = await import('./medir-pistas-por-nivel')
   const { MARCA_REINTENTO, pensarPista } = await import('../../lib/pista-ia')
   const { estimateCostUsd } = await import('../../lib/ai-usage')
@@ -85,13 +101,18 @@ async function main() {
     for (const k of Object.keys(process.env)) if (k.startsWith('MAESTRIA_MODELO')) delete process.env[k]
     instalarGeminiSimulado(CASOS, correctasDe, MARCA_REINTENTO)
   }
-  const { modeloPara } = await import('../../lib/modelos-ia')
-  const modeloDePista = modeloPara('pista').id
+  const { modeloPara, idModeloPara } = await import('../../lib/modelos-ia')
+  // Se mira el id antes de armar nada ni llamar al modelo; si no es Anthropic, exit 1.
+  if (real) exigirModeloAnthropic(idModeloPara('pista'))
+  const modeloElegido = modeloPara('pista')
+  const modeloDePista = modeloElegido.id
   const { Budget } = await import('./lib/budget')
   const presupuesto = new Budget(maxUsd)
   let gastoUsd = 0
-  const gastar = (usd: number, etiqueta: string) => {
+  const gastoPorProveedor: Record<string, number> = {}
+  const gastar = (usd: number, etiqueta: string, proveedor: string) => {
     gastoUsd += usd
+    gastoPorProveedor[proveedor] = (gastoPorProveedor[proveedor] ?? 0) + usd
     if (real) presupuesto.add(usd, etiqueta)
   }
 
@@ -114,7 +135,7 @@ async function main() {
       console.error(`Falló el caso ${i + 1}: ${(e as Error).message.slice(0, 120)}`)
     }
     try {
-      gastar(estimateCostUsd(modeloDePista, entrada, salidaTok), `caso ${i + 1}`)
+      gastar(estimateCostUsd(modeloDePista, entrada, salidaTok), `caso ${i + 1}`, modeloElegido.proveedor)
     } catch (e) {
       corte = (e as Error).message.split(/\r?\n/)[0]
       break
@@ -150,7 +171,7 @@ async function main() {
           providerOptions: { anthropic: { effort: 'medium' } },
         })
         for (const it of r.object.items) juez.set(Number(it.id.slice(1)), it)
-        gastar(costoJuez(id, usageDelSdk(r.usage as Parameters<typeof usageDelSdk>[0])), 'juez')
+        gastar(costoJuez(id, usageDelSdk(r.usage as Parameters<typeof usageDelSdk>[0])), 'juez', 'anthropic')
       } catch (e) {
         corte = (e as Error).message.split(/\r?\n/)[0]
         break
@@ -178,6 +199,7 @@ async function main() {
   const md = `# Pistas AM2 (${real ? 'corrida real' : 'SIMULADO, sin red: no vale como medición'})
 
 ${fuentes} Casos: ${n} del set de AJ. Gasto estimado: US$${gastoUsd.toFixed(4)}${real ? ` (techo US$${maxUsd.toFixed(2)})` : ''}.
+Gasto por proveedor: ${Object.entries(gastoPorProveedor).map(([p, usd]) => `${p} US$${usd.toFixed(4)}`).join(' · ') || 'ninguno'}.
 ${corte ? `\n**Corte:** ${corte}\n` : ''}
 | Medida | Valor | Meta |
 |---|---|---|

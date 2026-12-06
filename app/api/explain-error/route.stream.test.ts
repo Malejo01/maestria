@@ -111,6 +111,61 @@ describe('POST /api/explain-error · sin streaming', () => {
   })
 })
 
+describe('POST /api/explain-error · el alumno corta el stream', () => {
+  function modeloInfinito() {
+    const estado = { soltado: false, onAbort: undefined as undefined | ((e: unknown) => Promise<void>), signal: undefined as AbortSignal | undefined }
+    streamTextMock.mockImplementation(((args: { onAbort?: (e: unknown) => Promise<void>; abortSignal?: AbortSignal }) => {
+      estado.onAbort = args.onAbort
+      estado.signal = args.abortSignal
+      return {
+        textStream: (async function* () {
+          try {
+            for (;;) {
+              yield 'más texto '
+              await new Promise((r) => setTimeout(r, 1))
+            }
+          } finally {
+            estado.soltado = true
+          }
+        })(),
+        toTextStreamResponse: () => new Response(''),
+      }
+    }) as never)
+    return estado
+  }
+
+  it('pasa la señal del pedido, corta la lectura y cierra la fila', async () => {
+    const estado = modeloInfinito()
+    const control = new AbortController()
+    const req = new Request('http://localhost/api/explain-error', {
+      method: 'POST',
+      headers: { Accept: 'text/plain' },
+      signal: control.signal,
+      body: JSON.stringify({ question: '¿?', questionType: 'multiple_choice', selectedText: 'a', correctText: 'b', nivel: 'Secundario', grado: '1' }),
+    })
+    const res = await POST(req)
+    expect(estado.signal).toBe(req.signal)
+    const lector = res.body!.getReader()
+    expect((await lector.read()).done).toBe(false)
+    await lector.cancel()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(estado.soltado).toBe(true)
+    // El SDK avisa el corte: sin tokens medidos, la fila queda como fallida (no «pending»).
+    await estado.onAbort!({ steps: [] })
+    expect(fail).toHaveBeenCalledTimes(1)
+    expect(finish).not.toHaveBeenCalled()
+  })
+
+  it('si el SDK trae lo usado hasta el corte, la fila se cierra con eso', async () => {
+    const estado = modeloInfinito()
+    const res = await POST(pedido())
+    await res.body!.getReader().cancel()
+    await estado.onAbort!({ steps: [{ usage: { inputTokens: 5, outputTokens: 2 } }] })
+    expect(finish).toHaveBeenCalledWith({ inputTokens: 5, outputTokens: 2, totalTokens: 7 })
+    expect(fail).not.toHaveBeenCalled()
+  })
+})
+
 describe('datosDeLaDevolucion', () => {
   it('saca el tipo de confusión y el apunte del texto entero', () => {
     expect(datosDeLaDevolucion(TEXTO)).toEqual({ misconceptionType: 'Elegiste el futuro.', tipText: 'Mirá la tilde.' })
