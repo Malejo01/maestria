@@ -55,11 +55,12 @@ describe('PrimerosPasos (AM7)', () => {
     fireEvent.click(boton)
     expect(empujar).toHaveBeenCalledWith('/teacher?seccion=tareas&armar=1')
     const recorrido = leerRecorrido(almacenDeSesion())
-    expect(recorrido?.pasos[0]).toEqual({
+    expect(recorrido?.pasos[0]).toMatchObject({
       ruta: '/teacher?seccion=tareas&armar=1',
       objetivo: 'cuestionario',
       texto: T.pasos.cuestionario.globo,
     })
+    expect(recorrido?.pasos[0].sinObjetivo?.texto).toBe(T.pasos.cuestionario.sinObjetivo)
   })
 
   it('los pasos hechos no ofrecen «Mostrame dónde»', async () => {

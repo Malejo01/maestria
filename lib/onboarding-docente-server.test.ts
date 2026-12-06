@@ -28,3 +28,29 @@ describe('«Tus primeros pasos» · paso 3 (AM5)', () => {
     expect(cuenta).toContain("COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false")
   })
 })
+
+describe('«Tus primeros pasos» · el alumno invitado cuenta para el paso 2 (AM7c)', () => {
+  const conGrupo = (fila: Record<string, number>) =>
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+      const q = partes.join('?')
+      consultas.push(q)
+      if (q.includes('FROM classrooms c')) return [{ id: 1, tareas_mandadas: 0, intentos: 0, ...fila }]
+      if (q.includes('FROM teacher_quizzes q')) return [{ total: 0 }]
+      return []
+    })
+
+  it('la consulta de grupos cuenta también las invitaciones', async () => {
+    await leerOnboardingDocente('doc')
+    expect(consultas.find((q) => q.includes('FROM classrooms c'))).toContain('FROM classroom_invitations')
+  })
+
+  it('una alumna invitada que todavía no entró tilda el paso 2', async () => {
+    conGrupo({ alumnos: 0, invitados: 1 })
+    expect((await leerOnboardingDocente('doc')).hechos.alumno).toBe(true)
+  })
+
+  it('sin miembros ni invitaciones, el paso 2 sigue sin hacer', async () => {
+    conGrupo({ alumnos: 0, invitados: 0 })
+    expect((await leerOnboardingDocente('doc')).hechos.alumno).toBe(false)
+  })
+})

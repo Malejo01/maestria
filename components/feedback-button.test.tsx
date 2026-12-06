@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { FeedbackButton } from './feedback-button'
-import { CLAVE_ALGO_NO_ANDUVO, MS_DE_LA_PILDORA } from '@/lib/algo-no-anduvo'
+import { CLAVE_ALGO_NO_ANDUVO, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA } from '@/lib/algo-no-anduvo'
 
 let reducido = false
 vi.mock('next/navigation', () => ({ usePathname: () => '/materias' }))
@@ -43,23 +43,23 @@ describe('AM6 · el botón de reportar se encuentra', () => {
     window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
     render(<FeedbackButton />)
     expect(screen.queryByText(PILDORA)).toBeNull()
-    expect(screen.queryByText('Reportar problema')).toBeNull()
+    expect(screen.queryByText('Algo no anduvo')).toBeNull()
   })
 
   it('con el puntero se despliega el texto y al salir se achica', () => {
     window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
     render(<FeedbackButton />)
     fireEvent.pointerEnter(disparador(), { pointerType: 'mouse' })
-    expect(screen.getByText('Reportar problema')).toBeTruthy()
+    expect(screen.getByText('Algo no anduvo')).toBeTruthy()
     fireEvent.pointerLeave(disparador(), { pointerType: 'mouse' })
-    expect(screen.queryByText('Reportar problema')).toBeNull()
+    expect(screen.queryByText('Algo no anduvo')).toBeNull()
   })
 
   it('un toque en el celular no deja el texto desplegado', () => {
     window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
     render(<FeedbackButton />)
     fireEvent.pointerEnter(disparador(), { pointerType: 'touch' })
-    expect(screen.queryByText('Reportar problema')).toBeNull()
+    expect(screen.queryByText('Algo no anduvo')).toBeNull()
   })
 
   it('con el foco del teclado se despliega; con foco de mouse, no', () => {
@@ -68,12 +68,12 @@ describe('AM6 · el botón de reportar se encuentra', () => {
     matches.mockImplementation(() => false)
     render(<FeedbackButton />)
     fireEvent.focus(disparador())
-    expect(screen.queryByText('Reportar problema')).toBeNull()
+    expect(screen.queryByText('Algo no anduvo')).toBeNull()
     matches.mockImplementation((q: string) => q === ':focus-visible')
     fireEvent.focus(disparador())
-    expect(screen.getByText('Reportar problema')).toBeTruthy()
+    expect(screen.getByText('Algo no anduvo')).toBeTruthy()
     fireEvent.blur(disparador())
-    expect(screen.queryByText('Reportar problema')).toBeNull()
+    expect(screen.queryByText('Algo no anduvo')).toBeNull()
   })
 
   it('el nombre accesible contiene el texto visible', () => {
@@ -113,13 +113,35 @@ describe('AM6 · el botón de reportar se encuentra', () => {
     expect(screen.getByText(PILDORA)).toBeTruthy()
   })
 
-  it('con movimiento reducido el texto queda visible la primera vez, sin achicarse', () => {
+  it('con movimiento reducido la píldora no se achica a los 3 s, pero sí pasa al círculo a los 6 s', () => {
     reducido = true
     render(<FeedbackButton />)
     act(() => {
-      vi.advanceTimersByTime(MS_DE_LA_PILDORA * 3)
+      vi.advanceTimersByTime(MS_DE_LA_PILDORA + 500)
     })
     expect(screen.getByText(PILDORA)).toBeTruthy()
+    act(() => {
+      vi.advanceTimersByTime(MS_DE_LA_PILDORA_REDUCIDA)
+    })
+    expect(screen.queryByText(PILDORA)).toBeNull()
+  })
+
+  it('con movimiento reducido, el primer toque o scroll la pasa al círculo', () => {
+    reducido = true
+    render(<FeedbackButton />)
+    expect(screen.getByText(PILDORA)).toBeTruthy()
+    act(() => {
+      window.dispatchEvent(new Event('scroll'))
+    })
+    expect(screen.queryByText(PILDORA)).toBeNull()
+  })
+
+  it('la píldora y el rótulo dicen lo mismo: «Algo no anduvo»', () => {
+    window.localStorage.setItem(CLAVE_ALGO_NO_ANDUVO, '1')
+    render(<FeedbackButton />)
+    fireEvent.pointerEnter(disparador(), { pointerType: 'mouse' })
+    expect(PILDORA.startsWith('¿Algo no anduvo?')).toBe(true)
+    expect(screen.getByText('Algo no anduvo')).toBeTruthy()
   })
 
   it('el formulario se abre con un toque', () => {
