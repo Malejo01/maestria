@@ -402,6 +402,7 @@ function Fila({
       <Inicial nombre={alumno.nombre} />
       <Link
         href={`/teacher/alumnos/${encodeURIComponent(userId)}`}
+        data-recorrido="ficha"
         className="min-w-0 flex-1 basis-0 rounded-sm after:absolute after:inset-0 after:rounded-lg after:content-['']"
       >
         {/* O17: sin aria-label, el nombre accesible incluye lo que se ve (WCAG 2.5.3). */}
@@ -530,6 +531,7 @@ function Planilla({
                 {alumno.userId ? (
                   <Link
                     href={`/teacher/alumnos/${encodeURIComponent(alumno.userId)}`}
+                    data-recorrido="ficha"
                     className="rounded-sm underline-offset-2 hover:underline"
                   >
                     {alumno.nombre}

@@ -296,7 +296,7 @@ function AccionDelDocente({ modalidad }: { modalidad: QuienEntro['modalidad'] })
   }
   return (
     <Boton asChild className="px-3 sm:px-4">
-      <Link href="/teacher?seccion=alumnos&agregar=1">{MIS_ALUMNOS.agregarCorto}</Link>
+      <Link href="/teacher?seccion=alumnos&agregar=1" data-recorrido="alumno">{MIS_ALUMNOS.agregarCorto}</Link>
     </Boton>
   )
 }

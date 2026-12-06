@@ -30,7 +30,7 @@ import { useToast } from '@/hooks/use-toast'
 import { contarMarcadas } from '@/lib/corregir-tipos'
 import { guardarPreguntas } from '@/lib/guardar-preguntas'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
-import { CORREGIR_TIPOS } from '@/lib/textos'
+import { BORRADOR, CORREGIR_TIPOS } from '@/lib/textos'
 
 /**
  * "Mis tareas": las tareas guardadas y las realizadas, con revisar, editar,
@@ -232,6 +232,11 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   {visibles.map((quiz) => (
                     <li key={quiz.id} className="flex flex-col gap-3 rounded-lg border border-borde p-4">
                       <div>
+                        {quiz.borrador && (
+                          <span className="etiqueta mb-1 mr-1 inline-block rounded-sm border border-borde-fuerte bg-superficie-suave px-2 py-0.5 text-texto">
+                            {BORRADOR.etiqueta}
+                          </span>
+                        )}
                         {quiz.tipo === 'diagnostico' && (
                           <span className="etiqueta mb-1 inline-block rounded-sm border border-accion-tenue-borde bg-accion-tenue px-2 py-0.5 text-accion">
                             {T.diagnostico}
@@ -251,12 +256,46 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                         </Boton>
                       )}
 
-                      {/* Una sola acción principal por tarea: mandarla. */}
-                      <Boton className="self-start" onClick={() => mandarOAprobar(quiz)}>
-                        {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandar}
-                      </Boton>
+                      {/* AM5: un borrador no se manda ni se comparte: se sigue revisando. */}
+                      {quiz.borrador ? (
+                        <Boton className="self-start" onClick={() => setRevisandoQuiz(quiz)}>
+                          {BORRADOR.seguirRevisando}
+                        </Boton>
+                      ) : (
+                        /* Una sola acción principal por tarea: mandarla. */
+                        <Boton className="self-start" data-recorrido="asignar" onClick={() => mandarOAprobar(quiz)}>
+                          {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandar}
+                        </Boton>
+                      )}
 
                       <div className="flex flex-wrap gap-2">
+                        {quiz.borrador ? (
+                          <>
+                            {/* Borrar no se deshace: pide confirmación en el lugar. */}
+                            {borrando === quiz.id ? (
+                              <>
+                                <Boton
+                                  variante="secundario"
+                                  className="border-flojo text-flojo hover:border-flojo hover:text-flojo"
+                                  onClick={() => {
+                                    setBorrando(null)
+                                    void handleDeleteQuiz(quiz.id)
+                                  }}
+                                >
+                                  {T.confirmarBorrado}
+                                </Boton>
+                                <Boton variante="secundario" onClick={() => setBorrando(null)}>
+                                  {T.noBorrar}
+                                </Boton>
+                              </>
+                            ) : (
+                              <Boton variante="secundario" onClick={() => setBorrando(quiz.id)}>
+                                {T.borrar}
+                              </Boton>
+                            )}
+                          </>
+                        ) : (
+                          <>
                         <Boton variante="secundario" onClick={() => setRevisandoQuiz(quiz)}>
                           {T.revisar}
                         </Boton>
@@ -295,6 +334,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                           <Boton variante="secundario" onClick={() => setBorrando(quiz.id)}>
                             {T.borrar}
                           </Boton>
+                        )}
+                          </>
                         )}
                       </div>
                     </li>

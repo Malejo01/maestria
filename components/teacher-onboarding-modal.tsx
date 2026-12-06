@@ -18,8 +18,8 @@ interface TeacherOnboardingModalProps {
  *
  * Antes este diálogo era el onboarding entero del docente: se abría solo en la
  * primera visita, tenía una pantalla de bienvenida en prosa, y al cerrarse
- * dejaba al docente frente a un panel vacío. Ahora el onboarding es la tarjeta
- * de hitos (components/docente/hitos-onboarding.tsx), que no termina hasta que
+ * dejaba al docente frente a un panel vacío. Ahora el onboarding es la lista «Tus primeros pasos»
+ * (components/docente/primeros-pasos.tsx), que no termina hasta que
  * hay un alumno con una tarea, y este diálogo es sólo el primer paso de esa
  * tarjeta: lo abre el docente cuando decide crear su materia. Por eso perdió
  * la pantalla de bienvenida y ya no se abre solo.
