@@ -633,7 +633,7 @@ async function grupoTieneLugarParaInterno(params: {
 export async function lugaresParaImportar(
   teacherId: string,
   email: string | null,
-): Promise<{ libres: number | null; limite: CuerpoDeBloqueo | null }> {
+): Promise<{ libres: number | null; limite: CuerpoDeBloqueo | null; holgura?: number | null }> {
   const { datos } = await leerPlan(teacherId, email, new Date(), { contarSiempre: true })
   const estado = estadoDelPlan(datos)
   if (estado === 'exento') return { libres: null, limite: null }
@@ -643,5 +643,6 @@ export async function lugaresParaImportar(
   const ocupados = estado === 'gratis' && datos.lugares && usaCursos(datos.modalidad ?? null) ? datos.lugares.particulares : resumen.alumnos
   const cupo = resumen.cupo
   if (cupo === null) return { libres: null, limite: null }
-  return { libres: Math.max(0, cupo - ocupados), limite: cuerpoDeBloqueo(resumen, 'sin_cupo') }
+  // `holgura` es la cuenta sin piso: negativa si ya se pasó del cupo (carrera entre dos altas).
+  return { libres: Math.max(0, cupo - ocupados), limite: cuerpoDeBloqueo(resumen, 'sin_cupo'), holgura: cupo - ocupados }
 }

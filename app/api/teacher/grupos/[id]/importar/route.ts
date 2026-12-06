@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
-import { crearInvitaciones, leerGrupoParaImportar } from '@/lib/importar-alumnos-server'
+import { borrarInvitaciones, crearInvitaciones, leerGrupoParaImportar } from '@/lib/importar-alumnos-server'
 import { TOPE_POR_PEDIDO, normalizarNombreImportado, planearImportacion } from '@/lib/importar-alumnos'
 import { lugaresParaImportar } from '@/lib/planes-server'
 import { IMPORTAR_ALUMNOS as T } from '@/lib/textos'
@@ -38,7 +38,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   }
 }
 
-const cuerpoSchema = z.object({ nombres: z.array(z.string()).min(1) })
+const cuerpoSchema = z.object({ nombres: z.array(z.string().max(200)).min(1).max(TOPE_POR_PEDIDO * 5) })
 
 /**
  * POST /api/teacher/grupos/[id]/importar   { nombres: string[] }
@@ -71,8 +71,28 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ ...limite, saltados: plan.saltados }, { status: 402 })
     }
 
-    const creados = await crearInvitaciones(grupo.id, plan.crear)
-    return NextResponse.json({ creados, saltados: plan.saltados, limite: plan.saltados.some((s) => s.motivo === 'sin_cupo') ? limite : null })
+    const ids = await crearInvitaciones(grupo.id, plan.crear)
+    let creados = ids.length
+    const saltados = [...plan.saltados]
+
+    // Carrera por el cupo: otro pedido (u otro «Agregar alumno») pudo entrar entre
+    // que contamos y que insertamos. Recontamos con lo ya insertado; si nos pasamos,
+    // deshacemos los últimos de los que acabamos de crear.
+    if (ids.length > 0 && libres !== null) {
+      const despues = await lugaresParaImportar(teacher.id, teacher.email)
+      const exceso = despues.holgura != null && despues.holgura < 0 ? Math.min(-despues.holgura, ids.length) : 0
+      if (exceso > 0) {
+        await borrarInvitaciones(grupo.id, ids.slice(-exceso))
+        for (const nombre of plan.crear.slice(-exceso)) saltados.push({ nombre, motivo: 'sin_cupo' })
+        creados -= exceso
+      }
+    }
+
+    const huboSinCupo = saltados.some((s) => s.motivo === 'sin_cupo')
+    if (creados === 0 && huboSinCupo && limite) {
+      return NextResponse.json({ ...limite, saltados }, { status: 402 })
+    }
+    return NextResponse.json({ creados, saltados, limite: huboSinCupo ? limite : null })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/importar', operation: 'POST' })
     return NextResponse.json({ error: T.errores.crear, details: error instanceof Error ? error.message : String(error) }, { status: 500 })

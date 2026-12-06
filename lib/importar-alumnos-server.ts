@@ -13,8 +13,9 @@ export async function leerGrupoParaImportar(
   grupoId: number,
 ): Promise<{ id: number; nombre: string; existentes: string[] } | null> {
   const grupos = (await sql`
-    SELECT id, name FROM classrooms
+    SELECT id, name FROM classrooms c
     WHERE id = ${grupoId} AND teacher_id = ${teacherId} AND status = 'open'
+      AND COALESCE((to_jsonb(c)->>'ejemplo')::boolean, false) = false
   `) as Fila[]
   if (grupos.length === 0) return null
   const [miembros, invitaciones] = await Promise.all([
@@ -31,13 +32,19 @@ export async function leerGrupoParaImportar(
   }
 }
 
-/** Crea todas las invitaciones en una sola sentencia: o entran todas o ninguna. */
-export async function crearInvitaciones(grupoId: number, nombres: string[]): Promise<number> {
-  if (nombres.length === 0) return 0
+/** Crea todas las invitaciones en una sola sentencia: o entran todas o ninguna. Devuelve los ids, en el orden de los nombres. */
+export async function crearInvitaciones(grupoId: number, nombres: string[]): Promise<number[]> {
+  if (nombres.length === 0) return []
   const filas = (await sql`
     INSERT INTO classroom_invitations (classroom_id, nombre)
     SELECT ${grupoId}, n FROM UNNEST(${nombres}::text[]) AS n
     RETURNING id
   `) as Fila[]
-  return filas.length
+  return filas.map((f) => Number(f.id)).sort((a, b) => a - b)
+}
+
+/** Borra invitaciones recién creadas (para deshacer el exceso de una carrera por el cupo). */
+export async function borrarInvitaciones(grupoId: number, ids: number[]): Promise<void> {
+  if (ids.length === 0) return
+  await sql`DELETE FROM classroom_invitations WHERE id = ANY(${ids}::int[]) AND classroom_id = ${grupoId}`
 }

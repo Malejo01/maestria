@@ -35,6 +35,8 @@ const etiquetaDeEstado = (estado: EstadoDeFila) =>
  * invitaciones del grupo. Con varios grupos, se elige a cuál van. Si la lista
  * pasa el cupo, se dice antes y se ofrece el muro con evidencia (AA).
  */
+const TOPE_DE_ARCHIVO = 1024 * 1024
+
 export function ImportarAlumnos({
   grupoId,
   nombreDelGrupo,
@@ -108,6 +110,11 @@ export function ImportarAlumnos({
     if (esArchivoDeExcel(archivoElegido.name)) {
       setArchivo(null)
       setAvisoDeArchivo(T.excel)
+      return
+    }
+    if (archivoElegido.size > TOPE_DE_ARCHIVO) {
+      setArchivo(null)
+      setAvisoDeArchivo(T.archivoGrande)
       return
     }
     try {
@@ -210,6 +217,8 @@ export function ImportarAlumnos({
                 <p id={`${id}-ayuda`} className="nota text-texto-suave">
                   {T.pegar.ayuda}
                 </p>
+                <p className="nota text-texto-suave">{T.notaColumnas}</p>
+                <p className="nota text-texto-suave">{T.notaPreparacion}</p>
               </div>
 
               <div className="flex flex-col gap-1">

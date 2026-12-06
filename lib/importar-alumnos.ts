@@ -11,10 +11,11 @@ import { normalizarNombre } from '@/lib/alumnos-docente'
 export const TOPE_POR_PEDIDO = 200
 export const LARGO_MAXIMO_NOMBRE_IMPORTADO = 80
 
-/** Quita el BOM, las comillas de los bordes y los espacios de más. */
+/** Quita el BOM, los caracteres de control, las comillas de los bordes y los espacios de más. */
 function limpiar(texto: string): string {
   return texto
-    .replace(/^﻿/, '')
+    .replace(/^\uFEFF/, '')
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
     .trim()
     .replace(/^"(.*)"$/, '$1')
     .replace(/\s+/g, ' ')
@@ -87,7 +88,7 @@ export interface ListaLeida {
  *    y se da vuelta.
  */
 export function leerLista(texto: string): ListaLeida {
-  const todas = texto.replace(/^﻿/, '').split(/\r?\n/)
+  const todas = texto.replace(/^\uFEFF/, '').split(/\r?\n/)
   const lineas = todas.filter((l) => l.trim() !== '')
   const vaciasSueltas = todas.length - lineas.length
   if (lineas.length === 0) return { nombres: [], vacias: 0, encabezado: false }

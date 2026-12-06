@@ -9,6 +9,10 @@ import {
 } from './importar-alumnos'
 
 describe('normalizarNombreImportado', () => {
+  it('saca NUL y caracteres de control, y deja comillas y llaves en medio', () => {
+    expect(normalizarNombreImportado('Ana\u0000 Gómez\u0007')).toBe('Ana Gómez')
+    expect(normalizarNombreImportado('O"Brien {x}, y')).toBe('y O"Brien {x}')
+  })
   it('junta espacios y saca comillas y bordes', () => {
     expect(normalizarNombreImportado('  "Ana   Gómez" ')).toBe('Ana Gómez')
   })
@@ -46,7 +50,7 @@ describe('leerLista', () => {
     expect(leerLista('Ana Gómez,4A,a@x.com').nombres).toEqual(['Ana Gómez'])
   })
   it('saca el BOM', () => {
-    expect(leerLista('﻿nombre\nAna').nombres).toEqual(['Ana'])
+    expect(leerLista('\uFEFFnombre\nAna').nombres).toEqual(['Ana'])
   })
 })
 
