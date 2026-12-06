@@ -149,6 +149,8 @@ for (const ancho of ANCHOS) {
     const id = ((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id
     try {
       await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+      // Se audita con la pantalla dibujada: tras entrar, `networkidle` puede llegar con la página todavía en blanco (sin <h1>).
+      await expect(page.getByRole('heading', { level: 1, name: 'Mis tareas' })).toBeVisible({ timeout: 30_000 })
       await auditar(page, `AL2 invitado ${ancho} /aulas`)
     } finally {
       // Limpieza, aunque la auditoría falle: el invitado sale del grupo (lo quita la docente).

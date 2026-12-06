@@ -134,8 +134,13 @@ test('AN0 · a 390 px el buscador y los chips entran sin scroll horizontal', asy
     const caja = await el.boundingBox()
     expect(caja && caja.x >= 0 && caja.x + caja.width <= 390, 'entra en 390 px').toBe(true)
   }
-  for (const boton of await filtros.getByRole('button').all()) {
+  // AN0b: los chips se desplazan de costado dentro de su fila (overflow-x) en vez de ensanchar la página:
+  // cada uno mide lo que un chip (tope 16 rem) y el primero se ve entero; la fila no se sale de 390 px.
+  const botones = await filtros.getByRole('button').all()
+  for (const boton of botones) {
     const caja = await boton.boundingBox()
-    expect(caja && caja.x + caja.width <= 390, 'cada chip entra en 390 px').toBe(true)
+    expect(caja && caja.width <= 16 * 16 + 1, 'cada chip mide a lo sumo 16 rem').toBe(true)
   }
+  const primero = await botones[0].boundingBox()
+  expect(primero && primero.x >= 0 && primero.x + primero.width <= 390, 'el primer chip se ve entero').toBe(true)
 })
