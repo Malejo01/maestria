@@ -9,7 +9,7 @@ import type { Question, TeacherQuiz } from '@/lib/types'
 const { hook } = vi.hoisted(() => ({ hook: { current: null as unknown as Record<string, unknown> } }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
-import { ESPERA_DEL_BORRADOR_MS, RevisionEnVivo, type RevisionEnVivoProps } from './revision-en-vivo'
+import { ESPERA_DE_DESHACER_MS, ESPERA_DEL_BORRADOR_MS, RevisionEnVivo, type RevisionEnVivoProps } from './revision-en-vivo'
 
 const pregunta = (n: number): Question =>
   ({ id: `q${n}`, type: 'true_false', question: `Enunciado ${n}`, correctAnswer: true, explanation: 'x', topic: 't', topicName: 'Tema' }) as Question
@@ -37,9 +37,12 @@ interface Llamada {
   url: string
   metodo: string
   cuerpo: Record<string, unknown>
+  keepalive?: boolean
 }
 let llamadas: Llamada[]
 let borradorEnPost: 'true' | null
+/** Un PATCH normal que nunca termina (la red lenta de quien cierra la pestaña). */
+let colgarPatchSinKeepalive = false
 
 function simularRed() {
   llamadas = []
@@ -47,9 +50,11 @@ function simularRed() {
     'fetch',
     vi.fn(async (url: string, init?: RequestInit) => {
       const cuerpo = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {}
-      llamadas.push({ url, metodo: init?.method ?? 'GET', cuerpo })
+      llamadas.push({ url, metodo: init?.method ?? 'GET', cuerpo, keepalive: init?.keepalive })
+      if (colgarPatchSinKeepalive && init?.method === 'PATCH' && !init.keepalive) return new Promise(() => {})
       const respuesta = (datos: unknown, status = 200) => ({ ok: status < 400, status, json: async () => datos })
       if (url === '/api/teacher/quizzes') return respuesta({ quiz: { id: 77, title: 'T', mode: 'teorico', status: 'saved', questions: cuerpo.questions, borrador: borradorEnPost } })
+      if (url === '/api/generate-quiz') return respuesta({ questions: [pregunta(7)] })
       if (url.endsWith('/regenerate-question')) return respuesta({ question: { ...pregunta(9), id: 'q1' } })
       if (url.startsWith('/api/teacher/quizzes/')) return respuesta({ quiz: { id: 77, title: 'T', mode: 'teorico', status: 'saved', questions: cuerpo.questions, borrador: null } })
       return respuesta({})
@@ -96,6 +101,7 @@ function definirHook(parcial: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   borradorEnPost = 'true'
+  colgarPatchSinKeepalive = false
   simularRed()
   definirHook()
 })
@@ -332,5 +338,160 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Probar de nuevo' }))
     await waitFor(() => expect(posts()).toHaveLength(2))
+  })
+
+  // ─── La posible pérdida de datos (ux-ui, punto 6) ──────────────────────────
+  it('llegan 5 preguntas rápido y se cierra la pestaña ~1 s después: el PATCH final lleva las 5, aunque uno anterior siga en vuelo', async () => {
+    colgarPatchSinKeepalive = true
+    const p = props()
+    definirHook({ total: 5, preguntas: [enVivo(1)] })
+    const { rerender } = render(<RevisionEnVivo {...p} />)
+    await esperar(50)
+    await waitFor(() => expect(posts()).toHaveLength(1))
+
+    definirHook({ estado: 'listo', total: 5, preguntas: [1, 2, 3, 4, 5].map(enVivo) })
+    rerender(<RevisionEnVivo {...p} />)
+    // Pasa el debounce: sale el PATCH normal y se queda colgado (no llega a confirmarse).
+    await esperar(ESPERA_DEL_BORRADOR_MS + 50)
+    await waitFor(() => expect(patches()).toHaveLength(1))
+    expect(patches()[0].keepalive).toBeFalsy()
+
+    // ~1 s: se cierra la pestaña.
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'))
+    })
+    await waitFor(() => expect(patches().filter((l) => l.keepalive)).toHaveLength(1))
+    const final = patches().find((l) => l.keepalive)!
+    expect((final.cuerpo.questions as unknown[]).length).toBe(5)
+    expect(final.url).toBe('/api/teacher/quizzes/77')
+  })
+
+  it('si se cierra antes de que salga el debounce, también sale todo, con keepalive', async () => {
+    const p = props()
+    definirHook({ total: 5, preguntas: [enVivo(1)] })
+    const { rerender } = render(<RevisionEnVivo {...p} />)
+    await esperar(50)
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    definirHook({ estado: 'listo', total: 5, preguntas: [1, 2, 3, 4, 5].map(enVivo) })
+    rerender(<RevisionEnVivo {...p} />)
+    await esperar(300)
+    act(() => {
+      window.dispatchEvent(new Event('pagehide'))
+    })
+    await waitFor(() => expect(patches()).toHaveLength(1))
+    expect(patches()[0].keepalive).toBe(true)
+    expect((patches()[0].cuerpo.questions as unknown[]).length).toBe(5)
+  })
+
+  it('el borrador se crea con lo que haya cuando sale el pedido, y con keepalive', async () => {
+    const p = props()
+    definirHook({ total: 5, preguntas: [enVivo(1)] })
+    render(<RevisionEnVivo {...p} />)
+    await esperar(50)
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls[0][1].keepalive).toBe(true)
+  })
+
+  it('avisos al padre que cambian de identidad en cada render no rompen el debounce (un solo PATCH)', async () => {
+    definirHook({ total: 5, preguntas: [enVivo(1)] })
+    const { rerender } = render(<RevisionEnVivo {...props({ alCambiar: vi.fn(), alCrearBorrador: vi.fn() })} />)
+    await esperar(50)
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    for (const n of [2, 3, 4, 5]) {
+      definirHook({ total: 5, preguntas: [1, 2, 3, 4, 5].slice(0, n).map(enVivo) })
+      rerender(<RevisionEnVivo {...props({ alCambiar: vi.fn(), alCrearBorrador: vi.fn() })} />)
+      await esperar(100)
+    }
+    expect(patches()).toHaveLength(0)
+    await esperar(ESPERA_DEL_BORRADOR_MS)
+    await waitFor(() => expect(patches()).toHaveLength(1))
+    expect((patches()[0].cuerpo.questions as unknown[]).length).toBe(5)
+  })
+
+  // ─── Borrar con «Deshacer» ────────────────────────────────────────────────
+  const tresGuardadas = () =>
+    ({ id: 77, title: 'G', mode: 'teorico', teacherProgramId: 3, subjectName: 'Física', selectedTopics: [], questionCount: 3, questions: [pregunta(1), pregunta(2), pregunta(3)], borrador: true }) as unknown as TeacherQuiz
+
+  it('borrar deja «Pregunta borrada. Deshacer» unos segundos y recién ahí se borra y se guarda', async () => {
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 2' }))
+    expect(screen.getByText(/Pregunta borrada\./)).toBeTruthy()
+    expect(screen.queryByText('Enunciado 2')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Deshacer' }))
+    await esperar(ESPERA_DE_DESHACER_MS - 500)
+    expect(screen.getByRole('button', { name: 'Deshacer' })).toBeTruthy()
+    expect(patches()).toHaveLength(0)
+
+    await esperar(500 + ESPERA_DEL_BORRADOR_MS + 50)
+    await waitFor(() => expect(patches()).toHaveLength(1))
+    expect((patches()[0].cuerpo.questions as { id: string }[]).map((q) => q.id)).toEqual(['q1', 'q3'])
+    expect(screen.queryByRole('button', { name: 'Deshacer' })).toBeNull()
+  })
+
+  it('«Deshacer» devuelve la pregunta y no guarda nada', async () => {
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }))
+    expect(screen.getByText('Enunciado 2')).toBeTruthy()
+    await esperar(ESPERA_DE_DESHACER_MS + ESPERA_DEL_BORRADOR_MS)
+    expect(patches()).toHaveLength(0)
+    expect(screen.getByText('Enunciado 2')).toBeTruthy()
+  })
+
+  it('«Listo: guardar» con un borrado pendiente guarda sin esa pregunta', async () => {
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 1' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
+    await waitFor(() => expect(patches().some((l) => l.cuerpo.borrador === false)).toBe(true))
+    const cierre = patches().find((l) => l.cuerpo.borrador === false)!
+    expect((cierre.cuerpo.questions as { id: string }[]).map((q) => q.id)).toEqual(['q2', 'q3'])
+  })
+
+  it('al vencer el plazo, si el foco se perdió pasa a la siguiente pregunta', async () => {
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 1' }))
+    await esperar(ESPERA_DE_DESHACER_MS + 50)
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-titulo-de')).toBe('q2'), { timeout: 5000 })
+  })
+
+  // ─── Foco y anuncios ──────────────────────────────────────────────────────
+  const anuncioDeAccion = () => document.querySelector('[data-anuncio-de-accion]')!.textContent
+
+  it('rehacer: el foco va al título de la pregunta rehecha y se anuncia', async () => {
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Rehacer la pregunta 2' }))
+    await waitFor(() => expect(anuncioDeAccion()).toBe('Pregunta 2 rehecha'), { timeout: 5000 })
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-titulo-de')).toBe('q2'), { timeout: 5000 })
+    expect(document.activeElement?.textContent).toBe('Pregunta 2')
+  })
+
+  it('agregar: el foco va a la nueva y se anuncia', async () => {
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar otra pregunta' }))
+    await waitFor(() => expect(anuncioDeAccion()).toBe('Agregamos la pregunta 4'), { timeout: 5000 })
+    await waitFor(() => expect(document.activeElement?.textContent).toBe('Pregunta 4'), { timeout: 5000 })
+  })
+
+  it('borrar: se anuncia «Pregunta N borrada»', () => {
+    render(<RevisionEnVivo {...props({ fuente: { tipo: 'borrador', quiz: tresGuardadas() } })} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Borrar la pregunta 3' }))
+    expect(anuncioDeAccion()).toMatch(/^Pregunta 3 borrada/)
+  })
+
+  // ─── Cerrar la pestaña mientras se genera ─────────────────────────────────
+  it('generando y sin borrador todavía: cerrar la pestaña pide confirmación; con borrador, no', async () => {
+    definirHook({ total: 5, preguntas: [] })
+    const { rerender } = render(<RevisionEnVivo {...props()} />)
+    const antes = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(antes)
+    expect(antes.defaultPrevented).toBe(true)
+
+    definirHook({ total: 5, preguntas: [enVivo(1)] })
+    rerender(<RevisionEnVivo {...props()} />)
+    await esperar(50)
+    await waitFor(() => expect(posts()).toHaveLength(1))
+    const despues = new Event('beforeunload', { cancelable: true })
+    window.dispatchEvent(despues)
+    expect(despues.defaultPrevented).toBe(false)
   })
 })

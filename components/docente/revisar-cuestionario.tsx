@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Pencil, RefreshCw, Trash2 } from 'lucide-react'
+import { Pencil, RefreshCw, Trash2, Undo2 } from 'lucide-react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
 import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
@@ -44,6 +44,13 @@ export interface RevisarCuestionarioProps {
   avisos?: string[]
   /** El borrador no se pudo crear: se ofrece «Probar de nuevo». */
   onReintentarBorrador?: () => void
+  /** Las preguntas «borradas» que todavía se pueden deshacer (se borran de verdad al vencer el plazo). */
+  borrandoIds?: string[]
+  onDeshacerBorrar?: (id: string) => void
+  /** A dónde va el foco tras rehacer, borrar o agregar (`id` null: el título). `clave` cambia en cada pedido. */
+  foco?: { id: string | null; clave: number } | null
+  /** Lo que se lee en voz alta tras una acción («Pregunta 2 rehecha»). */
+  anuncio?: string
   despuesDeGuardar?: { onAsignar: () => void; onCompartir: () => void; onProbar: () => void }
 }
 
@@ -70,6 +77,10 @@ export function RevisarCuestionario({
   agregando = false,
   avisos = [],
   onReintentarBorrador,
+  borrandoIds = [],
+  onDeshacerBorrar,
+  foco = null,
+  anuncio: anuncioDeAccion = '',
   despuesDeGuardar,
 }: RevisarCuestionarioProps) {
   const [editandoId, setEditandoId] = useState<string | null>(null)
@@ -85,10 +96,33 @@ export function RevisarCuestionario({
     refDelTitulo.current?.focus()
   }, [])
 
-  // Lo que se anuncia: «Llegaron N de M», agrupado (no pregunta por pregunta).
+  // El foco tras rehacer, borrar o agregar.
+  const refDeLaLista = useRef<HTMLOListElement>(null)
+  const porAtributo = (atributo: string, valor: string) =>
+    Array.from(refDeLaLista.current?.querySelectorAll<HTMLElement>(`[${atributo}]`) ?? []).find((el) => el.getAttribute(atributo) === valor) ?? null
+  useEffect(() => {
+    if (!foco) return
+    const el = foco.id ? porAtributo('data-titulo-de', foco.id) : refDelTitulo.current
+    ;(el ?? refDelTitulo.current)?.focus()
+    // Sólo cuando llega un pedido nuevo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [foco?.clave])
+
+  // Al borrar, el foco se queda donde está la persona: en «Deshacer».
+  const vistasBorrandose = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    for (const id of borrandoIds) {
+      if (vistasBorrandose.current.has(id)) continue
+      vistasBorrandose.current.add(id)
+      porAtributo('data-deshacer', id)?.focus()
+    }
+    for (const id of [...vistasBorrandose.current]) if (!borrandoIds.includes(id)) vistasBorrandose.current.delete(id)
+  }, [borrandoIds])
+
+  // Lo que se anuncia: «Llegaron N de M» mientras se genera, agrupado (no pregunta por pregunta); después, «N preguntas».
   const [anuncio, setAnuncio] = useState('')
   useEffect(() => {
-    const texto = T.llegaron(llegaron, total)
+    const texto = estado === 'generando' ? T.llegaron(llegaron, total) : T.cuantas(llegaron)
     if (estado !== 'generando') {
       setAnuncio(texto)
       return
@@ -98,6 +132,11 @@ export function RevisarCuestionario({
   }, [llegaron, total, estado])
   const esqueletos = estado === 'generando' ? Math.max(0, total - llegaron) : 0
   const guardado = Boolean(despuesDeGuardar)
+  const esperandoPreguntas = estado === 'generando' || llegaron === 0
+  const enCurso = rehaciendo.length > 0 || agregando
+  const noSePuedeGuardar = guardando || esperandoPreguntas || enCurso
+  // Un botón apagado dice por qué.
+  const motivoDeEspera = guardando ? null : esperandoPreguntas ? T.esperaLlegar : enCurso ? T.esperaEnCurso : null
 
   function empezarAEditar(item: PreguntaEnRevision) {
     setEditandoId(item.id)
@@ -113,13 +152,21 @@ export function RevisarCuestionario({
     <section aria-label={titulo} className="min-w-0 space-y-4 pb-28">
       <header className="space-y-1">
         <h2 ref={refDelTitulo} tabIndex={-1} className="titulo-l text-texto outline-none">
-          {T.titulo(total)}
+          {guardado ? T.tituloGuardado : T.titulo(total)}
         </h2>
         <p role="status" className="sr-only">
           {anuncio}
         </p>
+        <p role="status" data-anuncio-de-accion className="sr-only">
+          {anuncioDeAccion}
+        </p>
         <p className="cuerpo-s text-texto-suave">{titulo}</p>
-        {estado === 'generando' && <p className="nota text-texto-suave">{T.generando(llegaron, total)}</p>}
+        {estado === 'generando' && (
+          <>
+            <p className="nota text-texto-suave">{T.dejaAbierta}</p>
+            <p className="nota text-texto-suave">{T.armandoContador(llegaron, total)}</p>
+          </>
+        )}
         {estado === 'cortado' && (
           <p role="status" className="nota text-texto-suave">
             {T.cortado(llegaron, total)}
@@ -137,12 +184,31 @@ export function RevisarCuestionario({
         )}
       </header>
 
-      <ol className="min-w-0 space-y-3">
+      <ol ref={refDeLaLista} className="min-w-0 space-y-3">
         {preguntas.map((item) => {
           const enEdicion = editandoId === item.id && borrador !== null
+          if (borrandoIds.includes(item.id)) {
+            return (
+              <li
+                key={item.id}
+                data-pregunta-id={item.id}
+                className="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-dashed border-borde-fuerte bg-superficie-tarjeta p-4"
+              >
+                <p className="cuerpo-s text-texto-suave">
+                  {item.indice}. {T.borrada}
+                </p>
+                <Boton variante="secundario" data-deshacer={item.id} onClick={() => onDeshacerBorrar?.(item.id)}>
+                  <Undo2 aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
+                  {T.deshacer}
+                </Boton>
+              </li>
+            )
+          }
           return (
-            <li key={item.id} className="min-w-0 space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
-              <p className="etiqueta text-texto-suave">{item.indice}</p>
+            <li key={item.id} data-pregunta-id={item.id} className="min-w-0 space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+              <h3 data-titulo-de={item.id} tabIndex={-1} className="etiqueta text-texto-suave outline-none">
+                {T.pregunta(item.indice)}
+              </h3>
               {enEdicion ? (
                 <>
                   <EditorDePregunta
@@ -165,7 +231,9 @@ export function RevisarCuestionario({
                 </>
               ) : (
                 <>
-                  <VistaDePregunta question={item.pregunta} />
+                  <div className="max-w-prose">
+                    <VistaDePregunta question={item.pregunta} />
+                  </div>
                   {!guardado && (
                     <div className="flex flex-wrap gap-2">
                       <Boton variante="secundario" aria-label={T.aria.editar(item.indice)} onClick={() => empezarAEditar(item)}>
@@ -181,7 +249,12 @@ export function RevisarCuestionario({
                         <RefreshCw aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
                         {rehaciendo.includes(item.id) ? T.rehaciendo : T.rehacer}
                       </Boton>
-                      <Boton variante="secundario" aria-label={T.aria.borrar(item.indice)} onClick={() => onBorrar(item.id)}>
+                      <Boton
+                        variante="secundario"
+                        className="border-flojo text-flojo hover:border-flojo hover:text-flojo"
+                        aria-label={T.aria.borrar(item.indice)}
+                        onClick={() => onBorrar(item.id)}
+                      >
                         <Trash2 aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
                         {T.borrar}
                       </Boton>
@@ -249,13 +322,14 @@ export function RevisarCuestionario({
             className="fixed inset-x-0 bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] z-30 border-t border-borde bg-superficie-tarjeta p-4"
           >
             <div className="mx-auto max-w-3xl">
-              <Boton
-                ancho
-                disabled={guardando || estado === 'generando' || llegaron === 0 || rehaciendo.length > 0 || agregando}
-                onClick={onGuardar}
-              >
+              <Boton ancho disabled={noSePuedeGuardar} onClick={onGuardar}>
                 {guardando ? T.guardando : T.guardar}
               </Boton>
+              {motivoDeEspera && (
+                <p data-motivo-de-espera className="nota mt-2 text-center text-texto-suave">
+                  {motivoDeEspera}
+                </p>
+              )}
             </div>
           </div>,
           document.body,
