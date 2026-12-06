@@ -73,6 +73,27 @@ export async function guardarYSeguir(page: Page, despues: 'Asignar a un grupo' |
   await page.getByRole('button', { name: despues, exact: true }).click({ timeout: 60_000 })
 }
 
+const creadosPorPagina = new WeakMap<Page, number[]>()
+
+/**
+ * AM5: generar crea un borrador (y «Listo: guardar» lo deja listo) en la cuenta del docente.
+ * Con esto el spec anota los ids que se crean; `borrarCuestionarios` (en un `afterEach`) los borra.
+ */
+export function vigilarCuestionarios(page: Page) {
+  const ids: number[] = []
+  creadosPorPagina.set(page, ids)
+  page.on('response', async (respuesta) => {
+    if (respuesta.url().endsWith('/api/teacher/quizzes') && respuesta.request().method() === 'POST') {
+      const cuerpo = (await respuesta.json().catch(() => null)) as { quiz?: { id?: number } } | null
+      if (cuerpo?.quiz?.id) ids.push(cuerpo.quiz.id)
+    }
+  })
+}
+
+export async function borrarCuestionarios(page: Page) {
+  for (const id of creadosPorPagina.get(page) ?? []) await page.request.delete(`/api/teacher/quizzes/${id}`).catch(() => {})
+}
+
 /** Las preguntas que devuelve la IA simulada. */
 export function preguntasSimuladas(cantidad = 3) {
   return Array.from({ length: cantidad }, (_, i) => ({

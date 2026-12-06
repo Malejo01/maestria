@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { entrarConId, marca, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
+import { entrarConId, marca, MODO_PRACTICO, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
 
 /**
  * AM11 · La primera profe, de punta a punta en el celular (390 px).
@@ -8,11 +8,11 @@ import { entrarConId, marca, preguntasSimuladas, responderUna, sqlDeStaging } fr
  * «Docente nueva, primera vez», con la IA simulada en el navegador (USD 0): la
  * generación responde por el stream NDJSON de AM1 (contrato de
  * lib/stream-generacion.ts, una línea por evento) y, sin ese encabezado, como
- * siempre; «Rehacer» y la pista también están simuladas.
+ * siempre; «Rehacer» también está simulado.
  *
  *   1. registro de desarrollo (un docente nuevo, sin rol)      9. «Listo: guardar»
  *   2. «Tus primeros pasos», «0 de 5»                          10. «Asignar a un grupo»
- *   3. «Mostrame dónde» del paso 1 + «Entendido»               11. la invitada responde y pide una pista
+ *   3. «Mostrame dónde» del paso 1 + «Entendido»               11. la alumna (invitada) responde la tarea y practica
  *   4. la materia de ejemplo (y se borra)                      12. la ficha de la alumna
  *   5. agregar un alumno                                       13. la lista en «5 de 5»
  *   6. generar: enfoque, «+» y «Generar»                       14. «Algo no anduvo» visible y se abre
@@ -26,12 +26,12 @@ import { entrarConId, marca, preguntasSimuladas, responderUna, sqlDeStaging } fr
  * TOQUES de la docente (cada clic o cada campo que escribe cuenta uno; los
  * cuenta el propio spec con `toque()` y los deja en
  * docs/capturas/am11/toques.json). Estimación por tramo:
- *   rol «Soy docente» 1 · mostrame dónde + Entendido 2 · ejemplo (abrir, elegir,
+ *   rol «Soy docente» y modalidad 2 · mostrame dónde + Entendido 2 · ejemplo (abrir, elegir,
  *   borrar ×2) 4 · materia propia 11 · «+ Alumno» (abrir, nombre, agregar,
  *   cerrar) 4 · ir a materias 1 · generar (Crear cuestionario, unidad, Generar
  *   cuestionario, enfoque, «5 preguntas», «+», Generar) 7 · editar (Editar,
  *   enunciado, Aplicar) 3 · rehacer 1 · guardar 1 · asignar 1 · mandar 1 · ir a la
- *   ficha 2 · reportar 1  ≈ 41 toques.
+ *   ficha 2 · reportar 1  41 toques (medidos en la corrida).
  *
  * [BLOQUEADO EN EL CI DE GITHUB] Necesita `npm run dev:staging` (ingreso de
  * desarrollo y base de staging). Se corre a mano:
@@ -49,7 +49,6 @@ const SUFIJO = Date.now().toString(36)
 const DOCENTE_ID = `stg-am11-${SUFIJO}`
 const MATERIA = `E2E · AM11 Geografía ${sello}`
 const ALUMNO = `E2E · Alumna AM11 ${sello}`
-const INVITADA = `E2E · Invitada AM11 ${sello}`
 const CANTIDAD = 6 // «5 preguntas» y un «+»
 
 test.use({ viewport: VIEWPORT, video: { mode: 'on', size: VIEWPORT } })
@@ -89,6 +88,17 @@ async function simularGeneracionConStream(page: Page) {
     }
     await ruta.fulfill({ json: { questions: preguntas } })
   })
+}
+
+/** Responde la pregunta en pantalla (primera opción) y avanza; en el celular el botón de abajo es fijo. */
+async function responderEnElCelular(pagina: Page, numero: number) {
+  await pagina.getByRole('radio').first().click()
+  const verificar = pagina.getByRole('button', { name: /^Verificar/ })
+  if (await verificar.isVisible({ timeout: 1_500 }).catch(() => false)) await verificar.click()
+  const siguiente = pagina.getByRole('button', { name: /^(Siguiente|Ver resultados|Terminar)/ }).first()
+  await expect(siguiente).toBeVisible({ timeout: 15_000 })
+  console.log(`[AM11] pregunta ${numero}: botón «${await siguiente.innerText()}»`)
+  await siguiente.click()
 }
 
 test.afterEach(async ({ page }) => {
@@ -134,6 +144,12 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await page.goto('/')
     const soyDocente = page.getByRole('button', { name: /Soy docente/ })
     if (await soyDocente.isVisible({ timeout: 10_000 }).catch(() => false)) await toque(soyDocente)
+    // AC1: «¿Cómo das clases?»: la docente nueva elige su modalidad antes de entrar al panel.
+    const particular = page.getByRole('radio', { name: /Doy clases particulares/ })
+    if (await particular.isVisible({ timeout: 15_000 }).catch(() => false)) {
+      await foto(page, 0, 'como-das-clases')
+      await toque(particular)
+    }
     await page.waitForURL(/\/teacher/, { timeout: 60_000 })
     await foto(page, 1, 'entrada-docente-nueva')
 
@@ -204,9 +220,9 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
       .filter({ has: page.getByRole('button', { name: 'Crear cuestionario' }) })
       .last()
     await toque(tarjeta.getByRole('button', { name: 'Crear cuestionario' }))
-    await toque(page.getByRole('button', { name: /^Unidad 1:/ }).first())
+    await toque(page.getByRole('button', { name: /Unidad 1:/ }).first())
     await toque(page.getByRole('button', { name: /^Generar cuestionario/ }))
-    await toque(page.getByRole('radio', { name: /^Ejercicios/ }))
+    await toque(page.getByRole('radio', { name: MODO_PRACTICO }))
     await toque(page.getByRole('button', { name: '5 preguntas', exact: true }))
     await toque(page.getByRole('button', { name: 'Una pregunta más' }))
     await expect(page.getByRole('spinbutton', { name: 'Cantidad de preguntas' })).toHaveValue(String(CANTIDAD))
@@ -246,39 +262,38 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await foto(page, 12, 'tarea-mandada-con-el-link')
     await page.keyboard.press('Escape')
 
-    // ── 11 · La invitada responde la tarea y pide una pista ─────────────────
+    // ── 11 · La alumna entra por el código, responde y practica (sin pista: ver HALLAZGO) ─────────────────
     contextoInvitada = await browser.newContext({ viewport: VIEWPORT })
     const alumna = await contextoInvitada.newPage()
     await simularGeneracionConStream(alumna)
-    await alumna.route('**/api/quiz/pista', async (ruta) => {
-      await ruta.fulfill({ json: { pista: 'Fijate qué le pasa al número si lo sumás consigo mismo: es el doble.' } })
-    })
     await alumna.goto(`/aula/${codigo}`)
-    await alumna.getByRole('textbox').first().fill(INVITADA)
-    await alumna.getByRole('button', { name: /Entrar/ }).first().click()
+    // La docente ya la anotó con su nombre: al llegar toca «Soy …» (no escribe nada).
+    await alumna.getByRole('button', { name: new RegExp(`^Soy ${ALUMNO}`) }).click()
     await alumna.waitForURL(/\/aulas/)
     invitadaId = ((await (await alumna.request.get('/api/student/viewer')).json()) as { id: string }).id
     await alumna.getByRole('listitem').filter({ hasText: MATERIA }).first().getByRole('button', { name: 'Empezar tarea' }).click()
     for (let i = 1; i <= CANTIDAD; i++) {
       await expect(alumna.getByText(new RegExp(`^${i}/${CANTIDAD}$`))).toBeVisible({ timeout: 30_000 })
-      await responderUna(alumna)
+      await responderEnElCelular(alumna, i)
     }
     await expect(alumna.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 60_000 })
     await alumna.screenshot({ path: `${DIR}/13-invitada-termino-la-tarea.png` })
-    // La pista existe en la práctica, no en la tarea que mide: «Practicar otra vez con preguntas nuevas».
+    // La práctica extra arranca: «Practicar otra vez con preguntas nuevas».
     await alumna.getByRole('button', { name: 'Practicar otra vez con preguntas nuevas' }).click()
-    const pedirPista = alumna.getByRole('button', { name: 'Pedir una pista' })
-    await expect(pedirPista).toBeVisible({ timeout: 60_000 })
-    await pedirPista.click()
-    await expect(alumna.getByRole('status').filter({ hasText: 'Pista:' })).toContainText('Fijate', { timeout: 30_000 })
-    await alumna.screenshot({ path: `${DIR}/14-invitada-pide-una-pista.png` })
+    await expect(alumna.getByText(/^1\/5$/)).toBeVisible({ timeout: 60_000 })
+    // HALLAZGO AM11: el pedido era «la invitada responde con una pista», pero la pista es sólo para quien
+    // tiene cuenta (components/quiz-pista.tsx: `status !== 'authenticated'` → null). A una invitada no se le
+    // ofrece. Se deja asentado el comportamiento actual; si se decide ofrecérsela, se cambia por un clic en
+    // «Pedir una pista» y la ruta simulada de `/api/quiz/pista`.
+    await expect(alumna.getByRole('button', { name: 'Pedir una pista' })).toHaveCount(0)
+    await alumna.screenshot({ path: `${DIR}/14-invitada-practica-sin-pista-por-no-tener-cuenta.png` })
 
     // ── 12 · La ficha de la alumna ──────────────────────────────────────────
     await page.goto('/teacher?seccion=alumnos&vista=alumnos')
     toques++ // la sección «Alumnos»
-    await toque(page.getByText(INVITADA).first())
+    await toque(page.getByText(ALUMNO).first())
     await page.waitForURL(/\/teacher\/alumnos\//, { timeout: 60_000 })
-    await expect(page.getByRole('heading', { name: INVITADA }).first()).toBeVisible()
+    await expect(page.getByRole('heading', { name: ALUMNO }).first()).toBeVisible()
     await expect(page.locator('main')).toContainText(MATERIA)
     await foto(page, 15, 'ficha-de-la-alumna')
 

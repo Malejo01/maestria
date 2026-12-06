@@ -33,7 +33,7 @@ test('el docente genera, revisa y recién después guarda', async ({ page }) => 
     // Generar: una materia, un tema, cinco preguntas.
     await page.goto('/teacher?seccion=materias')
     await page.getByRole('button', { name: 'Crear cuestionario' }).first().click()
-    await page.getByRole('button', { name: /^Unidad 1:/ }).first().click()
+    await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
     await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
     await elegirYGenerar(page, 5, /^(Teoría|Teórico|Ejercicios|Examen práctico|Práctico:)/)
 
