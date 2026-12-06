@@ -53,7 +53,7 @@ function dibujar() {
 const nombresEnOrden = () =>
   within(screen.getByRole('table'))
     .getAllByRole('rowheader')
-    .map((celda) => celda.textContent?.replace('sin verificar', '').trim())
+    .map((celda) => celda.textContent?.replace(PAGINA_DEL_GRUPO.planilla.sinVerificar, '').trim())
 
 beforeEach(() => {
   consulta = new URLSearchParams()

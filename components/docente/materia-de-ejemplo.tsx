@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
@@ -139,11 +138,6 @@ export function AvisoDeEjemplo({ acciones }: { /** AN2: los botones de la demo, 
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
-              {ejemplo.grupoId && (
-                <Boton asChild variante="secundario">
-                  <Link href={`/teacher/grupos/${ejemplo.grupoId}`}>{T.verGrupo}</Link>
-                </Boton>
-              )}
               <Boton variante="secundario" onClick={() => setConfirmando(true)}>
                 {T.borrar}
               </Boton>
