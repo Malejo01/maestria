@@ -26,7 +26,7 @@ describe('AccesosGrandes (AN3)', () => {
     render(<AccesosGrandes vista="alumnos" />)
     const destinos: [string, string, string][] = [
       [T.generar, '/teacher?seccion=tareas&armar=1', 'acceso-generar'],
-      [T.agregarAlumno, '/teacher?seccion=alumnos&vista=alumnos&agregar=1', 'acceso-agregar-alumno'],
+      [T.agregarAlumno, '/teacher?seccion=alumnos&vista=alumnos&agregar=1', 'alumno'],
       [T.misTareas, '/teacher?seccion=tareas', 'acceso-mis-tareas'],
       [T.misAlumnos, '/teacher?seccion=alumnos&vista=alumnos', 'acceso-mis-alumnos'],
     ]

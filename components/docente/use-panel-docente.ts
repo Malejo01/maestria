@@ -5,6 +5,7 @@ import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
 import { PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState, useEffect, useMemo, useCallback } from 'react'
+import { EVENTO_EJEMPLO } from '@/components/docente/materia-de-ejemplo'
 import { useAppStore } from '@/lib/store'
 import { SECCION_DOCENTE_POR_DEFECTO, esSeccionDocente, type SeccionDocente } from '@/lib/navegacion'
 import { teacherProgramToSubject } from '@/lib/teacher-programs'
@@ -196,6 +197,13 @@ export function usePanelDocente() {
   const [tareasLeidas, setTareasLeidas] = useState(false)
   /** Lo mismo para las materias: falso hasta que terminó la primera lectura, haya salido bien o mal. */
   const [materiasLeidas, setMateriasLeidas] = useState(false)
+  /** AQ7 · Sube cuando el ejemplo cambia (la demo del menú lo arma): las materias se vuelven a leer. */
+  const [relecturaDeMaterias, setRelecturaDeMaterias] = useState(0)
+  useEffect(() => {
+    const releer = () => setRelecturaDeMaterias((n) => n + 1)
+    window.addEventListener(EVENTO_EJEMPLO, releer)
+    return () => window.removeEventListener(EVENTO_EJEMPLO, releer)
+  }, [])
 
 
   // Non-teachers shouldn't land here directly
@@ -268,7 +276,7 @@ export function usePanelDocente() {
     return () => {
       isMounted = false
     }
-  }, [isSignedIn, isTeacher, teacherProgramFilters.name, teacherProgramFilters.level, teacherProgramFilters.degree, teacherProgramFilters.createdAfter, setTeacherPrograms])
+  }, [isSignedIn, isTeacher, teacherProgramFilters.name, teacherProgramFilters.level, teacherProgramFilters.degree, teacherProgramFilters.createdAfter, setTeacherPrograms, relecturaDeMaterias])
 
   const teacherSubjects = useMemo(
     () => teacherPrograms.map((program) => teacherProgramToSubject(program)),

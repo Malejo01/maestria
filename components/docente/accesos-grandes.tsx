@@ -50,7 +50,7 @@ export function AccesosGrandes({ vista }: { vista: 'alumnos' | 'grupos' | null }
           <Acceso href="/teacher?seccion=tareas&armar=1" icono={Sparkles} recorrido="acceso-generar" principal>
             {T.generar}
           </Acceso>
-          <Acceso href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" icono={UserPlus} recorrido="acceso-agregar-alumno">
+          <Acceso href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" icono={UserPlus} recorrido="alumno">
             {T.agregarAlumno}
           </Acceso>
           <Acceso href="/teacher?seccion=tareas" icono={ClipboardList} recorrido="acceso-mis-tareas">

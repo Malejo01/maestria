@@ -14,6 +14,7 @@ const casilla = (numero: number, extra: Partial<DatosEnVivo['alumnos'][0]['casil
   estado: 'sin_responder' as const,
   acierto: null,
   respuesta: null,
+  correcta: null,
   ...extra,
 })
 const datos: DatosEnVivo = {
@@ -162,5 +163,43 @@ describe('segundosDesde', () => {
 describe('T.hace', () => {
   it('formatea', () => {
     expect([5, 30, 125, 7300].map(T.hace)).toEqual(['hace un momento', 'hace 30 s', 'hace 2 min', 'hace 2 h'])
+  })
+})
+
+describe('EnVivo (AO7)', () => {
+  it('un «rindiendo» con el último latido viejo dice «dejó de responder» y no cuenta', async () => {
+    const viejo = { ...datos.alumnos[0], ultimaActividad: new Date(Date.now() - 5 * 60_000).toISOString() }
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk({ ...datos, alumnos: [viejo] })))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    expect(await screen.findByText(T.nadie)).toBeTruthy()
+    expect(screen.getByText(T.dejoDeResponder(5))).toBeTruthy()
+  })
+
+  it('mientras carga dice «Mirando…»', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    expect(screen.getByText('Mirando…')).toBeTruthy()
+  })
+
+  it('con más de 10 preguntas resume arriba de los números', async () => {
+    const q = Array.from({ length: 14 }, (_, i) => i + 1)
+    const largo: DatosEnVivo = {
+      ...datos,
+      preguntas: q.map((n) => ({ numero: n, id: `q${n}`, enunciado: `E${n}` })),
+      alumnos: [
+        { ...datos.alumnos[0], casillas: q.map((n) => (n === 1 ? casilla(n, { estado: 'respondida', acierto: true }) : n === 2 ? casilla(n, { estado: 'respondida', acierto: false }) : casilla(n))) },
+      ],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(largo)))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    expect(await screen.findByText(T.resumenFila(2, 14, 1, 1))).toBeTruthy()
+  })
+
+  it('al tocar un número el docente ve también la correcta', async () => {
+    const con = { ...datos, alumnos: [{ ...datos.alumnos[0], casillas: [casilla(1, { estado: 'respondida', acierto: false, respuesta: 'A', correcta: 'B' }), casilla(2), casilla(3), casilla(4)] }] }
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(con)))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(await screen.findByRole('button', { name: T.casilla.incorrecta(1) }))
+    expect(screen.getByText('B')).toBeTruthy()
   })
 })

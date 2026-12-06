@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Question } from '@/lib/types'
 import { base, preguntasDeEjemplo } from '@/lib/pregunta-alumno.ejemplos'
 import { preguntaParaElAlumno } from '@/lib/pregunta-alumno'
-import { BYTES_MAXIMOS_RESPUESTA, armarFilas, seleccionAcotada, numerarPreguntas, ordenDelAlumno, textoDeLaRespuesta, type ProgresoDeFila, type ReveladaDeFila } from './en-vivo'
+import { BYTES_MAXIMOS_RESPUESTA, armarFilas, estadoVisible, minutosSinLatido, resumenDeCasillas, textoDeLaCorrecta, seleccionAcotada, numerarPreguntas, ordenDelAlumno, textoDeLaRespuesta, type ProgresoDeFila, type ReveladaDeFila } from './en-vivo'
 
 /** AO1 · el armado de la fila «1 2 3 …». Datos ficticios. */
 const mc = (id: string, enunciado: string): Question => ({ ...base, id, type: 'multiple_choice', question: enunciado, options: ['A', 'B', 'C'], correctAnswer: 1 })
@@ -165,5 +165,48 @@ describe('seleccionAcotada', () => {
     expect(seleccionAcotada({ type: 'essay', value: 'x'.repeat(BYTES_MAXIMOS_RESPUESTA) })).toBeNull()
     expect(seleccionAcotada(null)).toBeNull()
     expect(seleccionAcotada({ value: 1 })).toBeNull()
+  })
+})
+
+describe('AO7 · respuesta numérica con más de un dígito', () => {
+  const num = { ...base, id: 'n1', type: 'numeric', question: '¿Cuánto es 7 + 5?', correctAnswer: 12 } as Question
+  it('«12» se ve «12», con el texto o sólo con el valor, también tras guardarse acotada', () => {
+    expect(textoDeLaRespuesta(num, { type: 'numeric', value: 12, texto: '12' })).toBe('12')
+    expect(textoDeLaRespuesta(num, { type: 'numeric', value: 12 })).toBe('12')
+    const guardada = seleccionAcotada({ type: 'numeric', value: 12, texto: '12', otra: 'cosa' })
+    expect(textoDeLaRespuesta(num, JSON.parse(JSON.stringify(guardada)))).toBe('12')
+  })
+})
+
+describe('AO7 · la correcta, sólo para el docente', () => {
+  it('lee la correcta de cada tipo sobre la pregunta completa', () => {
+    expect(textoDeLaCorrecta(tres[0])).toBe('B')
+    expect(textoDeLaCorrecta({ ...base, id: 'n', type: 'numeric', correctAnswer: 12 } as Question)).toBe('12')
+    expect(textoDeLaCorrecta({ ...base, id: 'v', type: 'true_false', correctAnswer: false } as Question)).toBe('Falso')
+  })
+  it('las casillas de una tarea la traen; las de un diagnóstico, no', () => {
+    const [f] = armarFilas({ preguntas: tres, tipo: 'tarea', alumnos: [ana], reveladas: [rev('ana', 'q1')], progreso: [], ahora: Date.parse('2026-12-06T10:01:00.000Z') })
+    expect(f.casillas[0].correcta).toBe('B')
+    const [d] = armarFilas({ preguntas: tres, tipo: 'diagnostico', alumnos: [ana], reveladas: [rev('ana', 'q1')], progreso: [], ahora: Date.parse('2026-12-06T10:01:00.000Z') })
+    expect(d.casillas[0].correcta).toBeNull()
+  })
+})
+
+describe('AO7 · «rindiendo» que envejece', () => {
+  const t = (min: number) => Date.parse('2026-12-06T10:00:00.000Z') + min * 60_000
+  const fila = { estado: 'rindiendo' as const, ultimaActividad: '2026-12-06T10:00:00.000Z' }
+  it('hasta 2 minutos sigue rindiendo; después, dejó de responder', () => {
+    expect(estadoVisible(fila, t(1))).toBe('rindiendo')
+    expect(estadoVisible(fila, t(2))).toBe('rindiendo')
+    expect(estadoVisible(fila, t(3))).toBe('dejo_de_responder')
+    expect(minutosSinLatido(fila.ultimaActividad, t(5))).toBe(5)
+  })
+  it('los otros estados no cambian', () => {
+    expect(estadoVisible({ estado: 'termino', ultimaActividad: fila.ultimaActividad }, t(60))).toBe('termino')
+    expect(estadoVisible({ estado: 'a_medias', ultimaActividad: fila.ultimaActividad }, t(60))).toBe('a_medias')
+  })
+  it('resume la fila larga', () => {
+    const c = (estado: 'respondida' | 'sin_responder', acierto: boolean | null) => ({ numero: 1, id: 'x', estado, acierto, respuesta: null, correcta: null })
+    expect(resumenDeCasillas([c('respondida', true), c('respondida', false), c('respondida', null), c('sin_responder', null)])).toEqual({ respondidas: 3, total: 4, correctas: 1, incorrectas: 1 })
   })
 })

@@ -353,9 +353,9 @@ const diaCorto = (iso: string) => `${Number(iso.slice(8, 10))} ${meses[Number(is
 export const ORIGEN_DEL_TEMA = {
   tareas: (n: number) => (n === 1 ? '1 tarea' : `${n} tareas`),
   practicas: (n: number) => (n === 1 ? '1 práctica' : `${n} prácticas`),
-  /** «3 tareas, 12 prácticas»; si falta una de las dos, sólo la otra. */
-  resumen: (tareas: number, practicas: number) =>
-    [tareas > 0 ? ORIGEN_DEL_TEMA.tareas(tareas) : '', practicas > 0 ? ORIGEN_DEL_TEMA.practicas(practicas) : ''].filter(Boolean).join(', '),
+  /** «3 tareas, 12 prácticas»; AO7: siempre los dos números («1 tarea, 0 prácticas»). */
+  resumen: (tareas: number, practicas: number) => `${ORIGEN_DEL_TEMA.tareas(tareas)}, ${ORIGEN_DEL_TEMA.practicas(practicas)}`,
+  comoSeCuenta: 'Cómo se cuenta',
   boton: (estado: string) => `${estado}: de dónde sale`,
   titulo: 'De dónde sale este estado',
   nota: 'Cuenta tareas y práctica juntas. Una tarea se cuenta una vez aunque la haya repetido; cada práctica, una por vez que practicó.',
@@ -666,6 +666,11 @@ export const FICHA_ALUMNO = {
     fallo: 'No se pudo guardar. Probá de nuevo.',
   },
   asignar: 'Asignarle una tarea',
+  /** AO7 · El grupo de acciones bajo el nombre (para el lector de pantalla). */
+  acciones: 'Acciones con este alumno',
+  /** AO7 · «Qué prepara» sin nada cargado va plegado. */
+  cargarPreparacion: 'Cargar qué prepara y para cuándo',
+  cargarPreparacionDe: (materia: string) => `Cargar qué prepara en ${materia}`,
   /** AN4 · Sin respuestas, errores ni prácticas: una sola explicación y el primer paso. */
   sinActividad: {
     titulo: 'Todavía no hay actividad de este alumno',
@@ -681,6 +686,9 @@ export const FICHA_ALUMNO = {
     aciertos: (correctas: number, calificadas: number) => `${correctas} de ${calificadas} bien`,
     porcentaje: (p: number) => `${p} %`,
     grafico: 'Aciertos por tema',
+    /** AQ2 · En el celular la lista se pliega después de los primeros temas. */
+    verTodos: (n: number) => `Ver los ${n} temas`,
+    verMenos: 'Ver menos temas',
   },
   errores: {
     titulo: 'Errores que se le repiten',
@@ -894,7 +902,7 @@ export const WIZARD_TEMARIO = {
   nivel: {
     etiqueta: 'Nivel educativo',
     anio: 'Año / grado',
-    buscandoAnios: (nivel: string) => `Buscando años de ${nivel}...`,
+    buscandoAnios: (nivel: string) => `Buscando años de ${nivel}…`,
     sinAnios:
       'No hay años cargados en el plan oficial para este nivel. Escribilo a mano y después armá el temario con tus propios temas.',
     escribirlo: 'O escribilo si no está en la lista',
@@ -910,8 +918,8 @@ export const WIZARD_TEMARIO = {
   },
   plan: {
     titulo: 'Elegir del plan oficial de la provincia',
-    buscar: 'Buscar tema...',
-    cargando: 'Cargando temas...',
+    buscar: 'Buscar tema…',
+    cargando: 'Cargando temas…',
     sinResultados: 'No se encontraron temas para esa búsqueda.',
     sinMaterias: (nivel: string, grado: string) =>
       `No hay materias cargadas para ${nivel} · ${grado}. Podés armar el temario con tus propios temas en "Agregar temas personalizados" o importarlo desde un archivo.`,
@@ -942,7 +950,7 @@ export const WIZARD_TEMARIO = {
     quitar: (tema: string) => `Quitar ${tema}`,
     caenAca: 'Los temas que agregues caen en esta unidad.',
     sinTemas: 'Sin temas.',
-    curriculo: 'Currículum',
+    curriculo: 'Plan oficial',
     propio: 'Propio',
   },
   comoDas: {
@@ -985,6 +993,8 @@ export const WIZARD_TEMARIO = {
     errorGenerico: 'No se pudo guardar la materia',
     actualizada: 'Materia actualizada',
     creada: 'Materia creada',
+    /** AQ2 · Corto: el aviso no tiene que tapar lo que viene (en el celular va sobre la barra, no sobre los botones de arriba). */
+    creadaDetalle: (materia: string, unidades: string) => `${materia} · ${unidades}. Ya podés armar tareas.`,
   },
 } as const
 
@@ -1056,6 +1066,8 @@ export const MENSAJES_WHATSAPP = {
     contarComoLeFue: 'Contarle cómo le fue',
     whatsapp: 'WhatsApp',
     copiar: 'Copiar el mensaje',
+    /** AO7 · El ícono solo (44 px) lleva este nombre accesible. */
+    copiarAria: 'Copiar lo que le cuento',
     copiado: 'Mensaje copiado',
     noSePudoCopiar: 'No se pudo copiar. Probá de nuevo.',
     de: (accion: string, nombre: string) => `${accion}: ${nombre}`,
@@ -1067,8 +1079,8 @@ export const MENSAJES_WHATSAPP = {
   faltaUno: (nombres: string) => `Todavía no la hizo: ${nombres}.`,
   yMas: (n: number) => `y ${n} más`,
   y: 'y',
-  comoLeFue: (tarea: string, nota: string | null) =>
-    nota ? `hiciste la tarea de ${tarea}. Tu mejor nota fue ${nota}.` : `hiciste la tarea de ${tarea}.`,
+  comoLeFue: (tarea: string, nota: string | null, paraRepasar = false) =>
+    paraRepasar ? `hiciste la tarea de ${tarea} y hay temas para repasar.` : nota ? `hiciste la tarea de ${tarea}. Tu mejor nota fue ${nota}.` : `hiciste la tarea de ${tarea}.`,
   reforzar: (temas: string) => `Para reforzar: ${temas}.`,
   seguiAsi: 'Muy bien, seguí así.',
   seguimos: 'Seguimos practicando.',
@@ -1647,6 +1659,8 @@ export const PAGINA_DEL_GRUPO = {
     tareas: (n: number) => `Tareas (${n})`,
     temas: (n: number) => `Temas (${n})`,
     diagnosticos: (n: number) => `Diagnósticos (${n})`,
+    /** AQ2 · Los temas que el grupo puede practicar; sin cantidad: lo que importa está adentro. */
+    practica: () => 'Práctica',
   },
   resumen: {
     alumnos: 'alumnos',
@@ -1747,8 +1761,11 @@ export const PAGINA_DEL_GRUPO = {
     quienFalta: (n: number) => `Quién falta (${n})`,
     nadieFalta: 'Todos la entregaron.',
     buscandoQuienFalta: 'Buscando quién falta…',
+    /** AO7 · Una línea para toda la lista: el botón de cada alumno se explica solo. */
+    avisoWhatsApp: 'Se abre WhatsApp con el mensaje armado. Elegí a quién se lo mandás.',
+    copiarAria: (nombre: string) => `Copiar el mensaje para ${nombre}`,
     noSePudoQuienFalta: 'No se pudo ver quién falta. Probá de nuevo.',
-    sinCuenta: 'sin cuenta',
+    sinCuenta: 'Entró con su nombre',
     // AF1: cerrar y reabrir UNA tarea. Cerrar pone la fecha límite en este momento.
     cerrada: 'Cerrada',
     cerrar: 'Cerrar tarea',
@@ -1777,7 +1794,13 @@ export const PAGINA_DEL_GRUPO = {
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',
+    /** AO7 · En una tarea abierta, el botón lleva a lo que pasa ahora. */
+    verComoVan: 'Ver cómo van',
     ocultarQuienes: 'Ocultar',
+    /** AO7 · La pastilla de la tarjeta cuando alguien está rindiendo. */
+    rindiendoAhora: (n: number) => `${n} rindiendo ahora`,
+    /** AO7 · Tareas cerradas o vencidas: no se recuerda lo que ya no se puede hacer. */
+    seCerroEl: (fecha: string) => `Se cerró el ${fecha}. Reabrila si querés que la hagan.`,
     planilla: {
       titulo: (tarea: string) => `Quién hizo «${tarea}»`,
       cargando: 'Buscando quién la hizo…',
@@ -1799,13 +1822,19 @@ export const PAGINA_DEL_GRUPO = {
     enVivo: {
       titulo: 'En vivo',
       bajada: 'Se actualiza solo cada 10 segundos. Tocá un número para ver la pregunta y lo que respondió.',
-      cargando: 'Buscando quién está rindiendo…',
+      cargando: 'Mirando…',
       noActualiza: 'No pudimos actualizar. Lo seguimos intentando.',
-      nadie: 'Nadie está rindiendo ahora. Cuando alguien empiece, lo ves acá.',
+      nadie: 'Ahora no hay nadie rindiendo. Cuando alguien empiece, lo vas a ver acá sin recargar.',
+      /** AO7 · Su último latido es viejo: ya no cuenta como rindiendo. */
+      dejoDeResponder: (min: number) => `Dejó de responder hace ${min} min`,
+      /** AO7 · Filas largas: el resumen va arriba de los números. */
+      resumenFila: (respondidas: number, total: number, correctas: number, incorrectas: number) =>
+        `${respondidas} de ${total} respondidas${correctas + incorrectas > 0 ? ` · ${correctas} ✓ ${incorrectas} ✗` : ''}`,
+      correctaEs: 'La correcta',
       resumen: (n: number) => (n === 1 ? '1 alumno rindiendo ahora' : `${n} alumnos rindiendo ahora`),
       /** La fila de un alumno: «1 2 3 …». */
       filaDe: (nombre: string) => `Preguntas de ${nombre}`,
-      estado: { rindiendo: 'Rindiendo', aMedias: 'Dejó a medias', termino: 'Terminó' },
+      estado: { rindiendo: 'Rindiendo', aMedias: 'Dejó a medias', termino: 'Terminó', dejoDeResponder: 'Sin novedades' },
       respuesta: { verdadero: 'Verdadero', falso: 'Falso', vacio: '—' },
       intento: (n: number) => `Intento ${n}`,
       abierta: (numero: number, total: number, hace: string) => `Tiene abierta la pregunta ${numero} de ${total}, ${hace}`,
@@ -3037,6 +3066,12 @@ ${link}`,
   activos: 'Links activos',
   sinActivos: 'No hay links activos.',
   venceEl: (fecha: string) => `vence el ${fecha}`,
+  /** AO7 · Para distinguir un link de otro. */
+  creadoEl: (fecha: string) => `creado el ${fecha}`,
+  /** AO7 · De dónde sale el examen del informe. */
+  enElInforme: (materia: string | null, fecha: string) => (materia ? `En el informe va el examen: ${materia}, ${fecha}` : `En el informe va el examen del ${fecha}`),
+  sinExamen: 'Todavía no cargaste la fecha del examen.',
+  cargarExamen: 'Cargala en la ficha',
   visto: 'ya lo abrieron',
   noVisto: 'todavía no lo abrieron',
   revocar: 'Revocar',
@@ -3045,7 +3080,8 @@ ${link}`,
   pagina: {
     titulo: (nombre: string) => `Cómo viene ${nombre}`,
     materias: (materias: string) => `En ${materias}`,
-    practico: (n: number) => (n === 0 ? 'Todavía no practicó.' : n === 1 ? 'Practicó 1 cuestionario.' : `Practicó ${n} cuestionarios.`),
+    practico: (n: number) => (n === 0 ? 'Todavía no practicó.' : n === 1 ? 'Practicó 1 vez.' : `Practicó ${n} veces.`),
+    verLosOtros: (n: number) => (n === 1 ? 'Ver el otro' : `Ver los otros ${n}`),
     ultimaVez: (fecha: string) => `La última vez fue el ${fecha}.`,
     // AK3: la nota es de las tareas; lo practicado por su cuenta va aparte y sin nota.
     tareas: (nota: string) => `En las tareas de este período: nota ${nota}.`,
@@ -3798,12 +3834,10 @@ export const PRACTICA_TEMAS = {
       'Temas que abrís para que practiquen sin nota. Practican las veces que quieran, con preguntas nuevas cada vez. Los invitados pueden hacer hasta 3 por día.',
     todos: (temas: number) => (temas === 1 ? 'Abriste el único tema del temario para practicar.' : `Abriste todo el temario para practicar (${temas} temas).`),
     algunos: (abiertos: number, total: number) => `Abriste ${abiertos} de ${total} temas para practicar.`,
-    elegir: 'Elegir temas',
-    elegirOtros: 'Cambiar los temas',
     marcarUnidad: (nombre: string) => `Todos los temas de ${nombre}`,
     todoElTemario: 'Todo el temario',
-    guardar: 'Guardar temas',
-    cancelar: 'Cancelar',
+    /** AQ2 · Al lado de cada tema, en la pestaña «Práctica» del grupo. */
+    ejerciciosEstaSemana: (n: number) => (n === 0 ? 'Sin ejercicios esta semana' : n === 1 ? '1 ejercicio esta semana' : `${n} ejercicios esta semana`),
     guardado: 'Listo, esos temas quedan abiertos para practicar.',
     guardadoTodo: 'Listo, todo el temario queda abierto para practicar.',
     sinElegir: 'Elegí al menos un tema, o tocá «Todo el temario».',
@@ -3888,9 +3922,18 @@ export const CONFIRMAR = {
 
 /** AK3 · Las dos poblaciones del reporte: tareas (con nota) y práctica (sin nota). Nunca un promedio que las mezcle. */
 export const REPORTE_DOS = {
+  /** AQ2 · Nadie del grupo entró todavía: falta que entren, no que practiquen. */
+  todaviaNoEntro: {
+    uno: 'Tu alumno todavía no entró. ¿Le reenviás el link?',
+    varios: (n: number) => `Tus ${n} alumnos todavía no entraron. ¿Les reenviás el link?`,
+    renglon: (nombre: string) => `${nombre}: todavía no entró.`,
+  },
   /** «Esta semana»: dos líneas cortas por alumno, una por población. */
   semana: {
     tareas: (nota: string) => `Tareas de esta semana: nota ${nota}`,
+    /** AQ2 · «Tareas de esta semana: 1 de 2 entregadas, nota 8,0» (la nota, sólo si hay). */
+    tareasEntregadas: (entregadas: number, asignadas: number, nota: string | null) =>
+      `Tareas de esta semana: ${entregadas} de ${asignadas} ${asignadas === 1 ? 'entregada' : 'entregadas'}${nota ? `, nota ${nota}` : ''}`,
     practica: (n: number) => `Práctica: ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'} esta semana`,
   },
   tareas: {

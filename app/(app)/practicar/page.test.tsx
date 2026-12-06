@@ -13,7 +13,7 @@ vi.mock('@/components/teacher-quiz-generated', () => ({ TeacherQuizGenerated: ()
 vi.mock('@/components/loading-screen', () => ({ LoadingScreen: () => null }))
 vi.mock('@/components/quiz-borrador', () => ({ BorradorDePractica: () => null }))
 
-import PracticarPage from './page'
+import { PracticarCliente, PracticarCliente as PracticarPage } from './practicar-cliente'
 
 const useSessionMock = vi.mocked(useSession)
 const fetchMock = vi.fn()
@@ -62,6 +62,22 @@ describe('/practicar · tarjeta de autodidacta', () => {
     conSesion({ role: 'DOCENTE' })
     conLaMigracion(true)
     render(<PracticarPage />)
+    expect(tarjeta()).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('AQ1 · con lo que leyó el servidor: el selector y la tarjeta salen en el primer dibujo, sin pedir nada', () => {
+    conSesion({ role: 'ALUMNO' })
+    render(<PracticarCliente inicial={{ classrooms: [], autodidactaDisponible: true }} />)
+    expect(document.querySelector('[data-selector]')).not.toBeNull()
+    expect(tarjeta()).not.toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('AQ1 · con lo que leyó el servidor y sin la 040: el selector sale y la tarjeta no', () => {
+    conSesion({ role: 'ALUMNO' })
+    render(<PracticarCliente inicial={{ classrooms: [], autodidactaDisponible: false }} />)
+    expect(document.querySelector('[data-selector]')).not.toBeNull()
     expect(tarjeta()).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })
