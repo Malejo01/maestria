@@ -345,6 +345,25 @@ export const CAMINOS_TEMARIO = {
   masTarde: 'Decidir más tarde',
 } as const
 
+/** AO3 · De dónde sale el estado de un tema: tareas y práctica mezcladas, con fechas. */
+const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const diaCorto = (iso: string) => `${Number(iso.slice(8, 10))} ${meses[Number(iso.slice(5, 7)) - 1] ?? ''}`
+export const ORIGEN_DEL_TEMA = {
+  tareas: (n: number) => (n === 1 ? '1 tarea' : `${n} tareas`),
+  practicas: (n: number) => (n === 1 ? '1 práctica' : `${n} prácticas`),
+  /** «3 tareas, 12 prácticas»; si falta una de las dos, sólo la otra. */
+  resumen: (tareas: number, practicas: number) =>
+    [tareas > 0 ? ORIGEN_DEL_TEMA.tareas(tareas) : '', practicas > 0 ? ORIGEN_DEL_TEMA.practicas(practicas) : ''].filter(Boolean).join(', '),
+  boton: (estado: string) => `${estado}: de dónde sale`,
+  titulo: 'De dónde sale este estado',
+  nota: 'Cuenta tareas y práctica juntas. Una tarea se cuenta una vez aunque la haya repetido; cada práctica, una por vez que practicó.',
+  fecha: (iso: string) => diaCorto(iso),
+  fechas: (lista: string[]) => `Fechas: ${lista.map(diaCorto).join(', ')}`,
+  rango: (primera: string, ultima: string) => `Del ${diaCorto(primera)} al ${diaCorto(ultima)}`,
+  sinFechas: 'Sin fechas registradas.',
+  estadoDelGrupo: { flojo: 'Flojo', sinMarca: 'Sin alerta' },
+} as const
+
 export const CHIP_TEMA = {
   dominado: 'Dominado',
   flojo: 'Flojo',
