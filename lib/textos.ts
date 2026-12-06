@@ -2841,6 +2841,18 @@ export const INICIO_DOCENTE = {
   },
 } as const
 
+/** AN3 · La primera pantalla del docente: cuatro accesos grandes y el buscador. */
+export const ACCESOS_GRANDES = {
+  etiqueta: 'Lo que más usás',
+  generar: 'Generar',
+  agregarAlumno: 'Agregar alumno',
+  misTareas: 'Mis tareas',
+  misAlumnos: 'Mis alumnos',
+  misCursos: 'Mis cursos',
+  /** El plegable de «Tus primeros pasos» cuando la lista sigue incompleta. */
+  primerosPasos: { mostrar: 'Tus primeros pasos', detalle: 'Una guía para empezar', ocultar: 'Ocultar tus primeros pasos' },
+} as const
+
 /** Ronda V · V2: la materia de ejemplo. */
 export const MATERIA_DE_EJEMPLO = {
   probar: 'Probar con una materia de ejemplo',

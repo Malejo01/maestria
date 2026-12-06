@@ -23,7 +23,7 @@ function avisos(n: number) {
 }
 
 describe('InicioDelDocente (AG3)', () => {
-  it('muestra lo urgente en filas con su botón y los accesos', async () => {
+  it('muestra lo urgente en filas con su botón (los accesos pasaron a la primera pantalla, AN3)', async () => {
     avisos(2)
     render(
       <InicioDelDocente
@@ -37,8 +37,7 @@ describe('InicioDelDocente (AG3)', () => {
     expect(screen.getByText('A Luis le quedan 3 días para la mesa de Física')).toBeTruthy()
     expect(screen.getByText(T.sinAprobar.texto(1))).toBeTruthy()
     expect(screen.getByText(T.sinPracticar.uno('Ana'))).toBeTruthy()
-    expect(screen.getByRole('button', { name: T.accesos.agregarAlumno })).toBeTruthy()
-    expect(screen.getByRole('link', { name: T.accesos.misMaterias }).getAttribute('href')).toBe('/teacher?seccion=materias')
+    expect(screen.queryByRole('button', { name: T.accesos.agregarAlumno })).toBeNull()
   })
 
   it('con el arranque a la vista no repite sus pasos ni muestra los accesos', async () => {

@@ -19,6 +19,8 @@ import { EstadoDelPlan } from '@/components/docente/estado-del-plan'
 import { ContadorDelPlan } from '@/components/docente/contador-del-plan'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
+import { AccesosGrandes } from '@/components/docente/accesos-grandes'
+import { ACCESOS_GRANDES } from '@/lib/textos'
 import { leerPerfilGuardado, perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 
 // AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
@@ -78,6 +80,7 @@ export default function TeacherPage() {
   }, [])
   const vista: 'alumnos' | 'grupos' =
     vistaDeLaUrl ?? (agregarDesdeLaUrl ? 'alumnos' : vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad))
+  const [primerosPasosAbiertos, setPrimerosPasosAbiertos] = useState(false)
   const vistaPendiente = !vistaDeLaUrl && !agregarDesdeLaUrl && (!planCargado || !perfilLeido)
   // Si el arranque no informa en 3 s, se trata como que no corresponde y «Para hoy» aparece igual.
   useEffect(() => {
@@ -121,22 +124,41 @@ export default function TeacherPage() {
       {seccionDeLaBarra === 'hoy' && (
         <div className="space-y-4">
           <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
+          {/* AN3 · La primera pantalla: «Tus primeros pasos» (plegada, así los cuatro accesos entran en 390 × 844) y los accesos grandes con el buscador. */}
+          {arranqueMostrado === 'lista' && (
+            <button
+              type="button"
+              aria-expanded={primerosPasosAbiertos}
+              aria-controls="primeros-pasos-plegable"
+              onClick={() => setPrimerosPasosAbiertos((abierto) => !abierto)}
+              className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg border border-accion-tenue-borde bg-accion-tenue px-4 py-2 text-left"
+            >
+              <span className="cuerpo font-bold text-texto">{ACCESOS_GRANDES.primerosPasos.mostrar}</span>
+              <span className="nota text-texto-suave">
+                {primerosPasosAbiertos ? ACCESOS_GRANDES.primerosPasos.ocultar : ACCESOS_GRANDES.primerosPasos.detalle}
+              </span>
+            </button>
+          )}
+          {/* Sigue montada aunque esté plegada: es la que avisa qué mostrar y se relee sola. */}
+          <div id="primeros-pasos-plegable" hidden={arranqueMostrado === 'lista' && !primerosPasosAbiertos}>
+            {/* AM7: «Tus primeros pasos», una sola lista que se tilda sola. */}
+            <PrimerosPasos
+              refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
+              alMostrar={setArranqueMostrado}
+            />
+          </div>
+          <AccesosGrandes vista={vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad)} />
+          {/* Lo urgente, la semana y Recomendar quedan debajo del pliegue. */}
+          <InicioDelDocente
+            tareas={teacherQuizzes}
+            lectura={lecturaDeLaSemana}
+            arranque={arranqueMostrado}
+          />
           {/* AG2: la guía de esta pantalla, a la vista (el título «Hoy» es sólo para el lector de pantalla). */}
           <div className="flex justify-end">
             {/* Mientras no hay alumnos lo que hace falta es cargar el temario; después, cómo seguir a los alumnos. */}
             <ComoFunciona guia={(lecturaDeLaSemana.datos?.resumen.total ?? 0) === 0 ? 'cargar-el-programa' : 'grupos-y-alumnos'} />
           </div>
-          {/* AM7: «Tus primeros pasos», una sola lista que se tilda sola. */}
-          <PrimerosPasos
-            refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
-            alMostrar={setArranqueMostrado}
-          />
-          <InicioDelDocente
-            tareas={teacherQuizzes}
-            lectura={lecturaDeLaSemana}
-            arranque={arranqueMostrado}
-            alAgregarAlumno={() => router.push('/teacher?seccion=alumnos&vista=alumnos&agregar=1')}
-          />
           <EstaSemana lectura={lecturaDeLaSemana} sinExamenes />
           <Recomendar />
         </div>
