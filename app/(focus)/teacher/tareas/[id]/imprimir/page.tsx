@@ -16,7 +16,8 @@ export default async function Pagina({ params }: { params: Promise<{ id: string 
   const id = Number((await params).id)
   if (!Number.isInteger(id) || id <= 0) notFound()
   const [q] = (await sql`
-    SELECT id, title, subject_name, questions FROM teacher_quizzes WHERE id = ${id} AND user_id = ${teacher.id}
+    SELECT id, title, subject_name, questions FROM teacher_quizzes q
+    WHERE id = ${id} AND user_id = ${teacher.id} AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
   `) as { id: number; title: string; subject_name: string; questions: unknown }[]
   if (!q || !Array.isArray(q.questions) || q.questions.length === 0) notFound()
   const preguntas = q.questions as Record<string, unknown>[]
