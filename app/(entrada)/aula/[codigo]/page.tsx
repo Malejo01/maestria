@@ -3,6 +3,8 @@ import { SessionProvider } from 'next-auth/react'
 import { getSession } from '@/lib/auth-session'
 import { vistaDelGrupo } from '@/lib/vista-del-grupo-server'
 
+export const dynamic = 'force-dynamic'
+
 /**
  * El link de un grupo. AM8: la vista previa (materia, docente, alumnos
  * esperando) se lee acá, en el servidor, y la pantalla llega dibujada; antes
@@ -12,7 +14,9 @@ import { vistaDelGrupo } from '@/lib/vista-del-grupo-server'
 export default async function LinkDeGrupoPage({ params }: { params: Promise<{ codigo: string }> }) {
   const { codigo } = await params
   // La sesión baja con la página: sin ella, quien ya tiene cuenta veía primero el formulario de nombre y después «Entrar como…».
-  const [inicial, session] = await Promise.all([vistaDelGrupo(codigo), getSession()])
+  const [resultado, session] = await Promise.all([vistaDelGrupo(codigo), getSession()])
+  // El detalle de un error de la base no baja al navegador.
+  const inicial = resultado.ok ? resultado : { ok: false as const, status: resultado.status, error: resultado.error }
   return (
     <SessionProvider session={session}>
       <LinkDeGrupo codigo={codigo} inicial={inicial} />
