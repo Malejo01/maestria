@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ALUMNA, DOCENTE, entrarComo, sqlDeStaging } from './ayudas'
+import { ALUMNA, DOCENTE, entrarComo, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
  * Ronda T · F2 a F7: los tipos de pregunta "como en Moodle", respondidos por
@@ -300,9 +300,9 @@ test('F8 · el docente elige un tipo de "Más tipos (como en Moodle)" y la gener
   await grupo.click()
   await page.getByRole('button', { name: /Emparejamiento/ }).click()
   await expect(page.getByRole('button', { name: /Emparejamiento/ })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
-  // El docente elige qué hacer con el cuestionario; recién ahí se genera.
-  await page.getByRole('dialog').getByRole('button', { name: 'Realizar' }).click()
+  await elegirYGenerar(page, 5)
+  // AM5: se revisa lo que llegó y se guarda; «Probarlo yo» arranca el cuestionario.
+  await guardarYSeguir(page, 'Probarlo yo')
   await expect.poll(() => JSON.stringify(pedido?.questionTypes ?? null), { timeout: 30_000 }).toContain('matching')
   // Y la pregunta de emparejamiento se responde como tal.
   await expect(page.getByText('Elegí la pareja de cada uno.')).toBeVisible({ timeout: 30_000 })
@@ -340,8 +340,9 @@ test('U1 · si un tipo pedido no se puede, el docente ve por qué', async ({ pag
   await page.getByRole('button', { name: /Más tipos \(como en Moodle\)/ }).click()
   await page.getByRole('button', { name: /Emparejamiento/ }).click()
   await page.getByRole('button', { name: /Calculada/ }).click()
-  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Realizar' }).click()
+  await elegirYGenerar(page, 5)
+  // AM5: se revisa lo que llegó y se guarda; «Probarlo yo» arranca el cuestionario.
+  await guardarYSeguir(page, 'Probarlo yo')
   const aviso = page.getByText('No armamos preguntas de tipo calculada porque esta unidad no tiene cálculos.').first()
   await expect(aviso).toBeVisible({ timeout: 30_000 })
   await page.screenshot({ path: `docs/capturas/ronda-u/u1/aviso-${info.project.name}-1280.png` })

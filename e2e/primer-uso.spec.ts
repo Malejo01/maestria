@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, responderUna, simularGeneracion } from './ayudas'
+import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
  * O13 → P5 · El primer uso de un docente nuevo, de "¿Cómo entrás?" a la
@@ -105,9 +105,8 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   // 11–14 · Armar y mandar la tarea (IA simulada).
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-  await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Compartir' }).click()
+  await elegirYGenerar(page, 5)
+  await guardarYSeguir(page, 'Compartir')
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
   await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible()

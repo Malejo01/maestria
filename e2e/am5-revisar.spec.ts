@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { DOCENTE, entrarComo, simularGeneracion } from './ayudas'
+import { DOCENTE, elegirYGenerar, entrarComo, simularGeneracion } from './ayudas'
 
 /**
  * AM5 · «Primero revisar, después guardar»: generar → revisar → guardar, con la
@@ -35,8 +35,7 @@ test('el docente genera, revisa y recién después guarda', async ({ page }) => 
     await page.getByRole('button', { name: 'Crear cuestionario' }).first().click()
     await page.getByRole('button', { name: /^Unidad 1:/ }).first().click()
     await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-    await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-    await page.getByRole('button', { name: /^(Teoría|Teórico|Ejercicios|Examen práctico|Práctico:)/ }).first().click()
+    await elegirYGenerar(page, 5, /^(Teoría|Teórico|Ejercicios|Examen práctico|Práctico:)/)
 
     // Revisar: se abre la pantalla y las preguntas están a la vista, con Editar, Rehacer y Borrar.
     await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 30_000 })

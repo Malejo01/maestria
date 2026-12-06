@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { DOCENTE, entrarComo } from './ayudas'
+import { DOCENTE, entrarComo, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
  * Ronda W · W1 — El banco de preguntas: se busca en /teacher/banco y, al
@@ -55,8 +55,8 @@ test('W1 · el banco: buscar y sumar del banco al armar una tarea', async ({ pag
   await expect(page.locator('[data-sumar-del-banco]')).toHaveText('Del banco: 2 preguntas')
 
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Realizar' }).click()
+  await elegirYGenerar(page, 10)
+  await guardarYSeguir(page, 'Probarlo yo')
   // La IA recibe sólo las que faltan (10 − 2) y la lista de las del banco para no repetirlas.
   await expect.poll(() => (pedido as { questionCount?: number } | null)?.questionCount ?? null, { timeout: 30_000 }).toBe(8)
   expect((pedido as { previousQuestions?: unknown[] } | null)?.previousQuestions).toHaveLength(2)
