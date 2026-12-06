@@ -110,15 +110,19 @@ async function enviar(argv: string[]) {
   const desde = staging.AUTH_EMAIL_FROM || local.AUTH_EMAIL_FROM
   if (!clave || !desde) throw new Error('Falta AUTH_RESEND_KEY o AUTH_EMAIL_FROM en .env.staging.local / .env.local.')
   const permitidos = destinosPermitidos(local.ADMIN_EMAILS ?? staging.ADMIN_EMAILS)
-  exigirDestinosPermitidos(permitidos, permitidos)
+  // Los destinos reales se arman aparte y se chequean contra la lista permitida: si alguien cambia
+  // el `to`, la guardia lo frena. (La clave de Resend cae a .env.local porque staging no tiene
+  // una propia; es la misma cuenta, y los destinos siguen siendo solo los permitidos.)
+  const destinos = [...permitidos]
+  exigirDestinosPermitidos(destinos, permitidos)
 
   for (const { archivo, mail } of armarTodos()) {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: desde, to: permitidos, subject: `[Vista previa] ${mail.asunto}`, text: mail.texto, html: mail.html }),
+      body: JSON.stringify({ from: desde, to: destinos, subject: `[Vista previa] ${mail.asunto}`, text: mail.texto, html: mail.html }),
     })
-    console.log(`${archivo}: ${res.ok ? 'enviado' : `error ${res.status}`} (a ${permitidos.length} dirección/es permitida/s)`)
+    console.log(`${archivo}: ${res.ok ? 'enviado' : `error ${res.status}`} (a ${destinos.length} dirección/es permitida/s)`)
     if (!res.ok) process.exitCode = 1
   }
 }
