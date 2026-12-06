@@ -62,7 +62,7 @@ export function PestanasDeTareas({
       <nav aria-label={T.etiqueta} className="flex gap-1" data-pestanas-de-tareas>
         {ORDEN.map((p) =>
           alElegir && (p === 'guardadas' || p === 'armar') ? (
-            <button key={p} type="button" aria-current={activa === p ? 'page' : undefined} onClick={() => alElegir(p)} className={clases(p)}>
+            <button key={p} type="button" aria-current={activa === p ? 'page' : undefined} onClick={() => alElegir(p)} className={clases(p)} data-recorrido={`tareas-${p}`}>
               {etiqueta(p)}
             </button>
           ) : (
@@ -71,6 +71,7 @@ export function PestanasDeTareas({
               href={RUTAS[p]}
               aria-current={activa === p ? 'page' : undefined}
               className={clases(p)}
+              data-recorrido={`tareas-${p}`}
               {...(p === 'corregir' && paraCorregir ? { 'data-para-corregir': paraCorregir } : {})}
             >
               {etiqueta(p)}

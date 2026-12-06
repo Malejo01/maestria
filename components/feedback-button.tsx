@@ -12,7 +12,7 @@ import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { REPORTAR, ERRORES } from '@/lib/textos'
-import { MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
+import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
 import { textoDelError } from '@/lib/mensaje-de-error'
 
 /**
@@ -202,6 +202,15 @@ export function FeedbackButton() {
         : {}),
     })
   }
+
+  // AN5: «¿Cómo hago…?» abre este formulario cuando no supo qué responder.
+  const abrirRef = useRef(openWithContext)
+  abrirRef.current = openWithContext
+  useEffect(() => {
+    const alPedir = () => abrirRef.current()
+    window.addEventListener(EVENTO_ABRIR_REPORTE, alPedir)
+    return () => window.removeEventListener(EVENTO_ABRIR_REPORTE, alPedir)
+  }, [])
 
   // Escape cierra el panel. Se registra sólo mientras está abierto para no
   // competir con el Escape de los diálogos de Radix, que son modales.
@@ -409,6 +418,7 @@ export function FeedbackButton() {
         }}
         onBlur={() => setSobre(false)}
         style={{ borderRadius: 9999 }}
+        data-recorrido="reportar"
         aria-expanded={open}
         aria-controls={panelId}
         aria-label={open ? REPORTAR.cerrar : verTexto ? undefined : REPORTAR.abrir}

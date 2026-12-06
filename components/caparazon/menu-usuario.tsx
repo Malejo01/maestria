@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
-import { ArrowLeftRight, CircleHelp, ExternalLink, GraduationCap, ListChecks, LogOut, Mail, Megaphone, ShieldCheck, Undo2, Wallet } from 'lucide-react'
+import { ArrowLeftRight, CircleHelp, Search, ExternalLink, GraduationCap, ListChecks, LogOut, Mail, Megaphone, ShieldCheck, Undo2, Wallet } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -28,9 +28,10 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Boton } from '@/components/sistema/boton'
 import { Recorrido } from '@/components/sistema/recorrido'
+import { ComoHagoDialogo } from '@/components/ayuda/como-hago'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { inicioDe } from '@/lib/navegacion'
-import { ADMIN, BUZON, CUENTA, DISTINTIVO_DEL_PLAN, MI_INICIO, MODALIDAD, PRIMEROS_PASOS } from '@/lib/textos'
+import { ADMIN, BUZON, COMO_HAGO, CUENTA, DISTINTIVO_DEL_PLAN, MI_INICIO, MODALIDAD, PRIMEROS_PASOS } from '@/lib/textos'
 import { guardarPerfil, normalizarPerfil, perfilEfectivo, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import type { Modalidad } from '@/lib/modalidad'
 import { almacenLocal, EVENTO_PRIMEROS_PASOS, guardarMarcas, leerMarcas } from '@/lib/onboarding-docente'
@@ -90,6 +91,7 @@ export function MenuUsuario({
   const [confirmando, setConfirmando] = useState(false)
   const [cambiando, setCambiando] = useState(false)
   const [fallo, setFallo] = useState(false)
+  const [comoHago, setComoHago] = useState(false)
 
   const destino: UserRole = rol === 'DOCENTE' ? 'ALUMNO' : 'DOCENTE'
   const textos = destino === 'ALUMNO' ? CUENTA.cambiar.aAlumno : CUENTA.cambiar.aDocente
@@ -133,6 +135,7 @@ export function MenuUsuario({
     <>
       {/* AM7: el globo del recorrido guiado vive acá porque el menú está en toda pantalla del docente. */}
       {rol === 'DOCENTE' && !vistaPrevia && <Recorrido />}
+      {rol === 'DOCENTE' && !vistaPrevia && <ComoHagoDialogo abierto={comoHago} alCambiar={setComoHago} />}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
@@ -230,6 +233,16 @@ export function MenuUsuario({
               <span>{CUENTA.ayuda}</span>
             </Link>
           </DropdownMenuItem>
+          {/* AN5: «¿Cómo hago…?», el buscador de la ayuda con IA (sólo docentes). */}
+          {rol === 'DOCENTE' && !vistaPrevia && (
+            <DropdownMenuItem className={ITEM} onSelect={() => setComoHago(true)} data-menu-como-hago>
+              <Search aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+              <span>
+                {COMO_HAGO.menu}
+                <span className="nota block text-texto-suave">{COMO_HAGO.menuDetalle}</span>
+              </span>
+            </DropdownMenuItem>
+          )}
           {rol === 'DOCENTE' && !vistaPrevia && (
             <DropdownMenuItem asChild className={ITEM}>
               <Link href="/novedades" data-menu-novedades>

@@ -29,6 +29,7 @@ export const AI_BUCKETS = [
   'program_upload',
   'autodidacta',
   'hint',
+  'ayuda',
 ] as const
 export type AiBucket = (typeof AI_BUCKETS)[number]
 
@@ -105,6 +106,15 @@ export const AI_LIMITS: Record<AiBucket, Record<Exclude<AiActor, 'admin'>, Bucke
     guest: { perDay: 0, perHour: 0 },
     alumno: { perDay: 20, perHour: 12 },
     docente: { perDay: 20, perHour: 12 },
+  },
+  /**
+   * Tanda AN · AN5: «¿Cómo hago…?», el buscador de la ayuda. Sólo docentes: 20 por día
+   * (el tope que pidió el ítem) y un sublímite por hora que frena un bucle.
+   */
+  ayuda: {
+    guest: { perDay: 0, perHour: 0 },
+    alumno: { perDay: 0, perHour: 0 },
+    docente: { perDay: 20, perHour: 10 },
   },
 }
 

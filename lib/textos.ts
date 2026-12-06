@@ -3840,3 +3840,29 @@ export const AVISOS_EN_VIVO = {
       ? 'Una pregunta no salió bien armada y la descartamos. Podés completar las que faltan.'
       : `${cuantas} preguntas no salieron bien armadas y las descartamos. Podés completar las que faltan.`,
 } as const
+
+/** AN5 · «¿Cómo hago…?»: el buscador de la ayuda con IA. */
+export const COMO_HAGO = {
+  /** El ítem del menú de la cuenta y el título del buscador. */
+  menu: '¿Cómo hago…?',
+  menuDetalle: 'Preguntale a MaestrIA dónde está algo',
+  titulo: '¿Cómo hago…?',
+  detalle: 'Escribí lo que querés hacer, con tus palabras, y te mostramos dónde está.',
+  etiqueta: 'Tu pregunta',
+  placeholder: 'Por ejemplo: ¿cómo mando una tarea a un grupo?',
+  preguntar: 'Preguntar',
+  preguntando: 'Buscando…',
+  cerrar: 'Cerrar',
+  mostrarDonde: 'Mostrame dónde',
+  verGuia: 'Leer la guía',
+  /** La respuesta cuando la IA no sabe, o contestó algo que no está en el índice. */
+  noSe: 'Esto no lo sé contestar bien. Mirá las guías de la ayuda, o contanos qué buscabas y lo vemos.',
+  /** El tope de 20 por día. */
+  tope: 'Hoy ya hiciste muchas preguntas. Volvé mañana, o mirá las guías de la ayuda: ahí está todo.',
+  error: 'No pudimos buscar la respuesta ahora. Probá de nuevo en un rato.',
+  contarloEnReporte: 'Contanos qué pasó',
+  preguntaVacia: 'Escribí qué querés hacer.',
+  preguntaLarga: (max: number) => `Escribí una pregunta más corta (hasta ${max} letras).`,
+  soloDocentes: 'El buscador de ayuda es para docentes.',
+  paraEscribir: 'Hasta 300 letras',
+} as const

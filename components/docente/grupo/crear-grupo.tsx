@@ -82,6 +82,7 @@ export function CrearGrupo({
   return (
     <>
       <Boton
+        data-recorrido="crear-grupo"
         onClick={() => {
           setError(null)
           setAbierto(true)

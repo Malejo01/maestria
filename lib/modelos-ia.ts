@@ -85,6 +85,7 @@ export const USOS_IA = [
   'corregir_tipos',
   'dividir_parrafo',
   'evaluar_calidad',
+  'ayuda',
 ] as const
 export type UsoIA = (typeof USOS_IA)[number]
 
