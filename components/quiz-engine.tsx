@@ -10,7 +10,7 @@ import { revanchaPermitida } from '@/lib/revancha'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
@@ -30,6 +30,7 @@ import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
 import { cn } from '@/lib/utils'
 import type { Answer, Question, ShortAnswerQuestion } from '@/lib/types'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
+import { datosDeLaDevolucion, leerTextoEnVivo } from '@/app/api/explain-error/devolucion'
 import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useRetomar } from './quiz-borrador'
 import {
   AlertDialog,
@@ -164,6 +165,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const [detailedExplanation, setDetailedExplanation] = useState<string | null>(null)
   const [showExplanationModal, setShowExplanationModal] = useState(false)
   const [isLoadingExplanation, setIsLoadingExplanation] = useState(false)
+  /** AM2: la devolución llega a medida que se escribe (ver app/api/explain-error). */
+  const [explanationStreaming, setExplanationStreaming] = useState<'escribiendo' | 'terminado' | null>(null)
   const [isEditingQuestion, setIsEditingQuestion] = useState(false)
   const [questionDraft, setQuestionDraft] = useState('')
   const [optionsDraft, setOptionsDraft] = useState<string[]>([])
@@ -221,6 +224,19 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   }, [isFirstQuestion, isLastQuestion, nextQuestion, previousQuestion, setActiveView])
 
   /**
+   * AM2: la lectura en curso de la devolución. Al pasar de pregunta se corta, para que el texto que llega
+   * tarde no pise la pregunta nueva (ni quede el cursor prendido).
+   */
+  const lecturaDeExplicacion = useRef<AbortController | null>(null)
+  const cortarLecturaDeExplicacion = useCallback(() => {
+    lecturaDeExplicacion.current?.abort()
+    lecturaDeExplicacion.current = null
+    setExplanationStreaming(null)
+    setIsLoadingExplanation(false)
+  }, [])
+  useEffect(() => () => lecturaDeExplicacion.current?.abort(), [])
+
+  /**
    * Editing invalidates whatever the teacher had already answered here. The
    * question keeps its id through an edit, so this is not covered by the
    * remount in QuizEngine and still has to be done by hand.
@@ -228,8 +244,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const resetAnswerState = useCallback(() => {
     setAnswerState({ selection: emptySelectionFor(currentQuestion), submitted: false, isCorrect: null })
     setShortAnswerFeedback(null)
+    cortarLecturaDeExplicacion()
     setDetailedExplanation(null)
-  }, [currentQuestion])
+  }, [currentQuestion, cortarLecturaDeExplicacion])
 
   const handleStartEditQuestion = useCallback(() => {
     if (!isPreviewMode || currentQuestion.type !== 'multiple_choice') return
@@ -588,9 +605,10 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       return
     }
 
+    cortarLecturaDeExplicacion()
     setDetailedExplanation(null)
     setShowExplanationModal(false)
-    
+
     if (isLastQuestion) {
       finishQuiz()
       setActiveView('results')
@@ -598,7 +616,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       nextQuestion()
       // answerState resets via the useEffect keyed on currentIndex once the store updates.
     }
-  }, [isPreviewMode, isLastQuestion, finishQuiz, nextQuestion, requestOrRunAction, setActiveView])
+  }, [isPreviewMode, isLastQuestion, finishQuiz, nextQuestion, requestOrRunAction, setActiveView, cortarLecturaDeExplicacion])
 
   const handlePrevious = useCallback(() => {
     if (!isPreviewMode || isFirstQuestion) return
@@ -652,11 +670,16 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     }
 
     setIsLoadingExplanation(true)
+    lecturaDeExplicacion.current?.abort()
+    const lectura = new AbortController()
+    lecturaDeExplicacion.current = lectura
 
     try {
       const response = await fetch('/api/explain-error', {
+        signal: lectura.signal,
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // `Accept: text/plain` pide la devolución en streaming; los cortes y errores siguen viniendo en JSON.
+        headers: { 'Content-Type': 'application/json', Accept: 'text/plain, application/json;q=0.5' },
         body: JSON.stringify({
           question: currentQuestion.question,
           questionType: currentQuestion.type,
@@ -680,9 +703,29 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       }
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
 
-      const data = await response.json()
-      setDetailedExplanation(data.explanation)
-      setShowExplanationModal(true)
+      let data: { explanation: string; misconceptionType?: string; tipText?: string }
+      if ((response.headers.get('content-type') ?? '').includes('text/plain')) {
+        // AM2: el modal se abre con el primer pedazo y el texto se pinta a medida que llega.
+        let abierto = false
+        const texto = await leerTextoEnVivo(response, (acumulado) => {
+          if (!acumulado || lectura.signal.aborted) return
+          setDetailedExplanation(acumulado)
+          if (!abierto) {
+            abierto = true
+            setExplanationStreaming('escribiendo')
+            setShowExplanationModal(true)
+          }
+        })
+        if (lectura.signal.aborted) return
+        if (!texto.trim()) throw new Error('Devolución vacía')
+        setExplanationStreaming('terminado')
+        data = { explanation: texto, ...datosDeLaDevolucion(texto) }
+      } else {
+        data = await response.json()
+        setExplanationStreaming(null)
+        setDetailedExplanation(data.explanation)
+        setShowExplanationModal(true)
+      }
 
       // Auto-save tip to student's tips chest / misconceptions.
       // Never from the teacher preview — it would file the tip under the
@@ -702,10 +745,13 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
         }).catch((err) => console.warn('Could not auto-save tip:', err))
       }
     } catch {
+      // Cortada a propósito (cambió la pregunta): no es un error ni hay nada que mostrar.
+      if (lectura.signal.aborted) return
+      setExplanationStreaming(null)
       setDetailedExplanation('No se pudo cargar la explicación. Por favor intentá de nuevo.')
       setShowExplanationModal(true)
     } finally {
-      setIsLoadingExplanation(false)
+      if (!lectura.signal.aborted) setIsLoadingExplanation(false)
     }
   }, [currentQuestion, currentAnswer, config, detailedExplanation, isPreviewMode, alFinal])
 
@@ -1269,6 +1315,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           userAnswer={answerRecapLine(currentAnswer, 'selected')}
           correctAnswer={answerRecapLine(currentAnswer, 'correct')}
           explanation={detailedExplanation || currentQuestion.explanation}
+          streaming={explanationStreaming}
           topic={currentQuestion.topic}
           topicName={currentQuestion.topicName}
           subject={config?.subjectName}
