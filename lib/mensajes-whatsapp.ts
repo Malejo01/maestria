@@ -15,7 +15,10 @@ import { MENSAJES_WHATSAPP as M } from '@/lib/textos'
 
 /** Hasta cuántos nombres entran en el mensaje del grupo antes de decir «y N más». */
 export const MAX_NOMBRES = 12
-const MAX_TEMAS = 3
+const MAX_TEMAS = 2
+
+/** AO7 · El nombre corto de un tema: hasta el primer «:» o «.», sin puntuación al final. */
+export const temaCorto = (tema: string) => (tema.split(/[:.]/)[0] ?? '').trim()
 
 const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] ?? ''
 
@@ -61,9 +64,11 @@ export function mensajeComoLeFue({
   mejor: number | null
   reforzar: string[]
 }): string {
-  const temas = [...new Set(reforzar.map((t) => t.trim()).filter(Boolean))].slice(0, MAX_TEMAS)
+  const temas = [...new Set(reforzar.map(temaCorto).filter(Boolean))].slice(0, MAX_TEMAS)
+  // Una nota que no aprueba no va a secas a la familia: se dice que hay temas para repasar.
+  const sinNumero = mejor !== null && mejor < NOTA_DE_APROBACION
   const cierre = temas.length > 0 ? M.reforzar(listaConY(temas)) : (mejor !== null && mejor >= NOTA_DE_APROBACION ? M.seguiAsi : M.seguimos)
-  return `${M.saludo(nombre ? primerNombre(nombre) : null)}, ${M.comoLeFue(tarea.trim(), mejor === null ? null : notaParaMensaje(mejor))} ${cierre}`
+  return `${M.saludo(nombre ? primerNombre(nombre) : null)}, ${M.comoLeFue(tarea.trim(), mejor === null || sinNumero ? null : notaParaMensaje(mejor), sinNumero)} ${cierre}`
 }
 
 function listaConY(items: string[]): string {

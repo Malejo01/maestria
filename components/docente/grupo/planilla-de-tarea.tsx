@@ -65,12 +65,15 @@ export function PlanillaDeTarea({
   tareaId,
   titulo,
   mensaje,
+  cerrada = false,
 }: {
   grupoId: number
   tareaId: number
   titulo: string
   /** AO5 · Con esto, cada fila trae su botón de WhatsApp (recordarle o contarle cómo le fue). */
   mensaje?: DatosDelRecordatorio
+  /** AO7 · Cerrada o vencida: no se ofrece «Recordarle» a quien no la hizo. */
+  cerrada?: boolean
 }) {
   const [alumnos, setAlumnos] = useState<AlumnoEnTarea[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -177,7 +180,9 @@ export function PlanillaDeTarea({
                       {mensaje && (
                         <span className="mt-1 block font-normal">
                           {alumno.intentos === 0 ? (
-                            <BotonWhatsApp etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
+                            cerrada ? null : (
+                              <BotonWhatsApp etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
+                            )
                           ) : (
                             <BotonWhatsApp
                               etiqueta={W.contarComoLeFue}

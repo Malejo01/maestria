@@ -32,11 +32,14 @@ export function QuienFalta({
   tareaId,
   cantidad,
   recordatorio,
+  cerradaEl,
 }: {
   grupoId: number
   tareaId: number
   cantidad: number
   recordatorio?: DatosDelRecordatorio
+  /** AO7 · Tarea cerrada o vencida: no se ofrece recordar; se dice desde cuándo. Fecha ya formateada. */
+  cerradaEl?: string
 }) {
   const [abierto, setAbierto] = useState(false)
   const [faltan, setFaltan] = useState<AlumnoEnTarea[] | null>(null)
@@ -85,11 +88,15 @@ export function QuienFalta({
               <Cargando /> {T.buscandoQuienFalta}
             </p>
           )}
-          {faltan && recordatorio && faltan.length > 0 && (
-            <BotonWhatsApp
-              etiqueta={W.recordarATodos}
-              mensaje={mensajeRecordatorioAlGrupo({ nombres: faltan.map((a) => a.nombre), ...recordatorio })}
-            />
+          {faltan && cerradaEl && faltan.length > 0 && <p className="nota text-texto-suave">{T.seCerroEl(cerradaEl)}</p>}
+          {faltan && recordatorio && !cerradaEl && faltan.length > 0 && (
+            <>
+              <p className="nota text-texto-suave">{T.avisoWhatsApp}</p>
+              <BotonWhatsApp
+                etiqueta={W.recordarATodos}
+                mensaje={mensajeRecordatorioAlGrupo({ nombres: faltan.map((a) => a.nombre), ...recordatorio })}
+              />
+            </>
           )}
           {faltan && (
             <ul className="nota flex flex-col gap-1 text-texto">
@@ -100,8 +107,14 @@ export function QuienFalta({
                     {a.nombre}
                     {!a.verificado && <span className="text-texto-suave"> · {T.sinCuenta}</span>}
                   </span>
-                  {recordatorio && (
-                    <BotonWhatsApp etiqueta={W.recordarle} para={a.nombre} mensaje={mensajeRecordatorio({ nombre: a.nombre, ...recordatorio })} />
+                  {recordatorio && !cerradaEl && (
+                    <BotonWhatsApp
+                      compacto
+                      etiqueta={W.recordarle}
+                      para={a.nombre}
+                      copiarAria={T.copiarAria(a.nombre)}
+                      mensaje={mensajeRecordatorio({ nombre: a.nombre, ...recordatorio })}
+                    />
                   )}
                 </li>
               ))}

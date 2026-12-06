@@ -118,3 +118,24 @@ describe('QuienFalta (AF1)', () => {
     await waitFor(() => expect(screen.queryByText(T.buscandoQuienFalta)).toBeNull())
   })
 })
+
+describe('QuienFalta (AO7)', () => {
+  const recordatorio = { tarea: 'Fracciones', hasta: null, link: 'https://x.example/aula/ABC' }
+  it('por alumno, «Recordarle» y un ícono «Copiar» con nombre; arriba, la línea de qué hace WhatsApp; «Entró con su nombre»', async () => {
+    simular(ok([alumno(1, 'Ana Falta'), alumno(2, 'Beto Invitado', { verificado: false })]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={2} recordatorio={recordatorio} />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(2) }))
+    expect(await screen.findByText(T.avisoWhatsApp)).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.copiarAria('Ana Falta') })).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.copiarAria('Beto Invitado') })).toBeTruthy()
+    expect(screen.getByText(/Entró con su nombre/)).toBeTruthy()
+  })
+  it('cerrada: sin «Recordarle» ni «Recordarle a todos», con «Se cerró el 29/11»', async () => {
+    simular(ok([alumno(1, 'Ana Falta')]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={1} recordatorio={recordatorio} cerradaEl="29/11" />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(1) }))
+    expect(await screen.findByText(T.seCerroEl('29/11'))).toBeTruthy()
+    expect(screen.queryByText(/Recordarle/)).toBeNull()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+})

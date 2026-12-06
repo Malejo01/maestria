@@ -180,6 +180,21 @@ export function FichaAlumno({ userId }: { userId: string }) {
               : T.nuncaPractico}
             {ficha.sinCuenta ? ` · ${T.sinCuenta}` : ''}
           </p>
+          {/* AO7: las acciones, justo bajo el nombre: a 390 px no quedan a un kilómetro de scroll. */}
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={T.acciones} data-acciones-de-la-ficha>
+            <Boton asChild>
+              <Link href={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}>{T.asignar}</Link>
+            </Boton>
+            {paraContar && (
+              <BotonWhatsApp
+                compacto
+                etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
+                mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
+              />
+            )}
+            {/* V4: el informe para el alumno y la familia. */}
+            <CompartirInforme userId={ficha.userId} nombre={ficha.nombre} />
+          </div>
           {/* AK3: lo evaluado y lo practicado, arriba y a la vista, antes de los formularios. */}
           {ficha.poblaciones && <DosTarjetas poblaciones={ficha.poblaciones} temaQueMejoro={ficha.temaQueMejoro ?? null} />}
           {sinPrograma && (
@@ -196,35 +211,37 @@ export function FichaAlumno({ userId }: { userId: string }) {
               </Boton>
             </p>
           )}
+          <span id="ficha-prepara" className="block" />
           {preparacion?.hayLa051 ? (
             pedagogicaLeida &&
-            preparacion.grupos.map((grupo) => (
-              <EditorPreparacion
-                key={grupo.classroomId}
-                url={`/api/teacher/alumnos/${encodeURIComponent(ficha.userId)}`}
-                classroomId={grupo.classroomId}
-                titulo={preparacion.grupos.length > 1 ? grupo.materia : undefined}
-                inicial={grupo.preparacion}
-                fechaDeRespaldo={pedagogica?.disponible ? pedagogica.ficha.fechaExamen : null}
-              />
-            ))
+            preparacion.grupos.map((grupo) => {
+              const editor = (
+                <EditorPreparacion
+                  key={grupo.classroomId}
+                  url={`/api/teacher/alumnos/${encodeURIComponent(ficha.userId)}`}
+                  classroomId={grupo.classroomId}
+                  titulo={preparacion.grupos.length > 1 ? grupo.materia : undefined}
+                  inicial={grupo.preparacion}
+                  fechaDeRespaldo={pedagogica?.disponible ? pedagogica.ficha.fechaExamen : null}
+                />
+              )
+              // AO7: sin nada cargado el bloque va plegado (no le gana lugar a lo que ya hay).
+              const vacia = !grupo.preparacion?.tipo && !grupo.preparacion?.fecha && !(pedagogica?.disponible && pedagogica.ficha.fechaExamen)
+              return vacia ? (
+                <details key={grupo.classroomId} className="mt-3 max-w-md" data-preparacion-plegada>
+                  <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center font-semibold text-accion">
+                    {preparacion.grupos.length > 1 ? T.cargarPreparacionDe(grupo.materia) : T.cargarPreparacion}
+                  </summary>
+                  {editor}
+                </details>
+              ) : (
+                editor
+              )
+            })
           ) : (
             preparacion &&
             pedagogica &&
             !pedagogica.disponible && <EditarContexto userId={ficha.userId} inicial={ficha.contexto} />
-          )}
-        </div>
-        <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-          <Boton className="shrink-0" asChild>
-            <Link href={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}>{T.asignar}</Link>
-          </Boton>
-          {/* V4: el informe para el alumno y la familia. */}
-          <CompartirInforme userId={ficha.userId} nombre={ficha.nombre} />
-          {paraContar && (
-            <BotonWhatsApp
-              etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
-              mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
-            />
           )}
         </div>
       </header>
@@ -429,7 +446,7 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
                 a la derecha y NO se achica: el nombre largo es el que cede, a
                 dos renglones como mucho, con el nombre entero en `title`. */}
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
-              <span className="flex min-w-0 items-start gap-2">
+              <span className="flex min-w-0 flex-wrap items-start gap-2">
                 <span className="cuerpo-s line-clamp-2 min-w-0 font-semibold text-texto" title={tema.tema}>
                   {tema.tema}
                 </span>
