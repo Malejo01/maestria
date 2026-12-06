@@ -22,6 +22,7 @@ import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
 import { pedirJson } from '@/lib/pedir-json'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
+import { ResultadoDelDiagnostico } from '@/components/alumno/resultado-del-diagnostico'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
@@ -355,7 +356,15 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                   alEmpezar={() => handleStartAssignment(assignment.id, classroom)}
                   ancla={`tarea-${assignment.id}`}
                   extra={
-                    assignment.state === 'sin_intentos' && assignment.tipo !== 'diagnostico' && !(esInvitado && practicaInvitado?.quedan === 0) ? (
+                    assignment.tipo === 'diagnostico' ? (
+                      esInvitado && (practicaInvitado?.quedan === 0 || practicaInvitado?.apagados.includes(classroom.id)) ? undefined : (
+                        <ResultadoDelDiagnostico
+                          asignacionId={assignment.id}
+                          classroom={classroom}
+                          alGenerar={() => setPracticaInvitado((p) => (esInvitado && p ? { ...p, quedan: Math.max(0, p.quedan - 1) } : p))}
+                        />
+                      )
+                    ) : assignment.state === 'sin_intentos' && !(esInvitado && practicaInvitado?.quedan === 0) ? (
                       <PracticaExtra asignacionId={assignment.id} etiqueta={T.practicarLosMismos} />
                     ) : undefined
                   }

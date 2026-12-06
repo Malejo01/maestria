@@ -1885,6 +1885,24 @@ export const DIAGNOSTICO_TERMINADO = {
   titulo: 'Listo, gracias',
   detalle: 'Tu profe va a ver por dónde empezar.',
   volver: 'Volver a mis tareas',
+  /** AO2: el resultado llega cuando el docente cierra el diagnóstico. */
+  cuandoCierre: 'Cuando tu profe lo cierre, vas a ver cómo te fue.',
+} as const
+
+/** AO2 · Lo que el alumno ve de su diagnóstico una vez cerrado: sin nota, sin porcentaje. */
+export const RESULTADO_DEL_DIAGNOSTICO = {
+  titulo: 'Cómo te fue en el diagnóstico',
+  detalle: 'No es una nota: es por dónde seguir.',
+  bien: 'Lo que ya tenés bien',
+  aReforzar: 'Lo que conviene reforzar',
+  marcaBien: 'Bien',
+  marcaReforzar: 'A reforzar',
+  sinBien: 'Todavía no hay temas que figuren como bien.',
+  sinReforzar: 'No te quedó nada para reforzar. Muy bien.',
+  practicar: 'Practicar lo que me falta',
+  armando: 'Armando tus preguntas…',
+  noSePudo: 'No pudimos armar la práctica',
+  noSePudoDetalle: 'Probá de nuevo en un rato.',
 } as const
 
 export const MIS_TAREAS_ALUMNO = {
