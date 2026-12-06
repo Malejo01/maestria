@@ -33,6 +33,7 @@ import {
   puedeSumarAlumno,
   terminoElPeriodo,
   venceElEfectivo,
+  type CuerpoDeBloqueo,
   type DatosDelPlan,
   type EstadoPlan,
   type NivelPlan,
@@ -620,4 +621,28 @@ async function grupoTieneLugarParaInterno(params: {
     captureRouteFailure(error, { endpoint: 'lib/planes-server', operation: 'grupoTieneLugarPara' })
     return true
   }
+}
+
+/**
+ * AP1 · Cuántos alumnos más puede sumar con invitación el docente, para
+ * importar una lista de una vez. `libres: null` = sin tope. Es la misma regla
+ * que `bloqueoParaSumarAlumno` (un alumno), contada para varios. `limite` es el
+ * cuerpo que la UI sabe mostrar (el muro con evidencia en el gratis) cuando la
+ * lista pasa el cupo; null si no hay tope. No cambia ningún cupo ni precio.
+ */
+export async function lugaresParaImportar(
+  teacherId: string,
+  email: string | null,
+): Promise<{ libres: number | null; limite: CuerpoDeBloqueo | null; holgura?: number | null }> {
+  const { datos } = await leerPlan(teacherId, email, new Date(), { contarSiempre: true })
+  const estado = estadoDelPlan(datos)
+  if (estado === 'exento') return { libres: null, limite: null }
+  const resumen = await resumenDelPlan(teacherId, email)
+  if (!resumen.permiteIndividual) return { libres: 0, limite: cuerpoDeBloqueo(resumen, 'solo_particular') }
+  if (estado === 'vencido') return { libres: 0, limite: cuerpoDeBloqueo(resumen, 'vencido') }
+  const ocupados = estado === 'gratis' && datos.lugares && usaCursos(datos.modalidad ?? null) ? datos.lugares.particulares : resumen.alumnos
+  const cupo = resumen.cupo
+  if (cupo === null) return { libres: null, limite: null }
+  // `holgura` es la cuenta sin piso: negativa si ya se pasó del cupo (carrera entre dos altas).
+  return { libres: Math.max(0, cupo - ocupados), limite: cuerpoDeBloqueo(resumen, 'sin_cupo'), holgura: cupo - ocupados }
 }
