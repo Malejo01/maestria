@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarInforme, limpiarProximosPasos, linkVigente, nombreCorto, tokenConForma } from './informe-familia'
+import { armarInforme, examenParaElInforme, DIAS_DEL_LINK, limpiarProximosPasos, linkVigente, nombreCorto, tokenConForma } from './informe-familia'
 
 const ahora = new Date('2026-11-23T12:00:00Z')
 
@@ -112,5 +112,43 @@ describe('AK3 · el informe: una nota y un conteo sin diagnósticos', () => {
     )
     expect(informe.notaDeTareas).toBe(9)
     expect(informe.cuestionarios).toBe(2)
+  })
+})
+
+describe('AO6 · examen y privacidad del informe', () => {
+  it('muestra el examen más cercano que no pasó, con los días que faltan', () => {
+    const e = examenParaElInforme(
+      [
+        { fecha: '2026-11-01', materia: 'Física' },
+        { fecha: '2026-12-10', materia: 'Matemática' },
+        { fecha: '2026-11-30', materia: 'Química' },
+        { fecha: null, materia: 'Sin fecha' },
+      ],
+      ahora,
+    )
+    expect(e).toEqual({ fecha: '2026-11-30', materia: 'Química', dias: 7 })
+    expect(examenParaElInforme([{ fecha: '2026-11-01' }], ahora)).toBeNull()
+    expect(examenParaElInforme([], ahora)).toBeNull()
+  })
+
+  it('el link vale 30 días, se corta al vencer y al revocar', () => {
+    const creado = new Date('2026-11-23T12:00:00Z')
+    const venceEl = new Date(creado.getTime() + DIAS_DEL_LINK * 86_400_000)
+    expect(DIAS_DEL_LINK).toBe(30)
+    expect(linkVigente({ venceEl, revocadoEl: null }, new Date('2026-12-22T11:00:00Z'))).toBe(true)
+    expect(linkVigente({ venceEl, revocadoEl: null }, new Date('2026-12-23T12:00:01Z'))).toBe(false)
+    expect(linkVigente({ venceEl, revocadoEl: '2026-11-24T00:00:00Z' }, creado)).toBe(false)
+  })
+
+  it('el informe no lleva datos de otros alumnos ni del docente, y el nombre va acortado', () => {
+    const informe = armarInforme({ nombre: 'Camila Ríos Pérez', materias: ['Matemática'], temas: [], intentos: [] }, 'Repasar', ahora)
+    expect(Object.keys(informe).sort()).toEqual(
+      ['aReforzar', 'cuestionarios', 'dominados', 'enCamino', 'materias', 'nombre', 'notaDeTareas', 'practica', 'proximosPasos', 'ultimaVez'].sort(),
+    )
+    expect(informe.nombre).toBe('Camila P.')
+  })
+
+  it('un token inválido no se busca', () => {
+    for (const t of ['', 'abc', null, undefined, 'a'.repeat(44), "x' OR 1=1 --".padEnd(43, 'a')]) expect(tokenConForma(t)).toBe(false)
   })
 })

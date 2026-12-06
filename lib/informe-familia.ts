@@ -11,6 +11,7 @@
  */
 import type { TemaDeAlumno } from '@/lib/alumnos-docente'
 import { separar } from '@/lib/dos-poblaciones'
+import { diasHastaElExamen } from '@/lib/autodidacta'
 
 export const DIAS_DEL_LINK = 30
 export const LARGO_MAXIMO_PROXIMOS_PASOS = 800
@@ -99,4 +100,24 @@ export function linkVigente(link: { venceEl: string | Date; revocadoEl: string |
 /** Un token de link con la forma que se genera (43 caracteres base64url). Lo demás ni se busca. */
 export function tokenConForma(token: unknown): token is string {
   return typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token)
+}
+
+/** AO6 · El examen que se muestra en el informe: fecha, materia y cuántos días faltan. */
+export interface ExamenParaLaFamilia {
+  fecha: string
+  materia: string | null
+  dias: number
+}
+
+/**
+ * El examen más cercano que todavía no pasó, de ese alumno. Sin fecha o con
+ * todas vencidas: nada (no se inventa ni se muestra un examen que ya fue).
+ */
+export function examenParaElInforme(examenes: { fecha: string | null; materia?: string | null }[], ahora: Date): ExamenParaLaFamilia | null {
+  const porVenir = examenes
+    .filter((e): e is { fecha: string; materia?: string | null } => typeof e.fecha === 'string' && /^\d{4}-\d{2}-\d{2}/.test(e.fecha))
+    .map((e) => ({ fecha: e.fecha.slice(0, 10), materia: e.materia ?? null, dias: diasHastaElExamen(ahora, e.fecha) }))
+    .filter((e) => e.dias >= 0)
+    .sort((a, b) => a.dias - b.dias)
+  return porVenir[0] ?? null
 }

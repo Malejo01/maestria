@@ -3031,7 +3031,8 @@ export const INFORME_FAMILIA = {
   copiar: 'Copiar el link',
   copiado: 'Copiado',
   whatsapp: 'Mandarlo por WhatsApp',
-  mensaje: (nombre: string, link: string) => `Hola, te comparto cómo viene ${nombre} con la práctica: ${link}`,
+  mensaje: (nombre: string, link: string) => `Hola, te comparto cómo viene ${nombre} con la práctica. Lo podés abrir y también imprimir o guardar en PDF:
+${link}`,
   activos: 'Links activos',
   sinActivos: 'No hay links activos.',
   venceEl: (fecha: string) => `vence el ${fecha}`,
@@ -3056,6 +3057,12 @@ export const INFORME_FAMILIA = {
     nada: 'Todavía sin datos.',
     proximosPasos: 'Próximos pasos',
     pie: (fecha: string) => `Informe de sólo lectura armado con MaestrIA. Este link vale hasta el ${fecha}.`,
+    /** AO6 · Lo que viene: el examen con los días que faltan. */
+    examen: (fecha: string, materia: string | null, dias: number) =>
+      `${materia ? `Examen de ${materia}` : 'Examen'}: ${fecha} (${dias === 0 ? 'es hoy' : dias === 1 ? 'falta 1 día' : `faltan ${dias} días`}).`,
+    loQueViene: 'Lo que viene',
+    imprimir: 'Descargar en PDF / Imprimir',
+    ayudaImprimir: 'En el cuadro de impresión elegí «Guardar como PDF» para bajarlo.',
     noExiste: 'Este link no existe, venció o el docente lo revocó.',
     noExisteDetalle: 'Pedile al docente uno nuevo.',
   },
