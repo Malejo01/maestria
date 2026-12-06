@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
-import { aplicarEdicion, huellaDePregunta, MAX_GUARDADAS, type CambiosDeLaGuardada } from '@/lib/banco-guardadas'
+import { huellaDePregunta } from '@/lib/banco-huella'
+import { aplicarEdicion, MAX_GUARDADAS, type CambiosDeLaGuardada } from '@/lib/banco-guardadas'
 import type { FilaDelBanco } from '@/lib/banco'
 
 /**
@@ -102,10 +103,16 @@ export async function editarGuardada(docenteId: string, id: number, cambios: Cam
   const [otra] = (await sql`SELECT id FROM banco_guardadas WHERE teacher_id = ${docenteId} AND huella = ${huella} AND id <> ${id} LIMIT 1`) as { id: number }[]
   if (otra) return { ok: false, motivo: 'repetida' }
   const tema = typeof nueva.topicName === 'string' ? nueva.topicName : ''
-  await sql`
-    UPDATE banco_guardadas SET pregunta = ${JSON.stringify(nueva)}::jsonb, huella = ${huella}, tipo = ${String(nueva.type)}, tema = ${tema}, actualizada_el = NOW()
-    WHERE id = ${id} AND teacher_id = ${docenteId}
-  `
+  try {
+    await sql`
+      UPDATE banco_guardadas SET pregunta = ${JSON.stringify(nueva)}::jsonb, huella = ${huella}, tipo = ${String(nueva.type)}, tema = ${tema}, actualizada_el = NOW()
+      WHERE id = ${id} AND teacher_id = ${docenteId}
+    `
+  } catch (e) {
+    // Otra edición u otro guardado ganó la huella entre la consulta y el UPDATE (UNIQUE).
+    if ((e as { code?: string })?.code === '23505') return { ok: false, motivo: 'repetida' }
+    throw e
+  }
   return { ok: true, pregunta: nueva }
 }
 

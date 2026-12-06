@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarEdicion, copiaParaTarea, huellaDePregunta, validarPregunta } from '@/lib/banco-guardadas'
+import { aplicarEdicion, copiaParaTarea, validarPregunta } from '@/lib/banco-guardadas'
+import { huellaDePregunta } from '@/lib/banco-huella'
 import { sumarDelBanco } from '@/lib/banco'
 
 const mc = { type: 'multiple_choice', question: '¿Cuál es par?', options: ['3', '8', '5'], correctAnswer: 1, explanation: 'El 8 es par.', topic: 't1', topicName: 'Pares', id: 'q9' }
@@ -18,9 +19,23 @@ describe('validarPregunta', () => {
   })
 })
 
+describe('tema vacío', () => {
+  it('«Unknown Topic» y «unknown» que rellena quizSchema quedan vacíos', () => {
+    const q = validarPregunta({ type: 'multiple_choice', question: 'x', options: ['a', 'b'], correctAnswer: 0, explanation: '' })!
+    expect(q.topicName).toBe('')
+    expect(q.topic).toBe('')
+  })
+})
+
 describe('huellaDePregunta', () => {
   it('es igual para la misma pregunta reescrita con otras mayúsculas o espacios', () => {
     expect(huellaDePregunta({ ...mc, question: '  ¿CUÁL es par? ' })).toBe(huellaDePregunta(mc))
+  })
+  it('distingue el mismo enunciado con otras opciones o tipo, y enunciados largos que sólo difieren al final', () => {
+    expect(huellaDePregunta({ ...mc, options: ['3', '9', '5'] })).not.toBe(huellaDePregunta(mc))
+    expect(huellaDePregunta({ ...mc, type: 'multiple_response' })).not.toBe(huellaDePregunta(mc))
+    const largo = 'palabra '.repeat(80)
+    expect(huellaDePregunta({ ...mc, question: largo + 'uno' })).not.toBe(huellaDePregunta({ ...mc, question: largo + 'dos' }))
   })
 })
 
@@ -54,6 +69,9 @@ describe('aplicarEdicion', () => {
     const n2 = aplicarEdicion(num, { correcta: 43 })!
     expect(n2.correctAnswer).toBe(43)
     expect(n2).not.toHaveProperty('fraccion')
+    // Editar sólo el enunciado (o mandar el mismo número) no borra la fracción.
+    expect(aplicarEdicion(num, { enunciado: '¿6 por 7?' })).toHaveProperty('fraccion')
+    expect(aplicarEdicion(num, { correcta: 42 })).toHaveProperty('fraccion')
     const sa = validarPregunta({ type: 'short_answer', question: 'Capital', acceptedAnswers: ['Lima'], explanation: '' })!
     expect(aplicarEdicion(sa, { correcta: ['Lima', 'lima'] })).toMatchObject({ acceptedAnswers: ['Lima', 'lima'] })
     expect(aplicarEdicion(sa, { correcta: [] })).toBeNull()

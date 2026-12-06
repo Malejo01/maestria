@@ -7,7 +7,6 @@
  * banco (`copiaParaTarea`) se lleva su propia copia profunda.
  */
 import { quizSchema } from '@/lib/quiz-generation'
-import { contenidoParaComparar, normalizeQuestionText } from '@/lib/question-dedup'
 
 /** Tope del JSON de una pregunta: una consigna larga con su gráfico entra de sobra. */
 export const MAX_BYTES_PREGUNTA = 20_000
@@ -24,12 +23,10 @@ export function validarPregunta(cruda: unknown): Record<string, unknown> | null 
   const { id: _id, ...q } = r.data.questions[0] as Record<string, unknown>
   void _id
   if (typeof q.question !== 'string' || q.question.trim() === '') return null
+  // `quizSchema` rellena «Unknown Topic» / «unknown» cuando falta el tema: acá es un tema vacío.
+  if (typeof q.topicName === 'string' && q.topicName.trim().toLowerCase() === 'unknown topic') q.topicName = ''
+  if (typeof q.topic === 'string' && q.topic.trim().toLowerCase() === 'unknown') q.topic = ''
   return q
-}
-
-/** La firma de la pregunta: dos copias de la misma pregunta tienen la misma huella. */
-export function huellaDePregunta(p: Record<string, unknown>): string {
-  return normalizeQuestionText(contenidoParaComparar(p as never)).slice(0, 400)
 }
 
 export interface CambiosDeLaGuardada {
@@ -77,9 +74,9 @@ export function aplicarEdicion(original: Record<string, unknown>, cambios: Cambi
       q.correctAnswer = c
     } else if (tipo === 'numeric') {
       if (typeof c !== 'number' || !Number.isFinite(c)) return null
+      // La fracción (si había) mandaba sobre el número: se saca sólo si el número cambió.
+      if (q.correctAnswer !== c) delete q.fraccion
       q.correctAnswer = c
-      // La fracción (si había) mandaba sobre el número: se saca para que no lo pise.
-      delete q.fraccion
     } else if (tipo === 'short_answer') {
       if (!Array.isArray(c) || c.length === 0 || c.length > 5 || c.some((x) => typeof x !== 'string' || x.trim() === '')) return null
       q.acceptedAnswers = (c as string[]).map((x) => x.trim())

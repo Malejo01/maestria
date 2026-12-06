@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { pedirJson } from '@/lib/pedir-json'
@@ -18,9 +18,33 @@ export function cambiosDelFormulario(
   if (tipo === 'multiple_choice' || tipo === 'missing_word') return { ...base, opciones: f.opciones, correcta: f.unica }
   if (tipo === 'multiple_response') return { ...base, opciones: f.opciones, correcta: f.varias }
   if (tipo === 'true_false') return { ...base, correcta: f.verdadero }
-  if (tipo === 'numeric') return { ...base, correcta: Number(f.numero.trim().replace(',', '.')) }
+  if (tipo === 'numeric') return { ...base, correcta: numeroDelCampo(f.numero) ?? Number.NaN }
   if (tipo === 'short_answer') return { ...base, correcta: f.aceptadas.split('\n').map((x) => x.trim()).filter(Boolean) }
   return base
+}
+
+/** El número escrito en el campo, o null si está vacío o no es un número. */
+export function numeroDelCampo(texto: string): number | null {
+  if (texto.trim() === '') return null
+  const n = Number(texto.trim().replace(',', '.'))
+  return Number.isFinite(n) ? n : null
+}
+
+const igual = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+/** Deja sólo lo que cambió respecto de la pregunta original (así editar el enunciado no toca la respuesta ni la fracción). */
+export function soloLoQueCambio(cambios: CambiosDeLaGuardada, original: Record<string, unknown>): CambiosDeLaGuardada {
+  const antes: Record<keyof CambiosDeLaGuardada, unknown> = {
+    enunciado: original.question,
+    explicacion: original.explanation ?? '',
+    opciones: original.options,
+    correcta: original.correctAnswers ?? original.acceptedAnswers ?? original.correctAnswer,
+  }
+  const r: Record<string, unknown> = {}
+  for (const k of Object.keys(cambios) as (keyof CambiosDeLaGuardada)[]) {
+    if (!igual(cambios[k], antes[k])) r[k] = cambios[k]
+  }
+  return r as CambiosDeLaGuardada
 }
 
 /**
@@ -47,19 +71,28 @@ export function EditarGuardada({
   const [verdadero, setVerdadero] = useState(pregunta.correctAnswer === true)
   const [numero, setNumero] = useState(String(pregunta.correctAnswer ?? '').replace('.', ','))
   const [aceptadas, setAceptadas] = useState(Array.isArray(pregunta.acceptedAnswers) ? pregunta.acceptedAnswers.map(String).join('\n') : '')
+  const grupo = useId()
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const conOpciones = tipo === 'multiple_choice' || tipo === 'missing_word' || tipo === 'multiple_response'
   const soloTexto = !conOpciones && !['true_false', 'numeric', 'short_answer'].includes(tipo)
 
+  const numeroMalo = tipo === 'numeric' && numeroDelCampo(numero) === null
+
   async function guardar() {
+    if (numeroMalo) return
+    const cambios = soloLoQueCambio(cambiosDelFormulario(tipo, { enunciado, explicacion, opciones, unica, varias, verdadero, numero, aceptadas }), pregunta)
+    if (Object.keys(cambios).length === 0) {
+      onCerrar()
+      return
+    }
     setGuardando(true)
     setError(null)
     const r = await pedirJson(`/api/teacher/banco/guardadas/${id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(cambiosDelFormulario(tipo, { enunciado, explicacion, opciones, unica, varias, verdadero, numero, aceptadas })),
+      body: JSON.stringify(cambios),
     })
     setGuardando(false)
     if ('error' in r) {
@@ -82,6 +115,7 @@ export function EditarGuardada({
 
         {conOpciones && (
           <fieldset className="space-y-2">
+            <legend className="nota mb-1 font-semibold text-texto">{tipo === 'multiple_response' ? T.opcionesVarias : T.opcionesUna}</legend>
             {opciones.map((o, i) => (
               <div key={i} className="flex items-center gap-2">
                 {tipo === 'multiple_response' ? (
@@ -93,7 +127,7 @@ export function EditarGuardada({
                     onChange={(e) => setVarias(e.target.checked ? [...varias, i] : varias.filter((x) => x !== i))}
                   />
                 ) : (
-                  <input type="radio" name="correcta" className="size-5 shrink-0 accent-[var(--accion)]" aria-label={T.esLaCorrecta(i + 1)} checked={unica === i} onChange={() => setUnica(i)} />
+                  <input type="radio" name={`${grupo}-correcta`} className="size-5 shrink-0 accent-[var(--accion)]" aria-label={T.esLaCorrecta(i + 1)} checked={unica === i} onChange={() => setUnica(i)} />
                 )}
                 <input className={CAMPO} aria-label={T.opcion(i + 1)} maxLength={500} value={o} onChange={(e) => setOpciones(opciones.map((x, j) => (j === i ? e.target.value : x)))} />
               </div>
@@ -105,11 +139,11 @@ export function EditarGuardada({
           <fieldset className="cuerpo-s flex gap-4 text-texto">
             <legend className="nota mb-1 font-semibold">{T.respuestaCorrecta}</legend>
             <label className="flex min-h-11 items-center gap-2">
-              <input type="radio" name="vf" className="size-5 accent-[var(--accion)]" checked={verdadero} onChange={() => setVerdadero(true)} />
+              <input type="radio" name={`${grupo}-vf`} className="size-5 accent-[var(--accion)]" checked={verdadero} onChange={() => setVerdadero(true)} />
               {T.verdadero}
             </label>
             <label className="flex min-h-11 items-center gap-2">
-              <input type="radio" name="vf" className="size-5 accent-[var(--accion)]" checked={!verdadero} onChange={() => setVerdadero(false)} />
+              <input type="radio" name={`${grupo}-vf`} className="size-5 accent-[var(--accion)]" checked={!verdadero} onChange={() => setVerdadero(false)} />
               {T.falso}
             </label>
           </fieldset>
@@ -118,14 +152,19 @@ export function EditarGuardada({
         {tipo === 'numeric' && (
           <label className="block space-y-1">
             <span className="nota font-semibold text-texto">{T.respuestaCorrecta}</span>
-            <input className={CAMPO} inputMode="decimal" value={numero} onChange={(e) => setNumero(e.target.value)} />
+            <input className={CAMPO} inputMode="decimal" maxLength={30} aria-invalid={numeroMalo} value={numero} onChange={(e) => setNumero(e.target.value)} />
+            {numeroMalo && (
+              <span className="nota text-flojo" role="alert">
+                {T.numeroInvalido}
+              </span>
+            )}
           </label>
         )}
 
         {tipo === 'short_answer' && (
           <label className="block space-y-1">
             <span className="nota font-semibold text-texto">{T.respuestasAceptadas}</span>
-            <textarea className={CAMPO} rows={3} value={aceptadas} onChange={(e) => setAceptadas(e.target.value)} />
+            <textarea className={CAMPO} rows={3} maxLength={2000} value={aceptadas} onChange={(e) => setAceptadas(e.target.value)} />
           </label>
         )}
 
@@ -140,7 +179,7 @@ export function EditarGuardada({
           {error}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Boton disabled={guardando} onClick={() => void guardar()}>
+          <Boton disabled={guardando || numeroMalo} onClick={() => void guardar()}>
             {guardando ? T.guardando : T.guardar2}
           </Boton>
           <Boton variante="secundario" onClick={onCerrar}>

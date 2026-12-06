@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ListaDelBanco } from './banco-de-preguntas'
-import { cambiosDelFormulario } from './editar-guardada'
+import { cambiosDelFormulario, numeroDelCampo, soloLoQueCambio } from './editar-guardada'
 import { BANCO_GUARDADAS as G } from '@/lib/textos'
 
 const mc = { type: 'multiple_choice', question: '¿Cuál es par?', options: ['3', '8'], correctAnswer: 1, explanation: 'x' }
@@ -58,7 +58,7 @@ describe('el banco con guardadas (AP3)', () => {
     await screen.findByText(G.editada)
     const patch = llamadas.find((l) => l.init?.method === 'PATCH')!
     expect(patch.url).toBe('/api/teacher/banco/guardadas/5')
-    expect(JSON.parse(String(patch.init!.body))).toMatchObject({ enunciado: '¿Cuál es impar?', correcta: 0, opciones: ['3', '8'] })
+    expect(JSON.parse(String(patch.init!.body))).toEqual({ enunciado: '¿Cuál es impar?', correcta: 0 })
   })
 
   it('sacar pide confirmación y borra sólo la guardada', async () => {
@@ -80,5 +80,21 @@ describe('cambiosDelFormulario', () => {
     expect(cambiosDelFormulario('numeric', f)).toMatchObject({ correcta: 4.5 })
     expect(cambiosDelFormulario('short_answer', f)).toMatchObject({ correcta: ['Lima', 'lima'] })
     expect(cambiosDelFormulario('essay', f)).toEqual({ enunciado: 'e', explicacion: 'x' })
+  })
+})
+
+describe('editar: validación numérica y sólo lo que cambió', () => {
+  it('un campo vacío o con letras no es un número', () => {
+    expect(numeroDelCampo('')).toBeNull()
+    expect(numeroDelCampo('  ')).toBeNull()
+    expect(numeroDelCampo('abc')).toBeNull()
+    expect(numeroDelCampo('4,5')).toBe(4.5)
+    expect(numeroDelCampo('0')).toBe(0)
+  })
+  it('sólo se manda lo que cambió: el enunciado solo no toca la respuesta', () => {
+    const original = { type: 'numeric', question: '6x7', correctAnswer: 0.5, explanation: '', fraccion: { numerador: 1, denominador: 2 } }
+    const f = { enunciado: '¿6 por 7?', explicacion: '', opciones: [], unica: 0, varias: [], verdadero: false, numero: '0,5', aceptadas: '' }
+    expect(soloLoQueCambio(cambiosDelFormulario('numeric', f), original)).toEqual({ enunciado: '¿6 por 7?' })
+    expect(soloLoQueCambio(cambiosDelFormulario('numeric', { ...f, enunciado: '6x7', numero: '3' }), original)).toEqual({ correcta: 3 })
   })
 })

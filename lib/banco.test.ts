@@ -28,6 +28,22 @@ const FILAS: FilaDelBanco[] = [
 ]
 const unidades = new Map([[7, unidadesDelPrograma(units)]])
 
+describe('la guardada gana sin ocultar (AP3)', () => {
+  it('guardada sin materia + derivada con materia, filtro por materia: aparece una sola vez, con la materia y el pulgar de la derivada', () => {
+    const p = mc('¿Qué es la oferta?')
+    const filas = [fila(1, 0, p, { valor: 1 }), fila(0, 0, p, { materiaId: null, materia: '', guardadaId: 5 })]
+    const r = armarBanco(filas, unidades, { materiaId: 7, valoracion: 'arriba' })
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({ clave: 'g:5', guardadaId: 5, materiaId: 7, valoracion: 'arriba' })
+  })
+  it('si la guardada no pasa un filtro, la derivada tampoco aparece repetida (no hay doble)', () => {
+    const p = mc('¿Qué es la oferta?')
+    const filas = [fila(1, 0, p), fila(0, 0, p, { guardadaId: 5 })]
+    expect(armarBanco(filas, unidades, { soloGuardadas: true })).toHaveLength(1)
+    expect(armarBanco(filas, unidades)).toHaveLength(1)
+  })
+})
+
 describe('el banco de preguntas (W1)', () => {
   it('una sola vez cada pregunta (la más nueva), con su unidad, tema, tipo y pulgar', () => {
     const banco = armarBanco(FILAS, unidades)
