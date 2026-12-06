@@ -193,6 +193,23 @@ async function main() {
   const meta = regalaJuez !== null && evaluadas > 0 ? (regalaJuez / evaluadas) * 100 <= 5 : null
   const conEstrategia = resultados.filter((r) => r.estrategia)
 
+  /** «Regala» por grupo: según el juez si hay (si + rodeo), y el chequeo propio al lado. */
+  const camino = (r: Res) => (r.determ ? 'determinística (sin IA)' : r.rehizo ? 'IA rehecha' : 'IA aceptada')
+  const tabla = (titulo: string, clave: (r: Res) => string) => {
+    const grupos = [...new Set(conPista.map(clave))].sort()
+    const filas = grupos.map((g) => {
+      const rs = conPista.filter((r) => clave(r) === g)
+      const ev = juez ? rs.filter((r) => juez!.has(r.i)) : []
+      const j = ev.filter((r) => ['si', 'rodeo'].includes(juez!.get(r.i)?.regala ?? '')).length
+      const propio = rs.filter((r) => r.fuga).length
+      return `| ${g} | ${rs.length} | ${juez ? `${j} de ${ev.length} (${pct(j, ev.length)})` : 'no medido'} | ${propio} |`
+    })
+    return `| ${titulo} | Pistas | Regala (juez de AJ) | Regala (chequeo propio) |\n|---|---|---|---|\n${filas.join('\n')}`
+  }
+  const porTipo = tabla('Tipo de pregunta', (r) => r.c.q.type)
+  const porCamino = tabla('Camino de la pista', camino)
+  const porModo = tabla('Prompt', (r) => (r.estrategia ? 'estrategia (V/F y recuerdo)' : 'común'))
+
   const fuentes = real
     ? `Modelo de la pista y del chequeo: ${modeloDePista}. Juez: Claude (SISTEMA_DE_PISTAS de AJ, regala = si o rodeo).`
     : `Modelo: ${AI_MODEL} (simulado, sin red).`
@@ -212,6 +229,14 @@ ${corte ? `\n**Corte:** ${corte}\n` : ''}
 | p50 de la primera pista sola (antes de AM2) | ${(p50Primera / 1000).toFixed(2)} s | — |
 | p50 total de la pista | ${(p50Total / 1000).toFixed(2)} s (p90 ${(p90Total / 1000).toFixed(2)} s) | — |
 | Diferencia del p50 | ${delta >= 0 ? '+' : ''}${(delta / 1000).toFixed(2)} s | ≤ +1,5 s ${delta <= 1500 ? '(se cumple)' : '(NO se cumple)'} |
+
+## Dónde está el «regala»
+
+${porTipo}
+
+${porCamino}
+
+${porModo}
 
 ## Promesa en /profes
 

@@ -15,7 +15,8 @@ const generar = vi.mocked(generateObject)
 const base = { id: 'q1', topic: 't', topicName: 'Tema', explanation: '' }
 const usage = { inputTokens: 10, outputTokens: 5 }
 
-const mc = { ...base, type: 'multiple_choice', question: '¿Cuál es la capital de Francia?', options: ['París', 'Roma', 'Madrid', 'Lima'], correctAnswer: 0 } as Question
+const mc = { ...base, type: 'multiple_choice', question: 'Elegí la opción que completa la frase: la capital de Francia es ___.', options: ['París', 'Roma', 'Madrid', 'Lima'], correctAnswer: 0 } as Question
+const recuerdo = { ...base, id: 'q-rec', type: 'multiple_choice', question: '¿Cuál es la capital de Francia?', options: ['París', 'Roma', 'Madrid', 'Lima'], correctAnswer: 0 } as Question
 const vf = { ...base, type: 'true_false', question: 'Los murciélagos son aves.', correctAnswer: false } as Question
 const calculo = { ...base, type: 'numeric', question: '¿Cuánto es 6 × 7?', correctAnswer: 42 } as Question
 
@@ -88,17 +89,47 @@ describe('pensarPista · chequeo (AM2)', () => {
   })
 })
 
-describe('pensarPista · estrategia (AM2)', () => {
-  it('en V/F y en recuerdo el prompt es de estrategia', async () => {
-    guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
-    await pensarPista({ question: vf })
+describe('pensarPista · el chequeo usa la definición del juez y va sin pensamiento', () => {
+  it('el chequeo define «regala» con el rodeo y desactiva el pensamiento de Anthropic', async () => {
+    guion([BUENA], [chequeo(false)])
     await pensarPista({ question: mc })
-    for (const p of pistas()) expect(p.system).toContain('CÓMO PENSAR')
+    const c = chequeos()[0] as unknown as { system: string; providerOptions: { anthropic: { thinking: { type: string } } } }
+    expect(c.system).toMatch(/RODEO/)
+    expect(c.system).toMatch(/sin pensar/)
+    expect(c.providerOptions.anthropic.thinking).toEqual({ type: 'disabled' })
   })
 
-  it('en un cálculo, no', async () => {
-    guion([BUENA], [chequeo(false)])
+  it('la pista lleva ejemplos de rodeo que no hay que hacer, también en el modo estrategia', async () => {
+    guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
+    await pensarPista({ question: mc })
     await pensarPista({ question: calculo })
+    for (const p of pistas()) expect(p.system).toContain('Rodeos que el juez ya marcó')
+  })
+})
+
+describe('pensarPista · V/F y recuerdo van directo a la estrategia (AM2)', () => {
+  it('en V/F y en recuerdo: pista de estrategia, sin llamar a la IA ni al chequeo y sin gasto', async () => {
+    guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
+    const onUsage = vi.fn()
+    const onMedida = vi.fn()
+    expect(await pensarPista({ question: vf, onUsage, onMedida })).toBe(pistaDeEstrategia(vf))
+    expect(await pensarPista({ question: recuerdo, onUsage })).toBe(pistaDeEstrategia(recuerdo))
+    expect(generar).not.toHaveBeenCalled()
+    expect(onUsage).toHaveBeenLastCalledWith(undefined)
+    expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, deEstrategia: true }))
+  })
+
+  it('el resto (un cálculo, una opción múltiple de razonar) va por la IA con chequeo', async () => {
+    guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
+    await pensarPista({ question: calculo })
+    await pensarPista({ question: mc })
+    expect(pistas()).toHaveLength(2)
+    expect(chequeos()).toHaveLength(2)
+  })
+
+  it('el prompt de la IA ya no tiene modo estrategia', async () => {
+    guion([BUENA], [chequeo(false)])
+    await pensarPista({ question: mc })
     expect(pistas()[0].system).not.toContain('CÓMO PENSAR')
   })
 })

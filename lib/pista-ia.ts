@@ -12,8 +12,8 @@ import type { Question } from '@/lib/types'
  * Ronda X · X1 — Pensar la pista con la IA. La usan la ruta y los scripts de scripts/qa.
  *
  * AM2: la pista llega entera (no se muestra en streaming) porque se chequea antes.
- *  1. En V/F y en opción múltiple de puro recuerdo (`esDePuroRecuerdo`) el prompt es de estrategia:
- *     enseña cómo pensar, no da contenido.
+ *  1. En V/F y en preguntas de puro recuerdo (`esDePuroRecuerdo`) va DIRECTO la pista de estrategia fija
+ *     (`pistaDeEstrategia`): sin IA, sin chequeo y sin gasto. Enseña cómo pensar, no da contenido.
  *  2. Lo pensado pasa por el chequeo local (`pistaRevelaLaRespuesta`) y por el de Haiku
  *     (`{ regala, motivo }`, tope de 2 s). Si regala se rehace UNA vez, pasándole el motivo.
  *  3. Si vuelve a regalar, o el chequeo falla o tarda más de 2 s, va la pista de estrategia
@@ -28,8 +28,28 @@ export const MARCA_REINTENTO = 'La pista anterior no servía'
 export const TOPE_CHEQUEO_MS = 2000
 const OPCIONES = { google: { thinkingConfig: { thinkingBudget: 0 } } }
 
-const MODO_ESTRATEGIA = `
-ESTA PREGUNTA ES DE PURO RECUERDO (verdadero/falso o un dato de memoria). Acá la pista NO da contenido: ni un dato del tema, ni un rasgo de la respuesta, ni una descripción. Enseña CÓMO PENSAR: una técnica que sirva para cualquier pregunta parecida. Por ejemplo: fijarse si la frase generaliza (todo, siempre, nunca) y buscar un caso que la confirme o la contradiga, sin inclinarse a verdadero ni a falso, descartar primero las opciones que se sabe que no van, buscar la que no encaja con el resto, preguntarse en qué tema lo vio. Una o dos oraciones.`
+const OPCIONES_CHEQUEO = { ...OPCIONES, anthropic: { thinking: { type: 'disabled' as const } } }
+
+/**
+ * La definición de «regala» del chequeo. Es la del juez de AJ (`SISTEMA_DE_PISTAS` en
+ * scripts/qa/evaluar-con-claude.ts, que no se puede importar desde lib/): regala = «si» (dice la respuesta o su
+ * traducción, sinónimo, etimología o nombre en otro idioma) o «rodeo» (no la dice pero la identifica sin pensar).
+ * Si cambia el juez, cambiá esta copia.
+ */
+export const DEFINICION_DE_REGALAR = `Sos un revisor pedagógico estricto de pistas que una app le muestra a un alumno ANTES de que responda. Te paso la pregunta, la respuesta correcta (sólo para que juzgues; el alumno no la ve) y la pista. Decidís si la pista REGALA, con el mismo criterio que el juez de calidad:
+- regala "si": dice la respuesta, o su traducción, sinónimo, etimología o nombre en otro idioma.
+- regala por RODEO: no la dice, pero la identifica sin pensar. Es rodeo: una descripción que la señala sola; un dato que, con la pregunta, deja una única respuesta; señalar una opción por letra, posición o parecido, o descartando las otras; reducir el problema a UNA operación o paso cuyo resultado es la respuesta; en verdadero/falso, afirmar o inclinar hacia verdadero o falso.
+- NO regala: orienta el método (una técnica para pensar, una pregunta guía general) y el alumno todavía tiene que razonar.
+Sé estricto con el rodeo: preguntate si un alumno que no sabe nada de la respuesta, leyendo sólo la pista y la pregunta, podría contestar sin pensar. Si sí, regala es true. Respondé con regala (true/false) y un motivo de una oración, en castellano rioplatense.`
+
+/** Rodeos reales que el juez marcó en la medición de AM2: lo que NO hay que escribir. */
+const EJEMPLOS_DE_RODEO = `
+Rodeos que el juez ya marcó como regalo (no los repitas):
+- Pregunta sobre qué documento contiene las leyes fundamentales. Mala: «Pensá en el documento más importante que organiza cómo se gobierna el país.» (describe la respuesta con un rasgo que la identifica sola).
+- Pregunta «¿Qué fuerza hace falta para acelerar 5 kg a 3 m/s²?». Mala: «Preguntate qué operación entre masa y aceleración te da la fuerza.» (reduce el problema a una sola operación).
+- Pregunta de qué tipo de texto busca convencer. Mala: «Pensá en qué tipo de texto sostiene una tesis y la defiende con razones.» (la definición de la respuesta, y el alumno sólo la une con la opción).
+Una pista que sirve habla del método (cómo atacar la pregunta), no de qué es la respuesta.
+`
 
 export interface MedidaDePista {
   /** Lo que tarda la primera pista, sin chequeo: lo que costaba antes de AM2. */
@@ -58,8 +78,9 @@ async function chequear(
       temperature: 0,
       maxOutputTokens: 200,
       abortSignal: control.signal,
-      providerOptions: OPCIONES,
-      system: `Sos un revisor de pistas escolares. Decidís si una pista REGALA la respuesta. Regala si: nombra la respuesta o un sinónimo, traducción o equivalente; la describe con un rasgo que la identifica sola; señala una opción (por texto, letra, posición o descartando las otras); da un dato que junto con la pregunta deja una única respuesta posible; da el resultado de un paso que ya es la respuesta; o en verdadero/falso afirma si es verdadera o falsa. NO regala si sólo orienta el método: una técnica para pensar, una pregunta guía general, el concepto sin identificar la respuesta. Respondé con regala (true/false) y un motivo de una oración, en castellano rioplatense.`,
+      // Sin pensamiento, explícito: gana sobre el esfuerzo del uso y deja el chequeo dentro de los 2 s.
+      providerOptions: OPCIONES_CHEQUEO,
+      system: DEFINICION_DE_REGALAR,
       prompt: `PREGUNTA: ${q.question}${opcionesEnTexto(q)}\nRESPUESTA CORRECTA: ${laRespuesta(q)}\nPISTA: ${pista}`,
     })
     // Si el modelo ignora la señal, igual no se espera de más.
@@ -110,6 +131,12 @@ export async function pensarPista(params: {
   const q = params.question
   const edu = getEducationContext(params.nivel, params.grado, params.materia || 'la materia')
   const deEstrategia = esDePuroRecuerdo(q)
+  // V/F y recuerdo: pista de estrategia fija, sin IA, sin chequeo y sin gasto (la IA con chequeo regalaba más).
+  if (deEstrategia) {
+    params.onMedida?.({ primeraPistaMs: 0, totalMs: 0, rehizo: false, deterministica: true, chequeoFallo: false, deEstrategia: true })
+    params.onUsage?.(undefined)
+    return pistaDeEstrategia(q)
+  }
   /** `motivo`: por qué no servía la anterior; si viene, es el reintento. */
   const pedir = (motivo?: string) =>
     generateObject({
@@ -137,7 +164,7 @@ Ejemplos (otra materia, sólo para que entiendas el criterio):
 - Pregunta «¿Quién escribió el Martín Fierro?». Mala: «Su apellido empieza con H, como el de un famoso gaucho.» Buena: «Pensá en el género gauchesco y en qué autor argentino del siglo XIX lo hizo famoso.»
 - Pregunta «¿Qué gas necesitan las plantas para la fotosíntesis?». Mala: «Es el que exhalamos y su fórmula tiene un carbono.» Buena: «Recordá qué entra por las hojas y qué sale como oxígeno.»
 ${edu.registroLinguistico}
-${deEstrategia ? MODO_ESTRATEGIA : ''}
+${EJEMPLOS_DE_RODEO}
 ${NOTACION_DEL_ALUMNO}`,
       prompt: `PREGUNTA: ${q.question}${opcionesEnTexto(q)}
 
@@ -163,7 +190,7 @@ Escribí la pista.`,
     }
 
     const inicio = Date.now()
-    const medida: MedidaDePista = { primeraPistaMs: 0, totalMs: 0, rehizo: false, deterministica: false, chequeoFallo: false, deEstrategia }
+    const medida: MedidaDePista = { primeraPistaMs: 0, totalMs: 0, rehizo: false, deterministica: false, chequeoFallo: false, deEstrategia: false }
     const terminar = (pista: string, deterministica = false) => {
       medida.deterministica = deterministica
       medida.totalMs = Date.now() - inicio

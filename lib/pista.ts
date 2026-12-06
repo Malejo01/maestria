@@ -326,8 +326,15 @@ export function esDePuroRecuerdo(q: Question): boolean {
   return SENAL_DE_RECUERDO.test(enunciado)
 }
 
-/** AM2: la pista de estrategia determinística (sin IA), según el tipo de pregunta. */
-export function pistaDeEstrategia(q: Question): string {
+/** Número estable a partir de un texto (para elegir una variante sin azar). */
+function hashEstable(texto: string): number {
+  let h = 0
+  for (let i = 0; i < texto.length; i++) h = (h * 31 + texto.charCodeAt(i)) >>> 0
+  return h
+}
+
+/** Las variantes de estrategia de un tipo de pregunta. */
+function variantesDeEstrategia(q: Question): readonly string[] {
   switch (q.type) {
     case 'true_false':
       return PISTA.estrategia.true_false
@@ -342,3 +349,14 @@ export function pistaDeEstrategia(q: Question): string {
       return PISTA.estrategia.otros
   }
 }
+
+/**
+ * AM2: la pista de estrategia determinística (sin IA), según el tipo de pregunta. Con varias variantes por
+ * tipo, la elige el id de la pregunta (o su enunciado si no tiene): la misma pregunta siempre da la misma pista,
+ * y preguntas distintas no repiten siempre lo mismo.
+ */
+export function pistaDeEstrategia(q: Question): string {
+  const variantes = variantesDeEstrategia(q)
+  return variantes[hashEstable(q.id || q.question) % variantes.length]
+}
+

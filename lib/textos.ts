@@ -3113,16 +3113,27 @@ export const PISTA = {
    * (dos veces) o no llegó a tiempo. Enseña cómo pensar, no da contenido.
    */
   estrategia: {
-    true_false:
+    // Varias variantes por tipo: se elige una por el id de la pregunta (`pistaDeEstrategia`).
+    true_false: [
       'Fijate si la frase generaliza (todo, siempre, nunca) y buscá un caso que la confirme o la contradiga.',
-    multiple_choice:
-      'Descartá primero las opciones que sabés que no van y después comparás las que quedan con lo que pide el enunciado. ¿En qué tema lo viste?',
-    numeric:
+      'Releé la frase despacio y separala en partes: ¿podés comprobar cada una por su lado? Basta con que una falle para que cambie todo.',
+      'Antes de decidir, preguntate si se te ocurre un ejemplo concreto que encaje con la frase y otro que no. ¿Qué te dicen los dos?',
+    ],
+    multiple_choice: [
+      'Descartá primero las opciones que sabés que no van y después comparás las que quedan con lo que pide el enunciado.',
+      'Releé qué te pide exactamente el enunciado y probá cada opción contra eso, una por una, sin quedarte con la primera que suena bien. ¿En qué tema lo viste?',
+      'Buscá lo que te genera dudas y preguntate por qué. Si podés, explicá con tus palabras qué es lo que se pregunta antes de mirar las opciones.',
+    ],
+    numeric: [
       'Anotá qué datos te dan y qué te piden, y recién después elegí la operación. Cuando tengas el resultado, fijate si tiene sentido para el problema.',
-    short_answer:
+    ],
+    short_answer: [
       'Pensá en qué tema lo viste y con qué otros conceptos se relacionaba. Probá escribir con tus palabras lo que recordás antes de responder.',
-    otros:
+      'Releé el enunciado y marcá qué tipo de dato te piden (un nombre, un término, un lugar). Después buscá en tu memoria dónde te lo cruzaste: ¿en qué tema lo viste?',
+    ],
+    otros: [
       'Releé el enunciado despacio y marcá qué te piden exactamente. ¿En qué tema viste algo parecido?',
+    ],
   },
 } as const
 
