@@ -1350,6 +1350,11 @@ export const MIS_GRUPOS = {
 
 /** M6: el botón de reportar y el buzón. */
 export const REPORTAR = {
+  /** AM6: la píldora de la primera vez y la etiqueta que se despliega después. */
+  pildora: '¿Algo no anduvo? Contanos acá',
+  etiqueta: 'Reportar problema',
+  abrir: 'Reportar un problema',
+  cerrar: 'Cerrar el formulario de reporte',
   sobreLaPregunta: (n: number, cuestionario?: string) =>
     cuestionario ? `Sobre la pregunta ${n} de «${cuestionario}»` : `Sobre la pregunta ${n} de este cuestionario`,
 } as const
