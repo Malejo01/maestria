@@ -776,8 +776,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         rol={userProfile?.role === 'DOCENTE' ? 'docente' : 'alumno'}
         area={areaDeLaMateria}
         isLoading={isLoading}
-        title="Empezar cuestionario"
-        description="Elegí la cantidad de preguntas y el tipo de cuestionario."
+        title="Generar cuestionario"
+        description="Elegí cuántas preguntas querés y sobre qué."
         questionCountValue={questionCountValue}
         onQuestionCountValueChange={setQuestionCountValue}
         onDecreaseQuestionCount={() => adjustQuestionCount(-1)}
