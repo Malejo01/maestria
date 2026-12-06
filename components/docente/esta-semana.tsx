@@ -25,12 +25,15 @@ export function EstaSemana({
   refrescarCon,
   lectura,
   sinExamenes = false,
+  sinAgregar = false,
 }: {
   refrescarCon?: unknown
   /** AG3 · La lectura ya hecha por el inicio del docente: no se vuelve a pedir. */
   lectura?: LecturaDeLaSemana
   /** AG3 · Los exámenes que se acercan ya están arriba, en «Para hoy». */
   sinExamenes?: boolean
+  /** AQ2 · En «Hoy» el acceso grande «Agregar alumno» ya está arriba: sin segundo botón igual. */
+  sinAgregar?: boolean
 }) {
   const propia = useEstaSemana(refrescarCon, !lectura)
   const { datos, fallo, leer } = lectura ?? propia
@@ -80,9 +83,11 @@ export function EstaSemana({
         titulo={T.titulo}
         detalle={T.vacio.detalle}
         accion={
-          <Boton asChild>
-            <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1">{T.vacio.agregar}</Link>
-          </Boton>
+          sinAgregar ? undefined : (
+            <Boton asChild>
+              <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1">{T.vacio.agregar}</Link>
+            </Boton>
+          )
         }
       />
     )

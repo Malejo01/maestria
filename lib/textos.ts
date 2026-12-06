@@ -679,6 +679,9 @@ export const FICHA_ALUMNO = {
     aciertos: (correctas: number, calificadas: number) => `${correctas} de ${calificadas} bien`,
     porcentaje: (p: number) => `${p} %`,
     grafico: 'Aciertos por tema',
+    /** AQ2 · En el celular la lista se pliega después de los primeros temas. */
+    verTodos: (n: number) => `Ver los ${n} temas`,
+    verMenos: 'Ver menos temas',
   },
   errores: {
     titulo: 'Errores que se le repiten',
@@ -892,7 +895,7 @@ export const WIZARD_TEMARIO = {
   nivel: {
     etiqueta: 'Nivel educativo',
     anio: 'Año / grado',
-    buscandoAnios: (nivel: string) => `Buscando años de ${nivel}...`,
+    buscandoAnios: (nivel: string) => `Buscando años de ${nivel}…`,
     sinAnios:
       'No hay años cargados en el plan oficial para este nivel. Escribilo a mano y después armá el temario con tus propios temas.',
     escribirlo: 'O escribilo si no está en la lista',
@@ -908,8 +911,8 @@ export const WIZARD_TEMARIO = {
   },
   plan: {
     titulo: 'Elegir del plan oficial de la provincia',
-    buscar: 'Buscar tema...',
-    cargando: 'Cargando temas...',
+    buscar: 'Buscar tema…',
+    cargando: 'Cargando temas…',
     sinResultados: 'No se encontraron temas para esa búsqueda.',
     sinMaterias: (nivel: string, grado: string) =>
       `No hay materias cargadas para ${nivel} · ${grado}. Podés armar el temario con tus propios temas en "Agregar temas personalizados" o importarlo desde un archivo.`,
@@ -940,7 +943,7 @@ export const WIZARD_TEMARIO = {
     quitar: (tema: string) => `Quitar ${tema}`,
     caenAca: 'Los temas que agregues caen en esta unidad.',
     sinTemas: 'Sin temas.',
-    curriculo: 'Currículum',
+    curriculo: 'Plan oficial',
     propio: 'Propio',
   },
   comoDas: {
@@ -983,6 +986,8 @@ export const WIZARD_TEMARIO = {
     errorGenerico: 'No se pudo guardar la materia',
     actualizada: 'Materia actualizada',
     creada: 'Materia creada',
+    /** AQ2 · Corto: el aviso no tiene que tapar lo que viene (en el celular va sobre la barra, no sobre los botones de arriba). */
+    creadaDetalle: (materia: string, unidades: string) => `${materia} · ${unidades}. Ya podés armar tareas.`,
   },
 } as const
 
@@ -1645,6 +1650,8 @@ export const PAGINA_DEL_GRUPO = {
     tareas: (n: number) => `Tareas (${n})`,
     temas: (n: number) => `Temas (${n})`,
     diagnosticos: (n: number) => `Diagnósticos (${n})`,
+    /** AQ2 · Los temas que el grupo puede practicar; sin cantidad: lo que importa está adentro. */
+    practica: () => 'Práctica',
   },
   resumen: {
     alumnos: 'alumnos',
@@ -3758,12 +3765,10 @@ export const PRACTICA_TEMAS = {
       'Temas que abrís para que practiquen sin nota. Practican las veces que quieran, con preguntas nuevas cada vez. Los invitados pueden hacer hasta 3 por día.',
     todos: (temas: number) => (temas === 1 ? 'Abriste el único tema del temario para practicar.' : `Abriste todo el temario para practicar (${temas} temas).`),
     algunos: (abiertos: number, total: number) => `Abriste ${abiertos} de ${total} temas para practicar.`,
-    elegir: 'Elegir temas',
-    elegirOtros: 'Cambiar los temas',
     marcarUnidad: (nombre: string) => `Todos los temas de ${nombre}`,
     todoElTemario: 'Todo el temario',
-    guardar: 'Guardar temas',
-    cancelar: 'Cancelar',
+    /** AQ2 · Al lado de cada tema, en la pestaña «Práctica» del grupo. */
+    ejerciciosEstaSemana: (n: number) => (n === 0 ? 'Sin ejercicios esta semana' : n === 1 ? '1 ejercicio esta semana' : `${n} ejercicios esta semana`),
     guardado: 'Listo, esos temas quedan abiertos para practicar.',
     guardadoTodo: 'Listo, todo el temario queda abierto para practicar.',
     sinElegir: 'Elegí al menos un tema, o tocá «Todo el temario».',
@@ -3851,6 +3856,9 @@ export const REPORTE_DOS = {
   /** «Esta semana»: dos líneas cortas por alumno, una por población. */
   semana: {
     tareas: (nota: string) => `Tareas de esta semana: nota ${nota}`,
+    /** AQ2 · «Tareas de esta semana: 1 de 2 entregadas, nota 8,0» (la nota, sólo si hay). */
+    tareasEntregadas: (entregadas: number, asignadas: number, nota: string | null) =>
+      `Tareas de esta semana: ${entregadas} de ${asignadas} ${asignadas === 1 ? 'entregada' : 'entregadas'}${nota ? `, nota ${nota}` : ''}`,
     practica: (n: number) => `Práctica: ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'} esta semana`,
   },
   tareas: {

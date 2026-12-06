@@ -38,7 +38,26 @@ describe('AK1 · la válvula de la 056', () => {
 
   it('con la columna: el temario y lo abierto', async () => {
     base({ columna: true, filas: [{ units, practica_temas: ['t1'] }] })
-    expect(await temasDeLaPracticaDelGrupo(4)).toEqual({ disponible: true, unidades: units, abiertos: ['t1'] })
+    expect(await temasDeLaPracticaDelGrupo(4)).toEqual({ disponible: true, unidades: units, abiertos: ['t1'], ejercicios: {} })
+  })
+})
+
+describe('AQ2 · ejercicios de la semana por tema', () => {
+  it('se emparejan por nombre y, si la lectura falla, el resto sigue igual', async () => {
+    sqlMock.mockImplementation(async (strings: TemplateStringsArray) => {
+      const t = consulta(strings)
+      if (t.includes('information_schema.columns')) return [{ existe: true }]
+      if (t.includes('quiz_answers')) return [{ topic_name: 'suma', total: 6 }, { topic_name: 'Tema viejo', total: 2 }]
+      return [{ units, practica_temas: null }]
+    })
+    expect((await temasDeLaPracticaDelGrupo(4))?.ejercicios).toEqual({ t1: 6 })
+    sqlMock.mockImplementation(async (strings: TemplateStringsArray) => {
+      const t = consulta(strings)
+      if (t.includes('information_schema.columns')) return [{ existe: true }]
+      if (t.includes('quiz_answers')) throw new Error('x')
+      return [{ units, practica_temas: null }]
+    })
+    expect(await temasDeLaPracticaDelGrupo(4)).toEqual({ disponible: true, unidades: units, abiertos: null, ejercicios: {} })
   })
 })
 

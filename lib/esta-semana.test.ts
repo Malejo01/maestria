@@ -33,6 +33,27 @@ describe('resumenDeLaSemana (AB5)', () => {
     expect(renglonDelAlumno(r.filas[0])).toBe('Ana: no practicó.')
   })
 
+  it('AQ2 · quien todavía no entró no «dejó de practicar»: el titular y el renglón lo dicen', () => {
+    const uno = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true })])
+    expect(uno.frase).toBe('Tu alumno todavía no entró. ¿Le reenviás el link?')
+    expect(renglonDelAlumno(uno.filas[0])).toBe('Ana: todavía no entró.')
+    const varios = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true }), alumno('Beto', { todaviaNoEntro: true })])
+    expect(varios.frase).toBe('Tus 2 alumnos todavía no entraron. ¿Les reenviás el link?')
+    // Uno entró y no practicó: sigue siendo «nadie practicó».
+    const mezcla = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true }), alumno('Beto')])
+    expect(mezcla.frase).toBe('Nadie practicó todavía. ¿Les reenviás el link?')
+  })
+
+  it('AQ2 · «Tareas: 1 de 2 entregadas», con o sin nota; sin entregas no hay línea', () => {
+    const conNota = resumenDeLaSemana([alumno('Ana', { intentos: 1, notaDeTareas: 8, tareasAsignadas: 2, tareasEntregadas: 1 })]).filas[0]
+    expect(partesDelAlumno(conNota)).toEqual(['Tareas de esta semana: 1 de 2 entregadas, nota 8,0'])
+    expect(renglonDelAlumno(conNota)).toBe('Ana: Tareas de esta semana: 1 de 2 entregadas, nota 8,0.')
+    const sinNota = resumenDeLaSemana([alumno('Beto', { intentos: 1, tareasAsignadas: 1, tareasEntregadas: 1 })]).filas[0]
+    expect(partesDelAlumno(sinNota)).toEqual(['Tareas de esta semana: 1 de 1 entregada'])
+    const ninguna = resumenDeLaSemana([alumno('Caro', { tareasAsignadas: 2, tareasEntregadas: 0 })]).filas[0]
+    expect(partesDelAlumno(ninguna)).toEqual([])
+  })
+
   it('un tema largo se corta sin dejar «….»', () => {
     const largo = 'Media aritmética, mediana y moda en datos agrupados y no agrupados con tablas de frecuencia'
     expect(temaParaFrase(largo).endsWith('…')).toBe(true)

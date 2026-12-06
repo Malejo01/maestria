@@ -4,14 +4,19 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { Caparazon } from './caparazon'
 import { NAVEGACION } from '@/lib/textos'
 
+const ruta = vi.hoisted(() => ({ pathname: '/aulas', consulta: '' }))
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/aulas',
-  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => ruta.pathname,
+  useSearchParams: () => new URLSearchParams(ruta.consulta),
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }))
 vi.mock('next-auth/react', () => ({ signIn: vi.fn(), signOut: vi.fn(), useSession: () => ({ data: null, status: 'unauthenticated' }) }))
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  ruta.pathname = '/aulas'
+  ruta.consulta = ''
+})
 
 describe('Caparazon — «Saltar al contenido» (AG)', () => {
   it('es lo primero que se enfoca y lleva al contenido principal', () => {
@@ -27,5 +32,23 @@ describe('Caparazon — «Saltar al contenido» (AG)', () => {
     const principal = document.getElementById('contenido')
     expect(principal?.tagName).toBe('MAIN')
     expect(principal?.contains(screen.getByText('contenido'))).toBe(true)
+  })
+})
+
+describe('Caparazon — un solo «Agregar alumno» por pantalla (AQ2)', () => {
+  const docente = { nombre: 'Mónica', email: null, rol: 'DOCENTE' as const, esInvitado: false, esAdmin: false, modalidad: 'particular' as const }
+  const botonDeLaBarra = () => document.querySelector('header a[data-recorrido="alumno"]') as HTMLElement
+
+  it('en «Hoy», a 390 px el «+ Alumno» de la barra se oculta: ya están los accesos grandes', () => {
+    ruta.pathname = '/teacher'
+    render(<Caparazon quien={docente}><p>x</p></Caparazon>)
+    expect(botonDeLaBarra().className).toContain('max-sm:hidden')
+  })
+
+  it('en las otras secciones sigue a mano', () => {
+    ruta.pathname = '/teacher'
+    ruta.consulta = 'seccion=tareas'
+    render(<Caparazon quien={docente}><p>x</p></Caparazon>)
+    expect(botonDeLaBarra().className).not.toContain('max-sm:hidden')
   })
 })
