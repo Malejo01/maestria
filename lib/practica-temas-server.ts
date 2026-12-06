@@ -6,7 +6,7 @@
  * (`tieneLa056()` en falso) y nunca se nombra la columna. Nada rompe sin la migración.
  */
 import { sql } from '@/lib/db'
-import { abiertosDeLaColumna, abiertosVivos, validarTemasElegidos } from '@/lib/practica-temas'
+import { abiertosDeLaColumna, abiertosVivos, ejerciciosPorTema, validarTemasElegidos } from '@/lib/practica-temas'
 
 type Fila = Record<string, unknown>
 
@@ -34,6 +34,8 @@ export interface TemasDeLaPracticaDelGrupo {
   unidades: { id: string; name: string; topics: { id: string; name: string }[] }[]
   /** Ids abiertos; null = todo el temario. */
   abiertos: string[] | null
+  /** AQ2 · Ejercicios de práctica de los últimos 7 días por id de tema. Sin dato, vacío. */
+  ejercicios: Record<string, number>
 }
 
 const unidadesDe = (valor: unknown): TemasDeLaPracticaDelGrupo['unidades'] =>
@@ -44,6 +46,24 @@ const unidadesDe = (valor: unknown): TemasDeLaPracticaDelGrupo['unidades'] =>
       .filter((t) => typeof t?.id === 'string' && t.id && typeof t?.name === 'string')
       .map((t) => ({ id: String(t.id), name: String(t.name) })),
   }))
+
+/** AQ2 · La práctica (sin tarea) de los últimos 7 días por tema. Si la lectura falla, sin contadores: nada más cambia. */
+async function ejerciciosDeLaSemana(classroomId: number, unidades: TemasDeLaPracticaDelGrupo['unidades']): Promise<Record<string, number>> {
+  try {
+    const filas = (await sql`
+      SELECT qa.topic_name, COUNT(*)::int AS total
+      FROM quiz_answers qa
+      JOIN quiz_attempts att ON att.id = qa.quiz_attempt_id
+      WHERE att.classroom_id = ${classroomId}
+        AND att.assignment_id IS NULL
+        AND att.completed_at >= NOW() - INTERVAL '7 days'
+      GROUP BY qa.topic_name
+    `) as Fila[]
+    return ejerciciosPorTema(unidades, filas)
+  } catch {
+    return {}
+  }
+}
 
 /** El temario del grupo y lo que está abierto. El llamador ya verificó que el grupo es del docente. */
 export async function temasDeLaPracticaDelGrupo(classroomId: number): Promise<TemasDeLaPracticaDelGrupo | null> {
@@ -56,10 +76,12 @@ export async function temasDeLaPracticaDelGrupo(classroomId: number): Promise<Te
     LIMIT 1
   `) as Fila[]
   if (!filas[0]) return null
+  const unidades = unidadesDe(filas[0].units)
   return {
     disponible,
-    unidades: unidadesDe(filas[0].units),
-    abiertos: disponible ? abiertosVivos(unidadesDe(filas[0].units), abiertosDeLaColumna(filas[0].practica_temas)) : null,
+    unidades,
+    abiertos: disponible ? abiertosVivos(unidades, abiertosDeLaColumna(filas[0].practica_temas)) : null,
+    ejercicios: disponible ? await ejerciciosDeLaSemana(classroomId, unidades) : {},
   }
 }
 

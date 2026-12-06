@@ -95,3 +95,40 @@ export function temasPedidosAbiertos(pedidos: TemaDeUnidad[] | null | undefined,
   if (!Array.isArray(pedidos) || pedidos.length === 0) return false
   return pedidos.every((t) => abiertos.includes(texto(t?.id)))
 }
+
+const clave = (nombre: string) =>
+  nombre
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+
+/**
+ * AQ2 · Cuántos ejercicios de práctica hizo el grupo esta semana en cada tema
+ * del temario. Las respuestas guardan el tema por nombre, no por id: se
+ * emparejan por nombre (sin tildes ni mayúsculas). Un tema sin respuestas no
+ * aparece (0); una respuesta de un tema que ya no está en el programa se descarta.
+ */
+export function ejerciciosPorTema(
+  unidades: UnidadDelTemario[] | null | undefined,
+  filas: readonly { topic_name?: unknown; total?: unknown }[],
+): Record<string, number> {
+  const idsPorNombre = new Map<string, string>()
+  for (const unidad of Array.isArray(unidades) ? unidades : []) {
+    for (const tema of Array.isArray(unidad?.topics) ? unidad.topics : []) {
+      const id = texto(tema?.id)
+      const nombre = texto(tema?.name)
+      if (id && nombre && !idsPorNombre.has(clave(nombre))) idsPorNombre.set(clave(nombre), id)
+    }
+  }
+  const cuentas: Record<string, number> = {}
+  for (const fila of filas) {
+    if (typeof fila?.topic_name !== 'string') continue
+    const id = idsPorNombre.get(clave(fila.topic_name))
+    const total = Number(fila.total)
+    if (!id || !Number.isFinite(total) || total <= 0) continue
+    cuentas[id] = (cuentas[id] ?? 0) + total
+  }
+  return cuentas
+}

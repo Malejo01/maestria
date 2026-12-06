@@ -191,7 +191,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
             {/* Mientras no hay alumnos lo que hace falta es cargar el temario; después, cómo seguir a los alumnos. */}
             <ComoFunciona guia={(lecturaDeLaSemana.datos?.resumen.total ?? 0) === 0 ? 'cargar-el-programa' : 'grupos-y-alumnos'} />
           </div>
-          <EstaSemana lectura={lecturaDeLaSemana} sinExamenes />
+          <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar />
           <Recomendar />
         </div>
       )}
