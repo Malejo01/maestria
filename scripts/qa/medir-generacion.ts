@@ -23,7 +23,7 @@
  * Los casos: la mitad de 10 preguntas y la otra de 15, con temas y combinaciones
  * de tipos distintos (los mismos 10 temas de comparar-gemini-claude.ts).
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
@@ -38,27 +38,22 @@ if (!MODELO_REAL.startsWith('anthropic/')) {
   process.exit(1)
 }
 
-function leerEnv(archivo: string): Record<string, string> {
-  if (!existsSync(archivo)) return {}
-  return Object.fromEntries(
-    readFileSync(archivo, 'utf8')
-      .split(/\r?\n/)
-      .map((l) => l.match(/^([A-Z0-9_]+)=(.*)$/))
-      .filter((m): m is RegExpMatchArray => m !== null)
-      .map(([, k, v]) => [k, v.replace(/^["']|["']$/g, '')]),
-  )
-}
-
-if (REAL) {
+/** Lo real: sólo staging, y la base se resuelve por db-target (exige la fila `deployment_env`). */
+async function prepararReal() {
   if (!process.argv.includes('--env=staging')) {
     console.error('Lo real sólo corre contra staging: agregá --env=staging.')
     process.exit(1)
   }
-  const staging = leerEnv('.env.staging.local')
-  process.env.DATABASE_URL = staging.DATABASE_URL
-  process.env.ANTHROPIC_API_KEY ||= staging.ANTHROPIC_API_KEY || ''
-  process.env.AI_GATEWAY_API_KEY ||= staging.AI_GATEWAY_API_KEY || ''
-  process.env.GOOGLE_GENERATIVE_AI_API_KEY ||= staging.GOOGLE_GENERATIVE_AI_API_KEY || ''
+  const { resolveDbTarget } = await import('../lib/db-target')
+  const destino = await resolveDbTarget({
+    action: 'medición de la generación en paralelo (sólo lectura del programa)',
+    // En producción pide confirmación aunque sólo lea.
+    destructive: true,
+  })
+  if (destino.environment !== 'staging') {
+    console.error(`La base es ${destino.environment}, no staging: no se mide.`)
+    process.exit(1)
+  }
   if (!process.env.ANTHROPIC_API_KEY && !process.env.AI_GATEWAY_API_KEY) {
     console.log(`No hay ANTHROPIC_API_KEY ni AI_GATEWAY_API_KEY (ni en el entorno ni en .env.staging.local): la medición real se saltea.
 
@@ -147,6 +142,7 @@ const seg = (ms: number) => `${(ms / 1000).toFixed(1).replace('.', ',')} s`
 const usd = (v: number) => `US$${v.toFixed(4).replace('.', ',')}`
 
 async function main() {
+  if (REAL) await prepararReal()
   const { generateQuiz } = await import('../../lib/quiz-generation')
   const { estimateCostUsd } = await import('../../lib/ai-usage')
   const { contenidoParaComparar, normalizeQuestionText } = await import('../../lib/question-dedup')

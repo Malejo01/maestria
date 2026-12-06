@@ -149,6 +149,55 @@ describe('generateQuiz en vivo · lotes en paralelo', () => {
   })
 })
 
+describe('generateQuiz en vivo · un lote caído y una ronda extra', () => {
+  it('los lugares del lote que cayó se liberan: la tanda extra los completa sin huecos ni NaN', async () => {
+    let llamada = 0
+    generateObject.mockImplementation(async (args: { schemaDescription: string }) => {
+      const mia = llamada++
+      if (mia === 1) throw new Error('Claude caído una vez')
+      const { cantidad } = lectura(args)
+      return { object: { questions: Array.from({ length: cantidad }, (_, j) => pregunta('multiple_choice', `E${LETRAS[mia]}`, j)) }, usage: undefined }
+    })
+    const r = recolector()
+    const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo })
+    expect(res.ok && res.faltan).toBe(0)
+    const indices = r.preguntas.map((p) => p.indice).sort((a, b) => a - b)
+    expect(indices).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
+    expect(indices.every(Number.isInteger)).toBe(true)
+    expect(res.ok && res.questions).toHaveLength(10)
+  })
+})
+
+describe('generateQuiz en vivo · el cliente se fue', () => {
+  it('con el pedido ya cortado no se llama al modelo', async () => {
+    const control = new AbortController()
+    control.abort()
+    const r = recolector()
+    const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, signal: control.signal })
+    expect(generateObject).not.toHaveBeenCalled()
+    expect(res.ok).toBe(false)
+  })
+
+  it('si se corta mientras un lote cae, no se piden tandas extra', async () => {
+    const control = new AbortController()
+    let llamada = 0
+    generateObject.mockImplementation(async (args: { schemaDescription: string }) => {
+      const mia = llamada++
+      if (mia === 1) {
+        control.abort()
+        throw new Error('cortado')
+      }
+      const { cantidad } = lectura(args)
+      return { object: { questions: Array.from({ length: cantidad }, (_, j) => pregunta('multiple_choice', `F${LETRAS[mia]}`, j)) }, usage: undefined }
+    })
+    const r = recolector()
+    const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, signal: control.signal })
+    // Ni la tercera del primer reparto ni ninguna tanda extra: nadie las espera.
+    expect(generateObject.mock.calls.length).toBeLessThanOrEqual(3)
+    expect(res.ok && res.faltan).toBeGreaterThan(0)
+  })
+})
+
 describe('generateQuiz en vivo · dedup entre lotes', () => {
   it('la pregunta repetida entre lotes se descarta y una tanda extra completa con otra', async () => {
     let llamada = 0

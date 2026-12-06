@@ -175,7 +175,7 @@ export async function POST(req: Request) {
   // AM1: con `Accept: application/x-ndjson` la respuesta es un stream (lib/stream-generacion.ts).
   // Todo lo de arriba (400/402/403/409 y el guard) ya respondió JSON como siempre.
   if (pideStream(req.headers)) {
-    return respuestaEnVivo({ params, guard, collectUsage, observar, usageParts, cuentas, autodidacta })
+    return respuestaEnVivo({ params, guard, collectUsage, observar, usageParts, cuentas, autodidacta, signal: req.signal })
   }
 
   try {
@@ -244,8 +244,12 @@ function respuestaEnVivo(ctx: {
   usageParts: (AiSdkUsage | undefined)[]
   cuentas: { crudas: number; descartadas: number }
   autodidacta: { userId: string; programId: number; tipo: TipoDeResultado } | null
+  /** El pedido del navegador: si se va, no se piden más lotes. */
+  signal?: AbortSignal
 }) {
   const { params, guard, usageParts, cuentas, autodidacta } = ctx
+  const corte = new AbortController()
+  ctx.signal?.addEventListener('abort', () => corte.abort(), { once: true })
   const codificador = new TextEncoder()
   let cerrado = false
 
@@ -261,10 +265,14 @@ function respuestaEnVivo(ctx: {
         }
       }
       let recibidas = 0
+      // finish ya se llamó (bien o mal): el catch no cierra la fila dos veces.
+      let finishIntentado = false
+      let finishOk = false
       enviar({ tipo: 'inicio', total: params.questionCount })
       try {
         const result = await generateQuiz(params, ctx.collectUsage, ctx.observar, {
           alRespaldo: guard.alRespaldo,
+          signal: corte.signal,
           enVivo: {
             alPregunta: ({ id, indice, pregunta }) => {
               recibidas++
@@ -274,7 +282,9 @@ function respuestaEnVivo(ctx: {
           },
         })
         await guard.anotarGeneracion?.(cuentas)
+        finishIntentado = true
         await guard.finish(sumUsage(...usageParts))
+        finishOk = true
         if (!result.ok) {
           enviar({ tipo: 'error', mensaje: result.message, status: 409 })
         } else {
@@ -284,7 +294,18 @@ function respuestaEnVivo(ctx: {
           enviar({ tipo: 'fin', recibidas, faltan: result.faltan ?? Math.max(0, params.questionCount - recibidas) })
         }
       } catch (error) {
-        await guard.fail()
+        if (!finishOk) {
+          // Si se gastó algo antes de romperse, se cierra con lo gastado; si no, la fila queda fallida.
+          if (!finishIntentado && usageParts.some(Boolean)) {
+            try {
+              await guard.finish(sumUsage(...usageParts))
+            } catch {
+              await guard.fail()
+            }
+          } else {
+            await guard.fail()
+          }
+        }
         captureRouteFailure(error, { endpoint: '/api/generate-quiz', status: 500, operation: 'generate_quiz_stream' })
         enviar({ tipo: 'error', mensaje: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.', status: 502 })
       } finally {
@@ -298,6 +319,7 @@ function respuestaEnVivo(ctx: {
     },
     cancel() {
       cerrado = true
+      corte.abort()
     },
   })
 

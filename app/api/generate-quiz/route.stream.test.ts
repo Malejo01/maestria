@@ -165,6 +165,48 @@ describe('POST con Accept ndjson', () => {
   })
 })
 
+describe('POST ndjson · cierre del uso', () => {
+  const guardCon = (extra: Record<string, unknown>) => ({
+    ok: true,
+    viewer: { id: 'u1', role: 'ALUMNO', isGuest: false, displayName: 'A', email: 'a@b.c' },
+    actor: 'alumno',
+    finish: guardFinish,
+    fail: guardFail,
+    ...extra,
+  })
+
+  it('si algo se rompe después de gastar, se cierra con lo gastado y no se marca fallida', async () => {
+    generateObject.mockImplementation(async (args: { schemaDescription: string }) => ({
+      object: { questions: preguntas(cantidadPedida(args)) },
+      usage: { inputTokens: 100, outputTokens: 50 },
+    }))
+    guardAiCall.mockResolvedValue(guardCon({ anotarGeneracion: vi.fn().mockRejectedValue(new Error('base caída')) }))
+    const eventos = await leer(await POST(request()))
+    expect(eventos.at(-1)).toMatchObject({ tipo: 'error', status: 502 })
+    expect(guardFinish).toHaveBeenCalledTimes(1)
+    expect(guardFail).not.toHaveBeenCalled()
+  })
+
+  it('si finish mismo falla, la fila se marca fallida y finish no se repite', async () => {
+    guardFinish.mockRejectedValueOnce(new Error('finish roto'))
+    const eventos = await leer(await POST(request()))
+    expect(eventos.at(-1)).toMatchObject({ tipo: 'error' })
+    expect(guardFinish).toHaveBeenCalledTimes(1)
+    expect(guardFail).toHaveBeenCalledTimes(1)
+  })
+
+  it('con el uso ya cerrado, un error posterior no llama a fail', async () => {
+    guardAiCall.mockResolvedValue(guardCon({}))
+    registrarUso.mockRejectedValueOnce(new Error('no pudo anotar'))
+    getViewer.mockResolvedValue({ id: 'sofia', role: 'ALUMNO', isGuest: false, displayName: 'S', email: null })
+    accesoParaGenerar.mockResolvedValue({ personal: true, ajena: false, acceso: { pase: null, quedan: { diagnostico: 2, practica: 2, simulacro: 0 } } })
+    const eventos = await leer(await POST(request({ teacherProgramId: 57, autodidactaTipo: 'practica' })))
+    expect(eventos.at(-1)).toMatchObject({ tipo: 'error' })
+    expect(guardFinish).toHaveBeenCalledTimes(1)
+    expect(guardFail).not.toHaveBeenCalled()
+  })
+})
+
 describe('POST sin el encabezado', () => {
   it('responde { questions } como siempre, con una sola llamada al modelo', async () => {
     const response = await POST(request({ questionCount: 8 }, null))

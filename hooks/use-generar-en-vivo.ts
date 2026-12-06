@@ -6,7 +6,7 @@
  * pregunta apenas llega. La lógica (reducir eventos, completar faltantes) está
  * en la lib, con tests; acá sólo el fetch, el AbortController y el estado.
  */
-import { useCallback, useEffect, useReducer, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useReducer, useRef } from 'react'
 import type { Question } from '@/lib/types'
 import { TIPO_NDJSON, idDePregunta } from '@/lib/stream-generacion'
 import {
@@ -52,7 +52,8 @@ export interface GeneracionEnVivo {
 export function useGenerarEnVivo(): GeneracionEnVivo {
   const [estado, despachar] = useReducer(reducir, ESTADO_INICIAL as EstadoEnVivo)
   const estadoRef = useRef(estado)
-  useEffect(() => {
+  // El eslint de React prohíbe escribir un ref en el cuerpo del render: se sincroniza antes de pintar.
+  useLayoutEffect(() => {
     estadoRef.current = estado
   }, [estado])
   const cuerpoRef = useRef<Record<string, unknown> | null>(null)
@@ -67,7 +68,13 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
   }, [])
 
   // Al desmontar sólo se corta el pedido: no hay a quién avisarle.
-  useEffect(() => () => controlRef.current?.abort(), [])
+  useEffect(
+    () => () => {
+      controlRef.current?.abort()
+      controlRef.current = null
+    },
+    [],
+  )
 
   /** Hace el pedido y reparte lo que llega. El estado de partida ya lo dejó quien llama. */
   const pedir = useCallback(async (cuerpo: Record<string, unknown>) => {

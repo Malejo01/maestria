@@ -40,7 +40,8 @@ import {
 import { sql } from '@/lib/db'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import { idDePregunta } from '@/lib/stream-generacion'
-import { AVISOS_EN_VIVO, repartirEnLotes, repartirTemas } from '@/lib/generacion-en-vivo'
+import { repartirEnLotes, repartirTemas } from '@/lib/generacion-en-vivo'
+import { AVISOS_EN_VIVO } from '@/lib/textos'
 import { isConceptualNumericQuestion, questionTypesForMode, scopeUnitsToTopics } from '@/lib/quiz-scope'
 import { limitarMezcla, maximoPorTipo, tiposPermitidos, type AreaId, type Modo } from '@/lib/areas'
 import {
@@ -573,6 +574,7 @@ async function generateQuizBatchWithFallback({
   onUsage,
   modelo,
   alRespaldo,
+  abortSignal,
 }: {
   subject: string
   curriculum: string
@@ -610,6 +612,8 @@ async function generateQuizBatchWithFallback({
   modelo?: LanguageModel
   /** AH3: se llama si el principal falló y se pasó al respaldo (para anotar el modelo real en ai_usage_log). */
   alRespaldo?: AlRespaldo
+  /** AM1: corta la llamada si el cliente se fue. */
+  abortSignal?: AbortSignal
 }) {
   const educationPrompt = buildEducationSystemPrompt({
     nivel,
@@ -671,6 +675,7 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
       prompt: userPrompt,
       maxOutputTokens: 8000,
       temperature: 0.3,
+      ...(abortSignal ? { abortSignal } : {}),
     })
     onUsage?.(usage)
 
@@ -697,6 +702,7 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
           prompt: userPrompt,
           maxOutputTokens: 8000,
           temperature: 0.2,
+          ...(abortSignal ? { abortSignal } : {}),
         })
         rawText = response.text
         onUsage?.(response.usage)
@@ -1241,7 +1247,7 @@ export async function generateQuiz(
   onUsage?: (usage: AiSdkUsage | undefined) => void,
   observar?: ObservadorDeGeneracion,
   /** Ronda Y · Y4: SÓLO para medir otro modelo. La app nunca lo pasa: el modelo por defecto no cambia. */
-  opciones?: { modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo },
+  opciones?: { modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal },
 ): Promise<GenerateQuizResult> {
   const {
     subject,
@@ -1496,7 +1502,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
   /** U4: la tanda del modelo, tal cual, para quien observa; después se filtra como siempre. */
   const pedirTanda = async (p: Parameters<typeof generateQuizBatch>[0], alRespaldoDelLote?: AlRespaldo) => {
     const respaldo = alRespaldoDelLote ?? opciones?.alRespaldo
-    const extra = { ...(opciones?.modelo ? { modelo: opciones.modelo } : {}), ...(respaldo ? { alRespaldo: respaldo } : {}) }
+    const extra = { ...(opciones?.modelo ? { modelo: opciones.modelo } : {}), ...(respaldo ? { alRespaldo: respaldo } : {}), ...(opciones?.signal ? { abortSignal: opciones.signal } : {}) }
     const tanda = await generateQuizBatch(Object.keys(extra).length ? { ...p, ...extra } : p)
     observar?.tanda?.(tanda as Record<string, unknown>[])
     return tanda
@@ -1674,6 +1680,11 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       // Es el de su lote (así la pantalla sabe qué esqueleto llenar), o el primero libre.
       const propio = lote?.lugares.find((k) => !parte.usados.has(k))
       const k = propio ?? lugaresLibres(parte)[0]
+      if (k === undefined) {
+        // Sin lugar para ella: nunca sale con un índice roto; queda de reserva.
+        parte.reserva.push(q)
+        return Promise.resolve()
+      }
       if (lote && propio !== undefined) lote.lugares.splice(lote.lugares.indexOf(propio), 1)
       parte.usados.add(k)
       const indice = parte.lugar(k)
@@ -1717,8 +1728,20 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       reintento?: boolean
     }
 
+    const cortado = () => opciones?.signal?.aborted === true
+
+    /** Los lugares que no se usaron vuelven a quedar libres, haya salido bien o mal el lote. */
     const correrLote = async (lote: Lote): Promise<void> => {
+      try {
+        await correrLoteInterno(lote)
+      } finally {
+        if (!lote.reintento) for (const k of lote.lugares) lote.parte.apartados.delete(k)
+      }
+    }
+
+    const correrLoteInterno = async (lote: Lote): Promise<void> => {
       const { parte } = lote
+      if (cortado()) return
       const pista = [
         lote.enfoque
           ? `\nENFOQUE DE ESTE LOTE: dedicá las preguntas sobre todo al tema "${lote.enfoque}"; otros lotes del mismo cuestionario se ocupan de los demás.`
@@ -1779,10 +1802,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       if (invalidas > 0) {
         // Se reintenta sólo lo que no validó, una vez, sobre los mismos lugares que le quedaban.
         if (lote.reintento) sinValidar += invalidas
-        else await correrLote({ ...lote, cantidad: invalidas, garantizados: [], reintento: true })
+        else if (!cortado()) await correrLote({ ...lote, cantidad: invalidas, garantizados: [], reintento: true })
       }
-      // Lo que no se usó vuelve a quedar libre.
-      if (!lote.reintento) for (const k of lote.lugares) parte.apartados.delete(k)
     }
 
     /** Parte la necesidad de cada parte en lotes de 3–4 y reparte los temas entre ellos. */
@@ -1821,7 +1842,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     if (todas.length === 0 && fallos === primeros.length && fallos > 0) throw ultimoError
 
     // Lo que faltó (descartadas, lotes caídos, un tipo que no salió): hasta dos tandas más.
-    for (let ronda = 0; ronda < 2 && todas.length < questionCount; ronda++) {
+    for (let ronda = 0; ronda < 2 && todas.length < questionCount && !cortado(); ronda++) {
       const antes = todas.length
       const tiposPorParte = new Map<Parte, QuestionType[]>()
       for (const tipo of tiposFaltantes(garantizar, todas)) {
@@ -1853,7 +1874,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
 
     // El tope por tipo es una regla de calidad, no un motivo para dejar sin cuestionario: la reserva completa.
     for (const parte of partes) {
-      while (parte.emitidas.length < parte.total && parte.reserva.length > 0) {
+      while (parte.emitidas.length < parte.total && parte.reserva.length > 0 && lugaresLibres(parte).length > 0) {
         const faltan = tiposFaltantes(garantizar, todas)
         const i = parte.reserva.findIndex((q) => faltan.includes(q.type))
         await emitir(parte, parte.reserva.splice(i >= 0 ? i : 0, 1)[0])
@@ -1865,8 +1886,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         ok: false,
         reason: 'insufficient_variety',
         message: esMixto
-          ? 'No se pudo generar un cuestionario mixto con suficiente variedad. Intenta otra vez.'
-          : 'No se pudo generar un nuevo cuestionario completamente distinto. Intenta otra vez.',
+          ? 'No se pudo generar un cuestionario mixto con suficiente variedad. Intentá otra vez.'
+          : 'No se pudo generar un nuevo cuestionario completamente distinto. Intentá otra vez.',
       }
     }
 
