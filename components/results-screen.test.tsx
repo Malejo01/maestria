@@ -54,3 +54,12 @@ describe('ResultsScreen — la Revancha', () => {
     expect(screen.queryByText(/revancha/i)).toBeNull()
   })
 })
+
+describe('ResultsScreen — AO4 · sin racha', () => {
+  it('no muestra racha ni "cuestionarios seguidos", aunque el navegador guarde una', () => {
+    act(() => useAppStore.getState().setStreak(4))
+    mostrar(base)
+    expect(screen.queryByText(/racha/i)).toBeNull()
+    expect(screen.queryByText(/seguidos?/i)).toBeNull()
+  })
+})

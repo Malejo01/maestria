@@ -1524,8 +1524,6 @@ export const AVISOS_ALUMNO = {
     conMensaje ? `${quien ?? 'Tu docente'} te dejó un mensaje` : 'Ya está corregido. Gracias por avisar.',
   temaSuperado: 'Tema superado',
   detalleTema: (tema: string, porDocente: boolean) => (porDocente ? `${tema} · lo marcó tu docente` : `${tema} · pasó a "Ya lo dominás"`),
-  rachaEnRiesgo: (n: number) => `Tu racha de ${n} ${n === 1 ? 'aprobado' : 'aprobados'} está en riesgo`,
-  detalleRacha: 'Todavía no practicaste hoy',
 } as const
 
 /** P3: la página de un reporte propio, a la que lleva "Tu reporte se resolvió". */
@@ -1991,7 +1989,7 @@ export const MIS_TAREAS_ALUMNO = {
   sumarme: { etiqueta: 'Sumarme a otro grupo con un código', ejemplo: '7K4P2M', boton: 'Entrar al grupo' },
 } as const
 
-/** O4: la racha (aprobados seguidos), en resultados. Vive en la base (032). */
+/** O4: la racha. AO4: ya no se muestra; sólo lo usa lib/racha.ts, que queda (docs/deuda-tecnica.md). */
 export const RACHA = {
   titulo: 'Racha',
   sinRacha: 'Cuando apruebes un cuestionario, empieza tu racha.',

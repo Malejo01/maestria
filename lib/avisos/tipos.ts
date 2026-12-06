@@ -38,7 +38,6 @@ export type TipoDeAviso =
   | 'diagnosticoNuevo'
   | 'reporteResuelto'
   | 'temaSuperado'
-  | 'rachaEnRiesgo'
   // Alumno (ronda X · X2): hay preguntas para repasar hoy
   | 'repasoDelDia'
 
@@ -57,7 +56,6 @@ export const ESTILO_DEL_AVISO: Record<TipoDeAviso, { rol: RolDeAviso; icono: Ico
   diagnosticoNuevo: { rol: 'informacion', icono: 'diagnostico' },
   reporteResuelto: { rol: 'exito', icono: 'resuelto' },
   temaSuperado: { rol: 'exito', icono: 'trofeo' },
-  rachaEnRiesgo: { rol: 'atencion', icono: 'llama' },
   repasoDelDia: { rol: 'informacion', icono: 'repaso' },
 }
 

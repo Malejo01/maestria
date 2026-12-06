@@ -13,11 +13,11 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
  * base. TODAS las consultas filtran por el id del viewer (nunca por algo que
  * mande el cliente): las tareas, sólo de grupos donde es miembro activo y
  * visibles para él (las individuales de otro no); los reportes, sólo los
- * suyos; los temas y la racha, sólo los suyos.
+ * suyos; los temas, sólo los suyos.
  *
  * Cada fuente se resuelve por su lado y con su válvula: sin la 028 todo es del
  * grupo; sin la 029/030 no hay reportes resueltos; sin la 031 no hay temas
- * superados; sin la 032 no hay racha. Ninguna tumba la campanita.
+ * superados. Ninguna tumba la campanita.
  */
 const iso = (v: string | Date | null | undefined) => (v ? new Date(v).toISOString() : null)
 const faltaAlgo = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
@@ -138,15 +138,6 @@ async function temasSuperados(userId: string): Promise<FilaDeAvisoAlumno[]> {
   }))
 }
 
-async function racha(userId: string): Promise<FilaDeAvisoAlumno[]> {
-  const filas = (await sql`
-    SELECT r.racha, (SELECT MAX(t.completed_at) FROM quiz_attempts t WHERE t.user_id = ${userId}) AS ultima
-    FROM rachas_alumno r
-    WHERE r.user_id = ${userId}
-  `) as { racha: number; ultima: string | Date | null }[]
-  return filas.map((f) => ({ tipo: 'racha' as const, racha: Number(f.racha), ultimaPractica: iso(f.ultima) }))
-}
-
 async function novedadesDelAlumno(ahora: Date): Promise<FilaDeAvisoAlumno[]> {
   return novedadesParaAvisar(await leerNovedades(), 'alumno', ahora).map((n) => ({
     tipo: 'novedad' as const,
@@ -174,7 +165,6 @@ export async function avisosDelAlumno(userId: string, { esInvitado }: { esInvita
     conValvula(() => tareas(userId)),
     conValvula(() => reportesResueltos(userId)),
     conValvula(() => temasSuperados(userId)),
-    conValvula(() => racha(userId)),
     // X2: el repaso del día (el invitado no tiene).
     esInvitado ? Promise.resolve([]) : conValvula(() => repaso(userId, ahora)),
     // Y3: las novedades de MaestrIA (de content/novedades; si no se pueden leer, ninguna).
