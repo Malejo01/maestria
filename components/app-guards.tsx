@@ -7,7 +7,6 @@ import { useAppStore } from '@/lib/store'
 import { CARGANDO } from '@/lib/textos'
 import { Toaster } from '@/components/ui/toaster'
 import { usePendientesDeGuardado } from '@/hooks/use-pendientes-de-guardado'
-import { useRachaDeLaBase } from '@/hooks/use-racha-de-la-base'
 
 // AL3: el motor del cuestionario y el botón de reportar no hacen falta para pintar
 // la pantalla; se bajan aparte, después de hidratar.
@@ -53,8 +52,6 @@ function OverlayDelCuestionario() {
  */
 function ReintentoDePendientes() {
   usePendientesDeGuardado()
-  // O4: la racha se lee de la base al entrar (y la del navegador pasa una vez).
-  useRachaDeLaBase()
   return null
 }
 

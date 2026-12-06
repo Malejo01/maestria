@@ -1044,3 +1044,15 @@ pedagogy afirman sobre la llamada a Sentry). Lo que quedó:
   tipando bien y siendo `undefined` en runtime.
 - **`lib/teacher-quizzes-server.test.ts`** mockea filas con numbers y es
   correcto: la query castea `::int` y el código envuelve en `Number()` igual.
+
+## Racha (AO4, 6/12/2026)
+
+La racha («aprobados seguidos») se sacó de la interfaz del alumno (pantalla de resultados), de los avisos de la campanita (`rachaEnRiesgo`) y del arranque de la app. Los mails nunca la mencionaron. `save-result` ya no la anota ni la devuelve.
+
+**Queda a propósito (sin uso visible):**
+- La tabla `rachas_alumno` (migración 032), con sus datos, y su respaldo en `lib/respaldo.ts`.
+- `lib/racha.ts`, `lib/racha-server.ts` y sus tests; el texto `RACHA` de `lib/textos.ts` (lo usa `lib/racha.ts`).
+- La ruta `app/api/student/racha` (GET/POST), que nadie llama, y `pasarRachaDeInvitado` en `app/api/student/guest/claim`.
+- `userProgress.streak`, `updateStreak`/`setStreak` en `lib/store.ts` y la llamada de `components/quiz-overlay.tsx`: se calcula en el navegador, no se muestra.
+
+**Cómo retirarlo del todo:** (1) borrar la ruta `app/api/student/racha` y `pasarRachaDeInvitado` del claim; (2) borrar `lib/racha.ts`, `lib/racha-server.ts`, sus tests y `RACHA` de `lib/textos.ts`; (3) sacar `streak` del store y de `UserProgress`; (4) migración que haga `DROP TABLE rachas_alumno` (antes, sacarla de `lib/respaldo.ts`) y, si se quiere, la columna de racha de la tabla de progreso.
