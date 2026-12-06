@@ -1,7 +1,6 @@
 import { sql } from '@/lib/db'
 import { laBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 import { esTipoMoodle, payloadDeRespuesta } from '@/lib/tipos-moodle'
-import { anotarIntentoEnLaRacha } from '@/lib/racha-server'
 import { resolverPorAciertos } from '@/lib/a-reforzar-server'
 import { NextResponse, after } from 'next/server'
 import { debugLog } from '@/lib/utils'
@@ -412,66 +411,11 @@ export async function POST(req: Request) {
     debugLog('[v0] Quiz attempt created with ID:', quizAttemptId)
     debugLog('[v0] All answers saved')
 
-    // O4: la racha, en la base. Aprobar suma, no aprobar vuelve a cero. Nunca
-    // lanza; sin la 032 devuelve null y la pantalla usa la del navegador.
-    // AD1: un diagnóstico no es una nota: no suma ni corta la racha.
-    let esDiagnostico = false
-    if (assignmentId !== null) {
-      const filas = (await sql`
-        SELECT to_jsonb(q) ->> 'tipo' AS tipo FROM teacher_quizzes q
-        JOIN classroom_assignments a ON a.teacher_quiz_id = q.id WHERE a.id = ${assignmentId} LIMIT 1
-      `) as { tipo: string | null }[]
-      esDiagnostico = filas[0]?.tipo === 'diagnostico'
-    }
-    const racha = esDiagnostico ? null : await anotarIntentoEnLaRacha(userId, passed)
+    // AO4: la racha ya no se anota (la tabla rachas_alumno queda, sin escribirse).
 
-    // 5. Actualizar topic_mastery si la nota aprueba. AK: un diagnóstico no es
-    // una nota y no escribe topic_mastery (lo ya guardado no se toca).
-    if (!esDiagnostico && aprueba(score)) {
-      const topicsArray = Array.isArray(topics) ? topics : [topics]
-      
-      for (const topic of topicsArray) {
-        const topicId = typeof topic === 'string' ? topic : (topic.id || topic)
-        const topicName = typeof topic === 'string' ? topic : (topic.name || topic)
-        
-        // Verificar si ya existe un registro para este tema
-        const existing = await sql`
-          SELECT id, highest_score, attempts_count FROM topic_mastery
-          WHERE user_id = ${userId} AND subject = ${cleanSubject} AND topic_id = ${topicId}
-        `
-        
-        if (existing.length > 0) {
-          // Actualizar si el nuevo score es mayor
-          const currentHighest = existing[0].highest_score || 0
-          if (score > currentHighest) {
-            await sql`
-              UPDATE topic_mastery
-              SET highest_score = ${score}, attempts_count = attempts_count + 1, 
-                  last_attempt_at = NOW(), updated_at = NOW()
-              WHERE id = ${existing[0].id}
-            `
-          } else {
-            await sql`
-              UPDATE topic_mastery
-              SET attempts_count = attempts_count + 1, last_attempt_at = NOW(), updated_at = NOW()
-              WHERE id = ${existing[0].id}
-            `
-          }
-        } else {
-          // Crear nuevo registro
-          await sql`
-            INSERT INTO topic_mastery (
-              user_id, subject, topic_id, topic_name, highest_score, 
-              attempts_count, last_attempt_at, created_at, updated_at
-            )
-            VALUES (
-              ${userId}, ${cleanSubject}, ${topicId}, ${topicName}, ${score}, 
-              1, NOW(), NOW(), NOW()
-            )
-          `
-        }
-      }
-    }
+    // 5. AM12: acá se escribía `topic_mastery`. Ya no: el dominio por tema se
+    // deriva de `quiz_attempts` (app/api/quiz/history) y la tabla se retira con
+    // la migración 059.
 
     // O2: un tema "a reforzar" sale con 3 aciertos seguidos en ese tema del
     // programa. Nunca lanza: no puede tumbar el guardado del intento.
@@ -491,7 +435,6 @@ export async function POST(req: Request) {
       classroomId,
       assignmentId,
       attemptNumber,
-      ...(racha !== null ? { racha } : {}),
       message: 'Resultado guardado exitosamente'
     })
 

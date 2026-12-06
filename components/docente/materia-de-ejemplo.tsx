@@ -1,7 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
-import Link from 'next/link'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
@@ -96,7 +95,7 @@ export function ProbarConEjemplo() {
 }
 
 /** V2 · Si el docente tiene un ejemplo: qué es, el link al grupo y "Borrar el ejemplo". */
-export function AvisoDeEjemplo() {
+export function AvisoDeEjemplo({ acciones }: { /** AN2: los botones de la demo, dentro de este mismo aviso. */ acciones?: ReactNode } = {}) {
   const estado = useMateriaDeEjemplo()
   const reducir = useReducedMotion()
   const [confirmando, setConfirmando] = useState(false)
@@ -124,6 +123,7 @@ export function AvisoDeEjemplo() {
           transition={{ duration: reducir ? 0 : 0.18 }}
         >
           <p className="cuerpo-s text-texto">{T.activo(ejemplo.materia)}</p>
+          {!confirmando && acciones}
           {confirmando ? (
             <div className="space-y-2">
               <p className="cuerpo-s text-texto">{T.confirmar}</p>
@@ -138,11 +138,6 @@ export function AvisoDeEjemplo() {
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
-              {ejemplo.grupoId && (
-                <Boton asChild variante="secundario">
-                  <Link href={`/teacher/grupos/${ejemplo.grupoId}`}>{T.verGrupo}</Link>
-                </Boton>
-              )}
               <Boton variante="secundario" onClick={() => setConfirmando(true)}>
                 {T.borrar}
               </Boton>

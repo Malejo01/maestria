@@ -16,6 +16,30 @@ por pedido. Quedan las 6 vulnerabilidades de `npm audit`, ninguna resuelta.**
 
 ---
 
+## Estado al 06/12/2026 (tanda AQ, ítem AQ5)
+
+| Tema | Estado hoy |
+|---|---|
+| «Diagnóstico o práctica» por el título | **Hecho, con válvula.** Migración **062** (`scripts/062-tipo-de-cuestionario.sql`): `teacher_quizzes.variante TEXT NULL` (`'diagnostico'` o `'practica'`; `tipo` ya existía y vale `'diagnostico'` para los dos), rellenada en la misma migración desde el título con la regla de siempre, sólo en filas con `diagnostico_id`. El código la lee con `to_jsonb(q) ->> 'variante'` (NULL si no existe) y `tipoDeDiagnostico(titulos, variantes)` usa la columna si trae un valor válido y, si no, `tipoPorTitulo` (la regla del título). Al armar un diagnóstico, `guardarParaAprobar` escribe la columna sólo si `tieneLa062()`; un título propio del docente es `'practica'`. **Falta:** que el lead corra la 062 en staging (`npx tsx scripts/run-migration-062.ts --env=staging`) y, en producción, después del deploy (el código nuevo funciona sin ella). |
+| `fetch` del docente sin `res.ok` | **Cerrado.** Se revisaron todos los de `components/docente`, `hooks`, `lib`, `app/(app)/teacher` y los componentes del docente fuera de esa carpeta. El único que se tragaba el error era `useCurriculumLookup` de `components/teacher-subject-wizard.tsx` (un 500 se veía como lista vacía): pasó a `pedirJson`. En `use-panel-docente.ts` el `.json()` de la lectura de tareas e historial ya no rompe con un cuerpo que no es JSON. Quedan **3 llamadas sin mirar la respuesta, a propósito** (mejor esfuerzo, sin interfaz que avisar): `POST /api/teacher/tour`, `lib/latido-en-vivo.ts` y el envoltorio de `hooks/use-pendientes-de-guardado.ts`. |
+| `no-explicit-any` sobre filas de Neon | **73 → 49.** Tipadas con las columnas que cada consulta selecciona: el seguimiento del grupo (`classrooms/[id]/report`, 10), la ficha del alumno en el aula (`students/[userId]`, 4), `ai-usage` (5), `curriculum/grades` (1) y `FilaSql` en `lib/classrooms-server.ts` (4, `Record<string, unknown>`). Quedan: `quiz-generation.ts` (27) y `modelos-ia.ts` (11), que son tipos del SDK de IA y no filas; y 10 sueltas (`aulas-del-alumno-server`, `student/assignments/[id]`, `programs`, `user/tips`, `use-panel-docente`, `program-file-import`, `utils`). |
+| Armado en papel duplicado | **Hecho.** `lib/pregunta-en-papel.ts` tiene el `switch` por tipo (`armarEnPapel`) y el baraje; `examen-ab` y `tarea-impresa` sólo difieren en `barajarIzquierda`. «Unir» y «ordenar» barajan **índices**, no textos: pasos o columnas derechas con el mismo texto ya no dan la misma letra en la clave (antes `indexOf` por texto devolvía siempre la primera). Para textos distintos el resultado es idéntico al de antes (misma semilla, misma permutación). |
+| Source maps de Sentry con Turbopack (§5) | **Sin cambios, sólo diagnóstico** (abajo). |
+
+**Source maps, lo que falta y qué tendría que hacer Mauro.** El diagnóstico de §5 sigue en pie: con Turbopack el SDK inyecta los debug IDs después de compilar (`runAfterProductionCompile`) y el bug upstream `sentry-javascript#18248` (nombres de función ofuscados) sigue abierto y bloqueado. Hoy: `next@16.2.12`, `@sentry/nextjs@10.78.0`. Lo que **no se pudo verificar desde el repo** es cuál de las hipótesis A, B o C pasa en producción, y eso pide mirar un evento real. Para Mauro, en orden: (1) abrir un error reciente en Sentry y mirar si el **archivo y la línea son correctos pero los nombres de función están ofuscados** (es A: no hay arreglo nuestro) o si no se ve código fuente (B o falta de subida); (2) confirmar que en Vercel están `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` y `SENTRY_PROJECT` para el entorno de producción (sin el token el build no sube nada y no avisa); (3) si es B o no sube, decidir entre `next build --webpack` (lo soporta Sentry; build más lento) y esperar el arreglo. Cambiar `widenClientFileUpload: true` es barato y cierra sólo el chunk de polyfills. No se tocó `next.config.mjs` ni `package.json`.
+
+## Estado al 05/12/2026 (tanda AM, ítem AM12)
+
+- **`topic_mastery` (§7): retirada.** Nada la lee ni la escribe: el «Dominio por tema» de Mi progreso sale de `quiz_attempts` (mejor nota por tema, intentos y último intento, sin diagnósticos). La migración **059** la borra, con copia previa de las filas en `scripts/backups/`. **En producción va después del deploy** (el código viejo la lee). Antes, los números eran sólo de los intentos aprobados; ahora cuentan todos.
+- **`npm audit`: de 36 hallazgos (3 críticos, 14 altos) a 17 (1 crítico, 6 altos)** con `npm audit fix` sin `--force` (subió `@sentry/nextjs` a 10.78.0, que cierra el crítico del túnel, y dependencias transitivas). `next` sigue en **16.2.12**. Lo que queda, justificado:
+
+  | Paquete | Severidad | Por qué queda | Qué lo cierra |
+  |---|---|---|---|
+  | `next` 16.2.12 | crítico (varios RCE) y alto | El arreglo es `next@16.5.0`: subir de línea menor está prohibido en el loop. **No son alcanzables hoy**: la optimización de imágenes está apagada (`images.unoptimized`), no hay `use cache` ni Server Actions, los dos `ImageResponse` de `next/og` son estáticos (`force-static`, parámetros de una lista fija) y Vercel no corre en Windows. Si algo de eso cambia, el riesgo vuelve. | Mauro: decidir subir a 16.5.x. Es **lo más urgente de dependencias**. |
+  | `postcss`, `sharp` | alto | Vienen dentro de `next`. `sharp` sólo corre con la optimización de imágenes, que está apagada. `postcss` sólo procesa nuestro CSS en el build. | El mismo salto de `next`. |
+  | `@vercel/blob` → `@vercel/oidc`, `@vercel/cli-config` | alto | El «arreglo» que propone npm es bajar a 2.4.0 (major). Sólo lo usa el respaldo diario (`lib/respaldo-server.ts`), con credenciales nuestras. | Una versión nueva de `@vercel/blob`. |
+  | `zod` 3.25 | alto (memoria con colecciones gigantes) | El arreglo es zod 4 (major), y el AI SDK depende de la 3.25. No se relevó qué rutas validan colecciones que manda el cliente sin tope de tamaño. | Migración a zod 4 en una tanda de dependencias. |
+
 ## Estado al 30/11/2026 (tanda AL, ítem AL5)
 
 Lo que cambió desde agosto, contra lo que dice el resto del documento. Los renglones
@@ -1032,3 +1056,15 @@ pedagogy afirman sobre la llamada a Sentry). Lo que quedó:
   tipando bien y siendo `undefined` en runtime.
 - **`lib/teacher-quizzes-server.test.ts`** mockea filas con numbers y es
   correcto: la query castea `::int` y el código envuelve en `Number()` igual.
+
+## Racha (AO4, 6/12/2026)
+
+La racha («aprobados seguidos») se sacó de la interfaz del alumno (pantalla de resultados), de los avisos de la campanita (`rachaEnRiesgo`) y del arranque de la app. Los mails nunca la mencionaron. `save-result` ya no la anota ni la devuelve.
+
+**Queda a propósito (sin uso visible):**
+- La tabla `rachas_alumno` (migración 032), con sus datos, y su respaldo en `lib/respaldo.ts`.
+- `lib/racha.ts`, `lib/racha-server.ts` y sus tests; el texto `RACHA` de `lib/textos.ts` (lo usa `lib/racha.ts`).
+- La ruta `app/api/student/racha` (GET/POST), que nadie llama, y `pasarRachaDeInvitado` en `app/api/student/guest/claim`.
+- `userProgress.streak`, `updateStreak`/`setStreak` en `lib/store.ts` y la llamada de `components/quiz-overlay.tsx`: se calcula en el navegador, no se muestra.
+
+**Cómo retirarlo del todo:** (1) borrar la ruta `app/api/student/racha` y `pasarRachaDeInvitado` del claim; (2) borrar `lib/racha.ts`, `lib/racha-server.ts`, sus tests y `RACHA` de `lib/textos.ts`; (3) sacar `streak` del store y de `UserProgress`; (4) migración que haga `DROP TABLE rachas_alumno` (antes, sacarla de `lib/respaldo.ts`) y, si se quiere, la columna de racha de la tabla de progreso.

@@ -46,7 +46,7 @@ export const NAVEGACION = {
   /** AG · El primer foco de cada pantalla con caparazón. */
   saltar: 'Saltar al contenido',
   alumno: { tareas: 'Mis tareas', practicar: 'Practicar', progreso: 'Mi progreso' },
-  docente: { hoy: 'Hoy', alumnos: 'Alumnos', grupos: 'Grupos', materias: 'Materias', tareas: 'Tareas' },
+  docente: { hoy: 'Hoy', alumnos: 'Alumnos', grupos: 'Cursos', materias: 'Materias', tareas: 'Tareas' },
   ingresar: 'Ingresar',
 } as const
 
@@ -93,6 +93,14 @@ export const INGRESO = {
   paraPracticar: 'Para practicar por tu cuenta necesitás una cuenta. Es gratis.',
   conGoogle: 'Continuar con Google',
   abriendoGoogle: 'Abriendo Google…',
+  /** AQ4: lo que dice /sign-in cuando Auth.js lo vuelve a abrir con `?error=`. */
+  errores: {
+    cuentaDistinta: 'Ese email ya tiene una cuenta. Entrá con Google o con tu email, como la hiciste la primera vez.',
+    sinPermiso: 'No pudimos darte acceso con esa cuenta. Probá con otra o pedí un código por email.',
+    configuracion: 'El ingreso no está andando bien ahora. Probá de nuevo en unos minutos.',
+    enlaceVencido: 'Ese enlace ya no sirve. Pedí uno nuevo.',
+    generico: 'No pudimos completar el ingreso. Probá de nuevo.',
+  },
   /** AH1: entrar con email y código de 6 dígitos. */
   email: {
     abrir: 'Entrar con mi email',
@@ -130,7 +138,7 @@ export const BIENVENIDA = {
 export const GRUPO = {
   buscando: 'Buscando el grupo…',
   teInvito: (docente: string) => `Te invitó ${docente}`,
-  bajadaInvitado: 'Entrás con tu nombre. No necesitás cuenta.',
+  bajadaInvitado: 'Entrás con tu nombre. No necesitás cuenta; para volver, abrí este mismo link desde este mismo dispositivo.',
   nombre: { etiqueta: '¿Cómo te llamás?', ejemplo: 'Nombre y apellido' },
   entrar: 'Entrar al grupo',
   entrarComo: (nombre: string) => `Entrar como ${nombre}`,
@@ -174,6 +182,7 @@ export const CUENTA = {
   cerrarSesion: 'Cerrar sesión',
   /** AI1: el ítem del menú que lleva a /cuenta/avisos. */
   avisos: 'Mails que recibís',
+  avisosDetalle: 'Elegí cuáles te llegan',
   /** AG2: el plan, en un solo lugar del menú. */
   miPlan: 'Mi plan',
   miPlanVer: 'Ver planes y precios',
@@ -230,104 +239,93 @@ export const PANEL_DOCENTE = {
 } as const
 
 /**
- * Tanda AB · AB4: el arranque guiado del docente nuevo. Tres pasos que se
- * tildan solos hasta que 2 alumnos practican (lib/arranque-docente.ts).
+ * Tanda AM · AM7: «Tus primeros pasos». Cinco pasos que se tildan solos
+ * (lib/onboarding-docente.ts), cada uno con «Mostrame dónde» (components/sistema/recorrido.tsx).
+ * Escrito para una docente que nunca usó nada parecido: sin jerga.
  */
-export const ARRANQUE = {
-  etiqueta: 'Tu arranque',
-  titulo: 'Tres pasos para que 2 alumnos practiquen esta semana',
-  progreso: (hechos: number) => `${hechos} de 3`,
+export const PRIMEROS_PASOS = {
+  etiqueta: 'Tus primeros pasos',
+  /** El nombre accesible de la lista y del ítem del menú de la cuenta. */
+  menu: 'Tus primeros pasos',
+  menuDetalle: 'Una guía para empezar',
+  titulo: 'Cinco pasos para empezar',
+  progreso: (hechos: number, total: number) => `${hechos} de ${total}`,
+  progresoAria: (hechos: number, total: number) => `Hiciste ${hechos} de ${total} pasos`,
+  hecho: 'Hecho',
+  pendiente: 'Falta',
+  /** El botón de cada paso: lleva a la pantalla y marca el botón exacto. */
+  mostrarDonde: 'Mostrame dónde',
+  cerrarLista: 'Cerrar la lista',
+  /** Después de cerrarla: dónde se vuelve a abrir. */
+  cerrada: 'Cerraste la lista. La volvés a abrir desde el menú de tu cuenta, en «Tus primeros pasos».',
+  queCargamos: 'tus primeros pasos',
   pasos: {
-    programa: {
-      titulo: 'Subí tu programa',
-      detalle: 'MaestrIA arma la práctica por tema con lo que vos das.',
-      /** AG · Con la materia de ejemplo ya creada: primero mirarla, después subir lo propio. */
-      detalleConEjemplo: 'Mirá la ficha y el diagnóstico del ejemplo; cuando quieras, subí tu programa.',
-      verEjemplo: 'Ver el grupo de ejemplo',
-      boton: 'Subir mi programa',
-      cargamelo: 'Pedime que te lo cargue',
-      mensajeCargamelo: 'Hola Mauro, quiero que me ayudes a cargar mi programa en MaestrIA',
+    temario: {
+      titulo: 'Cargá tu temario',
+      detalle: 'Escribí o subí la lista de temas que das. Con eso MaestrIA sabe sobre qué hacer las preguntas.',
+      globo: 'Tocá este botón para crear tu materia y cargar los temas que das.',
+      sinObjetivo: 'No vemos el botón para cargar el temario en esta pantalla. Entrá a «Mis materias» y buscalo ahí.',
     },
-    aprobado: {
-      titulo: 'Revisá y aprobá tu primer cuestionario',
-      detalle: 'Nada le llega a tu alumno sin tu OK.',
-      boton: 'Armar el cuestionario',
+    alumno: {
+      titulo: 'Agregá un alumno',
+      detalle: 'Alcanza con su nombre. Pasale el link; cuando entre vas a ver cómo le va.',
+      globo: 'Tocá este botón y escribí su nombre. Con eso ya queda anotado.',
+      sinObjetivo: 'Primero cargá tu temario (paso 1). Cuando lo tengas, acá aparece el botón para agregar a tu alumno.',
     },
-    mandado: {
-      titulo: 'Mandáselo a 2 alumnos',
-      detalle: 'Entran desde el link, con su nombre, sin crear cuenta.',
-      boton: 'Mandarlo',
-      esperando: (practicaron: number) =>
-        practicaron === 0 ? 'Todavía no practicó ninguno. ¿Se lo reenviás?' : `Ya practicó ${practicaron}. Falta uno: ¿se lo reenviás?`,
+    cuestionario: {
+      titulo: 'Armá y revisá un cuestionario',
+      detalle: 'Elegís los temas, MaestrIA arma las preguntas y vos las mirás antes de aprobarlas. Nada le llega a tu alumno sin tu OK.',
+      globo: 'Marcá los temas y tocá este botón: MaestrIA arma las preguntas para que las mires.',
+      sinObjetivo: 'Primero elegí tu materia y marcá algunos temas. Cuando los marques, acá aparece «Generar cuestionario». Si todavía no cargaste tu temario, empezá por el paso 1.',
+    },
+    asignar: {
+      titulo: 'Mandáselo a un grupo',
+      detalle: 'Elegí el cuestionario que aprobaste y mandalo. Tus alumnos lo reciben y lo resuelven desde su celular.',
+      globo: 'Tocá este botón para mandarle el cuestionario a tu grupo.',
+      sinObjetivo: 'Primero tenés que armar y guardar un cuestionario (paso 3). Cuando lo tengas, acá aparece «Mandar a mi grupo».',
+    },
+    ficha: {
+      titulo: 'Mirá cómo le fue a un alumno',
+      detalle: 'Cuando un alumno resuelva el cuestionario, abrí su ficha: ahí ves en qué acertó y en qué se equivocó.',
+      globo: 'Tocá el nombre de un alumno para abrir su ficha y ver cómo le fue.',
+      sinObjetivo: 'Todavía ningún alumno entró. Cuando resuelva una tarea, tocá su nombre acá para ver cómo le fue.',
     },
   },
-  copiar: 'Copiar para WhatsApp',
-  copiado: 'Copiado',
-  noSeCopio: 'No se pudo copiar. Seleccioná el texto y copialo a mano.',
-  abrirWhatsApp: 'Abrir WhatsApp',
-  hecho: 'Hecho',
-  listo: 'Listo. El lunes te mostramos quién practicó.',
-  cerrar: 'Cerrar',
-  queCargamos: 'tu arranque',
+  /** El botón del globo que lleva al paso que falta. */
+  irAlPaso: (numero: number) => `Ir al paso ${numero}`,
+  felicitacion: {
+    titulo: '¡Listo! Ya hiciste los cinco primeros pasos.',
+    detalle: 'Desde acá sos vos: armá más cuestionarios y mirá cómo le va a cada alumno.',
+    boton: 'Gracias',
+  },
 } as const
 
+/** AM7 · El globo del recorrido guiado (lo reusan la demo guiada y «¿Cómo hago…?»). */
+export const RECORRIDO = {
+  etiquetaDelGlobo: 'Guía paso a paso',
+  entendido: 'Entendido',
+  siguiente: 'Siguiente',
+  listo: 'Listo',
+  paso: (n: number, total: number) => `Paso ${n} de ${total}`,
+  noEncontrado: {
+    titulo: 'No vemos ese botón en esta pantalla',
+    detalle: 'Puede que primero haga falta elegir algo, o que ahora no esté disponible. Podés seguir sin la guía.',
+    seguir: 'Seguir',
+  },
+} as const
+
+/** El link del grupo que se le pasa a un alumno (lo usa «Agregar alumno»). */
 export const ONBOARDING_DOCENTE = {
-  etiqueta: 'Primeros pasos',
-  progreso: (hechos: number, total: number) => `${hechos} de ${total} pasos`,
-  hitos: {
-    materia: 'Tu materia',
-    temario: 'Tu temario',
-    alumno: 'Tu primer alumno',
-    tarea: 'Tu primera tarea',
-  },
-  hecho: 'Hecho',
-  pendiente: 'Pendiente',
-  materia: {
-    titulo: 'Empecemos por tu materia',
-    detalle: 'Decinos qué materia das y cargá el temario. Podés subir el archivo que ya tenés.',
-    boton: 'Crear mi materia',
-  },
-  temario: {
-    titulo: (materia: string) => `Cargá el temario de ${materia}`,
-    detalle: 'Con el temario, MaestrIA sabe sobre qué preguntar. Podés subir el archivo o escribirlo.',
-    boton: 'Cargar el temario',
-  },
-  alumno: {
-    titulo: 'Sumá a tu primer alumno',
-    detalle: 'Le pasás un link y entra con su nombre, sin crear una cuenta.',
-    boton: 'Invitar a mi primer alumno',
-    esperando: {
-      titulo: 'Esperando a tu primer alumno',
-      detalle: 'Cuando entre con el link, lo vas a ver en Alumnos.',
-      boton: 'Ver el link de nuevo',
-    },
-    mientrasTanto: 'Mientras tanto, armar la tarea',
-  },
-  tarea: {
-    titulo: 'Armá tu primera tarea',
-    detalle: 'Elegís los temas y MaestrIA arma las preguntas. Las revisás antes de mandarlas.',
-    boton: 'Armar la primera tarea',
-    mandar: {
-      titulo: 'Mandale la tarea a tu grupo',
-      detalle: 'Ya la tenés armada. Elegila en tus tareas guardadas y mandásela.',
-      boton: 'Mandar la tarea',
-    },
-  },
-  listo: {
-    titulo: 'Ya mandaste tu primera tarea.',
-    detalle: 'Cuando tus alumnos la resuelvan, acá vas a ver en qué se equivoca cada uno.',
-    /** P5 (O13, propuesta 4): ya la resolvió al menos uno. */
-    detalleConIntentos: (n: number) =>
-      n === 1
-        ? 'Ya hay una resolución. En Alumnos ves en qué se equivocó.'
-        : `Ya hay ${n} resoluciones. En Alumnos ves en qué se equivoca cada uno.`,
-    boton: 'Cerrar este aviso',
-  },
   link: {
     titulo: 'El link para tu alumno',
     detalle: (materia: string) => `Con este link entra al grupo de ${materia}. Sirve para todos tus alumnos de esa materia.`,
     preparando: 'Preparando el link…',
     etiquetaLink: 'Link del grupo',
+    /** AR0 · Para un alumno particular el link es suyo, no de un grupo. */
+    etiquetaLinkDe: (nombre: string) => `Link de ${nombre}`,
+    /** AR0 · El mensaje armado para WhatsApp. */
+    mensajeWhatsApp: (nombre: string, link: string) => `Hola ${nombre}, entrá acá para practicar: ${link}`,
+    whatsApp: 'Mandarle el link',
     copiar: 'Copiar el link',
     copiado: 'Link copiado',
     recordatorio: 'Entra con su nombre. No necesita cuenta.',
@@ -336,7 +334,6 @@ export const ONBOARDING_DOCENTE = {
     reintentar: 'Probar de nuevo',
     noSeCopio: 'No pudimos copiarlo. Seleccioná el link y copialo a mano.',
   },
-  queCargamos: 'tu progreso',
 } as const
 
 export const CAMINOS_TEMARIO = {
@@ -364,6 +361,25 @@ export const CAMINOS_TEMARIO = {
   masTarde: 'Decidir más tarde',
 } as const
 
+/** AO3 · De dónde sale el estado de un tema: tareas y práctica mezcladas, con fechas. */
+const meses = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+const diaCorto = (iso: string) => `${Number(iso.slice(8, 10))} ${meses[Number(iso.slice(5, 7)) - 1] ?? ''}`
+export const ORIGEN_DEL_TEMA = {
+  tareas: (n: number) => (n === 1 ? '1 tarea' : `${n} tareas`),
+  practicas: (n: number) => (n === 1 ? '1 práctica' : `${n} prácticas`),
+  /** «3 tareas, 12 prácticas»; AO7: siempre los dos números («1 tarea, 0 prácticas»). */
+  resumen: (tareas: number, practicas: number) => `${ORIGEN_DEL_TEMA.tareas(tareas)}, ${ORIGEN_DEL_TEMA.practicas(practicas)}`,
+  comoSeCuenta: 'Cómo se cuenta',
+  boton: (estado: string) => `${estado}: de dónde sale`,
+  titulo: 'De dónde sale este estado',
+  nota: 'Cuenta tareas y práctica juntas. Una tarea se cuenta una vez aunque la haya repetido; cada práctica, una por vez que practicó.',
+  fecha: (iso: string) => diaCorto(iso),
+  fechas: (lista: string[]) => `Fechas: ${lista.map(diaCorto).join(', ')}`,
+  rango: (primera: string, ultima: string) => `Del ${diaCorto(primera)} al ${diaCorto(ultima)}`,
+  sinFechas: 'Sin fechas registradas.',
+  estadoDelGrupo: { flojo: 'Flojo', sinMarca: 'Sin alerta' },
+} as const
+
 export const CHIP_TEMA = {
   dominado: 'Dominado',
   flojo: 'Flojo',
@@ -374,6 +390,11 @@ export const CHIP_TEMA = {
 export const ESTA_SEMANA = {
   titulo: 'Esta semana',
   detalle: 'Los últimos 7 días en tus grupos.',
+  /** AR0 · Con alumnos sólo particulares, sin grupos. */
+  detalleSinGrupos: 'Los últimos 7 días de tus alumnos.',
+  /** AR0 · Si nadie entró todavía: el link está en la ficha de la invitación. */
+  verSuLink: 'Ver su link',
+  verSusLinks: 'Ver sus links',
   /** AE4 · Nombre accesible de la lista de exámenes que se acercan. */
   examenes: 'Exámenes que se acercan',
   /** AG · En el celular el detalle por alumno va plegado. */
@@ -390,6 +411,8 @@ export const ESTA_SEMANA = {
   },
   practico: 'Practicó',
   noPractico: 'No practicó',
+  /** AM7c · Para quien el docente agregó y todavía no entró con su link. */
+  todaviaNoEntro: (nombre: string) => `${nombre} todavía no entró`,
   leFalta: 'Le falta',
   copiar: 'Copiar resumen',
   copiado: 'Copiado',
@@ -399,6 +422,27 @@ export const ESTA_SEMANA = {
   irATareas: 'Ir a Tareas',
   queCargamos: 'la semana de tus alumnos',
 } as const
+
+/** AN0 · Encontrar a un alumno: filtros de la lista y buscador por nombre. */
+export const BUSCAR_ALUMNO = {
+  particular: 'Particular',
+  particulares: 'Particulares',
+  filtro: {
+    etiqueta: 'Mostrar',
+    todos: 'Todos',
+    particulares: 'Particulares',
+    /** Los chips de grupo llevan «Materia · Grupo». */
+    sinResultados: 'Ningún alumno en este filtro.',
+  },
+  buscador: {
+    etiqueta: 'Buscar alumno',
+    placeholder: 'Buscar un alumno por nombre',
+    lista: 'Alumnos encontrados',
+    ninguno: 'No encontramos a nadie con ese nombre.',
+    cantidad: (n: number) => (n === 1 ? '1 alumno encontrado' : `${n} alumnos encontrados`),
+    todaviaNoEntro: 'Todavía no entró',
+  },
+}
 
 export const MIS_ALUMNOS = {
   /** P5: en la barra, mientras el docente no tenga una materia. */
@@ -437,6 +481,7 @@ export const MIS_ALUMNOS = {
   sinMateria: {
     titulo: 'Primero armá tu materia',
     detalle: 'Para sumar alumnos necesitás al menos una materia con su temario.',
+    crear: 'Armar mi primera materia',
   },
   /** AE2 · Con la 051 y sin materias: el primer alumno se carga con «Otra materia». */
   primerAlumno: {
@@ -479,7 +524,7 @@ export const MIS_ALUMNOS = {
     sinDato: 'Sin datos',
   },
   grupos: {
-    titulo: 'Mis grupos',
+    titulo: 'Mis cursos',
     detalle: 'Códigos, tareas mandadas y seguimiento por grupo.',
     mostrar: 'Ver mis grupos',
     ocultar: 'Ocultar mis grupos',
@@ -627,6 +672,8 @@ export const MIGAS = {
 export const FICHA_ALUMNO = {
   volver: 'Volver a Alumnos',
   queCargamos: 'la ficha',
+  /** AR0 · El formulario de la ficha, plegado debajo de lo que más se mira. */
+  completarLaFicha: 'Completar la ficha',
   noEsTuAlumno: 'Ese alumno no está en tus grupos.',
   sinCuenta: 'Entra con su nombre, sin cuenta',
   ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
@@ -640,6 +687,17 @@ export const FICHA_ALUMNO = {
     fallo: 'No se pudo guardar. Probá de nuevo.',
   },
   asignar: 'Asignarle una tarea',
+  /** AO7 · El grupo de acciones bajo el nombre (para el lector de pantalla). */
+  acciones: 'Acciones con este alumno',
+  /** AO7 · «Qué prepara» sin nada cargado va plegado. */
+  cargarPreparacion: 'Cargar qué prepara y para cuándo',
+  cargarPreparacionDe: (materia: string) => `Cargar qué prepara en ${materia}`,
+  /** AN4 · Sin respuestas, errores ni prácticas: una sola explicación y el primer paso. */
+  sinActividad: {
+    titulo: 'Todavía no hay actividad de este alumno',
+    detalle: 'Acá vas a ver cómo le va en cada tema, los errores que se le repiten y sus prácticas. Aparece apenas resuelva su primera tarea.',
+    accion: 'Armar una tarea para él',
+  },
   temas: {
     titulo: 'Cómo le va en cada tema',
     /** Los dos números salen de `lib/alumnos-docente.ts`: el texto no puede decir otra cosa que la regla. */
@@ -649,11 +707,21 @@ export const FICHA_ALUMNO = {
     aciertos: (correctas: number, calificadas: number) => `${correctas} de ${calificadas} bien`,
     porcentaje: (p: number) => `${p} %`,
     grafico: 'Aciertos por tema',
+    /** AQ2 · En el celular la lista se pliega después de los primeros temas. */
+    verTodos: (n: number) => `Ver los ${n} temas`,
+    verMenos: 'Ver menos temas',
   },
   errores: {
     titulo: 'Errores que se le repiten',
     detalle: 'Lo que detectó MaestrIA en sus respuestas. Habla del razonamiento, no de la nota.',
     vacio: 'Todavía no detectamos ninguno.',
+    /** AQ4: «Ya lo superó» en la ficha. */
+    ayudaSuperar: 'Si ya lo superó, marcalo y sale de «A reforzar». También sale solo con 3 aciertos seguidos en ese tema.',
+    marcarEtiqueta: (tema: string) => `Ya lo superó: ${tema}`,
+    volverEtiqueta: (tema: string) => `Volver a reforzar: ${tema}`,
+    /** AR0 · Cuando el error no trae enunciado propio («Error en la práctica»), se dice con el tema. */
+    sinEnunciado: (tema: string) => `Se equivocó en ${tema}.`,
+    noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
   },
   planilla: {
     titulo: 'Sus prácticas',
@@ -680,6 +748,8 @@ export const FICHA_PEDAGOGICA = {
     alumno: 'El alumno',
     donde: 'Dónde estudia',
     rinde: 'Qué rinde',
+    /** AQ4: con la 051 qué prepara y para cuándo se cargan arriba; acá queda sólo la materia de los temas. */
+    rindeSinPreparacion: 'Materia de los temas',
     evalua: 'Cómo lo evalúan',
     cuesta: 'Qué le cuesta',
     observaciones: 'Observaciones',
@@ -701,7 +771,8 @@ export const FICHA_PEDAGOGICA = {
     observaciones: { etiqueta: 'Observaciones', ejemplo: 'Lo que quieras recordar de este alumno' },
   },
   cuesta: {
-    sinMateria: 'Elegí la materia en "Qué rinde" para marcar los temas que le cuestan.',
+    sinMateria: 'Elegí la materia arriba para marcar los temas que le cuestan.',
+    materiaAyuda: 'Qué prepara y para cuándo se carga más arriba, en «Qué prepara y para cuándo».',
     sinTemas: 'Esa materia todavía no tiene temas cargados.',
     marcados: (n: number) => (n === 1 ? '1 tema marcado' : `${n} temas marcados`),
   },
@@ -862,7 +933,7 @@ export const WIZARD_TEMARIO = {
   nivel: {
     etiqueta: 'Nivel educativo',
     anio: 'Año / grado',
-    buscandoAnios: (nivel: string) => `Buscando años de ${nivel}...`,
+    buscandoAnios: (nivel: string) => `Buscando años de ${nivel}…`,
     sinAnios:
       'No hay años cargados en el plan oficial para este nivel. Escribilo a mano y después armá el temario con tus propios temas.',
     escribirlo: 'O escribilo si no está en la lista',
@@ -878,8 +949,8 @@ export const WIZARD_TEMARIO = {
   },
   plan: {
     titulo: 'Elegir del plan oficial de la provincia',
-    buscar: 'Buscar tema...',
-    cargando: 'Cargando temas...',
+    buscar: 'Buscar tema…',
+    cargando: 'Cargando temas…',
     sinResultados: 'No se encontraron temas para esa búsqueda.',
     sinMaterias: (nivel: string, grado: string) =>
       `No hay materias cargadas para ${nivel} · ${grado}. Podés armar el temario con tus propios temas en "Agregar temas personalizados" o importarlo desde un archivo.`,
@@ -910,7 +981,7 @@ export const WIZARD_TEMARIO = {
     quitar: (tema: string) => `Quitar ${tema}`,
     caenAca: 'Los temas que agregues caen en esta unidad.',
     sinTemas: 'Sin temas.',
-    curriculo: 'Currículum',
+    curriculo: 'Plan oficial',
     propio: 'Propio',
   },
   comoDas: {
@@ -953,6 +1024,8 @@ export const WIZARD_TEMARIO = {
     errorGenerico: 'No se pudo guardar la materia',
     actualizada: 'Materia actualizada',
     creada: 'Materia creada',
+    /** AQ2 · Corto: el aviso no tiene que tapar lo que viene (en el celular va sobre la barra, no sobre los botones de arriba). */
+    creadaDetalle: (materia: string, unidades: string) => `${materia} · ${unidades}. Ya podés armar tareas.`,
   },
 } as const
 
@@ -1016,6 +1089,34 @@ export const LECTURA_DE_ARCHIVO = {
   },
 } as const
 
+/** AO5 · Mensajes de WhatsApp que el docente manda a mano. Nada sale solo. */
+export const MENSAJES_WHATSAPP = {
+  botones: {
+    recordarle: 'Recordarle',
+    recordarATodos: 'Recordarle a todos',
+    contarComoLeFue: 'Contarle cómo le fue',
+    whatsapp: 'WhatsApp',
+    copiar: 'Copiar el mensaje',
+    /** AO7 · El ícono solo (44 px) lleva este nombre accesible. */
+    copiarAria: 'Copiar lo que le cuento',
+    copiado: 'Mensaje copiado',
+    noSePudoCopiar: 'No se pudo copiar. Probá de nuevo.',
+    de: (accion: string, nombre: string) => `${accion}: ${nombre}`,
+  },
+  saludo: (nombre: string | null) => (nombre ? `Hola ${nombre}` : 'Hola'),
+  recordatorio: (tarea: string, fecha: string | null) => `te recuerdo la tarea de ${tarea}${fecha ? ` para ${fecha}` : ''}:`,
+  recordatorioGrupo: (tarea: string, fecha: string | null) => `les recuerdo la tarea de ${tarea}${fecha ? ` para ${fecha}` : ''}.`,
+  faltan: (nombres: string) => `Todavía no la hicieron: ${nombres}.`,
+  faltaUno: (nombres: string) => `Todavía no la hizo: ${nombres}.`,
+  yMas: (n: number) => `y ${n} más`,
+  y: 'y',
+  comoLeFue: (tarea: string, nota: string | null, paraRepasar = false) =>
+    paraRepasar ? `hiciste la tarea de ${tarea} y hay temas para repasar.` : nota ? `hiciste la tarea de ${tarea}. Tu mejor nota fue ${nota}.` : `hiciste la tarea de ${tarea}.`,
+  reforzar: (temas: string) => `Para reforzar: ${temas}.`,
+  seguiAsi: 'Muy bien, seguí así.',
+  seguimos: 'Seguimos practicando.',
+} as const
+
 export const COMPARTIR_TAREA = {
   mandar: {
     titulo: 'Mandar la tarea',
@@ -1060,7 +1161,11 @@ export const MIS_TAREAS = {
   guardadasSinContar: 'Guardadas',
   hechasSinContar: 'Las que probé yo',
   masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
-  sinHechas: 'Todavía no probaste ninguna.',
+  sinHechas: {
+    titulo: 'Todavía no probaste ninguna tarea',
+    detalle: 'Cuando resuelvas una de tus tareas como si fueras alumno, queda acá con tu nota. Sirve para ver cómo la va a vivir tu grupo antes de mandarla.',
+    armar: 'Armar una tarea',
+  },
   vacio: {
     titulo: 'Todavía no armaste ninguna tarea',
     detalle: 'Elegís los temas y MaestrIA arma las preguntas. Las revisás antes de mandarlas.',
@@ -1248,7 +1353,7 @@ export const MIS_GRUPOS = {
   tituloParticular: 'Tu link para alumnos',
   verAlumnos: 'Ver todos tus alumnos',
   verGrupos: 'Ver tus grupos',
-  verLink: 'Ver tu link y tus grupos',
+  verLink: 'Ver tu link',
   /** AG · búsqueda y filtro cuando hay muchos grupos. */
   busqueda: {
     buscar: 'Buscar un grupo por nombre o materia',
@@ -1263,7 +1368,6 @@ export const MIS_GRUPOS = {
     titulo: 'Todavía no tenés grupos abiertos',
     detalle: 'Un grupo se crea solo cuando sumás un alumno o mandás una tarea desde una materia.',
     agregar: 'Agregar alumno',
-    tarea: 'Mandar una tarea',
   },
   resumen: (codigo: string, alumnos: number, tareas: number) =>
     `Código ${codigo} · ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`} · ${tareas === 1 ? '1 tarea mandada' : `${tareas} tareas mandadas`}`,
@@ -1350,6 +1454,11 @@ export const MIS_GRUPOS = {
 
 /** M6: el botón de reportar y el buzón. */
 export const REPORTAR = {
+  /** AM6: la píldora de la primera vez y la etiqueta que se despliega después. */
+  pildora: '¿Algo no anduvo? Contanos acá',
+  etiqueta: 'Algo no anduvo',
+  abrir: 'Reportar un problema',
+  cerrar: 'Cerrar el formulario de reporte',
   sobreLaPregunta: (n: number, cuestionario?: string) =>
     cuestionario ? `Sobre la pregunta ${n} de «${cuestionario}»` : `Sobre la pregunta ${n} de este cuestionario`,
 } as const
@@ -1475,6 +1584,7 @@ export const AVISOS = {
 export const AVISOS_ALUMNO = {
   vacio: 'No tenés avisos nuevos.',
   vacioDetalle: 'Cuando tu docente te mande una tarea o se acerque una fecha, te avisamos acá.',
+  vacioAccion: { texto: 'Ver mis tareas', href: '/aulas' },
   tareaNueva: 'Tarea nueva',
   vencePronto: (horas: number) => (horas < 1 ? 'Vence en menos de 1 h' : `Vence en ${horas} h`),
   detalleTarea: (grupo: string, tarea: string) => `${grupo} · ${tarea}`,
@@ -1485,8 +1595,6 @@ export const AVISOS_ALUMNO = {
     conMensaje ? `${quien ?? 'Tu docente'} te dejó un mensaje` : 'Ya está corregido. Gracias por avisar.',
   temaSuperado: 'Tema superado',
   detalleTema: (tema: string, porDocente: boolean) => (porDocente ? `${tema} · lo marcó tu docente` : `${tema} · pasó a "Ya lo dominás"`),
-  rachaEnRiesgo: (n: number) => `Tu racha de ${n} ${n === 1 ? 'aprobado' : 'aprobados'} está en riesgo`,
-  detalleRacha: 'Todavía no practicaste hoy',
 } as const
 
 /** P3: la página de un reporte propio, a la que lleva "Tu reporte se resolvió". */
@@ -1506,6 +1614,7 @@ export const REPORTE_PROPIO = {
 export const AVISOS_DOCENTE = {
   vacio: 'Nada nuevo en las últimas dos semanas.',
   vacioDetalle: 'Cuando tus alumnos terminen una tarea o entren a un grupo, te avisamos acá.',
+  vacioAccion: { texto: 'Ver mis grupos', href: '/teacher?seccion=alumnos&vista=grupos' },
   terminaron: (n: number) => (n === 1 ? '1 alumno terminó la tarea' : `${n} terminaron la tarea`),
   nuevos: (n: number) => (n === 1 ? '1 alumno nuevo' : `${n} alumnos nuevos`),
   nuevosDetalle: (n: number, grupo: string) => `${n === 1 ? 'Entró' : 'Entraron'} a ${grupo}`,
@@ -1581,8 +1690,12 @@ export const PAGINA_DEL_GRUPO = {
     tareas: (n: number) => `Tareas (${n})`,
     temas: (n: number) => `Temas (${n})`,
     diagnosticos: (n: number) => `Diagnósticos (${n})`,
+    /** AQ2 · Los temas que el grupo puede practicar; sin cantidad: lo que importa está adentro. */
+    practica: () => 'Práctica',
   },
   resumen: {
+    /** AR0 · Nombre de la fila de números que se desplaza a 390 px. */
+    regionAria: 'Resumen del grupo, se desplaza hacia los costados',
     alumnos: 'alumnos',
     promedio: 'nota de tareas del grupo',
     resueltos: 'tareas entregadas',
@@ -1616,7 +1729,7 @@ export const PAGINA_DEL_GRUPO = {
     sinTareas: 'Sin tareas hechas todavía',
     temasFlojos: 'Temas flojos',
     ultimaActividad: 'Última actividad',
-    sinVerificar: 'sin verificar',
+    sinVerificar: 'Entró con su nombre',
     verificada: 'Cuenta verificada',
     quitar: (nombre: string) => `Quitar a ${nombre}`,
     descargar: 'Descargar notas',
@@ -1642,7 +1755,7 @@ export const PAGINA_DEL_GRUPO = {
       trayendo: 'Trayendo…',
     },
     copiados: (n: number) => (n === 1 ? '1 alumno ahora también está en este grupo.' : `${n} alumnos ahora también están en este grupo.`),
-    pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. Los "sin verificar" entraron con su nombre, sin cuenta.',
+    pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. «Entró con su nombre» quiere decir que entró sin cuenta.',
     columnas: ['Alumno', 'Verificado', 'Tareas hechas', 'Nota de tareas', 'Mejor nota', 'Aprobados', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
     // M4: ordenar, buscar y filtrar.
     buscar: 'Buscar por nombre',
@@ -1681,8 +1794,11 @@ export const PAGINA_DEL_GRUPO = {
     quienFalta: (n: number) => `Quién falta (${n})`,
     nadieFalta: 'Todos la entregaron.',
     buscandoQuienFalta: 'Buscando quién falta…',
+    /** AO7 · Una línea para toda la lista: el botón de cada alumno se explica solo. */
+    avisoWhatsApp: 'Se abre WhatsApp con el mensaje armado. Elegí a quién se lo mandás.',
+    copiarAria: (nombre: string) => `Copiar el mensaje para ${nombre}`,
     noSePudoQuienFalta: 'No se pudo ver quién falta. Probá de nuevo.',
-    sinCuenta: 'sin cuenta',
+    sinCuenta: 'Entró con su nombre',
     // AF1: cerrar y reabrir UNA tarea. Cerrar pone la fecha límite en este momento.
     cerrada: 'Cerrada',
     cerrar: 'Cerrar tarea',
@@ -1711,7 +1827,13 @@ export const PAGINA_DEL_GRUPO = {
     },
     // M4: la planilla de una tarea puntual.
     verQuienes: 'Ver quién la hizo',
+    /** AO7 · En una tarea abierta, el botón lleva a lo que pasa ahora. */
+    verComoVan: 'Ver cómo van',
     ocultarQuienes: 'Ocultar',
+    /** AO7 · La pastilla de la tarjeta cuando alguien está rindiendo. */
+    rindiendoAhora: (n: number) => `${n} rindiendo ahora`,
+    /** AO7 · Tareas cerradas o vencidas: no se recuerda lo que ya no se puede hacer. */
+    seCerroEl: (fecha: string) => `Se cerró el ${fecha}. Reabrila si querés que la hagan.`,
     planilla: {
       titulo: (tarea: string) => `Quién hizo «${tarea}»`,
       cargando: 'Buscando quién la hizo…',
@@ -1728,6 +1850,55 @@ export const PAGINA_DEL_GRUPO = {
         debajo: (nota: number, n: number) => `Debajo de ${nota} (${n})`,
       },
       columnas: ['Alumno', 'Intentos', 'Mejor nota', 'Promedio', 'Última vez'],
+    },
+    /** AO1 · Seguimiento en vivo de lo que rinde cada alumno. */
+    enVivo: {
+      titulo: 'En vivo',
+      bajada: 'Se actualiza solo cada 10 segundos. Tocá un número para ver la pregunta y lo que respondió.',
+      cargando: 'Mirando…',
+      noActualiza: 'No pudimos actualizar. Lo seguimos intentando.',
+      nadie: 'Ahora no hay nadie rindiendo. Cuando alguien empiece, lo vas a ver acá sin recargar.',
+      /** AO7 · Su último latido es viejo: ya no cuenta como rindiendo. */
+      dejoDeResponder: (min: number) => `Dejó de responder hace ${min} min`,
+      /** AO7 · Filas largas: el resumen va arriba de los números. */
+      resumenFila: (respondidas: number, total: number, correctas: number, incorrectas: number) =>
+        `${respondidas} de ${total} respondidas${correctas + incorrectas > 0 ? ` · ${correctas} ✓ ${incorrectas} ✗` : ''}`,
+      correctaEs: 'La correcta',
+      resumen: (n: number) => (n === 1 ? '1 alumno rindiendo ahora' : `${n} alumnos rindiendo ahora`),
+      /** La fila de un alumno: «1 2 3 …». */
+      filaDe: (nombre: string) => `Preguntas de ${nombre}`,
+      estado: { rindiendo: 'Rindiendo', aMedias: 'Dejó a medias', termino: 'Terminó', dejoDeResponder: 'Sin novedades' },
+      respuesta: { verdadero: 'Verdadero', falso: 'Falso', vacio: '—' },
+      intento: (n: number) => `Intento ${n}`,
+      abierta: (numero: number, total: number, hace: string) => `Tiene abierta la pregunta ${numero} de ${total}, ${hace}`,
+      sinAbierta: 'Respondió y está por pasar a la siguiente',
+      sinLatido: 'Todavía no sabemos qué pregunta tiene abierta',
+      ultima: (hace: string) => `Última actividad ${hace}`,
+      /** El número de la fila, para quien usa lector de pantalla. */
+      casilla: {
+        sinResponder: (n: number) => `Pregunta ${n}: sin responder`,
+        abierta: (n: number) => `Pregunta ${n}: la tiene abierta`,
+        respondida: (n: number) => `Pregunta ${n}: respondida`,
+        correcta: (n: number) => `Pregunta ${n}: respondida, correcta`,
+        incorrecta: (n: number) => `Pregunta ${n}: respondida, incorrecta`,
+      },
+      detalle: {
+        titulo: (n: number, total: number) => `Pregunta ${n} de ${total}`,
+        respondio: 'Respondió',
+        sinResponder: 'Todavía no respondió esta pregunta.',
+        correcta: 'Correcta',
+        incorrecta: 'Incorrecta',
+        sinCorreccion: 'Respondida (sin corrección automática)',
+        cerrar: 'Cerrar la pregunta',
+      },
+      hace: (segundos: number) =>
+        segundos < 10
+          ? 'hace un momento'
+          : segundos < 60
+            ? `hace ${segundos} s`
+            : segundos < 3600
+              ? `hace ${Math.floor(segundos / 60)} min`
+              : `hace ${Math.floor(segundos / 3600)} h`,
     },
   },
   temas: {
@@ -1765,6 +1936,13 @@ export const PAGINA_DEL_GRUPO = {
     vacio: 'Todavía no armaste tareas para esta materia.',
     armar: 'Armar una tarea',
   },
+} as const
+
+/** AN1 · «Mi inicio»: qué lista ve primero el docente (preferencia de vista; no toca el cupo ni el plan). */
+export const MI_INICIO = {
+  titulo: 'Mi inicio',
+  detalle: 'Qué ves primero. No cambia tu plan.',
+  opciones: { alumnos: 'Mis alumnos', cursos: 'Mis cursos', ambos: 'Los dos' },
 } as const
 
 /** M3: crear un grupo nuevo (antes "Crear aula", escondido en la gestión). */
@@ -1814,6 +1992,24 @@ export const DIAGNOSTICO_TERMINADO = {
   titulo: 'Listo, gracias',
   detalle: 'Tu profe va a ver por dónde empezar.',
   volver: 'Volver a mis tareas',
+  /** AO2: el resultado llega cuando el docente cierra el diagnóstico. */
+  cuandoCierre: 'Cuando tu profe lo cierre, vas a ver cómo te fue.',
+} as const
+
+/** AO2 · Lo que el alumno ve de su diagnóstico una vez cerrado: sin nota, sin porcentaje. */
+export const RESULTADO_DEL_DIAGNOSTICO = {
+  titulo: 'Cómo te fue en el diagnóstico',
+  detalle: 'No es una nota: es por dónde seguir.',
+  bien: 'Lo que ya tenés bien',
+  aReforzar: 'Lo que conviene reforzar',
+  marcaBien: 'Bien',
+  marcaReforzar: 'A reforzar',
+  sinBien: 'Todavía no hay temas que figuren como bien.',
+  sinReforzar: 'No te quedó nada para reforzar. Muy bien.',
+  practicar: 'Practicar lo que me falta',
+  armando: 'Armando tus preguntas…',
+  noSePudo: 'No pudimos armar la práctica',
+  noSePudoDetalle: 'Probá de nuevo en un rato.',
 } as const
 
 export const MIS_TAREAS_ALUMNO = {
@@ -1883,7 +2079,7 @@ export const MIS_TAREAS_ALUMNO = {
   sumarme: { etiqueta: 'Sumarme a otro grupo con un código', ejemplo: '7K4P2M', boton: 'Entrar al grupo' },
 } as const
 
-/** O4: la racha (aprobados seguidos), en resultados. Vive en la base (032). */
+/** O4: la racha. AO4: ya no se muestra; sólo lo usa lib/racha.ts, que queda (docs/deuda-tecnica.md). */
 export const RACHA = {
   titulo: 'Racha',
   sinRacha: 'Cuando apruebes un cuestionario, empieza tu racha.',
@@ -2096,7 +2292,7 @@ export const PLAN = {
     /** H7: lo que pasa después depende de cuántos alumnos tiene. */
     despuesGratis: (cupo: number) => `Después seguís gratis con hasta ${cupo} alumnos particulares y un curso.`,
     despuesPlan: (alumnos: number, esPrueba: boolean) =>
-      `Después, con ${alumnos} alumnos, ${esPrueba ? 'necesitás un plan' : 'necesitás renovarlo'}.`,
+      `Después, con ${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'}, ${esPrueba ? 'necesitás un plan' : 'necesitás renovarlo'}.`,
     mirarPrecios: 'Mirá los precios.',
     verPlanes: 'Ver planes',
     planesTitulo: 'Elegí cómo seguir',
@@ -2105,7 +2301,7 @@ export const PLAN = {
     detalle: (fecha: string) => `Venció el ${fecha}. Nada se borró.`,
     /** H7: por qué está en solo lectura y cómo volver al gratis sin pagar. */
     detalleGratis: (alumnos: number, cupo: number) =>
-      `Tenés ${alumnos} alumnos y el plan gratis llega hasta ${cupo}. Elegí un plan, o quitá alumnos hasta quedar en ${cupo} y seguís gratis.`,
+      `Tenés ${alumnos} ${alumnos === 1 ? 'alumno' : 'alumnos'} y el plan gratis llega hasta ${cupo}. Elegí un plan, o quitá alumnos hasta quedar en ${cupo} y seguís gratis.`,
     podes: 'Podés seguir',
     puede: (cupo: number) => [
       'Viendo tus materias, tus grupos y tus tareas.',
@@ -2283,6 +2479,9 @@ export const MIS_MATERIAS = {
     crear: 'Crear materia',
   },
   elegir: (materia: string) => `Elegir ${materia}`,
+  /** AQ4: los dos botones del pie del detalle (lo que antes sólo hacían el lápiz y la X de la tarjeta). */
+  editarMateria: 'Editar materia',
+  eliminarMateria: 'Eliminar materia',
   /** AF3: un clic en la tarjeta abre el detalle de la materia. */
   completarNivelYAnio: 'Completá nivel y año',
   crearMateria: 'Crear materia',
@@ -2799,7 +2998,6 @@ export const ETIQUETA_DE_TAREA = {
 /** AG3 · El inicio del docente: lo urgente de hoy y los accesos directos. */
 export const INICIO_DOCENTE = {
   titulo: 'Para hoy',
-  accesosEtiqueta: 'Lo que más usás',
   examen: { boton: 'Armar práctica', etiqueta: (nombre: string) => `Armar práctica para ${nombre}` },
   sinAprobar: {
     texto: (n: number) => (n === 1 ? 'Tenés 1 tarea sin aprobar.' : `Tenés ${n} tareas sin aprobar.`),
@@ -2818,10 +3016,28 @@ export const INICIO_DOCENTE = {
     boton: 'Ver avisos',
     etiqueta: (n: number) => `Ver avisos sin leer (${n})`,
   },
-  accesos: {
-    agregarAlumno: 'Agregar alumno',
-    armarTarea: 'Armar una tarea',
-    misMaterias: 'Mis materias',
+} as const
+
+/** AN3 · La primera pantalla del docente: cuatro accesos grandes y el buscador. */
+export const ACCESOS_GRANDES = {
+  etiqueta: 'Lo que más usás',
+  generar: 'Generar',
+  agregarAlumno: 'Agregar alumno',
+  misTareas: 'Mis tareas',
+  misAlumnos: 'Mis alumnos',
+  misCursos: 'Mis cursos',
+  /** El plegable de «Tus primeros pasos» cuando la lista sigue incompleta. */
+  primerosPasos: {
+    mostrar: 'Tus primeros pasos',
+    /** «Tus primeros pasos · 1 de 5»: lo que se ve en el botón plegado. */
+    conteo: (hechos: number, total: number) => `Tus primeros pasos · ${hechos} de ${total}`,
+    detalle: 'Ver la guía',
+    ocultar: 'Ocultar la guía',
+  },
+  buscador: {
+    cargando: 'Cargando tus alumnos…',
+    fallo: 'No pudimos cargar tus alumnos.',
+    reintentar: 'Reintentar',
   },
 } as const
 
@@ -2841,7 +3057,6 @@ export const MATERIA_DE_EJEMPLO = {
   creando: 'Armando el ejemplo…',
   noSePudo: 'No se pudo armar el ejemplo. Probá de nuevo.',
   activo: (materia: string) => `Tenés la materia de ejemplo ${materia}. Los alumnos son ficticios: no cuentan para tu plan ni te avisan nada.`,
-  verGrupo: 'Ver el grupo de ejemplo',
   borrar: 'Borrar el ejemplo',
   borrando: 'Borrando…',
   confirmar: '¿Borrar la materia de ejemplo? Se borran la materia, el grupo, los alumnos ficticios y sus respuestas. Lo tuyo no se toca.',
@@ -2882,10 +3097,17 @@ export const INFORME_FAMILIA = {
   copiar: 'Copiar el link',
   copiado: 'Copiado',
   whatsapp: 'Mandarlo por WhatsApp',
-  mensaje: (nombre: string, link: string) => `Hola, te comparto cómo viene ${nombre} con la práctica: ${link}`,
+  mensaje: (nombre: string, link: string) => `Hola, te comparto cómo viene ${nombre} con la práctica. Lo podés abrir y también imprimir o guardar en PDF:
+${link}`,
   activos: 'Links activos',
   sinActivos: 'No hay links activos.',
   venceEl: (fecha: string) => `vence el ${fecha}`,
+  /** AO7 · Para distinguir un link de otro. */
+  creadoEl: (fecha: string) => `creado el ${fecha}`,
+  /** AO7 · De dónde sale el examen del informe. */
+  enElInforme: (materia: string | null, fecha: string) => (materia ? `En el informe va el examen: ${materia}, ${fecha}` : `En el informe va el examen del ${fecha}`),
+  sinExamen: 'Todavía no cargaste la fecha del examen.',
+  cargarExamen: 'Cargala en la ficha',
   visto: 'ya lo abrieron',
   noVisto: 'todavía no lo abrieron',
   revocar: 'Revocar',
@@ -2894,7 +3116,8 @@ export const INFORME_FAMILIA = {
   pagina: {
     titulo: (nombre: string) => `Cómo viene ${nombre}`,
     materias: (materias: string) => `En ${materias}`,
-    practico: (n: number) => (n === 0 ? 'Todavía no practicó.' : n === 1 ? 'Practicó 1 cuestionario.' : `Practicó ${n} cuestionarios.`),
+    practico: (n: number) => (n === 0 ? 'Todavía no practicó.' : n === 1 ? 'Practicó 1 vez.' : `Practicó ${n} veces.`),
+    verLosOtros: (n: number) => (n === 1 ? 'Ver el otro' : `Ver los otros ${n}`),
     ultimaVez: (fecha: string) => `La última vez fue el ${fecha}.`,
     // AK3: la nota es de las tareas; lo practicado por su cuenta va aparte y sin nota.
     tareas: (nota: string) => `En las tareas de este período: nota ${nota}.`,
@@ -2907,6 +3130,12 @@ export const INFORME_FAMILIA = {
     nada: 'Todavía sin datos.',
     proximosPasos: 'Próximos pasos',
     pie: (fecha: string) => `Informe de sólo lectura armado con MaestrIA. Este link vale hasta el ${fecha}.`,
+    /** AO6 · Lo que viene: el examen con los días que faltan. */
+    examen: (fecha: string, materia: string | null, dias: number) =>
+      `${materia ? `Examen de ${materia}` : 'Examen'}: ${fecha} (${dias === 0 ? 'es hoy' : dias === 1 ? 'falta 1 día' : `faltan ${dias} días`}).`,
+    loQueViene: 'Lo que viene',
+    imprimir: 'Descargar en PDF / Imprimir',
+    ayudaImprimir: 'En el cuadro de impresión elegí «Guardar como PDF» para bajarlo.',
     noExiste: 'Este link no existe, venció o el docente lo revocó.',
     noExisteDetalle: 'Pedile al docente uno nuevo.',
   },
@@ -2987,7 +3216,8 @@ export const AYUDA = {
 /** Ronda W · W1: el banco de preguntas del docente. */
 export const BANCO = {
   titulo: 'Banco de preguntas',
-  detalle: 'Todas las preguntas de tus cuestionarios, sin repetidas. Buscalas y sumalas a una tarea nueva: MaestrIA completa el resto.',
+  detalle: 'Todas las preguntas de tus cuestionarios, sin repetidas. Las que guardás con «Guardar en mi banco» aparecen acá y las editás acá. Buscalas y sumalas a una tarea nueva: MaestrIA completa el resto.',
+  filtrosTitulo: 'Filtros',
   abrir: 'Banco de preguntas',
   buscar: 'Buscar en el texto',
   todas: 'Todas',
@@ -3014,6 +3244,47 @@ export const BANCO = {
   listo: 'Listo',
   quitarTodas: 'Quitar todas',
   elegir: (texto: string) => `Elegir: ${texto.slice(0, 60)}`,
+} as const
+
+/** AP3: «Guardar en mi banco» y las preguntas guardadas. */
+export const BANCO_GUARDADAS = {
+  guardar: 'Guardar en mi banco',
+  guardarAria: (n: number) => `Guardar en mi banco (pregunta ${n})`,
+  /** El nombre accesible contiene el texto visible: el número va como sufijo. */
+  conNumero: (texto: string, n: number) => `${texto} (pregunta ${n})`,
+  guardando: 'Guardando…',
+  guardada: 'Guardada en tu banco',
+  yaEstaba: 'Ya estaba en tu banco',
+  noSePudo: 'No se pudo guardar en el banco. Probá de nuevo.',
+  etiqueta: 'Guardada',
+  soloGuardadas: 'Sólo las que guardé',
+  editar: 'Editar',
+  editarAria: (texto: string) => `Editar: ${texto.slice(0, 60)}`,
+  borrar: 'Sacar del banco',
+  borrarAria: (texto: string) => `Sacar del banco: ${texto.slice(0, 60)}`,
+  confirmarBorrar: 'Sí, sacarla',
+  noBorrar: 'No, dejarla',
+  borrada: 'Pregunta sacada del banco.',
+  editarTitulo: 'Editar la pregunta guardada',
+  editarAviso: 'Cambia sólo la copia de tu banco. Las tareas que ya armaste o mandaste con esta pregunta quedan como están.',
+  enunciado: 'Enunciado',
+  explicacion: 'Explicación',
+  opcion: (n: number) => `Opción ${n}`,
+  esLaCorrecta: (n: number) => `La opción ${n} es la correcta`,
+  sonCorrectas: (n: number) => `La opción ${n} es una de las correctas`,
+  verdadero: 'Verdadero',
+  falso: 'Falso',
+  respuestaCorrecta: 'Respuesta correcta',
+  numeroInvalido: 'Escribí un número (por ejemplo 4,5).',
+  opcionesUna: 'Opciones: marcá la correcta',
+  opcionesVarias: 'Opciones: marcá las correctas',
+  respuestasAceptadas: 'Respuestas aceptadas (una por línea)',
+  soloTexto: 'De este tipo de pregunta se puede cambiar el enunciado y la explicación.',
+  guardar2: 'Guardar cambios',
+  cancelar: 'Cancelar',
+  editada: 'Cambios guardados en tu banco.',
+  noSePudoEditar: 'No se pudieron guardar los cambios.',
+  sinGuardadasDetalle: 'Todavía no guardaste ninguna. Tocá «Guardar en mi banco» en una pregunta cuando la revisás.',
 } as const
 
 /** Ronda W · W2: duplicar una tarea y mandarla a otro grupo. */
@@ -3052,7 +3323,8 @@ export const IMPORTAR_MOODLE = {
 
 /** Ronda W · W4: el examen impreso con temas A y B. */
 export const EXAMEN_IMPRESO = {
-  abrir: 'Imprimir temas A y B',
+  otrasFormas: '(y otras formas equivalentes)',
+  abrir: 'Imprimir examen con dos temas (A y B)',
   volver: 'Tareas',
   imprimir: 'Imprimir',
   ayuda: 'Se imprime el tema A, el tema B y, en una hoja aparte, las respuestas de los dos. Para guardarlo en PDF, elegí "Guardar como PDF" en la impresora.',
@@ -3060,7 +3332,7 @@ export const EXAMEN_IMPRESO = {
   alumno: 'Nombre y apellido',
   fecha: 'Fecha',
   curso: 'Curso',
-  verdaderoFalso: 'Verdadero     Falso',
+  verdaderoFalso: '( ) Verdadero     ( ) Falso',
   respuesta: 'Respuesta:',
   unir: 'Escribí al lado de cada número la letra que le corresponde.',
   ordenar: 'Escribí el número de orden en cada casillero.',
@@ -3069,6 +3341,19 @@ export const EXAMEN_IMPRESO = {
   hojaDocente: 'Respuestas · para el docente',
   noEntregar: 'No se entrega a los alumnos.',
   noEncontrada: 'Esa tarea no existe o no es tuya.',
+} as const
+
+/** AP2: la tarea guardada, impresa en una sola versión, con la clave aparte. */
+export const TAREA_IMPRESA = {
+  abrir: 'Imprimir para los alumnos',
+  abrirAria: (titulo: string) => `Imprimir para los alumnos: ${titulo}`,
+  volver: 'Tareas',
+  imprimir: 'Imprimir o guardar en PDF',
+  ayuda: 'Se imprime la hoja para el alumno y, en otra hoja, la clave con las respuestas. En el celular, elegí "Compartir" o "Guardar como PDF" en el menú de imprimir.',
+  alumno: 'Nombre y apellido',
+  fecha: 'Fecha',
+  hojaDocente: 'Clave de respuestas · para el docente',
+  noEntregar: 'No se entrega a los alumnos.',
 } as const
 
 /** Ronda W · W5: la respuesta larga (ensayo) y su corrección. */
@@ -3129,6 +3414,33 @@ export const PISTA = {
   tope: 'Ya usaste las pistas de hoy. Mañana tenés de nuevo.',
   sinPista: 'Para esta pregunta no hay una pista que no regale la respuesta. Probá con lo que sepas.',
   error: 'No se pudo pensar una pista. Probá de nuevo.',
+  /**
+   * AM2: la pista de estrategia sin IA, para cuando el chequeo dice que la pensada regala la respuesta
+   * (dos veces) o no llegó a tiempo. Enseña cómo pensar, no da contenido.
+   */
+  estrategia: {
+    // Varias variantes por tipo: se elige una por el id de la pregunta (`pistaDeEstrategia`).
+    true_false: [
+      'Fijate si la frase generaliza (todo, siempre, nunca) y buscá un caso que la confirme o la contradiga.',
+      'Releé la frase despacio y separala en partes: ¿podés comprobar cada una por su lado? Basta con que una falle para que cambie todo.',
+      'Antes de decidir, preguntate si se te ocurre un ejemplo concreto que encaje con la frase y otro que no. ¿Qué te dicen los dos?',
+    ],
+    multiple_choice: [
+      'Descartá primero las opciones que sabés que no van y después comparás las que quedan con lo que pide el enunciado.',
+      'Releé qué te pide exactamente el enunciado y probá cada opción contra eso, una por una, sin quedarte con la primera que suena bien. ¿En qué tema lo viste?',
+      'Buscá lo que te genera dudas y preguntate por qué. Si podés, explicá con tus palabras qué es lo que se pregunta antes de mirar las opciones.',
+    ],
+    numeric: [
+      'Anotá qué datos te dan y qué te piden, y recién después elegí la operación. Cuando tengas el resultado, fijate si tiene sentido para el problema.',
+    ],
+    short_answer: [
+      'Pensá en qué tema lo viste y con qué otros conceptos se relacionaba. Probá escribir con tus palabras lo que recordás antes de responder.',
+      'Releé el enunciado y marcá qué tipo de dato te piden (un nombre, un término, un lugar). Después buscá en tu memoria dónde te lo cruzaste: ¿en qué tema lo viste?',
+    ],
+    otros: [
+      'Releé el enunciado despacio y marcá qué te piden exactamente. ¿En qué tema viste algo parecido?',
+    ],
+  },
 } as const
 
 /** Ronda X · X2: "Repasar hoy", el repaso espaciado de lo que te costó. */
@@ -3384,6 +3696,8 @@ export const MAILS_DOCENTE = {
     noDisponibleDetalle: 'Cuando esté listo, vas a poder elegir desde acá cuáles te llegan.',
     apagados: 'Por ahora no mandamos mails',
     apagadosDetalle: 'Tus elecciones se guardan igual.',
+    /** AR0 · Cuando el cartel de «Por ahora no mandamos mails» ya dice que se guardan, no se repite. */
+    sinEmailVerificadoCorto: 'Para recibir avisos necesitamos un email verificado.',
     sinEmailVerificado: 'Para recibir avisos necesitamos un email verificado. Tus elecciones se guardan igual.',
     ningunMail: 'No te llega ningún mail.',
     interruptores: {
@@ -3433,46 +3747,46 @@ export const MAILS_DOCENTE = {
     saludo: (nombre: string | null) => (nombre ? `Hola ${nombre},` : 'Hola,'),
     pie: { noQuiero: 'No quiero recibir estos mails', porQue: 'Te escribimos porque tenés una cuenta de docente en MaestrIA.' },
     bienvenida1: {
-      asunto: 'Tu primer paso en MaestrIA: subí el programa',
-      preheader: 'Con el programa cargado, la práctica de tus alumnos sale en minutos.',
+      asunto: 'Tus primeros pasos en MaestrIA',
+      preheader: 'Una lista de 5 pasos que se tilda sola.',
       parrafos: [
         'Soy Mauro, profe como vos, y armé MaestrIA para ahorrarte tiempo de corrección.',
-        'Tu primer paso: subí el programa de tu materia, o respondé este mail y te lo cargo yo. Con eso, la práctica de tus alumnos sale en minutos.',
+        'Al entrar vas a ver «Tus primeros pasos»: una lista de 5 pasos que se tilda sola. El primero es cargar tu temario, y con «Mostrame dónde» te marcamos el botón exacto.',
       ],
-      boton: 'Subir mi programa',
+      boton: 'Ver mis primeros pasos',
     },
     bienvenida2: {
-      asunto: '¿Te ayudo a cargar el programa?',
+      asunto: '¿Te ayudo con tu temario?',
       preheader: 'Respondé este mail o escribime por WhatsApp.',
       parrafos: [
-        'Si todavía no cargaste una materia, a veces es más fácil con una mano.',
-        'Respondé este mail y te ayudo a cargar el programa.',
+        'Si todavía no cargaste tu temario, a veces es más fácil con una mano.',
+        'Respondé este mail y te ayudo, o seguí «Tus primeros pasos»: el primero es cargar el temario.',
       ],
       whatsapp: 'O escribime por WhatsApp:',
-      boton: 'Cargar mi materia',
+      boton: 'Seguir mis primeros pasos',
     },
     bienvenida3: {
       asunto: 'Mandale la tarea a 2 alumnos',
       preheader: 'Así se manda por WhatsApp, en un minuto.',
       parrafos: [
-        'Ya cargaste tu materia. Lo mejor para empezar es que 2 de tus alumnos practiquen esta semana.',
-        'Así se manda por WhatsApp: copiá este mensaje, pegalo en el chat de tu grupo y listo.',
+        'Ya cargaste tu temario. Lo mejor para empezar es que 2 de tus alumnos practiquen esta semana.',
+        'Cuando generás un cuestionario se abre «Revisá tu cuestionario»: lo mirás, lo ajustás y lo guardás con «Listo: guardar». Después copiá este mensaje y pegalo en el chat de tu grupo.',
       ],
       parrafosSinTarea: [
-        'Ya cargaste tu materia. Lo mejor para empezar es que 2 de tus alumnos practiquen esta semana.',
-        'Armá una tarea desde tu panel y mandásela por WhatsApp: se hace en un minuto.',
+        'Ya cargaste tu temario. Lo mejor para empezar es que 2 de tus alumnos practiquen esta semana.',
+        'Armá una tarea desde tu panel: al generar se abre «Revisá tu cuestionario» y lo guardás con «Listo: guardar». Después mandásela por WhatsApp.',
       ],
       encabezadoDelMensaje: 'El mensaje para tus alumnos:',
       boton: 'Mandar la tarea',
     },
     practico: {
-      asunto: (alumno: string, tema: string | null) => (tema ? `${alumno} practicó ${tema}` : `${alumno} practicó en MaestrIA`),
-      preheader: 'Entrá para ver cómo le fue.',
+      asunto: (alumno: string, tema: string | null) => (tema ? `Tu alumno respondió: ${alumno}, ${tema}` : `Tu alumno respondió: ${alumno}`),
+      preheader: 'Entrá para ver sus respuestas.',
       linea: (alumno: string, tema: string | null, aciertos: number, total: number) =>
         `${tema ? `${alumno} practicó ${tema}` : `${alumno} practicó en MaestrIA`}${total > 0 ? `: ${aciertos} de ${total}` : ''}.`,
       leCuesta: (que: string) => `Le cuesta ${que}.`,
       otros: (n: number) => (n === 1 ? 'Además, otro alumno también practicó.' : `Además, otros ${n} alumnos también practicaron.`),
-      boton: 'Ver cómo le fue',
+      boton: 'Ver sus respuestas',
     },
     semanal: {
       asunto: 'Tu semana en MaestrIA',
@@ -3487,7 +3801,7 @@ export const MAILS_DOCENTE = {
       sinActividad: [
         'Esta semana nadie practicó todavía.',
         'Mandales la tarea por WhatsApp: se hace en un minuto y es lo que más los mueve a practicar.',
-        'Si tus alumnos todavía no tienen grupo, armalo primero.',
+        'Si todavía no tenés un grupo, seguí «Tus primeros pasos» para armarlo.',
       ],
       botonConActividad: 'Ver el resumen',
       botonSinActividad: 'Mandar la tarea',
@@ -3562,12 +3876,10 @@ export const PRACTICA_TEMAS = {
       'Temas que abrís para que practiquen sin nota. Practican las veces que quieran, con preguntas nuevas cada vez. Los invitados pueden hacer hasta 3 por día.',
     todos: (temas: number) => (temas === 1 ? 'Abriste el único tema del temario para practicar.' : `Abriste todo el temario para practicar (${temas} temas).`),
     algunos: (abiertos: number, total: number) => `Abriste ${abiertos} de ${total} temas para practicar.`,
-    elegir: 'Elegir temas',
-    elegirOtros: 'Cambiar los temas',
     marcarUnidad: (nombre: string) => `Todos los temas de ${nombre}`,
     todoElTemario: 'Todo el temario',
-    guardar: 'Guardar temas',
-    cancelar: 'Cancelar',
+    /** AQ2 · Al lado de cada tema, en la pestaña «Práctica» del grupo. */
+    ejerciciosEstaSemana: (n: number) => (n === 0 ? 'Sin ejercicios esta semana' : n === 1 ? '1 ejercicio esta semana' : `${n} ejercicios esta semana`),
     guardado: 'Listo, esos temas quedan abiertos para practicar.',
     guardadoTodo: 'Listo, todo el temario queda abierto para practicar.',
     sinElegir: 'Elegí al menos un tema, o tocá «Todo el temario».',
@@ -3652,9 +3964,18 @@ export const CONFIRMAR = {
 
 /** AK3 · Las dos poblaciones del reporte: tareas (con nota) y práctica (sin nota). Nunca un promedio que las mezcle. */
 export const REPORTE_DOS = {
+  /** AQ2 · Nadie del grupo entró todavía: falta que entren, no que practiquen. */
+  todaviaNoEntro: {
+    uno: 'Tu alumno todavía no entró. ¿Le reenviás el link?',
+    varios: (n: number) => `Tus ${n} alumnos todavía no entraron. ¿Les reenviás el link?`,
+    renglon: (nombre: string) => `${nombre}: todavía no entró.`,
+  },
   /** «Esta semana»: dos líneas cortas por alumno, una por población. */
   semana: {
     tareas: (nota: string) => `Tareas de esta semana: nota ${nota}`,
+    /** AQ2 · «Tareas de esta semana: 1 de 2 entregadas, nota 8,0» (la nota, sólo si hay). */
+    tareasEntregadas: (entregadas: number, asignadas: number, nota: string | null) =>
+      `Tareas de esta semana: ${entregadas} de ${asignadas} ${asignadas === 1 ? 'entregada' : 'entregadas'}${nota ? `, nota ${nota}` : ''}`,
     practica: (n: number) => `Práctica: ${n} ${n === 1 ? 'ejercicio' : 'ejercicios'} esta semana`,
   },
   tareas: {
@@ -3691,4 +4012,277 @@ export const DOS_POBLACIONES = {
 export const CARGANDO = {
   pantalla: 'Cargando…',
   cuestionario: 'Abriendo el cuestionario…',
+} as const
+
+/** AM5: «Primero revisar, después guardar». El borrador y la pantalla de revisión. */
+export const BORRADOR = {
+  etiqueta: 'Borrador',
+  seguirRevisando: 'Seguir revisando',
+  /** El 409 de asignar, compartir o duplicar un borrador. */
+  noSePuede: 'Este cuestionario todavía es un borrador. Revisalo y tocá «Listo: guardar» antes de asignarlo, compartirlo o duplicarlo.',
+  noSePudoAbrir: 'No pudimos abrir el borrador. Probá de nuevo.',
+  noSePudoSaber: 'No pudimos comprobar si el cuestionario está listo. Probá de nuevo en unos instantes.',
+  noSePudoGuardar: 'No se pudo dejar el cuestionario listo. Probá de nuevo.',
+} as const
+
+export const REVISAR_CUESTIONARIO = {
+  titulo: (total: number) => `Revisá tu cuestionario (${total})`,
+  generando: (cuantas: number, total: number) => `Llegaron ${cuantas} de ${total}. Podés ir revisando mientras tanto.`,
+  armando: (indice: number, total: number) => `Armando la pregunta ${indice} de ${total}…`,
+  correcta: 'Respuesta correcta marcada',
+  editar: 'Editar',
+  rehacer: 'Rehacer',
+  llegaron: (cuantas: number, total: number) => `Llegaron ${cuantas} de ${total} preguntas.`,
+  armandoTodo: 'Armando tu cuestionario…',
+  armandoContador: (cuantas: number, total: number) => `Armando tus preguntas… (${cuantas} de ${total})`,
+  dejaAbierta: 'Dejá esta pantalla abierta unos segundos',
+  esperaLlegar: 'Esperá que lleguen las preguntas',
+  esperaEnCurso: 'Esperá que termine la pregunta en curso',
+  cuantas: (n: number) => (n === 1 ? '1 pregunta' : `${n} preguntas`),
+  tituloGuardado: 'Tu cuestionario está guardado',
+  borrada: 'Pregunta borrada.',
+  deshacer: 'Deshacer',
+  anuncio: {
+    rehecha: (n: number) => `Pregunta ${n} rehecha`,
+    borrada: (n: number) => `Pregunta ${n} borrada. Podés deshacerlo unos segundos.`,
+    agregada: (n: number) => `Agregamos la pregunta ${n}`,
+  },
+  pregunta: (n: number) => `Pregunta ${n}`,
+  probarDeNuevo: 'Probar de nuevo',
+  sinTemas: 'Elegí al menos un tema para generar el cuestionario.',
+  rehaciendo: 'Rehaciendo…',
+  borrar: 'Borrar',
+  agregando: 'Agregando…',
+  volver: 'Volver',
+  sinBorrador: 'Se guardó como cuestionario listo: tu base todavía no tiene los borradores. Lo que cambies se guarda solo.',
+  noSePudoGuardar: 'No pudimos guardar los últimos cambios. Probá de nuevo.',
+  noSePudoRehacer: 'No pudimos rehacer la pregunta',
+  noSePudoAgregar: 'No pudimos agregar otra pregunta',
+  aplicar: 'Aplicar cambios',
+  cancelar: 'Cancelar',
+  aria: {
+    editar: (n: number) => `Editar la pregunta ${n}`,
+    rehacer: (n: number) => `Rehacer la pregunta ${n}`,
+    borrar: (n: number) => `Borrar la pregunta ${n}`,
+  },
+  agregar: '+ Agregar otra pregunta',
+  completarFaltantes: 'Completar las que faltan',
+  cortado: (cuantas: number, total: number) => `Se cortó la generación: llegaron ${cuantas} de ${total}.`,
+  error: 'No pudimos armar el cuestionario. Lo que llegó ya está guardado como borrador.',
+  guardar: 'Listo: guardar',
+  guardando: 'Guardando…',
+  guardado: 'Cuestionario guardado',
+  despues: {
+    asignar: 'Asignar a un grupo',
+    compartir: 'Compartir',
+    probar: 'Probarlo yo',
+  },
+} as const
+
+/** AM4: elegir el modo y la cantidad, y un botón que dice lo que va a pasar. */
+export const MODO_Y_CANTIDAD = {
+  grupoDeModos: 'Enfoque del cuestionario',
+  formatoTitulo: 'Formato',
+  cambiar: 'Cambiar',
+  listoFormato: 'Listo',
+  cantidad: 'Cantidad de preguntas',
+  disminuir: 'Una pregunta menos',
+  aumentar: 'Una pregunta más',
+  atajos: 'Cantidades rápidas',
+  atajo: (n: number) => `${n} preguntas`,
+  rango: (min: number, max: number) => `Rango permitido: ${min} a ${max}.`,
+  rangoInvalido: (min: number, max: number) => `Ingresá un número entero entre ${min} y ${max}.`,
+  generar: 'Generar preguntas',
+  volver: 'Volver atrás',
+  motivoSinModo: 'Elegí qué tipo de preguntas querés',
+  motivoCantidad: (min: number, max: number) => `Ingresá una cantidad entre ${min} y ${max}`,
+  /** «Generar 10 preguntas teóricas»; sin cantidad (revancha, práctica): «Generar preguntas teóricas». */
+  boton: (cantidad: number | null, modo: 'teorico' | 'practico' | 'mixto') => {
+    const palabras = {
+      teorico: ['teórica', 'teóricas'],
+      practico: ['práctica', 'prácticas'],
+      mixto: ['mixta', 'mixtas'],
+    }[modo]
+    if (cantidad === null) return `Generar preguntas ${palabras[1]}`
+    return cantidad === 1
+      ? `Generar 1 pregunta ${palabras[0]}`
+      : `Generar ${cantidad} preguntas ${palabras[1]}`
+  },
+} as const
+
+/** Lo que se le avisa a quien genera cuando algo no salió del todo (voseo, sin tecnicismos). */
+export const AVISOS_EN_VIVO = {
+  loteCaido: 'Una parte del cuestionario no salió. Podés completar las que faltan con un botón.',
+  noValidaron: (cuantas: number) =>
+    cuantas === 1
+      ? 'Una pregunta no salió bien armada y la descartamos. Podés completar las que faltan.'
+      : `${cuantas} preguntas no salieron bien armadas y las descartamos. Podés completar las que faltan.`,
+} as const
+
+/** AN5 · «¿Cómo hago…?»: el buscador de la ayuda con IA. */
+export const COMO_HAGO = {
+  /** El ítem del menú de la cuenta y el título del buscador. */
+  menu: '¿Cómo hago…?',
+  menuDetalle: 'Preguntale a MaestrIA dónde está algo',
+  titulo: '¿Cómo hago…?',
+  detalle: 'Escribí lo que querés hacer, con tus palabras, y te mostramos dónde está.',
+  etiqueta: 'Tu pregunta',
+  placeholder: 'Ej.: cómo mando una tarea',
+  preguntar: 'Preguntar',
+  preguntando: 'Buscando…',
+  cerrar: 'Cerrar',
+  mostrarDonde: 'Mostrame dónde',
+  verGuia: 'Leer la guía',
+  /** La respuesta cuando la IA no sabe, o contestó algo que no está en el índice. */
+  noSe: 'Esto no lo sé contestar bien. Mirá las guías de la ayuda, o contanos qué buscabas y lo vemos.',
+  /** El tope de 20 por día. */
+  tope: 'Hoy ya hiciste muchas preguntas. Volvé mañana, o mirá las guías de la ayuda: ahí está todo.',
+  error: 'No pudimos buscar la respuesta ahora. Probá de nuevo en un rato.',
+  contarloEnReporte: 'Algo no anduvo',
+  preguntaVacia: 'Escribí qué querés hacer.',
+  preguntaLarga: (max: number) => `Escribí una pregunta más corta (hasta ${max} letras).`,
+  soloDocentes: 'El buscador de ayuda es para docentes.',
+  paraEscribir: 'Hasta 300 letras',
+} as const
+
+/** AN2 · La demo guiada con datos de ejemplo. */
+export const DEMO = {
+  /** El ítem del menú de la cuenta. */
+  menu: 'Ver la demo',
+  menuDetalle: 'Un paseo de 2 minutos con datos de ejemplo',
+  oferta: {
+    titulo: 'Mirá cómo funciona en 2 minutos',
+    detalle: 'Con una materia y alumnos de ejemplo, botón por botón. No cuenta para tu plan y la borrás con un clic.',
+    ver: 'Ver la demo',
+    armando: 'Armando el ejemplo…',
+    ahoraNo: 'Ahora no',
+    noSePudo: 'No pudimos armar la demo ahora. Probá de nuevo en un rato.',
+  },
+  /** Lo que se ve cuando la demo ya empezó: seguir con lo propio o limpiar. */
+  fin: {
+    titulo: 'Tu demo está lista',
+    detalle: 'Los datos de ejemplo siguen ahí por si querés volver a mirarlos. Cuando quieras, empezá con tu materia.',
+    conTuMateria: 'Ahora con tu materia',
+    borrar: 'Borrar los datos de ejemplo',
+    borrando: 'Borrando…',
+    noSePudoBorrar: 'No pudimos borrar el ejemplo. Probá de nuevo.',
+  },
+  pasos: {
+    materia: 'Esta es una materia. Guarda el temario: la lista de temas que das. Las preguntas salen sólo de esos temas.',
+    alumnos: 'Estos son los alumnos del grupo (ficticios). A tus alumnos reales los sumás con su nombre y un link.',
+    generar: 'Acá armás una tarea nueva: marcás los temas y MaestrIA genera las preguntas. En la demo no lo hacemos, para no gastar nada.',
+    revisar: 'Las tareas quedan guardadas acá. Las abrís y revisás cada pregunta antes de mandarlas: nada le llega a un alumno sin tu OK.',
+    resultados: 'Tocá acá para ver quién hizo la tarea y cómo le fue a cada uno.',
+    ficha: 'En la ficha de cada alumno ves cómo le fue en cada tarea y en cada tema, y qué le falta reforzar.',
+    final: 'Ahora con tu materia: tocá este botón y cargá la tuya. Los datos de ejemplo los borrás desde el aviso de arriba.',
+  },
+} as const
+
+/** AP4 · Calendario de exámenes: las fechas que ya cargaste, en un mes y en una lista. */
+export const CALENDARIO_DE_EXAMENES = {
+  titulo: 'Calendario de exámenes',
+  detalle: 'Las fechas de examen que cargaste, ordenadas. Desde cada una, mandá práctica de lo que flojea.',
+  enlace: 'Calendario de exámenes',
+  volver: (destino: string) => `Volver a ${destino}`,
+  cargando: 'Buscando las fechas de examen…',
+  fallo: 'No pudimos leer las fechas. Probá de nuevo.',
+  hoy: 'Hoy',
+  manana: 'Mañana',
+  faltan: (n: number) => `Faltan ${n} días`,
+  sinMateria: 'Sin materia',
+  vacio: 'Todavía no hay fechas de examen por venir. Cargalas desde la ficha de cada alumno.',
+  vista: { etiqueta: 'Cómo verlo', lista: 'Lista', mes: 'Mes' },
+  agrupar: { etiqueta: 'Agrupar', alumnos: 'Por alumno', cursos: 'Por curso' },
+  mes: {
+    anterior: 'Mes anterior',
+    siguiente: 'Mes siguiente',
+    nombres: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    dias: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+    diasCortos: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+    descripcion: (mes: string, anio: number) => `Exámenes de ${mes} de ${anio}`,
+    sinExamenes: 'Sin exámenes este mes.',
+    /** `fecha` ya viene en largo: «jueves 10 de diciembre». */
+    celda: (fecha: string, cuantos: number) => (cuantos === 0 ? fecha : `${fecha}: ${cuantos === 1 ? '1 examen' : `${cuantos} exámenes`}`),
+    detalleDelDia: (fecha: string) => `Exámenes del ${fecha}`,
+  },
+  alumnos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
+  flojea: (temas: string, resto = 0) => `Flojea: ${temas}${resto > 0 ? ` y ${resto} más` : ''}`,
+  sinFlojos: 'Todavía no hay temas flojos medidos.',
+  mandar: 'Mandar práctica de lo que flojea',
+  armarDeLaMateria: 'Armar práctica de esta materia',
+  irA: (destino: string) => `Ir a mis ${destino.toLowerCase()}`,
+}
+
+/** AP1 · Importar alumnos de una lista (pegar o subir un CSV), como invitaciones del grupo. */
+export const IMPORTAR_ALUMNOS = {
+  boton: 'Importar una lista',
+  titulo: (grupo: string) => `Importar alumnos a ${grupo}`,
+  detalle:
+    'Pegá los nombres (uno por línea, o copiados de una planilla) o subí un CSV. Los sumás como invitaciones: cada uno entra con su nombre, sin crear una cuenta.',
+  grupo: 'A qué grupo van',
+  pegar: { etiqueta: 'Pegá la lista', ayuda: 'Un nombre por línea. También sirve «Apellido, Nombre» o lo copiado de Excel.', ejemplo: 'Sofía Ramírez\nGómez, Ana\nBeto Ruiz' },
+  subir: 'O subí un CSV',
+  subirBoton: 'Elegir un archivo CSV',
+  archivo: (nombre: string) => `Archivo: ${nombre}`,
+  excel: 'Guardalo como CSV desde Excel (Archivo → Guardar como → CSV) y subilo de nuevo.',
+  archivoGrande: 'Ese archivo pesa más de 1 MB: es demasiado para una lista de alumnos. Probá con uno más chico o pegá los nombres.',
+  notaColumnas: 'Si pegás una planilla sin fila de títulos, usamos la primera columna. Si tiene Apellido y Nombre en columnas separadas, dejá la fila de títulos.',
+  notaPreparacion: 'Los alumnos importados entran sin preparación ni fecha de examen: los cargás después en la ficha de cada uno.',
+  archivoIlegible: 'No pudimos leer ese archivo. Probá con un CSV o pegá los nombres.',
+  buscando: 'Buscando a los que ya están en el grupo…',
+  noSePudoLeerElGrupo: 'No pudimos leer el grupo. Probá de nuevo.',
+  vistaPrevia: 'Vista previa',
+  tablaDescripcion: 'Los nombres de la lista y qué va a pasar con cada uno',
+  columnas: { nombre: 'Nombre', estado: 'Qué pasa' },
+  estados: {
+    nuevo: 'Se crea',
+    repetido: 'Repetido en la lista',
+    ya_esta: 'Ya está en el grupo',
+    largo: 'Nombre demasiado largo',
+    sin_cupo: 'No entra por el cupo',
+    sobre_el_tope: (tope: number) => `Pasa de ${tope} por vez`,
+  },
+  resumen: {
+    crean: (n: number) => (n === 1 ? 'Se crea 1 alumno.' : `Se crean ${n} alumnos.`),
+    repetidos: (n: number) => (n === 1 ? '1 repetido en la lista.' : `${n} repetidos en la lista.`),
+    yaEstan: (n: number) => (n === 1 ? '1 ya está en el grupo.' : `${n} ya están en el grupo.`),
+    vacias: (n: number) => (n === 1 ? '1 fila vacía descartada.' : `${n} filas vacías descartadas.`),
+    sinCupo: (n: number) => (n === 1 ? '1 no entra por el cupo.' : `${n} no entran por el cupo.`),
+    otros: (n: number) => (n === 1 ? '1 no se puede importar.' : `${n} no se pueden importar.`),
+  },
+  cupo: {
+    aviso: (entran: number, total: number, libres: number) =>
+      libres === 0
+        ? 'No te queda lugar en tu plan para sumar alumnos. No se crea ninguno.'
+        : `Tu plan tiene lugar para ${libres} más: entran los primeros ${entran} de ${total}. Los demás no se crean.`,
+    faltan: (total: number, faltan: number) => `Para sumar los ${total} te faltan ${faltan} ${faltan === 1 ? 'lugar' : 'lugares'}.`,
+    ver: 'Ver cómo sumar más lugares',
+  },
+  sinNombres: 'Todavía no hay nombres para importar.',
+  confirmar: (n: number) => (n === 0 ? 'No hay nadie para importar' : n === 1 ? 'Importar 1 alumno' : `Importar ${n} alumnos`),
+  comoSeLee: 'Cómo se lee la lista',
+  cancelar: 'Cancelar',
+  cerrar: 'Listo',
+  importando: 'Importando…',
+  resultado: {
+    titulo: 'Importación lista',
+    creados: (n: number) => (n === 1 ? 'Se creó 1 alumno.' : `Se crearon ${n} alumnos.`),
+    saltados: (n: number) => (n === 1 ? 'Se salteó 1:' : `Se saltearon ${n}:`),
+  },
+  creados: (n: number) => (n === 1 ? 'Se importó 1 alumno.' : `Se importaron ${n} alumnos.`),
+  errores: {
+    grupo: 'Ese grupo no es válido.',
+    noEsTuyo: 'Ese grupo no es tuyo o ya está cerrado.',
+    vacio: 'Mandá al menos un nombre.',
+    tope: (tope: number) => `Importá hasta ${tope} alumnos por vez.`,
+    leer: 'No se pudo leer el grupo',
+    crear: 'No se pudo importar la lista',
+  },
+} as const
+
+/** AR0 · `/practicar` visto por un docente: es la vista de alumno y no guarda nada. */
+export const PRACTICAR_DOCENTE = {
+  aviso: 'Estás viendo la vista de alumno. Lo que practiques acá no se guarda y no cuenta para nadie.',
+  volver: 'Volver a mi panel',
+  volverAlumno: 'Volver a Mis tareas',
 } as const

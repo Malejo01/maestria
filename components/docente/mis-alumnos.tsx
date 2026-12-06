@@ -1,7 +1,18 @@
 'use client'
 
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BuscadorDeAlumnos } from '@/components/docente/buscador-de-alumnos'
+import {
+  agruparEnSecciones,
+  CLAVE_DE_FILTRO,
+  esParticular,
+  filtroATexto,
+  filtroDesdeTexto,
+  gruposDe,
+  hayFiltros,
+  type Filtro,
+} from '@/lib/buscar-alumno'
 import Link from 'next/link'
 import { UserMinus, X } from 'lucide-react'
 import { Desplazable } from '@/components/sistema/desplazable'
@@ -13,6 +24,7 @@ import { EsqueletoMisAlumnos } from '@/components/docente/esqueletos'
 import { ConfirmarQuitar, ListaQuitados, type AQuitar } from '@/components/docente/quitar-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { haceCuanto, nuncaRespondieron, temaCorto, type FilaAlumno } from '@/lib/alumnos-docente'
@@ -20,7 +32,7 @@ import type { MisAlumnos as Datos } from '@/lib/alumnos-docente-server'
 import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
-import { CONFIRMAR, MIS_ALUMNOS as T } from '@/lib/textos'
+import { BUSCAR_ALUMNO as B, CONFIRMAR, MIS_ALUMNOS as T } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -110,6 +122,31 @@ export function MisAlumnos({
     void releerTrasCambio()
   }
 
+  // AN0: el filtro se recuerda en este navegador. Sin storage (modo privado, bloqueado), anda igual.
+  const [guardado, setGuardado] = useState<string | null>(null)
+  useEffect(() => {
+    try {
+      setGuardado(window.localStorage.getItem(CLAVE_DE_FILTRO))
+    } catch {
+      /* sin storage: queda en «Todos» */
+    }
+  }, [])
+  const todosLosAlumnos = datos?.alumnos
+  const grupos = useMemo(() => gruposDe(todosLosAlumnos ?? []), [todosLosAlumnos])
+  const filtro = useMemo(
+    () => filtroDesdeTexto(guardado, grupos.map((g) => g.id), (todosLosAlumnos ?? []).some(esParticular)),
+    [guardado, grupos, todosLosAlumnos],
+  )
+  function elegirFiltro(nuevo: Filtro) {
+    const texto = filtroATexto(nuevo)
+    setGuardado(texto)
+    try {
+      window.localStorage.setItem(CLAVE_DE_FILTRO, texto)
+    } catch {
+      /* sin storage: vale en esta visita */
+    }
+  }
+
   if (error && !datos) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
   // Antes devolvía null: la pantalla de inicio del docente quedaba en blanco
   // mientras respondía el servidor.
@@ -132,7 +169,15 @@ export function MisAlumnos({
   // AE4: «Examen más cercano» sólo se ofrece si alguien tiene una fecha por venir.
   const hoy = hoyArgentino(ahora)
   const hayFechas = alumnos.some((a) => a.fechaExamen !== null && a.fechaExamen >= hoy)
-  const ordenados = hayFechas && orden === 'examen' ? ordenarPorExamen(alumnos, ahora) : alumnos
+  // AN0: secciones (particulares primero, después cada grupo); el orden se aplica dentro de cada una.
+  const secciones = agruparEnSecciones(alumnos, filtro).map((seccion) => ({
+    ...seccion,
+    alumnos: hayFechas && orden === 'examen' ? ordenarPorExamen(seccion.alumnos, ahora) : seccion.alumnos,
+  }))
+  const ordenados = secciones.flatMap((seccion) => seccion.alumnos)
+  const hayParticulares = alumnos.some(esParticular)
+  const conFiltros = hayFiltros(alumnos)
+  const conTitulos = conFiltros
   const sinRespuestas = nuncaRespondieron(alumnos)
 
   return (
@@ -159,6 +204,32 @@ export function MisAlumnos({
         )}
       </div>
 
+      {alumnos.length > 0 && <BuscadorDeAlumnos alumnos={alumnos} />}
+
+      {/* AN0: sin grupos (sólo particulares) no hay filtros que no sirvan. */}
+      {alumnos.length > 0 && conFiltros && (
+        // Con nombres largos los chips se desplazan de costado en el celular: la página no se ensancha.
+        <div role="group" aria-label={B.filtro.etiqueta} className="-mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 py-1 sm:flex-wrap">
+          <span className="nota shrink-0 text-texto-suave">{B.filtro.etiqueta}</span>
+          {[
+            { clave: 'todos', texto: B.filtro.todos, valor: { tipo: 'todos' } as Filtro },
+            ...(hayParticulares ? [{ clave: 'particulares', texto: B.filtro.particulares, valor: { tipo: 'particulares' } as Filtro }] : []),
+            ...grupos.map((g) => ({ clave: `grupo-${g.id}`, texto: g.titulo, valor: { tipo: 'grupo', id: g.id } as Filtro })),
+          ].map((opcion) => (
+            <Boton
+              key={opcion.clave}
+              variante="secundario"
+              aria-pressed={filtroATexto(filtro) === filtroATexto(opcion.valor)}
+              title={opcion.texto}
+              className="max-w-[16rem] shrink-0 px-3 aria-pressed:border-accion aria-pressed:bg-accion-tenue"
+              onClick={() => elegirFiltro(opcion.valor)}
+            >
+              <span className="truncate">{opcion.texto}</span>
+            </Boton>
+          ))}
+        </div>
+      )}
+
       {hayFechas && (
         <div role="group" aria-label={T.orden.etiqueta} className="flex flex-nowrap items-center gap-2">
           <span className="nota shrink-0 text-texto-suave">{T.orden.etiqueta}</span>
@@ -180,21 +251,33 @@ export function MisAlumnos({
       {alumnos.length === 0 ? (
         <Vacio hayMateria={materias.length > 0} hayLa051={hayLa051} onAgregar={() => onAgregarCambia(true)} />
       ) : vista === 'lista' ? (
-        <ul className="flex flex-col gap-3">
-          {ordenados.map((alumno) => (
-            <li key={alumno.clave}>
-              <Fila
-                alumno={alumno}
-                ahora={ahora}
-                onQuitar={(id, nombre) => { setFallaAlQuitar(false); setInvitacionAQuitar({ id, nombre }) }}
-                onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
-                programa={programaDe(alumno)}
-                onSubirPrograma={setSubiendo}
-                invitarACargar={hayLa051 && !alumno.preparacion}
-              />
-            </li>
+        <div className="flex flex-col gap-5">
+          {secciones.length === 0 && <p className="cuerpo-s text-texto-suave">{B.filtro.sinResultados}</p>}
+          {secciones.map((seccion) => (
+            <section key={seccion.clave} aria-labelledby={conTitulos ? `seccion-${seccion.clave}` : undefined} className="flex flex-col gap-3">
+              {conTitulos && (
+                <h2 id={`seccion-${seccion.clave}`} className="titulo-m break-words text-texto">
+                  {seccion.titulo}
+                </h2>
+              )}
+              <ul className="flex flex-col gap-3">
+                {seccion.alumnos.map((alumno) => (
+                  <li key={alumno.clave}>
+                    <Fila
+                      alumno={alumno}
+                      ahora={ahora}
+                      onQuitar={(id, nombre) => { setFallaAlQuitar(false); setInvitacionAQuitar({ id, nombre }) }}
+                      onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
+                      programa={programaDe(alumno)}
+                      onSubirPrograma={setSubiendo}
+                      invitarACargar={hayLa051 && !alumno.preparacion}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       ) : (
         <Planilla alumnos={ordenados} ahora={ahora} programaDe={programaDe} onSubirPrograma={setSubiendo} hayLa051={hayLa051} />
       )}
@@ -402,6 +485,7 @@ function Fila({
       <Inicial nombre={alumno.nombre} />
       <Link
         href={`/teacher/alumnos/${encodeURIComponent(userId)}`}
+        data-recorrido="ficha"
         className="min-w-0 flex-1 basis-0 rounded-sm after:absolute after:inset-0 after:rounded-lg after:content-['']"
       >
         {/* O17: sin aria-label, el nombre accesible incluye lo que se ve (WCAG 2.5.3). */}
@@ -440,9 +524,9 @@ function Fila({
 /** AE4 · Con la 051, una fila sin «qué prepara» invita a cargarlo: lleva a la ficha (o a la de la invitación). */
 function CargarPreparacion({ alumno, className }: { alumno: FilaAlumno; className?: string }) {
   const href = alumno.pendiente
-    ? `/teacher/alumnos/invitacion/${alumno.pendiente.invitacionId}`
+    ? `/teacher/alumnos/invitacion/${alumno.pendiente.invitacionId}?preparar=1`
     : alumno.userId
-      ? `/teacher/alumnos/${encodeURIComponent(alumno.userId)}`
+      ? `/teacher/alumnos/${encodeURIComponent(alumno.userId)}?preparar=1`
       : null
   if (!href) return null
   return (
@@ -480,18 +564,23 @@ function Vacio({ hayMateria, hayLa051, onAgregar }: { hayMateria: boolean; hayLa
   // Con la 051 un docente sin materias igual puede cargar a su primer alumno («Otra materia»).
   const puedeAgregar = hayMateria || hayLa051
   const textos = hayMateria ? T.vacio : hayLa051 ? T.primerAlumno : T.sinMateria
+  // AN4 · Un solo botón: agregar al primer alumno o, sin materia, armar la materia (su primer paso).
   return (
-    <section className="rounded-lg border border-borde bg-superficie-tarjeta p-6">
-      <h2 className="titulo-m text-texto">{textos.titulo}</h2>
-      <p className="cuerpo-s mt-1 max-w-prose text-texto-suave">{textos.detalle}</p>
-      {/* Sin materia, el paso siguiente lo marca la tarjeta de primeros pasos
-          de arriba: acá no se repite el botón, para que haya uno solo. */}
-      {puedeAgregar && (
-        <Boton className="mt-4" onClick={onAgregar}>
-          {T.agregar}
-        </Boton>
-      )}
-    </section>
+    <EstadoVacio
+      titulo={textos.titulo}
+      detalle={textos.detalle}
+      accion={
+        puedeAgregar ? (
+          <Boton onClick={onAgregar} data-recorrido="alumno">
+            {T.agregar}
+          </Boton>
+        ) : (
+          <Boton asChild>
+            <Link href="/teacher?seccion=materias&crear=materia">{T.sinMateria.crear}</Link>
+          </Boton>
+        )
+      }
+    />
   )
 }
 
@@ -530,6 +619,7 @@ function Planilla({
                 {alumno.userId ? (
                   <Link
                     href={`/teacher/alumnos/${encodeURIComponent(alumno.userId)}`}
+                    data-recorrido="ficha"
                     className="rounded-sm underline-offset-2 hover:underline"
                   >
                     {alumno.nombre}

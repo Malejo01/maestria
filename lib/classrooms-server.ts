@@ -74,22 +74,25 @@ export async function getClassroomMembers(classroomId: number) {
     WHERE m.classroom_id = ${classroomId} AND m.status = 'active'
     GROUP BY m.id, m.user_id, m.display_name, m.is_verified, m.joined_at
     ORDER BY m.display_name
-  `) as Record<string, any>[]
+  `) as FilaSql[]
 }
 
 /**
  * Las asignaciones de un grupo, para el docente: todas, también las que son
  * sólo para un alumno (L0), que vienen marcadas con su destinatario.
  */
+/** AQ5 · Una fila de las consultas de aulas: columnas que cambian por consulta; se leen con Number()/String(). */
+export type FilaSql = Record<string, unknown>
+
 export async function getClassroomAssignments(classroomId: number) {
-  const filas = (await consultarAsignaciones(classroomId)) as Record<string, any>[]
+  const filas = (await consultarAsignaciones(classroomId)) as FilaSql[]
   // AD3a: las tareas para varios traen su lista y entre cuántos se reparten
   // (`destinatarios_total`). Sin la 052 no cambia nada.
   const conLista = await conDestinatarios(filas)
   if (!conLista.some((f) => Array.isArray(f.destinatarios))) return conLista
   const activos = ((await sql`
     SELECT user_id FROM classroom_members WHERE classroom_id = ${classroomId} AND status = 'active'
-  `) as Record<string, any>[]).map((m) => String(m.user_id))
+  `) as FilaSql[]).map((m) => String(m.user_id))
   return conLista.map((f) =>
     Array.isArray(f.destinatarios)
       ? { ...f, destinatarios_total: cantidadDeDestinatarios(destinatarioDeFila(f), activos) }
@@ -118,7 +121,7 @@ async function consultarAsignaciones(classroomId: number) {
     WHERE a.classroom_id = ${classroomId}
     GROUP BY a.id, q.title, q.mode, q.question_count
     ORDER BY a.created_at DESC
-  `) as Record<string, any>[]
+  `) as FilaSql[]
 }
 
 /**

@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import {
@@ -34,6 +34,7 @@ export function EditorPreparacion({
   fechaDeRespaldo = null,
   classroomId,
   titulo,
+  enfocarAlAbrir = false,
 }: {
   url: string
   inicial: Preparacion | null
@@ -41,6 +42,8 @@ export function EditorPreparacion({
   fechaDeRespaldo?: string | null
   /** El grupo que se edita (la ficha de un alumno edita una preparación por grupo). */
   classroomId?: number
+  /** AQ4: al llegar desde «Cargar qué prepara» (`?preparar=1`), el foco va al selector. Sólo el primer editor de la ficha lo pide. */
+  enfocarAlAbrir?: boolean
   /** Con más de un grupo, el nombre de la materia. */
   titulo?: string
 }) {
@@ -56,6 +59,12 @@ export function EditorPreparacion({
   const tipoRef = useRef<HTMLSelectElement>(null)
   const otroRef = useRef<HTMLInputElement>(null)
   const fechaRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!enfocarAlAbrir || !vieneAPreparar()) return
+    tipoRef.current?.focus()
+    tipoRef.current?.scrollIntoView?.({ block: 'center' })
+  }, [enfocarAlAbrir])
 
   const cambio =
     valor.tipo !== guardadoComo.tipo ||
@@ -180,7 +189,7 @@ export function EditorPreparacion({
         </p>
         <ErrorDeCampo id={`${id}-fecha-error`} texto={errores.fecha} />
         {yaPaso && !errores.fecha && (
-          <p id={`${id}-fecha-aviso`} className="nota mt-2 text-texto">
+          <p id={`${id}-fecha-aviso`} role="status" className="nota mt-2 rounded-md border border-flojo bg-flojo-fondo px-3 py-2 font-semibold text-texto">
             {T.avisos.fechaPasada}
           </p>
         )}
@@ -206,4 +215,12 @@ function ErrorDeCampo({ id, texto }: { id: string; texto?: string }) {
       {texto}
     </p>
   )
+}
+
+/** AQ4: el enlace «Cargar qué prepara y para cuándo» de Mis alumnos agrega `?preparar=1` a la ficha. */
+export const PARAMETRO_PREPARAR = 'preparar'
+
+function vieneAPreparar() {
+  if (typeof window === 'undefined') return false
+  return new URLSearchParams(window.location.search).get(PARAMETRO_PREPARAR) === '1'
 }

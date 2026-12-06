@@ -11,7 +11,7 @@ import { ENSAYO, EXAMEN_IMPRESO as T } from '@/lib/textos'
 
 const LETRAS = 'ABCDEFGHIJ'
 
-function Pregunta({ p }: { p: PreguntaDelExamen }) {
+export function Pregunta({ p }: { p: PreguntaDelExamen }) {
   const papel = p.papel
   return (
     <li className="break-inside-avoid border-b border-borde py-4 last:border-b-0">

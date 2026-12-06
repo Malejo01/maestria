@@ -3,14 +3,16 @@ import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { Logo } from '@/components/sistema/logo'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { ComoHago } from '@/components/ayuda/como-hago'
+import { getTeacherViewer } from '@/lib/auth-session'
 import { leerGuias } from '@/lib/ayuda-server'
-import { AYUDA } from '@/lib/textos'
+import { AYUDA, COMO_HAGO } from '@/lib/textos'
 
 /** Ronda V · V6 — El índice del centro de ayuda (público: sirve antes de registrarse). */
 export const metadata: Metadata = { title: 'Ayuda · MaestrIA', description: AYUDA.detalle }
 
 export default async function AyudaPage() {
-  const guias = await leerGuias()
+  const [guias, docente] = await Promise.all([leerGuias(), getTeacherViewer()])
   return (
     <div className="w-full max-w-2xl space-y-6">
       <header className="space-y-2">
@@ -20,6 +22,16 @@ export default async function AyudaPage() {
         <h1 className="titulo-l text-texto">{AYUDA.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{AYUDA.detalle}</p>
       </header>
+      {/* AN5: sólo docentes (el buscador consulta a la IA y tiene tope diario). */}
+      {docente && (
+        <section aria-labelledby="como-hago-titulo" className="space-y-2">
+          <h2 id="como-hago-titulo" className="titulo-m text-texto">
+            {COMO_HAGO.titulo}
+          </h2>
+          <p className="cuerpo-s text-texto-suave">{COMO_HAGO.detalle}</p>
+          <ComoHago />
+        </section>
+      )}
       <ul className="overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta" data-guias>
         {guias.map((g) => (
           <li key={g.slug} className="border-b border-borde last:border-b-0">

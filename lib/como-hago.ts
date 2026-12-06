@@ -1,0 +1,179 @@
+/**
+ * AN5 · «¿Cómo hago…?»: el índice cerrado de acciones y artículos.
+ *
+ * La IA nunca inventa una ruta: sólo puede elegir un `id` de acá. Cada acción
+ * apunta a un `data-recorrido` que existe en la pantalla (un test lo comprueba
+ * leyendo el código de los componentes) y se muestra con el recorrido guiado de
+ * AM7 (lib/recorrido.ts). Nada de acá cambia datos: sólo lleva a una pantalla y
+ * marca un botón.
+ *
+ * Todo es puro. Los artículos (content/ayuda) llegan por parámetro: los lee
+ * lib/ayuda-server.ts.
+ */
+import { esGuia, type GuiaLeida } from '@/lib/ayuda'
+import type { PasoDelRecorrido } from '@/lib/recorrido'
+
+export interface AccionDeAyuda {
+  id: string
+  ruta: string
+  /** El valor de `data-recorrido` del botón a iluminar. */
+  objetivo: string
+  /** Cómo se llama la acción para la docente. */
+  titulo: string
+  /** Lo que dice el globo del recorrido. */
+  texto: string
+  /** Lo que dice el botón o la pestaña tal como se ve en pantalla: la respuesta lo cita. */
+  boton: string
+  /**
+   * Algo que tiene que existir antes para que el botón aparezca (otra acción del índice). Si el botón no
+   * está, el recorrido lo dice con `aviso` y ofrece ir a esa acción.
+   */
+  previa?: { id: string; aviso: string }
+  /** Maneras de decirlo (la docente escribe como habla). */
+  sinonimos: readonly string[]
+}
+
+export const ACCIONES: readonly AccionDeAyuda[] = [
+  {
+    id: 'cargar-temario',
+    boton: '«Crear materia»',
+    ruta: '/teacher?seccion=materias',
+    objetivo: 'temario',
+    titulo: 'Crear mi materia y cargar el temario',
+    texto: 'Tocá este botón para crear tu materia y cargar los temas que das.',
+    sinonimos: ['crear materia', 'cargar temas', 'temario', 'unidades', 'empezar', 'nueva materia', 'agregar materia'],
+  },
+  {
+    id: 'subir-programa',
+    boton: '«Crear materia»',
+    ruta: '/teacher?seccion=materias',
+    objetivo: 'temario',
+    titulo: 'Subir el programa de la materia (PDF o foto)',
+    texto: 'Tocá este botón: al crear la materia podés subir tu programa en PDF o en foto y MaestrIA saca los temas.',
+    sinonimos: ['subir programa', 'pdf', 'foto del programa', 'planificación', 'plan de estudios', 'cargar archivo', 'adjuntar'],
+  },
+  {
+    id: 'agregar-alumno',
+    boton: '«+ Alumno»',
+    previa: { id: 'cargar-temario', aviso: 'Primero cargá tu temario (paso 1). Cuando lo tengas, acá aparece el botón para agregar a tu alumno.' },
+    ruta: '/teacher?seccion=alumnos&vista=alumnos',
+    objetivo: 'alumno',
+    titulo: 'Agregar un alumno',
+    texto: 'Tocá este botón y escribí su nombre. Con eso ya queda anotado.',
+    sinonimos: ['sumar alumno', 'anotar alumno', 'nuevo alumno', 'dar de alta', 'agregar chico', 'agregar estudiante', 'invitar alumno'],
+  },
+  {
+    id: 'ver-ficha',
+    boton: 'el nombre del alumno',
+    previa: { id: 'agregar-alumno', aviso: 'Todavía no tenés alumnos: primero agregá uno.' },
+    ruta: '/teacher?seccion=alumnos&vista=alumnos',
+    objetivo: 'ficha',
+    titulo: 'Ver cómo le va a un alumno (su ficha)',
+    texto: 'Tocá el nombre del alumno para abrir su ficha: lo que practicó, lo que domina y lo que le falta.',
+    sinonimos: ['ficha', 'progreso del alumno', 'cómo le va', 'qué sabe', 'resultados del alumno', 'diagnóstico del alumno', 'ver alumno'],
+  },
+  {
+    id: 'informe-familia',
+    boton: '«Compartir informe» (dentro de la ficha del alumno)',
+    previa: { id: 'agregar-alumno', aviso: 'Todavía no tenés alumnos: primero agregá uno.' },
+    ruta: '/teacher?seccion=alumnos&vista=alumnos',
+    objetivo: 'ficha',
+    titulo: 'Mandarle un informe a la familia',
+    texto: 'Abrí la ficha del alumno tocando su nombre. Arriba a la derecha está «Compartir informe», que arma el link para la familia.',
+    sinonimos: ['informe a la familia', 'informe para los padres', 'compartir informe', 'mandar informe', 'boletín', 'link para la familia', 'padres'],
+  },
+  {
+    id: 'crear-grupo',
+    boton: '«Crear grupo»',
+    previa: { id: 'cargar-temario', aviso: 'Un grupo trabaja con una materia: primero creá una.' },
+    ruta: '/teacher?seccion=alumnos&vista=grupos',
+    objetivo: 'crear-grupo',
+    titulo: 'Crear un grupo o curso',
+    texto: 'Tocá este botón, elegí la materia y ponele nombre al grupo: te damos el link para pasarles.',
+    sinonimos: ['crear curso', 'nuevo grupo', 'nuevo curso', 'armar grupo', 'agregar curso', 'link del grupo', 'compartir link con alumnos', 'aula'],
+  },
+  {
+    id: 'mis-tareas',
+    boton: '«Guardadas»',
+    ruta: '/teacher?seccion=tareas',
+    objetivo: 'tareas-guardadas',
+    titulo: 'Ver mis tareas guardadas',
+    texto: 'Acá están las tareas que ya armaste, para mirarlas, mandarlas o volver a usarlas.',
+    sinonimos: ['mis tareas', 'tareas guardadas', 'cuestionarios guardados', 'lo que armé', 'ver tareas', 'tareas anteriores'],
+  },
+  {
+    id: 'armar-tarea',
+    boton: '«Armar»',
+    ruta: '/teacher?seccion=tareas',
+    objetivo: 'tareas-armar',
+    titulo: 'Armar una tarea nueva',
+    texto: 'Tocá «Armar»: elegís los temas y MaestrIA arma las preguntas para que las revises.',
+    sinonimos: ['crear tarea', 'hacer una tarea', 'nueva tarea', 'armar cuestionario', 'hacer un examen', 'preparar ejercicios', 'evaluación', 'prueba'],
+  },
+  {
+    id: 'generar-cuestionario',
+    boton: '«Generar cuestionario»',
+    previa: { id: 'cargar-temario', aviso: 'Primero cargá tu temario y marcá algunos temas: recién ahí aparece el botón.' },
+    ruta: '/teacher?seccion=tareas&armar=1',
+    objetivo: 'cuestionario',
+    titulo: 'Generar las preguntas de un cuestionario',
+    texto: 'Marcá los temas y tocá este botón: MaestrIA arma las preguntas para que las mires.',
+    sinonimos: ['generar preguntas', 'generar cuestionario', 'que la IA haga preguntas', 'crear preguntas', 'sacar preguntas de un tema', 'ejercicios de un tema'],
+  },
+  {
+    id: 'mandar-tarea',
+    boton: '«Mandar a mi grupo»',
+    previa: { id: 'armar-tarea', aviso: 'Todavía no tenés tareas guardadas: primero armá una.' },
+    ruta: '/teacher?seccion=tareas',
+    objetivo: 'asignar',
+    titulo: 'Mandar una tarea a un grupo',
+    texto: 'Tocá este botón para mandarle el cuestionario a tu grupo.',
+    sinonimos: ['asignar tarea', 'enviar tarea', 'mandar cuestionario', 'pasar la tarea a los alumnos', 'dar tarea', 'compartir tarea', 'mandar ejercicios'],
+  },
+  {
+    id: 'algo-no-anduvo',
+    boton: '«Algo no anduvo»',
+    ruta: '/teacher',
+    objetivo: 'reportar',
+    titulo: 'Avisarnos que algo no anduvo',
+    texto: 'Este botón es para contarnos qué pasó. Lo leemos nosotros.',
+    sinonimos: ['reportar', 'problema', 'error', 'no anda', 'falla', 'se rompió', 'queja', 'sugerencia', 'contactar', 'soporte'],
+  },
+]
+
+export const ID_DE_ACCIONES: readonly string[] = ACCIONES.map((a) => a.id)
+
+export function accionPorId(id: string | null | undefined): AccionDeAyuda | null {
+  return ACCIONES.find((a) => a.id === id) ?? null
+}
+
+/**
+ * El paso del recorrido de AM7 para una acción. Si la acción depende de otra (`previa`), el paso trae qué
+ * decir cuando el botón no está (cuenta vacía) y un botón que lleva al paso previo.
+ */
+export function pasoDeLaAccion(accion: AccionDeAyuda, conPrevia = true): PasoDelRecorrido {
+  const base: PasoDelRecorrido = { ruta: accion.ruta, objetivo: accion.objetivo, texto: accion.texto }
+  const previa = conPrevia && accion.previa ? accionPorId(accion.previa.id) : null
+  if (!accion.previa || !previa) return base
+  return {
+    ...base,
+    sinObjetivo: { texto: accion.previa.aviso, accion: { texto: `Ir a: ${previa.titulo}`, paso: pasoDeLaAccion(previa, false) } },
+  }
+}
+
+export interface ArticuloDeAyuda {
+  slug: string
+  titulo: string
+  resumen: string
+}
+
+export function articulosDeAyuda(guias: readonly GuiaLeida[]): ArticuloDeAyuda[] {
+  return guias.filter((g) => esGuia(g.slug)).map((g) => ({ slug: g.slug, titulo: g.titulo, resumen: g.resumen }))
+}
+
+/** El índice como lo lee la IA: una línea por acción y por artículo. */
+export function indiceEnTexto(acciones: readonly AccionDeAyuda[], articulos: readonly ArticuloDeAyuda[]): string {
+  const a = acciones.map((x) => `- ${x.id}: ${x.titulo} (botón: ${x.boton}; también: ${x.sinonimos.join(', ')})`)
+  const g = articulos.map((x) => `- ${x.slug}: ${x.titulo}. ${x.resumen}`)
+  return `ACCIONES (botones que se pueden mostrar):\n${a.join('\n')}\n\nARTÍCULOS DE LA AYUDA:\n${g.join('\n') || '(ninguno)'}`
+}

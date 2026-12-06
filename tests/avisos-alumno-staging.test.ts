@@ -126,12 +126,11 @@ describe.skipIf(!PEDIDO)('P3 · avisos del alumno contra staging', () => {
     expect(avisos.every((a) => a.noLeido)).toBe(true)
   })
 
-  it('racha en riesgo: con racha, último intento ayer, a las 21 h; el invitado va a sus tareas', async () => {
+  it('AO4: ya no hay aviso de racha, ni con racha, último intento ayer y a las 21 h', async () => {
     const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date())
     const aLas21 = new Date(`${hoy}T21:00:00-03:00`)
     const { avisos } = await avisosDelAlumno(A, { esInvitado: true }, aLas21)
-    const racha = avisos.filter((a) => a.tipo === 'rachaEnRiesgo')
-    expect(racha.map((a) => [a.titulo, a.href])).toEqual([['Tu racha de 3 aprobados está en riesgo', '/aulas']])
+    expect(avisos.map((a) => a.titulo).join('|')).not.toMatch(/racha/i)
   })
 
   it('permisos: A no ve la tarea individual de B ni la de un grupo ajeno; B no ve nada de A', async () => {

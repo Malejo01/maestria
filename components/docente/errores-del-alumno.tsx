@@ -1,0 +1,107 @@
+'use client'
+
+import { useState } from 'react'
+import { Boton } from '@/components/sistema/boton'
+import type { ErrorRecurrente } from '@/lib/alumnos-docente-server'
+import { haceCuanto } from '@/lib/alumnos-docente'
+import { pedirJson } from '@/lib/pedir-json'
+import { A_REFORZAR, FICHA_ALUMNO } from '@/lib/textos'
+
+const T = FICHA_ALUMNO.errores
+
+const LARGO_DEL_ENUNCIADO = 140
+
+/**
+ * AR0 · El enunciado corto del error. El genérico que entra del navegador
+ * («Error en la práctica») no dice nada: se reemplaza por el tema.
+ */
+export function enunciadoCorto(item: Pick<ErrorRecurrente, 'tema' | 'diagnostico'>): string {
+  const texto = item.diagnostico.trim()
+  if (!texto || /^error en la práctica\.?$/i.test(texto)) return T.sinEnunciado(item.tema)
+  if (texto.length <= LARGO_DEL_ENUNCIADO) return texto
+  const corte = texto.slice(0, LARGO_DEL_ENUNCIADO)
+  return `${corte.slice(0, Math.max(corte.lastIndexOf(' '), 40)).replace(/[,;:\s]+$/, '')}…`
+}
+
+/**
+ * AQ4 · «Errores que se le repiten» en la ficha, con «Ya lo superó» / «Volver a
+ * reforzar» (O2). Antes el botón sólo existía en el diálogo del alumno de la
+ * planilla del grupo. Marcar un error no lo saca de la lista: queda como
+ * «superado» con la opción de deshacerlo, hasta que se vuelve a leer la ficha.
+ *
+ * La ruta pide un grupo del docente donde esté el alumno (`grupoId`); sin él
+ * (no pasa con un alumno real) no se dibuja el botón.
+ */
+export function ErroresDelAlumno({
+  errores,
+  userId,
+  grupoId,
+  ahora,
+}: {
+  errores: ErrorRecurrente[]
+  userId: string
+  grupoId: number | null
+  ahora: Date | null
+}) {
+  const [superados, setSuperados] = useState<Set<number>>(() => new Set())
+  const [marcando, setMarcando] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  async function marcar(item: ErrorRecurrente, superado: boolean) {
+    if (grupoId === null) return
+    setMarcando(item.id)
+    setError(null)
+    const respuesta = await pedirJson(`/api/teacher/classrooms/${grupoId}/students/${encodeURIComponent(userId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ misconceptionId: item.id, superado }),
+    })
+    setMarcando(null)
+    if ('error' in respuesta) {
+      setError(T.noSePudo)
+      return
+    }
+    setSuperados((actuales) => {
+      const nuevos = new Set(actuales)
+      if (superado) nuevos.add(item.id)
+      else nuevos.delete(item.id)
+      return nuevos
+    })
+  }
+
+  return (
+    <>
+      {grupoId !== null && <p className="nota mt-1 text-texto-suave">{T.ayudaSuperar}</p>}
+      <ul className="mt-4 flex flex-col gap-3">
+        {errores.map((item) => {
+          const superado = superados.has(item.id)
+          return (
+            <li key={item.id} className="border-l-2 border-flojo pl-3" data-error-del-alumno data-superado={superado || undefined}>
+              <p className="cuerpo-s text-texto">{enunciadoCorto(item)}</p>
+              <p className="nota text-texto-suave">
+                {item.tema} · {ahora ? haceCuanto(new Date(item.detectadoEl), ahora) : ''}
+                {superado && <span className="font-semibold text-logrado"> · {A_REFORZAR.superado}</span>}
+              </p>
+              {grupoId !== null && (
+                <Boton
+                  variante="secundario"
+                  className="mt-1 min-h-11 px-3"
+                  disabled={marcando === item.id}
+                  aria-label={superado ? T.volverEtiqueta(item.tema) : T.marcarEtiqueta(item.tema)}
+                  onClick={() => void marcar(item, !superado)}
+                >
+                  {superado ? A_REFORZAR.volverAReforzar : A_REFORZAR.marcarSuperado}
+                </Boton>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {error && (
+        <p role="alert" className="nota mt-3 text-flojo">
+          {error}
+        </p>
+      )}
+    </>
+  )
+}

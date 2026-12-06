@@ -18,6 +18,7 @@ import { BotonModo } from '@/components/sistema/boton-modo'
 import { ICONO_NAV, TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Logo } from '@/components/sistema/logo'
 import { entradaActiva, resolverCaparazon, type EntradaNav } from '@/lib/navegacion'
+import { perfilEfectivo } from '@/lib/perfil-de-inicio'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION } from '@/lib/textos'
 import type { QuienEntro } from '@/lib/quien-entro'
@@ -72,10 +73,11 @@ function Marco({
 }) {
   const pathname = usePathname()
   const { contexto, entradas, vistaPrevia, campanita } = resolverCaparazon(
-    quien ? { rol: quien.rol, esInvitado: quien.esInvitado, modalidad: quien.modalidad ?? null } : null,
+    quien ? { rol: quien.rol, esInvitado: quien.esInvitado, modalidad: quien.modalidad ?? null, inicio: quien.inicio ?? null } : null,
     pathname,
   )
-  const activa = entradaActiva(contexto, pathname, seccion, pistas)
+  const ambos = contexto === 'docente' && perfilEfectivo(quien?.modalidad, quien?.inicio) === 'ambos'
+  const activa = entradaActiva(contexto, pathname, seccion, { ...pistas, ambos: ambos ? { modalidad: quien?.modalidad } : undefined })
   const tieneBarraInferior = entradas.length > 0
   // P8: con el cuestionario a pantalla completa (QuizOverlay, encima), la app
   // de atrás queda inerte: ni el foco ni el lector de pantalla llegan a una
@@ -124,7 +126,7 @@ function Marco({
             {/* P1: el panel de administrador, sólo para ADMIN_EMAILS. */}
             {quien && <BotonAdmin esAdmin={quien.esAdmin} />}
             {/* La acción del panel docente, como en la referencia: siempre a mano. */}
-            {contexto === 'docente' && <AccionDelDocente modalidad={quien?.modalidad ?? null} />}
+            {contexto === 'docente' && <AccionDelDocente modalidad={quien?.modalidad ?? null} enHoy={pathname === '/teacher' && (!seccion || seccion === 'hoy')} />}
             {quien && !quien.esInvitado && quien.rol && (
               <MenuUsuario
                 nombre={quien.nombre}
@@ -132,6 +134,8 @@ function Marco({
                 rol={quien.rol}
                 vistaPrevia={vistaPrevia}
                 esAdmin={quien.esAdmin}
+                modalidad={quien.modalidad ?? null}
+                inicio={quien.inicio ?? null}
               />
             )}
           </div>
@@ -143,14 +147,15 @@ function Marco({
       {/* N1: a quien reportó algo que ya se corrigió (cuenta o invitado). */}
       {quien && <AvisoDeReporte quien={quien.email ?? `invitado:${quien.nombre}`} />}
 
-      <main id="contenido" tabIndex={-1} className={cn('flex-1 outline-none', tieneBarraInferior && 'pb-28 md:pb-0')}>
+      <main id="contenido" tabIndex={-1} className={cn('flex-1 outline-none', tieneBarraInferior ? 'pb-28 md:pb-20' : 'pb-20')}>
+        {/* AQ2: el final de cada pantalla queda libre del botón flotante «¿Algo no anduvo?» (círculo de 48 px abajo a la derecha). */}
         <PageContainer>
           {children}
         </PageContainer>
       </main>
 
       <footer className={cn('border-t border-borde', tieneBarraInferior && 'mb-16 md:mb-0')}>
-        <div className="mx-auto flex w-full max-w-7xl justify-center px-4 py-2 sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-7xl justify-center py-2 pl-4 pr-20 sm:pl-6 lg:pl-8">
           <EnlacesLegales />
         </div>
       </footer>
@@ -271,7 +276,7 @@ function AvisoVistaPrevia() {
  * 2): mientras no tenga una materia, "+ Alumno" llevaba a "Primero armá tu
  * materia"; ahora la barra ofrece directamente crearla.
  */
-function AccionDelDocente({ modalidad }: { modalidad: QuienEntro['modalidad'] }) {
+function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalidad']; enHoy: boolean }) {
   const materias = useAppStore((s) => s.materiasDelDocente)
   const hayLa051 = useAppStore((s) => s.hayLa051DelDocente)
   if (accionDeLaBarraDocente(materias, hayLa051) === 'crearMateria') {
@@ -295,8 +300,9 @@ function AccionDelDocente({ modalidad }: { modalidad: QuienEntro['modalidad'] })
     )
   }
   return (
-    <Boton asChild className="px-3 sm:px-4">
-      <Link href="/teacher?seccion=alumnos&agregar=1">{MIS_ALUMNOS.agregarCorto}</Link>
+    // AQ2: en «Hoy» el celular ya trae el acceso grande «Agregar alumno» (AN3): uno solo por pantalla.
+    <Boton asChild className={cn('px-3 sm:px-4', enHoy && 'max-sm:hidden')}>
+      <Link href="/teacher?seccion=alumnos&agregar=1" data-recorrido="alumno">{MIS_ALUMNOS.agregarCorto}</Link>
     </Boton>
   )
 }

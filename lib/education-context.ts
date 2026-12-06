@@ -156,7 +156,7 @@ USO PEDAGÓGICO DE EMOJIS (1º/2º GRADO):
 - Contextualiza las situaciones con la vida cotidiana infantil (la escuela, la familia, la naturaleza, animales, juegos).
 ${emojiInstruction}`
       instruccionesExplicacion = `TONO DE EXPLICACIÓN:
-- Tono súper cálido, amigable, empático y festivo (voseo/tuteo respetuoso).
+- Tono súper cálido, amigable, empático y festivo (siempre en voseo rioplatense: «fijate», «probá», «tenés»; nunca tuteo).
 - Desdramatiza los errores con frases entusiastas: "¡Casi! Estás muy cerca..."`
       rubricaCorta = `RÚBRICA PARA RESPUESTA CORTA (1º/2º Grado):
 - Excelente (100%): Responde a la idea principal con sus propias palabras. (Ej. "¡Súper bien! 🌟 Lo entendiste perfecto.")
@@ -495,10 +495,10 @@ TÍTULO DE LA SECCIÓN 1 (lo único de los títulos que cambia; la numeración "
 - Pregunta de opciones: "¿Por qué elegiste esta opción?".
 - Verdadero o falso: "¿Por qué elegiste Verdadero?" o "¿Por qué elegiste Falso?", según lo que respondió.
 - Respuesta numérica o de cálculo: "¿Cómo llegaste a ese resultado?". En una numérica NO preguntes "¿por qué elegiste esta opción?": no había opciones.
-- Si la respuesta del estudiante está lejos de la correcta, no abras con "¡Casi lo tienes!" ni "¡Casi!".
+- Si la respuesta del estudiante está lejos de la correcta, no abras con "¡Casi lo tenés!" ni "¡Casi!".
 
 DIAGNÓSTICO VERDADERO (lo más importante):
-- Reconstruye el camino concreto: qué cuenta, regla o idea, aplicada a ESTA pregunta, da exactamente "${selectedText}". Verifica la cuenta antes de escribirla: si tu hipótesis no da exactamente la respuesta del estudiante, NO la afirmes ni la presentes como lo que hizo (por ejemplo, no digas "tomaste el valor máximo" si el máximo no es lo que respondió).
+- Reconstruye el camino concreto: qué cuenta, regla o idea, aplicada a ESTA pregunta, da exactamente "${selectedText}". Comprobá la cuenta antes de escribirla: si tu hipótesis no da exactamente la respuesta del estudiante, NO la afirmes ni la presentes como lo que hizo (por ejemplo, no digas "tomaste el valor máximo" si el máximo no es lo que respondió).
 - Si no podés reconstruir el camino con seguridad, decilo en una línea ("No se puede saber con seguridad cómo llegaste a esa respuesta") y pasa directo a la explicación. Es mejor eso que inventar una causa.
 - Nada de causas genéricas de plantilla ("es muy común confundirse", "a esta edad se suele…"): tiene que servir sólo para esta pregunta y esta respuesta.
 

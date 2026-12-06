@@ -41,6 +41,8 @@ export async function grupoPropio(teacherId: string, classroomId: number): Promi
 export interface CuestionarioDelGrupo {
   id: number
   titulo: string
+  /** AQ5 · `variante` guardada (062); null sin la migración o en filas viejas. */
+  variante: string | null
   preguntas: number
   /** Alumnos que lo hicieron (al menos un intento en la app). */
   hicieron: number
@@ -84,7 +86,7 @@ export async function leerSeguimientoDelGrupo(teacherId: string, grupo: GrupoDel
 
   const [cuestionarios, miembros] = await Promise.all([
     sql`
-      SELECT q.id, q.title, q.questions, q.selected_topics, q.diagnostico_id, a.id AS assignment_id, a.due_at
+      SELECT q.id, q.title, to_jsonb(q) ->> 'variante' AS variante, q.questions, q.selected_topics, q.diagnostico_id, a.id AS assignment_id, a.due_at
       FROM teacher_quizzes q
       LEFT JOIN classroom_assignments a ON a.teacher_quiz_id = q.id AND a.classroom_id = ${grupo.classroomId}
       WHERE q.diagnostico_id = ANY(${ids}) AND q.user_id = ${teacherId}
@@ -158,7 +160,7 @@ export async function leerSeguimientoDelGrupo(teacherId: string, grupo: GrupoDel
           porAlumno.set(userId, [...(porAlumno.get(userId) ?? []), ...resultadoPorTema(preguntas, marcas, unidadDeTema)])
         }
         const estado = estadoDeCuestionario({ asignado: q.assignment_id !== null && q.assignment_id !== undefined, venceEl: (q.due_at as string | null) ?? null }, ahora)
-        return { id: Number(q.id), titulo: String(q.title), preguntas: preguntas.length, hicieron: deEsta.length, total, estado }
+        return { id: Number(q.id), titulo: String(q.title), variante: q.variante === null || q.variante === undefined ? null : String(q.variante), preguntas: preguntas.length, hicieron: deEsta.length, total, estado }
       })
       const reporte = resultadosPorAlumno(alumnosDelGrupo, temasDelDiagnostico, porAlumno)
       return {

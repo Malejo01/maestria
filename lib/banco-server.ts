@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { leerGuardadas } from '@/lib/banco-guardadas-server'
 import { armarBanco, facetasDelBanco, unidadesDelPrograma, type FilaDelBanco, type FiltrosDelBanco, type PreguntaDelBanco, type UnidadesPorMateria } from '@/lib/banco'
 
 /**
@@ -8,7 +9,7 @@ import { armarBanco, facetasDelBanco, unidadesDelPrograma, type FilaDelBanco, ty
  * materias de ejemplo (V2) no entran.
  */
 export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}, limite = 300) {
-  const [filas, programas] = await Promise.all([
+  const [filas, programas, guardadas] = await Promise.all([
     sql`
       SELECT q.id AS quiz_id, (e.indice - 1)::int AS indice, q.title, q.teacher_program_id, q.subject_name, q.created_at, e.pregunta,
              (SELECT v.valor FROM pregunta_valoraciones v
@@ -18,6 +19,7 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
       CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(q.questions) = 'array' THEN q.questions ELSE '[]'::jsonb END)
         WITH ORDINALITY AS e(pregunta, indice)
       WHERE q.user_id = ${docenteId}
+        AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
         AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false) = false
       ORDER BY q.created_at DESC
       LIMIT 3000
@@ -26,6 +28,8 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
       SELECT id, subject_name, units FROM teacher_programs
       WHERE user_id = ${docenteId} AND COALESCE((to_jsonb(teacher_programs) ->> 'ejemplo')::boolean, false) = false
     ` as unknown as Promise<{ id: number; subject_name: string; units: unknown }[]>,
+    // AP3: las guardadas se suman; sin la 061 es [] y el banco queda como antes.
+    leerGuardadas(docenteId).catch(() => []),
   ])
   const unidades: UnidadesPorMateria = new Map(programas.map((p) => [Number(p.id), unidadesDelPrograma(p.units)]))
   const nombreDe = new Map(programas.map((p) => [Number(p.id), String(p.subject_name)]))
@@ -39,6 +43,7 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
     pregunta: (f.pregunta ?? {}) as Record<string, unknown>,
     valor: f.valor === null || f.valor === undefined ? null : Number(f.valor),
   }))
+  crudas.push(...guardadas)
   const todo = armarBanco(crudas, unidades)
   const filtrado = armarBanco(crudas, unidades, filtros)
   return { preguntas: filtrado.slice(0, limite) as PreguntaDelBanco[], total: filtrado.length, facetas: facetasDelBanco(todo) }

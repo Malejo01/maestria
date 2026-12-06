@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
@@ -11,7 +11,8 @@ import { pedirJson } from '@/lib/pedir-json'
 import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
-import { BANCO as T } from '@/lib/textos'
+import { EditarGuardada } from '@/components/docente/editar-guardada'
+import { BANCO as T, BANCO_GUARDADAS as G } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 interface Facetas {
@@ -32,6 +33,8 @@ export interface FiltrosEnPantalla {
   tema: string
   tipo: string
   valoracion: string
+  /** AP3: '1' = sólo las guardadas. */
+  guardadas: string
 }
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
@@ -52,6 +55,20 @@ function Selector({ etiqueta, valor, opciones, onCambiar }: { etiqueta: string; 
   )
 }
 
+/** A partir de 640 px los filtros se ven siempre; en el celular van en un «Filtros» cerrado. */
+function useAncho() {
+  return useSyncExternalStore(
+    (avisar) => {
+      if (typeof window.matchMedia !== 'function') return () => {}
+      const m = window.matchMedia('(min-width: 640px)')
+      m.addEventListener('change', avisar)
+      return () => m.removeEventListener('change', avisar)
+    },
+    () => (typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 640px)').matches : true),
+    () => true,
+  )
+}
+
 /**
  * Ronda W · W1 — El banco con sus filtros. Con `elegidas`/`onElegir`, cada
  * pregunta se puede tildar (para sumarla a una tarea); sin eso, sólo se lee.
@@ -68,13 +85,18 @@ export function ListaDelBanco({
   elegidas?: Map<string, PreguntaDelBanco>
   onElegir?: (p: PreguntaDelBanco, elegida: boolean) => void
 }) {
-  const [f, setF] = useState<FiltrosEnPantalla>({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', ...inicial })
+  const [f, setF] = useState<FiltrosEnPantalla>({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '', ...inicial })
+  // AP3: editar o sacar una guardada vuelve a leer el banco.
+  const [recarga, setRecarga] = useState(0)
+  const [editando, setEditando] = useState<PreguntaDelBanco | null>(null)
+  const [sacando, setSacando] = useState<number | null>(null)
+  const [aviso, setAviso] = useState('')
   const [datos, setDatos] = useState<RespuestaDelBanco | null>(null)
   const [cargando, setCargando] = useState(true)
   const consulta = useMemo(() => {
     const q = new URLSearchParams()
     const todos = { ...f, ...fijos }
-    for (const k of ['texto', 'materia', 'unidad', 'tema', 'tipo', 'valoracion'] as const) if (todos[k]) q.set(k, String(todos[k]))
+    for (const k of ['texto', 'materia', 'unidad', 'tema', 'tipo', 'valoracion', 'guardadas'] as const) if (todos[k]) q.set(k, String(todos[k]))
     return q.toString()
   }, [f, fijos])
 
@@ -92,37 +114,74 @@ export function ListaDelBanco({
       vigente = false
       clearTimeout(t)
     }
-  }, [consulta])
+  }, [consulta, recarga])
 
-  const cambiar = (k: keyof FiltrosEnPantalla) => (v: string) => setF((x) => ({ ...x, [k]: v }))
+  async function sacar(id: number) {
+    const r = await pedirJson(`/api/teacher/banco/guardadas/${id}`, { method: 'DELETE' })
+    setSacando(null)
+    if ('error' in r) {
+      setAviso(r.error)
+      return
+    }
+    setAviso(G.borrada)
+    setRecarga((n) => n + 1)
+  }
+
+  const cambiar = (k: keyof FiltrosEnPantalla) => (v: string) => {
+    setAviso('')
+    setF((x) => ({ ...x, [k]: v }))
+  }
   const facetas = datos?.facetas
+  const ancho = useAncho()
   const visibles = (datos?.preguntas ?? []).filter((p) => !fijos.temas?.length || fijos.temas.includes(p.tema))
+
+  const filtros = (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {!fijos.materia && (
+        <Selector etiqueta={T.filtros.materia} valor={f.materia} onCambiar={cambiar('materia')} opciones={(facetas?.materias ?? []).map((m) => ({ valor: String(m.id), texto: m.nombre }))} />
+      )}
+      <Selector etiqueta={T.filtros.unidad} valor={f.unidad} onCambiar={cambiar('unidad')} opciones={(facetas?.unidades ?? []).map((u) => ({ valor: u, texto: u }))} />
+      {!fijos.temas?.length && (
+        <Selector etiqueta={T.filtros.tema} valor={f.tema} onCambiar={cambiar('tema')} opciones={(facetas?.temas ?? []).map((t) => ({ valor: t, texto: t }))} />
+      )}
+      <Selector etiqueta={T.filtros.tipo} valor={f.tipo} onCambiar={cambiar('tipo')} opciones={(facetas?.tipos ?? []).map((t) => ({ valor: t, texto: ETIQUETA_DE_TIPO[t] ?? t }))} />
+      <Selector
+        etiqueta={T.filtros.valoracion}
+        valor={f.valoracion}
+        onCambiar={cambiar('valoracion')}
+        opciones={(['arriba', 'abajo', 'sin'] as Valoracion[]).map((v) => ({ valor: v, texto: T.valoraciones[v] }))}
+      />
+    </div>
+  )
 
   return (
     <div className="space-y-4" data-banco>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="block space-y-1 sm:col-span-2 lg:col-span-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="block min-w-0 flex-1 basis-60 space-y-1">
           <span className="nota font-semibold text-texto">{T.buscar}</span>
           <input className={CAMPO} value={f.texto} maxLength={100} onChange={(e) => cambiar('texto')(e.target.value)} type="search" />
         </label>
-        {!fijos.materia && (
-          <Selector etiqueta={T.filtros.materia} valor={f.materia} onCambiar={cambiar('materia')} opciones={(facetas?.materias ?? []).map((m) => ({ valor: String(m.id), texto: m.nombre }))} />
-        )}
-        <Selector etiqueta={T.filtros.unidad} valor={f.unidad} onCambiar={cambiar('unidad')} opciones={(facetas?.unidades ?? []).map((u) => ({ valor: u, texto: u }))} />
-        {!fijos.temas?.length && (
-          <Selector etiqueta={T.filtros.tema} valor={f.tema} onCambiar={cambiar('tema')} opciones={(facetas?.temas ?? []).map((t) => ({ valor: t, texto: t }))} />
-        )}
-        <Selector etiqueta={T.filtros.tipo} valor={f.tipo} onCambiar={cambiar('tipo')} opciones={(facetas?.tipos ?? []).map((t) => ({ valor: t, texto: ETIQUETA_DE_TIPO[t] ?? t }))} />
-        <Selector
-          etiqueta={T.filtros.valoracion}
-          valor={f.valoracion}
-          onCambiar={cambiar('valoracion')}
-          opciones={(['arriba', 'abajo', 'sin'] as Valoracion[]).map((v) => ({ valor: v, texto: T.valoraciones[v] }))}
-        />
+        <label
+          className={cn(
+            'cuerpo-s inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border px-3 text-texto',
+            f.guardadas === '1' ? 'border-accion bg-accion-tenue' : 'border-borde-fuerte bg-superficie-tarjeta',
+          )}
+        >
+          <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={f.guardadas === '1'} onChange={(e) => cambiar('guardadas')(e.target.checked ? '1' : '')} />
+          {G.soloGuardadas}
+        </label>
       </div>
+      {ancho ? (
+        filtros
+      ) : (
+        <details className="rounded-md border border-borde bg-superficie-tarjeta px-3" data-filtros-del-banco>
+          <summary className="cuerpo-s min-h-11 cursor-pointer py-3 font-semibold text-texto">{T.filtrosTitulo}</summary>
+          <div className="pb-3">{filtros}</div>
+        </details>
+      )}
 
       <p className="nota text-texto-suave" role="status">
-        {cargando ? T.cargando : datos ? T.resultados(visibles.length, fijos.temas?.length ? visibles.length : datos.total) : ''}
+        {cargando ? T.cargando : aviso || (datos ? T.resultados(visibles.length, fijos.temas?.length ? visibles.length : datos.total) : '')}
       </p>
 
       {!cargando && datos && visibles.length === 0 && (datos.facetas.materias.length === 0 ? (
@@ -142,7 +201,7 @@ export function ListaDelBanco({
           titulo={T.vacio.titulo}
           detalle={T.vacio.detalle}
           accion={
-            <Boton variante="secundario" onClick={() => setF({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '' })}>
+            <Boton variante="secundario" onClick={() => setF({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '' })}>
               {T.vacio.limpiar}
             </Boton>
           }
@@ -160,7 +219,7 @@ export function ListaDelBanco({
                 {p.unidad ? ` · ${p.unidad}` : ''}
                 {p.tema ? ` · ${p.tema}` : ''}
               </p>
-              <p className="nota text-texto-suave">{T.deCuestionario(p.cuestionario)}</p>
+              <p className="nota text-texto-suave">{p.guardadaId !== undefined ? G.etiqueta : T.deCuestionario(p.cuestionario)}</p>
             </>
           )
           return (
@@ -173,6 +232,29 @@ export function ListaDelBanco({
               ) : (
                 <div className="min-w-0 flex-1">{contenido}</div>
               )}
+              {!onElegir && p.guardadaId !== undefined && (
+                <div className="flex shrink-0 flex-col items-end gap-2">
+                  {sacando === p.guardadaId ? (
+                    <>
+                      <Boton variante="secundario" className="border-flojo text-flojo hover:border-flojo hover:text-flojo" onClick={() => void sacar(p.guardadaId!)}>
+                        {G.confirmarBorrar}
+                      </Boton>
+                      <Boton variante="secundario" onClick={() => setSacando(null)}>
+                        {G.noBorrar}
+                      </Boton>
+                    </>
+                  ) : (
+                    <>
+                      <Boton variante="secundario" aria-label={G.editarAria(String(p.pregunta.question))} onClick={() => setEditando(p)}>
+                        {G.editar}
+                      </Boton>
+                      <Boton variante="secundario" aria-label={G.borrarAria(String(p.pregunta.question))} onClick={() => setSacando(p.guardadaId!)}>
+                        {G.borrar}
+                      </Boton>
+                    </>
+                  )}
+                </div>
+              )}
               {p.valoracion !== 'sin' &&
                 (p.valoracion === 'arriba' ? (
                   <ThumbsUp className="size-4 shrink-0 text-logrado" aria-label={T.valoraciones.arriba} strokeWidth={TRAZO_ICONO} />
@@ -183,6 +265,18 @@ export function ListaDelBanco({
           )
         })}
       </ul>
+      {editando?.guardadaId !== undefined && (
+        <EditarGuardada
+          id={editando.guardadaId}
+          pregunta={editando.pregunta}
+          onCerrar={() => setEditando(null)}
+          onGuardada={() => {
+            setEditando(null)
+            setAviso(G.editada)
+            setRecarga((n) => n + 1)
+          }}
+        />
+      )}
     </div>
   )
 }

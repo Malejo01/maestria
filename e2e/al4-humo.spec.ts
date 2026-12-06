@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, simularGeneracion, sqlDeStaging } from './ayudas'
+import { desplegarPrimerosPasos, entrarConId, marca, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
  * AL4 · Prueba de humo del camino principal, sin IA real (la generación está
@@ -71,12 +71,9 @@ async function crearYMandarTarea(page: Page) {
   await tarjeta.getByRole('button', { name: 'Crear cuestionario' }).click()
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-  await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Compartir' }).click()
-  // Desde AK: antes de mandar, la docente revisa y aprueba las preguntas.
-  await page.getByRole('button', { name: /Aprobar todas y mandar/ }).click()
-  await page.getByRole('button', { name: /^(Aprobar las \d+ y mandar|Aprobar y mandar igual)$/ }).click()
+  await elegirYGenerar(page, 5)
+  await guardarYSeguir(page, 'Compartir')
+  // Desde AM5 la docente revisa las preguntas en vivo, antes de guardar: no hay otro «Revisá y aprobá».
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await expect(mandar).toBeVisible({ timeout: 30_000 })
   const elegirGrupo = mandar.getByRole('button', { name: new RegExp(GRUPO) })
@@ -109,6 +106,7 @@ test('1 · entrada y materia de ejemplo', async ({ page }) => {
   await entrarConId(page, DOCENTE_ID)
   await page.request.delete('/api/teacher/ejemplo')
   await page.goto('/teacher')
+  await desplegarPrimerosPasos(page)
   await page.getByRole('button', { name: 'Probar con una materia de ejemplo' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Antropología' }).click()
   await page.waitForURL(/\/teacher\/grupos\/\d+/, { timeout: 60_000 })

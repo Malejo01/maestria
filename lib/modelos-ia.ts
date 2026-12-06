@@ -50,6 +50,18 @@
  * Quien quiera que el uso quede en `ai_usage_log` con el modelo real pasa
  * `alRespaldo`: `guardAiCall` ya lo ofrece (`guard.alRespaldo`).
  *
+ * ── Esfuerzo de Claude (tanda AM · AM0) ──────────────────────────────────────
+ * `MAESTRIA_ESFUERZO_<USO_EN_MAYUSCULAS>=ninguno|bajo|medio`, por defecto `ninguno`.
+ * Solo aplica cuando el modelo efectivo es de Anthropic (incluido el respaldo a
+ * Haiku, que usa el esfuerzo del uso); para Gemini no cambia nada. Se manda por
+ * `providerOptions.anthropic`: `ninguno` = `thinking: disabled`; `bajo`/`medio` =
+ * `thinking: adaptive` + `effort` low/medium. Un valor inválido vale `ninguno` y
+ * avisa a Sentry una vez.
+ * OJO: antes de AM0 NO se mandaba nada, y Claude Haiku 5.5 trae el pensamiento
+ * adaptativo PRENDIDO con esfuerzo `medium` por defecto: en producción corría en
+ * «medio» implícito. Con el defecto `ninguno` ahora se apaga el pensamiento.
+ * No usar `budgetTokens` (da 400 en Haiku 5.5).
+ *
  * El modelo por defecto de producción NO cambia: lo decide Mauro con AH4.
  */
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
@@ -73,6 +85,7 @@ export const USOS_IA = [
   'corregir_tipos',
   'dividir_parrafo',
   'evaluar_calidad',
+  'ayuda',
 ] as const
 export type UsoIA = (typeof USOS_IA)[number]
 
@@ -172,6 +185,28 @@ export function parsearModelo(valor: string, env: Env = process.env): { ok: true
 
 const nombreVariable = (uso: UsoIA) => `MAESTRIA_MODELO_${uso.toUpperCase()}`
 
+// ─── Esfuerzo de Claude ──────────────────────────────────────────────────────
+
+export type EsfuerzoIA = 'ninguno' | 'bajo' | 'medio'
+const ESFUERZOS: readonly EsfuerzoIA[] = ['ninguno', 'bajo', 'medio']
+
+/** Esfuerzo configurado para un uso. Inválido o ausente = `ninguno` (y aviso una vez si es inválido). */
+export function esfuerzoPara(uso: UsoIA, env: Env = process.env): EsfuerzoIA {
+  const nombre = `MAESTRIA_ESFUERZO_${uso.toUpperCase()}`
+  const valor = env[nombre]?.trim().toLowerCase()
+  if (!valor) return 'ninguno'
+  if ((ESFUERZOS as readonly string[]).includes(valor)) return valor as EsfuerzoIA
+  avisarUnaVez(nombre, `${nombre} inválida: «${valor}» (se espera ninguno, bajo o medio). Se usa ninguno.`)
+  return 'ninguno'
+}
+
+/** Lo que va en `providerOptions.anthropic` para un esfuerzo. */
+export function opcionesDeEsfuerzo(esfuerzo: EsfuerzoIA): Record<string, unknown> {
+  if (esfuerzo === 'bajo') return { thinking: { type: 'adaptive' }, effort: 'low' }
+  if (esfuerzo === 'medio') return { thinking: { type: 'adaptive' }, effort: 'medium' }
+  return { thinking: { type: 'disabled' } }
+}
+
 /** Modelo del evaluador de calidad si no hay variable (tanda AJ). */
 export const MODELO_EVALUADOR_POR_DEFECTO = 'claude-opus-5'
 
@@ -239,13 +274,13 @@ export function idModeloPara(uso: UsoIA, env: Env = process.env): string {
 
 // ─── Armado del modelo ───────────────────────────────────────────────────────
 
-function armar(spec: Especificacion, env: Env): LanguageModel {
+function armar(spec: Especificacion, env: Env, uso: UsoIA): LanguageModel {
   if (spec.via === 'google') return createGoogleGenerativeAI({ apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY })(spec.modelo)
   const base =
     spec.via === 'anthropic'
       ? createAnthropic({ apiKey: env.ANTHROPIC_API_KEY })(spec.modelo)
       : createGateway({ apiKey: env.AI_GATEWAY_API_KEY })(`anthropic/${spec.modelo}`)
-  return envolver(base as LanguageModelV3Like, { quitarMuestreo: true }) as unknown as LanguageModel
+  return envolver(base as LanguageModelV3Like, { quitarMuestreo: true, esfuerzo: opcionesDeEsfuerzo(esfuerzoPara(uso, env)) }) as unknown as LanguageModel
 }
 
 // Forma mínima del modelo v3 que necesitamos envolver; evita depender del tipo exacto.
@@ -260,6 +295,8 @@ interface LanguageModelV3Like {
 
 interface OpcionesEnvoltorio {
   quitarMuestreo?: boolean
+  /** `providerOptions.anthropic` a mezclar en cada llamada (solo modelos de Anthropic). */
+  esfuerzo?: Record<string, unknown>
   respaldo?: { modelo: LanguageModelV3Like; de: string; a: string; alRespaldo?: AlRespaldo }
 }
 
@@ -276,7 +313,12 @@ const sinMuestreo = (params: any) => ({ ...params, temperature: undefined, topP:
  * mockean a medias).
  */
 function envolver(base: LanguageModelV3Like, op: OpcionesEnvoltorio): LanguageModelV3Like {
-  const ajustar = (p: any) => (op.quitarMuestreo ? sinMuestreo(p) : p)
+  const conEsfuerzo = (p: any) => {
+    if (!op.esfuerzo) return p
+    const otras = p?.providerOptions ?? {}
+    return { ...p, providerOptions: { ...otras, anthropic: { ...op.esfuerzo, ...(otras.anthropic ?? {}) } } }
+  }
+  const ajustar = (p: any) => conEsfuerzo(op.quitarMuestreo ? sinMuestreo(p) : p)
 
   let enRespaldo = false
 
@@ -385,7 +427,7 @@ export function esFalloDelProveedor(error: unknown, depth = 0): boolean {
  */
 export function modeloPara(uso: UsoIA, opciones: OpcionesModelo = {}, env: Env = process.env): ModeloElegido {
   const spec = especificacionDe(uso, env)
-  const principal = armar(spec, env)
+  const principal = armar(spec, env, uso)
   // El evaluador no tiene respaldo: caer a otro modelo cambiaría quién juzga sin que el informe lo diga.
   const respaldo = uso === 'evaluar_calidad' ? null : respaldoDe(env)
   const hayRespaldo = respaldo != null && respaldo.modelo !== spec.modelo
@@ -394,7 +436,7 @@ export function modeloPara(uso: UsoIA, opciones: OpcionesModelo = {}, env: Env =
 
   // El principal de Google no está envuelto: se envuelve ahora para sumar el respaldo.
   const envuelto = envolver(principal as unknown as LanguageModelV3Like, {
-    respaldo: { modelo: armar(respaldo, env) as unknown as LanguageModelV3Like, de: spec.modelo, a: respaldo.modelo, alRespaldo: opciones.alRespaldo },
+    respaldo: { modelo: armar(respaldo, env, uso) as unknown as LanguageModelV3Like, de: spec.modelo, a: respaldo.modelo, alRespaldo: opciones.alRespaldo },
   })
   return { modelo: envuelto as unknown as LanguageModel, id: spec.modelo, proveedor: spec.proveedor, respaldoId: respaldo.modelo }
 }

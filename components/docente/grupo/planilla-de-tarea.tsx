@@ -4,19 +4,24 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BadgeCheck, Download } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
+import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
+import { mensajeComoLeFue, mensajeRecordatorio } from '@/lib/mensajes-whatsapp'
 import { pedirJson } from '@/lib/pedir-json'
 import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
+import { EnVivo } from './en-vivo'
 import { descargarCsv } from './planilla-del-grupo'
+import type { DatosDelRecordatorio } from './quien-falta'
 
 const T = PAGINA_DEL_GRUPO.tareas.planilla
 const TP = PAGINA_DEL_GRUPO.planilla
+const W = MENSAJES_WHATSAPP.botones
 
 /** Una fila de GET /api/teacher/classrooms/[id]/assignments/[assignmentId]. */
 export interface AlumnoEnTarea {
@@ -55,7 +60,21 @@ const notaCsv = (nota: number | null) => (nota === null ? '' : nota.toFixed(1).r
  * con el mismo orden, búsqueda y filtros que la del grupo. Su estado va en la
  * URL con el prefijo `t-`, para no pisar el de la planilla del grupo.
  */
-export function PlanillaDeTarea({ grupoId, tareaId, titulo }: { grupoId: number; tareaId: number; titulo: string }) {
+export function PlanillaDeTarea({
+  grupoId,
+  tareaId,
+  titulo,
+  mensaje,
+  cerrada = false,
+}: {
+  grupoId: number
+  tareaId: number
+  titulo: string
+  /** AO5 · Con esto, cada fila trae su botón de WhatsApp (recordarle o contarle cómo le fue). */
+  mensaje?: DatosDelRecordatorio
+  /** AO7 · Cerrada o vencida: no se ofrece «Recordarle» a quien no la hizo. */
+  cerrada?: boolean
+}) {
   const [alumnos, setAlumnos] = useState<AlumnoEnTarea[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { estado, cambiar } = useEstadoDePlanilla('t-')
@@ -114,6 +133,8 @@ export function PlanillaDeTarea({ grupoId, tareaId, titulo }: { grupoId: number;
           {T.descargar}
         </Boton>
       </div>
+      {/* AO1: lo que rinde cada alumno ahora mismo. */}
+      <EnVivo grupoId={grupoId} tareaId={tareaId} />
       {alumnos.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
@@ -156,6 +177,21 @@ export function PlanillaDeTarea({ grupoId, tareaId, titulo }: { grupoId: number;
                         {alumno.nombre}
                         {alumno.verificado && <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={TP.verificada} />}
                       </span>
+                      {mensaje && (
+                        <span className="mt-1 block font-normal">
+                          {alumno.intentos === 0 ? (
+                            cerrada ? null : (
+                              <BotonWhatsApp etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
+                            )
+                          ) : (
+                            <BotonWhatsApp
+                              etiqueta={W.contarComoLeFue}
+                              para={alumno.nombre}
+                              mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: [] })}
+                            />
+                          )}
+                        </span>
+                      )}
                     </th>
                     <td className={cn(C.celda, 'tabular-nums')}>{alumno.intentos}</td>
                     <td className={cn(C.celda, 'font-semibold tabular-nums')}>{formatScore(alumno.mejor)}</td>

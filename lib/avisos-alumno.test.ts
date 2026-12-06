@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarAvisosDelAlumno, rachaEnRiesgoDesde, type FilaDeAvisoAlumno } from './avisos-alumno'
+import { armarAvisosDelAlumno, type FilaDeAvisoAlumno } from './avisos-alumno'
 
 /** P3 · Los avisos del alumno (puro): título, detalle y destino por tipo, y sus reglas. */
 // 22/11/2026 15:00 en Buenos Aires.
@@ -69,28 +69,15 @@ describe('armarAvisosDelAlumno', () => {
   })
 })
 
-describe('racha en riesgo', () => {
-  const aLas = (hora: string) => new Date(`2026-11-22T${hora}:00-03:00`)
+describe('AO4 · sin racha', () => {
   const ayer = '2026-11-21T20:00:00-03:00'
 
-  it('con racha, sin practicar hoy, desde las 18 h', () => {
-    expect(rachaEnRiesgoDesde(3, ayer, aLas('17:59'))).toBeNull()
-    expect(rachaEnRiesgoDesde(3, ayer, aLas('18:00'))).toBe('2026-11-22T21:00:00.000Z')
-    expect(rachaEnRiesgoDesde(3, ayer, aLas('23:30'))).toBe('2026-11-22T21:00:00.000Z')
-  })
-
-  it('sin racha, si ya practicó hoy, o si no practica hace más de una semana: no', () => {
-    expect(rachaEnRiesgoDesde(0, ayer, aLas('20:00'))).toBeNull()
-    expect(rachaEnRiesgoDesde(3, '2026-11-22T09:00:00-03:00', aLas('20:00'))).toBeNull()
-    expect(rachaEnRiesgoDesde(3, '2026-11-10T09:00:00-03:00', aLas('20:00'))).toBeNull()
-    expect(rachaEnRiesgoDesde(3, null, aLas('20:00'))).toBeNull()
-  })
-
-  it('el aviso: con cuenta va a practicar; el invitado, a sus tareas', () => {
-    const fila: FilaDeAvisoAlumno = { tipo: 'racha', racha: 1, ultimaPractica: ayer }
-    const [conCuenta] = armarAvisosDelAlumno([fila], LEER, aLas('19:00'))
-    expect([conCuenta.titulo, conCuenta.detalle, conCuenta.href]).toEqual(['Tu racha de 1 aprobado está en riesgo', 'Todavía no practicaste hoy', '/practicar'])
-    expect(armarAvisosDelAlumno([fila], LEER, aLas('19:00'), { esInvitado: true })[0].href).toBe('/aulas')
+  it('ya no existe el aviso de racha: ni la fila ni la función', async () => {
+    const modulo = await import('./avisos-alumno')
+    expect('rachaEnRiesgoDesde' in modulo).toBe(false)
+    const fila = { tipo: 'racha', racha: 3, ultimaPractica: ayer } as unknown as FilaDeAvisoAlumno
+    const avisos = armarAvisosDelAlumno([fila], LEER, new Date('2026-11-22T20:00:00-03:00'))
+    expect(avisos).toEqual([])
   })
 })
 

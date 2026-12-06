@@ -23,42 +23,38 @@ function avisos(n: number) {
 }
 
 describe('InicioDelDocente (AG3)', () => {
-  it('muestra lo urgente en filas con su botón y los accesos', async () => {
+  it('muestra lo urgente en filas con su botón (los accesos pasaron a la primera pantalla, AN3)', async () => {
     avisos(2)
     render(
       <InicioDelDocente
         tareas={[tarea('pending_share'), tarea('saved')]}
         lectura={lectura({ total: 2, filas: [fila('Ana Pérez', false), fila('Luis', true)] }, [{ clave: 'x', frase: 'A Luis le quedan 3 días para la mesa de Física', dias: 3 }])}
         arranque={null}
-        alAgregarAlumno={() => {}}
       />,
     )
     expect(screen.getByText(T.avisos.texto(2))).toBeTruthy()
     expect(screen.getByText('A Luis le quedan 3 días para la mesa de Física')).toBeTruthy()
     expect(screen.getByText(T.sinAprobar.texto(1))).toBeTruthy()
     expect(screen.getByText(T.sinPracticar.uno('Ana'))).toBeTruthy()
-    expect(screen.getByRole('button', { name: T.accesos.agregarAlumno })).toBeTruthy()
-    expect(screen.getByRole('link', { name: T.accesos.misMaterias }).getAttribute('href')).toBe('/teacher?seccion=materias')
   })
 
   it('con el arranque a la vista no repite sus pasos ni muestra los accesos', async () => {
     avisos(0)
     render(
-      <InicioDelDocente tareas={[tarea('pending_share')]} lectura={lectura({ total: 1, filas: [fila('Ana', false)] })} arranque="lista" alAgregarAlumno={() => {}} />,
+      <InicioDelDocente tareas={[tarea('pending_share')]} lectura={lectura({ total: 1, filas: [fila('Ana', false)] })} arranque="lista" />,
     )
     expect(screen.queryByText(T.sinAprobar.texto(1))).toBeNull()
-    expect(screen.queryByRole('button', { name: T.accesos.agregarAlumno })).toBeNull()
   })
 
   it('hasta saber qué muestra el arranque no dibuja nada', () => {
     avisos(0)
-    const { container } = render(<InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={undefined} alAgregarAlumno={() => {}} />)
+    const { container } = render(<InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={undefined} />)
     expect(container.textContent).toBe('')
   })
   it('las tareas de la materia de ejemplo (guardadas, no «por aprobar») no cuentan en «sin aprobar»', () => {
     avisos(0)
     // lib/materia-de-ejemplo-server.ts las crea con status 'saved'.
-    render(<InicioDelDocente tareas={[tarea('saved'), tarea('saved')]} lectura={lectura({ total: 0, filas: [] })} arranque={null} alAgregarAlumno={() => {}} />)
+    render(<InicioDelDocente tareas={[tarea('saved'), tarea('saved')]} lectura={lectura({ total: 0, filas: [] })} arranque={null} />)
     expect(screen.queryByText(/sin aprobar/)).toBeNull()
   })
 
@@ -74,7 +70,7 @@ describe('InicioDelDocente (AG3)', () => {
     render(
       <>
         <Espia />
-        <InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={null} alAgregarAlumno={() => {}} />
+        <InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={null} />
       </>,
     )
     fireEvent.click(screen.getByRole('button', { name: T.avisos.etiqueta(3) }))
@@ -92,7 +88,6 @@ describe('InicioDelDocente (AG3)', () => {
         tareas={tareas}
         lectura={lectura({ total: 0, filas: [] }, [{ clave: 'x', frase: 'A Bruno le quedan 3 días', dias: 3, nombre: 'Bruno' }])}
         arranque={null}
-        alAgregarAlumno={() => {}}
       />,
     )
     const revisar = screen.getByRole('link', { name: T.sinAprobar.etiqueta(2) })

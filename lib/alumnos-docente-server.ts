@@ -1,3 +1,4 @@
+import { armarOrigen, type OrigenDelTema } from '@/lib/origen-del-tema'
 import { sql } from '@/lib/db'
 import { notaDeProporciones, separar, temaQueMasMejoro, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { captureRouteFailure } from '@/lib/observability'
@@ -150,7 +151,11 @@ async function leerTemas(teacherId: string, soloDe: string | null = null): Promi
   const filas = (await sql`
     SELECT att.user_id, t.tema,
            SUM(att.correct_answers)::int AS correctas,
-           SUM(att.total_questions - COALESCE(att.ungraded_answers, 0))::int AS calificadas
+           SUM(att.total_questions - COALESCE(att.ungraded_answers, 0))::int AS calificadas,
+           -- AO3: de dónde sale (sólo se cuenta; la regla del estado no lo mira).
+           COUNT(DISTINCT att.assignment_id)::int AS tareas,
+           COUNT(*) FILTER (WHERE att.assignment_id IS NULL)::int AS practicas,
+           ARRAY_AGG(DISTINCT to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD')) AS fechas
     FROM quiz_attempts att
     JOIN classrooms c ON c.id = att.classroom_id
     CROSS JOIN LATERAL unnest(att.topics) AS t(tema)
@@ -160,12 +165,12 @@ async function leerTemas(teacherId: string, soloDe: string | null = null): Promi
     GROUP BY att.user_id, t.tema
   `) as Fila[]
 
-  const porAlumno = new Map<string, { tema: string; correctas: number; calificadas: number }[]>()
+  const porAlumno = new Map<string, { tema: string; correctas: number; calificadas: number; origen: OrigenDelTema | null }[]>()
   for (const fila of filas) {
     const userId = String(fila.user_id)
     porAlumno.set(userId, [
       ...(porAlumno.get(userId) ?? []),
-      { tema: String(fila.tema), correctas: Number(fila.correctas), calificadas: Number(fila.calificadas) },
+      { tema: String(fila.tema), correctas: Number(fila.correctas), calificadas: Number(fila.calificadas), origen: armarOrigen(fila) },
     ])
   }
 
@@ -478,6 +483,8 @@ export interface IntentoDeAlumno {
 }
 
 export interface ErrorRecurrente {
+  /** `student_misconceptions.id`: lo que el docente usa para marcarlo «Ya lo superó». */
+  id: number
   tema: string
   /** El diagnóstico que escribió la IA: habla del razonamiento, no de la nota. */
   diagnostico: string
@@ -499,6 +506,8 @@ export interface FichaAlumno {
   /** AK3 · El tema de la práctica en el que más mejoró, si se puede decir. */
   temaQueMejoro: string | null
   errores: ErrorRecurrente[]
+  /** AQ4: un grupo del docente donde está el alumno; la ruta de «Ya lo superó» pide uno. */
+  grupoParaMarcar: number | null
 }
 
 /** La ficha de un alumno, o null si no es alumno de ese docente. */
@@ -549,7 +558,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     ` as unknown as Promise<Fila[]>,
     // Sólo los de las materias de este docente, y sólo los que siguen abiertos.
     sql`
-      SELECT topic_name, misconception_type, tip, created_at
+      SELECT id, topic_name, misconception_type, tip, created_at
       FROM student_misconceptions
       WHERE user_id = ${userId}
         AND subject = ANY(${nombresDeMaterias})
@@ -607,7 +616,9 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       temaQueMasMejoro(
         respuestasDePractica.map((f) => ({ tema: String(f.topic_name), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
       )?.tema ?? null,
+    grupoParaMarcar: membresias[0]?.grupoId ?? null,
     errores: errorFilas.map((error) => ({
+      id: Number(error.id),
       tema: String(error.topic_name),
       diagnostico: String(error.tip || error.misconception_type),
       detectadoEl: new Date(error.created_at as string).toISOString(),

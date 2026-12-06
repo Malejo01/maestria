@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { signOut } from 'next-auth/react'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
-import { ArrowLeftRight, CircleHelp, ExternalLink, GraduationCap, LogOut, Mail, Megaphone, ShieldCheck, Undo2, Wallet } from 'lucide-react'
+import { ArrowLeftRight, CircleHelp, Search, ExternalLink, GraduationCap, ListChecks, LogOut, Mail, Megaphone, ShieldCheck, Undo2, Wallet } from 'lucide-react'
 import {
   AlertDialog,
   AlertDialogContent,
@@ -21,13 +21,21 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Boton } from '@/components/sistema/boton'
+import { Recorrido } from '@/components/sistema/recorrido'
+import { ComoHagoDialogo } from '@/components/ayuda/como-hago'
+import { ItemVerLaDemo } from '@/components/docente/demo-guiada'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { inicioDe } from '@/lib/navegacion'
-import { ADMIN, BUZON, CUENTA, DISTINTIVO_DEL_PLAN, MODALIDAD } from '@/lib/textos'
+import { ADMIN, BUZON, COMO_HAGO, CUENTA, DISTINTIVO_DEL_PLAN, MI_INICIO, MODALIDAD, PRIMEROS_PASOS } from '@/lib/textos'
+import { guardarPerfil, normalizarPerfil, perfilEfectivo, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
+import type { Modalidad } from '@/lib/modalidad'
+import { almacenLocal, EVENTO_PRIMEROS_PASOS, guardarMarcas, leerMarcas } from '@/lib/onboarding-docente'
 import { RUTA_COMO_DAS_CLASES } from '@/components/docente/como-das-clases'
 import { DistintivoPlan } from '@/components/sistema/distintivo-plan'
 import { estadoEnElAvatar, etiquetaDelAvatar, huellaDelPlan, seAcreditoUnPlan } from '@/lib/distintivo-del-plan'
@@ -57,6 +65,8 @@ export function MenuUsuario({
   rol,
   vistaPrevia,
   esAdmin = false,
+  modalidad = null,
+  inicio = null,
 }: {
   nombre: string
   email: string | null
@@ -69,6 +79,9 @@ export function MenuUsuario({
    * otra cuenta el menú no cambia.
    */
   esAdmin?: boolean
+  /** AN1 · Cómo da clases y qué inicio eligió: de ahí sale el perfil marcado en «Mi inicio». */
+  modalidad?: Modalidad | null
+  inicio?: PerfilDeInicio | null
 }) {
   const actualizarSesion = useRefrescarSesion()
   const avatarRef = useRef<HTMLButtonElement>(null)
@@ -79,10 +92,25 @@ export function MenuUsuario({
   const [confirmando, setConfirmando] = useState(false)
   const [cambiando, setCambiando] = useState(false)
   const [fallo, setFallo] = useState(false)
+  const [comoHago, setComoHago] = useState(false)
 
   const destino: UserRole = rol === 'DOCENTE' ? 'ALUMNO' : 'DOCENTE'
   const textos = destino === 'ALUMNO' ? CUENTA.cambiar.aAlumno : CUENTA.cambiar.aDocente
   const inicial = (nombre.trim()[0] ?? '?').toUpperCase()
+
+  // AN1: el perfil se guarda (localStorage + cookie) y la página se vuelve a cargar: la barra se dibuja en el servidor.
+  function elegirInicio(valor: string) {
+    const perfil = normalizarPerfil(valor)
+    if (!perfil) return
+    guardarPerfil(perfil)
+    const url = new URL(window.location.href)
+    if (perfil !== 'ambos' && url.pathname === '/teacher' && url.searchParams.get('seccion') === 'alumnos') {
+      url.searchParams.set('vista', perfil === 'alumnos' ? 'alumnos' : 'grupos')
+      window.location.assign(url.pathname + url.search)
+    } else {
+      window.location.reload()
+    }
+  }
 
   async function cambiarDeRol() {
     setCambiando(true)
@@ -106,7 +134,11 @@ export function MenuUsuario({
 
   return (
     <>
-      <DropdownMenu>
+      {/* AM7: el globo del recorrido guiado vive acá porque el menú está en toda pantalla del docente. */}
+      {rol === 'DOCENTE' && !vistaPrevia && <Recorrido />}
+      {rol === 'DOCENTE' && !vistaPrevia && <ComoHagoDialogo abierto={comoHago} alCambiar={setComoHago} />}
+      {/* AR2: no modal, así Radix no oculta (aria-hidden) la barra dejando foco adentro: axe «aria-hidden-focus». */}
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <button
             ref={avatarRef}
@@ -125,7 +157,7 @@ export function MenuUsuario({
             )}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72 rounded-lg border-borde-fuerte p-2">
+        <DropdownMenuContent align="end" className="max-h-[min(var(--radix-dropdown-menu-content-available-height),calc(100dvh-5rem))] w-72 overflow-y-auto rounded-lg border-borde-fuerte p-2">
           <DropdownMenuLabel className="px-3 pb-3 font-normal">
             <span className="cuerpo-s block truncate font-bold text-texto">{nombre}</span>
             {email && <span className="nota block truncate text-texto-suave">{email}</span>}
@@ -147,6 +179,40 @@ export function MenuUsuario({
               </a>
             </DropdownMenuItem>
           )}
+
+          {/* AN1: qué lista ve primero (preferencia de vista; el cupo y el plan siguen con «Cómo das clases»). */}
+          {rol === 'DOCENTE' && !vistaPrevia && (
+            <>
+              <DropdownMenuLabel className="px-3 pb-0 pt-2 font-normal">
+                <span className="cuerpo-s block font-bold text-texto">{MI_INICIO.titulo}</span>
+                <span className="nota block text-texto-suave">{MI_INICIO.detalle}</span>
+              </DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                aria-label={MI_INICIO.titulo}
+                data-menu-mi-inicio
+                value={perfilEfectivo(modalidad, inicio)}
+                onValueChange={elegirInicio}
+              >
+                {(['alumnos', 'cursos', 'ambos'] as const).map((perfil) => (
+                  <DropdownMenuRadioItem key={perfil} value={perfil} className={`${ITEM} pl-8`}>
+                    {/* El círculo vacío dice que es una opción para elegir; el lleno (del ítem) marca la elegida. */}
+                    <span
+                      aria-hidden="true"
+                      data-circulo-de-opcion
+                      className="pointer-events-none absolute left-2 size-3.5 rounded-full border border-borde-fuerte"
+                    />
+                    {MI_INICIO.opciones[perfil]}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+              <DropdownMenuSeparator className="bg-borde" />
+            </>
+          )}
+
+          {/* AM7: retomar la guía de los primeros pasos (la que se cerró, o la que falta). */}
+          {rol === 'DOCENTE' && !vistaPrevia && <ItemPrimerosPasos />}
+          {/* AN2: la demo guiada con datos de ejemplo. */}
+          {rol === 'DOCENTE' && !vistaPrevia && <ItemVerLaDemo className={ITEM} />}
 
           {/* AC1: cómo da clases (cambia cómo cuentan los alumnos en el gratis). */}
           {rol === 'DOCENTE' && !vistaPrevia && (
@@ -170,7 +236,10 @@ export function MenuUsuario({
             <DropdownMenuItem asChild className={ITEM}>
               <Link href="/cuenta/avisos" data-menu-avisos>
                 <Mail aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                <span>{CUENTA.avisos}</span>
+                <span>
+                  {CUENTA.avisos}
+                  <span className="nota block text-texto-suave">{CUENTA.avisosDetalle}</span>
+                </span>
               </Link>
             </DropdownMenuItem>
           )}
@@ -182,6 +251,16 @@ export function MenuUsuario({
               <span>{CUENTA.ayuda}</span>
             </Link>
           </DropdownMenuItem>
+          {/* AN5: «¿Cómo hago…?», el buscador de la ayuda con IA (sólo docentes). */}
+          {rol === 'DOCENTE' && !vistaPrevia && (
+            <DropdownMenuItem className={ITEM} onSelect={() => setComoHago(true)} data-menu-como-hago>
+              <Search aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+              <span>
+                {COMO_HAGO.menu}
+                <span className="nota block text-texto-suave">{COMO_HAGO.menuDetalle}</span>
+              </span>
+            </DropdownMenuItem>
+          )}
           {rol === 'DOCENTE' && !vistaPrevia && (
             <DropdownMenuItem asChild className={ITEM}>
               <Link href="/novedades" data-menu-novedades>
@@ -266,6 +345,35 @@ export function MenuUsuario({
         </AlertDialogContent>
       </AlertDialog>
     </>
+  )
+}
+
+/**
+ * AM7 · «Tus primeros pasos»: lleva al inicio y vuelve a abrir la lista si se
+ * había cerrado. Desaparece cuando ya se la felicitó por terminar los cinco.
+ * El menú se arma recién al abrirse (en el navegador), así que leer las marcas
+ * acá no choca con la hidratación.
+ */
+function ItemPrimerosPasos() {
+  const [terminada] = useState(() => leerMarcas(almacenLocal()).felicitado)
+  if (terminada) return null
+  return (
+    <DropdownMenuItem asChild className={ITEM}>
+      <Link
+        href="/teacher"
+        data-menu-primeros-pasos
+        onClick={() => {
+          guardarMarcas(almacenLocal(), { cerrado: false })
+          window.dispatchEvent(new Event(EVENTO_PRIMEROS_PASOS))
+        }}
+      >
+        <ListChecks aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+        <span>
+          {PRIMEROS_PASOS.menu}
+          <span className="nota block text-texto-suave">{PRIMEROS_PASOS.menuDetalle}</span>
+        </span>
+      </Link>
+    </DropdownMenuItem>
   )
 }
 

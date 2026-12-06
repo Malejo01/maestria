@@ -1,110 +1,58 @@
 import { sql } from '@/lib/db'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
-import {
-  calcularOnboarding,
-  contarTemas,
-  type DatosOnboarding,
-  type EstadoOnboarding,
-} from '@/lib/onboarding-docente'
+import { calcularOnboarding, contarTemas, type EstadoOnboarding } from '@/lib/onboarding-docente'
 
-/** La materia y el grupo sobre los que trabaja el paso siguiente del onboarding. */
-export interface ContextoOnboarding {
-  /** La primera materia que creó, que es con la que está arrancando. */
-  materia: { id: number; nombre: string } | null
-  /** El grupo de esa materia, si ya existe. */
-  grupo: { id: number; nombre: string; codigo: string } | null
-  /**
-   * Mandó su primera tarea hace poco. El aviso de "¡Listo!" se muestra sólo en
-   * esa ventana: se calcula acá, con el reloj del servidor, para que el
-   * componente no dependa de la hora al dibujar.
-   */
-  recienTerminado: boolean
-  /**
-   * P5 (O13, propuesta 4): cuántos intentos de alumnos hay en sus tareas. Con
-   * uno o más, el "¡Listo!" deja de decir "cuando tus alumnos la resuelvan".
-   */
-  intentosDeAlumnos: number
-}
-
-/** Cuánto dura a la vista el "¡Listo!" después de mandar la primera tarea. */
-const HORAS_DE_FESTEJO = 48
-
-export interface OnboardingDocente extends EstadoOnboarding, ContextoOnboarding {}
+export type OnboardingDocente = EstadoOnboarding
 
 /**
- * Lee de la base todo lo que hace falta para deducir el onboarding de un
+ * Lee de la base todo lo que hace falta para deducir «Tus primeros pasos» de un
  * docente. Son lecturas chicas sobre índices que ya existen (por docente y por
- * grupo); no escribe nada.
+ * grupo); no escribe nada. Lo de ejemplo (V2) y la materia personal (E1) no cuentan.
  */
 export async function leerOnboardingDocente(teacherId: string): Promise<OnboardingDocente> {
-  const [programas, grupos, tareas] = await Promise.all([
+  const [programas, grupos, aprobadas] = await Promise.all([
     sql`
-      SELECT id, subject_name, units
+      SELECT id, units
       FROM teacher_programs
       WHERE user_id = ${teacherId} AND status = 'active'
         -- E1: la materia personal (autodidacta) no cuenta como materia del docente.
         AND COALESCE((to_jsonb(teacher_programs) ->> 'personal')::boolean, false) = false
-        -- V2: la materia de ejemplo tampoco.
-        AND COALESCE((to_jsonb(teacher_programs) ->> 'ejemplo')::boolean, false) = false
-      ORDER BY created_at ASC, id ASC
-    ` as unknown as Promise<{ id: number; subject_name: string; units: unknown }[]>,
+        -- AM7b: la materia de ejemplo (AG9) SÍ cuenta, pero sólo para el paso 1: es su atajo.
+        -- Los pasos 2 a 5 siguen contando datos reales (grupos, cuestionarios y alumnos de verdad).
+    ` as unknown as Promise<{ id: number; units: unknown }[]>,
     sql`
-      SELECT c.id, c.name, c.join_code, c.teacher_program_id,
+      SELECT c.id,
              (SELECT COUNT(*)::int FROM classroom_members m
                WHERE m.classroom_id = c.id AND m.status = 'active' AND m.user_id <> ${teacherId}) AS alumnos,
-             -- L0: cuentan también las individuales (un diagnóstico armado para
-             -- un alumno): para el hito "mandaste tu primera tarea" da lo mismo
-             -- a quién fue. Ningún alumno ve nada desde acá.
+             -- AM7c: una alumna invitada («Todavía no entró») ya está agregada: cuenta para el paso 2.
+             (SELECT COUNT(*)::int FROM classroom_invitations i WHERE i.classroom_id = c.id) AS invitados,
+             -- L0: cuentan también las individuales (un diagnóstico armado para un alumno).
              (SELECT COUNT(*)::int FROM classroom_assignments a WHERE a.classroom_id = c.id) AS tareas_mandadas,
-             (SELECT MIN(a.created_at) FROM classroom_assignments a WHERE a.classroom_id = c.id) AS primera_tarea,
              (SELECT COUNT(*)::int FROM quiz_attempts att
                WHERE att.classroom_id = c.id AND att.assignment_id IS NOT NULL AND att.user_id <> ${teacherId}) AS intentos
       FROM classrooms c
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
-      ORDER BY c.created_at ASC, c.id ASC
-    ` as unknown as Promise<
-      {
-        id: number
-        name: string
-        join_code: string
-        teacher_program_id: number
-        alumnos: number
-        tareas_mandadas: number
-        primera_tarea: string | Date | null
-        intentos: number
-      }[]
-    >,
+    ` as unknown as Promise<{ id: number; alumnos: number; invitados: number; tareas_mandadas: number; intentos: number }[]>,
     sql`
-      SELECT COUNT(*)::int AS total FROM teacher_quizzes q WHERE q.user_id = ${teacherId}
+      SELECT COUNT(*)::int AS total FROM teacher_quizzes q
+      WHERE q.user_id = ${teacherId} AND COALESCE(q.status, '') <> 'pending_share'
+        -- AM5: un borrador todavía no cuenta como «Generar y revisar»: cuenta al guardarlo (sin la 058, to_jsonb da NULL).
+        AND COALESCE((to_jsonb(q) ->> 'borrador')::boolean, false) = false
         AND NOT EXISTS (SELECT 1 FROM teacher_programs p WHERE p.id = q.teacher_program_id AND COALESCE((to_jsonb(p) ->> 'ejemplo')::boolean, false))
     ` as unknown as Promise<{ total: number }[]>,
   ])
 
-  const datos: DatosOnboarding = {
+  const suma = (campo: 'alumnos' | 'invitados' | 'tareas_mandadas' | 'intentos') =>
+    grupos.reduce((total, grupo) => total + Number(grupo[campo] ?? 0), 0)
+
+  return calcularOnboarding({
     materias: programas.length,
     temas: programas.reduce((total, programa) => total + contarTemas(programa.units), 0),
-    alumnos: grupos.reduce((total, grupo) => total + Number(grupo.alumnos), 0),
-    tareasArmadas: Number(tareas[0]?.total ?? 0),
-    tareasMandadas: grupos.reduce((total, grupo) => total + Number(grupo.tareas_mandadas), 0),
-  }
-
-  const materia = programas[0] ?? null
-  const grupo = materia ? (grupos.find((g) => Number(g.teacher_program_id) === Number(materia.id)) ?? null) : null
-  const primeras = grupos
-    .map((g) => g.primera_tarea)
-    .filter((fecha): fecha is string | Date => fecha !== null)
-    .map((fecha) => new Date(fecha).getTime())
-    .sort((a, b) => a - b)
-  const estado = calcularOnboarding(datos)
-
-  return {
-    ...estado,
-    materia: materia ? { id: Number(materia.id), nombre: materia.subject_name } : null,
-    grupo: grupo ? { id: Number(grupo.id), nombre: grupo.name, codigo: grupo.join_code } : null,
-    recienTerminado:
-      estado.completo && primeras[0] !== undefined && Date.now() - primeras[0] < HORAS_DE_FESTEJO * 3_600_000,
-    intentosDeAlumnos: grupos.reduce((total, g) => total + Number(g.intentos ?? 0), 0),
-  }
+    alumnos: suma('alumnos') + suma('invitados'),
+    tareasAprobadas: Number(aprobadas[0]?.total ?? 0),
+    tareasMandadas: suma('tareas_mandadas'),
+    intentos: suma('intentos'),
+  })
 }
 
 /**

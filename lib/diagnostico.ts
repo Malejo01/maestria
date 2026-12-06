@@ -201,7 +201,9 @@ export function resumirPlan(plan: CuestionarioPlaneado[]): ResumenPlan {
 }
 
 /** L5: "15 preguntas · unos 20 min", para elegir una tarea por su largo. */
-export function tamanoDeTarea(preguntas: number): string {
+export function tamanoDeTarea(preguntas: number, opciones: { sinPreguntas?: boolean } = {}): string {
+  // AQ2: con «N preguntas» ya dicho en el título (tareas con el mismo nombre), sólo se suma lo que falta: el tiempo.
+  if (opciones.sinPreguntas) return `unos ${minutosEstimados(preguntas)} min`
   return TAMANO_DE_TAREA(preguntas, minutosEstimados(preguntas))
 }
 

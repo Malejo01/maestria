@@ -13,8 +13,9 @@ import { formatDateTime, formatPercent, formatScore } from '@/components/classro
 import { pedirJson } from '@/lib/pedir-json'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/planilla-grupo'
-import { CONFIRMAR, PAGINA_DEL_GRUPO, PRACTICA_EXTRA } from '@/lib/textos'
+import { CONFIRMAR, IMPORTAR_ALUMNOS, PAGINA_DEL_GRUPO, PRACTICA_EXTRA } from '@/lib/textos'
 import { TraerAlumnos } from '@/components/docente/grupo/traer-alumnos'
+import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import type { AlumnoDelInforme } from './use-informe-del-grupo'
@@ -145,7 +146,7 @@ export function PlanillaDelGrupo({
   }
 
   return (
-    <section className="flex min-w-0 max-w-full flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+    <section className="flex w-full min-w-0 max-w-full flex-col gap-3 overflow-x-clip rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="cuerpo font-bold text-texto">{T.titulo}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -160,6 +161,18 @@ export function PlanillaDelGrupo({
               alCambiar()
             }}
           />
+          {/* AP1: pegar o subir una lista; se crean como invitaciones del grupo. */}
+          {!cerrado && (
+            <ImportarAlumnos
+              grupoId={grupoId}
+              nombreDelGrupo={nombreDelGrupo}
+              otrosGrupos={otrosGrupos}
+              alImportar={(r) => {
+                setAviso(IMPORTAR_ALUMNOS.creados(r.creados))
+                alCambiar()
+              }}
+            />
+          )}
           <Boton variante="secundario" disabled={visibles.length === 0} onClick={descargar}>
             <Download aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {T.descargar}
@@ -200,7 +213,7 @@ export function PlanillaDelGrupo({
           <p className="nota text-texto-suave" aria-live="polite">
             {T.mostrando(visibles.length, todas.length)}
           </p>
-          <Desplazable className={C.contenedor}>
+          <Desplazable className={cn(C.contenedor, 'overscroll-x-contain')}>
             <table className={C.tabla}>
               <caption className="sr-only">{T.titulo}</caption>
               <thead>
@@ -225,8 +238,9 @@ export function PlanillaDelGrupo({
                     </td>
                   </tr>
                 )}
-                {visibles.map(({ alumno }) => (
-                  <tr key={alumno.memberId}>
+                {visibles.map(({ alumno }, posicion) => (
+                  // AN2b: el primer renglón es el objetivo de la demo guiada («estos son los alumnos»).
+                  <tr key={alumno.memberId} data-recorrido={posicion === 0 ? 'grupo-lista-alumnos' : undefined}>
                     <th scope="row" className={cn(C.celda, C.primeraCelda, 'max-w-[180px] text-left font-normal sm:max-w-none')}>
                       <button
                         type="button"
@@ -235,17 +249,14 @@ export function PlanillaDelGrupo({
                       >
                         <span className="flex flex-col">
                           <span className="font-medium">{alumno.displayName}</span>
+                          {!alumno.isVerified && <span className="nota text-texto-suave">{T.sinVerificar}</span>}
                           {alumno.practicasExtra && alumno.practicasExtra.cantidad > 0 && (
                             <span className="nota text-texto-suave">
                               {PRACTICA_EXTRA.resumen(alumno.practicasExtra.cantidad, alumno.practicasExtra.promedio)}
                             </span>
                           )}
                         </span>
-                        {alumno.isVerified ? (
-                          <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={T.verificada} />
-                        ) : (
-                          <span className="nota shrink-0 rounded-sm border border-borde px-1.5 text-texto-suave">{T.sinVerificar}</span>
-                        )}
+                        {alumno.isVerified && <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={T.verificada} />}
                       </button>
                     </th>
                     <td className={cn(C.celda, 'tabular-nums')}>{alumno.tareasHechas ?? 0}</td>
@@ -279,6 +290,7 @@ export function PlanillaDelGrupo({
                       {alumno.userId && (
                         <Link
                           href={`/teacher/alumnos/${encodeURIComponent(alumno.userId)}?volver=${encodeURIComponent(`/teacher/grupos/${grupoId}`)}&grupo=${encodeURIComponent(nombreDelGrupo)}`}
+                          data-recorrido="grupo-ficha"
                           className="nota mr-1 inline-flex min-h-11 items-center rounded-sm px-1 font-semibold text-accion hover:text-accion-hover"
                         >
                           {/* Un solo hijo del flex y el espacio en el texto visible: si no, el nombre accesible queda «Ver fichade X». */}

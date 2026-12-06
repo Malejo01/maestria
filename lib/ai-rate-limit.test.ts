@@ -265,3 +265,16 @@ describe('dailyBudgetUsd', () => {
     expect(dailyBudgetUsd()).toBe(42.5)
   })
 })
+
+describe('bucket «ayuda» (AN5)', () => {
+  it('el docente tiene 20 por día; el 21 se frena', () => {
+    expect(evaluate('ayuda', 'docente', 19, 5).allowed).toBe(true)
+    const d = evaluate('ayuda', 'docente', 20, 5)
+    expect(d.allowed).toBe(false)
+    expect(d.allowed === false && d.reason).toBe('day_limit')
+  })
+  it('alumnos e invitados no entran', () => {
+    expect(evaluate('ayuda', 'alumno', 0).allowed).toBe(false)
+    expect(evaluate('ayuda', 'guest', 0).allowed).toBe(false)
+  })
+})

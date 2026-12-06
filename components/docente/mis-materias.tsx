@@ -1,5 +1,6 @@
 'use client'
 
+import { useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { SubjectContent } from '@/components/subject-content'
 import { Card } from '@/components/ui/card'
@@ -39,6 +40,8 @@ import { esMateriaPendiente } from '@/lib/materia-pendiente'
  * temario se rehace en el bloque 4 del rediseño.
  */
 export function MisMaterias({ panel }: { panel: PanelDocente }) {
+  // AN2: la demo ilumina la tarjeta de la materia de ejemplo, no la primera que haya.
+  const ejemplos = useMateriaDeEjemplo()
   const {
     dismissOnboarding,
     selectedSubject,
@@ -135,6 +138,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             de «Crear» elegir la materia es el clic (y conserva aria-pressed). */}
         <button
           type="button"
+          data-recorrido={ejemplos?.ejemplos?.some((e) => e.materiaId === program.id) ? 'materia' : undefined}
           className="absolute inset-0 z-0 cursor-pointer rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
           {...(alClic === 'elegir' ? { 'aria-pressed': isSelected } : { 'aria-haspopup': 'dialog' as const })}
           aria-label={alClic === 'elegir' ? MIS_MATERIAS.elegir(program.subjectName) : MIS_MATERIAS.verDetalle(program.subjectName)}
@@ -146,7 +150,9 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             if (alClic === 'detalle') setShowDetailDialog(true)
           }}
         />
-        {/* El lápiz y la X van ADENTRO de la tarjeta, en sus esquinas. Estaban
+        {/* AQ4: con el detalle abierto por la tarjeta, el lápiz y la X quedan fuera del orden de Tab (cuatro paradas por tarjeta cansaban):
+            con el teclado se llega a «Editar materia» y «Eliminar materia» desde el detalle; con el mouse y el dedo siguen ahí.
+        El lápiz y la X van ADENTRO de la tarjeta, en sus esquinas. Estaban
             colgados afuera (-top-3 / -left-3) y pisaban el título de la sección
             y la tarjeta de arriba. Siguen midiendo 44 px, que es el mínimo
             táctil; el ícono de la materia va centrado y no los toca. */}
@@ -160,6 +166,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             setShowEditWizard(true)
           }}
           aria-label={MIS_MATERIAS.editar(program.subjectName)}
+          {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
         >
           <Pencil className="w-4 h-4" />
         </button>
@@ -173,6 +180,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             setShowDeleteDialog(true)
           }}
           aria-label={MIS_MATERIAS.eliminar(program.subjectName)}
+          {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
         >
           <X className="w-4 h-4" />
         </button>
@@ -222,6 +230,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               </p>
               <Boton
                 variante="secundario"
+                data-recorrido="temario"
                 className="relative z-10 mt-1 w-full"
                 onClick={(event) => {
                   event.stopPropagation()
@@ -258,7 +267,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         {teacherSection === 'materias' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => setShowCreateWizard(true)} className="rounded-xl font-bold">
+              <Button onClick={() => setShowCreateWizard(true)} className="rounded-xl font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
                 <Plus className="w-4 h-4 mr-2" />
                 {MIS_MATERIAS.crearMateria}
               </Button>
@@ -546,12 +555,24 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <Button
                   type="button"
                   variant="outline"
+                  className="min-h-11"
                   onClick={() => {
                     setShowDetailDialog(false)
                     setShowEditWizard(true)
                   }}
                 >
-                  Editar materia
+                  {MIS_MATERIAS.editarMateria}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => {
+                    setShowDetailDialog(false)
+                    setShowDeleteDialog(true)
+                  }}
+                >
+                  {MIS_MATERIAS.eliminarMateria}
                 </Button>
               </div>
             </>

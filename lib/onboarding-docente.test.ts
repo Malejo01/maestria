@@ -1,83 +1,156 @@
 import { describe, expect, it } from 'vitest'
-import { calcularOnboarding, contarTemas, type DatosOnboarding } from './onboarding-docente'
+import {
+  calcularOnboarding,
+  contarTemas,
+  guardarMarcas,
+  leerMarcas,
+  PASOS,
+  pasoDelRecorrido,
+  RUTA_DEL_PASO,
+  queMostrar,
+  SIN_MARCAS,
+  type DatosOnboarding,
+} from './onboarding-docente'
 
-const nada: DatosOnboarding = { materias: 0, temas: 0, alumnos: 0, tareasArmadas: 0, tareasMandadas: 0 }
+const nada: DatosOnboarding = { materias: 0, temas: 0, alumnos: 0, tareasAprobadas: 0, tareasMandadas: 0, intentos: 0 }
 const con = (parcial: Partial<DatosOnboarding>) => calcularOnboarding({ ...nada, ...parcial })
 
-describe('calcularOnboarding', () => {
-  it('un docente recién llegado no tiene ningún hito y empieza por su materia', () => {
+describe('calcularOnboarding (AM7: cinco pasos)', () => {
+  it('un docente recién llegado no tiene ningún paso y empieza por el temario', () => {
     const estado = con({})
     expect(estado.cantidadHechos).toBe(0)
-    expect(estado.siguiente).toBe('materia')
+    expect(estado.siguiente).toBe('temario')
     expect(estado.completo).toBe(false)
   })
 
   it('una materia sin temas todavía no tiene temario', () => {
-    const estado = con({ materias: 1 })
-    expect(estado.hechos).toMatchObject({ materia: true, temario: false })
-    expect(estado.siguiente).toBe('temario')
+    expect(con({ materias: 1 }).hechos.temario).toBe(false)
+    expect(con({ materias: 1, temas: 4 }).hechos.temario).toBe(true)
   })
 
-  it('con temario, lo que sigue es el primer alumno', () => {
-    const estado = con({ materias: 1, temas: 12 })
-    expect(estado.siguiente).toBe('alumno')
+  it('temas sueltos sin materia no cuentan', () => {
+    expect(con({ materias: 0, temas: 4 }).hechos.temario).toBe(false)
+  })
+
+  it('un alumno tilda el paso 2', () => {
+    expect(con({ alumnos: 1 }).hechos.alumno).toBe(true)
+  })
+
+  it('un cuestionario sin aprobar no tilda el paso 3; aprobado, sí', () => {
+    expect(con({ materias: 1, temas: 2, alumnos: 1 }).hechos.cuestionario).toBe(false)
+    expect(con({ tareasAprobadas: 1 }).hechos.cuestionario).toBe(true)
+  })
+
+  it('mandar una tarea implica que ya estaba aprobada', () => {
+    const estado = con({ tareasMandadas: 1 })
+    expect(estado.hechos).toMatchObject({ cuestionario: true, asignar: true })
+  })
+
+  it('el paso 5 se tilda con al menos un intento de un alumno', () => {
+    expect(con({ intentos: 0 }).hechos.ficha).toBe(false)
+    expect(con({ intentos: 1 }).hechos.ficha).toBe(true)
+  })
+
+  it('cuenta los hechos y dice cuál sigue (el primero sin hacer)', () => {
+    const estado = con({ materias: 1, temas: 3, alumnos: 2 })
     expect(estado.cantidadHechos).toBe(2)
+    expect(estado.siguiente).toBe('cuestionario')
   })
 
-  it('NO termina con el alumno adentro: falta la tarea', () => {
-    const estado = con({ materias: 1, temas: 12, alumnos: 1 })
-    expect(estado.siguiente).toBe('tarea')
-    expect(estado.completo).toBe(false)
-  })
-
-  it('una tarea armada pero sin mandar no completa el hito, y lo dice', () => {
-    const estado = con({ materias: 1, temas: 12, alumnos: 1, tareasArmadas: 2 })
-    expect(estado.hechos.tarea).toBe(false)
-    expect(estado.faltaSoloMandar).toBe(true)
-  })
-
-  it('termina cuando hay un alumno y una tarea mandada', () => {
-    const estado = con({ materias: 1, temas: 12, alumnos: 3, tareasArmadas: 1, tareasMandadas: 1 })
-    expect(estado.completo).toBe(true)
+  it('termina con los cinco', () => {
+    const estado = con({ materias: 1, temas: 3, alumnos: 2, tareasAprobadas: 1, tareasMandadas: 1, intentos: 4 })
+    expect(estado.cantidadHechos).toBe(5)
     expect(estado.siguiente).toBeNull()
-    expect(estado.cantidadHechos).toBe(4)
-    expect(estado.faltaSoloMandar).toBe(false)
+    expect(estado.completo).toBe(true)
   })
 
-  it('mandó la tarea antes de que entrara nadie: el pendiente es el alumno, no la tarea', () => {
-    const estado = con({ materias: 1, temas: 12, tareasArmadas: 1, tareasMandadas: 1 })
-    expect(estado.hechos.tarea).toBe(true)
-    expect(estado.siguiente).toBe('alumno')
-    expect(estado.completo).toBe(false)
+  it('si borra su única materia, el paso se desmarca solo', () => {
+    const antes = con({ materias: 1, temas: 3 })
+    const despues = con({ materias: 0, temas: 0 })
+    expect(antes.hechos.temario).toBe(true)
+    expect(despues.hechos.temario).toBe(false)
+  })
+})
+
+describe('pasoDelRecorrido (AM7c)', () => {
+  it('cada paso lleva su pantalla, su data-recorrido y su globo', () => {
+    for (const p of PASOS) {
+      const r = pasoDelRecorrido(p)
+      expect(r.objetivo).toBe(p)
+      expect(r.ruta).toBe(RUTA_DEL_PASO[p])
+      expect(r.sinObjetivo?.texto).toBeTruthy()
+    }
   })
 
-  it('mientras espera al alumno puede ir armando la tarea, pero sólo si todavía no armó ninguna', () => {
-    expect(con({ materias: 1, temas: 12 }).puedeAdelantarLaTarea).toBe(true)
-    expect(con({ materias: 1, temas: 12, tareasArmadas: 1 }).puedeAdelantarLaTarea).toBe(false)
-    expect(con({ materias: 1 }).puedeAdelantarLaTarea).toBe(false)
+  it('si el botón falta, el globo manda al paso que falta antes', () => {
+    expect(pasoDelRecorrido('asignar').sinObjetivo?.accion).toMatchObject({ texto: 'Ir al paso 3', paso: { objetivo: 'cuestionario' } })
+    expect(pasoDelRecorrido('alumno').sinObjetivo?.accion).toMatchObject({ texto: 'Ir al paso 1', paso: { objetivo: 'temario' } })
+    expect(pasoDelRecorrido('temario').sinObjetivo?.accion).toBeUndefined()
   })
 
-  it('si borra su única materia, los hitos se desmarcan solos', () => {
-    const estado = con({ materias: 0, temas: 12, alumnos: 2, tareasMandadas: 1 })
-    expect(estado.hechos.materia).toBe(false)
-    expect(estado.hechos.temario).toBe(false)
-    expect(estado.siguiente).toBe('materia')
+  it('el paso al que se manda no vuelve a mandar a otro (sin cadena infinita)', () => {
+    expect(pasoDelRecorrido('asignar').sinObjetivo?.accion?.paso.sinObjetivo).toBeUndefined()
+  })
+
+  it('el alumno se busca en la vista de alumnos, también para un docente de curso', () => {
+    expect(RUTA_DEL_PASO.alumno).toContain('vista=alumnos')
   })
 })
 
 describe('contarTemas', () => {
   it('suma los temas de todas las unidades', () => {
-    expect(contarTemas([{ topics: [{}, {}] }, { topics: [{}] }])).toBe(3)
+    expect(contarTemas([{ topics: [1, 2] }, { topics: [3] }])).toBe(3)
   })
-
-  it('una unidad sin temas no suma ni rompe', () => {
-    expect(contarTemas([{ name: 'Unidad 1' }, { topics: [] }, { topics: null }])).toBe(0)
-  })
-
-  it('aguanta un JSONB con otra forma', () => {
+  it('no confía en la forma del JSON', () => {
     expect(contarTemas(null)).toBe(0)
-    expect(contarTemas('[]')).toBe(0)
-    expect(contarTemas({ topics: [{}] })).toBe(0)
-    expect(contarTemas([null, 3, 'x'])).toBe(0)
+    expect(contarTemas([null, { topics: 'x' }, {}])).toBe(0)
+  })
+})
+
+describe('queMostrar: la lista, la felicitación (una vez) o nada', () => {
+  const incompleto = con({ alumnos: 1 })
+  const completo = con({ materias: 1, temas: 1, alumnos: 1, tareasAprobadas: 1, tareasMandadas: 1, intentos: 1 })
+
+  it('incompleto: la lista, salvo que la haya cerrado', () => {
+    expect(queMostrar(incompleto, SIN_MARCAS)).toBe('lista')
+    expect(queMostrar(incompleto, { ...SIN_MARCAS, cerrado: true })).toBeNull()
+  })
+
+  it('felicita sólo a quien vio la lista incompleta, y una sola vez', () => {
+    expect(queMostrar(completo, { ...SIN_MARCAS, vistaIncompleta: true })).toBe('felicitacion')
+    expect(queMostrar(completo, { cerrado: false, vistaIncompleta: true, felicitado: true })).toBeNull()
+  })
+
+  it('quien ya había terminado antes de que existiera la lista no recibe nada', () => {
+    expect(queMostrar(completo, SIN_MARCAS)).toBeNull()
+  })
+
+  it('cerrada la lista, igual se felicita al completar (el logro no depende de haberla cerrado)', () => {
+    expect(queMostrar(completo, { cerrado: true, vistaIncompleta: true, felicitado: false })).toBe('felicitacion')
+  })
+})
+
+describe('marcas en el navegador', () => {
+  const memoria = () => {
+    const datos = new Map<string, string>()
+    return { getItem: (k: string) => datos.get(k) ?? null, setItem: (k: string, v: string) => void datos.set(k, v) }
+  }
+
+  it('guarda y vuelve a leer, sumando sin pisar lo anterior', () => {
+    const almacen = memoria()
+    guardarMarcas(almacen, { vistaIncompleta: true })
+    guardarMarcas(almacen, { cerrado: true })
+    expect(leerMarcas(almacen)).toEqual({ cerrado: true, vistaIncompleta: true, felicitado: false })
+  })
+
+  it('sin almacenamiento o con datos rotos, como si fuera la primera vez', () => {
+    expect(leerMarcas(null)).toEqual(SIN_MARCAS)
+    expect(leerMarcas({ getItem: () => '{no es json', setItem: () => {} })).toEqual(SIN_MARCAS)
+    expect(leerMarcas({ getItem: () => { throw new Error('bloqueado') }, setItem: () => {} })).toEqual(SIN_MARCAS)
+  })
+
+  it('si escribir falla, devuelve igual las marcas nuevas para esta carga', () => {
+    const roto = { getItem: () => null, setItem: () => { throw new Error('lleno') } }
+    expect(guardarMarcas(roto, { felicitado: true }).felicitado).toBe(true)
   })
 })

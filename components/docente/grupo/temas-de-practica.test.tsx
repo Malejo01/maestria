@@ -52,66 +52,95 @@ describe('TemasDePractica (AK1)', () => {
     expect(container.innerHTML).toBe('')
   })
 
-  it('con todo el temario: lo dice y ofrece «Elegir temas» (1 clic)', async () => {
-    simular({ disponible: true, unidades, abiertos: null })
+  it('con todo el temario: lo dice, la lista está a la vista y cada tema trae sus ejercicios de la semana', async () => {
+    simular({ disponible: true, unidades, abiertos: null, ejercicios: { t1: 12, t2: 1 } })
     render(<TemasDePractica grupoId={4} />)
     expect(await screen.findByText(T.titulo)).toBeTruthy()
     expect(screen.getByTestId('temas-de-practica-resumen').textContent).toBe(T.todos(3))
-    fireEvent.click(screen.getByRole('button', { name: T.elegir }))
-    expect(screen.getByRole('checkbox', { name: 'Suma' })).toBeTruthy()
-    expect((screen.getByRole('checkbox', { name: 'Suma' }) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByRole('checkbox', { name: /^Suma/ }) as HTMLInputElement).checked).toBe(true)
+    expect(screen.getByText('12 ejercicios esta semana')).toBeTruthy()
+    expect(screen.getByText('1 ejercicio esta semana')).toBeTruthy()
+    // AR0: sin ejercicios no hay contador.
+    expect(screen.queryByText('Sin ejercicios esta semana')).toBeNull()
+    // Con todo abierto no hay nada que restablecer.
+    expect(screen.queryByRole('button', { name: T.todoElTemario })).toBeNull()
   })
 
-  it('elegir algunos temas guarda sólo esos ids y actualiza el resumen', async () => {
+  it('AQ2 · desmarcar un tema guarda en el acto, sin botón «Guardar», y actualiza el resumen', async () => {
     const llamadas = simular({ disponible: true, unidades, abiertos: null }, { status: 200, cuerpo: { abiertos: ['t1', 't3'] } })
     render(<TemasDePractica grupoId={4} />)
-    fireEvent.click(await screen.findByRole('button', { name: T.elegir }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Resta' }))
-    fireEvent.click(screen.getByRole('button', { name: T.guardar }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /^Resta/ }))
     await waitFor(() => expect(screen.getByTestId('temas-de-practica-resumen').textContent).toBe(T.algunos(2, 3)))
     const patch = llamadas.find((l) => l.metodo === 'PATCH')!
     expect(patch.url).toBe('/api/teacher/classrooms/4/practica-temas')
     expect(JSON.parse(patch.cuerpo!)).toEqual({ temas: ['t1', 't3'] })
     expect(screen.getByRole('status').textContent).toBe(T.guardado)
+    expect(screen.queryByRole('button', { name: /guardar/i })).toBeNull()
   })
 
   it('la casilla de la unidad marca y desmarca todos sus temas', async () => {
-    simular({ disponible: true, unidades, abiertos: ['t3'] })
+    const llamadas = simular({ disponible: true, unidades, abiertos: ['t3'] }, { status: 200, cuerpo: { abiertos: ['t1', 't2', 't3'] } })
     render(<TemasDePractica grupoId={4} />)
-    fireEvent.click(await screen.findByRole('button', { name: T.elegirOtros }))
-    fireEvent.click(screen.getByRole('checkbox', { name: T.marcarUnidad('Números') }))
-    expect((screen.getByRole('checkbox', { name: 'Suma' }) as HTMLInputElement).checked).toBe(true)
-    expect((screen.getByRole('checkbox', { name: 'Resta' }) as HTMLInputElement).checked).toBe(true)
-    fireEvent.click(screen.getByRole('checkbox', { name: T.marcarUnidad('Números') }))
-    expect((screen.getByRole('checkbox', { name: 'Suma' }) as HTMLInputElement).checked).toBe(false)
+    fireEvent.click(await screen.findByRole('checkbox', { name: T.marcarUnidad('Números') }))
+    await waitFor(() => expect(llamadas.some((l) => l.metodo === 'PATCH')).toBe(true))
+    expect(JSON.parse(llamadas.find((l) => l.metodo === 'PATCH')!.cuerpo!)).toEqual({ temas: ['t1', 't2', 't3'] })
   })
 
   it('sin ningún tema marcado no manda nada y lo explica', async () => {
     const llamadas = simular({ disponible: true, unidades, abiertos: ['t3'] })
     render(<TemasDePractica grupoId={4} />)
-    fireEvent.click(await screen.findByRole('button', { name: T.elegirOtros }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Áreas' }))
-    fireEvent.click(screen.getByRole('button', { name: T.guardar }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /^Áreas/ }))
     expect((await screen.findByRole('alert')).textContent).toBe(T.sinElegir)
     expect(llamadas.some((l) => l.metodo === 'PATCH')).toBe(false)
+    expect((screen.getByRole('checkbox', { name: /^Áreas/ }) as HTMLInputElement).checked).toBe(true)
   })
 
   it('«Todo el temario» manda null', async () => {
     const llamadas = simular({ disponible: true, unidades, abiertos: ['t1'] }, { status: 200, cuerpo: { abiertos: null } })
     render(<TemasDePractica grupoId={4} />)
-    fireEvent.click(await screen.findByRole('button', { name: T.elegirOtros }))
-    fireEvent.click(screen.getByRole('button', { name: T.todoElTemario }))
+    fireEvent.click(await screen.findByRole('button', { name: T.todoElTemario }))
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe(T.guardadoTodo))
     expect(JSON.parse(llamadas.find((l) => l.metodo === 'PATCH')!.cuerpo!)).toEqual({ temas: null })
   })
 
-  it('si guardar falla, lo dice y deja la edición abierta', async () => {
+  it('si guardar falla, lo dice y la casilla vuelve a como estaba', async () => {
     simular({ disponible: true, unidades, abiertos: null }, { status: 500, cuerpo: { error: 'x' } })
     render(<TemasDePractica grupoId={4} />)
-    fireEvent.click(await screen.findByRole('button', { name: T.elegir }))
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Suma' }))
-    fireEvent.click(screen.getByRole('button', { name: T.guardar }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /^Suma/ }))
     expect((await screen.findByRole('alert')).textContent).toBe(T.errorAlGuardar)
-    expect(screen.getByRole('checkbox', { name: 'Suma' })).toBeTruthy()
+    await waitFor(() => expect((screen.getByRole('checkbox', { name: /^Suma/ }) as HTMLInputElement).checked).toBe(true))
+  })
+
+  it('si el guardado falla, relee lo que tiene el servidor (no vuelve a un estado optimista)', async () => {
+    const llamadas = simular({ disponible: true, unidades, abiertos: ['t1', 't2'] }, { status: 500, cuerpo: { error: 'x' } })
+    render(<TemasDePractica grupoId={4} />)
+    fireEvent.click(await screen.findByRole('checkbox', { name: /^Suma/ }))
+    await screen.findByRole('alert')
+    expect(llamadas.filter((l) => l.metodo === 'GET').length).toBe(2)
+  })
+
+  it('los guardados van de a uno, en orden', async () => {
+    let enCurso = 0
+    let maximo = 0
+    const cuerpos: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method !== 'PATCH') return new Response(JSON.stringify({ disponible: true, unidades, abiertos: null }), { status: 200 })
+        enCurso++
+        maximo = Math.max(maximo, enCurso)
+        cuerpos.push(String(init.body))
+        await new Promise((r) => setTimeout(r, 15))
+        enCurso--
+        return new Response(JSON.stringify({ abiertos: null }), { status: 200 })
+      }),
+    )
+    render(<TemasDePractica grupoId={4} />)
+    fireEvent.click(await screen.findByRole('checkbox', { name: /^Suma/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /^Resta/ }))
+    await waitFor(() => expect(cuerpos.length).toBe(2))
+    await new Promise((r) => setTimeout(r, 40))
+    expect(maximo).toBe(1)
+    expect(JSON.parse(cuerpos[1]).temas).toEqual(['t3'])
   })
 })

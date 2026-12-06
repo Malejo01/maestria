@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
+import { frenoPorBorrador } from '@/lib/borrador-docente-server'
 import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { PROGRAMA_PENDIENTE, TAREA_PARA_VARIOS } from '@/lib/textos'
+import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import {
   getClassroomAssignments,
   getOwnedClassroom,
@@ -97,6 +99,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'El cuestionario no pertenece a este docente' }, { status: 403 })
     }
 
+    // AM5: un borrador no se asigna: primero «Listo: guardar».
+    const freno = await frenoPorBorrador(teacherQuizId, teacher.id)
+    if (freno) return freno
+
     // An aula hands out one subject; assigning a quiz from a different program
     // would show students topics that aren't in their temario.
     if (Number(quizRows[0].teacher_program_id) !== Number(classroom.teacher_program_id)) {
@@ -121,7 +127,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     if (opensAt && dueAt && opensAt >= dueAt) {
-      return NextResponse.json({ error: 'La fecha límite tiene que ser posterior a la de apertura' }, { status: 400 })
+      return NextResponse.json({ error: 'La fecha límite tiene que ser posterior a la de apertura', codigo: CODIGO_CIERRE_ANTES_DE_APERTURA }, { status: 400 })
     }
 
     // AD3a: si ese cuestionario ya se mandó a algunos alumnos, mandarlo «al grupo» no

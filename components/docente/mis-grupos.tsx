@@ -211,14 +211,9 @@ export function MisGrupos({
           titulo={modalidad === 'particular' ? T.particular.vacio.titulo : T.vacio.titulo}
           detalle={modalidad === 'particular' ? T.particular.vacio.detalle : T.vacio.detalle}
           accion={
-            <>
-              <Boton asChild>
-                <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1">{T.vacio.agregar}</Link>
-              </Boton>
-              <Boton asChild variante="secundario">
-                <Link href="/teacher?seccion=tareas">{T.vacio.tarea}</Link>
-              </Boton>
-            </>
+            <Boton asChild>
+              <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" data-recorrido="alumno">{T.vacio.agregar}</Link>
+            </Boton>
           }
         />
       ) : (

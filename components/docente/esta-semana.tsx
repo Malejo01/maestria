@@ -25,12 +25,15 @@ export function EstaSemana({
   refrescarCon,
   lectura,
   sinExamenes = false,
+  sinAgregar = false,
 }: {
   refrescarCon?: unknown
   /** AG3 · La lectura ya hecha por el inicio del docente: no se vuelve a pedir. */
   lectura?: LecturaDeLaSemana
   /** AG3 · Los exámenes que se acercan ya están arriba, en «Para hoy». */
   sinExamenes?: boolean
+  /** AQ2 · En «Hoy» el acceso grande «Agregar alumno» ya está arriba: sin segundo botón igual. */
+  sinAgregar?: boolean
 }) {
   const propia = useEstaSemana(refrescarCon, !lectura)
   const { datos, fallo, leer } = lectura ?? propia
@@ -80,9 +83,11 @@ export function EstaSemana({
         titulo={T.titulo}
         detalle={T.vacio.detalle}
         accion={
-          <Boton asChild>
-            <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1">{T.vacio.agregar}</Link>
-          </Boton>
+          sinAgregar ? undefined : (
+            <Boton asChild>
+              <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1">{T.vacio.agregar}</Link>
+            </Boton>
+          )
         }
       />
     )
@@ -105,7 +110,7 @@ export function EstaSemana({
           <h2 id="esta-semana-titulo" className="cuerpo font-bold text-texto">
             {T.titulo}
           </h2>
-          <p className="nota text-texto-suave">{T.detalle}</p>
+          <p className="nota text-texto-suave">{resumen.filas.every((f) => f.soloParticular) ? T.detalleSinGrupos : T.detalle}</p>
         </div>
         <p className="cuerpo text-texto" data-frase>
           {resumen.frase}
@@ -140,7 +145,14 @@ export function EstaSemana({
         </ul>
 
         <div className="flex flex-col gap-2 sm:flex-row">
-          {resumen.nadie && mensaje ? (
+          {resumen.nadie && resumen.filas.every((f) => f.todaviaNoEntro) ? (
+            // AR0 · Nadie entró: lo que sirve es el link de la invitación, no ir a Tareas.
+            <Boton asChild variante="secundario">
+              <Link href={resumen.filas.length === 1 && resumen.filas[0].invitacionId ? `/teacher/alumnos/invitacion/${resumen.filas[0].invitacionId}` : '/teacher?seccion=alumnos&vista=alumnos'}>
+                {resumen.filas.length === 1 ? T.verSuLink : T.verSusLinks}
+              </Link>
+            </Boton>
+          ) : resumen.nadie && mensaje ? (
             <>
               <Boton onClick={() => void copiar(mensaje, 'link')}>
                 <span aria-live="polite">{copiado === 'link' ? T.copiado : T.reenviar}</span>
@@ -199,6 +211,9 @@ function FilaAlumno({ fila }: { fila: FilaDeLaSemana }) {
               {linea}
             </p>
           ))
+        ) : fila.todaviaNoEntro ? (
+          // AM7c: quien todavía no entró no «dejó de practicar»: falta que entre.
+          <p className="nota text-texto-suave">{T.todaviaNoEntro(fila.nombre.trim().split(/\s+/)[0] || fila.nombre)}</p>
         ) : (
           <p className={cn('nota', fila.activo ? 'text-texto-suave' : 'text-flojo')}>{fila.activo ? T.practico : T.noPractico}</p>
         )}

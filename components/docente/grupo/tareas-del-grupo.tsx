@@ -1,11 +1,13 @@
 'use client'
 
+import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import type { TeacherQuiz } from '@/lib/types'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { exportarParaMoodle } from '@/lib/moodle-xml'
 import { ShareQuizDialog } from '@/components/share-quiz-dialog'
 import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useReducedMotion } from 'framer-motion'
 import { Trash2, Users } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
@@ -20,6 +22,16 @@ import { ASIGNACIONES_INDIVIDUALES, DUPLICAR_TAREA, PAGINA_DEL_GRUPO } from '@/l
 import type { TareaDelInforme } from './use-informe-del-grupo'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { QuienFalta } from './quien-falta'
+import { RindiendoAhora } from './rindiendo-ahora'
+
+/** AO7 · Hasta cuántas tarjetas abiertas se mira «rindiendo ahora» a la vez (una lectura liviana por tarjeta). */
+const MAX_TARJETAS_EN_VIVO = 8
+
+/** «29/11». */
+function diaYMes(iso: string): string {
+  const f = new Date(iso)
+  return `${f.getDate()}/${f.getMonth() + 1}`
+}
 
 const T = PAGINA_DEL_GRUPO.tareas
 
@@ -35,12 +47,15 @@ function mensajeLegible(error: string, propio: string): string {
  */
 export function TareasDelGrupo({
   grupoId,
+  codigo,
   tareas,
   alCambiar,
   alMandarTarea,
   cerrado = false,
 }: {
   grupoId: number
+  /** AO5 · El código del grupo: arma el link que va en los mensajes de WhatsApp. */
+  codigo?: string
   tareas: TareaDelInforme[]
   alCambiar: () => void
   /** AG4 · El primer paso del vacío: abre «Mandar tarea» de la página del grupo. */
@@ -76,7 +91,7 @@ export function TareasDelGrupo({
     if ('error' in respuesta) {
       // El 400 de «la fecha límite tiene que ser posterior a la apertura» (una tarea que abrió
       // mientras tanto, o una pantalla vieja) se dice con texto propio; el resto, como lo dio el servidor.
-      setError(/posterior a la de apertura/.test(respuesta.error) ? T.noSePudoCerrarAntesDeAbrir : mensajeLegible(respuesta.error, T.noSePudoCerrar))
+      setError(respuesta.codigo === CODIGO_CIERRE_ANTES_DE_APERTURA ? T.noSePudoCerrarAntesDeAbrir : mensajeLegible(respuesta.error, T.noSePudoCerrar))
       return false
     }
     setError(null)
@@ -113,16 +128,31 @@ export function TareasDelGrupo({
     setCopia(tareaDesdeFila(res.data.quiz))
   }
   const delGrupo = tareas.filter((t) => !t.individual)
+  const recordatorioDe = (tarea: TareaDelInforme) =>
+    codigo
+      ? { tarea: tarea.title, hasta: tarea.dueAt ? new Date(tarea.dueAt) : null, link: `${typeof window === 'undefined' ? '' : window.location.origin}/aula/${codigo}` }
+      : undefined
   const router = useRouter()
   const ruta = usePathname()
   const consulta = useSearchParams()
   const abierta = Number(consulta?.get('tarea') ?? 0)
   const tareaAbierta = delGrupo.find((t) => t.id === abierta) ?? null
   const planillaRef = useRef<HTMLDivElement>(null)
+  const sinMovimiento = useReducedMotion()
+  const idAbierta = tareaAbierta?.id ?? null
 
+  // AO7: al abrir el panel de una tarea, la página va hasta él (en vivo no puede quedar enterrado).
   useEffect(() => {
-    if (tareaAbierta) planillaRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [tareaAbierta])
+    if (idAbierta !== null) planillaRef.current?.scrollIntoView?.({ block: 'start', behavior: sinMovimiento ? 'auto' : 'smooth' })
+  }, [idAbierta, sinMovimiento])
+
+  // Las tarjetas que miran «rindiendo ahora»: abiertas de verdad (ya empezaron y no se cerraron), con tope.
+  const conEnVivo = new Set(
+    delGrupo
+      .filter((t) => !(t.dueAt !== null && new Date(t.dueAt).getTime() <= ahora) && !(t.opensAt !== null && new Date(t.opensAt).getTime() > ahora))
+      .slice(0, MAX_TARJETAS_EN_VIVO)
+      .map((t) => t.id),
+  )
 
   function verQuienes(id: number | null) {
     const params = new URLSearchParams(consulta?.toString() ?? '')
@@ -168,7 +198,10 @@ export function TareasDelGrupo({
           const sinAbrir = tarea.opensAt !== null && new Date(tarea.opensAt).getTime() > ahora
           const destinatarios = tarea.submittedCount + tarea.pendingCount
           return (
-          <li key={tarea.id} className="flex flex-col gap-2 self-start rounded-md border border-borde p-3">
+          <li
+            key={tarea.id}
+            className={`flex flex-col gap-2 self-start rounded-md border border-borde p-3${tareaAbierta?.id === tarea.id ? ' [grid-column:1/-1]' : ''}`}
+          >
             <div>
               <p className="cuerpo-s break-words font-semibold text-texto">{tarea.title}</p>
               <p className="nota text-texto-suave">{tamanoDeTarea(tarea.questionCount)}</p>
@@ -187,7 +220,16 @@ export function TareasDelGrupo({
               {cerrada && <span className="nota rounded-sm border border-borde px-2 py-0.5 text-texto">{T.cerrada}</span>}
             </p>
             {esDiagnostico && !cerrada && <p className="nota text-texto-suave">{T.seCierraDesdeDiagnosticos}</p>}
-            <QuienFalta key={`${tarea.id}-${tarea.submittedCount}`} grupoId={grupoId} tareaId={tarea.id} cantidad={tarea.pendingCount} />
+            {/* AO7: con la tarea ya cerrada o vencida no se recuerda lo que ya no se puede hacer. */}
+            <QuienFalta
+              key={`${tarea.id}-${tarea.submittedCount}-${cerrada}`}
+              grupoId={grupoId}
+              tareaId={tarea.id}
+              cantidad={tarea.pendingCount}
+              recordatorio={recordatorioDe(tarea)}
+              cerradaEl={cerrada && tarea.dueAt ? diaYMes(tarea.dueAt) : undefined}
+            />
+            {conEnVivo.has(tarea.id) && tareaAbierta?.id !== tarea.id && <RindiendoAhora grupoId={grupoId} tareaId={tarea.id} alTocar={() => verQuienes(tarea.id)} />}
             <ul className="nota flex flex-col gap-0.5 text-texto-suave">
               <li>{T.promedio(formatScore(tarea.averageScore))}</li>
               <li>{T.desde(formatDateTime(tarea.opensAt))}</li>
@@ -206,12 +248,13 @@ export function TareasDelGrupo({
             )}
             <div className="flex flex-wrap gap-2">
               <Boton
+                data-recorrido="grupo-quienes"
                 variante={tareaAbierta?.id === tarea.id ? 'principal' : 'secundario'}
                 aria-expanded={tareaAbierta?.id === tarea.id}
                 onClick={() => verQuienes(tareaAbierta?.id === tarea.id ? null : tarea.id)}
               >
                 <Users aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                {tareaAbierta?.id === tarea.id ? T.ocultarQuienes : T.verQuienes}
+                {tareaAbierta?.id === tarea.id ? T.ocultarQuienes : cerrada ? T.verQuienes : T.verComoVan}
               </Boton>
               {esDiagnostico || (sinAbrir && !cerrada) ? null : cerrada ? (
                 <Boton variante="secundario" disabled={ocupada === tarea.id} onClick={() => void reabrirTarea(tarea)}>
@@ -245,6 +288,19 @@ export function TareasDelGrupo({
                 {T.quitar}
               </Button>
             </div>
+            {/* AR0: el panel se abre dentro de su tarjeta, no al final de todas. */}
+            {tareaAbierta?.id === tarea.id && (
+              <div ref={planillaRef} className="border-t border-borde pt-4">
+                <PlanillaDeTarea
+                  key={tareaAbierta.id}
+                  grupoId={grupoId}
+                  tareaId={tareaAbierta.id}
+                  titulo={tareaAbierta.title}
+                  mensaje={recordatorioDe(tareaAbierta)}
+                  cerrada={tareaAbierta.dueAt !== null && new Date(tareaAbierta.dueAt).getTime() <= ahora}
+                />
+              </div>
+            )}
           </li>
           )
         })}
@@ -281,12 +337,6 @@ export function TareasDelGrupo({
           </div>
         </DialogContent>
       </Dialog>
-
-      {tareaAbierta && (
-        <div ref={planillaRef} className="border-t border-borde pt-4">
-          <PlanillaDeTarea key={tareaAbierta.id} grupoId={grupoId} tareaId={tareaAbierta.id} titulo={tareaAbierta.title} />
-        </div>
-      )}
 
       {/* L0: lo armado para un solo alumno va aparte y no cuenta para el grupo. */}
       {individuales.length > 0 && (

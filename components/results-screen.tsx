@@ -2,11 +2,10 @@
 
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
-import { AUTODIDACTA, ENSAYO, RACHA, RESULTADOS } from '@/lib/textos'
+import { AUTODIDACTA, ENSAYO, RESULTADOS } from '@/lib/textos'
 import { revanchaPermitida } from '@/lib/revancha'
 import { formatearNumero } from '@/lib/numeros'
 import { DiagnosticoTerminado } from '@/components/alumno/diagnostico-terminado'
-import { textoDeRacha } from '@/lib/racha'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 
@@ -14,7 +13,6 @@ import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
-import { StreakBadge } from './streak-badge'
 import { LaTeXRenderer } from './latex-renderer'
 import { ExplicacionMarkdown } from './explicacion-markdown'
 import { Home, RotateCcw, TrendingUp, TrendingDown, Sparkles, XCircle, CheckCircle, ChevronDown, ChevronUp, AlertCircle, Lightbulb, History } from 'lucide-react'
@@ -47,7 +45,7 @@ function coloresDelSistema(): string[] {
 export function ResultsScreen() {
   // P6: la barra de abajo publica su alto para que "Reportar" se apoye encima.
   const refDeLaBarra = useBarraDeAccion()
-  const { currentQuiz, userProgress, resetQuiz, setActiveView, startQuiz } = useAppStore()
+  const { currentQuiz, resetQuiz, setActiveView, startQuiz } = useAppStore()
   const { answers, questions, config } = currentQuiz
   const [showCorrect, setShowCorrect] = useState(false)
   const [showIncorrect, setShowIncorrect] = useState(false)
@@ -492,17 +490,6 @@ export function ResultsScreen() {
         {/* X4: "Instalá MaestrIA", una vez, después de la segunda práctica. */}
         {!config?.previewOnly && !config?.assignmentId && <OfrecerInstalar intento={clientAttemptId} />}
 
-        {/* O4: la racha (aprobados seguidos), de la base; textos en lib/textos.ts. */}
-        <Card className="p-5 border-2 border-border bg-card/90">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <h2 className="font-bold text-foreground">{RACHA.titulo}</h2>
-              <p className="text-sm text-muted-foreground mt-1">{textoDeRacha(userProgress.streak)}</p>
-            </div>
-            <StreakBadge streak={userProgress.streak} size="lg" />
-          </div>
-        </Card>
-
         {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}
         <div className="grid grid-cols-2 gap-3">
           <button
@@ -768,9 +755,10 @@ export function ResultsScreen() {
         open={showRetryModal}
         onOpenChange={setShowRetryModal}
         onSelectMode={handleRetry}
+        rol={session?.user?.role === 'DOCENTE' ? 'docente' : 'alumno'}
         isLoading={isRetrying}
         title="Reintentar cuestionario"
-        description="Seleccioná si querés regenerar este cuestionario en modo teórico, práctico o mixto con los mismos temas."
+        description="Elegí de qué querés practicar de nuevo: teoría, ejercicios o las dos."
         showQuestionCountSelector={false}
       />
 

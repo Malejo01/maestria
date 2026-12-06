@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import { entrarConId, marca, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
 import { validarMoodleXml } from '../lib/moodle-xml-validar'
 
 /**
@@ -146,8 +146,8 @@ for (const [i, d] of DOCENTES.entries()) {
     const opcionMultiple = page.getByRole('button', { name: /^Opción múltiple/ })
     if ((await opcionMultiple.getAttribute('aria-pressed')) === 'true') await opcionMultiple.click()
     await foto(page, `${i + 1}b-tipos-elegidos`)
-    await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
-    await page.getByRole('dialog').getByRole('button', { name: 'Compartir' }).click()
+    await elegirYGenerar(page, 5)
+    await guardarYSeguir(page, 'Compartir')
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar.getByText(/5 preguntas/)).toBeVisible({ timeout: 240_000 })
     await foto(page, `${i + 1}c-tarea-generada`)

@@ -21,6 +21,8 @@
  * que es lo normal, la lectura es buena; con tareas de diez temas se aplana.
  */
 
+import type { OrigenDelTema } from '@/lib/origen-del-tema'
+
 /** Los tres estados del chip de tema (design-reference/sistema/componentes/ChipTema). */
 export type EstadoTema = 'dominado' | 'flojo' | 'sin_datos'
 
@@ -64,9 +66,11 @@ export interface TemaDeAlumno {
   correctas: number
   calificadas: number
   estado: EstadoTema
+  /** AO3: de dónde salieron los datos (tareas y práctica). No interviene en el estado. */
+  origen?: OrigenDelTema | null
 }
 
-export function armarTemas(filas: { tema: string; correctas: number; calificadas: number }[]): TemaDeAlumno[] {
+export function armarTemas(filas: { tema: string; correctas: number; calificadas: number; origen?: OrigenDelTema | null }[]): TemaDeAlumno[] {
   return filas
     .map((fila) => ({ ...fila, estado: estadoDeTema(fila.correctas, fila.calificadas) }))
     .sort((a, b) => a.tema.localeCompare(b.tema, 'es'))
@@ -257,6 +261,12 @@ export interface FilaAlumno {
    * un pendiente (todavía no entró).
    */
   seSumoEl?: string | null
+  /**
+   * AN0: los grupos de la persona y en cuáles es particular (la sumó el docente
+   * con una invitación) o de grupo (entró con el código). Ausente: un servidor
+   * viejo; el buscador la trata como particular.
+   */
+  pertenencias?: { grupoId: number; grupo: string; materia: string; particular: boolean }[]
 }
 
 /**
@@ -414,6 +424,14 @@ export function armarFilas(
       invitacionId: suInvitacion?.id ?? null,
       fechaExamen: null,
       seSumoEl: membresias.map((m) => m.seSumoEl).filter(Boolean).sort()[0] ?? null,
+      pertenencias: [...new Map(membresias.map((m) => [m.grupoId, m])).values()].map((m) => ({
+        grupoId: m.grupoId,
+        grupo: m.grupoNombre,
+        materia: m.materia,
+        particular: invitaciones.some(
+          (i) => i.grupoId === m.grupoId && normalizarNombre(i.nombre) === normalizarNombre(m.nombre),
+        ),
+      })),
     })
   }
 
@@ -435,6 +453,7 @@ export function armarFilas(
       calificadas: 0,
       invitacionId: invitacion.id,
       fechaExamen: null,
+      pertenencias: [{ grupoId: invitacion.grupoId, grupo: invitacion.grupoNombre, materia: invitacion.materia, particular: true }],
     })
   }
 

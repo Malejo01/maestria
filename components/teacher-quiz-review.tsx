@@ -2,7 +2,7 @@
 
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
-import { ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA } from '@/lib/textos'
+import { ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO } from '@/lib/textos'
 import { limpiarRubrica, MAXIMO_CRITERIOS, MINIMO_CRITERIOS, rubricaValida } from '@/lib/ensayo'
 import { Cargando } from '@/components/sistema/cargando'
 import { GraficoFuncion } from '@/components/grafico-funcion'
@@ -48,6 +48,7 @@ import { problemaDeTipo } from '@/lib/validar-tipo-de-pregunta'
 import { contarMarcadas } from '@/lib/corregir-tipos'
 import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog'
 import { ValorarPregunta } from '@/components/docente/valorar-pregunta'
+import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Motivo, Valoracion } from '@/lib/valoraciones'
 import { alternarAprobada, aprobarTodas, claveDePregunta, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
@@ -125,6 +126,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
   const [questions, setQuestions] = useState<Question[]>(() => structuredClone(quiz.questions))
   const [editando, setEditando] = useState<number | null>(null)
   const [guardando, setGuardando] = useState(false)
+  /** AM5: mientras sea borrador no se manda; «Listo: guardar» lo pasa a listo (la parte 2 reemplaza esto). */
+  const [esBorrador, setEsBorrador] = useState(Boolean(quiz.borrador))
   /** AB7: las preguntas que el docente aprobó en esta revisión (lib/revisa-y-aproba.ts). */
   const [aprobadas, setAprobadas] = useState<Set<string>>(() => new Set())
 
@@ -314,14 +317,14 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
   // ─── Guardado ──────────────────────────────────────────────────────────────
 
   const guardar = useCallback(
-    async (strategy: 'in_place' | 'copy', status?: 'saved'): Promise<TeacherQuiz | null> => {
+    async (strategy: 'in_place' | 'copy', status?: 'saved', listo?: boolean): Promise<TeacherQuiz | null> => {
       setGuardando(true)
       try {
         const res = await fetch(`/api/teacher/quizzes/${quiz.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           // AC2: aprobar todas deja la tarea aprobada (`saved`): ya se puede mandar.
-          body: JSON.stringify(status ? { questions, strategy, status } : { questions, strategy }),
+          body: JSON.stringify({ questions, strategy, ...(status ? { status } : {}), ...(listo ? { borrador: false } : {}) }),
         })
         const data = await res.json().catch(() => ({}))
 
@@ -349,7 +352,10 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
           id: Number(guardado.id),
           questionCount: Number(guardado.question_count),
           questions: delServidor,
+          // AM5: «Listo: guardar» pasó el borrador a listo.
+          ...(listo ? { borrador: false } : {}),
         }
+        if (listo) setEsBorrador(false)
 
         // Se adopta lo que devolvió el servidor como estado local Y como
         // instantánea, del mismo valor. Antes sólo se movía la instantánea, y
@@ -424,12 +430,19 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
           </Badge>
         )}
 
-        <Button size="sm" variant={onAprobarYMandar ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
+        <Button size="sm" variant={onAprobarYMandar || esBorrador ? 'outline' : 'default'} disabled={!sucio || guardando} onClick={() => guardar('in_place')}>
           {guardando ? <Cargando className="mr-1 h-4 w-4" /> : <Save className="mr-1 h-4 w-4" />}
           Guardar
         </Button>
 
-        {onAprobarYMandar && (
+        {esBorrador && (
+          <Button size="sm" disabled={guardando || questions.length === 0} onClick={() => void guardar('in_place', undefined, true)}>
+            <Check className="mr-1 h-4 w-4" />
+            {REVISAR_CUESTIONARIO.guardar}
+          </Button>
+        )}
+
+        {onAprobarYMandar && !esBorrador && (
           <Button
             size="sm"
             disabled={guardando || questions.length === 0}
@@ -630,6 +643,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                   alValorar={(valor, motivo) => valorar(index, valor, motivo)}
                   alSacar={() => sacarValoracion(index)}
                 />
+
+                {/* AP3: una copia en el banco; sólo con lo guardado (con cambios sin guardar, primero guardá). */}
+                {!sucio && !enEdicion && <GuardarEnMiBanco pregunta={q} numero={index + 1} quizId={quiz.id} materiaId={quiz.teacherProgramId} />}
               </Card>
             </li>
           )
@@ -832,7 +848,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
 
 // ─── Vista de una pregunta ───────────────────────────────────────────────────
 
-function VistaDePregunta({ question }: { question: Question }) {
+export function VistaDePregunta({ question }: { question: Question }) {
   return (
     <div className="space-y-2 text-sm">
       <LaTeXRenderer content={question.question} className="font-medium" />
@@ -971,7 +987,7 @@ function VistaDePregunta({ question }: { question: Question }) {
 
 // ─── Editor de una pregunta ──────────────────────────────────────────────────
 
-function EditorDePregunta({
+export function EditorDePregunta({
   question,
   onChange,
 }: {

@@ -5,15 +5,51 @@ import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { cantidadDeDestinatarios, destinatarioDeFila, esDelGrupo, esDeVarios } from '@/lib/destinatario'
 import { conDestinatarios, tareasConLista } from '@/lib/destinatarios-server'
+import { armarOrigen, UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
 
 export const dynamic = 'force-dynamic'
 
 /** A topic is only worth flagging once the group has answered it a few times. */
+// AQ5: las columnas que cada consulta de abajo selecciona (antes, `Record<string, any>`).
+// Fechas y numéricos pasan tal como los entrega el driver; sólo se leen con Number()/String().
+type FilaDeAlumno = {
+  member_id: number
+  user_id: string
+  display_name: string
+  is_verified: boolean
+  joined_at: unknown
+  attempt_count: number
+  average_score: number | string | null
+  best_score: number | string | null
+  tareas_hechas: number | null
+  ejercicios_practica: number | null
+  last_attempt_at: unknown
+  passed_count: number
+}
+type FilaDeTema = { topic_name: string; total: number; correct: number; student_count: number; tareas: number; practicas: number; fechas: unknown }
+type FilaDeTemaDeAlumno = { user_id: string; topic_name: string; total: number; correct: number }
+type FilaDeTarea = {
+  id: number
+  teacher_quiz_id: number
+  title: string
+  question_count: number
+  tipo: string | null
+  opens_at: unknown
+  due_at: unknown
+  max_attempts: number | null
+  destinatario: string | null
+  submitted_count: number
+  attempt_count: number
+  average_score: number | string | null
+  solo_user_id: string | null
+  solo_invitacion_id: string | null
+}
+
 const MIN_ANSWERS_FOR_TOPIC_SIGNAL = 3
 
 /** Below this accuracy a topic is reported as "flojo". */
-const WEAK_TOPIC_THRESHOLD = 0.6
+const WEAK_TOPIC_THRESHOLD = UMBRAL_TEMA_FLOJO_DEL_GRUPO
 
 function accuracy(correct: number, total: number): number {
   return total > 0 ? correct / total : 0
@@ -111,7 +147,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         SELECT ans.topic_name,
                COUNT(*)::int                                 AS total,
                COUNT(*) FILTER (WHERE ans.is_correct)::int    AS correct,
-               COUNT(DISTINCT att.user_id)::int               AS student_count
+               COUNT(DISTINCT att.user_id)::int               AS student_count,
+               -- AO3: de dónde sale (sólo se cuenta; no cambia el estado del tema).
+               COUNT(DISTINCT att.assignment_id)::int         AS tareas,
+               COUNT(DISTINCT att.id) FILTER (WHERE att.assignment_id IS NULL)::int AS practicas,
+               ARRAY_AGG(DISTINCT to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD')) AS fechas
         FROM quiz_answers ans
         JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
         WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> ''
@@ -172,13 +212,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       `,
     ])
 
-    const students = (studentRows as Record<string, any>[]).map((row) => String(row.user_id))
+    const students = (studentRows as FilaDeAlumno[]).map((row) => String(row.user_id))
     const extras = await practicasExtraDelGrupo(classroomId)
 
     // Per-student topic accuracy, grouped so each student carries only their
     // own weak spots instead of the whole matrix.
     const weakByStudent = new Map<string, { topicName: string; correct: number; total: number; accuracy: number }[]>()
-    for (const row of studentTopicRows as Record<string, any>[]) {
+    for (const row of studentTopicRows as FilaDeTemaDeAlumno[]) {
       const userId = String(row.user_id)
       const total = Number(row.total)
       const correct = Number(row.correct)
@@ -197,18 +237,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     }
 
     const studentCount = students.length
-    const asignaciones = await conDestinatarios(assignmentRows as Record<string, any>[])
-    const totalAttempts = (studentRows as Record<string, any>[]).reduce(
+    const asignaciones = await conDestinatarios(assignmentRows as FilaDeTarea[])
+    const totalAttempts = (studentRows as FilaDeAlumno[]).reduce(
       (sum, row) => sum + Number(row.attempt_count ?? 0),
       0
     )
-    const scored = (studentRows as Record<string, any>[]).filter((row) => row.average_score !== null)
+    const scored = (studentRows as FilaDeAlumno[]).filter((row) => row.average_score !== null)
     const groupAverage =
       scored.length > 0
         ? scored.reduce((sum, row) => sum + Number(row.average_score), 0) / scored.length
         : null
 
-    const topics = (topicRows as Record<string, any>[])
+    const topics = (topicRows as FilaDeTema[])
       .map((row) => {
         const total = Number(row.total)
         const correct = Number(row.correct)
@@ -218,6 +258,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           correct,
           accuracy: accuracy(correct, total),
           studentCount: Number(row.student_count),
+          origen: armarOrigen(row),
         }
       })
       .filter((topic) => topic.total >= MIN_ANSWERS_FOR_TOPIC_SIGNAL)
@@ -234,15 +275,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       summary: {
         studentCount,
         // Students who never opened anything — the number a teacher chases.
-        inactiveCount: (studentRows as Record<string, any>[]).filter((row) => Number(row.attempt_count) === 0).length,
+        inactiveCount: (studentRows as FilaDeAlumno[]).filter((row) => Number(row.attempt_count) === 0).length,
         totalAttempts,
         groupAverage,
         // AK3: la nota del grupo es sólo de tareas; lo practicado va aparte, en ejercicios.
-        tareasEntregadas: (studentRows as Record<string, any>[]).reduce((n, row) => n + Number(row.tareas_hechas ?? 0), 0),
-        ejerciciosPractica: (studentRows as Record<string, any>[]).reduce((n, row) => n + Number(row.ejercicios_practica ?? 0), 0),
+        tareasEntregadas: (studentRows as FilaDeAlumno[]).reduce((n, row) => n + Number(row.tareas_hechas ?? 0), 0),
+        ejerciciosPractica: (studentRows as FilaDeAlumno[]).reduce((n, row) => n + Number(row.ejercicios_practica ?? 0), 0),
         weakTopicCount: topics.filter((topic) => topic.accuracy < WEAK_TOPIC_THRESHOLD).length,
       },
-      students: (studentRows as Record<string, any>[]).map((row) => ({
+      students: (studentRows as FilaDeAlumno[]).map((row) => ({
         memberId: Number(row.member_id),
         userId: String(row.user_id),
         displayName: String(row.display_name),

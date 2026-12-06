@@ -1,3 +1,4 @@
+import { REPORTE_DOS } from '@/lib/textos'
 import { describe, expect, it } from 'vitest'
 import { partesDelAlumno, renglonDelAlumno, resumenDeLaSemana, temaParaFrase, textoParaCopiar, type AlumnoDeLaSemana } from './esta-semana'
 
@@ -16,8 +17,8 @@ describe('resumenDeLaSemana (AB5)', () => {
   it('sin alumnos: lo dice y no inventa nada', () => {
     const r = resumenDeLaSemana([])
     expect(r).toMatchObject({ total: 0, practicaron: 0, nadie: false })
-    expect(r.frase).toBe('Todavía no tenés alumnos en tus grupos.')
-    expect(textoParaCopiar(r, AHORA)).toBe('Esta semana en MaestrIA (del 20/11 al 27/11)\nTodavía no tenés alumnos en tus grupos.')
+    expect(r.frase).toBe('Todavía no tenés alumnos.')
+    expect(textoParaCopiar(r, AHORA)).toBe('Esta semana en MaestrIA (del 20/11 al 27/11)\nTodavía no tenés alumnos.')
   })
 
   it('un alumno que practicó', () => {
@@ -31,6 +32,27 @@ describe('resumenDeLaSemana (AB5)', () => {
     expect(r.nadie).toBe(true)
     expect(r.frase).toBe('Nadie practicó todavía. ¿Les reenviás el link?')
     expect(renglonDelAlumno(r.filas[0])).toBe('Ana: no practicó.')
+  })
+
+  it('AQ2 · quien todavía no entró no «dejó de practicar»: el titular y el renglón lo dicen', () => {
+    const uno = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true })])
+    expect(uno.frase).toBe(REPORTE_DOS.todaviaNoEntro.uno)
+    expect(renglonDelAlumno(uno.filas[0])).toBe(REPORTE_DOS.todaviaNoEntro.renglon('Ana'))
+    const varios = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true }), alumno('Beto', { todaviaNoEntro: true })])
+    expect(varios.frase).toBe(REPORTE_DOS.todaviaNoEntro.varios(2))
+    // Uno entró y no practicó: sigue siendo «nadie practicó».
+    const mezcla = resumenDeLaSemana([alumno('Ana', { todaviaNoEntro: true }), alumno('Beto')])
+    expect(mezcla.frase).toBe('Nadie practicó todavía. ¿Les reenviás el link?')
+  })
+
+  it('AQ2 · «Tareas: 1 de 2 entregadas», con o sin nota; sin entregas no hay línea', () => {
+    const conNota = resumenDeLaSemana([alumno('Ana', { intentos: 1, notaDeTareas: 8, tareasAsignadas: 2, tareasEntregadas: 1 })]).filas[0]
+    expect(partesDelAlumno(conNota)).toEqual(['Tareas de esta semana: 1 de 2 entregadas, nota 8,0'])
+    expect(renglonDelAlumno(conNota)).toBe('Ana: Tareas de esta semana: 1 de 2 entregadas, nota 8,0.')
+    const sinNota = resumenDeLaSemana([alumno('Beto', { intentos: 1, tareasAsignadas: 1, tareasEntregadas: 1 })]).filas[0]
+    expect(partesDelAlumno(sinNota)).toEqual(['Tareas de esta semana: 1 de 1 entregada'])
+    const ninguna = resumenDeLaSemana([alumno('Caro', { tareasAsignadas: 2, tareasEntregadas: 0 })]).filas[0]
+    expect(partesDelAlumno(ninguna)).toEqual([])
   })
 
   it('un tema largo se corta sin dejar «….»', () => {

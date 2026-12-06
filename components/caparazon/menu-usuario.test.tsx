@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useSession } from 'next-auth/react'
 import { MenuUsuario } from './menu-usuario'
+import { EVENTO_PRIMEROS_PASOS, leerMarcas } from '@/lib/onboarding-docente'
 
 /**
  * E1 (16/11/2026): cambiar el rol desde el menú de la cuenta se tiene que
@@ -16,6 +17,7 @@ import { MenuUsuario } from './menu-usuario'
  * sesión, y recién entonces irse — y que un guardado fallido no refresque nada.
  */
 vi.mock('next-auth/react', () => ({ useSession: vi.fn(), signOut: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => '/teacher', useSearchParams: () => new URLSearchParams() }))
 
 const useSessionMock = vi.mocked(useSession)
 const update = vi.fn(async () => null)
@@ -159,7 +161,8 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
     await abrir({ rol: 'DOCENTE' })
     expect(item('Ayuda')?.getAttribute('href')).toBe('/ayuda')
     expect(item('Novedades')?.getAttribute('href')).toBe('/novedades')
-    expect(item('Mails que recibís')?.getAttribute('href')).toBe('/cuenta/avisos')
+    expect(item(/^Mails que recibís/)?.getAttribute('href')).toBe('/cuenta/avisos')
+    expect(item(/^Mails que recibís/)?.textContent).toContain('Elegí cuáles te llegan')
     expect(item(/^Ver como alumno/)?.getAttribute('href')).toBe('/aulas')
     expect(screen.queryByText('Avisos por mail')).toBeNull()
     expect(screen.queryByText('Ver la vista de alumno')).toBeNull()
@@ -188,5 +191,71 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
   it('el admin no ve «Mi plan» (no tiene plan)', async () => {
     await abrir({ rol: 'DOCENTE', esAdmin: true })
     expect(item(/^Mi plan/)).toBeNull()
+  })
+
+  describe('«Tus primeros pasos» (AM7)', () => {
+    beforeEach(() => window.localStorage.clear())
+
+    it('el docente lo ve y, al tocarlo, reabre la lista cerrada y avisa a la pantalla', async () => {
+      window.localStorage.setItem('maestria-primeros-pasos', JSON.stringify({ cerrado: true, vistaIncompleta: true, felicitado: false }))
+      const avisos = vi.fn()
+      window.addEventListener(EVENTO_PRIMEROS_PASOS, avisos)
+      await abrir({ rol: 'DOCENTE' })
+      const entrada = item(/^Tus primeros pasos/)
+      expect(entrada?.getAttribute('href')).toBe('/teacher')
+      await userEvent.setup().click(entrada!)
+      expect(leerMarcas(window.localStorage).cerrado).toBe(false)
+      expect(avisos).toHaveBeenCalled()
+      window.removeEventListener(EVENTO_PRIMEROS_PASOS, avisos)
+    })
+
+    it('no está para el alumno, en la vista previa, ni después de la felicitación', async () => {
+      await abrir({ rol: 'ALUMNO' })
+      expect(item(/^Tus primeros pasos/)).toBeNull()
+      cleanup()
+      await abrir({ rol: 'DOCENTE', vistaPrevia: true })
+      expect(item(/^Tus primeros pasos/)).toBeNull()
+      cleanup()
+      window.localStorage.setItem('maestria-primeros-pasos', JSON.stringify({ cerrado: false, vistaIncompleta: true, felicitado: true }))
+      await abrir({ rol: 'DOCENTE' })
+      expect(item(/^Tus primeros pasos/)).toBeNull()
+    })
+  })
+})
+
+describe('MenuUsuario — Mi inicio (AN1)', () => {
+  async function abrir(inicio: 'alumnos' | 'cursos' | 'ambos' | null, modalidad: 'particular' | 'curso' | null = 'curso') {
+    const usuario = userEvent.setup()
+    render(<MenuUsuario nombre="Laura" email="l@x.com" rol="DOCENTE" vistaPrevia={false} modalidad={modalidad} inicio={inicio} />)
+    await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
+    await screen.findByRole('menuitemradio', { name: 'Los dos' })
+    return usuario
+  }
+
+  it('marca el perfil que sale de la modalidad, sin preguntar', async () => {
+    await abrir(null, 'particular')
+    expect(screen.getByRole('menuitemradio', { name: 'Mis alumnos' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('menuitemradio', { name: 'Mis cursos' }).getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('elegir «Los dos» lo guarda en este navegador y en la cookie, sin tocar la modalidad', async () => {
+    window.localStorage.clear()
+    const recargar = vi.fn()
+    Object.defineProperty(window, 'location', { value: { ...window.location, href: 'http://localhost/teacher', reload: recargar, assign: vi.fn() }, configurable: true })
+    const usuario = await abrir('cursos')
+    await usuario.click(screen.getByRole('menuitemradio', { name: 'Los dos' }))
+    expect(window.localStorage.getItem('maestria:inicio')).toBe('ambos')
+    expect(document.cookie).toContain('maestria_inicio=ambos')
+    expect(recargar).toHaveBeenCalled()
+    // Es de vista: no escribe nada en el servidor (ni modalidad ni plan).
+    expect(fetchMock.mock.calls.filter(([, pedido]) => pedido?.method === 'PATCH')).toHaveLength(0)
+  })
+
+  it('el alumno no ve «Mi inicio»', async () => {
+    const usuario = userEvent.setup()
+    render(<MenuUsuario nombre="Ana" email={null} rol="ALUMNO" vistaPrevia={false} />)
+    await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
+    await screen.findByRole('menuitem', { name: 'Cerrar sesión' })
+    expect(screen.queryByRole('menuitemradio')).toBeNull()
   })
 })

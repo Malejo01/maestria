@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Bell, CheckCheck } from 'lucide-react'
 import { AvisoItem } from '@/components/sistema/aviso-item'
+import Link from 'next/link'
+import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -22,7 +24,18 @@ import { AVISOS } from '@/lib/textos'
  * vuelve a estar a la vista (`visibilitychange`). Abrirla NO marca nada como
  * leído: para eso está "Marcar todo como leído".
  */
-export function Campanita({ endpoint, vacio, vacioDetalle }: { endpoint: string; vacio: string; vacioDetalle: string }) {
+export function Campanita({
+  endpoint,
+  vacio,
+  vacioDetalle,
+  vacioAccion,
+}: {
+  endpoint: string
+  vacio: string
+  vacioDetalle: string
+  /** AN4 · El primer paso cuando no hay avisos: un solo botón con destino. */
+  vacioAccion?: { texto: string; href: string }
+}) {
   const [datos, setDatos] = useState<RespuestaDeAvisos | null>(null)
   const [abierta, setAbierta] = useState(false)
   const pidiendo = useRef(false)
@@ -111,7 +124,7 @@ export function Campanita({ endpoint, vacio, vacioDetalle }: { endpoint: string;
               <Cargando /> {AVISOS.cargando}
             </p>
           ) : avisos.length === 0 ? (
-            <SinAvisos titulo={vacio} detalle={vacioDetalle} />
+            <SinAvisos titulo={vacio} detalle={vacioDetalle} accion={vacioAccion} alElegir={() => setAbierta(false)} />
           ) : (
             <div className="max-h-[min(60vh,32rem)] overflow-y-auto">
               {agruparPorDia(avisos, ahora).map((g) => (
@@ -137,7 +150,17 @@ export function Campanita({ endpoint, vacio, vacioDetalle }: { endpoint: string;
 }
 
 /** Estado vacío: una ilustración simple con los tokens del sistema, sin emojis. */
-function SinAvisos({ titulo, detalle }: { titulo: string; detalle: string }) {
+function SinAvisos({
+  titulo,
+  detalle,
+  accion,
+  alElegir,
+}: {
+  titulo: string
+  detalle: string
+  accion?: { texto: string; href: string }
+  alElegir?: () => void
+}) {
   return (
     <div className="flex flex-col items-center gap-3 px-6 py-8 text-center">
       <svg viewBox="0 0 96 72" className="h-16 w-auto" aria-hidden="true">
@@ -149,6 +172,13 @@ function SinAvisos({ titulo, detalle }: { titulo: string; detalle: string }) {
       </svg>
       <p className="cuerpo-s font-bold text-texto">{titulo}</p>
       <p className="nota text-texto-suave">{detalle}</p>
+      {accion && (
+        <Boton asChild>
+          <Link href={accion.href} onClick={alElegir}>
+            {accion.texto}
+          </Link>
+        </Boton>
+      )}
     </div>
   )
 }

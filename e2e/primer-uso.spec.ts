@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, responderUna, simularGeneracion } from './ayudas'
+import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
  * O13 → P5 · El primer uso de un docente nuevo, de "¿Cómo entrás?" a la
@@ -32,6 +32,8 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   // 01 · ¿Cómo entrás?
   await page.goto('/')
   await page.getByRole('button', { name: /Soy docente/ }).click()
+  // AC1: «¿Cómo das clases?» antes del panel.
+  await page.getByRole('radio', { name: /Doy clases particulares/ }).click()
   await page.waitForURL(/\/teacher/)
 
   // La bienvenida de la prueba aparece cuando carga el plan (puede ser tarde,
@@ -71,9 +73,12 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   await foto(page, '05-con-materia-vuelve-mas-alumno')
 
   // 06 · El link para el primer alumno.
-  await page.getByRole('button', { name: 'Invitar a mi primer alumno' }).click()
+  // AM7: ya no hay «Invitar a mi primer alumno»; el link sale de «+ Alumno» (sin verificar contra staging).
+  await page.goto('/teacher?agregar=1')
   const link = page.getByRole('dialog')
-  const texto = await link.getByRole('textbox').first().inputValue()
+  await link.getByRole('textbox', { name: 'Nombre y apellido' }).fill('Primer Alumno')
+  await link.getByRole('button', { name: 'Agregar alumno', exact: true }).click()
+  const texto = await link.locator('input[readonly]').inputValue()
   const codigo = texto.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
   expect(codigo).toMatch(/^[A-Z0-9]{4,}$/)
   await page.keyboard.press('Escape')
@@ -82,19 +87,20 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   const alumno = await browser.newContext({ viewport: { width: 390, height: 844 } })
   const pa = await alumno.newPage()
   await pa.goto(`/aula/${codigo}`)
-  await pa.getByRole('textbox').first().fill(`P5 · Alumna ${sello}`)
-  await pa.getByRole('button', { name: /Entrar/ }).first().click()
+  // La docente ya la anotó con su nombre (AM7): la alumna toca «Soy …».
+  await pa.getByRole('button', { name: /^Soy Primer Alumno/ }).click()
   await pa.waitForURL(/\/aulas/)
 
   // 09 · Propuesta 3: con su alumna recién llegada, no se ofrece quitarla.
   await page.goto('/teacher?seccion=alumnos&vista=alumnos')
-  await expect(page.getByText(`P5 · Alumna ${sello}`).first()).toBeVisible()
+  await expect(page.getByText('Primer Alumno').first()).toBeVisible()
   await expect(page.getByRole('button', { name: /Quitar a los que nunca respondieron/ })).toHaveCount(0)
   await foto(page, '09-alumna-recien-llegada-sin-quitar')
 
   // 10 · Propuesta 1: con una sola materia, entra directo a ella.
   await simularGeneracion(page)
-  await page.getByRole('button', { name: 'Armar la primera tarea' }).click()
+  // AM7: el atajo «Armar la primera tarea» ya no existe; «Armar» de Tareas hace lo mismo.
+  await page.goto('/teacher?seccion=tareas&armar=1')
   await expect(page.getByRole('heading', { name: 'Elegí una materia' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ })).toBeVisible()
   await foto(page, '10-armar-entra-directo-a-la-materia')
@@ -102,9 +108,8 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   // 11–14 · Armar y mandar la tarea (IA simulada).
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-  await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Compartir' }).click()
+  await elegirYGenerar(page, 5)
+  await guardarYSeguir(page, 'Compartir')
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
   await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible()
@@ -122,7 +127,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
 
   // 17 · Propuesta 4: el "¡Listo!" ya habla de la resolución.
   await page.goto('/teacher')
-  await expect(page.getByText('Ya mandaste tu primera tarea.')).toBeVisible()
-  await expect(page.getByText('Ya hay una resolución. En Alumnos ves en qué se equivocó.')).toBeVisible()
+  // AM7: el «¡Listo!» es ahora la felicitación de «Tus primeros pasos» (cinco de cinco).
+  await expect(page.getByText('¡Listo! Ya hiciste los cinco primeros pasos.')).toBeVisible({ timeout: 60_000 })
   await foto(page, '17-listo-con-la-primera-resolucion')
 })

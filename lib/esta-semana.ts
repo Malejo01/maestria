@@ -32,6 +32,15 @@ export interface AlumnoDeLaSemana {
   notaDeTareas?: number | null
   /** El tema más flojo de su ficha (de todo lo que practicó con el docente), o null si no hay. */
   temaMasFlojo: string | null
+  /** AM7c · Lo agregó el docente pero todavía no entró con su link: «Camila todavía no entró», no «no practicó». */
+  todaviaNoEntro?: boolean
+  /** AQ2 · Tareas que tiene a la vista esta semana (abiertas, o vencidas en los últimos 7 días) y cuántas de ésas ya entregó. Ausente: no se sabe. */
+  tareasAsignadas?: number
+  tareasEntregadas?: number
+  /** AR0 · La invitación pendiente (si todavía no entró): lleva a su link. */
+  invitacionId?: number | null
+  /** AR0 · Sólo está como particular (sin grupo): el texto dice «tus alumnos», no «tus grupos». */
+  soloParticular?: boolean
 }
 
 export interface FilaDeLaSemana extends AlumnoDeLaSemana {
@@ -77,7 +86,7 @@ function porcentajeDe(correctas: number, calificadas: number): number | null {
 
 /** «3 de tus 4 alumnos practicaron esta semana.», con el singular y el «todos» bien dichos. */
 export function cuantosPracticaron(practicaron: number, total: number): string {
-  if (total === 0) return 'Todavía no tenés alumnos en tus grupos.'
+  if (total === 0) return 'Todavía no tenés alumnos.'
   if (practicaron === 0) return 'Nadie practicó todavía. ¿Les reenviás el link?'
   if (total === 1) return 'Tu alumno practicó esta semana.'
   if (practicaron === total) return `Tus ${total} alumnos practicaron esta semana.`
@@ -112,6 +121,10 @@ export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): Resumen
   const nadie = total > 0 && conActividad === 0
   // El titular cuenta sólo la práctica propia; si hubo tareas pero ninguna práctica, lo dice.
   let frase = total > 0 && practicaron === 0 && conActividad > 0 ? 'Nadie practicó por su cuenta esta semana.' : cuantosPracticaron(practicaron, total)
+  // AQ2 · Si nadie entró todavía, lo que falta es que entren: no «nadie practicó».
+  if (nadie && filas.every((f) => f.todaviaNoEntro)) {
+    frase = total === 1 ? REPORTE_DOS.todaviaNoEntro.uno : REPORTE_DOS.todaviaNoEntro.varios(total)
+  }
   const nombrado = nadie ? null : aQuienNombrar(filas)
   if (nombrado?.temaMasFlojo) frase += ` ${cerrar(`A ${primerNombre(nombrado.nombre)} le falta ${temaParaFrase(nombrado.temaMasFlojo)}`)}`
   return { filas, total, practicaron, conActividad, frase, nadie }
@@ -121,9 +134,22 @@ export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): Resumen
  * AK3 · Las dos líneas cortas de la fila: «Tareas: nota 1,7» y «Práctica: 20
  * ejercicios esta semana». Cada una sólo si hubo; nunca un número que las junte.
  */
+/**
+ * AQ2 · La línea de tareas: con lo asignado, «1 de 2 entregadas» (y la nota si hay);
+ * sin ese dato, sólo la nota. Quien no entregó nada no tiene línea: queda «No practicó».
+ */
+function lineaDeTareas(f: FilaDeLaSemana): string | null {
+  const nota = f.notaDeTareas !== null ? formatearNotaDeTareas(f.notaDeTareas) : null
+  const asignadas = f.tareasAsignadas ?? 0
+  const entregadas = f.tareasEntregadas ?? 0
+  if (asignadas > 0 && entregadas > 0) return REPORTE_DOS.semana.tareasEntregadas(Math.min(entregadas, asignadas), asignadas, nota)
+  return nota !== null ? REPORTE_DOS.semana.tareas(nota) : null
+}
+
 export function partesDelAlumno(f: FilaDeLaSemana): string[] {
   const partes: string[] = []
-  if (f.notaDeTareas !== null) partes.push(REPORTE_DOS.semana.tareas(formatearNotaDeTareas(f.notaDeTareas)))
+  const tareas = lineaDeTareas(f)
+  if (tareas) partes.push(tareas)
   if (f.ejercicios > 0) partes.push(REPORTE_DOS.semana.practica(f.ejercicios))
   return partes
 }
@@ -135,8 +161,8 @@ export function partesDelAlumno(f: FilaDeLaSemana): string[] {
  */
 export function renglonDelAlumno(f: FilaDeLaSemana): string {
   const nombre = primerNombre(f.nombre)
-  if (!f.activo) return `${nombre}: no practicó.`
-  const tareas = f.notaDeTareas !== null ? REPORTE_DOS.semana.tareas(formatearNotaDeTareas(f.notaDeTareas)) : null
+  if (!f.activo) return f.todaviaNoEntro ? REPORTE_DOS.todaviaNoEntro.renglon(nombre) : `${nombre}: no practicó.`
+  const tareas = lineaDeTareas(f)
   const ejercicios = `${f.ejercicios} ${f.ejercicios === 1 ? 'ejercicio' : 'ejercicios'}`
   const practica = f.ejercicios > 0 ? `practicó ${ejercicios}${f.porcentajePractica === null ? '' : `, ${f.porcentajePractica} % de aciertos`}` : null
   const falta = f.temaMasFlojo ? ` ${cerrar(`Le falta: ${temaParaFrase(f.temaMasFlojo)}`)}` : ''

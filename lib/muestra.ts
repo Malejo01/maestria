@@ -1,7 +1,8 @@
 /**
  * AG8: el cuestionario de muestra para quien todavía no tiene cuenta.
  *
- * Quince preguntas fijas, cinco por nivel, escritas y revisadas a mano. Sin
+ * Quince preguntas fijas, cinco por nivel. En AM9 (05/12/2026) se rehicieron con
+ * Claude Haiku 5.5 y se juzgaron con el juez de AJ; se revisan a mano antes de publicarlas. Sin
  * modelo: este módulo no importa nada de IA ni hace pedidos de red (lo exige
  * lib/muestra.test.ts). Son los mismos tipos que el resto del motor
  * (lib/types.ts) y se corrigen con las mismas funciones (lib/answer-grading.ts).
@@ -36,50 +37,52 @@ const PRIMARIO: Question[] = [
     type: 'multiple_choice',
     topic: 'division',
     topicName: 'Repartir en partes iguales',
-    question: 'Tenés 24 figuritas y las repartís en partes iguales entre 6 amigos. ¿Cuántas figuritas le tocan a cada uno?',
-    options: ['3', '4', '5', '6'],
+    question: 'Tenés 36 caramelos y los repartís en partes iguales entre 4 compañeros. ¿Cuántos caramelos recibe cada uno?',
+    options: ['12', '9', '40', '32'],
     correctAnswer: 1,
     explanation:
-      'Repartir en partes iguales es dividir: 24 ÷ 6 = 4, porque 6 × 4 = 24. A cada amigo le tocan 4 figuritas.',
+      'Repartir en partes iguales es dividir: 36 ÷ 4 = 9, porque 4 × 9 = 36. ¿Te fijaste si sumaste o restaste en vez de dividir? Probá revisar con multiplicación.',
   },
   {
     id: 'muestra-primario-2',
     type: 'true_false',
     topic: 'comparar-numeros',
     topicName: 'Comparar números',
-    question: 'El número 7 es mayor que el resultado de 5 + 3.',
-    correctAnswer: false,
-    explanation: 'Primero hacemos la suma: 5 + 3 = 8. Como 7 es menor que 8, la afirmación es falsa.',
+    question: 'El número 508 es mayor que el número 85.',
+    correctAnswer: true,
+    explanation:
+      'El 508 tiene tres cifras y el 85 tiene solo dos. Como tiene más cifras, el 508 es más grande, así que la afirmación es verdadera.',
   },
   {
     id: 'muestra-primario-3',
     type: 'numeric',
     topic: 'multiplicacion',
     topicName: 'Multiplicar',
-    question: 'Una caja trae 12 lápices. ¿Cuántos lápices hay en 5 cajas iguales?',
-    correctAnswer: 60,
-    explanation: 'Cinco cajas con 12 lápices cada una son 5 × 12 = 60 lápices. También podés sumar 12 cinco veces.',
+    question: 'En la cooperadora de la escuela arman bolsitas con 9 caramelos cada una. Si preparan 8 bolsitas, ¿cuántos caramelos usan en total?',
+    correctAnswer: 72,
+    explanation:
+      'Cada una de las 8 bolsitas tiene 9 caramelos, entonces 8 × 9 = 72. Si te cuesta, pensá cuánto dan 8 veces 10 y después restá 8.',
   },
   {
     id: 'muestra-primario-4',
     type: 'multiple_choice',
-    topic: 'sustantivos',
+    topic: 'clases-de-palabras',
     topicName: 'Clases de palabras',
-    question: '¿Cuál de estas palabras es un sustantivo?',
-    options: ['correr', 'rápido', 'mesa', 'azul'],
+    question: 'Mirá la oración: «Lucía pintó un dibujo muy colorido en la escuela». ¿Cuál de estas palabras es un adjetivo?',
+    options: ['pintó', 'dibujo', 'colorido', 'muy'],
     correctAnswer: 2,
     explanation:
-      'Un sustantivo nombra personas, animales, cosas o lugares: «mesa» es una cosa. «Correr» es un verbo, y «rápido» y «azul» cuentan cómo es algo (son adjetivos).',
+      'Un adjetivo dice cómo es un sustantivo. «Colorido» describe el dibujo, pero «pintó» es un verbo, «dibujo» es un sustantivo y «muy» es un adverbio: dice cuánto de colorido es el dibujo.',
   },
   {
     id: 'muestra-primario-5',
     type: 'true_false',
     topic: 'plantas',
     topicName: 'Las plantas',
-    question: 'Las plantas necesitan luz para fabricar su alimento.',
-    correctAnswer: true,
+    question: 'Las raíces de una planta sirven para fabricar su alimento usando la luz del sol.',
+    correctAnswer: false,
     explanation:
-      'Las hojas usan la luz del sol, el agua y el aire para fabricar su alimento. Ese proceso se llama fotosíntesis, y por eso una planta sin luz se debilita.',
+      'Las raíces se hunden en la tierra para absorber agua y sales minerales. Fabricar el alimento con la luz del sol es tarea de las hojas, así que la afirmación es falsa.',
   },
 ]
 
@@ -89,11 +92,11 @@ const SECUNDARIO: Question[] = [
     type: 'multiple_choice',
     topic: 'ecuaciones',
     topicName: 'Ecuaciones de primer grado',
-    question: 'Resolvé la ecuación 2x + 5 = 17. ¿Cuánto vale x?',
-    options: ['x = 4', 'x = 5', 'x = 6', 'x = 11'],
+    question: 'Resolvé la ecuación 3(x − 2) = 2x + 4. ¿Cuánto vale x?',
+    options: ['x = 6', 'x = −2', 'x = 10', 'x = −10'],
     correctAnswer: 2,
     explanation:
-      'Primero restamos 5 de los dos lados: 2x = 12. Después dividimos por 2: x = 6. Para comprobar: 2 · 6 + 5 = 17.',
+      'Primero aplicamos la propiedad distributiva: 3x − 6 = 2x + 4. Después restamos 2x de ambos lados para obtener x − 6 = 4, y sumamos 6 a los dos lados: x = 10. Para comprobar: 3(10 − 2) = 24 y 2 · 10 + 4 = 24.',
   },
   {
     id: 'muestra-secundario-2',
@@ -110,21 +113,21 @@ const SECUNDARIO: Question[] = [
     type: 'true_false',
     topic: 'independencia',
     topicName: 'La Independencia argentina',
-    question: 'La Declaración de la Independencia de las Provincias Unidas se firmó en 1816.',
+    question: 'La invasión napoleónica a España en 1808 debilitó el control de la monarquía sobre sus colonias americanas y contribuyó a que se abrieran los procesos independentistas en el Río de la Plata.',
     correctAnswer: true,
     explanation:
-      'El Congreso reunido en Tucumán declaró la Independencia el 9 de julio de 1816, y por eso esa fecha es feriado nacional.',
+      'Cuando Napoleón ocupó España, la monarquía quedó acéfala y se produjo una crisis de legitimidad que llevó a los criollos a cuestionar quién debía gobernar en América. Esa vacancia del poder fue una causa de los procesos independentistas, aunque no la única.',
   },
   {
     id: 'muestra-secundario-4',
     type: 'multiple_choice',
     topic: 'velocidad',
     topicName: 'Velocidad media',
-    question: 'Un auto recorre 150 km en 2 horas yendo siempre a la misma velocidad. ¿Cuál es su velocidad?',
-    options: ['60 km/h', '75 km/h', '100 km/h', '300 km/h'],
+    question: 'Una moto recorre en línea recta 60 km a 60 km/h y, sin detenerse, otros 60 km a 30 km/h. ¿Cuál es su velocidad media en todo el trayecto?',
+    options: ['30 km/h', '40 km/h', '45 km/h', '60 km/h'],
     correctAnswer: 1,
     explanation:
-      'La velocidad es la distancia dividida por el tiempo: 150 km ÷ 2 h = 75 km/h. Los 300 km/h salen de multiplicar en vez de dividir.',
+      'La velocidad media es la distancia total dividida por el tiempo total. El primer tramo dura 1 h y el segundo 2 h, así que 120 km ÷ 3 h = 40 km/h. Promediar 60 y 30 da 45 km/h, pero ese error ignora que cada tramo se recorre en tiempos distintos.',
   },
   {
     id: 'muestra-secundario-5',
@@ -144,57 +147,52 @@ const SUPERIOR: Question[] = [
     type: 'multiple_choice',
     topic: 'derivadas',
     topicName: 'Derivadas de potencias',
-    question: '¿Cuál es la derivada de f(x) = x³ respecto de x?',
-    options: ['x²', '3x²', '3x', 'x⁴/4'],
-    correctAnswer: 1,
+    question: '¿Cuál es la derivada de f(x) = 4x⁻² respecto de x, para x ≠ 0?',
+    options: ['−2x⁻³', '−8x⁻²', '−8x⁻³', '8x⁻³'],
+    correctAnswer: 2,
     explanation:
-      'La regla de la potencia dice que la derivada de xⁿ es n · xⁿ⁻¹. Con n = 3 queda 3x². La opción x⁴/4 es una primitiva, no la derivada.',
+      'Por la regla de la potencia, d/dx(xⁿ) = n·xⁿ⁻¹ vale para cualquier n real, y el factor constante se conserva: (c·xⁿ)\' = c·n·xⁿ⁻¹. Con c = 4 y n = −2 resulta 4·(−2)·x⁻³ = −8x⁻³. La opción −2x⁻³ omite el coeficiente, −8x⁻² no reduce el exponente y 8x⁻³ invierte el signo del producto.',
   },
   {
     id: 'muestra-superior-2',
     type: 'numeric',
-    topic: 'promedio',
-    topicName: 'Media aritmética',
-    question: 'El promedio de 5 notas es 7,4. Cuatro de ellas son 6, 8, 7 y 9. ¿Cuál es la quinta nota?',
-    correctAnswer: 7,
+    topic: 'dispersion',
+    topicName: 'Medidas de dispersión',
+    question: 'Calculá la desviación estándar poblacional de estos datos: 2, 4, 4, 4, 5, 5, 7, 9.',
+    correctAnswer: 2,
     explanation:
-      'Si el promedio de 5 notas es 7,4, la suma total es 5 × 7,4 = 37. Las cuatro conocidas suman 6 + 8 + 7 + 9 = 30, así que la que falta es 37 − 30 = 7.',
+      'La media es 40 ÷ 8 = 5. Los desvíos al cuadrado son 9, 1, 1, 1, 0, 0, 4 y 16, que suman 32. La varianza poblacional es 32 ÷ 8 = 4, y la desviación estándar es la raíz: √4 = 2.',
   },
   {
     id: 'muestra-superior-3',
     type: 'true_false',
     topic: 'probabilidad',
     topicName: 'Eventos independientes',
-    question: 'Si dos eventos son independientes, la probabilidad de que ocurran los dos es la suma de sus probabilidades.',
-    correctAnswer: false,
+    question: 'Si dos eventos A y B son mutuamente excluyentes y ambos tienen probabilidad positiva, entonces A y B no pueden ser independientes.',
+    correctAnswer: true,
     explanation:
-      'Para eventos independientes se multiplican las probabilidades: P(A y B) = P(A) · P(B). Por ejemplo, sacar cara en dos monedas es 0,5 · 0,5 = 0,25, no 1.',
+      'Si A y B son mutuamente excluyentes, P(A ∩ B) = 0. Para ser independientes debería cumplirse P(A ∩ B) = P(A) · P(B), que es estrictamente positivo por ser ambas probabilidades positivas, así que la igualdad no se verifica.',
   },
   {
     id: 'muestra-superior-4',
     type: 'multiple_choice',
     topic: 'bases-de-datos',
     topicName: 'Bases de datos relacionales',
-    question: 'En una tabla de una base de datos relacional, ¿qué es la clave primaria?',
-    options: [
-      'Un campo (o conjunto de campos) que identifica de forma única cada registro',
-      'La primera columna de la tabla, sea cual sea',
-      'La contraseña con la que se accede a la tabla',
-      'Un campo que se repite en todos los registros',
-    ],
+    question: 'Se tienen las tablas Alumno(legajo, nombre) e Inscripcion(legajo, codigo_materia, fecha). ¿Qué restricción debe definirse sobre la columna legajo de Inscripcion para que ninguna inscripción quede asociada a un alumno inexistente?',
+    options: ['Una clave foránea en Inscripcion.legajo que referencia a Alumno.legajo, lo que rechaza inscripciones con legajos inexistentes', 'Una clave primaria en Inscripcion.legajo, lo que impide que un mismo alumno tenga más de una inscripción en la tabla', 'Un índice no único sobre Inscripcion.legajo, que acelera las búsquedas de inscripciones por alumno sin validar su existencia', 'Una restricción CHECK que limita los valores de Inscripcion.legajo a un rango numérico fijo definido en el diseño'],
     correctAnswer: 0,
     explanation:
-      'La clave primaria no puede repetirse ni quedar vacía, y por eso permite encontrar un registro puntual. No depende de la posición de la columna.',
+      'Una clave foránea en Inscripcion.legajo que referencia a Alumno.legajo garantiza la integridad referencial: el SGBD rechaza cualquier valor de legajo que no exista en la tabla Alumno. Una clave primaria o un índice sobre esa columna no verifican la existencia del alumno referenciado.',
   },
   {
     id: 'muestra-superior-5',
     type: 'numeric',
     topic: 'interes-compuesto',
     topicName: 'Interés compuesto',
-    question: 'Invertís $10000 al 10 % anual con interés compuesto. ¿Cuántos pesos tenés después de 2 años?',
-    correctAnswer: 12100,
+    question: 'Colocás 5000 pesos a una tasa del 20 % anual con capitalización compuesta anual. ¿Cuántos pesos tenés al cabo de 3 años, sin retiros ni aportes?',
+    correctAnswer: 8640,
     explanation:
-      'Cada año el capital se multiplica por 1,10. Al primer año tenés 10000 × 1,10 = 11000, y al segundo 11000 × 1,10 = 12100 pesos. Con interés simple serían 12000.',
+      'Con capitalización compuesta el capital final es C_n = C_0·(1+i)^n, donde (1+i) = 1,20. Entonces 5000·1,2 = 6000 al primer año, 6000·1,2 = 7200 al segundo y 7200·1,2 = 8640 al tercero. Con interés simple, en cambio, el resultado sería 8000.',
   },
 ]
 

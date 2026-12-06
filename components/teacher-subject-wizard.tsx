@@ -1,6 +1,7 @@
 'use client'
 
 import { Cargando } from '@/components/sistema/cargando'
+import { pedirJson } from '@/lib/pedir-json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
@@ -116,18 +117,13 @@ function useCurriculumLookup<T>(url: string | null, field: string): { data: T[];
 
     let isMounted = true
 
-    fetch(url)
-      .then((res) => res.json())
-      .then((json: unknown) => {
-        if (!isMounted) return
-        const value = (json as Record<string, unknown>)?.[field]
-        setCache({ url, data: Array.isArray(value) ? (value as T[]) : [] })
-      })
-      .catch(() => {
-        // Se cachea el fallo con su URL igual que un éxito vacío: si no, la
-        // lista queda "cargando" para siempre y el paso no se puede completar.
-        if (isMounted) setCache({ url, data: [] })
-      })
+    // AQ5: `pedirJson` mira `res.ok`: un 500 no es lo mismo que «no hay nada», aunque la lista se muestre vacía
+    // (si no se cacheara, el paso quedaría «cargando» para siempre y no se podría completar).
+    pedirJson<Record<string, unknown>>(url).then((r) => {
+      if (!isMounted) return
+      const value = 'data' in r ? r.data?.[field] : undefined
+      setCache({ url, data: Array.isArray(value) ? (value as T[]) : [] })
+    })
 
     return () => {
       isMounted = false
@@ -656,7 +652,9 @@ export function TeacherSubjectWizard({
 
       toast({
         title: isEditing ? A.actualizada : A.creada,
-        description: `${normalizedProgram.subjectName} · ${contar(cleanUnits.length, 'unidad lista', 'unidades listas')} para generar cuestionarios.`,
+        description: isEditing
+          ? `${normalizedProgram.subjectName} · ${contar(cleanUnits.length, 'unidad', 'unidades')}.`
+          : A.creadaDetalle(normalizedProgram.subjectName, contar(cleanUnits.length, 'unidad', 'unidades')),
       })
       onOpenChange(false)
     } catch (error) {
@@ -852,8 +850,8 @@ export function TeacherSubjectWizard({
           )}
         </div>
 
-        {/* Pie fijo: «Atrás» y «Continuar» se ven sin bajar, también en el celular. */}
-        <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-6 pt-3">
+        {/* Pie fijo: «Atrás» y «Continuar» se ven sin bajar, también en el celular. AQ4: el sistema no usa sombras; la línea superior (borde fuerte) es lo que separa el pie del contenido que pasa por debajo. */}
+        <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-2 border-t border-borde-fuerte bg-background px-6 pb-6 pt-3">
           {/* Lo que falta va en el pie, pegado a los botones: así se lee aunque el paso sea largo. */}
           <p
             aria-live="polite"

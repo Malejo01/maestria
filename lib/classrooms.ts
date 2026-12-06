@@ -99,3 +99,10 @@ export function guestCapStatus(newGuests: number, limit: number): GuestCapStatus
   if (newGuests >= Math.ceil(limit * 0.75)) return 'near'
   return 'ok'
 }
+
+/**
+ * AQ4 · Código estable de «la fecha límite tiene que ser posterior a la de
+ * apertura». Viaja en `codigo` de la respuesta 400 de las rutas de tareas y lo
+ * lee la pantalla: así no se reconoce el error por la redacción del servidor.
+ */
+export const CODIGO_CIERRE_ANTES_DE_APERTURA = 'cierre_antes_de_apertura'

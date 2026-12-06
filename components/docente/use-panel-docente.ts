@@ -4,7 +4,8 @@ import { puedeExportarAMoodle } from '@/lib/puede-exportar'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
 import { PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { EVENTO_EJEMPLO } from '@/components/docente/materia-de-ejemplo'
 import { useAppStore } from '@/lib/store'
 import { SECCION_DOCENTE_POR_DEFECTO, esSeccionDocente, type SeccionDocente } from '@/lib/navegacion'
 import { teacherProgramToSubject } from '@/lib/teacher-programs'
@@ -16,6 +17,7 @@ import { parseCreatedFrom, parseNivel } from '@/lib/teacher-programs'
 import type { TeacherProgram, TeacherQuiz } from '@/lib/types'
 import { configDeTarea, tareaDesdeFila } from '@/lib/tarea-docente'
 import { materiaInicialParaArmar } from '@/lib/primer-uso-docente'
+import { temasParaTildar } from '@/lib/calendario-examenes'
 
 type TeacherProgramApiShape = TeacherProgram & {
   user_id?: string
@@ -126,6 +128,9 @@ export function usePanelDocente() {
   const agregarDesdeLaUrl = parametros.get('agregar') === '1'
   // `&materia=<id>` deja elegida la materia al armar una tarea para un alumno.
   const materiaDesdeLaUrl = Number(parametros.get('materia')) || null
+  // AP5: `&temas=` (uno por parámetro, ids o nombres) llega del calendario: el armado arranca con esos temas tildados.
+  const temasDesdeLaUrl = parametros.getAll('temas').filter(Boolean)
+  const temasYaTildados = useRef(false)
   const [agregarAlumno, setAgregarAlumno] = useState(false)
   // AG2: la lista de alumnos y la de grupos viven en el mismo destino de la barra (Alumnos o Grupos,
   // según la modalidad). `?vista=` la fija; sin él, el docente de curso ve sus grupos y el resto, sus alumnos.
@@ -196,6 +201,13 @@ export function usePanelDocente() {
   const [tareasLeidas, setTareasLeidas] = useState(false)
   /** Lo mismo para las materias: falso hasta que terminó la primera lectura, haya salido bien o mal. */
   const [materiasLeidas, setMateriasLeidas] = useState(false)
+  /** AQ7 · Sube cuando el ejemplo cambia (la demo del menú lo arma): las materias se vuelven a leer. */
+  const [relecturaDeMaterias, setRelecturaDeMaterias] = useState(0)
+  useEffect(() => {
+    const releer = () => setRelecturaDeMaterias((n) => n + 1)
+    window.addEventListener(EVENTO_EJEMPLO, releer)
+    return () => window.removeEventListener(EVENTO_EJEMPLO, releer)
+  }, [])
 
 
   // Non-teachers shouldn't land here directly
@@ -206,8 +218,8 @@ export function usePanelDocente() {
   }, [isSignedIn, userProfile, isTeacher, router])
 
   // Los caminos para armar el temario ya no se abren solos en la primera
-  // visita: los abre el docente desde el primer hito del onboarding
-  // (components/docente/hitos-onboarding.tsx). `teacher_tour_seen_at` se sigue
+  // visita: los abre el docente desde el primer paso de «Tus primeros pasos»
+  // (components/docente/primeros-pasos.tsx). `teacher_tour_seen_at` se sigue
   // estampando al cerrarlos — ver `dismissOnboarding`.
 
   /**
@@ -268,7 +280,7 @@ export function usePanelDocente() {
     return () => {
       isMounted = false
     }
-  }, [isSignedIn, isTeacher, teacherProgramFilters.name, teacherProgramFilters.level, teacherProgramFilters.degree, teacherProgramFilters.createdAfter, setTeacherPrograms])
+  }, [isSignedIn, isTeacher, teacherProgramFilters.name, teacherProgramFilters.level, teacherProgramFilters.degree, teacherProgramFilters.createdAfter, setTeacherPrograms, relecturaDeMaterias])
 
   const teacherSubjects = useMemo(
     () => teacherPrograms.map((program) => teacherProgramToSubject(program)),
@@ -290,6 +302,16 @@ export function usePanelDocente() {
     const materia = teacherSubjects.find((subject) => subject.programId === materiaParaArmar)
     if (materia) setActiveSubject(materia.id)
   }, [materiaParaArmar, teacherSubjects])
+
+  // AP5: una sola vez, con la materia ya elegida, se tildan los temas pedidos. No genera nada solo.
+  const claveDeTemas = temasDesdeLaUrl.join('|')
+  useEffect(() => {
+    if (temasYaTildados.current || !armarDesdeLaUrl || !claveDeTemas || !selectedSubject) return
+    if (materiaDesdeLaUrl && selectedSubject.programId !== materiaDesdeLaUrl) return
+    temasYaTildados.current = true
+    const aTildar = temasParaTildar(claveDeTemas.split('|'), selectedSubject.units)
+    if (aTildar.length > 0) useAppStore.setState({ selectedTopics: aTildar })
+  }, [armarDesdeLaUrl, claveDeTemas, materiaDesdeLaUrl, selectedSubject])
 
   useEffect(() => {
     if (!isSignedIn || !isTeacher) return
@@ -329,8 +351,8 @@ export function usePanelDocente() {
           fetch(`/api/quiz/history?${historyQuery.toString()}`),
         ])
 
-        const savedData = await savedRes.json()
-        const historyData = await historyRes.json()
+        const savedData = await savedRes.json().catch(() => ({}))
+        const historyData = await historyRes.json().catch(() => ({}))
 
         if (!isMounted) return
 

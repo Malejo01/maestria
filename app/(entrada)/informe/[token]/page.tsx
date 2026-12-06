@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import { Logo } from '@/components/sistema/logo'
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
+import { partirTemas } from '@/lib/informe-familia'
 import { leerInformePublico } from '@/lib/informe-familia-server'
 import { INFORME_FAMILIA } from '@/lib/textos'
+import { ImprimirInforme } from './imprimir-informe'
 
 /**
  * Ronda V · V4 — El informe del alumno para él y su familia: sólo lectura,
@@ -10,6 +12,8 @@ import { INFORME_FAMILIA } from '@/lib/textos'
  * hoy). Nunca la indexa un buscador.
  */
 export const dynamic = 'force-dynamic'
+export const revalidate = 0
+export const fetchCache = 'force-no-store'
 
 export const metadata: Metadata = {
   title: 'Informe · MaestrIA',
@@ -20,20 +24,34 @@ export const metadata: Metadata = {
 const T = INFORME_FAMILIA.pagina
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' })
 
-function Lista({ titulo, temas, clase }: { titulo: string; temas: string[]; clase: string }) {
+const fechaDia = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' })
+
+function Lista({ titulo, temas, clase, maximo }: { titulo: string; temas: string[]; clase: string; maximo?: number }) {
+  const { visibles, resto } = maximo ? partirTemas(temas, maximo) : { visibles: temas, resto: [] as string[] }
+  const chips = (lista: string[]) => (
+    <ul className="flex flex-wrap gap-2">
+      {lista.map((t) => (
+        <li key={t} className={`cuerpo-s break-words rounded-md border px-3 py-1 ${clase}`}>
+          {t}
+        </li>
+      ))}
+    </ul>
+  )
   return (
     <section className="space-y-2">
       <h2 className="cuerpo font-bold text-texto">{titulo}</h2>
       {temas.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.nada}</p>
       ) : (
-        <ul className="flex flex-wrap gap-2">
-          {temas.map((t) => (
-            <li key={t} className={`cuerpo-s rounded-md border px-3 py-1 ${clase}`}>
-              {t}
-            </li>
-          ))}
-        </ul>
+        <>
+          {chips(visibles)}
+          {resto.length > 0 && (
+            <details className="space-y-2">
+              <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center font-semibold text-accion print:hidden">{T.verLosOtros(resto.length)}</summary>
+              {chips(resto)}
+            </details>
+          )}
+        </>
       )}
     </section>
   )
@@ -53,12 +71,30 @@ export default async function InformePage({ params }: { params: Promise<{ token:
   }
 
   return (
-    <article className="w-full max-w-xl space-y-6 rounded-lg border border-borde bg-superficie-tarjeta p-6" data-informe-familia>
+    <article className="w-full max-w-xl space-y-6 rounded-lg border border-borde bg-superficie-tarjeta p-6 print:max-w-none print:border-0 print:bg-white print:p-0" data-informe-familia>
       <header className="space-y-2">
         <Logo />
         <h1 className="titulo-l text-texto">{T.titulo(informe.nombre)}</h1>
         {informe.materias.length > 0 && <p className="cuerpo-s text-texto-suave">{T.materias(informe.materias.join(' · '))}</p>}
       </header>
+
+      {/* AO7: lo que viene (examen y próximos pasos) va primero: es lo que la familia puede hacer. */}
+      {(informe.examen || informe.proximosPasos) && (
+        <section className="space-y-3">
+          <h2 className="titulo-m text-texto">{T.loQueViene}</h2>
+          {informe.examen && (
+            <p className="cuerpo font-semibold text-texto" data-examen>
+              {T.examen(fechaDia(informe.examen.fecha), informe.examen.materia, informe.examen.dias)}
+            </p>
+          )}
+          {informe.proximosPasos && (
+            <div className="space-y-2 rounded-md bg-superficie-suave p-4 print:border print:border-borde print:bg-white">
+              <h3 className="cuerpo font-bold text-texto">{T.proximosPasos}</h3>
+              <p className="cuerpo-s whitespace-pre-line text-texto">{informe.proximosPasos}</p>
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="space-y-1">
         <p className="cuerpo text-texto">{T.practico(informe.cuestionarios)}</p>
@@ -67,16 +103,11 @@ export default async function InformePage({ params }: { params: Promise<{ token:
         {informe.practica.ejercicios > 0 && <p className="cuerpo-s text-texto-suave">{T.practicaPropia(informe.practica.ejercicios, informe.practica.mejora)}</p>}
       </section>
 
-      <Lista titulo={T.dominados} temas={informe.dominados} clase="border-logrado text-logrado" />
-      <Lista titulo={T.aReforzar} temas={informe.aReforzar} clase="border-flojo text-flojo" />
       {informe.enCamino.length > 0 && <Lista titulo={T.enCamino} temas={informe.enCamino} clase="border-borde-fuerte text-texto" />}
+      <Lista titulo={T.dominados} temas={informe.dominados} clase="border-logrado text-logrado" />
+      <Lista titulo={T.aReforzar} temas={informe.aReforzar} clase="border-flojo bg-flojo-fondo text-flojo print:bg-white" maximo={5} />
 
-      {informe.proximosPasos && (
-        <section className="space-y-2 rounded-md bg-superficie-suave p-4">
-          <h2 className="cuerpo font-bold text-texto">{T.proximosPasos}</h2>
-          <p className="cuerpo-s whitespace-pre-line text-texto">{informe.proximosPasos}</p>
-        </section>
-      )}
+      <ImprimirInforme />
 
       <p className="nota text-texto-suave">{T.pie(fecha(informe.venceEl))}</p>
     </article>

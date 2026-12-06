@@ -7,7 +7,9 @@ import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { pedirJson } from '@/lib/pedir-json'
 import { DUPLICAR_TAREA } from '@/lib/textos'
-import { EXAMEN_IMPRESO } from '@/lib/textos'
+import { EXAMEN_IMPRESO, TAREA_IMPRESA } from '@/lib/textos'
+import { Printer } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import Link from 'next/link'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { ExportarMoodle } from '@/components/docente/exportar-moodle'
@@ -15,6 +17,7 @@ import { useEffect, useState } from 'react'
 import { MIS_TAREAS as T } from '@/lib/textos'
 
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { PANEL_DOCENTE } from '@/lib/textos'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { TeacherQuizReview } from '@/components/teacher-quiz-review'
@@ -30,7 +33,12 @@ import { useToast } from '@/hooks/use-toast'
 import { contarMarcadas } from '@/lib/corregir-tipos'
 import { guardarPreguntas } from '@/lib/guardar-preguntas'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
-import { CORREGIR_TIPOS } from '@/lib/textos'
+import { BORRADOR, CORREGIR_TIPOS } from '@/lib/textos'
+import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
+import { useAppStore } from '@/lib/store'
+import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
+import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
+import type { TeacherQuiz } from '@/lib/types'
 
 /**
  * "Mis tareas": las tareas guardadas y las realizadas, con revisar, editar,
@@ -114,6 +122,25 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revisarId])
 
+  /** AM5: el borrador que se retoma con «Seguir revisando». */
+  const [retomando, setRetomando] = useState<TeacherQuiz | null>(null)
+  const [abriendoBorrador, setAbriendoBorrador] = useState<number | null>(null)
+  const vivo = useGenerarEnVivo()
+
+  // Se pide el cuestionario a la base antes de mostrarlo: la lista puede traer datos viejos de esta sesión.
+  async function seguirRevisando(quiz: TeacherQuiz) {
+    setAbriendoBorrador(quiz.id)
+    const res = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${quiz.id}`)
+    setAbriendoBorrador(null)
+    if ('error' in res) {
+      toast({ variant: 'destructive', title: BORRADOR.noSePudoAbrir, description: res.error })
+      return
+    }
+    const fresco = tareaDesdeFila(res.data.quiz)
+    useAppStore.getState().updateTeacherQuiz(fresco.id, { ...fresco, borrador: Boolean(fresco.borrador) })
+    setRetomando({ ...fresco, borrador: Boolean(fresco.borrador) })
+  }
+
   // N2: corregir en lote las preguntas cuyo tipo no encaja con la consigna.
   const { toast } = useToast()
   const [corrigiendo, setCorrigiendo] = useState<(typeof teacherQuizzes)[number] | null>(null)
@@ -183,7 +210,30 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
               )}
             </div>
 
-            {revisandoQuiz ? (
+            {retomando ? (
+              <RevisionEnVivo
+                vivo={vivo}
+                fuente={{ tipo: 'borrador', quiz: retomando }}
+                resolverMateria={async () => retomando.teacherProgramId}
+                cuerpoParaAgregar={cuerpoParaAgregarAlBorrador(
+                  retomando,
+                  teacherPrograms.find((p) => p.id === retomando.teacherProgramId),
+                )}
+                alCerrar={() => setRetomando(null)}
+                alCambiar={(cambiado) => useAppStore.getState().updateTeacherQuiz(cambiado.id, cambiado)}
+                alGuardar={(guardado) => useAppStore.getState().updateTeacherQuiz(guardado.id, { ...guardado, borrador: false })}
+                alBloquear={setBloqueoPlan}
+                alAsignar={(guardado) => {
+                  setRetomando(null)
+                  setSharingQuiz(guardado)
+                }}
+                alCompartir={(guardado) => {
+                  setRetomando(null)
+                  setSharingQuiz(guardado)
+                }}
+                alProbar={(guardado) => handleRunQuiz(guardado)}
+              />
+            ) : revisandoQuiz ? (
               <TeacherQuizReview
                 quiz={revisandoQuiz}
                 onClose={() => setRevisandoQuiz(null)}
@@ -217,13 +267,11 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
               <TabsContent value="guardados" className="space-y-3">
                 {!tareasLeidas && teacherQuizzes.length === 0 && <EsqueletoListaDeTareas />}
                 {tareasLeidas && teacherQuizzes.length === 0 && (
-                  <div className="rounded-lg border border-borde p-4">
-                    <p className="cuerpo text-texto">{T.vacio.titulo}</p>
-                    <p className="cuerpo-s mt-1 text-texto-suave">{T.vacio.detalle}</p>
-                    <Boton className="mt-3" onClick={() => setTeacherSection('crear')}>
-                      {PANEL_DOCENTE.tareas.armar}
-                    </Boton>
-                  </div>
+                  <EstadoVacio
+                    titulo={T.vacio.titulo}
+                    detalle={T.vacio.detalle}
+                    accion={<Boton onClick={() => setTeacherSection('crear')}>{PANEL_DOCENTE.tareas.armar}</Boton>}
+                  />
                 )}
                 {tareasLeidas && teacherQuizzes.length > 0 && visibles.length === 0 && (
                   <p className="cuerpo-s text-texto-suave">{T.sinDelTipo}</p>
@@ -232,6 +280,11 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                   {visibles.map((quiz) => (
                     <li key={quiz.id} className="flex flex-col gap-3 rounded-lg border border-borde p-4">
                       <div>
+                        {quiz.borrador && (
+                          <span className="etiqueta mb-1 mr-1 inline-block rounded-sm border border-borde-fuerte bg-superficie-suave px-2 py-0.5 text-texto">
+                            {BORRADOR.etiqueta}
+                          </span>
+                        )}
                         {quiz.tipo === 'diagnostico' && (
                           <span className="etiqueta mb-1 inline-block rounded-sm border border-accion-tenue-borde bg-accion-tenue px-2 py-0.5 text-accion">
                             {T.diagnostico}
@@ -251,12 +304,46 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                         </Boton>
                       )}
 
-                      {/* Una sola acción principal por tarea: mandarla. */}
-                      <Boton className="self-start" onClick={() => mandarOAprobar(quiz)}>
-                        {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandar}
-                      </Boton>
+                      {/* AM5: un borrador no se manda ni se comparte: se sigue revisando. */}
+                      {quiz.borrador ? (
+                        <Boton className="self-start" disabled={abriendoBorrador === quiz.id} onClick={() => void seguirRevisando(quiz)}>
+                          {BORRADOR.seguirRevisando}
+                        </Boton>
+                      ) : (
+                        /* Una sola acción principal por tarea: mandarla. */
+                        <Boton className="self-start" data-recorrido="asignar" onClick={() => mandarOAprobar(quiz)}>
+                          {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandar}
+                        </Boton>
+                      )}
 
                       <div className="flex flex-wrap gap-2">
+                        {quiz.borrador ? (
+                          <>
+                            {/* Borrar no se deshace: pide confirmación en el lugar. */}
+                            {borrando === quiz.id ? (
+                              <>
+                                <Boton
+                                  variante="secundario"
+                                  className="border-flojo text-flojo hover:border-flojo hover:text-flojo"
+                                  onClick={() => {
+                                    setBorrando(null)
+                                    void handleDeleteQuiz(quiz.id)
+                                  }}
+                                >
+                                  {T.confirmarBorrado}
+                                </Boton>
+                                <Boton variante="secundario" onClick={() => setBorrando(null)}>
+                                  {T.noBorrar}
+                                </Boton>
+                              </>
+                            ) : (
+                              <Boton variante="secundario" onClick={() => setBorrando(quiz.id)}>
+                                {T.borrar}
+                              </Boton>
+                            )}
+                          </>
+                        ) : (
+                          <>
                         <Boton variante="secundario" onClick={() => setRevisandoQuiz(quiz)}>
                           {T.revisar}
                         </Boton>
@@ -270,6 +357,13 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                           {T.probar}
                         </Boton>
                         <ExportarMoodle exportando={exportingQuizId === quiz.id} onExportar={(formato) => handleExportQuiz(quiz, formato)} />
+                        {/* AP2: la tarea en papel, una versión y la clave aparte. */}
+                        <Boton variante="secundario" asChild>
+                          <Link href={`/teacher/tareas/${quiz.id}/imprimir-una`} aria-label={TAREA_IMPRESA.abrirAria(quiz.title)}>
+                            <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                            {TAREA_IMPRESA.abrir}
+                          </Link>
+                        </Boton>
                         {/* W4: el examen en papel, temas A y B. */}
                         <Boton variante="secundario" asChild>
                           <Link href={`/teacher/tareas/${quiz.id}/imprimir`}>{EXAMEN_IMPRESO.abrir}</Link>
@@ -296,6 +390,8 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                             {T.borrar}
                           </Boton>
                         )}
+                          </>
+                        )}
                       </div>
                     </li>
                   ))}
@@ -303,7 +399,11 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
               </TabsContent>
               <TabsContent value="realizados" className="space-y-3">
                 {tareasLeidas && performedQuizzes.length === 0 && (
-                  <p className="cuerpo-s text-texto-suave">{T.sinHechas}</p>
+                  <EstadoVacio
+                    titulo={T.sinHechas.titulo}
+                    detalle={T.sinHechas.detalle}
+                    accion={<Boton onClick={() => setTeacherSection('crear')}>{T.sinHechas.armar}</Boton>}
+                  />
                 )}
                 <ul className="grid gap-3 lg:grid-cols-2">
                   {performedQuizzes.map((attempt) => (

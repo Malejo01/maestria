@@ -23,7 +23,7 @@ import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
 import { useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
 import { PracticaDeInvitados } from './practica-de-invitados'
-import { TemasDePractica } from './temas-de-practica'
+import { TemasDePractica, hayTemasParaElegir, useTemasDePractica } from './temas-de-practica'
 import type { OtroGrupo } from './planilla-del-grupo'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
@@ -104,6 +104,7 @@ export function PaginaDelGrupo({
   const [cerrando, setCerrando] = useState(false)
   // Los diálogos que se abren desde «Más» devuelven el foco al disparador (el ítem del menú ya no existe).
   const masRef = useRef<HTMLButtonElement>(null)
+  const pestanasRef = useRef<HTMLElement>(null)
   const devolverFoco = (evento: Event) => {
     evento.preventDefault()
     masRef.current?.focus()
@@ -115,6 +116,11 @@ export function PaginaDelGrupo({
   const { datos: plan, cargado: planCargado } = usePlanDocente()
   const particular = plan?.plan.modalidad === 'particular'
   const { datos: diagnosticos, leer: leerDiagnosticos } = useDiagnosticosDelGrupo(grupo.id)
+  // AQ2: «Práctica» es una pestaña sólo si hay temas que elegir (sin la 056 o sin temario, no aparece).
+  const temasDePractica = useTemasDePractica(grupo.id)
+  const hayPractica = hayTemasParaElegir(temasDePractica.estado)
+  // Un link a «Práctica» de un grupo que no la tiene (sin la 056 o sin temario) cae en Alumnos.
+  const mostrada: PestanaDelGrupo = pestana === 'practica' && temasDePractica.estado && !hayPractica ? 'alumnos' : pestana
 
   const leerGrupo = useCallback(async () => {
     const respuesta = await pedirJson<{ classrooms: FilaDeGrupo[] }>('/api/teacher/classrooms')
@@ -125,6 +131,18 @@ export function PaginaDelGrupo({
     if (este) setGrupo((g) => ({ ...g, codigo: este.join_code, estado: este.status, nombre: este.name }))
     setOtros(todos.filter((g) => Number(g.id) !== grupo.id))
   }, [grupo.id])
+
+  // AR0: a 390 px la pestaña activa queda a la vista dentro de la fila que se desplaza (sin mover la página).
+  useEffect(() => {
+    const activa = pestanasRef.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    // El que se desplaza es el contenedor de `Desplazable` (relative): el offsetLeft de la pestaña ya es relativo a él.
+    const caja = activa?.closest<HTMLElement>('[data-desplazable]') ?? null
+    if (!activa || !caja || caja.scrollWidth <= caja.clientWidth) return
+    const izquierda = activa.offsetLeft
+    if (izquierda < caja.scrollLeft || izquierda + activa.offsetWidth > caja.scrollLeft + caja.clientWidth) {
+      caja.scrollLeft = Math.max(0, izquierda - (caja.clientWidth - activa.offsetWidth) / 2)
+    }
+  }, [mostrada, informe])
 
   useEffect(() => {
     void leerGrupo()
@@ -173,6 +191,7 @@ export function PaginaDelGrupo({
     tareas: tareasDelGrupo.length,
     temas: informe?.topics.length ?? 0,
     diagnosticos: listaDeDiagnosticos.length,
+    practica: 0,
   }
 
   // El link y los botones de copiar y regenerar: abajo del título para un curso, arriba de todo para el particular.
@@ -198,7 +217,7 @@ export function PaginaDelGrupo({
   )
 
   return (
-    <div className="flex min-w-0 max-w-full flex-col gap-4">
+    <div className="flex min-w-0 max-w-full flex-col gap-4 overflow-x-clip">
       {/* AG2: miga «Grupos > [Grupo]» (en particular, «Tu link para alumnos > [Grupo]»). */}
       <Migas
         migas={[
@@ -296,7 +315,8 @@ export function PaginaDelGrupo({
       <ReportesDelGrupo grupoId={grupo.id} />
 
       {informe?.summary && (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <Desplazable className="-mx-4 px-4 sm:mx-0 sm:px-0" etiqueta={T.resumen.regionAria}>
+        <dl className="flex gap-3 sm:grid sm:grid-cols-5">
           {[
             [String(informe.summary.studentCount), T.resumen.alumnos],
             [formatScore(informe.summary.groupAverage), T.resumen.promedio],
@@ -307,7 +327,7 @@ export function PaginaDelGrupo({
             <div
               key={etiqueta}
               className={cn(
-                'rounded-lg border border-borde bg-superficie-tarjeta p-3',
+                'min-w-28 shrink-0 rounded-lg border border-borde bg-superficie-tarjeta p-3 sm:min-w-0',
                 i === 4 && informe.summary!.inactiveCount > 0 && 'border-flojo bg-flojo-fondo',
               )}
             >
@@ -319,19 +339,21 @@ export function PaginaDelGrupo({
             </div>
           ))}
         </dl>
+        </Desplazable>
       )}
 
       <Desplazable className="-mx-4 border-b border-borde px-4 sm:mx-0 sm:px-0">
-        <nav aria-label={T.pestanas.etiqueta} className="flex gap-1">
-          {PESTANAS_DEL_GRUPO.map((p) => (
+        <nav ref={pestanasRef} aria-label={T.pestanas.etiqueta} className="flex gap-1">
+          {PESTANAS_DEL_GRUPO.filter((p) => p !== 'practica' || hayPractica).map((p) => (
             <Link
               key={p}
               href={rutaDePestana(grupo.id, p, new URLSearchParams(consulta?.toString() ?? ''))}
               scroll={false}
-              aria-current={pestana === p ? 'page' : undefined}
+              data-recorrido={`grupo-${p}`}
+              aria-current={mostrada === p ? 'page' : undefined}
               className={cn(
                 'cuerpo-s -mb-px flex min-h-11 shrink-0 items-center border-b-2 px-3 font-bold',
-                pestana === p ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
+                mostrada === p ? 'border-accion text-texto' : 'border-transparent text-texto-suave hover:text-texto',
               )}
             >
               {T.pestanas[p](cantidades[p])}
@@ -350,7 +372,7 @@ export function PaginaDelGrupo({
             <Cargando /> {T.cargando}
           </p>
         </div>
-      ) : pestana === 'alumnos' ? (
+      ) : mostrada === 'alumnos' ? (
         <PlanillaDelGrupo
           grupoId={grupo.id}
           nombreDelGrupo={grupo.nombre}
@@ -360,15 +382,18 @@ export function PaginaDelGrupo({
           otrosGrupos={otros}
           alCambiar={releerTodo}
         />
-      ) : pestana === 'tareas' ? (
+      ) : mostrada === 'tareas' ? (
         <TareasDelGrupo
           grupoId={grupo.id}
+          codigo={grupo.codigo}
           tareas={informe.assignments}
           alCambiar={releerTodo}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
           cerrado={grupo.estado === 'closed'}
         />
-      ) : pestana === 'temas' ? (
+      ) : mostrada === 'practica' ? (
+        temasDePractica.estado ? <TemasDePractica grupoId={grupo.id} lectura={temasDePractica} /> : cargandoLaPestana()
+      ) : mostrada === 'temas' ? (
         <TemasDelGrupo
           temas={informe.topics}
           alMandarTarea={grupo.estado === 'open' ? () => setMandando(true) : undefined}
@@ -399,9 +424,6 @@ export function PaginaDelGrupo({
           void cambiarEstado('closed')
         }}
       />
-
-      {/* AK1: los temas que quedan abiertos a la práctica. Sin la migración 056 no se dibuja. */}
-      <TemasDePractica grupoId={grupo.id} />
 
       {/* AG8: opción secundaria, al pie. Sin la migración 055 no se dibuja. */}
       <PracticaDeInvitados grupoId={grupo.id} />

@@ -1,23 +1,9 @@
-﻿import { auth } from '@/auth'
+﻿import { leerDocente } from '@/lib/docente-de-quizzes'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { getQuizImpact } from '@/lib/teacher-quizzes-server'
 import { captureRouteFailure } from '@/lib/observability'
-
-function isTeacherRole(role: unknown): boolean {
-  return role === 'DOCENTE'
-}
-
-async function requireTeacher(userId: string) {
-  const rows = await sql`
-    SELECT COALESCE(role, 'ALUMNO') AS role
-    FROM users
-    WHERE id = ${userId}
-    LIMIT 1
-  `
-
-  return rows.length > 0 && isTeacherRole(rows[0].role)
-}
+import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -36,6 +22,12 @@ async function heredarDiagnostico(originalId: number, copiaId: number): Promise<
       RETURNING c.tipo, c.diagnostico_id
     `) as { tipo: string; diagnostico_id: number | null }[]
     if (filas[0]?.diagnostico_id !== null && filas[0]?.diagnostico_id !== undefined) {
+      // AQ5: la copia también hereda la `variante` (062). Sin la columna (42703) no pasa nada: queda el título.
+      try {
+        await sql`UPDATE teacher_quizzes c SET variante = o.variante FROM teacher_quizzes o WHERE c.id = ${copiaId} AND o.id = ${originalId}`
+      } catch (error) {
+        if ((error as { code?: string })?.code !== '42703') throw error
+      }
       await sql`UPDATE teacher_quizzes SET diagnostico_id = NULL WHERE id = ${originalId}`
       await sql`UPDATE diagnostico_resultados_impresos SET teacher_quiz_id = ${copiaId} WHERE teacher_quiz_id = ${originalId}`
     }
@@ -48,19 +40,16 @@ async function heredarDiagnostico(originalId: number, copiaId: number): Promise<
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
-
-  if (!userId) {
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
+  if (!teacher) {
+    return NextResponse.json({ error: 'Solo docentes pueden ver este recurso' }, { status: 403 })
+  }
+  const userId = teacher.id
 
   try {
-    const isTeacher = await requireTeacher(userId)
-    if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden ver este recurso' }, { status: 403 })
-    }
-
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
@@ -69,7 +58,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     const rows = await sql`
       SELECT id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at,
-             to_jsonb(q) ->> 'tipo' AS tipo
+             to_jsonb(q) ->> 'tipo' AS tipo,
+             to_jsonb(q) ->> 'borrador' AS borrador
       FROM teacher_quizzes q
       WHERE id = ${quizId} AND user_id = ${userId}
       LIMIT 1
@@ -90,19 +80,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
-
-  if (!userId) {
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
+  if (!teacher) {
+    return NextResponse.json({ error: 'Solo docentes pueden editar cuestionarios' }, { status: 403 })
+  }
+  const userId = teacher.id
 
   try {
-    const isTeacher = await requireTeacher(userId)
-    if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden editar cuestionarios' }, { status: 403 })
-    }
-
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
@@ -139,6 +126,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     // de la UI es cortesía, la garantía tiene que estar del lado del servidor.
     // Y nunca es automático — se responde 409 con el detalle para que el
     // docente decida, que es exactamente lo que pidió el pedido.
+    // AM5: un borrador no se manda a compartir (`pending_share`): primero «Listo: guardar».
+    if (body?.status === 'pending_share') {
+      const freno = await frenoPorBorrador(quizId, userId)
+      if (freno) return freno
+    }
+
     const cambianLasPreguntas = Array.isArray(body?.questions)
     const strategy = body?.strategy === 'copy' ? 'copy' : 'in_place'
 
@@ -209,7 +202,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       RETURNING id, user_id, teacher_program_id, title, subject_name, mode, status, selected_topics, question_count, questions, pedagogy_context, created_at, updated_at
     `
 
-    return NextResponse.json({ quiz: rows[0] })
+    // AM5: «Listo: guardar» pasa el borrador a listo. Nunca al revés: un cuestionario ya
+    // guardado (y quizá asignado) no vuelve a ser borrador por un PATCH.
+    let borrador: string | null = null
+    if (body?.borrador === false) {
+      if ((await marcarBorrador(quizId, userId, false)) === 'ninguna') {
+        return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
+      }
+    } else {
+      borrador = (await cuestionarioEsBorrador(quizId, userId)) ? 'true' : null
+    }
+
+    return NextResponse.json({ quiz: { ...rows[0], borrador } })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'PATCH' })
     return NextResponse.json(
@@ -220,19 +224,16 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
-
-  if (!userId) {
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
+  if (!teacher) {
+    return NextResponse.json({ error: 'Solo docentes pueden eliminar cuestionarios' }, { status: 403 })
+  }
+  const userId = teacher.id
 
   try {
-    const isTeacher = await requireTeacher(userId)
-    if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden eliminar cuestionarios' }, { status: 403 })
-    }
-
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
@@ -260,19 +261,16 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
-
-  if (!userId) {
+  const { teacher, haySesion } = await leerDocente()
+  if (!haySesion) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
+  if (!teacher) {
+    return NextResponse.json({ error: 'Solo docentes pueden duplicar cuestionarios' }, { status: 403 })
+  }
+  const userId = teacher.id
 
   try {
-    const isTeacher = await requireTeacher(userId)
-    if (!isTeacher) {
-      return NextResponse.json({ error: 'Solo docentes pueden duplicar cuestionarios' }, { status: 403 })
-    }
-
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
@@ -297,6 +295,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     }
 
     const source = sourceRows[0]
+
+    // AM5: un borrador no se duplica; primero se guarda.
+    const freno = await frenoPorBorrador(quizId, userId)
+    if (freno) return freno
 
     const newRows = await sql`
       INSERT INTO teacher_quizzes (

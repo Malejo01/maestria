@@ -220,7 +220,7 @@ describe('TareasDelGrupo — lo que no se puede cerrar (AF1, revisión)', () => 
   })
 
   it('el 400 de «la fecha límite tiene que ser posterior a la de apertura» tiene texto propio', async () => {
-    simularRed(() => new Response(JSON.stringify({ error: 'La fecha límite tiene que ser posterior a la de apertura.' }), { status: 400 }))
+    simularRed(() => new Response(JSON.stringify({ error: 'La fecha límite tiene que ser posterior a la de apertura', codigo: 'cierre_antes_de_apertura' }), { status: 400 }))
     dibujar([tarea(10)])
     await userEvent.click(screen.getByRole('button', { name: T.cerrar }))
     await userEvent.click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
@@ -356,5 +356,54 @@ describe('TareasDelGrupo — la presentación nueva (AF1)', () => {
     dibujar([tarea(10, { teacherQuizId: 3 })])
     expect(screen.getByRole('button', { name: T.quitar })).toBeTruthy()
     expect(screen.getByRole('button', { name: /Duplicar/ })).toBeTruthy()
+  })
+})
+
+describe('TareasDelGrupo — AO7: En vivo encontrable', () => {
+  const enVivoConAlguien = (url: string) =>
+    url.endsWith('/en-vivo')
+      ? new Response(
+          JSON.stringify({
+            tipo: 'tarea',
+            conProgreso: true,
+            preguntas: [],
+            alumnos: [{ userId: 'u', nombre: 'Ana', estado: 'rindiendo', intento: 1, casillas: [], abierta: null, ultimaActividad: null }],
+          }),
+          { status: 200, headers: { ETag: '"1"' } },
+        )
+      : undefined
+
+  it('en una tarea abierta el botón dice «Ver cómo van»; en una cerrada, «Ver quién la hizo»', () => {
+    dibujar([tarea(10), tarea(11, { dueAt: '2020-01-01T10:00:00.000Z' })])
+    expect(screen.getAllByRole('button', { name: T.verComoVan })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: T.verQuienes })).toHaveLength(1)
+  })
+
+  it('con alguien rindiendo, la tarjeta de la tarea abierta muestra «● 1 rindiendo ahora»; la cerrada no lo busca', async () => {
+    simularRed(enVivoConAlguien)
+    dibujar([tarea(10), tarea(11, { dueAt: '2020-01-01T10:00:00.000Z' })])
+    expect(await screen.findByRole('button', { name: T.rindiendoAhora(1) })).toBeTruthy()
+    const urls = llamadas.map((l) => l.url).filter((u) => u.endsWith('/en-vivo'))
+    expect(urls).toEqual(['/api/teacher/classrooms/4/assignments/10/en-vivo'])
+  })
+
+  it('sin nadie rindiendo no dibuja la pastilla', async () => {
+    simularRed()
+    dibujar([tarea(10)])
+    await waitFor(() => expect(llamadas.length).toBeGreaterThan(0))
+    expect(screen.queryByRole('button', { name: /rindiendo ahora/ })).toBeNull()
+  })
+
+  it('en una tarea cerrada, «Quién falta» no ofrece «Recordarle» y dice que se cerró', async () => {
+    simularRed((url) =>
+      url.endsWith('/assignments/11')
+        ? new Response(JSON.stringify({ alumnos: [{ memberId: 1, userId: 'a', nombre: 'Ana Falta', verificado: true, intentos: 0, mejor: null, promedio: null, ultimo: null }] }))
+        : undefined,
+    )
+    render(<TareasDelGrupo grupoId={4} codigo="ABC123" tareas={[tarea(11, { dueAt: '2020-11-29T15:00:00.000Z', pendingCount: 1 })]} alCambiar={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(1) }))
+    expect(await screen.findByText(/Ana Falta/)).toBeTruthy()
+    expect(screen.getByText(/Se cerró el 29\/11/)).toBeTruthy()
+    expect(screen.queryByText(/Recordarle/)).toBeNull()
   })
 })

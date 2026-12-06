@@ -35,6 +35,21 @@ describe('MandarTareaAlGrupo — tareas con el mismo nombre (AG7)', () => {
     expect(titulos[1]).toMatch(/10 preguntas/)
   })
 
+  it('AQ2 · «N preguntas» una sola vez: si el título ya lo trae, debajo sólo va el tiempo', async () => {
+    servidor([
+      fila(1, 'Diagnóstico integral · Lengua', '2026-11-19T15:00:00Z', 7),
+      fila(2, 'Diagnóstico integral · Lengua', '2026-11-22T15:00:00Z', 10),
+      fila(3, 'Otra tarea', '2026-11-22T15:00:00Z', 5),
+    ])
+    dibujar()
+    expect(await screen.findByText('Otra tarea')).toBeTruthy()
+    const botones = Array.from(document.querySelectorAll('li button'))
+    expect(botones[0].textContent).toMatch(/7 preguntas/)
+    expect((botones[0].textContent?.match(/preguntas/g) ?? []).length).toBe(1)
+    // La que no se repite conserva «5 preguntas · unos N min».
+    expect(botones[2].textContent).toMatch(/5 preguntas · unos [0-9]+ min/)
+  })
+
   it('sin repetidos, el título queda igual', async () => {
     servidor([fila(1, 'Tarea A', '2026-11-19T15:00:00Z', 7), fila(2, 'Tarea B', '2026-11-19T15:00:00Z', 7)])
     dibujar()

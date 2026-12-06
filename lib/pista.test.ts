@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { limpiarPista, mandaAMaterialQueNoExiste, palabrasDelNumero, pistaPermitida, pistaRevelaLaRespuesta } from './pista'
+import { MARCA_REINTENTO } from './pista-ia'
 import type { Question } from './types'
 
 const base = { id: 'q1', topic: 't', topicName: 'Tema', explanation: '' }
@@ -243,8 +244,7 @@ describe('correcciones del revisor (AJ3)', () => {
     expect(pistaRevelaLaRespuesta('Partís de siete caramelos.', q)).toBe(false)
     expect(pistaRevelaLaRespuesta('Quedan siete.', { ...q, question: 'Si tenés 10 caramelos y comés 3, ¿cuántos quedan?' } as Question)).toBe(true)
   })
-  it('7. MARCA_REINTENTO es lo que usa el prompt del reintento', async () => {
-    const { MARCA_REINTENTO } = await import('./pista-ia')
+  it('7. MARCA_REINTENTO es lo que usa el prompt del reintento', () => {
     expect(MARCA_REINTENTO.length).toBeGreaterThan(10)
   })
   it('limpiarPista y la comparación sacan invisibles y controles (escritos como escapes)', () => {

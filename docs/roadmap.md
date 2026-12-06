@@ -1,8 +1,20 @@
 # MaestrIA — Roadmap
 
-Documento vivo. Última actualización: **30 de noviembre de 2026** (AL6: arriba, una sola lista de lo que sigue; lo superado pasó a «Histórico», al final).
+Documento vivo. Última actualización: **6 de diciembre de 2026** (cierre del loop del 5/12, AM → AR: arriba, lo que dejó el loop; la lista del 30/11 sigue debajo con lo que el loop resolvió tachado).
 
-## 👉 Lo que sigue — para la próxima cadena, en orden
+## 👉 Lo que dejó el loop del 5/12 (AM → AR) — leer primero
+
+Todo el loop está en **una sola PR `loop/integracion` → `main`, sin mergear**. Informe general con migraciones, variables, gasto, decisiones y pasos: [docs/informes/loop-2026-12-05.md](informes/loop-2026-12-05.md). Informes por tanda: [AM](informes/tanda-am-2026-12-03.md) · [AN](informes/tanda-an-2026-12-06.md) · [AO](informes/tanda-ao-2026-12-06.md) · [AP](informes/tanda-ap-2026-12-06.md) · [AQ](informes/tanda-aq-2026-12-06.md) · AR (en el informe general).
+
+1. **Mauro · Revisar y mergear la PR final del loop**, con las variables de Vercel (incluidas `MAESTRIA_MODELO_AYUDA`/`MAESTRIA_ESFUERZO_AYUDA`) y las migraciones **058 → 062 en orden** (058 antes del deploy; 059 a 062 después). Los pasos exactos están en «Pasos manuales de Mauro» del informe general.
+2. **Mauro · Decisiones abiertas del loop:** pistas (7,8 % que regala, meta 5 %), qué es «revisada» para «tareas vencidas sin revisar», subir `next` a 16.5.x, y las decisiones del lead marcadas «para revisar».
+3. **Mauro · CI con e2e (AL4/AR1) — [BLOQUEADO]:** branch de Neon para el CI y el secreto `DATABASE_URL_STAGING_CI`; el job ya existe y se prende solo.
+4. **Equipo · Lo que quedó del loop:** el PATCH de «Ya lo superó» sin filtro por materia; «Recordarle» desde la ficha; tope de 35 por curso al importar; aviso de que en `/practicar` el docente no guarda; `react-hooks/refs` en 4 componentes; 49 `no-explicit-any`; repetir el TBT en celular con la máquina libre.
+5. **Equipo · Lo que sigue en producto:** publicidad recién cuando 3 colegas usen la app una semana (decisión de Mauro, fuera del loop).
+
+Resueltos por el loop en la lista de abajo: **15** (rendimiento con sesión: AM8 + AQ1, LCP ≤ 2,5 s), **19** (staging: AQ6), **20–23** (colas de UX: AQ2, AQ4, AO7, AP5; quedan detalles anotados), **24** (deuda: AQ5, parcial), **25** (AF0 y la racha: AQ4, AO4), **8** y **9** (mails y muestra rehechos en AM; falta que Mauro los apruebe), **2** y **3** (pistas y devoluciones: AM0/AM2).
+
+## Lo que seguía al 30/11/2026 (AL6)
 
 Una sola lista, de lo más urgente a lo que puede esperar. Armada el 30/11/2026 (AL6) con los informes de todas las tandas. Lo de la cadena AH → AL está **sin mergear** (PR #200 a #222 y la de cierre de AL; van juntas en una PR final contra `main`). «Mauro» marca lo que no puede hacer un agente: claves, producción, decisiones de producto.
 

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { DOCENTE, entrarComo, marca, responderUna, simularGeneracion } from './ayudas'
+import { DOCENTE, entrarComo, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
  * Recorridos 1 y 2, en serie porque el segundo usa lo que arma el primero:
@@ -63,9 +63,8 @@ async function crearYMandarTarea(page: Page) {
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   // 5 preguntas: el mínimo, para que el invitado termine rápido.
-  await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill('5')
-  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Compartir' }).click()
+  await elegirYGenerar(page, 5)
+  await guardarYSeguir(page, 'Compartir')
 
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await expect(mandar.getByText(/5 preguntas/)).toBeVisible()

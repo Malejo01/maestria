@@ -21,13 +21,11 @@ export function InicioDelDocente({
   tareas,
   lectura,
   arranque,
-  alAgregarAlumno,
 }: {
   tareas: TeacherQuiz[]
   lectura: LecturaDeLaSemana
   /** undefined = el arranque todavía no se leyó: no se dibuja nada hasta saberlo. */
   arranque: 'lista' | 'listo' | null | undefined
-  alAgregarAlumno: () => void
 }) {
   // El conteo lo publica la campanita (una sola lectura de avisos para las dos).
   const avisosSinLeer = useAvisosSinLeer() ?? 0
@@ -47,13 +45,12 @@ export function InicioDelDocente({
     [datos, tareas, avisosSinLeer, arranque],
   )
 
-  if (arranque === undefined || (inicio.urgentes.length === 0 && !inicio.accesos)) return null
+  if (arranque === undefined || inicio.urgentes.length === 0) return null
 
   return (
     <Aparecer>
       <section aria-labelledby="inicio-titulo" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-5" data-inicio-docente>
-        {inicio.urgentes.length > 0 && (
-          <>
+        <>
             <h2 id="inicio-titulo" className="cuerpo font-bold text-texto">
               {T.titulo}
             </h2>
@@ -83,24 +80,7 @@ export function InicioDelDocente({
                 </li>
               ))}
             </ul>
-          </>
-        )}
-        {inicio.urgentes.length === 0 && inicio.accesos && (
-          <h2 id="inicio-titulo" className="sr-only">
-            {T.titulo}
-          </h2>
-        )}
-        {inicio.accesos && (
-          <nav aria-label={T.accesosEtiqueta} className="flex flex-wrap gap-2">
-            <Boton onClick={alAgregarAlumno}>{T.accesos.agregarAlumno}</Boton>
-            <Boton variante="secundario" asChild>
-              <Link href="/teacher?seccion=tareas&armar=1">{T.accesos.armarTarea}</Link>
-            </Boton>
-            <Boton variante="secundario" asChild>
-              <Link href="/teacher?seccion=materias">{T.accesos.misMaterias}</Link>
-            </Boton>
-          </nav>
-        )}
+        </>
       </section>
     </Aparecer>
   )

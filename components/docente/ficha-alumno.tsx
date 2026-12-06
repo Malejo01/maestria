@@ -11,15 +11,21 @@ import { UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
 import { Boton } from '@/components/sistema/boton'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
 import { ConfirmarQuitar } from '@/components/docente/quitar-alumnos'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
 import { SubirPrograma } from '@/components/docente/subir-programa'
 import { EditorPreparacion } from '@/components/docente/editor-preparacion'
+import { ErroresDelAlumno } from '@/components/docente/errores-del-alumno'
 import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import type { FichaLeida } from '@/lib/fichas-server'
+import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
+import { mensajeComoLeFue, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
+import { MENSAJES_WHATSAPP } from '@/lib/textos'
+import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import {
@@ -145,6 +151,12 @@ export function FichaAlumno({ userId }: { userId: string }) {
     })),
   )
 
+  // AO5: «Contarle cómo le fue» con la última tarea que hizo.
+  const paraContar = ultimaTareaParaContar(
+    ficha.intentos,
+    ficha.temas.filter((t) => t.estado === 'flojo').map((t) => t.tema),
+  )
+
   return (
     <div className="flex flex-col gap-3">
       {volver}
@@ -169,6 +181,21 @@ export function FichaAlumno({ userId }: { userId: string }) {
               : T.nuncaPractico}
             {ficha.sinCuenta ? ` · ${T.sinCuenta}` : ''}
           </p>
+          {/* AO7: las acciones, justo bajo el nombre: a 390 px no quedan a un kilómetro de scroll. */}
+          <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={T.acciones} data-acciones-de-la-ficha>
+            <Boton asChild>
+              <Link href={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}>{T.asignar}</Link>
+            </Boton>
+            {paraContar && (
+              <BotonWhatsApp
+                compacto
+                etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
+                mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
+              />
+            )}
+            {/* V4: el informe para el alumno y la familia. */}
+            <CompartirInforme userId={ficha.userId} nombre={ficha.nombre} />
+          </div>
           {/* AK3: lo evaluado y lo practicado, arriba y a la vista, antes de los formularios. */}
           {ficha.poblaciones && <DosTarjetas poblaciones={ficha.poblaciones} temaQueMejoro={ficha.temaQueMejoro ?? null} />}
           {sinPrograma && (
@@ -185,30 +212,39 @@ export function FichaAlumno({ userId }: { userId: string }) {
               </Boton>
             </p>
           )}
+          <span id="ficha-prepara" className="block" />
           {preparacion?.hayLa051 ? (
             pedagogicaLeida &&
-            preparacion.grupos.map((grupo) => (
-              <EditorPreparacion
-                key={grupo.classroomId}
-                url={`/api/teacher/alumnos/${encodeURIComponent(ficha.userId)}`}
-                classroomId={grupo.classroomId}
-                titulo={preparacion.grupos.length > 1 ? grupo.materia : undefined}
-                inicial={grupo.preparacion}
-                fechaDeRespaldo={pedagogica?.disponible ? pedagogica.ficha.fechaExamen : null}
-              />
-            ))
+            preparacion.grupos.map((grupo, i) => {
+              const editor = (
+                <EditorPreparacion
+                  key={grupo.classroomId}
+                  url={`/api/teacher/alumnos/${encodeURIComponent(ficha.userId)}`}
+                  classroomId={grupo.classroomId}
+                  enfocarAlAbrir={i === 0}
+                  titulo={preparacion.grupos.length > 1 ? grupo.materia : undefined}
+                  inicial={grupo.preparacion}
+                  fechaDeRespaldo={pedagogica?.disponible ? pedagogica.ficha.fechaExamen : null}
+                />
+              )
+              // AO7: sin nada cargado el bloque va plegado (no le gana lugar a lo que ya hay).
+              const vacia = !grupo.preparacion?.tipo && !grupo.preparacion?.fecha && !(pedagogica?.disponible && pedagogica.ficha.fechaExamen)
+              return vacia ? (
+                <details key={grupo.classroomId} className="mt-3 max-w-md" data-preparacion-plegada>
+                  <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center font-semibold text-accion">
+                    {preparacion.grupos.length > 1 ? T.cargarPreparacionDe(grupo.materia) : T.cargarPreparacion}
+                  </summary>
+                  {editor}
+                </details>
+              ) : (
+                editor
+              )
+            })
           ) : (
             preparacion &&
             pedagogica &&
             !pedagogica.disponible && <EditarContexto userId={ficha.userId} inicial={ficha.contexto} />
           )}
-        </div>
-        <div className="flex shrink-0 flex-col gap-2 sm:items-end">
-          <Boton className="shrink-0" asChild>
-            <Link href={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}>{T.asignar}</Link>
-          </Boton>
-          {/* V4: el informe para el alumno y la familia. */}
-          <CompartirInforme userId={ficha.userId} nombre={ficha.nombre} />
         </div>
       </header>
 
@@ -223,18 +259,20 @@ export function FichaAlumno({ userId }: { userId: string }) {
 
       <SeccionDiagnostico destino={{ alumno: ficha.userId }} nombre={ficha.nombre} alMarcarTemas={() => setVersionFicha((v) => v + 1)} />
 
-      {pedagogica?.disponible && (
-        <FichaPedagogica
-          key={lecturaFicha}
-          sinFechaDeExamen={Boolean(preparacion?.hayLa051)}
-          url={`/api/teacher/fichas?alumno=${encodeURIComponent(ficha.userId)}`}
-          nombreInicial={pedagogica.nombre}
-          inicial={pedagogica.ficha}
-          materias={pedagogica.materias}
-          alGuardar={(nombre) => setFicha((actual) => (actual ? { ...actual, nombre } : actual))}
+      {/* AN4 · Sin ninguna actividad, una sola explicación y un solo paso en vez de tres secciones vacías. */}
+      {ficha.temas.length === 0 && ficha.errores.length === 0 && ficha.intentos.length === 0 ? (
+        <EstadoVacio
+          data-ficha-vacia
+          titulo={T.sinActividad.titulo}
+          detalle={T.sinActividad.detalle}
+          accion={
+            <Boton asChild>
+              <Link href={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}>{T.sinActividad.accion}</Link>
+            </Boton>
+          }
         />
-      )}
-
+      ) : (
+      <>
       <section className={TARJETA} aria-labelledby="ficha-temas">
         <h2 id="ficha-temas" className="titulo-m text-texto">
           {T.temas.titulo}
@@ -255,16 +293,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
         {ficha.errores.length === 0 ? (
           <p className="cuerpo-s mt-4 text-texto-suave">{T.errores.vacio}</p>
         ) : (
-          <ul className="mt-4 flex flex-col gap-3">
-            {ficha.errores.map((error, indice) => (
-              <li key={indice} className="border-l-2 border-flojo pl-3">
-                <p className="cuerpo-s text-texto">{error.diagnostico}</p>
-                <p className="nota text-texto-suave">
-                  {error.tema} · {haceCuanto(new Date(error.detectadoEl), ahora)}
-                </p>
-              </li>
-            ))}
-          </ul>
+          <ErroresDelAlumno errores={ficha.errores} userId={ficha.userId} grupoId={ficha.grupoParaMarcar ?? null} ahora={ahora} />
         )}
       </section>
 
@@ -314,6 +343,29 @@ export function FichaAlumno({ userId }: { userId: string }) {
           </Desplazable>
         )}
       </section>
+      </>
+      )}
+
+      {/* AR0 · El formulario va después de lo que más mira el docente (temas y errores) y plegado; abierto si ya tiene datos. */}
+      {pedagogica?.disponible && (
+        <details
+          key={`ficha-${pedagogica.origen}`}
+          open={pedagogica.origen !== 'vacia'}
+          className="flex flex-col gap-3"
+          data-completar-la-ficha
+        >
+          <summary className="cuerpo flex min-h-11 cursor-pointer items-center font-bold text-accion">{T.completarLaFicha}</summary>
+          <FichaPedagogica
+            key={lecturaFicha}
+            sinFechaDeExamen={Boolean(preparacion?.hayLa051)}
+            url={`/api/teacher/fichas?alumno=${encodeURIComponent(ficha.userId)}`}
+            nombreInicial={pedagogica.nombre}
+            inicial={pedagogica.ficha}
+            materias={pedagogica.materias}
+            alGuardar={(nombre) => setFicha((actual) => (actual ? { ...actual, nombre } : actual))}
+          />
+        </details>
+      )}
 
       {/* J1: quitar es reversible y va al final, lejos de la acción principal. */}
       <div>
@@ -371,29 +423,38 @@ const BARRA: Record<EstadoTema, string> = {
  * en cada fila: el gráfico se lee igual sin ver el color y con lector de
  * pantalla, así que no necesita una tabla aparte.
  */
+/** AQ2 · A 390 px la lista de temas se pliega: primero los más flojos (ya van arriba), el resto con un botón. */
+const TEMAS_A_LA_VISTA_EN_CELULAR = 4
+
 function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
   const sinMovimiento = useReducedMotion()
+  const [verTodos, setVerTodos] = useState(false)
+  const listaId = useId()
   const proporcion = (tema: TemaDeAlumno) => (tema.calificadas > 0 ? tema.correctas / tema.calificadas : 0)
   const orden: Record<EstadoTema, number> = { flojo: 0, dominado: 1, sin_datos: 2 }
   const ordenados = [...temas].sort(
     (a, b) => orden[a.estado] - orden[b.estado] || proporcion(a) - proporcion(b) || a.tema.localeCompare(b.tema, 'es'),
   )
 
+  const plegable = ordenados.length > TEMAS_A_LA_VISTA_EN_CELULAR
   return (
-    <ul aria-label={T.temas.grafico} className="mt-4 flex flex-col gap-4">
-      {ordenados.map((tema) => {
+    <>
+    <ul id={listaId} aria-label={T.temas.grafico} className="mt-4 flex flex-col gap-4" data-temas-de-la-ficha>
+      {ordenados.map((tema, i) => {
         const porcentaje = Math.round(proporcion(tema) * 100)
         return (
-          <li key={tema.tema}>
+          <li key={tema.tema} className={cn(plegable && !verTodos && i >= TEMAS_A_LA_VISTA_EN_CELULAR && 'max-sm:hidden')}>
             {/* En celular el resultado baja a su propio renglón; desde `sm` va
                 a la derecha y NO se achica: el nombre largo es el que cede, a
                 dos renglones como mucho, con el nombre entero en `title`. */}
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
-              <span className="flex min-w-0 items-start gap-2">
+              <span className="flex min-w-0 flex-wrap items-start gap-2">
                 <span className="cuerpo-s line-clamp-2 min-w-0 font-semibold text-texto" title={tema.tema}>
                   {tema.tema}
                 </span>
-                <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} className="shrink-0" />
+                <OrigenDelTema origen={tema.origen} estado={CHIP_TEMA[tema.estado]} className="shrink-0">
+                  <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} anuncio={null} />
+                </OrigenDelTema>
               </span>
               <span className="nota shrink-0 whitespace-nowrap tabular-nums text-texto-suave sm:pt-0.5">
                 {tema.calificadas > 0
@@ -413,6 +474,18 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
         )
       })}
     </ul>
+    {plegable && (
+      <button
+        type="button"
+        aria-expanded={verTodos}
+        aria-controls={listaId}
+        onClick={() => setVerTodos((v) => !v)}
+        className="cuerpo-s mt-3 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover sm:hidden"
+      >
+        {verTodos ? T.temas.verMenos : T.temas.verTodos(ordenados.length)}
+      </button>
+    )}
+    </>
   )
 }
 

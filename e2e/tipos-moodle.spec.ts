@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ALUMNA, DOCENTE, entrarComo, sqlDeStaging } from './ayudas'
+import { ALUMNA, DOCENTE, entrarComo, sqlDeStaging, elegirYGenerar, guardarYSeguir, vigilarCuestionarios, borrarCuestionarios } from './ayudas'
 
 /**
  * Ronda T · F2 a F7: los tipos de pregunta "como en Moodle", respondidos por
@@ -18,6 +18,8 @@ async function practicarCon(page: Page, preguntas: Record<string, unknown>[]) {
     ORDER BY id DESC LIMIT 1
   `) as { id: number }[]
   expect(materia, 'Hace falta una materia personal de Sofía con el pase (la deja e2e/autodidacta-pase.spec.ts)').toBeTruthy()
+  // Los datos de staging envejecen: con el examen ya pasado no hay plan ni «Práctica de hoy».
+  await sql`UPDATE teacher_programs SET fecha_examen = CURRENT_DATE + 20 WHERE id = ${materia.id} AND (fecha_examen IS NULL OR fecha_examen < CURRENT_DATE + 7)`
   await page.route('**/api/generate-quiz', (ruta) => ruta.fulfill({ json: { questions: preguntas } }))
   await page.goto(`/autodidacta/${materia.id}`)
   await page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' }).click()
@@ -264,8 +266,13 @@ test('F7 · calculada: el alumno ve números (no comodines), responde con coma y
     .toEqual(['calculated', true, 279.5, 280])
 })
 
+test.afterEach(async ({ page }) => {
+  await borrarCuestionarios(page)
+})
+
 test('F8 · el docente elige un tipo de "Más tipos (como en Moodle)" y la generación lo pide', async ({ page }) => {
   test.setTimeout(120_000)
+  vigilarCuestionarios(page)
   await entrarComo(page, DOCENTE)
   let pedido: { questionTypes?: string[] } | null = null
   await page.route('**/api/generate-quiz', async (ruta) => {
@@ -295,14 +302,15 @@ test('F8 · el docente elige un tipo de "Más tipos (como en Moodle)" y la gener
   await page.getByRole('button', { name: 'Crear cuestionario' }).first().click()
   await page.getByRole('button', { name: /Unidad 1/ }).first().click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: 'Cambiar', exact: true }).click() // AM4: el formato queda plegado
   const grupo = page.getByRole('button', { name: /Más tipos \(como en Moodle\)/ })
   await expect(grupo).toBeVisible()
   await grupo.click()
   await page.getByRole('button', { name: /Emparejamiento/ }).click()
   await expect(page.getByRole('button', { name: /Emparejamiento/ })).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
-  // El docente elige qué hacer con el cuestionario; recién ahí se genera.
-  await page.getByRole('dialog').getByRole('button', { name: 'Realizar' }).click()
+  await elegirYGenerar(page, 5)
+  // AM5: se revisa lo que llegó y se guarda; «Probarlo yo» arranca el cuestionario.
+  await guardarYSeguir(page, 'Probarlo yo')
   await expect.poll(() => JSON.stringify(pedido?.questionTypes ?? null), { timeout: 30_000 }).toContain('matching')
   // Y la pregunta de emparejamiento se responde como tal.
   await expect(page.getByText('Elegí la pareja de cada uno.')).toBeVisible({ timeout: 30_000 })
@@ -310,13 +318,12 @@ test('F8 · el docente elige un tipo de "Más tipos (como en Moodle)" y la gener
 
 test('U1 · si un tipo pedido no se puede, el docente ve por qué', async ({ page }, info) => {
   test.setTimeout(120_000)
+  vigilarCuestionarios(page)
   await entrarComo(page, DOCENTE)
   await page.route('**/api/generate-quiz', async (ruta) => {
     const pedido = ruta.request().postDataJSON() as { questionCount?: number }
     const cantidad = Number(pedido?.questionCount) || 5
-    await ruta.fulfill({
-      json: {
-        questions: Array.from({ length: cantidad }, (_, i) => ({
+    const preguntas = Array.from({ length: cantidad }, (_, i) => ({
           id: `m${i + 1}`,
           type: 'matching',
           topic: 't1',
@@ -328,7 +335,21 @@ test('U1 · si un tipo pedido no se puede, el docente ve por qué', async ({ pag
             { left: 'Relieve', right: 'Formas de la superficie' },
           ],
           explanation: '',
-        })),
+        }))
+    // AM1: por el stream, el aviso de tipos es una línea más.
+    if ((ruta.request().headers()['accept'] ?? '').includes('application/x-ndjson')) {
+      const lineas = [
+        { tipo: 'inicio', total: cantidad },
+        ...preguntas.map((pregunta, indice) => ({ tipo: 'pregunta', id: pregunta.id, indice, pregunta })),
+        { tipo: 'aviso', mensaje: 'No armamos preguntas de tipo calculada porque esta unidad no tiene cálculos.' },
+        { tipo: 'fin', recibidas: cantidad, faltan: 0 },
+      ]
+      await ruta.fulfill({ status: 200, contentType: 'application/x-ndjson', body: lineas.map((l) => JSON.stringify(l) + '\n').join('') })
+      return
+    }
+    await ruta.fulfill({
+      json: {
+        questions: preguntas,
         avisosDeTipos: [{ tipo: 'calculated', motivo: 'sin-calculos' }],
       },
     })
@@ -337,11 +358,12 @@ test('U1 · si un tipo pedido no se puede, el docente ve por qué', async ({ pag
   await page.getByRole('button', { name: 'Crear cuestionario' }).first().click()
   await page.getByRole('button', { name: /Unidad 1/ }).first().click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
+  await page.getByRole('button', { name: 'Cambiar', exact: true }).click() // AM4: el formato queda plegado
   await page.getByRole('button', { name: /Más tipos \(como en Moodle\)/ }).click()
   await page.getByRole('button', { name: /Emparejamiento/ }).click()
   await page.getByRole('button', { name: /Calculada/ }).click()
-  await page.getByRole('button', { name: /^(Ejercicios|Examen práctico|Práctico:)/ }).click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Realizar' }).click()
+  await elegirYGenerar(page, 5)
+  // AM5: el aviso llega con la generación y se lee en «Revisá tu cuestionario», antes de guardar.
   const aviso = page.getByText('No armamos preguntas de tipo calculada porque esta unidad no tiene cálculos.').first()
   await expect(aviso).toBeVisible({ timeout: 30_000 })
   await page.screenshot({ path: `docs/capturas/ronda-u/u1/aviso-${info.project.name}-1280.png` })

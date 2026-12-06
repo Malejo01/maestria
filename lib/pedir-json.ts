@@ -15,7 +15,7 @@
 export async function pedirJson<T>(
   url: string,
   init?: RequestInit,
-): Promise<{ data: T } | { error: string }> {
+): Promise<{ data: T } | { error: string; codigo?: string }> {
   try {
     const res = await fetch(url, init)
     const body = await res.json().catch(() => ({}) as Record<string, unknown>)
@@ -27,7 +27,8 @@ export async function pedirJson<T>(
           : typeof body?.error === 'string' && body.error
             ? body.error
             : `HTTP ${res.status}`
-      return { error: detalle }
+      // AQ4: un `codigo` estable del servidor (si lo manda) para no reconocer el error por su redacción.
+      return typeof body?.codigo === 'string' ? { error: detalle, codigo: body.codigo } : { error: detalle }
     }
 
     return { data: body as T }

@@ -55,7 +55,7 @@ type Fila = Record<string, unknown>
  * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan, ni los intentos de un diagnóstico (AG: no es práctica). Sólo lee.
  */
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
-  const [listado, miembros, semana, tareasDeLaSemana, ultima] = await Promise.all([
+  const [listado, miembros, semana, tareasDeLaSemana, ultima, asignadasPorAlumno] = await Promise.all([
     leerMisAlumnos(teacherId),
     leerMiembros(teacherId),
     sql`
@@ -101,6 +101,24 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       ORDER BY a.created_at DESC, a.id DESC
       LIMIT 1
     ` as unknown as Promise<Fila[]>,
+    // AQ2: de las tareas a la vista esta semana (ya abiertas, y sin plazo o vencidas hace menos de 7 días), cuántas tiene cada alumno y cuántas entregó.
+    // Si la lectura falla, la línea vuelve a ser la de antes (sólo la nota).
+    (sql`
+      SELECT m.user_id,
+             COUNT(DISTINCT a.id)::int AS asignadas,
+             COUNT(DISTINCT att.assignment_id)::int AS entregadas
+      FROM classroom_members m
+      JOIN classrooms c ON c.id = m.classroom_id
+      JOIN classroom_assignments a ON a.classroom_id = c.id
+      JOIN teacher_quizzes tq ON tq.id = a.teacher_quiz_id
+      LEFT JOIN quiz_attempts att ON att.assignment_id = a.id AND att.user_id = m.user_id
+      WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active'
+        AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+        AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND (a.opens_at IS NULL OR a.opens_at <= NOW())
+        AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
+      GROUP BY m.user_id
+    ` as unknown as Promise<Fila[]>).catch(() => [] as Fila[]),
   ])
 
   const deEjemplo = new Set(miembros.filter((m) => m.ejemplo).map((m) => m.userId))
@@ -112,6 +130,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   }
   const notaDeTareas = new Map([...mejoresPorAlumno].map(([userId, mejores]) => [userId, notaDeProporciones(mejores)]))
   const porAlumno = new Map(semana.map((f) => [String(f.user_id), f]))
+  const tareasPorAlumno = new Map((asignadasPorAlumno ?? []).map((f) => [String(f.user_id), f]))
   const alumnos: AlumnoDeLaSemana[] = listado.alumnos
     .filter((fila) => !fila.userId || !deEjemplo.has(fila.userId))
     .map((fila) => {
@@ -124,6 +143,11 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         calificadas: Number(s?.calificadas ?? 0),
         notaDeTareas: fila.userId ? notaDeTareas.get(fila.userId) ?? null : null,
         temaMasFlojo: fila.temaMasFlojo,
+        todaviaNoEntro: Boolean(fila.pendiente),
+        invitacionId: fila.pendiente?.invitacionId ?? null,
+        soloParticular: fila.pendiente ? true : (fila.pertenencias?.length ?? 0) > 0 && (fila.pertenencias ?? []).every((x) => x.particular),
+        tareasAsignadas: fila.userId ? Number(tareasPorAlumno.get(fila.userId)?.asignadas ?? 0) : 0,
+        tareasEntregadas: fila.userId ? Number(tareasPorAlumno.get(fila.userId)?.entregadas ?? 0) : 0,
       }
     })
   const resumen = resumenDeLaSemana(alumnos)

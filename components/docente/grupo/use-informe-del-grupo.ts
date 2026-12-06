@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { pedirJson } from '@/lib/pedir-json'
+import type { OrigenDelTema } from '@/lib/origen-del-tema'
 
 /**
  * M3: el seguimiento de UN grupo, como lo devuelve
@@ -38,6 +39,8 @@ export interface AlumnoDelInforme {
 
 export interface TemaDelGrupo extends TemaFlojo {
   studentCount: number
+  /** AO3: de dónde sale (tareas y práctica, con fechas). */
+  origen?: OrigenDelTema | null
 }
 
 export interface TareaDelInforme {

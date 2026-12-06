@@ -15,11 +15,11 @@ import {
   newGuestId,
   signGuestToken,
 } from '@/lib/guest-session'
+import { pendientesSinRomper, vistaDelGrupo } from '@/lib/vista-del-grupo-server'
 import { motivoSinLugarEnElGrupo } from '@/lib/planes-server'
 import { MENSAJE_CURSO_COMPLETO, MENSAJE_GRUPO_SIN_LUGAR } from '@/lib/planes'
 import {
   invitacionPorNombre,
-  pendientesDelGrupo,
   usarInvitacion,
   type InvitacionPendiente,
 } from '@/lib/invitacion-al-entrar-server'
@@ -35,59 +35,14 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url)
-  const code = normalizeJoinCode(searchParams.get('code') ?? '')
-
-  if (!isValidJoinCode(code)) {
-    return NextResponse.json({ error: 'El código tiene 6 caracteres.' }, { status: 400 })
-  }
-
-  try {
-    const rows = await sql`
-      SELECT c.id, c.name, c.status, p.subject_name, p.nivel, p.grado, p.icon_name, p.color_name,
-             COALESCE(t.name, 'Docente') AS teacher_name
-      FROM classrooms c
-      JOIN teacher_programs p ON p.id = c.teacher_program_id
-      JOIN users t ON t.id = c.teacher_id
-      WHERE c.join_code = ${code}
-      LIMIT 1
-    `
-
-    if (rows.length === 0) {
-      return NextResponse.json({ error: 'No encontramos ningún grupo con ese código.' }, { status: 404 })
-    }
-
-    if (rows[0].status === 'closed') {
-      return NextResponse.json({ error: 'Ese grupo está cerrado por el docente.' }, { status: 403 })
-    }
-
-    const viewer = await getViewer()
-
-    // K5: los alumnos que el docente ya sumó por nombre y todavía no entraron,
-    // para que quien llega pueda decir "soy yo". No a quien ya está en el grupo.
-    let pendientes: InvitacionPendiente[] = []
-    const yaEsMiembro = viewer
-      ? ((await sql`
-          SELECT 1 FROM classroom_members
-          WHERE classroom_id = ${rows[0].id} AND user_id = ${viewer.id} AND status = 'active'
-          LIMIT 1
-        `) as unknown[]).length > 0
-      : false
-    if (!yaEsMiembro) pendientes = await pendientesSinRomper(Number(rows[0].id))
-
-    return NextResponse.json({
-      classroom: rows[0],
-      viewer: viewer ? { displayName: viewer.displayName, isGuest: viewer.isGuest } : null,
-      pendientes,
-    })
-  } catch (error) {
-    // Camino de invitado sin cuenta: si esto falla, el alumno no reporta nada
-    // — se va. Que por lo menos quede el evento.
-    captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'GET' })
+  const resultado = await vistaDelGrupo(searchParams.get('code') ?? '')
+  if (!resultado.ok) {
     return NextResponse.json(
-      { error: 'No se pudo buscar el aula', details: error instanceof Error ? error.message : String(error) },
-      { status: 500 }
+      { error: resultado.error, ...(resultado.details ? { details: resultado.details } : {}) },
+      { status: resultado.status },
     )
   }
+  return NextResponse.json(resultado.vista)
 }
 
 /**
@@ -256,19 +211,6 @@ export async function POST(req: Request) {
       { error: 'No se pudo entrar al aula', details: error instanceof Error ? error.message : String(error) },
       { status: 500 }
     )
-  }
-}
-
-/**
- * K5: lo de las invitaciones es una ayuda para entrar, no una condición. Si
- * falla (o falta la migración que lo sostiene), se entra como siempre.
- */
-async function pendientesSinRomper(classroomId: number): Promise<InvitacionPendiente[]> {
-  try {
-    return await pendientesDelGrupo(classroomId)
-  } catch (error) {
-    captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'pendientes' })
-    return []
   }
 }
 

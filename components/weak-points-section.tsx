@@ -279,6 +279,8 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
         <QuizModeDialog
           open={Boolean(practiceModalSubjectId)}
           onOpenChange={(open) => setPracticeModalSubjectId(open ? practiceModalSubjectId : null)}
+          rol="alumno"
+          showQuestionCountSelector={false}
           onSelectMode={(mode) => {
             const points = groupedWeakPoints[practiceModalSubjectId] || []
             handlePractice(practiceModalSubjectId, points, mode)
@@ -290,7 +292,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
           }}
           isLoading={Boolean(loadingSubjectId)}
           title="Practicar temas a reforzar"
-          description="Elegí el tipo de examen para generar preguntas sobre los temas que necesitás reforzar."
+          description="Elegí sobre qué querés que sean las preguntas."
         />
       )}
     </section>

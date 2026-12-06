@@ -162,7 +162,7 @@ export function FichaPedagogica({
         </div>
       </Seccion>
 
-      <Seccion titulo={T.secciones.rinde}>
+      <Seccion titulo={sinFechaDeExamen ? T.secciones.rindeSinPreparacion : T.secciones.rinde}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor={`${id}-materia`} className={ETIQUETA}>
@@ -190,6 +190,7 @@ export function FichaPedagogica({
                 </option>
               ))}
             </select>
+            {sinFechaDeExamen && <p className="nota mt-2 text-texto-suave">{T.cuesta.materiaAyuda}</p>}
           </div>
           {!sinFechaDeExamen && (
             <div>

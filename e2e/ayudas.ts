@@ -47,6 +47,53 @@ export async function simularGeneracion(page: Page) {
   })
 }
 
+/** Los modos de práctica del diálogo de generar (radio «Enfoque del cuestionario»). */
+export const MODO_PRACTICO = /^(Ejercicios|Examen práctico|Práctico:)/
+
+/**
+ * AM4: en el diálogo de generar se elige el modo (radio) y la cantidad, y recién
+ * el botón «Generar N preguntas …» genera. Con el diálogo abierto (después de
+ * «Generar cuestionario»), deja al docente en «Revisá tu cuestionario» (AM5).
+ */
+export async function elegirYGenerar(page: Page, cantidad: number, modo: RegExp = MODO_PRACTICO) {
+  await page.getByRole('radio', { name: modo }).first().click()
+  await page.getByRole('spinbutton', { name: 'Cantidad de preguntas' }).fill(String(cantidad))
+  await page.getByRole('button', { name: /^Generar \d+ preguntas?/ }).click()
+}
+
+/**
+ * AM5: con la revisión abierta, «Listo: guardar» y la acción de después
+ * («Asignar a un grupo», «Compartir» o «Probarlo yo»).
+ */
+export async function guardarYSeguir(page: Page, despues: 'Asignar a un grupo' | 'Compartir' | 'Probarlo yo') {
+  await expect(page.getByRole('heading', { name: /^Revisá tu cuestionario/ })).toBeVisible({ timeout: 120_000 })
+  const guardar = page.getByRole('button', { name: 'Listo: guardar' })
+  await expect(guardar).toBeEnabled({ timeout: 120_000 })
+  await guardar.click()
+  await page.getByRole('button', { name: despues, exact: true }).click({ timeout: 60_000 })
+}
+
+const creadosPorPagina = new WeakMap<Page, number[]>()
+
+/**
+ * AM5: generar crea un borrador (y «Listo: guardar» lo deja listo) en la cuenta del docente.
+ * Con esto el spec anota los ids que se crean; `borrarCuestionarios` (en un `afterEach`) los borra.
+ */
+export function vigilarCuestionarios(page: Page) {
+  const ids: number[] = []
+  creadosPorPagina.set(page, ids)
+  page.on('response', async (respuesta) => {
+    if (respuesta.url().endsWith('/api/teacher/quizzes') && respuesta.request().method() === 'POST') {
+      const cuerpo = (await respuesta.json().catch(() => null)) as { quiz?: { id?: number } } | null
+      if (cuerpo?.quiz?.id) ids.push(cuerpo.quiz.id)
+    }
+  })
+}
+
+export async function borrarCuestionarios(page: Page) {
+  for (const id of creadosPorPagina.get(page) ?? []) await page.request.delete(`/api/teacher/quizzes/${id}`).catch(() => {})
+}
+
 /** Las preguntas que devuelve la IA simulada. */
 export function preguntasSimuladas(cantidad = 3) {
   return Array.from({ length: cantidad }, (_, i) => ({
@@ -68,6 +115,8 @@ export function preguntasSimuladas(cantidad = 3) {
 export async function responderUna(page: Page) {
   const opciones = page.getByRole('radio')
   const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
+  // Se espera a que la pregunta dibuje sus opciones o su campo (un isVisible instantáneo perdía la carrera al cambiar de pregunta).
+  await opciones.first().or(campo).first().waitFor({ state: 'visible', timeout: 20_000 })
   if (await opciones.first().isVisible().catch(() => false)) {
     await opciones.first().click()
   } else {
@@ -126,4 +175,19 @@ export async function capturarSinRecargar(page: Page, carpeta: string, nombre: s
   }
   await page.evaluate(() => delete document.documentElement.dataset.theme)
   await page.setViewportSize({ width: 1280, height: 800 })
+}
+
+/**
+ * AN3: en el inicio del docente «Tus primeros pasos» llega plegada (un botón con el conteo, «aria-expanded»).
+ * Los pasos —y «Probar con una materia de ejemplo»— están adentro: se despliega si hace falta. Si la lista
+ * ya no corresponde (los cinco hechos) no hay botón y no hace nada.
+ */
+export async function desplegarPrimerosPasos(page: Page) {
+  const boton = page.getByRole('button', { name: /Tus primeros pasos/ })
+  try {
+    await boton.waitFor({ state: 'visible', timeout: 20_000 })
+  } catch {
+    return
+  }
+  if ((await boton.getAttribute('aria-expanded')) === 'false') await boton.click()
 }

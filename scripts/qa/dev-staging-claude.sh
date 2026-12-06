@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Dev server de staging con todos los usos fijados a Claude Haiku (sin Gemini, ni de respaldo).
+# Uso: bash scripts/qa/dev-staging-claude.sh   (loop del 5/12: el defecto del código es Gemini, con tope USD 0)
+H=anthropic/claude-haiku-5-5
+for u in GENERAR_CUESTIONARIO CORREGIR EXPLICAR_ERROR REVANCHA PISTA LEER_PROGRAMA EXTRAER_PROGRAMA GUIA_PROGRAMA ENSAYO RUBRICA_ENSAYO CORREGIR_TIPOS DIVIDIR_PARRAFO AYUDA; do export MAESTRIA_MODELO_$u=$H; done
+export MAESTRIA_MODELO_EVALUAR_CALIDAD=anthropic/claude-opus-5
+for u in GENERAR_CUESTIONARIO CORREGIR EXPLICAR_ERROR REVANCHA PISTA ENSAYO AYUDA; do export MAESTRIA_ESFUERZO_$u=bajo; done
+for u in LEER_PROGRAMA EXTRAER_PROGRAMA GUIA_PROGRAMA RUBRICA_ENSAYO CORREGIR_TIPOS DIVIDIR_PARRAFO; do export MAESTRIA_ESFUERZO_$u=ninguno; done
+export MAESTRIA_MODELO_RESPALDO=ninguno
+cd "$(dirname "$0")/../.." && exec node scripts/dev-staging.mjs

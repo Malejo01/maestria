@@ -12,6 +12,7 @@ import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { REPORTAR, ERRORES } from '@/lib/textos'
+import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
 import { textoDelError } from '@/lib/mensaje-de-error'
 
 /**
@@ -90,6 +91,49 @@ export function FeedbackButton() {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
   const open = context !== null
+
+  // AM6: la primera vez entra como píldora con texto y a los ~3 s se achica a
+  // círculo. Arranca en false (el servidor y el primer render no la muestran) y
+  // se decide al montar, leyendo el almacenamiento del navegador.
+  const [pildora, setPildora] = useState(false)
+  // Hover o foco de teclado: despliegan el texto sobre el círculo.
+  const [sobre, setSobre] = useState(false)
+
+  // El ref sobrevive al doble montaje de StrictMode: sin él, la segunda pasada
+  // ya vería «visto» y la píldora quedaría sin su temporizador.
+  const primeraVez = useRef<boolean | null>(null)
+  const reducidoAlMontar = useRef(false)
+  reducidoAlMontar.current = Boolean(reduceMotion)
+
+  useEffect(() => {
+    if (primeraVez.current === null) {
+      primeraVez.current = esPrimeraVez()
+      if (primeraVez.current) marcarComoVisto()
+    }
+    if (!primeraVez.current) return
+    setPildora(true)
+    // Con movimiento reducido no hay animación, pero la píldora no se queda
+    // para siempre tapando la pantalla: pasa al círculo (sin transición) a los
+    // 6 s o al primer toque, tecla o scroll.
+    if (reducidoAlMontar.current) {
+      const achicar = () => setPildora(false)
+      const id = window.setTimeout(achicar, MS_DE_LA_PILDORA_REDUCIDA)
+      const eventos = ['pointerdown', 'keydown', 'scroll'] as const
+      for (const e of eventos) window.addEventListener(e, achicar, { once: true, passive: true, capture: true })
+      return () => {
+        window.clearTimeout(id)
+        for (const e of eventos) window.removeEventListener(e, achicar, { capture: true })
+      }
+    }
+    const id = window.setTimeout(() => setPildora(false), MS_DE_LA_PILDORA)
+    return () => window.clearTimeout(id)
+    // Solo el montaje: `useReducedMotion()` pasa de null a true un instante
+    // después, y eso no tiene que reiniciar los 3 s.
+  }, [])
+
+  // Con el formulario abierto el botón es «cerrar» y no muestra texto: así el
+  // nombre accesible siempre contiene lo que se ve (WCAG 2.5.3).
+  const verTexto = (pildora || sobre) && !open
   // El cuestionario y la pantalla de resultados tienen una barra de acciones
   // fija abajo. En resultados no se medía, y el botón quedaba encima de
   // "Tomar revancha".
@@ -158,6 +202,15 @@ export function FeedbackButton() {
         : {}),
     })
   }
+
+  // AN5: «¿Cómo hago…?» abre este formulario cuando no supo qué responder.
+  const abrirRef = useRef(openWithContext)
+  abrirRef.current = openWithContext
+  useEffect(() => {
+    const alPedir = () => abrirRef.current()
+    window.addEventListener(EVENTO_ABRIR_REPORTE, alPedir)
+    return () => window.removeEventListener(EVENTO_ABRIR_REPORTE, alPedir)
+  }, [])
 
   // Escape cierra el panel. Se registra sólo mientras está abierto para no
   // competir con el Escape de los diálogos de Radix, que son modales.
@@ -238,8 +291,8 @@ export function FeedbackButton() {
         'fixed right-4 sm:right-6 z-[45] flex flex-col items-end gap-3 print:hidden',
         // Los guiones bajos son espacios: dentro de calc(), el `+` necesita
         // espacio a los lados o el valor entero es inválido.
-        '[--feedback-bottom:calc(0.5rem_+_var(--alto-barra-inferior,0px)_+_env(safe-area-inset-bottom))]',
-        'sm:[--feedback-bottom:calc(1.5rem_+_env(safe-area-inset-bottom))]',
+        '[--feedback-bottom:calc(0.5rem_+_var(--alto-barra-inferior,0px)_+_env(safe-area-inset-bottom)_+_var(--alto-barra-de-accion,0px))]',
+        'sm:[--feedback-bottom:calc(1.5rem_+_env(safe-area-inset-bottom)_+_var(--alto-barra-de-accion,0px))]',
         // env(safe-area-inset-bottom) es 0px en un monitor y ~34px en un
         // teléfono con barra de gestos: sin esto el botón queda debajo de la
         // barrita de "home" en iPhone y en los Android de gestos.
@@ -272,7 +325,7 @@ export function FeedbackButton() {
               <button
                 type="button"
                 onClick={close}
-                aria-label="Cerrar el formulario de reporte"
+                aria-label={REPORTAR.cerrar}
                 className="shrink-0 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
               >
                 <X className="h-4 w-4" />
@@ -344,42 +397,50 @@ export function FeedbackButton() {
       <motion.button
         ref={triggerRef}
         type="button"
+        layout={!reduceMotion}
+        transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 34 }}
         whileTap={reduceMotion ? undefined : { scale: 0.94 }}
         onClick={() => (open ? close() : openWithContext())}
+        // Solo puntero que no sea táctil y foco de teclado: tras un toque en el
+        // celular o tras cerrar el formulario con el mouse no queda desplegado.
+        onPointerEnter={(e) => {
+          if (e.pointerType !== 'touch') setSobre(true)
+        }}
+        onPointerLeave={() => setSobre(false)}
+        onFocus={(e) => {
+          let porTeclado = false
+          try {
+            porTeclado = e.currentTarget.matches(':focus-visible')
+          } catch {
+            porTeclado = false
+          }
+          if (porTeclado) setSobre(true)
+        }}
+        onBlur={() => setSobre(false)}
+        style={{ borderRadius: 9999 }}
+        data-recorrido="reportar"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={open ? 'Cerrar el formulario de reporte' : 'Reportar un problema'}
+        aria-label={open ? REPORTAR.cerrar : verTexto ? undefined : REPORTAR.abrir}
         className={cn(
-          // px-3.5 no es arbitrario: 14 + 20 (ícono) + 14 = 48 = h-12, así que
-          // colapsado el botón es un círculo exacto y no un óvalo.
-          // En el celular, de 44 px (el mínimo táctil) y más pegado a la barra: tapa menos texto. Desde sm, el de siempre.
-          'group flex h-11 items-center rounded-full border border-border/60 bg-card px-3 text-sm font-semibold text-foreground transition-colors hover:bg-secondary sm:h-12 sm:px-3.5',
+          // Colapsado es un círculo exacto: h-11/w-11 en el celular (44 px, el
+          // mínimo táctil) y h-12/w-12 desde sm. Con texto, crece a lo ancho.
+          'flex h-11 min-w-11 items-center justify-center rounded-full border border-border/60 bg-card text-sm font-semibold text-foreground transition-colors hover:bg-secondary sm:h-12 sm:min-w-12',
+          verTexto ? 'px-3.5' : 'px-0',
           open && 'bg-secondary'
         )}
       >
         <MessageSquareWarning className="h-5 w-5 shrink-0 text-primary" />
-        {/* El texto vive colapsado y se despliega en hover o foco de teclado.
-            Es un botón global que flota sobre todas las vistas: en reposo tiene
-            que ocupar lo mínimo y no aparecer en cada captura de pantalla del
-            producto. El margen se anima junto con el ancho porque un `gap` del
-            flex se aplicaría igual con el span en max-w-0 y dejaría al círculo
-            8px descentrado.
-
-            No hace falta que lo lea un lector de pantalla: el nombre accesible
-            sale del aria-label del botón, que ya dice lo mismo y no depende de
-            si está desplegado. */}
-        <span
-          aria-hidden="true"
-          className={cn(
-            'ml-0 max-w-0 overflow-hidden whitespace-nowrap opacity-0',
-            'transition-[max-width,opacity,margin] duration-200 ease-out motion-reduce:transition-none',
-            'group-hover:ml-2 group-hover:max-w-[10rem] group-hover:opacity-100',
-            'group-focus-visible:ml-2 group-focus-visible:max-w-[10rem] group-focus-visible:opacity-100',
-            open && 'ml-2 max-w-[10rem] opacity-100'
-          )}
-        >
-          Reportar problema
-        </span>
+        {/* El texto no se lee aparte: el nombre accesible sale del aria-label,
+            que dice lo mismo aunque el texto no esté desplegado. */}
+        {verTexto && (
+          <motion.span
+            layout={reduceMotion ? false : 'position'}
+            className="ml-2 whitespace-nowrap"
+          >
+            {pildora ? REPORTAR.pildora : REPORTAR.etiqueta}
+          </motion.span>
+        )}
       </motion.button>
     </div>
   )

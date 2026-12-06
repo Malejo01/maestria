@@ -1,10 +1,12 @@
 'use client'
-import { TeacherQuizReview } from '@/components/teacher-quiz-review'
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { REVISA_Y_APROBA, contar, TIPOS_PEDIDOS, ERRORES } from '@/lib/textos'
+import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
+import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
+import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
+import { contar, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO } from '@/lib/textos'
 import { inferirArea } from '@/lib/inferir-area'
 import { sinPrefijoDeUnidad } from '@/lib/nombre-de-unidad'
 import { useRef, useState } from 'react'
+import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { parametrosDeLaPractica } from '@/lib/practica-del-grupo'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -15,16 +17,16 @@ import type { Subject, Topic } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
 import { QuizModeDialog } from './quiz-mode-dialog'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
-import { QuizActionDialog } from './quiz-action-dialog'
 import { ShareQuizDialog } from './share-quiz-dialog'
 import { exportarParaMoodle, type FormatoMoodle } from '@/lib/moodle-xml'
-import type { ProgramUnit, Question, QuestionType, QuizActionMode, SubjectColorName, SubjectIconName, TeacherQuiz } from '@/lib/types'
+import type { ProgramUnit, Question, QuestionType, SubjectColorName, SubjectIconName, TeacherQuiz } from '@/lib/types'
 import { DEFAULT_QUESTION_TYPES } from '@/lib/question-types'
 import { useToast } from '@/hooks/use-toast'
 import { avisosVigentes, frasesDeAvisos, leerAvisos, repartirEntreMitades, type AvisoDeTipo } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
-import { cuantasGenerar, sumarDelBanco, type PreguntaDelBanco } from '@/lib/banco'
+import { copiaParaTarea } from '@/lib/banco-guardadas'
+import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -81,28 +83,29 @@ const colorConfig = {
 }
 
 export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
-  const { selectedTopics, toggleTopic, setActiveView, startQuiz, getUsedQuestionIds, addTeacherQuiz, setTeacherSection, userProfile, currentQuiz } = useAppStore()
+  const { selectedTopics, toggleTopic, setActiveView, startQuiz, getUsedQuestionIds, addTeacherQuiz, updateTeacherQuiz, userProfile, currentQuiz } = useAppStore()
   const [isLoading, setIsLoading] = useState(false)
   const [showModeDialog, setShowModeDialog] = useState(false)
-  const [showActionDialog, setShowActionDialog] = useState(false)
   const [showShareDialog, setShowShareDialog] = useState(false)
-  const [selectedMode, setSelectedMode] = useState<'teorico' | 'practico' | 'mixto' | null>(null)
-  const [selectedQuestionCount, setSelectedQuestionCount] = useState<number | null>(null)
+  /** AM5: la pantalla de revisión del docente (generar y revisar, antes de guardar). */
+  const [revision, setRevision] = useState<{ cuerpo: Record<string, unknown> | null; base: Record<string, unknown>; delBanco: Question[]; mode: 'teorico' | 'practico' | 'mixto' } | null>(null)
   const [questionCountValue, setQuestionCountValue] = useState<string>(String(DEFAULT_QUESTION_COUNT))
   const [selectedQuestionTypes, setSelectedQuestionTypes] = useState<QuestionType[]>(DEFAULT_QUESTION_TYPES)
   // O3: en un grupo, los tipos se mandan sólo si el alumno tocó el selector.
   const [tocoLosTipos, setTocoLosTipos] = useState(false)
   const [pendingSharedQuiz, setPendingSharedQuiz] = useState<TeacherQuiz | null>(null)
-  /** AC2: la tarea que salió de «Compartir», en «Revisá y aprobá» antes de mandarse. */
-  const [revisandoParaMandar, setRevisandoParaMandar] = useState<TeacherQuiz | null>(null)
   const [isExportingMoodle, setIsExportingMoodle] = useState(false)
   const [expandedUnits, setExpandedUnits] = useState<Record<string, boolean>>({})
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
   const { toast } = useToast()
+  // AM5: la generación en vivo del docente. Se pide en la acción del usuario (empezarRevision), no en un efecto.
+  const vivo = useGenerarEnVivo()
   // Un 402 del plan (vencido o tope del gratis) abre la pantalla de límite en
   // vez del aviso genérico de "no se pudo generar". El ref es para saberlo en
   // el mismo turno, sin esperar el render.
   const [bloqueoPlan, setBloqueoPlan] = useState<CuerpoDeBloqueo | null>(null)
+  // AM7c: la barra fija de «Generar» publica su alto para que el círculo de «Algo no anduvo» suba y no la tape.
+  const refDeLaBarra = useBarraDeAccion()
   const bloqueoRef = useRef<CuerpoDeBloqueo | null>(null)
   const avisosDeTiposRef = useRef<AvisoDeTipo[]>([])
   // W1: las preguntas elegidas del banco para la tarea que se está armando.
@@ -316,67 +319,6 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
     return merged.length === questionCount ? merged : null
   }
 
-  const saveTeacherQuiz = async ({
-    mode,
-    questions,
-    status,
-  }: {
-    mode: 'teorico' | 'practico' | 'mixto'
-    questions: Question[]
-    status: 'saved' | 'pending_share'
-  }): Promise<TeacherQuiz> => {
-    const teacherProgramId = await resolveTeacherProgramId()
-
-    const response = await fetch('/api/teacher/quizzes', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        teacherProgramId,
-        title: `${subject.name} - ${mode === 'teorico' ? 'Teoría' : mode === 'practico' ? 'Ejercicios' : 'Teoría y ejercicios'} - ${new Date().toLocaleDateString('es-AR')}`,
-        subjectName: subject.name,
-        mode,
-        status,
-        selectedTopics,
-        questionCount: questions.length,
-        questions,
-        pedagogyContext,
-      })
-    })
-
-    const data = await response.json()
-    if (!response.ok) {
-      const details = data?.details ? ` (${data.details})` : ''
-      throw new Error(`${data?.error || 'No se pudo guardar el cuestionario'}${details}`)
-    }
-
-    const mappedQuiz: TeacherQuiz = {
-      id: data.quiz.id,
-      userId: data.quiz.user_id,
-      teacherProgramId: data.quiz.teacher_program_id,
-      title: data.quiz.title,
-      subjectName: data.quiz.subject_name,
-      mode: data.quiz.mode,
-      status: data.quiz.status,
-      selectedTopics: data.quiz.selected_topics,
-      questionCount: data.quiz.question_count,
-      questions: data.quiz.questions,
-      pedagogyContext: data.quiz.pedagogy_context || undefined,
-      createdAt: data.quiz.created_at,
-      updatedAt: data.quiz.updated_at,
-    }
-
-    addTeacherQuiz(mappedQuiz)
-
-    toast({
-      title: 'Cuestionario creado',
-      description: status === 'saved'
-        ? 'Lo vas a ver debajo de esta materia, en Guardados.'
-        : 'Quedó marcado como pendiente para compartir.',
-    })
-
-    return mappedQuiz
-  }
-
   const handleStartQuiz = async (mode: 'teorico' | 'practico' | 'mixto') => {
     if (!isQuestionCountValid) {
       toast({
@@ -386,59 +328,84 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       return
     }
 
-    setSelectedMode(mode)
-    setSelectedQuestionCount(parsedQuestionCount)
     setShowModeDialog(false)
 
-    if (userProfile?.role !== 'DOCENTE') {
-      await handleActionSelection('realizar', mode, parsedQuestionCount)
+    if (userProfile?.role === 'DOCENTE') {
+      empezarRevision(mode, parsedQuestionCount)
       return
     }
-
-    setShowActionDialog(true)
+    await realizarAhora(mode, parsedQuestionCount)
   }
 
-  const handleActionSelection = async (
-    action: QuizActionMode,
-    forcedMode?: 'teorico' | 'practico' | 'mixto',
-    forcedQuestionCount?: number
-  ) => {
-    const effectiveMode = forcedMode || selectedMode
-    const effectiveQuestionCount = forcedQuestionCount || selectedQuestionCount
-    if (!effectiveMode || !effectiveQuestionCount) return
-    const useLoadingScreen = userProfile?.role !== 'DOCENTE' || action === 'guardar'
+  /**
+   * AM5 · El docente no «realiza» ni «guarda» de entrada: se abre la pantalla de
+   * revisión y las preguntas aparecen a medida que llegan (hook de AM1).
+   */
+  const empezarRevision = (mode: 'teorico' | 'practico' | 'mixto', questionCount: number) => {
+    if (selectedTopics.length === 0) {
+      toast({ title: REVISAR_CUESTIONARIO.sinTemas })
+      return
+    }
+    bloqueoRef.current = null
+    // W1: las elegidas del banco van tal cual; la IA completa las que faltan.
+    // AP3: cada pregunta se lleva su propia copia: editar la guardada después no cambia esta tarea.
+    const delBanco = [...bancoElegidas.values()].map((p) => copiaParaTarea(p.pregunta)).slice(0, questionCount) as unknown as Question[]
+    delBancoRef.current = delBanco as unknown as Record<string, unknown>[]
+    const faltan = cuantasGenerar(questionCount, delBanco.length)
+    const base = cuerpoDeGeneracion(datosDelPedido(mode, 1))
+    const cuerpo = faltan === 0 ? null : { ...base, questionCount: faltan }
+    setRevision({ cuerpo, base, delBanco, mode })
+    if (cuerpo) {
+      void vivo.generar(cuerpo)
+      // W1: las del banco van tal cual, una sola vez (generar() ya dejó el estado en blanco).
+      for (const pregunta of delBanco) vivo.agregar(pregunta)
+    }
+  }
 
+  const datosDelPedido = (mode: 'teorico' | 'practico' | 'mixto', questionCount: number) => {
+    // O3: en un grupo, nivel, año y carrera salen del programa del grupo.
+    const practica = parametrosDeLaPractica({
+      classroomId,
+      programa: { nivel: subject.nivel, grado: subject.grado, carrera: subject.pedagogyProfile?.degree },
+      config: currentQuiz?.config,
+      perfil: userProfile,
+      tipos: selectedQuestionTypes,
+      tocoLosTipos,
+    })
+    return {
+      subject: subject.name,
+      subjectSource: subject.source || 'core',
+      subjectUnits: subject.units || [],
+      nivel: practica.nivel,
+      grado: practica.grado,
+      carrera: practica.carrera,
+      difficulty: currentQuiz?.config?.difficulty || 'intermedio',
+      topics: selectedTopics,
+      mode,
+      questionCount,
+      questionTypes: practica.questionTypes,
+      delBanco: delBancoRef.current,
+      pedagogyContext,
+      previousQuestionIds: getUsedQuestionIds(),
+      teacherProgramId: subject.source === 'teacher' && subject.programId ? subject.programId : undefined,
+      classroomId,
+    }
+  }
+
+  /** El alumno (y la práctica del grupo) siguen con el camino de siempre: JSON, una pantalla de carga y a resolver. */
+  const realizarAhora = async (mode: 'teorico' | 'practico' | 'mixto', questionCount: number) => {
     setIsLoading(true)
-    setShowActionDialog(false)
     bloqueoRef.current = null
     avisosDeTiposRef.current = []
-    if (useLoadingScreen) {
-      setActiveView('loading')
-    }
+    setActiveView('loading')
 
     try {
-      // W1: las elegidas del banco van tal cual; la IA completa las que faltan.
-      const delBanco = [...bancoElegidas.values()].map((p) => p.pregunta).slice(0, effectiveQuestionCount)
-      delBancoRef.current = delBanco
-      const faltan = cuantasGenerar(effectiveQuestionCount, delBanco.length)
-      const generadas = faltan === 0
-        ? []
-        : effectiveMode === 'mixto'
-          ? await generateMixedQuestions(faltan)
-          : await generateQuestionsByMode(effectiveMode, faltan)
-      const generatedQuestions =
-        generadas === null || (faltan > 0 && generadas.length === 0)
-          ? null
-          : delBanco.length > 0
-            ? (sumarDelBanco(delBanco, generadas) as unknown as Question[])
-            : generadas
+      const generatedQuestions = mode === 'mixto' ? await generateMixedQuestions(questionCount) : await generateQuestionsByMode(mode, questionCount)
       if (!generatedQuestions || generatedQuestions.length === 0) {
         if (!bloqueoRef.current) {
           toast({ title: 'No se pudo generar el cuestionario', description: 'Intentá de nuevo.' })
         }
-        if (useLoadingScreen) {
-          setActiveView('dashboard')
-        }
+        setActiveView('dashboard')
         return
       }
 
@@ -446,51 +413,27 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       const frases = frasesDeAvisos(avisosVigentes(avisosDeTiposRef.current, generatedQuestions), (t) => ETIQUETA_DE_TIPO[t], TIPOS_PEDIDOS)
       if (frases.length > 0) toast({ title: TIPOS_PEDIDOS.titulo, description: frases.join(' ') })
 
-      if (action === 'realizar') {
-        startQuiz(
-          {
-            subject: subject.id,
-            subjectName: subject.name,
-            topics: selectedTopics,
-            mode: effectiveMode,
-            questionCount: generatedQuestions.length,
-            questionTypes: selectedQuestionTypes,
-            pedagogyContext,
-            classroomId,
-          },
-          generatedQuestions
-        )
-        return
-      }
-
-      const status = action === 'guardar' ? 'saved' : 'pending_share'
-      const savedQuiz = await saveTeacherQuiz({ mode: effectiveMode, questions: generatedQuestions, status })
-
-      if (action === 'guardar') {
-        setTeacherSection('cuestionarios')
-      }
-
-      if (action === 'compartir') {
-        // AC2: «Compartir» pasa siempre por «Revisá y aprobá»; el diálogo de
-        // mandar se abre recién con «Aprobar todas y mandar».
-        setRevisandoParaMandar(savedQuiz)
-      }
-
-      if (useLoadingScreen) {
-        setActiveView('dashboard')
-      }
+      startQuiz(
+        {
+          subject: subject.id,
+          subjectName: subject.name,
+          topics: selectedTopics,
+          mode,
+          questionCount: generatedQuestions.length,
+          questionTypes: selectedQuestionTypes,
+          pedagogyContext,
+          classroomId,
+        },
+        generatedQuestions
+      )
     } catch (error) {
       toast({
         title: ERRORES.armarCuestionario.titulo,
         description: textoDelError(error, ERRORES.armarCuestionario.detalle),
       })
-      if (useLoadingScreen) {
-        setActiveView('dashboard')
-      }
+      setActiveView('dashboard')
     } finally {
       setIsLoading(false)
-      setSelectedMode(null)
-      setSelectedQuestionCount(null)
     }
   }
 
@@ -524,6 +467,73 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       if (allSelected && isSelected) toggleTopic(topic.id, topic.name)
       if (!allSelected && !isSelected) toggleTopic(topic.id, topic.name)
     })
+  }
+
+  const dialogosDelDocente = userProfile?.role === 'DOCENTE' && (
+    <>
+      <DialogoDeLimite bloqueo={bloqueoPlan} onCerrar={() => setBloqueoPlan(null)} />
+      <ShareQuizDialog
+        open={showShareDialog}
+        onOpenChange={setShowShareDialog}
+        onExportMoodle={handleExportPendingShare}
+        isExporting={isExportingMoodle}
+        quiz={pendingSharedQuiz}
+      />
+    </>
+  )
+
+  const mandar = (quiz: TeacherQuiz) => {
+    setPendingSharedQuiz(quiz)
+    setShowShareDialog(true)
+  }
+
+  // AM5: con la revisión abierta, ocupa la pantalla; el cuestionario ya está guardado como borrador.
+  if (revision) {
+    return (
+      <>
+        <RevisionEnVivo
+          vivo={vivo}
+          fuente={{
+            tipo: 'generar',
+            cuerpo: revision.cuerpo,
+            delBanco: revision.delBanco,
+            materia: subject.name,
+            mode: revision.mode,
+            topics: selectedTopics,
+            pedagogyContext,
+          }}
+          resolverMateria={resolveTeacherProgramId}
+          cuerpoParaAgregar={revision.base}
+          alCerrar={() => setRevision(null)}
+          alCrearBorrador={(quiz) => addTeacherQuiz(quiz)}
+          alCambiar={(quiz) => updateTeacherQuiz(quiz.id, quiz)}
+          alGuardar={(quiz) => updateTeacherQuiz(quiz.id, { ...quiz, borrador: false })}
+          alBloquear={(bloqueo) => {
+            bloqueoRef.current = bloqueo
+            setBloqueoPlan(bloqueo)
+          }}
+          alAsignar={mandar}
+          alCompartir={mandar}
+          alProbar={(quiz) =>
+            startQuiz(
+              {
+                subject: subject.id,
+                subjectName: subject.name,
+                topics: quiz.selectedTopics,
+                mode: quiz.mode,
+                questionCount: quiz.questions.length,
+                questionTypes: selectedQuestionTypes,
+                pedagogyContext,
+                classroomId,
+                teacherQuizId: quiz.id,
+              },
+              quiz.questions,
+            )
+          }
+        />
+        {dialogosDelDocente}
+      </>
+    )
   }
 
   return (
@@ -733,7 +743,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       {/* Floating Sticky Generar Cuestionario Bar. O13: en el celular va ENCIMA
           de la barra inferior de navegación (que lo tapaba entero): se corre lo
           que mide esa barra, la misma variable que usa el botón de reportar. */}
-      <div className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-background/80 border-t-2 border-border/80 z-30 transition-all md:bottom-0">
+      <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-background/80 border-t-2 border-border/80 z-30 transition-all md:bottom-0">
         <div className="max-w-4xl mx-auto space-y-2">
           {/* W1: sumar preguntas del banco (sólo el docente, con su materia). */}
           {userProfile?.role === 'DOCENTE' && subject.source === 'teacher' && subject.programId && selectedTopics.length > 0 && (
@@ -746,6 +756,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
           )}
           <Button
             onClick={() => setShowModeDialog(true)}
+            data-recorrido="cuestionario"
             disabled={isLoading || selectedTopics.length === 0}
             className={cn(
               'w-full h-16 text-lg font-bold gap-3 rounded-2xl transition-all duration-300',
@@ -772,10 +783,11 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         open={showModeDialog}
         onOpenChange={setShowModeDialog}
         onSelectMode={handleStartQuiz}
+        rol={userProfile?.role === 'DOCENTE' ? 'docente' : 'alumno'}
         area={areaDeLaMateria}
         isLoading={isLoading}
-        title="Empezar cuestionario"
-        description="Elegí la cantidad de preguntas y el tipo de cuestionario."
+        title="Generar cuestionario"
+        description="Elegí cuántas preguntas querés y sobre qué."
         questionCountValue={questionCountValue}
         onQuestionCountValueChange={setQuestionCountValue}
         onDecreaseQuestionCount={() => adjustQuestionCount(-1)}
@@ -792,41 +804,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         }}
       />
 
-      {userProfile?.role === 'DOCENTE' && (
-        <>
-          <DialogoDeLimite bloqueo={bloqueoPlan} onCerrar={() => setBloqueoPlan(null)} />
-          <QuizActionDialog
-            open={showActionDialog}
-            onOpenChange={setShowActionDialog}
-            onSelectAction={handleActionSelection}
-            isLoading={isLoading}
-          />
-          <Dialog open={revisandoParaMandar !== null} onOpenChange={(abierto) => !abierto && setRevisandoParaMandar(null)}>
-            <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-lg border-borde sm:max-w-3xl" data-revision-al-compartir>
-              <DialogTitle className="sr-only">{REVISA_Y_APROBA.titulo}</DialogTitle>
-              {revisandoParaMandar && (
-                <TeacherQuizReview
-                  quiz={revisandoParaMandar}
-                  onClose={() => setRevisandoParaMandar(null)}
-                  onSaved={(guardado) => setRevisandoParaMandar(guardado)}
-                  onAprobarYMandar={(aprobado) => {
-                    setRevisandoParaMandar(null)
-                    setPendingSharedQuiz(aprobado)
-                    setShowShareDialog(true)
-                  }}
-                />
-              )}
-            </DialogContent>
-          </Dialog>
-          <ShareQuizDialog
-            open={showShareDialog}
-            onOpenChange={setShowShareDialog}
-            onExportMoodle={handleExportPendingShare}
-            isExporting={isExportingMoodle}
-            quiz={pendingSharedQuiz}
-          />
-        </>
-      )}
+      {dialogosDelDocente}
     </div>
   )
 }
