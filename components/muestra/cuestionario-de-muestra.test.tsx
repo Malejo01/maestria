@@ -25,11 +25,13 @@ describe('CuestionarioDeMuestra', () => {
     const comprobar = screen.getByRole('button', { name: T.comprobar }) as HTMLButtonElement
     expect(comprobar.disabled).toBe(true)
 
-    await usuario.click(screen.getAllByRole('radio')[1])
+    const primera = PREGUNTAS_DE_MUESTRA.Primario[0]
+    if (primera.type !== 'multiple_choice') throw new Error('se esperaba opción múltiple')
+    await usuario.click(screen.getAllByRole('radio')[primera.correctAnswer])
     await usuario.click(screen.getByRole('button', { name: T.comprobar }))
 
     expect(screen.getByText(T.acerto)).toBeTruthy()
-    expect(screen.getByText(/6 × 4 = 24/)).toBeTruthy()
+    expect(screen.getByText(primera.explanation)).toBeTruthy()
     expect(pedido).not.toHaveBeenCalled()
   })
 
@@ -60,7 +62,9 @@ describe('CuestionarioDeMuestra', () => {
   it('al pasar a la pregunta siguiente el foco va al título', async () => {
     const usuario = userEvent.setup()
     render(<CuestionarioDeMuestra nivel="Primario" />)
-    await usuario.click(screen.getAllByRole('radio')[1])
+    const primera = PREGUNTAS_DE_MUESTRA.Primario[0]
+    if (primera.type !== 'multiple_choice') throw new Error('se esperaba opción múltiple')
+    await usuario.click(screen.getAllByRole('radio')[primera.correctAnswer])
     await usuario.click(screen.getByRole('button', { name: T.comprobar }))
     await usuario.click(screen.getByRole('button', { name: T.siguiente }))
     expect(document.activeElement?.tagName).toBe('H1')
@@ -72,11 +76,11 @@ describe('CuestionarioDeMuestra', () => {
     render(<CuestionarioDeMuestra nivel="Secundario" />)
     const q = PREGUNTAS_DE_MUESTRA.Secundario[0]
     if (q.type !== 'multiple_choice') throw new Error('se esperaba opción múltiple')
-    await usuario.click(screen.getAllByRole('radio')[0])
+    await usuario.click(screen.getAllByRole('radio')[q.correctAnswer === 0 ? 1 : 0])
     await usuario.click(screen.getByRole('button', { name: T.comprobar }))
     expect(screen.getByText(T.erro)).toBeTruthy()
     expect(screen.getByText(T.laRespuesta, { exact: false })).toBeTruthy()
-    expect(screen.getByText(/2x = 12/)).toBeTruthy()
+    expect(screen.getByText(q.explanation)).toBeTruthy()
   })
 })
 
