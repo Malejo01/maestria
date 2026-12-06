@@ -17,6 +17,25 @@ export const dynamic = 'force-dynamic'
  * own or in another teacher's aula — the roster gives access to this subject,
  * not to the student's whole account.
  */
+// AQ5: las columnas que cada consulta selecciona (antes, `Record<string, any>`).
+type FilaDeMiembro = { id: number; user_id: string; display_name: string; is_verified: boolean; joined_at: unknown }
+type FilaDeIntento = {
+  id: number
+  subject: string
+  mode: string
+  score: number | string | null
+  passed: boolean
+  total_questions: number
+  correct_answers: number
+  attempt_number: number | null
+  completed_at: unknown
+  assignment_id: number | null
+  es_practica_extra: boolean | null
+  assignment_title: string | null
+}
+type FilaDeTema = { topic_name: string; total: number; correct: number }
+type FilaDeConsejo = { id: number; topic_name: string; misconception_type: string; tip: string; resolved: boolean; created_at: unknown }
+
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string; userId: string }> }
@@ -45,7 +64,7 @@ export async function GET(
       FROM classroom_members
       WHERE classroom_id = ${classroomId} AND user_id = ${studentId} AND status = 'active'
       LIMIT 1
-    `) as Record<string, any>[]
+    `) as FilaDeMiembro[]
 
     if (memberRows.length === 0) {
       return NextResponse.json({ error: 'Ese alumno no está en esta aula' }, { status: 404 })
@@ -95,7 +114,7 @@ export async function GET(
       `,
     ])
 
-    const topics = (topicRows as Record<string, any>[])
+    const topics = (topicRows as FilaDeTema[])
       .map((row) => {
         const total = Number(row.total)
         const correct = Number(row.correct)
@@ -119,7 +138,7 @@ export async function GET(
         isVerified: Boolean(memberRows[0].is_verified),
         joinedAt: memberRows[0].joined_at,
       },
-      attempts: (attemptRows as Record<string, any>[]).map((row) => ({
+      attempts: (attemptRows as FilaDeIntento[]).map((row) => ({
         id: Number(row.id),
         subject: String(row.subject),
         mode: String(row.mode),
@@ -135,7 +154,7 @@ export async function GET(
         assignmentTitle: row.assignment_title ?? null,
       })),
       topics,
-      tips: (tipRows as Record<string, any>[]).map((row) => ({
+      tips: (tipRows as FilaDeConsejo[]).map((row) => ({
         id: Number(row.id),
         topicName: String(row.topic_name),
         misconceptionType: String(row.misconception_type),

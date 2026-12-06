@@ -13,8 +13,7 @@
  * Todo esto es puro.
  */
 import { aleatorioConSemilla, instanciarCalculada } from '@/lib/calculada'
-import { preguntaImpresa } from '@/lib/diagnostico-impreso'
-import { partesDelTexto } from '@/lib/tipos-moodle'
+import { armarEnPapel, barajarConSemilla } from '@/lib/pregunta-en-papel'
 import { limpiarGrafico, type Grafico } from '@/lib/grafico'
 
 export type Tema = 'A' | 'B'
@@ -39,19 +38,8 @@ export interface PreguntaDelExamen {
   grafico?: Grafico
 }
 
-/** Baraja con semilla (Fisher–Yates). */
-export function barajarConSemilla<T>(items: readonly T[], semilla: string): T[] {
-  const azar = aleatorioConSemilla(semilla)
-  const salida = [...items]
-  for (let i = salida.length - 1; i > 0; i--) {
-    const j = Math.floor(azar() * (i + 1))
-    ;[salida[i], salida[j]] = [salida[j], salida[i]]
-  }
-  return salida
-}
-
-const LETRAS = 'ABCDEFGHIJ'
-const letra = (i: number) => LETRAS[i] ?? String(i + 1)
+// AQ5: el baraje y el `switch` por tipo viven en `lib/pregunta-en-papel.ts` (los comparte con la tarea impresa).
+export { barajarConSemilla }
 
 /**
  * Una pregunta en la versión de un tema: las opciones barajadas (y la
@@ -86,58 +74,7 @@ function preguntaEnTemaSinGrafico(cruda: Record<string, unknown>, numero: number
     q = { ...q, options: orden.map((i) => (q.options as string[])[i]), correctAnswers: orden.flatMap((i, nuevo) => (correctas.has(i) ? [nuevo] : [])) }
   }
 
-  const enunciado = String(q.question ?? '')
-  const correctaDeJ7 = preguntaImpresa(q, numero - 1).correcta
-  switch (tipo) {
-    case 'multiple_choice':
-      return { numero, enunciado, papel: { forma: 'opciones', opciones: q.options as string[], varias: false }, correcta: correctaDeJ7 }
-    case 'multiple_response':
-      return { numero, enunciado, papel: { forma: 'opciones', opciones: q.options as string[], varias: true }, correcta: correctaDeJ7 }
-    case 'true_false':
-      return { numero, enunciado, papel: { forma: 'verdadero_falso' }, correcta: correctaDeJ7 }
-    case 'missing_word':
-      return {
-        numero,
-        enunciado: `${enunciado}\n${String(q.text ?? '').replace('[[1]]', '__________')}`,
-        papel: { forma: 'opciones', opciones: q.options as string[], varias: false },
-        correcta: `${letra(Number(q.correctAnswer))}. ${(q.options as string[])[Number(q.correctAnswer)] ?? ''}`,
-      }
-    case 'matching': {
-      const pares = (q.pairs as { left: string; right: string }[]) ?? []
-      const izquierda = barajarConSemilla(pares.map((p) => p.left), `${semilla}:izq`)
-      const derecha = barajarConSemilla([...pares.map((p) => p.right), ...((q.distractors as string[]) ?? [])], `${semilla}:der`)
-      const correcta = izquierda.map((l, i) => `${i + 1} → ${letra(derecha.indexOf(pares.find((p) => p.left === l)!.right))}`).join(' · ')
-      return { numero, enunciado, papel: { forma: 'unir', izquierda, derecha }, correcta }
-    }
-    case 'ordering': {
-      const items = (q.items as string[]) ?? []
-      let pasos = barajarConSemilla(items, `${semilla}:pasos`)
-      if (pasos.length > 1 && pasos.every((p, i) => p === items[i])) pasos = [...pasos.slice(1), pasos[0]]
-      const correcta = items.map((item) => letra(pasos.indexOf(item))).join(' → ')
-      return { numero, enunciado, papel: { forma: 'ordenar', pasos }, correcta }
-    }
-    case 'gapselect':
-    case 'ddwtos': {
-      const choices = (q.choices as string[]) ?? []
-      const huecos = partesDelTexto(String(q.text ?? '')).flatMap((p) => (p.tipo === 'hueco' ? [p.hueco] : []))
-      const texto = String(q.text ?? '').replace(/\[\[(\d+)\]\]/g, (_m, n) => `(${n}) __________`)
-      return {
-        numero,
-        enunciado,
-        papel: { forma: 'huecos', texto, banco: barajarConSemilla(choices, `${semilla}:banco`) },
-        correcta: huecos.map((n) => `(${n}) ${choices[n - 1] ?? ''}`).join(' · '),
-      }
-    }
-    case 'essay':
-      return {
-        numero,
-        enunciado,
-        papel: { forma: 'ensayo', criterios: ((q.rubrica as { criterio: string }[]) ?? []).map((c) => c.criterio) },
-        correcta: correctaDeJ7,
-      }
-    default:
-      return { numero, enunciado, papel: { forma: 'desarrollo' }, correcta: correctaDeJ7 }
-  }
+  return { numero, ...armarEnPapel(q, numero, semilla, { barajarIzquierda: true }) }
 }
 
 /** La versión de un tema: el orden de las preguntas barajado y cada una en su forma. */

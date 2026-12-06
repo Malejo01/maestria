@@ -110,7 +110,7 @@ function SeguimientoDeDiagnostico({
     <article className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <p className="nota font-semibold text-texto-suave">
-          {T.tipo[tipoDeDiagnostico(d.cuestionarios.map((c) => c.titulo))]} · {T.armado(fechaCorta(d.creadoEl), d.modo)}
+          {T.tipo[tipoDeDiagnostico(d.cuestionarios.map((c) => c.titulo), d.cuestionarios.map((c) => c.variante))]} · {T.armado(fechaCorta(d.creadoEl), d.modo)}
         </p>
         <span className="nota rounded-full border border-borde px-2 py-0.5 text-texto-suave">{T.estado[d.estado]}</span>
         {d.estado === 'abierto' && <CerrarDiagnostico diagnosticoId={d.id} alCerrar={alCambiar} />}

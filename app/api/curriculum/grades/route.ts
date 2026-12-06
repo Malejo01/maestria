@@ -29,7 +29,7 @@ export async function GET(req: Request) {
         AND carrera IS NOT DISTINCT FROM ${carrera}
       ORDER BY grado
     `
-    const grades = rows.map((r: any) => r.grado)
+    const grades = (rows as { grado: string }[]).map((r) => r.grado)
     grades.sort((a: string, b: string) => {
       const numA = parseInt(a, 10) || 0
       const numB = parseInt(b, 10) || 0

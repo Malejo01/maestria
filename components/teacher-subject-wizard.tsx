@@ -1,6 +1,7 @@
 'use client'
 
 import { Cargando } from '@/components/sistema/cargando'
+import { pedirJson } from '@/lib/pedir-json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
@@ -116,18 +117,13 @@ function useCurriculumLookup<T>(url: string | null, field: string): { data: T[];
 
     let isMounted = true
 
-    fetch(url)
-      .then((res) => res.json())
-      .then((json: unknown) => {
-        if (!isMounted) return
-        const value = (json as Record<string, unknown>)?.[field]
-        setCache({ url, data: Array.isArray(value) ? (value as T[]) : [] })
-      })
-      .catch(() => {
-        // Se cachea el fallo con su URL igual que un éxito vacío: si no, la
-        // lista queda "cargando" para siempre y el paso no se puede completar.
-        if (isMounted) setCache({ url, data: [] })
-      })
+    // AQ5: `pedirJson` mira `res.ok`: un 500 no es lo mismo que «no hay nada», aunque la lista se muestre vacía
+    // (si no se cacheara, el paso quedaría «cargando» para siempre y no se podría completar).
+    pedirJson<Record<string, unknown>>(url).then((r) => {
+      if (!isMounted) return
+      const value = 'data' in r ? r.data?.[field] : undefined
+      setCache({ url, data: Array.isArray(value) ? (value as T[]) : [] })
+    })
 
     return () => {
       isMounted = false

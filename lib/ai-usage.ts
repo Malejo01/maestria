@@ -244,8 +244,12 @@ export async function readAiUsageReport(): Promise<AiUsageReport> {
     `,
   ])
 
-  const totalsRow = (totals as any[])[0] ?? {}
-  const toGrouped = (rows: any[]): GroupedSpendRow[] =>
+  // AQ5: las columnas que seleccionan las consultas de arriba (antes, `any`).
+  type FilaDeTotales = { today?: unknown; week?: unknown; month?: unknown; calls_today?: unknown; unpriced?: unknown }
+  type FilaAgrupada = { key: unknown; calls: unknown; cost: unknown; input_tokens: unknown; output_tokens: unknown; errors: unknown }
+  type FilaDiaria = { day: unknown; days_ago: unknown; calls: unknown; cost: unknown; errors: unknown }
+  const totalsRow = (totals as FilaDeTotales[])[0] ?? {}
+  const toGrouped = (rows: FilaAgrupada[]): GroupedSpendRow[] =>
     rows.map((row) => ({
       key: String(row.key),
       calls: Number(row.calls),
@@ -262,15 +266,15 @@ export async function readAiUsageReport(): Promise<AiUsageReport> {
     callsToday: Number(totalsRow.calls_today ?? 0),
     unpricedCalls: Number(totalsRow.unpriced ?? 0),
     budgetUsd: dailyBudgetUsd(),
-    daily: (daily as any[]).map((row) => ({
+    daily: (daily as FilaDiaria[]).map((row) => ({
       day: String(row.day),
       daysAgo: Number(row.days_ago),
       calls: Number(row.calls),
       costUsd: Number(row.cost),
       errors: Number(row.errors),
     })),
-    byEndpoint: toGrouped(byEndpoint as any[]),
-    byModel: toGrouped(byModel as any[]),
+    byEndpoint: toGrouped(byEndpoint as FilaAgrupada[]),
+    byModel: toGrouped(byModel as FilaAgrupada[]),
   }
 }
 
