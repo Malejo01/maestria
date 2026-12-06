@@ -3672,6 +3672,45 @@ export const CARGANDO = {
   cuestionario: 'Abriendo el cuestionario…',
 } as const
 
+/** AM5: «Primero revisar, después guardar». El borrador y la pantalla de revisión. */
+export const BORRADOR = {
+  etiqueta: 'Borrador',
+  seguirRevisando: 'Seguir revisando',
+  /** El 409 de asignar, compartir o duplicar un borrador. */
+  noSePuede: 'Este cuestionario todavía es un borrador. Revisalo y tocá «Listo: guardar» antes de asignarlo, compartirlo o duplicarlo.',
+  noSePudoSaber: 'No pudimos comprobar si el cuestionario está listo. Probá de nuevo en unos instantes.',
+  noSePudoGuardar: 'No se pudo dejar el cuestionario listo. Probá de nuevo.',
+} as const
+
+export const REVISAR_CUESTIONARIO = {
+  titulo: (total: number) => `Revisá tu cuestionario (${total})`,
+  generando: (cuantas: number, total: number) => `Llegaron ${cuantas} de ${total}. Podés ir revisando mientras tanto.`,
+  armando: (indice: number, total: number) => `Armando la pregunta ${indice} de ${total}…`,
+  correcta: 'Respuesta correcta marcada',
+  editar: 'Editar',
+  rehacer: 'Rehacer',
+  borrar: 'Borrar',
+  aplicar: 'Aplicar cambios',
+  cancelar: 'Cancelar',
+  aria: {
+    editar: (n: number) => `Editar la pregunta ${n}`,
+    rehacer: (n: number) => `Rehacer la pregunta ${n}`,
+    borrar: (n: number) => `Borrar la pregunta ${n}`,
+  },
+  agregar: '+ Agregar otra pregunta',
+  completarFaltantes: 'Completar las que faltan',
+  cortado: (cuantas: number, total: number) => `Se cortó la generación: llegaron ${cuantas} de ${total}.`,
+  error: 'No pudimos armar el cuestionario. Lo que llegó ya está guardado como borrador.',
+  guardar: 'Listo: guardar',
+  guardando: 'Guardando…',
+  guardado: 'Cuestionario guardado',
+  despues: {
+    asignar: 'Asignar a un grupo',
+    compartir: 'Compartir',
+    probar: 'Probarlo yo',
+  },
+} as const
+
 /** AM4: elegir el modo y la cantidad, y un botón que dice lo que va a pasar. */
 export const MODO_Y_CANTIDAD = {
   grupoDeModos: 'Tipo de preguntas',

@@ -38,7 +38,6 @@ export const TABLAS_CRITICAS = [
   'quiz_answers',
   'correcciones_ensayo',
   'student_misconceptions',
-  'topic_mastery',
   'rachas_alumno',
   'fichas_alumno',
   'diagnostico_resultados_impresos',
