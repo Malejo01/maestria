@@ -1,0 +1,230 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Check, X } from 'lucide-react'
+import { Aparecer } from '@/components/sistema/aparecer'
+import { Desplazable } from '@/components/sistema/desplazable'
+import type { CasillaEnVivo, FilaEnVivo } from '@/lib/en-vivo'
+import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { cn } from '@/lib/utils'
+
+const T = PAGINA_DEL_GRUPO.tareas.enVivo
+
+/** Cada cuánto se vuelve a leer. */
+export const CADA_MS = 10_000
+/** Cada cuánto se refrescan los «hace cuánto» (sin ir al servidor). */
+const TIC_MS = 5_000
+
+/** Lo que devuelve GET .../assignments/[assignmentId]/en-vivo. */
+export interface DatosEnVivo {
+  tipo: 'tarea' | 'diagnostico'
+  conProgreso: boolean
+  preguntas: { numero: number; id: string; enunciado: string }[]
+  alumnos: FilaEnVivo[]
+}
+
+/** Segundos entre una fecha ISO y `ahora`, sin bajar de 0. */
+export function segundosDesde(iso: string, ahora: number): number {
+  return Math.max(0, Math.round((ahora - new Date(iso).getTime()) / 1000))
+}
+
+/**
+ * Lee cada ~10 s con `If-None-Match`: si nada cambió el servidor responde 304
+ * y se queda lo que ya había. Con la pestaña oculta no pregunta.
+ */
+export function useEnVivo(grupoId: number, tareaId: number): { datos: DatosEnVivo | null; falla: boolean } {
+  const [datos, setDatos] = useState<DatosEnVivo | null>(null)
+  const [falla, setFalla] = useState(false)
+
+  useEffect(() => {
+    let vigente = true
+    let etag: string | null = null
+    let timer: ReturnType<typeof setTimeout> | undefined
+
+    async function leer() {
+      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') {
+        try {
+          const res = await fetch(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}/en-vivo`, {
+            headers: etag ? { 'If-None-Match': etag } : {},
+            cache: 'no-store',
+          })
+          if (!vigente) return
+          if (res.status === 304) setFalla(false)
+          else if (res.ok) {
+            etag = res.headers.get('ETag')
+            setDatos((await res.json()) as DatosEnVivo)
+            setFalla(false)
+          } else setFalla(true)
+        } catch {
+          if (vigente) setFalla(true)
+        }
+      }
+      if (vigente) timer = setTimeout(leer, CADA_MS)
+    }
+
+    void leer()
+    // Al volver a la pestaña, se lee enseguida (y se reprograma el ritmo).
+    function alVolver() {
+      if (document.visibilityState !== 'visible' || !vigente) return
+      if (timer) clearTimeout(timer)
+      void leer()
+    }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => {
+      vigente = false
+      document.removeEventListener('visibilitychange', alVolver)
+      if (timer) clearTimeout(timer)
+    }
+  }, [grupoId, tareaId])
+
+  return { datos, falla }
+}
+
+function etiquetaDeCasilla(c: CasillaEnVivo): string {
+  if (c.estado === 'abierta') return T.casilla.abierta(c.numero)
+  if (c.estado === 'sin_responder') return T.casilla.sinResponder(c.numero)
+  if (c.acierto === true) return T.casilla.correcta(c.numero)
+  if (c.acierto === false) return T.casilla.incorrecta(c.numero)
+  return T.casilla.respondida(c.numero)
+}
+
+/** El número: ✓/✗ con ícono (no sólo color), la abierta con aro, la pendiente con borde punteado. */
+function Casilla({ casilla, activa, onTocar }: { casilla: CasillaEnVivo; activa: boolean; onTocar: () => void }) {
+  const { estado, acierto } = casilla
+  return (
+    <button
+      type="button"
+      onClick={onTocar}
+      aria-pressed={activa}
+      aria-label={etiquetaDeCasilla(casilla)}
+      className={cn(
+        'relative flex size-9 shrink-0 items-center justify-center rounded-md border text-sm font-semibold tabular-nums',
+        'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
+        estado === 'sin_responder' && 'border-dashed border-borde-fuerte text-texto-suave',
+        estado === 'abierta' && 'border-2 border-accion bg-accion-tenue text-accion',
+        estado === 'respondida' && acierto === null && 'border-borde-fuerte bg-superficie-suave text-texto',
+        estado === 'respondida' && acierto === true && 'border-logrado bg-logrado-fondo text-logrado',
+        estado === 'respondida' && acierto === false && 'border-flojo bg-flojo-fondo text-flojo',
+        activa && 'ring-2 ring-foco ring-offset-1',
+      )}
+    >
+      <span aria-hidden="true">{casilla.numero}</span>
+      {estado === 'respondida' && acierto === true && (
+        <Check aria-hidden="true" strokeWidth={3} className="absolute -right-1 -top-1 size-3.5 rounded-full bg-superficie-tarjeta" />
+      )}
+      {estado === 'respondida' && acierto === false && (
+        <X aria-hidden="true" strokeWidth={3} className="absolute -right-1 -top-1 size-3.5 rounded-full bg-superficie-tarjeta" />
+      )}
+    </button>
+  )
+}
+
+function Detalle({ casilla, enunciado, total, onCerrar }: { casilla: CasillaEnVivo; enunciado: string; total: number; onCerrar: () => void }) {
+  const veredicto = casilla.estado !== 'respondida' ? null : casilla.acierto === true ? T.detalle.correcta : casilla.acierto === false ? T.detalle.incorrecta : T.detalle.sinCorreccion
+  return (
+    <Aparecer>
+      <div className="flex flex-col gap-1 rounded-md border border-borde bg-superficie-suave p-3" data-detalle-en-vivo>
+        <div className="flex items-start justify-between gap-2">
+          <p className="nota font-semibold text-texto">{T.detalle.titulo(casilla.numero, total)}</p>
+          <button type="button" onClick={onCerrar} className="nota rounded-sm text-texto-suave underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco">
+            {T.detalle.cerrar}
+          </button>
+        </div>
+        <p className="cuerpo-s whitespace-pre-line break-words text-texto">{enunciado}</p>
+        {casilla.estado === 'respondida' ? (
+          <p className="cuerpo-s break-words text-texto">
+            <span className="font-semibold">{T.detalle.respondio}:</span> {casilla.respuesta ?? '—'}
+            {veredicto && <span className="nota ml-2 font-semibold text-texto-suave">· {veredicto}</span>}
+          </p>
+        ) : (
+          <p className="cuerpo-s text-texto-suave">{T.detalle.sinResponder}</p>
+        )}
+      </div>
+    </Aparecer>
+  )
+}
+
+function FilaDeAlumno({ fila, datos, ahora }: { fila: FilaEnVivo; datos: DatosEnVivo; ahora: number }) {
+  const [abierta, setAbierta] = useState<number | null>(null)
+  const total = datos.preguntas.length
+  const casilla = abierta === null ? null : fila.casillas.find((c) => c.numero === abierta) ?? null
+  const enunciado = casilla ? datos.preguntas.find((p) => p.numero === casilla.numero)?.enunciado ?? '' : ''
+
+  let linea: string
+  if (fila.estado === 'termino' || fila.estado === 'a_medias') linea = fila.ultimaActividad ? T.ultima(T.hace(segundosDesde(fila.ultimaActividad, ahora))) : ''
+  else if (fila.abierta) linea = T.abierta(fila.abierta.numero, total, T.hace(segundosDesde(fila.abierta.desde, ahora)))
+  else linea = datos.conProgreso ? T.sinAbierta : T.sinLatido
+
+  return (
+    <li className="flex flex-col gap-2 rounded-md border border-borde p-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="cuerpo-s break-words font-semibold text-texto">{fila.nombre}</p>
+        <p className="nota text-texto-suave">
+          {T.estado[fila.estado === 'termino' ? 'termino' : fila.estado === 'a_medias' ? 'aMedias' : 'rindiendo']}
+          {fila.intento !== null && fila.intento > 1 ? ` · ${T.intento(fila.intento)}` : ''}
+        </p>
+      </div>
+      <Desplazable etiqueta={T.filaDe(fila.nombre)}>
+        <div className="flex gap-1.5 p-1">
+          {fila.casillas.map((c) => (
+            <Casilla key={c.id} casilla={c} activa={abierta === c.numero} onTocar={() => setAbierta(abierta === c.numero ? null : c.numero)} />
+          ))}
+        </div>
+      </Desplazable>
+      {linea && <p className="nota text-texto-suave">{linea}</p>}
+      {casilla && <Detalle casilla={casilla} enunciado={enunciado} total={total} onCerrar={() => setAbierta(null)} />}
+    </li>
+  )
+}
+
+/**
+ * AO1 · Lo que rinde cada alumno de esta tarea o diagnóstico, en vivo: la fila
+ * «1 2 3 …» con la numeración que ve el alumno, qué respondió, ✓/✗ (en tareas)
+ * y qué pregunta tiene abierta y hace cuánto. Sólo la ve el docente del grupo.
+ */
+export function EnVivo({ grupoId, tareaId }: { grupoId: number; tareaId: number }) {
+  const { datos, falla } = useEnVivo(grupoId, tareaId)
+  const [ahora, setAhora] = useState(() => Date.now())
+  const tic = useCallback(() => setAhora(Date.now()), [])
+
+  useEffect(() => {
+    const id = setInterval(tic, TIC_MS)
+    return () => clearInterval(id)
+  }, [tic])
+  // Cuando llegan datos nuevos, los «hace cuánto» se calculan contra el reloj de ahora.
+  useEffect(() => {
+    if (datos) tic()
+  }, [datos, tic])
+
+  const empezaron = useMemo(() => (datos?.alumnos ?? []).filter((a) => a.estado !== 'sin_empezar'), [datos])
+  const rindiendo = empezaron.filter((a) => a.estado === 'rindiendo').length
+
+  return (
+    <section aria-label={T.titulo} className="flex flex-col gap-2 rounded-md border border-borde p-3" data-en-vivo>
+      <div className="flex flex-col gap-0.5">
+        <h3 className="cuerpo-s font-bold text-texto">{T.titulo}</h3>
+        <p className="nota text-texto-suave">{T.bajada}</p>
+      </div>
+      {!datos ? (
+        <p className="nota text-texto-suave" role="status">
+          {falla ? T.noActualiza : T.cargando}
+        </p>
+      ) : (
+        <>
+          <p className="nota font-semibold text-texto" aria-live="polite">
+            {rindiendo > 0 ? T.resumen(rindiendo) : T.nadie}
+          </p>
+          {empezaron.length > 0 && (
+            <ul className="flex flex-col gap-2">
+              {empezaron.map((fila) => (
+                <FilaDeAlumno key={fila.userId} fila={fila} datos={datos} ahora={ahora} />
+              ))}
+            </ul>
+          )}
+          {falla && <p className="nota text-texto-suave">{T.noActualiza}</p>}
+        </>
+      )}
+    </section>
+  )
+}
+
