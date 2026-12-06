@@ -28,6 +28,22 @@ const FILAS: FilaDelBanco[] = [
 ]
 const unidades = new Map([[7, unidadesDelPrograma(units)]])
 
+describe('la guardada gana sin ocultar (AP3)', () => {
+  it('guardada sin materia + derivada con materia, filtro por materia: aparece una sola vez, con la materia y el pulgar de la derivada', () => {
+    const p = mc('¿Qué es la oferta?')
+    const filas = [fila(1, 0, p, { valor: 1 }), fila(0, 0, p, { materiaId: null, materia: '', guardadaId: 5 })]
+    const r = armarBanco(filas, unidades, { materiaId: 7, valoracion: 'arriba' })
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({ clave: 'g:5', guardadaId: 5, materiaId: 7, valoracion: 'arriba' })
+  })
+  it('si la guardada no pasa un filtro, la derivada tampoco aparece repetida (no hay doble)', () => {
+    const p = mc('¿Qué es la oferta?')
+    const filas = [fila(1, 0, p), fila(0, 0, p, { guardadaId: 5 })]
+    expect(armarBanco(filas, unidades, { soloGuardadas: true })).toHaveLength(1)
+    expect(armarBanco(filas, unidades)).toHaveLength(1)
+  })
+})
+
 describe('el banco de preguntas (W1)', () => {
   it('una sola vez cada pregunta (la más nueva), con su unidad, tema, tipo y pulgar', () => {
     const banco = armarBanco(FILAS, unidades)
@@ -61,5 +77,20 @@ describe('el banco de preguntas (W1)', () => {
     const final = sumarDelBanco([{ id: 'q9', question: 'del banco' }], [{ id: 'q1', question: 'nueva' }])
     expect(final.map((q) => q.id)).toEqual(['q1', 'q2'])
     expect(final[0]).toMatchObject({ question: 'del banco' })
+  })
+})
+
+describe('guardadas en el banco (AP3)', () => {
+  it('se suman, se marcan con su id y ganan sobre la misma pregunta de una tarea', () => {
+    const guardada = fila(0, 0, mc('¿Qué pasa con la demanda si sube el precio?'), { guardadaId: 5, creadoEl: '2026-01-01T00:00:00Z' })
+    const banco = armarBanco([...FILAS, guardada], unidades)
+    const esa = banco.filter((b) => String(b.pregunta.question).startsWith('¿Qué pasa con la demanda'))
+    expect(esa).toHaveLength(1)
+    expect(esa[0]).toMatchObject({ clave: 'g:5', guardadaId: 5 })
+  })
+  it('filtra sólo las guardadas', () => {
+    const guardada = fila(0, 0, mc('Una guardada propia'), { guardadaId: 9 })
+    const solo = armarBanco([...FILAS, guardada], unidades, { soloGuardadas: true })
+    expect(solo.map((b) => b.guardadaId)).toEqual([9])
   })
 })

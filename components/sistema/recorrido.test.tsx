@@ -27,6 +27,7 @@ function boton(objetivo: string, visible = true) {
 }
 
 beforeEach(() => {
+  empujar.mockClear()
   ubicacion.camino = '/teacher'
   ubicacion.consulta = 'seccion=alumnos'
   window.sessionStorage.clear()
@@ -43,7 +44,8 @@ describe('Recorrido (AM7)', () => {
     act(() => void iniciarRecorrido([PASO]))
     const globo = await screen.findByRole('dialog', { name: T.etiquetaDelGlobo })
     expect(globo.textContent).toContain(PASO.texto)
-    expect(screen.getByRole('button', { name: T.entendido })).toBeTruthy()
+    // Un solo paso: el botón dice «Listo».
+    expect(screen.getByRole('button', { name: T.listo })).toBeTruthy()
     expect(document.activeElement).toBe(globo)
     expect(document.querySelector('[data-recorrido-marca]')).toBeTruthy()
     expect(objetivo.isConnected).toBe(true)
@@ -96,19 +98,35 @@ describe('Recorrido (AM7)', () => {
     expect((await screen.findByRole('status')).textContent).toContain(T.noEncontrado.titulo)
   })
 
-  it('«Entendido» pasa al paso siguiente y, en el último, termina', async () => {
+  it('«Siguiente» pasa al paso siguiente y, en el último, «Listo» termina', async () => {
     boton('alumno')
     render(<Recorrido />)
     act(() => void iniciarRecorrido([PASO, { ...PASO, objetivo: 'otro', texto: 'Segundo paso.' }]))
     expect((await screen.findByRole('dialog')).textContent).toContain(T.paso(1, 2))
-    fireEvent.click(screen.getByRole('button', { name: T.entendido }))
+    fireEvent.click(screen.getByRole('button', { name: T.siguiente }))
     // El segundo objetivo no está: pasa a «no lo vemos».
     await waitFor(() => expect(leerRecorrido(almacenDeSesion())?.indice).toBe(1))
     boton('otro')
     expect((await screen.findByRole('dialog')).textContent).toContain('Segundo paso.')
-    fireEvent.click(screen.getByRole('button', { name: T.entendido }))
+    expect(screen.queryByRole('button', { name: T.siguiente })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: T.listo }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(leerRecorrido(almacenDeSesion())).toBeNull()
+    // Los dos pasos son de la misma pantalla: no hay a dónde navegar.
+    expect(empujar).not.toHaveBeenCalled()
+  })
+
+  it('AN2b · «Siguiente» lleva a la pantalla del paso que sigue, para que el globo aparezca allá', async () => {
+    empujar.mockClear()
+    boton('alumno')
+    render(<Recorrido />)
+    const otraPantalla = { ruta: '/teacher/grupos/7?pestana=tareas', objetivo: 'tareas-armar', texto: 'En la otra pantalla.' }
+    act(() => void iniciarRecorrido([PASO, otraPantalla]))
+    await screen.findByRole('dialog')
+    fireEvent.click(screen.getByRole('button', { name: T.siguiente }))
+    expect(empujar).toHaveBeenCalledTimes(1)
+    expect(empujar).toHaveBeenCalledWith('/teacher/grupos/7?pestana=tareas')
+    expect(leerRecorrido(almacenDeSesion())?.indice).toBe(1)
   })
 
   it('si el objetivo no aparece, lo dice y ofrece seguir', async () => {

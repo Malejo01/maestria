@@ -9,6 +9,7 @@ import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EditorDePregunta, VistaDePregunta } from '@/components/teacher-quiz-review'
 import { puedeCompletar, type EstadoDeLaRevision } from '@/lib/borrador-docente'
+import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { REVISAR_CUESTIONARIO as T } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 
@@ -51,6 +52,8 @@ export interface RevisarCuestionarioProps {
   foco?: { id: string | null; clave: number } | null
   /** Lo que se lee en voz alta tras una acción («Pregunta 2 rehecha»). */
   anuncio?: string
+  /** AP3: la materia del cuestionario, para «Guardar en mi banco» (se resuelve al tocar). */
+  bancoMateria?: () => Promise<number | null>
   despuesDeGuardar?: { onAsignar: () => void; onCompartir: () => void; onProbar: () => void }
 }
 
@@ -82,6 +85,7 @@ export function RevisarCuestionario({
   foco = null,
   anuncio: anuncioDeAccion = '',
   despuesDeGuardar,
+  bancoMateria,
 }: RevisarCuestionarioProps) {
   const [editandoId, setEditandoId] = useState<string | null>(null)
   const [borrador, setBorrador] = useState<Question | null>(null)
@@ -260,6 +264,7 @@ export function RevisarCuestionario({
                       </Boton>
                     </div>
                   )}
+                  <GuardarEnMiBanco pregunta={item.pregunta} numero={item.indice} resolverMateria={bancoMateria} />
                 </>
               )}
             </li>

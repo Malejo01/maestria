@@ -21,7 +21,7 @@ test('el docente arma un diagnóstico para un grupo eligiendo temas', async ({ p
 
   await entrarComo(page, DOCENTE)
   await page.goto('/teacher/grupos/1')
-  await page.getByRole('button', { name: 'Armar diagnóstico o práctica' }).click()
+  await page.getByRole('button', { name: 'Armar diagnóstico', exact: true }).click()
   const d = page.getByRole('dialog', { name: 'Armar diagnóstico' })
 
   // Afuera una unidad entera, y un tema de otra.
@@ -31,8 +31,8 @@ test('el docente arma un diagnóstico para un grupo eligiendo temas', async ({ p
   await temasEstadistica.getByRole('checkbox').nth(1).click()
   await expect(d.getByText(/^3 cuestionarios · /)).toBeVisible()
 
-  await d.getByRole('button', { name: 'Generar y asignar' }).click()
-  await expect(d.getByText('Listo. Quedaron guardados y asignados al grupo.')).toBeVisible()
+  await d.getByRole('button', { name: 'Generar', exact: true }).click()
+  await expect(d.getByText(/^Listo\. Quedaron armados/)).toBeVisible()
 
   expect(pedidos).toHaveLength(3)
   const temasPorPedido = pedidos.map((p) => p.temas.length)

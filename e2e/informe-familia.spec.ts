@@ -40,6 +40,8 @@ test('V4 · compartir el informe de un alumno con su familia y revocarlo', async
   const activos = dialogo.locator('li').filter({ hasText: 'vence el' })
   const cuantos = await activos.count()
   await activos.first().getByRole('button', { name: 'Revocar' }).click()
+  // AG5: «Revocar» pregunta antes de borrar.
+  await dialogo.getByRole('button', { name: 'Sí, dejar de compartir' }).click()
   await expect(activos).toHaveCount(cuantos - 1)
   await otra.reload()
   await expect(otra.getByText('Este link no existe, venció o el docente lo revocó.')).toBeVisible()

@@ -31,8 +31,8 @@ import { RECORRIDO as T } from '@/lib/textos'
  *
  * En la pantalla del paso busca el elemento con `data-recorrido="<objetivo>"`
  * (nunca por clase ni por posición), lo marca con un contorno y abre un globo
- * con el texto. El foco va al globo; «Entendido» pasa al paso siguiente (o
- * termina) y Escape lo cierra. Si el elemento no aparece en unos segundos, lo
+ * con el texto. El foco va al globo; «Siguiente» pasa al paso siguiente (y si está en otra
+ * pantalla, lleva hasta ahí; «Listo» en el último termina) y Escape lo cierra. Si el elemento no aparece en unos segundos, lo
  * dice y ofrece seguir. Con `prefers-reduced-motion`, sin movimiento.
  *
  * Lo usan «Tus primeros pasos» (AM7), la demo guiada (AN2) y «¿Cómo hago…?» (AN5).
@@ -66,6 +66,7 @@ function Guia({ segundosDeEspera }: { segundosDeEspera: number }) {
     <Globo
       key={`${estado.indice}:${paso.objetivo}`}
       paso={paso}
+      siguiente={estado.pasos[estado.indice + 1] ?? null}
       numero={estado.indice + 1}
       total={estado.pasos.length}
       segundosDeEspera={segundosDeEspera}
@@ -96,11 +97,14 @@ function seVe(elemento: HTMLElement) {
 
 function Globo({
   paso,
+  siguiente,
   numero,
   total,
   segundosDeEspera,
 }: {
   paso: PasoDelRecorrido
+  /** El paso que sigue (null en el último): si es de otra pantalla, el botón lleva hasta ahí. */
+  siguiente: PasoDelRecorrido | null
   numero: number
   total: number
   segundosDeEspera: number
@@ -186,6 +190,8 @@ function Globo({
   function entendido() {
     const objetivo = elemento
     avanzarRecorrido()
+    // AN2b: si el paso siguiente está en otra pantalla, se va hacia ella; si no, el globo desaparecería.
+    if (siguiente && siguiente.ruta !== paso.ruta) router.push(siguiente.ruta)
     // El foco vuelve al botón señalado, para que el siguiente toque sea ahí.
     objetivo?.focus?.({ preventScroll: true })
   }
@@ -195,11 +201,16 @@ function Globo({
     ? { initial: false as const }
     : { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, transition: entrada }
 
+  function irAlSiguiente() {
+    avanzarRecorrido()
+    if (siguiente && siguiente.ruta !== paso.ruta) router.push(siguiente.ruta)
+  }
+
   // Sin el botón: el aviso propio del paso (qué falta) o el genérico.
   const aviso = paso.sinObjetivo
   function irAlPasoQueFalta() {
     const destino = aviso?.accion?.paso
-    if (!destino) return avanzarRecorrido()
+    if (!destino) return irAlSiguiente()
     iniciarRecorrido([destino])
     router.push(destino.ruta)
   }
@@ -260,14 +271,14 @@ function Globo({
         <div className="flex flex-wrap justify-end gap-2">
           {faltante && aviso?.accion ? (
             <>
-              <Boton variante="secundario" onClick={() => avanzarRecorrido()}>
+              <Boton variante="secundario" onClick={irAlSiguiente}>
                 {T.entendido}
               </Boton>
               <Boton onClick={irAlPasoQueFalta}>{aviso.accion.texto}</Boton>
             </>
           ) : (
-            <Boton onClick={faltante ? () => avanzarRecorrido() : entendido}>
-              {faltante ? (aviso ? T.entendido : T.noEncontrado.seguir) : T.entendido}
+            <Boton onClick={faltante ? irAlSiguiente : entendido}>
+              {faltante ? (aviso ? T.entendido : T.noEncontrado.seguir) : siguiente ? T.siguiente : T.listo}
             </Boton>
           )}
         </div>
