@@ -206,6 +206,7 @@ export function TareasDelGrupo({
             )}
             <div className="flex flex-wrap gap-2">
               <Boton
+                data-recorrido="grupo-quienes"
                 variante={tareaAbierta?.id === tarea.id ? 'principal' : 'secundario'}
                 aria-expanded={tareaAbierta?.id === tarea.id}
                 onClick={() => verQuienes(tareaAbierta?.id === tarea.id ? null : tarea.id)}
