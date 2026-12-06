@@ -27,10 +27,15 @@ Igual que en AM8: `npm run build`, `scripts/qa/prod-contra-staging.mjs` en :3100
 
 | Pantalla | FCP antes → después | LCP antes → después | TBT antes → después | CLS antes → después | JS KB antes → después |
 |---|---|---|---|---|---|
-| `/teacher` | 980 → | 5668 → | 651 → | 0,111 → | 446 → |
-| `/practicar` | 904 → | 4868 → | 505 → | 0,042 → | 435 → |
+| `/teacher` | 980 → 1376 | 5668 → **1376** | 651 → 3119 (*) | 0,111 → 0,000 | 446 → 461 |
+| `/practicar` | 904 → 1852 | 4868 → **1852** | 505 → 3616 (*) | 0,042 → 0,010 | 435 → 451 |
+| `/aulas` (control, sin cambios) | 1016 → 1448 | 1036 → 1448 | 597 → 3796 (*) | 0,010 → 0,010 | 481 → 503 |
 
-(El «después» lo completa el lead tras medir.)
+Medido por el lead el 06/12 (mediana de 3, build de producción contra staging en :3100, `scripts/qa/rendimiento-celular.mjs`). **Meta de LCP ≤ 2,5 s cumplida en las dos.** El LCP ahora es el primer pintado: el contenido sale en el HTML del servidor.
+
+(*) El TBT y el FCP de esta corrida no son comparables: la máquina tenía a la vez dos dev servers (uno con ~11 GB) y varios agentes corriendo vitest. `/aulas`, que no cambió, subió igual (597 → 3796 ms). Repetir el TBT con la máquina libre antes de sacar conclusiones.
+
+**Hallazgo:** la cookie de sesión armada a mano tiene que llevar `isOnboarded: true`; sin eso `OnboardingGate` muestra el onboarding («Cargando…») y se mide otra pantalla. Puede haber afectado la medición de `/teacher` de AM8.
 
 ## Riesgo a mirar al medir
 
