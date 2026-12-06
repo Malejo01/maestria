@@ -143,7 +143,7 @@ export function ImportarAlumnos({
     alImportar({ creados: Number(r.data.creados ?? 0) })
   }
 
-  const campo = 'cuerpo-s min-h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 text-texto'
+  const campo = 'cuerpo-s min-h-11 w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 text-texto'
 
   return (
     <>
@@ -212,13 +212,16 @@ export function ImportarAlumnos({
                   }}
                   aria-describedby={`${id}-ayuda`}
                   placeholder={T.pegar.ejemplo}
-                  className="cuerpo-s w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto placeholder:text-texto-suave placeholder:opacity-70"
+                  className="cuerpo-s w-full min-w-0 rounded-md border border-borde-fuerte bg-superficie-tarjeta p-3 text-texto placeholder:text-texto-suave placeholder:opacity-70"
                 />
                 <p id={`${id}-ayuda`} className="nota text-texto-suave">
                   {T.pegar.ayuda}
                 </p>
-                <p className="nota text-texto-suave">{T.notaColumnas}</p>
-                <p className="nota text-texto-suave">{T.notaPreparacion}</p>
+                <details className="nota text-texto-suave">
+                  <summary className="min-h-11 cursor-pointer py-2 font-semibold text-texto">{T.comoSeLee}</summary>
+                  <p>{T.notaColumnas}</p>
+                  <p className="mt-1">{T.notaPreparacion}</p>
+                </details>
               </div>
 
               <div className="flex flex-col gap-1">
@@ -258,17 +261,14 @@ export function ImportarAlumnos({
                     <p className="cuerpo-s text-texto-suave">{T.sinNombres}</p>
                   ) : (
                     <>
-                      <ul className="cuerpo-s text-texto" data-resumen>
-                        <li className="font-semibold">{T.resumen.crean(vista.entran.length)}</li>
-                        {vista.repetidos.length > 0 && <li>{T.resumen.repetidos(vista.repetidos.length)}</li>}
-                        {vista.yaEstan.length > 0 && <li>{T.resumen.yaEstan(vista.yaEstan.length)}</li>}
-                        {lista.vacias > 0 && <li>{T.resumen.vacias(lista.vacias)}</li>}
-                      </ul>
-
+                      <p className="cuerpo-s font-semibold text-texto" data-resumen-titular>{T.resumen.crean(vista.entran.length)}</p>
                       {excedeElCupo && lectura.libres !== null && (
                         <div className="rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" role="alert" data-cupo>
                           <p className="cuerpo-s text-texto">
                             {T.cupo.aviso(vista.entran.length, vista.entran.length + vista.sinCupo.length, lectura.libres)}
+                          </p>
+                          <p className="cuerpo-s mt-1 text-texto">
+                            {T.cupo.faltan(vista.entran.length + vista.sinCupo.length, vista.sinCupo.length)}
                           </p>
                           {lectura.limite && (
                             <Boton variante="secundario" className="mt-2" onClick={() => setLimiteAbierto(lectura.limite)}>
@@ -277,6 +277,13 @@ export function ImportarAlumnos({
                           )}
                         </div>
                       )}
+
+                      <ul className="cuerpo-s text-texto" data-resumen>
+                        {vista.repetidos.length > 0 && <li>{T.resumen.repetidos(vista.repetidos.length)}</li>}
+                        {vista.yaEstan.length > 0 && <li>{T.resumen.yaEstan(vista.yaEstan.length)}</li>}
+                        {lista.vacias > 0 && <li>{T.resumen.vacias(lista.vacias)}</li>}
+                        {vista.sinCupo.length > 0 && <li>{T.resumen.sinCupo(vista.sinCupo.length)}</li>}
+                      </ul>
 
                       <div className="max-h-64 overflow-auto rounded-md border border-borde">
                         <table className="w-full border-separate border-spacing-0 text-sm">
@@ -316,7 +323,7 @@ export function ImportarAlumnos({
                 </p>
               )}
 
-              <DialogFooter className="gap-2">
+              <DialogFooter className="sticky bottom-0 gap-2 bg-superficie-tarjeta pt-2">
                 <Boton variante="secundario" disabled={importando} onClick={() => abrirOCerrar(false)}>
                   {T.cancelar}
                 </Boton>
@@ -325,7 +332,7 @@ export function ImportarAlumnos({
                   disabled={importando || !vista || vista.entran.length === 0}
                   onClick={() => void importar()}
                 >
-                  {importando ? T.importando : T.confirmar(vista?.entran.length ?? 0, nombreDestino)}
+                  {importando ? T.importando : T.confirmar(vista?.entran.length ?? 0)}
                 </Boton>
               </DialogFooter>
             </>

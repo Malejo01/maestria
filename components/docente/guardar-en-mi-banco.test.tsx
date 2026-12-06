@@ -47,7 +47,7 @@ describe('GuardarEnMiBanco (AP3)', () => {
     await screen.findByText(T.guardada)
     const post = llamadas.find((l) => l.init?.method === 'POST')!
     expect(JSON.parse(String(post.init!.body))).toEqual({ pregunta, quizId: 41, materiaId: 13 })
-    expect((boton as HTMLButtonElement).disabled).toBe(true)
+    expect(boton.getAttribute('aria-disabled')).toBe('true')
   })
 
   it('si ya estaba lo dice, y si falla deja volver a probar', async () => {

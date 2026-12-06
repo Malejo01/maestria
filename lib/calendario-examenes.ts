@@ -167,3 +167,51 @@ export function alumnosParaCalendario(
     flojos: (a.chips ?? []).filter((c) => c.estado === 'flojo').map((c) => c.tema),
   }))
 }
+
+const MAXIMO_VISIBLES = 2
+
+/** Los temas flojos que se leen en la tarjeta: 2 y «y N más». */
+export function resumirTemas(temas: string[]): { visibles: string[]; resto: number } {
+  return { visibles: temas.slice(0, MAXIMO_VISIBLES), resto: Math.max(0, temas.length - MAXIMO_VISIBLES) }
+}
+
+/** «jueves 10 de diciembre». */
+export function fechaLarga(fecha: string): string {
+  const [anio, mes, dia] = fecha.split('-').map(Number)
+  const diaDeSemana = (new Date(Date.UTC(anio, mes - 1, dia)).getUTCDay() + 6) % 7
+  return `${T.mes.dias[diaDeSemana]} ${dia} de ${T.mes.nombres[mes - 1]}`
+}
+
+/** El camino a armar la tarea de la materia, con los temas flojos para que lleguen tildados. */
+export function linkDeTarea(materiaId: number, temasFlojos: string[] = []): string {
+  const q = new URLSearchParams({ seccion: 'tareas', armar: '1' })
+  if (materiaId > 0) q.set('materia', String(materiaId))
+  for (const tema of temasFlojos) q.append('temas', tema)
+  return `/teacher?${q.toString()}`
+}
+
+const sinTildes = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim()
+
+/** De los temas pedidos en la URL (ids o nombres) a los temas de la materia que hay que tildar. */
+export function temasParaTildar(
+  pedidos: string[],
+  unidades: { topics: { id: string; name: string }[] }[],
+): { id: string; name: string }[] {
+  if (pedidos.length === 0) return []
+  const claves = new Set(pedidos.map(sinTildes))
+  const encontrados: { id: string; name: string }[] = []
+  for (const unidad of unidades) {
+    for (const t of unidad.topics) {
+      if ((claves.has(sinTildes(t.name)) || claves.has(sinTildes(t.id))) && !encontrados.some((e) => e.id === t.id)) {
+        encontrados.push({ id: t.id, name: t.name })
+      }
+    }
+  }
+  return encontrados
+}
