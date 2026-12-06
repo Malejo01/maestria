@@ -115,6 +115,8 @@ export function preguntasSimuladas(cantidad = 3) {
 export async function responderUna(page: Page) {
   const opciones = page.getByRole('radio')
   const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
+  // Se espera a que la pregunta dibuje sus opciones o su campo (un isVisible instantáneo perdía la carrera al cambiar de pregunta).
+  await opciones.first().or(campo).first().waitFor({ state: 'visible', timeout: 20_000 })
   if (await opciones.first().isVisible().catch(() => false)) {
     await opciones.first().click()
   } else {
@@ -173,4 +175,19 @@ export async function capturarSinRecargar(page: Page, carpeta: string, nombre: s
   }
   await page.evaluate(() => delete document.documentElement.dataset.theme)
   await page.setViewportSize({ width: 1280, height: 800 })
+}
+
+/**
+ * AN3: en el inicio del docente «Tus primeros pasos» llega plegada (un botón con el conteo, «aria-expanded»).
+ * Los pasos —y «Probar con una materia de ejemplo»— están adentro: se despliega si hace falta. Si la lista
+ * ya no corresponde (los cinco hechos) no hay botón y no hace nada.
+ */
+export async function desplegarPrimerosPasos(page: Page) {
+  const boton = page.getByRole('button', { name: /Tus primeros pasos/ })
+  try {
+    await boton.waitFor({ state: 'visible', timeout: 20_000 })
+  } catch {
+    return
+  }
+  if ((await boton.getAttribute('aria-expanded')) === 'false') await boton.click()
 }

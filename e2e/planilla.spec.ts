@@ -7,7 +7,7 @@ test('el docente ordena la planilla del grupo', async ({ page }) => {
   await page.goto(`/teacher/grupos/${GRUPO_LENGUA.id}`)
   await expect(page.getByRole('heading', { name: /Lengua/ }).first()).toBeVisible()
 
-  const porPromedio = page.getByRole('button', { name: 'Ordenar por Promedio' }).first()
+  const porPromedio = page.getByRole('button', { name: 'Ordenar por Nota de tareas' }).first()
   await porPromedio.click()
   await expect(page).toHaveURL(/orden=promedio/)
   const th = page.locator('th', { has: porPromedio })
@@ -20,7 +20,7 @@ test('el docente ordena la planilla del grupo', async ({ page }) => {
 
   // La URL manda: al recargar sigue ordenada.
   await page.reload()
-  await expect(page.locator('th', { has: page.getByRole('button', { name: 'Ordenar por Promedio' }) }).first()).toHaveAttribute(
+  await expect(page.locator('th', { has: page.getByRole('button', { name: 'Ordenar por Nota de tareas' }) }).first()).toHaveAttribute(
     'aria-sort',
     primero === 'ascending' ? 'descending' : 'ascending',
   )

@@ -146,7 +146,7 @@ export function PlanillaDelGrupo({
   }
 
   return (
-    <section className="flex min-w-0 max-w-full flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+    <section className="flex w-full min-w-0 max-w-full flex-col gap-3 overflow-x-clip rounded-lg border border-borde bg-superficie-tarjeta p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="cuerpo font-bold text-texto">{T.titulo}</h2>
         <div className="flex flex-wrap items-center gap-2">
@@ -213,7 +213,7 @@ export function PlanillaDelGrupo({
           <p className="nota text-texto-suave" aria-live="polite">
             {T.mostrando(visibles.length, todas.length)}
           </p>
-          <Desplazable className={C.contenedor}>
+          <Desplazable className={cn(C.contenedor, 'overscroll-x-contain')}>
             <table className={C.tabla}>
               <caption className="sr-only">{T.titulo}</caption>
               <thead>
@@ -238,8 +238,9 @@ export function PlanillaDelGrupo({
                     </td>
                   </tr>
                 )}
-                {visibles.map(({ alumno }) => (
-                  <tr key={alumno.memberId}>
+                {visibles.map(({ alumno }, posicion) => (
+                  // AN2b: el primer renglón es el objetivo de la demo guiada («estos son los alumnos»).
+                  <tr key={alumno.memberId} data-recorrido={posicion === 0 ? 'grupo-lista-alumnos' : undefined}>
                     <th scope="row" className={cn(C.celda, C.primeraCelda, 'max-w-[180px] text-left font-normal sm:max-w-none')}>
                       <button
                         type="button"
@@ -248,17 +249,14 @@ export function PlanillaDelGrupo({
                       >
                         <span className="flex flex-col">
                           <span className="font-medium">{alumno.displayName}</span>
+                          {!alumno.isVerified && <span className="nota text-texto-suave">{T.sinVerificar}</span>}
                           {alumno.practicasExtra && alumno.practicasExtra.cantidad > 0 && (
                             <span className="nota text-texto-suave">
                               {PRACTICA_EXTRA.resumen(alumno.practicasExtra.cantidad, alumno.practicasExtra.promedio)}
                             </span>
                           )}
                         </span>
-                        {alumno.isVerified ? (
-                          <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={T.verificada} />
-                        ) : (
-                          <span className="nota shrink-0 rounded-sm border border-borde px-1.5 text-texto-suave">{T.sinVerificar}</span>
-                        )}
+                        {alumno.isVerified && <BadgeCheck className="size-4 shrink-0 text-logrado" aria-label={T.verificada} />}
                       </button>
                     </th>
                     <td className={cn(C.celda, 'tabular-nums')}>{alumno.tareasHechas ?? 0}</td>

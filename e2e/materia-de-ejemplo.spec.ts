@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { desplegarPrimerosPasos, entrarConId, sqlDeStaging } from './ayudas'
 
 /**
  * Ronda V · V2 — Un docente nuevo prueba con una materia de ejemplo: en un
@@ -33,6 +33,7 @@ test('V2 · probar con una materia de ejemplo y borrarla', async ({ page }, info
 
   const avisosAntes = (await (await page.request.get('/api/teacher/avisos')).json()) as { avisos?: unknown[] }
 
+  await desplegarPrimerosPasos(page)
   await page.getByRole('button', { name: 'Probar con una materia de ejemplo' }).click()
   await expect(page.getByRole('dialog')).toContainText('alumnos ficticios')
   await page.screenshot({ path: `docs/capturas/ronda-v/v2/elegir-area-${info.project.name}.png` })
@@ -48,12 +49,12 @@ test('V2 · probar con una materia de ejemplo y borrarla', async ({ page }, info
   await page.screenshot({ path: `docs/capturas/ronda-v/v2/diagnostico-${info.project.name}.png`, fullPage: true })
   // La ficha de un alumno ficticio.
   await page.getByRole('link', { name: /^Alumnos \(/ }).click()
-  await page.getByText('Camila Ríos', { exact: true }).first().click()
-  const ficha = page.getByRole('dialog')
-  await expect(ficha).toContainText('Camila Ríos', { timeout: 30_000 })
-  await expect(ficha.getByText(/Cargando ficha/)).toHaveCount(0, { timeout: 30_000 })
+  // AG2: la ficha ya no es un diálogo sino una página (/teacher/alumnos/<id>), con el link «Ver ficha» de la fila.
+  await page.getByRole('link', { name: /Ver ficha.*Camila Ríos/ }).first().click()
+  await page.waitForURL(/\/teacher\/alumnos\//, { timeout: 30_000 })
+  await expect(page.getByRole('heading', { level: 1, name: /Camila Ríos/ })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/Cargando ficha/)).toHaveCount(0, { timeout: 30_000 })
   await page.screenshot({ path: `docs/capturas/ronda-v/v2/ficha-${info.project.name}.png` })
-  await page.keyboard.press('Escape')
 
   const [materia] = (await sql`SELECT id FROM teacher_programs WHERE user_id = ${DOCENTE_ID} AND ejemplo = TRUE`) as { id: number }[]
   expect(materia).toBeTruthy()
@@ -84,6 +85,7 @@ test('V2 · probar con una materia de ejemplo y borrarla', async ({ page }, info
            (SELECT COUNT(*)::int FROM quiz_attempts WHERE id IN (SELECT id FROM quiz_attempts WHERE classroom_id IS NULL AND user_id LIKE 'ejemplo_%')) AS huerfanos
   `) as { materias: number; grupos: number; huerfanos: number }[]
   expect(quedan).toEqual({ materias: 0, grupos: 0, huerfanos: 0 })
-  // Y vuelve a aparecer la oferta.
+  // Y vuelve a aparecer la oferta (dentro de «Tus primeros pasos», que llega plegada).
+  await desplegarPrimerosPasos(page)
   await expect(page.getByRole('button', { name: 'Probar con una materia de ejemplo' })).toBeVisible()
 })

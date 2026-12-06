@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { DOCENTE, entrarComo } from './ayudas'
 
@@ -7,7 +8,7 @@ test('V6 · el centro de ayuda y "¿Cómo funciona esto?"', async ({ page, brows
   const visitante = await browser.newContext()
   const p = await visitante.newPage()
   await p.goto('/ayuda')
-  await expect(p.locator('[data-guias] li')).toHaveCount(8)
+  await expect(p.locator('[data-guias] li')).toHaveCount(readdirSync('content/ayuda').filter((f) => f.endsWith('.md')).length)
   await p.getByRole('link', { name: /Exportar a Moodle/ }).click()
   await expect(p.getByRole('heading', { level: 1, name: 'Exportar a Moodle' })).toBeVisible()
   await expect(p.locator('[data-guia="exportar-a-moodle"]')).toContainText('Moodle XML')
