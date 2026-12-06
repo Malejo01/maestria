@@ -8,6 +8,18 @@
  *
  * `--fundador` además crea en staging el código FUNDADOR que propone el
  * análisis Founder (33 %, Particular, mensual, 3 meses, 20 usos), si no existe.
+ * `--plan-pago` (AQ6) lo deja con un plan pago vigente (nivel 3, 90 días) en
+ * lugar del plan que trae por defecto.
+ *
+ * Por qué un docente del seed «vence enseguida» (AK4): no vence por tiempo. La
+ * columna plan_nivel tiene DEFAULT 0 y sin fechas, y desde AA1
+ * (MAESTRIA_PRUEBA_DIAS = 0) una prueba que nunca arrancó cuenta como terminada,
+ * así que decide el plan gratis (2 alumnos particulares + 1 curso de hasta 35;
+ * lib/planes.ts: estadoDelPlan → cabeEnElGratis). Un docente reusado en
+ * corridas seguidas acumula alumnos y grupos; al pasar el cupo queda «vencido»
+ * y crear la materia responde «Tu plan venció». Con un docente nuevo en cada
+ * corrida nunca se llega al tope. Un plan pago vigente lo evita.
+ *
  * Se niega a correr fuera de staging.
  */
 import { resolveDbTarget } from './lib/db-target'
@@ -24,6 +36,10 @@ async function main() {
     INSERT INTO users (id, email, name, created_at, updated_at)
     VALUES (${id}, ${`aa4-${sello}@staging.invalid`}, ${`Docente Nueva AA4 ${sello.slice(-4)}`}, NOW(), NOW())
   `
+
+  if (process.argv.includes('--plan-pago')) {
+    await sql`UPDATE users SET plan_nivel = 3, plan_vence_el = NOW() + INTERVAL '90 days' WHERE id = ${id}`
+  }
 
   if (process.argv.includes('--fundador')) {
     await sql`
