@@ -7,7 +7,9 @@ import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { pedirJson } from '@/lib/pedir-json'
 import { DUPLICAR_TAREA } from '@/lib/textos'
-import { EXAMEN_IMPRESO } from '@/lib/textos'
+import { EXAMEN_IMPRESO, TAREA_IMPRESA } from '@/lib/textos'
+import { Printer } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import Link from 'next/link'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { ExportarMoodle } from '@/components/docente/exportar-moodle'
@@ -355,6 +357,13 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                           {T.probar}
                         </Boton>
                         <ExportarMoodle exportando={exportingQuizId === quiz.id} onExportar={(formato) => handleExportQuiz(quiz, formato)} />
+                        {/* AP2: la tarea en papel, una versión y la clave aparte. */}
+                        <Boton variante="secundario" asChild>
+                          <Link href={`/teacher/tareas/${quiz.id}/imprimir-una`} aria-label={TAREA_IMPRESA.abrirAria(quiz.title)}>
+                            <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                            {TAREA_IMPRESA.abrir}
+                          </Link>
+                        </Boton>
                         {/* W4: el examen en papel, temas A y B. */}
                         <Boton variante="secundario" asChild>
                           <Link href={`/teacher/tareas/${quiz.id}/imprimir`}>{EXAMEN_IMPRESO.abrir}</Link>

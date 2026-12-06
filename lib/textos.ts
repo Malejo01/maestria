@@ -3266,6 +3266,19 @@ export const EXAMEN_IMPRESO = {
   noEncontrada: 'Esa tarea no existe o no es tuya.',
 } as const
 
+/** AP2: la tarea guardada, impresa en una sola versión, con la clave aparte. */
+export const TAREA_IMPRESA = {
+  abrir: 'Imprimir una versión',
+  abrirAria: (titulo: string) => `Imprimir ${titulo}`,
+  volver: 'Tareas',
+  imprimir: 'Imprimir o guardar en PDF',
+  ayuda: 'Se imprime la hoja para el alumno y, en una hoja aparte, la clave con las respuestas. Para guardarlo en PDF, elegí "Guardar como PDF" en la impresora.',
+  alumno: 'Nombre y apellido',
+  fecha: 'Fecha',
+  hojaDocente: 'Clave de respuestas · para el docente',
+  noEntregar: 'No se entrega a los alumnos.',
+} as const
+
 /** Ronda W · W5: la respuesta larga (ensayo) y su corrección. */
 export const ENSAYO = {
   loQueSeEspera: 'Lo que se va a mirar en tu respuesta:',
@@ -4077,5 +4090,101 @@ export const DEMO = {
     resultados: 'Tocá acá para ver quién hizo la tarea y cómo le fue a cada uno.',
     ficha: 'Y en la ficha de cada alumno ves qué respondió, pregunta por pregunta, y qué le falta reforzar.',
     final: 'Ahora con tu materia: tocá este botón y cargá la tuya. Los datos de ejemplo los borrás desde el aviso de arriba.',
+  },
+} as const
+
+/** AP4 · Calendario de exámenes: las fechas que ya cargaste, en un mes y en una lista. */
+export const CALENDARIO_DE_EXAMENES = {
+  titulo: 'Calendario de exámenes',
+  detalle: 'Las fechas de examen que cargaste, ordenadas. Desde cada una, mandá práctica de lo que flojea.',
+  enlace: 'Calendario de exámenes',
+  volver: 'Volver a Alumnos',
+  cargando: 'Buscando las fechas de examen…',
+  fallo: 'No pudimos leer las fechas. Probá de nuevo.',
+  hoy: 'Hoy',
+  manana: 'Mañana',
+  faltan: (n: number) => `Faltan ${n} días`,
+  sinMateria: 'Sin materia',
+  vacio: 'Todavía no hay fechas de examen por venir. Cargalas desde la ficha de cada alumno.',
+  vista: { etiqueta: 'Cómo verlo', lista: 'Lista', mes: 'Mes' },
+  agrupar: { etiqueta: 'Agrupar', alumnos: 'Por alumno', cursos: 'Por curso' },
+  mes: {
+    anterior: 'Mes anterior',
+    siguiente: 'Mes siguiente',
+    nombres: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+    dias: ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+    diasCortos: ['L', 'M', 'X', 'J', 'V', 'S', 'D'],
+    descripcion: (mes: string, anio: number) => `Exámenes de ${mes} de ${anio}`,
+    sinExamenes: 'Sin exámenes este mes.',
+    celda: (fecha: string, cuantos: number) => (cuantos === 0 ? fecha : `${fecha}: ${cuantos === 1 ? '1 examen' : `${cuantos} exámenes`}`),
+    detalleDelDia: (fecha: string) => `Exámenes del ${fecha}`,
+  },
+  alumnos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
+  flojea: (temas: string) => `Flojea: ${temas}`,
+  sinFlojos: 'Todavía no hay temas flojos medidos.',
+  mandar: 'Mandar práctica de lo que flojea',
+}
+
+/** AP1 · Importar alumnos de una lista (pegar o subir un CSV), como invitaciones del grupo. */
+export const IMPORTAR_ALUMNOS = {
+  boton: 'Importar una lista',
+  titulo: (grupo: string) => `Importar alumnos a ${grupo}`,
+  detalle:
+    'Pegá los nombres (uno por línea, o copiados de una planilla) o subí un CSV. Los sumás como invitaciones: cada uno entra con su nombre, sin crear una cuenta.',
+  grupo: 'A qué grupo van',
+  pegar: { etiqueta: 'Pegá la lista', ayuda: 'Un nombre por línea. También sirve «Apellido, Nombre» o lo copiado de Excel.', ejemplo: 'Sofía Ramírez\nGómez, Ana\nBeto Ruiz' },
+  subir: 'O subí un CSV',
+  subirBoton: 'Elegir un archivo CSV',
+  archivo: (nombre: string) => `Archivo: ${nombre}`,
+  excel: 'Guardalo como CSV desde Excel (Archivo → Guardar como → CSV) y subilo de nuevo.',
+  archivoGrande: 'Ese archivo pesa más de 1 MB: es demasiado para una lista de alumnos. Probá con uno más chico o pegá los nombres.',
+  notaColumnas: 'Si pegás una planilla sin fila de títulos, usamos la primera columna. Si tiene Apellido y Nombre en columnas separadas, dejá la fila de títulos.',
+  notaPreparacion: 'Los alumnos importados entran sin preparación ni fecha de examen: los cargás después en la ficha de cada uno.',
+  archivoIlegible: 'No pudimos leer ese archivo. Probá con un CSV o pegá los nombres.',
+  buscando: 'Buscando a los que ya están en el grupo…',
+  noSePudoLeerElGrupo: 'No pudimos leer el grupo. Probá de nuevo.',
+  vistaPrevia: 'Vista previa',
+  tablaDescripcion: 'Los nombres de la lista y qué va a pasar con cada uno',
+  columnas: { nombre: 'Nombre', estado: 'Qué pasa' },
+  estados: {
+    nuevo: 'Se crea',
+    repetido: 'Repetido en la lista',
+    ya_esta: 'Ya está en el grupo',
+    largo: 'Nombre demasiado largo',
+    sin_cupo: 'No entra por el cupo',
+    sobre_el_tope: (tope: number) => `Pasa de ${tope} por vez`,
+  },
+  resumen: {
+    crean: (n: number) => (n === 1 ? 'Se crea 1 alumno.' : `Se crean ${n} alumnos.`),
+    repetidos: (n: number) => (n === 1 ? '1 repetido en la lista.' : `${n} repetidos en la lista.`),
+    yaEstan: (n: number) => (n === 1 ? '1 ya está en el grupo.' : `${n} ya están en el grupo.`),
+    vacias: (n: number) => (n === 1 ? '1 fila vacía descartada.' : `${n} filas vacías descartadas.`),
+    otros: (n: number) => (n === 1 ? '1 no se puede importar.' : `${n} no se pueden importar.`),
+  },
+  cupo: {
+    aviso: (entran: number, total: number, libres: number) =>
+      libres === 0
+        ? 'No te queda lugar en tu plan para sumar alumnos. No se crea ninguno.'
+        : `Tu plan tiene lugar para ${libres} más: entran los primeros ${entran} de ${total}. Los demás no se crean.`,
+    ver: 'Ver cómo sumar más lugares',
+  },
+  sinNombres: 'Todavía no hay nombres para importar.',
+  confirmar: (n: number, grupo: string) => (n === 1 ? `Importar 1 alumno a ${grupo}` : `Importar ${n} alumnos a ${grupo}`),
+  cancelar: 'Cancelar',
+  cerrar: 'Listo',
+  importando: 'Importando…',
+  resultado: {
+    titulo: 'Importación lista',
+    creados: (n: number) => (n === 1 ? 'Se creó 1 alumno.' : `Se crearon ${n} alumnos.`),
+    saltados: (n: number) => (n === 1 ? 'Se salteó 1:' : `Se saltearon ${n}:`),
+  },
+  creados: (n: number) => (n === 1 ? 'Se importó 1 alumno.' : `Se importaron ${n} alumnos.`),
+  errores: {
+    grupo: 'Ese grupo no es válido.',
+    noEsTuyo: 'Ese grupo no es tuyo o ya está cerrado.',
+    vacio: 'Mandá al menos un nombre.',
+    tope: (tope: number) => `Importá hasta ${tope} alumnos por vez.`,
+    leer: 'No se pudo leer el grupo',
+    crear: 'No se pudo importar la lista',
   },
 } as const
