@@ -146,6 +146,22 @@ describe('haceCuanto', () => {
   })
 })
 
+describe('armarFilas — pertenencias (AN0)', () => {
+  it('particular donde lo sumó una invitación, de grupo donde entró con el código, y el pendiente es particular', () => {
+    const filas = armarFilas(
+      [miembro(), miembro({ grupoId: 2, grupoNombre: '5.º A', materia: 'Física', materiaId: 20 })],
+      [invitacion(), invitacion({ id: 8, nombre: 'Lía Roca', grupoId: 3, grupoNombre: 'Química', materia: 'Química', materiaId: 30 })],
+      [actividad()],
+      new Map(),
+    )
+    const sofia = filas.find((f) => f.userId)!
+    expect(sofia.pertenencias?.map((p) => [p.grupoId, p.particular])).toEqual([[1, true], [2, false]])
+    expect(sofia.pertenencias?.[1]).toMatchObject({ grupo: '5.º A', materia: 'Física' })
+    const lia = filas.find((f) => f.pendiente)!
+    expect(lia.pertenencias).toEqual([{ grupoId: 3, grupo: 'Química', materia: 'Química', particular: true }])
+  })
+})
+
 describe('armarFilas — una fila por persona', () => {
   it('un alumno en dos grupos del mismo docente es UNA fila, con sus dos materias', () => {
     const filas = armarFilas(

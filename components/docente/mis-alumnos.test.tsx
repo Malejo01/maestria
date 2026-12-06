@@ -4,6 +4,9 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MisAlumnos } from './mis-alumnos'
 import { CONFIRMAR, MIS_ALUMNOS } from '@/lib/textos'
 
+const push = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
+
 /**
  * I5: al crear la primera materia, "Mis alumnos" se vuelve a leer. Antes la
  * tarjeta de hitos decía "2 de 4 pasos" y esta sección seguía con "Primero
@@ -166,5 +169,151 @@ describe('MisAlumnos — quitar a quien todavía no entró pregunta antes (AG5)'
     fireEvent.click(await screen.findByRole('button', { name: MIS_ALUMNOS.quitar('Lola Pendiente') }))
     fireEvent.click(await screen.findByRole('button', { name: CONFIRMAR.quitarInvitacion.si }))
     expect((await screen.findByRole('alert')).textContent).toBe(CONFIRMAR.quitarInvitacion.fallo)
+  })
+})
+
+describe('MisAlumnos — particulares, grupos y buscador (AN0)', () => {
+  const base = (userId: string, nombre: string, pertenencias: { grupoId: number; grupo: string; materia: string; particular: boolean }[]) => ({
+    clave: `alumno-${userId}`,
+    userId,
+    pendiente: null,
+    nombre,
+    contexto: 'Matemática',
+    materias: [{ id: 1, nombre: 'Matemática' }],
+    chips: [],
+    temaMasFlojo: null,
+    ultimaVez: '2026-11-18T12:00:00Z',
+    intentos: 2,
+    tareasEntregadas: 0,
+    correctas: 0,
+    calificadas: 0,
+    pertenencias,
+  })
+  const g3b = { grupoId: 1, grupo: '3.º B', materia: 'Matemática' }
+  const g5a = { grupoId: 2, grupo: '5.º A', materia: 'Física' }
+  const conGrupos = {
+    ...conMateria,
+    quitados: [],
+    alumnos: [
+      base('a', 'Ana Ruiz', [{ ...g3b, particular: false }]),
+      base('m', 'Mónica Paz', [{ ...g3b, particular: true }]),
+      base('c', 'Cami Sosa', [{ ...g5a, particular: false }]),
+      // En un grupo y también particular: una sola vez, con las dos etiquetas.
+      base('f', 'Fer Doble', [{ ...g3b, particular: true }, { ...g5a, particular: false }]),
+    ],
+  }
+  const soloParticulares = {
+    ...conMateria,
+    quitados: [],
+    alumnos: [base('m', 'Mónica Paz', [{ ...g3b, particular: true }]), base('n', 'Nico Gil', [{ ...g3b, particular: true }])],
+  }
+  const props = { agregarAbierto: false, onAgregarCambia: () => {}, onArmarTarea: () => {} }
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    window.localStorage.clear()
+    push.mockClear()
+  })
+
+  it('con grupos: Todos, Particulares y un chip por grupo; las secciones, particulares primero', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta(conGrupos)))
+    render(<MisAlumnos {...props} />)
+    await screen.findByRole('button', { name: 'Todos' })
+    expect(screen.getByRole('button', { name: 'Particulares' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Matemática · 3.º B' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Física · 5.º A' })).toBeTruthy()
+    const titulos = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(titulos).toEqual(['Particulares', 'Física · 5.º A', 'Matemática · 3.º B'])
+    expect(screen.getAllByText('Fer Doble')).toHaveLength(1)
+  })
+
+  it('sin grupos no hay filtros ni títulos', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta(soloParticulares)))
+    render(<MisAlumnos {...props} />)
+    await screen.findByText('Nico Gil')
+    expect(screen.queryByRole('button', { name: 'Todos' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Particulares' })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Particulares' })).toBeNull()
+  })
+
+  it('el filtro se aplica y se recuerda; sin localStorage anda igual', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta(conGrupos)))
+    const { unmount } = render(<MisAlumnos {...props} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Física · 5.º A' }))
+    expect(screen.queryByText('Ana Ruiz')).toBeNull()
+    expect(screen.getByText('Cami Sosa')).toBeTruthy()
+    expect(screen.getByText('Fer Doble')).toBeTruthy()
+    expect(window.localStorage.getItem('maestria:alumnos:filtro')).toBe('grupo:2')
+    unmount()
+
+    render(<MisAlumnos {...props} />)
+    await screen.findByText('Cami Sosa')
+    await waitFor(() => expect(screen.queryByText('Ana Ruiz')).toBeNull())
+    cleanup()
+
+    // Storage bloqueado para el filtro (lo demás de la app tiene sus propios try/catch).
+    const getItem = Storage.prototype.getItem
+    const setItem = Storage.prototype.setItem
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(function (this: Storage, clave: string) {
+      if (clave === 'maestria:alumnos:filtro') throw new Error('bloqueado')
+      return getItem.call(this, clave)
+    })
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, clave: string, valor: string) {
+      if (clave === 'maestria:alumnos:filtro') throw new Error('bloqueado')
+      setItem.call(this, clave, valor)
+    })
+    render(<MisAlumnos {...props} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Particulares' }))
+    expect(screen.queryByText('Cami Sosa')).toBeNull()
+    expect(screen.getByText('Mónica Paz')).toBeTruthy()
+  })
+
+  it('el buscador: sin tildes ni mayúsculas, muestra el grupo, y Enter con un solo resultado abre la ficha', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta(conGrupos)))
+    render(<MisAlumnos {...props} />)
+    const campo = await screen.findByRole('combobox', { name: 'Buscar alumno' })
+    fireEvent.change(campo, { target: { value: 'monica' } })
+    const opcion = screen.getByRole('option')
+    expect(opcion.textContent).toContain('Mónica Paz')
+    expect(opcion.textContent).toContain('Particular')
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    expect(push).toHaveBeenCalledWith('/teacher/alumnos/m')
+  })
+
+  it('el buscador busca en todos aunque haya un filtro; flechas y Enter; un toque abre', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta(conGrupos)))
+    render(<MisAlumnos {...props} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Física · 5.º A' }))
+    const campo = screen.getByRole('combobox', { name: 'Buscar alumno' })
+    fireEvent.change(campo, { target: { value: 'a' } })
+    const opciones = screen.getAllByRole('option')
+    expect(opciones.map((o) => o.textContent)).toEqual(expect.arrayContaining([expect.stringContaining('Ana Ruiz')]))
+    expect(campo.getAttribute('aria-expanded')).toBe('true')
+    fireEvent.keyDown(campo, { key: 'ArrowDown' })
+    expect(campo.getAttribute('aria-activedescendant')).toBe(opciones[0].id)
+    expect(opciones[0].getAttribute('aria-selected')).toBe('true')
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    expect(push).toHaveBeenCalledTimes(1)
+    fireEvent.click(opciones[1])
+    expect(push).toHaveBeenCalledTimes(2)
+  })
+
+  it('la invitación pendiente se abre en su propia ficha', async () => {
+    const { fireEvent } = await import('@testing-library/react')
+    const pendiente = {
+      ...base('x', 'Lola Pendiente', [{ ...g3b, particular: true }]),
+      clave: 'invitacion-9',
+      userId: null,
+      pendiente: { invitacionId: 9, codigo: 'ABC123' },
+    }
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta({ ...conMateria, quitados: [], alumnos: [pendiente] })))
+    render(<MisAlumnos {...props} />)
+    const campo = await screen.findByRole('combobox', { name: 'Buscar alumno' })
+    fireEvent.change(campo, { target: { value: 'lola' } })
+    fireEvent.keyDown(campo, { key: 'Enter' })
+    expect(push).toHaveBeenCalledWith('/teacher/alumnos/invitacion/9')
   })
 })
