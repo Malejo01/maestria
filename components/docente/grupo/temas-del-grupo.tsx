@@ -3,7 +3,10 @@
 import { AccuracyBar } from '@/components/classroom-report-parts'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { ChipTema } from '@/components/sistema/chip-tema'
+import { OrigenDelTema } from '@/components/docente/origen-del-tema'
+import { UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
+import { CHIP_TEMA, ORIGEN_DEL_TEMA, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { TemaDelGrupo } from './use-informe-del-grupo'
 
 const T = PAGINA_DEL_GRUPO.temas
@@ -26,7 +29,19 @@ export function TemasDelGrupo({ temas, alMandarTarea, cerrado = false }: { temas
           {temas.map((tema) => (
             <li key={tema.topicName} className="flex flex-col gap-1">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="cuerpo-s min-w-0 break-words text-texto">{tema.topicName}</span>
+                <span className="flex min-w-0 flex-wrap items-start gap-2">
+                  <span className="cuerpo-s min-w-0 break-words text-texto">{tema.topicName}</span>
+                  <OrigenDelTema
+                    origen={tema.origen}
+                    estado={tema.accuracy < UMBRAL_TEMA_FLOJO_DEL_GRUPO ? CHIP_TEMA.flojo : ORIGEN_DEL_TEMA.estadoDelGrupo.sinMarca}
+                  >
+                    <ChipTema
+                      tema={tema.accuracy < UMBRAL_TEMA_FLOJO_DEL_GRUPO ? CHIP_TEMA.flojo : ORIGEN_DEL_TEMA.estadoDelGrupo.sinMarca}
+                      estado={tema.accuracy < UMBRAL_TEMA_FLOJO_DEL_GRUPO ? 'flojo' : 'sin_datos'}
+                      anuncio={null}
+                    />
+                  </OrigenDelTema>
+                </span>
                 <span className="nota shrink-0 whitespace-nowrap text-texto-suave">
                   {T.detalle(tema.correct, tema.total, tema.studentCount)}
                 </span>

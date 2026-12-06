@@ -117,42 +117,27 @@ beforeEach(() => {
   m.asignacion = { due_at: null, tipo: 'diagnostico' }
 })
 
-describe('save-result y la racha (AD1)', () => {
-  it('un DIAGNÓSTICO guarda el intento y NO anota la racha', async () => {
+describe('save-result y la racha (AO4: ya no se anota ni se devuelve)', () => {
+  it('un diagnóstico guarda el intento y no anota ni devuelve racha', async () => {
     const res = await entregar()
     expect(res.status).toBe(200)
     expect(m.transacciones).toBe(1)
     expect(m.anotar).not.toHaveBeenCalled()
-    expect((await res.json()).racha ?? null).toBeNull()
+    expect(JSON.stringify(await res.json())).not.toMatch(/racha/i)
   })
 
-  it('un diagnóstico desaprobado tampoco corta la racha (no se anota nada)', async () => {
+  it('una tarea común tampoco anota la racha (aprobada o no) ni la devuelve', async () => {
+    m.asignacion = { due_at: null, tipo: 'tarea' }
+    const bien = await entregar()
+    expect(bien.status).toBe(200)
+    expect(JSON.stringify(await bien.json())).not.toMatch(/racha/i)
     await entregar({ answers: MAL })
     expect(m.anotar).not.toHaveBeenCalled()
   })
 
-  it('una TAREA común sí anota la racha, con el usuario y si aprobó', async () => {
-    m.asignacion = { due_at: null, tipo: 'tarea' }
-    expect((await entregar()).status).toBe(200)
-    expect(m.anotar).toHaveBeenCalledTimes(1)
-    expect(m.anotar).toHaveBeenCalledWith('alumno-1', true)
-  })
-
-  it('una tarea desaprobada también anota (la racha vuelve a cero)', async () => {
-    m.asignacion = { due_at: null, tipo: 'tarea' }
-    await entregar({ answers: MAL })
-    expect(m.anotar).toHaveBeenCalledWith('alumno-1', false)
-  })
-
-  it('una tarea de antes de la 027 (sin tipo) anota la racha como siempre', async () => {
-    m.asignacion = { due_at: null, tipo: null }
-    await entregar()
-    expect(m.anotar).toHaveBeenCalledTimes(1)
-  })
-
-  it('una práctica libre (sin tarea) anota la racha y ni mira el tipo', async () => {
+  it('una práctica libre (sin tarea) tampoco, y ya no consulta el tipo', async () => {
     await entregar({ assignmentId: undefined })
-    expect(m.anotar).toHaveBeenCalledTimes(1)
+    expect(m.anotar).not.toHaveBeenCalled()
     expect(m.ejecutadas.some((c) => c.texto.includes("->> 'tipo'"))).toBe(false)
   })
 })

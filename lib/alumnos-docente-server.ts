@@ -1,3 +1,4 @@
+import { armarOrigen, type OrigenDelTema } from '@/lib/origen-del-tema'
 import { sql } from '@/lib/db'
 import { notaDeProporciones, separar, temaQueMasMejoro, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { captureRouteFailure } from '@/lib/observability'
@@ -150,7 +151,11 @@ async function leerTemas(teacherId: string, soloDe: string | null = null): Promi
   const filas = (await sql`
     SELECT att.user_id, t.tema,
            SUM(att.correct_answers)::int AS correctas,
-           SUM(att.total_questions - COALESCE(att.ungraded_answers, 0))::int AS calificadas
+           SUM(att.total_questions - COALESCE(att.ungraded_answers, 0))::int AS calificadas,
+           -- AO3: de dónde sale (sólo se cuenta; la regla del estado no lo mira).
+           COUNT(DISTINCT att.assignment_id)::int AS tareas,
+           COUNT(*) FILTER (WHERE att.assignment_id IS NULL)::int AS practicas,
+           ARRAY_AGG(DISTINCT to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD')) AS fechas
     FROM quiz_attempts att
     JOIN classrooms c ON c.id = att.classroom_id
     CROSS JOIN LATERAL unnest(att.topics) AS t(tema)
@@ -160,12 +165,12 @@ async function leerTemas(teacherId: string, soloDe: string | null = null): Promi
     GROUP BY att.user_id, t.tema
   `) as Fila[]
 
-  const porAlumno = new Map<string, { tema: string; correctas: number; calificadas: number }[]>()
+  const porAlumno = new Map<string, { tema: string; correctas: number; calificadas: number; origen: OrigenDelTema | null }[]>()
   for (const fila of filas) {
     const userId = String(fila.user_id)
     porAlumno.set(userId, [
       ...(porAlumno.get(userId) ?? []),
-      { tema: String(fila.tema), correctas: Number(fila.correctas), calificadas: Number(fila.calificadas) },
+      { tema: String(fila.tema), correctas: Number(fila.correctas), calificadas: Number(fila.calificadas), origen: armarOrigen(fila) },
     ])
   }
 

@@ -5,6 +5,7 @@ import { getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { cantidadDeDestinatarios, destinatarioDeFila, esDelGrupo, esDeVarios } from '@/lib/destinatario'
 import { conDestinatarios, tareasConLista } from '@/lib/destinatarios-server'
+import { armarOrigen, UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
 
 export const dynamic = 'force-dynamic'
@@ -13,7 +14,7 @@ export const dynamic = 'force-dynamic'
 const MIN_ANSWERS_FOR_TOPIC_SIGNAL = 3
 
 /** Below this accuracy a topic is reported as "flojo". */
-const WEAK_TOPIC_THRESHOLD = 0.6
+const WEAK_TOPIC_THRESHOLD = UMBRAL_TEMA_FLOJO_DEL_GRUPO
 
 function accuracy(correct: number, total: number): number {
   return total > 0 ? correct / total : 0
@@ -111,7 +112,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         SELECT ans.topic_name,
                COUNT(*)::int                                 AS total,
                COUNT(*) FILTER (WHERE ans.is_correct)::int    AS correct,
-               COUNT(DISTINCT att.user_id)::int               AS student_count
+               COUNT(DISTINCT att.user_id)::int               AS student_count,
+               -- AO3: de dónde sale (sólo se cuenta; no cambia el estado del tema).
+               COUNT(DISTINCT att.assignment_id)::int         AS tareas,
+               COUNT(DISTINCT att.id) FILTER (WHERE att.assignment_id IS NULL)::int AS practicas,
+               ARRAY_AGG(DISTINCT to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD')) AS fechas
         FROM quiz_answers ans
         JOIN quiz_attempts att ON att.id = ans.quiz_attempt_id
         WHERE att.classroom_id = ${classroomId} AND ans.topic_name <> ''
@@ -218,6 +223,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           correct,
           accuracy: accuracy(correct, total),
           studentCount: Number(row.student_count),
+          origen: armarOrigen(row),
         }
       })
       .filter((topic) => topic.total >= MIN_ANSWERS_FOR_TOPIC_SIGNAL)

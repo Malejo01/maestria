@@ -21,6 +21,7 @@ import { EditorPreparacion } from '@/components/docente/editor-preparacion'
 import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import type { FichaLeida } from '@/lib/fichas-server'
+import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import {
@@ -410,7 +411,9 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
                 <span className="cuerpo-s line-clamp-2 min-w-0 font-semibold text-texto" title={tema.tema}>
                   {tema.tema}
                 </span>
-                <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} className="shrink-0" />
+                <OrigenDelTema origen={tema.origen} estado={CHIP_TEMA[tema.estado]} className="shrink-0">
+                  <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} anuncio={null} />
+                </OrigenDelTema>
               </span>
               <span className="nota shrink-0 whitespace-nowrap tabular-nums text-texto-suave sm:pt-0.5">
                 {tema.calificadas > 0
