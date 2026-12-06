@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Pencil, RefreshCw, Trash2 } from 'lucide-react'
+import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
 import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -31,6 +32,12 @@ export interface RevisarCuestionarioProps {
   onGuardar: () => void
   guardando: boolean
   /** Sólo después de guardar: recién ahí aparecen asignar, compartir y probar. */
+  /** Las preguntas que se están rehaciendo (su botón queda ocupado). */
+  rehaciendo?: string[]
+  /** «+ Agregar otra pregunta» en curso. */
+  agregando?: boolean
+  /** Avisos que acompañan (tipos que no salieron, guardado sin borrador…). */
+  avisos?: string[]
   despuesDeGuardar?: { onAsignar: () => void; onCompartir: () => void; onProbar: () => void }
 }
 
@@ -53,10 +60,15 @@ export function RevisarCuestionario({
   onCompletarFaltantes,
   onGuardar,
   guardando,
+  rehaciendo = [],
+  agregando = false,
+  avisos = [],
   despuesDeGuardar,
 }: RevisarCuestionarioProps) {
   const [editandoId, setEditandoId] = useState<string | null>(null)
   const [borrador, setBorrador] = useState<Question | null>(null)
+  // El pie fijo publica su alto en --alto-barra-de-accion: el círculo de feedback se apoya encima.
+  const refDelPie = useBarraDeAccion()
 
   const llegaron = preguntas.length
   const esqueletos = estado === 'generando' ? Math.max(0, total - llegaron) : 0
@@ -73,7 +85,7 @@ export function RevisarCuestionario({
   }
 
   return (
-    <section aria-label={titulo} className="min-w-0 space-y-4">
+    <section aria-label={titulo} className="min-w-0 space-y-4 pb-28">
       <header className="space-y-1">
         <h2 className="titulo-l text-texto">{T.titulo(total)}</h2>
         <p className="cuerpo-s text-texto-suave">{titulo}</p>
@@ -83,6 +95,11 @@ export function RevisarCuestionario({
             {T.cortado(llegaron, total)}
           </p>
         )}
+        {avisos.map((aviso) => (
+          <p key={aviso} role="status" className="nota text-texto-suave">
+            {aviso}
+          </p>
+        ))}
         {estado === 'error' && (
           <p role="alert" className="nota text-flojo">
             {T.error}
@@ -125,9 +142,14 @@ export function RevisarCuestionario({
                         <Pencil aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
                         {T.editar}
                       </Boton>
-                      <Boton variante="secundario" aria-label={T.aria.rehacer(item.indice)} onClick={() => onRehacer(item.id)}>
+                      <Boton
+                        variante="secundario"
+                        aria-label={T.aria.rehacer(item.indice)}
+                        disabled={rehaciendo.includes(item.id)}
+                        onClick={() => onRehacer(item.id)}
+                      >
                         <RefreshCw aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-                        {T.rehacer}
+                        {rehaciendo.includes(item.id) ? T.rehaciendo : T.rehacer}
                       </Boton>
                       <Boton variante="secundario" aria-label={T.aria.borrar(item.indice)} onClick={() => onBorrar(item.id)}>
                         <Trash2 aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
@@ -157,8 +179,8 @@ export function RevisarCuestionario({
       </ol>
 
       {!guardado && estado !== 'generando' && (
-        <Boton variante="secundario" onClick={onAgregar}>
-          {T.agregar}
+        <Boton variante="secundario" disabled={agregando} onClick={onAgregar}>
+          {agregando ? T.agregando : T.agregar}
         </Boton>
       )}
 
@@ -180,9 +202,17 @@ export function RevisarCuestionario({
           </div>
         </div>
       ) : (
-        <Boton ancho disabled={guardando || estado === 'generando' || llegaron === 0} onClick={onGuardar}>
-          {guardando ? T.guardando : T.guardar}
-        </Boton>
+        <div
+          ref={refDelPie}
+          data-pie-de-revision
+          className="fixed inset-x-0 bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] z-30 border-t border-borde bg-superficie-tarjeta p-4"
+        >
+          <div className="mx-auto max-w-3xl">
+            <Boton ancho disabled={guardando || estado === 'generando' || llegaron === 0} onClick={onGuardar}>
+              {guardando ? T.guardando : T.guardar}
+            </Boton>
+          </div>
+        </div>
       )}
     </section>
   )

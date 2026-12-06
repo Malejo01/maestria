@@ -31,6 +31,9 @@ import { contarMarcadas } from '@/lib/corregir-tipos'
 import { guardarPreguntas } from '@/lib/guardar-preguntas'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
 import { BORRADOR, CORREGIR_TIPOS } from '@/lib/textos'
+import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
+import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
+import type { TeacherQuiz } from '@/lib/types'
 
 /**
  * "Mis tareas": las tareas guardadas y las realizadas, con revisar, editar,
@@ -114,6 +117,9 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revisarId])
 
+  /** AM5: el borrador que se retoma con «Seguir revisando». */
+  const [retomando, setRetomando] = useState<TeacherQuiz | null>(null)
+
   // N2: corregir en lote las preguntas cuyo tipo no encaja con la consigna.
   const { toast } = useToast()
   const [corrigiendo, setCorrigiendo] = useState<(typeof teacherQuizzes)[number] | null>(null)
@@ -183,7 +189,30 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
               )}
             </div>
 
-            {revisandoQuiz ? (
+            {retomando ? (
+              <RevisionEnVivo
+                fuente={{ tipo: 'borrador', quiz: retomando }}
+                resolverMateria={async () => retomando.teacherProgramId}
+                cuerpoParaAgregar={cuerpoParaAgregarAlBorrador(
+                  retomando,
+                  teacherPrograms.find((p) => p.id === retomando.teacherProgramId),
+                )}
+                alCerrar={() => setRetomando(null)}
+                alGuardar={(guardado) =>
+                  setTeacherQuizzes(teacherQuizzes.map((q) => (q.id === guardado.id ? { ...q, ...guardado, borrador: false } : q)))
+                }
+                alBloquear={setBloqueoPlan}
+                alAsignar={(guardado) => {
+                  setRetomando(null)
+                  setSharingQuiz(guardado)
+                }}
+                alCompartir={(guardado) => {
+                  setRetomando(null)
+                  setSharingQuiz(guardado)
+                }}
+                alProbar={(guardado) => handleRunQuiz(guardado)}
+              />
+            ) : revisandoQuiz ? (
               <TeacherQuizReview
                 quiz={revisandoQuiz}
                 onClose={() => setRevisandoQuiz(null)}
@@ -258,7 +287,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 
                       {/* AM5: un borrador no se manda ni se comparte: se sigue revisando. */}
                       {quiz.borrador ? (
-                        <Boton className="self-start" onClick={() => setRevisandoQuiz(quiz)}>
+                        <Boton className="self-start" onClick={() => setRetomando(quiz)}>
                           {BORRADOR.seguirRevisando}
                         </Boton>
                       ) : (

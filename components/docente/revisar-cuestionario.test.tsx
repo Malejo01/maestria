@@ -112,4 +112,18 @@ describe('RevisarCuestionario', () => {
     expect(despuesDeGuardar.onCompartir).toHaveBeenCalled()
     expect(despuesDeGuardar.onProbar).toHaveBeenCalled()
   })
+
+  it('«Listo: guardar» queda en un pie fijo que publica --alto-barra-de-accion (para que el círculo de feedback no lo tape)', () => {
+    const { container } = render(<RevisarCuestionario {...props()} />)
+    const pie = container.querySelector('[data-pie-de-revision]')!
+    expect(pie.className).toContain('fixed')
+    expect(pie.contains(screen.getByRole('button', { name: 'Listo: guardar' }))).toBe(true)
+    expect(document.documentElement.style.getPropertyValue('--alto-barra-de-accion')).not.toBe('')
+  })
+
+  it('rehaciendo: la pregunta ocupada no se puede volver a rehacer', () => {
+    render(<RevisarCuestionario {...props({ rehaciendo: ['q2'] })} />)
+    expect((screen.getByRole('button', { name: 'Rehacer la pregunta 2' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Rehacer la pregunta 1' }) as HTMLButtonElement).disabled).toBe(false)
+  })
 })
