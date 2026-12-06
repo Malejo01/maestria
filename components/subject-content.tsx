@@ -25,6 +25,7 @@ import { useToast } from '@/hooks/use-toast'
 import { avisosVigentes, frasesDeAvisos, leerAvisos, repartirEntreMitades, type AvisoDeTipo } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
+import { copiaParaTarea } from '@/lib/banco-guardadas'
 import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
@@ -347,7 +348,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
     }
     bloqueoRef.current = null
     // W1: las elegidas del banco van tal cual; la IA completa las que faltan.
-    const delBanco = [...bancoElegidas.values()].map((p) => p.pregunta).slice(0, questionCount) as unknown as Question[]
+    // AP3: cada pregunta se lleva su propia copia: editar la guardada después no cambia esta tarea.
+    const delBanco = [...bancoElegidas.values()].map((p) => copiaParaTarea(p.pregunta)).slice(0, questionCount) as unknown as Question[]
     delBancoRef.current = delBanco as unknown as Record<string, unknown>[]
     const faltan = cuantasGenerar(questionCount, delBanco.length)
     const base = cuerpoDeGeneracion(datosDelPedido(mode, 1))

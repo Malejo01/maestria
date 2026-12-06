@@ -45,7 +45,7 @@ Podés verlo como **Lista** o como **Planilla**, y ordenarlo por **Reciente** (�
 
 ## Cómo entran
 
-- Pasales el link o el código del grupo. Pueden entrar con su cuenta de Google o sólo con su nombre (los "sin verificar").
+- Pasales el link o el código del grupo. Pueden entrar con su cuenta de Google o sólo con su nombre (aparecen como «Entró con su nombre»).
 - Si cambiás el código, el viejo deja de servir; los que ya estaban, siguen.
 
 ![El grupo, con la planilla de cada alumno](/ayuda/grupo.png)

@@ -295,6 +295,8 @@ export const PRIMEROS_PASOS = {
 export const RECORRIDO = {
   etiquetaDelGlobo: 'Guía paso a paso',
   entendido: 'Entendido',
+  siguiente: 'Siguiente',
+  listo: 'Listo',
   paso: (n: number, total: number) => `Paso ${n} de ${total}`,
   noEncontrado: {
     titulo: 'No vemos ese botón en esta pantalla',
@@ -1687,7 +1689,7 @@ export const PAGINA_DEL_GRUPO = {
     sinTareas: 'Sin tareas hechas todavía',
     temasFlojos: 'Temas flojos',
     ultimaActividad: 'Última actividad',
-    sinVerificar: 'sin verificar',
+    sinVerificar: 'Entró con su nombre',
     verificada: 'Cuenta verificada',
     quitar: (nombre: string) => `Quitar a ${nombre}`,
     descargar: 'Descargar notas',
@@ -1713,7 +1715,7 @@ export const PAGINA_DEL_GRUPO = {
       trayendo: 'Trayendo…',
     },
     copiados: (n: number) => (n === 1 ? '1 alumno ahora también está en este grupo.' : `${n} alumnos ahora también están en este grupo.`),
-    pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. Los "sin verificar" entraron con su nombre, sin cuenta.',
+    pie: 'La nota de tareas promedia el mejor intento de cada una; la práctica no tiene nota. Tocá el nombre para ver todo lo que hizo. «Entró con su nombre» quiere decir que entró sin cuenta.',
     columnas: ['Alumno', 'Verificado', 'Tareas hechas', 'Nota de tareas', 'Mejor nota', 'Aprobados', 'Ejercicios de práctica', 'Última actividad', 'Temas flojos'],
     // M4: ordenar, buscar y filtrar.
     buscar: 'Buscar por nombre',
@@ -2997,7 +2999,6 @@ export const MATERIA_DE_EJEMPLO = {
   creando: 'Armando el ejemplo…',
   noSePudo: 'No se pudo armar el ejemplo. Probá de nuevo.',
   activo: (materia: string) => `Tenés la materia de ejemplo ${materia}. Los alumnos son ficticios: no cuentan para tu plan ni te avisan nada.`,
-  verGrupo: 'Ver el grupo de ejemplo',
   borrar: 'Borrar el ejemplo',
   borrando: 'Borrando…',
   confirmar: '¿Borrar la materia de ejemplo? Se borran la materia, el grupo, los alumnos ficticios y sus respuestas. Lo tuyo no se toca.',
@@ -3177,6 +3178,45 @@ export const BANCO = {
   listo: 'Listo',
   quitarTodas: 'Quitar todas',
   elegir: (texto: string) => `Elegir: ${texto.slice(0, 60)}`,
+} as const
+
+/** AP3: «Guardar en mi banco» y las preguntas guardadas. */
+export const BANCO_GUARDADAS = {
+  guardar: 'Guardar en mi banco',
+  guardarAria: (n: number) => `Guardar la pregunta ${n} en mi banco`,
+  guardando: 'Guardando…',
+  guardada: 'Guardada en tu banco',
+  yaEstaba: 'Ya estaba en tu banco',
+  noSePudo: 'No se pudo guardar en el banco. Probá de nuevo.',
+  etiqueta: 'Guardada',
+  soloGuardadas: 'Sólo las que guardé',
+  editar: 'Editar',
+  editarAria: (texto: string) => `Editar: ${texto.slice(0, 60)}`,
+  borrar: 'Sacar del banco',
+  borrarAria: (texto: string) => `Sacar del banco: ${texto.slice(0, 60)}`,
+  confirmarBorrar: 'Sí, sacarla',
+  noBorrar: 'No, dejarla',
+  borrada: 'Pregunta sacada del banco.',
+  editarTitulo: 'Editar la pregunta guardada',
+  editarAviso: 'Cambia sólo la copia de tu banco. Las tareas que ya armaste o mandaste con esta pregunta quedan como están.',
+  enunciado: 'Enunciado',
+  explicacion: 'Explicación',
+  opcion: (n: number) => `Opción ${n}`,
+  esLaCorrecta: (n: number) => `La opción ${n} es la correcta`,
+  sonCorrectas: (n: number) => `La opción ${n} es una de las correctas`,
+  verdadero: 'Verdadero',
+  falso: 'Falso',
+  respuestaCorrecta: 'Respuesta correcta',
+  numeroInvalido: 'Escribí un número (por ejemplo 4,5).',
+  opcionesUna: 'Opciones: marcá la correcta',
+  opcionesVarias: 'Opciones: marcá las correctas',
+  respuestasAceptadas: 'Respuestas aceptadas (una por línea)',
+  soloTexto: 'De este tipo de pregunta se puede cambiar el enunciado y la explicación.',
+  guardar2: 'Guardar cambios',
+  cancelar: 'Cancelar',
+  editada: 'Cambios guardados en tu banco.',
+  noSePudoEditar: 'No se pudieron guardar los cambios.',
+  sinGuardadasDetalle: 'Todavía no guardaste ninguna. Tocá «Guardar en mi banco» en una pregunta cuando la revisás.',
 } as const
 
 /** Ronda W · W2: duplicar una tarea y mandarla a otro grupo. */
@@ -4054,7 +4094,6 @@ export const DEMO = {
     conTuMateria: 'Ahora con tu materia',
     borrar: 'Borrar los datos de ejemplo',
     borrando: 'Borrando…',
-    verDeNuevo: 'Ver la demo de nuevo',
     noSePudoBorrar: 'No pudimos borrar el ejemplo. Probá de nuevo.',
   },
   pasos: {
@@ -4063,7 +4102,7 @@ export const DEMO = {
     generar: 'Acá armás una tarea nueva: marcás los temas y MaestrIA genera las preguntas. En la demo no lo hacemos, para no gastar nada.',
     revisar: 'Las tareas quedan guardadas acá. Las abrís y revisás cada pregunta antes de mandarlas: nada le llega a un alumno sin tu OK.',
     resultados: 'Tocá acá para ver quién hizo la tarea y cómo le fue a cada uno.',
-    ficha: 'Y en la ficha de cada alumno ves qué respondió, pregunta por pregunta, y qué le falta reforzar.',
+    ficha: 'En la ficha de cada alumno ves cómo le fue en cada tarea y en cada tema, y qué le falta reforzar.',
     final: 'Ahora con tu materia: tocá este botón y cargá la tuya. Los datos de ejemplo los borrás desde el aviso de arriba.',
   },
 } as const

@@ -48,6 +48,7 @@ import { problemaDeTipo } from '@/lib/validar-tipo-de-pregunta'
 import { contarMarcadas } from '@/lib/corregir-tipos'
 import { CorregirTiposDialog } from '@/components/docente/corregir-tipos-dialog'
 import { ValorarPregunta } from '@/components/docente/valorar-pregunta'
+import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Motivo, Valoracion } from '@/lib/valoraciones'
 import { alternarAprobada, aprobarTodas, claveDePregunta, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
@@ -642,6 +643,9 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                   alValorar={(valor, motivo) => valorar(index, valor, motivo)}
                   alSacar={() => sacarValoracion(index)}
                 />
+
+                {/* AP3: una copia en el banco; sólo con lo guardado (con cambios sin guardar, primero guardá). */}
+                {!sucio && !enEdicion && <GuardarEnMiBanco pregunta={q} numero={index + 1} quizId={quiz.id} materiaId={quiz.teacherProgramId} />}
               </Card>
             </li>
           )
