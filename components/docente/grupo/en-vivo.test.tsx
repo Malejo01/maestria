@@ -1,0 +1,166 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { CADA_MS, EnVivo, segundosDesde, type DatosEnVivo } from './en-vivo'
+import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+
+/** Tanda AO · AO1. La fila «1 2 3 …» en vivo. Datos ficticios. */
+const T = PAGINA_DEL_GRUPO.tareas.enVivo
+
+const casilla = (numero: number, extra: Partial<DatosEnVivo['alumnos'][0]['casillas'][0]> = {}) => ({
+  numero,
+  id: `q${numero}`,
+  estado: 'sin_responder' as const,
+  acierto: null,
+  respuesta: null,
+  ...extra,
+})
+const datos: DatosEnVivo = {
+  tipo: 'tarea',
+  conProgreso: true,
+  preguntas: [1, 2, 3, 4].map((n) => ({ numero: n, id: `q${n}`, enunciado: `Enunciado ${n}` })),
+  alumnos: [
+    {
+      userId: 'ana',
+      nombre: 'Ana',
+      estado: 'rindiendo',
+      intento: 1,
+      casillas: [
+        casilla(1, { estado: 'respondida', acierto: true, respuesta: 'Opción A' }),
+        casilla(2, { estado: 'respondida', acierto: false, respuesta: 'Opción C' }),
+        casilla(3, { estado: 'abierta' }),
+        casilla(4),
+      ],
+      abierta: { numero: 3, desde: new Date(Date.now() - 125_000).toISOString() },
+      ultimaActividad: null,
+    },
+    { userId: 'beto', nombre: 'Beto', estado: 'sin_empezar', intento: null, casillas: [], abierta: null, ultimaActividad: null },
+  ],
+}
+
+const respuestaOk = (cuerpo: unknown, etag = '"v1"') => new Response(JSON.stringify(cuerpo), { status: 200, headers: { ETag: etag } })
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+describe('EnVivo (AO1)', () => {
+  it('muestra a quien rinde con ✓/✗ dichos con palabras, la pregunta abierta y hace cuánto; a quien no empezó, no', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(datos)))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    expect(await screen.findByText(T.resumen(1))).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.casilla.correcta(1) })).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.casilla.incorrecta(2) })).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.casilla.abierta(3) })).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.casilla.sinResponder(4) })).toBeTruthy()
+    expect(screen.getByText(/Tiene abierta la pregunta 3 de 4, hace 2 min/)).toBeTruthy()
+    expect(screen.queryByText('Beto')).toBeNull()
+  })
+
+  it('tocar un número muestra el enunciado y lo que respondió; tocar de nuevo lo cierra', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(datos)))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    const dos = await screen.findByRole('button', { name: T.casilla.incorrecta(2) })
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(dos)
+    expect(screen.getByText('Enunciado 2')).toBeTruthy()
+    expect(screen.getByText('Opción C')).toBeTruthy()
+    expect(screen.getByText(new RegExp(T.detalle.incorrecta))).toBeTruthy()
+    expect(dos.getAttribute('aria-pressed')).toBe('true')
+    await userEvent.setup({ advanceTimers: vi.advanceTimersByTime }).click(dos)
+    expect(screen.queryByText('Enunciado 2')).toBeNull()
+  })
+
+  it('sin nadie rindiendo lo dice', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk({ ...datos, alumnos: [datos.alumnos[1]] })))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    expect(await screen.findByText(T.nadie)).toBeTruthy()
+  })
+
+  it('vuelve a leer cada ~10 s con If-None-Match y, con 304, se queda con lo que tenía', async () => {
+    const f = vi
+      .fn()
+      .mockResolvedValueOnce(respuestaOk(datos, '"v1"'))
+      .mockResolvedValue(new Response(null, { status: 304, headers: { ETag: '"v1"' } }))
+    vi.stubGlobal('fetch', f)
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    expect((f.mock.calls[0][1] as RequestInit).headers).toEqual({})
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CADA_MS + 50)
+    })
+    expect(f).toHaveBeenCalledTimes(2)
+    expect(f.mock.calls[1][0]).toBe('/api/teacher/classrooms/4/assignments/9/en-vivo')
+    expect((f.mock.calls[1][1] as RequestInit).headers).toEqual({ 'If-None-Match': '"v1"' })
+    expect(screen.getByText(T.resumen(1))).toBeTruthy()
+  })
+
+  it('un cambio (200 con otro ETag) se refleja', async () => {
+    const cambiado = { ...datos, alumnos: [{ ...datos.alumnos[0], casillas: [casilla(1, { estado: 'respondida', acierto: true }), casilla(2, { estado: 'respondida', acierto: true }), casilla(3), casilla(4)] }] }
+    const f = vi.fn().mockResolvedValueOnce(respuestaOk(datos, '"v1"')).mockResolvedValue(respuestaOk(cambiado, '"v2"'))
+    vi.stubGlobal('fetch', f)
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByRole('button', { name: T.casilla.incorrecta(2) })
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CADA_MS + 50)
+    })
+    expect(screen.getByRole('button', { name: T.casilla.correcta(2) })).toBeTruthy()
+  })
+
+  it('si falla antes de tener datos lo avisa sin romper la pantalla', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    expect(await screen.findByText(T.noActualiza)).toBeTruthy()
+  })
+
+  it('un alumno «a medias» no cuenta entre los que rinden ahora y se rotula aparte', async () => {
+    const medio = { ...datos.alumnos[0], estado: 'a_medias' as const, abierta: null, ultimaActividad: new Date(Date.now() - 45 * 60_000).toISOString() }
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk({ ...datos, alumnos: [medio] })))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    expect(await screen.findByText(T.nadie)).toBeTruthy()
+    expect(screen.getByText(T.estado.aMedias)).toBeTruthy()
+    expect(screen.getByText(/Última actividad hace 45 min/)).toBeTruthy()
+  })
+
+  it('al volver a la pestaña lee enseguida', async () => {
+    const f = vi.fn(async () => respuestaOk(datos))
+    vi.stubGlobal('fetch', f)
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    expect(f).toHaveBeenCalledTimes(1)
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(f).toHaveBeenCalledTimes(2)
+  })
+
+  it('al desmontar deja de leer', async () => {
+    const f = vi.fn(async () => respuestaOk(datos))
+    vi.stubGlobal('fetch', f)
+    const { unmount } = render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText(T.resumen(1))
+    unmount()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CADA_MS * 3)
+    })
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('segundosDesde', () => {
+  it('cuenta segundos y nunca da negativo', () => {
+    expect(segundosDesde('2026-12-06T10:00:00.000Z', Date.parse('2026-12-06T10:02:05.000Z'))).toBe(125)
+    expect(segundosDesde('2026-12-06T10:00:10.000Z', Date.parse('2026-12-06T10:00:00.000Z'))).toBe(0)
+  })
+})
+
+describe('T.hace', () => {
+  it('formatea', () => {
+    expect([5, 30, 125, 7300].map(T.hace)).toEqual(['hace un momento', 'hace 30 s', 'hace 2 min', 'hace 2 h'])
+  })
+})

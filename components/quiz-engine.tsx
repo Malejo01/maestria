@@ -30,6 +30,7 @@ import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
 import { cn } from '@/lib/utils'
 import type { Answer, Question, ShortAnswerQuestion } from '@/lib/types'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
+import { enviarLatido } from '@/lib/latido-en-vivo'
 import { datosDeLaDevolucion, leerTextoEnVivo } from '@/app/api/explain-error/devolucion'
 import { RetomarCuestionario, useBorradorParaRetomar, useDescartarBorrador, useGuardarBorrador, useRetomar } from './quiz-borrador'
 import {
@@ -187,6 +188,11 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const alFinal = config?.devolucion === 'al_final' && !isPreviewMode
   // AL0: la corrección la hace el servidor (sin la respuesta correcta en el navegador).
   const enServidor = Boolean(config?.correccionEnServidor) && !isPreviewMode && Boolean(config?.assignmentId)
+  // AO1: su docente ve en vivo qué pregunta tiene abierta (este componente se monta de nuevo con cada pregunta).
+  useEffect(() => {
+    if (enServidor) enviarLatido(config?.assignmentId, preguntaDelAlumno.id, 'abre')
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez por pregunta abierta
+  }, [])
   const progress = isPreviewMode
     ? ((currentIndex + 1) / questions.length) * 100
     : ((currentIndex + (answerState.submitted ? 1 : 0)) / questions.length) * 100
@@ -413,6 +419,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const corregirEnElServidor = useCallback(async (selection: AnswerSelection) => {
     if (!respuestaLista(selection)) return
     const pregunta = preguntaDelAlumno
+    // AO1: lo que respondió, para el seguimiento en vivo del docente (se manda y se olvida).
+    enviarLatido(config?.assignmentId, pregunta.id, 'responde', selection)
     const conSeleccion = (answer: Answer, veredicto?: string): Answer => ({
       ...answer,
       seleccionServidor: selection,

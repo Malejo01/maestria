@@ -21,6 +21,8 @@
  * que es lo normal, la lectura es buena; con tareas de diez temas se aplana.
  */
 
+import type { OrigenDelTema } from '@/lib/origen-del-tema'
+
 /** Los tres estados del chip de tema (design-reference/sistema/componentes/ChipTema). */
 export type EstadoTema = 'dominado' | 'flojo' | 'sin_datos'
 
@@ -64,9 +66,11 @@ export interface TemaDeAlumno {
   correctas: number
   calificadas: number
   estado: EstadoTema
+  /** AO3: de dónde salieron los datos (tareas y práctica). No interviene en el estado. */
+  origen?: OrigenDelTema | null
 }
 
-export function armarTemas(filas: { tema: string; correctas: number; calificadas: number }[]): TemaDeAlumno[] {
+export function armarTemas(filas: { tema: string; correctas: number; calificadas: number; origen?: OrigenDelTema | null }[]): TemaDeAlumno[] {
   return filas
     .map((fila) => ({ ...fila, estado: estadoDeTema(fila.correctas, fila.calificadas) }))
     .sort((a, b) => a.tema.localeCompare(b.tema, 'es'))

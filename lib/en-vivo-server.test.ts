@@ -1,0 +1,131 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { sqlMock, datos } = vi.hoisted(() => ({
+  sqlMock: vi.fn(),
+  datos: {
+    tabla060: 'progreso_en_vivo' as string | null,
+    tabla057: 'respuestas_reveladas' as string | null,
+    tipo: 'tarea',
+    miembros: [] as unknown[],
+    reveladas: [] as unknown[],
+    progreso: [] as unknown[],
+  },
+}))
+vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+vi.mock('@/lib/destinatarios-server', () => ({ conDestinatarios: async (f: unknown[]) => f }))
+
+import { guardarLatido, latidoPermitido, leerEnVivo, LATIDOS_POR_MINUTO, olvidarLa060, olvidarLatidos, tieneLa060 } from './en-vivo-server'
+import { olvidarLa057 } from './respuestas-reveladas-server'
+
+const texto = (c: unknown[]) => (c[0] as TemplateStringsArray).join('?')
+const textos = () => sqlMock.mock.calls.map(texto)
+
+const preguntas = [
+  { id: 'q1', type: 'multiple_choice', question: 'Primera', options: ['A', 'B'], correctAnswer: 1, topic: 't', topicName: 'T', explanation: 'x' },
+  { id: 'q2', type: 'multiple_choice', question: 'Segunda', options: ['A', 'B'], correctAnswer: 0, topic: 't', topicName: 'T', explanation: 'x' },
+]
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-06T10:05:00Z'))
+  vi.clearAllMocks()
+  olvidarLa060()
+  olvidarLa057()
+  olvidarLatidos()
+  Object.assign(datos, {
+    tabla060: 'progreso_en_vivo',
+    tabla057: 'respuestas_reveladas',
+    tipo: 'tarea',
+    miembros: [
+      { user_id: 'ana', display_name: 'Ana', intentos: 0 },
+      { user_id: 'beto', display_name: 'Beto', intentos: 0 },
+    ],
+    reveladas: [{ user_id: 'ana', question_id: 'q1', intento_clave: 1, seleccion: { type: 'multiple_choice', value: 0 }, is_correct: false, creado_el: new Date('2026-12-06T10:00:00Z') }],
+    progreso: [{ user_id: 'ana', question_id: 'q2', intento_clave: 1, respuesta: null, respondida: false, abierta_desde: new Date('2026-12-06T10:01:00Z'), actualizada_el: new Date('2026-12-06T10:01:00Z') }],
+  })
+  sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+    const q = partes.join('?')
+    if (q.includes("to_regclass('progreso_en_vivo')")) return [{ tabla: datos.tabla060 }]
+    if (q.includes("to_regclass('respuestas_reveladas')")) return [{ tabla: datos.tabla057 }]
+    if (q.includes('FROM classroom_assignments a')) return [{ id: 7, questions: preguntas, tipo: datos.tipo, solo_user_id: null, solo_invitacion_id: null }]
+    if (q.includes('FROM classroom_members')) return datos.miembros
+    if (q.includes('FROM respuestas_reveladas')) return datos.reveladas
+    if (q.includes('FROM progreso_en_vivo')) return datos.progreso
+    return []
+  })
+})
+
+describe('tieneLa060 (válvula)', () => {
+  it('sin la tabla es «no» y no explota; con la tabla es «sí»', async () => {
+    datos.tabla060 = null
+    expect(await tieneLa060(1000)).toBe(false)
+    olvidarLa060()
+    datos.tabla060 = 'progreso_en_vivo'
+    expect(await tieneLa060(1000)).toBe(true)
+  })
+
+  it('si la consulta falla, es «no»', async () => {
+    sqlMock.mockRejectedValueOnce(new Error('boom'))
+    expect(await tieneLa060()).toBe(false)
+  })
+})
+
+describe('leerEnVivo', () => {
+  it('arma la fila de cada alumno con 057 y 060, y pregunta sólo por esta tarea', async () => {
+    const r = await leerEnVivo(3, 7)
+    expect(r?.conProgreso).toBe(true)
+    expect(r?.preguntas.map((p) => p.numero)).toEqual([1, 2])
+    const ana = r!.alumnos.find((a) => a.userId === 'ana')!
+    expect(ana.casillas.map((c) => [c.estado, c.acierto])).toEqual([['respondida', false], ['abierta', null]])
+    expect(ana.abierta).toEqual({ numero: 2, desde: '2026-12-06T10:01:00.000Z' })
+    expect(r!.alumnos.find((a) => a.userId === 'beto')!.estado).toBe('sin_empezar')
+    const consultaDeFilas = sqlMock.mock.calls.filter((c) => /FROM (respuestas_reveladas|progreso_en_vivo)/.test(texto(c)))
+    for (const c of consultaDeFilas) expect(c.slice(1)).toEqual([7])
+  })
+
+  it('sin la 060 usa sólo la 057: sin pregunta abierta y sin leer la tabla nueva', async () => {
+    datos.tabla060 = null
+    const r = await leerEnVivo(3, 7)
+    expect(r?.conProgreso).toBe(false)
+    expect(r!.alumnos[0].abierta).toBeNull()
+    expect(r!.alumnos[0].casillas[0]).toMatchObject({ estado: 'respondida', acierto: false, respuesta: 'A' })
+    expect(textos().some((q) => q.includes('FROM progreso_en_vivo'))).toBe(false)
+  })
+
+  it('un diagnóstico no lee la 057 ni muestra ✓/✗', async () => {
+    datos.tipo = 'diagnostico'
+    const r = await leerEnVivo(3, 7)
+    expect(r?.tipo).toBe('diagnostico')
+    expect(textos().some((q) => q.includes('FROM respuestas_reveladas'))).toBe(false)
+  })
+
+  it('la tarea de otro grupo: null', async () => {
+    sqlMock.mockImplementation(async () => [])
+    expect(await leerEnVivo(3, 99)).toBeNull()
+  })
+})
+
+describe('guardarLatido', () => {
+  it('abre: inserta y, si ya estaba, reinicia abierta_desde', async () => {
+    await guardarLatido({ userId: 'ana', assignmentId: 7, intentoClave: 1, questionId: 'q1', evento: 'abre' })
+    const [c] = sqlMock.mock.calls
+    expect(texto(c)).toContain('abierta_desde = NOW()')
+    expect(c.slice(1)).toEqual(['ana', 7, 1, 'q1'])
+  })
+
+  it('responde: guarda la respuesta y no pisa la primera ya respondida', async () => {
+    await guardarLatido({ userId: 'ana', assignmentId: 7, intentoClave: 1, questionId: 'q1', evento: 'responde', respuesta: { type: 'multiple_choice', value: 1 } })
+    const [c] = sqlMock.mock.calls
+    expect(texto(c)).toContain('WHEN progreso_en_vivo.respondida THEN progreso_en_vivo.respuesta')
+    expect(c.slice(1)).toContain('{"type":"multiple_choice","value":1}')
+  })
+})
+
+describe('latidoPermitido', () => {
+  it('corta pasado el tope por minuto, por alumno, y vuelve a dejar pasar después', () => {
+    for (let i = 0; i < LATIDOS_POR_MINUTO; i++) expect(latidoPermitido('ana', 1000)).toBe(true)
+    expect(latidoPermitido('ana', 1500)).toBe(false)
+    expect(latidoPermitido('beto', 1500)).toBe(true)
+    expect(latidoPermitido('ana', 1000 + 61_000)).toBe(true)
+  })
+})
