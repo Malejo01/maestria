@@ -48,4 +48,13 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
     render(<TemasDeTuProfe />)
     expect(await screen.findByText(T.sinTemas)).toBeTruthy()
   })
-});
+
+  it('AQ1 · con los grupos que trajo el servidor los dibuja ya y no los pide', () => {
+    const pedir = vi.fn()
+    vi.stubGlobal('fetch', pedir)
+    const alResolver = vi.fn()
+    render(<TemasDeTuProfe inicial={[grupo({ unidadesDePractica: unidades }) as never]} alResolver={alResolver} />)
+    expect(screen.getByRole('heading', { name: T.temasDeTuProfe })).toBeTruthy()
+    expect(pedir).not.toHaveBeenCalled()
+  })
+})
