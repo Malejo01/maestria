@@ -189,11 +189,10 @@ export function DemoGuiada() {
 
 /**
  * Los botones de la demo dentro del aviso de ejemplo (un solo aviso, con un solo «borrar»): seguir con la
- * materia propia o volver a ver la demo. Sólo aparecen cuando la demo ya empezó.
+ * materia propia (volver a ver la demo está en el menú de la cuenta). Sólo aparecen cuando la demo ya empezó.
  */
 export function AccionesDeLaDemo() {
   const router = useRouter()
-  const { arrancar, creando, error } = useDemo()
   const [iniciada, setIniciada] = useState(false)
   useEffect(() => {
     setIniciada(leer(CLAVE_DEMO) === 'iniciada')
@@ -211,15 +210,7 @@ export function AccionesDeLaDemo() {
         >
           {T.fin.conTuMateria}
         </Boton>
-        <Boton variante="secundario" disabled={creando} onClick={() => void arrancar()}>
-          {T.fin.verDeNuevo}
-        </Boton>
       </div>
-      {error && (
-        <p className="nota text-flojo" role="alert">
-          {error}
-        </p>
-      )}
     </div>
   )
 }

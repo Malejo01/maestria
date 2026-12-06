@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { desplegarPrimerosPasos, entrarConId, marca, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
  * AL4 · Prueba de humo del camino principal, sin IA real (la generación está
@@ -106,6 +106,7 @@ test('1 · entrada y materia de ejemplo', async ({ page }) => {
   await entrarConId(page, DOCENTE_ID)
   await page.request.delete('/api/teacher/ejemplo')
   await page.goto('/teacher')
+  await desplegarPrimerosPasos(page)
   await page.getByRole('button', { name: 'Probar con una materia de ejemplo' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Antropología' }).click()
   await page.waitForURL(/\/teacher\/grupos\/\d+/, { timeout: 60_000 })
