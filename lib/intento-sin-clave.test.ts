@@ -16,11 +16,25 @@ describe('respuestaSinClave', () => {
   it('AQ7 · conserva la devolución del ensayo corregido', () => {
     const correccion = { nota: 8, comentario: 'Muy bien' }
     const r = respuestaSinClave({
+      question_type: 'essay',
       correct_answer: null,
       explanation: '',
       answer_payload: { texto: 'mi ensayo', estadoDeCorreccion: 'corregida', correccion, correctAnswer: 'secreto' },
     })
     expect(r.answer_payload).toMatchObject({ estadoDeCorreccion: 'corregida', correccion })
     expect(JSON.stringify(r)).not.toContain('secreto')
+  })
+  it('AQ7 · fuera de un ensayo, la corrección no pasa (aunque el payload la traiga)', () => {
+    const r = respuestaSinClave({
+      question_type: 'short_answer',
+      correct_answer: 'clave',
+      answer_payload: { selectedText: 'hola', estadoDeCorreccion: 'corregida', correccion: { devolucion: 'Era «clave»' } },
+    })
+    expect(r.answer_payload).toEqual({ selectedText: 'hola' })
+  })
+
+  it('AQ7 · un ensayo guardado como short_answer con tipo essay conserva la devolución', () => {
+    const r = respuestaSinClave({ question_type: 'short_answer', answer_payload: { tipo: 'essay', estadoDeCorreccion: 'corregida', correccion: { nota: 7 } } })
+    expect(r.answer_payload).toMatchObject({ estadoDeCorreccion: 'corregida', correccion: { nota: 7 } })
   })
 })

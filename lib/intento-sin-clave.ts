@@ -17,7 +17,10 @@ export function respuestaSinClave<T extends object>(fila: T): T {
   if ('error_explanation' in f) f.error_explanation = null
   const payload = f.answer_payload
   if (payload && typeof payload === 'object') {
-    f.answer_payload = Object.fromEntries(Object.entries(payload as Record<string, unknown>).filter(([k]) => CAMPOS_ELEGIDOS.includes(k) || CAMPOS_DE_CORRECCION.includes(k)))
+    const p = payload as Record<string, unknown>
+    // La devolución sólo pasa en un ensayo (Moodle a veces lo guarda como short_answer con `tipo: 'essay'`).
+    const esEnsayo = f.question_type === 'essay' || p.tipo === 'essay'
+    f.answer_payload = Object.fromEntries(Object.entries(p).filter(([k]) => CAMPOS_ELEGIDOS.includes(k) || (esEnsayo && CAMPOS_DE_CORRECCION.includes(k))))
   }
   return f as T
 }
