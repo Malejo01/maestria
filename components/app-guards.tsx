@@ -1,7 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 import { OnboardingGate } from './onboarding-gate'
 import { useAppStore } from '@/lib/store'
 import { CARGANDO } from '@/lib/textos'
@@ -28,9 +28,9 @@ const FeedbackButton = dynamic(() => import('./feedback-button').then((m) => m.F
  */
 function OverlayDelCuestionario() {
   const activeView = useAppStore((state) => state.activeView)
-  const montado = useRef(false)
+  const [montado, setMontado] = useState(false)
   const hayCuestionario = activeView === 'loading' || activeView === 'quiz' || activeView === 'results'
-  if (hayCuestionario) montado.current = true
+  if (hayCuestionario && !montado) setMontado(true)
 
   // Con la pantalla ya quieta se baja el motor, para que el primer cuestionario no espere.
   useEffect(() => {
@@ -43,7 +43,7 @@ function OverlayDelCuestionario() {
     return () => window.clearTimeout(id)
   }, [])
 
-  return montado.current ? <QuizOverlay /> : null
+  return montado ? <QuizOverlay /> : null
 }
 
 /**

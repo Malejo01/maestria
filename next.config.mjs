@@ -8,6 +8,8 @@ const nextConfig = {
     // están en un camino de código muerto — ver docs/deuda-tecnica.md.
     unoptimized: true,
   },
+  // AU4 (Next 16.5): que `next dev` no escriba un bloque propio en AGENTS.md.
+  agentRules: false,
   // X4: el service worker no se cachea en el navegador: una versión nueva se toma al toque.
   async headers() {
     return [

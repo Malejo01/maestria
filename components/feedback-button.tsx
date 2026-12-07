@@ -103,7 +103,9 @@ export function FeedbackButton() {
   // ya vería «visto» y la píldora quedaría sin su temporizador.
   const primeraVez = useRef<boolean | null>(null)
   const reducidoAlMontar = useRef(false)
-  reducidoAlMontar.current = Boolean(reduceMotion)
+  useEffect(() => {
+    reducidoAlMontar.current = Boolean(reduceMotion)
+  })
 
   useEffect(() => {
     if (primeraVez.current === null) {
@@ -205,7 +207,9 @@ export function FeedbackButton() {
 
   // AN5: «¿Cómo hago…?» abre este formulario cuando no supo qué responder.
   const abrirRef = useRef(openWithContext)
-  abrirRef.current = openWithContext
+  useEffect(() => {
+    abrirRef.current = openWithContext
+  })
   useEffect(() => {
     const alPedir = () => abrirRef.current()
     window.addEventListener(EVENTO_ABRIR_REPORTE, alPedir)

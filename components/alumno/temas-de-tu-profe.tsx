@@ -17,7 +17,9 @@ const T = MIS_TAREAS_ALUMNO.secciones
 export function TemasDeTuProfe({ alResolver, inicial }: { alResolver?: () => void; inicial?: StudentClassroom[] } = {}) {
   const [armando, setArmando] = useState(false)
   const resolver = useRef(alResolver)
-  resolver.current = alResolver
+  useEffect(() => {
+    resolver.current = alResolver
+  })
   const [grupos, setGrupos] = useState<StudentClassroom[] | null>(inicial ?? null)
 
   useEffect(() => {

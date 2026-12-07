@@ -57,4 +57,15 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
     expect(screen.getByRole('heading', { name: T.temasDeTuProfe })).toBeTruthy()
     expect(pedir).not.toHaveBeenCalled()
   })
+
+  it('AU4 · avisa con el alResolver de la última pintura, no con el del primer render', async () => {
+    conGrupos([])
+    const primero = vi.fn()
+    const ultimo = vi.fn()
+    const { rerender } = render(<TemasDeTuProfe alResolver={primero} />)
+    rerender(<TemasDeTuProfe alResolver={ultimo} />)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(primero).not.toHaveBeenCalled()
+    expect(ultimo).toHaveBeenCalledTimes(1)
+  })
 })

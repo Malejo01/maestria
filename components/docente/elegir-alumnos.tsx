@@ -50,7 +50,9 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
   const [texto, setTexto] = useState('')
 
   const aviso = useRef(onCambio)
-  aviso.current = onCambio
+  useEffect(() => {
+    aviso.current = onCambio
+  })
 
   useEffect(() => {
     let vigente = true
