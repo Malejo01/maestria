@@ -18,6 +18,7 @@ import { DominioPorTema } from '@/components/alumno/progreso/dominio-por-tema'
 import { FiltrosDelHistorial, type FiltroDeModo } from '@/components/alumno/progreso/filtros-del-historial'
 import { ICONO_DE_MATERIA } from '@/components/alumno/progreso/icono-de-materia'
 import { IntentoDelHistorial } from '@/components/alumno/progreso/intento-del-historial'
+import { ProgresoPorTema } from '@/components/alumno/progreso/progreso-por-tema'
 import { ResumenDelProgreso } from '@/components/alumno/progreso/resumen-del-progreso'
 import { formatAttemptAnswerText } from '@/components/alumno/progreso/texto-de-respuesta'
 import type { TemaDominado } from '@/lib/a-reforzar'
@@ -95,7 +96,7 @@ function HistoryPageContent() {
   const [subjectMeta, setSubjectMeta] = useState<Record<string, SubjectMeta | null>>({})
 
   const tabPedida = searchParams.get('tab')
-  const defaultTab = tabPedida === 'reforzar' || tabPedida === 'tips' ? tabPedida : 'historial'
+  const defaultTab = tabPedida === 'reforzar' || tabPedida === 'tips' || tabPedida === 'temas' ? tabPedida : 'historial'
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return
@@ -368,9 +369,14 @@ function HistoryPageContent() {
       <Tabs defaultValue={defaultTab}>
         <TabsList>
           <TabsTrigger value="historial">{MI_PROGRESO.pestanas.historial}</TabsTrigger>
+          <TabsTrigger value="temas">{MI_PROGRESO.pestanas.temas}</TabsTrigger>
           <TabsTrigger value="reforzar">{MI_PROGRESO.pestanas.reforzar(debilesPendientes.length)}</TabsTrigger>
           <TabsTrigger value="tips">{MI_PROGRESO.pestanas.tips}</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="temas" className="pt-4">
+          <ProgresoPorTema />
+        </TabsContent>
 
         <TabsContent value="tips" className="pt-4">
           <TipsDelAlumno />

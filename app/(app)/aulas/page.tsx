@@ -1,3 +1,4 @@
+import { PrimeraVez } from '@/components/alumno/primera-vez'
 import { MisAulas, type AulasIniciales } from '@/components/alumno/mis-aulas'
 import { getViewer } from '@/lib/auth-session'
 import { aulasDelAlumno } from '@/lib/aulas-del-alumno-server'
@@ -14,11 +15,19 @@ export const dynamic = 'force-dynamic'
  */
 export default async function MisAulasPage() {
   let inicial: AulasIniciales | undefined
+  let primeraVezDe: string | null = null
   try {
     const viewer = await getViewer()
     if (viewer) inicial = await aulasDelAlumno(viewer)
+    // AZ1: un docente en vista previa de alumno no ve la guía; su rol no cambia.
+    if (viewer && viewer.role !== 'DOCENTE') primeraVezDe = viewer.id
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/aulas', operation: 'lectura-inicial' })
   }
-  return <MisAulas inicial={inicial} />
+  return (
+    <>
+      <MisAulas inicial={inicial} />
+      {primeraVezDe && <PrimeraVez usuarioId={primeraVezDe} />}
+    </>
+  )
 }

@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { PrimeraVez } from './primera-vez'
+import { PRIMERA_VEZ as T } from '@/lib/textos'
+
+beforeEach(() => window.localStorage.clear())
+afterEach(cleanup)
+
+describe('AZ1 · primera vez del alumno', () => {
+  it('muestra el primer paso con «Saltear» siempre a la vista', () => {
+    render(<PrimeraVez usuarioId="u1" />)
+    expect(screen.getByText(T.pasos[0].titulo)).toBeTruthy()
+    expect(screen.getByRole('button', { name: T.saltear })).toBeTruthy()
+  })
+
+  it('recorre los tres pasos y no vuelve', async () => {
+    const { unmount } = render(<PrimeraVez usuarioId="u1" />)
+    fireEvent.click(screen.getByRole('button', { name: T.siguiente }))
+    expect(await screen.findByText(T.pasos[1].titulo)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: T.siguiente }))
+    fireEvent.click(await screen.findByRole('button', { name: T.empezar }))
+    unmount()
+    render(<PrimeraVez usuarioId="u1" />)
+    expect(screen.queryByText(T.pasos[0].titulo)).toBeNull()
+  })
+
+  it('al saltear no vuelve, pero otro usuario sí lo ve', () => {
+    const { unmount } = render(<PrimeraVez usuarioId="u1" />)
+    fireEvent.click(screen.getByRole('button', { name: T.saltear }))
+    unmount()
+    render(<PrimeraVez usuarioId="u1" />)
+    expect(screen.queryByText(T.pasos[0].titulo)).toBeNull()
+    cleanup()
+    render(<PrimeraVez usuarioId="u2" />)
+    expect(screen.getByText(T.pasos[0].titulo)).toBeTruthy()
+  })
+})

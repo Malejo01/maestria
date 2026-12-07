@@ -1,0 +1,60 @@
+'use client'
+
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { Boton } from '@/components/sistema/boton'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { debeMostrarPrimeraVez, localAlmacen, marcarPrimeraVezVista } from '@/lib/primera-vez'
+import { PRIMERA_VEZ as T } from '@/lib/textos'
+
+/**
+ * AZ1 · Los tres pasos de la primera entrada del alumno (invitado o con cuenta).
+ * «Saltear» está siempre; al saltear, terminar o cerrar con Escape no vuelve
+ * (`localStorage`, una clave por usuario). Radix maneja el foco y Escape.
+ */
+export function PrimeraVez({ usuarioId }: { usuarioId: string }) {
+  const [abierto, setAbierto] = useState(false)
+  const [indice, setIndice] = useState(0)
+  const sinMovimiento = useReducedMotion()
+
+  useEffect(() => {
+    // El almacenamiento sólo existe en el navegador: se decide después de montar.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAbierto(debeMostrarPrimeraVez(localAlmacen(), usuarioId))
+  }, [usuarioId])
+
+  function cerrar() {
+    marcarPrimeraVezVista(localAlmacen(), usuarioId)
+    setAbierto(false)
+  }
+
+  const paso = T.pasos[indice]
+  const ultimo = indice === T.pasos.length - 1
+
+  return (
+    <Dialog open={abierto} onOpenChange={(o) => !o && cerrar()}>
+      <DialogContent showCloseButton={false} className="gap-4" data-primera-vez>
+        <p className="nota text-texto-suave">{T.paso(indice + 1, T.pasos.length)}</p>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={indice}
+            initial={sinMovimiento ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={sinMovimiento ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0 }}
+            transition={{ duration: sinMovimiento ? 0 : 0.18 }}
+            className="flex flex-col gap-2"
+          >
+            <DialogTitle className="titulo-m text-texto">{paso.titulo}</DialogTitle>
+            <DialogDescription className="cuerpo text-texto-suave">{paso.texto}</DialogDescription>
+          </motion.div>
+        </AnimatePresence>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Boton variante="secundario" onClick={cerrar}>
+            {T.saltear}
+          </Boton>
+          <Boton onClick={() => (ultimo ? cerrar() : setIndice(indice + 1))}>{ultimo ? T.empezar : T.siguiente}</Boton>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
