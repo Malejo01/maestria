@@ -1,0 +1,2780 @@
+{
+  "fecha": "2026-12-07",
+  "simulado": false,
+  "conjunto": "otras",
+  "costoUsd": 1.58646,
+  "variantes": [
+    {
+      "variante": "sonnet",
+      "pedidos": [
+        {
+          "pedido": "len-s",
+          "materia": "Lengua",
+          "llegaron": 10,
+          "rehechas": 2,
+          "descartadas": 2,
+          "sinVerificar": 0,
+          "primeraMs": 8928,
+          "totalMs": 27322,
+          "costoUsd": 0.090268,
+          "preguntas": [
+            {
+              "id": "sonnet-len-s-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+                "question": "Se afirma en el texto que el Aconcagua es la montaña más alta de América.",
+                "explanation": "El primer enunciado del texto dice: «es la montaña más alta de América». Por lo tanto, la afirmación es verdadera. Conviene volver siempre a la letra del texto para verificar cada afirmación antes de juzgarla.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-1",
+                "respuesta_del_juez": "Verdadero: el texto dice literalmente que es la montaña más alta de América.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Ítem de recuperación literal muy simple para 2.º año, pero correcto."
+              }
+            },
+            {
+              "id": "sonnet-len-s-2",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+                "question": "Lea el fragmento: «Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno.» Según el texto, ¿cuál es la causa principal por la que muchos escaladores no alcanzan la cima?",
+                "explanation": "El texto afirma que menos de la mitad llega a la cima «sobre todo por el mal clima y la falta de oxígeno». La opción correcta recoge esos dos factores tal como aparecen en el fragmento. Las demás atribuyen el problema a causas que el texto no menciona como determinantes, por lo que conviene leer con atención cada palabra de la cita.",
+                "type": "multiple_choice",
+                "options": [
+                  "La cantidad excesiva de personas que intentan escalar cada verano.",
+                  "La falta de oxígeno y el mal clima, como factores que dificultan el ascenso.",
+                  "La decisión de no aclimatarse varios días antes del ascenso.",
+                  "La altura de la montaña, que supera los límites de cualquier escalador."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-2",
+                "respuesta_del_juez": "B) La falta de oxígeno y el mal clima.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-3",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+                "question": "En el texto, la expresión «no subir nunca solo» funciona como una recomendación de los guías. Según el texto, ¿qué se puede deducir de esa recomendación?",
+                "explanation": "El texto dice que «los guías recomiendan... no subir nunca solo», lo que indica que el ascenso conviene hacerse acompañado. Las otras opciones agregan afirmaciones que el texto no sostiene, como que quien sube solo siempre llegue o que exista una prohibición. Leer con atención lo que el texto dice, sin extender su sentido, es clave en comprensión lectora.",
+                "type": "multiple_choice",
+                "options": [
+                  "Que los guías prohíben el ascenso individual, aunque el texto no lo diga expresamente.",
+                  "Que quien sube solo siempre llega a la cima, por eso no debe subir acompañado.",
+                  "Que la aclimatación debe hacerse en soledad para evitar el mal clima.",
+                  "Que el ascenso es una actividad que conviene realizar acompañado de otras personas."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-3",
+                "respuesta_del_juez": "D) Conviene ascender acompañado.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-4",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+                "question": "Lea la recomendación del texto: «Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.» ¿Qué función cumple la conjunción «y» que une ambas recomendaciones?",
+                "explanation": "La conjunción «y» es copulativa: suma dos recomendaciones sin contraponerlas ni establecer una relación de causa. Como el texto presenta ambas indicaciones como consejos paralelos de los guías, la función es unir y no oponer. Reconocer el tipo de conjunción ayuda a interpretar el sentido de cada enunciado.",
+                "type": "multiple_choice",
+                "options": [
+                  "Expresa una oposición entre aclimatarse y subir acompañado.",
+                  "Indica una consecuencia: por eso los escaladores no suben solos.",
+                  "Une dos acciones que los guías aconsejan, sin oponerlas entre sí.",
+                  "Introduce una condición que debe cumplirse para aclimatarse."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-4",
+                "respuesta_del_juez": "C) Une dos acciones aconsejadas (valor copulativo).",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-5",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+                "question": "Según el texto: «Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno.» ¿Cuál es la relación que establece la conjunción «pero» entre las dos partes de la oración?",
+                "explanation": "El texto dice que miles de personas intentan escalar, «pero» menos de la mitad llega a la cima: la conjunción introduce una oposición entre el intento y el resultado. Las causas del fracaso aparecen después, con «sobre todo por el mal clima y la falta de oxígeno». Fijate en que el sentido del enlace depende de lo que se contrapone.",
+                "type": "multiple_choice",
+                "options": [
+                  "Consecuencia: como lo intentan, llegan a la cima.",
+                  "Adición: se suman los intentos y los llegados a la cima.",
+                  "Oposición: muchos lo intentan, pero pocos alcanzan la cima.",
+                  "Causa: el intento de escalar produce el mal clima."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-5",
+                "respuesta_del_juez": "C) Oposición.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-6",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+                "question": "Un texto afirma: «Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.» Juzgá la siguiente afirmación sobre el contenido del texto: el texto presenta la recomendación de no subir solo como una consejo de los guías, y no como una regla impuesta por la ley.",
+                "explanation": "El texto dice que «los guías recomiendan» aclimatarse y no subir solo, es decir, se trata de una recomendación de los guías. Ninguna parte del texto menciona leyes ni normas oficiales, así que la afirmación se sostiene con la lectura. Para responder, siempre conviene separar lo que se afirma del texto de lo que se infiere.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-6",
+                "respuesta_del_juez": "Verdadero: se presenta como recomendación de los guías, no como ley.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Error de concordancia en el enunciado: «una consejo» debería ser «un consejo»."
+              }
+            },
+            {
+              "id": "sonnet-len-s-7",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+                "question": "Un lector afirma: «Como menos de la mitad de quienes lo intentan llega a la cima, el Aconcagua es una montaña que cualquier persona puede escalar sin preparación.» Juzgá esta afirmación a partir del texto: la conclusión del lector es coherente con lo que el texto dice sobre el ascenso.",
+                "explanation": "El texto señala que menos de la mitad llega a la cima y que los guías recomiendan aclimatarse varios días antes y no subir solo. Esas indicaciones muestran que la escalada exige preparación, por lo que la conclusión contradice el texto. Recordá que una inferencia válida debe apoyarse en lo que el texto efectivamente dice.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-7",
+                "respuesta_del_juez": "Falso: el texto indica que la escalada exige preparación y aclimatación.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-8",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+                "question": "En la oración «sobre todo por el mal clima y la falta de oxígeno», del texto sobre el Aconcagua, ¿qué relación expresa la expresión «sobre todo por»?",
+                "explanation": "La expresión «sobre todo por» introduce el motivo principal del fracaso: el mal clima y la falta de oxígeno explican por qué menos de la mitad llega a la cima. No indica finalidad ni consecuencia, y tampoco habla de las recomendaciones de los guías. Identificar estas relaciones te ayuda a leer con precisión.",
+                "type": "multiple_choice",
+                "options": [
+                  "Condición necesaria para que los guías recomienden aclimatarse.",
+                  "Finalidad de los intentos de escalar la montaña cada verano.",
+                  "Causa principal de que menos de la mitad llegue a la cima.",
+                  "Consecuencia de haber alcanzado la cima en el verano."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-8",
+                "respuesta_del_juez": "C) Causa principal.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-9",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+                "question": "Según el texto, los guías recomiendan aclimatarse varios días antes del ascenso al Aconcagua.",
+                "explanation": "El texto afirma: «Los guías recomiendan aclimatarse varios días antes del ascenso». La afirmación reproduce con exactitud esa recomendación, por lo que es verdadera. Leer con atención los verbos de recomendación ayuda a distinguir lo que el texto sugiere de lo que impone.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-9",
+                "respuesta_del_juez": "Verdadero.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Pregunta literal casi idéntica a otras del cuestionario; poco exigente para el grado."
+              }
+            },
+            {
+              "id": "sonnet-len-s-10",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+                "question": "Lea el texto: «Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno.» Según el texto, ¿qué ocurre con quienes intentan escalar el Aconcagua?",
+                "explanation": "El texto dice que «menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno». La opción correcta recoge que solo una minoría lo logra y que el clima influye. Las otras contradicen el texto: la mayoría no llega, no todos llegan sin dificultad y no nadie llega.",
+                "type": "multiple_choice",
+                "options": [
+                  "Nadie logra llegar a la cima por la falta de oxígeno.",
+                  "Menos de la mitad de los que lo intentan alcanza la cima, en parte por las condiciones climáticas.",
+                  "Miles de personas llegan a la cima cada verano sin dificultades.",
+                  "La mayoría llega a la cima gracias a la ayuda de los guías."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-10",
+                "respuesta_del_juez": "B) Menos de la mitad alcanza la cima, en parte por el clima.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La explicación tiene una redacción defectuosa («y no nadie llega»), aunque el resultado es correcto."
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "len-i",
+          "materia": "Lengua",
+          "llegaron": 9,
+          "rehechas": 7,
+          "descartadas": 4,
+          "sinVerificar": 1,
+          "primeraMs": 5816,
+          "totalMs": 42861,
+          "costoUsd": 0.127944,
+          "preguntas": [
+            {
+              "id": "sonnet-len-i-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+                "question": "En la oración \"Ayer, con paciencia, la bibliotecaria reordenó los expedientes antiguos\", el sintagma \"con paciencia\" cumple la función de complemento circunstancial de modo dentro del predicado.",
+                "explanation": "El sintagma preposicional «con paciencia» modifica al núcleo verbal «reordenó» e indica la manera en que se realiza la acción, por lo que funciona como complemento circunstancial de modo. No es sujeto, porque el sujeto es «la bibliotecaria», que concuerda en número y persona con el verbo, ni complemento del nombre, porque no modifica a ningún sustantivo.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-1",
+                "respuesta_del_juez": "Verdadero: «con paciencia» es CC de modo del verbo «reordenó».",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-i-2",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+                "question": "En la oración \"Los vecinos del quinto piso reclamaron el ruido a la administradora\", ¿cuál es el sujeto?",
+                "explanation": "El sujeto es el sintagma nominal con el que concuerda el verbo «reclamaron» (tercera persona del plural) y que denota quién realiza la acción: «Los vecinos del quinto piso», con núcleo «vecinos» y el complemento del nombre «del quinto piso». «El ruido» es el complemento directo y «a la administradora» el complemento indirecto; esa separación es la que conviene reconocer con cuidado al analizar la oración.",
+                "type": "multiple_choice",
+                "options": [
+                  "Los vecinos del quinto piso",
+                  "Los vecinos",
+                  "El ruido",
+                  "La administradora"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-2",
+                "respuesta_del_juez": "A) Los vecinos del quinto piso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-i-3",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+                "question": "En la oración \"Durante la tormenta, las ventanas del depósito crujieron\", el sintagma \"Durante la tormenta\" funciona como sujeto de la oración.",
+                "explanation": "«Durante la tormenta» es un complemento circunstancial de tiempo, introducido por la preposición «durante», y no concuerda con el verbo. El sujeto es «las ventanas del depósito», con núcleo «ventanas», que concuerda en plural con «crujieron».",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-3",
+                "respuesta_del_juez": "Falso: es CC de tiempo; el sujeto es «las ventanas del depósito».",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-i-4",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+                "question": "En la oración \"Los vecinos de la calle Mitre entregaron ayer a la biblioteca municipal una colección de cartas antiguas\", ¿cuál es el núcleo del sujeto?",
+                "explanation": "El sujeto es «Los vecinos de la calle Mitre»: el núcleo es el sustantivo «vecinos», del que dependen el determinante «Los» y el complemento del nombre «de la calle Mitre». «Calle» y «biblioteca» son núcleos de complementos preposicionales, no del sujeto, y «colección» pertenece al objeto directo.",
+                "type": "multiple_choice",
+                "options": [
+                  "Biblioteca",
+                  "Calle",
+                  "Vecinos",
+                  "Colección"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-4",
+                "respuesta_del_juez": "C) Vecinos",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-i-5",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+                "question": "En la oración \"La directora envió a los docentes un informe detallado sobre las evaluaciones\", ¿qué función cumple \"a los docentes\"?",
+                "explanation": "«A los docentes» es el destinatario del envío y puede sustituirse por el pronombre «les», por lo que funciona como complemento indirecto. «Un informe detallado» es el complemento directo, porque es lo que se envía y puede sustituirse por «lo».",
+                "type": "multiple_choice",
+                "options": [
+                  "Complemento directo",
+                  "Predicado nominal",
+                  "Complemento indirecto",
+                  "Complemento circunstancial de lugar"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": true,
+              "etiqueta": {
+                "id": "sonnet-len-i-5",
+                "respuesta_del_juez": "C) Complemento indirecto",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-i-6",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+                "question": "En la oración «Los estudiantes de la cátedra entregaron el trabajo práctico al profesor en el aula», el sintagma «al profesor» cumple la función de complemento indirecto y «en el aula» la de complemento circunstancial de lugar, ambos dentro del predicado.",
+                "explanation": "El núcleo del predicado es el verbo «entregaron», que admite objeto directo («el trabajo práctico»), y «al profesor» funciona como complemento indirecto dentro del predicado. «En el aula» expresa el lugar de la acción y es un complemento circunstancial de lugar, también ubicado en el predicado. La afirmación es verdadera porque ambos sintagmas dependen del núcleo verbal y no forman parte del sujeto.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-6",
+                "respuesta_del_juez": "Verdadero: «al profesor» CI y «en el aula» CC de lugar, ambos en el predicado.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-i-7",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Reglas de tildación: agudas, graves, esdrújulas y diptongos",
+                "question": "En la palabra «canción», la sílaba tónica es la última, por lo que se clasifica como aguda y lleva tilde por terminar en -n.",
+                "explanation": "Separamos en sílabas: can-CIÓN. La sílaba tónica es «ción», es decir, la última, por lo que la palabra es aguda. Las agudas llevan tilde cuando terminan en vocal, -n o -s; como termina en -n, corresponde la tilde. La afirmación es verdadera.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-7",
+                "respuesta_del_juez": "Verdadero: can-ción, aguda terminada en -n, lleva tilde.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": true,
+                "nota": "Contenido de tildación muy elemental (primaria) para un primer año de nivel superior."
+              }
+            },
+            {
+              "id": "sonnet-len-i-8",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t1",
+                "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+                "question": "En la oración «Mañana, el equipo de mantenimiento revisará los ascensores del edificio», el sintagma «Mañana» cumple la función de sujeto de la oración.",
+                "explanation": "El sujeto es el sintagma nominal que concuerda en número y persona con el verbo; aquí «revisará» tiene tercera persona del singular y el núcleo del sujeto es «equipo», con «el equipo de mantenimiento» como sujeto completo. «Mañana» es un adverbio que funciona como complemento circunstancial de tiempo, dentro del predicado en el sentido de no ser sujeto. Por tanto, la afirmación es falsa.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-8",
+                "respuesta_del_juez": "Falso: «Mañana» es CC de tiempo; el sujeto es «el equipo de mantenimiento».",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La frase «dentro del predicado en el sentido de no ser sujeto» es confusa, aunque no altera el resultado."
+              }
+            },
+            {
+              "id": "sonnet-len-i-9",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t1",
+                "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+                "question": "En la oración «Las autoridades del consorcio notificaron a los propietarios la suspensión del servicio de gas», ¿qué función sintáctica cumple el sintagma «a los propietarios» dentro del predicado?",
+                "explanation": "En la oración, el verbo «notificaron» es transitivo y tiene como complemento directo a «la suspensión del servicio de gas», que es lo notificado. El sintagma «a los propietarios» indica a quién se dirige la notificación: es el destinatario, es decir, el complemento indirecto. Se reconoce porque admite el pronombre «les» y no responde a la pregunta ¿qué?, sino a ¿a quién?.",
+                "type": "multiple_choice",
+                "options": [
+                  "Complemento indirecto, porque es el destinatario de la notificación",
+                  "Complemento circunstancial de lugar, porque indica dónde se produjo la acción",
+                  "Complemento directo, porque recibe directamente la acción del verbo",
+                  "Complemento agente, porque realiza la acción de notificar"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-9",
+                "respuesta_del_juez": "A) Complemento indirecto",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "his-s",
+          "materia": "Historia",
+          "llegaron": 10,
+          "rehechas": 2,
+          "descartadas": 1,
+          "sinVerificar": 0,
+          "primeraMs": 6845,
+          "totalMs": 33567,
+          "costoUsd": 0.09179000000000001,
+          "preguntas": [
+            {
+              "id": "sonnet-his-s-1",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "La Primera Guerra Mundial: causas, alianzas y Tratado de Versalles",
+                "question": "Un texto de ejemplo plantea: \"El asesinato de un archiduque en Sarajevo fue la chispa, pero la rivalidad entre potencias y el sistema de alianzas convirtieron un conflicto regional en una guerra europea.\" ¿Qué distinción conceptual permite analizar mejor este fragmento?",
+                "explanation": "El fragmento separa dos niveles causales: las rivalidades y las alianzas, que crearon un contexto de tensión, y el atentado de Sarajevo, que funcionó como detonante. Distinguir ambos niveles permite explicar por qué un hecho local derivó en una guerra general. Las consecuencias, como los tratados de paz, ocurren después y no pueden explicar el inicio del conflicto.",
+                "type": "multiple_choice",
+                "options": [
+                  "Diferenciar la consecuencia económica de la guerra de su consecuencia política, sin relación con el inicio del conflicto",
+                  "Diferenciar la causa de fondo (tensiones estructurales previas) del detonante inmediato que desencadena el conflicto",
+                  "Identificar el tratado de paz posterior como la causa directa del asesinato ocurrido en Sarajevo",
+                  "Distinguir el bando vencedor del bando derrotado al finalizar la guerra, sin considerar sus motivos iniciales"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-1",
+                "respuesta_del_juez": "B) Diferenciar la causa de fondo del detonante inmediato",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-2",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "La Revolución Francesa: causas y etapas",
+                "question": "La Convención Nacional fue la etapa de la Revolución Francesa en la que se proclamó la república.",
+                "explanation": "La Convención Nacional, que se reunió a partir de 1792, proclamó la república y sostuvo la conducción del proceso durante la etapa más radical. Ubicar cada gobierno en su etapa te ayuda a no confundir las medidas políticas de un período con las de otro.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-2",
+                "respuesta_del_juez": "Verdadero: la Convención proclamó la República en septiembre de 1792",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-3",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "La Revolución Francesa: causas y etapas",
+                "question": "Un texto de ejemplo plantea que, en 1789, las malas cosechas encarecieron el pan, las deudas del Estado obligaron a convocar a los Estados Generales y los sectores urbanos humildes sostenían una protesta constante por los precios. ¿Qué tipo de explicación describe mejor esta situación?",
+                "explanation": "La clave es distinguir entre causas de larga duración y causas coyunturales que desencadenan el proceso. Las deudas del Estado y el sistema de privilegios son factores estructurales, mientras que la crisis de subsistencias y la presión popular funcionan como detonantes que aceleran los acontecimientos. Identificar esta diferencia te permite explicar por qué un conflicto fiscal terminó convirtiéndose en una revolución.",
+                "type": "multiple_choice",
+                "options": [
+                  "Causas exclusivamente religiosas que motivaron una ruptura con la Iglesia católica",
+                  "Consecuencias de la Revolución que explican el aumento de los impuestos en el Antiguo Régimen",
+                  "Un acontecimiento aislado sin relación con la crisis económica previa",
+                  "Causas estructurales que se combinan con una crisis coyuntural que acelera el proceso revolucionario"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-3",
+                "respuesta_del_juez": "D) Causas estructurales combinadas con crisis coyuntural",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-4",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "La Revolución Francesa: causas y etapas",
+                "question": "Un texto de ejemplo describe que, tras la toma de la Bastilla, las autoridades nacionales dictaron medidas que suprimieron los derechos feudales, mientras que en los meses siguientes se aprobó la Declaración de los Derechos del Hombre y del Ciudadano. ¿Qué etapa de la Revolución Francesa corresponde a estas medidas?",
+                "explanation": "Las medidas de supresión de los privilegios feudales y la Declaración de derechos corresponden a la etapa de la Asamblea Nacional Constituyente, que impulsó reformas políticas y sociales en 1789. Reconocer la secuencia de etapas permite ubicar cada hecho en su momento y entender cómo cambió el proyecto político a lo largo del proceso.",
+                "type": "multiple_choice",
+                "options": [
+                  "Etapa del Imperio napoleónico, con la expansión militar por Europa",
+                  "Etapa de la Convención, con la proclamación de la república",
+                  "Etapa de la Asamblea Nacional Constituyente, con reformas de carácter liberal",
+                  "Etapa del Directorio, con la consolidación de un gobierno de notables"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-4",
+                "respuesta_del_juez": "C) Asamblea Nacional Constituyente (abolición de derechos feudales 4/8/1789 y Declaración 26/8/1789)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Imprecisión menor: entre la Bastilla y la Declaración pasaron semanas, no 'meses'."
+              }
+            },
+            {
+              "id": "sonnet-his-s-5",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "La Revolución Francesa: causas y etapas",
+                "question": "Un texto de ejemplo plantea que, a fines del siglo XVIII, el Estado francés gastaba más de lo que recaudaba, mientras que los privilegiados seguían sin pagar impuestos sobre sus tierras. Cuando el rey convocó a los Estados Generales en 1789, el Tercer Estado exigió que el voto se realizara por cabeza y no por estamento. ¿Qué causa de la Revolución Francesa explica mejor esta exigencia?",
+                "explanation": "La exigencia de voto por cabeza responde a la crisis de las finanzas del Estado y a la injusticia de un sistema en el que los privilegiados no pagaban impuestos y el voto por estamento les daba ventaja. Para reconocer una causa, conviene preguntarse qué problema concreto intenta resolver el reclamo. Aplicá ese criterio a otros casos del período.",
+                "type": "multiple_choice",
+                "options": [
+                  "El avance de un ejército extranjero sobre las fronteras, que obligó al rey a pedir apoyo económico a los nobles",
+                  "La difusión de ideas nacionalistas que buscaban la unificación de los territorios franceses bajo una lengua común",
+                  "La crisis financiera del Estado combinada con la desigualdad fiscal entre estamentos, que dejaba al Tercer Estado sin peso en las decisiones",
+                  "La presión de los campesinos por recuperar tierras que habían perdido durante la expansión colonial francesa"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-5",
+                "respuesta_del_juez": "C) Crisis financiera del Estado y desigualdad fiscal entre estamentos",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-6",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "La Revolución Francesa: causas y etapas",
+                "question": "La crisis económica de fines del siglo XVIII, con mala cosecha y aumento del precio del pan, fue una de las causas que llevaron a la población popular de París a participar activamente en la Revolución.",
+                "explanation": "Las malas cosechas y el encarecimiento del pan golpearon con fuerza a los sectores populares urbanos, que se movilizaron con reclamos económicos y políticos. Esta combinación de hambre y reclamo político explica buena parte de la radicalización del proceso. Pensar las causas como procesos que se refuerzan entre sí te ayudará en otros temas.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-6",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-7",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "La Primera Guerra Mundial: causas, alianzas y Tratado de Versalles",
+                "question": "Italia combatió junto a Alemania y Austria-Hungría desde el inicio de la guerra en 1914.",
+                "explanation": "La afirmación es falsa. Italia, aunque integraba la Triple Alianza, declaró su neutralidad en 1914 y, en 1915, se sumó al bando de la Entente. Este caso muestra que los compromisos formales de una alianza no siempre se cumplen en el momento del conflicto, y que conviene analizar las decisiones concretas de cada Estado.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-7",
+                "respuesta_del_juez": "Falso: Italia se mantuvo neutral en 1914 y entró con la Entente en 1915",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-8",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "La Revolución Francesa: causas y etapas",
+                "question": "Un texto de ejemplo plantea que, en 1789, los diputados del Tercer Estado se reunieron en una sala cerrada, se negaron a disolverse y juraron redactar una constitución, mientras que días después el pueblo de París tomó una fortaleza símbolo del poder real. ¿Qué etapa de la Revolución Francesa describe mejor este conjunto de hechos?",
+                "explanation": "Los hechos corresponden a la etapa inicial de la Revolución, cuando la Asamblea Nacional desafió al poder real y la movilización popular en París reforzó ese proceso. Reconocer la secuencia de acontecimientos te ayuda a ubicar cada hecho en su etapa. Pensá siempre qué actores impulsaron cada cambio y para qué lo hicieron.",
+                "type": "multiple_choice",
+                "options": [
+                  "Etapa del Imperio napoleónico, con la expansión militar europea",
+                  "Etapa de la Asamblea Nacional, con la ruptura del orden estamental",
+                  "Etapa del Directorio, con la consolidación de la propiedad burguesa",
+                  "Etapa de la Restauración, con el regreso de la monarquía absoluta"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-8",
+                "respuesta_del_juez": "B) Etapa de la Asamblea Nacional",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-9",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t1",
+                "topicName": "La Revolución Francesa: causas y etapas",
+                "question": "La Asamblea Nacional Constituyente fue la etapa de la Revolución Francesa en la que se aprobó la Declaración de los Derechos del Hombre y del Ciudadano.",
+                "explanation": "La Declaración de los Derechos del Hombre y del Ciudadano fue aprobada en 1789 por la Asamblea Nacional Constituyente, durante la etapa inicial de la Revolución. Esa etapa se caracterizó por la búsqueda de una monarquía constitucional. Relacionar cada documento con la etapa en que se produjo te permitirá ordenar cronológicamente el proceso revolucionario.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-9",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-10",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t2",
+                "topicName": "La Primera Guerra Mundial: causas, alianzas y Tratado de Versalles",
+                "question": "Un texto de ejemplo plantea que, en 1914, Serbia recibía el respaldo de Rusia y Francia, mientras que Alemania sostenía a Austria-Hungría, y que una crisis en los Balcanes arrastró a todas las potencias a la guerra. ¿Qué concepto explica mejor la expansión del conflicto en esta situación?",
+                "explanation": "La clave es el sistema de alianzas: los compromisos militares entre potencias hicieron que un conflicto regional en los Balcanes se transformara en una guerra europea. El incidente de Sarajevo fue el detonante, pero la expansión se explica por los vínculos previos entre Estados. Distinguir detonante y causa profunda te permitirá analizar otros procesos históricos con mayor precisión.",
+                "type": "multiple_choice",
+                "options": [
+                  "Consecuencia inmediata: la firma de reparaciones de guerra",
+                  "Causa profunda: el sistema de alianzas que vinculaba a las potencias",
+                  "Causa coyuntural: la crisis económica mundial de 1929",
+                  "Consecuencia de largo plazo: la creación de la Sociedad de las Naciones"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-10",
+                "respuesta_del_juez": "B) El sistema de alianzas como causa profunda de la expansión del conflicto",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "his-i",
+          "materia": "Historia",
+          "llegaron": 9,
+          "rehechas": 3,
+          "descartadas": 1,
+          "sinVerificar": 0,
+          "primeraMs": 8651,
+          "totalMs": 28742,
+          "costoUsd": 0.08739199999999998,
+          "preguntas": [
+            {
+              "id": "sonnet-his-i-1",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "El modelo agroexportador argentino y la inmigración masiva",
+                "question": "Un texto de ejemplo plantea lo siguiente: \"Un pequeño productor de la región pampeana arrienda tierras, destina casi toda su superficie al cultivo de cereal para la exportación y depende del ferrocarril y del puerto para vender su cosecha en los mercados europeos.\" ¿Qué rasgo del modelo agroexportador explica mejor la situación descripta?",
+                "explanation": "El modelo agroexportador vinculó a la Argentina con el mercado mundial, especialmente con Gran Bretaña, como productora de cereales y carnes. La clave está en la dependencia del ferrocarril y del puerto para colocar la producción en el exterior. Las demás opciones describen modelos o procesos que no corresponden a ese período.",
+                "type": "multiple_choice",
+                "options": [
+                  "La autosuficiencia productiva de las economías regionales, orientadas al consumo del mercado interno",
+                  "La integración de la economía argentina al mercado mundial como proveedora de materias primas y alimentos",
+                  "La reforma agraria que fraccionó los latifundios y entregó parcelas a los arrendatarios",
+                  "La industrialización sustitutiva, que protegía la producción local frente a la importación de manufacturas"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-1",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-i-2",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "El modelo agroexportador argentino y la inmigración masiva",
+                "question": "La expansión del modelo agroexportador argentino se apoyó en la llegada de inmigrantes europeos que trabajaron como arrendatarios y peones en la región pampeana.",
+                "explanation": "La inmigración masiva europea proveyó la mano de obra necesaria para las chacras pampeanas, donde muchos inmigrantes trabajaron como arrendatarios o peones. Esta relación entre inmigración y producción agraria es central en el modelo agroexportador. La afirmación es verdadera porque articula un único hecho verificable sobre ese vínculo.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-2",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-i-3",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "La organización nacional argentina (1853-1880): Constitución, presidencias históricas y Conquista del Desierto",
+                "question": "Un texto de ejemplo sostiene que la Constitución de 1853 fue reformada en 1860 para incorporar a la provincia de Buenos Aires, por lo que la reforma de 1860 es el origen de la organización federal del país.",
+                "explanation": "La Constitución de 1853 sentó las bases de la organización federal y la reforma de 1860 fue una modificación posterior que permitió la incorporación de Buenos Aires. Confundir ambos momentos es un error de atribución: la estructura federal se estableció en 1853, y la reforma de 1860 respondió a la reincorporación de la provincia.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-3",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-i-4",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "La organización nacional argentina (1853-1880): Constitución, presidencias históricas y Conquista del Desierto",
+                "question": "Un texto de ejemplo describe a un gobierno nacional que, en la década de 1870, \"avanzó sobre territorios ocupados por pueblos originarios del sur, con el objetivo de extender la frontera productiva y consolidar la autoridad estatal sobre esas tierras\". ¿Qué categoría del programa permite clasificar mejor este proceso?",
+                "explanation": "El fragmento combina el avance militar sobre territorios indígenas del sur con la extensión de la frontera y la afirmación de la autoridad estatal, lo que corresponde a la Conquista del Desierto. Las demás categorías son procesos reales del período, pero no describen una acción militar de expansión territorial.",
+                "type": "multiple_choice",
+                "options": [
+                  "Conquista del Desierto, como expansión militar y territorial del Estado nacional",
+                  "Inmigración masiva, como efecto del reclutamiento de mano de obra extranjera",
+                  "Organización constitucional, como reglamentación de los poderes provinciales",
+                  "Modelo agroexportador, como cambio en la estructura de la propiedad rural bonaerense"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-4",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-i-5",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "La organización nacional argentina (1853-1880): Constitución, presidencias históricas y Conquista del Desierto",
+                "question": "Un texto de ejemplo plantea que, durante la presidencia de Bartolomé Mitre, el Estado nacional buscó integrar el país bajo una administración común, mientras que las provincias del interior resistieron la pérdida de autonomía en materias como la recaudación de impuestos y la designación de autoridades. ¿Qué categoría permite explicar mejor el conflicto descripto?",
+                "explanation": "El fragmento describe el proceso de construcción del Estado nacional tras 1862, cuando la administración común avanzó sobre facultades que las provincias conservaban. La categoría que explica esa tensión es la centralización del poder estatal frente a la autonomía provincial, eje de la organización nacional entre 1853 y 1880. Las demás opciones corresponden a debates de otros períodos o a otros actores.",
+                "type": "multiple_choice",
+                "options": [
+                  "Enfrentamiento entre el poder eclesiástico y el poder civil por la educación pública",
+                  "Conflicto entre el liberalismo económico y el proteccionismo industrial",
+                  "Disputa entre unitarios y federales por la forma de gobierno de la Confederación de 1831",
+                  "Centralización del poder estatal frente a la autonomía provincial"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-5",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-i-6",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "El modelo agroexportador argentino y la inmigración masiva",
+                "question": "Un texto de ejemplo describe una situación: \"Una familia de inmigrantes llegada a fines del siglo XIX firma un contrato de arrendamiento en la región pampeana, siembra trigo y maíz para la exportación y espera que, tras algunas cosechas, pueda comprar la parcela que trabaja.\" ¿Qué combinación de procesos explica mejor esta situación?",
+                "explanation": "El fragmento articula tres elementos del modelo agroexportador: la llegada de inmigrantes europeos que se incorporan como arrendatarios, la orientación de la producción pampeana hacia los mercados europeos y la expectativa de ascenso social mediante la adquisición de tierra. La opción correcta es la única que relaciona estos procesos dentro del período 1880-1914. Las demás atribuyen el fenómeno a etapas posteriores o a actores que no corresponden.",
+                "type": "multiple_choice",
+                "options": [
+                  "Vinculación entre inmigración masiva, expansión de la producción pampeana para la exportación y movilidad social mediante el acceso a la propiedad",
+                  "Reforma agraria posterior a 1916, con reparto de tierras fiscales entre arrendatarios y colonos del interior",
+                  "Integración del mercado interno mediante industrias urbanas que sustituían importaciones desde la década de 1930",
+                  "Expansión de la frontera ganadera hacia la Patagonia, con predominio de peones nativos sobre los inmigrantes"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-6",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-i-7",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "La organización nacional argentina (1853-1880): Constitución, presidencias históricas y Conquista del Desierto",
+                "question": "Un texto de ejemplo plantea que, durante la década de 1860, el gobierno nacional sostuvo que la unidad política del país exigía que las rentas de la aduana y las autoridades de todas las provincias quedaran bajo un mismo orden estatal, mientras que varias provincias del interior defendían la autonomía de sus gobiernos locales. ¿Qué categoría del período permite explicar mejor este conflicto?",
+                "explanation": "El fragmento describe una tensión entre la centralización estatal impulsada por el Estado nacional y la defensa de la autonomía provincial, eje central del proceso de organización nacional. La categoría que articula ambos polos es el conflicto entre unitarismo centralizador y federalismo provincial, no una disputa de tipo económico-social ni una cuestión de política exterior.",
+                "type": "multiple_choice",
+                "options": [
+                  "Disputa entre el Ejército argentino y las milicias gauchas por la frontera sur",
+                  "Conflicto entre centralización estatal y autonomía provincial",
+                  "Negociación diplomática con potencias europeas por la deuda externa",
+                  "Enfrentamiento entre terratenientes pampeanos y colonos inmigrantes"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-7",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La pregunta es casi idéntica a la 5, hay redundancia temática."
+              }
+            },
+            {
+              "id": "sonnet-his-i-8",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t2",
+                "topicName": "El modelo agroexportador argentino y la inmigración masiva",
+                "question": "En el modelo agroexportador argentino, el ferrocarril y el puerto cumplieron una función central porque conectaban las zonas productoras pampeanas con los mercados europeos.",
+                "explanation": "El modelo agroexportador se apoyó en una red ferroviaria que unía las áreas de cultivo con los puertos, desde donde la producción de cereales y carne se exportaba hacia Europa. Sin esa conexión logística, la producción pampeana no podía insertarse en el mercado internacional.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-8",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-i-9",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t2",
+                "topicName": "El modelo agroexportador argentino y la inmigración masiva",
+                "question": "Un texto de ejemplo describe a un grupo de familias llegadas de Europa a fines del siglo XIX que se empleaban como arrendatarias y peones en la región pampeana, con la expectativa de acceder luego a una parcela propia. El fragmento describe, principalmente, el fenómeno de la inmigración masiva vinculada al modelo agroexportador.",
+                "explanation": "La situación combina el arribo masivo de población europea con su inserción en la producción agropecuaria pampeana orientada a la exportación. Este proceso caracteriza a la inmigración masiva del período 1880-1914, en el que los recién llegados ocuparon el lugar de arrendatarios y peones en la expansión agrícola.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-9",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "bio-s",
+          "materia": "Biología",
+          "llegaron": 10,
+          "rehechas": 4,
+          "descartadas": 2,
+          "sinVerificar": 0,
+          "primeraMs": 8865,
+          "totalMs": 23326,
+          "costoUsd": 0.10842199999999999,
+          "preguntas": [
+            {
+              "id": "sonnet-bio-s-1",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t2",
+                "topicName": "Leyes de Mendel y cuadros de Punnett",
+                "question": "En un cuadro de Punnett de un cruzamiento entre dos heterocigotas para un carácter con dominancia completa, la proporción fenotípica esperada en la descendencia es 3 dominantes por cada 1 recesivo.",
+                "explanation": "Al cruzar dos heterocigotas Aa, los genotipos AA, Aa, Aa y aa aparecen en proporción 1:2:1, lo que da tres individuos con fenotipo dominante por cada uno recesivo. Este resultado es clave para interpretar la segunda ley de Mendel.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-1",
+                "respuesta_del_juez": "Verdadero: Aa x Aa da 1 AA : 2 Aa : 1 aa, es decir 3 dominantes : 1 recesivo.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-2",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+                "question": "Un estudiante observa que, al apretar con fuerza una pelota de goma, la sangre de un dedo se pone blanquecina y, al soltarla, recupera su color. Si luego se compara la velocidad con la que la sangre llega a la mano a través de arterias y de venas, ¿qué afirmación explica mejor lo observado respecto del transporte de sangre hacia y desde el corazón?",
+                "explanation": "Al apretar, se comprimen los vasos y disminuye el aporte de sangre que llega al dedo por las arterias, que salen del corazón con presión alta. Las venas, en cambio, devuelven la sangre al corazón. Recordá que el sentido del flujo depende del vaso, no de su tamaño.",
+                "type": "multiple_choice",
+                "options": [
+                  "Las arterias transportan sangre hacia el corazón y son las que se vacían al apretar, porque tienen válvulas que se cierran.",
+                  "La sangre que llega al dedo viaja por capilares que se dirigen al corazón, por lo que apretar la pelota aumenta el flujo de retorno.",
+                  "Las arterias transportan sangre desde el corazón con presión alta, y al apretar se corta el aporte sanguíneo que llega por ellas; las venas devuelven la sangre al corazón.",
+                  "Las venas transportan sangre desde el corazón con presión alta, por eso al apretar la pelota la sangre sale más rápido del dedo."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-2",
+                "respuesta_del_juez": "C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": true,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "El enunciado sugiere erróneamente que la sangre 'llega a la mano' también por las venas y es innecesariamente enredado."
+              }
+            },
+            {
+              "id": "sonnet-bio-s-3",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+                "question": "Los glóbulos rojos transportan oxígeno en el plasma sanguíneo, y el plasma es la parte de la sangre que contiene la mayor cantidad de hemoglobina.",
+                "explanation": "Esta afirmación es falsa porque el oxígeno viaja unido a la hemoglobina dentro de los glóbulos rojos, no disuelto en el plasma. El plasma es el componente líquido de la sangre y transporta sobre todo agua, nutrientes y desechos. Relacionar cada componente con su función te ayudará a interpretar mejor el sistema circulatorio.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-3",
+                "respuesta_del_juez": "Falso: el O2 viaja unido a la hemoglobina dentro de los glóbulos rojos.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-4",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Leyes de Mendel y cuadros de Punnett",
+                "question": "En los guisantes, el color amarillo de la semilla (A) domina sobre el verde (a). Una planta de semillas amarillas se cruza con una planta de semillas verdes, y en la descendencia aparecen semillas amarillas y verdes en proporciones similares. Esto indica que la planta de semillas amarillas es heterocigota (Aa).",
+                "explanation": "Una planta de semillas verdes solo puede tener genotipo aa, así que aporta siempre un alelo a. Si aparecen semillas verdes (aa) en la descendencia, el progenitor amarillo debe haber aportado un alelo a, lo que solo es posible si es Aa. Con un cruce de este tipo, la proporción aproximada 1:1 confirma el heterocigota.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-4",
+                "respuesta_del_juez": "Verdadero: el cruce prueba (Aa x aa) da 1:1, luego el progenitor amarillo es Aa.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-5",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+                "question": "Una persona sufre una herida profunda en una pierna y la sangre que sale es de color rojo oscuro y fluye de forma continua, sin pulsaciones. ¿Qué tipo de vaso está lesionado y qué conclusión es la más adecuada?",
+                "explanation": "La sangre oscura y de flujo continuo, sin pulsos, indica una vena, que devuelve sangre pobre en oxígeno al corazón con una presión menor que las arterias. Recordá que el color y el pulso de la sangre que sale de una herida son pistas clave para identificar el tipo de vaso dañado.",
+                "type": "multiple_choice",
+                "options": [
+                  "Una arteria, porque la sangre que sale por una herida siempre es roja brillante y con pulsaciones.",
+                  "Una vena, porque lleva sangre pobre en oxígeno hacia el corazón y su flujo es continuo y de menor presión.",
+                  "Un capilar, porque es el único vaso donde ocurre el intercambio de gases con las células de la pierna.",
+                  "Una arteria, porque transporta sangre rica en oxígeno desde el corazón hacia los tejidos a alta presión."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-5",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-6",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+                "question": "Las válvulas del corazón impiden que la sangre retroceda durante los latidos, de modo que la sangre circula en un único sentido.",
+                "explanation": "Las válvulas cardíacas se abren y cierran según la presión de la sangre, y evitan el retroceso en cada latido. Esto mantiene el flujo en un sentido y es un buen ejemplo de cómo la estructura del corazón cumple una función concreta.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-6",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-7",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t2",
+                "topicName": "Leyes de Mendel y cuadros de Punnett",
+                "question": "En una especie de flores, el color rojo de la flor (R) domina sobre el blanco (r). Un productor cruza una planta de flores rojas con una planta de flores blancas. En la descendencia aparecen plantas rojas y blancas en igual cantidad. ¿Qué conclusión es la más adecuada sobre el genotipo de la planta de flores rojas?",
+                "explanation": "Cuando una planta dominante se cruza con una recesiva (rr) y aparecen fenotipos dominantes y recesivos en igual proporción, el progenitor dominante debe portar un alelo recesivo: es heterocigota (Rr). El cuadro de Punnett de Rr x rr da 50% Rr (rojas) y 50% rr (blancas). Si fuera homocigota dominante, toda la descendencia sería roja.",
+                "type": "multiple_choice",
+                "options": [
+                  "Es heterocigota (Rr), porque al cruzarla con una planta homocigota recesiva aparecen descendientes de ambos fenotipos en igual proporción.",
+                  "Es homocigota recesiva (rr), porque el alelo recesivo se expresa cuando el individuo tiene dos copias del gen y eso explica la aparición de flores blancas.",
+                  "No se puede inferir nada, porque la proporción 1:1 no depende de la herencia de los alelos sino del azar del cruzamiento.",
+                  "Es homocigota dominante (RR), porque todas las plantas que tienen un alelo dominante muestran el fenotipo dominante."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-7",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-8",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+                "question": "Un estudiante realiza un experimento con dos tubos de vidrio conectados a una bomba que impulsa agua en forma de pulsos, como si fuera un corazón. Uno de los tubos tiene paredes gruesas y elásticas que se expanden y retraen con cada pulso, y el otro tiene paredes delgadas y rígidas que no cambian de forma. Si el agua se impulsa en pulsos, ¿qué afirmación explica mejor el comportamiento de los tubos en relación con los vasos sanguíneos humanos?",
+                "explanation": "Las arterias tienen paredes gruesas y elásticas que se expanden con cada latido del corazón, por eso el tubo elástico del experimento modela una arteria. Las venas y los capilares tienen paredes más delgadas y no reciben los pulsos de presión directamente. Pensar en la función de cada estructura te ayuda a relacionar la forma del vaso con lo que debe soportar.",
+                "type": "multiple_choice",
+                "options": [
+                  "El tubo elástico representa a una arteria, porque se expande con cada pulso de presión que llega desde el corazón.",
+                  "El tubo rígido representa a un capilar, porque transporta el agua en pulsos hacia los órganos con mayor velocidad.",
+                  "El tubo elástico representa a una vena, porque soporta la presión de los pulsos y devuelve la sangre al corazón.",
+                  "El tubo rígido representa a una arteria, porque sus paredes delgadas permiten que la presión se distribuya hacia los tejidos."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-8",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-9",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Leyes de Mendel y cuadros de Punnett",
+                "question": "En los cobayos, el pelo negro (N) domina sobre el pelo blanco (n). Un investigador cruza un cobayo de pelo negro con uno de pelo blanco (nn). En la descendencia aparecen 7 crías de pelo negro y 7 de pelo blanco. ¿Qué conclusión es la más adecuada sobre el genotipo del cobayo de pelo negro progenitor?",
+                "explanation": "Los individuos de pelo blanco solo pueden transmitir el alelo n, así que la aparición de crías blancas exige que el progenitor negro haya aportado también un alelo n. Como el carácter negro domina, ese progenitor debe ser heterocigota (Nn). Si fuera NN, todas las crías serían negras.",
+                "type": "multiple_choice",
+                "options": [
+                  "El progenitor de pelo negro es homocigota dominante (NN), porque el carácter dominante siempre se expresa en todos los descendientes.",
+                  "El progenitor de pelo negro es homocigota recesivo (nn), porque el fenotipo negro se mantiene en la descendencia.",
+                  "No se puede saber el genotipo, porque la proporción 1:1 no permite deducir ningún alelo del progenitor negro.",
+                  "El progenitor de pelo negro es heterocigota (Nn), porque necesita aportar un alelo n para que aparezcan crías blancas."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-9",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-10",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t1",
+                "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+                "question": "Los capilares sanguíneos tienen paredes muy delgadas, lo que favorece el intercambio de oxígeno y nutrientes entre la sangre y las células de los tejidos.",
+                "explanation": "Los capilares son los vasos más finos del cuerpo y sus paredes están formadas por una sola capa de células muy delgada. Esa estructura permite que los gases y las sustancias nutritivas pasen con facilidad hacia los tejidos. Pensar en la función de cada estructura te ayuda a predecir cómo está diseñada.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-10",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "bio-i",
+          "materia": "Biología",
+          "llegaron": 10,
+          "rehechas": 1,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 5685,
+          "totalMs": 26857,
+          "costoUsd": 0.077728,
+          "preguntas": [
+            {
+              "id": "sonnet-bio-i-1",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+                "question": "Un estudiante aísla una biomolécula de una muestra y comprueba que, al hidrolizarla, libera únicamente desoxirribosa, grupos fosfato y las bases nitrogenadas adenina, timina, citosina y guanina. ¿Qué tipo de biomolécula es la muestra?",
+                "explanation": "La presencia de desoxirribosa, fosfatos y bases nitrogenadas (A, T, C y G) identifica a un ácido nucleico, específicamente ADN, cuyos nucleótidos se componen de estos tres elementos. Los polisacáridos, triglicéridos y polipéptidos no contienen fosfatos ni bases nitrogenadas como componentes de su estructura.",
+                "type": "multiple_choice",
+                "options": [
+                  "Un polipéptido formado por aminoácidos",
+                  "Un ácido nucleico, como el ADN",
+                  "Un triglicérido formado por glicerol y ácidos grasos",
+                  "Un polisacárido de reserva, como el almidón"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-1",
+                "respuesta_del_juez": "B) Un ácido nucleico, como el ADN",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-2",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+                "question": "La cadena lateral de un aminoácido determina las propiedades fisicoquímicas que distinguen a unos aminoácidos de otros dentro de una proteína.",
+                "explanation": "Los veinte aminoácidos estándar comparten un carbono alfa, un grupo amino, un grupo carboxilo y un hidrógeno, y se diferencian por su cadena lateral (grupo R). Esta cadena define si el aminoácido es polar, apolar, ácido o básico, lo que influye en el plegamiento de la proteína.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-2",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-3",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Mitosis y meiosis",
+                "question": "Una célula somática de un organismo diploide tiene 2n = 6 cromosomas. Si esta célula se divide por mitosis, ¿cuál es el número de cromosomas de cada célula hija y su estado de ploidía?",
+                "explanation": "En la mitosis, la replicación del ADN en la interfase duplica el material genético, y la separación de las cromátidas hermanas en anafase distribuye un cromosoma completo a cada célula hija. Por lo tanto, cada hija conserva 6 cromosomas y sigue siendo diploide. La mitosis es una división equacional que mantiene la ploidía.",
+                "type": "multiple_choice",
+                "options": [
+                  "12 cromosomas, tetraploide, porque la replicación del ADN duplica el número de cromosomas de la célula madre",
+                  "6 cromosomas, haploide, porque la mitosis separa las cromátidas y el número de cromosomas no cambia",
+                  "6 cromosomas, diploide, porque cada cromosoma se duplica y las cromátidas hermanas se separan",
+                  "3 cromosomas, haploide, porque la mitosis reduce a la mitad el número de cromosomas"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-3",
+                "respuesta_del_juez": "C) 6 cromosomas, diploide",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-4",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+                "question": "Un estudiante analiza una muestra desconocida y observa que, al hidrolizarla, se obtienen únicamente monómeros de glucosa unidos por enlaces glucosídicos, y que el material no presenta actividad catalítica ni función de reserva energética en el tejido de origen. ¿Qué conclusión es la más adecuada sobre la naturaleza de la muestra?",
+                "explanation": "Los polímeros formados exclusivamente por glucosa unidos mediante enlaces glucosídicos son polisacáridos. La celulosa, con uniones β(1→4), es un polisacárido estructural, y la identificación se apoya en que los monómeros y el tipo de enlace caracterizan a la familia de los carbohidratos. Las otras opciones confunden los enlaces y monómeros propios de lípidos, proteínas y ácidos nucleicos.",
+                "type": "multiple_choice",
+                "options": [
+                  "Se trata de una proteína fibrosa, porque los aminoácidos se unen mediante enlaces glucosídicos.",
+                  "Se trata de un polisacárido estructural, como la celulosa, cuyos monómeros son glucosas unidas por enlaces β(1→4).",
+                  "Se trata de un ácido nucleico, porque la glucosa forma parte de la cadena de ADN y ARN.",
+                  "Se trata de un lípido de reserva, porque los triglicéridos también se degradan en unidades de glucosa."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-4",
+                "respuesta_del_juez": "B) Polisacárido estructural (celulosa)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Ítem prácticamente idéntico al nº10 (duplicación de contenido)."
+              }
+            },
+            {
+              "id": "sonnet-bio-i-5",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+                "question": "En un experimento, una proteína pierde su actividad enzimática cuando se la somete a una temperatura elevada, aunque su secuencia de aminoácidos permanece intacta. ¿Qué nivel de organización estructural se ha alterado?",
+                "explanation": "La secuencia de aminoácidos corresponde a la estructura primaria, que se mantiene intacta. La pérdida de actividad se explica por la desnaturalización, que altera los niveles superiores de plegamiento, dependientes de interacciones no covalentes. Así, la función depende de la conformación tridimensional y no solo de la secuencia.",
+                "type": "multiple_choice",
+                "options": [
+                  "La estructura secundaria exclusivamente, porque se rompen los puentes de hidrógeno entre los carbonos alfa.",
+                  "La estructura terciaria y cuaternaria, que dependen de interacciones no covalentes que mantienen el plegamiento tridimensional.",
+                  "La estructura primaria, debido a la ruptura de los enlaces peptídicos entre los aminoácidos de la cadena.",
+                  "La estructura cuaternaria únicamente, porque se separan los monómeros de glucosa que la forman."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-5",
+                "respuesta_del_juez": "B) Estructura terciaria y cuaternaria",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Menor: la desnaturalización térmica también afecta la estructura secundaria, no solo terciaria/cuaternaria."
+              }
+            },
+            {
+              "id": "sonnet-bio-i-6",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Mitosis y meiosis",
+                "question": "Al final de la meiosis I, las dos células hijas son haploides en número de cromosomas, aunque cada cromosoma aún está formado por dos cromátidas hermanas.",
+                "explanation": "En la meiosis I se separan los homólogos durante la anafase I, lo que reduce el número de cromosomas a la mitad (de 2n a n). Como las cromátidas hermanas permanecen unidas hasta la anafase II, cada cromosoma sigue constituido por dos cromátidas. La afirmación es verdadera.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-6",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-7",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Mitosis y meiosis",
+                "question": "En una célula en metafase de meiosis I de un organismo con 2n = 4, se observan dos pares de cromosomas homólogos alineados en la placa ecuatorial. ¿Qué característica distingue a la meiosis I de la mitosis en este momento?",
+                "explanation": "En la metafase I los bivalentes (pares de homólogos) se ubican en la placa ecuatorial, y esto permite que en la anafase I se separen los homólogos. En la mitosis, en cambio, los cromosomas se alinean individualmente. Esta organización es la base de la reducción cromosómica de la meiosis.",
+                "type": "multiple_choice",
+                "options": [
+                  "Los centrómeros de cada cromosoma se dividen en dos antes de llegar a la placa ecuatorial",
+                  "Los cromosomas homólogos se alinean en pares sobre la placa ecuatorial, y cada par se une a microtúbulos de polos opuestos",
+                  "Los cromosomas no se condensan y permanecen dispersos en el citoplasma hasta la anafase I",
+                  "Los cromosomas se alinean individualmente en la placa ecuatorial, con sus cromátidas hermanas enfrentadas a polos opuestos"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-7",
+                "respuesta_del_juez": "B) Los homólogos se alinean en pares (bivalentes)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-8",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+                "question": "Un ácido nucleico cuyo azúcar pentosa es la desoxirribosa y que contiene timina como base nitrogenada corresponde al ADN, y no al ARN.",
+                "explanation": "El ADN contiene desoxirribosa y las bases adenina, guanina, citosina y timina, mientras que el ARN contiene ribosa y uracilo en lugar de timina. Por lo tanto, la combinación de desoxirribosa con timina identifica inequívocamente al ADN. La afirmación es verdadera.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-8",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-9",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+                "question": "Las moléculas de ARN de doble cadena presentes en la mayoría de las células eucariotas contienen timina como base nitrogenada en lugar de uracilo.",
+                "explanation": "El ARN contiene uracilo en lugar de timina, y su estructura habitual es de cadena simple, aunque puede plegarse sobre sí misma. La afirmación invierte ambas características: la timina es propia del ADN y el ARN no forma en general una doble hélice como norma en las células eucariotas.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-9",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-10",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+                "question": "En el laboratorio se somete una muestra de tejido vegetal a un procedimiento que rompe sus componentes en unidades más simples. Tras la hidrólisis, se identifican únicamente monómeros de glucosa, y la muestra no presenta actividad catalítica ni funciona como reserva energética en el tejido de origen, sino que forma parte de la pared celular, donde aporta rigidez mecánica. ¿Qué biomolécula constituye la muestra?",
+                "explanation": "Los monómeros de glucosa unidos por enlaces glucosídicos definen a un polisacárido. Como el material no cumple función catalítica ni de reserva, sino estructural en la pared celular vegetal, corresponde a la celulosa, un polímero de glucosas unidas por enlaces beta(1→4) que forma microfibrillas resistentes. Esta función estructural es lo que permite distinguirla del almidón y del glucógeno, que son polisacáridos de reserva.",
+                "type": "multiple_choice",
+                "options": [
+                  "Celulosa",
+                  "Almidón",
+                  "Glucógeno",
+                  "Quitina"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-10",
+                "respuesta_del_juez": "A) Celulosa",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Repite casi literalmente el escenario del ítem nº4."
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "fis-s",
+          "materia": "Física",
+          "llegaron": 10,
+          "rehechas": 1,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 7175,
+          "totalMs": 10666,
+          "costoUsd": 0.061435000000000003,
+          "preguntas": [
+            {
+              "id": "sonnet-fis-s-1",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Movimiento rectilíneo uniforme y uniformemente variado",
+                "question": "En un movimiento rectilíneo uniformemente variado, si la aceleración tiene signo opuesto a la velocidad, el cuerpo está frenando.",
+                "explanation": "Cuando la aceleración y la velocidad tienen signos opuestos, el módulo de la velocidad disminuye, es decir, el cuerpo frena. Si tienen el mismo signo, el módulo de la velocidad aumenta. Este criterio sirve para analizar cualquier movimiento con aceleración constante.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-1",
+                "respuesta_del_juez": "Verdadero: signos opuestos implican disminución del módulo de la velocidad (frenado).",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-2",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Movimiento rectilíneo uniforme y uniformemente variado",
+                "question": "Un ciclista que viaja por una ruta recta a 12 m/s frena con aceleración constante de módulo 1,5 m/s² hasta detenerse por completo. ¿Qué distancia recorre desde que empieza a frenar hasta detenerse, en metros?",
+                "explanation": "Como la velocidad final es 0 y la aceleración es constante, podés usar v² = v₀² + 2·a·d con a negativa: 0 = (12)² − 2·1,5·d. Entonces 144 = 3d, y d = 48 m. Recordá que en MRUV el signo de la aceleración indica su sentido, y que al frenar se opone al movimiento.",
+                "type": "numeric",
+                "correctAnswer": 48,
+                "tolerance": 0.01
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-2",
+                "respuesta_del_juez": "d = 12²/(2·1,5) = 144/3 = 48 m",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-3",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Movimiento rectilíneo uniforme y uniformemente variado",
+                "question": "Una moto que se mueve a 15 m/s acelera uniformemente a razón de 1,5 m/s² durante 8 s. ¿Qué velocidad tiene al final de ese intervalo, en m/s?",
+                "explanation": "Usamos v = v₀ + a·t = 15 m/s + 1,5 m/s²·8 s = 15 + 12 = 27 m/s. La aceleración tiene el mismo signo que la velocidad, por eso el módulo de la velocidad aumenta.",
+                "type": "numeric",
+                "correctAnswer": 27,
+                "tolerance": 0.1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-3",
+                "respuesta_del_juez": "v = 15 + 1,5·8 = 27 m/s",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-4",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Movimiento rectilíneo uniforme y uniformemente variado",
+                "question": "Un móvil sobre una recta se mueve con velocidad de 4 m/s en el instante t = 0 y su aceleración es constante de −2 m/s² (sentido opuesto al de la velocidad inicial). Respecto de su movimiento, ¿qué afirmación es correcta?",
+                "explanation": "La velocidad está dada por v = 4 − 2t, que se anula en t = 2 s. Después toma valores negativos, es decir, el móvil cambia de sentido y su velocidad aumenta en módulo porque la aceleración sigue actuando en el mismo sentido. Un error frecuente es pensar que, al frenar, el objeto se detiene y queda quieto para siempre.",
+                "type": "multiple_choice",
+                "options": [
+                  "Se detiene en t = 4 s y luego sigue avanzando en el mismo sentido.",
+                  "Se detiene en t = 2 s y luego se mueve en sentido contrario, con velocidad creciente en módulo.",
+                  "Su velocidad aumenta en módulo de forma constante desde el inicio.",
+                  "Su velocidad se mantiene en 4 m/s porque no hay fuerza neta."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-4",
+                "respuesta_del_juez": "B) se detiene en t = 2 s y luego invierte el sentido",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-5",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Movimiento rectilíneo uniforme y uniformemente variado",
+                "question": "Un tren que circula a 72 km/h frena con aceleración constante de módulo 0,8 m/s² hasta detenerse. ¿Qué distancia recorre desde que comienza a frenar hasta detenerse, en metros?",
+                "explanation": "Primero pasamos la velocidad a m/s: 72 km/h = 20 m/s. Como la velocidad final es 0, usamos v² = v₀² + 2·a·d con a = −0,8 m/s², así d = v₀²/(2·|a|) = 400/1,6 = 250 m. Recordá que en un frenado la aceleración tiene signo opuesto a la velocidad.",
+                "type": "numeric",
+                "correctAnswer": 250,
+                "tolerance": 0.5
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-5",
+                "respuesta_del_juez": "20²/(2·0,8) = 400/1,6 = 250 m",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-6",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Leyes de Newton y fuerza de rozamiento",
+                "question": "Un bloque desciende con velocidad constante por un plano inclinado. ¿Cuál de las siguientes afirmaciones describe correctamente las fuerzas que actúan sobre el bloque en la dirección paralela al plano?",
+                "explanation": "Si la velocidad es constante, la aceleración es nula y, por la primera ley de Newton, la fuerza neta sobre el bloque es cero. En la dirección del plano, la componente del peso que lo empuja hacia abajo se equilibra con el rozamiento que actúa hacia arriba. El peso no es nulo: lo que es nulo es la resultante de las fuerzas.",
+                "type": "multiple_choice",
+                "options": [
+                  "El peso es nulo porque el bloque no acelera.",
+                  "La componente del peso paralela al plano es igual en módulo y opuesta a la fuerza de rozamiento.",
+                  "La fuerza neta es igual al peso, porque el bloque se mueve hacia abajo.",
+                  "La fuerza de rozamiento es mayor que el peso del bloque, por eso el bloque se frena."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-6",
+                "respuesta_del_juez": "B) la componente del peso paralela al plano equilibra al rozamiento",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-7",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Leyes de Newton y fuerza de rozamiento",
+                "question": "Un bloque de 8 kg se empuja sobre una superficie horizontal con una fuerza horizontal de 60 N, y el coeficiente de rozamiento cinético entre el bloque y la superficie es 0,25. Tomando g = 10 m/s², ¿qué aceleración, en m/s², adquiere el bloque?",
+                "explanation": "La fuerza de rozamiento cinético vale μ·N, y como la superficie es horizontal, N = m·g = 8 kg · 10 m/s² = 80 N, por lo que el rozamiento es 0,25 · 80 N = 20 N. La fuerza neta en la dirección del movimiento es 60 N − 20 N = 40 N, y aplicando la segunda ley de Newton, a = F_neta / m = 40 N / 8 kg = 5 m/s². Recordá siempre restar el rozamiento que se opone al movimiento antes de aplicar F = m·a.",
+                "type": "numeric",
+                "correctAnswer": 5,
+                "tolerance": 0.01
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-7",
+                "respuesta_del_juez": "N=80 N, f=20 N, Fneta=40 N, a = 5 m/s²",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-8",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Movimiento rectilíneo uniforme y uniformemente variado",
+                "question": "En un movimiento rectilíneo uniformemente variado en el que la aceleración tiene sentido opuesto a la velocidad inicial, el móvil puede cambiar de sentido aunque su aceleración sea constante.",
+                "explanation": "Con aceleración constante, la velocidad cambia de manera uniforme y puede pasar por cero, invirtiendo su sentido. Lo que determina si cambia de sentido es el signo de la velocidad, no el hecho de que la aceleración sea constante. Esta idea te ayudará a analizar otros movimientos de frenado y de caída.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-8",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-9",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Leyes de Newton y fuerza de rozamiento",
+                "question": "Si un cuerpo se mueve con velocidad constante sobre una superficie horizontal, la fuerza de rozamiento cinético que actúa sobre él es igual en módulo a la fuerza horizontal que se le aplica en la misma dirección.",
+                "explanation": "Con velocidad constante la aceleración es cero, así que la fuerza neta es nula. Las fuerzas horizontales se equilibran: la fuerza aplicada y el rozamiento cinético tienen igual módulo y sentidos opuestos. Esto permite medir el rozamiento con un dinamómetro arrastrando el cuerpo a velocidad constante.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-9",
+                "respuesta_del_juez": "Verdadero: con a=0 las fuerzas horizontales se equilibran",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-10",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Movimiento rectilíneo uniforme y uniformemente variado",
+                "question": "Un camión que viaja por una ruta recta a 20 m/s comienza a frenar con aceleración constante de módulo 2,5 m/s² hasta detenerse por completo. ¿Qué distancia recorre desde que empieza a frenar hasta detenerse, en metros?",
+                "explanation": "Como el camión frena hasta detenerse, su velocidad final es 0 m/s. Usando la relación v² = v₀² + 2·a·d con a = −2,5 m/s², se obtiene 0 = 20² + 2·(−2,5)·d, es decir, 0 = 400 − 5d, de donde d = 80 m. Recordá que la aceleración de frenado tiene sentido opuesto a la velocidad, por eso entra con signo negativo.",
+                "type": "multiple_choice",
+                "options": [
+                  "80 m",
+                  "16 m",
+                  "40 m",
+                  "200 m"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-10",
+                "respuesta_del_juez": "400/5 = 80 m (opción A)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "fis-i",
+          "materia": "Física",
+          "llegaron": 10,
+          "rehechas": 2,
+          "descartadas": 2,
+          "sinVerificar": 0,
+          "primeraMs": 7035,
+          "totalMs": 21947,
+          "costoUsd": 0.07809999999999999,
+          "preguntas": [
+            {
+              "id": "sonnet-fis-i-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Vectores: suma, componentes y módulo",
+                "question": "Se aplican sobre un cuerpo dos fuerzas coplanares: $\\vec{F}_1$ de módulo 10 N formando un ángulo de 60° con el eje $x$ positivo, y $\\vec{F}_2$ de módulo 10 N formando un ángulo de -60° con el mismo eje. ¿Cuál es la componente $x$ de la fuerza resultante?",
+                "explanation": "Las componentes $x$ de ambas fuerzas valen $10\\cos 60° = 5$ N y $10\\cos(-60°) = 5$ N, por lo que $R_x = 10$ N. La componente $y$ se anula, ya que las fuerzas son simétricas respecto del eje $x$. Esto muestra que la componente de la resultante se obtiene sumando las componentes de cada vector, no sus módulos ni sus ángulos.",
+                "type": "multiple_choice",
+                "options": [
+                  "0 N",
+                  "10 N",
+                  "5 N",
+                  "15 N"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-1",
+                "respuesta_del_juez": "R_x = 10·cos60 + 10·cos(-60) = 5 + 5 = 10 N → B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-2",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Trabajo, energía cinética y potencial, y conservación de la energía mecánica",
+                "question": "Un bloque de $4$ kg se empuja horizontalmente sobre una superficie con rozamiento despreciable mediante una fuerza constante de $12$ N que forma un ángulo de $60^\\circ$ con la horizontal. El bloque recorre $5$ m. ¿Cuál es el trabajo realizado por la fuerza, en J?",
+                "explanation": "El trabajo de una fuerza constante es $W = F d \\cos\\theta$, donde $\\theta$ es el ángulo entre la fuerza y el desplazamiento. Aquí $W = 12 \\cdot 5 \\cdot \\cos 60^\\circ = 30$ J. La masa del bloque no interviene en el trabajo de la fuerza.",
+                "type": "multiple_choice",
+                "options": [
+                  "30 J",
+                  "52 J",
+                  "60 J",
+                  "12 J"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-2",
+                "respuesta_del_juez": "W = 12·5·cos60° = 30 J → A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Redacción algo contradictoria: dice 'se empuja horizontalmente' pero la fuerza forma 60° con la horizontal."
+              }
+            },
+            {
+              "id": "sonnet-fis-i-3",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Trabajo, energía cinética y potencial, y conservación de la energía mecánica",
+                "question": "Un bloque de $2{,}5$ kg se desliza desde el reposo por una rampa lisa desde una altura de $3{,}2$ m. Al llegar a la base, ¿cuál es su rapidez, en m/s? Tomá $g = 9{,}8$ m/s² y despreciá el rozamiento.",
+                "explanation": "Como la rampa es lisa y sólo actúa el peso (fuerza conservativa), se conserva la energía mecánica: $m g h = \\frac{1}{2} m v^2$, de donde $v = \\sqrt{2 g h}$. Con $h = 3{,}2$ m y $g = 9{,}8$ m/s² resulta $v = \\sqrt{62{,}72} \\approx 7{,}92$ m/s. La masa no interviene en el resultado.",
+                "type": "numeric",
+                "correctAnswer": 7.92,
+                "tolerance": 0.02
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-3",
+                "respuesta_del_juez": "v = √(2·9,8·3,2) = √62,72 ≈ 7,92 m/s",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-4",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Vectores: suma, componentes y módulo",
+                "question": "Dos desplazamientos en un plano se expresan como $\\vec{A} = (6; -8)\\ \\text{m}$ y $\\vec{B} = (-2; 5)\\ \\text{m}$. ¿Cuál es el módulo, en metros, del vector resultante $\\vec{R} = \\vec{A} + \\vec{B}$?",
+                "explanation": "La suma vectorial se realiza componente a componente: $\\vec{R} = (6 + (-2);\\ -8 + 5) = (4; -3)\\ \\text{m}$. El módulo se obtiene con el teorema de Pitágoras, $|\\vec{R}| = \\sqrt{R_x^2 + R_y^2} = \\sqrt{16 + 9} = 5\\ \\text{m}$. Conviene verificar que el signo negativo de la componente $y$ no altera el módulo, que siempre es positivo.",
+                "type": "numeric",
+                "correctAnswer": 5,
+                "tolerance": 0.01
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-4",
+                "respuesta_del_juez": "R=(4;-3), |R| = 5 m",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-5",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Vectores: suma, componentes y módulo",
+                "question": "Si dos vectores $\\vec{A}$ y $\\vec{B}$ de módulos 3 m y 4 m son perpendiculares entre sí, el módulo de su suma $\\vec{A} + \\vec{B}$ es 7 m.",
+                "explanation": "Para vectores perpendiculares el módulo de la suma cumple $|\\vec{A}+\\vec{B}|^2 = |\\vec{A}|^2 + |\\vec{B}|^2$, por lo que $|\\vec{A}+\\vec{B}| = \\sqrt{9+16} = 5$ m. El valor 7 m corresponde a vectores de igual dirección y sentido, caso en el que los módulos se suman directamente.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-5",
+                "respuesta_del_juez": "√(9+16)=5 m ≠ 7 m → Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-6",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Vectores: suma, componentes y módulo",
+                "question": "Un bote se desplaza en un río con una velocidad relativa al agua de componentes $\\vec{v}_1 = (3{,}0;\\ 4{,}0)$ m/s, y la corriente del río le aporta $\\vec{v}_2 = (-1{,}0;\\ 2{,}0)$ m/s. Si la velocidad resultante del bote respecto de la orilla es $\\vec{v} = \\vec{v}_1 + \\vec{v}_2$, ¿cuál es el módulo de $\\vec{v}$, en m/s? Expresá el resultado con dos decimales.",
+                "explanation": "La suma vectorial se realiza componente a componente: $\\vec{v} = (3{,}0 - 1{,}0;\\ 4{,}0 + 2{,}0) = (2{,}0;\\ 6{,}0)$ m/s. Su módulo es $|\\vec{v}| = \\sqrt{2{,}0^2 + 6{,}0^2} = \\sqrt{40} \\approx 6{,}32$ m/s. Al sumar vectores, el módulo no se obtiene sumando los módulos de cada uno, sino a partir de las componentes resultantes.",
+                "type": "numeric",
+                "correctAnswer": 6.32,
+                "tolerance": 0.01
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-6",
+                "respuesta_del_juez": "v=(2;6), |v|=√40≈6,32 m/s",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-7",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Vectores: suma, componentes y módulo",
+                "question": "Un desplazamiento de un objeto tiene módulo $12$ m y forma un ángulo de $35^\\circ$ con el eje $x$ positivo. ¿Cuál es la componente $x$ de ese desplazamiento, en metros? Expresá el resultado con dos decimales.",
+                "explanation": "La componente sobre el eje $x$ se obtiene con $d_x = d\\cos\\theta = 12 \\cdot \\cos 35^\\circ \\approx 12 \\cdot 0{,}8192 \\approx 9{,}83$ m. Es positiva porque el ángulo se mide desde el eje $x$ positivo y es menor que $90^\\circ$. Para vectores dados por módulo y ángulo, las componentes se calculan con el coseno para el eje $x$ y con el seno para el eje $y$.",
+                "type": "numeric",
+                "correctAnswer": 9.83,
+                "tolerance": 0.02
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-7",
+                "respuesta_del_juez": "dx = 12·cos35° ≈ 9,83 m",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-8",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Trabajo, energía cinética y potencial, y conservación de la energía mecánica",
+                "question": "Si sobre un cuerpo actúan sólo fuerzas conservativas, la energía mecánica total del cuerpo permanece constante durante su movimiento.",
+                "explanation": "El teorema del trabajo y la energía establece que el trabajo de las fuerzas no conservativas es igual a la variación de la energía mecánica. Si todas las fuerzas son conservativas, ese trabajo es nulo y la energía mecánica se conserva. La afirmación es verdadera en ese marco.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-8",
+                "respuesta_del_juez": "Verdadero: sin fuerzas no conservativas la energía mecánica se conserva",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-9",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t2",
+                "topicName": "Trabajo, energía cinética y potencial, y conservación de la energía mecánica",
+                "question": "Una esfera de $0{,}8$ kg se lanza verticalmente hacia arriba desde el suelo con una rapidez de $14$ m/s. Despreciando la resistencia del aire y tomando $g = 9{,}8$ m/s², ¿a qué altura, en metros, su energía cinética se reduce a la mitad de su valor inicial? Expresá el resultado con dos decimales.",
+                "explanation": "Por conservación de la energía mecánica, en el punto buscado la energía cinética es la mitad de la inicial, de modo que la energía potencial gravitatoria es la otra mitad: $mgh = \\frac{1}{2}\\cdot\\frac{1}{2}mv_0^2$, es decir $h = \\frac{v_0^2}{4g} = \\frac{14^2}{4\\cdot 9{,}8} = 5{,}00$ m. Así se verifica que la energía mecánica total se conserva al considerar únicamente la fuerza peso, que es conservativa.",
+                "type": "numeric",
+                "correctAnswer": 5,
+                "tolerance": 0.01
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-9",
+                "respuesta_del_juez": "h = v0²/(4g) = 196/39,2 = 5,00 m",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-10",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Vectores: suma, componentes y módulo",
+                "question": "Un barco navega con velocidad relativa al agua $\\vec{v}_1 = (3\\ \\text{m/s};\\ 4\\ \\text{m/s})$ y la corriente le aporta $\\vec{v}_2 = (5\\ \\text{m/s};\\ -12\\ \\text{m/s})$. ¿Cuál es el módulo de la velocidad resultante $\\vec{v} = \\vec{v}_1 + \\vec{v}_2$?",
+                "explanation": "La resultante se obtiene sumando componente a componente: $\\vec{v} = (8\\ \\text{m/s};\\ -8\\ \\text{m/s})$. Su módulo es $|\\vec{v}| = \\sqrt{8^2 + (-8)^2} = \\sqrt{128} = 8\\sqrt{2} \\approx 11{,}3$ m/s. Sumar los módulos de cada vector o restar componentes conduce a valores que no corresponden a la suma vectorial.",
+                "type": "multiple_choice",
+                "options": [
+                  "$16$ m/s",
+                  "$8\\sqrt{2}$ m/s y $\\vec{v}=(8;\\ 8)$ m/s",
+                  "$11{,}3$ m/s",
+                  "$13$ m/s"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-10",
+                "respuesta_del_juez": "v=(8;-8), |v|=8√2≈11,3 m/s → C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": true,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La opción B da el mismo módulo correcto (8√2 ≈ 11,3) aunque añade un vector erróneo: distractor ambiguo."
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "ing-s",
+          "materia": "Inglés",
+          "llegaron": 10,
+          "rehechas": 1,
+          "descartadas": 1,
+          "sinVerificar": 0,
+          "primeraMs": 7490,
+          "totalMs": 19633,
+          "costoUsd": 0.07089699999999997,
+          "preguntas": [
+            {
+              "id": "sonnet-ing-s-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Present perfect vs. past simple",
+                "question": "Read the text: \"Tomás's school website says: 'Our team ___ three national prizes since 2019, and last year it won the regional final.' Which verb form correctly completes the blank?\"",
+                "explanation": "\"Since 2019\" links a period that started in the past and reaches the present, so the present perfect \"has won\" is correct. \"Last year\" is a finished time, but it is in the second clause, which needs the past simple \"won\". Here the blank is in the first clause, so the present perfect fits. Watch out for \"had won\", which is for an action before another past action.",
+                "type": "multiple_choice",
+                "options": [
+                  "has been winning",
+                  "had won",
+                  "has won",
+                  "won"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-1",
+                "respuesta_del_juez": "C) has won",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-2",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t2",
+                "topicName": "First conditional y zero conditional",
+                "question": "In the sentence \"If the water reaches 100 degrees Celsius, it boils\", the zero conditional is used because the result is a general fact that happens every time the condition is met.",
+                "explanation": "The zero conditional (if + present simple, present simple) describes general truths or scientific facts that are always true when the condition occurs. Here, boiling is a fact that happens every time. The first conditional, by contrast, talks about a possible future result, such as \"If it rains tomorrow, we will stay home\".",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-2",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Prácticamente idéntica al ítem 4 (mismo ejemplo del agua hirviendo)."
+              }
+            },
+            {
+              "id": "sonnet-ing-s-3",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Present perfect vs. past simple",
+                "question": "En la oración \"Yesterday, Sofia has finished her science project\", el present perfect es correcto porque la acción ocurrió en el pasado y la expresión \"yesterday\" indica un momento reciente.",
+                "explanation": "Con una referencia temporal terminada como \"yesterday\", se usa past simple: \"Yesterday, Sofia finished her science project\". El present perfect no se combina con momentos específicos ya terminados, por eso la afirmación es falsa.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-3",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-4",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t2",
+                "topicName": "First conditional y zero conditional",
+                "question": "En la oración \"If you heat water to 100 degrees, it boils\", se usa el zero conditional porque expresa un hecho científico que siempre ocurre en la misma condición.",
+                "explanation": "El zero conditional (if + present simple, present simple) se usa para hechos generales, verdades científicas o situaciones que siempre suceden bajo la misma condición. Aquí el agua siempre hierve a 100 grados, por lo que la afirmación es verdadera.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-4",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Duplica el contenido del ítem 2."
+              }
+            },
+            {
+              "id": "sonnet-ing-s-5",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "First conditional y zero conditional",
+                "question": "En el texto: \"Ana's plants need water every day. If the soil feels dry, she waters them in the afternoon.\" ¿Qué estructura y qué valor expresa la oración \"If the soil feels dry, she waters them\"?",
+                "explanation": "Las plantas necesitan agua todos los días, así que la relación es general y siempre verdadera: es zero conditional (if + present simple, present simple). Las otras opciones confunden el valor de tiempo con la idea de posibilidad futura o con tiempos del pasado. Pensá en si la situación es una regla o un caso posible a futuro.",
+                "type": "multiple_choice",
+                "options": [
+                  "Zero conditional: un hábito o regla que se cumple cada vez que el suelo está seco",
+                  "Present perfect: una acción terminada en un momento indefinido del pasado",
+                  "First conditional: una posibilidad futura si el suelo se seca mañana",
+                  "Past simple: una acción puntual que ocurrió ayer por la tarde"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-5",
+                "respuesta_del_juez": "A) Zero conditional",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-6",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "First conditional y zero conditional",
+                "question": "Lea el texto: \"Every morning, Lucas drinks coffee before school. If he doesn't sleep well, he feels tired by noon.\" Luego juzgue la afirmación: la oración \"If he doesn't sleep well, he feels tired by noon\" expresa una situación hipotética dirigida al futuro, por lo que corresponde al first conditional.",
+                "explanation": "La rutina de Lucas es un hábito general y verdadero, por eso se usa el zero conditional (if + present simple, present simple). El first conditional se usa para posibilidades reales en el futuro, con if + present simple y will + verbo. Fijate en el sentido: si la consecuencia es siempre la misma, se trata de una regla o hábito.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-6",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-7",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "First conditional y zero conditional",
+                "question": "Mariana escribe en su diario: \"I have never missed the bus this week, but if it rains tomorrow, I will take a taxi.\" ¿Cuál de las siguientes opciones describe correctamente el uso de los dos tiempos verbales de la oración?",
+                "explanation": "Present perfect conecta una experiencia pasada con el presente (\"this week\" aún no terminó), y el first conditional (if it rains, I will take) expresa una posibilidad real en el futuro. Las otras opciones intercambian los valores de los tiempos o confunden condición con consecuencia. Analizá siempre si la acción está conectada con el presente o si es una posibilidad futura.",
+                "type": "multiple_choice",
+                "options": [
+                  "\"Will take\" expresa una acción terminada y \"have never missed\" expresa una predicción sobre el mañana",
+                  "\"Have never missed\" expresa una acción pasada con relevancia en el presente y \"will take\" expresa una posibilidad real en el futuro",
+                  "\"Have never missed\" expresa una condición general y \"if it rains\" expresa una consecuencia en el pasado",
+                  "\"Have never missed\" expresa una acción puntual de ayer y \"will take\" expresa un hábito que se repite siempre"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-7",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-8",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Present perfect vs. past simple",
+                "question": "Read the text written by a student: \"Last summer I visited my cousins in Mendoza. I have never tasted such delicious empanadas since then.\" Which sentence best explains the choice of tenses?",
+                "explanation": "Cuando aparece un momento terminado como \"Last summer\", se usa past simple. El present perfect se usa para una experiencia sin momento específico que conecta el pasado con el presente, como \"I have never tasted\". Fijate en la pista temporal: si el tiempo ya terminó, va past simple.",
+                "type": "multiple_choice",
+                "options": [
+                  "Both verbs use past simple because both actions finished in the past, so the present perfect is not needed in the second sentence.",
+                  "Both verbs use present perfect because the summer has not ended yet, so the time reference is still open in the text.",
+                  "The first verb uses present perfect because the visit was recent, and the second uses past simple because the experience has no link with the present.",
+                  "The first verb uses past simple because the visit has a finished time reference, and the second uses present perfect because it connects a past experience with the present."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-8",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-9",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Present perfect vs. past simple",
+                "question": "Read the text: \"Marta has lived in Mendoza since 2015. Last summer she visited Bariloche with her cousins.\" Why is \"has lived\" used instead of \"lived\" in the first sentence?",
+                "explanation": "The present perfect connects a past action with the present when the situation is still true. \"Since 2015\" shows that Marta still lives in Mendoza. Compare it with \"last summer\", a finished time in the past, which requires the past simple. Always ask yourself: is this action still relevant now, or is it finished at a clear past time?",
+                "type": "multiple_choice",
+                "options": [
+                  "Because the verb \"live\" is irregular and always takes the auxiliary \"have\" in any sentence.",
+                  "Because the action started in the past and continues up to now, with a time expression that connects it to the present.",
+                  "Because the action happened at a specific moment in the past and is now finished, so the past simple is required.",
+                  "Because the sentence refers to a future plan, which is always expressed with the present perfect."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-9",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-10",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t2",
+                "topicName": "First conditional y zero conditional",
+                "question": "Read the text written by a student: \"My brother wants to join the school football team. If he trains every day during the winter, he will probably be selected in September.\" Which statement best explains why the verb \"will be\" is used in the main clause?",
+                "explanation": "Here the student talks about a possible future result: if the brother trains, he will probably be selected. This is the first conditional, which uses a present simple in the if-clause and will + base verb in the main clause. Remember that the condition is real but still uncertain, so the result lies in the future. Try to ask yourself whether the situation is a general rule, a future possibility, or a past event when you choose a conditional.",
+                "type": "multiple_choice",
+                "options": [
+                  "It describes an imaginary situation about the past that could not happen now.",
+                  "It describes a general habit that repeats every time the training takes place.",
+                  "It describes a possible future result that depends on a condition that may or may not happen.",
+                  "It describes a past event that finished before the training began."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-10",
+                "respuesta_del_juez": "C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "ing-i",
+          "materia": "Inglés",
+          "llegaron": 9,
+          "rehechas": 3,
+          "descartadas": 1,
+          "sinVerificar": 0,
+          "primeraMs": 6078,
+          "totalMs": 27067,
+          "costoUsd": 0.081539,
+          "preguntas": [
+            {
+              "id": "sonnet-ing-i-1",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Passive voice en present simple y past simple",
+                "question": "Lea el fragmento de un texto breve escrito para una revista de divulgación: \"Every morning, the mail is sorted at the local branch before eight o'clock. Last year, however, several parcels were lost during the sorting process.\" ¿Qué afirmación describe correctamente la estructura pasiva empleada en ambas oraciones?",
+                "explanation": "La voz pasiva se forma con el verbo \"be\" conjugado en el tiempo correspondiente, seguido del participio pasado del verbo principal. En present simple se emplea \"is/are\" (is sorted) y en past simple \"was/were\" (were lost). La preposición \"by\" es opcional y no siempre aparece, como ocurre en ambos ejemplos.",
+                "type": "multiple_choice",
+                "options": [
+                  "Ambas usan el auxiliar \"be\" conjugado seguido del participio: \"is sorted\" en present simple y \"were lost\" en past simple.",
+                  "Ambas usan \"have\" seguido del participio, porque la acción ya se completó en el pasado y en el presente.",
+                  "Ambas construcciones requieren \"by\" obligatorio, por lo que \"the mail\" y \"several parcels\" son siempre agentes de la acción.",
+                  "\"Is sorted\" utiliza el infinitivo \"to be\", mientras que \"were lost\" utiliza el gerundio del verbo principal."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-1",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-2",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Passive voice en present simple y past simple",
+                "question": "En la oración \"The old bridge was repaired by a team of volunteers in 1998\", el sujeto gramatical recibe la acción de reparar, y el agente \"a team of volunteers\" es introducido por \"by\".",
+                "explanation": "En la voz pasiva el sujeto gramatical es el receptor de la acción, en este caso \"the old bridge\". El complemento agente aparece introducido por \"by\" y realiza la acción. La estructura \"was repaired\" corresponde al past simple pasivo, formado con \"was\" más el participio.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-2",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-3",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Relative clauses: who, which, that, whose",
+                "question": "Read the sentence written for this exercise: \"The researcher whose notebook was lost had to repeat the entire experiment.\" Which function does \"whose\" perform in this relative clause?",
+                "explanation": "\"Whose\" is the genitive relative pronoun: it expresses possession between its antecedent and the following noun, here \"the researcher's notebook\". Options that describe \"who\" or \"which\" confuse the pronoun's grammatical role with its possessive function. Reviewing the difference between subject, object and possessive relatives will help you distinguish them.",
+                "type": "multiple_choice",
+                "options": [
+                  "It indicates possession, linking the noun \"notebook\" to \"the researcher\".",
+                  "It replaces the subject of the relative clause, referring to a person, as \"who\" does.",
+                  "It replaces the object of the verb \"lost\", referring to a thing, as \"which\" does.",
+                  "It introduces a non-defining clause that can be removed without changing the meaning."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-3",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-4",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Relative clauses: who, which, that, whose",
+                "question": "In the sentence \"The laboratory, which was built in 1998, has recently been renovated\", the relative clause is defining, so the commas are optional and the clause could be omitted without changing the core meaning of the sentence.",
+                "explanation": "The clause \"which was built in 1998\" is non-defining: it is set off by commas and adds extra information about a laboratory already identified. Removing it does not alter grammatical correctness, but the statement wrongly labels the clause as defining; defining clauses identify the noun and are not separated by commas. Remember that non-defining clauses cannot be introduced by \"that\".",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-4",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-5",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t1",
+                "topicName": "Passive voice en present simple y past simple",
+                "question": "Read the text written for this exercise: \"The house, which was painted last week by two brothers, is now sold to a family from the city.\" Which sentence correctly expresses the passive construction used in the past simple?",
+                "explanation": "The past simple passive is formed with \"was/were + past participle\", so \"was painted\" is correct, with the agent introduced by \"by\". The distractors confuse the present perfect passive, the continuous form and a reduced participle without auxiliary. Note that the question concerns the passive in the past simple, a topic from this unit.",
+                "type": "multiple_choice",
+                "options": [
+                  "The house was painted by two brothers last week.",
+                  "The house painted by two brothers last week.",
+                  "The house has been painted by two brothers last week.",
+                  "The house is painting by two brothers last week."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-5",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "El texto base (\"is now sold\") suena forzado, pero no afecta la clave."
+              }
+            },
+            {
+              "id": "sonnet-ing-i-6",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t2",
+                "topicName": "Relative clauses: who, which, that, whose",
+                "question": "En la oración \"The engineer whose design won the prize celebrated with her team\", el pronombre relativo whose indica posesión y reemplaza a una persona que es sujeto de la cláusula relativa.",
+                "explanation": "Whose es un relativo posesivo: establece que el antecedente (the engineer) posee algo (the design), y ese posesivo no funciona como sujeto de la cláusula relativa. Aquí el sujeto de 'won the prize' es 'design', no 'the engineer'. Por eso la afirmación es falsa: whose introduce posesión y acompaña a un sustantivo, pero no ocupa la función de sujeto del verbo de la relativa.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-6",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": true,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Ambiguo: el sintagma 'whose design' sí funciona como sujeto de la relativa, por lo que un alumno podría justificar 'Verdadero'."
+              }
+            },
+            {
+              "id": "sonnet-ing-i-7",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Passive voice en present simple y past simple",
+                "question": "Read the text written for this exercise: \"The application forms are checked by the admissions office every semester. Last year, however, the deadline was extended by the dean after several students complained.\" Which option correctly identifies the tense and structure of the two passive verbs?",
+                "explanation": "En present simple pasivo se usa el auxiliar be en presente (am/is/are) seguido del participio pasado, como en \"are checked\"; en past simple pasivo se usa be en pasado (was/were) más el participio, como en \"was extended\". La opción correcta describe ambas formas con esa estructura. Las demás confunden el auxiliar have, el presente continuo o el past perfect, que no corresponden a los tiempos analizados.",
+                "type": "multiple_choice",
+                "options": [
+                  "Present simple passive (are checked) and past simple passive (was extended), both formed with have plus past participle",
+                  "Present simple passive (are checked) and past perfect passive (had been extended), both formed with be plus past participle",
+                  "Present continuous passive (are being checked) and past simple passive (was extended), both formed with be plus past participle",
+                  "Present simple passive (are checked) and past simple passive (was extended), both formed with be plus past participle"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-7",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-8",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Passive voice en present simple y past simple",
+                "question": "Read the text written for this exercise: \"The new library is opened at nine every weekday, but last month the reading room was closed for three days after a leak.\" Which option correctly identifies the tense and the structure of the passive forms in both clauses?",
+                "explanation": "En la primera cláusula, \"is opened\" combina el auxiliar be en presente (is) con el participio pasado, lo que constituye la voz pasiva en present simple. En la segunda, \"was closed\" usa be en pasado simple (was) con el participio, es decir, la pasiva en past simple. Los marcadores temporales como \"every weekday\" y \"last month\" son la pista para identificar el tiempo, pero la forma verbal es la que determina la estructura.",
+                "type": "multiple_choice",
+                "options": [
+                  "Past simple passive (was + past participle) in the first clause; present simple passive (is + past participle) in the second clause",
+                  "Present continuous passive (is being + past participle) in the first clause; past perfect passive (had been + past participle) in the second clause",
+                  "Present simple passive (is + past participle) in both clauses, since the adverb \"last month\" does not change the verb form",
+                  "Present simple passive (is + past participle) in the first clause; past simple passive (was + past participle) in the second clause"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-8",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-9",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Passive voice en present simple y past simple",
+                "question": "Read the text written for this exercise: \"The student council is elected by all members every spring. Last year, the new cafeteria rules were proposed by a group of second-year students.\" Which option correctly identifies the tense and structure of the two passive verbs?",
+                "explanation": "In passive voice the object of the active verb becomes the subject and the verb is formed with the auxiliary be plus the past participle. Present simple passive uses am/is/are (is elected), and past simple passive uses was/were (were proposed). The agent introduced by by is optional and does not determine the tense, so the key is to identify the auxiliary that carries the time reference.",
+                "type": "multiple_choice",
+                "options": [
+                  "Both verbs use the present simple tense with the structure be + past participle, since both clauses describe regular events.",
+                  "The first verb is in past simple passive (is elected) and the second in present simple passive (were proposed), both formed with have + past participle.",
+                  "The first verb is in present simple passive (is elected) and the second in past simple passive (were proposed), both formed with be + past participle.",
+                  "Both verbs use the past simple tense with the structure was/were + infinitive, because the agent is introduced by by in both clauses."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-9",
+                "respuesta_del_juez": "C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Ítem casi idéntico a los 1, 7 y 8: el cuestionario repite el mismo formato de identificación de tiempos pasivos."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
