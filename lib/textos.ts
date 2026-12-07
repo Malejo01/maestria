@@ -4039,6 +4039,8 @@ export const BORRADOR = {
 } as const
 
 export const REVISAR_CUESTIONARIO = {
+  /** AS0b: el verificador de claves no llegó a mirar esta pregunta. */
+  sinVerificar: 'Sin verificar: no llegamos a chequear la respuesta correcta. Revisala antes de guardar.',
   titulo: (total: number) => `Revisá tu cuestionario (${total})`,
   generando: (cuantas: number, total: number) => `Llegaron ${cuantas} de ${total}. Podés ir revisando mientras tanto.`,
   armando: (indice: number, total: number) => `Armando la pregunta ${indice} de ${total}…`,

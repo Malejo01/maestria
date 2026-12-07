@@ -91,7 +91,8 @@ export function reducir(estado: EstadoEnVivo, accion: AccionEnVivo): EstadoEnViv
     case 'reemplazar':
       return {
         ...estado,
-        preguntas: estado.preguntas.map((p) => (p.id === accion.id ? { ...p, pregunta: accion.pregunta } : p)),
+        // AS0b: editada o rehecha, la marca «sin verificar» se va (la docente ya la miró o es otra pregunta).
+        preguntas: estado.preguntas.map((p) => (p.id === accion.id ? { id: p.id, indice: p.indice, pregunta: accion.pregunta } : p)),
       }
     case 'quitar': {
       if (!estado.preguntas.some((p) => p.id === accion.id)) return estado
