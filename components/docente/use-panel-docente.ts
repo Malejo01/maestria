@@ -56,9 +56,9 @@ function normalizeTeacherProgram(program: TeacherProgramApiShape): TeacherProgra
 }
 
 export const ASSESSMENT_STYLE_LABELS: Record<string, string> = {
-  teorico: 'Teórico',
-  practico: 'Práctico',
-  mixto: 'Mixto',
+  teorico: 'Teoría',
+  practico: 'Ejercicios',
+  mixto: 'Teoría y ejercicios',
 }
 
 /**

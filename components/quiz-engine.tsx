@@ -27,6 +27,7 @@ import { isCorrectMultipleChoice, isCorrectNumeric, isCorrectTrueFalse } from '@
 import { construirRespuesta } from '@/lib/construir-respuesta'
 import { seleccionAlEspacioCompleto } from '@/lib/seleccion-alumno'
 import { gradeShortAnswerLocally } from '@/lib/short-answer-autograde'
+import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { cn } from '@/lib/utils'
 import type { Answer, Question, ShortAnswerQuestion } from '@/lib/types'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
@@ -873,12 +874,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           </div>
         </div>
         <div className="px-4 pb-3">
-          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+          <span title={currentQuestion.topicName} className="text-xs font-semibold text-muted-foreground tracking-wider">
             {isPreviewMode
-              ? `Previsualizacion - ${currentQuestion.topicName}`
+              ? `Previsualizacion - ${temaCortoParaAlumno(currentQuestion.topicName)}`
               : alFinal
-                ? `${config?.limiteMinutos ? SIMULACRO.etiqueta : DIAGNOSTICO.alumno.etiqueta} - ${currentQuestion.topicName}`
-                : `${config?.mode === 'teorico' ? 'Modo teórico' : config?.mode === 'practico' ? 'Modo práctico' : 'Modo mixto'} - ${currentQuestion.topicName}`}
+                ? `${config?.limiteMinutos ? SIMULACRO.etiqueta : DIAGNOSTICO.alumno.etiqueta} - ${temaCortoParaAlumno(currentQuestion.topicName)}`
+                : temaCortoParaAlumno(currentQuestion.topicName)}
           </span>
         </div>
       </header>

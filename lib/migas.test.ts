@@ -19,9 +19,9 @@ describe('migasDeLaFicha', () => {
     ])
   })
 
-  it('desde un grupo: Grupos > Grupo > Nombre, con el nombre del grupo si vino', () => {
+  it('desde un grupo: Cursos > Grupo > Nombre, con el nombre del grupo si vino', () => {
     expect(migasDeLaFicha({ nombre: 'Ana', volver: '/teacher/grupos/4', grupo: '3° A' })).toEqual([
-      { etiqueta: 'Grupos', href: '/teacher?seccion=alumnos&vista=grupos' },
+      { etiqueta: 'Cursos', href: '/teacher?seccion=alumnos&vista=grupos' },
       { etiqueta: '3° A', href: '/teacher/grupos/4' },
       { etiqueta: 'Ana', href: null },
     ])

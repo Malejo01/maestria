@@ -3,6 +3,7 @@
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import { AUTODIDACTA, ENSAYO, RESULTADOS } from '@/lib/textos'
+import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { revanchaPermitida } from '@/lib/revancha'
 import { formatearNumero } from '@/lib/numeros'
 import { DiagnosticoTerminado } from '@/components/alumno/diagnostico-terminado'
@@ -555,8 +556,8 @@ export function ResultsScreen() {
                       <p className="text-sm font-medium text-foreground">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Tema: {answer.topicName}
+                      <p className="text-xs text-muted-foreground mt-1" title={answer.topicName}>
+                        Tema: {temaCortoParaAlumno(answer.topicName)}
                       </p>
                     </div>
                   </div>
@@ -589,8 +590,8 @@ export function ResultsScreen() {
                       <p className="text-sm font-medium text-foreground">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Tema: {answer.topicName}
+                      <p className="text-xs text-muted-foreground mt-1" title={answer.topicName}>
+                        Tema: {temaCortoParaAlumno(answer.topicName)}
                       </p>
                     </div>
                   </div>
