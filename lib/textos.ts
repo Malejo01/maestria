@@ -4771,6 +4771,66 @@ export const IA_NO_DISPONIBLE = {
   tarjeta: { titulo: 'La IA no responde ahora', cuerpo: 'Probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.', banco: 'Ir a mi banco' },
 } as const
 
+/**
+ * BC2 · Escuelas e institutos (detrás de MAESTRIA_INSTITUCIONES=1). La coordinación ve
+ * agregados de los cursos de los docentes que se sumaron: nunca alumnos ni respuestas.
+ */
+export const INSTITUCION = {
+  /** El renglón de «Mi cuenta», solo para quien integra una institución. */
+  enCuenta: { titulo: 'Mi institución', detalle: 'Los cursos de tu escuela o instituto, en conjunto.' },
+  coordinacion: {
+    titulo: (nombre: string) => `Coordinación de ${nombre}`,
+    detalle: 'Los cursos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
+    soloLectura: 'Esta pantalla es solo de lectura.',
+    cursosTitulo: 'Cursos',
+    cursosVacio: { titulo: 'Todavía no hay cursos', detalle: 'Cuando los docentes que invites creen sus cursos, van a aparecer acá.' },
+    columnas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos', tareas: 'Tareas', entregas: 'Entregas' },
+    pocosAlumnos: 'Pocos alumnos para mostrar',
+    // Con uno solo no se dice cuántos: «1 curso» ya apunta a uno en particular.
+    pocosAlumnosDetalle: (n: number) =>
+      n <= 1 ? 'Hay cursos con pocos alumnos (menos de 5): no se muestran sus números ni suman a los totales.' : `Hay ${n} cursos con pocos alumnos (menos de 5): no se muestran sus números ni suman a los totales.`,
+    temasTitulo: 'Temas que más cuestan en toda la institución',
+    temasDetalle: 'Del tema con menos aciertos al que más. Solo temas con al menos 5 alumnos, y solo de los cursos que se muestran.',
+    temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
+    aciertos: (porcentaje: number, alumnos: number) => `${porcentaje} % de aciertos, ${alumnos} alumnos`,
+    umbral: 'Por privacidad, lo que viene de menos de 5 alumnos no se muestra.',
+  },
+  invitar: {
+    titulo: 'Invitar a un docente',
+    detalle: 'Generá un link y mandáselo. Sirve una sola vez y vence a los 7 días.',
+    boton: 'Generar link',
+    generando: 'Generando…',
+    listo: 'Este es el link. Copialo ahora: no lo vas a poder ver de nuevo.',
+    copiar: 'Copiar link',
+    copiado: 'Link copiado',
+    vence: (fecha: string) => `Vence el ${fecha}.`,
+    error: 'No pudimos generar el link. Probá de nuevo en un rato.',
+    tope: 'Ya hay 20 invitaciones sin usar. Esperá a que se usen o venzan para generar otra.',
+  },
+  unirse: {
+    titulo: (nombre: string) => `Te invitaron a ${nombre}`,
+    detalle: 'Si aceptás, la coordinación va a ver el conjunto de tus cursos: cuántos alumnos, cuántas entregas y qué temas cuestan más. No ve nombres de alumnos ni sus respuestas, y tus cursos siguen siendo tuyos.',
+    boton: 'Sumarme',
+    sumando: 'Sumándote…',
+    listo: (nombre: string) => `Ya integrás ${nombre}.`,
+    irAlPanel: 'Ir a mi panel',
+    invalida: { titulo: 'Este link ya no sirve', detalle: 'Pudo haberse usado o vencido. Pedile a la coordinación que te genere otro.' },
+    yaIntegra: 'Ya integrás una institución. Para sumarte a otra, primero hablá con quien administra la tuya.',
+    error: 'No pudimos sumarte. Probá de nuevo en un rato.',
+  },
+  /** Los errores de las rutas de la API (BC2). Los códigos `ya_integra` e `invalida` los lee la pantalla y no cambian. */
+  errores: {
+    noAutorizado: 'No autorizado',
+    faltanDatos: 'Faltan el nombre o el mail de la coordinación',
+    sinDocente: 'No hay un docente con ese mail',
+    yaIntegra: 'Ese docente ya integra una institución',
+    noSePudoCrear: 'No se pudo crear: ¿la migración 066 corrió?',
+    noPudimosCrear: 'No pudimos crear la institución',
+    noPudimosInvitar: 'No pudimos generar la invitación',
+    noPudimosSumar: 'No pudimos sumarte',
+  },
+} as const
+
 /** AY2 y AY3 · Los avisos de seguimiento en la campanita del docente: el alumno que no entró y el examen cercano. */
 export const AVISOS_SEGUIMIENTO = {
   invitado: {

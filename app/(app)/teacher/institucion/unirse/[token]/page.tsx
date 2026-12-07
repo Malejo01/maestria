@@ -1,0 +1,41 @@
+import { notFound } from 'next/navigation'
+import { AceptarInvitacion } from '@/components/institucion/aceptar-invitacion'
+import { EstadoVacio } from '@/components/sistema/estado-vacio'
+import { getTeacherViewer } from '@/lib/auth-session'
+import { institucionesActivas } from '@/lib/instituciones'
+import { institucionDeLaInvitacion } from '@/lib/instituciones-server'
+import { INSTITUCION as T } from '@/lib/textos'
+
+export const dynamic = 'force-dynamic'
+
+// El token viaja en la URL: que no salga en el encabezado Referer si la página enlaza afuera.
+export const metadata = { referrer: 'no-referrer' as const }
+
+/**
+ * BC2 · La invitación por link. Sin MAESTRIA_INSTITUCIONES=1, 404. Para ver a qué institución
+ * te invitan hay que ser docente con sesión (el proxy manda al ingreso al resto). El token no
+ * se confirma ni se niega a quien no lo tiene: un link malo muestra «ya no sirve».
+ */
+export default async function UnirseAInstitucionPage({ params }: { params: Promise<{ token: string }> }) {
+  if (!institucionesActivas()) notFound()
+  const viewer = await getTeacherViewer()
+  if (!viewer) notFound()
+  const { token } = await params
+  const invitacion = await institucionDeLaInvitacion(token)
+
+  return (
+    <div className="mx-auto w-full max-w-xl space-y-6 py-8">
+      {invitacion ? (
+        <>
+          <header className="space-y-2">
+            <h1 className="titulo-l text-texto">{T.unirse.titulo(invitacion.nombre)}</h1>
+            <p className="cuerpo-s text-texto-suave">{T.unirse.detalle}</p>
+          </header>
+          <AceptarInvitacion token={token} />
+        </>
+      ) : (
+        <EstadoVacio titulo={T.unirse.invalida.titulo} detalle={T.unirse.invalida.detalle} />
+      )}
+    </div>
+  )
+}
