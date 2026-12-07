@@ -7,7 +7,9 @@
  *  1. resolver a ciegas: ve el enunciado y las opciones, sin clave ni
  *     explicación, y dice qué respuesta le da;
  *  2. coherencia: ve la clave y la explicación y dice si la explicación
- *     sostiene esa clave.
+ *     sostiene esa clave Y si el enunciado, las opciones o la explicación
+ *     afirman algo falso (AX3: datos o fechas incorrectos, clasificaciones
+ *     mal hechas). Sigue siendo una sola llamada.
  *
  * Si (1) no coincide con la clave o (2) dice que no, la pregunta es «mal».
  * Nunca bloquea: un timeout o un error es «sin_verificar» y la pregunta pasa
@@ -48,7 +50,7 @@ export const esquemaResolver = z.object({
   justificacion: z.string().describe('Una línea con el porqué'),
 })
 export const esquemaCoherencia = z.object({
-  sostiene: z.boolean().describe('true si la explicación sostiene que la respuesta marcada es la correcta'),
+  sostiene: z.boolean().describe('true sólo si la explicación sostiene la respuesta marcada Y no hay ninguna afirmación falsa en el enunciado, las opciones o la explicación'),
   motivo: z.string().describe('Una línea con el porqué'),
 })
 
@@ -87,10 +89,14 @@ const SISTEMA_RESOLVER =
   'Resolvela vos, haciendo las cuentas o el razonamiento completos. No des por buena ninguna opción: si ninguna coincide con tu resultado, respondé «ninguna». ' +
   'Contestá en el formato pedido y con una justificación de una sola línea.'
 
-const SISTEMA_COHERENCIA =
+export const SISTEMA_COHERENCIA =
   'Sos un docente que revisa cuestionarios. Te paso una pregunta con la respuesta que figura como correcta y la explicación que la acompaña. ' +
   'Decidí si la explicación sostiene esa respuesta: que los pasos sean correctos y que lleguen a esa respuesta, sin contradecirla. ' +
-  'Si la explicación llega a otro resultado, o tiene un error de cuenta o de razonamiento, la respuesta es no. Una justificación de una sola línea.'
+  'Si la explicación llega a otro resultado, o tiene un error de cuenta o de razonamiento, la respuesta es no. ' +
+  'Revisá además el CONTENIDO de todo el texto (enunciado, opciones y explicación): si alguna afirmación es falsa o inexacta (un dato, una fecha, un hecho histórico o científico, ' +
+  'una cita atribuida a alguien, una regla o una clasificación gramatical mal hecha, como decir que una palabra es aguda o esdrújula cuando no lo es), la respuesta es no, aunque la clave esté bien. ' +
+  'Para clasificar palabras, separalas en sílabas y ubicá la tónica antes de decidir. Ante la duda razonable no marques error: sólo decí no si estás seguro de que algo es falso. ' +
+  'En matemática, sólo marcá error si lo verificás con la cuenta: no marques por estilo, redondeos o simplificaciones didácticas. En "motivo", una línea que diga qué es lo falso.'
 
 /** Los dos prompts de una pregunta: a ciegas (sin clave ni explicación) y de coherencia (con ambas). */
 export function promptsDeVerificacion(p: Verificable): { resolver: string; coherencia: string } {
@@ -103,20 +109,20 @@ export function promptsDeVerificacion(p: Verificable): { resolver: string; coher
     const letra = typeof p.correctAnswer === 'number' ? (LETRAS[p.correctAnswer] ?? String(p.correctAnswer + 1)) : '?'
     return {
       resolver: `Pregunta:\n${enunciado}\n\nOpciones:\n${lista}\n\nRespondé en "respuesta" sólo con la letra de la opción correcta (A, B, C…) o «ninguna».`,
-      coherencia: `Pregunta:\n${enunciado}\n\nOpciones:\n${lista}\n\nRespuesta marcada como correcta: ${letra}) ${marcada ?? ''}\n\nExplicación:\n${explicacion}\n\n¿La explicación sostiene esa respuesta?`,
+      coherencia: `Pregunta:\n${enunciado}\n\nOpciones:\n${lista}\n\nRespuesta marcada como correcta: ${letra}) ${marcada ?? ''}\n\nExplicación:\n${explicacion}\n\n¿La explicación sostiene esa respuesta y todo lo que está escrito (enunciado, opciones y explicación) es verdadero?`,
     }
   }
   if (p.type === 'true_false') {
     const clave = p.correctAnswer === true ? 'Verdadero' : 'Falso'
     return {
       resolver: `Afirmación:\n${enunciado}\n\nRespondé en "respuesta" sólo «verdadero» o «falso».`,
-      coherencia: `Afirmación:\n${enunciado}\n\nRespuesta marcada como correcta: ${clave}\n\nExplicación:\n${explicacion}\n\n¿La explicación sostiene esa respuesta?`,
+      coherencia: `Afirmación:\n${enunciado}\n\nRespuesta marcada como correcta: ${clave}\n\nExplicación:\n${explicacion}\n\n¿La explicación sostiene esa respuesta y todo lo que está escrito (enunciado, opciones y explicación) es verdadero?`,
     }
   }
   const tol = Number(p.tolerance) > 0 ? ` (tolerancia ${p.tolerance})` : ''
   return {
     resolver: `Pregunta:\n${enunciado}\n\nRespondé en "respuesta" sólo con el número, en decimal (por ejemplo 0.75 o -3), sin unidades ni texto.`,
-    coherencia: `Pregunta:\n${enunciado}\n\nRespuesta marcada como correcta: ${String(p.correctAnswer)}${tol}\n\nExplicación:\n${explicacion}\n\n¿La explicación sostiene esa respuesta?`,
+    coherencia: `Pregunta:\n${enunciado}\n\nRespuesta marcada como correcta: ${String(p.correctAnswer)}${tol}\n\nExplicación:\n${explicacion}\n\n¿La explicación sostiene esa respuesta y todo lo que está escrito (enunciado, opciones y explicación) es verdadero?`,
   }
 }
 
@@ -267,7 +273,7 @@ export async function verificarPregunta(pregunta: Verificable, opciones: Opcione
       return { estado: 'mal', motivo: `a ciegas dio otra respuesta: ${ciego.objeto.justificacion}`, respuestaDelVerificador: lectura.leida, usage }
     }
     if (coherente.ok && !coherente.objeto.sostiene) {
-      return { estado: 'mal', motivo: `la explicación no sostiene la clave: ${coherente.objeto.motivo}`, respuestaDelVerificador: lectura?.leida, usage }
+      return { estado: 'mal', motivo: `la explicación no sostiene la clave o tiene un error de contenido: ${coherente.objeto.motivo}`, respuestaDelVerificador: lectura?.leida, usage }
     }
     if (ciego.ok && lectura && coherente.ok) return { estado: 'ok', respuestaDelVerificador: lectura.leida, usage }
     return { estado: 'sin_verificar', motivo: !ciego.ok || !coherente.ok ? 'una llamada falló o venció' : 'no se pudo leer la respuesta', respuestaDelVerificador: lectura?.leida, usage }

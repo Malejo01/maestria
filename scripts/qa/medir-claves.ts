@@ -525,6 +525,8 @@ interface MedidaDePedido {
   etiquetas: EtiquetaAmpliada[]
   sinJuzgar: number
   malas: { enunciado: string; nota: string; sinVerificar: boolean }[]
+  /** Todas las preguntas que llegaron, con su etiqueta (para el JSON del informe). */
+  detalle: { id: string; pregunta: Preg; sinVerificar: boolean; etiqueta: EtiquetaAmpliada | null }[]
 }
 
 async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string, salida: string, cuantos: number) {
@@ -619,6 +621,7 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
         sinVerificar,
         etiquetas,
         sinJuzgar: nuevas.length - etiquetas.length,
+        detalle: nuevas.map((n) => ({ id: n.id, pregunta: n.q, sinVerificar: n.sv, etiqueta: juez.get(n.id) ?? null })),
         malas: nuevas.filter((n) => juez.get(n.id) && (ctx.otras ? hayError : claveMal)(juez.get(n.id) as EtiquetaAmpliada)).map((n) => ({ enunciado: n.q.question.slice(0, 140), nota: [...(juez.get(n.id) ? tiposDeErrorDe(juez.get(n.id) as EtiquetaAmpliada) : []), juez.get(n.id)?.nota].filter(Boolean).join(' · '), sinVerificar: n.sv })),
       })
       console.log(`${clave} · ${pedido.id}: ${llegadas.length}/10 · primera ${seg(primeraMs || totalMs)} · total ${seg(totalMs)} · rehechas ${rehechas} · descartadas ${descartadas} · sin verificar ${sinVerificar} · ${usd(ctx.gastado)} acumulado`)
@@ -666,7 +669,24 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
   const destino = ctx.real ? salida : salida.replace(/\.md$/, '.simulado.md')
   mkdirSync(dirname(destino), { recursive: true })
   writeFileSync(destino, texto, 'utf8')
-  console.log(`\n${tabla}${ctx.otras ? `\n\n${porMateria}` : ''}\n\nEscrito en ${destino}`)
+  // El detalle por pregunta, para armar el informe (junto al .md, mismo nombre con .json).
+  const destinoJson = destino.replace(/\.md$/, '.json')
+  const detalle = {
+    fecha: new Date().toISOString().slice(0, 10),
+    simulado: !ctx.real,
+    conjunto: ctx.otras ? 'otras' : 'matematica',
+    costoUsd: Number(ctx.gastado.toFixed(6)),
+    variantes: [...porVariante].map(([clave, ms]) => ({
+      variante: clave,
+      pedidos: ms.map((m) => ({
+        pedido: m.pedido, materia: m.materia, llegaron: m.llegaron, rehechas: m.rehechas, descartadas: m.descartadas, sinVerificar: m.sinVerificar, primeraMs: m.primeraMs, totalMs: m.totalMs, costoUsd: m.costoUsd,
+        preguntas: m.detalle,
+      })),
+    })),
+  }
+  writeFileSync(destinoJson, JSON.stringify(detalle, null, 2), 'utf8')
+  console.log(`Etiquetas por pregunta en ${destinoJson}`)
+  console.log(`\n${tabla}${ctx.otras ?`\n\n${porMateria}` : ''}\n\nEscrito en ${destino}`)
 }
 
 // Sólo corre como script: los tests importan lo de arriba sin disparar nada.
