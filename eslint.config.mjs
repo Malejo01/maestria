@@ -66,6 +66,15 @@ const config = [
   },
 
   {
+    // Un script de QA con Playwright y SQL dinámicos que se corre con tsx y no entra en el build:
+    // lleva `// @ts-nocheck` a propósito (tiparlo son ~50 `any` implícitos). Warn, no error: queda en el inventario.
+    files: ['scripts/qa/medios-profes.ts'],
+    rules: {
+      '@typescript-eslint/ban-ts-comment': 'warn',
+    },
+  },
+
+  {
     // `components/ui/` es shadcn/ui vendorizado (ver CLAUDE.md): se compone
     // sobre estos primitivos, no se los reescribe. Lintearlos con las reglas
     // del código propio reporta contra un upstream que no controlamos, y peor,
