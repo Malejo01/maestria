@@ -228,7 +228,7 @@ export const PANEL_DOCENTE = {
     armar: 'Armar tarea',
     /** AG2 · Las pestañas de Tareas, siempre visibles. */
     etiqueta: 'Tareas',
-    pestanas: { guardadas: 'Guardadas', armar: 'Armar', banco: 'Banco', importar: 'Importar', corregir: (n: number) => (n === 0 ? 'Corregir' : `Corregir (${n})`) },
+    pestanas: { guardadas: 'Guardadas', armar: 'Armar', banco: 'Banco', importar: 'Importar preguntas (Moodle)', corregir: (n: number) => (n === 0 ? 'Corregir respuestas' : `Corregir respuestas (${n})`) },
   },
   /** Lo que escucha un lector de pantalla mientras se ve el esqueleto. */
   cargando: {
@@ -1359,7 +1359,7 @@ export const ATAJOS = {
 
 /** L4: la pestaña Mis grupos, al lado de Mis alumnos. */
 export const MIS_GRUPOS = {
-  pestanas: { etiqueta: 'Ver', alumnos: 'Mis alumnos', grupos: 'Mis grupos' },
+  pestanas: { etiqueta: 'Ver', alumnos: 'Mis alumnos', grupos: 'Mis cursos' },
   cargando: 'Buscando tus grupos…',
   queCargamos: 'tus grupos',
   /** AG2 · La acción de la barra del docente de curso. */
@@ -1367,7 +1367,7 @@ export const MIS_GRUPOS = {
   /** AG2 · «Copiar tu link» en la cabecera de Alumnos (particular) y los pasos entre las dos listas. */
   copiarTuLink: 'Copiar tu link',
   noSeCopio: 'No se pudo copiar. Probá de nuevo.',
-  titulo: 'Mis grupos',
+  titulo: 'Mis cursos',
   tituloParticular: 'Tu link para alumnos',
   verAlumnos: 'Ver todos tus alumnos',
   verGrupos: 'Ver tus grupos',

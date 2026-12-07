@@ -17,23 +17,23 @@ describe('PestanasDeTareas (AG2)', () => {
     render(<PestanasDeTareas activa="guardadas" />)
     const nav = screen.getByRole('navigation', { name: PANEL_DOCENTE.tareas.etiqueta })
     expect(nav.textContent).toContain('Guardadas')
-    for (const nombre of ['Armar', 'Banco', 'Importar', 'Corregir']) {
+    for (const nombre of ['Armar', 'Banco', 'Importar preguntas (Moodle)', 'Corregir respuestas']) {
       expect(screen.getByText(nombre)).toBeTruthy()
     }
-    expect(screen.getByRole('link', { name: 'Corregir' }).getAttribute('href')).toBe('/teacher/correcciones')
+    expect(screen.getByRole('link', { name: 'Corregir respuestas' }).getAttribute('href')).toBe('/teacher/correcciones')
   })
 
   it('«Para corregir» lleva la cuenta cuando hay pendientes', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ensayos: [{}, {}] }), { status: 200 })))
     render(<PestanasDeTareas activa="banco" />)
-    expect((await screen.findByRole('link', { name: 'Corregir (2)' })).getAttribute('href')).toBe('/teacher/correcciones')
+    expect((await screen.findByRole('link', { name: 'Corregir respuestas (2)' })).getAttribute('href')).toBe('/teacher/correcciones')
   })
 
   it('marca la activa con aria-current', () => {
     sinPendientes()
     render(<PestanasDeTareas activa="banco" />)
     expect(screen.getByRole('link', { name: 'Banco' }).getAttribute('aria-current')).toBe('page')
-    expect(screen.getByRole('link', { name: 'Importar' }).getAttribute('aria-current')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Importar preguntas (Moodle)' }).getAttribute('aria-current')).toBeNull()
   })
 
   it('dentro de Tareas, Guardadas y Armar cambian la vista sin salir', () => {

@@ -63,7 +63,7 @@ export type Validador =
   | 'codigo'
 
 export interface DescripcionDeModo {
-  /** Lo que ve el docente en el selector: "Práctico: análisis de casos". */
+  /** Lo que ve el docente en el selector: "Ejercicios: análisis de casos". */
   etiqueta: string
   /** Lo que lee la IA: 2 o 3 líneas. */
   descripcion: string
@@ -167,17 +167,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de matemática.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: definiciones y propiedades',
+        etiqueta: 'Teoría: definiciones y propiedades',
         descripcion: 'Preguntas conceptuales sobre definiciones, teoremas y propiedades. Sin cálculos numéricos complejos.',
         ejemplos: ['¿Qué condición tiene que cumplir una función para ser inyectiva?'],
       },
       practico: {
-        etiqueta: 'Práctico: ejercicios y problemas',
+        etiqueta: 'Ejercicios: ejercicios y problemas',
         descripcion: 'Ejercicios de cálculo y resolución de problemas numéricos.',
         ejemplos: ['Calculá el MCD entre 84 y 126.', 'Un tanque pierde 3,5 litros por hora: ¿cuántas horas tarda en vaciarse si tiene 42 litros?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y ejercicios',
+        etiqueta: 'Teoría y ejercicios: conceptos y ejercicios',
         descripcion: 'Equilibrar preguntas teóricas y prácticas.',
         ejemplos: [],
       },
@@ -195,17 +195,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de estadística y probabilidad.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos y supuestos',
+        etiqueta: 'Teoría: conceptos y supuestos',
         descripcion: 'Preguntas sobre conceptos, supuestos de los métodos y cuándo corresponde cada medida o prueba. Sin cuentas largas.',
         ejemplos: ['¿Qué medida de tendencia central conviene informar cuando hay valores extremos?'],
       },
       practico: {
-        etiqueta: 'Práctico: cálculo e interpretación de datos',
+        etiqueta: 'Ejercicios: cálculo e interpretación de datos',
         descripcion: 'Cálculos con datos concretos e interpretación de tablas, gráficos y resultados. El dato se da en el enunciado, en una tabla breve escrita en texto.',
         ejemplos: ['Con los datos 4, 7, 7, 9 y 13, calculá la mediana.', 'Si P(A) = 0,3 y A y B son independientes con P(B) = 0,5, ¿cuánto vale P(A y B)?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y cálculo',
+        etiqueta: 'Teoría y ejercicios: conceptos y cálculo',
         descripcion: 'Equilibrar preguntas conceptuales con cálculo e interpretación de datos.',
         ejemplos: [],
       },
@@ -225,17 +225,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de física.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: leyes y conceptos',
+        etiqueta: 'Teoría: leyes y conceptos',
         descripcion: 'Preguntas sobre leyes, principios y relaciones entre magnitudes, sin resolver cuentas.',
         ejemplos: ['Si se duplica la masa de un cuerpo y la fuerza neta no cambia, ¿qué pasa con su aceleración?'],
       },
       practico: {
-        etiqueta: 'Práctico: problemas con magnitudes',
+        etiqueta: 'Ejercicios: problemas con magnitudes',
         descripcion: 'Problemas con magnitudes y unidades: se plantea la situación, se da cada dato con su unidad y se pide un resultado con unidad.',
         ejemplos: ['Un auto parte del reposo y acelera a 2 m/s². ¿Qué velocidad tiene a los 6 s, en m/s?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y problemas',
+        etiqueta: 'Teoría y ejercicios: conceptos y problemas',
         descripcion: 'Equilibrar preguntas conceptuales con problemas con magnitudes y unidades.',
         ejemplos: [],
       },
@@ -254,17 +254,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de química.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos y propiedades',
+        etiqueta: 'Teoría: conceptos y propiedades',
         descripcion: 'Preguntas sobre conceptos, propiedades de la materia, enlaces y reacciones, sin cálculo.',
         ejemplos: ['¿Qué tipo de enlace se forma entre dos átomos con electronegatividades muy distintas?'],
       },
       practico: {
-        etiqueta: 'Práctico: cálculos y fórmulas',
+        etiqueta: 'Ejercicios: cálculos y fórmulas',
         descripcion: 'Cálculos estequiométricos, de concentración y de fórmulas, más la interpretación de reacciones.',
         ejemplos: ['¿Cuántos moles hay en 36 g de agua (masa molar 18 g/mol)?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y cálculos',
+        etiqueta: 'Teoría y ejercicios: conceptos y cálculos',
         descripcion: 'Equilibrar preguntas conceptuales con cálculos y fórmulas.',
         ejemplos: [],
       },
@@ -283,17 +283,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de biología y ciencias naturales.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos y procesos',
+        etiqueta: 'Teoría: conceptos y procesos',
         descripcion: 'Preguntas sobre conceptos, estructuras y procesos biológicos.',
         ejemplos: ['¿En qué organela ocurre la respiración celular?'],
       },
       practico: {
-        etiqueta: 'Práctico: casos y experimentos',
+        etiqueta: 'Ejercicios: casos y experimentos',
         descripcion: 'Interpretación de experimentos, de situaciones y de casos: qué pasa, por qué y qué se concluye. Sin cálculos.',
         ejemplos: ['Se tapa la luz de una planta durante una semana. ¿Qué proceso se ve afectado primero y por qué?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y casos',
+        etiqueta: 'Teoría y ejercicios: conceptos y casos',
         descripcion: 'Equilibrar preguntas conceptuales con interpretación de experimentos y casos.',
         ejemplos: [],
       },
@@ -311,17 +311,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de informática y programación.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos',
+        etiqueta: 'Teoría: conceptos',
         descripcion: 'Preguntas sobre conceptos, paradigmas, estructuras de datos y buenas prácticas.',
         ejemplos: ['¿Qué estructura de datos conviene para atender pedidos en el orden en que llegan?'],
       },
       practico: {
-        etiqueta: 'Práctico: leer y predecir código',
+        etiqueta: 'Ejercicios: leer y predecir código',
         descripcion: 'Leer un fragmento de código breve y predecir qué hace o qué imprime; elegir la estructura o el algoritmo adecuado para una situación.',
         ejemplos: ['¿Qué imprime este código?\n```python\nx = 3\nfor i in range(2):\n    x = x * 2\nprint(x)\n```'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y código',
+        etiqueta: 'Teoría y ejercicios: conceptos y código',
         descripcion: 'Equilibrar preguntas conceptuales con lectura de código y elección de estructuras.',
         ejemplos: [],
       },
@@ -345,17 +345,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de contabilidad y finanzas.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos y normas',
+        etiqueta: 'Teoría: conceptos y normas',
         descripcion: 'Preguntas sobre conceptos contables y financieros, cuentas, criterios y normas, sin cálculos.',
         ejemplos: ['¿La cuenta Proveedores es de activo, de pasivo o de patrimonio neto?'],
       },
       practico: {
-        etiqueta: 'Práctico: asientos y cálculos',
+        etiqueta: 'Ejercicios: asientos y cálculos',
         descripcion: 'Registrar asientos, calcular intereses, cuotas, costos o resultados, e interpretar estados contables breves dados en el enunciado.',
         ejemplos: ['Se compra mercadería por 120.000 pesos en cuenta corriente. ¿Qué cuenta se acredita?', 'Un capital de 50.000 pesos al 4 % mensual simple, ¿cuánto interés genera en 3 meses?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y cálculos',
+        etiqueta: 'Teoría y ejercicios: conceptos y cálculos',
         descripcion: 'Equilibrar preguntas conceptuales con asientos y cálculos.',
         ejemplos: [],
       },
@@ -376,17 +376,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de economía.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos y modelos',
+        etiqueta: 'Teoría: conceptos y modelos',
         descripcion: 'Preguntas sobre conceptos, supuestos y conclusiones de los modelos económicos.',
         ejemplos: ['Según el modelo de oferta y demanda, ¿qué pasa con el precio de equilibrio si aumenta la oferta?'],
       },
       practico: {
-        etiqueta: 'Práctico: casos, gráficos y cálculos simples',
+        etiqueta: 'Ejercicios: casos, gráficos y cálculos simples',
         descripcion: 'Aplicar un modelo a un caso, interpretar gráficos y variaciones descriptos en el enunciado y hacer cálculos simples (elasticidad, variaciones porcentuales, PBI).',
         ejemplos: ['El precio de un bien sube 10 % y la cantidad demandada baja 20 %. ¿Cuánto vale la elasticidad precio de la demanda, en valor absoluto?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y casos',
+        etiqueta: 'Teoría y ejercicios: conceptos y casos',
         descripcion: 'Equilibrar preguntas conceptuales con casos, gráficos y cálculos simples.',
         ejemplos: [],
       },
@@ -407,17 +407,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de administración, marketing y gestión de organizaciones.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos y modelos',
+        etiqueta: 'Teoría: conceptos y modelos',
         descripcion: 'Preguntas sobre conceptos, modelos y herramientas de gestión.',
         ejemplos: ['¿Qué componente del análisis FODA describe factores externos favorables?'],
       },
       practico: {
-        etiqueta: 'Práctico: casos de empresas',
+        etiqueta: 'Ejercicios: casos de empresas',
         descripcion: 'Casos de empresas u organizaciones: decidir, diagnosticar o aplicar un modelo (FODA, 4P, segmentación). El caso se describe en 2 o 3 oraciones.',
         ejemplos: ['Una panadería de barrio pierde clientes frente a una cadena nueva con precios más bajos. ¿Qué variable de las 4P conviene trabajar primero y por qué?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y casos',
+        etiqueta: 'Teoría y ejercicios: conceptos y casos',
         descripcion: 'Equilibrar preguntas conceptuales con casos de organizaciones.',
         ejemplos: [],
       },
@@ -437,17 +437,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de ciencias de la salud.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos',
+        etiqueta: 'Teoría: conceptos',
         descripcion: 'Preguntas sobre conceptos, signos, procedimientos y criterios.',
         ejemplos: ['¿Cuál es la primera medida ante una persona que no responde y no respira?'],
       },
       practico: {
-        etiqueta: 'Práctico: casos clínicos y de cuidado',
+        etiqueta: 'Ejercicios: casos clínicos y de cuidado',
         descripcion: 'Casos clínicos o de cuidado: identificar prioridades, elegir el procedimiento y anticipar riesgos. El caso se describe en 2 o 3 oraciones.',
         ejemplos: ['Un paciente posoperado refiere dolor y tiene fiebre de 38,5 °C. ¿Qué valorás primero?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y casos',
+        etiqueta: 'Teoría y ejercicios: conceptos y casos',
         descripcion: 'Equilibrar preguntas conceptuales con casos clínicos o de cuidado.',
         ejemplos: [],
       },
@@ -467,17 +467,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de psicología.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos y enfoques',
+        etiqueta: 'Teoría: conceptos y enfoques',
         descripcion: 'Preguntas sobre conceptos, enfoques y diferencias entre corrientes.',
         ejemplos: ['¿Qué diferencia hay entre un enfoque conductual y uno cognitivo para explicar un aprendizaje?'],
       },
       practico: {
-        etiqueta: 'Práctico: análisis de casos',
+        etiqueta: 'Ejercicios: análisis de casos',
         descripcion: 'Situaciones y casos breves en los que hay que reconocer y aplicar un concepto o un enfoque del programa. El caso se describe en 2 o 3 oraciones.',
         ejemplos: ['Un niño de 4 años insiste en que la luna lo sigue cuando camina. ¿Qué característica del pensamiento de esa etapa se observa?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y casos',
+        etiqueta: 'Teoría y ejercicios: conceptos y casos',
         descripcion: 'Equilibrar preguntas conceptuales con análisis de casos.',
         ejemplos: [],
       },
@@ -498,17 +498,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de ciencias sociales y humanidades.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos y posturas',
+        etiqueta: 'Teoría: conceptos y posturas',
         descripcion: 'Preguntas sobre conceptos, categorías de análisis, posturas y procesos.',
         ejemplos: ['¿Qué distingue al relativismo cultural del etnocentrismo?'],
       },
       practico: {
-        etiqueta: 'Práctico: análisis de casos',
+        etiqueta: 'Ejercicios: análisis de casos',
         descripcion: 'Análisis de situaciones y de fragmentos breves escritos por vos (nunca citas de autores reales), comparación de posturas y aplicación de categorías a un caso.',
         ejemplos: ['Un grupo de turistas califica de "atrasada" una celebración local porque no la entiende. ¿Qué categoría del programa describe esa mirada?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y casos',
+        etiqueta: 'Teoría y ejercicios: conceptos y casos',
         descripcion: 'Equilibrar preguntas conceptuales con análisis de casos y fragmentos.',
         ejemplos: [],
       },
@@ -527,17 +527,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de educación y didácticas específicas.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos y enfoques',
+        etiqueta: 'Teoría: conceptos y enfoques',
         descripcion: 'Preguntas sobre conceptos de la didáctica y la pedagogía, enfoques de enseñanza y criterios de evaluación. En las unidades de contenido disciplinar, sobre ese contenido.',
         ejemplos: ['¿Qué se entiende por obstáculo epistemológico en la enseñanza?'],
       },
       practico: {
-        etiqueta: 'Práctico: situaciones de aula',
+        etiqueta: 'Ejercicios: situaciones de aula',
         descripcion: 'Situaciones de aula, intervenciones docentes y análisis de producciones de alumnos escritas por vos. En las unidades de contenido disciplinar (números, geometría…), problemas de ese contenido.',
         ejemplos: ['Una alumna de 4.º grado escribe que 0,25 es mayor que 0,3 "porque 25 es más que 3". ¿Qué intervención le propondrías?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y situaciones',
+        etiqueta: 'Teoría y ejercicios: conceptos y situaciones',
         descripcion: 'Equilibrar preguntas conceptuales con situaciones de aula.',
         ejemplos: [],
       },
@@ -557,17 +557,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de derecho argentino.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos e institutos',
+        etiqueta: 'Teoría: conceptos e institutos',
         descripcion: 'Preguntas sobre conceptos, institutos jurídicos, principios y requisitos.',
         ejemplos: ['¿Qué requisitos tiene que cumplir un acto jurídico para ser válido?'],
       },
       practico: {
-        etiqueta: 'Práctico: casos',
+        etiqueta: 'Ejercicios: casos',
         descripcion: 'Casos breves: encuadre normativo, plazos, a quién corresponde, qué acción procede. No inventes números de artículos: nombrá el instituto.',
         ejemplos: ['Una persona compra un auto usado y a la semana descubre un defecto oculto que el vendedor conocía. ¿Qué instituto encuadra el caso?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y casos',
+        etiqueta: 'Teoría y ejercicios: conceptos y casos',
         descripcion: 'Equilibrar preguntas conceptuales con casos.',
         ejemplos: [],
       },
@@ -587,17 +587,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de lengua, literatura e idiomas.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos',
+        etiqueta: 'Teoría: conceptos',
         descripcion: 'Preguntas sobre conceptos de gramática, tipos de texto, géneros y recursos.',
         ejemplos: ['¿Qué función cumple un conector causal en un texto argumentativo?'],
       },
       practico: {
-        etiqueta: 'Práctico: textos y uso',
+        etiqueta: 'Ejercicios: textos y uso',
         descripcion: 'Comprensión, gramática en uso y análisis de un texto breve escrito por vos (nunca citas de obras reales).',
         ejemplos: ['En la oración "Llegó tarde, sin embargo aprobó", ¿qué relación expresa "sin embargo"?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y textos',
+        etiqueta: 'Teoría y ejercicios: conceptos y textos',
         descripcion: 'Equilibrar preguntas conceptuales con comprensión y análisis de textos breves.',
         ejemplos: [],
       },
@@ -615,17 +615,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: 'Sos especialista en evaluación de artes, diseño y comunicación visual.',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos y movimientos',
+        etiqueta: 'Teoría: conceptos y movimientos',
         descripcion: 'Preguntas sobre conceptos, elementos del lenguaje visual o musical y movimientos.',
         ejemplos: ['¿Qué genera el contraste de complementarios en una composición?'],
       },
       practico: {
-        etiqueta: 'Práctico: análisis de decisiones',
+        etiqueta: 'Ejercicios: análisis de decisiones',
         descripcion: 'Análisis de decisiones de diseño o de una obra descripta en el enunciado, y aplicación de conceptos a un encargo concreto.',
         ejemplos: ['Una marca de productos para chicos usa tipografía serif fina y colores apagados. ¿Qué cambio propondrías y por qué?'],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y análisis',
+        etiqueta: 'Teoría y ejercicios: conceptos y análisis',
         descripcion: 'Equilibrar preguntas conceptuales con análisis de decisiones y obras.',
         ejemplos: [],
       },
@@ -645,17 +645,17 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
     rolEspecialista: '',
     modos: {
       teorico: {
-        etiqueta: 'Teórico: conceptos',
+        etiqueta: 'Teoría: conceptos',
         descripcion: 'Preguntas conceptuales sobre definiciones, ideas centrales y relaciones entre conceptos.',
         ejemplos: [],
       },
       practico: {
-        etiqueta: 'Práctico: aplicación a situaciones',
+        etiqueta: 'Ejercicios: aplicación a situaciones',
         descripcion: 'Aplicación del contenido a situaciones concretas. Si el tema no tiene cálculo, no lo inventes.',
         ejemplos: [],
       },
       mixto: {
-        etiqueta: 'Mixto: conceptos y aplicación',
+        etiqueta: 'Teoría y ejercicios: conceptos y aplicación',
         descripcion: 'Equilibrar preguntas conceptuales con aplicación del contenido a situaciones.',
         ejemplos: [],
       },

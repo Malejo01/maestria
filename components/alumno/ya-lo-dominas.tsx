@@ -7,6 +7,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import type { TemaDominado } from '@/lib/a-reforzar'
 import { fechaCorta } from '@/lib/avisos-de-reporte'
 import { A_REFORZAR as T } from '@/lib/textos'
+import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { cn } from '@/lib/utils'
 
 /**
@@ -50,7 +51,7 @@ export function YaLoDominas({ dominados }: { dominados: TemaDominado[] }) {
           >
             {dominados.map((d) => (
               <li key={`${d.materia}|${d.tema}`} className="flex flex-col">
-                <span className="cuerpo-s text-texto">{d.tema}</span>
+                <span className="cuerpo-s text-texto" title={d.tema}>{temaCortoParaAlumno(d.tema)}</span>
                 <span className="nota text-texto-suave">
                   {d.materia}
                   {d.superadoEl ? ` · ${T.superadoEl(fechaCorta(d.superadoEl))}` : ''}

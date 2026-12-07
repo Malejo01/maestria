@@ -35,7 +35,7 @@ test('el docente genera, revisa y recién después guarda', async ({ page }) => 
     await page.getByRole('button', { name: 'Crear cuestionario' }).first().click()
     await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
     await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-    await elegirYGenerar(page, 5, /^(Teoría|Teórico|Ejercicios|Examen práctico|Práctico:)/)
+    await elegirYGenerar(page, 5, /^(Teoría|Teórico|Ejercicios|Examen práctico|Ejercicios:)/)
 
     // Revisar: se abre la pantalla y las preguntas están a la vista, con Editar, Rehacer y Borrar.
     await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 30_000 })

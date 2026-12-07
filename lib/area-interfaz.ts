@@ -7,7 +7,7 @@ import { AREA_DE_LA_MATERIA as T } from './textos'
  * un renglón informativo con "Cambiar".
  */
 
-/** "análisis de casos", "ejercicios y problemas": lo que va después de "Práctico:". */
+/** "análisis de casos", "ejercicios y problemas": lo que va después de "Ejercicios:". */
 export function queSonLasPracticas(area: AreaId | null | undefined): string {
   const etiqueta = perfilDeArea(area).modos.practico.etiqueta
   const corte = etiqueta.indexOf(':')
@@ -24,7 +24,7 @@ export function renglonDeArea(area: AreaId | null | undefined, confianza: number
 
 /**
  * A4 · Lo que dicen las tarjetas de modo del selector, según el área. En
- * Antropología: "Práctico: análisis de casos", no "ejercicios y cuentas".
+ * Antropología: "Ejercicios: análisis de casos", no "ejercicios y cuentas".
  */
 export function tarjetaDeModo(area: AreaId, modo: 'teorico' | 'practico' | 'mixto'): { titulo: string; detalle: string } {
   const etiqueta = perfilDeArea(area).modos[modo].etiqueta

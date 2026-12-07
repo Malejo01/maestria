@@ -26,9 +26,9 @@ describe('el renglón del área', () => {
 })
 
 describe('las tarjetas de modo según el área (A4)', () => {
-  it('Antropología: "Práctico: análisis de casos", no ejercicios', async () => {
+  it('Antropología: "Ejercicios: análisis de casos", no ejercicios', async () => {
     const { tarjetaDeModo } = await import('./area-interfaz')
-    expect(tarjetaDeModo('sociales', 'practico')).toEqual({ titulo: 'Práctico: análisis de casos', detalle: 'Aplicar lo aprendido: análisis de casos.' })
-    expect(tarjetaDeModo('matematica', 'practico').titulo).toBe('Práctico: ejercicios y problemas')
+    expect(tarjetaDeModo('sociales', 'practico')).toEqual({ titulo: 'Ejercicios: análisis de casos', detalle: 'Aplicar lo aprendido: análisis de casos.' })
+    expect(tarjetaDeModo('matematica', 'practico').titulo).toBe('Ejercicios: ejercicios y problemas')
   })
 })
