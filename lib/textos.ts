@@ -3005,7 +3005,7 @@ export const DISTINTIVO_DEL_PLAN = {
   estadoPrueba: (dias: number) => (dias === 1 ? 'en prueba, queda 1 día' : `en prueba, quedan ${dias} días`),
   gratis: 'plan gratis',
   gratisTitulo: 'Plan gratis',
-  teQuedan: (quedan: number, total: number) => `Te quedan ${quedan} de ${total} cuestionarios este mes`,
+  teQuedan: (quedan: number, total: number) => `Te quedan ${quedan} de ${total} cuestionarios (cada 30 días)`,
   estadoVencido: 'el plan venció',
   vencioTitulo: 'Tu plan venció',
   vencioDetalle: 'Tus alumnos sólo pueden ver',

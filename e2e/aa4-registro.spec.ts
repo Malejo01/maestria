@@ -15,7 +15,7 @@ import { contestarPreguntaDelArchivo, entrarConId, marca, responderUna, simularG
  *
  * Cuenta los clics de cada paso y deja capturas (y el video) en
  * docs/capturas/aa4-registro/. Necesita un docente RECIÉN creado:
- *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging [--fundador]
+ *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging --sin-rol [--fundador]
  *   $env:AA4_ID="aa4-docente-…"; $env:AA4_PDF="C:\…\programa.pdf"; npx playwright test e2e/aa4-registro.spec.ts
  * Con `AA4_IA_REAL=1`, la generación del cuestionario usa la IA de verdad
  * (≈ USD 0,002); si no, la simulada. La lectura del PDF es siempre real.

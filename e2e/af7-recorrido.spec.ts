@@ -13,7 +13,7 @@ import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
  *   mandar una tarea (IA simulada) → un alumno la hace → /history del alumno.
  *
  * Necesita DOS docentes recién creados en staging, sin materias:
- *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging   (dos veces)
+ *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging --sin-rol   (dos veces)
  *   $env:AF7_PARTICULAR_ID="aa4-docente-…"; $env:AF7_CURSO_ID="aa4-docente-…"
  *   npx playwright test e2e/af7-recorrido.spec.ts
  * Contra `npm run dev:staging` en http://localhost:3000. Sin el id de una

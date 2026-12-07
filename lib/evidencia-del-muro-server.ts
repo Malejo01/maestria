@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { armarTemas, temaMasFlojoDe } from '@/lib/alumnos-docente'
+import { armarTemas, intentoDesdeFila, temaMasFlojoDe, temasDeIntentos } from '@/lib/alumnos-docente'
 import type { Evidencia } from '@/lib/evidencia-del-muro'
 
 type Fila = Record<string, unknown>
@@ -9,9 +9,10 @@ type Fila = Record<string, unknown>
  * contarlo a él ni a los grupos de ejemplo): cuántos, cuántos ejercicios,
  * desde cuándo y el tema más flojo de todos juntos, con el mismo criterio de
  * la ficha (`temaMasFlojoDe`: «flojo» pide 5 respuestas corregidas). Sólo lee.
+ * AU6a: el acierto de cada tema sale de las respuestas (`temasDeIntentos`).
  */
 export async function leerEvidencia(teacherId: string): Promise<Evidencia> {
-  const [totales, temas] = await Promise.all([
+  const [totales, intentos] = await Promise.all([
     sql`
       SELECT COUNT(DISTINCT att.user_id)::int AS alumnos,
              COALESCE(SUM(att.total_questions), 0)::int AS ejercicios,
@@ -22,21 +23,21 @@ export async function leerEvidencia(teacherId: string): Promise<Evidencia> {
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
     ` as unknown as Promise<Fila[]>,
     sql`
-      SELECT t.tema,
-             SUM(att.correct_answers)::int AS correctas,
-             SUM(att.total_questions - COALESCE(att.ungraded_answers, 0))::int AS calificadas
+      SELECT att.id, att.user_id, att.assignment_id, att.topics,
+             att.correct_answers, att.total_questions, att.ungraded_answers,
+             to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
+             (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json)
+                FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
       FROM quiz_attempts att
       JOIN classrooms c ON c.id = att.classroom_id
-      CROSS JOIN LATERAL unnest(att.topics) AS t(tema)
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND att.user_id <> ${teacherId}
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
-      GROUP BY t.tema
     ` as unknown as Promise<Fila[]>,
   ])
   const fila = totales[0] ?? {}
-  const flojo = temaMasFlojoDe(
-    armarTemas(temas.map((t) => ({ tema: String(t.tema), correctas: Number(t.correctas), calificadas: Number(t.calificadas) }))),
-  )
+  // Todos juntos: un solo "alumno" para sumar cada tema entre todos.
+  const juntos = temasDeIntentos(intentos.map((f) => ({ ...intentoDesdeFila(f), userId: 'todos' })))
+  const flojo = temaMasFlojoDe(armarTemas(juntos.get('todos') ?? []))
   return {
     alumnos: Number(fila.alumnos ?? 0),
     ejercicios: Number(fila.ejercicios ?? 0),

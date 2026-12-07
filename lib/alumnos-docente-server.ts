@@ -1,5 +1,6 @@
-import { armarOrigen, type OrigenDelTema } from '@/lib/origen-del-tema'
 import { sql } from '@/lib/db'
+import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { conDestinatarios } from '@/lib/destinatarios-server'
 import { notaDeProporciones, separar, temaQueMasMejoro, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { captureRouteFailure } from '@/lib/observability'
 import { faltaLaColumna, olvidarLa051, preparacionDeFila, tieneLa051 } from '@/lib/preparacion-server'
@@ -12,6 +13,8 @@ import {
   armarFilas,
   armarQuitados,
   armarTemas,
+  intentoDesdeFila,
+  temasDeIntentos,
   contarLugares,
   invitacionesSinUsar,
   lugaresPorGrupo,
@@ -157,32 +160,21 @@ export async function leerInvitaciones(teacherId: string, grupoId: number | null
 
 /** Temas por alumno, de los intentos hechos dentro de los grupos del docente. `soloDe` acota a un alumno. */
 async function leerTemas(teacherId: string, soloDe: string | null = null): Promise<Map<string, TemaDeAlumno[]>> {
+  // AU6a: el acierto de cada tema sale de las respuestas (`temasDeIntentos`), no del intento entero.
   const filas = (await sql`
-    SELECT att.user_id, t.tema,
-           SUM(att.correct_answers)::int AS correctas,
-           SUM(att.total_questions - COALESCE(att.ungraded_answers, 0))::int AS calificadas,
-           -- AO3: de dónde sale (sólo se cuenta; la regla del estado no lo mira).
-           COUNT(DISTINCT att.assignment_id)::int AS tareas,
-           COUNT(*) FILTER (WHERE att.assignment_id IS NULL)::int AS practicas,
-           ARRAY_AGG(DISTINCT to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD')) AS fechas
+    SELECT att.id, att.user_id, att.assignment_id, att.topics,
+           att.correct_answers, att.total_questions, att.ungraded_answers,
+           to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
+           (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json)
+              FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
     FROM quiz_attempts att
     JOIN classrooms c ON c.id = att.classroom_id
-    CROSS JOIN LATERAL unnest(att.topics) AS t(tema)
     WHERE c.teacher_id = ${teacherId}
       AND c.status = 'open'
       AND (${soloDe}::text IS NULL OR att.user_id = ${soloDe})
-    GROUP BY att.user_id, t.tema
   `) as Fila[]
 
-  const porAlumno = new Map<string, { tema: string; correctas: number; calificadas: number; origen: OrigenDelTema | null }[]>()
-  for (const fila of filas) {
-    const userId = String(fila.user_id)
-    porAlumno.set(userId, [
-      ...(porAlumno.get(userId) ?? []),
-      { tema: String(fila.tema), correctas: Number(fila.correctas), calificadas: Number(fila.calificadas), origen: armarOrigen(fila) },
-    ])
-  }
-
+  const porAlumno = temasDeIntentos(filas.map(intentoDesdeFila))
   return new Map([...porAlumno].map(([userId, temas]) => [userId, armarTemas(temas)]))
 }
 
@@ -561,6 +553,36 @@ export interface FichaAlumno {
   errores: ErrorRecurrente[]
   /** AQ4: un grupo del docente donde está el alumno; la ruta de «Ya lo superó» pide uno. */
   grupoParaMarcar: number | null
+  /** LS6 · La tarea más reciente que tiene sin hacer (para «Recordarle»); null si no tiene pendientes. */
+  tareaPendiente?: { tarea: string; hasta: string | null; codigo: string } | null
+}
+
+/**
+ * LS6 · La tarea más reciente que el alumno tiene sin empezar, para «Recordarle».
+ * Abierta ahora, sin plazo vencido, que no sea diagnóstico y de un grupo abierto de este docente.
+ * A quién va la decide la misma regla que la lista del alumno (`visibleParaAlumno`, con la 052
+ * detrás de `conDestinatarios`): una tarea para otros alumnos no cuenta.
+ */
+export async function leerTareaPendiente(teacherId: string, userId: string): Promise<FichaAlumno['tareaPendiente']> {
+  const candidatas = (await sql`
+    SELECT a.id, q.title, a.due_at, c.join_code,
+           to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
+           to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+    FROM classroom_members m
+    JOIN classrooms c ON c.id = m.classroom_id
+    JOIN classroom_assignments a ON a.classroom_id = c.id
+    JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+    WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active' AND m.user_id = ${userId}
+      AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
+      AND (a.opens_at IS NULL OR a.opens_at <= NOW())
+      AND (a.due_at IS NULL OR a.due_at >= NOW())
+      AND NOT EXISTS (SELECT 1 FROM quiz_attempts att WHERE att.assignment_id = a.id AND att.user_id = m.user_id)
+    ORDER BY a.created_at DESC, a.id DESC
+  `) as Fila[]
+  const visibles = (await conDestinatarios(candidatas)).filter((fila) => visibleParaAlumno(destinatarioDeFila(fila), userId))
+  const fila = visibles[0]
+  if (!fila) return null
+  return { tarea: String(fila.title), hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null, codigo: String(fila.join_code) }
 }
 
 /** La ficha de un alumno, o null si no es alumno de ese docente. */
@@ -629,6 +651,14 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pistas' })
   }
 
+  // LS6: la tarea abierta, sin plazo vencido, que el alumno todavía no empezó. Si la lectura falla, no hay botón.
+  let tareaPendiente: FichaAlumno['tareaPendiente'] = null
+  try {
+    tareaPendiente = await leerTareaPendiente(teacherId, userId)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pendiente' })
+  }
+
   const intentos: IntentoDeAlumno[] = intentoFilas.map((fila) => {
     const sinCalificar = Number(fila.sin_calificar)
     return {
@@ -683,6 +713,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
         respuestasDePractica.map((f) => ({ tema: String(f.topic_name), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
       )?.tema ?? null,
     grupoParaMarcar: membresias[0]?.grupoId ?? null,
+    tareaPendiente,
     errores: errorFilas.map((error) => ({
       id: Number(error.id),
       tema: String(error.topic_name),
