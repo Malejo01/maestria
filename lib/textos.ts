@@ -661,7 +661,7 @@ export const AGREGAR_ALUMNO = {
 export const MIGAS = {
   etiqueta: 'Dónde estás',
   alumnos: 'Alumnos',
-  grupos: 'Grupos',
+  grupos: 'Cursos',
   grupo: 'Grupo',
   /** La miga del grupo del docente particular (su grupo es su link). */
   link: 'Tu link',
@@ -1683,7 +1683,7 @@ export const REPORTES_DEL_GRUPO = {
 
 /** M3: la página de un grupo (`/teacher/grupos/[id]`). */
 export const PAGINA_DEL_GRUPO = {
-  volver: 'Mis grupos',
+  volver: 'Mis cursos',
   /** AG · El menú de lo que se usa poco: informe, regenerar el código y cerrar el grupo. */
   mas: 'Más acciones del grupo',
   cargando: 'Buscando el seguimiento del grupo…',
