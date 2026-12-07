@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { elegirYGenerar, entrarConId, marca, preguntasSimuladas } from './ayudas'
+import { elegirYGenerar, entrarConId, marca, preguntasSimuladas, sqlDeStaging } from './ayudas'
 
 /**
  * Tanda AS · AS1 y AS5 — Si la generación falla, hay salida; y después de guardar, qué sigue.
@@ -19,6 +19,10 @@ test.use({ viewport: { width: 390, height: 844 } })
 
 test('AS1 · la generación falla, «Reintentar» la vuelve a pedir, y AS5 · queda «Mandar la tarea»', async ({ page }) => {
   test.setTimeout(180_000)
+  // Una sola materia en el docente: con varias, «Armar» pide elegir una. Se limpia antes y después.
+  const sql = await sqlDeStaging()
+  await sql`DELETE FROM teacher_programs WHERE user_id = ${ID}`
+  try {
   await entrarConId(page, ID)
 
   const materia = await page.request.post('/api/teacher/programs', {
@@ -40,7 +44,7 @@ test('AS1 · la generación falla, «Reintentar» la vuelve a pedir, y AS5 · qu
   })
   await page.route('**/api/generate-quiz', async (ruta) => {
     pedidos += 1
-    const cantidad = Number((ruta.request().postDataJSON() as { questionCount?: number } | null)?.questionCount) || 3
+    const cantidad = Number((ruta.request().postDataJSON() as { questionCount?: number } | null)?.questionCount) || 5
     if (pedidos === 1) {
       // Se corta antes de la primera pregunta.
       await ruta.abort('connectionreset')
@@ -58,7 +62,7 @@ test('AS1 · la generación falla, «Reintentar» la vuelve a pedir, y AS5 · qu
   await page.goto('/teacher?seccion=tareas&armar=1')
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
-  await elegirYGenerar(page, 3)
+  await elegirYGenerar(page, 5)
 
   // Falló sin ninguna pregunta: mensaje simple, «Reintentar» como principal, sin «guardar» apagado ni borrador.
   await expect(page.getByText('Se cortó la conexión con la IA. Probá de nuevo.')).toBeVisible({ timeout: 60_000 })
@@ -67,7 +71,7 @@ test('AS1 · la generación falla, «Reintentar» la vuelve a pedir, y AS5 · qu
   expect(borradoresCreados).toHaveLength(0)
 
   await page.getByRole('button', { name: 'Reintentar' }).click()
-  await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (3)' })).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 60_000 })
   expect(pedidos).toBe(2)
 
   const guardar = page.getByRole('button', { name: 'Listo: guardar' })
@@ -81,4 +85,7 @@ test('AS1 · la generación falla, «Reintentar» la vuelve a pedir, y AS5 · qu
   await expect(page.getByRole('button', { name: 'Probarlo yo', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Compartir', exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Asignar a un grupo', exact: true })).toHaveCount(0)
+  } finally {
+    await sql`DELETE FROM teacher_programs WHERE user_id = ${ID}`.catch(() => {})
+  }
 })
