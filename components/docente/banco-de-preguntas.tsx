@@ -7,6 +7,8 @@ import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { LaTeXRenderer } from '@/components/latex-renderer'
+import { formulaATexto } from '@/lib/formula-a-texto'
 import { pedirJson } from '@/lib/pedir-json'
 import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
@@ -219,7 +221,9 @@ export function ListaDelBanco({
           const elegida = elegidas?.has(p.clave) ?? false
           const contenido = (
             <>
-              <p className="cuerpo-s text-texto">{String(p.pregunta.question)}</p>
+              <p className="cuerpo-s text-texto">
+                <LaTeXRenderer content={String(p.pregunta.question)} />
+              </p>
               <p className="nota mt-1 text-texto-suave">
                 {ETIQUETA_DE_TIPO[p.tipo] ?? p.tipo} · {p.materia}
                 {p.unidad ? ` · ${p.unidad}` : ''}
@@ -237,7 +241,7 @@ export function ListaDelBanco({
             <li key={p.clave} className={cn('flex gap-3 rounded-md border bg-superficie-tarjeta p-3', elegida ? 'border-accion' : 'border-borde')} data-pregunta-del-banco={p.clave}>
               {onElegir ? (
                 <label className="flex min-w-0 flex-1 cursor-pointer gap-3">
-                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(String(p.pregunta.question))} />
+                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(formulaATexto(String(p.pregunta.question)))} />
                   <div className="min-w-0">{contenido}</div>
                 </label>
               ) : (
@@ -256,10 +260,10 @@ export function ListaDelBanco({
                     </>
                   ) : (
                     <>
-                      <Boton variante="secundario" aria-label={G.editarAria(String(p.pregunta.question))} onClick={() => setEditando(p)}>
+                      <Boton variante="secundario" aria-label={G.editarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setEditando(p)}>
                         {G.editar}
                       </Boton>
-                      <Boton variante="secundario" aria-label={G.borrarAria(String(p.pregunta.question))} onClick={() => setSacando(p.guardadaId!)}>
+                      <Boton variante="secundario" aria-label={G.borrarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setSacando(p.guardadaId!)}>
                         {G.borrar}
                       </Boton>
                     </>

@@ -52,7 +52,8 @@ export function BarraMatematica({
             <button
               key={clave}
               type="button"
-              aria-label={T.nombres[clave as keyof typeof T.nombres]}
+              // El nombre accesible empieza con el texto visible (WCAG 2.5.3): «xⁿ, Potencia: …».
+              aria-label={`${simbolo.etiqueta}, ${T.nombres[clave as keyof typeof T.nombres]}`}
               title={T.nombres[clave as keyof typeof T.nombres]}
               // Sin robarle el foco al campo: el cursor sigue donde estaba.
               onMouseDown={(evento) => evento.preventDefault()}

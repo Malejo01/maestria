@@ -50,9 +50,9 @@ const VERDICT_CLASS: Record<ChanceVerdict, string> = {
 }
 
 const STRATEGY_CLASS: Record<TeachingStrategy, string> = {
-  frontal: 'bg-flojo/10 text-flojo dark:text-flojo border-flojo/30',
-  pares: 'bg-flojo/10 text-flojo dark:text-flojo border-flojo/30',
-  repaso_puntual: 'bg-logrado/10 text-logrado dark:text-logrado border-logrado/30',
+  frontal: 'bg-flojo/10 text-texto border-flojo/30',
+  pares: 'bg-flojo/10 text-texto border-flojo/30',
+  repaso_puntual: 'bg-logrado/10 text-texto border-logrado/30',
   sin_datos: 'bg-muted text-muted-foreground border-border',
 }
 

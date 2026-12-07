@@ -389,14 +389,14 @@ export function ResultsScreen() {
         badgeText: 'Buen trabajo',
         title: isPrimario ? 'Muy bien hecho' : 'Buen trabajo',
         subtitle: isPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para perfeccionarlo.' : 'Gran avance en la materia.',
-        badgeClass: 'bg-logrado/10 text-logrado dark:text-logrado border border-logrado/30',
+        badgeClass: 'bg-logrado/10 text-texto border border-logrado/30',
       }
     }
     return {
       badgeText: 'Excelente',
       title: isPrimario ? 'Espectacular' : 'Excelente trabajo',
       subtitle: isPrimario ? 'Dominaste este cuestionario por completo.' : 'Rendimiento sobresaliente.',
-      badgeClass: 'bg-accion/10 text-accion dark:text-accion border border-accion/30',
+      badgeClass: 'bg-accion/10 text-texto border border-accion/30',
     }
   }
 
@@ -739,7 +739,7 @@ export function ResultsScreen() {
                 onClick={handleGoToHistory}
                 // P8: sin hover:text-primary ni dark:bg-transparent, el outline de shadcn
                 // dejaba el texto sin contraste en oscuro (fondo input/30 o accent-foreground).
-                className="flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-primary border-primary/30 text-xs sm:text-sm hover:bg-primary/5 hover:text-primary dark:bg-transparent dark:hover:bg-primary/5"
+                className="flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-texto border-primary/30 text-xs sm:text-sm hover:bg-primary/5 hover:text-texto dark:bg-transparent dark:hover:bg-primary/5"
               >
                 <History className="w-4 h-4" />
                 <span>Historial</span>

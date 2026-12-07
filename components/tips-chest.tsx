@@ -60,7 +60,7 @@ export function TipsChest({ tips, limit }: TipsChestProps) {
               front={
                 <Card className="h-full w-full p-5 flex flex-col justify-between border-2 border-flojo/80 bg-flojo-fondo/70 rounded-2xl">
                   <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-flojo/10 border border-flojo/20 flex items-center justify-center text-flojo dark:text-flojo shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-flojo-fondo border border-flojo/20 flex items-center justify-center text-flojo shrink-0">
                       <BookOpen className="w-5 h-5" />
                     </div>
                     <RotateCw className="w-4 h-4 text-flojo/50" />

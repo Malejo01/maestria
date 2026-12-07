@@ -36,7 +36,7 @@ export function AnswerRecap({ answer }: { answer: Answer }) {
         </div>
       </div>
       <div className="p-3.5 rounded-2xl bg-logrado/10 border border-logrado/25 space-y-1 min-w-0 max-w-full overflow-hidden break-words">
-        <span className="text-xs font-bold text-logrado dark:text-logrado uppercase tracking-wider block">Respuesta correcta</span>
+        <span className="text-xs font-bold text-texto uppercase tracking-wider block">Respuesta correcta</span>
         <div className="text-sm font-medium text-foreground break-words min-w-0 overflow-hidden">
           <LaTeXRenderer content={formatValue(answer, 'correct')} />
         </div>

@@ -32,6 +32,15 @@ describe('L3 · el campo de una factorización', () => {
     expect(screen.queryByText(/No entendimos ese número/)).toBeNull()
   })
 
+  it('el campo tiene nombre y los botones lo empiezan con su texto visible (WCAG 2.5.3)', async () => {
+    render(<NumericInput question={factorizacion} value={null} submitted={false} onChange={vi.fn()} />)
+    expect(screen.getByRole('textbox', { name: /^Tu respuesta/ })).toBeTruthy()
+    const potencia = await screen.findByRole('button', { name: /Potencia/ })
+    const visible = (potencia.textContent ?? '').trim()
+    expect(visible.length).toBeGreaterThan(0)
+    expect((potencia.getAttribute('aria-label') ?? '').startsWith(visible)).toBe(true)
+  })
+
   it('el botón de potencia inserta ^ en el cursor', async () => {
     const onChange = vi.fn()
     render(<NumericInput question={factorizacion} value={null} submitted={false} onChange={onChange} />)

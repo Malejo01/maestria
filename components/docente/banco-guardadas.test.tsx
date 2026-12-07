@@ -40,6 +40,17 @@ describe('el banco con guardadas (AP3)', () => {
     expect(screen.getAllByRole('button', { name: /^Sacar del banco/ })).toHaveLength(1)
   })
 
+  it('las fórmulas se dibujan, no salen como LaTeX crudo', async () => {
+    const b = String.fromCharCode(92)
+    respuesta.preguntas[0] = fila({ clave: 'g:5', guardadaId: 5, pregunta: { ...mc, question: `¿Cuánto es $2 - ${b}frac{3}{4}$?` } }) as never
+    render(<ListaDelBanco />)
+    await screen.findByText(G.etiqueta)
+    await waitFor(() => expect(document.querySelector('.katex')).toBeTruthy())
+    expect(document.querySelector('.katex-html')?.textContent ?? "").not.toContain(`${b}frac`)
+    expect(document.body.textContent).not.toContain('$2')
+    respuesta.preguntas[0] = fila({ clave: 'g:5', guardadaId: 5 }) as never
+  })
+
   it('«Sólo las que guardé» filtra en el servidor', async () => {
     render(<ListaDelBanco />)
     await screen.findByText(G.etiqueta)
