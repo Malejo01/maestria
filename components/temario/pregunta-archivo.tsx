@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { FileUp, ListChecks } from 'lucide-react'
+import { FileUp, ListChecks, PenLine } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { WIZARD_TEMARIO } from '@/lib/textos'
@@ -42,11 +42,14 @@ export function PreguntaArchivo({
   hayPlanOficial,
   onSi,
   onNo,
+  onEscribir,
 }: {
   /** `false` cuando ya se sabe que el nivel y el año no tienen plan oficial cargado. */
   hayPlanOficial: boolean
   onSi: () => void
   onNo: () => void
+  /** Escribir los temas a mano: link chico con plan oficial, segunda opción sin él. */
+  onEscribir: () => void
 }) {
   return (
     <Superficie>
@@ -57,62 +60,69 @@ export function PreguntaArchivo({
           <FileUp aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {T.si}
         </Boton>
-        <Boton variante="secundario" ancho className="min-h-14 justify-start whitespace-normal text-left" onClick={onNo}>
-          <ListChecks aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {T.no}
-        </Boton>
-        {!hayPlanOficial && <p className="nota text-texto-suave">{T.noSinPlan}</p>}
+        {hayPlanOficial ? (
+          <>
+            <Boton variante="secundario" ancho className="min-h-14 justify-start whitespace-normal text-left" onClick={onNo}>
+              <ListChecks aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+              {T.no}
+            </Boton>
+            <button
+              type="button"
+              onClick={onEscribir}
+              className="nota inline-flex min-h-11 items-center self-start rounded-sm text-texto-suave underline underline-offset-2 hover:text-texto"
+            >
+              {T.escribirAMano}
+            </button>
+          </>
+        ) : (
+          <>
+            <Boton variante="secundario" ancho className="min-h-14 justify-start whitespace-normal text-left" onClick={onEscribir}>
+              <PenLine aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+              {T.noSinPlanBoton}
+            </Boton>
+            <p className="nota text-texto-suave">{T.noSinPlan}</p>
+          </>
+        )}
       </div>
     </Superficie>
   )
 }
 
-/** Desde cualquiera de los dos caminos: volver a la pregunta o pasar al otro. */
-export function CambiarDeCamino({
-  otro,
-  onOtro,
-  onVolver,
-}: {
-  otro: string
-  onOtro: () => void
-  onVolver: () => void
-}) {
+/** Desde cualquiera de los dos caminos: una sola línea para pasar al otro (AS8b), arriba de todo. */
+export function CambiarDeCamino({ texto, onClick }: { texto: string; onClick: () => void }) {
   return (
-    <div className="flex flex-col gap-2 sm:flex-row">
-      <Boton variante="secundario" className="w-full sm:w-auto" onClick={onVolver}>
-        {T.volver}
-      </Boton>
-      <Boton variante="secundario" className="w-full sm:w-auto" onClick={onOtro}>
-        {otro}
-      </Boton>
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      className="cuerpo-s inline-flex min-h-11 items-center self-start rounded-sm font-semibold text-texto underline underline-offset-2 hover:text-accion"
+    >
+      {texto}
+    </button>
   )
 }
 
 /**
  * El plan oficial dentro del camino «No, elegir del plan oficial»: con el foco
  * en su primer control y las salidas (volver a la pregunta, subir un archivo).
- * Fuera de ese camino deja pasar a su hijo tal cual.
+ * Fuera de ese camino deja pasar a su hijo tal cual. La salida va arriba de la lista.
  */
 export function PlanConCambio({
   visible,
-  otro,
-  onOtro,
-  onVolver,
+  texto,
+  onCambiar,
   children,
 }: {
   visible: boolean
-  otro: string
-  onOtro: () => void
-  onVolver: () => void
+  texto: string
+  onCambiar: () => void
   children: ReactNode
 }) {
   if (!visible) return <>{children}</>
   return (
     <EnfocarAlMontar key="plan">
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <CambiarDeCamino texto={texto} onClick={onCambiar} />
         {children}
-        <CambiarDeCamino otro={otro} onOtro={onOtro} onVolver={onVolver} />
       </div>
     </EnfocarAlMontar>
   )

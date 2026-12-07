@@ -38,7 +38,7 @@ export function ordenDePasos(camino: CaminoTemario | null, editando: boolean): P
  * Qué contestó el docente a «¿Tenés tu programa en un archivo?». `null`: todavía
  * no; `'pregunta'`: volvió a la pregunta a propósito.
  */
-export type RespuestaArchivo = 'archivo' | 'plan' | 'pregunta' | null
+export type RespuestaArchivo = 'archivo' | 'plan' | 'pregunta' | 'manual' | null
 
 /** Lo que muestra el paso del temario: la pregunta, un camino, o el armado de siempre. */
 export type VistaTemario = 'pregunta' | 'archivo' | 'plan' | 'armado'
@@ -61,7 +61,32 @@ export function vistaDelTemario(entrada: {
   const { camino, editando, modoSubirPrograma, respuesta, hayUnidades } = entrada
   if (editando || modoSubirPrograma || camino !== null) return 'armado'
   if (respuesta === null) return hayUnidades ? 'armado' : 'pregunta'
+  // «O escribir los temas a mano» (AS8b): el armado de siempre, con una unidad en blanco.
+  if (respuesta === 'manual') return 'armado'
   return respuesta
+}
+
+/**
+ * AS8b · Mientras se ve la pregunta del archivo, el pie no dice «Armá al menos
+ * una unidad…» (todavía no hay nada que armar): dice que hay que elegir.
+ * `sinUnidades` es el texto del bloqueo que se reemplaza.
+ */
+export function bloqueoParaLaVista(
+  vista: VistaTemario,
+  bloqueo: string | null,
+  sinUnidades: string,
+  elegiUnaOpcion: string,
+): string | null {
+  return vista === 'pregunta' && bloqueo === sinUnidades ? elegiUnaOpcion : bloqueo
+}
+
+/**
+ * AS8b · La marca «Propio» sólo informa cuando el temario mezcla temas del plan
+ * oficial con otros; si todo es propio (un archivo, escrito a mano) sería ruido
+ * en cada renglón.
+ */
+export function mostrarInsigniaPropio(units: { topics: { origin?: string }[] }[]): boolean {
+  return units.some((unit) => unit.topics.some((topic) => topic.origin === 'curriculum'))
 }
 
 /**

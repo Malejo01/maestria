@@ -388,6 +388,10 @@ export function ProgramFileImport({
     resetGuideState()
   }
 
+  // AS8b · Ya leído, la lista de pasos se pliega en su última línea («Listo: N unidades y M temas»).
+  const yaLeido = extractSummary !== null && !isExtracting
+  const pasosVisibles = yaLeido ? pasos.slice(-1) : pasos
+
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
@@ -413,17 +417,26 @@ export function ProgramFileImport({
         </div>
       </div>
 
-      <Boton onClick={handleExtract} disabled={disabled || isExtracting || !file}>
-        {isExtracting ? <Cargando /> : <Upload aria-hidden="true" />}
-        {T.boton}
-      </Boton>
+      <div className="flex flex-col gap-2">
+        <div>
+          <Boton
+            variante={yaLeido ? 'secundario' : 'principal'}
+            onClick={handleExtract}
+            disabled={disabled || isExtracting || !file}
+          >
+            {isExtracting ? <Cargando /> : <Upload aria-hidden="true" />}
+            {yaLeido ? T.leerDeNuevo : T.boton}
+          </Boton>
+        </div>
+        {!file && !falloDeLectura && <p className="nota text-texto-suave">{T.pistaElegir}</p>}
+      </div>
 
       {/* Qué está pasando, renglón por renglón. El último es el que está en
           curso mientras dura la lectura. */}
-      {pasos.length > 0 && (
+      {pasosVisibles.length > 0 && (
         <ol aria-label={T.progreso} aria-live="polite" className="flex flex-col gap-2">
-          {pasos.map((paso, indice) => {
-            const enCurso = isExtracting && indice === pasos.length - 1
+          {pasosVisibles.map((paso, indice) => {
+            const enCurso = isExtracting && indice === pasosVisibles.length - 1
             return (
               <motion.li
                 key={indice}
@@ -466,12 +479,7 @@ export function ProgramFileImport({
         </p>
       )}
 
-      {extractSummary && (
-        <p className={`cuerpo-s ${extractSummary.lowConfidence ? 'text-flojo' : 'text-logrado'}`}>
-          {T.resultado.resumen(extractSummary.unitCount, extractSummary.topicCount)}
-          {extractSummary.lowConfidence ? T.resultado.bajaConfianza : ''}
-        </p>
-      )}
+      {extractSummary?.lowConfidence && <p className="cuerpo-s text-flojo">{T.resultado.bajaConfianza}</p>}
 
       {extractSummary?.lowConfidence && showGuidePanel && (
         <Superficie className="border-dashed">

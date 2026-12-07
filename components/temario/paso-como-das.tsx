@@ -93,7 +93,7 @@ export function PasoComoDas({
       <Campo
         id="wizard-methodology"
         multilinea
-        rows={3}
+        rows={5}
         etiqueta={T.metodologia}
         ayuda={T.metodologiaAyuda}
         placeholder={T.ejemploMetodologia}
@@ -101,7 +101,7 @@ export function PasoComoDas({
         onChange={(event) => onPedagogy({ methodology: event.target.value })}
       />
 
-      <div role="group" aria-labelledby="wizard-ejemplos-metodologia" className="-mt-2 flex flex-col gap-2">
+      <div role="group" aria-labelledby="wizard-ejemplos-metodologia" className="flex flex-col gap-2">
         <p id="wizard-ejemplos-metodologia" className="nota text-texto-suave">{T.ejemplosTitulo}</p>
         <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {T.ejemplos.map((ejemplo) => (

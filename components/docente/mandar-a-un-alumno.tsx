@@ -6,6 +6,7 @@ import { Send } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
+import { Insignia } from '@/components/sistema/insignia'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { tareasMandables } from '@/lib/elegir-alumnos'
@@ -46,10 +47,13 @@ export function MandarAUnAlumno({
   destino,
   nombre,
   armarHref,
+  tareasHechas = [],
 }: {
   destino: DestinoDeLaTarea
   nombre: string
   armarHref?: string
+  /** AS8b · Los ids de las tareas guardadas que el alumno ya hizo (los sabe la ficha): se marcan «Ya la hizo». */
+  tareasHechas?: readonly number[]
 }) {
   const contenido = useRef<HTMLDivElement>(null)
   const [abierto, setAbierto] = useState(false)
@@ -117,6 +121,7 @@ export function MandarAUnAlumno({
 
   const grupo = useMemo(() => grupos.find((g) => g.classroomId === grupoId) ?? null, [grupos, grupoId])
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
+  const hechas = useMemo(() => new Set(tareasHechas.map(Number)), [tareasHechas])
 
   const hrefDeArmar = grupo ? `/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}` : armarHref
   const hayTareas = grupos.some((g) => tareasMandables(tareas, g.materiaId).length > 0)
@@ -253,17 +258,27 @@ export function MandarAUnAlumno({
                                   <span className="block break-words font-semibold">{t.title}</span>
                                   <span className="nota block text-texto-suave">{T.ficha.preguntas(t.question_count)}</span>
                                 </span>
+                                {hechas.has(t.id) && (
+                                  <Insignia className="ml-auto">
+                                    {T.ficha.yaLaHizo}
+                                  </Insignia>
+                                )}
                               </label>
                             </li>
                           ))}
                         </ul>
                       )}
-                      <Boton variante={mandables.length === 0 ? 'principal' : 'secundario'} asChild className="mt-3">
-                        <Link href={`/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}`} onClick={() => setAbierto(false)}>
-                          {T.ficha.armarNueva}
-                        </Link>
-                      </Boton>
-                      <p className="nota mt-1 text-texto-suave">{T.ficha.armarNuevaAyuda}</p>
+                      {/* AS8b: con tareas para elegir, «Armarle una tarea nueva» queda sólo en la ficha (no dos veces a la vista). */}
+                      {mandables.length === 0 && (
+                        <>
+                          <Boton asChild className="mt-3">
+                            <Link href={`/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}`} onClick={() => setAbierto(false)}>
+                              {T.ficha.armarNueva}
+                            </Link>
+                          </Boton>
+                          <p className="nota mt-1 text-texto-suave">{T.ficha.armarNuevaAyuda}</p>
+                        </>
+                      )}
                     </fieldset>
                   )}
 

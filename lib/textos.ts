@@ -720,7 +720,7 @@ export const FICHA_ALUMNO = {
   /** AN4 · Sin respuestas, errores ni prácticas: una sola explicación y el primer paso. */
   sinActividad: {
     titulo: 'Todavía no hay actividad de este alumno',
-    detalle: 'Acá vas a ver cómo le va en cada tema, los errores que se le repiten y sus prácticas. Aparece apenas resuelva su primera tarea.',
+    detalle: 'Acá vas a ver cómo le va en cada tema, los errores que se le repiten y lo que hizo. Aparece apenas resuelva su primera tarea.',
     accion: 'Armarle una tarea nueva',
   },
   temas: {
@@ -749,10 +749,10 @@ export const FICHA_ALUMNO = {
     noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
   },
   planilla: {
-    titulo: 'Sus prácticas',
+    titulo: 'Lo que hizo',
     detalle: 'Las últimas 50, de la más reciente a la más vieja.',
     /** Nombre de la región que se desplaza (la tabla es más ancha que el celular). */
-    regionAria: 'Tabla de sus prácticas, se desplaza hacia los costados',
+    regionAria: 'Tabla de lo que hizo, se desplaza hacia los costados',
     vacio: 'Todavía no hizo ninguna.',
     fecha: 'Fecha',
     que: 'Tarea o práctica',
@@ -979,9 +979,12 @@ export const WIZARD_TEMARIO = {
     si: 'Sí, subirlo (PDF, Word o foto)',
     no: 'No, elegir del plan oficial',
     noSinPlan: 'No hay plan oficial cargado para tu nivel y año: armá tu temario con temas propios.',
-    volver: 'Volver a la pregunta',
-    cambiarAArchivo: 'Mejor subir un archivo',
-    cambiarAPlan: 'Mejor elegir del plan oficial',
+    volver: '← Volver a la pregunta',
+    cambiarAArchivo: '← Cambiar: subir un archivo',
+    cambiarAPlan: '← Cambiar: elegir del plan oficial',
+    /** AS8b · Sin plan oficial para el nivel y el año, la segunda opción es escribir. */
+    noSinPlanBoton: 'No, escribir los temas a mano',
+    escribirAMano: 'O escribir los temas a mano',
   },
   plan: {
     titulo: 'Elegir del plan oficial de la provincia',
@@ -993,6 +996,7 @@ export const WIZARD_TEMARIO = {
     todoElEje: 'Todo el eje',
     elegiste: (materia: string) => `Elegiste ${materia}: tocá "Todo el eje" para sumar sus temas.`,
     unidadDelEje: (eje: string) => `Crear una unidad con todos los temas de ${eje}`,
+    temasDelEje: (n: number) => `(${n} ${n === 1 ? 'tema' : 'temas'})`,
     yaEsta: (tema: string) => `${tema} ya está en tu temario`,
     agregar: (tema: string) => `Agregar ${tema}`,
   },
@@ -1047,6 +1051,8 @@ export const WIZARD_TEMARIO = {
     grado: 'Elegí el año o grado.',
     materia: 'Escribí el nombre de la materia.',
     sinUnidades: 'Armá al menos una unidad con nombre y un tema adentro.',
+    /** AS8b · Mientras se ve «¿Tenés tu programa en un archivo?». */
+    elegiUnaOpcion: 'Elegí una opción para seguir.',
     unidadSinNombre: 'Hay unidades sin nombre.',
     unidadSinTemas: 'Hay unidades sin temas.',
     carrera: 'Indicá la carrera.',
@@ -1079,7 +1085,11 @@ export const LECTURA_DE_ARCHIVO = {
   leyendoConIA: 'Es una imagen: la estoy leyendo. Puede tardar un poco.',
   ordenando: 'Separando las unidades y sus temas…',
   listo: (unidades: number, temas: number) =>
-    `Listo: ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} y ${temas} ${temas === 1 ? 'tema' : 'temas'}. Revisalos abajo.`,
+    `Listo: ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} y ${temas} ${temas === 1 ? 'tema' : 'temas'}.`,
+  /** AS8b · Ya leído, el mismo botón pasa a ser secundario. */
+  leerDeNuevo: 'Leer de nuevo',
+  /** AS8b · Mientras no hay archivo, el botón está apagado: se dice qué hacer. */
+  pistaElegir: 'Elegí el archivo y tocá «Leer el archivo».',
   fallo: 'No pudimos leer el archivo. Probá con otro.',
   progreso: 'Qué está pasando con tu archivo',
   /** I4: los otros dos caminos, ofrecidos ahí mismo cuando la lectura falla. */
@@ -1105,8 +1115,7 @@ export const LECTURA_DE_ARCHIVO = {
   },
   resultado: {
     procesado: (nombre: string) => `Leímos ${nombre}. Lo guardamos 24 horas.`,
-    resumen: (unidades: number, temas: number) => `Encontramos ${unidades} unidades y ${temas} temas.`,
-    bajaConfianza: ' Revisalo con cuidado: puede que no hayamos leído bien todo.',
+    bajaConfianza: 'Revisalo con cuidado: puede que no hayamos leído bien todo.',
   },
   guia: {
     titulo: 'Guiar autocompletado',
@@ -4507,5 +4516,7 @@ export const MANDAR_A_ALUMNOS = {
     elegirTarea: 'Elegí una tarea para mandarla',
     cerrar: 'Cerrar',
     preguntas: (n: number) => (n === 1 ? '1 pregunta' : `${n} preguntas`),
+    /** AS8b · Marca junto a las tareas que el alumno ya hizo (se puede mandar de nuevo). */
+    yaLaHizo: 'Ya la hizo',
   },
 } as const
