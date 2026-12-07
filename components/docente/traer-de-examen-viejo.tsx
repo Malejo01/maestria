@@ -1,0 +1,272 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import Link from 'next/link'
+import { Boton } from '@/components/sistema/boton'
+import { pedirJson } from '@/lib/pedir-json'
+import { borradorDe, preguntaDeBorrador, type Borrador, type Candidata, type ResultadoDeAceptar, type Salteada } from '@/lib/extraer-preguntas'
+import { EXAMEN_VIEJO as T } from '@/lib/textos'
+
+const CAMPO = 'min-h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
+const LETRAS = 'ABCDEFGHIJ'
+
+interface Item {
+  candidata: Candidata
+  borrador: Borrador
+  incluir: boolean
+}
+
+/** BB1 · Subir el examen, revisar y editar lo que se extrajo, y mandar lo aceptado al banco. */
+export function TraerDeExamenViejo() {
+  const [materias, setMaterias] = useState<{ id: number; nombre: string }[]>([])
+  const [materiaId, setMateriaId] = useState('')
+  const [archivo, setArchivo] = useState<File | null>(null)
+  const [fase, setFase] = useState<'inicio' | 'leyendo' | 'revisar' | 'guardando' | 'listo'>('inicio')
+  const [items, setItems] = useState<Item[]>([])
+  const [salteadas, setSalteadas] = useState<Salteada[]>([])
+  const [temas, setTemas] = useState<string[]>([])
+  const [resultados, setResultados] = useState<ResultadoDeAceptar[]>([])
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    void pedirJson<{ programs: { id: number; subjectName?: string; subject_name?: string }[] }>('/api/teacher/programs').then((res) => {
+      if ('error' in res) return
+      const lista = (res.data.programs ?? []).map((p) => ({ id: Number(p.id), nombre: String(p.subjectName ?? p.subject_name ?? '') }))
+      setMaterias(lista)
+      if (lista.length === 1) setMateriaId(String(lista[0].id))
+    })
+  }, [])
+
+  async function leer() {
+    if (!archivo) return setError(T.errores.archivo)
+    if (!materiaId) return setError(T.errores.materia)
+    setError(null)
+    setFase('leyendo')
+    const form = new FormData()
+    form.set('archivo', archivo)
+    form.set('materiaId', materiaId)
+    const res = await pedirJson<{ candidatas: Candidata[]; salteadas: Salteada[]; temas: string[] }>('/api/teacher/banco/examen-viejo/leer', { method: 'POST', body: form })
+    if ('error' in res) {
+      setError(res.error)
+      setFase('inicio')
+      return
+    }
+    setTemas(res.data.temas)
+    setSalteadas(res.data.salteadas)
+    setItems(res.data.candidatas.map((c) => ({ candidata: c, borrador: borradorDe(c), incluir: true })))
+    setFase('revisar')
+  }
+
+  const cambiar = (i: number, cambios: Partial<Borrador>) => setItems((xs) => xs.map((x, j) => (j === i ? { ...x, borrador: { ...x.borrador, ...cambios } } : x)))
+
+  async function guardar() {
+    const elegidas = items.filter((x) => x.incluir)
+    const preguntas: Record<string, unknown>[] = []
+    for (const x of elegidas) {
+      const p = preguntaDeBorrador(x.borrador, x.candidata.pregunta)
+      if (!p) return setError(`${T.pregunta(x.candidata.numero)}: ${T.numeroInvalido}`)
+      preguntas.push(p)
+    }
+    setError(null)
+    setFase('guardando')
+    const res = await pedirJson<{ resultados: ResultadoDeAceptar[] }>('/api/teacher/banco/examen-viejo/aceptar', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ materiaId: Number(materiaId), preguntas }),
+    })
+    if ('error' in res) {
+      setError(res.error)
+      setFase('revisar')
+      return
+    }
+    setResultados(res.data.resultados)
+    setFase('listo')
+  }
+
+  if (fase === 'listo') {
+    const guardadas = resultados.filter((r) => r.estado === 'guardada')
+    const nuevas = guardadas.filter((r) => r.estado === 'guardada' && !r.yaEstaba).length
+    const yaEstaban = guardadas.length - nuevas
+    const mal = guardadas.filter((r) => r.estado === 'guardada' && r.verificacion === 'mal').length
+    const sin = guardadas.filter((r) => r.estado === 'guardada' && r.verificacion === 'sin_verificar').length
+    const invalidas = resultados.filter((r) => r.estado === 'invalida').length
+    const tope = resultados.some((r) => r.estado === 'tope')
+    return (
+      <div className="space-y-3" role="status" data-listo>
+        <h2 className="cuerpo font-bold text-texto">{T.resultado.titulo}</h2>
+        <ul className="cuerpo-s space-y-1 text-texto">
+          <li>{T.resultado.guardadas(nuevas)}</li>
+          {yaEstaban > 0 && <li>{T.resultado.yaEstaban(yaEstaban)}</li>}
+          {mal > 0 && <li data-para-revisar>{T.resultado.paraRevisar(mal)}</li>}
+          {sin > 0 && <li>{T.resultado.sinVerificar(sin)}</li>}
+          {invalidas > 0 && <li>{T.resultado.invalidas(invalidas)}</li>}
+          {tope && <li>{T.resultado.tope}</li>}
+        </ul>
+        <div className="flex flex-wrap gap-2">
+          <Boton asChild>
+            <Link href="/teacher/banco">{T.resultado.verBanco}</Link>
+          </Boton>
+          <Boton variante="secundario" onClick={() => { setFase('inicio'); setItems([]); setArchivo(null) }}>
+            {T.resultado.otro}
+          </Boton>
+        </div>
+      </div>
+    )
+  }
+
+  if (fase === 'revisar' || fase === 'guardando') {
+    const incluidas = items.filter((x) => x.incluir).length
+    return (
+      <div className="space-y-4" data-revision>
+        <p className="cuerpo text-texto" role="status">
+          {items.length === 0 ? T.ninguna : T.resumen(items.length, salteadas.length)}
+        </p>
+        {items.map((x, i) => (
+          <Tarjeta key={x.candidata.numero} item={x} temas={temas} onCambiar={(c) => cambiar(i, c)} onIncluir={(v) => setItems((xs) => xs.map((y, j) => (j === i ? { ...y, incluir: v } : y)))} />
+        ))}
+        {salteadas.length > 0 && (
+          <section className="space-y-2">
+            <h2 className="cuerpo-s font-bold text-texto">{T.noSePuede}</h2>
+            <ul className="space-y-1 rounded-md border border-borde p-3">
+              {salteadas.map((s) => (
+                <li key={s.numero} className="cuerpo-s text-texto-suave" data-salteada>
+                  <span className="font-semibold text-texto">{T.pregunta(s.numero)}:</span> {s.motivo}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {items.length > 0 && (
+          <Boton disabled={incluidas === 0 || fase === 'guardando'} onClick={() => void guardar()}>
+            {fase === 'guardando' ? T.guardando : T.aceptar(incluidas)}
+          </Boton>
+        )}
+        {error && (
+          <p className="cuerpo-s text-flojo" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-4">
+      {materias.length === 0 && <p className="cuerpo-s text-texto-suave">{T.sinMaterias}</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1">
+          <span className="cuerpo-s font-semibold text-texto">{T.materia}</span>
+          <select className={CAMPO} value={materiaId} onChange={(e) => setMateriaId(e.target.value)}>
+            <option value="">{T.elegirMateria}</option>
+            {materias.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.nombre}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block space-y-1">
+          <span className="cuerpo-s font-semibold text-texto">{T.archivo}</span>
+          <input
+            type="file"
+            accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            className="cuerpo-s block w-full text-texto file:mr-3 file:min-h-11 file:rounded-md file:border file:border-borde-fuerte file:bg-superficie-tarjeta file:px-3 file:font-semibold file:text-texto"
+            onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+          />
+        </label>
+      </div>
+      <Boton disabled={fase === 'leyendo' || !archivo || !materiaId} onClick={() => void leer()}>
+        {fase === 'leyendo' ? T.leyendo : T.leer}
+      </Boton>
+      {error && (
+        <p className="cuerpo-s text-flojo" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function Tarjeta({ item, temas, onCambiar, onIncluir }: { item: Item; temas: string[]; onCambiar: (c: Partial<Borrador>) => void; onIncluir: (v: boolean) => void }) {
+  const { borrador: b, candidata: c } = item
+  const n = c.numero
+  const opciones = b.opciones.split('\n').filter((o) => o.trim())
+  return (
+    <fieldset className="space-y-3 rounded-md border border-borde p-3" data-candidata={n}>
+      <legend className="cuerpo-s px-1 font-bold text-texto">
+        {T.pregunta(n)} · {T.tipos[b.tipo]}
+      </legend>
+      <label className="flex min-h-11 items-center gap-2">
+        <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={item.incluir} onChange={(e) => onIncluir(e.target.checked)} />
+        <span className="cuerpo-s text-texto">{T.incluir}</span>
+      </label>
+      {c.revisar.length > 0 && (
+        <ul className="space-y-1" data-avisos>
+          {c.revisar.map((r) => (
+            <li key={r} className="nota font-semibold text-texto">
+              {T.revisar[r]}
+            </li>
+          ))}
+        </ul>
+      )}
+      <label className="block space-y-1">
+        <span className="nota text-texto-suave">{T.campos.enunciado}</span>
+        <textarea className={CAMPO} rows={3} value={b.enunciado} onChange={(e) => onCambiar({ enunciado: e.target.value })} />
+      </label>
+      {b.tipo === 'multiple_choice' && (
+        <>
+          <label className="block space-y-1">
+            <span className="nota text-texto-suave">{T.campos.opciones}</span>
+            <textarea className={CAMPO} rows={4} value={b.opciones} onChange={(e) => onCambiar({ opciones: e.target.value })} />
+          </label>
+          <label className="block space-y-1">
+            <span className="nota text-texto-suave">{T.campos.correcta}</span>
+            <select className={CAMPO} value={b.correcta} onChange={(e) => onCambiar({ correcta: Number(e.target.value) })}>
+              {opciones.map((o, i) => (
+                <option key={`${i}-${o}`} value={i}>
+                  {LETRAS[i] ?? i + 1}) {o}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
+      {b.tipo === 'true_false' && (
+        <label className="block space-y-1">
+          <span className="nota text-texto-suave">{T.campos.verdadero}</span>
+          <select className={CAMPO} value={b.verdadero ? 'si' : 'no'} onChange={(e) => onCambiar({ verdadero: e.target.value === 'si' })}>
+            <option value="si">{T.campos.verdaderoSi}</option>
+            <option value="no">{T.campos.verdaderoNo}</option>
+          </select>
+        </label>
+      )}
+      {b.tipo === 'numeric' && (
+        <label className="block space-y-1">
+          <span className="nota text-texto-suave">{T.campos.numero}</span>
+          <input className={CAMPO} inputMode="decimal" value={b.numero} onChange={(e) => onCambiar({ numero: e.target.value })} />
+        </label>
+      )}
+      {b.tipo === 'short_answer' && (
+        <label className="block space-y-1">
+          <span className="nota text-texto-suave">{T.campos.respuesta}</span>
+          <textarea className={CAMPO} rows={2} value={b.respuesta} onChange={(e) => onCambiar({ respuesta: e.target.value })} />
+        </label>
+      )}
+      <label className="block space-y-1">
+        <span className="nota text-texto-suave">{T.campos.explicacion}</span>
+        <textarea className={CAMPO} rows={2} value={b.explicacion} onChange={(e) => onCambiar({ explicacion: e.target.value })} />
+      </label>
+      <label className="block space-y-1">
+        <span className="nota text-texto-suave">{T.campos.tema}</span>
+        <select className={CAMPO} value={b.tema} onChange={(e) => onCambiar({ tema: e.target.value })}>
+          <option value="">{T.campos.sinTema}</option>
+          {temas.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </label>
+    </fieldset>
+  )
+}

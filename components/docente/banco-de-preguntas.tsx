@@ -12,7 +12,7 @@ import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
-import { BANCO as T, BANCO_GUARDADAS as G } from '@/lib/textos'
+import { BANCO as T, BANCO_GUARDADAS as G, EXAMEN_VIEJO as EV } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 interface Facetas {
@@ -67,6 +67,12 @@ function useAncho() {
     () => (typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 640px)').matches : true),
     () => true,
   )
+}
+
+/** BB1: la marca que deja el paso por el verificador al traer un examen viejo. Editar la pregunta la saca. */
+function marcaDeRevision(pregunta: Record<string, unknown>): 'verificador_dice_mal' | 'sin_verificar' | null {
+  const m = (pregunta.revisar as { motivo?: unknown } | undefined)?.motivo
+  return m === 'verificador_dice_mal' || m === 'sin_verificar' ? m : null
 }
 
 /**
@@ -220,6 +226,11 @@ export function ListaDelBanco({
                 {p.tema ? ` · ${p.tema}` : ''}
               </p>
               <p className="nota text-texto-suave">{p.guardadaId !== undefined ? G.etiqueta : T.deCuestionario(p.cuestionario)}</p>
+              {marcaDeRevision(p.pregunta) && (
+                <p className="nota mt-1 inline-block rounded-sm border border-borde-fuerte px-1.5 py-0.5 font-semibold text-texto" data-para-revisar>
+                  {marcaDeRevision(p.pregunta) === 'verificador_dice_mal' ? EV.marca.paraRevisar : EV.marca.sinVerificar}
+                </p>
+              )}
             </>
           )
           return (

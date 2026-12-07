@@ -3447,6 +3447,76 @@ export const IMPORTAR_MOODLE = {
   otroArchivo: 'Elegir otro archivo',
 } as const
 
+/** Tanda BB · BB1: traer las preguntas de un examen viejo al banco. */
+export const EXAMEN_VIEJO = {
+  boton: 'Traer de un examen viejo',
+  titulo: 'Traer de un examen viejo',
+  detalle:
+    'Subí un PDF, un Word o una foto de un examen que ya tomaste. MaestrIA saca las preguntas y te las muestra para que las revises y las edites. Las que aceptes van a tu banco, y antes pasan por el verificador de respuestas.',
+  volver: 'Volver al banco',
+  materia: 'Materia',
+  elegirMateria: 'Elegí la materia',
+  archivo: 'Archivo del examen (PDF, Word o foto)',
+  leer: 'Leer el examen',
+  leyendo: 'Leyendo el examen. Puede tardar un minuto.',
+  sinMaterias: 'Primero armá una materia: las preguntas se guardan con su materia y su tema.',
+  resumen: (n: number, salteadas: number) =>
+    `${n === 1 ? 'Encontramos 1 pregunta' : `Encontramos ${n} preguntas`}${salteadas ? `; ${salteadas === 1 ? '1 no se puede traer' : `${salteadas} no se pueden traer`}` : ''}.`,
+  ninguna: 'No encontramos preguntas en ese archivo. Probá con una foto más nítida o con el Word original.',
+  pregunta: (n: number) => `Pregunta ${n}`,
+  campos: {
+    tipo: 'Tipo',
+    enunciado: 'Enunciado',
+    opciones: 'Opciones (una por línea)',
+    correcta: 'Opción correcta',
+    verdadero: 'La afirmación es',
+    verdaderoSi: 'Verdadera',
+    verdaderoNo: 'Falsa',
+    numero: 'Respuesta numérica',
+    respuesta: 'Respuesta esperada',
+    explicacion: 'Explicación o rúbrica',
+    tema: 'Tema',
+    sinTema: 'Sin tema',
+  },
+  tipos: { multiple_choice: 'Opción múltiple', true_false: 'Verdadero o falso', numeric: 'Numérica', short_answer: 'Respuesta corta' },
+  opcion: (letra: string) => `Opción ${letra}`,
+  revisar: {
+    sin_clave: 'El examen no marca la respuesta correcta: elegila vos.',
+    pocas_opciones: 'Encontramos menos de dos opciones: revisalas.',
+    sin_resultado: 'No encontramos el resultado: escribilo vos.',
+  },
+  incluir: 'Traer esta pregunta',
+  noSePuede: 'No se pueden traer',
+  aceptar: (n: number) => (n === 1 ? 'Guardar 1 pregunta en el banco' : `Guardar ${n} preguntas en el banco`),
+  guardando: 'Guardando y verificando…',
+  numeroInvalido: 'El resultado numérico tiene que ser un número.',
+  resultado: {
+    titulo: 'Listo',
+    guardadas: (n: number) => (n === 1 ? 'Se guardó 1 pregunta en tu banco.' : `Se guardaron ${n} preguntas en tu banco.`),
+    yaEstaban: (n: number) => (n === 1 ? '1 ya estaba en tu banco.' : `${n} ya estaban en tu banco.`),
+    paraRevisar: (n: number) =>
+      n === 1
+        ? 'El verificador no coincide con la respuesta de 1 pregunta: quedó guardada y marcada «Para revisar».'
+        : `El verificador no coincide con la respuesta de ${n} preguntas: quedaron guardadas y marcadas «Para revisar».`,
+    sinVerificar: (n: number) => (n === 1 ? '1 pregunta no se pudo verificar y quedó marcada.' : `${n} preguntas no se pudieron verificar y quedaron marcadas.`),
+    invalidas: (n: number) => (n === 1 ? '1 pregunta no era válida y no se guardó.' : `${n} preguntas no eran válidas y no se guardaron.`),
+    tope: 'Llegaste al máximo de preguntas guardadas: borrá alguna para sumar más.',
+    verBanco: 'Ver el banco',
+    otro: 'Traer otro examen',
+  },
+  marca: { paraRevisar: 'Para revisar', sinVerificar: 'Sin verificar' },
+  errores: {
+    archivo: 'Elegí un PDF, un Word (.docx o .doc) o una foto (JPG o PNG).',
+    materia: 'Elegí la materia.',
+    ilegible: 'No pudimos leer este archivo. Probá con el Word o el PDF original, o con una foto más nítida.',
+    sinRespuesta: 'La IA no pudo armar las preguntas de este examen. Probá de nuevo.',
+    tiempo: 'La lectura tardó demasiado. Probá con menos páginas.',
+    sinBanco: 'El banco todavía no está disponible.',
+    soloDocentes: 'Esta función es exclusiva del panel docente.',
+    fallo: 'No se pudo completar. Probá de nuevo.',
+  },
+} as const
+
 /** Ronda W · W4: el examen impreso con temas A y B. */
 export const EXAMEN_IMPRESO = {
   otrasFormas: '(y otras formas equivalentes)',
