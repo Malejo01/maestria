@@ -282,6 +282,26 @@ describe('QuizEngine — AL0, corrección de la tarea en el servidor', () => {
     expect(guardada).toMatchObject({ isCorrect: false, correctAnswer: 1, selectedAnswer: 2, seleccionServidor: { type: 'multiple_choice', value: 2 } })
   })
 
+  it('LS12 · si el servidor devuelve una primera respuesta distinta, avisa que vale esa', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ isCorrect: false, pregunta: multipleChoice, seleccionFijada: { type: 'multiple_choice', value: 0 } }), { status: 200 })))
+    act(() => {
+      useAppStore.getState().startQuiz(tareaConfig, [sinRespuesta])
+    })
+    render(<QuizEngine />)
+    await responderYVerificar('2')
+    expect(screen.getByText('Ya habías respondido esta pregunta: vale tu primera respuesta.')).toBeTruthy()
+  })
+
+  it('LS12 · si vale lo que se envió, no avisa nada', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ isCorrect: false, pregunta: multipleChoice, seleccionFijada: { type: 'multiple_choice', value: 2 } }), { status: 200 })))
+    act(() => {
+      useAppStore.getState().startQuiz(tareaConfig, [sinRespuesta])
+    })
+    render(<QuizEngine />)
+    await responderYVerificar('2')
+    expect(screen.queryByText(/vale tu primera respuesta/)).toBeNull()
+  })
+
   it('si el servidor no contesta, queda «sin calificar» (no cuenta como error) y se puede reintentar', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
     act(() => {

@@ -185,10 +185,13 @@ export function ResultsScreen() {
   // librería, que va encima de todo y tapaba el subtítulo.
   const lienzo = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
+    // Con movimiento reducido no se crea nada: ni el lienzo de la librería ni el global.
+    if (reducirMovimiento) return
     if (results.passed && !esDiagnostico) {
       const duration = 3000
       const end = Date.now() + duration
       let vigente = true
+      let cuadro = 0
       const confetti = lienzo.current ? papelPicado.create(lienzo.current, { resize: true, useWorker: false, disableForReducedMotion: true }) : papelPicado
 
       const frame = () => {
@@ -211,16 +214,17 @@ export function ResultsScreen() {
         })
 
         if (Date.now() < end) {
-          requestAnimationFrame(frame)
+          cuadro = requestAnimationFrame(frame)
         }
       }
       frame()
       return () => {
         vigente = false
+        cancelAnimationFrame(cuadro)
         ;(confetti as { reset?: () => void }).reset?.()
       }
     }
-  }, [results.passed, esDiagnostico])
+  }, [results.passed, esDiagnostico, reducirMovimiento])
 
   const [selectedModalAnswer, setSelectedModalAnswer] = useState<Answer | null>(null)
   const [selectedModalExplanation, setSelectedModalExplanation] = useState<string>('')
@@ -722,7 +726,7 @@ export function ResultsScreen() {
             </Button>
           )}
 
-          <div className="flex flex-wrap gap-2.5">
+          <div className="relative z-10 flex flex-wrap gap-2.5">
             {results.passed && conRevancha && (
               <Button
                 variant="outline"

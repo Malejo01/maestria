@@ -16,4 +16,9 @@ describe('LS12 · «Tu respuesta» muestra lo que se escribió en una numérica'
     const { container } = render(<AnswerRecap answer={a} />)
     expect(container.textContent).toMatch(/7\.?777/)
   })
+
+  it('el formato exacto es «7.777»', () => {
+    expect(answerRecapLine(numerica({ selectedText: '7777' }), 'selected')).toBe('7.777')
+    expect(answerRecapLine(numerica({}), 'selected')).toBe('7.777')
+  })
 })

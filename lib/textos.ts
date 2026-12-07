@@ -4187,6 +4187,11 @@ export const ESPERA = {
   muchas: 'Armando tus preguntas. Con muchas puede tardar medio minuto.',
 } as const
 
+/** LS12 · Una pregunta de tarea se corrige con la PRIMERA respuesta de cada intento. */
+export const CORRECCION_FIJADA = {
+  valeLaPrimera: 'Ya habías respondido esta pregunta: vale tu primera respuesta.',
+} as const
+
 export const ERRORES = {
   sinConexion: 'No pudimos conectarnos. Revisá tu internet y probá de nuevo.',
   generico: ERRORES_GENERICO,
