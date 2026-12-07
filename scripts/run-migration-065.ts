@@ -16,6 +16,13 @@ async function run() {
   const { sql } = await resolveDbTarget({
     action: 'migración 065 (tipos-de-mail-ay)',
   })
+  // Idempotente sin hueco: si el CHECK nuevo ya está validado, no hay nada que hacer (no se vuelve a tocar la tabla).
+  const ya = (await sql.query(`SELECT convalidated FROM pg_constraint WHERE conname = 'mails_enviados_tipo_check_ay' AND conrelid = to_regclass('mails_enviados')`)) as { convalidated: boolean }[]
+  if (ya[0]?.convalidated === true) {
+    await recordMigration(sql, '065')
+    console.log('✅ La migración 065 ya estaba aplicada: no se cambió nada.')
+    return
+  }
   const file = readFileSync(join(process.cwd(), 'scripts', '065-tipos-de-mail-ay.sql'), 'utf8')
 
   const statements = file

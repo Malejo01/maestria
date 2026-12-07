@@ -8,17 +8,25 @@
 --     examen_cerca         (AY3) alumnos que rinden en 7 o 2 días
 --     alerta_gasto         (BA1) aviso a admins; no tiene preferencia de docente
 --
--- Se borra y se vuelve a crear el CHECK por su nombre (el que le puso Postgres al
--- crear la tabla en la 054): es idempotente, y no toca ninguna fila.
+-- SIN HUECO: el CHECK nuevo se agrega con otro nombre y NOT VALID (ya rige para
+-- las filas nuevas), recién después se borra el viejo y se valida el nuevo
+-- (las filas de siempre cumplen: el nuevo lista un superconjunto). En ningún
+-- momento hay una tabla sin CHECK. IDEMPOTENTE: si el nuevo ya está validado,
+-- run-migration-065.ts no hace nada; si una corrida se cortó a la mitad, la
+-- primera sentencia limpia lo que quedó y vuelve a empezar.
 --
--- LA VÁLVULA: lib/email/tipos-server.ts mira la definición del CHECK; mientras no
--- acepte un tipo nuevo, ese tipo no se manda (la puerta lo omite como `sin_migracion`).
+-- LA VÁLVULA: lib/email/tipos-server.ts mira los CHECK de la columna `tipo`;
+-- mientras no acepten un tipo nuevo, ese tipo no se manda (la puerta lo omite como `sin_migracion`).
 --
 -- Uso:
 --   npx tsx scripts/run-migration-065.ts --env=staging
 
+ALTER TABLE mails_enviados DROP CONSTRAINT IF EXISTS mails_enviados_tipo_check_ay;
+
+ALTER TABLE mails_enviados ADD CONSTRAINT mails_enviados_tipo_check_ay CHECK (
+  tipo IN ('bienvenida_1', 'bienvenida_2', 'bienvenida_3', 'practico', 'semanal', 'resumen_lunes', 'invitado_sin_entrar', 'examen_cerca', 'alerta_gasto')
+) NOT VALID;
+
 ALTER TABLE mails_enviados DROP CONSTRAINT IF EXISTS mails_enviados_tipo_check;
 
-ALTER TABLE mails_enviados ADD CONSTRAINT mails_enviados_tipo_check CHECK (
-  tipo IN ('bienvenida_1', 'bienvenida_2', 'bienvenida_3', 'practico', 'semanal', 'resumen_lunes', 'invitado_sin_entrar', 'examen_cerca', 'alerta_gasto')
-);
+ALTER TABLE mails_enviados VALIDATE CONSTRAINT mails_enviados_tipo_check_ay;

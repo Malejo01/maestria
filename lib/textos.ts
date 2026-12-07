@@ -2537,7 +2537,6 @@ export const EMBUDO = {
       bienvenida_3: 'Bienvenida 3',
       practico: 'Tu alumno practicó',
       semanal: 'Semanal',
-      resumen_lunes: 'Resumen del lunes',
       invitado_sin_entrar: 'Alumno que no entró',
       examen_cerca: 'Examen cerca',
     },
@@ -4647,7 +4646,7 @@ export const AVISOS_SEGUIMIENTO = {
     detalleConTema: (tema: string) => `Su tema más flojo hoy: ${tema}`,
     detalleSinTema: 'Todavía no hay un tema flojo: mirá su ficha.',
     detalleSinEntrar: 'Todavía no entró: mandale el link.',
-    accion: 'Ver su ficha y mandarle práctica',
+    accion: 'Ver su ficha',
   },
 } as const
 

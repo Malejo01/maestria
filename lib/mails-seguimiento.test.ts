@@ -27,21 +27,26 @@ describe('las válvulas', () => {
 
 const inv = (id: number, creadaEl: string): InvitacionParaAvisar => ({ id, nombre: 'Lucía Pérez', grupoNombre: '3.º B', codigo: 'ABC123', creadaEl })
 
-describe('invitados que cumplieron 48 h en el día', () => {
+describe('invitados que cumplieron 48 h el día argentino anterior', () => {
+  // Corrida del 05/12 a las 10:00 en Argentina (13:00 UTC). El día anterior es el 04/12 argentino: de 03:00Z a 03:00Z.
   const ahora = new Date('2026-12-05T13:00:00Z')
-  it('entra la que cumplió en las últimas 24 h; no la de antes ni la que todavía no', () => {
-    const cumplio = inv(1, '2026-12-03T20:00:00Z') // 48 h → 2026-12-05T20:00Z: todavía no
-    const justo = inv(2, '2026-12-03T13:00:00Z') // cumple exactamente ahora
-    const ayer = inv(3, '2026-12-02T15:00:00Z') // cumplió ayer a las 15 h
-    const vieja = inv(4, '2026-12-02T12:00:00Z') // cumplió hace más de 24 h
-    expect(invitacionesQueCumplieronEnElDia([cumplio, justo, ayer, vieja], ahora).map((i) => i.id)).toEqual([2, 3])
+  it('entran las que cumplieron durante el 04/12 (hora argentina); no las del 03/12 ni las del 05/12', () => {
+    const a = inv(1, '2026-12-02T03:00:00Z') // cumple 04/12 00:00 AR: entra
+    const b = inv(2, '2026-12-03T02:59:00Z') // cumple 05/12 02:59Z = 04/12 23:59 AR: entra
+    const c = inv(3, '2026-12-03T03:00:00Z') // cumple 05/12 00:00 AR: es de la corrida de mañana
+    const d = inv(4, '2026-12-02T02:59:00Z') // cumplió el 03/12 23:59 AR: ya fue de la corrida de ayer
+    expect(invitacionesQueCumplieronEnElDia([a, b, c, d], ahora).map((i) => i.id)).toEqual([1, 2])
   })
-  it('una invitación entra en un solo día (corridas a la misma hora, 24 h aparte)', () => {
-    const i = inv(1, '2026-12-03T13:00:00Z')
-    const hoy = invitacionesQueCumplieronEnElDia([i], new Date('2026-12-05T13:00:00Z'))
-    const manana = invitacionesQueCumplieronEnElDia([i], new Date('2026-12-06T13:00:00Z'))
-    expect(hoy).toHaveLength(1)
-    expect(manana).toHaveLength(0)
+  it('no depende de la hora del cron: a las 00:05 o a las 23:55 de Argentina, el mismo grupo', () => {
+    const i = inv(1, '2026-12-02T15:00:00Z')
+    for (const hora of ['2026-12-05T03:05:00Z', '2026-12-05T13:00:00Z', '2026-12-06T02:55:00Z']) {
+      expect(invitacionesQueCumplieronEnElDia([i], new Date(hora))).toHaveLength(1)
+    }
+  })
+  it('cada invitación entra en exactamente un mail diario', () => {
+    const i = inv(1, '2026-12-02T15:00:00Z')
+    const dias = Array.from({ length: 6 }, (_, n) => new Date(Date.UTC(2026, 11, 3 + n, 13)))
+    expect(dias.filter((d) => invitacionesQueCumplieronEnElDia([i], d).length === 1)).toHaveLength(1)
   })
   it('los nombres para el mail llevan el grupo', () => {
     expect(nombresDeInvitados([inv(1, '2026-12-03T13:00:00Z')])).toEqual(['Lucía (3.º B)'])

@@ -6,7 +6,7 @@
  */
 import { avisoDeExamenQueCorresponde, cuandoRinde, examenMasCercano, momentoDelAvisoDeInvitacion, DIAS_DEL_PRIMER_AVISO, DIAS_DEL_SEGUNDO_AVISO, type AlumnoParaExamen, type InvitacionParaAvisar } from '@/lib/avisos-ay'
 import { temaCorto } from '@/lib/alumnos-docente'
-import { diasHasta } from '@/lib/preparacion'
+import { diasHasta, hoyArgentino } from '@/lib/preparacion'
 import { MAILS_SEGUIMIENTO as M } from '@/lib/textos'
 
 type Env = Record<string, string | undefined>
@@ -24,15 +24,19 @@ export function mailDeSeguimientoPrendido(env: Env, tipo: TipoDeSeguimiento): bo
 
 const MS_DIA = 24 * 60 * 60 * 1000
 
+/** Las 00:00 de hoy en Argentina, en ms. */
+export const inicioDelDiaArgentino = (ahora: Date): number => new Date(`${hoyArgentino(ahora)}T00:00:00-03:00`).getTime()
+
 /**
- * Las invitaciones que cumplieron 48 h en las últimas 24 (cada una entra en un
- * solo mail diario, el de la corrida que sigue a las 48 h).
+ * Las invitaciones que cumplieron 48 h DURANTE EL DÍA ARGENTINO ANTERIOR (de las 00:00 de ayer a las
+ * 00:00 de hoy). La ventana está anclada al calendario y no a la hora del cron: aunque el cron corra
+ * más tarde o más temprano, cada invitación entra en exactamente un mail (el de la mañana siguiente).
  */
 export function invitacionesQueCumplieronEnElDia(invitaciones: readonly InvitacionParaAvisar[], ahora: Date): InvitacionParaAvisar[] {
-  const t = ahora.getTime()
+  const hoy = inicioDelDiaArgentino(ahora)
   return invitaciones.filter((i) => {
     const cuando = momentoDelAvisoDeInvitacion(i.creadaEl)
-    return Number.isFinite(cuando) && cuando <= t && cuando > t - MS_DIA
+    return Number.isFinite(cuando) && cuando >= hoy - MS_DIA && cuando < hoy
   })
 }
 

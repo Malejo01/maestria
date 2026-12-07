@@ -1,12 +1,14 @@
 import { esDocenteDePrueba } from '@/lib/aviso-semanal'
+import { TIPOS_DE_MAIL, type TipoDeMail } from '@/lib/email/tipos'
 
 /**
  * AI5 · Medición de los mails del embudo (puro). Por tipo: cuántos se mandaron,
  * omitieron o fallaron, cuántos se abrieron y cuántos docentes hicieron lo que
  * el mail pedía dentro de las 48 h. Sólo conteos: nada de datos personales.
  */
-export const TIPOS_DE_MAIL = ['bienvenida_1', 'bienvenida_2', 'bienvenida_3', 'practico', 'semanal', 'resumen_lunes', 'invitado_sin_entrar', 'examen_cerca'] as const
-export type TipoDeMail = (typeof TIPOS_DE_MAIL)[number]
+// Una sola lista de tipos: la de la puerta (lib/email/tipos.ts). Un tipo nuevo ahí pide su rótulo en textos.ts.
+export { TIPOS_DE_MAIL }
+export type { TipoDeMail }
 
 export const VENTANA_DE_ACCION_HORAS = 48
 
@@ -67,7 +69,7 @@ export interface ResumenDeMails {
 export function accionDelTipo(tipo: TipoDeMail): keyof AccionesDelDocente {
   if (tipo === 'bienvenida_1' || tipo === 'bienvenida_2') return 'materias'
   // AY: el resumen del lunes y el examen cerca piden mandar práctica (una tarea); los invitados, que sus alumnos practiquen.
-  if (tipo === 'semanal' || tipo === 'resumen_lunes' || tipo === 'examen_cerca') return 'tareas'
+  if (tipo === 'semanal' || tipo === 'examen_cerca') return 'tareas'
   return 'intentos'
 }
 

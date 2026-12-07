@@ -246,7 +246,16 @@ export async function invitacionesSinUsarDelDocente(teacherId: string): Promise<
  * la usan la campanita y el mail de examen cercano. Cada fuente que falta (columna o tabla
  * inexistente) se da por vacía.
  */
-export async function leerExamenesCercanos(teacherId: string, ahora: Date, dias = 7): Promise<AlumnoParaExamen[]> {
+/** AY3 · Hasta a cuántos alumnos se les busca el tema más flojo (los de examen más cercano): cuida la lectura de intentos. */
+export const TOPE_DE_TEMAS_DE_EXAMEN = 10
+
+export async function leerExamenesCercanos(
+  teacherId: string,
+  ahora: Date,
+  dias = 7,
+  /** Las invitaciones sin usar, si quien llama ya las leyó (no se vuelven a leer). */
+  yaLeidas?: InvitacionCruda[],
+): Promise<AlumnoParaExamen[]> {
   const hoy = hoyArgentino(ahora)
   const hasta = new Date(new Date(`${hoy}T12:00:00Z`).getTime() + dias * 86_400_000).toISOString().slice(0, 10)
   const sinFuente = (error: unknown) => faltaLaColumna(error) || faltaLa027(error)
@@ -285,7 +294,7 @@ export async function leerExamenesCercanos(teacherId: string, ahora: Date, dias 
           SELECT f.user_id, f.invitation_id, f.fecha_examen::text AS fecha,
                  COALESCE(
                    (SELECT m.display_name FROM classroom_members m JOIN classrooms c ON c.id = m.classroom_id
-                    WHERE m.user_id = f.user_id AND c.teacher_id = f.teacher_id AND m.status = 'active' ORDER BY m.joined_at DESC LIMIT 1),
+                    WHERE m.user_id = f.user_id AND c.teacher_id = f.teacher_id AND c.status = 'open' AND m.status = 'active' ORDER BY m.joined_at DESC LIMIT 1),
                    (SELECT i.nombre FROM classroom_invitations i WHERE i.id = f.invitation_id)
                  ) AS nombre
           FROM fichas_alumno f
@@ -309,14 +318,17 @@ export async function leerExamenesCercanos(teacherId: string, ahora: Date, dias 
 
   // Las invitaciones ya usadas (entró un alumno con ese nombre) no cuentan como «sin entrar».
   const hayInvitaciones = [...porClave.values()].some((a) => !a.userId)
-  const sinUsar = hayInvitaciones ? new Set((await invitacionesSinUsarDelDocente(teacherId)).map((i) => i.id)) : new Set<number>()
+  const sinUsar = hayInvitaciones ? new Set((yaLeidas ?? (await invitacionesSinUsarDelDocente(teacherId))).map((i) => i.id)) : new Set<number>()
   const alumnos = [...porClave.values()].filter((a) => a.userId || (a.invitacionId !== null && sinUsar.has(a.invitacionId)))
 
-  // El tema más flojo, sólo de los que entraron (y sólo de ellos se leen los intentos).
+  // El tema más flojo, sólo de los que entraron y, de ellos, de los 10 con el examen más cercano.
+  const proximo = (a: { fechas: Set<string> }) => [...a.fechas].sort()[0] ?? ''
   const temas = new Map<string, string | null>()
   await Promise.all(
     alumnos
       .filter((a) => a.userId)
+      .sort((a, b) => proximo(a).localeCompare(proximo(b)))
+      .slice(0, TOPE_DE_TEMAS_DE_EXAMEN)
       .map(async (a) => {
         const deAlumno = (await leerTemas(teacherId, a.userId)).get(a.userId as string) ?? []
         temas.set(a.userId as string, temaMasFlojoDe(deAlumno)?.tema ?? null)

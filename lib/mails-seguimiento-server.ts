@@ -6,6 +6,7 @@ import { armarMail } from '@/lib/email/plantillas'
 import { tieneLa054 } from '@/lib/email/preferencias-server'
 import {
   alumnosEnUnHitoDeExamen,
+  inicioDelDiaArgentino,
   invitacionesQueCumplieronEnElDia,
   lineasDeExamen,
   mailDeSeguimientoPrendido,
@@ -42,15 +43,16 @@ function sumar(r: ResumenDeTipo, resultado: ResultadoDeEnvio): void {
 
 const ids = (filas: Fila[]) => [...new Set(filas.map((f) => String(f.teacher_id)))]
 
-/** Docentes con una invitación creada hace entre 48 y 72 h (con margen): los que pueden tener algo que avisar hoy. */
+/** Docentes con una invitación que cumplió 48 h durante el día argentino anterior (creada entre 72 y 48 h antes de las 00:00 de hoy). */
 async function docentesConInvitadosQueCumplen(ahora: Date): Promise<string[]> {
-  const desde = new Date(ahora.getTime() - 73 * 3_600_000).toISOString()
-  const hasta = new Date(ahora.getTime() - 47 * 3_600_000).toISOString()
+  const hoy = inicioDelDiaArgentino(ahora)
+  const desde = new Date(hoy - 72 * 3_600_000).toISOString()
+  const hasta = new Date(hoy - 48 * 3_600_000).toISOString()
   return ids(
     (await sql`
       SELECT DISTINCT c.teacher_id FROM classroom_invitations i
       JOIN classrooms c ON c.id = i.classroom_id
-      WHERE c.status = 'open' AND i.created_at >= ${desde} AND i.created_at <= ${hasta}
+      WHERE c.status = 'open' AND i.created_at >= ${desde} AND i.created_at < ${hasta}
     `) as Fila[],
   )
 }

@@ -31,13 +31,16 @@ export async function elCheckAceptaElTipo(tipo: string, ahora: number = Date.now
     const filas = (await sql`
       SELECT pg_get_constraintdef(c.oid) AS definicion
       FROM pg_constraint c
-      WHERE c.conrelid = to_regclass('mails_enviados') AND c.contype = 'c'
+      WHERE c.conrelid = to_regclass('mails_enviados') AND c.contype = 'c' AND pg_get_constraintdef(c.oid) LIKE '%tipo%'
     `) as { definicion: string }[]
-    aceptados = new Set(filas.flatMap((f) => tiposDeLaDefinicion(String(f.definicion))))
+    // Un tipo vale si TODOS los CHECK que nombran tipos lo aceptan (durante la 065 conviven el viejo y el nuevo).
+    const listas = filas.map((f) => tiposDeLaDefinicion(String(f.definicion))).filter((l) => l.length > 0)
+    aceptados = new Set(listas.length === 0 ? [] : listas[0].filter((t) => listas.every((l) => l.includes(t))))
     // Con la 065 aplicada (nombra todos los tipos nuevos), se recuerda para siempre; si no, unos minutos.
     hastaCuando = TIPOS_QUE_PIDEN_LA_065.every((t) => aceptados!.has(t)) ? Number.POSITIVE_INFINITY : ahora + RECORDAR_EL_NO_MS
     return aceptados.has(tipo)
-  } catch {
+  } catch (error) {
+    console.warn('[mails] no se pudo leer el CHECK de mails_enviados.tipo:', error instanceof Error ? error.message : 'error')
     aceptados = new Set()
     hastaCuando = ahora + RECORDAR_EL_FALLO_MS
     return false

@@ -76,7 +76,7 @@ export function AvisoItem({
         onClick={onNavegar}
         // Sin fondo para el no leído: lo marca el punto. Un fondo azul tenue se
         // comía el círculo de los avisos de información, que es del mismo tinte.
-        className={cn('flex items-start gap-3 px-4 pt-3 hover:bg-superficie-suave focus-visible:bg-superficie-suave', aviso.accion ? 'pb-1' : 'pb-3')}
+        className={cn('flex items-start gap-3 px-4 pt-3', aviso.accion ? 'pb-1' : 'pb-3')}
       >
         <span className={cn('mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full', TINTE[aviso.rol])} aria-hidden="true">
           <Icono className="size-[18px]" strokeWidth={TRAZO_ICONO} />
