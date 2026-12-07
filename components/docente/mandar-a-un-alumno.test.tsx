@@ -63,11 +63,13 @@ describe('MandarAUnAlumno (AS2)', () => {
   })
 
   it('AS8b · una tarea que el alumno ya hizo lleva «Ya la hizo»; las otras no', async () => {
-    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" titulosHechos={['  tarea de FÍSICA ']} />)
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" tareasHechas={[1, 2]} />)
     fireEvent.click(await screen.findByRole('button', { name: T.ficha.boton }))
     await screen.findByText('Tarea de Física')
     const dialogo = within(screen.getByRole('dialog'))
+    // El id 2 es una tarea de otra materia: no aparece en la lista de este grupo, así que no se marca.
     expect(dialogo.getAllByText(T.ficha.yaLaHizo)).toHaveLength(1)
+    expect(dialogo.queryByText('Tarea de Química')).toBeNull()
   })
 
   it('AS8b · en un grupo sin tareas guardadas, el diálogo sí ofrece armar con la materia de ese grupo', async () => {

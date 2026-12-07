@@ -23,6 +23,7 @@ export function PasoTemario({
   propios,
   panel,
   hayUnidades = false,
+  salida = null,
 }: {
   vista?: VistaTemario
   modoSubirPrograma: boolean
@@ -35,6 +36,8 @@ export function PasoTemario({
   panel: ReactNode
   /** En la pregunta y los caminos nuevos, el panel sólo aparece cuando ya hay algo armado. */
   hayUnidades?: boolean
+  /** AS8b · La salida («← Volver a la pregunta») arriba del armado, si se llegó desde «escribir a mano». */
+  salida?: ReactNode
 }) {
   if (vista === 'pregunta') {
     return (
@@ -70,6 +73,7 @@ export function PasoTemario({
 
   return (
     <div className="flex flex-col gap-4">
+      {salida}
       {area}
       {modoSubirPrograma ? (
         <>

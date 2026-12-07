@@ -117,17 +117,3 @@ export function listaEnFrase(nombres: readonly string[]): string {
   if (nombres.length <= 1) return nombres.join('')
   return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`
 }
-
-/**
- * AS8b · Cuáles de las tareas mandables el alumno ya hizo, según los títulos de
- * las tareas de su ficha. La ficha sólo trae el título (no el id de la tarea
- * guardada), así que se compara sin mayúsculas ni espacios de más.
- */
-export function idsDeTareasHechas<T extends { id: number; title: string }>(
-  tareas: readonly T[],
-  titulosHechos: readonly (string | null | undefined)[],
-): Set<number> {
-  const clave = (texto: string) => texto.trim().replace(/\s+/g, ' ').toLowerCase()
-  const hechos = new Set(titulosHechos.filter((t): t is string => Boolean(t?.trim())).map(clave))
-  return new Set(tareas.filter((t) => hechos.has(clave(t.title))).map((t) => t.id))
-}

@@ -956,7 +956,7 @@ export const WIZARD_TEMARIO = {
     si: 'Sí, subirlo (PDF, Word o foto)',
     no: 'No, elegir del plan oficial',
     noSinPlan: 'No hay plan oficial cargado para tu nivel y año: armá tu temario con temas propios.',
-    volver: 'Volver a la pregunta',
+    volver: '← Volver a la pregunta',
     cambiarAArchivo: '← Cambiar: subir un archivo',
     cambiarAPlan: '← Cambiar: elegir del plan oficial',
     /** AS8b · Sin plan oficial para el nivel y el año, la segunda opción es escribir. */

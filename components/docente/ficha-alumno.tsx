@@ -188,7 +188,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
             <MandarAUnAlumno
               destino={{ userId: ficha.userId }}
               nombre={ficha.nombre}
-              titulosHechos={ficha.intentos.filter((i) => i.deTarea && !i.diagnostico).map((i) => i.tarea)}
+              tareasHechas={ficha.intentos.filter((i) => i.deTarea && !i.diagnostico && i.tareaId !== null).map((i) => i.tareaId as number)}
               armarHref={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}
             />
             {paraContar && (

@@ -122,4 +122,15 @@ describe('ProgramFileImport — leer y listo (AS8b · I7)', () => {
     expect(screen.queryByText('Leyendo el archivo…')).toBeNull()
     expect(screen.queryByText(/Encontramos/)).toBeNull()
   })
+
+  it('al elegir otro archivo después de leer, el resumen se limpia y el botón vuelve a «Leer el archivo»', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(progreso(listo)))
+    montar()
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await screen.findByRole('button', { name: 'Leer de nuevo' })
+    elegir(archivoDe('otro.pdf', 'application/pdf', 1000))
+    expect(screen.getByRole('button', { name: 'Leer el archivo' })).toBeTruthy()
+    expect(screen.queryByText(/^Listo:/)).toBeNull()
+  })
 })

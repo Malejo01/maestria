@@ -720,7 +720,11 @@ export function TeacherSubjectWizard({
     setRespuestaArchivo('manual')
     if (units.length === 0) addEmptyUnit()
   }
-  const volverALaPregunta = () => setRespuestaArchivo('pregunta')
+  const volverALaPregunta = () => {
+    // Desde «escribir a mano»: la unidad en blanco que se abrió no se queda sola.
+    setUnits((prev) => (prev.every((u) => !u.name.trim() && u.topics.length === 0) ? [] : prev))
+    setRespuestaArchivo('pregunta')
+  }
 
   // El mismo lector de archivos sirve en el modo «subir el programa» y en «temas personalizados».
   const importador = (
@@ -813,6 +817,13 @@ export function TeacherSubjectWizard({
             <PasoTemario
               vista={vistaTemario}
               hayUnidades={units.length > 0}
+              salida={
+                respuestaArchivo === 'manual' && !isEditing && !modoSubirPrograma ? (
+                  <div>
+                    <CambiarDeCamino texto={P.volver} onClick={volverALaPregunta} />
+                  </div>
+                ) : null
+              }
               modoSubirPrograma={modoSubirPrograma}
               pregunta={<PreguntaArchivo hayPlanOficial={hayPlanOficial} onSi={responderSi} onNo={responderNo} onEscribir={escribirAMano} />}
               archivo={

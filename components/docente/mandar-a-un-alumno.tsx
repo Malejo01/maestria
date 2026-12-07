@@ -9,7 +9,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { Insignia } from '@/components/sistema/insignia'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
-import { idsDeTareasHechas, tareasMandables } from '@/lib/elegir-alumnos'
+import { tareasMandables } from '@/lib/elegir-alumnos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
 
@@ -47,13 +47,13 @@ export function MandarAUnAlumno({
   destino,
   nombre,
   armarHref,
-  titulosHechos = [],
+  tareasHechas = [],
 }: {
   destino: DestinoDeLaTarea
   nombre: string
   armarHref?: string
-  /** AS8b · Los títulos de las tareas que el alumno ya hizo (los sabe la ficha): se marcan «Ya la hizo». */
-  titulosHechos?: readonly (string | null | undefined)[]
+  /** AS8b · Los ids de las tareas guardadas que el alumno ya hizo (los sabe la ficha): se marcan «Ya la hizo». */
+  tareasHechas?: readonly number[]
 }) {
   const contenido = useRef<HTMLDivElement>(null)
   const [abierto, setAbierto] = useState(false)
@@ -121,7 +121,7 @@ export function MandarAUnAlumno({
 
   const grupo = useMemo(() => grupos.find((g) => g.classroomId === grupoId) ?? null, [grupos, grupoId])
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
-  const hechas = useMemo(() => idsDeTareasHechas(mandables, titulosHechos), [mandables, titulosHechos])
+  const hechas = useMemo(() => new Set(tareasHechas.map(Number)), [tareasHechas])
 
   const hrefDeArmar = grupo ? `/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}` : armarHref
   const hayTareas = grupos.some((g) => tareasMandables(tareas, g.materiaId).length > 0)

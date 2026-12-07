@@ -469,6 +469,8 @@ export interface IntentoDeAlumno {
   id: number
   /** El título de la tarea, o null si fue práctica libre dentro del grupo. */
   tarea: string | null
+  /** AS8b · La tarea guardada (`teacher_quizzes.id`) de la que salió; null en la práctica libre. */
+  tareaId: number | null
   materia: string
   temas: string[]
   correctas: number
@@ -526,7 +528,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     sql`
       SELECT att.id, att.subject, att.topics, att.correct_answers, att.total_questions,
              COALESCE(att.ungraded_answers, 0) AS sin_calificar, att.completed_at,
-             q.title AS tarea, att.assignment_id,
+             q.title AS tarea, a.teacher_quiz_id AS tarea_id, att.assignment_id,
              (att.assignment_id IS NOT NULL) AS de_tarea,
              (COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico
       FROM quiz_attempts att
@@ -584,6 +586,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     return {
       id: Number(fila.id),
       tarea: fila.tarea ? String(fila.tarea) : null,
+      tareaId: fila.tarea_id === null || fila.tarea_id === undefined ? null : Number(fila.tarea_id),
       materia: String(fila.subject),
       temas: Array.isArray(fila.topics) ? fila.topics.map(String) : [],
       correctas: Number(fila.correct_answers),
