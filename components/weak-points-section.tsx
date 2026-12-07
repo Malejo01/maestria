@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { contar } from '@/lib/textos'
+import { contar, MI_PROGRESO } from '@/lib/textos'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -118,7 +118,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
           <div className="w-8 h-8 rounded-xl bg-flojo flex items-center justify-center text-texto-sobre-accion">
             <Zap className="w-4 h-4 fill-texto-sobre-accion" />
           </div>
-          <h3 className="font-bold text-foreground text-lg">Temas a Reforzar</h3>
+          <h3 className="font-bold text-foreground text-lg">{MI_PROGRESO.pestanas.reforzar(0)}</h3>
         </div>
         {variant === 'preview' && (
           <Link href="/history?tab=reforzar" className="flex items-center gap-1 text-xs font-bold text-flojo dark:text-flojo hover:translate-x-0.5 transition-transform shrink-0">
