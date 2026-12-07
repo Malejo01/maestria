@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
-import { avisarConsentimientoAlServidor, guardarConsentimientoEnNavegador } from '@/lib/consentimiento-cookies'
+import { guardarConsentimientoEnNavegador } from '@/lib/consentimiento-cookies'
 import { useConsentimiento } from '@/lib/consentimiento-hook'
 import { COOKIES as T } from '@/lib/textos'
 
@@ -18,7 +18,6 @@ export function AvisoDeCookies() {
 
   const elegir = (valor: 'si' | 'no') => {
     guardarConsentimientoEnNavegador(valor)
-    void avisarConsentimientoAlServidor(valor === 'si')
   }
 
   return (

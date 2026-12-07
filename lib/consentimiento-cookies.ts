@@ -7,7 +7,10 @@
  * las de abajo tocan el navegador y se protegen si no hay `document`.
  */
 
-export const COOKIE_CONSENTIMIENTO = 'maestria_cookies'
+import { COOKIE_DE_CONSENTIMIENTO } from '@/lib/hitos'
+
+/** Una sola constante: la define `lib/hitos.ts` (la lee el servidor al registrarse). */
+export const COOKIE_CONSENTIMIENTO = COOKIE_DE_CONSENTIMIENTO
 export const DIAS_DE_CONSENTIMIENTO = 180
 /** Evento de `window` con el que el aviso le avisa al píxel que la elección cambió. */
 export const EVENTO_CONSENTIMIENTO = 'maestria:cookies'
