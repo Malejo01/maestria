@@ -7,6 +7,7 @@ import { sql } from '@/lib/db'
 import type { UserRole } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
 import { correspondeLaBienvenida1 } from '@/lib/mails-bienvenida'
+import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { enviarBienvenida1, rolYAltaDe } from '@/lib/mails-bienvenida-server'
 
 export async function GET() {
@@ -125,6 +126,17 @@ export async function PATCH(req: Request) {
     // es nueva, sin rol) y el alta es reciente: ni un PATCH repetido ni un docente
     // viejo lo reciben. Después de responder y sin esperar: ni demora ni rompe esta
     // respuesta (enviarBienvenida1 no lanza; la puerta no repite: clave 'unico').
+    // AW3b: el docente nuevo (el rol pasa a DOCENTE ahora): `CompleteRegistration` a Meta, una vez
+    // (event_id registro-<id>), solo si el hito «registro» ya quedó anotado. Sin variables, no hace nada.
+    if (role === 'DOCENTE' && antes && antes.rol !== 'DOCENTE') {
+      const enviar = () => enviarEventoDeHito({ userId, evento: 'CompleteRegistration', hito: 'registro', exigirFila: true })
+      try {
+        after(enviar)
+      } catch {
+        void enviar()
+      }
+    }
+
     if (role === 'DOCENTE' && antes && correspondeLaBienvenida1({ rolPrevio: antes.rol, altaEl: antes.altaEl, ahora: new Date() })) {
       try {
         after(() => enviarBienvenida1(userId))
