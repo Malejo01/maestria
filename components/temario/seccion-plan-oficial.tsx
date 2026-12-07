@@ -5,6 +5,7 @@ import { Campo } from '@/components/sistema/campo'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Opcion } from '@/components/sistema/opcion'
+import { useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { WIZARD_TEMARIO } from '@/lib/textos'
@@ -58,6 +59,11 @@ export function SeccionPlanOficial({
   /** La materia que se eligió en el paso 2, si el temario sigue vacío: se le dice qué tocar. */
   elegiste?: string | null
 }) {
+  // AS4: la materia que se eligió en el paso anterior no se vuelve a ofrecer; la lista sólo
+  // aparece si todavía no hay materia elegida, o si se la tocó acá para cambiarla.
+  const [eligioAca, setEligioAca] = useState(false)
+  const verMaterias = curriculumSubjects.length > 0 && (!browseMateria || eligioAca)
+
   return (
     <div className="flex flex-col gap-3">
       {elegiste && abierta && <p className="cuerpo-s text-texto">{T.elegiste(elegiste)}</p>}
@@ -67,14 +73,17 @@ export function SeccionPlanOficial({
         abierta={abierta}
         onAlternar={onAlternar}
       >
-        {curriculumSubjects.length > 0 && (
+        {verMaterias && (
           <div className="flex flex-wrap gap-2">
             {curriculumSubjects.map((materia) => (
               <Opcion
                 key={materia}
                 activa={browseMateria === materia}
                 title={materia}
-                onClick={() => onElegirMateria(materia)}
+                onClick={() => {
+                  setEligioAca(true)
+                  onElegirMateria(materia)
+                }}
               >
                 <span className="min-w-0 truncate">{materia}</span>
               </Opcion>

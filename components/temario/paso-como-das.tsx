@@ -93,6 +93,22 @@ export function PasoComoDas({
         onChange={(event) => onPedagogy({ methodology: event.target.value })}
       />
 
+      <div role="group" aria-label={T.ejemplosTitulo} className="-mt-2 flex flex-col gap-2">
+        <p className="nota text-texto-suave">{T.ejemplosTitulo}</p>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {T.ejemplos.map((ejemplo) => (
+            <Opcion
+              key={ejemplo}
+              activa={pedagogy.methodology === ejemplo}
+              onClick={() => onPedagogy({ methodology: ejemplo })}
+              className="w-full justify-start text-left sm:w-auto"
+            >
+              {ejemplo}
+            </Opcion>
+          ))}
+        </div>
+      </div>
+
       <Superficie className="gap-1 bg-superficie-base">
         <p className="cuerpo flex items-center gap-2 text-texto">
           <Sparkles aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />

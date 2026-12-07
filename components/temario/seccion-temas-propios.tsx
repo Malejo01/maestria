@@ -22,6 +22,7 @@ export function SeccionTemasPropios({
   mostrandoImportador,
   onAlternarImportador,
   importador,
+  sinArchivo = false,
 }: {
   modoSubirPrograma: boolean
   abierta: boolean
@@ -30,6 +31,8 @@ export function SeccionTemasPropios({
   mostrandoImportador: boolean
   onAlternarImportador: () => void
   importador: ReactNode
+  /** AS4: el lector de archivos ya está en pantalla arriba, no se ofrece un segundo. */
+  sinArchivo?: boolean
 }) {
   if (modoSubirPrograma) {
     // AE3: una materia vacía sólo necesita el archivo: sin encabezado, sin ocultar, siempre abierto.
@@ -50,6 +53,7 @@ export function SeccionTemasPropios({
         </Boton>
       </div>
 
+      {!sinArchivo && (
       <div className="flex flex-col gap-3 border-t border-borde pt-3">
         <div>
           <Boton variante="secundario" aria-expanded={mostrandoImportador} onClick={onAlternarImportador}>
@@ -64,6 +68,7 @@ export function SeccionTemasPropios({
           </div>
         )}
       </div>
+      )}
     </SeccionPlegable>
   )
 }

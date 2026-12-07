@@ -947,6 +947,17 @@ export const WIZARD_TEMARIO = {
       `Materias del plan oficial para ${nivel} · ${grado}. Elegí una para partir de su temario.`,
     icono: 'Ícono',
   },
+  /** AS4 · Lo primero del temario al crear una materia: ¿hay un archivo? */
+  pregunta: {
+    titulo: '¿Tenés tu programa en un archivo?',
+    detalle: 'Si lo tenés, MaestrIA lo lee y arma las unidades. Si no, partís del plan oficial.',
+    si: 'Sí, subirlo (PDF, Word o foto)',
+    no: 'No, elegir del plan oficial',
+    noSinPlan: 'No hay plan oficial cargado para tu nivel y año: armá tu temario con temas propios.',
+    volver: 'Volver a la pregunta',
+    cambiarAArchivo: 'Mejor subir un archivo',
+    cambiarAPlan: 'Mejor elegir del plan oficial',
+  },
   plan: {
     titulo: 'Elegir del plan oficial de la provincia',
     buscar: 'Buscar tema…',
@@ -992,9 +1003,15 @@ export const WIZARD_TEMARIO = {
     complejidades: ['Básica', 'Intermedia', 'Avanzada'],
     enfoque: 'Enfoque',
     enfoques: { teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
-    metodologia: 'Tu metodología de enseñanza',
+    metodologia: 'Tu metodología de enseñanza (opcional)',
+    ejemplosTitulo: 'Tocá un ejemplo para completarlo',
+    ejemplos: [
+      'Explico con ejemplos y después practicamos.',
+      'Trabajo por problemas y los resolvemos juntos.',
+      'Clases cortas y mucha práctica con corrección.',
+    ],
     metodologiaAyuda:
-      'Contanos cómo te gusta enseñar esta materia. Lo tenemos en cuenta al generar los cuestionarios, así se parecen a tus clases y no a un examen genérico.',
+      'Si nos contás cómo te gusta enseñar esta materia, los cuestionarios se parecen a tus clases. Podés dejarlo vacío y completarlo después.',
     ejemploMetodologia:
       'Ej: Arranco con un problema de la vida real, resolvemos juntos un ejemplo en el pizarrón y recién después practican solos con dificultad creciente.',
     resumen: 'Resumen',
@@ -1009,7 +1026,6 @@ export const WIZARD_TEMARIO = {
     unidadSinTemas: 'Hay unidades sin temas.',
     carrera: 'Indicá la carrera.',
     complejidad: 'Elegí la complejidad.',
-    metodologia: 'Contanos tu metodología de enseñanza: es lo que hace que los cuestionarios se parezcan a tus clases.',
   },
   avisos: {
     sinTemasNuevosTitulo: 'Sin temas nuevos',
