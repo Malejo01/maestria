@@ -4889,7 +4889,6 @@ export const PRIMERA_VEZ = {
   empezar: 'Empezar',
   saltear: 'Saltear',
 } as const
-} as const
 
 /** BA1 y BA2 · El gasto de IA: la alerta diaria por mail al admin y los cuadros de /admin. */
 export const GASTO_IA = {
@@ -4928,7 +4927,6 @@ export const IA_NO_DISPONIBLE = {
   conBanco: 'Mientras tanto, podés armar la tarea con tu banco.',
   alumno: 'La ayuda no está disponible en este momento.',
   tarjeta: { titulo: 'La IA no responde ahora', cuerpo: 'Probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.', banco: 'Ir a mi banco' },
-} as const
 } as const
 
 /**
