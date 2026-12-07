@@ -93,6 +93,12 @@ describe('sistema de diseño — lo ya rediseñado', () => {
     expect(infractores(/bg-gradient|bg-linear|linear-gradient|radial-gradient/)).toEqual([])
   })
 
+  it('contraste AA: un chip con fondo tenue de un color no escribe en ese mismo color (en claro da menos de 4,5:1)', () => {
+    // `bg-primary/10 text-primary` en modo claro da 4,2:1. El texto va en `text-texto`; el color queda en el borde o el ícono.
+    expect(infractores(/bg-(?:primary|accion)\/(?:5|10|15|20)\b[^'"`\n]*\btext-(?:primary|accion)\b/)).toEqual([])
+    expect(infractores(/\btext-(?:primary|accion)\b[^'"`\n]*\bbg-(?:primary|accion)\/(?:5|10|15|20)\b/)).toEqual([])
+  })
+
   it('nunca rojo: lo flojo es naranja y sale del token', () => {
     expect(infractores(/\b(text|bg|border)-(red|rose|pink)-\d/)).toEqual([])
   })

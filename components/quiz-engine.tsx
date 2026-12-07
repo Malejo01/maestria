@@ -823,7 +823,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
       {/* Teacher Preview Banner */}
       {isPreviewMode && (
-        <div className="bg-flojo/15 border-b border-flojo/30 text-flojo dark:text-flojo px-4 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold z-30">
+        <div className="bg-flojo/15 border-b border-flojo/30 text-texto px-4 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold z-30">
           <div className="flex items-center gap-2 min-w-0">
             <Eye className="w-4 h-4 text-flojo dark:text-flojo shrink-0" />
             <span className="truncate">Modo Vista Previa (Docente) — Estás simulando la experiencia del alumno.</span>
@@ -1099,7 +1099,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                         variant="outline"
                         onClick={handleExplainError}
                         disabled={isLoadingExplanation}
-                        className="w-full sm:flex-1 h-12 rounded-xl border-2 border-primary/40 bg-background text-primary font-bold text-xs gap-1.5 hover:bg-primary/10 whitespace-normal leading-tight px-3"
+                        className="w-full sm:flex-1 h-12 rounded-xl border-2 border-primary/40 bg-background text-texto font-bold text-xs gap-1.5 hover:bg-primary/10 whitespace-normal leading-tight px-3"
                       >
                         <Sparkles className="w-4 h-4 text-primary shrink-0" />
                         <span>Explicar mi error con la IA</span>
@@ -1204,7 +1204,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   variant="outline"
                   onClick={handleExplainError}
                   disabled={isLoadingExplanation}
-                  className="min-w-0 flex-1 h-14 rounded-2xl border-2 border-primary/30 font-bold text-primary text-xs sm:text-sm gap-1.5 hover:bg-primary/10 transition-all"
+                  className="min-w-0 flex-1 h-14 rounded-2xl border-2 border-primary/30 font-bold text-texto text-xs sm:text-sm gap-1.5 hover:bg-primary/10 transition-all"
                 >
                   {isLoadingExplanation ? (
                     <>

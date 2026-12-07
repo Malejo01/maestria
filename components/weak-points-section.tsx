@@ -192,7 +192,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                   </div>
                   <span>Temas a reforzar — {subjectId}</span>
                   {firstGrado && (
-                    <span className="px-2.5 py-0.5 rounded-lg bg-flojo/15 text-flojo text-xs font-extrabold ml-1">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-flojo/15 text-texto text-xs font-extrabold ml-1">
                       {firstGrado}
                     </span>
                   )}

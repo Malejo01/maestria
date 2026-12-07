@@ -68,7 +68,7 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
         data-tipo-de-pregunta={type}
         className={cn(
           'flex items-start gap-2 rounded-xl border p-3 text-left transition-all disabled:opacity-50 disabled:pointer-events-none',
-          isSelected ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-muted-foreground hover:border-primary/50',
+          isSelected ? 'border-primary bg-primary/10 text-texto' : 'border-border bg-card text-muted-foreground hover:border-primary/50',
         )}
       >
         <Icon className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />

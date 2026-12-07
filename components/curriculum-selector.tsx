@@ -845,7 +845,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                   className={cn(
                     'w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl border-2 border-dashed transition-all',
                     uploadedFile && !uploadError
-                      ? 'border-primary bg-primary/5 text-primary'
+                      ? 'border-primary bg-primary/5 text-texto'
                       : 'border-border hover:border-primary/50 text-muted-foreground hover:text-foreground'
                   )}
                 >
@@ -906,7 +906,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                       className={cn(
                         'p-3 rounded-xl border text-sm font-semibold transition-all',
                         mode === m
-                          ? 'border-primary bg-primary/10 text-primary'
+                          ? 'border-primary bg-primary/10 text-texto'
                           : 'border-border bg-card text-muted-foreground hover:border-primary/50'
                       )}
                     >
@@ -929,7 +929,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                       className={cn(
                         'w-12 h-10 rounded-xl border text-sm font-bold transition-all',
                         questionCount === n
-                          ? 'border-primary bg-primary/10 text-primary'
+                          ? 'border-primary bg-primary/10 text-texto'
                           : 'border-border bg-card text-muted-foreground hover:border-primary/50'
                       )}
                     >
@@ -950,7 +950,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                       className={cn(
                         'p-3 rounded-xl border text-sm font-semibold transition-all',
                         difficulty === d
-                          ? 'border-primary bg-primary/10 text-primary'
+                          ? 'border-primary bg-primary/10 text-texto'
                           : 'border-border bg-card text-muted-foreground hover:border-primary/50'
                       )}
                     >

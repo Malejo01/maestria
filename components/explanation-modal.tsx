@@ -234,7 +234,7 @@ export function ExplanationModal({
       <DialogContent className="max-h-[88dvh] overflow-y-auto rounded-3xl p-5 sm:p-6 border-2 border-primary/20">
         <DialogHeader className="space-y-1 text-left">
           <DialogTitle className="flex items-center gap-2.5 text-xl font-bold text-foreground">
-            <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-accion-tenue flex items-center justify-center text-primary shrink-0">
               {revanchaState === 'active' || revanchaState === 'success' ? (
                 <Zap className="w-5 h-5 text-flojo fill-flojo" />
               ) : (
@@ -280,8 +280,8 @@ export function ExplanationModal({
 
               {/* Correct Answer */}
               <div className="p-3.5 bg-logrado/10 rounded-2xl border border-logrado/25 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-logrado dark:text-logrado uppercase tracking-wider">
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-texto uppercase tracking-wider">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-logrado" />
                   <span>Respuesta correcta</span>
                 </div>
                 <div className="text-sm font-medium text-foreground pt-0.5">
@@ -293,7 +293,7 @@ export function ExplanationModal({
             {/* Step by Step Explanation */}
             {isLoadingExplanation ? (
               <div className="p-6 rounded-2xl bg-card border-2 border-primary/20 flex flex-col items-center justify-center text-center space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
+                <div className="w-12 h-12 rounded-2xl bg-accion-tenue flex items-center justify-center text-primary">
                   <Cargando className="w-6 h-6" />
                 </div>
                 <div className="space-y-1">
