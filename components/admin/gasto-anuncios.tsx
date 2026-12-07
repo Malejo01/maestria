@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
+import { parsearMonto } from '@/lib/embudo-hitos'
 import { pedirJson } from '@/lib/pedir-json'
 import { CANALES, NOMBRE_DEL_CANAL } from '@/lib/origen'
 import { EMBUDO_HITOS } from '@/lib/textos'
@@ -24,11 +25,22 @@ export function CargarGasto({ hoy }: { hoy: string }) {
     evento.preventDefault()
     setEnviando(true)
     setEstado(null)
-    const res = await pedirJson('/api/admin/gasto-anuncios', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ semana, canal, campana: campana.trim() || null, montoArs: Number(monto.replace(',', '.')) }),
-    })
+    const montoArs = parsearMonto(monto)
+    if (montoArs === null) {
+      setEnviando(false)
+      setEstado({ tipo: 'error', texto: T.errores.pedido })
+      return
+    }
+    let res: Awaited<ReturnType<typeof pedirJson>>
+    try {
+      res = await pedirJson('/api/admin/gasto-anuncios', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ semana, canal, campana: campana.trim() || null, montoArs }),
+      })
+    } catch {
+      res = { error: T.errores.fallo }
+    }
     setEnviando(false)
     if ('error' in res) {
       setEstado({ tipo: 'error', texto: res.error })

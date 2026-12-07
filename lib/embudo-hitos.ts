@@ -121,9 +121,15 @@ export function cohortesPorSemanaYCanal(docentes: readonly DocenteConHitos[], ga
     if (campana) celdas.push(celda(semana, canal, campana))
     for (const c of celdas) for (const h of HITOS) if (alcanza(d, h)) c.conteos[h]++
   }
-  // Gasto sin registros esa semana: igual se muestra, para ver lo gastado.
-  for (const g of gastos) celda(g.semana, canalDeCohorte(g.canal), null)
+  // Gasto sin registros esa semana: igual se muestra, para ver lo gastado (la fila del canal y la de su campaña).
+  for (const g of gastos) {
+    const canal = canalDeCohorte(g.canal)
+    celda(g.semana, canal, null)
+    if (g.campana !== '') celda(g.semana, canal, g.campana)
+  }
 
+  // REGLA: la fila del canal suma TODO su gasto de la semana (el sin campaña más el de cada campaña, que se cargan
+  // por separado y no se superponen); la fila de una campaña, sólo el de esa campaña.
   const gastoDe = (semana: string, canal: CanalDeCohorte, campana: string | null): number | null => {
     const propios = gastos.filter((g) => g.semana === semana && canalDeCohorte(g.canal) === canal && (campana === null || g.campana === campana))
     return propios.length === 0 ? null : propios.reduce((s, g) => s + g.montoArs, 0)
@@ -150,6 +156,27 @@ export function cohortesPorSemanaYCanal(docentes: readonly DocenteConHitos[], ga
       ORDEN_DE_CANALES.indexOf(a.canal) - ORDEN_DE_CANALES.indexOf(b.canal) ||
       (a.campana ?? '').localeCompare(b.campana ?? ''),
   )
+}
+
+/**
+ * El monto que escribe el admin: «1500», «1.500», «1.500,50», «1500,5», «$ 1,500.50» no (la coma es el decimal).
+ * Con coma: los puntos son miles. Sin coma: puntos de a tres cifras son miles («1.500»); si no, es decimal («15.5»).
+ * null si no es un número de cero para arriba.
+ */
+export function parsearMonto(texto: string): number | null {
+  const limpio = texto.replace(/[\s$]/g, '')
+  if (!/^\d[\d.,]*$/.test(limpio)) return null
+  let normal: string
+  if (limpio.includes(',')) {
+    if (limpio.split(',').length > 2) return null
+    normal = limpio.replace(/\./g, '').replace(',', '.')
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(limpio)) {
+    normal = limpio.replace(/\./g, '')
+  } else {
+    normal = limpio
+  }
+  const n = Number(normal)
+  return Number.isFinite(n) && n >= 0 ? n : null
 }
 
 /** «$ 1.234,50» o «—». */

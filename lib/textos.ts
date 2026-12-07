@@ -4653,7 +4653,6 @@ export const EMBUDO_HITOS = {
     activado: 'Activado',
     primer_pago: 'Pago',
   },
-  totalDelCanal: 'Todo el canal',
   sinDato: 'Sin dato',
   semanaDesde: (lunes: string) => `Desde el lunes ${lunes}`,
   costosNota:
@@ -4661,7 +4660,7 @@ export const EMBUDO_HITOS = {
   gasto: {
     titulo: 'Cargar el gasto de la semana',
     detalle:
-      'El gasto en anuncios, en pesos. Elegí cualquier día de la semana: se guarda en su lunes. Dejá la campaña vacía para el gasto de todo el canal. Si cargás otra vez la misma semana, canal y campaña, se reemplaza el monto.',
+      'El gasto en anuncios, en pesos. Elegí cualquier día de la semana: se guarda en su lunes. Dejá la campaña vacía para el gasto del canal que no es de una campaña en particular. En la fila del canal se suma todo: el gasto sin campaña más el de cada campaña. Por eso cargá cada peso una sola vez, o en una campaña o sin campaña. Si cargás otra vez la misma semana, canal y campaña, se reemplaza el monto.',
     campos: { semana: 'Un día de la semana', canal: 'Canal', campana: 'Campaña (opcional)', monto: 'Monto en pesos' },
     campanaAyuda: 'Por ejemplo AD-PRUEBA',
     guardar: 'Guardar el gasto',

@@ -134,7 +134,6 @@ export default async function EmbudoAdminPage() {
             )}
           </section>
 
-          {hitos !== undefined && gastos !== undefined && <CohortesPorCanal filas={hitos === null ? null : cohortesPorSemanaYCanal(hitos, gastos ?? [])} hoy={lunesDe(new Date())} />}
           {paraElCriterio && <CriterioDeVerificacion docentes={paraElCriterio} />}
           {paraElCriterio && <AnuncioDeMeta docentes={paraElCriterio} />}
 
@@ -146,6 +145,7 @@ export default async function EmbudoAdminPage() {
           )}
         </>
       )}
+      {hitos !== undefined && gastos !== undefined && <CohortesPorCanal filas={hitos === null ? null : cohortesPorSemanaYCanal(hitos, gastos ?? [])} hoy={lunesDe(new Date())} />}
       {mails !== undefined && <MailsDelEmbudo resumen={mails} />}
     </main>
   )
@@ -316,7 +316,7 @@ function CohortesPorCanal({ filas, hoy }: { filas: FilaDeCohorte[] | null; hoy: 
                 <tbody>
                   {filas.map((f) => (
                     <tr key={`${f.semana}|${f.canal}|${f.campana ?? ''}`} className={cn('cuerpo-s border-t border-borde text-texto', f.campana === null && 'font-semibold')} data-cohorte={`${f.semana}|${f.canal}|${f.campana ?? ''}`}>
-                      <th scope="row" className="py-2 pr-3 font-normal tabular-nums" title={H.semanaDesde(f.semana)}>{f.campana === null ? f.semana : ''}</th>
+                      <th scope="row" className="py-2 pr-3 font-normal tabular-nums" title={H.semanaDesde(f.semana)}>{f.campana === null ? f.semana : <span className="sr-only">{f.semana}</span>}</th>
                       <td className="py-2 pr-3">
                         {f.campana === null ? (f.canal === 'sin-dato' ? H.sinDato : NOMBRE_DEL_CANAL[canalDeCohorte(f.canal) as keyof typeof NOMBRE_DEL_CANAL]) : <span className="pl-3 font-normal">{f.campana}</span>}
                       </td>

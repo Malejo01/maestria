@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   canalDeCohorte, cohortesPorSemanaYCanal, conversionesDe, dividir, formatearConversion, formatearPesos,
-  normalizarCampanaDelGasto, semanaDeRegistro, semanaDelGasto, type DocenteConHitos,
+  normalizarCampanaDelGasto, parsearMonto, semanaDeRegistro, semanaDelGasto, type DocenteConHitos,
 } from './embudo-hitos'
 
 const d = (id: string, registro: string, canal: string | null, hitos: DocenteConHitos['hitos'] = {}, campana: string | null = null): DocenteConHitos => ({ id, registro, canal, campana, hitos })
@@ -121,5 +121,36 @@ describe('campaña del gasto', () => {
     expect(normalizarCampanaDelGasto(undefined)).toBe('')
     expect(normalizarCampanaDelGasto('<script>')).toBeNull()
     expect(normalizarCampanaDelGasto(5)).toBeNull()
+  })
+})
+
+describe('regla del total y campañas sin registros', () => {
+  it('el total del canal = sin campaña + campañas, una sola vez', () => {
+    const filas = cohortesPorSemanaYCanal([d('a', T, 'meta', {}, 'AD-X')], [
+      { semana: '2026-11-30', canal: 'meta', campana: '', montoArs: 100 },
+      { semana: '2026-11-30', canal: 'meta', campana: 'AD-X', montoArs: 200 },
+    ])
+    expect(filas.find((f) => f.campana === null)!.gasto).toBe(300)
+    expect(filas.find((f) => f.campana === 'AD-X')!.gasto).toBe(200)
+  })
+  it('una campaña con gasto y sin registros esa semana tiene su fila', () => {
+    const filas = cohortesPorSemanaYCanal([], [{ semana: '2026-11-30', canal: 'meta', campana: 'AD-Z', montoArs: 90 }])
+    expect(filas.map((f) => f.campana)).toEqual([null, 'AD-Z'])
+    expect(filas[1]).toMatchObject({ gasto: 90, costoPorRegistro: null })
+  })
+})
+
+describe('parsearMonto', () => {
+  it('formatos argentinos y simples', () => {
+    expect(parsearMonto('1500')).toBe(1500)
+    expect(parsearMonto('1.500')).toBe(1500)
+    expect(parsearMonto('1.500,50')).toBe(1500.5)
+    expect(parsearMonto('$ 1.234.567,8')).toBe(1234567.8)
+    expect(parsearMonto('15,5')).toBe(15.5)
+    expect(parsearMonto('15.5')).toBe(15.5)
+    expect(parsearMonto('0')).toBe(0)
+  })
+  it('lo que no es un monto', () => {
+    for (const malo of ['', 'mucho', '-5', '1,2,3', '1e5']) expect(parsearMonto(malo)).toBeNull()
   })
 })
