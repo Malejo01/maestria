@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 
 /** Decisión 1 de la tanda P (ronda T · A4): la pantalla de resultados sin Revancha en lo que tiene nota. */
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
@@ -61,5 +61,18 @@ describe('ResultsScreen — AO4 · sin racha', () => {
     mostrar(base)
     expect(screen.queryByText(/racha/i)).toBeNull()
     expect(screen.queryByText(/seguidos?/i)).toBeNull()
+  })
+})
+
+describe('ResultsScreen — AU6c · «Ver» baja hasta la lista', () => {
+  it('al abrir «Incorrectas» desplaza hasta la lista, y el contenido deja el alto de la barra fija abajo', () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    mostrar(base)
+    expect(scroll).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: /Incorrectas/ }))
+    expect(scroll).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Respuestas Incorrectas')).toBeTruthy()
+    expect(document.querySelector('main')!.className).toContain('var(--alto-barra-de-accion')
   })
 })

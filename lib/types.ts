@@ -768,6 +768,8 @@ export interface StudentAssignment extends ClassroomAssignment {
   state: AssignmentState
   attemptsUsed: number
   bestScore: number | null
+  /** AU6c · El último intento del propio alumno (para «Ver cómo me fue»); null sin intentos y siempre en un diagnóstico. */
+  ultimoIntentoId?: string | null
 }
 
 /** Everything the student needs to practise inside an aula. */

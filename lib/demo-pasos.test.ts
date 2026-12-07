@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { demoEnCurso, PASO_CON_TU_MATERIA, pasosDeLaDemo } from '@/lib/demo-pasos'
+import { demoEnCurso, ofreceLaDemoEnHoy, PASO_CON_TU_MATERIA, pasosDeLaDemo } from '@/lib/demo-pasos'
 import { DEMO } from '@/lib/textos'
 
 function fuentes(dir: string, salida: string[] = []): string[] {
@@ -66,5 +66,15 @@ describe('pasos de la demo (AN2)', () => {
     expect(demoEnCurso({ pasos, indice: pasos.length - 1 })).toBe(false)
     expect(demoEnCurso({ pasos: [PASO_CON_TU_MATERIA], indice: 0 })).toBe(false)
     expect(demoEnCurso({ pasos: [{ ruta: '/teacher', objetivo: 'alumno', texto: 'Tocá acá.' }], indice: 0 })).toBe(false)
+  })
+})
+
+describe('AU6c · ofreceLaDemoEnHoy', () => {
+  it('con 3 primeros pasos hechos ya no se ofrece; antes, sí', () => {
+    expect(ofreceLaDemoEnHoy(undefined)).toBe(true)
+    expect(ofreceLaDemoEnHoy(null)).toBe(true)
+    expect(ofreceLaDemoEnHoy(2)).toBe(true)
+    expect(ofreceLaDemoEnHoy(3)).toBe(false)
+    expect(ofreceLaDemoEnHoy(4)).toBe(false)
   })
 })

@@ -89,6 +89,21 @@ describe('TeacherSubjectWizard — el marco, hoy (AF2)', () => {
     expect((screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }) as HTMLButtonElement).disabled).toBe(true)
   })
 
+  it('AU6c · al cambiar de paso, vuelve al título del asistente (no queda cortado arriba)', () => {
+    const scroll = vi.fn()
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = scroll
+    try {
+      montar({ programToEdit: programa() })
+      scroll.mockClear() // abrir en el paso de la edición no cuenta
+      fireEvent.click(screen.getAllByRole('listitem')[0].querySelector('button')!)
+      expect(scroll).toHaveBeenCalled()
+      expect((scroll.mock.instances[0] as HTMLElement).textContent).toContain(WIZARD_TEMARIO.tituloEditar)
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
   it('edición con nivel y año: título de editar, abre en el temario y el último paso dice «Guardar cambios»', () => {
     montar({ programToEdit: programa() })
     expect(screen.getByText(WIZARD_TEMARIO.tituloEditar)).toBeTruthy()

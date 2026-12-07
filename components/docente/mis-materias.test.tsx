@@ -328,3 +328,12 @@ describe('Mis materias — el foco de los diálogos (AF3)', () => {
     await waitFor(() => expect(document.activeElement).toBe(tacho))
   })
 })
+
+describe('Mis materias — toques de 44 px (AU6c)', () => {
+  it('«Crear materia», «Filtros» y «Ayuda para crear» miden 44 px de alto', () => {
+    dibujar(armarPanel())
+    for (const nombre of [MIS_MATERIAS.crearMateria, MIS_MATERIAS.filtros, /Ayuda para crear/]) {
+      expect(screen.getByRole('button', { name: nombre }).className).toContain('h-11')
+    }
+  })
+})

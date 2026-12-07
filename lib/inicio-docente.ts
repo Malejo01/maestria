@@ -17,6 +17,8 @@ export interface EntradaDelInicio {
   alumnosTotal: number
   /** Nombres de los alumnos que no practicaron en los últimos 7 días. */
   sinPracticar: string[]
+  /** AU6c · Los de `sinPracticar` que sí entregaron la tarea esta semana: si son todos, la frase lo aclara. */
+  sinPracticarQueEntregaron?: string[]
   avisosSinLeer: number
   /** Lo que el arranque guiado muestra ahora (lib/arranque-docente.ts), o null si no corresponde. */
   arranque: 'lista' | 'listo' | null
@@ -43,13 +45,15 @@ export const MAXIMO_DE_EXAMENES_EN_EL_INICIO = 2
 /** AT6b · Desde acá deja de nombrar: «90 alumnos no practicaron por su cuenta esta semana». */
 export const MUCHOS_PARA_NOMBRAR = 8
 
-function fraseDeLosQueNoPracticaron(nombres: string[]): string {
-  if (nombres.length >= MUCHOS_PARA_NOMBRAR) return T.sinPracticar.muchos(nombres.length)
+export function fraseDeLosQueNoPracticaron(nombres: string[], entregaron: string[] = []): string {
+  // AU6c · «Sofía no practicó» junto a «1 entregó la tarea» chocaba: si todos entregaron, la frase dice las dos cosas.
+  const F = nombres.length > 0 && nombres.every((n) => entregaron.includes(n)) ? T.sinPracticar.conTarea : T.sinPracticar
+  if (nombres.length >= MUCHOS_PARA_NOMBRAR) return F.muchos(nombres.length)
   const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n.trim()
   const [a, b, ...resto] = nombres.map(primerNombre)
-  if (nombres.length === 1) return T.sinPracticar.uno(a)
-  if (nombres.length === 2) return T.sinPracticar.dos(a, b)
-  return T.sinPracticar.varios(a, b, resto.length)
+  if (nombres.length === 1) return F.uno(a)
+  if (nombres.length === 2) return F.dos(a, b)
+  return F.varios(a, b, resto.length)
 }
 
 export function armarInicio(e: EntradaDelInicio): Inicio {
@@ -64,7 +68,7 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
     urgentes.push({ clave: 'sin-aprobar', tipo: 'sinAprobar', texto: T.sinAprobar.texto(e.tareasSinAprobar), boton: T.sinAprobar.boton, etiqueta: T.sinAprobar.etiqueta(e.tareasSinAprobar), href: e.primeraSinAprobar ? `/teacher?seccion=tareas&revisar=${e.primeraSinAprobar}` : '/teacher?seccion=tareas' })
   }
   if (!conArranque && e.alumnosTotal > 0 && e.sinPracticar.length > 0) {
-    urgentes.push({ clave: 'sin-practicar', tipo: 'sinPracticar', texto: fraseDeLosQueNoPracticaron(e.sinPracticar), boton: T.sinPracticar.boton, etiqueta: T.sinPracticar.etiqueta, href: '#esta-semana-titulo' })
+    urgentes.push({ clave: 'sin-practicar', tipo: 'sinPracticar', texto: fraseDeLosQueNoPracticaron(e.sinPracticar, e.sinPracticarQueEntregaron), boton: T.sinPracticar.boton, etiqueta: T.sinPracticar.etiqueta, href: '#esta-semana-titulo' })
   }
   if (e.avisosSinLeer > 0) {
     urgentes.push({ clave: 'avisos', tipo: 'avisos', texto: T.avisos.texto(e.avisosSinLeer), boton: T.avisos.boton, etiqueta: T.avisos.etiqueta(e.avisosSinLeer), href: null })

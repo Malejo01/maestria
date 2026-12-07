@@ -12,7 +12,8 @@ import { MI_PROGRESO } from '@/lib/textos'
  * rojo) y el estado vacío. Con el fetch simulado. Datos ficticios.
  */
 vi.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: null }) }))
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }))
+const parametros = vi.hoisted(() => ({ actuales: '' }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(parametros.actuales) }))
 vi.mock('@/components/diagnostic-report-card', () => ({ DiagnosticReportCard: () => null }))
 vi.mock('@/components/weak-points-section', () => ({ WeakPointsSection: () => null }))
 vi.mock('@/components/alumno/ya-lo-dominas', () => ({ YaLoDominas: () => null }))
@@ -87,7 +88,10 @@ function simularRed(historial: unknown = HISTORIAL, estado = 200) {
   )
 }
 
-beforeEach(() => simularRed())
+beforeEach(() => {
+  parametros.actuales = ''
+  simularRed()
+})
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
@@ -429,5 +433,38 @@ describe('/history — «Dominio por tema» sigue el filtro de materia (AF4)', (
     expect(screen.queryByRole('button', { name: nombreAlgebra })).toBeNull()
     await userEvent.click(within(filtros).getByRole('button', { name: MI_PROGRESO.filtros.todasLasMaterias }))
     expect(await screen.findByRole('button', { name: nombreAlgebra })).toBeTruthy()
+  })
+})
+
+describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
+  it('abre el intento pedido y trae su detalle', async () => {
+    parametros.actuales = 'intento=a2'
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    await dibujar()
+    await waitFor(() => expect(scroll).toHaveBeenCalled())
+    expect((scroll.mock.instances[0] as HTMLElement).getAttribute('data-intento')).toBe('a2')
+    const boton = await esperarBotonDe('Historia de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+    expect(llamadas).toContain('/api/quiz/attempt/a2')
+    expect(botonDe('Álgebra de Prueba')?.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('un id que no es de los intentos del alumno no abre nada ni lo pide al servidor', async () => {
+    parametros.actuales = 'intento=ajeno'
+    await dibujar()
+    await esperarBotonDe('Historia de Prueba')
+    expect(botonesDeIntentos().every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true)
+    expect(llamadas.some((l) => l.includes('/api/quiz/attempt/'))).toBe(false)
+  })
+
+  it('un segundo ?intento= distinto abre ese otro (se guarda el id, no un booleano)', async () => {
+    parametros.actuales = 'intento=a1'
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await waitFor(() => expect(botonDe('Álgebra de Prueba')?.getAttribute('aria-expanded')).toBe('true'))
+    parametros.actuales = 'intento=a2'
+    rerender(<HistoryPage />)
+    await waitFor(() => expect(botonDe('Historia de Prueba')?.getAttribute('aria-expanded')).toBe('true'))
   })
 })

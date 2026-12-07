@@ -38,6 +38,7 @@ import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { useAppStore } from '@/lib/store'
 import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
+import { tituloEnLista } from '@/lib/titulo-de-borrador'
 import type { TeacherQuiz } from '@/lib/types'
 
 /**
@@ -277,7 +278,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                     <li key={quiz.id} className="flex flex-col gap-3 rounded-lg border border-borde p-4">
                       <div>
                         {quiz.borrador && (
-                          <span className="etiqueta mb-1 mr-1 inline-block rounded-sm border border-borde-fuerte bg-superficie-suave px-2 py-0.5 text-texto">
+                          <span className="etiqueta mb-1 mr-1 inline-block rounded-sm border border-flojo bg-flojo-fondo px-2 py-0.5 font-bold text-texto">
                             {BORRADOR.etiqueta}
                           </span>
                         )}
@@ -286,7 +287,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                             {T.diagnostico}
                           </span>
                         )}
-                        <h2 className="cuerpo text-texto">{quiz.title}</h2>
+                        <h2 className="cuerpo text-texto">{tituloEnLista(quiz)}</h2>
                         <p className="nota text-texto-suave">
                           {materiaDeTarea(quiz)} · {T.preguntas(quiz.questionCount)} · {T.modo[quiz.mode]}
                         </p>
@@ -334,7 +335,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                               </>
                             ) : (
                               <Boton variante="secundario" onClick={() => setBorrando(quiz.id)}>
-                                {T.borrar}
+                                {BORRADOR.borrar}
                               </Boton>
                             )}
                           </>

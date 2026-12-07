@@ -1,6 +1,7 @@
 'use client'
 
-import { Suspense, useEffect, useState, useMemo } from 'react'
+import { useReducedMotion } from 'framer-motion'
+import { Suspense, useEffect, useRef, useState, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -231,6 +232,42 @@ function HistoryPageContent() {
    */
   // AK3: el promedio es de la práctica y la nota es de las tareas: dos tarjetas, nunca un número que las junte.
   const mostrarPromedio = selectedSubjectFilter !== 'all'
+
+  // AU6c · `?intento=<id>` (el link «Ver cómo me fue» de la tarea) abre ese intento. Sólo si está entre los del
+  // propio alumno: `attempts` sale de su historial y el detalle lo vuelve a filtrar por usuario en el servidor.
+  const intentoPedido = searchParams.get('intento')
+  // Se guarda el id ya abierto (no un booleano): otro `?intento=` vuelve a abrir.
+  const intentoAbierto = useRef<string | null>(null)
+  const [paraDesplazar, setParaDesplazar] = useState<string | null>(null)
+  const reducirMovimiento = useReducedMotion()
+  useEffect(() => {
+    if (!intentoPedido || intentoAbierto.current === intentoPedido || loading) return
+    const lugar = attempts.findIndex((a) => String(a.id) === intentoPedido)
+    if (lugar === -1) return
+    intentoAbierto.current = intentoPedido
+    setCuantosIntentos((n) => Math.max(n, lugar + 1))
+    void handleExpandAttempt(String(attempts[lugar].id))
+    setParaDesplazar(String(attempts[lugar].id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intentoPedido, attempts, loading])
+  // El nodo puede no estar todavía (la lista crece en el mismo render): se reintenta en los cuadros siguientes y,
+  // si no aparece, no se pierde en silencio: el efecto vuelve a correr con cada cambio de la lista.
+  useEffect(() => {
+    if (!paraDesplazar) return
+    let cuadro = 0
+    let intentos = 0
+    const buscar = () => {
+      const nodo = Array.from(document.querySelectorAll<HTMLElement>('[data-intento]')).find((el) => el.dataset.intento === paraDesplazar)
+      if (nodo) {
+        nodo.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
+        setParaDesplazar(null)
+        return
+      }
+      if (++intentos < 20) cuadro = requestAnimationFrame(buscar)
+    }
+    buscar()
+    return () => cancelAnimationFrame(cuadro)
+  }, [paraDesplazar, reducirMovimiento, cuantosIntentos, attempts])
 
   const handleExpandAttempt = async (attemptId: string) => {
     if (expandedAttempt === attemptId) {

@@ -9,7 +9,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { EVENTO_EJEMPLO, useDemoEnCurso, useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
-import { PASO_CON_TU_MATERIA, RUTA_DE_MATERIAS, pasosDeLaDemo } from '@/lib/demo-pasos'
+import { PASO_CON_TU_MATERIA, RUTA_DE_MATERIAS, ofreceLaDemoEnHoy, pasosDeLaDemo } from '@/lib/demo-pasos'
 import { pedirJson } from '@/lib/pedir-json'
 import { iniciarRecorrido } from '@/lib/recorrido'
 import { DEMO as T } from '@/lib/textos'
@@ -111,7 +111,7 @@ export function ItemVerLaDemo({ className }: { className?: string }) {
  * En el inicio del docente: la primera vez ofrece la demo (descartable y recordado); cuando la demo ya
  * empezó y el ejemplo sigue ahí, ofrece seguir con la materia propia o borrar los datos de ejemplo.
  */
-export function DemoGuiada() {
+export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}) {
   const estado = useMateriaDeEjemplo()
   const router = useRouter()
   const reducido = useReducedMotion()
@@ -155,7 +155,8 @@ export function DemoGuiada() {
     )
   }
 
-  if (estado?.disponible && !tieneEjemplo && !descartada) {
+  // AU6c: con 3 primeros pasos hechos la oferta ya no hace falta (la demo sigue en el menú).
+  if (estado?.disponible && !tieneEjemplo && !descartada && ofreceLaDemoEnHoy(pasosHechos)) {
     return (
       <motion.section {...animacion} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-demo="oferta">
         <h2 className="titulo-s text-texto">{T.oferta.titulo}</h2>

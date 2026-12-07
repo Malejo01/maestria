@@ -205,6 +205,20 @@ describe('PaginaDelGrupo — el botón principal según el momento (AS6)', () =>
 })
 
 describe('PaginaDelGrupo — el contador de alumnos cuenta a los invitados (AT3)', () => {
+  it('AU6c · si ninguno entró, el total no repite «todavía no entraron» (lo dice la planilla)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: { studentCount: 0, invitedCount: 30 } }))
+      }),
+    )
+    dibujar()
+    expect(await screen.findByText(/30 alumnos/)).toBeTruthy()
+    expect(screen.queryByText(/30 invitados, todavía no entraron/)).toBeNull()
+  })
+
   it('«7 alumnos (2 invitados, todavía no entraron)»: los que entraron más los invitados', async () => {
     const alumno = (i: number) => ({ memberId: i, userId: `u${i}`, displayName: `Alumno ${i}`, isVerified: true, attemptCount: 0, weakTopics: [] })
     vi.stubGlobal(

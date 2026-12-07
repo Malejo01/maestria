@@ -44,3 +44,24 @@ describe('L5 · la tarjeta dice cuántas preguntas tiene la tarea', () => {
     expect(tamanoDeTarea(15)).toBe('15 preguntas · unos 20 min')
   })
 })
+
+describe('AU6c · «Ver cómo me fue»', () => {
+  const con = (extra: Record<string, unknown>) =>
+    render(
+      <ul>
+        <TarjetaDeTarea assignment={{ ...tarea(5), bestScore: 7, attemptsUsed: 1, ...extra }} materia="Matemática" docente="Irina" principal abriendo={false} alEmpezar={() => {}} />
+      </ul>,
+    )
+  it('con un intento, el link abre ese intento en Mi progreso', () => {
+    con({ ultimoIntentoId: '41' })
+    expect(screen.getByRole('link', { name: 'Ver cómo me fue' }).getAttribute('href')).toBe('/history?intento=41')
+  })
+  it('sin intento, no hay link', () => {
+    con({ ultimoIntentoId: null })
+    expect(screen.queryByRole('link', { name: 'Ver cómo me fue' })).toBeNull()
+  })
+  it('en un diagnóstico nunca (el alumno no ve el resultado)', () => {
+    con({ ultimoIntentoId: '41', tipo: 'diagnostico' })
+    expect(screen.queryByRole('link', { name: 'Ver cómo me fue' })).toBeNull()
+  })
+})

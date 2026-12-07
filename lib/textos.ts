@@ -1198,6 +1198,12 @@ export const COMPARTIR_TAREA = {
     titulo: 'La tarea ya está en el grupo.',
     detalle: 'Pasales el link para que entren. Quien ya está en el grupo la ve en Mis tareas.',
     link: 'Link del grupo',
+    /** AU6c · Docente particular con un solo alumno: no hay «grupo», hay una persona. */
+    paraUno: {
+      titulo: (nombre: string) => `La tarea ya está para ${nombre}.`,
+      detalle: 'Pasale el link para que entre. Si ya entró, la ve en Mis tareas.',
+      link: (nombre: string) => `Link de ${nombre}`,
+    },
     copiarLink: 'Copiar el link',
     linkCopiado: 'Link copiado',
     mensaje: 'Mensaje para WhatsApp',
@@ -2120,6 +2126,8 @@ export const MIS_TAREAS_ALUMNO = {
         : `Te ${maximo - hechos === 1 ? 'queda' : 'quedan'} ${maximo - hechos} de ${maximo} ${maximo === 1 ? 'intento' : 'intentos'}`
       : hechos === 0 ? 'sin empezar' : `la hiciste ${hechos} ${hechos === 1 ? 'vez' : 'veces'}`,
   mejorNota: (nota: string) => `Tu mejor nota: ${nota}`,
+  /** AU6c · Abre el último intento en «Mi progreso». */
+  verComoMeFue: 'Ver cómo me fue',
   /** AK2: /aulas en dos secciones. */
   secciones: {
     tareas: 'Tareas',
@@ -3086,6 +3094,13 @@ export const INICIO_DOCENTE = {
     muchos: (n: number) => `${n} alumnos no practicaron por su cuenta esta semana.`,
     boton: 'Ver quién',
     etiqueta: 'Ver quién no practicó esta semana',
+    /** AU6c · Si todos los que no practicaron por su cuenta sí entregaron la tarea, lo dice (no choca con «entregó la tarea»). */
+    conTarea: {
+      uno: (a: string) => `${a} no practicó por su cuenta esta semana (sí entregó la tarea).`,
+      dos: (a: string, b: string) => `${a} y ${b} no practicaron por su cuenta esta semana (sí entregaron la tarea).`,
+      varios: (a: string, b: string, mas: number) => `${a}, ${b} y ${mas} más no practicaron por su cuenta esta semana (sí entregaron la tarea).`,
+      muchos: (n: number) => `${n} alumnos no practicaron por su cuenta esta semana (sí entregaron la tarea).`,
+    },
   },
   avisos: {
     texto: (n: number) => (n === 1 ? 'Tenés 1 aviso sin leer en la campanita.' : `Tenés ${n} avisos sin leer en la campanita.`),
@@ -4148,6 +4163,8 @@ export const CARGANDO = {
 export const BORRADOR = {
   etiqueta: 'Borrador',
   seguirRevisando: 'Seguir revisando',
+  /** AU6c · Un borrador se borra con su nombre. */
+  borrar: 'Borrar borrador',
   /** El 409 de asignar, compartir o duplicar un borrador. */
   noSePuede: 'Este cuestionario todavía es un borrador. Revisalo y tocá «Listo: guardar» antes de asignarlo, compartirlo o duplicarlo.',
   noSePudoAbrir: 'No pudimos abrir el borrador. Probá de nuevo.',

@@ -87,4 +87,13 @@ describe('armarInicio', () => {
       expect(u.boton.length).toBeGreaterThan(0)
     }
   })
+
+  it('AU6c · si quien no practicó sí entregó la tarea, la frase no choca con «entregó la tarea»', () => {
+    const texto = (n: string[], e: string[]) => armarInicio({ ...base, alumnosTotal: n.length + 1, sinPracticar: n, sinPracticarQueEntregaron: e }).urgentes[0].texto
+    expect(texto(['Sofía'], ['Sofía'])).toBe('Sofía no practicó por su cuenta esta semana (sí entregó la tarea).')
+    expect(texto(['Ana', 'Luis'], ['Ana', 'Luis'])).toBe('Ana y Luis no practicaron por su cuenta esta semana (sí entregaron la tarea).')
+    // Si sólo algunos entregaron, no se afirma de todos.
+    expect(texto(['Ana', 'Luis'], ['Ana'])).toBe('Ana y Luis no practicaron esta semana.')
+    expect(texto(['Ana'], [])).toBe('Ana no practicó esta semana.')
+  })
 })

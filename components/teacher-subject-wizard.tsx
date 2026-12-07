@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 import { Check } from 'lucide-react'
+import { useReducedMotion } from 'framer-motion'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { normalizeTopicKey } from '@/components/temario/clave-de-tema'
 import { PasoNivel } from '@/components/temario/paso-nivel'
@@ -221,6 +222,15 @@ export function TeacherSubjectWizard({
   const modoSubirPrograma = initialPath === 'import' && programToEdit != null && esMateriaPendiente(programToEdit.units)
 
   const [step, setStep] = useState<StepId>(1)
+  // AU6c · Al avanzar, el título del asistente no queda cortado arriba: se vuelve a él (al instante con movimiento reducido).
+  const reducirMovimiento = useReducedMotion()
+  const tituloRef = useRef<HTMLHeadingElement | null>(null)
+  const pasoAnterior = useRef(step)
+  useEffect(() => {
+    if (pasoAnterior.current === step) return
+    pasoAnterior.current = step
+    tituloRef.current?.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
+  }, [step, reducirMovimiento])
   /**
    * El camino elegido al abrir. Puede cambiar adentro del wizard: si el
    * archivo no se pudo leer, el docente pasa al plan oficial desde ahí (I4).
@@ -744,7 +754,7 @@ export function TeacherSubjectWizard({
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader className="text-left">
-          <DialogTitle className="titulo-m text-texto">
+          <DialogTitle ref={tituloRef} className="titulo-m text-texto">
             {isEditing ? WIZARD_TEMARIO.tituloEditar : WIZARD_TEMARIO.tituloCrear}
           </DialogTitle>
           <DialogDescription className="cuerpo-s text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
