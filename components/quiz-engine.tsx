@@ -832,7 +832,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             variant="outline"
             size="sm"
             onClick={handleExit}
-            className="h-8 px-3 rounded-lg border-flojo/40 bg-flojo/20 hover:bg-flojo/30 text-flojo dark:text-flojo text-xs font-bold shrink-0"
+            className="h-8 px-3 rounded-lg border-flojo/40 bg-flojo/20 hover:bg-flojo/30 text-texto text-xs font-bold shrink-0"
           >
             Volver al Editor
           </Button>
@@ -1192,7 +1192,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     setModalInitialMode('revancha')
                     setShowExplanationModal(true)
                   }}
-                  className="min-w-0 flex-1 h-14 rounded-2xl border-2 border-flojo/40 bg-flojo/10 text-flojo dark:text-flojo font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
+                  className="min-w-0 flex-1 h-14 rounded-2xl border-2 border-flojo/40 bg-flojo/10 text-texto font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
                 >
                   <Zap className="w-4 h-4 fill-flojo text-flojo shrink-0" />
                   <span className="truncate">Revancha</span>

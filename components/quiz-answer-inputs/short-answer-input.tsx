@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef } from 'react'
+import { CAMPO_DE_RESPUESTA } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { BarraMatematica } from './barra-matematica'
 import type { ShortAnswerQuestion } from '@/lib/types'
@@ -24,8 +25,8 @@ export function ShortAnswerInput({ value, submitted, onChange, isCorrect, disabl
         value={value}
         onChange={(event) => onChange(event.target.value)}
         disabled={submitted || disabled}
-        placeholder="Escribí tu respuesta…"
-        aria-label="Escribí tu respuesta"
+        placeholder={CAMPO_DE_RESPUESTA.corta.placeholder}
+        aria-label={CAMPO_DE_RESPUESTA.corta.nombre}
         rows={3}
         className={cn(
           'w-full p-4 rounded-2xl border-2 bg-card/80 text-base font-medium transition-all resize-none',

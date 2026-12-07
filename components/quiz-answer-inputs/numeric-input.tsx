@@ -8,7 +8,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { formatearNumero, respuestaNumerica } from '@/lib/numeros'
 import { esFactorizacion, factorizacionEnLatex, leerProducto, textoDeFactorizacion, type MotivoDeFactorizacion } from '@/lib/factorizacion'
 import { llevaBarra } from '@/lib/notacion-matematica'
-import { TECLADO_MATEMATICO } from '@/lib/textos'
+import { CAMPO_DE_RESPUESTA, TECLADO_MATEMATICO } from '@/lib/textos'
 import dynamic from 'next/dynamic'
 
 /**
@@ -94,8 +94,8 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
   const textoDelCampo = factoriza
     ? TECLADO_MATEMATICO.factorizacion.placeholder
     : esFraccion
-      ? 'Tu respuesta (una fracción, como 3/4)'
-      : 'Tu respuesta (coma o fracción)'
+      ? CAMPO_DE_RESPUESTA.fraccion
+      : CAMPO_DE_RESPUESTA.numero
 
   return (
     <div className="space-y-3">

@@ -139,7 +139,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
               className="p-4 border-2 border-flojo/80 bg-flojo-fondo/70 hover:border-flojo transition-all cursor-pointer group rounded-2xl flex items-center justify-between"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-flojo/10 border border-flojo/20 flex items-center justify-center text-flojo dark:text-flojo group-hover:scale-105 transition-transform shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-flojo-fondo border border-flojo/20 flex items-center justify-center text-flojo group-hover:scale-105 transition-transform shrink-0">
                   <Target className="w-5 h-5" />
                 </div>
                 <div>
@@ -187,7 +187,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
             <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-3xl border-2 border-flojo p-5 sm:max-w-xl sm:p-6">
               <DialogHeader className="space-y-1 text-left">
                 <DialogTitle className="flex items-center gap-2.5 text-xl font-bold text-foreground">
-                  <div className="w-9 h-9 rounded-xl bg-flojo/10 flex items-center justify-center text-flojo shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-flojo-fondo flex items-center justify-center text-flojo shrink-0">
                     <Target className="w-5 h-5" />
                   </div>
                   <span>Temas a reforzar — {subjectId}</span>

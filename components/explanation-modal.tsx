@@ -398,7 +398,7 @@ export function ExplanationModal({
         {/* ── MODE: SUCCESS ────────────────────────────────────────────────────── */}
         {revanchaState === 'success' && (
           <div className="py-8 text-center space-y-5 zoom-in-95">
-            <div className="w-16 h-16 rounded-3xl bg-logrado/20 text-logrado flex items-center justify-center mx-auto border-2 border-logrado/40">
+            <div className="w-16 h-16 rounded-3xl bg-logrado-fondo text-logrado flex items-center justify-center mx-auto border-2 border-logrado/40">
               <Award className="w-9 h-9" />
             </div>
 

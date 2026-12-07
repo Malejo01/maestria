@@ -5074,3 +5074,10 @@ export const PRIMERA_VEZ = {
   empezar: 'Empezar',
   saltear: 'Saltear',
 } as const
+
+/** AZ7c: los campos de respuesta escrita (placeholder y nombre accesible, que es el mismo texto). */
+export const CAMPO_DE_RESPUESTA = {
+  fraccion: 'Tu respuesta (una fracción, como 3/4)',
+  numero: 'Tu respuesta (coma o fracción)',
+  corta: { placeholder: 'Escribí tu respuesta…', nombre: 'Escribí tu respuesta' },
+} as const
