@@ -113,13 +113,15 @@ export function QuienFalta({
           )}
           {faltan && (
             <ul
-              className={cn('nota grid gap-x-6 gap-y-1 text-texto', todos.length > 6 && 'sm:grid-cols-2 xl:grid-cols-3')}
+              className={cn('nota grid gap-x-6 gap-y-1 text-texto', todos.length > 6 && 'grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]')}
               data-quien-falta-lista
             >
               {todos.length === 0 && <li className="text-texto-suave">{T.nadieFalta}</li>}
               {faltan.map((a) => (
-                <li key={a.memberId} className="flex min-h-11 items-center justify-between gap-2">
-                  <span className="min-w-0 flex-1 break-words">{a.nombre}</span>
+                <li key={a.memberId} className="flex min-h-11 min-w-0 items-center justify-between gap-2">
+                  <span className="min-w-0 flex-1 truncate" title={a.nombre}>
+                    {a.nombre}
+                  </span>
                   {recordatorio && !cerradaEl && (
                     <span className="shrink-0">
                       <BotonWhatsApp
@@ -134,7 +136,7 @@ export function QuienFalta({
                 </li>
               ))}
               {invitados.map((i) => (
-                <li key={`invitacion-${i.id}`} className="flex min-h-11 items-center justify-between gap-2" data-invitado>
+                <li key={`invitacion-${i.id}`} className="flex min-h-11 min-w-0 items-center justify-between gap-2" data-invitado>
                   <span className="min-w-0 flex-1 break-words">
                     {i.nombre}
                     <span className="text-texto-suave"> · {CONTADORES.invitadoNoEntro}</span>

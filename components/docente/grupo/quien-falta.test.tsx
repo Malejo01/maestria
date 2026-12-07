@@ -190,7 +190,7 @@ describe('QuienFalta (AT6b)', () => {
     const { container } = render(<QuienFalta grupoId={4} tareaId={10} cantidad={28} recordatorio={recordatorio} />)
     await userEvent.click(screen.getByRole('button', { name: T.quienFalta(28) }))
     expect(await screen.findByText(T.avisoWhatsApp(28))).toBeTruthy()
-    expect(container.querySelector('[data-quien-falta-lista]')?.className).toContain('sm:grid-cols-2')
+    expect(container.querySelector('[data-quien-falta-lista]')?.className).toContain('grid-cols-[repeat(auto-fill,minmax(14rem,1fr))]')
     expect(screen.queryByText(/Entró con su nombre/)).toBeNull()
     expect(screen.getAllByRole('button', { name: /Copiar el mensaje para/ }).length).toBe(28)
   })
