@@ -2,14 +2,16 @@
  * LS11 · Piezas puras de `scripts/limpiar-staging-e2e.ts`: qué se borra de staging y qué jamás, sin conexión.
  *
  * Staging acumuló datos de las corridas e2e: materias «E2E · <materia> <fecha hora>» (también en la alumna del seed, que
- * las ve en «Mi progreso» porque los intentos guardan la materia como texto, sin FK), docentes `aa4-docente-*` y los
- * alumnos ficticios `ejemplo_*`. Se borra SÓLO lo identificable sin ambigüedad:
+ * las ve en «Mi progreso» porque los intentos guardan la materia como texto, sin FK) y docentes `aa4-docente-*`.
+ * Se borra SÓLO lo identificable sin ambigüedad:
  *
  *  1. intentos (y sus respuestas, por cascada) de materias «E2E · » con más de 24 h;
  *  2. errores frecuentes (`student_misconceptions`) de esas materias;
  *  3. materias «E2E · » con más de 24 h (por cascada: sus temas, cuestionarios, grupos y resultados);
- *  4. docentes `aa4-docente-%` con más de 1 h (para no pisar un e2e que está corriendo);
- *  5. alumnos ficticios `ejemplo_%` marcados con `users.ejemplo = TRUE`.
+ *  4. docentes `aa4-docente-%` con más de 1 h (y el script aplica sólo si ninguno es de los últimos 10 minutos: un e2e en curso).
+ *
+ * Los alumnos ficticios `ejemplo_*` NO se tocan: `users.ejemplo = TRUE` puede ser el alumno de ejemplo que la app le arma
+ * a un docente nuevo (la demo), no basura de e2e.
  *
  * NUNCA un usuario del seed (`IDS_PROTEGIDOS`: stg-user-, stg-demo-, stg-v…): de ellos sólo se van las materias y los
  * intentos «E2E · ». Los «intentos huérfanos» (de grupo, sin tarea) NO se borran por ser huérfanos: en staging hay
@@ -20,7 +22,6 @@ import { IDS_PROTEGIDOS } from '../qa/lib/limpiar-staging'
 
 export const PREFIJO_MATERIA_E2E = 'E2E · '
 export const PREFIJO_DOCENTE_AA4 = 'aa4-docente-'
-export const PREFIJO_ALUMNO_EJEMPLO = 'ejemplo_'
 /** Una materia o un intento «E2E · » se borra sólo si tiene más que esto (una corrida en curso no se toca). */
 export const HORAS_MINIMAS_DE_MATERIA = 24
 /** Un docente `aa4-docente-*` se borra sólo si tiene más que esto. */
@@ -53,13 +54,14 @@ export const esIntentoE2EParaBorrar = (i: { materia: string; completado: Date | 
 export const esDocenteAa4ParaBorrar = (u: { id: string; creado: Date | string }, ahora: Date) =>
   u.id.startsWith(PREFIJO_DOCENTE_AA4) && !esIdProtegido(u.id) && esMasViejoQue(u.creado, ahora, HORAS_MINIMAS_DE_DOCENTE)
 
-export const esAlumnoEjemploParaBorrar = (u: { id: string; ejemplo: boolean }) =>
-  u.id.startsWith(PREFIJO_ALUMNO_EJEMPLO) && u.ejemplo === true && !esIdProtegido(u.id)
+/** Un docente `aa4-docente-*` de los últimos 10 minutos es de un e2e que puede estar corriendo: no se aplica. */
+export const MINUTOS_SIN_E2E_EN_CURSO = 10
+export const SQL_E2E_EN_CURSO = `SELECT count(*)::int AS n FROM users WHERE id LIKE 'aa4-docente-%' AND created_at > now() - make_interval(mins => ${MINUTOS_SIN_E2E_EN_CURSO})`
 
 // ─── Los pasos de SQL ───────────────────────────────────────────────────────
 
 export interface PasoDeLimpieza {
-  clave: 'intentos' | 'errores_frecuentes' | 'materias' | 'docentes_aa4' | 'alumnos_ejemplo'
+  clave: 'intentos' | 'errores_frecuentes' | 'materias' | 'docentes_aa4'
   etiqueta: string
   /** `SELECT count(*)::int AS n …` con los mismos parámetros que el borrado. */
   contar: string
@@ -71,9 +73,7 @@ export interface PasoDeLimpieza {
 }
 
 const COMO_MATERIA_E2E = `${PREFIJO_MATERIA_E2E}%`
-// `_` es comodín en LIKE: se escapa para que `ejemplo_` sea literal.
 const COMO_AA4 = `${PREFIJO_DOCENTE_AA4}%`
-const COMO_EJEMPLO = `${PREFIJO_ALUMNO_EJEMPLO.replace('_', '\\_')}%`
 
 /**
  * El orden importa para leerlo (lo que cuelga primero, los usuarios al final), pero todo va en UNA transacción y las FK
@@ -87,7 +87,6 @@ export function pasosDeLimpieza(): PasoDeLimpieza[] {
   const errores = `subject LIKE $1 AND created_at < now() - ${viejaMateria}`
   const materias = `subject_name LIKE $1 AND created_at < now() - ${viejaMateria}`
   const docentes = `id LIKE $1 AND NOT (id LIKE ANY($2)) AND created_at < now() - ${viejoDocente}`
-  const ejemplo = `id LIKE $1 AND ejemplo = TRUE AND NOT (id LIKE ANY($2))`
   return [
     {
       clave: 'intentos',
@@ -127,14 +126,6 @@ export function pasosDeLimpieza(): PasoDeLimpieza[] {
         { etiqueta: 'materias de esos docentes', contar: `SELECT count(*)::int AS n FROM teacher_programs WHERE user_id IN (SELECT id FROM users WHERE ${docentes})` },
         { etiqueta: 'grupos de esos docentes', contar: `SELECT count(*)::int AS n FROM classrooms WHERE teacher_id IN (SELECT id FROM users WHERE ${docentes})` },
       ],
-    },
-    {
-      clave: 'alumnos_ejemplo',
-      etiqueta: 'alumnos ficticios ejemplo_* (marcados como ejemplo)',
-      contar: `SELECT count(*)::int AS n FROM users WHERE ${ejemplo}`,
-      borrar: `DELETE FROM users WHERE ${ejemplo}`,
-      parametros: [COMO_EJEMPLO, protegidos],
-      arrastra: [{ etiqueta: 'intentos de esos alumnos', contar: `SELECT count(*)::int AS n FROM quiz_attempts WHERE user_id IN (SELECT id FROM users WHERE ${ejemplo})` }],
     },
   ]
 }

@@ -7,7 +7,7 @@
  * Se niega a correr sin `--env=staging` Y si el marcador `deployment_env` de la base no dice `staging`.
  */
 import { resolveDbTarget } from './lib/db-target'
-import { exigirMarcadorStaging, exigirStaging, opcionesDe, pasosDeLimpieza } from './lib/limpiar-staging-e2e'
+import { exigirMarcadorStaging, exigirStaging, opcionesDe, pasosDeLimpieza, SQL_E2E_EN_CURSO } from './lib/limpiar-staging-e2e'
 
 async function main() {
   exigirStaging(process.argv)
@@ -35,6 +35,10 @@ async function main() {
     console.log('\n  La transacción de prueba (SELECT 1) funciona.')
     return
   }
+
+  // Un e2e que está corriendo crea docentes aa4-docente-*: si hay uno de los últimos 10 minutos, no se aplica.
+  const enCurso = await n(SQL_E2E_EN_CURSO, [])
+  if (enCurso > 0) throw new Error(`Hay ${enCurso} docente(s) aa4-docente-* creados en los últimos 10 minutos: un e2e puede estar corriendo. No se borra nada.`)
 
   await target.sql.transaction(pasos.map((p) => target.sql.query(p.borrar, p.parametros)))
   console.log('\nListo. Cantidades que quedan (deberían ser 0):')
