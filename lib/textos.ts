@@ -4608,3 +4608,8 @@ export const MANDAR_A_ALUMNOS = {
 export const REHACER_PREGUNTA = {
   claveDudosa: 'No pudimos armar otra pregunta con la clave verificada. Probá de nuevo.',
 } as const
+
+/** AU6b: cuando la IA devuelve algo que no se puede leer, incluso después del reintento automático. */
+export const GENERACION_FALLO = {
+  noSePudoArmar: 'No pudimos armar este cuestionario. Probá de nuevo; suele salir a la segunda.',
+} as const

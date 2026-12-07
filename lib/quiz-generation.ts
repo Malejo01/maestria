@@ -13,7 +13,8 @@
  * Si hay que elegir entre "más prolijo" y "idéntico", gana idéntico: los `any`
  * y las ramas tolerantes de abajo están tal como estaban.
  */
-import { escaparBarrasDeLatex, restaurarLatexCorrompido } from '@/lib/escapar-latex-json'
+import { envolverLatexSuelto, escaparBarrasDeLatex, restaurarLatexCorrompido } from '@/lib/escapar-latex-json'
+import { opcionesEquivalentes } from '@/lib/opciones-equivalentes'
 import { limpiarGrafico, temasDeFunciones } from '@/lib/grafico'
 import { instanciarCalculada } from '@/lib/calculada'
 import { problemaDeTipoMoodle } from '@/lib/tipos-moodle'
@@ -26,7 +27,7 @@ import { buildEducationSystemPrompt, type ContextoProfesionalCarrera } from '@/l
 import type { PerfilAlumnos } from '@/lib/perfil-alumnos'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import type { AiSdkUsage } from '@/lib/ai-usage'
-import { contenidoParaComparar, normalizeQuestionText, numericSignature } from '@/lib/question-dedup'
+import { contenidoParaComparar, normalizeQuestionText, numericSignature, plantillaDePregunta, plantillasParecidas, type PlantillaDePregunta } from '@/lib/question-dedup'
 import { normalizarFraccionGenerada } from '@/lib/fraccion'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
 import { corregirTipoDePregunta, MOTIVO_DE_PROBLEMA } from '@/lib/validar-tipo-de-pregunta'
@@ -406,6 +407,16 @@ function shuffleAndRenumber(question: any, newId: string): any {
   }
 }
 
+/**
+ * AU6b: ¿el error es de lectura de lo que devolvió la IA (JSON/esquema)? Sólo ésos
+ * se reintentan solos; un 429, un 402, un corte o una caída de red, no.
+ */
+export function esErrorDeParseo(error: unknown): boolean {
+  const mensaje = error instanceof Error ? `${error.name} ${error.message}` : String(error)
+  if (/abort|timeout|timed out|(?<!\d)429(?!\d)|(?<!\d)402(?!\d)|rate.?limit|quota|fetch failed|econn|enotfound|network/i.test(mensaje)) return false
+  return /no object generated|json|could not parse|type validation|schema/i.test(mensaje)
+}
+
 export const repairQuizJson: RepairTextFunction = async ({ text }) => {
   const cleaned = text.replace(/```(?:json)?/gi, '').replace(/```/g, '').trim()
 
@@ -462,14 +473,14 @@ function decodeStrandedUnicodeEscapes(text: string): string {
 }
 
 function normalizeLogicalNotation(text: string): string {
-  return decodeStrandedUnicodeEscapes(restaurarLatexCorrompido(text))
+  return envolverLatexSuelto(decodeStrandedUnicodeEscapes(restaurarLatexCorrompido(text))
     .replace(/\\leftrightarrow/g, '↔')
     .replace(/\\rightarrow/g, '→')
     .replace(/\\wedge/g, '∧')
     .replace(/\\vee/g, '∨')
     .replace(/\\neg\s*/g, '¬')
     // Recover already-corrupted tokens like "egp" or "eg(q∨r)".
-    .replace(/(^|[\s(])eg(?=[a-zA-Z(])/gi, '$1¬')
+    .replace(/(^|[\s(])eg(?=[a-zA-Z(])/gi, '$1¬'))
 }
 
 function normalizeQuestionSetLogicalNotation(questions: any[]) {
@@ -1195,6 +1206,10 @@ export type MotivoDeDescarte =
   | 'numerica-conceptual'
   | 'mas-de-un-valor'
   | 'repetida'
+  /** AU6b: dos opciones con el mismo valor (7/12 y 7/12, 6/8 y 9/12): la pregunta tendría dos correctas. */
+  | 'opciones_equivalentes'
+  /** AU6b: la misma plantilla con otros números dentro de una misma generación. */
+  | 'plantilla_repetida'
   /** AS0: la clave no pasó el verificador, ni la pregunta rehecha. */
   | 'clave_dudosa'
 
@@ -1430,10 +1445,14 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
 
   /** Signatures seen in THIS run — see numericSignature for why it is not global. */
   const runSignatures = new Set<string>()
+  /** AU6b: las plantillas (enunciado sin números) de esta generación. */
+  const runPlantillas: PlantillaDePregunta[] = []
+  const TOPE_DE_PLANTILLAS_DESCARTADAS = 2
+  let plantillasDescartadas = 0
 
   /** Returns true when the question is a duplicate, or a numeric one that asks for words, and should be dropped. */
   const shouldDrop = (
-    question: { question: string; topic?: string; topicName?: string; type?: string; acceptedAnswers?: unknown },
+    question: { question: string; topic?: string; topicName?: string; type?: string; acceptedAnswers?: unknown; options?: unknown; explanation?: string },
     tiposDeLaTanda: QuestionType[] = finalQuestionTypes,
   ): boolean => {
     const descartar = (motivo: MotivoDeDescarte) => {
@@ -1502,6 +1521,12 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       return descartar('mas-de-un-valor')
     }
 
+    // AU6b · B3: dos opciones con el mismo valor = dos correctas. Se descarta y se repone.
+    if (question.type === 'multiple_choice' && opcionesEquivalentes(question.options, question.question)) {
+      console.log('[generate-quiz] Dropped a question with equivalent options:', question.question)
+      return descartar('opciones_equivalentes')
+    }
+
     // U4: con el texto de los huecos, los pares o los pasos (la consigna de esos tipos es genérica).
     const contenido = contenidoParaComparar(question)
     const fingerprint = normalizeQuestionText(contenido)
@@ -1513,8 +1538,22 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       return descartar('repetida')
     }
 
+    // AU6b: la misma plantilla con otros números ya vista en esta generación.
+    // Muy conservadora (ver plantillaDePregunta): sólo multiple_choice y numeric. Tope: tras
+    // 2 descartes por esta regla en la generación, las siguientes sólo se registran.
+    const plantilla = plantillaDePregunta(question as Parameters<typeof plantillaDePregunta>[0])
+    if (plantilla && runPlantillas.some((otra) => plantillasParecidas(otra, plantilla))) {
+      if (plantillasDescartadas < TOPE_DE_PLANTILLAS_DESCARTADAS) {
+        plantillasDescartadas++
+        console.log('[generate-quiz] Dropped a repeated template:', question.question)
+        return descartar('plantilla_repetida')
+      }
+      console.log('[generate-quiz] Repeated template NOT dropped (tope de descartes por plantilla):', question.question)
+    }
+
     previousQuestionFingerprints.add(fingerprint)
     if (signature) runSignatures.add(signature)
+    if (plantilla) runPlantillas.push(plantilla)
     askedTexts.push(contenido)
     return false
   }
