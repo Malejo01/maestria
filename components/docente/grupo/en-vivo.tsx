@@ -121,7 +121,7 @@ function Casilla({ casilla, activa, onTocar }: { casilla: CasillaEnVivo; activa:
       )}
       {casilla.pidioPista && (
         <>
-          <Lightbulb aria-hidden="true" strokeWidth={2.5} className="absolute -bottom-1 -right-1 size-3.5 rounded-full bg-superficie-tarjeta text-texto" data-pidio-pista />
+          <Lightbulb aria-hidden="true" strokeWidth={2.5} className="absolute -bottom-1 -right-1 size-4 rounded-full bg-superficie-tarjeta text-texto" data-pidio-pista />
           <span className="sr-only">{PISTA.enVivo.marca}</span>
         </>
       )}
@@ -245,7 +245,7 @@ export function EnVivo({ grupoId, tareaId }: { grupoId: number; tareaId: number 
           )}
           {empezaron.some((f) => f.casillas.some((c) => c.pidioPista)) && (
             <p className="nota flex items-center gap-1.5 text-texto-suave" data-leyenda-pista>
-              <Lightbulb aria-hidden="true" strokeWidth={2.5} className="size-3.5 shrink-0 text-texto" />
+              <Lightbulb aria-hidden="true" strokeWidth={2.5} className="size-4 shrink-0 text-texto" />
               <span>
                 <span className="font-semibold text-texto">{PISTA.enVivo.leyenda}.</span> {PISTA.enVivo.leyendaDetalle}
               </span>

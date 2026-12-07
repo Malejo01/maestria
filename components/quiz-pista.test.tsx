@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QuizPista } from './quiz-pista'
 import { base } from '@/lib/pregunta-alumno.ejemplos'
 import type { Question } from '@/lib/types'
+import { PISTA } from '@/lib/textos'
 
 const pregunta = { ...base, id: 'q1', type: 'multiple_choice', question: 'Elegí', options: ['A', 'B'], correctAnswer: 0 } as Question
 const tarea = { assignmentId: 7, tipo: 'tarea' as const, pistasEnTareas: true }
@@ -39,5 +40,54 @@ describe('QuizPista en una tarea (AS3)', () => {
     expect(container.textContent).toBe('')
     rerender(<QuizPista question={pregunta} contexto={tarea} respondida={true} />)
     expect(container.textContent).toBe('')
+  })
+})
+
+describe('QuizPista · reintento, pista general y leyenda (AS7a)', () => {
+  const pedir = () => fireEvent.click(screen.getByRole('button', { name: /Pedir una pista|Probar de nuevo/ }))
+
+  it('después de un error reintentable el botón dice «Probar de nuevo» y vuelve a pedir', async () => {
+    const f = vi.fn()
+    f.mockResolvedValueOnce(Response.json({ error: 'x' }, { status: 500 }))
+    f.mockResolvedValueOnce(Response.json({ pista: 'Releé el enunciado.' }))
+    vi.stubGlobal('fetch', f)
+    render(<QuizPista question={{ ...pregunta, id: 'r1' }} contexto={{ ...tarea, assignmentId: 21 }} respondida={false} />)
+    pedir()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Probar de nuevo' })).toBeTruthy())
+    pedir()
+    await waitFor(() => expect(screen.getByText(/Releé el enunciado/)).toBeTruthy())
+  })
+
+  it('un fallo de red o una respuesta que no es JSON también se puede reintentar', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('red') }))
+    render(<QuizPista question={{ ...pregunta, id: 'r2' }} contexto={{ ...tarea, assignmentId: 22 }} respondida={false} />)
+    pedir()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Probar de nuevo' })).toBeTruthy())
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>', { status: 307 })))
+    pedir()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Probar de nuevo' })).toBeTruthy())
+  })
+
+  it.each([409, 422, 429])('con %i no hay botón para insistir', async (status) => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'x' }, { status })))
+    render(<QuizPista question={{ ...pregunta, id: 'r3' }} contexto={{ ...tarea, assignmentId: 23 }} respondida={false} />)
+    pedir()
+    await waitFor(() => expect(screen.queryByRole('button')).toBeNull())
+  })
+
+  it('la pista general de estrategia lleva su línea', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ pista: 'Descartá opciones.', general: true })))
+    render(<QuizPista question={{ ...pregunta, id: 'r4' }} contexto={{ ...tarea, assignmentId: 24 }} respondida={false} />)
+    pedir()
+    await waitFor(() => expect(screen.getByText(PISTA.general)).toBeTruthy())
+  })
+
+  it('la leyenda sólo se ve en la primera pregunta de la tarea', () => {
+    const ctx = { ...tarea, assignmentId: 25 }
+    const { rerender } = render(<QuizPista question={{ ...pregunta, id: 'a' }} contexto={ctx} respondida={false} />)
+    expect(screen.getByText(PISTA.avisoEnTareas)).toBeTruthy()
+    rerender(<QuizPista question={{ ...pregunta, id: 'b' }} contexto={ctx} respondida={false} />)
+    expect(screen.queryByText(PISTA.avisoEnTareas)).toBeNull()
+    expect(screen.getByRole('button', { name: /Pedir una pista/ })).toBeTruthy()
   })
 })

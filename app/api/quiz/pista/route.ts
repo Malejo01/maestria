@@ -47,8 +47,12 @@ export async function POST(req: Request) {
     pregunta = guardada
     pedida = { userId: viewer.id, assignmentId, intentoClave: tarea.intentosUsados + 1, questionId: guardada.id }
     if (!(await registrarPista(pedida))) return Response.json({ error: PISTA.yaPedida }, { status: 409 })
-  } else if (!pistaPermitida(body?.contexto ?? null)) {
-    return Response.json({ error: 'En este cuestionario no hay pistas.' }, { status: 403 })
+  } else {
+    // AS7a: la ruta es pública para el proxy (el invitado pide pista en las tareas); en la práctica sin
+    // asignación hace falta una cuenta (como cuando lo exigía el proxy): sin ella no se gasta IA.
+    const viewer = await getViewer()
+    if (!viewer || viewer.isGuest) return Response.json({ error: PISTA.error }, { status: 401 })
+    if (!pistaPermitida(body?.contexto ?? null)) return Response.json({ error: 'En este cuestionario no hay pistas.' }, { status: 403 })
   }
 
   const devolverElCupo = async () => {
@@ -67,14 +71,15 @@ export async function POST(req: Request) {
   }
 
   let usage: AiSdkUsage | undefined
+  let general = false
   try {
-    const pista = await pensarPista({ question: pregunta, nivel: body?.nivel, grado: body?.grado, materia: body?.materia, onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo })
+    const pista = await pensarPista({ question: pregunta, nivel: body?.nivel, grado: body?.grado, materia: body?.materia, onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo, onMedida: (m) => (general = m.deterministica || m.deEstrategia) })
     await guard.finish(usage)
     if (!pista) {
       await devolverElCupo()
       return Response.json({ error: 'Para esta pregunta no hay una pista que no regale la respuesta.' }, { status: 422 })
     }
-    return Response.json({ pista })
+    return Response.json({ pista, general })
   } catch (error) {
     await guard.fail()
     await devolverElCupo()

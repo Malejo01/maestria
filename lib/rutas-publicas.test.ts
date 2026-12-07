@@ -3,7 +3,7 @@ import { esRutaPublica } from './rutas-publicas'
 
 describe('esRutaPublica', () => {
   it('precios y los legales se ven sin cuenta', () => {
-    for (const ruta of ['/precios', '/terminos', '/privacidad', '/', '/sign-in', '/aula/ABC234']) {
+    for (const ruta of ['/precios', '/terminos', '/privacidad', '/', '/sign-in', '/aula/ABC234', '/api/quiz/pista']) {
       expect(esRutaPublica(ruta)).toBe(true)
     }
   })

@@ -111,4 +111,25 @@ describe('POST /api/quiz/pista en una tarea (AS3)', () => {
     expect(m.registrarPista).not.toHaveBeenCalled()
     expect(m.abrirTareaParaCorregir).not.toHaveBeenCalled()
   })
+
+  it('AS7a: la práctica sin sesión o con invitado no gasta IA (401)', async () => {
+    m.getViewer.mockResolvedValue(null)
+    expect((await pedir({})).status).toBe(401)
+    m.getViewer.mockResolvedValue({ id: 'g1', isGuest: true })
+    expect((await pedir({})).status).toBe(401)
+    expect(m.guardAiCall).not.toHaveBeenCalled()
+    expect(m.pensarPista).not.toHaveBeenCalled()
+  })
+
+  it('AS7a: un invitado sí pide pista en una tarea', async () => {
+    m.getViewer.mockResolvedValue({ id: 'g1', isGuest: true })
+    expect((await pedir(enTarea)).status).toBe(200)
+  })
+
+  it('AS7a: avisa cuando la pista es la general de estrategia (sin IA)', async () => {
+    m.pensarPista.mockImplementation(async (p: { onMedida?: (x: unknown) => void }) => (p.onMedida?.({ deterministica: true, deEstrategia: true }), 'Releé.'))
+    expect((await (await pedir(enTarea)).json()).general).toBe(true)
+    m.pensarPista.mockResolvedValue('Una pista')
+    expect((await (await pedir(enTarea)).json()).general).toBe(false)
+  })
 })
