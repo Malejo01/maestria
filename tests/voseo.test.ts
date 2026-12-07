@@ -335,6 +335,8 @@ const PROMPTS_AL_DOCENTE = [
   'app/api/curriculum/parse-program/route.ts',
   'app/api/teacher/programs/extract/route.ts',
   'app/api/teacher/programs/guide/route.ts',
+  // AS0: el verificador de claves. Nadie lee su salida; se revisa igual que no tutee.
+  'lib/verificar-pregunta.ts',
 ]
 
 /**
