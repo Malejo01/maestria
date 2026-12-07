@@ -102,6 +102,13 @@ describe('editar mientras llegan las demás', () => {
     expect(e.preguntas.find((p) => p.id === 'z')?.sinVerificar).toBeUndefined()
   })
 
+  it('LS3: reemplazar con sinVerificar deja la marca en la pregunta rehecha', () => {
+    let e = reducir(base(), { tipo: 'reemplazar', id: 'a', pregunta: q('cero rehecha'), sinVerificar: true })
+    expect(e.preguntas.find((p) => p.id === 'a')?.sinVerificar).toBe(true)
+    e = reducir(e, { tipo: 'reemplazar', id: 'a', pregunta: q('cero editada') })
+    expect(e.preguntas.find((p) => p.id === 'a')?.sinVerificar).toBeUndefined()
+  })
+
   it('quitar baja el total; agregar sube el total y va al final', () => {
     let e = reducir(base(), { tipo: 'quitar', id: 'a' })
     expect(e.total).toBe(2)

@@ -58,7 +58,7 @@ export type AccionEnVivo =
   | { tipo: 'evento'; evento: EventoDeGeneracion }
   | { tipo: 'cortado' }
   | { tipo: 'fallo'; mensaje: string; bloqueo?: unknown }
-  | { tipo: 'reemplazar'; id: string; pregunta: Question }
+  | { tipo: 'reemplazar'; id: string; pregunta: Question; /** LS3: la pregunta rehecha que el verificador no alcanzó a mirar. */ sinVerificar?: boolean }
   | { tipo: 'quitar'; id: string }
   | { tipo: 'agregar'; id: string; pregunta: Question }
 
@@ -91,8 +91,8 @@ export function reducir(estado: EstadoEnVivo, accion: AccionEnVivo): EstadoEnViv
     case 'reemplazar':
       return {
         ...estado,
-        // AS0b: editada o rehecha, la marca «sin verificar» se va (la docente ya la miró o es otra pregunta).
-        preguntas: estado.preguntas.map((p) => (p.id === accion.id ? { id: p.id, indice: p.indice, pregunta: accion.pregunta } : p)),
+        // AS0b: editada, la marca «sin verificar» se va (la docente ya la miró); rehecha, trae la suya (LS3).
+        preguntas: estado.preguntas.map((p) => (p.id === accion.id ? { id: p.id, indice: p.indice, pregunta: accion.pregunta, ...(accion.sinVerificar ? { sinVerificar: true } : {}) } : p)),
       }
     case 'quitar': {
       if (!estado.preguntas.some((p) => p.id === accion.id)) return estado

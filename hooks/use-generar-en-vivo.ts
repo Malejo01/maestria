@@ -43,7 +43,7 @@ export interface GeneracionEnVivo {
   /** AS1: vuelve a pedir con los mismos parámetros. Sin nada recibido pide todo de nuevo; con algunas, las que faltan. */
   reintentar: () => Promise<void>
   /** Editar o rehacer, sin cambiar id ni indice. */
-  reemplazar: (id: string, pregunta: Question) => void
+  reemplazar: (id: string, pregunta: Question, opciones?: { sinVerificar?: boolean }) => void
   quitar: (id: string) => void
   /** «+ Agregar otra pregunta»: id nuevo, al final. */
   agregar: (pregunta: Question) => void
@@ -148,7 +148,7 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
     await pedir(cuerpo)
   }, [completarFaltantes, pedir])
 
-  const reemplazar = useCallback((id: string, pregunta: Question) => despachar({ tipo: 'reemplazar', id, pregunta }), [])
+  const reemplazar = useCallback((id: string, pregunta: Question, opciones?: { sinVerificar?: boolean }) => despachar({ tipo: 'reemplazar', id, pregunta, ...(opciones?.sinVerificar ? { sinVerificar: true } : {}) }), [])
   const quitar = useCallback((id: string) => despachar({ tipo: 'quitar', id }), [])
   const agregar = useCallback((pregunta: Question) => despachar({ tipo: 'agregar', id: idDePregunta(), pregunta }), [])
 
