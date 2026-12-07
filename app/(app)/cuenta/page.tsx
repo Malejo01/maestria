@@ -1,13 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ChevronRight, GraduationCap, Mail, Megaphone, ShieldCheck } from 'lucide-react'
+import { Building2, ChevronRight, GraduationCap, Mail, Megaphone, ShieldCheck } from 'lucide-react'
 import { CambiarDeVista } from '@/components/cuenta/cambiar-de-vista'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { getTeacherViewer } from '@/lib/auth-session'
+import { puedeVerLaCoordinacion } from '@/lib/instituciones'
+import { miInstitucion } from '@/lib/instituciones-server'
 import { RUTA_COMO_DAS_CLASES } from '@/lib/navegacion'
-import { MI_CUENTA as T } from '@/lib/textos'
+import { INSTITUCION, MI_CUENTA as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 export const metadata: Metadata = { title: T.titulo }
@@ -23,11 +25,16 @@ export default async function MiCuentaPage() {
   const viewer = await getTeacherViewer()
   if (!viewer) redirect('/')
   const esAdmin = isAdminEmail(viewer.email)
+  // BC2: sin MAESTRIA_INSTITUCIONES=1 (o sin la 066) devuelve null sin consultar nada: el renglón no existe.
+  const institucion = await miInstitucion(viewer.id)
 
   const renglones = [
     { href: RUTA_COMO_DAS_CLASES, icono: GraduationCap, texto: T.comoDasClases, dato: 'data-cuenta-como-das-clases', recorrido: 'cuenta-como-das-clases' },
     { href: '/cuenta/avisos', icono: Mail, texto: T.mails, dato: 'data-cuenta-avisos', recorrido: 'cuenta-avisos' },
     { href: '/novedades', icono: Megaphone, texto: T.novedades, dato: 'data-cuenta-novedades', recorrido: 'cuenta-novedades' },
+    ...(puedeVerLaCoordinacion(institucion?.rol)
+      ? [{ href: '/teacher/institucion', icono: Building2, texto: INSTITUCION.enCuenta, dato: 'data-cuenta-institucion', recorrido: 'cuenta-institucion' }]
+      : []),
     ...(esAdmin ? [{ href: '/admin', icono: ShieldCheck, texto: T.admin, dato: 'data-cuenta-admin', recorrido: 'cuenta-admin' }] : []),
   ]
 
