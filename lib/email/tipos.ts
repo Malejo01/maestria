@@ -2,7 +2,7 @@
  * Tanda AI · AI1: los tipos de mail al docente y qué preferencia gobierna a cada uno.
  * Puro: sin base ni red.
  */
-export const TIPOS_DE_MAIL = ['bienvenida_1', 'bienvenida_2', 'bienvenida_3', 'practico', 'semanal'] as const
+export const TIPOS_DE_MAIL = ['bienvenida_1', 'bienvenida_2', 'bienvenida_3', 'practico', 'semanal', 'resumen_lunes'] as const
 export type TipoDeMail = (typeof TIPOS_DE_MAIL)[number]
 
 /** Lo que el docente apaga o prende: tres interruptores, no cinco. */
@@ -19,6 +19,7 @@ export function esPreferencia(valor: unknown): valor is Preferencia {
 
 /** Los tres mails de bienvenida comparten un interruptor. */
 export function preferenciaDe(tipo: TipoDeMail): Preferencia {
+  if (tipo === 'resumen_lunes') return 'semanal' // AY1: el resumen del lunes es el mismo interruptor que el resumen semanal
   return tipo === 'practico' || tipo === 'semanal' ? tipo : 'bienvenida'
 }
 

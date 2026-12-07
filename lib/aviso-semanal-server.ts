@@ -88,7 +88,7 @@ export async function correrAvisoSemanal(ahora: Date = new Date()): Promise<Resu
             if (datosDelMail || ampliado) {
               const envio = await enviarMailAlDocente({
                 userId: datos.id,
-                tipo: 'semanal',
+                tipo: ampliado ? 'resumen_lunes' : 'semanal',
                 clave,
                 armar: ({ nombre, urlDeBaja }) =>
                   armarMail(

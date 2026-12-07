@@ -124,12 +124,12 @@ describe('el resumen del lunes por mail (AY1)', () => {
     expect((await enviar.mock.calls[0][0].armar({ nombre: 'X', urlDeBaja: 'u' })).boton.texto).toBe('Ver el resumen')
   })
 
-  it('con las dos prendidas lleva el resumen ampliado, mismo tipo y misma clave', async () => {
+  it('con las dos prendidas lleva el resumen ampliado, con el tipo resumen_lunes', async () => {
     process.env.MAESTRIA_MAILS_ACTIVOS = '1'
     process.env.MAESTRIA_MAIL_RESUMEN_LUNES = '1'
     resumenes.d1 = { total: 4, practicaron: 3 }
     await correrAvisoSemanal(lunes)
-    expect(enviar.mock.calls[0][0]).toMatchObject({ userId: 'd1', tipo: 'semanal', clave: 'semana|2026-12-07' })
+    expect(enviar.mock.calls[0][0]).toMatchObject({ userId: 'd1', tipo: 'resumen_lunes', clave: 'semana|2026-12-07' })
     const m = await enviar.mock.calls[0][0].armar({ nombre: 'X', urlDeBaja: 'https://ejemplo.test/baja' })
     expect(m.asunto).toBe('Esta semana practicaron 3 de tus 4 alumnos')
     expect(m.boton.texto).toBe('Ver la semana')
