@@ -139,7 +139,7 @@ export const GRUPO = {
   buscando: 'Buscando el grupo…',
   teInvito: (docente: string) => `Te invitó ${docente}`,
   bajadaInvitado: 'Entrás con tu nombre. No necesitás cuenta; para volver, abrí este mismo link desde este mismo dispositivo.',
-  nombre: { etiqueta: '¿Cómo te llamás?', ejemplo: 'Nombre y apellido' },
+  nombre: { etiqueta: '¿Cómo te llamás?', ejemplo: 'Nombre y apellido', vacio: 'Escribí tu nombre.' },
   entrar: 'Entrar al grupo',
   entrarComo: (nombre: string) => `Entrar como ${nombre}`,
   entrando: 'Entrando…',
@@ -4177,6 +4177,12 @@ export const PRACTICA_TEMAS = {
  */
 const ERRORES_GENERICO = 'Algo salió mal de nuestro lado. Probá de nuevo en un momento.'
 
+/** AZ7 · La pantalla de espera mientras se arma el cuestionario. */
+export const ESPERA = {
+  pocas: 'Esto puede tardar unos segundos...',
+  muchas: 'Armando tus preguntas. Con muchas puede tardar medio minuto.',
+} as const
+
 export const ERRORES = {
   sinConexion: 'No pudimos conectarnos. Revisá tu internet y probá de nuevo.',
   generico: ERRORES_GENERICO,
@@ -5062,7 +5068,7 @@ export const PRIMERA_VEZ = {
   pasos: [
     { titulo: 'Esto es MaestrIA', texto: 'Acá hacés las tareas que te manda tu profe. También podés practicar solo. Cada pregunta te dice si está bien.' },
     { titulo: 'Tus tareas están en «Mis tareas»', texto: 'Es la primera pantalla. Ahí aparece lo que tenés para hacer y hasta cuándo.' },
-    { titulo: 'Si no sabés, pedí una pista', texto: 'En cada pregunta hay un botón «Pedir una pista». Te ayuda a pensar, no te da la respuesta.' },
+    { titulo: 'Si no sabés, pedí una pista', texto: 'En las tareas, si no sabés, tocá «Pedir una pista». Te ayuda a pensar, no te da la respuesta.' },
   ],
   siguiente: 'Siguiente',
   empezar: 'Empezar',

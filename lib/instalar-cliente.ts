@@ -11,23 +11,30 @@ interface EventoDeInstalacion extends Event {
 }
 
 let evento: EventoDeInstalacion | null = null
-let escuchando = false
+
 const CLAVE_TERMINADOS = 'maestria:cuestionarios-terminados'
 const CLAVE_ULTIMA = 'maestria:ultimo-cuestionario-contado'
 const CLAVE_OFRECIDO = 'maestria:instalar-ofrecido'
 
-export function escucharInstalacion(): void {
-  if (escuchando || typeof window === 'undefined') return
-  escuchando = true
-  window.addEventListener('beforeinstallprompt', (e) => {
-    // Sin la barrita automática de Chrome: se ofrece una vez, en su momento.
-    e.preventDefault()
-    evento = e as EventoDeInstalacion
-  })
+// AZ7 · El navegador dispara `beforeinstallprompt` apenas carga la página, y en un celular lento puede ser antes de
+// que React monte nada. Por eso el oyente se pone al cargar el módulo, no en un efecto: ese evento no se repite.
+function alAvisarElNavegador(e: Event): void {
+  // Sin la barrita automática de Chrome: se ofrece una vez, en su momento.
+  e.preventDefault()
+  evento = e as EventoDeInstalacion
+}
+// Una marca en `window` evita duplicar el oyente cuando el módulo se recarga en caliente (HMR).
+const MARCA = '__maestriaInstalarEscuchando'
+if (typeof window !== 'undefined' && !(window as unknown as Record<string, unknown>)[MARCA]) {
+  ;(window as unknown as Record<string, unknown>)[MARCA] = true
+  window.addEventListener('beforeinstallprompt', alAvisarElNavegador)
   window.addEventListener('appinstalled', () => {
     evento = null
   })
 }
+
+/** No hace nada: el oyente se pone al cargar el módulo (arriba). Queda por los que ya la llaman. */
+export function escucharInstalacion(): void {}
 
 export function estaInstalada(): boolean {
   if (typeof window === 'undefined') return false
