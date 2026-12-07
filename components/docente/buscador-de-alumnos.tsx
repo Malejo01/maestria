@@ -1,12 +1,12 @@
 'use client'
 
-import { useId, useMemo, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useState, type KeyboardEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search } from 'lucide-react'
 import { Etiqueta, CLASES_DE_CAMPO } from '@/components/sistema/campo'
 import { Insignia } from '@/components/sistema/insignia'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { buscar, etiquetasDe, hrefDeFicha, type AlumnoBuscable } from '@/lib/buscar-alumno'
+import { buscar, etiquetasDe, hrefDeFicha, textoDeLaUrl, type AlumnoBuscable } from '@/lib/buscar-alumno'
 import { BUSCAR_ALUMNO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -24,6 +24,12 @@ export function BuscadorDeAlumnos({ alumnos, className }: { alumnos: AlumnoBusca
   const [texto, setTexto] = useState('')
   const [abierto, setAbierto] = useState(true)
   const [activo, setActivo] = useState(-1)
+
+  // LS4: «Ver los N alumnos» de la barra llega con ?buscar=: el texto ya puesto.
+  useEffect(() => {
+    const dado = textoDeLaUrl(window.location.search)
+    if (dado) setTexto(dado)
+  }, [])
 
   // Sólo se puede abrir a quien tiene ficha (los pendientes tienen la de su invitación).
   const abribles = useMemo(() => alumnos.filter((a) => hrefDeFicha(a) !== null), [alumnos])

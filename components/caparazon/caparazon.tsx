@@ -21,7 +21,7 @@ import { Logo } from '@/components/sistema/logo'
 import { entradaActiva, resolverCaparazon, type EntradaNav } from '@/lib/navegacion'
 import { perfilEfectivo } from '@/lib/perfil-de-inicio'
 import { guardarRolElegido } from '@/lib/rol-elegido'
-import { CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION } from '@/lib/textos'
+import { CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import type { QuienEntro } from '@/lib/quien-entro'
 import { cn } from '@/lib/utils'
 import { useAppStore } from '@/lib/store'
@@ -313,7 +313,7 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
   if (modalidad === 'curso') {
     return (
       <Boton asChild className="px-3 sm:px-4">
-        <Link href="/teacher?seccion=alumnos&crear=grupo">{MIS_GRUPOS.agregarCorto}</Link>
+        <Link href="/teacher?seccion=alumnos&crear=grupo">{vocabularioDe(modalidad)(MIS_GRUPOS.agregarCorto)}</Link>
       </Boton>
     )
   }

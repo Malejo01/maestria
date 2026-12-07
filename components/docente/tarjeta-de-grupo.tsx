@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Check, ChevronRight, Copy } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { MIS_GRUPOS as T } from '@/lib/textos'
+import { MIS_GRUPOS as T, type Vocabulario } from '@/lib/textos'
 
 export const rutaDelGrupo = (id: number) => `/teacher/grupos/${id}`
 
@@ -42,6 +42,7 @@ export function TarjetaDeGrupo({
   ocupado,
   alCerrar,
   particular = false,
+  vocabulario = (texto) => texto,
 }: {
   grupo: DatosDeLaTarjeta
   materia: string
@@ -49,6 +50,8 @@ export function TarjetaDeGrupo({
   alCerrar: () => void
   /** AF1 (AC1): el docente particular ve el grupo como «tu link para alumnos». */
   particular?: boolean
+  /** LS5 · «curso» en lugar de «grupo» para quien tiene modalidad curso. */
+  vocabulario?: Vocabulario
 }) {
   const router = useRouter()
   const [copiado, setCopiado] = useState(false)
@@ -145,7 +148,7 @@ export function TarjetaDeGrupo({
               alCerrar()
             }}
           >
-            {T.cerrar}
+            {vocabulario(T.cerrar)}
           </Boton>
         </div>
       </div>

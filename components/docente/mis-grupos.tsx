@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
 import { filtrarGrupos, UMBRAL_BUSQUEDA_DE_GRUPOS } from '@/lib/filtrar-grupos'
 import { pedirJson } from '@/lib/pedir-json'
-import { MIS_GRUPOS as T } from '@/lib/textos'
+import { MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
 import type { TeacherProgram } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -59,6 +59,8 @@ export function MisGrupos({
   /** AG2 · `?crear=grupo`: abre el diálogo de «+ Grupo» (la acción de la barra del docente de curso). */
   abrirCrear?: boolean
 }) {
+  // LS5: «curso» en lugar de «grupo» para quien tiene modalidad curso.
+  const v = vocabularioDe(modalidad)
   const [grupos, setGrupos] = useState<GrupoDelDocente[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [cerradosAbiertos, setCerradosAbiertos] = useState(false)
@@ -114,14 +116,14 @@ export function MisGrupos({
   if (error && !grupos) {
     return (
       <div className="rounded-lg border border-borde bg-superficie-tarjeta">
-        <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
+        <CargaFallida que={v(T.queCargamos)} detalle={error} onReintentar={leer} />
       </div>
     )
   }
   if (!grupos) {
     return (
       <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-        <Cargando /> {T.cargando}
+        <Cargando /> {v(T.cargando)}
       </p>
     )
   }
@@ -153,7 +155,7 @@ export function MisGrupos({
       {conBusqueda && (
         <div role="search" className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <label htmlFor="buscar-grupo" className="sr-only">
-            {T.busqueda.buscar}
+            {v(T.busqueda.buscar)}
           </label>
           <div className="relative sm:w-72">
             <Search
@@ -166,7 +168,7 @@ export function MisGrupos({
               type="search"
               value={texto}
               onChange={(e) => setTexto(e.target.value)}
-              placeholder={T.busqueda.buscar}
+              placeholder={v(T.busqueda.buscar)}
               className={cn(CLASES_DE_CAMPO, 'pl-9')}
             />
           </div>
@@ -191,14 +193,14 @@ export function MisGrupos({
             </>
           )}
           <p className="nota text-texto-suave" role="status" aria-live="polite">
-            {T.busqueda.resultado(abiertos.length)}
+            {v(T.busqueda.resultado(abiertos.length))}
           </p>
         </div>
       )}
 
       {conBusqueda && abiertos.length === 0 ? (
         <EstadoVacio
-          titulo={T.busqueda.ningunoCoincide}
+          titulo={v(T.busqueda.ningunoCoincide)}
           detalle={T.busqueda.ningunoDetalle}
           accion={
             <Boton variante="secundario" onClick={limpiar}>
@@ -208,8 +210,8 @@ export function MisGrupos({
         />
       ) : abiertos.length === 0 ? (
         <EstadoVacio
-          titulo={modalidad === 'particular' ? T.particular.vacio.titulo : T.vacio.titulo}
-          detalle={modalidad === 'particular' ? T.particular.vacio.detalle : T.vacio.detalle}
+          titulo={modalidad === 'particular' ? T.particular.vacio.titulo : v(T.vacio.titulo)}
+          detalle={modalidad === 'particular' ? T.particular.vacio.detalle : v(T.vacio.detalle)}
           accion={
             <Boton asChild>
               <Link href="/teacher?seccion=alumnos&vista=alumnos&agregar=1" data-recorrido="alumno">{T.vacio.agregar}</Link>
@@ -226,6 +228,7 @@ export function MisGrupos({
               ocupado={ocupado === g.id}
               alCerrar={() => setPorCerrar(g)}
               particular={modalidad === 'particular'}
+              vocabulario={v}
             />
           ))}
         </ul>
@@ -240,8 +243,8 @@ export function MisGrupos({
             className="flex min-h-11 w-full items-center justify-between gap-3 p-4 text-left"
           >
             <span>
-              <span className="cuerpo block text-texto">{T.cerrados.titulo(cerrados.length)}</span>
-              <span className="nota block text-texto-suave">{T.cerrados.detalle}</span>
+              <span className="cuerpo block text-texto">{v(T.cerrados.titulo(cerrados.length))}</span>
+              <span className="nota block text-texto-suave">{v(T.cerrados.detalle)}</span>
             </span>
             <ChevronDown
               aria-hidden="true"
@@ -279,6 +282,7 @@ export function MisGrupos({
 
       <ConfirmarCerrarGrupo
         nombre={porCerrar?.name ?? null}
+        vocabulario={v}
         ocupado={ocupado !== null}
         alCancelar={() => setPorCerrar(null)}
         alConfirmar={() => {
@@ -294,14 +298,14 @@ export function MisGrupos({
           <DialogDescription className="cuerpo-s text-texto-suave">
             {borrando ? T.borrarDialogo.detalle(borrando.member_count, borrando.assignment_count) : ''}
           </DialogDescription>
-          <p className="cuerpo-s text-texto">{T.borrarDialogo.materia}</p>
+          <p className="cuerpo-s text-texto">{v(T.borrarDialogo.materia)}</p>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" onClick={() => setBorrando(null)}>
               {T.borrarDialogo.cancelar}
             </Boton>
             <Boton disabled={ocupado !== null} onClick={() => borrando && void borrar(borrando)}>
               {ocupado !== null ? <Cargando /> : null}
-              {T.borrarDialogo.confirmar}
+              {v(T.borrarDialogo.confirmar)}
             </Boton>
           </div>
         </DialogContent>

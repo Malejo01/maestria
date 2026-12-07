@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerMateriasDelDocente, leerMisAlumnos } from '@/lib/alumnos-docente-server'
+import { leerModalidad } from '@/lib/modalidad-server'
+import { conParticularSegunModalidad } from '@/lib/modalidad'
 import { validarAlta } from '@/lib/agregar-alumno'
 import { crearMateriaPendiente } from '@/lib/materia-pendiente-server'
 import { insertarInvitacion, tieneLa051 } from '@/lib/preparacion-server'
@@ -27,7 +29,12 @@ export async function GET() {
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
 
   try {
-    return NextResponse.json(await leerMisAlumnos(teacher.id))
+    const [datos, modalidad] = await Promise.all([leerMisAlumnos(teacher.id), leerModalidad(teacher.id)])
+    // LS4: «particular» se lee con la misma regla que «Esta semana» y el cupo (por modalidad).
+    return NextResponse.json({
+      ...datos,
+      alumnos: datos.alumnos.map((a) => (a.pertenencias ? { ...a, pertenencias: conParticularSegunModalidad(a.pertenencias, modalidad) } : a)),
+    })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'GET' })
     return NextResponse.json(
