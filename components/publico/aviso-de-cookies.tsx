@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
@@ -8,13 +9,32 @@ import { useConsentimiento } from '@/lib/consentimiento-hook'
 import { COOKIES as T } from '@/lib/textos'
 
 /**
- * AW3 · Barra discreta abajo con Aceptar / Rechazar. Guarda la elección y no
+ * AW3 · Barra discreta abajo con Aceptar / Rechazar (las dos con el mismo peso visual). Guarda la elección y no
  * vuelve a aparecer. Solo se monta desde el píxel, y éste solo existe si
  * `META_PIXEL_ID` está cargado: sin píxel no hay nada que consentir.
  */
 export function AvisoDeCookies() {
   const visible = useConsentimiento() === 'sin_elegir'
   const reducir = useReducedMotion()
+
+  const ref = useRef<HTMLElement>(null)
+
+  // En celular el aviso es alto: mientras está a la vista, la página gana ese
+  // mismo espacio abajo para que no tape el pie.
+  useEffect(() => {
+    if (!visible) return
+    const cuerpo = document.body
+    const anterior = cuerpo.style.paddingBottom
+    const ajustar = () => {
+      cuerpo.style.paddingBottom = `${ref.current?.offsetHeight ?? 0}px`
+    }
+    ajustar()
+    window.addEventListener('resize', ajustar)
+    return () => {
+      window.removeEventListener('resize', ajustar)
+      cuerpo.style.paddingBottom = anterior
+    }
+  }, [visible])
 
   const elegir = (valor: 'si' | 'no') => {
     guardarConsentimientoEnNavegador(valor)
@@ -24,6 +44,7 @@ export function AvisoDeCookies() {
     <AnimatePresence>
       {visible && (
         <motion.section
+          ref={ref}
           aria-label={T.etiqueta}
           data-aviso-de-cookies
           className="fixed inset-x-0 bottom-0 z-50 flex justify-center p-3 print:hidden"
@@ -43,7 +64,7 @@ export function AvisoDeCookies() {
               <Boton variante="secundario" onClick={() => elegir('no')} className="flex-1 sm:flex-none">
                 {T.rechazar}
               </Boton>
-              <Boton variante="principal" onClick={() => elegir('si')} className="flex-1 sm:flex-none">
+              <Boton variante="secundario" onClick={() => elegir('si')} className="flex-1 sm:flex-none">
                 {T.aceptar}
               </Boton>
             </div>

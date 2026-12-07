@@ -4831,22 +4831,90 @@ export const RESUMEN_LUNES = {
   yMas: (n: number) => `y ${n} más.`,
 } as const
 
+/** AW2 · Las cohortes del embudo por semana de registro y canal, y el gasto en anuncios. */
+export const EMBUDO_HITOS = {
+  titulo: 'Cohortes por semana y canal',
+  detalle:
+    'Docentes agrupados por la semana en que se registraron (de lunes a domingo) y el canal de su primer link. En cada hito: cuántos llegaron y, entre paréntesis, qué parte de los que llegaron al hito anterior. No cuentan admins, invitados ni datos de ejemplo.',
+  sinLa064:
+    'Todavía no hay hitos guardados: falta correr la migración 064. Mientras tanto la página muestra lo de siempre.',
+  vacio: 'Todavía no hay docentes registrados para armar cohortes.',
+  columnas: {
+    semana: 'Semana',
+    canal: 'Canal',
+    semanaYCanal: 'Semana y canal',
+    gasto: 'Gasto',
+    costoPorRegistro: 'Por registro',
+    costoPorActivado: 'Por activado',
+    costoPorPago: 'Por pago',
+  },
+  hitos: {
+    registro: 'Registro',
+    primera_materia: '1.ª materia',
+    primer_alumno: '1.er alumno',
+    primera_tarea: '1.ª tarea',
+    primera_entrega: '1.ª entrega',
+    activado: 'Activado',
+    primer_pago: '1.er pago',
+  },
+  sinDato: 'Sin dato',
+  semanaDesde: (lunes: string) => `Desde el lunes ${lunes}`,
+  costosNota:
+    'Los costos son el gasto cargado de esa semana y canal dividido por los docentes que llegaron al hito. Sin gasto cargado, o sin nadie en el hito, aparece «—».',
+  gasto: {
+    titulo: 'Cargar el gasto de la semana',
+    detalle:
+      'El gasto en anuncios, en pesos. Elegí cualquier día de la semana: se guarda en su lunes. Dejá la campaña vacía para el gasto del canal que no es de una campaña en particular. Si cargás otra vez la misma semana, canal y campaña, se reemplaza el monto.',
+    regla: 'Cada peso, una sola vez.',
+    reglaDetalle:
+      'En la fila del canal se suma todo: el gasto sin campaña más el de cada campaña. Por eso cargá cada peso o en una campaña o sin campaña, nunca en las dos.',
+    campos: { semana: 'Un día de la semana', canal: 'Canal', campana: 'Campaña (opcional)', monto: 'Monto en pesos' },
+    campanaAyuda: 'Por ejemplo AD-PRUEBA',
+    guardar: 'Guardar el gasto',
+    guardando: 'Guardando…',
+    guardado: (monto: string, canal: string, semana: string, campana: string) =>
+      `Listo: ${monto} en ${canal}${campana ? ` (campaña ${campana})` : ''}, semana del ${semana}.`,
+    cargados: {
+      titulo: 'Lo cargado (últimas 12 semanas)',
+      vacio: 'Todavía no cargaste gasto en estas semanas.',
+      columnas: { semana: 'Semana', canal: 'Canal', campana: 'Campaña', monto: 'Monto', quien: 'Quién', cuando: 'Cuándo', accion: 'Acción' },
+      sinCampana: 'Todo el canal',
+      quitar: 'Quitar',
+      quitando: 'Quitando…',
+      quitarEtiqueta: (semana: string, canal: string) => `Quitar el gasto de ${canal}, semana del ${semana}`,
+      quitado: 'Listo, el gasto quedó quitado.',
+      noEstaba: 'Ese gasto ya no estaba cargado.',
+      confirmar: 'Sí, quitar',
+      cancelar: 'Cancelar',
+      confirmarEtiqueta: (semana: string, canal: string) => `Confirmar: quitar el gasto de ${canal}, semana del ${semana}`,
+    },
+    errores: {
+      pedido: 'Revisá la semana, el canal, la campaña (letras, números y guiones) y el monto (cero o más).',
+      sinLa064: 'Falta correr la migración 064 para cargar gasto.',
+      fallo: 'No se pudo guardar el gasto. Probá de nuevo.',
+      falloQuitar: 'No se pudo quitar el gasto. Probá de nuevo.',
+    },
+  },
+} as const
+
 /** AW3 · Aviso de cookies (solo aparece si el píxel de Meta está configurado). */
 export const COOKIES = {
   etiqueta: 'Aviso de cookies',
-  texto: 'Usamos una cookie de Meta para medir cuántas personas llegan desde un anuncio. Podés aceptarla o rechazarla.',
+  texto:
+    'Usamos una cookie de Meta para medir si los anuncios funcionan. Si aceptás, también le avisamos a Meta cuando te registrás o pagás, con tu email convertido en un código que no se puede leer. Nunca enviamos datos de alumnos.',
   aceptar: 'Aceptar',
   rechazar: 'Rechazar',
   masInfo: 'Más información',
+  cambiar: 'Cambiar mi elección de cookies',
 } as const
 
 /** AW3 · Sección de la política de privacidad sobre el píxel (borrador en docs/legal/privacidad-meta-borrador.md; Mauro lo aprueba). */
 export const PRIVACIDAD_META = {
-  titulo: 'Píxel de Meta, cookies y medición de anuncios',
+  titulo: 'Apéndice: Meta',
   parrafos: [
     'Si llegás a MaestrIA desde un anuncio de Facebook o Instagram, usamos el píxel de Meta para saber cuántas personas llegan, miran los precios o se registran. El píxel solo funciona en las páginas públicas de entrada (/profes, /precios e ingreso), nunca dentro de la aplicación ni en pantallas con datos de alumnos.',
-    'El píxel se carga únicamente si aceptás la cookie. Tu elección se guarda en una cookie propia, llamada maestria_cookies, durante 180 días. Si rechazás, no cargamos nada de Meta. Podés cambiar de idea borrando las cookies de tu navegador: el aviso vuelve a aparecer.',
-    'Cuando un docente se registra, activa su prueba o paga, enviamos ese hecho a Meta desde nuestro servidor (API de conversiones) junto con su email convertido en una huella irreversible (hash SHA-256). Meta no recibe el email en claro. Lo usamos para medir si los anuncios funcionan, no para otra cosa.',
+    'El píxel se carga únicamente si aceptás la cookie. Tu elección se guarda en una cookie propia, llamada maestria_cookies, durante 180 días. Si rechazás, no cargamos nada de Meta. Podés cambiar de idea con el botón de más abajo: el aviso vuelve a aparecer y tu elección se actualiza.',
+    'Cuando te registrás como docente, activás tu prueba o pagás, le enviamos ese hecho a Meta desde nuestro servidor (API de conversiones) junto con tu email convertido en una huella irreversible (hash SHA-256). Meta no recibe tu email en claro. Solo lo hacemos si aceptaste las cookies al registrarte (o aceptaste después y lo guardamos en tu cuenta); si rechazaste, no enviamos nada. Lo usamos para medir si los anuncios funcionan, no para otra cosa.',
     'Nunca enviamos a Meta datos de alumnos: ni nombres, ni respuestas, ni resultados, ni nada que salga de un aula.',
   ],
 } as const

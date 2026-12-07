@@ -4,6 +4,7 @@ import { sql } from '@/lib/db'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { estaActivado } from '@/lib/criterio-de-verificacion'
 import { docentesParaElCriterio } from '@/lib/criterio-de-verificacion-server'
+import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type Origen } from '@/lib/origen'
 import { datosDeRegistroDeLaCookie, generaHitos, SIN_DATOS_DE_REGISTRO, type DatosDeRegistro, type Hito } from '@/lib/hitos'
 
@@ -119,12 +120,24 @@ export async function marcarHito(userId: string, hito: Hito, datos: DatosDelHito
   }
 }
 
-/** Marca el hito sin bloquear la respuesta: `after()` y, fuera de un pedido, en segundo plano. */
-export function marcarHitoDespues(userId: string, hito: Hito, datos?: DatosDelHito): void {
+/**
+ * Marca el hito sin bloquear la respuesta: `after()` y, fuera de un pedido, en
+ * segundo plano. `alInsertar` corre solo si ESTA llamada lo insertó (AW3b: el
+ * evento a Meta); nunca tira.
+ */
+export function marcarHitoDespues(userId: string, hito: Hito, datos?: DatosDelHito, alInsertar?: () => Promise<unknown>): void {
+  const tarea = async () => {
+    if (!(await marcarHito(userId, hito, datos)) || !alInsertar) return
+    try {
+      await alInsertar()
+    } catch {
+      // el aviso a Meta nunca rompe nada
+    }
+  }
   try {
-    after(() => marcarHito(userId, hito, datos))
+    after(tarea)
   } catch {
-    void marcarHito(userId, hito, datos)
+    void tarea()
   }
 }
 
@@ -178,9 +191,13 @@ export async function evaluarActivado(docenteId: string): Promise<boolean> {
   try {
     if (!(await tieneLa064())) return false
     if (await yaTieneElHito(docenteId, 'activado')) return false // ya está: no se recalcula el criterio
+    // Un admin nunca se activa: `docentesParaElCriterio` los excluye (ADMIN_EMAILS), así que `d` viene vacío.
     const [d] = await docentesParaElCriterio(docenteId)
     if (!d || !estaActivado(d)) return false
-    return await marcarHito(docenteId, 'activado')
+    const inserto = await marcarHito(docenteId, 'activado')
+    // AW3b: la prueba activada, a Meta (solo docentes; sin variables no hace nada).
+    if (inserto) await enviarEventoDeHito({ userId: docenteId, evento: 'StartTrial', hito: 'activado' })
+    return inserto
   } catch (error) {
     console.warn('[hitos] no se evaluó «activado»:', error instanceof Error ? error.message : error)
     return false
