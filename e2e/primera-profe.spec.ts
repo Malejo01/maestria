@@ -250,7 +250,7 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await expect(page.getByRole('heading', { name: `Revisá tu cuestionario (${CANTIDAD})` })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText('Pregunta de prueba 1', { exact: false }).first()).toBeVisible()
     await expect(page.getByText(`Pregunta de prueba ${CANTIDAD}`, { exact: false }).first()).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Asignar a un grupo' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Mandar la tarea', exact: true })).toHaveCount(0)
     await foto(page, 8, 'revisa-tu-cuestionario')
 
     // ── 8 · Editar una y rehacer otra ───────────────────────────────────────
@@ -264,10 +264,10 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
 
     // ── 9 · «Listo: guardar»  ·  10 · «Asignar a un grupo» ──────────────────
     await toque(page.getByRole('button', { name: 'Listo: guardar' }))
-    await expect(page.getByRole('button', { name: 'Compartir' })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('button', { name: 'Mandar la tarea', exact: true })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByRole('button', { name: 'Probarlo yo' })).toBeVisible()
     await foto(page, 10, 'guardado')
-    await toque(page.getByRole('button', { name: 'Asignar a un grupo', exact: true }))
+    await toque(page.getByRole('button', { name: 'Mandar la tarea', exact: true }))
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await foto(page, 11, 'asignar-a-un-grupo')

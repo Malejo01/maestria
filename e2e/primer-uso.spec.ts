@@ -109,7 +109,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   await elegirYGenerar(page, 5)
-  await guardarYSeguir(page, 'Compartir')
+  await guardarYSeguir(page, 'Mandar la tarea')
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
   await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible()

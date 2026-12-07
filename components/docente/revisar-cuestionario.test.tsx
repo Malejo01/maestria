@@ -71,18 +71,31 @@ describe('RevisarCuestionario', () => {
     expect(container.querySelectorAll('[data-esqueleto]')).toHaveLength(0)
   })
 
-  it('«Completar las que faltan» sólo con cortado', () => {
+  it('«Pedir las que faltan» con cortado o error y alguna llegada', () => {
     const cortado = props({ estado: 'cortado' })
     const { unmount } = render(<RevisarCuestionario {...cortado} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Completar las que faltan' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir las que faltan' }))
     expect(cortado.onCompletarFaltantes).toHaveBeenCalled()
     unmount()
 
-    for (const estado of ['generando', 'listo', 'error'] as const) {
+    for (const estado of ['generando', 'listo'] as const) {
       const { unmount: sacar } = render(<RevisarCuestionario {...props({ estado })} />)
-      expect(screen.queryByRole('button', { name: 'Completar las que faltan' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Pedir las que faltan' })).toBeNull()
       sacar()
     }
+  })
+
+  it('AS1: sin preguntas y fallido el principal es «Reintentar»; generando no; sin onReintentar queda «Listo: guardar»', () => {
+    const onReintentar = vi.fn()
+    const sin = props({ estado: 'error', preguntas: [], onReintentar })
+    const { unmount } = render(<RevisarCuestionario {...sin} />)
+    expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(onReintentar).toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).not.toMatch(/borrador/)
+    unmount()
+    render(<RevisarCuestionario {...props({ estado: 'generando', preguntas: [], onReintentar })} />)
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
   })
 
   it('un solo botón principal: «Listo: guardar»; las acciones de después todavía no están', () => {
@@ -90,8 +103,7 @@ describe('RevisarCuestionario', () => {
     render(<RevisarCuestionario {...p} />)
     fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
     expect(p.onGuardar).toHaveBeenCalled()
-    expect(screen.queryByRole('button', { name: 'Asignar a un grupo' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Probarlo yo' })).toBeNull()
     expect(screen.getByRole('button', { name: '+ Agregar otra pregunta' })).toBeTruthy()
   })
@@ -101,15 +113,16 @@ describe('RevisarCuestionario', () => {
     expect((screen.getByRole('button', { name: 'Guardando…' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('después de guardar aparecen Asignar, Compartir y Probarlo yo, y se va «Listo: guardar»', () => {
-    const despuesDeGuardar = { onAsignar: vi.fn(), onCompartir: vi.fn(), onProbar: vi.fn() }
+  it('después de guardar aparecen «Mandar la tarea» (con el foco) y Probarlo yo, y se va «Listo: guardar»', () => {
+    const despuesDeGuardar = { onMandar: vi.fn(), onProbar: vi.fn() }
     render(<RevisarCuestionario {...props({ despuesDeGuardar })} />)
     expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Asignar a un grupo' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Compartir' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mandar la tarea' }))
+    expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Asignar a un grupo' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea' }))
     fireEvent.click(screen.getByRole('button', { name: 'Probarlo yo' }))
-    expect(despuesDeGuardar.onAsignar).toHaveBeenCalled()
-    expect(despuesDeGuardar.onCompartir).toHaveBeenCalled()
+    expect(despuesDeGuardar.onMandar).toHaveBeenCalled()
     expect(despuesDeGuardar.onProbar).toHaveBeenCalled()
   })
 
@@ -194,7 +207,7 @@ describe('RevisarCuestionario', () => {
   })
 
   it('después de guardar el título dice «Tu cuestionario está guardado»', () => {
-    render(<RevisarCuestionario {...props({ despuesDeGuardar: { onAsignar: vi.fn(), onCompartir: vi.fn(), onProbar: vi.fn() } })} />)
+    render(<RevisarCuestionario {...props({ despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
     expect(screen.getByRole('heading', { level: 2, name: 'Tu cuestionario está guardado' })).toBeTruthy()
   })
 

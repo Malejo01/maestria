@@ -512,8 +512,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
             bloqueoRef.current = bloqueo
             setBloqueoPlan(bloqueo)
           }}
-          alAsignar={mandar}
-          alCompartir={mandar}
+          alMandar={mandar}
           alProbar={(quiz) =>
             startQuiz(
               {

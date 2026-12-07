@@ -72,7 +72,7 @@ async function crearYMandarTarea(page: Page) {
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   await elegirYGenerar(page, 5)
-  await guardarYSeguir(page, 'Compartir')
+  await guardarYSeguir(page, 'Mandar la tarea')
   // Desde AM5 la docente revisa las preguntas en vivo, antes de guardar: no hay otro «Revisá y aprobá».
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await expect(mandar).toBeVisible({ timeout: 30_000 })

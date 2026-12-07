@@ -64,7 +64,7 @@ async function crearYMandarTarea(page: Page) {
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   // 5 preguntas: el mínimo, para que el invitado termine rápido.
   await elegirYGenerar(page, 5)
-  await guardarYSeguir(page, 'Compartir')
+  await guardarYSeguir(page, 'Mandar la tarea')
 
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await expect(mandar.getByText(/5 preguntas/)).toBeVisible()

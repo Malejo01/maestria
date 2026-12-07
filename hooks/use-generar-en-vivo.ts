@@ -40,6 +40,8 @@ export interface GeneracionEnVivo {
   generar: (cuerpo: Record<string, unknown>) => Promise<void>
   /** Pide total - recibidas con previousQuestions = las que ya llegaron. */
   completarFaltantes: () => Promise<void>
+  /** AS1: vuelve a pedir con los mismos parámetros. Sin nada recibido pide todo de nuevo; con algunas, las que faltan. */
+  reintentar: () => Promise<void>
   /** Editar o rehacer, sin cambiar id ni indice. */
   reemplazar: (id: string, pregunta: Question) => void
   quitar: (id: string) => void
@@ -138,6 +140,14 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
     await pedir(cuerpoParaCompletar(cuerpo, actual))
   }, [pedir])
 
+  const reintentar = useCallback(async () => {
+    const cuerpo = cuerpoRef.current
+    if (!cuerpo) return
+    if (estadoRef.current.preguntas.length > 0) return completarFaltantes()
+    despachar({ tipo: 'empezar', total: totalPedido(cuerpo) })
+    await pedir(cuerpo)
+  }, [completarFaltantes, pedir])
+
   const reemplazar = useCallback((id: string, pregunta: Question) => despachar({ tipo: 'reemplazar', id, pregunta }), [])
   const quitar = useCallback((id: string) => despachar({ tipo: 'quitar', id }), [])
   const agregar = useCallback((pregunta: Question) => despachar({ tipo: 'agregar', id: idDePregunta(), pregunta }), [])
@@ -151,6 +161,7 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
     bloqueo: estado.bloqueo,
     generar,
     completarFaltantes,
+    reintentar,
     reemplazar,
     quitar,
     agregar,

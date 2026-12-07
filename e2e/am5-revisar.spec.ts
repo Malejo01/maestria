@@ -44,7 +44,7 @@ test('el docente genera, revisa y recién después guarda', async ({ page }) => 
     await expect(page.getByRole('button', { name: 'Rehacer la pregunta 1' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Borrar la pregunta 1' })).toBeVisible()
     // Todavía no se puede asignar ni compartir.
-    await expect(page.getByRole('button', { name: 'Asignar a un grupo' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Mandar la tarea', exact: true })).toHaveCount(0)
 
     // Se borra una y queda en cuatro.
     await page.getByRole('button', { name: 'Borrar la pregunta 5' }).click()
@@ -52,8 +52,8 @@ test('el docente genera, revisa y recién después guarda', async ({ page }) => 
 
     // Guardar: recién ahí aparecen las acciones de después.
     await page.getByRole('button', { name: 'Listo: guardar' }).click()
-    await expect(page.getByRole('button', { name: 'Asignar a un grupo' })).toBeVisible({ timeout: 30_000 })
-    await expect(page.getByRole('button', { name: 'Compartir' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Mandar la tarea', exact: true })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('button', { name: 'Compartir' })).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Probarlo yo' })).toBeVisible()
     expect(quizId, 'el cuestionario creado').toBeGreaterThan(0)
 

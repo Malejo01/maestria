@@ -123,10 +123,10 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     await page.getByRole('button', { name: new RegExp(`^Generar ${CANTIDAD} preguntas`) }).click()
     await expect(page.getByRole('heading', { name: `Revisá tu cuestionario (${CANTIDAD})` })).toBeVisible({ timeout: 60_000 })
     await page.getByRole('button', { name: 'Listo: guardar' }).click()
-    await expect(page.getByRole('button', { name: 'Compartir' })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('button', { name: 'Mandar la tarea', exact: true })).toBeVisible({ timeout: 60_000 })
 
     // ── 3c · Mandarla por WhatsApp: el link `wa.me` armado y «Copiar el mensaje» ─
-    await page.getByRole('button', { name: 'Asignar a un grupo', exact: true }).click()
+    await page.getByRole('button', { name: 'Mandar la tarea', exact: true }).click()
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
