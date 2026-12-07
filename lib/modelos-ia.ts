@@ -70,6 +70,8 @@ import { createGateway } from '@ai-sdk/gateway'
 import * as Sentry from '@sentry/nextjs'
 import type { LanguageModel } from 'ai'
 import { AI_MODEL } from '@/lib/ai-model'
+import { esFalloDelProveedor } from '@/lib/fallo-del-proveedor'
+import { IaNoDisponibleError } from '@/lib/ia-no-disponible-error'
 
 export const USOS_IA = [
   'generar_cuestionario',
@@ -88,6 +90,8 @@ export const USOS_IA = [
   'ayuda',
   /** AS0: el verificador de claves (lib/verificar-pregunta.ts). `ninguno` lo apaga. */
   'verificar_pregunta',
+  /** BB1: leer un examen viejo (PDF, Word o foto) y sacar sus preguntas (lib/extraer-preguntas*.ts). */
+  'extraer_preguntas',
 ] as const
 export type UsoIA = (typeof USOS_IA)[number]
 
@@ -309,7 +313,7 @@ interface OpcionesEnvoltorio {
   quitarMuestreo?: boolean
   /** `providerOptions.anthropic` a mezclar en cada llamada (solo modelos de Anthropic). */
   esfuerzo?: Record<string, unknown>
-  respaldo?: { modelo: LanguageModelV3Like; de: string; a: string; alRespaldo?: AlRespaldo }
+  respaldo?: { modelo: LanguageModelV3Like; de: string; a: string; alRespaldo?: AlRespaldo; uso?: string; proveedor?: string }
 }
 
 const sinMuestreo = (params: any) => ({ ...params, temperature: undefined, topP: undefined, topK: undefined })
@@ -360,6 +364,11 @@ function envolver(base: LanguageModelV3Like, op: OpcionesEnvoltorio): LanguageMo
       return resultado
     } catch (error) {
       await avisar({ ok: false })
+      // BA3: si el respaldo también falla por culpa del proveedor, fallaron los dos: error tipado (las rutas lo traducen).
+      if (esFalloDelProveedor(error) && !params?.abortSignal?.aborted) {
+        const { de, a, uso, proveedor } = op.respaldo!
+        throw new IaNoDisponibleError({ uso: uso ?? 'desconocido', proveedor: proveedor ?? 'desconocido', modelo: de, respaldo: a, causa: error })
+      }
       throw error
     }
   }
@@ -394,44 +403,7 @@ function resumen(error: unknown): string {
   return `${e?.statusCode ?? ''} ${String(e?.message ?? error).slice(0, 120)}`.trim()
 }
 
-const CODIGOS_DE_RED = new Set(['ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'ECONNREFUSED', 'EAI_AGAIN', 'EPIPE', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET', 'UND_ERR_HEADERS_TIMEOUT'])
-const MENSAJES_DE_CUOTA = /prepayment credits|credit balance is too low|credits? (are|is) (depleted|exhausted)|insufficient (credit|funds|quota)|exceeded your (current )?quota|rate.?limit|resource.?exhausted|overloaded/i
-const MENSAJES_DE_RED = /fetch failed|network|socket hang up|terminated|ECONNRESET|ETIMEDOUT|timed? ?out/i
-/**
- * 403 por facturación o cuenta suspendida (no por clave mala): el proveedor no
- * atiende, pero el otro sí puede. Texto real de Gemini del 4/12/2026: «Your
- * billing account has an outstanding balance. Make a payment at
- * https://aistudio.google.com/billing to restore service».
- */
-const MENSAJES_DE_CUENTA_SUSPENDIDA = /billing account|outstanding balance|make a payment|billing (is )?(not )?(enabled|disabled)|requires billing|project-unavailable|has been suspended|consumer .{0,80}suspended|(account|organization) (is |has been )?disabled/i
-
-/**
- * ¿La falla es del proveedor (y entonces otro proveedor puede salvar el pedido)?
- * Duck typing a propósito: no importa `APICallError` de `ai` para no depender de
- * cómo lo mockee cada test.
- */
-export function esFalloDelProveedor(error: unknown, depth = 0): boolean {
-  if (!error || typeof error !== 'object' || depth > 3) return false
-  const e = error as { name?: string; statusCode?: number; status?: number; code?: string; message?: string; isRetryable?: boolean; cause?: unknown; lastError?: unknown }
-  if (e.name === 'AbortError') return false
-  // Errores nuestros o del esquema: un «timeout» en su texto no los vuelve culpa del proveedor.
-  if (e.name && /Validation|Zod|NoObjectGenerated|NoOutputGenerated|JSONParse|InvalidPrompt|InvalidArgument|InvalidResponseData/i.test(e.name)) return false
-  const status = e.statusCode ?? e.status
-  if (typeof status === 'number') {
-    if (status === 429 || status === 402 || status === 404 || status === 408 || (status >= 500 && status <= 599)) return true
-    // 401 nunca: una clave mal puesta tiene que verse. Un 403 sólo si es de facturación o suspensión.
-    if (status === 403) return MENSAJES_DE_CUENTA_SUSPENDIDA.test(String(e.message ?? ''))
-    // Un 400 sólo si el texto es de crédito/cuota.
-    if (status === 400) return /credits? (are|is) (depleted|exhausted)|credit balance is too low|prepayment credits|insufficient (credit|funds|quota)/i.test(String(e.message ?? ''))
-    return false
-  }
-  if (e.code && CODIGOS_DE_RED.has(e.code)) return true
-  if (e.name === 'TimeoutError') return true
-  if (MENSAJES_DE_CUOTA.test(String(e.message ?? ''))) return true
-  if (/^(Error|TypeError|FetchError|AI_APICallError|AI_RetryError)$/.test(String(e.name)) && MENSAJES_DE_RED.test(String(e.message ?? ''))) return true
-  if (e.name === 'AI_APICallError' && e.isRetryable) return true
-  return esFalloDelProveedor(e.cause, depth + 1) || esFalloDelProveedor(e.lastError, depth + 1)
-}
+export { esFalloDelProveedor }
 
 /**
  * El modelo de un uso. Sin variables: Gemini de siempre, el objeto del
@@ -448,7 +420,7 @@ export function modeloPara(uso: UsoIA, opciones: OpcionesModelo = {}, env: Env =
 
   // El principal de Google no está envuelto: se envuelve ahora para sumar el respaldo.
   const envuelto = envolver(principal as unknown as LanguageModelV3Like, {
-    respaldo: { modelo: armar(respaldo, env, uso) as unknown as LanguageModelV3Like, de: spec.modelo, a: respaldo.modelo, alRespaldo: opciones.alRespaldo },
+    respaldo: { modelo: armar(respaldo, env, uso) as unknown as LanguageModelV3Like, de: spec.modelo, a: respaldo.modelo, alRespaldo: opciones.alRespaldo, uso, proveedor: spec.proveedor },
   })
   return { modelo: envuelto as unknown as LanguageModel, id: spec.modelo, proveedor: spec.proveedor, respaldoId: respaldo.modelo }
 }

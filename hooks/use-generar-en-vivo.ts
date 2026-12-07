@@ -34,6 +34,7 @@ export interface GeneracionEnVivo {
   preguntas: PreguntaEnVivo[]
   avisos: string[]
   error: string | null
+  codigo: string | null
   /** El cuerpo de un 402 (plan), tal cual, para leerBloqueo(). */
   bloqueo: unknown | null
   /** POST /api/generate-quiz con Accept ndjson. */
@@ -94,14 +95,14 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
       const tipo = respuesta.headers.get('content-type') ?? ''
       if (!tipo.includes(TIPO_NDJSON)) {
         // Un status de error antes de empezar (400/402/403/409) o una respuesta de siempre: es JSON.
-        const json = (await respuesta.json().catch(() => null)) as { questions?: unknown; error?: unknown; avisosDeTipos?: unknown } | null
+        const json = (await respuesta.json().catch(() => null)) as { questions?: unknown; error?: unknown; codigo?: unknown; avisosDeTipos?: unknown } | null
         if (!vigente()) return
         if (respuesta.ok && json && Array.isArray(json.questions)) {
           for (const evento of eventosDeRespuestaJson(json)) despachar({ tipo: 'evento', evento })
           return
         }
         const mensaje = typeof json?.error === 'string' && json.error ? json.error : ERROR_GENERICO_EN_VIVO
-        despachar({ tipo: 'fallo', mensaje, ...(respuesta.status === 402 ? { bloqueo: json } : {}) })
+        despachar({ tipo: 'fallo', mensaje, ...(typeof json?.codigo === 'string' ? { codigo: json.codigo } : {}), ...(respuesta.status === 402 ? { bloqueo: json } : {}) })
         return
       }
       if (!respuesta.body) {
@@ -158,6 +159,7 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
     preguntas: estado.preguntas,
     avisos: estado.avisos,
     error: estado.error,
+    codigo: estado.codigo,
     bloqueo: estado.bloqueo,
     generar,
     completarFaltantes,

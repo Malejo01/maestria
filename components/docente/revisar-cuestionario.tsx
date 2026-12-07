@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
@@ -11,6 +12,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EditorDePregunta, VistaDePregunta } from '@/components/teacher-quiz-review'
 import { faltantes, principalEsReintentar, puedeCompletar, situacionDeLaRevision, type EstadoDeLaRevision } from '@/lib/borrador-docente'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
+import { HREF_DEL_BANCO } from '@/lib/ia-no-disponible-error'
 import { REVISAR_CUESTIONARIO as T } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 
@@ -48,6 +50,8 @@ export interface RevisarCuestionarioProps {
   avisos?: string[]
   /** El borrador no se pudo crear: se ofrece «Probar de nuevo». */
   onReintentarBorrador?: () => void
+  /** BA3 · No llegó ninguna pregunta porque la IA no responde (los dos proveedores): se ofrece el banco. */
+  iaNoDisponible?: boolean
   /** Las preguntas «borradas» que todavía se pueden deshacer (se borran de verdad al vencer el plazo). */
   borrandoIds?: string[]
   onDeshacerBorrar?: (id: string) => void
@@ -93,6 +97,7 @@ export function RevisarCuestionario({
   despuesDeGuardar,
   onReintentar,
   bancoMateria,
+  iaNoDisponible = false,
 }: RevisarCuestionarioProps) {
   const [editandoId, setEditandoId] = useState<string | null>(null)
   const [borrador, setBorrador] = useState<Question | null>(null)
@@ -189,9 +194,14 @@ export function RevisarCuestionario({
             <WifiOff aria-hidden="true" className="mt-1 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
             <div className="min-w-0 space-y-1">
               <h2 ref={refDelTitulo} tabIndex={-1} className="titulo-m text-texto outline-none">
-                {T.sinPreguntas.titulo}
+                {iaNoDisponible ? T.sinPreguntas.iaNoDisponible.titulo : T.sinPreguntas.titulo}
               </h2>
-              <p className="cuerpo-s text-texto">{T.sinPreguntas.cuerpo}</p>
+              <p className="cuerpo-s text-texto">{iaNoDisponible ? T.sinPreguntas.iaNoDisponible.cuerpo : T.sinPreguntas.cuerpo}</p>
+              {iaNoDisponible && (
+                <Boton variante="secundario" asChild>
+                  <Link href={HREF_DEL_BANCO}>{T.sinPreguntas.iaNoDisponible.banco}</Link>
+                </Boton>
+              )}
             </div>
           </div>
         ) : (

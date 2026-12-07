@@ -128,3 +128,27 @@ describe('plantillas de mail al docente', () => {
     expect(m.html).toContain('a &amp; b')
   })
 })
+
+describe('el resumen del lunes ampliado (AY1)', () => {
+  it('reemplaza el cuerpo y el asunto, con un solo botón «Ver la semana» y la baja', () => {
+    const m = armarMail(
+      { tipo: 'semanal', hayActividad: true, urlDelBoton: 'https://ejemplo.test/teacher', resumenLunes: { asunto: 'Esta semana practicaron 2 de tus 4 alumnos', parrafos: ['2 de tus 4 alumnos practicaron esta semana.', 'Practicaron:', 'Ana: le falta fracciones.'] } },
+      { urlDeBaja: 'https://ejemplo.test/baja' },
+    )
+    expect(m.asunto).toBe('Esta semana practicaron 2 de tus 4 alumnos')
+    expect(m.boton).toEqual({ texto: 'Ver la semana', url: 'https://ejemplo.test/teacher' })
+    expect(m.texto).toContain('Ana: le falta fracciones.')
+    expect(m.texto).toContain('https://ejemplo.test/baja')
+    expect(m.html.match(/<a /g)?.length).toBe(2)
+  })
+})
+
+describe('el preheader del resumen del lunes (AY1)', () => {
+  it('usa el propio cuando viene y el de siempre si no', () => {
+    const base = { tipo: 'semanal' as const, hayActividad: true, urlDelBoton: 'https://ejemplo.test/teacher' }
+    const con = armarMail({ ...base, resumenLunes: { asunto: 'A', preheader: 'Solo cursos.', parrafos: ['x'] } }, { urlDeBaja: 'https://ejemplo.test/baja' })
+    const sin = armarMail({ ...base, resumenLunes: { asunto: 'A', parrafos: ['x'] } }, { urlDeBaja: 'https://ejemplo.test/baja' })
+    expect(con.preheader).toBe('Solo cursos.')
+    expect(sin.preheader).toBe('Quién practicó, quién no y qué le falta a cada uno.')
+  })
+})

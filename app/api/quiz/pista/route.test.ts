@@ -20,6 +20,7 @@ vi.mock('@/lib/observability', () => ({ captureAiSchemaFailure: vi.fn() }))
 
 import { base } from '@/lib/pregunta-alumno.ejemplos'
 import { evaluateAiRateLimit, type AiBucket } from '@/lib/ai-rate-limit'
+import { IaNoDisponibleError } from '@/lib/ia-no-disponible-error'
 import { POST } from './route'
 
 const pregunta = { ...base, id: 'q1', type: 'multiple_choice', question: 'Elegí', options: ['A', 'B', 'C'], correctAnswer: 1 }
@@ -153,5 +154,16 @@ describe('POST /api/quiz/pista en una tarea (AS3)', () => {
     expect((await (await pedir(enTarea)).json()).general).toBe(true)
     m.pensarPista.mockResolvedValue('Una pista')
     expect((await (await pedir(enTarea)).json()).general).toBe(false)
+  })
+})
+
+describe('BA3 · la IA no responde', () => {
+  it('con los dos proveedores caídos: 503 con el motivo, sin texto de error para el alumno y el cupo se devuelve', async () => {
+    m.pensarPista.mockRejectedValue(new IaNoDisponibleError({ uso: 'pista', proveedor: 'google', modelo: 'gemini-3.1-flash-lite', respaldo: 'claude-haiku-5-5' }))
+    const res = await pedir(enTarea)
+    expect(res.status).toBe(503)
+    expect(await res.json()).toMatchObject({ motivo: 'ia_no_disponible' })
+    expect(m.fail).toHaveBeenCalledTimes(1)
+    expect(m.liberarPista).toHaveBeenCalledTimes(1)
   })
 })

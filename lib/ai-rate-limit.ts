@@ -30,6 +30,8 @@ export const AI_BUCKETS = [
   'autodidacta',
   'hint',
   'ayuda',
+  'extraccion_examen',
+  'importar_banco',
 ] as const
 export type AiBucket = (typeof AI_BUCKETS)[number]
 
@@ -117,6 +119,21 @@ export const AI_LIMITS: Record<AiBucket, Record<Exclude<AiActor, 'admin'>, Bucke
     guest: { perDay: 0, perHour: 0 },
     alumno: { perDay: 0, perHour: 0 },
     docente: { perDay: 20, perHour: 10 },
+  },
+  /**
+   * Tanda BB · BB1: traer las preguntas de un examen viejo (PDF, Word o foto) al banco. Sólo docentes,
+   * y poco: es una tarea de una vez por examen, y cada lectura manda el archivo entero al modelo.
+   */
+  extraccion_examen: {
+    guest: { perDay: 0, perHour: 0 },
+    alumno: { perDay: 0, perHour: 0 },
+    docente: { perDay: 5, perHour: 3 },
+  },
+  /** BB1: aceptar las preguntas de un examen viejo (cada una pasa por el verificador). */
+  importar_banco: {
+    guest: { perDay: 0, perHour: 0 },
+    alumno: { perDay: 0, perHour: 0 },
+    docente: { perDay: 10, perHour: 5 },
   },
 }
 

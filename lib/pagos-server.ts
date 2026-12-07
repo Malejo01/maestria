@@ -1,4 +1,6 @@
 import { sql } from '@/lib/db'
+import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
+import { marcarHitoDespues } from '@/lib/hitos-server'
 import { MOTIVO_DEL_RECHAZO, validarCodigo, type ResultadoDelCodigo } from '@/lib/codigos-descuento'
 import { buscarCodigo, registrarUso } from '@/lib/codigos-descuento-server'
 import { acreditarPlan, marcarFundadora } from '@/lib/planes-server'
@@ -176,6 +178,17 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
   }
 
   await acreditarDesdePago(fila)
+  // AW1: el primer pago aprobado del docente (idempotente; nunca lanza).
+  // AW3b: y a Meta, una vez, con el monto del pago.
+  const pagador = String(fila.user_id)
+  const monto = Number(fila.monto)
+  if (!Number.isFinite(monto)) console.warn('[meta-capi] Purchase sin monto numérico: no se manda')
+  marcarHitoDespues(
+    pagador,
+    'primer_pago',
+    undefined,
+    Number.isFinite(monto) ? () => enviarEventoDeHito({ userId: pagador, evento: 'Purchase', hito: 'primer_pago', valor: monto, moneda: 'ARS' }) : undefined,
+  )
   return 'acreditado'
 }
 

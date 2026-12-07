@@ -28,6 +28,7 @@ vi.mock('@/lib/db', () => ({
   },
 }))
 
+import { IaNoDisponibleError } from '@/lib/ia-no-disponible-error'
 import { POST } from './route'
 
 const siNo: Question = {
@@ -110,5 +111,14 @@ describe('POST /api/teacher/quizzes/[id]/corregir-tipos', () => {
   it('un alumno recibe 403', async () => {
     getTeacherViewer.mockResolvedValue(null)
     expect((await pedir()).status).toBe(403)
+  })
+})
+
+describe('BA3 · la IA no responde', () => {
+  it('con los dos proveedores caídos: 503 claro con el banco, no un 502 genérico', async () => {
+    generateObject.mockRejectedValue(new IaNoDisponibleError({ uso: 'corregir_tipos', proveedor: 'google', modelo: 'gemini-3.1-flash-lite', respaldo: 'claude-haiku-5-5' }))
+    const res = await pedir()
+    expect(res.status).toBe(503)
+    expect(await res.json()).toMatchObject({ codigo: 'ia_no_disponible', banco: '/teacher/banco' })
   })
 })

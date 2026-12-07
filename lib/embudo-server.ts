@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { ordenarEmbudo, ubicarEnElEmbudo, type DocenteEnElEmbudo } from '@/lib/embudo'
 
 /**
@@ -16,6 +17,7 @@ export async function embudoDeDocentes(ahora = new Date()): Promise<DocenteEnElE
   const filas = (await sql`
     WITH docentes AS (
       SELECT id, name, email, created_at FROM users WHERE role = 'DOCENTE' AND COALESCE(is_guest, false) = false
+        AND COALESCE((to_jsonb(users) ->> 'ejemplo')::boolean, false) = false
     ),
     intentos AS (
       SELECT c.teacher_id, att.user_id, MIN(att.completed_at) AS primero
@@ -47,8 +49,9 @@ export async function embudoDeDocentes(ahora = new Date()): Promise<DocenteEnElE
     cinco_alumnos: string | Date | null
   }[]
 
+  // AW2: los admins (ADMIN_EMAILS) no cuentan en el embudo.
   return ordenarEmbudo(
-    filas.map((f) =>
+    filas.filter((f) => !isAdminEmail(f.email)).map((f) =>
       ubicarEnElEmbudo(
         {
           id: f.id,

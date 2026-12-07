@@ -337,6 +337,9 @@ const PROMPTS_AL_DOCENTE = [
   'app/api/teacher/programs/guide/route.ts',
   // AS0: el verificador de claves. Nadie lee su salida; se revisa igual que no tutee.
   'lib/verificar-pregunta.ts',
+  // BB1: la extracción de preguntas de un examen viejo (el prompt está en lib/extraer-preguntas.ts; nadie lee la salida cruda).
+  'lib/extraer-preguntas-server.ts',
+  'lib/extraer-preguntas.ts',
 ]
 
 /**
