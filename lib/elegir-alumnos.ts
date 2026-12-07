@@ -85,3 +85,35 @@ export function tareasMandables<T extends TareaGuardada>(tareas: readonly T[], m
       t.borrador !== 'true',
   )
 }
+
+/** Los nombres de los elegidos, en el orden de la lista. */
+export function nombresDe(alumnos: readonly AlumnoElegible[], elegidos: ReadonlySet<string>): string[] {
+  return alumnos.filter((alumno) => elegidos.has(alumno.clave)).map((alumno) => alumno.nombre)
+}
+
+/** «Ana Pérez», «Ana Pérez y Hugo Paz», «Ana Pérez y 2 más»: a quién le llegó la tarea. */
+export function aQuienLlego(nombres: readonly string[]): string {
+  if (nombres.length === 0) return ''
+  if (nombres.length === 1) return nombres[0]
+  if (nombres.length === 2) return `${nombres[0]} y ${nombres[1]}`
+  return `${nombres[0]} y ${nombres.length - 1} más`
+}
+
+/** El primer nombre de pila de «Ana Pérez». */
+export function nombreDePila(nombre: string): string {
+  return nombre.trim().split(/\s+/)[0] ?? ''
+}
+
+/**
+ * Los elegidos para mostrar arriba de la lista: hasta `maximo` nombres y, si hay más,
+ * cuántos quedan sin nombrar.
+ */
+export function resumenDeElegidos<T>(elegidos: readonly T[], maximo = 5): { vistos: T[]; restantes: number } {
+  return { vistos: elegidos.slice(0, maximo), restantes: Math.max(0, elegidos.length - maximo) }
+}
+
+/** «Cleo Díaz, Hugo Paz y Karina Soto»: la lista de nombres en una frase. */
+export function listaEnFrase(nombres: readonly string[]): string {
+  if (nombres.length <= 1) return nombres.join('')
+  return `${nombres.slice(0, -1).join(', ')} y ${nombres[nombres.length - 1]}`
+}

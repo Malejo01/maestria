@@ -140,8 +140,12 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
             {T.todaviaNoEntro} · {T.pasaleElLink}
           </p>
           {/* AS2: mandarle una tarea sólo a él, aunque todavía no haya entrado. */}
-          <div className="mt-3">
-            <MandarAUnAlumno destino={{ invitacionId }} nombre={nombre} />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <MandarAUnAlumno
+              destino={{ invitacionId }}
+              nombre={nombre}
+              armarHref={datos.grupo ? `/teacher?seccion=tareas&armar=1&materia=${datos.grupo.materiaId}` : undefined}
+            />
           </div>
           {sinPrograma && materiaDelGrupo && (
             <p className="mt-2 flex flex-wrap items-center gap-2">

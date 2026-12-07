@@ -6,6 +6,11 @@ import {
   contarElegidos,
   destinatariosDe,
   filtrarElegibles,
+  aQuienLlego,
+  listaEnFrase,
+  nombreDePila,
+  nombresDe,
+  resumenDeElegidos,
   tareasMandables,
   todosLosVisiblesElegidos,
   type AlumnoElegible,
@@ -74,5 +79,26 @@ describe('AS2 · tareas que se pueden mandar a un alumno', () => {
       t(6, { tipo: null }),
     ]
     expect(tareasMandables(lista, 5).map((x) => x.id)).toEqual([1, 6])
+  })
+})
+
+describe('AS7b · nombres de los elegidos', () => {
+  it('nombresDe respeta el orden de la lista', () => {
+    expect(nombresDe(LISTA, new Set(['i:7', 'u:u1']))).toEqual(['Mónica Pérez', 'Camila Ríos'])
+  })
+  it('aQuienLlego: uno, dos o más', () => {
+    expect(aQuienLlego(['Ana Pérez'])).toBe('Ana Pérez')
+    expect(aQuienLlego(['Ana Pérez', 'Hugo Paz'])).toBe('Ana Pérez y Hugo Paz')
+    expect(aQuienLlego(['Ana Pérez', 'Hugo Paz', 'Cleo Díaz', 'Ema Ríos'])).toBe('Ana Pérez y 3 más')
+    expect(aQuienLlego([])).toBe('')
+  })
+  it('nombreDePila y listaEnFrase', () => {
+    expect(nombreDePila('  Ana María Pérez ')).toBe('Ana')
+    expect(listaEnFrase(['Cleo Díaz', 'Hugo Paz', 'Karina Soto'])).toBe('Cleo Díaz, Hugo Paz y Karina Soto')
+    expect(listaEnFrase(['Cleo Díaz', 'Hugo Paz'])).toBe('Cleo Díaz y Hugo Paz')
+  })
+  it('resumenDeElegidos corta y cuenta lo que sobra', () => {
+    expect(resumenDeElegidos([1, 2, 3], 5)).toEqual({ vistos: [1, 2, 3], restantes: 0 })
+    expect(resumenDeElegidos([1, 2, 3, 4, 5, 6, 7], 5)).toEqual({ vistos: [1, 2, 3, 4, 5], restantes: 2 })
   })
 })

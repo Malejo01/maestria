@@ -33,7 +33,7 @@ describe('ElegirAlumnos (AS2)', () => {
   it('por defecto es todo el grupo, sin destinatarios', async () => {
     dibujar()
     await screen.findByLabelText(T.quien.todoElGrupo)
-    await waitFor(() => expect(ultimo).toEqual({ todoElGrupo: true, destinatarios: [], elegidos: 0 }))
+    await waitFor(() => expect(ultimo).toMatchObject({ todoElGrupo: true, destinatarios: [], elegidos: 0 }))
   })
 
   it('sin la 052 no dibuja nada', async () => {
@@ -50,7 +50,7 @@ describe('ElegirAlumnos (AS2)', () => {
     expect(await screen.findByLabelText(T.lista.alumnoAria('Mónica Pérez'))).toBeTruthy()
     expect(screen.getByText(T.lista.invitado)).toBeTruthy()
     expect(screen.getByText(T.lista.elegidos(0))).toBeTruthy()
-    expect(ultimo).toEqual({ todoElGrupo: false, destinatarios: [], elegidos: 0 })
+    expect(ultimo).toMatchObject({ todoElGrupo: false, destinatarios: [], elegidos: 0 })
   })
 
   it('el buscador ignora mayúsculas y tildes; elegir cuenta y arma los destinatarios', async () => {
@@ -62,7 +62,7 @@ describe('ElegirAlumnos (AS2)', () => {
     expect(screen.getByText(T.lista.elegidos(1))).toBeTruthy()
     fireEvent.change(screen.getByLabelText(T.lista.buscar), { target: { value: '' } })
     fireEvent.click(screen.getByLabelText(T.lista.alumnoAria('Camila Ríos')))
-    await waitFor(() => expect(ultimo).toEqual({ todoElGrupo: false, destinatarios: [{ userId: 'u2' }, { invitacionId: 7 }], elegidos: 2 }))
+    await waitFor(() => expect(ultimo).toMatchObject({ todoElGrupo: false, destinatarios: [{ userId: 'u2' }, { invitacionId: 7 }], elegidos: 2 }))
   })
 
   it('sin coincidencias lo dice', async () => {
@@ -85,5 +85,27 @@ describe('ElegirAlumnos (AS2)', () => {
     dibujar()
     await elegirAlumnos()
     expect(await screen.findByText(T.lista.grupoVacio)).toBeTruthy()
+  })
+
+  it('AS7b · mientras carga avisa «cargando» y después lo baja, con los nombres', async () => {
+    dibujar()
+    expect(ultimo?.cargando).toBe(true)
+    await elegirAlumnos()
+    await waitFor(() => expect(ultimo?.cargando).toBe(false))
+    fireEvent.click(await screen.findByLabelText(T.lista.alumnoAria('Camila Ríos')))
+    await waitFor(() => expect(ultimo?.nombres).toEqual(['Camila Ríos']))
+  })
+
+  it('AS7b · al buscar, los elegidos siguen arriba y se pueden sacar desde ahí', async () => {
+    dibujar()
+    await elegirAlumnos()
+    fireEvent.click(await screen.findByLabelText(T.lista.alumnoAria('Mónica Pérez')))
+    fireEvent.change(screen.getByLabelText(T.lista.buscar), { target: { value: 'nunez' } })
+    // Mónica ya no está en la lista filtrada, pero sigue entre los elegidos.
+    expect(screen.queryByLabelText(T.lista.alumnoAria('Mónica Pérez'))).toBeNull()
+    expect(screen.getByText(T.lista.elegidosArriba)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: T.lista.sacarA('Mónica Pérez') }))
+    expect(screen.getByText(T.lista.elegidos(0))).toBeTruthy()
+    expect(screen.queryByText(T.lista.elegidosArriba)).toBeNull()
   })
 })

@@ -6,6 +6,7 @@ import { faltaLaColumna, olvidarLa051, preparacionDeFila, tieneLa051 } from '@/l
 import { etiquetaDePreparacion, hoyArgentino, type Preparacion } from '@/lib/preparacion'
 import type { MateriaDelDocente } from '@/lib/agregar-alumno'
 import type { Nivel } from '@/lib/types'
+import { pistasDelAlumno } from '@/lib/pistas-en-tareas-server'
 import { faltaLa027, leerResumenDeFichas } from '@/lib/fichas-server'
 import {
   armarFilas,
@@ -480,6 +481,8 @@ export interface IntentoDeAlumno {
   diagnostico: boolean
   /** AK3 · La tarea (`assignment_id`): de cada una cuenta el mejor intento para la nota. */
   asignacionId: number | null
+  /** AS3b · En cuántas preguntas de la tarea pidió pista (sin la 063 o sin pistas, null). */
+  pistas?: { pidio: number; de: number } | null
 }
 
 export interface ErrorRecurrente {
@@ -568,6 +571,14 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     ` as unknown as Promise<Fila[]>,
   ])
 
+  // AS3b: las pistas que pidió en cada tarea. Sin la 063 (o si falla) no hay nada que mostrar.
+  const pistasPorTarea = new Map<number, number>()
+  try {
+    for (const t of await pistasDelAlumno(teacherId, userId)) pistasPorTarea.set(t.assignmentId, t.preguntas.length)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pistas' })
+  }
+
   const intentos: IntentoDeAlumno[] = intentoFilas.map((fila) => {
     const sinCalificar = Number(fila.sin_calificar)
     return {
@@ -582,6 +593,10 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       deTarea: fila.de_tarea === true,
       diagnostico: fila.es_diagnostico === true,
       asignacionId: fila.assignment_id === null || fila.assignment_id === undefined ? null : Number(fila.assignment_id),
+      pistas:
+        fila.assignment_id !== null && fila.assignment_id !== undefined && pistasPorTarea.get(Number(fila.assignment_id))
+          ? { pidio: pistasPorTarea.get(Number(fila.assignment_id))!, de: Number(fila.total_questions) }
+          : null,
     }
   })
   const poblaciones = separar(

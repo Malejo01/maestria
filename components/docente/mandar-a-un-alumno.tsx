@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Send } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -35,9 +35,23 @@ export type DestinoDeLaTarea = { userId: string } | { invitacionId: number }
 /**
  * AS2 · «Mandarle una tarea» desde la ficha: elegir una tarea guardada (o armar
  * una nueva con la materia ya elegida) y mandarla SÓLO a esta persona, en su
- * grupo. Sin la migración 052 el botón no aparece.
+ * grupo. Sin la migración 052 el botón de mandar no aparece.
+ *
+ * AS7b · También dibuja «Armarle una tarea nueva» (un solo nombre para esa acción):
+ * la principal es «Mandarle una tarea» si hay tareas guardadas de la materia; si no
+ * hay ninguna, la principal es armar y mandar no aparece. `armarHref` es el destino
+ * cuando todavía no se sabe el grupo (o no se puede mandar).
  */
-export function MandarAUnAlumno({ destino, nombre }: { destino: DestinoDeLaTarea; nombre: string }) {
+export function MandarAUnAlumno({
+  destino,
+  nombre,
+  armarHref,
+}: {
+  destino: DestinoDeLaTarea
+  nombre: string
+  armarHref?: string
+}) {
+  const contenido = useRef<HTMLDivElement>(null)
   const [abierto, setAbierto] = useState(false)
   const [estado, setEstado] = useState<'cargando' | 'error' | 'listo'>('cargando')
   const [disponible, setDisponible] = useState<boolean | null>(null)
@@ -72,13 +86,16 @@ export function MandarAUnAlumno({ destino, nombre }: { destino: DestinoDeLaTarea
     }
   }, [consulta])
 
+  const puedeMandar = Boolean(disponible) && permitido && grupos.length > 0
+
   useEffect(() => {
-    if (!abierto) return
+    if (!puedeMandar) return
     let vigente = true
-    setEstado('cargando')
-    setHecho(false)
-    setError(null)
-    setTareaId(null)
+    if (abierto) {
+      setHecho(false)
+      setError(null)
+      setTareaId(null)
+    }
     fetch('/api/teacher/quizzes')
       .then(async (res) => {
         const datos = await res.json().catch(() => null)
@@ -96,12 +113,24 @@ export function MandarAUnAlumno({ destino, nombre }: { destino: DestinoDeLaTarea
     return () => {
       vigente = false
     }
-  }, [abierto])
+  }, [abierto, puedeMandar])
 
   const grupo = useMemo(() => grupos.find((g) => g.classroomId === grupoId) ?? null, [grupos, grupoId])
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
 
-  if (!disponible || !permitido || grupos.length === 0) return null
+  const hrefDeArmar = grupo ? `/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}` : armarHref
+  const hayTareas = grupos.some((g) => tareasMandables(tareas, g.materiaId).length > 0)
+  // Mientras se leen las tareas la principal es armar; si no se pudieron leer, mandar (el diálogo explica).
+  const mandarEsLaPrincipal = estado === 'listo' ? hayTareas : false
+  const mostrarMandar = estado === 'listo' ? hayTareas : estado === 'error'
+
+  if (!puedeMandar) {
+    return hrefDeArmar ? (
+      <Boton asChild>
+        <Link href={hrefDeArmar}>{T.ficha.armarNueva}</Link>
+      </Boton>
+    ) : null
+  }
 
   async function mandar() {
     if (!grupo || tareaId === null) return
@@ -126,13 +155,30 @@ export function MandarAUnAlumno({ destino, nombre }: { destino: DestinoDeLaTarea
 
   return (
     <>
-      <Boton variante="secundario" onClick={() => setAbierto(true)}>
-        <Send aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-        {T.ficha.boton}
-      </Boton>
+      {mostrarMandar && (
+        <Boton variante={mandarEsLaPrincipal ? 'principal' : 'secundario'} onClick={() => setAbierto(true)}>
+          <Send aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+          {T.ficha.boton}
+        </Boton>
+      )}
+      {hrefDeArmar && (
+        <Boton variante={mandarEsLaPrincipal ? 'secundario' : 'principal'} asChild>
+          <Link href={hrefDeArmar}>{T.ficha.armarNueva}</Link>
+        </Boton>
+      )}
 
       <Dialog open={abierto} onOpenChange={setAbierto}>
-        <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-lg border-borde sm:max-w-[520px]">
+        <DialogContent
+          className="max-h-[92dvh] overflow-y-auto rounded-lg border-borde sm:max-w-[520px]"
+          onOpenAutoFocus={(evento) => {
+            // El foco empieza en la primera opción de «Qué tarea», no en la «×».
+            const primera = contenido.current?.querySelector<HTMLElement>('input[type="radio"]')
+            if (primera) {
+              evento.preventDefault()
+              primera.focus()
+            }
+          }}
+        >
           {hecho ? (
             <div className="flex flex-col gap-4">
               <div>
@@ -144,7 +190,7 @@ export function MandarAUnAlumno({ destino, nombre }: { destino: DestinoDeLaTarea
               </Boton>
             </div>
           ) : (
-            <div className="flex flex-col gap-4">
+            <div className="flex flex-col gap-4" ref={contenido}>
               <div>
                 <DialogTitle className="titulo-m text-texto">{T.ficha.titulo(nombre)}</DialogTitle>
                 <DialogDescription className="cuerpo-s mt-1 text-texto-suave">{T.ficha.detalle}</DialogDescription>
@@ -192,7 +238,7 @@ export function MandarAUnAlumno({ destino, nombre }: { destino: DestinoDeLaTarea
                       {mandables.length === 0 ? (
                         <p className="cuerpo-s text-texto-suave">{T.ficha.sinTareas}</p>
                       ) : (
-                        <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
+                        <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
                           {mandables.map((t) => (
                             <li key={t.id}>
                               <label className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde bg-superficie-tarjeta px-3 py-2 text-texto has-[:checked]:border-texto has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
@@ -212,7 +258,7 @@ export function MandarAUnAlumno({ destino, nombre }: { destino: DestinoDeLaTarea
                           ))}
                         </ul>
                       )}
-                      <Boton variante="secundario" asChild className="mt-3">
+                      <Boton variante={mandables.length === 0 ? 'principal' : 'secundario'} asChild className="mt-3">
                         <Link href={`/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}`} onClick={() => setAbierto(false)}>
                           {T.ficha.armarNueva}
                         </Link>
@@ -221,14 +267,18 @@ export function MandarAUnAlumno({ destino, nombre }: { destino: DestinoDeLaTarea
                     </fieldset>
                   )}
 
-                  <Boton ancho onClick={mandar} disabled={mandando || tareaId === null || !grupo} aria-describedby="mandar-a-uno-ayuda">
-                    {mandando && <Cargando />}
-                    {mandando ? T.ficha.mandando : T.ficha.mandar(nombre)}
-                  </Boton>
-                  {tareaId === null && (
-                    <p id="mandar-a-uno-ayuda" className="nota -mt-2 text-texto-suave">
-                      {T.ficha.elegirTarea}
-                    </p>
+                  {mandables.length > 0 && (
+                    <>
+                      <Boton ancho onClick={mandar} disabled={mandando || tareaId === null || !grupo} aria-describedby="mandar-a-uno-ayuda">
+                        {mandando && <Cargando />}
+                        {mandando ? T.ficha.mandando : T.ficha.mandar(nombre)}
+                      </Boton>
+                      {tareaId === null && (
+                        <p id="mandar-a-uno-ayuda" className="nota -mt-2 text-texto-suave">
+                          {T.ficha.elegirTarea}
+                        </p>
+                      )}
+                    </>
                   )}
                   {error && (
                     <p className="cuerpo-s text-flojo" role="alert">

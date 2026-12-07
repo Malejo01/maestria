@@ -16,6 +16,7 @@ import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alu
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { aQuienLlego, nombreDePila } from '@/lib/elegir-alumnos'
 import type { MisAlumnos } from '@/lib/alumnos-docente-server'
 import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tarea'
 import type { TeacherQuiz } from '@/lib/types'
@@ -91,7 +92,7 @@ export function ShareQuizDialog({
   const [mandada, setMandada] = useState(false)
   // AS2: a quién va. Por defecto, todo el grupo.
   const [quien, setQuien] = useState<QuienRecibe>({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
-  const [mandadaA, setMandadaA] = useState<number | null>(null)
+  const [mandadaA, setMandadaA] = useState<string[] | null>(null)
   const [mensaje, setMensaje] = useState('')
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
 
@@ -162,6 +163,7 @@ export function ShareQuizDialog({
 
   async function mandar() {
     if (!quiz || !grupo) return
+    if (quien.cargando) return
     if (!quien.todoElGrupo && quien.elegidos === 0) return
 
     const maximo = intentos.trim() ? Number(intentos) : null
@@ -187,16 +189,17 @@ export function ShareQuizDialog({
       const data = await res.json().catch(() => null)
       if (!res.ok) throw new Error(data?.error || T.mandar.fallo)
 
-      setMensaje(
-        armarMensaje({
-          nombre: quien.todoElGrupo ? aQuienSaludar(alumnos) : null,
-          temas: quiz.selectedTopics.map((tema) => tema.name),
-          materia: quiz.subjectName,
-          link,
-          hasta: aFecha(hasta),
-        }),
-      )
-      setMandadaA(quien.todoElGrupo ? null : quien.elegidos)
+      const texto = armarMensaje({
+        nombre: quien.todoElGrupo ? aQuienSaludar(alumnos) : null,
+        temas: quiz.selectedTopics.map((tema) => tema.name),
+        materia: quiz.subjectName,
+        link,
+        hasta: aFecha(hasta),
+      })
+      // AS7b: a una sola persona elegida, el mensaje arranca «Hola, Ana:».
+      const unica = !quien.todoElGrupo && quien.nombres?.length === 1 ? nombreDePila(quien.nombres[0]) : ''
+      setMensaje(unica ? texto.replace(/^Hola,/, `Hola, ${unica}:`) : texto)
+      setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
       setMandada(true)
       // K4: los primeros pasos del panel ("mandá tu primera tarea") se ponen al
       // día aunque el diálogo se haya abierto desde la materia, fuera del panel.
@@ -241,10 +244,10 @@ export function ShareQuizDialog({
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div>
               <DialogTitle className="titulo-m text-texto">
-                {mandadaA === null ? T.lista.titulo : MA.lista_ok.titulo(mandadaA)}
+                {mandadaA === null || mandadaA.length === 0 ? T.lista.titulo : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
               </DialogTitle>
               <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
-                {mandadaA === null ? T.lista.detalle : MA.lista_ok.detalle}
+                {mandadaA === null || mandadaA.length === 0 ? T.lista.detalle : MA.lista_ok.detalle}
               </DialogDescription>
             </div>
 
@@ -426,9 +429,17 @@ export function ShareQuizDialog({
 
                 {(() => {
                   const sinElegir = !quien.todoElGrupo && quien.elegidos === 0
+                  const cargandoDestinatarios = Boolean(quien.cargando)
+                  const ayuda = cargandoDestinatarios ? MA.lista.cargandoGrupo : sinElegir ? MA.boton.elegirPrimero : null
                   return (
-                    <>
-                      <Boton ancho onClick={mandar} disabled={mandando || sinElegir} aria-describedby={sinElegir ? `${id}-sin-elegir` : undefined}>
+                    // AS7b: el pie queda a la vista aunque la lista de alumnos sea larga.
+                    <div className="sticky bottom-0 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3" data-pie-de-mandar>
+                      <Boton
+                        ancho
+                        onClick={mandar}
+                        disabled={mandando || sinElegir || cargandoDestinatarios}
+                        aria-describedby={ayuda ? `${id}-sin-elegir` : undefined}
+                      >
                         {mandando && <Cargando />}
                         {mandando
                           ? T.mandar.mandando
@@ -436,18 +447,23 @@ export function ShareQuizDialog({
                             ? T.mandar.boton
                             : MA.boton.mandarA(quien.elegidos)}
                       </Boton>
-                      {sinElegir && (
-                        <p id={`${id}-sin-elegir`} className="nota -mt-2 text-texto-suave">
-                          {MA.boton.elegirPrimero}
+                      {ayuda && (
+                        <p id={`${id}-sin-elegir`} className="nota text-texto-suave">
+                          {ayuda}
                         </p>
                       )}
-                    </>
+                      {error && (
+                        <p className="cuerpo-s text-flojo" role="alert">
+                          {error}
+                        </p>
+                      )}
+                    </div>
                   )
                 })()}
               </>
             )}
 
-            {error && (
+            {error && !grupo && (
               <p className="cuerpo-s text-flojo" role="alert">
                 {error}
               </p>

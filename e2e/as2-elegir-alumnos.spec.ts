@@ -78,7 +78,7 @@ test('AS2 · una tarea para un solo alumno: la ve ese alumno y no los otros del 
     await mandar.getByRole('checkbox', { name: `Mandarle la tarea a ${ELEGIDA}` }).check()
     await expect(mandar.getByText('1 elegido')).toBeVisible()
     await mandar.getByRole('button', { name: 'Mandar la tarea a 1 alumno' }).click()
-    await expect(mandar.getByText('La tarea ya está en la cuenta de 1 alumno.')).toBeVisible({ timeout: 60_000 })
+    await expect(mandar.getByText('La tarea ya está en la cuenta de Ana Prueba AS2.')).toBeVisible({ timeout: 60_000 })
 
     // En la base: la tarea es para varios y tiene un solo destinatario.
     const filas = (await sql`
