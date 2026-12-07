@@ -167,7 +167,7 @@ export const ASIGNACIONES_INDIVIDUALES = {
 } as const
 
 export const INVITADO = {
-  aviso: 'Estás entrando como invitado. Creá tu cuenta para no perder tu progreso.',
+  aviso: 'Estás como invitado. Creá tu cuenta para no perder tu progreso.',
   conCuenta: 'Con tu cuenta también vas a poder practicar por tu cuenta y ver cómo te va en cada tema.',
   crearCuenta: 'Crear mi cuenta',
   /** Nombre de la franja, para que el aviso quede dentro de un punto de referencia. */
@@ -5033,7 +5033,16 @@ export const PROGRESO_POR_TEMA = {
   },
   practicar: 'Practicar esto',
   /** El invitado llega desde «Mis tareas» (no tiene la barra del alumno). */
-  pantalla: { titulo: 'Mi progreso', ver: 'Ver cómo voy', volver: 'Volver a mis tareas' },
+  pantalla: { titulo: 'Mi progreso', ver: 'Mi progreso', volver: 'Volver a mis tareas' },
+  /** La procedencia del estado de un tema, en una línea chica (AO3). */
+  origen: (tareas: number, practicas: number) => {
+    const t = tareas === 1 ? '1 tarea' : `${tareas} tareas`
+    if (tareas > 0 && practicas > 0) return `Viene de ${t} y tu práctica`
+    if (tareas > 0) return `Viene de ${t}`
+    return 'Viene de tu práctica'
+  },
+  verTodos: (n: number) => `Ver todos los temas (${n})`,
+  verMenos: 'Ver menos temas',
   practicando: 'Armando tu práctica…',
   sinPractica: 'No se pudo armar la práctica. Probá de nuevo.',
   vacio: {
