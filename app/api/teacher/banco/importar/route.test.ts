@@ -55,7 +55,7 @@ describe('POST /api/teacher/banco/importar', () => {
 
   it('válvula: sin la 061, 503 y no escribe', async () => {
     estado.conLa061 = false
-    expect((await post({ preguntas: [item(1, buena)], confirmar: true })).status).toBe(503)
+    expect((await post({ preguntas: [item(1, buena)], materiaId: 5, confirmar: true })).status).toBe(503)
     expect(consultas.some((c) => c.includes('INSERT'))).toBe(false)
   })
 
@@ -82,6 +82,7 @@ describe('POST /api/teacher/banco/importar', () => {
       expect(r.status).toBe(400)
       expect((await r.json()).error).toBe('Elegí la materia a la que van estas preguntas.')
     }
+    expect(consultas).toHaveLength(0) // se corta antes de tocar la base
     expect(consultas.some((c) => c.includes('INSERT'))).toBe(false)
   })
 
