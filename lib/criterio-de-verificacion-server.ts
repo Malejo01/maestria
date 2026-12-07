@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { isAdminEmail } from '@/lib/ai-rate-limit'
 import type { DocenteParaElCriterio } from '@/lib/criterio-de-verificacion'
 
 /**
@@ -35,7 +36,7 @@ export async function docentesParaElCriterio(docenteId?: string): Promise<Docent
         AND (${soloEste}::text IS NULL OR c.teacher_id = ${soloEste})
       GROUP BY c.teacher_id
     )
-    SELECT d.id, d.created_at AS registro,
+    SELECT d.id, d.created_at AS registro, d.j ->> 'email' AS email,
       d.j ->> 'origen' AS origen,
       d.j ->> 'origen_ref' AS origen_ref,
       d.j ->> 'plan_nivel' AS plan_nivel,
@@ -51,6 +52,7 @@ export async function docentesParaElCriterio(docenteId?: string): Promise<Docent
     FROM docentes d
   `) as {
     registro: string | Date | null
+    email: string | null
     origen: string | null
     origen_ref: string | null
     plan_nivel: string | null
@@ -61,7 +63,8 @@ export async function docentesParaElCriterio(docenteId?: string): Promise<Docent
   }[]
 
   const ahora = Date.now()
-  return filas.map((f) => {
+  // AW2: sin admins (ADMIN_EMAILS).
+  return filas.filter((f) => !isAdminEmail(f.email)).map((f) => {
     const nivel = Number(f.plan_nivel)
     const vence = f.plan_vence_el ? new Date(f.plan_vence_el).getTime() : NaN
     return {

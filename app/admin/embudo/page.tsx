@@ -11,6 +11,12 @@ import { EMBUDO as T } from '@/lib/textos'
 import { medirMailsDelEmbudo } from '@/lib/embudo-mails-server'
 import { porcentajeDe, type ResumenDeMails } from '@/lib/embudo-mails'
 import { cn } from '@/lib/utils'
+import { docentesConHitos, gastosCargados } from '@/lib/embudo-hitos-server'
+import { canalDeCohorte, cohortesPorSemanaYCanal, formatearConversion, formatearPesos, type FilaDeCohorte } from '@/lib/embudo-hitos'
+import { HITOS } from '@/lib/hitos'
+import { lunesDe } from '@/lib/aviso-semanal'
+import { CargarGasto } from '@/components/admin/gasto-anuncios'
+import { EMBUDO_HITOS as H } from '@/lib/textos'
 
 /**
  * O12: /admin/embudo (FASE 2, activación). En qué paso del camino de un
@@ -37,7 +43,7 @@ export default async function EmbudoAdminPage() {
   const admin = await getAdminViewer()
   if (!admin) notFound()
 
-  const [docentes, personas, paraElCriterio, mails] = await Promise.all([
+  const [docentes, personas, paraElCriterio, mails, hitos, gastos] = await Promise.all([
     embudoDeDocentes(),
     personasConOrigen().catch(() => []),
     // AA2: si la consulta falla, las dos secciones nuevas no aparecen; el resto del embudo sí.
@@ -47,6 +53,9 @@ export default async function EmbudoAdminPage() {
       console.error('[embudo] no se pudo medir los mails', error instanceof Error ? error.message : 'error')
       return undefined
     }),
+    // AW2: null = falta la 064; undefined = falló la consulta (la sección no aparece).
+    docentesConHitos().catch(() => undefined),
+    gastosCargados().catch(() => undefined),
   ])
   // V1: por canal, con el paso del embudo de cada docente (la conversión).
   const indice = new Map(docentes.map((d) => [d.id, d.indice]))
@@ -57,7 +66,7 @@ export default async function EmbudoAdminPage() {
   const total = docentes.length || 1
 
   return (
-    <main className="mx-auto max-w-4xl space-y-6 px-4 py-10">
+    <main className="mx-auto max-w-6xl space-y-6 px-4 py-10">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
@@ -136,6 +145,7 @@ export default async function EmbudoAdminPage() {
           )}
         </>
       )}
+      {hitos !== undefined && gastos !== undefined && <CohortesPorCanal filas={hitos === null ? null : cohortesPorSemanaYCanal(hitos, gastos ?? [])} hoy={lunesDe(new Date())} />}
       {mails !== undefined && <MailsDelEmbudo resumen={mails} />}
     </main>
   )
@@ -270,6 +280,66 @@ function AnuncioDeMeta({ docentes }: { docentes: DocenteParaElCriterio[] }) {
       </div>
       {total.docentes === 0 && <p className="cuerpo-s text-texto-suave">{T.vacio}</p>}
       <p className="nota text-texto-suave">{T.visitasSinDato}</p>
+    </section>
+  )
+}
+
+/** AW2: cohortes por semana de registro × canal (y campaña), con conversión entre hitos y costos. */
+function CohortesPorCanal({ filas, hoy }: { filas: FilaDeCohorte[] | null; hoy: string }) {
+  return (
+    <section aria-labelledby="embudo-cohortes" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-cohortes>
+      <h2 id="embudo-cohortes" className="cuerpo font-bold text-texto">{H.titulo}</h2>
+      {filas === null ? (
+        <p className="cuerpo-s text-texto-suave" data-sin-064>{H.sinLa064}</p>
+      ) : (
+        <>
+          <p className="nota text-texto-suave">{H.detalle}</p>
+          {filas.length === 0 ? (
+            <p className="cuerpo-s text-texto-suave">{H.vacio}</p>
+          ) : (
+            <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={H.titulo}>
+              <table className="w-full min-w-[64rem] text-left">
+                <caption className="sr-only">{H.titulo}</caption>
+                <thead>
+                  <tr className="nota text-texto-suave">
+                    <th scope="col" className="py-2 pr-3 font-semibold">{H.columnas.semana}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">{H.columnas.canal}</th>
+                    {HITOS.map((h) => (
+                      <th key={h} scope="col" className="py-2 pr-3 text-right font-semibold">{H.hitos[h]}</th>
+                    ))}
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">{H.columnas.gasto}</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">{H.columnas.costoPorRegistro}</th>
+                    <th scope="col" className="py-2 pr-3 text-right font-semibold">{H.columnas.costoPorActivado}</th>
+                    <th scope="col" className="py-2 text-right font-semibold">{H.columnas.costoPorPago}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filas.map((f) => (
+                    <tr key={`${f.semana}|${f.canal}|${f.campana ?? ''}`} className={cn('cuerpo-s border-t border-borde text-texto', f.campana === null && 'font-semibold')} data-cohorte={`${f.semana}|${f.canal}|${f.campana ?? ''}`}>
+                      <th scope="row" className="py-2 pr-3 font-normal tabular-nums" title={H.semanaDesde(f.semana)}>{f.campana === null ? f.semana : <span className="sr-only">{f.semana}</span>}</th>
+                      <td className="py-2 pr-3">
+                        {f.campana === null ? (f.canal === 'sin-dato' ? H.sinDato : NOMBRE_DEL_CANAL[canalDeCohorte(f.canal) as keyof typeof NOMBRE_DEL_CANAL]) : <span className="pl-3 font-normal">{f.campana}</span>}
+                      </td>
+                      {HITOS.map((h, i) => (
+                        <td key={h} className="py-2 pr-3 text-right tabular-nums" data-hito={h}>
+                          {f.conteos[h]}
+                          {i > 0 && <span className="nota font-normal text-texto-suave"> ({formatearConversion(f.conversiones[i - 1].valor)})</span>}
+                        </td>
+                      ))}
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesos(f.gasto)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesos(f.costoPorRegistro)}</td>
+                      <td className="py-2 pr-3 text-right tabular-nums">{formatearPesos(f.costoPorActivado)}</td>
+                      <td className="py-2 text-right tabular-nums">{formatearPesos(f.costoPorPago)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="nota text-texto-suave">{H.costosNota}</p>
+          <CargarGasto hoy={hoy} />
+        </>
+      )}
     </section>
   )
 }

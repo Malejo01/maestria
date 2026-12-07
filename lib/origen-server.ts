@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { sql } from '@/lib/db'
 import { COOKIE_DE_CONSENTIMIENTO, consentimientoDeLaCookie } from '@/lib/hitos'
+import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type Origen, type PersonaConOrigen } from '@/lib/origen'
 
 /**
@@ -49,7 +50,9 @@ export async function registrarOrigen(userId: string, origenYaLeido?: Origen | n
 /** Todas las personas con su canal y su rol (los invitados cuentan como alumnos). Sin la 044, todas "sin dato". */
 export async function personasConOrigen(): Promise<PersonaConOrigen[]> {
   const filas = (await sql`
-    SELECT id, role, to_jsonb(users) ->> 'origen' AS origen FROM users
-  `) as { id: string; role: string | null; origen: string | null }[]
-  return filas.map((f) => ({ origen: f.origen, rol: f.role === 'DOCENTE' ? 'DOCENTE' : 'ALUMNO', id: f.id }) as PersonaConOrigen & { id: string })
+    SELECT id, role, email, to_jsonb(users) ->> 'origen' AS origen FROM users
+    WHERE COALESCE((to_jsonb(users) ->> 'ejemplo')::boolean, false) = false
+  `) as { id: string; role: string | null; email: string | null; origen: string | null }[]
+  // AW2: sin admins ni usuarios de ejemplo.
+  return filas.filter((f) => !isAdminEmail(f.email)).map((f) => ({ origen: f.origen, rol: f.role === 'DOCENTE' ? 'DOCENTE' : 'ALUMNO', id: f.id }) as PersonaConOrigen & { id: string })
 }

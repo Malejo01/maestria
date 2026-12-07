@@ -191,6 +191,7 @@ export async function evaluarActivado(docenteId: string): Promise<boolean> {
   try {
     if (!(await tieneLa064())) return false
     if (await yaTieneElHito(docenteId, 'activado')) return false // ya está: no se recalcula el criterio
+    // Un admin nunca se activa: `docentesParaElCriterio` los excluye (ADMIN_EMAILS), así que `d` viene vacío.
     const [d] = await docentesParaElCriterio(docenteId)
     if (!d || !estaActivado(d)) return false
     const inserto = await marcarHito(docenteId, 'activado')
