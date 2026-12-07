@@ -1,8 +1,17 @@
 # MaestrIA — Roadmap
 
-Documento vivo. Última actualización: **6 de diciembre de 2026** (cierre del loop del 5/12, AM → AR: arriba, lo que dejó el loop; la lista del 30/11 sigue debajo con lo que el loop resolvió tachado).
+Documento vivo. Última actualización: **7 de diciembre de 2026** (loop del 7/12, AS → AV y después «Lo que sigue» y las etapas AW → BC: arriba; el loop del 5/12 y la lista del 30/11 siguen debajo).
 
-## 👉 Lo que dejó el loop del 5/12 (AM → AR) — leer primero
+## 👉 Lo que deja el loop del 7/12 (AS → AV, LS, AW → BC) — leer primero
+
+Todo el loop va en **una sola PR `loop2/integracion` → `main`, sin mergear** (sale de `main`, que ya tiene el loop del 5/12 y las migraciones hasta la 062 en producción). Informe general, con migraciones, variables, gasto, decisiones y pasos de Mauro: [docs/informes/loop-2026-12-07.md](informes/loop-2026-12-07.md). Informes por tanda: [AS](informes/tanda-as-2026-12-07.md) · [AT](informes/tanda-at-2026-12-07.md) · [AU](informes/tanda-au-2026-12-07.md) · AV y las etapas, en el informe general.
+
+1. **Mauro · Revisar y mergear la PR del loop del 7/12**, con la migración **063** (pistas en tareas) y las variables del verificador de claves (`MAESTRIA_MODELO_VERIFICAR_PREGUNTA`). Pasos en el informe general.
+2. **Hecho en el loop:** claves mal de 7,5 % a **0 %** (verificador Sonnet, medido dos veces: 0 de 80 y 0 de 49); «Reintentar» si falla la generación; mandar a uno o varios alumnos; «Pedir una pista» en tareas; temario desde el archivo; botón del grupo según el momento; «¿Qué querés hacer?» en la barra (98 %); «Esta semana» Particulares / Cursos; `/profes` con capturas y reel (LCP 1,2 s); **Next 16.5.0**; recorrido real con IA en el celular.
+3. **Mauro · [BLOQUEADO]:** Mercado Pago sandbox (AU3: credenciales `TEST-` y secreto del webhook en `.env.staging.local`); e2e en el CI (`DATABASE_URL_STAGING_CI`).
+4. **Mauro · Decisiones del lead marcadas «para revisar»** en el informe general (entre otras: `hint.guest` 20/día para que el invitado pida pista en tareas; «Elegir alumnos» desactivado en el plan Aula; Sonnet como verificador).
+
+## Lo que dejó el loop del 5/12 (AM → AR)
 
 Todo el loop está en **una sola PR `loop/integracion` → `main`, sin mergear**. Informe general con migraciones, variables, gasto, decisiones y pasos: [docs/informes/loop-2026-12-05.md](informes/loop-2026-12-05.md). Informes por tanda: [AM](informes/tanda-am-2026-12-03.md) · [AN](informes/tanda-an-2026-12-06.md) · [AO](informes/tanda-ao-2026-12-06.md) · [AP](informes/tanda-ap-2026-12-06.md) · [AQ](informes/tanda-aq-2026-12-06.md) · AR (en el informe general).
 
