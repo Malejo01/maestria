@@ -23,6 +23,7 @@ export const RUTAS_PUBLICAS = [
   '/api/student',         // Student-side aula endpoints
   '/api/quiz/save-result',      // Guests submit attempts too
   '/api/quiz/grade-short-answer',
+  '/api/quiz/pista',      // AS7a: el invitado también pide pista en una tarea (la ruta valida con getViewer() y limita con guardAiCall)
   '/api/quiz/revancha',   // Se dispara desde la pantalla de resultados
   '/api/feedback',        // Reportar un problema (el invitado también reporta)
   '/api/avisos',          // P3: la campanita del alumno (el invitado también la tiene)

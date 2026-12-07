@@ -3427,6 +3427,12 @@ export const PISTA = {
   tope: 'Ya usaste las pistas de hoy. Mañana tenés de nuevo.',
   sinPista: 'Para esta pregunta no hay una pista que no regale la respuesta. Probá con lo que sepas.',
   error: 'No se pudo pensar una pista. Probá de nuevo.',
+  /** AS7a: 401, sin cuenta (o sin entrar al aula) no se piden pistas. */
+  sinSesion: 'Para pedir una pista entrá con tu cuenta o al aula con tu código.',
+  /** AS7a: el botón después de un error que se puede reintentar (el cupo se devuelve). */
+  probarDeNuevo: 'Probar de nuevo',
+  /** AS7a: la pista de estrategia fija (sin IA) avisa que no es sobre esta pregunta en particular. */
+  general: 'Pista general: sirve para empezar cualquier pregunta como esta.',
   /**
    * AM2: la pista de estrategia sin IA, para cuando el chequeo dice que la pensada regala la respuesta
    * (dos veces) o no llegó a tiempo. Enseña cómo pensar, no da contenido.
@@ -3435,12 +3441,12 @@ export const PISTA = {
     // Varias variantes por tipo: se elige una por el id de la pregunta (`pistaDeEstrategia`).
     true_false: [
       'Fijate si la frase generaliza (todo, siempre, nunca) y buscá un caso que la confirme o la contradiga.',
-      'Releé la frase despacio y separala en partes: ¿podés comprobar cada una por su lado? Basta con que una falle para que cambie todo.',
-      'Antes de decidir, preguntate si se te ocurre un ejemplo concreto que encaje con la frase y otro que no. ¿Qué te dicen los dos?',
+      'Releé la frase despacio y separala en partes: comprobá cada una por su lado. Basta con que una falle para que cambie todo.',
+      'Antes de decidir, buscá un ejemplo concreto que encaje con la frase y otro que no. Con los dos a la vista, decidir es más fácil.',
     ],
     multiple_choice: [
       'Descartá primero las opciones que sabés que no van y después comparás las que quedan con lo que pide el enunciado.',
-      'Releé qué te pide exactamente el enunciado y probá cada opción contra eso, una por una, sin quedarte con la primera que suena bien. ¿En qué tema lo viste?',
+      'Releé qué te pide exactamente el enunciado y probá cada opción contra eso, una por una, sin quedarte con la primera que suena bien.',
       'Buscá lo que te genera dudas y preguntate por qué. Si podés, explicá con tus palabras qué es lo que se pregunta antes de mirar las opciones.',
     ],
     numeric: [
@@ -3448,10 +3454,10 @@ export const PISTA = {
     ],
     short_answer: [
       'Pensá en qué tema lo viste y con qué otros conceptos se relacionaba. Probá escribir con tus palabras lo que recordás antes de responder.',
-      'Releé el enunciado y marcá qué tipo de dato te piden (un nombre, un término, un lugar). Después buscá en tu memoria dónde te lo cruzaste: ¿en qué tema lo viste?',
+      'Releé el enunciado y marcá qué tipo de dato te piden (un nombre, un término, un lugar). Después buscá en tu memoria dónde te lo cruzaste.',
     ],
     otros: [
-      'Releé el enunciado despacio y marcá qué te piden exactamente. ¿En qué tema viste algo parecido?',
+      'Releé el enunciado despacio y marcá qué te piden exactamente y en qué tema viste algo parecido.',
     ],
   },
 } as const

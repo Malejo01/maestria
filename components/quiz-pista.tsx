@@ -10,7 +10,14 @@ import { pistaPermitida, type ContextoDePista } from '@/lib/pista'
 import type { Question } from '@/lib/types'
 import { PISTA } from '@/lib/textos'
 
-type Estado = { tipo: 'quieto' } | { tipo: 'pidiendo' } | { tipo: 'lista'; pista: string } | { tipo: 'aviso'; texto: string }
+type Estado = { tipo: 'quieto' } | { tipo: 'pidiendo' } | { tipo: 'lista'; pista: string; general?: boolean } | { tipo: 'aviso'; texto: string; reintentable: boolean }
+
+/**
+ * AS7a: en qué pregunta de cada tarea se mostró la leyenda («Podés pedir una pista…»): sólo ahí, no en todas.
+ * El Map de módulo es a propósito y se reinicia al recargar la página. La primera pregunta que se ve la
+ * reclama en el render (síncrono, sin useEffect), así que dos preguntas no pueden mostrarla a la vez.
+ */
+const leyendaVista = new Map<number, string>()
 
 /**
  * Ronda X · X1 — "Pedir una pista", antes de responder. Sólo en la práctica
@@ -39,8 +46,11 @@ export function QuizPista({
 
   // AS3: en una tarea también la pide el invitado (tiene sesión de invitado, no de NextAuth).
   const enTarea = Boolean(contexto?.assignmentId)
-  if ((status !== 'authenticated' && !enTarea) || !pistaPermitida(contexto) || question.type === 'essay') return null
-  if (respondida && estado.tipo !== 'lista') return null
+  const visible = !((status !== 'authenticated' && !enTarea) || !pistaPermitida(contexto) || question.type === 'essay' || (respondida && estado.tipo !== 'lista'))
+  const tareaId = Number(contexto?.assignmentId)
+  if (visible && enTarea && !leyendaVista.has(tareaId)) leyendaVista.set(tareaId, question.id)
+  const mostrarLeyenda = enTarea && leyendaVista.get(tareaId) === question.id
+  if (!visible) return null
 
   const poner = (e: Estado) => setPorPregunta((prev) => ({ ...prev, [question.id]: e }))
 
@@ -69,23 +79,30 @@ export function QuizPista({
           materia,
         }),
       })
-      const body = (await res.json().catch(() => ({}))) as { pista?: string }
-      if (res.ok && body.pista) return poner({ tipo: 'lista', pista: body.pista })
-      poner({ tipo: 'aviso', texto: res.status === 429 ? PISTA.tope : res.status === 422 ? PISTA.sinPista : res.status === 409 ? PISTA.yaPedida : PISTA.error })
+      const body = (await res.json().catch(() => ({}))) as { pista?: string; general?: boolean }
+      if (res.ok && body.pista) return poner({ tipo: 'lista', pista: body.pista, general: body.general === true })
+      // Sin botón sólo cuando insistir no sirve (401, 403, 409, 422, 429); lo demás se puede reintentar (el servidor devuelve el cupo).
+      if (res.status === 429) return poner({ tipo: 'aviso', texto: PISTA.tope, reintentable: false })
+      if (res.status === 422) return poner({ tipo: 'aviso', texto: PISTA.sinPista, reintentable: false })
+      if (res.status === 409) return poner({ tipo: 'aviso', texto: PISTA.yaPedida, reintentable: false })
+      // 401 y 403: «no te toca», insistir no cambia nada.
+      if (res.status === 401) return poner({ tipo: 'aviso', texto: PISTA.sinSesion, reintentable: false })
+      if (res.status === 403) return poner({ tipo: 'aviso', texto: PISTA.sinPistasEnTareas, reintentable: false })
+      poner({ tipo: 'aviso', texto: PISTA.error, reintentable: true })
     } catch {
-      poner({ tipo: 'aviso', texto: PISTA.error })
+      poner({ tipo: 'aviso', texto: PISTA.error, reintentable: true })
     }
   }
 
   return (
     <div className="space-y-2" data-pista={estado.tipo}>
-      {(estado.tipo === 'quieto' || estado.tipo === 'pidiendo') && (
+      {(estado.tipo === 'quieto' || estado.tipo === 'pidiendo' || (estado.tipo === 'aviso' && estado.reintentable)) && (
         <>
           <Boton variante="secundario" onClick={pedir} disabled={estado.tipo === 'pidiendo'}>
             <Lightbulb className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-            {estado.tipo === 'pidiendo' ? PISTA.pensando : PISTA.pedir}
+            {estado.tipo === 'pidiendo' ? PISTA.pensando : estado.tipo === 'aviso' ? PISTA.probarDeNuevo : PISTA.pedir}
           </Boton>
-          {enTarea && <p className="nota text-texto-suave">{PISTA.avisoEnTareas}</p>}
+          {enTarea && mostrarLeyenda && estado.tipo !== 'aviso' && <p className="nota text-texto-suave">{PISTA.avisoEnTareas}</p>}
         </>
       )}
       <AnimatePresence initial={false}>
@@ -99,10 +116,13 @@ export function QuizPista({
             className="flex items-start gap-2 rounded-md border border-borde bg-superficie-suave p-3"
           >
             <Lightbulb className="mt-0.5 size-4 shrink-0 text-texto" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-            <p className="cuerpo-s text-texto">
-              <span className="font-semibold">{PISTA.titulo}: </span>
-              {estado.pista}
-            </p>
+            <div className="space-y-1">
+              {estado.general && <p className="nota text-texto-suave">{PISTA.general}</p>}
+              <p className="cuerpo-s text-texto">
+                <span className="font-semibold">{PISTA.titulo}: </span>
+                {estado.pista}
+              </p>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
