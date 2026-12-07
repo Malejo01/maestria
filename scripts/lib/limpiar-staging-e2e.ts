@@ -19,6 +19,7 @@
  * «E2E · » ya entran por el paso 1.
  */
 import { IDS_PROTEGIDOS } from '../qa/lib/limpiar-staging'
+import { normalizeNeonHost } from './db-target'
 
 export const PREFIJO_MATERIA_E2E = 'E2E · '
 export const PREFIJO_DOCENTE_AA4 = 'aa4-docente-'
@@ -56,7 +57,10 @@ export const esDocenteAa4ParaBorrar = (u: { id: string; creado: Date | string },
 
 /** Un docente `aa4-docente-*` de los últimos 10 minutos es de un e2e que puede estar corriendo: no se aplica. */
 export const MINUTOS_SIN_E2E_EN_CURSO = 10
-export const SQL_E2E_EN_CURSO = `SELECT count(*)::int AS n FROM users WHERE id LIKE 'aa4-docente-%' AND created_at > now() - make_interval(mins => ${MINUTOS_SIN_E2E_EN_CURSO})`
+const DOCENTES_RECIENTES = `id LIKE 'aa4-docente-%' AND created_at > now() - make_interval(mins => ${MINUTOS_SIN_E2E_EN_CURSO})`
+export const SQL_E2E_EN_CURSO = `SELECT count(*)::int AS n FROM users WHERE ${DOCENTES_RECIENTES}`
+/** Primera sentencia de la transacción: si apareció un e2e entre el chequeo y el borrado, todo se deshace. */
+export const SQL_GUARDIA_E2E_EN_CURSO = `DO $$ BEGIN IF EXISTS (SELECT 1 FROM users WHERE ${DOCENTES_RECIENTES}) THEN RAISE EXCEPTION 'e2e en curso: hay un aa4-docente-* de los últimos ${MINUTOS_SIN_E2E_EN_CURSO} minutos'; END IF; END $$`
 
 // ─── Los pasos de SQL ───────────────────────────────────────────────────────
 
@@ -80,7 +84,7 @@ const COMO_AA4 = `${PREFIJO_DOCENTE_AA4}%`
  * son en cascada.
  */
 export function pasosDeLimpieza(): PasoDeLimpieza[] {
-  const protegidos = IDS_PROTEGIDOS.map((p) => p)
+  const protegidos = [...IDS_PROTEGIDOS]
   const viejaMateria = `make_interval(hours => ${HORAS_MINIMAS_DE_MATERIA})`
   const viejoDocente = `make_interval(hours => ${HORAS_MINIMAS_DE_DOCENTE})`
   const intentos = `subject LIKE $1 AND completed_at < now() - ${viejaMateria}`
@@ -130,8 +134,6 @@ export function pasosDeLimpieza(): PasoDeLimpieza[] {
   ]
 }
 
-// Los parámetros de las consultas informativas son los del paso: se pasan junto con él.
-
 export function opcionesDe(argv: string[]): { env: string | null; aplicar: boolean } {
   const env = argv.find((a) => a.startsWith('--env='))?.slice('--env='.length) ?? null
   // El defecto es el modo seco: `--dry-run` gana siempre sobre `--aplicar`.
@@ -143,7 +145,61 @@ export function exigirStaging(argv: string[]): void {
   if (opcionesDe(argv).env !== 'staging') throw new Error('limpiar-staging-e2e sólo corre contra staging: agregá --env=staging.')
 }
 
-/** Se niega si el marcador `deployment_env` de la base no dice staging (no alcanza con la bandera). */
-export function exigirMarcadorStaging(entorno: string): void {
-  if (entorno !== 'staging') throw new Error(`El marcador de la base dice «${entorno}», no «staging»: no se limpia nada.`)
+/**
+ * Se niega si el marcador `deployment_env` no dice staging, o si el `origin_host` del marcador no es el host al que
+ * estamos conectados (un marcador copiado de otra base no vale). Sin `origin_host` registrado, no hay nada que comparar.
+ */
+export function exigirMarcadorStaging(marcador: { environment: string; host: string; originHost: string | null }): void {
+  if (marcador.environment !== 'staging') throw new Error(`El marcador de la base dice «${marcador.environment}», no «staging»: no se limpia nada.`)
+  if (marcador.originHost && normalizeNeonHost(marcador.originHost) !== normalizeNeonHost(marcador.host)) {
+    throw new Error('El origin_host del marcador no es el host actual: la base no es la que el marcador describe. No se limpia nada.')
+  }
+}
+
+export interface DestinoDeLimpieza {
+  sql: {
+    query: (texto: string, parametros?: unknown[]) => Promise<unknown[]>
+    transaction: (consultas: unknown[]) => Promise<unknown>
+  }
+  environment: string
+  host: string
+  isRealProduction: boolean
+}
+
+/**
+ * El cuerpo del script, con el destino inyectado para probarlo sin base. Las compuertas van ANTES de la primera consulta
+ * de datos: con el marcador en production no se llama a `query`.
+ */
+export async function correrLimpieza(destino: DestinoDeLimpieza, aplicar: boolean, log: (texto: string) => void = console.log): Promise<void> {
+  if (destino.environment !== 'staging') exigirMarcadorStaging({ environment: destino.environment, host: destino.host, originHost: null })
+  if (destino.isRealProduction) throw new Error('La base figura como producción real. Abortado.')
+  const marcador = (await destino.sql.query('SELECT origin_host FROM deployment_env WHERE id = true LIMIT 1')) as { origin_host: string | null }[]
+  exigirMarcadorStaging({ environment: destino.environment, host: destino.host, originHost: marcador[0]?.origin_host ?? null })
+
+  const pasos = pasosDeLimpieza()
+  const n = async (texto: string, parametros: unknown[]) => ((await destino.sql.query(texto, parametros)) as { n: number }[])[0]?.n ?? 0
+
+  log(aplicar ? '\nAPLICANDO la limpieza (una transacción)…\n' : '\nModo seco (no borra nada). Agregá --aplicar para borrar.\n')
+  for (const p of pasos) {
+    log(`  · ${p.etiqueta}: ${await n(p.contar, p.parametros)}`)
+    for (const a of p.arrastra) log(`      arrastra ${a.etiqueta}: ${await n(a.contar, p.parametros)}`)
+  }
+  const sinTarea = await n('SELECT count(*)::int AS n FROM quiz_attempts WHERE classroom_id IS NOT NULL AND assignment_id IS NULL', [])
+  log(`\n  (no se borra) intentos de grupo sin tarea: ${sinTarea} — incluye los de la alumna y los alumnos del seed.`)
+
+  if (!aplicar) {
+    // Comprueba que el mecanismo de transacción del driver anda, sin tocar nada.
+    await destino.sql.transaction([destino.sql.query('SELECT 1 AS ok')])
+    log('\n  La transacción de prueba (SELECT 1) funciona.')
+    return
+  }
+
+  // Un e2e en curso crea docentes aa4-docente-*: si hay uno de los últimos 10 minutos, no se aplica. El mismo chequeo va
+  // además como primera sentencia de la transacción, por si aparece entre este chequeo y el borrado.
+  const enCurso = await n(SQL_E2E_EN_CURSO, [])
+  if (enCurso > 0) throw new Error(`Hay ${enCurso} docente(s) aa4-docente-* creados en los últimos 10 minutos: un e2e puede estar corriendo. No se borra nada.`)
+
+  await destino.sql.transaction([destino.sql.query(SQL_GUARDIA_E2E_EN_CURSO), ...pasos.map((p) => destino.sql.query(p.borrar, p.parametros))])
+  log('\nListo. Cantidades que quedan (deberían ser 0):')
+  for (const p of pasos) log(`  · ${p.etiqueta}: ${await n(p.contar, p.parametros)}`)
 }
