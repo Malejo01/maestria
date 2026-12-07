@@ -7,9 +7,12 @@
  *
  * «Generar» NO llama a la IA: el paso sólo ilumina la pestaña «Armar» y explica.
  * Nada de acá cambia datos.
+ *
+ * AT4: «Ahora con tu materia» y «Borrar el ejemplo» se ofrecen al final (`demoEnCurso`), y un paso abre
+ * «Ver cómo van» para mostrar cómo le fue a cada alumno en cada pregunta.
  */
 import { rutaDePestana } from '@/lib/grupo-del-docente'
-import type { PasoDelRecorrido } from '@/lib/recorrido'
+import type { EstadoDelRecorrido, PasoDelRecorrido } from '@/lib/recorrido'
 import { DEMO } from '@/lib/textos'
 
 export const RUTA_DE_MATERIAS = '/teacher?seccion=materias'
@@ -19,15 +22,27 @@ export const PASO_CON_TU_MATERIA: PasoDelRecorrido = { ruta: RUTA_DE_MATERIAS, o
 
 /** Los pasos de la demo. Sin grupo de ejemplo (no debería pasar), los que dependen de él se omiten. */
 export function pasosDeLaDemo(grupoId: number | null): PasoDelRecorrido[] {
-  const delGrupo = (pestana: 'alumnos' | 'tareas', objetivo: string, texto: string): PasoDelRecorrido[] =>
-    grupoId === null ? [] : [{ ruta: rutaDePestana(grupoId, pestana), objetivo, texto }]
-  return [
+  const delGrupo = (pestana: 'alumnos' | 'tareas', objetivo: string, texto: string, extra: Partial<PasoDelRecorrido> = {}): PasoDelRecorrido[] =>
+    grupoId === null ? [] : [{ ruta: rutaDePestana(grupoId, pestana), objetivo, texto, ...extra }]
+  const pasos: PasoDelRecorrido[] = [
     { ruta: RUTA_DE_MATERIAS, objetivo: 'materia', texto: DEMO.pasos.materia },
     ...delGrupo('alumnos', 'grupo-lista-alumnos', DEMO.pasos.alumnos),
     { ruta: '/teacher?seccion=tareas', objetivo: 'tareas-armar', texto: DEMO.pasos.generar },
     { ruta: '/teacher?seccion=tareas', objetivo: 'tareas-guardadas', texto: DEMO.pasos.revisar },
-    ...delGrupo('tareas', 'grupo-quienes', DEMO.pasos.resultados),
+    // «Siguiente» abre «Ver cómo van» (sin cambiar datos) para que el paso que sigue encuentre las preguntas de cada alumno.
+    ...delGrupo('tareas', 'grupo-quienes', DEMO.pasos.resultados, { tocarAlSeguir: true }),
+    ...delGrupo('tareas', 'grupo-preguntas', DEMO.pasos.preguntas),
     ...delGrupo('alumnos', 'grupo-ficha', DEMO.pasos.ficha),
     PASO_CON_TU_MATERIA,
   ]
+  return pasos.map((p) => ({ ...p, demo: true }))
+}
+
+/**
+ * AT4 · ¿Hay una demo a medias? Sí si el recorrido en curso es el de la demo y todavía no llegó a su último
+ * paso (el de «Ahora con tu materia»): mientras tanto, el aviso del ejemplo no ofrece seguir ni borrar.
+ */
+export function demoEnCurso(estado: EstadoDelRecorrido | null): boolean {
+  if (!estado || estado.pasos.length < 2) return false
+  return estado.pasos[0].demo === true && estado.indice < estado.pasos.length - 1
 }

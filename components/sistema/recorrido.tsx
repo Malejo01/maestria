@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useId, useRef, useState, type CSSProperties } from 'react'
+import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
@@ -14,6 +14,8 @@ import {
   iniciarRecorrido,
   leerRecorrido,
   pasoParaMostrar,
+  pasosHechosDelRecorrido,
+  posicionDelGlobo,
   SEGUNDOS_DE_ESPERA,
   selectorDelObjetivo,
   type EstadoDelRecorrido,
@@ -50,17 +52,21 @@ function Guia({ segundosDeEspera }: { segundosDeEspera: number }) {
   const camino = usePathname()
   const parametros = useSearchParams()
   const [estado, setEstado] = useState<EstadoDelRecorrido | null>(null)
+  const [pasosHechos, setPasosHechos] = useState<readonly string[]>([])
   const [montado, setMontado] = useState(false)
 
   useEffect(() => {
-    const leer = () => setEstado(leerRecorrido(almacenDeSesion()))
+    const leer = () => {
+      setEstado(leerRecorrido(almacenDeSesion()))
+      setPasosHechos(pasosHechosDelRecorrido())
+    }
     leer()
     setMontado(true)
     window.addEventListener(EVENTO_RECORRIDO, leer)
     return () => window.removeEventListener(EVENTO_RECORRIDO, leer)
   }, [])
 
-  const paso = pasoParaMostrar(estado, camino, parametros)
+  const paso = pasoParaMostrar(estado, camino, parametros, pasosHechos)
   if (!montado || !estado || !paso) return null
   return createPortal(
     <Globo
@@ -90,6 +96,16 @@ const MARGEN = 12
 const ALTO_DE_LA_BARRA = 68
 const ANCHO_DEL_GLOBO = 320
 
+function calcularLugar(caja: Caja, altoDelGlobo: number) {
+  return posicionDelGlobo(caja, {
+    ventana: { ancho: window.innerWidth, alto: window.innerHeight },
+    // Antes de medirlo se supone un globo de tres líneas; se corrige antes de pintar.
+    globo: { ancho: ANCHO_DEL_GLOBO, alto: altoDelGlobo || 160 },
+    margen: MARGEN,
+    barra: ALTO_DE_LA_BARRA,
+  })
+}
+
 function seVe(elemento: HTMLElement) {
   const r = elemento.getBoundingClientRect()
   return r.width > 0 && r.height > 0
@@ -118,6 +134,11 @@ function Globo({
   const [esperaTerminada, setEsperaTerminada] = useState(false)
   const hallado = useRef(false)
   const yaEnfocado = useRef(false)
+  const yaDesplazado = useRef<HTMLElement | null>(null)
+  // El objetivo cuyo desplazamiento ya se intentó: si después sigue sin lugar, la página no pudo moverse.
+  const [desplazado, setDesplazado] = useState<HTMLElement | null>(null)
+  // AT4: el alto REAL del globo (con su texto y sus botones), para saber si entra arriba o abajo del objetivo.
+  const [altoDelGlobo, setAltoDelGlobo] = useState(0)
 
   // Busca el objetivo por data-recorrido y sigue su posición (scroll, giro, cambios de la pantalla).
   useEffect(() => {
@@ -176,6 +197,12 @@ function Globo({
     }
   }, [visible, faltante])
 
+  // Se mide cada vez que se dibuja: si cambia el alto (otro texto, otro ancho), se reubica antes de pintar.
+  useLayoutEffect(() => {
+    const alto = globo.current?.offsetHeight ?? 0
+    if (alto > 0 && Math.abs(alto - altoDelGlobo) > 1) setAltoDelGlobo(alto)
+  })
+
   // Escape cierra aunque el foco ya no esté en el globo.
   useEffect(() => {
     const alTeclear = (evento: KeyboardEvent) => {
@@ -185,10 +212,21 @@ function Globo({
     return () => document.removeEventListener('keydown', alTeclear)
   }, [])
 
+  const desplazar = caja && typeof window !== 'undefined' ? calcularLugar(caja, altoDelGlobo).desplazar : 0
+  // Si el globo no entra junto al objetivo sin tapar, se mueve la página lo justo (una vez por objetivo).
+  useEffect(() => {
+    if (!elemento || desplazar === 0 || altoDelGlobo === 0 || yaDesplazado.current === elemento) return
+    yaDesplazado.current = elemento
+    setDesplazado(elemento)
+    window.scrollBy({ top: desplazar, behavior: sinMovimiento ? 'auto' : 'smooth' })
+  }, [elemento, desplazar, altoDelGlobo, sinMovimiento])
+
   if (!visible && !faltante) return null
 
   function entendido() {
     const objetivo = elemento
+    // AT4: un paso que abre algo (p. ej. «Ver cómo van») lo abre al seguir, para que el próximo lo encuentre.
+    if (paso.tocarAlSeguir && objetivo && objetivo.getAttribute('aria-expanded') !== 'true') objetivo.click()
     avanzarRecorrido()
     // AN2b: si el paso siguiente está en otra pantalla, se va hacia ella; si no, el globo desaparecería.
     if (siguiente && siguiente.ruta !== paso.ruta) router.push(siguiente.ruta)
@@ -216,17 +254,19 @@ function Globo({
   }
 
   let posicion: CSSProperties
-  if (caja && typeof window !== 'undefined') {
-    const ancho = Math.min(ANCHO_DEL_GLOBO, window.innerWidth - MARGEN * 2)
-    const arriba = caja.top + caja.height / 2 > window.innerHeight / 2
-    // Un botón en una barra fija de abajo deja el globo arriba de él: con tope de alto, para no tapar lo que hay que marcar.
-    const lugar = arriba ? caja.top - MARGEN * 2 - ALTO_DE_LA_BARRA : window.innerHeight - (caja.top + caja.height) - MARGEN * 2
+  const lugar = caja && typeof window !== 'undefined' ? calcularLugar(caja, altoDelGlobo) : null
+  if (caja && lugar) {
+    // Si ya se movió la página y igual no hay lugar (no pudo bajar o subir más), el globo se apoya abajo y deja a la vista
+    // el comienzo del objetivo (su primera franja): tapa lo menos posible en vez de quedarse sobre él.
+    const atascado = lugar.lado === 'desplazar' && desplazado === elemento
+    const topLibre = atascado && caja ? Math.max(lugar.top, caja.top + Math.min(caja.height, 48) + MARGEN) : lugar.top
+    const hasta = typeof window === 'undefined' ? lugar.altoMaximo : window.innerHeight - MARGEN - topLibre
     posicion = {
-      width: ancho,
-      left: Math.max(MARGEN, Math.min(caja.left, window.innerWidth - ancho - MARGEN)),
-      maxHeight: Math.max(120, Math.min(window.innerHeight * 0.35, lugar)),
+      width: lugar.ancho,
+      left: lugar.left,
+      top: topLibre,
+      maxHeight: atascado ? Math.max(120, Math.min(lugar.altoMaximo, hasta)) : lugar.altoMaximo,
       overflowY: 'auto',
-      ...(arriba ? { bottom: window.innerHeight - caja.top + MARGEN } : { top: caja.top + caja.height + MARGEN }),
     }
   } else {
     // Sin objetivo: arriba y al centro, lejos del círculo de «¿Algo no anduvo?» y de la barra de abajo.

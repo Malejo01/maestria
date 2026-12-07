@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AccionesDeLaDemo, DemoGuiada, ItemVerLaDemo, CLAVE_DEMO, CLAVE_OFERTA, CLAVE_FALLO_DEMO } from './demo-guiada'
 import { AvisoDeEjemplo } from './materia-de-ejemplo'
 import { DropdownMenu, DropdownMenuContent } from '@/components/ui/dropdown-menu'
-import { almacenDeSesion, leerRecorrido } from '@/lib/recorrido'
+import { pasosDeLaDemo } from '@/lib/demo-pasos'
+import { almacenDeSesion, avanzarRecorrido, cerrarRecorrido, iniciarRecorrido, leerRecorrido } from '@/lib/recorrido'
 import { DEMO as T } from '@/lib/textos'
 
 const empujar = vi.fn()
@@ -58,7 +59,7 @@ describe('DemoGuiada (AN2)', () => {
     // Nada de IA: sólo el endpoint de ejemplo.
     expect(llamadas.every((l) => l.endsWith('/api/teacher/ejemplo'))).toBe(true)
     const recorrido = leerRecorrido(almacenDeSesion())
-    expect(recorrido?.pasos).toHaveLength(7)
+    expect(recorrido?.pasos).toHaveLength(8)
     expect(recorrido?.pasos.some((p) => p.ruta.includes('/teacher/grupos/7'))).toBe(true)
     expect(window.localStorage.getItem(CLAVE_DEMO)).toBe('iniciada')
   })
@@ -110,6 +111,36 @@ describe('DemoGuiada (AN2)', () => {
     expect(screen.queryByRole('link', { name: /grupo/i })).toBeNull()
     expect(screen.getAllByRole('button')).toHaveLength(2)
     expect(llamadas).not.toContain('POST /api/teacher/ejemplo')
+  })
+
+  it('AT4 · con la demo a medias el aviso no ofrece seguir ni borrar; al llegar al último paso, sí', async () => {
+    ejemplos = [{ materiaId: 1, materia: 'Matemática', grupoId: 9 }]
+    red()
+    window.localStorage.setItem(CLAVE_DEMO, 'iniciada')
+    render(<AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />)
+    // La demo arranca: el aviso sigue (dice qué es el ejemplo) pero sin «Ahora con tu materia» ni «Borrar el ejemplo».
+    await screen.findByText(/materia de ejemplo/i)
+    act(() => void iniciarRecorrido(pasosDeLaDemo(9)))
+    await waitFor(() => expect(screen.queryByRole('button', { name: T.fin.conTuMateria })).toBeNull())
+    expect(screen.queryByRole('button', { name: /Borrar/ })).toBeNull()
+    // Avanza hasta el último paso («Ahora con tu materia»): recién ahí se ofrecen.
+    act(() => {
+      for (let i = 0; i < pasosDeLaDemo(9).length - 1; i++) avanzarRecorrido()
+    })
+    expect(await screen.findByRole('button', { name: T.fin.conTuMateria })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Borrar/ })).toBeTruthy()
+  })
+
+  it('AT4 · si se cierra la demo antes de terminar, el aviso vuelve a ofrecer borrar el ejemplo', async () => {
+    ejemplos = [{ materiaId: 1, materia: 'Matemática', grupoId: 9 }]
+    red()
+    window.localStorage.setItem(CLAVE_DEMO, 'iniciada')
+    render(<AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />)
+    await screen.findByText(/materia de ejemplo/i)
+    act(() => void iniciarRecorrido(pasosDeLaDemo(9)))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Borrar/ })).toBeNull())
+    act(() => cerrarRecorrido())
+    expect(await screen.findByRole('button', { name: /Borrar/ })).toBeTruthy()
   })
 
   it('si el menú no puede armar la demo, lleva al inicio y ahí se ve el error', async () => {

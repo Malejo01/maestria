@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Recorrido } from './recorrido'
-import { iniciarRecorrido, leerRecorrido, almacenDeSesion } from '@/lib/recorrido'
+import { declararPasosHechos, iniciarRecorrido, leerRecorrido, almacenDeSesion } from '@/lib/recorrido'
 import { RECORRIDO as T } from '@/lib/textos'
 
 const empujar = vi.hoisted(() => vi.fn())
@@ -187,5 +187,72 @@ describe('Recorrido (AM7)', () => {
     boton('alumno')
     render(<Recorrido />)
     expect((await screen.findByRole('dialog')).textContent).toContain(PASO.texto)
+  })
+})
+
+describe('Recorrido · AT4 y AT5', () => {
+  /** Un botón con la caja que se le pida (jsdom no maqueta). */
+  function botonEn(objetivo: string, caja: { top: number; left: number; width: number; height: number }) {
+    const b = document.createElement('button')
+    b.setAttribute('data-recorrido', objetivo)
+    b.getBoundingClientRect = () => ({ ...caja, right: caja.left + caja.width, bottom: caja.top + caja.height, x: caja.left, y: caja.top, toJSON: () => ({}) }) as DOMRect
+    document.body.appendChild(b)
+    return b
+  }
+
+  it('el globo no tapa el botón: con el botón abajo, va arriba, y con el botón arriba, va abajo', async () => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 })
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 })
+    // jsdom no mide: el globo "mide" 150 de alto.
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight')
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 150 })
+    try {
+      botonEn('alumno', { top: 650, left: 100, width: 160, height: 44 })
+      render(<Recorrido />)
+      act(() => void iniciarRecorrido([PASO]))
+      const globo = await screen.findByRole('dialog')
+      await waitFor(() => expect(Number.parseFloat(globo.style.top)).toBe(650 - 12 - 150))
+      cleanup()
+      document.body.innerHTML = ''
+      botonEn('alumno', { top: 100, left: 100, width: 160, height: 44 })
+      render(<Recorrido />)
+      act(() => void iniciarRecorrido([PASO]))
+      const otro = await screen.findByRole('dialog')
+      await waitFor(() => expect(Number.parseFloat(otro.style.top)).toBe(100 + 44 + 12))
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, 'offsetHeight', original)
+      else delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetHeight
+    }
+  })
+
+  it('«Siguiente» en un paso con tocarAlSeguir toca el botón señalado, y no lo cierra si ya está abierto', async () => {
+    const objetivo = boton('alumno')
+    const tocado = vi.fn()
+    objetivo.addEventListener('click', tocado)
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([{ ...PASO, tocarAlSeguir: true }, { ...PASO, objetivo: 'otro' }]))
+    fireEvent.click(await screen.findByRole('button', { name: T.siguiente }))
+    expect(tocado).toHaveBeenCalledTimes(1)
+    cleanup()
+    document.body.innerHTML = ''
+    const abierto = boton('alumno')
+    abierto.setAttribute('aria-expanded', 'true')
+    const nuevo = vi.fn()
+    abierto.addEventListener('click', nuevo)
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([{ ...PASO, tocarAlSeguir: true }, { ...PASO, objetivo: 'otro' }]))
+    fireEvent.click(await screen.findByRole('button', { name: T.siguiente }))
+    expect(nuevo).not.toHaveBeenCalled()
+  })
+
+  it('AT5 · el globo de un paso de «Tus primeros pasos» se va cuando el paso se completa', async () => {
+    boton('alumno')
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([{ ...PASO, completaCon: 'alumno' }]))
+    await screen.findByRole('dialog')
+    act(() => declararPasosHechos(['alumno']))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(leerRecorrido(almacenDeSesion())).toBeNull()
+    act(() => declararPasosHechos([]))
   })
 })

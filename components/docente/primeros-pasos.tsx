@@ -24,7 +24,7 @@ import {
 } from '@/lib/onboarding-docente'
 import type { OnboardingDocente } from '@/lib/onboarding-docente-server'
 import { pedirJson } from '@/lib/pedir-json'
-import { iniciarRecorrido } from '@/lib/recorrido'
+import { declararPasosHechos, iniciarRecorrido } from '@/lib/recorrido'
 import { PRIMEROS_PASOS as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -115,6 +115,12 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar }: Props) {
     if (queEstaViendo !== undefined) alMostrar?.(queEstaViendo)
   }, [queEstaViendo, alMostrar])
 
+  // AT5: «Mostrame dónde» no vuelve a aparecer si el paso ya está hecho: se avisa al recorrido, que se cierra si lo señalaba.
+  const hechos = estado?.hechos
+  useEffect(() => {
+    if (hechos) declararPasosHechos(PASOS.filter((p) => hechos[p]))
+  }, [hechos])
+
   const hechosAhora = estado?.cantidadHechos
   useEffect(() => {
     if (hechosAhora !== undefined) alContar?.({ hechos: hechosAhora, total: PASOS.length })
@@ -155,7 +161,8 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar }: Props) {
 
   function mostrarDonde(paso: Paso) {
     const ruta = RUTA_DEL_PASO[paso]
-    iniciarRecorrido([pasoDelRecorrido(paso)])
+    // `completaCon`: cuando el paso se completa, este globo se cierra y no vuelve (AT5).
+    iniciarRecorrido([{ ...pasoDelRecorrido(paso), completaCon: paso }])
     router.push(ruta)
   }
 

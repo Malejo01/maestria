@@ -82,4 +82,10 @@ test('AN2 · «Ver la demo» del menú arma el ejemplo y el primer globo cae sob
   const distancia = g.y >= t.y + t.height ? g.y - (t.y + t.height) : t.y - (g.y + g.height)
   expect(distancia, 'el globo queda junto a la tarjeta').toBeLessThan(60)
   expect(generaciones, 'la demo no llama a la IA').toBe(0)
+
+  // AT4: con la demo a medias, el inicio no ofrece «Ahora con tu materia» ni «Borrar el ejemplo»: eso va al final.
+  await page.goto('/teacher')
+  await expect(page.locator('[data-materia-de-ejemplo]')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('button', { name: 'Borrar el ejemplo' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Ahora con tu materia' })).toHaveCount(0)
 })

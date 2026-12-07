@@ -8,7 +8,7 @@ import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
-import { EVENTO_EJEMPLO, useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
+import { EVENTO_EJEMPLO, useDemoEnCurso, useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import { PASO_CON_TU_MATERIA, RUTA_DE_MATERIAS, pasosDeLaDemo } from '@/lib/demo-pasos'
 import { pedirJson } from '@/lib/pedir-json'
 import { iniciarRecorrido } from '@/lib/recorrido'
@@ -189,15 +189,17 @@ export function DemoGuiada() {
 
 /**
  * Los botones de la demo dentro del aviso de ejemplo (un solo aviso, con un solo «borrar»): seguir con la
- * materia propia (volver a ver la demo está en el menú de la cuenta). Sólo aparecen cuando la demo ya empezó.
+ * materia propia (volver a ver la demo está en el menú de la cuenta). AT4: sólo aparecen al final, cuando la
+ * demo llegó a su último paso (o se cerró): con la demo a medias no se ofrece ni seguir ni borrar.
  */
 export function AccionesDeLaDemo() {
   const router = useRouter()
+  const aMedias = useDemoEnCurso()
   const [iniciada, setIniciada] = useState(false)
   useEffect(() => {
     setIniciada(leer(CLAVE_DEMO) === 'iniciada')
   }, [])
-  if (!iniciada) return null
+  if (!iniciada || aMedias) return null
   return (
     <div className="space-y-2" data-demo="acciones">
       <p className="cuerpo-s font-semibold text-texto">{T.fin.titulo}</p>

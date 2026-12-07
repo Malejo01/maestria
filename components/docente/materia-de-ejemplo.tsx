@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { demoEnCurso } from '@/lib/demo-pasos'
 import { pedirJson } from '@/lib/pedir-json'
+import { almacenDeSesion, EVENTO_RECORRIDO, leerRecorrido } from '@/lib/recorrido'
 import { AREAS_DE_EJEMPLO, type AreaDeEjemplo } from '@/lib/materias-de-ejemplo'
 import { MATERIA_DE_EJEMPLO as T } from '@/lib/textos'
 
@@ -30,6 +32,18 @@ export function useMateriaDeEjemplo() {
     return () => window.removeEventListener(EVENTO_EJEMPLO, leer)
   }, [leer])
   return estado
+}
+
+/** AT4 · ¿La demo guiada está a medias? Mientras sí, el aviso del ejemplo no ofrece seguir con lo propio ni borrar: eso va al final. */
+export function useDemoEnCurso(): boolean {
+  const [enCurso, setEnCurso] = useState(false)
+  useEffect(() => {
+    const leer = () => setEnCurso(demoEnCurso(leerRecorrido(almacenDeSesion())))
+    leer()
+    window.addEventListener(EVENTO_RECORRIDO, leer)
+    return () => window.removeEventListener(EVENTO_RECORRIDO, leer)
+  }, [])
+  return enCurso
 }
 
 /**
@@ -98,6 +112,7 @@ export function ProbarConEjemplo() {
 export function AvisoDeEjemplo({ acciones }: { /** AN2: los botones de la demo, dentro de este mismo aviso. */ acciones?: ReactNode } = {}) {
   const estado = useMateriaDeEjemplo()
   const reducir = useReducedMotion()
+  const demoAMedias = useDemoEnCurso()
   const [confirmando, setConfirmando] = useState(false)
   const [borrando, setBorrando] = useState(false)
   const ejemplo = estado?.ejemplos[0]
@@ -123,7 +138,7 @@ export function AvisoDeEjemplo({ acciones }: { /** AN2: los botones de la demo, 
           transition={{ duration: reducir ? 0 : 0.18 }}
         >
           <p className="cuerpo-s text-texto">{T.activo(ejemplo.materia)}</p>
-          {!confirmando && acciones}
+          {!confirmando && !demoAMedias && acciones}
           {confirmando ? (
             <div className="space-y-2">
               <p className="cuerpo-s text-texto">{T.confirmar}</p>
@@ -136,7 +151,7 @@ export function AvisoDeEjemplo({ acciones }: { /** AN2: los botones de la demo, 
                 </Boton>
               </div>
             </div>
-          ) : (
+          ) : demoAMedias ? null : (
             <div className="flex flex-wrap gap-2">
               <Boton variante="secundario" onClick={() => setConfirmando(true)}>
                 {T.borrar}

@@ -6,7 +6,8 @@ import { aprueba } from '@/lib/answer-grading'
 import {
   aciertaEjemplo,
   ALUMNOS_DE_EJEMPLO,
-  MATERIAS_DE_EJEMPLO,
+  materiaDeEjemplo,
+  nivelParaElEjemplo,
   preguntasDeEjemplo,
   respuestaDeEjemplo,
   unidadesDeEjemplo,
@@ -98,6 +99,30 @@ async function guardarIntento(params: {
   await sql.transaction(consultas)
 }
 
+/** AT4 · El nivel de la docente: el de su perfil o el de sus materias propias; sin dato, Secundario. */
+async function nivelDeLaDocente(teacherId: string): Promise<'Secundario' | 'Superior'> {
+  // Una consulta por separado: si falta una columna, la otra fuente igual cuenta.
+  let delPerfil: string | null | undefined
+  let delasMaterias: string | null | undefined
+  try {
+    const [usuario] = (await sql`SELECT nivel FROM users WHERE id = ${teacherId} LIMIT 1`) as { nivel: string | null }[]
+    delPerfil = usuario?.nivel
+  } catch {
+    delPerfil = undefined
+  }
+  try {
+    const propias = (await sql`
+      SELECT nivel FROM teacher_programs
+      WHERE user_id = ${teacherId} AND COALESCE(ejemplo, FALSE) = FALSE AND nivel IS NOT NULL
+      ORDER BY id DESC LIMIT 1
+    `) as { nivel: string | null }[]
+    delasMaterias = propias[0]?.nivel
+  } catch {
+    delasMaterias = undefined
+  }
+  return nivelParaElEjemplo(delPerfil, delasMaterias)
+}
+
 /**
  * Crea la materia de ejemplo del área. Si el docente ya tiene una, devuelve
  * ésa (no se acumulan). null sin la 045.
@@ -107,7 +132,7 @@ export async function crearMateriaDeEjemplo(teacherId: string, area: AreaDeEjemp
   const existentes = await ejemplosDelDocente(teacherId)
   if (existentes.length > 0) return existentes[0]
 
-  const m = MATERIAS_DE_EJEMPLO[area]
+  const m = materiaDeEjemplo(area, await nivelDeLaDocente(teacherId))
   const conArea = completarAreaDelPrograma({
     materia: m.nombre,
     carrera: m.carrera,
