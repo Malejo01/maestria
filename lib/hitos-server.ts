@@ -4,7 +4,7 @@ import { sql } from '@/lib/db'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { estaActivado } from '@/lib/criterio-de-verificacion'
 import { docentesParaElCriterio } from '@/lib/criterio-de-verificacion-server'
-import { COOKIE_DE_ORIGEN, leerCookieDeOrigen } from '@/lib/origen'
+import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type Origen } from '@/lib/origen'
 import { datosDeRegistroDeLaCookie, generaHitos, SIN_DATOS_DE_REGISTRO, type DatosDeRegistro, type Hito } from '@/lib/hitos'
 
 /**
@@ -17,18 +17,24 @@ import { datosDeRegistroDeLaCookie, generaHitos, SIN_DATOS_DE_REGISTRO, type Dat
 
 let confirmada = false
 let sinTablaDesde = 0
+let falloDesde = 0
+let avisoDeAdmins = false
 const RECORDAR_EL_NO_MS = 5 * 60 * 1000
+const RECORDAR_EL_FALLO_MS = 10 * 1000
 
 /** Si la 064 corrió. Recuerda el sí para siempre y el no unos 5 minutos; si la consulta falla, es «no». */
 export async function tieneLa064(ahora: number = Date.now()): Promise<boolean> {
   if (confirmada) return true
   if (sinTablaDesde && ahora - sinTablaDesde < RECORDAR_EL_NO_MS) return false
+  if (falloDesde && ahora - falloDesde < RECORDAR_EL_FALLO_MS) return false
   try {
     const filas = (await sql`SELECT to_regclass('hitos_docente') AS tabla`) as { tabla: string | null }[]
     confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
     sinTablaDesde = confirmada ? 0 : ahora
+    falloDesde = 0
     return confirmada
   } catch {
+    falloDesde = ahora // si la base falla, no se la insiste en cada pedido
     return false
   }
 }
@@ -37,6 +43,8 @@ export async function tieneLa064(ahora: number = Date.now()): Promise<boolean> {
 export function olvidarLa064(): void {
   confirmada = false
   sinTablaDesde = 0
+  falloDesde = 0
+  avisoDeAdmins = false
 }
 
 export interface DatosDelHito {
@@ -50,6 +58,12 @@ export interface DatosDelHito {
   registro?: DatosDeRegistro
 }
 
+/** Si el hito ya está (una consulta barata): sirve para cortar antes de los SELECT más pesados. */
+export async function yaTieneElHito(userId: string, hito: Hito): Promise<boolean> {
+  const filas = (await sql`SELECT 1 AS ya FROM hitos_docente WHERE user_id = ${userId} AND hito = ${hito}`) as unknown[]
+  return filas.length > 0
+}
+
 /**
  * Marca un hito del docente: `INSERT … ON CONFLICT DO NOTHING`. Devuelve `true`
  * sólo si ESTA llamada lo insertó (para que AW3 mande el evento a Meta una sola
@@ -59,6 +73,11 @@ export interface DatosDelHito {
 export async function marcarHito(userId: string, hito: Hito, datos: DatosDelHito = {}): Promise<boolean> {
   try {
     if (!userId || !(await tieneLa064())) return false
+    if (await yaTieneElHito(userId, hito)) return false
+    if (!avisoDeAdmins && !process.env.ADMIN_EMAILS?.trim()) {
+      avisoDeAdmins = true
+      console.warn('[hitos] ADMIN_EMAILS está vacío: los admins no se excluyen de los hitos')
+    }
 
     const [u] = (await sql`
       SELECT email, role, COALESCE(is_guest, false) AS is_guest,
@@ -104,14 +123,24 @@ export function marcarHitoDespues(userId: string, hito: Hito, datos?: DatosDelHi
 }
 
 /** `registro`, con el canal y las UTM de la cookie de la primera visita. */
-export async function marcarRegistro(userId: string): Promise<boolean> {
+export async function marcarRegistro(userId: string, origen?: Origen | null): Promise<boolean> {
   let registro = SIN_DATOS_DE_REGISTRO
   try {
-    registro = datosDeRegistroDeLaCookie(leerCookieDeOrigen((await cookies()).get(COOKIE_DE_ORIGEN)?.value))
+    const o = origen === undefined ? leerCookieDeOrigen((await cookies()).get(COOKIE_DE_ORIGEN)?.value) : origen
+    registro = datosDeRegistroDeLaCookie(o)
   } catch {
     // sin cookie legible: el hito igual se marca, sin canal
   }
   return marcarHito(userId, 'registro', { registro })
+}
+
+/** `registro` sin bloquear el ingreso; el origen ya se leyó una vez (no se lee la cookie dentro del `after`). */
+export function marcarRegistroDespues(userId: string, origen: Origen | null): void {
+  try {
+    after(() => marcarRegistro(userId, origen))
+  } catch {
+    void marcarRegistro(userId, origen)
+  }
 }
 
 /**
@@ -121,6 +150,7 @@ export async function marcarRegistro(userId: string): Promise<boolean> {
 export async function evaluarActivado(docenteId: string): Promise<boolean> {
   try {
     if (!(await tieneLa064())) return false
+    if (await yaTieneElHito(docenteId, 'activado')) return false // ya está: no se recalcula el criterio
     const [d] = await docentesParaElCriterio(docenteId)
     if (!d || !estaActivado(d)) return false
     return await marcarHito(docenteId, 'activado')

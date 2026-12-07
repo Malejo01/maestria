@@ -23,6 +23,7 @@ export async function docentesParaElCriterio(docenteId?: string): Promise<Docent
       JOIN classroom_assignments a ON a.id = att.assignment_id
       JOIN classrooms c ON c.id = a.classroom_id
       WHERE att.user_id <> c.teacher_id AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+        AND (${soloEste}::text IS NULL OR c.teacher_id = ${soloEste})
       GROUP BY c.teacher_id, att.user_id
     ),
     alumnos AS (
@@ -31,6 +32,7 @@ export async function docentesParaElCriterio(docenteId?: string): Promise<Docent
       JOIN classrooms c ON c.id = m.classroom_id
       WHERE c.status = 'open' AND m.status = 'active' AND m.user_id <> c.teacher_id
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
+        AND (${soloEste}::text IS NULL OR c.teacher_id = ${soloEste})
       GROUP BY c.teacher_id
     )
     SELECT d.id, d.created_at AS registro,

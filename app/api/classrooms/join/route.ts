@@ -131,7 +131,8 @@ export async function POST(req: Request) {
               is_verified = EXCLUDED.is_verified,
               updated_at = NOW()
       `
-      marcarHitoDespues(String(classroom.teacher_id), 'primer_alumno', { deGrupo: Number(classroom.id) }) // AW1
+      // AW1: el propio docente (probando su grupo) no es un alumno.
+      if (viewer.id !== String(classroom.teacher_id)) marcarHitoDespues(String(classroom.teacher_id), 'primer_alumno', { deGrupo: Number(classroom.id) })
 
       // A guest who re-joins under a new name should be renamed everywhere,
       // otherwise the teacher sees two different labels for the same person.

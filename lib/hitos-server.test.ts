@@ -10,6 +10,7 @@ vi.mock('@/lib/db', () => ({
     if (texto.includes('to_regclass')) return [{ tabla: estado.tabla ? 'hitos_docente' : null }]
     if (texto.includes('FROM users WHERE id')) return estado.usuario ? [estado.usuario] : []
     if (texto.includes('FROM classrooms c WHERE')) return [{ ejemplo: estado.grupoEjemplo }]
+    if (texto.includes('FROM hitos_docente WHERE')) return estado.filas.has(`${valores[0]}|${valores[1]}`) ? [{ ya: 1 }] : []
     if (texto.includes('INSERT INTO hitos_docente')) {
       const clave = `${valores[0]}|${valores[1]}`
       if (estado.filas.has(clave)) return []
@@ -52,6 +53,20 @@ describe('marcarHito', () => {
     await expect(marcarHito('u1', 'primera_tarea')).resolves.toBe(false)
     expect(estado.consultas).toHaveLength(1)
     expect(estado.consultas[0]).toContain('to_regclass')
+  })
+  it('si la base falla, no la insiste unos segundos', async () => {
+    const { sql } = await import('@/lib/db')
+    vi.mocked(sql).mockRejectedValueOnce(new Error('caída'))
+    expect(await tieneLa064(1000)).toBe(false)
+    const antes = estado.consultas.length
+    expect(await tieneLa064(2000)).toBe(false)
+    expect(estado.consultas.length).toBe(antes)
+  })
+  it('si el hito ya existe, corta antes de leer al usuario', async () => {
+    await marcarHito('u1', 'primera_tarea')
+    estado.consultas.length = 0
+    expect(await marcarHito('u1', 'primera_tarea')).toBe(false)
+    expect(estado.consultas.some((c) => c.includes('FROM users'))).toBe(false)
   })
   it('recuerda que no hay 064 un rato (no consulta de nuevo)', async () => {
     estado.tabla = false

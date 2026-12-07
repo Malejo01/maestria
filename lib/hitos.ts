@@ -4,6 +4,10 @@ import type { Canal } from '@/lib/origen'
  * Tanda AW · AW1 — Los hitos de activación del docente. Puro (lo usan el
  * servidor que los marca, el script que los reconstruye y el embudo de AW2).
  *
+ * `registro` se marca para todo usuario nuevo con cuenta (todavía no tiene rol: la cookie
+ * de origen hay que capturarla a tiempo), así que también hay filas de alumnos. QUIEN LEE
+ * EL EMBUDO (AW2) FILTRA `users.role = 'DOCENTE'`.
+ *
  * Un hito ocurre UNA vez por docente (clave primaria `user_id, hito` en la 064):
  * el primero que llega gana y la fecha no se mueve.
  *   registro         → se registró (guarda el canal y las UTM)

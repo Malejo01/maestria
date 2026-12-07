@@ -1,5 +1,5 @@
 import { resolveDbTarget } from './lib/db-target'
-import { estaActivado } from '../lib/criterio-de-verificacion'
+import { DIAS_PARA_ACTIVARSE, estaActivado } from '../lib/criterio-de-verificacion'
 
 /**
  * AW1 · Reconstruye los hitos de activación (migración 064) desde los datos que
@@ -21,10 +21,10 @@ import { estaActivado } from '../lib/criterio-de-verificacion'
 
 const SOLO_CONTAR = process.argv.includes('--dry-run')
 
-const ELEGIBLES = `
+const elegibles = (soloDocentes: boolean) => `
   SELECT u.id, u.created_at, to_jsonb(u) ->> 'origen' AS origen, to_jsonb(u) ->> 'origen_ref' AS origen_ref
   FROM users u
-  WHERE u.role = 'DOCENTE' AND COALESCE(u.is_guest, false) = false
+  WHERE ${soloDocentes ? "u.role = 'DOCENTE' AND" : ''} COALESCE(u.is_guest, false) = false
     AND COALESCE((to_jsonb(u) ->> 'ejemplo')::boolean, false) = false
     AND NOT (lower(COALESCE(u.email, '')) = ANY($1::text[]))
 `
@@ -81,7 +81,8 @@ async function run() {
 
   const resumen: Record<string, number> = {}
   for (const { hito, select } of CONSULTAS) {
-    const origen = `WITH e AS (${ELEGIBLES}) ${select}`
+    // `registro` no filtra por rol (en vivo se marca antes de elegirlo); el embudo filtra al leer.
+    const origen = `WITH e AS (${elegibles(hito !== 'registro')}) ${select}`
     if (SOLO_CONTAR) {
       const filas = (await sql.query(
         `SELECT COUNT(*)::int AS n FROM (${origen}) s(user_id, ocurrio_el, canal, ref)
@@ -103,7 +104,7 @@ async function run() {
 
   // activado: el criterio de siempre, con los mismos datos que /admin/embudo.
   const docentes = (await sql.query(
-    `WITH e AS (${ELEGIBLES}),
+    `WITH e AS (${elegibles(true)}),
      primeras AS (
        SELECT c.teacher_id, att.user_id, MIN(att.completed_at) AS primero
        FROM quiz_attempts att JOIN classroom_assignments a ON a.id = att.assignment_id JOIN classrooms c ON c.id = a.classroom_id
@@ -123,8 +124,12 @@ async function run() {
     const primeras = Array.isArray(d.primeras) ? d.primeras : []
     const datos = { registro: d.registro, tieneMateria: d.tiene_materia === true, primerasPracticas: primeras }
     if (!estaActivado(datos)) continue
-    // Cuándo se cumplió: la segunda práctica (con ≥ 2 dentro de la ventana, la segunda ya cuenta).
-    const cuando = new Date(primeras[1] ?? primeras[0]).toISOString()
+    const desde = new Date(d.registro).getTime()
+    const hasta = desde + DIAS_PARA_ACTIVARSE * 24 * 60 * 60 * 1000
+    const dentro = primeras.map((p) => new Date(p).getTime()).filter((t) => Number.isFinite(t) && t >= desde && t <= hasta).sort((a, b) => a - b)
+    const momento = dentro[1] // la práctica que lo cumplió: la segunda dentro de los 7 días
+    if (momento === undefined) continue
+    const cuando = new Date(momento).toISOString()
     if (SOLO_CONTAR) {
       const ya = (await sql.query(`SELECT 1 FROM hitos_docente WHERE user_id = $1 AND hito = 'activado'`, [d.id])) as unknown[]
       if (ya.length === 0) activados++

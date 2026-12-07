@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers'
 import { sql } from '@/lib/db'
-import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type PersonaConOrigen } from '@/lib/origen'
+import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type Origen, type PersonaConOrigen } from '@/lib/origen'
 
 /**
  * Ronda V · V1 — El canal de la primera visita, al registrarse. Lee la cookie
@@ -9,9 +9,18 @@ import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type PersonaConOrigen } from '@/l
  * Válvula: sin la 044 (o sin cookie), no hace nada. Nunca lanza: el registro
  * no puede fallar por esto.
  */
-export async function registrarOrigen(userId: string): Promise<void> {
+export async function leerOrigenDeLaCookie(): Promise<Origen | null> {
   try {
-    const origen = leerCookieDeOrigen((await cookies()).get(COOKIE_DE_ORIGEN)?.value)
+    return leerCookieDeOrigen((await cookies()).get(COOKIE_DE_ORIGEN)?.value)
+  } catch {
+    return null
+  }
+}
+
+/** `origenYaLeido`: AW1, para no leer la cookie dos veces en el registro. */
+export async function registrarOrigen(userId: string, origenYaLeido?: Origen | null): Promise<void> {
+  try {
+    const origen = origenYaLeido === undefined ? await leerOrigenDeLaCookie() : origenYaLeido
     if (!origen) return
     // AW1: con sólo UTM (sin canal, ref ni anuncio) no hay nada que guardar en `users`.
     if (!origen.origen && !origen.ref && !origen.campana) return

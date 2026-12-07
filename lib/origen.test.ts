@@ -140,3 +140,14 @@ describe('AW1 · las UTM en la cookie', () => {
     expect(cookieAGuardar(null, q('utm_source=ig'), hoy)).toBe('meta||2026-11-23|ig||')
   })
 })
+
+describe('AW1 · casos de borde', () => {
+  it('?ref=AD-x con otra utm_campaign: manda el ref, la UTM queda aparte', () => {
+    expect(origenDeLaUrl(q('ref=AD-x&utm_campaign=otra'))).toEqual({ origen: null, ref: null, campana: 'AD-X', utmCampaign: 'otra' })
+  })
+  it('una cookie con UTM pero sin canal ni ref se lee', () => {
+    expect(leerCookieDeOrigen('||2026-12-07|google|cpc|verano')).toEqual({
+      origen: null, ref: null, el: '2026-12-07', utmSource: 'google', utmMedium: 'cpc', utmCampaign: 'verano',
+    })
+  })
+})
