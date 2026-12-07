@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderToString } from 'react-dom/server'
+import { LinkDeGrupo } from './link-de-grupo'
+import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
+
+const inicial = {
+  ok: true,
+  vista: { classroom: { id: 1, name: '4.º A', subject_name: 'Matemática', nivel: null, grado: null, teacher_name: 'Profe' }, viewer: null, pendientes: [] },
+} as unknown as ResultadoVistaDelGrupo
+
+const push = vi.fn()
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn(), replace: vi.fn() }) }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }), signIn: vi.fn() }))
+
+const cuerpos: unknown[] = []
+beforeEach(() => {
+  cuerpos.length = 0
+  push.mockClear()
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+    if (init?.method === 'POST') {
+      cuerpos.push(JSON.parse(String(init.body)))
+      return new Response('{}', { status: 200 })
+    }
+    return new Response(
+      JSON.stringify({ classroom: { id: 1, name: '4.º A', subject_name: 'Matemática', nivel: null, grado: null, teacher_name: 'Profe' }, viewer: null, pendientes: [] }),
+      { status: 200 },
+    )
+  }))
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('LinkDeGrupo · el botón de entrar (AZ7)', () => {
+  it('«Entrar al grupo» no queda apagado por un campo vacío: avisa «Escribí tu nombre»', async () => {
+    render(<LinkDeGrupo codigo="ABC234" />)
+    const boton = await screen.findByRole('button', { name: 'Entrar al grupo' })
+    expect((boton as HTMLButtonElement).disabled).toBe(false)
+    await userEvent.click(boton)
+    expect(await screen.findByText('Escribí tu nombre.')).toBeTruthy()
+    expect(cuerpos).toHaveLength(0)
+  })
+
+  it('usa el valor del campo aunque el estado no se haya enterado (escribió antes de hidratar)', async () => {
+    render(<LinkDeGrupo codigo="ABC234" />)
+    const campo = (await screen.findByLabelText('¿Cómo te llamás?')) as HTMLInputElement
+    // Se cambia el valor del DOM sin disparar el evento de cambio: es lo que pasa antes de la hidratación.
+    campo.value = 'Valen Pérez'
+    fireEvent.submit(campo.closest('form') as HTMLFormElement)
+    await waitFor(() => expect(cuerpos).toHaveLength(1))
+    expect(cuerpos[0]).toMatchObject({ displayName: 'Valen Pérez' })
+  })
+
+  it('en el HTML del servidor el botón va apagado (antes de hidratar); ya hidratado, habilitado con el estado vacío', async () => {
+    const html = renderToString(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>[^<]*(?:<!-- -->)?Entrar al grupo/)
+    expect(html).toContain('method="post"')
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    expect((screen.getByRole('button', { name: 'Entrar al grupo' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('con el nombre vacío el foco va al campo', async () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar al grupo' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('¿Cómo te llamás?'))
+  })
+
+  it('dos envíos seguidos hacen un solo join', async () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    const campo = screen.getByLabelText('¿Cómo te llamás?') as HTMLInputElement
+    campo.value = 'Valen'
+    const form = campo.closest('form') as HTMLFormElement
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+    await waitFor(() => expect(cuerpos).toHaveLength(1))
+    expect(cuerpos).toHaveLength(1)
+  })
+})
