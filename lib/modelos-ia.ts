@@ -86,6 +86,8 @@ export const USOS_IA = [
   'dividir_parrafo',
   'evaluar_calidad',
   'ayuda',
+  /** AS0: el verificador de claves (lib/verificar-pregunta.ts). `ninguno` lo apaga. */
+  'verificar_pregunta',
 ] as const
 export type UsoIA = (typeof USOS_IA)[number]
 
@@ -243,12 +245,22 @@ export function evaluadorDeCalidad(env: Env = process.env): { id: string; via: '
   return { id: s.modelo, via: s.via as 'anthropic' | 'gateway' }
 }
 
+const VALORES_APAGADO = ['ninguno', 'ninguna', 'off', 'no']
+
+/** AS0: `MAESTRIA_MODELO_VERIFICAR_PREGUNTA=ninguno` apaga el verificador de claves (la válvula). */
+export function verificadorApagado(env: Env = process.env): boolean {
+  const valor = env[nombreVariable('verificar_pregunta')]?.trim().toLowerCase()
+  return !!valor && VALORES_APAGADO.includes(valor)
+}
+
 /** Qué modelo corresponde a un uso, con o sin variable. Sin efectos salvo el aviso a Sentry. */
 function especificacionDe(uso: UsoIA, env: Env): Especificacion {
   if (uso === 'evaluar_calidad') return especificacionDelEvaluador(env)
   const nombre = nombreVariable(uso)
   const valor = env[nombre]
   if (!valor || !valor.trim()) return PROPIO()
+  // Apagado: no hay modelo que armar; quien llama ya miró `verificadorApagado`. No es una variable inválida.
+  if (uso === 'verificar_pregunta' && verificadorApagado(env)) return PROPIO()
   const r = parsearModelo(valor, env)
   if (r.ok) return r.spec
   avisarUnaVez(nombre, `${nombre} inválida: ${r.motivo}. Se usa ${AI_MODEL}.`)

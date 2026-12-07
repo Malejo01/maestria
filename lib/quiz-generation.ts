@@ -38,7 +38,8 @@ import {
   type QuestionTypeMix,
 } from '@/lib/question-mix'
 import { sql } from '@/lib/db'
-import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
+import { modeloPara, verificadorApagado, type AlRespaldo, type EsfuerzoIA } from '@/lib/modelos-ia'
+import { esVerificable, verificarPregunta, type Llamar } from '@/lib/verificar-pregunta'
 import { idDePregunta } from '@/lib/stream-generacion'
 import { repartirEnLotes, repartirTemas } from '@/lib/generacion-en-vivo'
 import { AVISOS_EN_VIVO } from '@/lib/textos'
@@ -1193,6 +1194,8 @@ export type MotivoDeDescarte =
   | 'numerica-conceptual'
   | 'mas-de-un-valor'
   | 'repetida'
+  /** AS0: la clave no pasó el verificador, ni la pregunta rehecha. */
+  | 'clave_dudosa'
 
 export type GenerateQuizResult =
   /**
@@ -1209,9 +1212,26 @@ export type GenerateQuizResult =
  * queda validada, con el lugar que le toca en el cuestionario (`indice`).
  */
 export interface GeneracionEnParalelo {
-  alPregunta: (p: { id: string; indice: number; pregunta: GeneratedQuestion }) => void | Promise<void>
+  alPregunta: (p: { id: string; indice: number; pregunta: GeneratedQuestion; /** AS0: el verificador no llegó a responder (o falló): sale igual, marcada. */ sinVerificar?: boolean }) => void | Promise<void>
   /** Un aviso para quien genera (un lote caído, preguntas que no validaron). */
   alAviso?: (mensaje: string) => void
+}
+
+/**
+ * AS0 · El verificador de claves de la generación en vivo. Sin este objeto no se verifica nada
+ * (la app lo pasa desde la ruta; `MAESTRIA_MODELO_VERIFICAR_PREGUNTA=ninguno` lo apaga).
+ */
+export interface VerificadorDeClaves {
+  /** SÓLO para medir: otro modelo. Sin esto, `modeloPara('verificar_pregunta')`. */
+  modelo?: LanguageModel
+  esfuerzo?: EsfuerzoIA
+  timeoutMs?: number
+  /** Para probar sin red. */
+  llamar?: Llamar
+  /** Una vez por llamada del verificador: la ruta la anota en `ai_usage_log` con el uso `verificar_pregunta`. */
+  alUso?: (info: { ok: boolean; usage?: AiSdkUsage }) => void
+  /** Para medir: el veredicto de cada verificación (la primera y la de la rehecha). */
+  alVeredicto?: (info: { pregunta: Record<string, unknown>; estado: string; rehecha: boolean }) => void
 }
 
 /**
@@ -1247,7 +1267,7 @@ export async function generateQuiz(
   onUsage?: (usage: AiSdkUsage | undefined) => void,
   observar?: ObservadorDeGeneracion,
   /** Ronda Y · Y4: SÓLO para medir otro modelo. La app nunca lo pasa: el modelo por defecto no cambia. */
-  opciones?: { modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal },
+  opciones?: { modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AS0: verificar las claves antes de emitir (sólo en vivo). */ verificador?: VerificadorDeClaves; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal },
 ): Promise<GenerateQuizResult> {
   const {
     subject,
@@ -1675,6 +1695,34 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     const lugaresLibres = (parte: Parte) =>
       Array.from({ length: parte.total }, (_, k) => k).filter((k) => !parte.usados.has(k) && !parte.apartados.has(k))
 
+    // AS0: las preguntas que salen sin que el verificador alcanzara a mirarlas.
+    const sinVerificar = new WeakSet<object>()
+    const verif = opciones?.verificador
+    let modeloVerificador: LanguageModel | undefined = verif?.modelo
+    const hayVerificador = (() => {
+      if (!verif) return false
+      if (verif.llamar || verif.modelo) return true
+      if (verificadorApagado()) return false
+      try {
+        modeloVerificador = modeloPara('verificar_pregunta').modelo
+        return true
+      } catch {
+        return false
+      }
+    })()
+    const verificarUna = (q: any, rehecha: boolean) =>
+      verificarPregunta(q, {
+        modelo: modeloVerificador,
+        esfuerzo: verif?.esfuerzo,
+        timeoutMs: verif?.timeoutMs,
+        llamar: verif?.llamar,
+        alUso: verif?.alUso,
+        signal: opciones?.signal,
+      }).then((r) => {
+        verif?.alVeredicto?.({ pregunta: q as Record<string, unknown>, estado: r.estado, rehecha })
+        return r
+      })
+
     const emitir = (parte: Parte, q: any, lote?: Lote): Promise<void> => {
       // El lugar se toma ya, antes de cualquier espera: dos lotes no se pisan.
       // Es el de su lote (así la pantalla sabe qué esqueleto llenar), o el primero libre.
@@ -1693,7 +1741,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       parte.cuenta.set(q.type, (parte.cuenta.get(q.type) ?? 0) + 1)
       const pregunta = shuffleAndRenumber(anclarTema(q, topics ?? []), `q${indice + 1}`)
       salida.push({ indice, pregunta })
-      return Promise.resolve(enVivo.alPregunta({ id: idDePregunta(), indice, pregunta })).catch(() => {})
+      return Promise.resolve(enVivo.alPregunta({ id: idDePregunta(), indice, pregunta, ...(sinVerificar.has(q) ? { sinVerificar: true } : {}) })).catch(() => {})
     }
 
     /** Entra al cuestionario, o queda de reserva (tope por tipo, o lugar guardado para un tipo que falta). */
@@ -1739,6 +1787,65 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       }
     }
 
+    /**
+     * AS0 · Una pregunta rehecha: una sola pregunta nueva del mismo tipo y tema, con la misma tanda
+     * que el lote y avisándole al modelo que la anterior tenía la clave mal. Pasa por Zod y por los
+     * mismos filtros. `null` si no salió nada que sirva.
+     */
+    const rehacer = async (lote: Lote, mala: any, baseTanda: Parameters<typeof pedirTanda>[0]): Promise<any | null> => {
+      if (cortado()) return null
+      const delTema = lote.temas.filter((t) => t.id === mala.topic || normalizeQuestionText(t.name) === normalizeQuestionText(String(mala.topicName ?? '')))
+      try {
+        const tanda = await pedirTanda(
+          {
+            ...baseTanda,
+            questionCount: 1,
+            questionTypes: [mala.type],
+            questionMix: undefined,
+            topicsText: (delTema.length > 0 ? delTema : lote.temas).map((t) => `- ${t.name}`).join('\n'),
+            previousNote:
+              buildPreviousNote() +
+              '\nUna pregunta anterior de este tema salió con la respuesta correcta mal marcada. Hacé una distinta: resolvela vos antes de escribirla, chequeá cada cuenta y que la explicación llegue exactamente a la opción marcada.',
+          },
+          respaldoPorLote(opciones?.alRespaldo),
+        )
+        const crudo = tanda[0]
+        if (!crudo || !quizSchema.safeParse({ questions: [crudo] }).success) return null
+        const q = { ...crudo, id: crudo.id || mala.id, topic: crudo.topic || mala.topic || 'unknown', topicName: crudo.topicName || mala.topicName || 'Unknown Topic' }
+        return shouldDrop(q, [mala.type]) ? null : q
+      } catch (error) {
+        console.warn('[generate-quiz] No se pudo rehacer una pregunta con la clave dudosa:', error instanceof Error ? error.message : error)
+        return null
+      }
+    }
+
+    /**
+     * AS0 · Verifica la pregunta antes de emitirla. `mal`: se rehace una vez y se verifica de nuevo; si
+     * vuelve a dar mal se descarta (`clave_dudosa`) y la reposición pide otra. Sin respuesta del
+     * verificador: sale igual, marcada. Nunca lanza.
+     */
+    const verificarYAceptar = async (parte: Parte, q: any, lote: Lote, baseTanda: Parameters<typeof pedirTanda>[0]): Promise<void> => {
+      if (parte.emitidas.length >= parte.total || cortado()) return
+      let actual = q
+      let veredicto = await verificarUna(actual, false)
+      if (veredicto.estado === 'mal') {
+        const nueva = await rehacer(lote, actual, baseTanda)
+        if (!nueva) {
+          observar?.descarte?.(actual as Record<string, unknown>, 'clave_dudosa')
+          return
+        }
+        actual = nueva
+        veredicto = await verificarUna(actual, true)
+        if (veredicto.estado === 'mal') {
+          observar?.descarte?.(actual as Record<string, unknown>, 'clave_dudosa')
+          return
+        }
+      }
+      if (veredicto.estado === 'sin_verificar') sinVerificar.add(actual)
+      const emision = aceptar(parte, actual, lote)
+      if (emision) await emision
+    }
+
     const correrLoteInterno = async (lote: Lote): Promise<void> => {
       const { parte } = lote
       if (cortado()) return
@@ -1749,32 +1856,33 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         lote.de > 1 ? '\nEste lote es una parte de un cuestionario más grande: elegí situaciones y números poco obvios, para no repetir lo que otros lotes podrían preguntar.' : '',
         lote.garantizados.length > 0 ? `\nINCLUÍ al menos una pregunta de cada uno de estos tipos: ${lote.garantizados.join(', ')}.` : '',
       ].join('')
+      const baseTanda: Parameters<typeof pedirTanda>[0] = {
+        subject,
+        curriculum,
+        modeDescription: parte.modeDescription,
+        topicsText: lote.temas.map((t) => `- ${t.name}`).join('\n'),
+        questionCount: lote.cantidad,
+        previousNote: buildPreviousNote() + pista,
+        pedagogyNote,
+        specialistRole,
+        difficulty,
+        nivel,
+        grado,
+        contextoProfesional,
+        perfilAlumnos,
+        contenido,
+        questionTypes: lote.tipos,
+        questionMix: lote.tipos === parte.tipos ? parte.mix : undefined,
+        area: areaCtx.area,
+        seccionArea: parte.seccion,
+        notacion,
+        sinCalculo,
+        onUsage,
+      }
       let tanda: any[]
       try {
         tanda = await pedirTanda(
-          {
-            subject,
-            curriculum,
-            modeDescription: parte.modeDescription,
-            topicsText: lote.temas.map((t) => `- ${t.name}`).join('\n'),
-            questionCount: lote.cantidad,
-            previousNote: buildPreviousNote() + pista,
-            pedagogyNote,
-            specialistRole,
-            difficulty,
-            nivel,
-            grado,
-            contextoProfesional,
-            perfilAlumnos,
-            contenido,
-            questionTypes: lote.tipos,
-            questionMix: lote.tipos === parte.tipos ? parte.mix : undefined,
-            area: areaCtx.area,
-            seccionArea: parte.seccion,
-            notacion,
-            sinCalculo,
-            onUsage,
-          },
+          baseTanda,
           // El respaldo de ESTE lote: cada uno abre y cierra su propia fila de uso.
           respaldoPorLote(opciones?.alRespaldo),
         )
@@ -1795,6 +1903,11 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         }
         const q = { ...crudo, id: crudo.id || `q${todas.length + 1}`, topic: crudo.topic || 'unknown', topicName: crudo.topicName || 'Unknown Topic' }
         if (shouldDrop(q, lote.tipos)) continue
+        if (hayVerificador && esVerificable(q)) {
+          // AS0: cada pregunta se verifica por su cuenta, a la vez que las demás.
+          emisiones.push(verificarYAceptar(parte, q, lote, baseTanda))
+          continue
+        }
         const emision = aceptar(parte, q, lote)
         if (emision) emisiones.push(emision)
       }

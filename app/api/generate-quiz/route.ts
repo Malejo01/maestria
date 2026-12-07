@@ -14,7 +14,8 @@
 import { guardAiCall } from '@/lib/ai-guard'
 import { preguntasAEvitar } from '@/lib/valoraciones-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { registrarLlamadaDeVerificador, sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { idModeloPara } from '@/lib/modelos-ia'
 import { generateQuiz, resolveQuizRequest } from '@/lib/quiz-generation'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
@@ -269,19 +270,28 @@ function respuestaEnVivo(ctx: {
       let finishIntentado = false
       let finishOk = false
       enviar({ tipo: 'inicio', total: params.questionCount })
+      // AS0: cada llamada del verificador queda anotada (uso `verificar_pregunta`); se espera antes de cerrar.
+      const anotaciones: Promise<void>[] = []
+      const modeloDelVerificador = idModeloPara('verificar_pregunta')
       try {
         const result = await generateQuiz(params, ctx.collectUsage, ctx.observar, {
           alRespaldo: guard.alRespaldo,
           signal: corte.signal,
+          verificador: {
+            alUso: ({ ok, usage }) => {
+              anotaciones.push(registrarLlamadaDeVerificador({ userId: guard.viewer.id, isGuest: guard.viewer.isGuest, model: modeloDelVerificador, ok, usage }))
+            },
+          },
           enVivo: {
-            alPregunta: ({ id, indice, pregunta }) => {
+            alPregunta: ({ id, indice, pregunta, sinVerificar }) => {
               recibidas++
-              enviar({ tipo: 'pregunta', id, indice, pregunta: pregunta as unknown as Question })
+              enviar({ tipo: 'pregunta', id, indice, pregunta: pregunta as unknown as Question, ...(sinVerificar ? { sinVerificar: true } : {}) })
             },
             alAviso: (mensaje) => enviar({ tipo: 'aviso', mensaje }),
           },
         })
         await guard.anotarGeneracion?.(cuentas)
+        await Promise.allSettled(anotaciones)
         finishIntentado = true
         await guard.finish(sumUsage(...usageParts))
         finishOk = true
