@@ -8,6 +8,7 @@
 import { cuantosPracticaron, esDeCurso, temaParaFrase, type CursoDeLaSemana, type ResumenDeLaSemana } from '@/lib/esta-semana'
 import { lunesDe } from '@/lib/aviso-semanal'
 import { diaArgentinoDe } from '@/lib/mail-practico'
+import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { RESUMEN_LUNES as T } from '@/lib/textos'
 
 /** Cuántos nombres como máximo por lista: más que eso es una lista, no un resumen. */
@@ -54,8 +55,6 @@ export function resumenLunesPorMailPrendido(env: Env = process.env): boolean {
   return env.MAESTRIA_MAILS_ACTIVOS === '1' && env.MAESTRIA_MAIL_RESUMEN_LUNES === '1'
 }
 
-const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre.trim()
-
 const cortar = (items: string[]): ListaCorta => ({ items: items.slice(0, MAXIMO_POR_LISTA), mas: Math.max(0, items.length - MAXIMO_POR_LISTA) })
 
 /**
@@ -77,16 +76,22 @@ export function armarResumenDelLunes(datos: DatosDelResumen): ResumenDelLunes | 
   }
 
   const activos = filas.filter((f) => f.activo && !f.todaviaNoEntro)
-  const practicaron = activos.map((f) => {
+  // Cada persona una vez (la misma en dos grupos no se repite) y, si dos comparten nombre de pila, con la inicial del apellido.
+  // Sin clave estable no se asume que dos son la misma persona: cada fila sin clave es una persona distinta.
+  const deNombre = (f: (typeof filas)[number], i: number) => ({ nombre: f.nombre, clave: f.alumnoClave ?? `fila-${i}` })
+  const nombresDe = (lista: typeof filas) => etiquetarNombres(lista.map((f, i) => ({ ...deNombre(f, i), fila: f })), { juntar: true }).map((x) => x.etiqueta)
+  // La misma persona en dos grupos aparece una vez en «Practicaron».
+  const activosUnicos = activos.filter((f, i) => !f.alumnoClave || activos.findIndex((g) => g.alumnoClave === f.alumnoClave) === i)
+  const practicaron = etiquetarNombres(activosUnicos.map((f, i) => ({ ...deNombre(f, i), fila: f })), { juntar: false }).map(({ etiqueta, items: [{ fila: f }] }) => {
     const dias = f.alumnoClave ? diasDe.get(f.alumnoClave) : undefined
-    return T.alumno(primerNombre(f.nombre), f.temaMasFlojo ? temaParaFrase(f.temaMasFlojo) : null, dias === undefined ? null : T.rinde(dias))
+    return T.alumno(etiqueta, f.temaMasFlojo ? temaParaFrase(f.temaMasFlojo) : null, dias === undefined ? null : T.rinde(dias))
   })
 
   return {
-    titular: filas.length > 0 ? cuantosPracticaron(activos.length, filas.length) : null,
+    titular: filas.length > 0 ? (activos.length === 0 ? T.nadiePractico : cuantosPracticaron(activos.length, filas.length)) : null,
     practicaron: cortar(practicaron),
-    sinPracticar: cortar(filas.filter((f) => !f.activo && !f.todaviaNoEntro).map((f) => primerNombre(f.nombre))),
-    noEntraron: cortar(filas.filter((f) => f.todaviaNoEntro).map((f) => primerNombre(f.nombre))),
+    sinPracticar: cortar(nombresDe(filas.filter((f) => !f.activo && !f.todaviaNoEntro))),
+    noEntraron: cortar(nombresDe(filas.filter((f) => f.todaviaNoEntro))),
     cursos: cursos.map((c) => T.curso(c.nombre, c.entregaron, c.noEntregaron)),
     practicaronCuantos: activos.length,
     total: filas.length,
@@ -102,7 +107,8 @@ export function parrafosDelResumen(r: ResumenDelLunes): string[] {
     ...(r.practicaron.items.length > 0 ? [T.encabezados.practicaron, ...r.practicaron.items, ...(r.practicaron.mas > 0 ? [T.yMas(r.practicaron.mas)] : [])] : []),
     ...(r.sinPracticar.items.length > 0 ? [T.encabezados.sinPracticar(nombres(r.sinPracticar))] : []),
     ...(r.noEntraron.items.length > 0 ? [T.encabezados.noEntraron(nombres(r.noEntraron))] : []),
-    ...(r.cursos.length > 0 ? [T.encabezados.cursos, ...r.cursos] : []),
+    // Cada línea de curso empieza con su nombre: no hace falta un encabezado.
+    ...r.cursos,
   ]
 }
 

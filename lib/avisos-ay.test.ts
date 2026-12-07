@@ -124,3 +124,21 @@ describe('AY3 · examen cercano', () => {
     expect(inicioDelAvisoDeExamen('2026-12-11', 2)).toBe('2026-12-09T03:00:00.000Z')
   })
 })
+
+describe('AY5 · nombres repetidos en la campanita', () => {
+  it('dos Ernesto sin entrar se distinguen en el título (inicial del apellido) y el mensaje sigue saludando por el nombre', () => {
+    const ahora = new Date('2026-12-09T13:00:00Z')
+    const lectura = { vistoEl: null, puedeMarcar: true } as never
+    const avisos = avisosDeInvitadosSinEntrar(
+      [
+        { id: 1, nombre: 'Ernesto Gómez', grupoNombre: 'Lengua', codigo: 'A', creadaEl: '2026-12-05T12:00:00.000Z' },
+        { id: 2, nombre: 'Ernesto Luna', grupoNombre: 'Lengua', codigo: 'A', creadaEl: '2026-12-05T12:00:00.000Z' },
+        { id: 3, nombre: 'Zulema Paz', grupoNombre: 'Lengua', codigo: 'A', creadaEl: '2026-12-05T12:00:00.000Z' },
+      ],
+      ahora,
+      lectura,
+      'https://x.test',
+    )
+    expect(avisos.map((a) => a.titulo)).toEqual(['Ernesto G. todavía no entró', 'Ernesto L. todavía no entró', 'Zulema todavía no entró'])
+  })
+})

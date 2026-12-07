@@ -4953,17 +4953,18 @@ export const RESUMEN_LUNES = {
         ? `Esta semana practicó 1 de tus ${total} alumnos`
         : `Esta semana practicaron ${practicaron} de tus ${total} alumnos`,
   asuntoCursos: 'Cómo les fue a tus cursos esta semana',
+  /** El titular cuando ningún alumno practicó. */
+  nadiePractico: 'Esta semana nadie practicó todavía.',
   encabezados: {
     practicaron: 'Practicaron:',
     sinPracticar: (nombres: string) => `Todavía no practicaron: ${nombres}.`,
-    noEntraron: (nombres: string) => `Todavía no entraron con su link: ${nombres}.`,
-    cursos: 'Tus cursos:',
+    noEntraron: (nombres: string) => `Todavía no entraron: ${nombres}.`,
   },
   alumno: (nombre: string, tema: string | null, rinde: string | null) =>
-    `${nombre}${tema ? `: le falta ${tema}.` : '.'}${rinde ? ` Rinde ${rinde}.` : ''}`,
+    `${nombre}${tema ? `: le falta ${tema}.` : nombre.endsWith('.') ? '' : '.'}${rinde ? ` Rinde ${rinde}.` : ''}`,
   rinde: (dias: number) => (dias <= 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`),
   curso: (nombre: string, entregaron: number, noEntregaron: number) =>
-    `${nombre}: ${entregaron === 1 ? '1 entregó' : `${entregaron} entregaron`}, ${noEntregaron === 1 ? '1 no' : `${noEntregaron} no`}.`,
+    `${nombre}: ${entregaron === 1 ? '1 entregó la tarea' : `${entregaron} entregaron la tarea`}, ${noEntregaron === 1 ? '1 todavía no' : `${noEntregaron} todavía no`}.`,
   yMas: (n: number) => `y ${n} más.`,
 } as const
 

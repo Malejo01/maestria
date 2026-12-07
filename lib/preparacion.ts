@@ -112,13 +112,13 @@ export const DIAS_A_LA_VISTA = 14
  * Física». Sólo con fecha en los próximos 14 días (hoy incluido); si no, null.
  */
 export function fraseDeExamenCercano(
-  { nombre, materia, preparacion }: { nombre: string; materia: string; preparacion: Preparacion | null | undefined },
+  { nombre, materia, preparacion, etiqueta }: { nombre: string; materia: string; preparacion: Preparacion | null | undefined; /** Cómo nombrarlo (AY5: «Ana P.» si hay dos Ana); sin esto, su primer nombre. */ etiqueta?: string },
   ahora: Date = new Date(),
 ): string | null {
   if (!preparacion?.fecha) return null
   const dias = diasHasta(preparacion.fecha, ahora)
   if (dias < 0 || dias > DIAS_A_LA_VISTA) return null
-  const primerNombre = nombre.trim().split(/\s+/)[0] || nombre
+  const primerNombre = etiqueta ?? (nombre.trim().split(/\s+/)[0] || nombre)
   const examen = `${preparacion.tipo ? T.enFrase[preparacion.tipo] : T.examenGenerico} de ${materia}`
   if (dias === 0) return T.frases.hoy(primerNombre, examen)
   if (dias === 1) return T.frases.manana(primerNombre, examen)

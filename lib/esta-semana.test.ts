@@ -275,3 +275,17 @@ describe('AT6b · un alumno particular que entró por su link sigue siendo parti
     expect(esSoloParticular({ pertenencias: [{ particular: true }, { particular: false }] }, 'curso')).toBe(false)
   })
 })
+
+describe('sinFrasesRepetidas (AY5)', () => {
+  it('el mismo alumno con el mismo examen dos veces sale una; dos materias distintas, dos frases', async () => {
+    const { sinFrasesRepetidas } = await import('./esta-semana')
+    const f = (alumnoClave: string, frase: string) => ({ alumnoClave, frase })
+    const lengua = 'A Ernesto le quedan 2 días para el examen de Lengua.'
+    expect(sinFrasesRepetidas([f('e1', lengua), f('e1', lengua), f('e1', 'A Ernesto le quedan 2 días para el examen de Historia.')]).map((e) => e.frase)).toEqual([lengua, 'A Ernesto le quedan 2 días para el examen de Historia.'])
+  })
+  it('dos Ana distintas con el mismo examen se quedan las dos (no se oculta a una persona)', async () => {
+    const { sinFrasesRepetidas } = await import('./esta-semana')
+    const frase = 'A Ana le quedan 2 días para el examen de Lengua.'
+    expect(sinFrasesRepetidas([{ alumnoClave: 'a1', frase }, { alumnoClave: 'a2', frase }])).toHaveLength(2)
+  })
+})

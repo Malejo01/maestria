@@ -52,13 +52,13 @@ describe('armarResumenDelLunes (AY1)', () => {
       ],
     })
     expect(r).not.toBeNull()
-    expect(r?.practicaron.items).toEqual(['Ana: le falta fracciones. Rinde en 3 días.', 'Juan. Rinde hoy.', 'Ana.'])
+    expect(r?.practicaron.items).toEqual(['Ana P.: le falta fracciones. Rinde en 3 días.', 'Juan. Rinde hoy.', 'Ana L.'])
     expect(r?.sinPracticar.items).toEqual(['Luis'])
     expect(r?.noEntraron.items).toEqual(['Camila'])
     expect(r?.titular).toBe('3 de tus 5 alumnos practicaron esta semana.')
     const parrafos = parrafosDelResumen(r!)
     expect(parrafos).toContain('Todavía no practicaron: Luis.')
-    expect(parrafos).toContain('Todavía no entraron con su link: Camila.')
+    expect(parrafos).toContain('Todavía no entraron: Camila.')
     expect(asuntoDelResumen(r!)).toBe('Esta semana practicaron 3 de tus 5 alumnos')
   })
 
@@ -67,16 +67,18 @@ describe('armarResumenDelLunes (AY1)', () => {
       resumen: { total: 3, filas: [fila('Ana', { activo: true, practico: true, soloParticular: true }), fila('Beto', { soloParticular: false }), fila('Cata', { soloParticular: false })] },
       cursos: [curso('3.º B', 12, 18)],
     })
-    expect(r?.cursos).toEqual(['3.º B: 12 entregaron, 18 no.'])
+    expect(r?.cursos).toEqual(['3.º B: 12 entregaron la tarea, 18 todavía no.'])
     expect(r?.practicaron.items).toEqual(['Ana.'])
     expect(r?.sinPracticar.items).toEqual([])
-    expect(parrafosDelResumen(r!)).toContain('Tus cursos:')
+    // Sin «Tus cursos:» colgado: cada línea ya empieza con el nombre del curso.
+    expect(parrafosDelResumen(r!)).not.toContain('Tus cursos:')
+    expect(parrafosDelResumen(r!)).toContain('3.º B: 12 entregaron la tarea, 18 todavía no.')
   })
 
   it('solo cursos: sin titular de alumnos y con asunto de cursos', () => {
     const r = armarResumenDelLunes({ resumen: { total: 1, filas: [fila('Beto', { soloParticular: false })] }, cursos: [curso('3.º B', 1, 1)] })
     expect(r?.titular).toBeNull()
-    expect(r?.cursos).toEqual(['3.º B: 1 entregó, 1 no.'])
+    expect(r?.cursos).toEqual(['3.º B: 1 entregó la tarea, 1 todavía no.'])
     expect(asuntoDelResumen(r!)).toBe('Cómo les fue a tus cursos esta semana')
     expect(preheaderDelResumen(r!)).toBe('Cómo les fue a tus cursos con la última tarea.')
   })
@@ -95,5 +97,36 @@ describe('armarResumenDelLunes (AY1)', () => {
     const frase = parrafosDelResumen(r!).find((l) => l.startsWith('Todavía no practicaron'))
     expect(frase?.endsWith('y 3 más.')).toBe(true)
     expect(frase).not.toContain('..')
+  })
+
+  it('AY5 · nombres repetidos: la misma persona una vez, dos con el mismo nombre de pila distinguidos, y sin «Ernesto, Ernesto»', () => {
+    const r = armarResumenDelLunes({
+      resumen: {
+        total: 6,
+        filas: [
+          fila('Ernesto Gómez', { alumnoClave: 'e1', todaviaNoEntro: true }),
+          fila('Ernesto Gómez', { alumnoClave: 'e1', todaviaNoEntro: true }),
+          fila('Zulema Paz', { alumnoClave: 'z1', todaviaNoEntro: true }),
+          fila('Zulema Paz', { alumnoClave: 'z1', todaviaNoEntro: true }),
+          fila('Luis Pérez', { alumnoClave: 'l1' }),
+          fila('Luis Ruiz', { alumnoClave: 'l2' }),
+        ],
+      },
+    })
+    expect(r?.noEntraron.items).toEqual(['Ernesto', 'Zulema'])
+    expect(r?.sinPracticar.items).toEqual(['Luis P.', 'Luis R.'])
+    const parrafos = parrafosDelResumen(r!)
+    expect(parrafos).toContain('Todavía no entraron: Ernesto, Zulema.')
+    expect(parrafos.join(' ')).not.toMatch(/Ernesto, Ernesto/)
+  })
+
+  it('AY5 · sin nada que los distinga, se cuentan: «Ernesto (2)»', () => {
+    const r = armarResumenDelLunes({ resumen: { total: 2, filas: [fila('Ernesto', { alumnoClave: 'a', todaviaNoEntro: true }), fila('Ernesto', { alumnoClave: 'b', todaviaNoEntro: true })] } })
+    expect(r?.noEntraron.items).toEqual(['Ernesto (2)'])
+  })
+
+  it('AY5 · nadie practicó: «Esta semana nadie practicó todavía.»', () => {
+    const r = armarResumenDelLunes({ resumen: { total: 1, filas: [fila('Luis')] } })
+    expect(r?.titular).toBe('Esta semana nadie practicó todavía.')
   })
 })
