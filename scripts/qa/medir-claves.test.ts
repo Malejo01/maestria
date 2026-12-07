@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HAIKU, OPUS, PEDIDOS, SONNET, VARIANTES, claveMal, conDefecto, exigirModelosAnthropic, fijarModelosDeProduccion, itemParaElJuez, percentil } from './medir-claves'
+import { HAIKU, OPUS, PEDIDOS, PEDIDOS_OTRAS, SISTEMA_DEL_JUEZ, SISTEMA_DEL_JUEZ_OTRAS, SONNET, VARIANTES, claveMal, conDefecto, exigirModelosAnthropic, hayError, tablaPorMateria, tiposDeErrorDe, fijarModelosDeProduccion, itemParaElJuez, percentil } from './medir-claves'
 
 describe('medir-claves · la guardia', () => {
   it('corta con una generación de Google, con el nombre del que falla', () => {
@@ -64,5 +64,57 @@ describe('medir-claves · variantes y cuentas', () => {
   it('el item del juez lleva la clave como letra y opción', () => {
     const it = itemParaElJuez('x', { type: 'multiple_choice', question: '¿2+2?', options: ['3', '4'], correctAnswer: 1, explanation: 'cuatro' })
     expect(it).toMatchObject({ clave: 'B) 4', opciones: ['A) 3', 'B) 4'] })
+  })
+})
+
+describe('medir-claves · set de otras materias (AX1)', () => {
+  const bien = { id: 'a', respuesta_del_juez: 'B', clave_correcta: true, mas_de_una_correcta: false, explicacion_contradice: false, contenido_falso: false, fuera_del_temario: false, nivel_inadecuado: false, nota: '' }
+
+  it('son 10 pedidos, 2 por materia, uno de secundario y uno del ingreso', () => {
+    expect(PEDIDOS_OTRAS).toHaveLength(10)
+    const porMateria = new Map<string, typeof PEDIDOS_OTRAS>()
+    for (const p of PEDIDOS_OTRAS) porMateria.set(p.materia, [...(porMateria.get(p.materia) ?? []), p])
+    expect([...porMateria.keys()].sort()).toEqual(['Biología', 'Física', 'Historia', 'Inglés', 'Lengua'])
+    for (const ps of porMateria.values()) expect(ps.map((p) => p.nivel).sort()).toEqual(['Secundario', 'Superior'])
+    expect(new Set(PEDIDOS_OTRAS.map((p) => p.id)).size).toBe(10)
+    expect(PEDIDOS_OTRAS.every((p) => p.temas.length > 0)).toBe(true)
+  })
+  it('no toca los pedidos de AS0 ni su juez', () => {
+    expect(PEDIDOS).toHaveLength(10)
+    expect(SISTEMA_DEL_JUEZ).not.toMatch(/contenido_falso|fuera_del_temario|nivel_inadecuado/)
+    expect(SISTEMA_DEL_JUEZ_OTRAS.startsWith(SISTEMA_DEL_JUEZ)).toBe(true)
+    expect(SISTEMA_DEL_JUEZ_OTRAS).toMatch(/contenido_falso[\s\S]*fuera_del_temario[\s\S]*nivel_inadecuado/)
+  })
+  it('Lengua trae un texto breve incluido en el pedido', () => {
+    expect(PEDIDOS_OTRAS.find((p) => p.id === 'len-s')?.temas.join(' ')).toMatch(/Aconcagua/)
+  })
+  it('la etiqueta ampliada cuenta error con cualquiera de los seis campos', () => {
+    expect(hayError(bien)).toBe(false)
+    expect(hayError({ ...bien, clave_correcta: false })).toBe(true)
+    for (const campo of ['mas_de_una_correcta', 'explicacion_contradice', 'contenido_falso', 'fuera_del_temario', 'nivel_inadecuado'] as const) {
+      expect(hayError({ ...bien, [campo]: true })).toBe(true)
+    }
+    // una etiqueta de AS0 (sin los campos nuevos) no cuenta error de más
+    const { contenido_falso, fuera_del_temario, nivel_inadecuado, ...vieja } = bien
+    void contenido_falso; void fuera_del_temario; void nivel_inadecuado
+    expect(hayError(vieja)).toBe(false)
+    expect(tiposDeErrorDe({ ...bien, clave_correcta: false, nivel_inadecuado: true })).toEqual(['Clave mal', 'Nivel inadecuado'])
+  })
+  it('la tabla por materia y tipo de error con datos ficticios', () => {
+    const tabla = tablaPorMateria([
+      { materia: 'Lengua', etiqueta: bien },
+      { materia: 'Lengua', etiqueta: { ...bien, contenido_falso: true } },
+      { materia: 'Lengua', etiqueta: { ...bien, clave_correcta: false, fuera_del_temario: true } },
+      { materia: 'Lengua', etiqueta: bien },
+      { materia: 'Física', etiqueta: bien },
+    ])
+    const filas = tabla.split('\n')
+    expect(filas[0]).toBe('| Materia | Juzgadas | Con algún error | Clave mal | Más de una correcta | Explicación contradice | Contenido falso | Fuera del temario | Nivel inadecuado |')
+    expect(filas[2]).toBe('| Lengua | 4 | 2 (50,0 %) | 1 (25,0 %) | 0 (0,0 %) | 0 (0,0 %) | 1 (25,0 %) | 1 (25,0 %) | 0 (0,0 %) |')
+    expect(filas[3]).toBe('| Física | 1 | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) |')
+    expect(filas[4]).toMatch(/^\| Total \| 5 \| 2 \(40,0 %\)/)
+  })
+  it('la guardia sigue cortando con un modelo que no es de Anthropic', () => {
+    expect(() => exigirModelosAnthropic({ MAESTRIA_MODELO_GENERAR_CUESTIONARIO: 'google/gemini-2.5-flash', MAESTRIA_MODELO_VERIFICAR_PREGUNTA: SONNET })).toThrow(/no es un modelo de Anthropic/)
   })
 })
