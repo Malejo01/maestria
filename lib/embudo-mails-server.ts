@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { resumirMails, type AccionesDelDocente, type MailRegistrado, type PreferenciasRegistradas, type ResumenDeMails } from '@/lib/embudo-mails'
 
 /**
@@ -6,10 +7,10 @@ import { resumirMails, type AccionesDelDocente, type MailRegistrado, type Prefer
  * después. Sin la tabla (42P01) devuelve null y la página sigue andando.
  */
 export async function medirMailsDelEmbudo(): Promise<ResumenDeMails | null> {
-  let filas: { user_id: string; name: string | null; tipo: string; estado: string; creado_el: string | Date; abierto_el: string | Date | null }[]
+  let filas: { user_id: string; name: string | null; email: string | null; tipo: string; estado: string; creado_el: string | Date; abierto_el: string | Date | null }[]
   try {
     filas = (await sql`
-      SELECT m.user_id, u.name, m.tipo, m.estado, m.creado_el, m.abierto_el
+      SELECT m.user_id, u.name, u.email, m.tipo, m.estado, m.creado_el, m.abierto_el
       FROM mails_enviados m JOIN users u ON u.id = m.user_id
     `) as typeof filas
   } catch (e) {
@@ -17,7 +18,8 @@ export async function medirMailsDelEmbudo(): Promise<ResumenDeMails | null> {
     throw e
   }
 
-  const mails: MailRegistrado[] = filas.map((f) => ({
+  // AW2: sin admins (ADMIN_EMAILS).
+  const mails: MailRegistrado[] = filas.filter((f) => !isAdminEmail(f.email)).map((f) => ({
     userId: f.user_id,
     nombre: f.name,
     tipo: f.tipo,
@@ -31,10 +33,10 @@ export async function medirMailsDelEmbudo(): Promise<ResumenDeMails | null> {
   const desdeIso = new Date(Number.isFinite(desde) ? desde : Date.now()).toISOString()
   const prefs = (
     (await sql`
-      SELECT p.user_id, u.name, p.bienvenida, p.semanal, p.practico, p.baja_total_el
+      SELECT p.user_id, u.name, u.email, p.bienvenida, p.semanal, p.practico, p.baja_total_el
       FROM mails_preferencias p JOIN users u ON u.id = p.user_id
-    `) as { user_id: string; name: string | null; bienvenida: boolean; semanal: boolean; practico: boolean; baja_total_el: string | Date | null }[]
-  ).map((p): PreferenciasRegistradas => ({ userId: p.user_id, nombre: p.name, bienvenida: p.bienvenida, semanal: p.semanal, practico: p.practico, bajaTotalEl: p.baja_total_el }))
+    `) as { user_id: string; name: string | null; email: string | null; bienvenida: boolean; semanal: boolean; practico: boolean; baja_total_el: string | Date | null }[]
+  ).filter((p) => !isAdminEmail(p.email)).map((p): PreferenciasRegistradas => ({ userId: p.user_id, nombre: p.name, bienvenida: p.bienvenida, semanal: p.semanal, practico: p.practico, bajaTotalEl: p.baja_total_el }))
   const acciones = new Map<string, AccionesDelDocente>(ids.map((id) => [id, { materias: [], intentos: [], tareas: [] }]))
   if (ids.length === 0) return resumirMails(mails, acciones, prefs)
 

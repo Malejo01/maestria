@@ -7,7 +7,10 @@
  * las de abajo tocan el navegador y se protegen si no hay `document`.
  */
 
-export const COOKIE_CONSENTIMIENTO = 'maestria_cookies'
+import { COOKIE_DE_CONSENTIMIENTO } from '@/lib/hitos'
+
+/** Una sola constante: la define `lib/hitos.ts` (la lee el servidor al registrarse). */
+export const COOKIE_CONSENTIMIENTO = COOKIE_DE_CONSENTIMIENTO
 export const DIAS_DE_CONSENTIMIENTO = 180
 /** Evento de `window` con el que el aviso le avisa al píxel que la elección cambió. */
 export const EVENTO_CONSENTIMIENTO = 'maestria:cookies'
@@ -41,4 +44,28 @@ export function guardarConsentimientoEnNavegador(valor: Consentimiento): void {
   if (typeof document === 'undefined') return
   document.cookie = cookieDeConsentimiento(valor)
   window.dispatchEvent(new CustomEvent(EVENTO_CONSENTIMIENTO, { detail: valor }))
+}
+
+/** El texto para borrar la cookie (vence ya): el aviso vuelve a aparecer. */
+export function cookieParaBorrar(): string {
+  return `${COOKIE_CONSENTIMIENTO}=; Max-Age=0; Path=/; SameSite=Lax`
+}
+
+export function borrarConsentimientoDelNavegador(): void {
+  if (typeof document === 'undefined') return
+  document.cookie = cookieParaBorrar()
+}
+
+/** Avisa al servidor la elección (solo la guarda si hay sesión real; sin sesión da 401 y no pasa nada). Nunca tira. */
+export async function avisarConsentimientoAlServidor(valor: boolean): Promise<void> {
+  try {
+    await fetch('/api/user/consentimiento-meta', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ valor }),
+      keepalive: true,
+    })
+  } catch {
+    // la elección ya quedó en la cookie
+  }
 }
