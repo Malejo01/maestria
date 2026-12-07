@@ -13,6 +13,9 @@ import { IMPORTAR_MOODLE as T } from '@/lib/textos'
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 const MAXIMO_BYTES = 5 * 1024 * 1024
 
+/** El servidor manda su mensaje (de textos.ts) cuando falta la materia, es ajena o el banco no está; ante otra cosa, el genérico. */
+const mensajeDelBanco = (error: string): string => ([T.banco.noDisponible, T.banco.sinMateria, T.banco.materiaAjena] as string[]).includes(error) ? error : T.banco.noSePudo
+
 function pedirAlBanco(items: PreguntaParaElBanco[], confirmar: boolean, materiaId: string) {
   return pedirJson<{ items: ItemDeVistaPrevia[]; guardadas: number; tope?: boolean }>('/api/teacher/banco/importar', {
     method: 'POST',
@@ -65,7 +68,7 @@ export function ImportarDeMoodle() {
     let vigente = true
     void pedirAlBanco(paraBanco, false, '').then((res) => {
       if (!vigente) return
-      if ('error' in res) setError(res.error === T.banco.noDisponible ? T.banco.noDisponible : T.banco.noSePudo)
+      if ('error' in res) setError(mensajeDelBanco(res.error))
       else setVistaBanco(res.data.items)
     })
     return () => {
@@ -78,7 +81,7 @@ export function ImportarDeMoodle() {
     setError(null)
     const res = await pedirAlBanco(paraBanco, true, materiaId)
     if ('error' in res) {
-      setError(res.error === T.banco.noDisponible ? T.banco.noDisponible : T.banco.noSePudo)
+      setError(mensajeDelBanco(res.error))
       setEstado('nada')
       return
     }
