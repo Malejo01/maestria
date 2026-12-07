@@ -55,7 +55,13 @@ export async function leerGuardadas(docenteId: string): Promise<FilaDelBanco[]> 
 }
 
 /** De dónde sale la materia de lo que se guarda: una tarea propia o una materia propia. Siempre validado contra el docente. */
-async function materiaDe(docenteId: string, ref: { quizId?: number | null; materiaId?: number | null }): Promise<{ materiaId: number | null; materia: string; quizId: number | null }> {
+export interface MateriaResuelta {
+  materiaId: number | null
+  materia: string
+  quizId: number | null
+}
+
+export async function materiaDe(docenteId: string, ref: { quizId?: number | null; materiaId?: number | null }): Promise<MateriaResuelta> {
   if (ref.quizId) {
     const [q] = (await sql`
       SELECT id, teacher_program_id, subject_name FROM teacher_quizzes WHERE id = ${ref.quizId} AND user_id = ${docenteId} LIMIT 1
@@ -74,13 +80,13 @@ async function materiaDe(docenteId: string, ref: { quizId?: number | null; mater
 export type ResultadoDeGuardar = { ok: true; id: number; yaEstaba: boolean } | { ok: false; motivo: 'tope' }
 
 /** Guarda una copia de la pregunta. Idempotente: la misma pregunta (misma huella) no se duplica. `pregunta` ya viene validada. */
-export async function guardarEnElBanco(docenteId: string, pregunta: Record<string, unknown>, ref: { quizId?: number | null; materiaId?: number | null }): Promise<ResultadoDeGuardar> {
+export async function guardarEnElBanco(docenteId: string, pregunta: Record<string, unknown>, ref: { quizId?: number | null; materiaId?: number | null; /** Si quien llama ya la resolvió (una vez para muchas preguntas), no se vuelve a buscar. */ resuelta?: MateriaResuelta }): Promise<ResultadoDeGuardar> {
   const huella = huellaDePregunta(pregunta)
   const [existente] = (await sql`SELECT id FROM banco_guardadas WHERE teacher_id = ${docenteId} AND huella = ${huella} LIMIT 1`) as { id: number }[]
   if (existente) return { ok: true, id: Number(existente.id), yaEstaba: true }
   const [{ n }] = (await sql`SELECT COUNT(*)::int AS n FROM banco_guardadas WHERE teacher_id = ${docenteId}`) as { n: number }[]
   if (Number(n) >= MAX_GUARDADAS) return { ok: false, motivo: 'tope' }
-  const m = await materiaDe(docenteId, ref)
+  const m = ref.resuelta ?? (await materiaDe(docenteId, ref))
   const tema = typeof pregunta.topicName === 'string' ? pregunta.topicName : ''
   const [fila] = (await sql`
     INSERT INTO banco_guardadas (teacher_id, huella, pregunta, tipo, materia_id, materia, tema, origen_quiz_id)
