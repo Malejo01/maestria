@@ -545,10 +545,11 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                       texto no cuesta nada. En pantallas chicas queda sólo el
                       ícono, y ahí el aria-label y el title siguen puestos. */}
                   {/* AU6c · En el celular los botones van en su propia fila, con rótulo: ícono solo no decía qué hacía cada uno. */}
-                  <div className="flex w-full flex-wrap gap-1 sm:w-auto sm:shrink-0">
+                  <div className="grid w-full grid-cols-2 gap-1 sm:flex sm:w-auto sm:shrink-0">
                     {/* AB7: aprobar en un clic. */}
                     <Button
                       size="sm"
+                      className="h-11 sm:h-9"
                       variant={aprobada ? 'default' : 'outline'}
                       aria-pressed={aprobada}
                       onClick={() => setAprobadas((actuales) => alternarAprobada(actuales, clave))}
@@ -560,6 +561,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                     </Button>
                     <Button
                       size="sm"
+                      className="h-11 sm:h-9"
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => setEditando(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
@@ -570,6 +572,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                     </Button>
                     <Button
                       size="sm"
+                      className="h-11 sm:h-9"
                       variant="outline"
                       disabled={regenerando !== null}
                       onClick={() => {
@@ -589,7 +592,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                     <Button
                       size="sm"
                       variant="outline"
-                      className="text-destructive hover:text-destructive"
+                      className="h-11 text-destructive hover:text-destructive sm:h-9"
                       onClick={() => setPorQuitar(index)}
                       title="Quitar esta pregunta del cuestionario"
                       aria-label="Eliminar pregunta"

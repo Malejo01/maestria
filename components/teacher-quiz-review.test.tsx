@@ -93,6 +93,9 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     expect(titulo.className).not.toContain('truncate')
     for (const rotulo of ['Editar', 'Regenerar', 'Quitar']) {
       expect(screen.getByText(rotulo).className).not.toContain('hidden')
+      const boton = screen.getByText(rotulo).closest('button')!
+      expect(boton.className).toContain('h-11')
+      expect(boton.parentElement!.className).toContain('grid-cols-2')
     }
   })
 

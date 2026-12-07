@@ -53,10 +53,11 @@ export function ResultsScreen() {
   const [showIncorrect, setShowIncorrect] = useState(false)
   // AU6c: al expandir «Ver», la lista queda debajo del pliegue: se baja hasta ella (al instante con movimiento reducido).
   const reducirMovimiento = useReducedMotion()
-  const listaRef = useRef<HTMLDivElement | null>(null)
+  const listaCorrectasRef = useRef<HTMLDivElement | null>(null)
+  const listaIncorrectasRef = useRef<HTMLDivElement | null>(null)
   useEffect(() => {
     if (!showCorrect && !showIncorrect) return
-    listaRef.current?.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
+    ;(showIncorrect ? listaIncorrectasRef : listaCorrectasRef).current?.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
   }, [showCorrect, showIncorrect, reducirMovimiento])
   const [loadingExplanation, setLoadingExplanation] = useState<string | null>(null)
   const [explanations, setExplanations] = useState<Record<string, string>>({})
@@ -548,7 +549,7 @@ export function ResultsScreen() {
 
         {/* Correct Answers List */}
         {showCorrect && results.correctAnswers.length > 0 && (
-          <div ref={listaRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
+          <div ref={listaCorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
             <h2 className="font-bold text-foreground flex items-center gap-2 px-1">
               <CheckCircle className="w-5 h-5 text-logrado" />
               Respuestas Correctas
@@ -582,7 +583,7 @@ export function ResultsScreen() {
 
         {/* Incorrect Answers List */}
         {showIncorrect && results.incorrectAnswers.length > 0 && (
-          <div ref={listaRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
+          <div ref={listaIncorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
             <h2 className="font-bold text-foreground flex items-center gap-2 px-1">
               <XCircle className="w-5 h-5 text-destructive" />
               Respuestas Incorrectas

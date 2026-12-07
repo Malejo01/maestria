@@ -457,4 +457,14 @@ describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
     expect(botonesDeIntentos().every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true)
     expect(llamadas.some((l) => l.includes('/api/quiz/attempt/'))).toBe(false)
   })
+
+  it('un segundo ?intento= distinto abre ese otro (se guarda el id, no un booleano)', async () => {
+    parametros.actuales = 'intento=a1'
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await waitFor(() => expect(botonDe('Álgebra de Prueba')?.getAttribute('aria-expanded')).toBe('true'))
+    parametros.actuales = 'intento=a2'
+    rerender(<HistoryPage />)
+    await waitFor(() => expect(botonDe('Historia de Prueba')?.getAttribute('aria-expanded')).toBe('true'))
+  })
 })
