@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** Ronda T · A4: regenerar una pregunta usa el área del programa y la metodología del docente. */
-const { sqlMock, generateQuiz } = vi.hoisted(() => ({ sqlMock: vi.fn(), generateQuiz: vi.fn() }))
+const { sqlMock, generateQuiz, verificarPregunta, apagado } = vi.hoisted(() => ({ sqlMock: vi.fn(), generateQuiz: vi.fn(), verificarPregunta: vi.fn(), apagado: { valor: false } }))
 
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => ({ id: 'doc', email: 'd@x.com' }) }))
@@ -11,6 +11,9 @@ vi.mock('@/lib/valoraciones-server', () => ({ preguntasAEvitar: async () => [] }
 vi.mock('@/lib/ai-guard', () => ({ guardAiCall: async () => ({ ok: true, finish: vi.fn(), fail: vi.fn() }) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/quiz-generation', () => ({ generateQuiz }))
+vi.mock('@/lib/verificar-pregunta', () => ({ verificarPregunta }))
+vi.mock('@/lib/ai-usage', () => ({ sumUsage: () => undefined, registrarLlamadaDeVerificador: vi.fn(async () => {}) }))
+vi.mock('@/lib/modelos-ia', () => ({ verificadorApagado: () => apagado.valor, modeloPara: () => ({ modelo: {} }), idModeloPara: () => 'modelo-x' }))
 
 import { PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { POST } from './route'
@@ -19,6 +22,8 @@ let unidades: unknown = [{ id: 'u1', title: 'Cultura', topics: [] }]
 
 beforeEach(() => {
   vi.clearAllMocks()
+  apagado.valor = false
+  verificarPregunta.mockResolvedValue({ estado: 'ok' })
   unidades = [{ id: 'u1', title: 'Cultura', topics: [] }]
   sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
     const q = partes.join('?')
@@ -54,5 +59,57 @@ describe('POST regenerate-question — Ronda T · A4', () => {
     expect(cuerpo.question).toBeNull()
     expect(cuerpo.error).toBe(PROGRAMA_PENDIENTE.bloqueo.generar('Temas de Antropología Cultural en Psicología'))
     expect(generateQuiz).not.toHaveBeenCalled()
+  })
+})
+
+describe('POST regenerate-question — LS3 verificador de claves', () => {
+  const pedir = () => POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ questionIndex: 0 }) }), { params: Promise.resolve({ id: '5' }) })
+
+  it('ok: devuelve la pregunta sin marca', async () => {
+    const res = await pedir()
+    expect(res.status).toBe(200)
+    expect((await res.json()).sinVerificar).toBeUndefined()
+    expect(generateQuiz).toHaveBeenCalledTimes(1)
+  })
+
+  it('mal y después ok: dos generaciones y devuelve la segunda', async () => {
+    verificarPregunta.mockResolvedValueOnce({ estado: 'mal' }).mockResolvedValueOnce({ estado: 'ok' })
+    const res = await pedir()
+    expect(res.status).toBe(200)
+    expect(generateQuiz).toHaveBeenCalledTimes(2)
+  })
+
+  it('mal dos veces: 409 con el texto y sin pregunta', async () => {
+    verificarPregunta.mockResolvedValue({ estado: 'mal' })
+    const res = await pedir()
+    expect(res.status).toBe(409)
+    const cuerpo = await res.json()
+    expect(cuerpo.question).toBeNull()
+    expect(cuerpo.error).toBe('No pudimos armar otra pregunta con la clave verificada. Probá de nuevo.')
+    expect(generateQuiz).toHaveBeenCalledTimes(2)
+  })
+
+  it('timeout del verificador: la pregunta vuelve con sinVerificar', async () => {
+    verificarPregunta.mockResolvedValue({ estado: 'sin_verificar' })
+    const res = await pedir()
+    expect(res.status).toBe(200)
+    const cuerpo = await res.json()
+    expect(cuerpo.sinVerificar).toBe(true)
+    expect(cuerpo.question).toBeTruthy()
+  })
+
+  it('si el verificador lanza, la pregunta sale sin verificar', async () => {
+    verificarPregunta.mockRejectedValue(new Error('boom'))
+    const res = await pedir()
+    expect(res.status).toBe(200)
+    expect((await res.json()).sinVerificar).toBe(true)
+  })
+
+  it('MAESTRIA_MODELO_VERIFICAR_PREGUNTA=ninguno: no verifica', async () => {
+    apagado.valor = true
+    const res = await pedir()
+    expect(res.status).toBe(200)
+    expect(verificarPregunta).not.toHaveBeenCalled()
+    expect((await res.json()).sinVerificar).toBeUndefined()
   })
 })

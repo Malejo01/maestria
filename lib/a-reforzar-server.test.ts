@@ -94,11 +94,11 @@ describe('PATCH /api/teacher/classrooms/[id]/students/[userId]', () => {
 
   it('el docente del grupo lo marca, firmado con su id', async () => {
     getTeacherViewer.mockResolvedValue({ id: 'irina' })
-    getOwnedClassroom.mockResolvedValue({ id: 2 })
+    getOwnedClassroom.mockResolvedValue({ id: 2, subject_name: 'Matemática' })
     responder = (t) => (t.includes('classroom_members') ? [{ '?column?': 1 }] : t.includes('UPDATE') ? [{ id: 7 }] : [])
     expect((await pedir({ misconceptionId: 7, superado: true })).status).toBe(200)
     const update = consultas.find((c) => c.texto.includes('UPDATE'))
-    expect(update?.valores).toEqual(['irina', 7, 'ana'])
+    expect(update?.valores).toEqual(['irina', 7, 'ana', 'Matemática'])
   })
 
   it('un alumno (sin rol docente) recibe 403; parámetros malos, 400', async () => {
@@ -108,9 +108,43 @@ describe('PATCH /api/teacher/classrooms/[id]/students/[userId]', () => {
     expect((await pedir({ misconceptionId: 'x', superado: true })).status).toBe(400)
   })
 
+  // Simula la base: la fila 9 es de Ana, materia «Matemática»; el UPDATE la alcanza si la materia pasada coincide normalizada.
+  const baseConFila = () => {
+    const norm = (v: unknown) => String(v).trim().toLowerCase()
+    responder = (t, v) => {
+      if (t.includes('classroom_members')) return [{ '?column?': 1 }]
+      if (t.includes('UPDATE')) return t.includes('lower(btrim(subject)) = lower(btrim(?))') && v.includes(9) && norm(v[v.length - 1]) === norm('Matemática') ? [{ id: 9 }] : []
+      return []
+    }
+  }
+
+  it('LS2: otro docente con la misma materia en otro grupo no cruza (404 por grupo ajeno)', async () => {
+    getTeacherViewer.mockResolvedValue({ id: 'joaquin' })
+    getOwnedClassroom.mockResolvedValue(null)
+    baseConFila()
+    expect((await pedir({ misconceptionId: 9, superado: true })).status).toBe(404)
+    expect(consultas.some((c) => c.texto.includes('UPDATE'))).toBe(false)
+  })
+
+  it('LS2: un error de otra materia del mismo alumno: 404 sin tocar la fila', async () => {
+    getTeacherViewer.mockResolvedValue({ id: 'irina' })
+    getOwnedClassroom.mockResolvedValue({ id: 2, subject_name: 'Lengua' })
+    baseConFila()
+    expect((await pedir({ misconceptionId: 9, superado: true })).status).toBe(404)
+  })
+
+  it('LS2: mayúsculas y espacios distintos en la materia igual marcan', async () => {
+    getTeacherViewer.mockResolvedValue({ id: 'irina' })
+    getOwnedClassroom.mockResolvedValue({ id: 2, subject_name: '  MATEMÁTICA ' })
+    baseConFila()
+    expect((await pedir({ misconceptionId: 9, superado: true })).status).toBe(200)
+    const update = consultas.find((c) => c.texto.includes('UPDATE'))
+    expect(update?.valores).toEqual(['irina', 9, 'ana', '  MATEMÁTICA '])
+  })
+
   it('volver a reforzar limpia el cuándo y el quién', async () => {
     responder = () => [{ id: 7 }]
-    expect(await marcarTemaDelAlumno('ana', 7, false, 'irina')).toBe(true)
+    expect(await marcarTemaDelAlumno('ana', 7, false, 'irina', 'Matemática')).toBe(true)
     expect(consultas[0].texto).toContain('resolved_at = NULL')
   })
 })

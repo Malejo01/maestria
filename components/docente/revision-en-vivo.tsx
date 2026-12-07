@@ -114,8 +114,16 @@ export function RevisionEnVivo({
   const estado = esVivo ? vivo.estado : 'listo'
   const total = esVivo ? vivo.total : local.length
 
-  const reemplazar = (id: string, pregunta: Question) =>
-    esVivo ? vivo.reemplazar(id, pregunta) : setLocal((l) => l.map((p) => (p.id === id ? { ...p, pregunta } : p)))
+  const reemplazar = (id: string, pregunta: Question, opciones?: { sinVerificar?: boolean }) =>
+    esVivo
+      ? vivo.reemplazar(id, pregunta, opciones)
+      : setLocal((l) =>
+          l.map((p) => {
+            if (p.id !== id) return p
+            const { sinVerificar: _viejo, ...resto } = p
+            return { ...resto, pregunta, ...(opciones?.sinVerificar ? { sinVerificar: true } : {}) }
+          }),
+        )
   const quitar = (id: string) => (esVivo ? vivo.quitar(id) : setLocal((l) => l.filter((p) => p.id !== id)))
   const agregar = (pregunta: Question) =>
     esVivo ? vivo.agregar(pregunta) : setLocal((l) => [...l, { id: idDePregunta(), indice: l.reduce((m, p) => Math.max(m, p.indice + 1), 0), pregunta }])
@@ -339,7 +347,7 @@ export function RevisionEnVivo({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ questionIndex: indice }),
       })
-      const data = (await res.json().catch(() => ({}))) as { question?: Question; error?: string }
+      const data = (await res.json().catch(() => ({}))) as { question?: Question; error?: string; sinVerificar?: boolean }
       const frenado = res.status === 402 ? leerBloqueo(data) : null
       if (frenado) {
         alBloquear(frenado)
@@ -349,7 +357,7 @@ export function RevisionEnVivo({
         toast({ variant: 'destructive', title: T.noSePudoRehacer, description: data.error })
         return
       }
-      reemplazar(id, data.question)
+      reemplazar(id, data.question, { sinVerificar: data.sinVerificar === true })
       const posicion = preguntasRef.current.findIndex((p) => p.id === id) + 1
       setAnuncio(T.anuncio.rehecha(posicion))
       enfocar(id)

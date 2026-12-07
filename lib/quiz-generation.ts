@@ -13,6 +13,7 @@
  * Si hay que elegir entre "más prolijo" y "idéntico", gana idéntico: los `any`
  * y las ramas tolerantes de abajo están tal como estaban.
  */
+import { escaparBarrasDeLatex, restaurarLatexCorrompido } from '@/lib/escapar-latex-json'
 import { limpiarGrafico, temasDeFunciones } from '@/lib/grafico'
 import { instanciarCalculada } from '@/lib/calculada'
 import { problemaDeTipoMoodle } from '@/lib/tipos-moodle'
@@ -421,8 +422,8 @@ export const repairQuizJson: RepairTextFunction = async ({ text }) => {
   candidate = candidate.replace(/,\s*([}\]])/g, '$1')
 
   // Fix common escaping issues
-  // Single backslash followed by non-escape character becomes double backslash
-  candidate = candidate.replace(/\\(?!["\\/bfnrtu])/g, '\\\\')
+  // LS1: barras de LaTeX dentro de strings (una sola barra, o ya duplicada).
+  candidate = escaparBarrasDeLatex(candidate)
 
   // Fix unescaped quotes inside strings (common issue)
   // This is tricky - try to fix common patterns
@@ -461,7 +462,7 @@ function decodeStrandedUnicodeEscapes(text: string): string {
 }
 
 function normalizeLogicalNotation(text: string): string {
-  return decodeStrandedUnicodeEscapes(text)
+  return decodeStrandedUnicodeEscapes(restaurarLatexCorrompido(text))
     .replace(/\\leftrightarrow/g, '↔')
     .replace(/\\rightarrow/g, '→')
     .replace(/\\wedge/g, '∧')

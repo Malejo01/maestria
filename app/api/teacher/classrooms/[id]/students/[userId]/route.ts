@@ -201,7 +201,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     `) as unknown[]
     if (miembro.length === 0) return NextResponse.json({ error: 'Ese alumno no está en esta aula' }, { status: 404 })
 
-    const ok = await marcarTemaDelAlumno(studentId, misconceptionId, cuerpo.superado, teacher.id)
+    const ok = await marcarTemaDelAlumno(studentId, misconceptionId, cuerpo.superado, teacher.id, String(classroom.subject_name ?? ''))
     if (!ok) return NextResponse.json({ error: 'Ese tema no es de este alumno' }, { status: 404 })
     return NextResponse.json({ ok: true })
   } catch (error) {
