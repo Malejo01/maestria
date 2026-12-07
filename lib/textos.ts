@@ -4227,6 +4227,8 @@ export const REVISAR_CUESTIONARIO = {
   sinPreguntas: {
     titulo: 'No pudimos armar las preguntas',
     cuerpo: 'Se cortó la conexión con la IA. Tocá Reintentar y lo pedimos de nuevo.',
+    /** BA3: fallaron los dos proveedores de IA. */
+    iaNoDisponible: { titulo: 'La IA no responde ahora', cuerpo: 'Probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.', banco: 'Ir a mi banco' },
   },
   /** AS8: el pie fijo cuando faltan algunas. */
   pedirFaltan: (n: number) => (n === 1 ? 'Pedir la 1 que falta' : `Pedir las ${n} que faltan`),
@@ -4627,3 +4629,11 @@ export function vocabularioDe(modalidad: 'particular' | 'curso' | null | undefin
   // Sólo la palabra entera («grupo», «grupos»): «agrupar» y «grupal» no se tocan.
   return (texto) => texto.replace(/(?<![\p{L}])([Gg])rupo(s?)(?![\p{L}])/gu, (_, g: string, s: string) => `${g === 'G' ? 'C' : 'c'}urso${s}`)
 }
+
+/** BA3 · Cuando la IA no responde (fallaron el proveedor principal y el de respaldo). */
+export const IA_NO_DISPONIBLE = {
+  docente: 'La IA no responde ahora; probá en unos minutos.',
+  conBanco: 'Mientras tanto, podés armar la tarea con tu banco.',
+  alumno: 'La ayuda no está disponible en este momento.',
+  tarjeta: { titulo: 'La IA no responde ahora', cuerpo: 'Probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.', banco: 'Ir a mi banco' },
+} as const

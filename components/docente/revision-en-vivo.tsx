@@ -501,6 +501,7 @@ export function RevisionEnVivo({
         {T.volver}
       </Boton>
       <RevisarCuestionario
+        iaNoDisponible={esVivo && vivo.estado === 'error' && vivo.codigo === 'ia_no_disponible'}
         titulo={titulo}
         total={total}
         estado={estadoDeLaPantalla(estado)}

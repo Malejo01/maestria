@@ -10,7 +10,7 @@ import { pistaPermitida, type ContextoDePista } from '@/lib/pista'
 import type { Question } from '@/lib/types'
 import { PISTA } from '@/lib/textos'
 
-type Estado = { tipo: 'quieto' } | { tipo: 'pidiendo' } | { tipo: 'lista'; pista: string; general?: boolean } | { tipo: 'aviso'; texto: string; reintentable: boolean }
+type Estado = { tipo: 'quieto' } | { tipo: 'pidiendo' } | { tipo: 'lista'; pista: string; general?: boolean } | { tipo: 'aviso'; texto: string; reintentable: boolean } | { tipo: 'oculta' }
 
 /**
  * AS7a: en qué pregunta de cada tarea se mostró la leyenda («Podés pedir una pista…»): sólo ahí, no en todas.
@@ -50,7 +50,7 @@ export function QuizPista({
   const tareaId = Number(contexto?.assignmentId)
   if (visible && enTarea && !leyendaVista.has(tareaId)) leyendaVista.set(tareaId, question.id)
   const mostrarLeyenda = enTarea && leyendaVista.get(tareaId) === question.id
-  if (!visible) return null
+  if (!visible || estado.tipo === 'oculta') return null
 
   const poner = (e: Estado) => setPorPregunta((prev) => ({ ...prev, [question.id]: e }))
 
@@ -80,6 +80,8 @@ export function QuizPista({
         }),
       })
       const body = (await res.json().catch(() => ({}))) as { pista?: string; general?: boolean; error?: string; motivo?: string }
+      // BA3: la IA no responde (los dos proveedores): la pista simplemente no aparece, sin error ni botón.
+      if (body.motivo === 'ia_no_disponible') return poner({ tipo: 'oculta' })
       if (res.ok && body.pista) return poner({ tipo: 'lista', pista: body.pista, general: body.general === true })
       // Sin botón sólo cuando insistir no sirve (401, 403, 409, 422, 429); lo demás se puede reintentar (el servidor devuelve el cupo).
       if (res.status === 429) return poner({ tipo: 'aviso', texto: body.error || PISTA.tope, reintentable: false })

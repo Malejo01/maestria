@@ -8,6 +8,7 @@ import { idModeloPara, modeloPara, verificadorApagado } from '@/lib/modelos-ia'
 import { verificarPregunta } from '@/lib/verificar-pregunta'
 import { rehacerVerificada } from '@/lib/rehacer-verificada'
 import { captureRouteFailure } from '@/lib/observability'
+import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { generateQuiz, type QuizRequestParams } from '@/lib/quiz-generation'
 import type { Question, QuestionType } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
@@ -249,7 +250,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     captureRouteFailure(error instanceof Error ? error : new Error(String(error)), {
       endpoint: '/api/teacher/quizzes/[id]/regenerate-question',
       operation: 'POST',
+      uso: 'generar_cuestionario',
     })
+
+    // BA3: la IA no responde: mensaje claro, con el banco como alternativa.
+    if (esIaNoDisponible(error)) return NextResponse.json({ question: null, ...cuerpoIaNoDisponible({ banco: true }) }, { status: 503 })
 
     return NextResponse.json(
       {

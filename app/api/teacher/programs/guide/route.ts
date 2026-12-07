@@ -6,6 +6,7 @@ import { generateObject } from 'ai'
 import { sql } from '@/lib/db'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
+import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import {
@@ -535,12 +536,15 @@ ${section.slice(0, 12000)}`,
         captureAiSchemaFailure(schemaError, {
           endpoint: '/api/teacher/programs/guide',
           fallback: modo === 'archivo' ? 'none' : 'heuristic',
+          uso: 'guia_programa',
         })
       }
       // El heurístico no llama al modelo; el intento fallido igual se facturó.
       await guard.fail()
       // Sin texto no hay heurístico: la imagen o el escaneo sólo los lee el modelo.
       if (modo === 'archivo') {
+        // BA3: si la IA no responde, se le dice qué pasa (no «no se pudo leer»).
+        if (esIaNoDisponible(schemaError) && !esTiempoAgotado(schemaError)) return respuestaIaNoDisponible()
         return NextResponse.json({ error: NO_SE_PUDO_LEER }, { status: 422 })
       }
       parsed = parseHeuristicProgram(aroundAnchor)
@@ -576,7 +580,9 @@ ${section.slice(0, 12000)}`,
       endpoint: '/api/teacher/programs/guide',
       status: 500,
       operation: 'guide_program',
+      uso: 'guia_programa',
     })
+    if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
         error: 'No se pudo generar la guia de autocompletado',

@@ -181,13 +181,15 @@ describe('AH3 · respaldo automático', () => {
     expect(llamadas).toEqual([GEMINI, HAIKU_GW])
   })
 
-  it('el respaldo también falla → el error del respaldo, sin tercer intento', async () => {
+  it('el respaldo también falla → IaNoDisponibleError con el error del respaldo como causa, sin tercer intento (BA3)', async () => {
     comportamiento[GEMINI] = cuota
     comportamiento[HAIKU_GW] = () => {
       throw Object.assign(new Error('boom'), { statusCode: 503 })
     }
     const m = modeloPara('pista', {}, { AI_GATEWAY_API_KEY: 'g' })
-    await expect(generar(m.modelo)).rejects.toMatchObject({ statusCode: 503 })
+    const error = (await generar(m.modelo).catch((e) => e)) as { cause?: unknown }
+    expect(error).toMatchObject({ name: 'IaNoDisponibleError', uso: 'pista', proveedor: 'google' })
+    expect(error.cause).toMatchObject({ statusCode: 503 })
     expect(llamadas).toEqual([GEMINI, HAIKU_GW])
   })
 

@@ -256,3 +256,20 @@ describe('RevisarCuestionario — «sin verificar» (AS0b)', () => {
     expect(screen.queryByText(REVISAR_CUESTIONARIO.sinVerificarInsignia)).toBeNull()
   })
 })
+
+describe('RevisarCuestionario · la IA no responde (BA3)', () => {
+  const sin = (extra: Partial<RevisarCuestionarioProps> = {}) => props({ estado: 'error', preguntas: [], onReintentar: vi.fn(), ...extra })
+
+  it('con la IA caída, sin preguntas: el aviso dice qué pasa y ofrece el banco', () => {
+    render(<RevisarCuestionario {...sin({ iaNoDisponible: true })} />)
+    const aviso = screen.getByRole('alert')
+    expect(aviso.textContent).toContain('La IA no responde ahora')
+    expect(aviso.textContent).toContain('Mientras tanto, podés armar la tarea con tu banco.')
+    expect(screen.getByRole('link', { name: 'Ir a mi banco' }).getAttribute('href')).toBe('/teacher/banco')
+  })
+
+  it('sin el aviso de IA caída, no hay link al banco', () => {
+    render(<RevisarCuestionario {...sin()} />)
+    expect(screen.queryByRole('link', { name: 'Ir a mi banco' })).toBeNull()
+  })
+})

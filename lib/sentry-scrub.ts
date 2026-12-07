@@ -38,6 +38,50 @@ const SENSITIVE_KEYS = new Set([
   'cookie',
   'joincode',
   'codigo',
+  // BA4 · Lo que un error de IA puede arrastrar: el contenido pedagógico y los cuerpos de los pedidos.
+  // Respuestas del alumno y claves.
+  'respuesta',
+  'respuestas',
+  'answer',
+  'answers',
+  'selectedanswer',
+  'correctanswer',
+  'useranswer',
+  'studentanswer',
+  'answerpayload',
+  'respuestacorrecta',
+  // Contenido de las preguntas y de los pedidos a la IA.
+  'question',
+  'questions',
+  'pregunta',
+  'preguntas',
+  'enunciado',
+  'options',
+  'opciones',
+  'explanation',
+  'explicacion',
+  'prompt',
+  'system',
+  'messages',
+  'content',
+  'text',
+  'texto',
+  'rawtext',
+  'object',
+  // Cuerpos de pedidos y respuestas (los errores del SDK de IA los traen).
+  'body',
+  'requestbody',
+  'requestbodyvalues',
+  'responsebody',
+  'responsebodyvalues',
+  'previousquestions',
+  // Otros datos de contacto.
+  'telefono',
+  'phone',
+  'whatsapp',
+  'dni',
+  'ip',
+  'ipaddress',
 ])
 
 /** Profundidad máxima al recorrer objetos anidados; corta ciclos y payloads gigantes. */
@@ -101,6 +145,11 @@ export function redactUrl(url: string): string {
  *     eso acá no valida nada, sólo rompe la asignación.
  */
 export interface ScrubbableEvent {
+  message?: string
+  logentry?: { message?: string; params?: unknown }
+  exception?: {
+    values?: Array<{ value?: string; stacktrace?: { frames?: Array<{ vars?: unknown }> } }>
+  }
   request?: {
     url?: string
     query_string?: string | Record<string, string> | Array<[string, string]>
@@ -119,6 +168,21 @@ export interface ScrubbableEvent {
   breadcrumbs?: Array<{ data?: unknown; message?: string }>
 }
 
+const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g
+/** Un texto entre comillas largo es casi siempre contenido (una pregunta, una respuesta, un nombre completo). */
+const CITA_LARGA = /(["'«“`])[^"'»”`\n]{40,}\1/g
+const LARGO_MAXIMO_DE_MENSAJE = 300
+
+/**
+ * BA4 · El texto libre de un error (su mensaje): sin emails, sin citas largas (el contenido de una
+ * pregunta o una respuesta que un error de esquema repite) y con largo máximo. Los mensajes de
+ * Zod y del SDK de IA suelen incluir el valor recibido.
+ */
+export function redactTexto(texto: string): string {
+  const limpio = redactUrl(texto).replace(EMAIL, REDACTED).replace(CITA_LARGA, REDACTED)
+  return limpio.length > LARGO_MAXIMO_DE_MENSAJE ? `${limpio.slice(0, LARGO_MAXIMO_DE_MENSAJE)}…` : limpio
+}
+
 /**
  * Punto de entrada usado por `beforeSend` en las tres configuraciones (cliente,
  * servidor y edge).
@@ -128,6 +192,16 @@ export interface ScrubbableEvent {
  * persona o a doscientas. Nombre, email e IP se van.
  */
 export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
+  if (typeof event.message === 'string') event.message = redactTexto(event.message)
+  if (event.logentry) {
+    if (typeof event.logentry.message === 'string') event.logentry.message = redactTexto(event.logentry.message)
+    if (event.logentry.params !== undefined) event.logentry.params = REDACTED
+  }
+  for (const valor of event.exception?.values ?? []) {
+    if (typeof valor.value === 'string') valor.value = redactTexto(valor.value)
+    // Las variables locales de cada frame pueden traer cualquier cosa: no salen.
+    for (const frame of valor.stacktrace?.frames ?? []) if (frame.vars !== undefined) frame.vars = REDACTED
+  }
   if (event.request) {
     if (event.request.url) event.request.url = redactUrl(event.request.url)
     if (typeof event.request.query_string === 'string') {
@@ -158,7 +232,7 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   if (event.breadcrumbs) {
     event.breadcrumbs = event.breadcrumbs.map((crumb) => ({
       ...crumb,
-      message: crumb.message ? redactUrl(crumb.message) : crumb.message,
+      message: crumb.message ? redactTexto(crumb.message) : crumb.message,
       data: crumb.data === undefined ? undefined : redactDeep(crumb.data),
     }))
   }
