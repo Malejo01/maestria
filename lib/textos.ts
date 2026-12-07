@@ -4680,6 +4680,10 @@ export const EMBUDO_HITOS = {
       quitando: 'Quitando…',
       quitarEtiqueta: (semana: string, canal: string) => `Quitar el gasto de ${canal}, semana del ${semana}`,
       quitado: 'Listo, el gasto quedó quitado.',
+      noEstaba: 'Ese gasto ya no estaba cargado.',
+      confirmar: 'Sí, quitar',
+      cancelar: 'Cancelar',
+      confirmarEtiqueta: (semana: string, canal: string) => `Confirmar: quitar el gasto de ${canal}, semana del ${semana}`,
     },
     errores: {
       pedido: 'Revisá la semana, el canal, la campaña (letras, números y guiones) y el monto (cero o más).',

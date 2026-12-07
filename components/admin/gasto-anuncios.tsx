@@ -105,15 +105,17 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
   const router = useRouter()
   const L = T.cargados
   const [quitando, setQuitando] = useState<string | null>(null)
+  const [confirmando, setConfirmando] = useState<string | null>(null)
   const [estado, setEstado] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
 
   async function quitar(g: GastoListado) {
     const clave = `${g.semana}|${g.canal}|${g.campana}`
+    setConfirmando(null)
     setQuitando(clave)
     setEstado(null)
-    let res: Awaited<ReturnType<typeof pedirJson>>
+    let res: Awaited<ReturnType<typeof pedirJson<{ quitado?: boolean }>>>
     try {
-      res = await pedirJson('/api/admin/gasto-anuncios', {
+      res = await pedirJson<{ quitado?: boolean }>('/api/admin/gasto-anuncios', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ semana: g.semana, canal: g.canal, campana: g.campana || null }),
@@ -126,7 +128,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
       setEstado({ tipo: 'error', texto: res.error })
       return
     }
-    setEstado({ tipo: 'ok', texto: L.quitado })
+    setEstado({ tipo: 'ok', texto: res.data.quitado === false ? L.noEstaba : L.quitado })
     router.refresh()
   }
 
@@ -162,9 +164,20 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
                     <td className="py-2 pr-3 break-all">{g.cargadoPor ?? '—'}</td>
                     <td className="py-2 pr-3 tabular-nums"><time dateTime={g.cargadoEl}>{new Date(g.cargadoEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })}</time></td>
                     <td className="py-2 text-right">
-                      <Boton type="button" variante="secundario" disabled={quitando !== null} aria-label={L.quitarEtiqueta(semanaCorta(g.semana), canalNombre)} onClick={() => quitar(g)}>
-                        {quitando === clave ? L.quitando : L.quitar}
-                      </Boton>
+                      {confirmando === clave ? (
+                        <span className="inline-flex gap-2">
+                          <Boton type="button" variante="secundario" aria-label={L.confirmarEtiqueta(semanaCorta(g.semana), canalNombre)} onClick={() => quitar(g)}>
+                            {L.confirmar}
+                          </Boton>
+                          <Boton type="button" variante="secundario" onClick={() => setConfirmando(null)}>
+                            {L.cancelar}
+                          </Boton>
+                        </span>
+                      ) : (
+                        <Boton type="button" variante="secundario" aria-disabled={quitando !== null} aria-label={L.quitarEtiqueta(semanaCorta(g.semana), canalNombre)} onClick={() => { if (quitando === null) setConfirmando(clave) }}>
+                          {quitando === clave ? L.quitando : L.quitar}
+                        </Boton>
+                      )}
                     </td>
                   </tr>
                 )
