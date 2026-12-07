@@ -258,7 +258,7 @@ export function aciertaEjemplo(alumno: number, pregunta: number, area: AreaDeEje
 }
 
 /** La respuesta que dio (la correcta, o una incorrecta fija). */
-export function respuestaDeEjemplo(p: PreguntaDeEjemplo, acierta: boolean): number | boolean {
+export function respuestaDeEjemplo(p: Pick<PreguntaDeEjemplo, 'type' | 'correctAnswer'>, acierta: boolean): number | boolean {
   if (p.type === 'true_false') return acierta ? p.correctAnswer : !p.correctAnswer
   return acierta ? p.correctAnswer : 1
 }
@@ -268,7 +268,7 @@ export function respuestaDeEjemplo(p: PreguntaDeEjemplo, acierta: boolean): numb
  * (`{ type, value }`) y si acertó. Es lo que lee «Ver cómo van» para dibujar ✓ y ✗ sin que nadie esté rindiendo.
  */
 export function reveladaDeEjemplo(p: Pick<PreguntaDeEjemplo, 'type' | 'correctAnswer'>, acierta: boolean): { seleccion: { type: string; value: number | boolean }; isCorrect: boolean } {
-  return { seleccion: { type: p.type, value: respuestaDeEjemplo(p as PreguntaDeEjemplo, acierta) }, isCorrect: acierta }
+  return { seleccion: { type: p.type, value: respuestaDeEjemplo(p, acierta) }, isCorrect: acierta }
 }
 
 /** El temario con ids, como lo guarda teacher_programs.units. */

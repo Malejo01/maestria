@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -50,7 +50,7 @@ export function QuienFalta({
   const [invitados, setInvitados] = useState<{ id: number; nombre: string }[]>([])
   const [error, setError] = useState(false)
 
-  async function leer() {
+  const leer = useCallback(async () => {
     setError(false)
     const respuesta = await pedirJson<{ alumnos: AlumnoEnTarea[]; invitados?: { id: number; nombre: string }[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`)
     if ('error' in respuesta) {
@@ -59,13 +59,11 @@ export function QuienFalta({
     }
     setInvitados(Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados : [])
     setFaltan((respuesta.data.alumnos ?? []).filter((a) => a.intentos === 0))
-  }
+  }, [grupoId, tareaId])
 
   useEffect(() => {
-    if (abiertoDeEntrada && cantidad > 0) void leer()
-    // Sólo al montar: leer() no depende de nada que cambie.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    if (abiertoDeEntrada) void leer()
+  }, [abiertoDeEntrada, leer])
 
   // Los que faltan, para el mensaje al grupo: los que entraron sin entregar y los invitados que no entraron.
   const todos = [...(faltan ?? []), ...invitados]

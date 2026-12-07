@@ -85,7 +85,7 @@ async function guardarIntento(params: {
               0, ${nota}, ${aprueba(nota)}, ${grupoId}, ${asignacionId}, 1, ${cuando}::timestamptz - INTERVAL '12 minutes', ${cuando}::timestamptz)
     `,
     ...preguntas.map((p, i) => {
-      const original = { type: p.type, correctAnswer: p.correctAnswer } as Parameters<typeof respuestaDeEjemplo>[0]
+      const original = { type: p.type, correctAnswer: p.correctAnswer }
       const elegida = respuestaDeEjemplo(original, aciertos[i])
       const esMc = p.type === 'multiple_choice'
       return sql`
@@ -225,7 +225,7 @@ export async function crearMateriaDeEjemplo(teacherId: string, area: AreaDeEjemp
         const aciertos = preguntas.map((_, q) => aciertaEjemplo(i, q, area, c.semilla))
         await sql.transaction(
           preguntas.map((p, q) => {
-            const r = reveladaDeEjemplo({ type: p.type, correctAnswer: p.correctAnswer } as Parameters<typeof respuestaDeEjemplo>[0], aciertos[q])
+            const r = reveladaDeEjemplo({ type: p.type, correctAnswer: p.correctAnswer }, aciertos[q])
             return sql`
               INSERT INTO respuestas_reveladas (user_id, assignment_id, question_id, intento_clave, seleccion, is_correct, creado_el)
               VALUES (${a.id}, ${Number(asignacion.id)}, ${p.id}, 1, ${JSON.stringify(r.seleccion)}::jsonb, ${r.isCorrect},
