@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { marcarPorEntregaDespues } from '@/lib/hitos-server'
 import { laBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 import { esTipoMoodle, payloadDeRespuesta } from '@/lib/tipos-moodle'
 import { resolverPorAciertos } from '@/lib/a-reforzar-server'
@@ -424,6 +425,7 @@ export async function POST(req: Request) {
     // AI3: «tu alumno practicó». Después de guardar, sin esperar y sin poder romper nada.
     try {
       after(() => avisarQuePractico(quizAttemptId))
+      marcarPorEntregaDespues(quizAttemptId) // AW1: primera_entrega y, si se cumple el criterio, activado
     } catch {
       void avisarQuePractico(quizAttemptId)
     }

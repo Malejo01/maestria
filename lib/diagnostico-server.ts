@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { marcarHitoDespues } from '@/lib/hitos-server'
 import { tipoPorTitulo } from '@/lib/diagnostico-alumnos'
 import { preguntasAEvitar } from '@/lib/valoraciones-server'
 import { etiquetaDeMateriaDe } from '@/lib/etiqueta-materia-server'
@@ -346,6 +347,7 @@ export async function aprobarYAsignar(params: {
     ON CONFLICT (classroom_id, teacher_quiz_id) DO NOTHING
     RETURNING id
   `) as Fila[]
+  if (creada[0]) marcarHitoDespues(teacherId, 'primera_tarea', { deGrupo: diagnostico.classroomId }) // AW1
   return creada[0] ? 'asignado' : 'ya_asignado'
 }
 
