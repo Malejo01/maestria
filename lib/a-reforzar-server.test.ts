@@ -98,7 +98,7 @@ describe('PATCH /api/teacher/classrooms/[id]/students/[userId]', () => {
     responder = (t) => (t.includes('classroom_members') ? [{ '?column?': 1 }] : t.includes('UPDATE') ? [{ id: 7 }] : [])
     expect((await pedir({ misconceptionId: 7, superado: true })).status).toBe(200)
     const update = consultas.find((c) => c.texto.includes('UPDATE'))
-    expect(update?.valores).toEqual(['irina', 7, 'ana'])
+    expect(update?.valores).toEqual(['irina', 7, 'ana', 'irina'])
   })
 
   it('un alumno (sin rol docente) recibe 403; parámetros malos, 400', async () => {
@@ -106,6 +106,18 @@ describe('PATCH /api/teacher/classrooms/[id]/students/[userId]', () => {
     expect((await pedir({ misconceptionId: 7, superado: true })).status).toBe(403)
     getTeacherViewer.mockResolvedValue({ id: 'irina' })
     expect((await pedir({ misconceptionId: 'x', superado: true })).status).toBe(400)
+  })
+
+  it('LS2: el UPDATE sólo alcanza temas de una materia del docente; si no, 404', async () => {
+    getTeacherViewer.mockResolvedValue({ id: 'irina' })
+    getOwnedClassroom.mockResolvedValue({ id: 2 })
+    // la fila existe pero es de otra materia: el filtro la deja afuera y no devuelve nada
+    responder = (t) => (t.includes('classroom_members') ? [{ '?column?': 1 }] : [])
+    expect((await pedir({ misconceptionId: 9, superado: true })).status).toBe(404)
+    for (const c of consultas.filter((q) => q.texto.includes('UPDATE'))) {
+      expect(c.texto).toContain('FROM teacher_programs WHERE user_id = ?')
+    }
+    expect(consultas.some((c) => c.texto.includes('UPDATE'))).toBe(true)
   })
 
   it('volver a reforzar limpia el cuándo y el quién', async () => {

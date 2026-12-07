@@ -4586,3 +4586,8 @@ export const MANDAR_A_ALUMNOS = {
     yaLaHizo: 'Ya la hizo',
   },
 } as const
+
+/** LS3 · «Rehacer» una pregunta: la clave nueva pasa por el verificador. */
+export const REHACER_PREGUNTA = {
+  claveDudosa: 'No pudimos armar otra pregunta con la clave verificada. Probá de nuevo.',
+} as const
