@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { PRIVACIDAD_META as META } from '@/lib/textos'
 import { LEGAL_CONTACT_EMAIL, LEGAL_LAST_UPDATED } from '@/lib/legal-config'
 
 export const metadata: Metadata = {
@@ -121,6 +122,15 @@ export default function PrivacidadPage() {
           y firmas criptográficas en las sesiones de usuario.
         </p>
       </section>
+
+      {process.env.META_PIXEL_ID?.trim() && (
+        <section data-privacidad-meta>
+          <h2>{META.titulo}</h2>
+          {META.parrafos.map((parrafo) => (
+            <p key={parrafo}>{parrafo}</p>
+          ))}
+        </section>
+      )}
 
       <section>
         <h2>6. Derechos ARCO (Acceso, Rectificación, Actualización y Supresión)</h2>

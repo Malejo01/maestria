@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
+import { marcarHitoDespues } from '@/lib/hitos-server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getClassroomMembers, getOwnedClassroom } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
@@ -107,6 +108,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       RETURNING id
     `
 
+    if (inserted.length > 0) marcarHitoDespues(teacher.id, 'primer_alumno', { deGrupo: classroomId }) // AW1
     return NextResponse.json({ copied: inserted.length, members: await getClassroomMembers(classroomId) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/members', operation: 'POST' })
