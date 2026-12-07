@@ -686,8 +686,6 @@ export const FICHA_ALUMNO = {
     guardado: 'Guardado',
     fallo: 'No se pudo guardar. Probá de nuevo.',
   },
-  /** AS7b · Una sola forma de nombrar la acción de armar, en los tres lugares de la ficha. */
-  asignar: 'Armarle una tarea nueva',
   /** AS3b · En cada tarea de la ficha, en cuántas preguntas pidió pista. */
   pistas: (pidio: number, preguntas: number) =>
     `Pidió pista en ${pidio} de ${preguntas} ${preguntas === 1 ? 'pregunta' : 'preguntas'}`,

@@ -595,7 +595,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       asignacionId: fila.assignment_id === null || fila.assignment_id === undefined ? null : Number(fila.assignment_id),
       pistas:
         fila.assignment_id !== null && fila.assignment_id !== undefined && pistasPorTarea.get(Number(fila.assignment_id))
-          ? { pidio: pistasPorTarea.get(Number(fila.assignment_id))!, de: Number(fila.total_questions) }
+          ? { pidio: Math.min(pistasPorTarea.get(Number(fila.assignment_id))!, Number(fila.total_questions)), de: Number(fila.total_questions) }
           : null,
     }
   })

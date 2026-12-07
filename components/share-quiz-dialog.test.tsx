@@ -65,7 +65,7 @@ describe('ShareQuizDialog · AS7b', () => {
     await waitFor(() => expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false))
   })
 
-  it('a uno solo: el éxito dice su nombre y el mensaje empieza «Hola, Ana:»', async () => {
+  it('a uno solo: el éxito dice su nombre y el mensaje saluda «Hola Ana,»', async () => {
     soltar()
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
     fireEvent.click(await screen.findByLabelText('Elegir alumnos'))
@@ -73,7 +73,7 @@ describe('ShareQuizDialog · AS7b', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea a 1 alumno' }))
     expect(await screen.findByText('La tarea ya está en la cuenta de Ana Pérez.')).toBeTruthy()
     const mensaje = screen.getByLabelText('Mensaje para WhatsApp') as HTMLTextAreaElement
-    expect(mensaje.value.startsWith('Hola, Ana: te dejo')).toBe(true)
+    expect(mensaje.value.startsWith('Hola Ana, te dejo')).toBe(true)
   })
 
   it('a tres: «Ana Pérez y 2 más»', async () => {

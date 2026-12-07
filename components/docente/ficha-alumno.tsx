@@ -270,7 +270,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
           titulo={T.sinActividad.titulo}
           detalle={T.sinActividad.detalle}
           accion={
-            <Boton asChild>
+            <Boton variante="secundario" asChild>
               <Link href={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}>{T.sinActividad.accion}</Link>
             </Boton>
           }

@@ -120,7 +120,7 @@ export function MandarAUnAlumno({
 
   const hrefDeArmar = grupo ? `/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}` : armarHref
   const hayTareas = grupos.some((g) => tareasMandables(tareas, g.materiaId).length > 0)
-  // Mientras se leen las tareas la principal es armar; si no se pudieron leer, mandar (el diálogo explica).
+  // Mientras se leen las tareas, y si no se pudieron leer, la principal es armar; con error mandar aparece como secundaria (el diálogo explica).
   const mandarEsLaPrincipal = estado === 'listo' ? hayTareas : false
   const mostrarMandar = estado === 'listo' ? hayTareas : estado === 'error'
 

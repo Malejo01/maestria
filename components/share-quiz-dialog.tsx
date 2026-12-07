@@ -16,7 +16,7 @@ import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alu
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { aQuienLlego, nombreDePila } from '@/lib/elegir-alumnos'
+import { aQuienLlego } from '@/lib/elegir-alumnos'
 import type { MisAlumnos } from '@/lib/alumnos-docente-server'
 import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tarea'
 import type { TeacherQuiz } from '@/lib/types'
@@ -189,16 +189,16 @@ export function ShareQuizDialog({
       const data = await res.json().catch(() => null)
       if (!res.ok) throw new Error(data?.error || T.mandar.fallo)
 
+      // A una sola persona elegida se la saluda por su nombre de pila, igual que a un grupo de uno.
+      const unica = !quien.todoElGrupo && quien.nombres?.length === 1 ? quien.nombres[0] : null
       const texto = armarMensaje({
-        nombre: quien.todoElGrupo ? aQuienSaludar(alumnos) : null,
+        nombre: quien.todoElGrupo ? aQuienSaludar(alumnos) : unica,
         temas: quiz.selectedTopics.map((tema) => tema.name),
         materia: quiz.subjectName,
         link,
         hasta: aFecha(hasta),
       })
-      // AS7b: a una sola persona elegida, el mensaje arranca «Hola, Ana:».
-      const unica = !quien.todoElGrupo && quien.nombres?.length === 1 ? nombreDePila(quien.nombres[0]) : ''
-      setMensaje(unica ? texto.replace(/^Hola,/, `Hola, ${unica}:`) : texto)
+      setMensaje(texto)
       setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
       setMandada(true)
       // K4: los primeros pasos del panel ("mandá tu primera tarea") se ponen al
