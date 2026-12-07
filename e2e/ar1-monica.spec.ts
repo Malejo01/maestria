@@ -137,7 +137,7 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-    await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('heading', { name: /^La tarea ya está (en el grupo|para .+)\.$/ })).toBeVisible({ timeout: 60_000 })
     const lista = page.getByRole('dialog')
     const link = await lista.locator('input[readonly]').first().inputValue()
     const codigo = link.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
