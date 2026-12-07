@@ -8,7 +8,7 @@ import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
  * La IA va simulada en el navegador: ninguna de estas ayudas llama a un modelo.
  */
 export const PREFIJO = 'E2E AR1'
-export const DIR_VIDEOS = 'docs/capturas/ar1'
+export const DIR_VIDEOS = process.env.E2E_VIDEOS ?? 'docs/capturas/ar1'
 
 type Sql = Awaited<ReturnType<typeof sqlDeStaging>>
 
