@@ -80,6 +80,7 @@ test('invitado: «Ver cómo voy» lleva a su progreso por tema y practica con la
   await page.waitForURL(/\/aulas\/progreso/)
   await expect(page.getByRole('heading', { name: 'Mi progreso', level: 1 })).toBeVisible()
   await verLosTres(page)
+  await page.waitForTimeout(600) // el panel «de dónde sale» entra con un fundido de 0,2 s: axe a mitad de camino mide un contraste falso
   await sinViolacionesGraves(page, '/aulas/progreso')
 
   // «Practicar …» arma una práctica del tema (generación simulada) y la empieza.
@@ -96,6 +97,7 @@ test('alumna con cuenta: Mi progreso → Por tema', async () => {
   await page.waitForURL(/\/history/)
   await page.getByRole('tab', { name: 'Por tema' }).click()
   await verLosTres(page)
+  await page.waitForTimeout(600) // fundido del panel «de dónde sale» (0,2 s)
   await sinViolacionesGraves(page, '/history?tab=temas')
   await page.close()
 })

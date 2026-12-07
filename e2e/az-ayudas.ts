@@ -146,8 +146,13 @@ export async function hacerLaTarea(pagina: Page, materia: string) {
 
 /** Cierra los tres pasos de la primera vez si aparecen (para los specs que no los prueban). */
 export async function saltearPrimeraVez(pagina: Page) {
-  const saltear = pagina.getByRole('dialog', { name: 'Primeros pasos' }).getByRole('button', { name: 'Saltear' })
-  if (await saltear.isVisible({ timeout: 4_000 }).catch(() => false)) await saltear.click()
+  await pagina.waitForLoadState('networkidle').catch(() => {})
+  const dialogo = pagina.getByRole('dialog')
+  const saltear = dialogo.getByRole('button', { name: 'Saltear' })
+  if (await saltear.isVisible({ timeout: 8_000 }).catch(() => false)) {
+    await saltear.click()
+    await expect(dialogo).toHaveCount(0)
+  }
 }
 
 const GRAVES = new Set(['critical', 'serious'])
