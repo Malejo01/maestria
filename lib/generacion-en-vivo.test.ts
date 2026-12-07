@@ -217,3 +217,15 @@ describe('cobertura de temas entre lotes', () => {
     expect(repartirTemas(['a', 'b'], 1)).toEqual([{ temas: ['a', 'b'] }])
   })
 })
+
+describe('AS0 · sinVerificar', () => {
+  it('el reductor guarda sinVerificar sólo cuando viene marcada', () => {
+    const e = correr([
+      { tipo: 'empezar', total: 2 },
+      ev({ tipo: 'pregunta', id: 'a', indice: 0, pregunta: q('primera'), sinVerificar: true }),
+      ev({ tipo: 'pregunta', id: 'b', indice: 1, pregunta: q('segunda') }),
+    ])
+    expect(e.preguntas[0].sinVerificar).toBe(true)
+    expect('sinVerificar' in e.preguntas[1]).toBe(false)
+  })
+})

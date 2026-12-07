@@ -306,6 +306,32 @@ export async function startAiUsage(params: {
 }
 
 /**
+ * AS0 · Una llamada del verificador de claves, en una sola fila de `ai_usage_log` con
+ * `endpoint = 'verificar_pregunta'`. Ese endpoint NO es un bucket de límite: el rate limit cuenta
+ * `endpoint = bucket`, así que no descuenta del tope de IA de la profe (es parte de generar),
+ * pero el costo sí suma al gasto del día. Nunca lanza.
+ */
+export async function registrarLlamadaDeVerificador(params: {
+  userId: string
+  isGuest: boolean
+  model: string
+  ok: boolean
+  usage?: AiSdkUsage | null
+}): Promise<void> {
+  const inputTokens = params.usage?.inputTokens ?? null
+  const outputTokens = params.usage?.outputTokens ?? null
+  const cost = params.ok && inputTokens != null && outputTokens != null ? estimateCostUsd(params.model, inputTokens, outputTokens) : null
+  try {
+    await sql`
+      INSERT INTO ai_usage_log (user_id, is_guest, endpoint, model, status, input_tokens, output_tokens, estimated_cost_usd, created_at)
+      VALUES (${params.userId}, ${params.isGuest}, 'verificar_pregunta', ${params.model}, ${params.ok ? 'ok' : 'error'}, ${inputTokens}, ${outputTokens}, ${cost}, NOW())
+    `
+  } catch (error) {
+    console.error('[ai-usage] no se pudo anotar la llamada del verificador', error)
+  }
+}
+
+/**
  * Forma del `usage` que devuelven generateObject/generateText en el AI SDK v6.
  * Los campos son opcionales porque el proveedor puede no reportarlos.
  */

@@ -75,9 +75,13 @@ async function leer(response: Response): Promise<EventoDeGeneracion[]> {
   return [...lector.empujar(texto), ...lector.cerrar()]
 }
 
+const VERIFICADOR_ANTES = process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+
 beforeEach(() => {
   vi.clearAllMocks()
   n = 0
+  // AS0: estos tests son de la generación; el verificador de claves se prueba aparte, abajo.
+  process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA = 'ninguno'
   for (const m of ['log', 'warn', 'error'] as const) vi.spyOn(console, m).mockImplementation(() => {})
   getViewer.mockResolvedValue(null)
   bloqueoParaGenerar.mockResolvedValue(null)
@@ -96,6 +100,30 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  if (VERIFICADOR_ANTES === undefined) delete process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+  else process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA = VERIFICADOR_ANTES
+})
+
+describe('AS0 · verificador de claves en la ruta', () => {
+  it('con el verificador prendido y sin respuesta válida: las preguntas salen con sinVerificar y cada llamada queda en ai_usage_log', async () => {
+    delete process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+    const eventos = await leer(await POST(request()))
+    const delStream = eventos.filter((e) => e.tipo === 'pregunta') as Extract<EventoDeGeneracion, { tipo: 'pregunta' }>[]
+    expect(delStream).toHaveLength(8)
+    // El mock devuelve preguntas donde el verificador espera su veredicto: no se pudo verificar, pero nada se bloquea.
+    expect(delStream.every((e) => e.sinVerificar === true)).toBe(true)
+    expect(eventos.at(-1)).toEqual({ tipo: 'fin', recibidas: 8, faltan: 0 })
+    const anotaciones = sqlMock.mock.calls.filter((c) => String((c[0] as string[]).join('?')).includes("'verificar_pregunta'"))
+    expect(anotaciones).toHaveLength(16) // 2 llamadas por pregunta
+    expect(guardFinish).toHaveBeenCalledTimes(1)
+  })
+
+  it('con MAESTRIA_MODELO_VERIFICAR_PREGUNTA=ninguno no se llama al verificador ni se marca nada', async () => {
+    const eventos = await leer(await POST(request()))
+    const delStream = eventos.filter((e) => e.tipo === 'pregunta') as Extract<EventoDeGeneracion, { tipo: 'pregunta' }>[]
+    expect(delStream.some((e) => 'sinVerificar' in e)).toBe(false)
+    expect(generateObject).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe('POST con Accept ndjson', () => {

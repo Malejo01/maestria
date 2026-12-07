@@ -1,0 +1,147 @@
+import { describe, expect, it, vi } from 'vitest'
+import { esVerificable, leerNumero, numerosCoinciden, promptsDeVerificacion, verificarPregunta, type Llamar } from './verificar-pregunta'
+
+const mc = {
+  type: 'multiple_choice',
+  question: '¿Cuánto es -3 + 5?',
+  options: ['-8', '2', '8', '-2'],
+  correctAnswer: 1,
+  explanation: 'Sumar 5 a -3 da 2.',
+}
+
+/** Un verificador simulado: lo que contesta a ciegas y si la explicación sostiene la clave. */
+const simulado = (ciego: string, sostiene = true, usage = { inputTokens: 100, outputTokens: 20 }): Llamar =>
+  vi.fn(async ({ tarea }) =>
+    tarea === 'resolver' ? { objeto: { respuesta: ciego, justificacion: 'cuenta' }, usage } : { objeto: { sostiene, motivo: 'porque sí' }, usage },
+  )
+
+describe('verificarPregunta', () => {
+  it('coincide a ciegas y la explicación sostiene: ok', async () => {
+    const r = await verificarPregunta(mc, { llamar: simulado('B') })
+    expect(r.estado).toBe('ok')
+    expect(r.usage).toEqual({ inputTokens: 200, outputTokens: 40 })
+  })
+
+  it('a ciegas da otra opción: mal, con lo que respondió', async () => {
+    const r = await verificarPregunta(mc, { llamar: simulado('D') })
+    expect(r.estado).toBe('mal')
+    expect(r.respuestaDelVerificador).toBe('D) -2')
+  })
+
+  it('«ninguna» es mal', async () => {
+    expect((await verificarPregunta(mc, { llamar: simulado('ninguna') })).estado).toBe('mal')
+  })
+
+  it('la explicación no sostiene la clave: mal aunque a ciegas coincida', async () => {
+    const r = await verificarPregunta(mc, { llamar: simulado('B', false) })
+    expect(r.estado).toBe('mal')
+    expect(r.motivo).toMatch(/explicación/)
+  })
+
+  it('las dos llamadas salen a la vez y la de ciegas no ve la clave ni la explicación', async () => {
+    const llamar = simulado('B')
+    await verificarPregunta(mc, { llamar })
+    const pedidos = (llamar as ReturnType<typeof vi.fn>).mock.calls.map(([p]) => p)
+    expect(pedidos.map((p) => p.tarea).sort()).toEqual(['coherencia', 'resolver'])
+    const ciego = pedidos.find((p) => p.tarea === 'resolver')!
+    expect(ciego.prompt).not.toContain('Sumar 5 a -3 da 2.')
+    expect(ciego.prompt).not.toMatch(/marcada como correcta/i)
+    expect(ciego.prompt).toContain('B) 2')
+    const coherencia = pedidos.find((p) => p.tarea === 'coherencia')!
+    expect(coherencia.prompt).toContain('B) 2')
+    expect(coherencia.prompt).toContain('Sumar 5 a -3 da 2.')
+  })
+
+  it('verdadero/falso', async () => {
+    const vf = { type: 'true_false', question: '-2 es mayor que -5.', correctAnswer: true, explanation: 'Está más a la derecha.' }
+    expect((await verificarPregunta(vf, { llamar: simulado('verdadero') })).estado).toBe('ok')
+    expect((await verificarPregunta(vf, { llamar: simulado('Falso') })).estado).toBe('mal')
+  })
+
+  it('numérica: tolera redondeos y formas de escribir el número', async () => {
+    const num = { type: 'numeric', question: 'Calculá 3/4 en decimal.', correctAnswer: 0.75, explanation: '3 dividido 4.' }
+    expect((await verificarPregunta(num, { llamar: simulado('3/4') })).estado).toBe('ok')
+    expect((await verificarPregunta(num, { llamar: simulado('0,75') })).estado).toBe('ok')
+    expect((await verificarPregunta(num, { llamar: simulado('0.57') })).estado).toBe('mal')
+    const pi = { type: 'numeric', question: 'Área con r = 1', correctAnswer: 3.14, explanation: 'pi' }
+    expect((await verificarPregunta(pi, { llamar: simulado('3.1416') })).estado).toBe('ok')
+  })
+
+  it('una respuesta que no se puede leer: sin_verificar, no mal', async () => {
+    expect((await verificarPregunta(mc, { llamar: simulado('no sé') })).estado).toBe('sin_verificar')
+  })
+
+  it('un error en una llamada: sin_verificar (si la otra no objeta)', async () => {
+    const llamar: Llamar = async ({ tarea }) => {
+      if (tarea === 'coherencia') throw new Error('Claude caído')
+      return { objeto: { respuesta: 'B', justificacion: 'x' } }
+    }
+    expect((await verificarPregunta(mc, { llamar })).estado).toBe('sin_verificar')
+  })
+
+  it('un error en una llamada y la otra objeta: mal igual', async () => {
+    const llamar: Llamar = async ({ tarea }) => {
+      if (tarea === 'coherencia') throw new Error('Claude caído')
+      return { objeto: { respuesta: 'A', justificacion: 'x' } }
+    }
+    expect((await verificarPregunta(mc, { llamar })).estado).toBe('mal')
+  })
+
+  it('timeout: sin_verificar a los timeoutMs, aunque la llamada nunca vuelva', async () => {
+    vi.useFakeTimers()
+    try {
+      const llamar: Llamar = () => new Promise(() => {})
+      const promesa = verificarPregunta(mc, { llamar, timeoutMs: 4000 })
+      await vi.advanceTimersByTimeAsync(4001)
+      expect((await promesa).estado).toBe('sin_verificar')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('tipo que no se verifica: no_aplica y no llama', async () => {
+    const llamar = simulado('x')
+    for (const type of ['short_answer', 'matching', 'ordering', 'essay', 'multiple_response', 'calculated']) {
+      expect((await verificarPregunta({ type, question: 'x' }, { llamar })).estado).toBe('no_aplica')
+    }
+    expect(llamar).not.toHaveBeenCalled()
+  })
+
+  it('anota cada llamada con alUso', async () => {
+    const alUso = vi.fn()
+    await verificarPregunta(mc, { llamar: simulado('B'), alUso })
+    expect(alUso).toHaveBeenCalledTimes(2)
+    expect(alUso.mock.calls.every(([i]) => i.ok && i.usage.inputTokens === 100)).toBe(true)
+  })
+
+  it('sin modelo ni llamar: sin_verificar', async () => {
+    expect((await verificarPregunta(mc)).estado).toBe('sin_verificar')
+  })
+})
+
+describe('ayudas', () => {
+  it('esVerificable', () => {
+    expect(esVerificable({ type: 'numeric' })).toBe(true)
+    expect(esVerificable({ type: 'essay' })).toBe(false)
+    expect(esVerificable(null)).toBe(false)
+  })
+  it('leerNumero', () => {
+    expect(leerNumero('-3')).toBe(-3)
+    expect(leerNumero('−3')).toBe(-3)
+    expect(leerNumero('1,5')).toBe(1.5)
+    expect(leerNumero('-3/4')).toBe(-0.75)
+    expect(leerNumero('2,5 × 10^3')).toBe(2500)
+    expect(leerNumero('x = 12 cm')).toBe(12)
+    expect(leerNumero('nada')).toBeNull()
+  })
+  it('numerosCoinciden usa la tolerancia de la pregunta si es mayor', () => {
+    expect(numerosCoinciden(100, 100.4)).toBe(true)
+    expect(numerosCoinciden(100, 102)).toBe(false)
+    expect(numerosCoinciden(100, 102, 5)).toBe(true)
+    expect(numerosCoinciden(226, 225)).toBe(false)
+    expect(numerosCoinciden(226, 226)).toBe(true)
+  })
+  it('promptsDeVerificacion: la de ciegas no lleva la explicación', () => {
+    expect(promptsDeVerificacion(mc).resolver).not.toContain(mc.explanation)
+  })
+})

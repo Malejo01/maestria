@@ -18,6 +18,8 @@ export interface PreguntaEnVivo {
   id: string
   indice: number
   pregunta: Question
+  /** AS0: el verificador de claves no alcanzó a mirarla. Ausente = verificada (o de un tipo que no se verifica). */
+  sinVerificar?: boolean
 }
 
 export interface EstadoEnVivo {
@@ -133,7 +135,7 @@ function reducirEvento(estado: EstadoEnVivo, evento: EventoDeGeneracion): Estado
         ...estado,
         huecos,
         total: huecos ? estado.total : Math.max(estado.total, indice + 1),
-        preguntas: [...estado.preguntas, { id: evento.id, indice, pregunta: evento.pregunta }].sort(porIndice),
+        preguntas: [...estado.preguntas, { id: evento.id, indice, pregunta: evento.pregunta, ...(evento.sinVerificar ? { sinVerificar: true } : {}) }].sort(porIndice),
       }
     }
     case 'aviso':
