@@ -1,5 +1,6 @@
 'use client'
 
+import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import { AUTODIDACTA, ENSAYO, RESULTADOS } from '@/lib/textos'
@@ -498,7 +499,7 @@ export function ResultsScreen() {
         </Card>
 
         {/* AZ3: «Agregala a tu pantalla de inicio», una vez, al terminar el primer cuestionario (tarea o práctica). */}
-        {!config?.previewOnly && <OfrecerInstalar intento={clientAttemptId} />}
+        {resultadosOfrecenInstalar(config) && <OfrecerInstalar intento={clientAttemptId} />}
 
         {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}
         <div className="grid grid-cols-2 gap-3">

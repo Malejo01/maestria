@@ -12,8 +12,8 @@ interface EventoDeInstalacion extends Event {
 
 let evento: EventoDeInstalacion | null = null
 let escuchando = false
-const CLAVE_PRACTICAS = 'maestria:practicas-terminadas'
-const CLAVE_ULTIMA = 'maestria:ultima-practica-contada'
+const CLAVE_TERMINADOS = 'maestria:cuestionarios-terminados'
+const CLAVE_ULTIMA = 'maestria:ultimo-cuestionario-contado'
 const CLAVE_OFRECIDO = 'maestria:instalar-ofrecido'
 
 export function escucharInstalacion(): void {
@@ -72,12 +72,12 @@ function escribir(clave: string, valor: string): void {
   }
 }
 
-/** Cuenta una práctica terminada (una vez por intento) y devuelve cuántas van. */
-export function contarPractica(intento: string): number {
-  const van = Number(leer(CLAVE_PRACTICAS) ?? 0) || 0
+/** Cuenta un cuestionario terminado (tarea o práctica) (una vez por intento) y devuelve cuántas van. */
+export function contarTerminado(intento: string): number {
+  const van = Number(leer(CLAVE_TERMINADOS) ?? 0) || 0
   if (leer(CLAVE_ULTIMA) === intento) return van
   escribir(CLAVE_ULTIMA, intento)
-  escribir(CLAVE_PRACTICAS, String(van + 1))
+  escribir(CLAVE_TERMINADOS, String(van + 1))
   return van + 1
 }
 

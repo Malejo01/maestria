@@ -6,7 +6,7 @@ import { Download } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { debeOfrecerInstalar } from '@/lib/pwa'
-import { contarPractica, esCelularActual, esIOS, estaInstalada, marcarOfrecido, pedirInstalacion, sePuedeInstalar, yaSeOfrecio } from '@/lib/instalar-cliente'
+import { contarTerminado, esCelularActual, esIOS, estaInstalada, marcarOfrecido, pedirInstalacion, sePuedeInstalar, yaSeOfrecio } from '@/lib/instalar-cliente'
 import { PWA } from '@/lib/textos'
 
 const T = PWA.instalar
@@ -24,7 +24,7 @@ export function OfrecerInstalar({ intento }: { intento: string }) {
   const [visible, setVisible] = useState(
     () =>
       typeof window !== 'undefined' &&
-      debeOfrecerInstalar({ practicas: contarPractica(intento), yaOfrecido: yaSeOfrecio(), instalable: sePuedeInstalar(), instalada: estaInstalada(), celular: esCelularActual() }),
+      debeOfrecerInstalar({ terminados: contarTerminado(intento), yaOfrecido: yaSeOfrecio(), instalable: sePuedeInstalar(), instalada: estaInstalada(), celular: esCelularActual() }),
   )
 
   useEffect(() => {
@@ -35,6 +35,7 @@ export function OfrecerInstalar({ intento }: { intento: string }) {
   const ios = esIOS()
   return (
     <motion.section
+      role="status"
       initial={sinMovimiento ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: sinMovimiento ? 0 : 0.2 }}
@@ -47,6 +48,7 @@ export function OfrecerInstalar({ intento }: { intento: string }) {
           {T.titulo}
         </h2>
         <p className="cuerpo-s text-texto-suave">{ios ? T.ios : T.detalle}</p>
+        {ios && <p className="cuerpo-s text-texto-suave">{T.iosSesion}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
         {!ios && (

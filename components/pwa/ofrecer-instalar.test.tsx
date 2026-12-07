@@ -18,7 +18,9 @@ describe('OfrecerInstalar', () => {
   beforeEach(() => localStorage.clear())
   afterEach(() => {
     cleanup()
-    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    // «appinstalled» borra el aviso guardado: ningún test hereda el de otro.
+    window.dispatchEvent(new Event('appinstalled'))
   })
 
   const avisoDelNavegador = () =>
@@ -51,6 +53,7 @@ describe('OfrecerInstalar', () => {
     expect(screen.getByText(TITULO)).toBeTruthy()
     expect(screen.getByText(/Compartir/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Agregar' })).toBeNull()
+    expect(screen.getByText(/volver a entrar con el link de tu profe/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Ahora no' })).toBeTruthy()
   })
 })

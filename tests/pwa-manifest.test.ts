@@ -40,6 +40,9 @@ describe('AZ3 · el manifiesto es instalable', () => {
     const o = guestCookieOptions()
     expect(o.path).toBe('/')
     expect(o.sameSite).toBe('lax')
+    expect(o.httpOnly).toBe(true)
+    // `secure` sólo en producción (en http local la cookie no se guardaría).
+    expect(typeof o.secure).toBe('boolean')
     expect(o.maxAge).toBeGreaterThanOrEqual(60 * 60 * 24 * 30)
     expect(GUEST_COOKIE_NAME).toBeTruthy()
   })

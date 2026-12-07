@@ -3613,6 +3613,7 @@ export const PWA = {
     boton: 'Agregar',
     ahoraNo: 'Ahora no',
     ios: 'En Safari, tocá Compartir y después «Agregar a inicio».',
+    iosSesion: 'En el iPhone, al abrirla desde el ícono tenés que volver a entrar con el link de tu profe.',
   },
 } as const
 

@@ -25,13 +25,26 @@ export function debeGuardarse(url: { origin: string; pathname: string }, origen:
  * AZ3 · «Agregala a tu pantalla de inicio»: una sola vez, al terminar el primer cuestionario
  * (tarea o práctica), sólo en el celular y sólo si el navegador lo permite. Nunca en la compu.
  */
-export const PRACTICAS_PARA_OFRECER = 1
+export const TERMINADOS_PARA_OFRECER = 1
 
-/** Un celular o una tablet (Android, iPhone, iPad). Una compu no. */
+/**
+ * Un celular o una tablet Android, un iPhone o un iPad viejo. Una compu no. El iPad moderno
+ * se presenta como un Mac: queda tratado como escritorio y no recibe el aviso (decisión
+ * conservadora: mejor no ofrecer que ofrecer donde no se puede instalar igual).
+ */
 export function esCelular(userAgent: string | null | undefined): boolean {
   return /android|iphone|ipad|ipod|mobile/i.test(userAgent ?? '')
 }
 
-export function debeOfrecerInstalar(e: { practicas: number; yaOfrecido: boolean; instalable: boolean; instalada: boolean; celular: boolean }): boolean {
-  return e.celular && e.instalable && !e.instalada && !e.yaOfrecido && e.practicas >= PRACTICAS_PARA_OFRECER
+export function debeOfrecerInstalar(e: { terminados: number; yaOfrecido: boolean; instalable: boolean; instalada: boolean; celular: boolean }): boolean {
+  return e.celular && e.instalable && !e.instalada && !e.yaOfrecido && e.terminados >= TERMINADOS_PARA_OFRECER
+}
+
+/**
+ * AZ3 · ¿La pantalla de resultados puede ofrecer instalar? Siempre que el cuestionario sea de
+ * verdad del alumno: la vista previa del docente no. La práctica extra de una tarea (`practicaDeTarea`)
+ * llega a esta pantalla recién al terminarla, así que cuenta como un cuestionario terminado.
+ */
+export function resultadosOfrecenInstalar(config: { previewOnly?: boolean } | null | undefined): boolean {
+  return Boolean(config) && !config?.previewOnly
 }
