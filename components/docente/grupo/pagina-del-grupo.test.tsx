@@ -23,14 +23,17 @@ vi.mock('./mandar-tarea-al-grupo', () => ({ MandarTareaAlGrupo: () => null }))
 vi.mock('./planilla-del-grupo', () => ({ PlanillaDelGrupo: () => null }))
 vi.mock('./tareas-del-grupo', () => ({ TareasDelGrupo: () => null }))
 vi.mock('./temas-del-grupo', () => ({ TemasDelGrupo: () => null }))
+// AS6: los diagnósticos del grupo se cambian por test.
+const diagnosticosSimulados: { datos: unknown } = { datos: null }
 vi.mock('./diagnosticos-del-grupo', () => ({
   DiagnosticosDelGrupo: () => null,
-  useDiagnosticosDelGrupo: () => ({ datos: null, leer: vi.fn() }),
+  useDiagnosticosDelGrupo: () => ({ datos: diagnosticosSimulados.datos, leer: vi.fn() }),
 }))
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  diagnosticosSimulados.datos = null
 })
 
 const grupo: GrupoDeLaPagina = {
@@ -173,5 +176,30 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(mas))
     expect(document.body.style.pointerEvents).not.toBe('none')
+  })
+})
+
+describe('PaginaDelGrupo — el botón principal según el momento (AS6)', () => {
+  function botonesDeAccion() {
+    return screen
+      .getAllByRole('button')
+      .map((b) => b.textContent?.trim())
+      .filter((t) => t === MIS_GRUPOS.armar || t === T.mandarTarea)
+  }
+
+  it('sin diagnósticos: «Armar diagnóstico» va primero', async () => {
+    diagnosticosSimulados.datos = { disponible: true, grupo: { id: 4 }, diagnosticos: [] }
+    simularRed('curso')
+    dibujar()
+    await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    expect(botonesDeAccion()).toEqual([MIS_GRUPOS.armar, T.mandarTarea])
+  })
+
+  it('con un diagnóstico: «Mandar tarea» va primero', async () => {
+    diagnosticosSimulados.datos = { disponible: true, grupo: { id: 4 }, diagnosticos: [{ id: 1 }] }
+    simularRed('curso')
+    dibujar()
+    await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    expect(botonesDeAccion()).toEqual([T.mandarTarea, MIS_GRUPOS.armar])
   })
 })

@@ -28,6 +28,7 @@ import type { OtroGrupo } from './planilla-del-grupo'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
+import { botonesDelGrupo } from '@/lib/botones-del-grupo'
 
 const cargandoLaPestana = () => (
   <div className="min-h-[24rem]">
@@ -252,17 +253,25 @@ export function PaginaDelGrupo({
             {grupo.estado === 'closed' && <p className="nota mt-1 font-semibold text-flojo">{T.cerrado}</p>}
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
-            {diagnosticos?.disponible && diagnosticos.grupo && grupo.estado === 'open' && (
-              <Boton onClick={() => setArmando(true)}>
-                <ClipboardCheck aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                {MIS_GRUPOS.armar}
-              </Boton>
-            )}
-            {grupo.estado === 'open' && (
-              <Boton variante="secundario" onClick={() => setMandando(true)}>
-                <Send aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                {T.mandarTarea}
-              </Boton>
+            {/* AS6: el botón principal según el momento. Sin diagnósticos, «Armar diagnóstico»; con alguno, «Mandar tarea». */}
+            {grupo.estado === 'open' && !diagnosticos && <div aria-hidden="true" className="min-h-11 w-40" />}
+            {botonesDelGrupo({
+              abierto: grupo.estado === 'open',
+              cargado: Boolean(diagnosticos),
+              puedeArmarDiagnostico: Boolean(diagnosticos?.disponible && diagnosticos.grupo),
+              cantidadDeDiagnosticos: listaDeDiagnosticos.length,
+            }).map(({ accion, principal }) =>
+              accion === 'armar' ? (
+                <Boton key="armar" variante={principal ? 'principal' : 'secundario'} onClick={() => setArmando(true)}>
+                  <ClipboardCheck aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                  {MIS_GRUPOS.armar}
+                </Boton>
+              ) : (
+                <Boton key="mandar" variante={principal ? 'principal' : 'secundario'} onClick={() => setMandando(true)}>
+                  <Send aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                  {T.mandarTarea}
+                </Boton>
+              ),
             )}
             {grupo.estado === 'closed' && (
               <Boton variante="secundario" disabled={ocupado} onClick={() => void cambiarEstado('open')}>
