@@ -3,7 +3,7 @@
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { signIn, useSession } from 'next-auth/react'
@@ -64,6 +64,12 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const [isLoading, setIsLoading] = useState(codigoValido && !inicial)
   const [guestName, setGuestName] = useState('')
   const [errorNombre, setErrorNombre] = useState(false)
+  // El botón va apagado en el HTML del servidor y se habilita al hidratar: un toque antes de eso sería un submit
+  // nativo (recarga la página con el nombre en la URL). Después se habilita siempre.
+  const [listo, setListo] = useState(false)
+  const campoNombre = useRef<HTMLInputElement>(null)
+  const enviando = useRef(false)
+  useEffect(() => setListo(true), [])
   const [isJoining, setIsJoining] = useState(false)
   // K5: los que el docente sumó por nombre y no entraron todavía.
   const [pendientes, setPendientes] = useState<{ id: number; nombre: string }[]>(vistaDelServidor?.pendientes ?? [])
@@ -132,16 +138,21 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
   function entrarComoInvitado(evento: FormEvent) {
     evento.preventDefault()
+    if (enviando.current) return
     // Se lee del formulario, no del estado: quien escribe antes de que la página hidrate tiene el nombre en el
     // campo pero no en el estado, y el botón no puede quedar apagado por eso.
     const dato = new FormData(evento.currentTarget as HTMLFormElement).get('nombre')
     const nombre = (typeof dato === 'string' ? dato : guestName).trim()
     if (!nombre) {
       setErrorNombre(true)
+      campoNombre.current?.focus()
       return
     }
     setErrorNombre(false)
-    void join(nombre)
+    enviando.current = true
+    void join(nombre).finally(() => {
+      enviando.current = false
+    })
   }
 
   function entrarConGoogle() {
@@ -215,13 +226,14 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
             </Boton>
           ) : (
             <>
-              <form onSubmit={entrarComoInvitado} noValidate>
+              <form method="post" onSubmit={entrarComoInvitado} noValidate>
                 <label htmlFor={idNombre} className="nota mb-2 block font-semibold text-texto-suave">
                   {GRUPO.nombre.etiqueta}
                 </label>
                 <input
                   id={idNombre}
                   type="text"
+                  ref={campoNombre}
                   name="nombre"
                   value={guestName}
                   onChange={(evento) => {
@@ -240,7 +252,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                     {GRUPO.nombre.vacio}
                   </p>
                 )}
-                <Boton type="submit" ancho disabled={isJoining}>
+                <Boton type="submit" ancho disabled={isJoining || !listo}>
                   {isJoining && <Cargando />}
                   {isJoining ? GRUPO.entrando : GRUPO.entrar}
                 </Boton>

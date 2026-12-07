@@ -2,7 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { renderToString } from 'react-dom/server'
 import { LinkDeGrupo } from './link-de-grupo'
+import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
+
+const inicial = {
+  ok: true,
+  vista: { classroom: { id: 1, name: '4.º A', subject_name: 'Matemática', nivel: null, grado: null, teacher_name: 'Profe' }, viewer: null, pendientes: [] },
+} as unknown as ResultadoVistaDelGrupo
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn(), replace: vi.fn() }) }))
@@ -46,5 +53,30 @@ describe('LinkDeGrupo · el botón de entrar (AZ7)', () => {
     fireEvent.submit(campo.closest('form') as HTMLFormElement)
     await waitFor(() => expect(cuerpos).toHaveLength(1))
     expect(cuerpos[0]).toMatchObject({ displayName: 'Valen Pérez' })
+  })
+
+  it('en el HTML del servidor el botón va apagado (antes de hidratar); ya hidratado, habilitado con el estado vacío', async () => {
+    const html = renderToString(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    expect(html).toMatch(/<button[^>]*disabled[^>]*>[^<]*(?:<!-- -->)?Entrar al grupo/)
+    expect(html).toContain('method="post"')
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    expect((screen.getByRole('button', { name: 'Entrar al grupo' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('con el nombre vacío el foco va al campo', async () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar al grupo' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('¿Cómo te llamás?'))
+  })
+
+  it('dos envíos seguidos hacen un solo join', async () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    const campo = screen.getByLabelText('¿Cómo te llamás?') as HTMLInputElement
+    campo.value = 'Valen'
+    const form = campo.closest('form') as HTMLFormElement
+    fireEvent.submit(form)
+    fireEvent.submit(form)
+    await waitFor(() => expect(cuerpos).toHaveLength(1))
+    expect(cuerpos).toHaveLength(1)
   })
 })
