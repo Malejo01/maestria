@@ -47,7 +47,7 @@ export function TarjetaDeEjemplo() {
                 >
                   <div className={cn('h-full', RELLENO[nivel])} style={{ width: `${porcentaje}%` }} />
                 </div>
-                <span className="nota w-24 shrink-0 text-right font-semibold tabular-nums text-texto">
+                <span className="nota min-w-24 shrink-0 whitespace-nowrap text-right font-semibold tabular-nums text-texto">
                   {porcentaje} % <span className={TEXTO[nivel]}>{etiqueta}</span>
                 </span>
               </div>

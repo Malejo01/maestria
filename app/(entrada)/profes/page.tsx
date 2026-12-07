@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 
 const POSTER = '/profes/reel-poster.webp'
 const PANTALLAS = [
-  // AU1: capturas reales de staging con datos ficticios (scripts/qa/medios-profes.mjs); el tamaño es el del archivo.
+  // AU1: capturas reales de staging con datos ficticios (scripts/qa/medios-profes.ts); el tamaño es el del archivo.
   { clave: 'paraHoy', src: '/profes/para-hoy.webp', ancho: 1280, alto: 1100 },
   { clave: 'revision', src: '/profes/revision.webp', ancho: 1280, alto: 1100 },
   { clave: 'enVivo', src: '/profes/en-vivo.webp', ancho: 1280, alto: 1000 },
@@ -108,7 +108,7 @@ export default function ProfesPage() {
           {video ? (
             <VideoDelReel src={VIDEO} poster={POSTER} etiqueta={T.video} />
           ) : (
-            <Image src={POSTER} alt={T.videoDetalle} fill sizes="(min-width: 640px) 576px, 100vw" className="object-cover" loading="lazy" />
+            <Image src={POSTER} alt="" fill sizes="(min-width: 640px) 576px, 100vw" className="object-cover" loading="lazy" />
           )}
         </div>
         <p className="nota text-center text-texto-suave">{T.videoDetalle}</p>

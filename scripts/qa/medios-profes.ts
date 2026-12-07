@@ -3,7 +3,7 @@
  * http://localhost:3000 (dev server de STAGING: `npm run dev:staging`). IA SIEMPRE simulada
  * (page/context.route de /api/generate-quiz): USD 0. Datos 100 % ficticios.
  *
- *   cd <worktree> && node scripts/qa/medios-profes.mjs [--limpiar] [--salida=public/profes]
+ *   cd <worktree> && npx tsx scripts/qa/medios-profes.ts --env=staging [--limpiar] [--salida=public/profes]
  *
  * Qué hace:
  *   1. crea una docente `stg-au1-doc-<sufijo>` (@staging.invalid, plan pago nivel 3, ya registrada)
@@ -14,15 +14,16 @@
  *      Mandar la tarea -> los alumnos responden -> seguimiento en vivo (en-vivo.webp)  ->  reel.mp4 + reel-poster.webp
  *   6. borra TODO lo que creó (siempre, también si algo falla). `--limpiar` sólo borra restos (`stg-au1-*`).
  */
+// @ts-nocheck — script de QA con Playwright y SQL dinámicos; se corre con tsx, no entra en el build.
 import { createRequire } from 'node:module'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
+import { resolveDbTarget } from '../lib/db-target'
 
 const RAIZ = process.cwd()
 const req = createRequire(path.join(RAIZ, 'package.json'))
 const { chromium } = req('playwright')
-const { neon } = req('@neondatabase/serverless')
 const sharp = req('sharp')
 
 const BASE = 'http://localhost:3000'
@@ -84,14 +85,10 @@ async function simularGeneracion(contexto) {
 
 // ── Base de staging (se niega a tocar otra cosa) ───────────────────────────────────────────
 async function sqlDeStaging() {
-  const candidatos = [path.join(RAIZ, '.env.staging.local'), path.resolve(RAIZ, '../../../.env.staging.local')]
-  const archivo = candidatos.find(existsSync)
-  if (!archivo) throw new Error('Falta .env.staging.local')
-  const url = readFileSync(archivo, 'utf8').match(/^DATABASE_URL=(.*)$/m)?.[1]?.replace(/^["']|["']$/g, '')
-  if (!url) throw new Error('Falta DATABASE_URL en .env.staging.local')
-  const sql = neon(url)
-  const [env] = await sql`SELECT environment FROM deployment_env LIMIT 1`
-  if (env?.environment !== 'staging') throw new Error('Sólo contra una base marcada staging')
+  // Siempre por resolveDbTarget (scripts/lib/db-target.ts), con --env=staging exigido.
+  if (!process.argv.includes('--env=staging')) throw new Error('Falta --env=staging: este script sólo corre contra staging')
+  const { sql, environment } = await resolveDbTarget({ action: 'medios de /profes (AU1)' })
+  if (environment !== 'staging') throw new Error('Sólo contra una base marcada staging')
   return sql
 }
 

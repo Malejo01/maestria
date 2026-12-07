@@ -21,7 +21,11 @@ export function VideoDelReel({
 
   useEffect(() => {
     const el = video.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
+    if (!el) return
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true)
+      return
+    }
     const observador = new IntersectionObserver(
       ([entrada]) => {
         const dentro = entrada?.isIntersecting === true
@@ -48,7 +52,6 @@ export function VideoDelReel({
       className="size-full object-cover"
       controls
       muted
-      loop
       playsInline
       preload="none"
       poster={poster}

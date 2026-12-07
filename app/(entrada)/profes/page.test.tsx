@@ -79,7 +79,8 @@ describe('/profes (AA3 + AB2)', () => {
   it('sin public/profes/reel.mp4, el póster en lugar del video; y el link a precios', () => {
     const { container } = render(<ProfesPage />)
     expect(container.querySelector('video')).toBeNull()
-    expect(screen.getByRole('img', { name: /30 segundos: generar, revisar, mandar y ver en vivo/ })).toBeTruthy()
+    expect(container.querySelector('img[src*="reel-poster"][alt=""]')).not.toBeNull()
+    expect(screen.getByText(/30 segundos: generar, revisar, mandar y ver en vivo/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Ver precios' }).getAttribute('href')).toBe('/precios')
   })
 
