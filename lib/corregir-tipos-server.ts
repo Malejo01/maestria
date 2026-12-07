@@ -1,6 +1,8 @@
 import { generateObject } from 'ai'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import type { AiSdkUsage } from '@/lib/ai-usage'
+import { esFalloDelProveedor } from '@/lib/fallo-del-proveedor'
+import { esIaNoDisponibleTipado } from '@/lib/ia-no-disponible-error'
 import {
   afirmacionSchema,
   correccionPorRegla,
@@ -53,6 +55,10 @@ export async function proponerCorrecciones(
   area?: AreaId | null,
 ): Promise<PropuestaDeCorreccion[]> {
   const propuestas: PropuestaDeCorreccion[] = []
+  // BA3: si TODAS las llamadas a la IA fallan porque la IA no responde, no se devuelven propuestas vacías con «probá más tarde»: se avisa.
+  let llamadas = 0
+  let caidas = 0
+  let ultimaCaida: unknown = null
   for (const { indice, problema } of preguntasMarcadas(preguntas)) {
     const antes = preguntas[indice]
     const porRegla = correccionPorRegla(antes)
@@ -65,6 +71,7 @@ export async function proponerCorrecciones(
       propuestas.push({ indice, problema, antes, despues: null, via: null, motivo: 'No hay una corrección automática para este caso.' })
       continue
     }
+    llamadas++
     try {
       const { object, usage } = await generar(objetivo, promptDeReescritura(antes, objetivo, area))
       onUsage?.(usage)
@@ -75,9 +82,14 @@ export async function proponerCorrecciones(
           : { indice, problema, antes, despues: null, via: 'ia', motivo: verificada.motivo },
       )
     } catch (error) {
+      if (esIaNoDisponibleTipado(error) || esFalloDelProveedor(error)) {
+        caidas++
+        ultimaCaida = error
+      }
       console.warn('[corregir-tipos] la IA falló en la pregunta', indice + 1, error instanceof Error ? error.message : error)
       propuestas.push({ indice, problema, antes, despues: null, via: 'ia', motivo: 'La IA no respondió. Probá de nuevo más tarde.' })
     }
   }
+  if (llamadas > 0 && caidas === llamadas) throw ultimaCaida
   return propuestas
 }

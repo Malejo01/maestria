@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { frenoPorBorrador } from '@/lib/borrador-docente-server'
 import { sql } from '@/lib/db'
+import { marcarHitoDespues } from '@/lib/hitos-server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
@@ -199,6 +200,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             updated_at = NOW()
       RETURNING id, classroom_id, teacher_quiz_id, opens_at, due_at, max_attempts, created_at
     `
+
+    marcarHitoDespues(teacher.id, 'primera_tarea', { deGrupo: classroomId }) // AW1
 
     // Mark the quiz as shared so the teacher's list stops calling it "pendiente".
     await sql`

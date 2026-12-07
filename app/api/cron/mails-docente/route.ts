@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { produccionRealAhora } from '@/lib/email/enviar-server'
 import { ahoraDelPedido } from '@/lib/mails-bienvenida'
 import { correrMailsDelDocente } from '@/lib/mails-bienvenida-server'
+import { correrLaAlertaDeGasto } from '@/lib/gasto-ia-alerta-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { pedidoAutorizado } from '@/lib/respaldo'
 
@@ -29,7 +30,20 @@ export async function GET(req: Request) {
   try {
     const produccionReal = await produccionRealAhora()
     const ahora = ahoraDelPedido(new URL(req.url).searchParams.get('ahora'), produccionReal, new Date())
-    return NextResponse.json({ ok: true, ...(await correrMailsDelDocente(ahora)) })
+    // BA1: la alerta de gasto de IA a los admins (apagada por defecto), aparte: no depende de los mails de docentes.
+    const alerta = correrLaAlertaDeGasto(ahora).catch((error) => {
+      captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'alerta_gasto' })
+      return { estado: 'error' as const, enviados: 0 }
+    })
+    let resumen: Awaited<ReturnType<typeof correrMailsDelDocente>> | null = null
+    try {
+      resumen = await correrMailsDelDocente(ahora)
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'correrMailsDelDocente' })
+    }
+    const alerta_gasto = await alerta
+    if (!resumen) return NextResponse.json({ ok: false, error: 'No se pudieron mandar los mails', alerta_gasto }, { status: 500 })
+    return NextResponse.json({ ok: true, ...resumen, alerta_gasto })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/cron/mails-docente', operation: 'GET' })
     return NextResponse.json({ ok: false, error: 'No se pudieron mandar los mails' }, { status: 500 })

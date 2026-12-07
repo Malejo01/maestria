@@ -2,6 +2,7 @@ import { auth } from '@/auth'
 import { NextResponse } from 'next/server'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
+import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { z } from 'zod'
 import { generateObject } from 'ai'
 import { AREA_IDS, CARACTERES, PERFILES } from '@/lib/areas'
@@ -421,6 +422,7 @@ ${clippedText}`,
           endpoint: '/api/teacher/programs/extract',
           fallback: modo === 'archivo' ? 'none' : 'heuristic',
           finishReason: (schemaError as { finishReason?: string } | null)?.finishReason,
+          uso: 'extraer_programa',
         })
       }
       // El intento fallido igual se facturó.
@@ -428,6 +430,8 @@ ${clippedText}`,
       // Sin texto no hay heurístico posible: la imagen o el escaneo sólo los
       // lee el modelo.
       if (modo === 'archivo') {
+        // BA3: si la IA no responde, no es que el archivo no se pueda leer: se le dice qué pasa.
+        if (esIaNoDisponible(schemaError) && !esTiempoAgotado(schemaError)) return { status: 503, body: { ...cuerpoIaNoDisponible() } }
         return { status: 422, body: { error: NO_SE_PUDO_LEER } }
       }
       // D1: también el heurístico parte los temas largos (antes no pasaba por acá).
@@ -568,8 +572,10 @@ export async function POST(req: Request) {
               endpoint: '/api/teacher/programs/extract',
               status: 500,
               operation: 'extract_program',
+              uso: 'extraer_programa',
             })
-            avisar({ etapa: 'error', error: 'No se pudo procesar el archivo', status: 500 })
+            if (esIaNoDisponible(error)) avisar({ etapa: 'error', error: cuerpoIaNoDisponible().error, status: 503 })
+            else avisar({ etapa: 'error', error: 'No se pudo procesar el archivo', status: 500 })
           } finally {
             controlador.close()
           }
@@ -587,7 +593,9 @@ export async function POST(req: Request) {
       endpoint: '/api/teacher/programs/extract',
       status: 500,
       operation: 'extract_program',
+      uso: 'extraer_programa',
     })
+    if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
         error: 'No se pudo procesar el archivo',

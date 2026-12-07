@@ -4,6 +4,7 @@ import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
 import { liberarPista, registrarPista, tieneLa063, type PistaPedida } from '@/lib/pistas-en-tareas-server'
 import { PISTA } from '@/lib/textos'
 import { captureAiSchemaFailure } from '@/lib/observability'
+import { esIaNoDisponible, respuestaIaNoDisponibleParaAlumno } from '@/lib/ia-no-disponible'
 import type { AiSdkUsage } from '@/lib/ai-usage'
 import { pistaPermitida, type ContextoDePista } from '@/lib/pista'
 import { pensarPista } from '@/lib/pista-ia'
@@ -83,7 +84,9 @@ export async function POST(req: Request) {
   } catch (error) {
     await guard.fail()
     await devolverElCupo()
-    captureAiSchemaFailure(error, { endpoint: '/api/quiz/pista', fallback: 'none', nivel: body?.nivel })
+    captureAiSchemaFailure(error, { endpoint: '/api/quiz/pista', fallback: 'none', nivel: body?.nivel, uso: 'pista' })
+    // BA3: la IA no responde: la pista simplemente no aparece (sin error para el alumno).
+    if (esIaNoDisponible(error)) return respuestaIaNoDisponibleParaAlumno()
     return Response.json({ error: 'No se pudo pensar una pista.' }, { status: 500 })
   }
 }

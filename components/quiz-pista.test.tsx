@@ -109,3 +109,14 @@ describe('QuizPista · reintento, pista general y leyenda (AS7a)', () => {
     expect(screen.getByRole('button', { name: /Pedir una pista/ })).toBeTruthy()
   })
 })
+
+describe('QuizPista · la IA no responde (BA3)', () => {
+  it('la pista no aparece: sin error, sin botón y sin pedir de nuevo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'x', codigo: 'ia_no_disponible', motivo: 'ia_no_disponible' }, { status: 503 })))
+    const { container } = render(<QuizPista question={pregunta} contexto={tarea} respondida={false} />)
+    fireEvent.click(screen.getByRole('button', { name: /Pedir una pista/ }))
+    await waitFor(() => expect(container.textContent).toBe(''))
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByText(PISTA.error)).toBeNull()
+  })
+})

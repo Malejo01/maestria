@@ -38,6 +38,57 @@ const SENSITIVE_KEYS = new Set([
   'cookie',
   'joincode',
   'codigo',
+  // BA4 · Lo que un error de IA puede arrastrar: el contenido pedagógico y los cuerpos de los pedidos.
+  // Respuestas del alumno y claves.
+  'respuesta',
+  'respuestas',
+  'answer',
+  'answers',
+  'selectedanswer',
+  'correctanswer',
+  'useranswer',
+  'studentanswer',
+  'answerpayload',
+  'respuestacorrecta',
+  // Contenido de las preguntas y de los pedidos a la IA.
+  'question',
+  'questions',
+  'pregunta',
+  'preguntas',
+  'enunciado',
+  'options',
+  'opciones',
+  'explanation',
+  'explicacion',
+  'prompt',
+  'system',
+  'messages',
+  'content',
+  'text',
+  'texto',
+  'rawtext',
+  'object',
+  // Cuerpos de pedidos y respuestas (los errores del SDK de IA los traen).
+  'body',
+  'requestbody',
+  'requestbodyvalues',
+  'responsebody',
+  'responsebodyvalues',
+  'previousquestions',
+  // Valores que arrastran los errores de esquema (Zod, SDK de IA) y los cuerpos genéricos.
+  'data',
+  'value',
+  'received',
+  'input',
+  'requestheaders',
+  'responseheaders',
+  // Otros datos de contacto.
+  'telefono',
+  'phone',
+  'whatsapp',
+  'dni',
+  'ip',
+  'ipaddress',
 ])
 
 /** Profundidad máxima al recorrer objetos anidados; corta ciclos y payloads gigantes. */
@@ -101,6 +152,11 @@ export function redactUrl(url: string): string {
  *     eso acá no valida nada, sólo rompe la asignación.
  */
 export interface ScrubbableEvent {
+  message?: string
+  logentry?: { message?: string; params?: unknown }
+  exception?: {
+    values?: Array<{ type?: string; value?: string; stacktrace?: { frames?: Array<{ vars?: unknown }> } }>
+  }
   request?: {
     url?: string
     query_string?: string | Record<string, string> | Array<[string, string]>
@@ -117,6 +173,57 @@ export interface ScrubbableEvent {
   extra?: Record<string, unknown>
   contexts?: Record<string, unknown>
   breadcrumbs?: Array<{ data?: unknown; message?: string }>
+  /** Transacciones: cada span puede traer datos (consultas, urls, cuerpos). */
+  spans?: Array<{ data?: unknown; description?: string }>
+}
+
+const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g
+/** Un texto entre comillas largo es casi siempre contenido (una pregunta, una respuesta, un nombre completo). */
+const CITA_LARGA = /"[^"\n]{40,}"|«[^»\n]{40,}»|“[^”\n]{40,}”|`[^`\n]{40,}`/g
+const LARGO_MAXIMO_DE_MENSAJE = 300
+
+/**
+ * BA4 · El texto libre de un error (su mensaje): sin emails, sin citas largas (el contenido de una
+ * pregunta o una respuesta que un error de esquema repite) y con largo máximo. Los mensajes de
+ * Zod y del SDK de IA suelen incluir el valor recibido.
+ */
+export function redactTexto(texto: string): string {
+  const limpio = redactUrl(texto).replace(EMAIL, REDACTED).replace(CITA_LARGA, REDACTED)
+  return limpio.length > LARGO_MAXIMO_DE_MENSAJE ? `${limpio.slice(0, LARGO_MAXIMO_DE_MENSAJE)}…` : limpio
+}
+
+/**
+ * BA4 · El mensaje de un error de esquema (Zod, validación de tipos del SDK de IA) repite el VALOR que
+ * no cerró: una pregunta, una respuesta. Se reduce a la ruta y el código de cada problema, sin valores.
+ * Devuelve null si el texto no parece de esquema.
+ */
+export function resumenDeErrorDeEsquema(texto: string, tipo?: string): string | null {
+  const pareceDeEsquema = /Zod|TypeValidation|NoObjectGenerated|JSONParse|InvalidResponseData/i.test(tipo ?? '') || /^(Type validation failed|No object generated|JSON parsing failed)/i.test(texto) || /^\s*\[\s*\{[\s\S]*"code"/.test(texto)
+  if (!pareceDeEsquema) return null
+  const inicio = texto.indexOf('[')
+  if (inicio >= 0) {
+    try {
+      const problemas = JSON.parse(texto.slice(inicio, texto.lastIndexOf(']') + 1)) as unknown
+      if (Array.isArray(problemas)) {
+        const lineas = problemas.slice(0, 5).map((p) => {
+          const o = (p ?? {}) as { code?: unknown; path?: unknown }
+          const ruta = Array.isArray(o.path) ? o.path.filter((x) => typeof x === 'string' || typeof x === 'number').join('.') : ''
+          return `${typeof o.code === 'string' ? o.code : 'invalido'} en ${ruta || '(raíz)'}`
+        })
+        if (lineas.length > 0) return `Error de esquema: ${lineas.join('; ')}`
+      }
+    } catch {
+      // No era JSON entero: se cae al corte de abajo.
+    }
+  }
+  // Sin lista de problemas legible: solo el encabezado, hasta el primer «:» o salto de línea.
+  const encabezado = texto.split(/[:\n]/)[0]?.trim().slice(0, 60) || 'Error de esquema'
+  return `${encabezado}: ${REDACTED}`
+}
+
+/** Un query string en pares: se filtran los valores de las claves sensibles y los emails de los demás. */
+function filtrarPar(clave: string, valor: string): string {
+  return isSensitiveKey(clave) || /^(code|joincode)$/i.test(clave) ? REDACTED : valor.replace(EMAIL, REDACTED)
 }
 
 /**
@@ -128,15 +235,37 @@ export interface ScrubbableEvent {
  * persona o a doscientas. Nombre, email e IP se van.
  */
 export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
+  if (typeof event.message === 'string') event.message = redactTexto(event.message)
+  if (event.logentry) {
+    if (typeof event.logentry.message === 'string') event.logentry.message = redactTexto(event.logentry.message)
+    if (event.logentry.params !== undefined) event.logentry.params = REDACTED
+  }
+  for (const valor of event.exception?.values ?? []) {
+    if (typeof valor.value === 'string') valor.value = resumenDeErrorDeEsquema(valor.value, valor.type) ?? redactTexto(valor.value)
+    // Las variables locales de cada frame pueden traer cualquier cosa: no salen.
+    for (const frame of valor.stacktrace?.frames ?? []) if (frame.vars !== undefined) frame.vars = REDACTED
+  }
   if (event.request) {
     if (event.request.url) event.request.url = redactUrl(event.request.url)
-    if (typeof event.request.query_string === 'string') {
-      event.request.query_string = redactUrl(event.request.query_string)
-    } else if (event.request.query_string) {
-      event.request.query_string = redactDeep(event.request.query_string) as never
+    const qs = event.request.query_string
+    if (typeof qs === 'string') {
+      // En pares, con o sin «?» adelante: «name=Ana&x=1» no tiene el «?» que buscaba redactUrl.
+      event.request.query_string = qs
+        .replace(/^\?/, '')
+        .split('&')
+        .map((par) => {
+          const i = par.indexOf('=')
+          return i < 0 ? par : `${par.slice(0, i)}=${filtrarPar(par.slice(0, i), par.slice(i + 1))}`
+        })
+        .join('&')
+    } else if (Array.isArray(qs)) {
+      event.request.query_string = qs.map(([k, v]) => [k, filtrarPar(String(k), String(v))] as [string, string])
+    } else if (qs) {
+      event.request.query_string = Object.fromEntries(Object.entries(qs).map(([k, v]) => [k, filtrarPar(k, String(v))]))
     }
+    // El cuerpo de un pedido es contenido (un nombre, una respuesta): un texto no se puede filtrar por clave, sale entero.
     if (event.request.data !== undefined) {
-      event.request.data = redactDeep(event.request.data)
+      event.request.data = typeof event.request.data === 'string' ? REDACTED : redactDeep(event.request.data)
     }
     if (event.request.headers) {
       event.request.headers = redactDeep(event.request.headers) as Record<string, string>
@@ -158,8 +287,16 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   if (event.breadcrumbs) {
     event.breadcrumbs = event.breadcrumbs.map((crumb) => ({
       ...crumb,
-      message: crumb.message ? redactUrl(crumb.message) : crumb.message,
+      message: crumb.message ? redactTexto(crumb.message) : crumb.message,
       data: crumb.data === undefined ? undefined : redactDeep(crumb.data),
+    }))
+  }
+
+  if (event.spans) {
+    event.spans = event.spans.map((span) => ({
+      ...span,
+      description: span.description ? redactTexto(span.description) : span.description,
+      data: span.data === undefined ? undefined : redactDeep(span.data),
     }))
   }
 

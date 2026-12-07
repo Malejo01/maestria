@@ -5,6 +5,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { borrarInvitaciones, crearInvitaciones, leerGrupoParaImportar } from '@/lib/importar-alumnos-server'
 import { TOPE_POR_PEDIDO, normalizarNombreImportado, planearImportacion } from '@/lib/importar-alumnos'
 import { lugaresParaImportar } from '@/lib/planes-server'
+import { marcarHitoDespues } from '@/lib/hitos-server'
 import { IMPORTAR_ALUMNOS as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -92,6 +93,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (creados === 0 && huboSinCupo && limite) {
       return NextResponse.json({ ...limite, saltados }, { status: 402 })
     }
+    if (creados > 0) marcarHitoDespues(teacher.id, 'primer_alumno', { deGrupo: grupo.id }) // AW1
     return NextResponse.json({ creados, saltados, limite: huboSinCupo ? limite : null })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/importar', operation: 'POST' })

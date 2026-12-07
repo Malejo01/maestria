@@ -41,7 +41,7 @@ export type EventoDeGeneracion =
   | { tipo: 'pregunta'; id: string; indice: number; pregunta: Question; /** AS0: el verificador de claves no alcanzó a mirarla. */ sinVerificar?: boolean }
   | { tipo: 'aviso'; mensaje: string }
   | { tipo: 'fin'; recibidas: number; faltan: number }
-  | { tipo: 'error'; mensaje: string; status?: number }
+  | { tipo: 'error'; mensaje: string; status?: number; /** BA3: `ia_no_disponible` cuando fallaron los dos proveedores. */ codigo?: string }
 
 /** ¿El pedido quiere streaming? */
 export function pideStream(headers: Pick<Headers, 'get'>): boolean {

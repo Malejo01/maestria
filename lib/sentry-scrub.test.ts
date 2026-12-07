@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { REDACTED, esCorteDelTunel, isSensitiveKey, redactDeep, redactUrl, scrubEvent } from '@/lib/sentry-scrub'
+import { REDACTED, esCorteDelTunel, isSensitiveKey, redactDeep, redactTexto, redactUrl, scrubEvent } from '@/lib/sentry-scrub'
 
 describe('isSensitiveKey', () => {
   it('reconoce la misma clave en cualquier convención de nombre', () => {
@@ -121,5 +121,120 @@ describe('esCorteDelTunel (AL1e)', () => {
   })
   it('no falla sin request ni excepción', () => {
     expect(esCorteDelTunel({})).toBe(false)
+  })
+})
+
+describe('BA4 · nada de alumnos, respuestas, emails ni contenido de preguntas en un error de IA', () => {
+  const evento = () =>
+    scrubEvent({
+      message: 'Falló la corrección de docente.ficticia@example.com',
+      exception: {
+        values: [
+          {
+            value: 'Invalid input: expected number, received "El alumno Juan Pérez respondió que la fotosíntesis ocurre en la noche"',
+            stacktrace: { frames: [{ vars: { alumno: 'Juan Pérez', respuesta: 'x' } }, {}] },
+          },
+        ],
+      },
+      extra: {
+        // Lo que el SDK de IA arma en un APICallError.
+        requestBodyValues: { prompt: 'Pregunta: ¿Dónde ocurre la fotosíntesis?', messages: [{ role: 'user', content: 'texto del alumno' }] },
+        responseBody: '{"error":{"message":"no"}}',
+        studentAnswer: 'En la noche',
+        correctAnswer: 'En los cloroplastos',
+        previousQuestions: [{ question: 'otra pregunta' }],
+        uso: 'corregir',
+      },
+      contexts: {
+        generacion: { nivel: 'Secundario', materia: 'Biología' },
+        http: { status: 503 },
+        pregunta: { question: 'El enunciado', options: ['a', 'b'], explanation: 'porque sí' },
+      },
+      request: { url: 'https://x.test/api/quiz/grade-short-answer?email=ana@example.com', data: { answer: 'En la noche', studentName: 'Ana', question: 'q' } },
+      breadcrumbs: [{ message: 'fetch a ana@example.com', data: { body: 'cuerpo del pedido', url: '/api/quiz' } }],
+    })
+
+  it('no sale ningún nombre, respuesta, email ni pregunta, en ninguna parte del evento', () => {
+    const texto = JSON.stringify(evento())
+    for (const filtrado of ['Juan Pérez', 'docente.ficticia@example.com', 'ana@example.com', 'fotosíntesis ocurre en la noche', 'En la noche', 'En los cloroplastos', 'Dónde ocurre', 'texto del alumno', 'otra pregunta', 'El enunciado', 'porque sí', 'cuerpo del pedido', 'no"}}']) {
+      expect(texto, filtrado).not.toContain(filtrado)
+    }
+  })
+
+  it('lo que sirve para agrupar y diagnosticar se conserva', () => {
+    const e = evento()
+    expect(e.extra?.uso).toBe('corregir')
+    expect((e.contexts?.generacion as { materia: string }).materia).toBe('Biología')
+    expect((e.contexts?.http as { status: number }).status).toBe(503)
+    expect(e.exception?.values?.[0].value).toContain('Invalid input: expected number')
+  })
+
+  it('el mensaje de un error se acota y no deja emails ni citas largas', () => {
+    expect(redactTexto('x'.repeat(500)).length).toBeLessThanOrEqual(301)
+    expect(redactTexto('Falló para a.b@c.com')).toBe(`Falló para ${REDACTED}`)
+    expect(redactTexto('sin comillas largas: "corto"')).toContain('"corto"')
+  })
+
+  it('las variables locales de las frames no salen', () => {
+    expect(evento().exception?.values?.[0].stacktrace?.frames?.[0].vars).toBe(REDACTED)
+  })
+})
+
+describe('BA4 · segunda vuelta de la revisión', () => {
+  it('un cuerpo de pedido en texto sale entero; en objeto, filtrado', () => {
+    expect(scrubEvent({ request: { data: '{"displayName":"Ana Pérez","answer":"x"}' } }).request?.data).toBe(REDACTED)
+    expect(scrubEvent({ request: { data: { displayName: 'Ana', subject: 'Lengua' } } }).request?.data).toEqual({ displayName: REDACTED, subject: 'Lengua' })
+  })
+
+  it('el query string en texto (con o sin «?»), en pares y en objeto filtra nombre, mail y código', () => {
+    const texto = scrubEvent({ request: { query_string: 'name=Ana&x=1&mail=ana@example.com&code=ABC234' } }).request?.query_string
+    expect(texto).toBe(`name=${REDACTED}&x=1&mail=${REDACTED}&code=${REDACTED}`)
+    expect(scrubEvent({ request: { query_string: '?nombre=Ana&page=2' } }).request?.query_string).toBe(`nombre=${REDACTED}&page=2`)
+    expect(scrubEvent({ request: { query_string: [['name', 'Ana'], ['page', '2']] } }).request?.query_string).toEqual([['name', REDACTED], ['page', '2']])
+    expect(scrubEvent({ request: { query_string: { email: 'a@b.co', page: '2' } } }).request?.query_string).toEqual({ email: REDACTED, page: '2' })
+  })
+
+  it('data, value, received, input y los encabezados de pedido y respuesta son claves sensibles', () => {
+    for (const clave of ['data', 'value', 'received', 'input', 'responseHeaders', 'requestHeaders', 'response_headers']) {
+      expect(isSensitiveKey(clave), clave).toBe(true)
+    }
+  })
+
+  it('los datos de cada span salen filtrados', () => {
+    const e = scrubEvent({ spans: [{ description: 'POST /api a@b.co', data: { 'http.url': '/api', body: 'x', data: 'y' } }] })
+    expect(JSON.stringify(e.spans)).not.toContain('a@b.co')
+    expect(e.spans?.[0].data).toEqual({ 'http.url': '/api', body: REDACTED, data: REDACTED })
+  })
+
+  it('un error de Zod se reduce a la ruta y el código, sin los valores', () => {
+    const zod = JSON.stringify([
+      { code: 'invalid_type', expected: 'string', received: 'number', path: ['questions', 0, 'text'], message: 'Expected string, received 42' },
+      { code: 'too_small', path: ['questions'], message: 'El alumno Juan Pérez respondió que la fotosíntesis ocurre en la noche' },
+    ])
+    const e = scrubEvent({ exception: { values: [{ type: 'ZodError', value: zod }] } })
+    expect(e.exception?.values?.[0].value).toBe('Error de esquema: invalid_type en questions.0.text; too_small en questions')
+    const sdk = scrubEvent({ exception: { values: [{ type: 'AI_TypeValidationError', value: `Type validation failed: Value: {"pregunta":"¿Dónde ocurre la fotosíntesis de Juan Pérez?"}.\nError message: ${zod}` }] } })
+    expect(JSON.stringify(sdk)).not.toMatch(/Juan|fotosíntesis|Expected string/)
+    const sinLista = scrubEvent({ exception: { values: [{ type: 'AI_NoObjectGeneratedError', value: 'No object generated: response did not match schema {"a":"texto de alumno"}' }] } })
+    expect(sinLista.exception?.values?.[0].value).toBe(`No object generated: ${REDACTED}`)
+  })
+
+  it('un error común no se toca más que por el límite y los mails', () => {
+    expect(scrubEvent({ exception: { values: [{ type: 'TypeError', value: 'Cannot read properties of undefined' }] } }).exception?.values?.[0].value).toBe('Cannot read properties of undefined')
+  })
+
+  it('las citas largas no se confunden con apóstrofes: «it\'s» no se come el texto de en medio', () => {
+    const texto = "El alumno dijo que it's el 5 de mayo y que no sabe qué pasa ahora, but then it's otra cosa distinta que sigue"
+    expect(redactTexto(texto)).toBe(texto.length > 300 ? texto.slice(0, 300) + '…' : texto)
+    expect(redactTexto('Falló "una cita entre comillas dobles que es bastante larga de verdad ya" fin')).toBe(`Falló ${REDACTED} fin`)
+  })
+
+  it('lo que sirve para agrupar sobrevive: tags uso, proveedor y modelo, y http.status', () => {
+    const e = scrubEvent({
+      tags: { uso: 'pista', proveedor: 'google', modelo: 'gemini-3.1-flash-lite', status_proveedor: '503', error_kind: 'ai_no_disponible' },
+      contexts: { http: { status: 503 } },
+    } as Parameters<typeof scrubEvent>[0] & { tags: Record<string, string> })
+    expect((e as { tags: Record<string, string> }).tags).toEqual({ uso: 'pista', proveedor: 'google', modelo: 'gemini-3.1-flash-lite', status_proveedor: '503', error_kind: 'ai_no_disponible' })
+    expect((e.contexts?.http as { status: number }).status).toBe(503)
   })
 })

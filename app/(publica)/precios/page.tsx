@@ -33,6 +33,8 @@ import {
 } from '@/lib/precios'
 import { getViewer } from '@/lib/auth-session'
 import { resumenDelPlan } from '@/lib/planes-server'
+import { PixelDeMeta } from '@/components/publico/pixel-de-meta'
+import { pixelParaVisitante } from '@/lib/pixel-visitante'
 import { cn } from '@/lib/utils'
 
 /** AB3: lo que dice la vista previa de WhatsApp: la oferta Particular, sin la prueba. */
@@ -74,6 +76,7 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
   // los otros planes arrancan abiertos. `?camino=aula` también los abre.
   const pedido = leerCamino((await searchParams)?.camino)
   const { conSesion, plan: miPlan } = await planDelDocente()
+  const pixelId = await pixelParaVisitante()
   const camino: Camino | null = pedido ?? caminoDelDocente(miPlan)
   const porCurso = alumnosMaximosPorCurso()
   const filas = NIVELES_PAGOS.map((nivel) => ({
@@ -86,6 +89,7 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
 
   return (
     <div className="w-full max-w-3xl space-y-8">
+      <PixelDeMeta pixelId={pixelId} verContenido />
       <header className="space-y-4 text-center">
         <Logo className="mx-auto [[data-con-barra]_&]:hidden" />
         <h1 className="titulo-l text-texto">{T.titulo}</h1>

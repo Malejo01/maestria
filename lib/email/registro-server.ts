@@ -15,7 +15,7 @@ import type { TipoDeMail } from '@/lib/email/tipos'
 export const MOTIVO_ENVIANDO = 'enviando'
 
 /** Devuelve el id de la reserva, o null si ese envío ya estaba hecho o en curso. */
-export async function reservarEnvio(userId: string, tipo: TipoDeMail, clave: string): Promise<number | null> {
+export async function reservarEnvio(userId: string, tipo: TipoDeMail | 'alerta_gasto', clave: string): Promise<number | null> {
   const filas = (await sql`
     INSERT INTO mails_enviados (user_id, tipo, clave, estado, motivo)
     VALUES (${userId}, ${tipo}, ${clave}, 'error', ${MOTIVO_ENVIANDO})

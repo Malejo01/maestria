@@ -8,6 +8,7 @@ import { leerLectura, marcarTodoLeido } from '@/lib/avisos/lectura-server'
 import { crearAviso, type RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { pagosAcreditadosDe } from '@/lib/pagos-server'
 import { avisosGuardadosDe } from '@/lib/avisos-guardados-server'
+import { avisosDeSeguimiento } from '@/lib/avisos-ay-server'
 import { NOVEDADES, PAGAR, REFERIDOS, SALUD } from '@/lib/textos'
 
 /**
@@ -121,7 +122,9 @@ export async function avisosDelDocente(docenteId: string, { esAdmin = false }: {
   )
   // AC1/AC5: los guardados (el muro, el resumen de los lunes). Sin la 050, ninguno.
   const guardados = await avisosGuardadosDe(docenteId, leida)
-  const avisos = [...armarAvisos(filas, leida), ...deLosPagos, ...deLosReferidos, ...delSistema, ...deLasNovedades, ...guardados].sort((a, b) => (a.fecha < b.fecha ? 1 : -1))
+  // AY2/AY3: el alumno que no entró y el examen cercano, calculados al leer (sin cron).
+  const deSeguimiento = await avisosDeSeguimiento(docenteId, leida)
+  const avisos = [...armarAvisos(filas, leida), ...deLosPagos, ...deLosReferidos, ...delSistema, ...deLasNovedades, ...guardados, ...deSeguimiento].sort((a, b) => (a.fecha < b.fecha ? 1 : -1))
   return { avisos, vistoEl: leida.vistoEl, puedeMarcar: leida.puedeMarcar }
 }
 
