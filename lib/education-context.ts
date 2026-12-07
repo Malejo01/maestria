@@ -115,15 +115,32 @@ export const REGLAS_FISICA = `REGLAS DE EXACTITUD EN FÍSICA:
 - La explicación no agrega datos extra que no hagan falta para justificar la clave.
 ${EXPLICACION_FINAL}`
 
+type MateriaConReglas = 'lengua' | 'historia' | 'biologia' | 'fisica'
+
+/**
+ * Cuál de las cuatro materias con reglas de exactitud es ésta, o null. El nombre se normaliza (minúsculas, sin tildes)
+ * y primero se descartan los que contienen una palabra clave pero son otra cosa: matemática, lenguas extranjeras
+ * (inglés, «Lengua Extranjera»), Educación Física. Ciencias Sociales y Ciencias Naturales no entran.
+ */
+export function materiaConReglas(materia: string): MateriaConReglas | null {
+  const m = materia.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  if (/matemat|ingles|english|extranjer|educacion fisica|ed\. fisica/.test(m)) return null
+  if (/lengua|literat|espanol/.test(m)) return 'lengua'
+  if (/histor/.test(m)) return 'historia'
+  if (/biolog/.test(m)) return 'biologia'
+  if (/fisica/.test(m)) return 'fisica'
+  return null
+}
+
+/** ¿La coherencia del verificador también revisa el contenido en esta materia? (AX3: sólo en las cuatro.) */
+export const materiaConRevisionDeContenido = (materia: string): boolean => materiaConReglas(materia) !== null
+
+const REGLAS_POR_MATERIA: Record<MateriaConReglas, string> = { lengua: REGLAS_LENGUA, historia: REGLAS_HISTORIA, biologia: REGLAS_BIOLOGIA, fisica: REGLAS_FISICA }
+
 /** El bloque de exactitud de la materia, o '' si no le toca ninguno (matemática, inglés y demás no cambian). */
 export function reglasDeLaMateria(materia: string): string {
-  const m = materia.toLowerCase()
-  if (m.includes('matemát') || m.includes('matemat')) return ''
-  if (m.includes('lengua') || m.includes('literat') || m.includes('español')) return REGLAS_LENGUA
-  if (m.includes('histor') || m.includes('social')) return REGLAS_HISTORIA
-  if (m.includes('biolog') || m.includes('natural')) return REGLAS_BIOLOGIA
-  if (m.includes('física') || m.includes('fisica')) return REGLAS_FISICA
-  return ''
+  const id = materiaConReglas(materia)
+  return id ? REGLAS_POR_MATERIA[id] : ''
 }
 
 /**

@@ -18,7 +18,7 @@
  *   npx tsx scripts/qa/medir-claves.ts --fase=set --real --env=staging --max-usd=3
  *   npx tsx scripts/qa/medir-claves.ts --fase=variantes --real --env=staging --max-usd=4 --pedidos=10
  *
- * Opciones: --variantes= · --pedidos=N · --salida= · --set=<json> · --esfuerzo-juez=bajo|medio · --timeout-ms=4000
+ * Opciones: --variantes= · --pedidos=N · --salida= · --set=<json> · --esfuerzo-juez=bajo|medio · --timeout-ms=<plazo de la llamada a ciegas; por defecto PLAZO_DE_VERIFICACION_MS>
  *
  * Tanda AX · `--set-de=otras`: los 10 pedidos de PEDIDOS_OTRAS (Lengua, Historia, Biología, Física e Inglés, uno de
  * secundario y uno del ingreso por materia), con la etiqueta ampliada del juez (contenido_falso, fuera_del_temario,
@@ -357,7 +357,7 @@ async function main() {
     }
   }
 
-  const ctx: Contexto = { real, maxUsd, esfuerzoJuez, timeoutMs: Number(arg('timeout-ms')) || 4000, otras, gastado: 0, cortar: new AbortController(), ia: real ? null : await iaSimulada() }
+  const ctx: Contexto = { real, maxUsd, esfuerzoJuez, timeoutMs: Number(arg('timeout-ms')) || (await import('../../lib/verificar-pregunta')).PLAZO_DE_VERIFICACION_MS, otras, gastado: 0, cortar: new AbortController(), ia: real ? null : await iaSimulada() }
   console.log(real ? `REAL · fase ${fase} · tope ${usd(maxUsd)}` : `EN SECO (IA simulada) · fase ${fase}`)
   if (fase === 'set') await faseSet(ctx, archivoSet)
   else await faseVariantes(ctx, claves, archivoSet, resolve(arg('salida') ?? (otras ? 'docs/calidad/otras-materias-2026-12-07.md' : 'docs/calidad/claves-2026-12-07.md')), Number(arg('pedidos')) || pedidosDe(ctx).length)
@@ -532,6 +532,7 @@ interface MedidaDePedido {
 async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string, salida: string, cuantos: number) {
   const { generateQuiz } = await import('../../lib/quiz-generation')
   const { estimateCostUsd } = await import('../../lib/ai-usage')
+  const { plazoDeCoherenciaMs } = await import('../../lib/verificar-pregunta')
   /** En otras materias, «defecto» es cualquiera de los seis; en AS0, los tres de siempre. */
   const defectoDe = ctx.otras ? hayError : conDefecto
   const base = existsSync(archivoSet) ? (JSON.parse(readFileSync(archivoSet, 'utf8')) as { pedidos: Pedido[]; preguntas: { id: string; pedido: string }[]; etiquetas: Record<string, EtiquetaAmpliada> }) : null
@@ -647,24 +648,21 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
   const malas = [...porVariante].flatMap(([clave, ms]) => ms.flatMap((m) => m.malas.map((x) => `- ${VARIANTES[clave].etiqueta} · ${m.pedido}${x.sinVerificar ? ' · sin verificar' : ''}: «${x.enunciado}» — ${x.nota || 'sin nota'}`)))
   const sinJuzgar = [...porVariante.values()].flat().reduce((s, m) => s + m.sinJuzgar, 0)
   const texto = [
-    ctx.otras ? '# Calidad en otras materias con el verificador prendido (AX2)' : '# Medición del verificador de claves (AS0)',
+    ctx.otras ? '# Calidad en otras materias con el verificador prendido (tanda AX)' : '# Medición del verificador de claves (AS0)',
     '',
-    `${ctx.real ? 'Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus), contra staging.' : '**EN SECO**: IA simulada, sólo prueba el script; no sirve para decidir.'} Gasto estimado: ${usd(ctx.gastado)} (tope ${usd(ctx.maxUsd)}). Juez con esfuerzo ${ctx.esfuerzoJuez}. Plazo del verificador: ${seg(ctx.timeoutMs)}.`,
+    `${ctx.real ? 'Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus), contra staging.' : '**EN SECO**: IA simulada, sólo prueba el script; no sirve para decidir.'} Gasto estimado: ${usd(ctx.gastado)} (tope ${usd(ctx.maxUsd)}). Juez con esfuerzo ${ctx.esfuerzoJuez}. Plazo del verificador: ${seg(ctx.timeoutMs)} la llamada a ciegas y ${seg(plazoDeCoherenciaMs(ctx.timeoutMs, false))} la coherencia (${seg(plazoDeCoherenciaMs(ctx.timeoutMs, true))} en Lengua, Historia, Biología y Física, donde también revisa el contenido).`,
     '',
     '«Claves mal» = el juez dice que la clave marcada no es correcta, entre las preguntas que le llegarían a la profe. «Con algún defecto» suma las que tienen otra opción también correcta o una explicación que contradice. «Rehechas» = preguntas cuya primera verificación dio mal y se pidió otra; «descartadas» = quedaron como `clave_dudosa`. El costo cuenta generación + verificador (no el juez) y no ve el pensamiento: es un piso.',
     '',
     tabla,
     '',
-    ...(ctx.otras ? ['## Por materia y por tipo de error', '', '«Con algún error» = cualquiera de los seis tipos en true (una pregunta puede sumar en varios). Meta de AX3: menos de 2 % en cada materia.', '', porMateria, ''] : []),
+    ...(ctx.otras ? ['## Por materia y por tipo de error', '', '«Con algún error» = cualquiera de los seis tipos en true (una pregunta puede sumar en varios). Meta de la tanda AX: menos de 2 % en cada materia.', '', porMateria, ''] : []),
     sinJuzgar > 0 ? `${sinJuzgar} preguntas no se pudieron juzgar (no cuentan en los porcentajes).\n` : '',
     ctx.otras ? '## Preguntas con error que llegaron igual' : '## Claves mal que llegaron igual',
     '',
     malas.length ? malas.join('\n') : 'Ninguna.',
     '',
-    '## Conclusión',
-    '',
-    '(La completa el lead.)',
-    '',
+    ...(ctx.otras ? [] : ['## Conclusión', '', '(Sin escribir: la completa quien lee la medición.)', '']),
   ].join('\n')
   const destino = ctx.real ? salida : salida.replace(/\.md$/, '.simulado.md')
   mkdirSync(dirname(destino), { recursive: true })

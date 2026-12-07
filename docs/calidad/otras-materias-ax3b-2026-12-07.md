@@ -1,6 +1,6 @@
-# Calidad en otras materias con el verificador prendido (AX2)
+# Calidad en otras materias con el verificador prendido (tanda AX, corrida AX3b: código de antes)
 
-Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus), contra staging. Gasto estimado: US$1,5484 (tope US$2,2000). Juez con esfuerzo medio. Plazo del verificador: 4,0 s.
+Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus), contra staging. Gasto estimado: US$1,5484 (tope US$2,2000). Juez con esfuerzo medio. Plazo del verificador: 4,0 s para las dos llamadas (el código de antes).
 
 «Claves mal» = el juez dice que la clave marcada no es correcta, entre las preguntas que le llegarían a la profe. «Con algún defecto» suma las que tienen otra opción también correcta o una explicación que contradice. «Rehechas» = preguntas cuya primera verificación dio mal y se pidió otra; «descartadas» = quedaron como `clave_dudosa`. El costo cuenta generación + verificador (no el juez) y no ve el pensamiento: es un piso.
 
@@ -11,7 +11,7 @@ Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus
 
 ## Por materia y por tipo de error
 
-«Con algún error» = cualquiera de los seis tipos en true (una pregunta puede sumar en varios). Meta de AX3: menos de 2 % en cada materia.
+«Con algún error» = cualquiera de los seis tipos en true (una pregunta puede sumar en varios). Meta de la tanda AX: menos de 2 % en cada materia.
 
 ### Sonnet
 
@@ -38,4 +38,4 @@ Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus
 
 ## Conclusión
 
-(La completa el lead.)
+SIN los cambios de AX3: el script corrió desde la carpeta principal y los imports `@/` se resolvieron contra su código (error de medición). Vale como otra muestra del código de antes. Resultado: 8 de 100 con algún error (8,0 %), 0 claves mal, 0 sin verificar.

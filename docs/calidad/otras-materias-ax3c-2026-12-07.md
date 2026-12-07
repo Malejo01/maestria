@@ -1,6 +1,6 @@
-# Calidad en otras materias con el verificador prendido (AX2)
+# Calidad en otras materias con el verificador prendido (tanda AX, corrida AX3c: con los cambios de AX3)
 
-Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus), contra staging. Gasto estimado: US$1,5865 (tope US$1,7000). Juez con esfuerzo medio. Plazo del verificador: 4,0 s.
+Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus), contra staging. Gasto estimado: US$1,5865 (tope US$1,7000). Juez con esfuerzo medio. Plazo del verificador: 4,0 s la llamada a ciegas y 6,0 s la coherencia (commit 7ac886f: la coherencia que revisa contenido corría en todas las materias; después quedó sólo en Lengua, Historia, Biología y Física).
 
 «Claves mal» = el juez dice que la clave marcada no es correcta, entre las preguntas que le llegarían a la profe. «Con algún defecto» suma las que tienen otra opción también correcta o una explicación que contradice. «Rehechas» = preguntas cuya primera verificación dio mal y se pidió otra; «descartadas» = quedaron como `clave_dudosa`. El costo cuenta generación + verificador (no el juez) y no ve el pensamiento: es un piso.
 
@@ -11,7 +11,7 @@ Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus
 
 ## Por materia y por tipo de error
 
-«Con algún error» = cualquiera de los seis tipos en true (una pregunta puede sumar en varios). Meta de AX3: menos de 2 % en cada materia.
+«Con algún error» = cualquiera de los seis tipos en true (una pregunta puede sumar en varios). Meta de la tanda AX: menos de 2 % en cada materia.
 
 ### Sonnet
 
@@ -34,4 +34,4 @@ Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus
 
 ## Conclusión
 
-(La completa el lead.)
+Medición con el código del worktree (`--tsconfig`), commit 7ac886f. Resultado: 4 de 97 con algún error (4,1 %), 0 claves mal, contenido falso 1 (1,0 %), 1 sin verificar, 26 rehechas y 14 descartadas (nadie revisó a mano si las descartadas eran errores reales). Costo por cuestionario de 10: US$0,0876. Una sola muestra con n = 97 (±3 puntos): falta confirmarla con un set más grande.

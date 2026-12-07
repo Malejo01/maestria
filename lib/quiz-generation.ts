@@ -1763,6 +1763,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         modelo: modeloVerificador,
         esfuerzo: verif?.esfuerzo,
         timeoutMs: verif?.timeoutMs,
+        materia: subject,
         llamar: verif?.llamar,
         alUso: verif?.alUso,
         signal: opciones?.signal,

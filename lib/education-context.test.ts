@@ -12,6 +12,7 @@ import {
   REGLAS_FISICA,
   REGLAS_HISTORIA,
   REGLAS_LENGUA,
+  materiaConRevisionDeContenido,
   reglasDeLaMateria,
   resolverNivelYGrado,
   type ContextoProfesionalCarrera,
@@ -435,5 +436,20 @@ describe('AX3 · segunda ronda de reglas', () => {
     expect(p('Biología')).toMatch(/afirmaciones laterales/)
     expect(p('Física')).toMatch(/consistentes entre sí/)
     expect(p('Física')).toMatch(/inequívoca/)
+  })
+})
+
+describe('AX3 · qué materias llevan reglas y revisión de contenido', () => {
+  it('Lengua, Historia, Biología y Física, con nombres normales y con tildes o mayúsculas', () => {
+    for (const m of ['Lengua', 'LENGUA Y LITERATURA', 'Historia', 'Biología', 'BIOLOGIA', 'Física', 'fisica']) {
+      expect(reglasDeLaMateria(m), m).not.toBe('')
+      expect(materiaConRevisionDeContenido(m), m).toBe(true)
+    }
+  })
+  it('Educación Física, Lengua Extranjera, Inglés, Ciencias Sociales, Matemática y similares no', () => {
+    for (const m of ['Educación Física', 'EDUCACION FISICA', 'Lengua Extranjera: Inglés', 'Inglés', 'English', 'Ciencias Sociales', 'Ciencias Naturales', 'Matemática', 'Matemática y su Didáctica', 'Geografía', 'Química']) {
+      expect(reglasDeLaMateria(m), m).toBe('')
+      expect(materiaConRevisionDeContenido(m), m).toBe(false)
+    }
   })
 })
