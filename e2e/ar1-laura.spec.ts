@@ -1,6 +1,6 @@
 import { expect, test, type Browser } from '@playwright/test'
 import { MODO_PRACTICO, sqlDeStaging } from './ayudas'
-import { borrarTodo, crearDocente, entrarDocente, guardarVideo, idDelInvitado, PREFIJO, simularGeneracionConStream } from './ar1-ayudas'
+import { borrarTodo, crearDocente, entrarDocente, guardarVideo, idDelInvitado, PREFIJO, sinPrimeraVez, simularGeneracionConStream } from './ar1-ayudas'
 
 /**
  * AR1 · Laura, profe de secundaria con 3 cursos y 90 alumnos, en la compu (1280 × 800),
@@ -53,6 +53,7 @@ async function entrarAlCurso(codigo: string, nombre: string) {
 /** Un alumno invitado entra al curso por el link, toca su nombre y hace la tarea completa. */
 async function alumnoHaceLaTarea(browser: Browser, codigo: string, nombre: string, invitados: string[]) {
   const contexto = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  await sinPrimeraVez(contexto)
   try {
     const pagina = await contexto.newPage()
     await pagina.goto(`/aula/${codigo}`)
