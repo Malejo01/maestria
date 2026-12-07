@@ -70,12 +70,13 @@ export function AvisoItem({
       transition={sinMovimiento ? { duration: 0 } : { duration: 0.18, delay: Math.min(indice, 8) * 0.03 }}
       data-aviso={aviso.tipo}
     >
+      <div className="hover:bg-superficie-suave focus-within:bg-superficie-suave">
       <Link
         href={aviso.href}
         onClick={onNavegar}
         // Sin fondo para el no leído: lo marca el punto. Un fondo azul tenue se
         // comía el círculo de los avisos de información, que es del mismo tinte.
-        className="flex items-start gap-3 px-4 py-3 hover:bg-superficie-suave focus-visible:bg-superficie-suave"
+        className={cn('flex items-start gap-3 px-4 pt-3 hover:bg-superficie-suave focus-visible:bg-superficie-suave', aviso.accion ? 'pb-1' : 'pb-3')}
       >
         <span className={cn('mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full', TINTE[aviso.rol])} aria-hidden="true">
           <Icono className="size-[18px]" strokeWidth={TRAZO_ICONO} />
@@ -103,6 +104,21 @@ export function AvisoItem({
           </span>
         )}
       </Link>
+      {aviso.accion && (
+        // AY2/AY3: la acción es un link aparte, debajo de la fila (no se anida un link en otro).
+        <div className="pb-3 pl-16 pr-4">
+          <a
+            href={aviso.accion.href}
+            {...(aviso.accion.externa ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            onClick={onNavegar}
+            className="nota inline-flex min-h-11 items-center rounded-md border border-borde px-3 font-semibold text-accion hover:bg-superficie-suave focus-visible:bg-superficie-suave"
+            data-accion-aviso
+          >
+            {aviso.accion.etiqueta}
+          </a>
+        </div>
+      )}
+      </div>
     </motion.li>
   )
 }

@@ -63,6 +63,10 @@ function plantillaDe(tipo: TipoDeMail, urlDeBaja: string, nombre: string | null)
       return armarMail({ tipo, nombre, urlDelBoton: url, alumno: 'Alumno Prueba', tema: 'funciones', aciertos: 7, total: 10 }, { urlDeBaja })
     case 'semanal':
       return armarMail({ tipo, nombre, urlDelBoton: url, hayActividad: false }, { urlDeBaja })
+    case 'invitado_sin_entrar':
+      return armarMail({ tipo, nombre, urlDelBoton: url, nombres: ['Lucía (3.º B)'] }, { urlDeBaja })
+    case 'examen_cerca':
+      return armarMail({ tipo, nombre, urlDelBoton: url, lineas: ['Juan rinde el viernes'] }, { urlDeBaja })
   }
 }
 
@@ -315,7 +319,7 @@ describe('QA · baja total y preferencias valen para TODOS los tipos', () => {
 
   it.each([
     ['bienvenida', ['bienvenida_1', 'bienvenida_2', 'bienvenida_3']],
-    ['semanal', ['semanal']],
+    ['semanal', ['semanal', 'invitado_sin_entrar', 'examen_cerca']],
     ['practico', ['practico']],
   ] as const)('apagar «%s» corta exactamente sus tipos y deja pasar los otros', async (pref, apagados) => {
     m.prefs = [{ bienvenida: true, semanal: true, practico: true, baja_total_el: null, [pref]: false }]

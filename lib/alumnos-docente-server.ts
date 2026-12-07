@@ -231,6 +231,12 @@ export async function invitadosSinEntrarPorGrupo(
   return porGrupo
 }
 
+/** AY2 · Las invitaciones completas (con código del grupo y cuándo se crearon) que todavía no se usaron, de todos los grupos abiertos. */
+export async function invitacionesSinUsarDelDocente(teacherId: string): Promise<InvitacionCruda[]> {
+  const [miembros, invitaciones, quitados] = await Promise.all([leerMiembros(teacherId), leerInvitaciones(teacherId), leerQuitadosCrudos(teacherId)])
+  return invitacionesSinUsar(sinEjemplo(miembros), invitaciones, quitados)
+}
+
 /** AT3 · Los invitados de un grupo que todavía no entraron; lee sólo ese grupo. */
 export async function invitadosSinEntrarDelGrupo(teacherId: string, grupoId: number): Promise<{ id: number; nombre: string }[]> {
   const [miembros, invitaciones, quitados] = await Promise.all([
