@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { CambiarCookies } from '@/components/publico/cambiar-cookies'
 import { PRIVACIDAD_META as META } from '@/lib/textos'
 import { LEGAL_CONTACT_EMAIL, LEGAL_LAST_UPDATED } from '@/lib/legal-config'
 
@@ -129,6 +130,7 @@ export default function PrivacidadPage() {
           {META.parrafos.map((parrafo) => (
             <p key={parrafo}>{parrafo}</p>
           ))}
+          <CambiarCookies />
         </section>
       )}
 
