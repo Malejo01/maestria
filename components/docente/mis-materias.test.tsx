@@ -22,7 +22,11 @@ vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
-afterEach(cleanup)
+afterEach(async () => {
+  cleanup()
+  // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
+  if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
+})
 
 const programa = (id: number, nombre: string, extra: Partial<TeacherProgram> = {}): TeacherProgram =>
   ({

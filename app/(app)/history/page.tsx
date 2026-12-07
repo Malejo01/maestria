@@ -241,16 +241,6 @@ function HistoryPageContent() {
   const intentoAbierto = useRef<string | null>(null)
   const [paraDesplazar, setParaDesplazar] = useState<string | null>(null)
   const reducirMovimiento = useReducedMotion()
-  useEffect(() => {
-    if (!intentoPedido || intentoAbierto.current === intentoPedido || loading) return
-    const lugar = attempts.findIndex((a) => String(a.id) === intentoPedido)
-    if (lugar === -1) return
-    intentoAbierto.current = intentoPedido
-    setCuantosIntentos((n) => Math.max(n, lugar + 1))
-    void handleExpandAttempt(String(attempts[lugar].id))
-    setParaDesplazar(String(attempts[lugar].id))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [intentoPedido, attempts, loading])
   // El nodo puede no estar todavía (la lista crece en el mismo render): se reintenta en los cuadros siguientes y,
   // si no aparece, no se pierde en silencio: el efecto vuelve a correr con cada cambio de la lista.
   useEffect(() => {
@@ -294,6 +284,18 @@ function HistoryPageContent() {
       setLoadingDetails(null)
     }
   }
+
+  // Va después de `handleExpandAttempt`: el efecto la llama y no puede nombrarla antes de declararla.
+  useEffect(() => {
+    if (!intentoPedido || intentoAbierto.current === intentoPedido || loading) return
+    const lugar = attempts.findIndex((a) => String(a.id) === intentoPedido)
+    if (lugar === -1) return
+    intentoAbierto.current = intentoPedido
+    setCuantosIntentos((n) => Math.max(n, lugar + 1))
+    void handleExpandAttempt(String(attempts[lugar].id))
+    setParaDesplazar(String(attempts[lugar].id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intentoPedido, attempts, loading])
 
   const handleExplainError = async (answer: AttemptAnswer) => {
     if (answer.question_type === 'short_answer') return

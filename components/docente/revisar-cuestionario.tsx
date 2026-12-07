@@ -155,7 +155,10 @@ export function RevisarCuestionario({
   // AS5: al guardar, el foco va al botón principal de lo que sigue (y el pie fijo ya está a la vista).
   const refDeLasAcciones = useRef<HTMLDivElement>(null)
   const sinMovimientoRef = useRef(reducirMovimiento)
-  sinMovimientoRef.current = reducirMovimiento
+  // Se actualiza en un efecto (no al renderizar) y antes del de abajo, que la lee.
+  useLayoutEffect(() => {
+    sinMovimientoRef.current = reducirMovimiento
+  }, [reducirMovimiento])
   useLayoutEffect(() => {
     if (!guardado) return
     // AS8: el foco queda en «Mandar la tarea» sin mover la pantalla, y el scroll lleva al título para que se note que se guardó.
