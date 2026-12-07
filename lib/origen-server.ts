@@ -13,6 +13,8 @@ export async function registrarOrigen(userId: string): Promise<void> {
   try {
     const origen = leerCookieDeOrigen((await cookies()).get(COOKIE_DE_ORIGEN)?.value)
     if (!origen) return
+    // AW1: con sólo UTM (sin canal, ref ni anuncio) no hay nada que guardar en `users`.
+    if (!origen.origen && !origen.ref && !origen.campana) return
     // AA2: la campaña de un anuncio (`AD-…`) va en `origen_ref`, sin migración;
     // al leerla, `separarRef` la distingue de un referido.
     await sql`

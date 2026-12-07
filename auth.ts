@@ -1,4 +1,5 @@
 import { registrarOrigen } from '@/lib/origen-server'
+import { marcarRegistro } from '@/lib/hitos-server'
 import { registrarReferido } from '@/lib/referidos-server'
 import NextAuth, { type DefaultSession } from 'next-auth'
 import Google from 'next-auth/providers/google'
@@ -144,6 +145,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         // V1: si se acaba de registrar, el canal del link de su primera visita.
         if (fila?.nuevo) {
           await registrarOrigen(userId)
+          // AW1: el hito «registro», con el canal y las UTM de la cookie (nunca lanza).
+          await marcarRegistro(userId)
           // V3: si vino con el link de referido de otro docente, queda anotado.
           await registrarReferido(userId)
         }

@@ -10,7 +10,24 @@ describe('origenDeLaUrl', () => {
   })
   it('un canal desconocido cuenta como "otro"; sin nada, null', () => {
     expect(origenDeLaUrl(q('origen=newsletter'))).toEqual({ origen: 'otro', ref: null })
-    expect(origenDeLaUrl(q('utm_source=x'))).toBeNull()
+  })
+  it('AW1: una utm_source que no es de Meta se guarda como UTM, sin canal', () => {
+    expect(origenDeLaUrl(q('utm_source=x'))).toEqual({ origen: null, ref: null, utmSource: 'x' })
+  })
+  it('AW1: utm_source de Meta sin origen= cuenta como canal meta', () => {
+    for (const fuente of ['meta', 'facebook', 'instagram', 'fb', 'ig']) {
+      expect(origenDeLaUrl(q(`utm_source=${fuente}`))?.origen).toBe('meta')
+    }
+    expect(origenDeLaUrl(q('origen=wa&utm_source=meta'))?.origen).toBe('wa')
+  })
+  it('AW1: utm_campaign AD-… es el anuncio; uno cualquiera queda sólo como UTM', () => {
+    expect(origenDeLaUrl(q('utm_source=meta&utm_medium=cpc&utm_campaign=AD-prueba'))).toEqual({
+      origen: 'meta', ref: null, campana: 'AD-PRUEBA', utmSource: 'meta', utmMedium: 'cpc', utmCampaign: 'ad-prueba',
+    })
+    expect(origenDeLaUrl(q('utm_campaign=verano'))).toEqual({ origen: null, ref: null, utmCampaign: 'verano' })
+  })
+  it('AW1: una UTM rara no se guarda', () => {
+    expect(origenDeLaUrl(q('utm_source=<script>'))).toBeNull()
   })
   it('un ref raro no se guarda', () => {
     expect(origenDeLaUrl(q('ref=<script>'))).toBeNull()
@@ -97,5 +114,29 @@ describe('AA2 · el canal Meta y las campañas', () => {
     expect(resumenPorCanal([{ origen: 'meta', rol: 'DOCENTE', pasoDelEmbudo: 4 }])).toEqual([
       { canal: 'meta', docentes: 1, alumnos: 0, conTarea: 1, conAlumnos: 1 },
     ])
+  })
+})
+
+describe('AW1 · las UTM en la cookie', () => {
+  it('ida y vuelta con UTM', () => {
+    const o = origenDeLaUrl(q('utm_source=meta&utm_medium=cpc&utm_campaign=AD-prueba'))!
+    const v = cookieDeOrigen(o, hoy)
+    expect(v).toBe('meta|AD-PRUEBA|2026-11-23|meta|cpc|ad-prueba')
+    expect(leerCookieDeOrigen(v)).toEqual({ ...o, ref: null, el: '2026-11-23' })
+  })
+  it('una cookie vieja (tres campos) se sigue leyendo, sin UTM', () => {
+    expect(leerCookieDeOrigen('wa|MAURO|2026-11-23')).toEqual({ origen: 'wa', ref: 'MAURO', el: '2026-11-23' })
+    expect(leerCookieDeOrigen('meta|AD-X|2026-11-23')).toEqual({ origen: 'meta', ref: null, campana: 'AD-X', el: '2026-11-23' })
+  })
+  it('sin UTM la cookie nueva es idéntica a la vieja', () => {
+    expect(cookieDeOrigen({ origen: 'ig', ref: null }, hoy)).toBe('ig||2026-11-23')
+  })
+  it('una cookie con sólo UTM es válida; con UTM rotas, no', () => {
+    expect(leerCookieDeOrigen('||2026-11-23|google||')?.utmSource).toBe('google')
+    expect(leerCookieDeOrigen('||2026-11-23|<x>||')).toBeNull()
+  })
+  it('la primera visita manda también con UTM', () => {
+    expect(cookieAGuardar('meta|AD-X|2026-11-20', q('utm_source=ig'), hoy)).toBeNull()
+    expect(cookieAGuardar(null, q('utm_source=ig'), hoy)).toBe('meta||2026-11-23|ig||')
   })
 })
