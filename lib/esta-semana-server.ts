@@ -4,6 +4,7 @@ import { notaDeProporciones } from '@/lib/dos-poblaciones'
 import { destinatarioDeFila, esDeVarios, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
+import { sinFrasesRepetidas } from '@/lib/esta-semana'
 import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
 import { AGREGAR_ALUMNO } from '@/lib/textos'
 import { invitadosSinEntrarPorGrupo, leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
@@ -221,7 +222,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     )
     .filter((e): e is typeof e & { frase: string } => e.frase !== null)
     .sort((a, b) => a.dias - b.dias)
-  const examenes = todosLosExamenes.slice(0, MAXIMO_DE_EXAMENES)
+  const examenes = sinFrasesRepetidas(todosLosExamenes).slice(0, MAXIMO_DE_EXAMENES)
 
   const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad)
 

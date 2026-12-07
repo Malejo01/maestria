@@ -4,6 +4,7 @@
  * día como mucho, dentro de /api/cron/mails-docente, y están apagados por
  * defecto: hace falta MAESTRIA_MAILS_ACTIVOS=1 y la variable de cada tipo.
  */
+import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { avisoDeExamenQueCorresponde, cuandoRinde, examenMasCercano, momentoDelAvisoDeInvitacion, DIAS_DEL_PRIMER_AVISO, DIAS_DEL_SEGUNDO_AVISO, type AlumnoParaExamen, type InvitacionParaAvisar } from '@/lib/avisos-ay'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { diasHasta, hoyArgentino } from '@/lib/preparacion'
@@ -65,4 +66,4 @@ export function lineasDeExamen(items: ReturnType<typeof alumnosEnUnHitoDeExamen>
 
 /** «Lucía (Matemática 3.º B)». */
 export const nombresDeInvitados = (invitaciones: readonly InvitacionParaAvisar[]): string[] =>
-  invitaciones.map((i) => `${primerNombre(i.nombre)} (${i.grupoNombre})`)
+  etiquetarNombres(invitaciones.map((i) => ({ nombre: i.nombre, grupo: i.grupoNombre })), { juntar: true, siempreGrupo: true }).map((x) => x.etiqueta)

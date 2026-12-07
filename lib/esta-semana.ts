@@ -69,6 +69,20 @@ export interface ResumenDeLaSemana {
   nadie: boolean
 }
 
+/**
+ * AY5 · Ninguna frase de examen repetida en «Para hoy»: el mismo alumno con el mismo examen en dos grupos de la
+ * misma materia, o dos filas iguales, dicen lo mismo dos veces. Dos materias distintas siguen siendo dos frases
+ * (cada una nombra la suya). Conserva el orden.
+ */
+export function sinFrasesRepetidas<E extends { frase: string }>(examenes: readonly E[]): E[] {
+  const vistas = new Set<string>()
+  return examenes.filter((e) => {
+    if (vistas.has(e.frase)) return false
+    vistas.add(e.frase)
+    return true
+  })
+}
+
 const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre.trim()
 
 /** Lo que se lee del tema en una frase: lo de antes de los dos puntos, en minúscula y sin cortar a la mitad. */

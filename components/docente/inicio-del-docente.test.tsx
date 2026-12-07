@@ -118,7 +118,7 @@ describe('la tarjeta del lunes (AY1)', () => {
     render(<InicioDelDocente tareas={[]} lectura={datos({ total: 3, filas }, [{ alumnoClave: 'alumno-ana', dias: 3 }])} arranque={null} />)
     expect(screen.getByText(R.tarjeta.titulo)).toBeTruthy()
     expect(screen.getByText('Ana: le falta fracciones. Rinde en 3 días.')).toBeTruthy()
-    expect(screen.getByText('Todavía no entraron con su link: Camila.')).toBeTruthy()
+    expect(screen.getByText('Todavía no entraron: Camila.')).toBeTruthy()
     expect(screen.getAllByRole('link', { name: R.tarjeta.etiqueta })).toHaveLength(1)
   })
 
