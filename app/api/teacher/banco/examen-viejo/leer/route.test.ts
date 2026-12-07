@@ -19,7 +19,7 @@ const pedido = (archivo: File | null, materiaId: string | null = '7') => {
   if (materiaId) f.set('materiaId', materiaId)
   return new Request('http://localhost/x', { method: 'POST', body: f })
 }
-const examen = () => new File([new Uint8Array([1, 2, 3])], 'examen.png', { type: 'image/png' })
+const examen = () => new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])], 'examen.png', { type: 'image/png' })
 const SALIDA = {
   preguntas: [
     { tipo: 'multiple_choice', enunciado: '¿2+2?', opciones: ['3', '4'], indiceCorrecta: 1, verdadero: null, numero: null, tolerancia: null, respuestaModelo: null, rubrica: null, explicacion: null, tema: 'Sumas' },
@@ -45,6 +45,13 @@ describe('POST /api/teacher/banco/examen-viejo/leer (BB1)', () => {
     expect((await POST(pedido(null))).status).toBe(400)
     expect((await POST(pedido(examen(), null))).status).toBe(400)
     expect((await POST(pedido(new File(['x'], 'a.exe', { type: 'application/x-msdownload' })))).status).toBe(415)
+    expect(guardAiCall).not.toHaveBeenCalled()
+  })
+  it('corta antes del cupo lo que pesa de más o no es lo que dice ser', async () => {
+    const falso = new File([new Uint8Array([1, 2, 3, 4])], 'examen.pdf', { type: 'application/pdf' })
+    expect((await POST(pedido(falso))).status).toBe(422)
+    const grande = new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'examen.png', { type: 'image/png' })
+    expect((await POST(pedido(grande))).status).toBe(413)
     expect(guardAiCall).not.toHaveBeenCalled()
   })
   it('la materia tiene que ser del docente', async () => {

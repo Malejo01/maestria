@@ -63,6 +63,7 @@ export function TraerDeExamenViejo() {
     const elegidas = items.filter((x) => x.incluir)
     const preguntas: Record<string, unknown>[] = []
     for (const x of elegidas) {
+      if (x.borrador.tipo === 'short_answer' && !x.borrador.respuesta.trim()) return setError(`${T.pregunta(x.candidata.numero)}: ${T.respuestaVacia}`)
       const p = preguntaDeBorrador(x.borrador, x.candidata.pregunta)
       if (!p) return setError(`${T.pregunta(x.candidata.numero)}: ${T.numeroInvalido}`)
       preguntas.push(p)
@@ -82,6 +83,13 @@ export function TraerDeExamenViejo() {
     setResultados(res.data.resultados)
     setFase('listo')
   }
+
+  const anuncio = fase === 'leyendo' ? T.leyendo : fase === 'revisar' ? (items.length === 0 ? T.ninguna : T.resumen(items.length, salteadas.length)) : fase === 'guardando' ? T.guardando : ''
+  const vivo = (
+    <p className="sr-only" aria-live="polite">
+      {anuncio}
+    </p>
+  )
 
   if (fase === 'listo') {
     const guardadas = resultados.filter((r) => r.estado === 'guardada')
@@ -118,7 +126,8 @@ export function TraerDeExamenViejo() {
     const incluidas = items.filter((x) => x.incluir).length
     return (
       <div className="space-y-4" data-revision>
-        <p className="cuerpo text-texto" role="status">
+        {vivo}
+        <p className="cuerpo text-texto">
           {items.length === 0 ? T.ninguna : T.resumen(items.length, salteadas.length)}
         </p>
         {items.map((x, i) => (
@@ -152,6 +161,7 @@ export function TraerDeExamenViejo() {
 
   return (
     <div className="space-y-4">
+      {vivo}
       {materias.length === 0 && <p className="cuerpo-s text-texto-suave">{T.sinMaterias}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1">

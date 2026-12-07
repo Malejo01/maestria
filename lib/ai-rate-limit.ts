@@ -31,6 +31,7 @@ export const AI_BUCKETS = [
   'hint',
   'ayuda',
   'extraccion_examen',
+  'importar_banco',
 ] as const
 export type AiBucket = (typeof AI_BUCKETS)[number]
 
@@ -127,6 +128,12 @@ export const AI_LIMITS: Record<AiBucket, Record<Exclude<AiActor, 'admin'>, Bucke
     guest: { perDay: 0, perHour: 0 },
     alumno: { perDay: 0, perHour: 0 },
     docente: { perDay: 5, perHour: 3 },
+  },
+  /** BB1: aceptar las preguntas de un examen viejo (cada una pasa por el verificador). */
+  importar_banco: {
+    guest: { perDay: 0, perHour: 0 },
+    alumno: { perDay: 0, perHour: 0 },
+    docente: { perDay: 10, perHour: 5 },
   },
 }
 

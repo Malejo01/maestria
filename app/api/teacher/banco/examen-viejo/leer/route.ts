@@ -2,9 +2,8 @@ import { NextResponse } from 'next/server'
 import { guardAiCall } from '@/lib/ai-guard'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
-import { candidatasDe, temasDeLasUnidades } from '@/lib/extraer-preguntas'
+import { candidatasDe, firmaCoincide, PESO_MAXIMO_EXAMEN_BYTES, temasDeLasUnidades } from '@/lib/extraer-preguntas'
 import { leerExamen, llamadaDeExtraccion } from '@/lib/extraer-preguntas-server'
-import { PESO_MAXIMO_BYTES } from '@/lib/lectura-programa'
 import { MIME_DOC, MIME_DOCX, normalizarMimeDePrograma } from '@/lib/lectura-programa-server'
 import { modeloPara } from '@/lib/modelos-ia'
 import { captureRouteFailure } from '@/lib/observability'
@@ -29,9 +28,12 @@ export async function POST(req: Request) {
   const materiaId = Number(form?.get('materiaId'))
   if (!(archivo instanceof File) || archivo.size === 0) return NextResponse.json({ error: T.errores.archivo }, { status: 400 })
   if (!Number.isInteger(materiaId) || materiaId <= 0) return NextResponse.json({ error: T.errores.materia }, { status: 400 })
-  if (archivo.size > PESO_MAXIMO_BYTES) return NextResponse.json({ error: T.errores.archivo }, { status: 413 })
+  if (archivo.size > PESO_MAXIMO_EXAMEN_BYTES) return NextResponse.json({ error: T.errores.pesa }, { status: 413 })
   const mimeType = normalizarMimeDePrograma(archivo.name, archivo.type)
   if (!MIMES.includes(mimeType)) return NextResponse.json({ error: T.errores.archivo }, { status: 415 })
+  // Lo ilegible se corta antes del cupo y de la IA: los primeros bytes tienen que ser los del tipo que dice ser.
+  const bytes = Buffer.from(await archivo.arrayBuffer())
+  if (!firmaCoincide(bytes.subarray(0, 8), mimeType)) return NextResponse.json({ error: T.errores.ilegible }, { status: 422 })
 
   const [materia] = (await sql`
     SELECT id, units FROM teacher_programs WHERE id = ${materiaId} AND user_id = ${docente.id} LIMIT 1
@@ -44,7 +46,7 @@ export async function POST(req: Request) {
   try {
     const temas = temasDeLasUnidades(materia.units)
     const llamar = llamadaDeExtraccion(modeloPara('extraer_preguntas', { alRespaldo: guard.alRespaldo }).modelo)
-    const r = await leerExamen({ buffer: Buffer.from(await archivo.arrayBuffer()), mimeType, temas, llamar })
+    const r = await leerExamen({ buffer: bytes, mimeType, temas, llamar })
     if (!r.ok) {
       await guard.fail()
       const [mensaje, estado] = r.motivo === 'ilegible' ? [T.errores.ilegible, 422] : r.motivo === 'tiempo' ? [T.errores.tiempo, 504] : [T.errores.sinRespuesta, 502]
