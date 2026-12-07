@@ -1,13 +1,15 @@
 import { sql } from '@/lib/db'
 import { intentoDesdeFila } from '@/lib/alumnos-docente'
 import { progresoPorTema, type TemaDelProgreso } from '@/lib/progreso-del-alumno'
+import type { IntentoParaTemas } from '@/lib/alumnos-docente'
 
 /**
  * AZ2 · Los temas de UN alumno, con la misma regla que ve su docente. Sólo
  * lee sus intentos (`userId` sale de la sesión, nunca de un parámetro); los
  * diagnósticos no cuentan, como en «Lo que hice».
  */
-export async function leerProgresoDelAlumno(userId: string): Promise<TemaDelProgreso[]> {
+/** Los intentos del alumno (acotados) con lo necesario para repartirlos entre sus temas. */
+export async function leerIntentosDelAlumno(userId: string): Promise<(IntentoParaTemas & { materia: string })[]> {
   const filas = (await sql`
     SELECT att.id, att.user_id, att.assignment_id, att.subject, att.topics,
            att.correct_answers, att.total_questions, att.ungraded_answers,
@@ -24,5 +26,9 @@ export async function leerProgresoDelAlumno(userId: string): Promise<TemaDelProg
     ORDER BY att.completed_at DESC
     LIMIT 200
   `) as Record<string, unknown>[]
-  return progresoPorTema(filas.map((f) => ({ ...intentoDesdeFila(f), materia: String(f.subject ?? '') })))
+  return filas.map((f) => ({ ...intentoDesdeFila(f), materia: String(f.subject ?? '') }))
+}
+
+export async function leerProgresoDelAlumno(userId: string): Promise<TemaDelProgreso[]> {
+  return progresoPorTema(await leerIntentosDelAlumno(userId))
 }
