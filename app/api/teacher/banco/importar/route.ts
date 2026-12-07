@@ -4,9 +4,10 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
 import { huellaDePregunta } from '@/lib/banco-huella'
 import { validarPregunta } from '@/lib/banco-guardadas'
-import { guardarEnElBanco, tieneLa061 } from '@/lib/banco-guardadas-server'
+import { guardarEnElBanco, materiaDe, tieneLa061 } from '@/lib/banco-guardadas-server'
 import { clasificar, MAXIMO_POR_PEDIDO } from '@/lib/importar-al-banco'
 import { captureRouteFailure } from '@/lib/observability'
+import { IMPORTAR_MOODLE as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,13 +24,18 @@ const cuerpo = z.object({
   confirmar: z.boolean().default(false),
 })
 
+/** Lo más que pesa un pedido (100 preguntas de Moodle caben de sobra). */
+const MAXIMO_BYTES_DEL_PEDIDO = 3 * 1024 * 1024
+
 export async function POST(req: Request) {
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  const largo = Number(req.headers.get('content-length'))
+  if (Number.isFinite(largo) && largo > MAXIMO_BYTES_DEL_PEDIDO) return NextResponse.json({ error: 'El pedido es demasiado grande.' }, { status: 413 })
   const datos = cuerpo.safeParse(await req.json().catch(() => null))
   if (!datos.success) return NextResponse.json({ error: 'El pedido no es válido.' }, { status: 400 })
   try {
-    if (!(await tieneLa061())) return NextResponse.json({ error: 'El banco todavía no está disponible.' }, { status: 503 })
+    if (!(await tieneLa061())) return NextResponse.json({ error: T.banco.noDisponible }, { status: 503 })
     const { preguntas, materiaId, confirmar } = datos.data
     const huellas = preguntas.flatMap((p) => {
       const v = validarPregunta(p.pregunta)
@@ -46,10 +52,12 @@ export async function POST(req: Request) {
     )
     if (!confirmar) return NextResponse.json({ items, guardadas: 0 })
 
+    // La materia se resuelve (y se valida contra el docente) una sola vez; una ajena queda sin materia.
+    const resuelta = nuevas.length > 0 ? await materiaDe(teacher.id, { materiaId }) : undefined
     let guardadas = 0
     let tope = false
     for (const n of nuevas) {
-      const r = await guardarEnElBanco(teacher.id, n.pregunta, { materiaId })
+      const r = await guardarEnElBanco(teacher.id, n.pregunta, { materiaId, resuelta })
       if (!r.ok) {
         tope = true
         break

@@ -12,7 +12,7 @@ Por eso un «exportador a un formato que Forms importe a mano» queda **[BLOQUEA
 ## 2. Camino A: Forms API con OAuth (requiere decisión de Mauro)
 Qué haría falta:
 - **Proyecto de Google Cloud** (el de Mauro, el mismo del ingreso con Google) con la **Google Forms API** habilitada.
-- **Scope**: `https://www.googleapis.com/auth/forms.body` para crear y editar formularios (verificar la clasificación del scope: si es «sensible», la app debe pasar la **verificación de OAuth** de Google para salir de «en pruebas»/más de 100 usuarios). Para que el formulario aparezca en el Drive de la profe suele sumarse `drive.file` (no sensible).
+- **Scope**: `https://www.googleapis.com/auth/forms.body` para crear y editar formularios (verificar la clasificación del scope: si es «sensible», la app debe pasar la **verificación de OAuth** de Google para salir de «en pruebas»/más de 100 usuarios). Para que el formulario aparezca en el Drive de la profe suele sumarse `drive.file` (**verificar** su clasificación y si hace falta).
 - **Consentimiento incremental**: hoy el ingreso pide solo perfil y email. Pedir Forms **solo cuando la profe toca «Exportar a Google Forms»**, nunca en el ingreso, y guardar el token aparte. Ojo con `docs/staging.md`: `accounts.access_token`/`refresh_token` ya se anonimizan en staging; un token nuevo con permiso de Drive/Forms es todavía más sensible.
 - **Flujo**: `forms.create` (solo acepta el título) → `forms.batchUpdate` con `updateSettings` (`quizSettings.isQuiz = true`) y un `createItem` por pregunta → devolver `responderUri` y `formId` a la profe.
 - **Cuotas y errores**: límites por minuto del proyecto; reintentar con espera; mostrar a la profe qué preguntas no se pudieron mapear.
@@ -22,7 +22,7 @@ Qué haría falta:
 | MaestrIA | Google Forms | Nota |
 |---|---|---|
 | Opción múltiple | `choiceQuestion` `RADIO` + `grading.correctAnswers` | directo |
-| Varias correctas | `choiceQuestion` `CHECKBOX` + varias correctas | directo; Forms puntúa todo o nada, como MaestrIA |
+| Varias correctas | `choiceQuestion` `CHECKBOX` + varias correctas | directo; Forms puntuaría todo o nada, como MaestrIA (**verificar** el modo de puntaje de CHECKBOX en la API) |
 | Verdadero o falso | `choiceQuestion` `RADIO` con «Verdadero»/«Falso» | directo |
 | Respuesta corta | `textQuestion` corta + `correctAnswers` (texto) | Forms compara texto; no hay tolerancia como en MaestrIA |
 | Numérica | `textQuestion` corta | **aproximado**: Forms no corrige con tolerancia numérica (verificar `correctAnswers`) |
@@ -36,7 +36,7 @@ Qué haría falta:
 
 Lo que Forms **sí** da y MaestrIA puede aprovechar: puntaje por pregunta, retroalimentación por acierto o error (`whenRight`/`whenWrong`) para la explicación, y mostrar la nota al terminar.
 
-Esfuerzo estimado: mapear 6 tipos directos o casi directos ≈ 2 días con tests puros; OAuth incremental + verificación de Google es **lo que más demora** (semanas si Google pide revisión), y no depende de nosotros.
+Esfuerzo estimado: mapear 6 tipos directos o casi directos ≈ 2 días con tests puros (**estimación**, sin medir); OAuth incremental + verificación de Google es **lo que más demora** (**estimación**: semanas si Google pide revisión), y no depende de nosotros.
 
 ## 3. Camino B: Apps Script que lee un archivo que exportamos (sin OAuth)
 La profe abre `script.google.com` con su cuenta, pega el script, sube a su Drive el archivo `.json` que exporta MaestrIA y ejecuta. El script corre **con los permisos de ella**, así que MaestrIA no pide ningún permiso a Google. Es la única vía realista **sin OAuth**.

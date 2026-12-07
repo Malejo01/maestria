@@ -10,9 +10,10 @@
  * como función para que esto siga siendo puro y testeable.
  */
 import type { ResultadoDeImportar } from '@/lib/importar-moodle'
+import { IMPORTAR_MOODLE } from '@/lib/textos'
 
 /** Lo más que se manda en un pedido: un banco de Moodle grande se importa en tandas. */
-export const MAXIMO_POR_PEDIDO = 300
+export const MAXIMO_POR_PEDIDO = 100
 
 export interface PreguntaParaElBanco {
   numero: number
@@ -31,11 +32,7 @@ export interface ItemDeVistaPrevia {
   motivo?: string
 }
 
-export const MOTIVOS_DEL_BANCO = {
-  invalida: 'La pregunta quedó mal armada para MaestrIA (falta algo del enunciado o de las respuestas).',
-  repetidaEnElArchivo: 'Está dos veces en el archivo.',
-  yaEstaba: 'Ya está en tu banco.',
-} as const
+export const MOTIVOS_DEL_BANCO = IMPORTAR_MOODLE.banco.motivos
 
 /** Las preguntas leídas del archivo, con su lugar en él y su tipo en palabras de la profe. */
 export function paraElBanco(r: ResultadoDeImportar, etiquetaDeTipo: Record<string, string>): PreguntaParaElBanco[] {

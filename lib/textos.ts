@@ -3423,6 +3423,24 @@ export const DUPLICAR_TAREA = {
 
 /** Ronda W · W3: importar preguntas desde Moodle. */
 export const IMPORTAR_MOODLE = {
+  /** BB2 · Los tipos de Moodle XML, en palabras de la profe (para decir cuál no se pudo importar). */
+  tipoDeMoodle: {
+    multichoice: 'Opción múltiple',
+    truefalse: 'Verdadero o falso',
+    shortanswer: 'Respuesta corta',
+    numerical: 'Numérica',
+    matching: 'Emparejamiento',
+    ordering: 'Ordenamiento',
+    gapselect: 'Seleccionar la palabra',
+    ddwtos: 'Arrastrar al texto',
+    calculated: 'Calculada',
+    calculatedsimple: 'Calculada',
+    essay: 'Ensayo',
+    multianswer: 'Cloze',
+    description: 'Descripción',
+  } as Record<string, string>,
+  /** El archivo es más grande que lo que se lee en el navegador (5 MB). */
+  archivoGrande: 'El archivo pesa más de 5 MB. Exportá menos preguntas por vez o dividilo en partes.',
   abrir: 'Importar de Moodle',
   titulo: 'Importar preguntas de Moodle',
   detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Elegí si va directo a tu banco de preguntas o a un cuestionario nuevo.',
@@ -3464,6 +3482,11 @@ export const IMPORTAR_MOODLE = {
     invalidas: 'No se pueden guardar',
     guardar: (n: number) => (n === 1 ? 'Guardar 1 pregunta en mi banco' : `Guardar ${n} preguntas en mi banco`),
     nadaNuevo: 'No hay preguntas nuevas para guardar.',
+    motivos: {
+      invalida: 'La pregunta quedó mal armada para MaestrIA (falta algo del enunciado o de las respuestas).',
+      repetidaEnElArchivo: 'Está dos veces en el archivo.',
+      yaEstaba: 'Ya está en tu banco.',
+    },
     listo: (guardadas: number, yaEstaban: number) =>
       `Listo: ${guardadas === 1 ? 'se guardó 1 pregunta' : `se guardaron ${guardadas} preguntas`} en tu banco${yaEstaban ? ` (${yaEstaban === 1 ? '1 ya estaba' : `${yaEstaban} ya estaban`})` : ''}.`,
     tope: 'Llegaste al máximo de preguntas guardadas. Borrá alguna para sumar más.',

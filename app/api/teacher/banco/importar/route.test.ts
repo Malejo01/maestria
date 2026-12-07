@@ -1,18 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /** BB2. Sólo el docente dueño; la vista previa no escribe; confirmar guarda las nuevas y salta las repetidas; sin la 061, 503. */
-const { getTeacherViewer, consultas, estado } = vi.hoisted(() => ({
+const { getTeacherViewer, consultas, valores, estado } = vi.hoisted(() => ({
   getTeacherViewer: vi.fn(),
   consultas: [] as string[],
+  valores: [] as unknown[][],
   estado: { conLa061: true, yaEstan: [] as string[] },
 }))
 
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/db', () => ({
-  sql: (strings: TemplateStringsArray) => {
+  sql: (strings: TemplateStringsArray, ...params: unknown[]) => {
     const texto = strings.join('?').replace(/\s+/g, ' ')
     consultas.push(texto)
+    valores.push(params)
+    if (texto.includes('FROM teacher_programs')) return Promise.resolve(params.includes(5) && params.includes('irina') ? [{ id: 5, subject_name: 'Matemática' }] : [])
     if (texto.includes("to_regclass('banco_guardadas')")) return Promise.resolve([{ tabla: estado.conLa061 ? 'banco_guardadas' : null }])
     if (texto.includes('huella = ANY')) return Promise.resolve(estado.yaEstan.map((huella) => ({ huella })))
     if (texto.includes('SELECT id FROM banco_guardadas')) return Promise.resolve([])
@@ -33,6 +36,7 @@ const post = (cuerpo: unknown) => POST(new Request('http://x', { method: 'POST',
 
 beforeEach(() => {
   consultas.length = 0
+  valores.length = 0
   olvidarLa061()
   estado.conLa061 = true
   estado.yaEstan = []
@@ -68,5 +72,34 @@ describe('POST /api/teacher/banco/importar', () => {
     const r = await (await post({ preguntas: [item(1, buena), item(2, otra)], confirmar: true })).json()
     expect(r.guardadas).toBe(1)
     expect(consultas.filter((c) => c.includes('INSERT INTO banco_guardadas'))).toHaveLength(1)
+  })
+
+  const materiaGuardada = () => valores[consultas.findIndex((c) => c.includes('INSERT INTO banco_guardadas'))][4]
+
+  it('una materiaId ajena no se asigna: la pregunta queda sin materia', async () => {
+    await post({ preguntas: [item(1, buena)], materiaId: 99, confirmar: true })
+    expect(materiaGuardada()).toBeNull()
+  })
+
+  it('una materia propia se asigna, y se resuelve una sola vez aunque haya varias preguntas', async () => {
+    await post({ preguntas: [item(1, buena), item(2, otra)], materiaId: 5, confirmar: true })
+    expect(materiaGuardada()).toBe(5)
+    expect(consultas.filter((c) => c.includes('FROM teacher_programs'))).toHaveLength(1)
+  })
+
+  it('rechaza por content-length un pedido de más de 3 MB, sin leerlo', async () => {
+    const r = await POST(new Request('http://x', { method: 'POST', headers: { 'content-length': String(4 * 1024 * 1024) }, body: '{}' }))
+    expect(r.status).toBe(413)
+  })
+
+  it('más de 100 preguntas en un pedido, 400', async () => {
+    const muchas = Array.from({ length: 101 }, (_, i) => item(i + 1, buena))
+    expect((await post({ preguntas: muchas, confirmar: false })).status).toBe(400)
+  })
+
+  it('sin la 061 el mensaje es el de textos.ts', async () => {
+    estado.conLa061 = false
+    const r = await post({ preguntas: [item(1, buena)], confirmar: false })
+    expect((await r.json()).error).toMatch(/todavía no está disponible/)
   })
 })

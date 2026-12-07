@@ -21,6 +21,7 @@ import { aleatorioConSemilla, instanciarCalculada } from '@/lib/calculada'
 import type { Question } from '@/lib/types'
 import { limpiarRubrica, MINIMO_CRITERIOS, type CriterioDeRubrica } from '@/lib/ensayo'
 import { limpiarGrafico, type Grafico } from '@/lib/grafico'
+import { IMPORTAR_MOODLE } from '@/lib/textos'
 
 /**
  * W5: los criterios de la rúbrica de un ensayo importado. Salen de una lista
@@ -77,22 +78,8 @@ export const MOTIVO_DE_SALTEO = {
   malArmada: (detalle: string) => `No se pudo leer: ${detalle}.`,
 } as const
 
-/** BB2 · Los tipos de Moodle XML, en palabras de la profe. */
-export const TIPO_DE_MOODLE: Record<string, string> = {
-  multichoice: 'Opción múltiple',
-  truefalse: 'Verdadero o falso',
-  shortanswer: 'Respuesta corta',
-  numerical: 'Numérica',
-  matching: 'Emparejamiento',
-  ordering: 'Ordenamiento',
-  gapselect: 'Seleccionar la palabra',
-  ddwtos: 'Arrastrar al texto',
-  calculated: 'Calculada',
-  calculatedsimple: 'Calculada',
-  essay: 'Ensayo',
-  multianswer: 'Cloze',
-  description: 'Descripción',
-}
+/** BB2 · Los tipos de Moodle XML, en palabras de la profe (los textos viven en lib/textos.ts). */
+export const TIPO_DE_MOODLE: Record<string, string> = IMPORTAR_MOODLE.tipoDeMoodle
 
 /** `\( x \)` → `$x$` y `\[ x \]` → `$$x$$`, la notación de la app. */
 export function aNotacionDeLaApp(texto: string): string {
@@ -157,7 +144,7 @@ function preguntaGift(bloque: string, numero: number, tema: string): { pregunta?
   const sinTitulo = (titulo ? marcado.slice(titulo[0].length) : marcado).replace(/^\s*\[(html|moodle|plain|markdown)\]/i, '')
   const inicio = sinTitulo.indexOf('{')
   const fin = sinTitulo.lastIndexOf('}')
-  if (inicio === -1 || fin < inicio) return { salteada: { donde, motivo: MOTIVO_DE_SALTEO.descripcion, tipo: 'Descripción' } }
+  if (inicio === -1 || fin < inicio) return { salteada: { donde, motivo: MOTIVO_DE_SALTEO.descripcion, tipo: TIPO_DE_MOODLE.description } }
 
   const antes = limpio(comoLlegaAMoodle(sinTitulo.slice(0, inicio)))
   const despues = limpio(comoLlegaAMoodle(sinTitulo.slice(fin + 1)))
@@ -168,7 +155,7 @@ function preguntaGift(bloque: string, numero: number, tema: string): { pregunta?
 
   if (r === '') {
     const rubrica = criteriosDeEnsayo(explanation)
-    if (rubrica.length === 0) return { salteada: { donde, motivo: MOTIVO_DE_SALTEO.ensayo, tipo: 'Ensayo' } }
+    if (rubrica.length === 0) return { salteada: { donde, motivo: MOTIVO_DE_SALTEO.ensayo, tipo: TIPO_DE_MOODLE.essay } }
     return { pregunta: { ...base, explanation: sinCriterios(explanation), type: 'essay', question: antes, rubrica } as Question }
   }
 

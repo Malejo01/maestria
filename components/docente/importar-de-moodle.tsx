@@ -12,6 +12,14 @@ import { IMPORTAR_MOODLE as T } from '@/lib/textos'
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 const MAXIMO_BYTES = 5 * 1024 * 1024
 
+function pedirAlBanco(items: PreguntaParaElBanco[], confirmar: boolean, materiaId: string) {
+  return pedirJson<{ items: ItemDeVistaPrevia[]; guardadas: number; tope?: boolean }>('/api/teacher/banco/importar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ preguntas: items.slice(0, MAXIMO_POR_PEDIDO), materiaId: materiaId ? Number(materiaId) : null, confirmar }),
+  })
+}
+
 /**
  * Ronda W · W3 — Importar desde Moodle: el archivo se lee en el navegador
  * (lib/importar-moodle.ts), se muestra qué entra y qué no (y por qué), y se
@@ -48,35 +56,26 @@ export function ImportarDeMoodle() {
     })
   }, [])
 
-  async function pedirAlBanco(items: PreguntaParaElBanco[], confirmar: boolean) {
-    return pedirJson<{ items: ItemDeVistaPrevia[]; guardadas: number; tope?: boolean }>('/api/teacher/banco/importar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ preguntas: items.slice(0, MAXIMO_POR_PEDIDO), materiaId: materiaId ? Number(materiaId) : null, confirmar }),
-    })
-  }
-
   // La vista previa del banco (qué es nueva, repetida o inválida) se vuelve a pedir si cambia el destino o el archivo.
   useEffect(() => {
     if (destino !== 'banco' || paraBanco.length === 0) return
     let vigente = true
-    void pedirAlBanco(paraBanco, false).then((res) => {
+    void pedirAlBanco(paraBanco, false, '').then((res) => {
       if (!vigente) return
-      if ('error' in res) setError(T.banco.noSePudo)
+      if ('error' in res) setError(res.error === T.banco.noDisponible ? T.banco.noDisponible : T.banco.noSePudo)
       else setVistaBanco(res.data.items)
     })
     return () => {
       vigente = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [destino, paraBanco])
 
   async function guardarEnBanco() {
     setEstado('guardando')
     setError(null)
-    const res = await pedirAlBanco(paraBanco, true)
+    const res = await pedirAlBanco(paraBanco, true, materiaId)
     if ('error' in res) {
-      setError(T.banco.noSePudo)
+      setError(res.error === T.banco.noDisponible ? T.banco.noDisponible : T.banco.noSePudo)
       setEstado('nada')
       return
     }
@@ -88,7 +87,7 @@ export function ImportarDeMoodle() {
     if (!archivo) return
     setError(null)
     if (archivo.size > MAXIMO_BYTES) {
-      setError(T.vacio)
+      setError(T.archivoGrande)
       return
     }
     setEstado('leyendo')
@@ -278,6 +277,7 @@ function VistaDelBanco({ items, total }: { items: ItemDeVistaPrevia[] | null; to
       <p className="cuerpo text-texto" role="status">
         {T.banco.resumen(cuenta('nueva').length, repetidas.length, invalidas.length)}
       </p>
+      {cuenta('nueva').length === 0 && <p className="cuerpo-s text-texto-suave">{T.banco.nadaNuevo}</p>}
       {total > MAXIMO_POR_PEDIDO && <p className="cuerpo-s text-texto-suave">{T.banco.muchas(MAXIMO_POR_PEDIDO)}</p>}
       {[
         { titulo: T.banco.repetidas, lista: repetidas, marca: 'data-repetida' },
