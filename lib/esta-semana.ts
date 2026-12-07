@@ -12,6 +12,7 @@
  */
 
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
+import { tipoDeLugar, type Modalidad } from '@/lib/modalidad'
 import { ESTA_SEMANA, REPORTE_DOS } from '@/lib/textos'
 
 export const DIAS_DE_LA_SEMANA = 7
@@ -125,6 +126,34 @@ export function repartirPorClase(filas: readonly FilaDeLaSemana[]): ClasesDeLaSe
   const cursos = filas.filter(esDeCurso)
   const particulares = filas.filter((f) => !esDeCurso(f))
   return { particulares, cursos, dosClases: cursos.length > 0 && particulares.length > 0 }
+}
+
+/**
+ * AT6b · ¿Esta pertenencia (alumno en un grupo) es de un alumno particular? Es la MISMA regla que usa el cupo
+ * (`tipoDeLugar`): con modalidad «particular», todos; con «curso» o sin dato, el que sumó el docente con su invitación.
+ * Hace falta porque `usarInvitacion` borra la invitación cuando el alumno entra por su link («Soy X»): sin la
+ * modalidad, ese alumno pasaba a verse de curso en «Esta semana» aunque el plan lo cuente como particular.
+ * Sólo lectura: no cambia ningún lugar.
+ */
+export function esPertenenciaParticular(p: { particular: boolean }, modalidad: Modalidad | null): boolean {
+  return tipoDeLugar(modalidad, p.particular ? 'invitacion' : 'codigo') === 'particular'
+}
+
+/** AT6b · `soloParticular` de una fila de alumno: quien no entró es particular; si no, todas sus pertenencias lo son. */
+export function esSoloParticular(fila: { pendiente?: unknown; pertenencias?: { particular: boolean }[] }, modalidad: Modalidad | null): boolean {
+  if (fila.pendiente) return true
+  const pertenencias = fila.pertenencias ?? []
+  return pertenencias.length > 0 && pertenencias.every((p) => esPertenenciaParticular(p, modalidad))
+}
+
+/**
+ * AT6b · La pestaña con la que abre «Esta semana»: la que tiene más alumnos; con la misma cantidad, la de la
+ * modalidad (curso → «Cursos», lo demás → «Particulares»).
+ */
+export function claseInicial(clases: Pick<ClasesDeLaSemana, 'particulares' | 'cursos'>, modalidad: 'particular' | 'curso' | null | undefined): 'particulares' | 'cursos' {
+  if (clases.cursos.length > clases.particulares.length) return 'cursos'
+  if (clases.particulares.length > clases.cursos.length) return 'particulares'
+  return modalidad === 'curso' ? 'cursos' : 'particulares'
 }
 
 /** AT2 · La última tarea del grupo entero que el docente tiene a la vista esta semana, para recordarla. */

@@ -40,7 +40,11 @@ export interface Inicio {
 /** Más que esto es una lista, no un vistazo. */
 export const MAXIMO_DE_EXAMENES_EN_EL_INICIO = 2
 
+/** AT6b · Desde acá deja de nombrar: «90 alumnos no practicaron por su cuenta esta semana». */
+export const MUCHOS_PARA_NOMBRAR = 8
+
 function fraseDeLosQueNoPracticaron(nombres: string[]): string {
+  if (nombres.length >= MUCHOS_PARA_NOMBRAR) return T.sinPracticar.muchos(nombres.length)
   const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n.trim()
   const [a, b, ...resto] = nombres.map(primerNombre)
   if (nombres.length === 1) return T.sinPracticar.uno(a)

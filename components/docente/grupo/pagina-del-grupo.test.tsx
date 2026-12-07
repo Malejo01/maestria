@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { PaginaDelGrupo, type GrupoDeLaPagina } from './pagina-del-grupo'
-import { MIS_GRUPOS } from '@/lib/textos'
+import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 
 /**
  * Tanda AF · AF1 (AC1). La cabecera de la página del grupo según la modalidad:
@@ -219,5 +219,8 @@ describe('PaginaDelGrupo — el contador de alumnos cuenta a los invitados (AT3)
     )
     dibujar()
     expect(await screen.findByText(/7 alumnos \(2 invitados, todavía no entraron\)/)).toBeTruthy()
+    // AT6b · El recuadro de números y la pestaña dicen lo mismo que la cabecera.
+    expect(screen.getByText('7', { selector: 'dd' })).toBeTruthy()
+    expect(screen.getByText(PAGINA_DEL_GRUPO.pestanas.alumnos(7))).toBeTruthy()
   })
 })

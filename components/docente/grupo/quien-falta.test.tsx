@@ -63,13 +63,13 @@ describe('QuienFalta (AF1)', () => {
     expect(f.mock.calls[0][0]).toBe('/api/teacher/classrooms/4/assignments/10')
   })
 
-  it('marca «sin cuenta» sólo al alumno no verificado', async () => {
+  it('AT6b · ya no repite «Entró con su nombre» en el alumno no verificado', async () => {
     simular(ok([alumno(1, 'Ana Con Cuenta'), alumno(2, 'Beto Invitado', { verificado: false })]))
     render(<QuienFalta grupoId={4} tareaId={10} cantidad={2} />)
     await userEvent.click(screen.getByRole('button', { name: T.quienFalta(2) }))
     const beto = (await screen.findByText(/Beto Invitado/)).closest('li')!
     const ana = screen.getByText(/Ana Con Cuenta/).closest('li')!
-    expect(beto.textContent).toContain(T.sinCuenta)
+    expect(beto.textContent).not.toContain(T.sinCuenta)
     expect(ana.textContent).not.toContain(T.sinCuenta)
   })
 
@@ -125,10 +125,11 @@ describe('QuienFalta (AO7)', () => {
     simular(ok([alumno(1, 'Ana Falta'), alumno(2, 'Beto Invitado', { verificado: false })]))
     render(<QuienFalta grupoId={4} tareaId={10} cantidad={2} recordatorio={recordatorio} />)
     await userEvent.click(screen.getByRole('button', { name: T.quienFalta(2) }))
-    expect(await screen.findByText(T.avisoWhatsApp)).toBeTruthy()
+    expect(await screen.findByText(T.avisoWhatsApp(2))).toBeTruthy()
     expect(screen.getByRole('button', { name: T.copiarAria('Ana Falta') })).toBeTruthy()
     expect(screen.getByRole('button', { name: T.copiarAria('Beto Invitado') })).toBeTruthy()
-    expect(screen.getByText(/Entró con su nombre/)).toBeTruthy()
+    // AT6b: «Entró con su nombre» ya no se repite en cada fila.
+    expect(screen.queryByText(/Entró con su nombre/)).toBeNull()
   })
   it('cerrada: sin «Recordarle» ni «Recordarle a todos», con «Se cerró el 29/11»', async () => {
     simular(ok([alumno(1, 'Ana Falta')]))
@@ -169,5 +170,28 @@ describe('QuienFalta (AT3) · invitados que no entraron', () => {
     await screen.findByText(/Camila Paz/)
     const links = screen.getAllByRole('link').map((a) => decodeURIComponent(a.getAttribute('href') ?? ''))
     expect(links.some((h) => h.includes('Ana') && h.includes('Camila'))).toBe(true)
+  })
+})
+
+describe('QuienFalta (AT6b)', () => {
+  const recordatorio = { tarea: 'Fracciones', hasta: null, link: 'https://x.example/aula/ABC' }
+
+  it('de entrada abierto (viene de «Ver quién»): lee solo y lista', async () => {
+    const f = simular(ok([alumno(1, 'Ana Falta')]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={1} abiertoDeEntrada />)
+    expect(screen.getByRole('button', { name: T.quienFalta(1) }).getAttribute('aria-expanded')).toBe('true')
+    expect(await screen.findByText('Ana Falta')).toBeTruthy()
+    expect(f).toHaveBeenCalledTimes(1)
+  })
+
+  it('un curso grande: una línea por alumno, en columnas, con la cuenta y sin «Entró con su nombre»', async () => {
+    const muchos = Array.from({ length: 28 }, (_, i) => alumno(i + 1, `Alumno ${i + 1}`, { verificado: i % 2 === 0 }))
+    simular(ok(muchos))
+    const { container } = render(<QuienFalta grupoId={4} tareaId={10} cantidad={28} recordatorio={recordatorio} />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(28) }))
+    expect(await screen.findByText(T.avisoWhatsApp(28))).toBeTruthy()
+    expect(container.querySelector('[data-quien-falta-lista]')?.className).toContain('sm:grid-cols-2')
+    expect(screen.queryByText(/Entró con su nombre/)).toBeNull()
+    expect(screen.getAllByRole('button', { name: /Copiar el mensaje para/ }).length).toBe(28)
   })
 })

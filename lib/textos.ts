@@ -282,6 +282,12 @@ export const PRIMEROS_PASOS = {
       titulo: 'Mandáselo a un grupo',
       detalle: 'Elegí el cuestionario que aprobaste y mandalo. Tus alumnos lo reciben y lo resuelven desde su celular.',
       globo: 'Tocá este botón para mandarle el cuestionario a tu grupo.',
+      /** AT6b · Con modalidad particular no hay grupo: es un alumno. */
+      particular: {
+        titulo: 'Mandáselo a tu alumno',
+        detalle: 'Elegí el cuestionario que aprobaste y mandáselo. Tu alumno lo recibe y lo resuelve desde su celular.',
+        globo: 'Tocá este botón para mandarle el cuestionario a tu alumno.',
+      },
       sinObjetivo: 'Primero tenés que armar y guardar un cuestionario (paso 3). Cuando lo tengas, acá aparece «Mandar a mi grupo».',
     },
     ficha: {
@@ -1863,7 +1869,7 @@ export const PAGINA_DEL_GRUPO = {
     nadieFalta: 'Todos la entregaron.',
     buscandoQuienFalta: 'Buscando quién falta…',
     /** AO7 · Una línea para toda la lista: el botón de cada alumno se explica solo. */
-    avisoWhatsApp: 'Se abre WhatsApp con el mensaje armado. Elegí a quién se lo mandás.',
+    avisoWhatsApp: (n: number) => `Quién falta (${n}). Tocá «Recordarle a todos» o a uno solo. Se abre WhatsApp con el mensaje armado.`,
     copiarAria: (nombre: string) => `Copiar el mensaje para ${nombre}`,
     noSePudoQuienFalta: 'No se pudo ver quién falta. Probá de nuevo.',
     sinCuenta: 'Entró con su nombre',
@@ -3076,6 +3082,8 @@ export const INICIO_DOCENTE = {
     uno: (a: string) => `${a} no practicó esta semana.`,
     dos: (a: string, b: string) => `${a} y ${b} no practicaron esta semana.`,
     varios: (a: string, b: string, mas: number) => `${a}, ${b} y ${mas} más no practicaron esta semana.`,
+    /** AT6b · Con muchos, la cuenta y no los nombres. */
+    muchos: (n: number) => `${n} alumnos no practicaron por su cuenta esta semana.`,
     boton: 'Ver quién',
     etiqueta: 'Ver quién no practicó esta semana',
   },
@@ -3122,7 +3130,7 @@ export const MATERIA_DE_EJEMPLO = {
     derecho: 'Derecho',
     didactica: 'Didáctica',
   },
-  creando: 'Armando el ejemplo…',
+  creando: 'Armando el ejemplo… son unos 20 segundos',
   noSePudo: 'No se pudo armar el ejemplo. Probá de nuevo.',
   activo: (materia: string) => `Tenés la materia de ejemplo ${materia}. Los alumnos son ficticios: no cuentan para tu plan ni te avisan nada.`,
   borrar: 'Borrar el ejemplo',
@@ -4312,7 +4320,7 @@ export const DEMO = {
     titulo: 'Mirá cómo funciona en 2 minutos',
     detalle: 'Con una materia y alumnos de ejemplo, botón por botón. No cuenta para tu plan y la borrás con un clic.',
     ver: 'Ver la demo',
-    armando: 'Armando el ejemplo…',
+    armando: 'Armando el ejemplo… son unos 20 segundos',
     ahoraNo: 'Ahora no',
     noSePudo: 'No pudimos armar la demo ahora. Probá de nuevo en un rato.',
   },

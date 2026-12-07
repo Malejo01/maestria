@@ -2,7 +2,10 @@ import { REPORTE_DOS } from '@/lib/textos'
 import { describe, expect, it } from 'vitest'
 import {
   armarCursoDeLaSemana,
+  claseInicial,
   esDeCurso,
+  esPertenenciaParticular,
+  esSoloParticular,
   partesDelAlumno,
   renglonDelAlumno,
   repartirPorClase,
@@ -235,5 +238,40 @@ describe('AT2 · particulares y cursos', () => {
     expect(texto).toContain('3.º B: 0 entregaron y 1 no, de Fracciones.')
     expect(texto).toContain('Ana practicó 3 ejercicios')
     expect(texto).not.toContain('Beto:')
+  })
+})
+
+describe('AT6b · la pestaña con la que abre «Esta semana»', () => {
+  const clases = (particulares: number, cursos: number) => ({ particulares: Array(particulares).fill(null), cursos: Array(cursos).fill(null) })
+  it('abre en la que tiene más alumnos', () => {
+    expect(claseInicial(clases(2, 28), 'particular')).toBe('cursos')
+    expect(claseInicial(clases(5, 1), 'curso')).toBe('particulares')
+  })
+  it('con la misma cantidad manda la modalidad', () => {
+    expect(claseInicial(clases(3, 3), 'curso')).toBe('cursos')
+    expect(claseInicial(clases(3, 3), 'particular')).toBe('particulares')
+    expect(claseInicial(clases(3, 3), null)).toBe('particulares')
+  })
+})
+
+describe('AT6b · un alumno particular que entró por su link sigue siendo particular', () => {
+  // `usarInvitacion` borra la invitación al entrar: el alumno ya no tiene `particular: true` en su pertenencia.
+  const entroPorSuLink = { pertenencias: [{ particular: false }] }
+  const sumadoConInvitacion = { pertenencias: [{ particular: true }] }
+
+  it('con modalidad «particular», todos lo son (igual que en el cupo)', () => {
+    expect(esSoloParticular(entroPorSuLink, 'particular')).toBe(true)
+    expect(esPertenenciaParticular({ particular: false }, 'particular')).toBe(true)
+  })
+  it('con «curso» o sin dato, la regla de siempre: el que sumó el docente es particular, el del código es de curso', () => {
+    for (const modalidad of ['curso', null] as const) {
+      expect(esSoloParticular(entroPorSuLink, modalidad)).toBe(false)
+      expect(esSoloParticular(sumadoConInvitacion, modalidad)).toBe(true)
+    }
+  })
+  it('quien todavía no entró es particular; sin pertenencias, no', () => {
+    expect(esSoloParticular({ pendiente: { invitacionId: 1 } }, 'curso')).toBe(true)
+    expect(esSoloParticular({ pertenencias: [] }, 'particular')).toBe(false)
+    expect(esSoloParticular({ pertenencias: [{ particular: true }, { particular: false }] }, 'curso')).toBe(false)
   })
 })

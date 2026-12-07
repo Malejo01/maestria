@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -33,6 +33,7 @@ export function QuienFalta({
   cantidad,
   recordatorio,
   cerradaEl,
+  abiertoDeEntrada = false,
 }: {
   grupoId: number
   tareaId: number
@@ -40,8 +41,10 @@ export function QuienFalta({
   recordatorio?: DatosDelRecordatorio
   /** AO7 · Tarea cerrada o vencida: no se ofrece recordar; se dice desde cuándo. Fecha ya formateada. */
   cerradaEl?: string
+  /** AT6b · Viene de «Ver quién» (`&faltan=<tarea>`): se abre sola y lee la lista. */
+  abiertoDeEntrada?: boolean
 }) {
-  const [abierto, setAbierto] = useState(false)
+  const [abierto, setAbierto] = useState(abiertoDeEntrada)
   const [faltan, setFaltan] = useState<AlumnoEnTarea[] | null>(null)
   // AT3 · Los invitados que todavía no entraron: faltan en toda tarea del grupo entero.
   const [invitados, setInvitados] = useState<{ id: number; nombre: string }[]>([])
@@ -57,6 +60,12 @@ export function QuienFalta({
     setInvitados(Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados : [])
     setFaltan((respuesta.data.alumnos ?? []).filter((a) => a.intentos === 0))
   }
+
+  useEffect(() => {
+    if (abiertoDeEntrada && cantidad > 0) void leer()
+    // Sólo al montar: leer() no depende de nada que cambie.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Los que faltan, para el mensaje al grupo: los que entraron sin entregar y los invitados que no entraron.
   const todos = [...(faltan ?? []), ...invitados]
@@ -97,7 +106,7 @@ export function QuienFalta({
           {faltan && cerradaEl && todos.length > 0 && <p className="nota text-texto-suave">{T.seCerroEl(cerradaEl)}</p>}
           {faltan && recordatorio && !cerradaEl && todos.length > 0 && (
             <>
-              <p className="nota text-texto-suave">{T.avisoWhatsApp}</p>
+              <p className="nota text-texto-suave">{T.avisoWhatsApp(todos.length)}</p>
               <BotonWhatsApp
                 etiqueta={W.recordarATodos}
                 mensaje={mensajeRecordatorioAlGrupo({ nombres: todos.map((a) => a.nombre), ...recordatorio })}
@@ -105,39 +114,43 @@ export function QuienFalta({
             </>
           )}
           {faltan && (
-            <ul className="nota flex flex-col gap-1 text-texto">
+            <ul
+              className={cn('nota grid gap-x-6 gap-y-1 text-texto', todos.length > 6 && 'sm:grid-cols-2 xl:grid-cols-3')}
+              data-quien-falta-lista
+            >
               {todos.length === 0 && <li className="text-texto-suave">{T.nadieFalta}</li>}
               {faltan.map((a) => (
-                <li key={a.memberId} className="flex flex-wrap items-center gap-x-2 break-words">
-                  <span>
-                    {a.nombre}
-                    {!a.verificado && <span className="text-texto-suave"> · {T.sinCuenta}</span>}
-                  </span>
+                <li key={a.memberId} className="flex min-h-11 items-center justify-between gap-2">
+                  <span className="min-w-0 flex-1 break-words">{a.nombre}</span>
                   {recordatorio && !cerradaEl && (
-                    <BotonWhatsApp
-                      compacto
-                      etiqueta={W.recordarle}
-                      para={a.nombre}
-                      copiarAria={T.copiarAria(a.nombre)}
-                      mensaje={mensajeRecordatorio({ nombre: a.nombre, ...recordatorio })}
-                    />
+                    <span className="shrink-0">
+                      <BotonWhatsApp
+                        compacto
+                        etiqueta={W.recordarle}
+                        para={a.nombre}
+                        copiarAria={T.copiarAria(a.nombre)}
+                        mensaje={mensajeRecordatorio({ nombre: a.nombre, ...recordatorio })}
+                      />
+                    </span>
                   )}
                 </li>
               ))}
               {invitados.map((i) => (
-                <li key={`invitacion-${i.id}`} className="flex flex-wrap items-center gap-x-2 break-words" data-invitado>
-                  <span>
+                <li key={`invitacion-${i.id}`} className="flex min-h-11 items-center justify-between gap-2" data-invitado>
+                  <span className="min-w-0 flex-1 break-words">
                     {i.nombre}
                     <span className="text-texto-suave"> · {CONTADORES.invitadoNoEntro}</span>
                   </span>
                   {recordatorio && !cerradaEl && (
-                    <BotonWhatsApp
-                      compacto
-                      etiqueta={W.recordarle}
-                      para={i.nombre}
-                      copiarAria={T.copiarAria(i.nombre)}
-                      mensaje={mensajeRecordatorio({ nombre: i.nombre, ...recordatorio })}
-                    />
+                    <span className="shrink-0">
+                      <BotonWhatsApp
+                        compacto
+                        etiqueta={W.recordarle}
+                        para={i.nombre}
+                        copiarAria={T.copiarAria(i.nombre)}
+                        mensaje={mensajeRecordatorio({ nombre: i.nombre, ...recordatorio })}
+                      />
+                    </span>
                   )}
                 </li>
               ))}

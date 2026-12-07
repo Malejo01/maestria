@@ -190,7 +190,8 @@ export function PaginaDelGrupo({
   }
 
   const cantidades: Record<PestanaDelGrupo, number> = {
-    alumnos: alumnos.length,
+    // AT6b · Mismo número que la cabecera, la barra y la tarjeta: los invitados que no entraron cuentan.
+    alumnos: alumnos.length + invitados,
     tareas: tareasDelGrupo.length,
     temas: informe?.topics.length ?? 0,
     diagnosticos: listaDeDiagnosticos.length,
@@ -330,7 +331,7 @@ export function PaginaDelGrupo({
         <Desplazable className="-mx-4 px-4 sm:mx-0 sm:px-0" etiqueta={T.resumen.regionAria}>
         <dl className="flex gap-3 sm:grid sm:grid-cols-5">
           {[
-            [String(informe.summary.studentCount), T.resumen.alumnos],
+            [String(informe.summary.studentCount + invitados), T.resumen.alumnos],
             [formatScore(informe.summary.groupAverage), T.resumen.promedio],
             [String(informe.summary.tareasEntregadas ?? 0), T.resumen.resueltos],
             [String(informe.summary.ejerciciosPractica ?? 0), T.resumen.practica],

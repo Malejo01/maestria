@@ -3,6 +3,7 @@ import { sql } from '@/lib/db'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { aprueba } from '@/lib/answer-grading'
+import { tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import {
   aciertaEjemplo,
   ALUMNOS_DE_EJEMPLO,
@@ -10,6 +11,7 @@ import {
   nivelParaElEjemplo,
   preguntasDeEjemplo,
   respuestaDeEjemplo,
+  reveladaDeEjemplo,
   unidadesDeEjemplo,
   type AreaDeEjemplo,
 } from '@/lib/materias-de-ejemplo'
@@ -190,6 +192,7 @@ export async function crearMateriaDeEjemplo(teacherId: string, area: AreaDeEjemp
     { titulo: `Diagnóstico integral · ${m.nombre}`, tipo: 'diagnostico' as const, haceDias: 7, semilla: 100 },
     { titulo: `Tarea 1 · ${m.nombre}`, tipo: 'tarea' as const, haceDias: 2, semilla: 0 },
   ]
+  const conReveladas = await tieneLa057()
   for (const c of cuestionarios) {
     const [quiz] = (await sql`
       INSERT INTO teacher_quizzes (user_id, teacher_program_id, title, subject_name, mode, status, selected_topics,
@@ -216,6 +219,22 @@ export async function crearMateriaDeEjemplo(teacherId: string, area: AreaDeEjemp
         aciertos: preguntas.map((_, q) => aciertaEjemplo(i, q, area, c.semilla)),
         haceDias: c.haceDias,
       })
+      // AT6b: lo que lee «Ver cómo van» (✓/✗ por pregunta) sale de respuestas_reveladas (057). Sólo en la tarea:
+      // en un diagnóstico no hay corrección. Sin la 057, la demo muestra la planilla y la ficha, como antes.
+      if (c.tipo === 'tarea' && conReveladas) {
+        const aciertos = preguntas.map((_, q) => aciertaEjemplo(i, q, area, c.semilla))
+        await sql.transaction(
+          preguntas.map((p, q) => {
+            const r = reveladaDeEjemplo({ type: p.type, correctAnswer: p.correctAnswer } as Parameters<typeof respuestaDeEjemplo>[0], aciertos[q])
+            return sql`
+              INSERT INTO respuestas_reveladas (user_id, assignment_id, question_id, intento_clave, seleccion, is_correct, creado_el)
+              VALUES (${a.id}, ${Number(asignacion.id)}, ${p.id}, 1, ${JSON.stringify(r.seleccion)}::jsonb, ${r.isCorrect},
+                      NOW() - make_interval(days => ${c.haceDias}))
+              ON CONFLICT DO NOTHING
+            `
+          }),
+        )
+      }
     }
   }
   return { materiaId, materia: m.nombre, grupoId }

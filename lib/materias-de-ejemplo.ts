@@ -263,6 +263,14 @@ export function respuestaDeEjemplo(p: PreguntaDeEjemplo, acierta: boolean): numb
   return acierta ? p.correctAnswer : 1
 }
 
+/**
+ * AT6b · Lo que se fija en `respuestas_reveladas` (057) por cada respuesta del ejemplo: la selección con la forma del alumno
+ * (`{ type, value }`) y si acertó. Es lo que lee «Ver cómo van» para dibujar ✓ y ✗ sin que nadie esté rindiendo.
+ */
+export function reveladaDeEjemplo(p: Pick<PreguntaDeEjemplo, 'type' | 'correctAnswer'>, acierta: boolean): { seleccion: { type: string; value: number | boolean }; isCorrect: boolean } {
+  return { seleccion: { type: p.type, value: respuestaDeEjemplo(p as PreguntaDeEjemplo, acierta) }, isCorrect: acierta }
+}
+
 /** El temario con ids, como lo guarda teacher_programs.units. */
 export function unidadesDeEjemplo(m: MateriaDeEjemplo) {
   return m.unidades.map((u, i) => ({
