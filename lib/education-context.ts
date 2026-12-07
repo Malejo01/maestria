@@ -81,7 +81,7 @@ ${reglas ? `${reglas}
 // Matemática, Inglés y el resto no reciben nada (su prompt no cambia).
 
 /** La explicación es la versión final: sin dudas en voz alta ni correcciones (medición AX3: salían como borrador). */
-const EXPLICACION_FINAL = `- La explicación es la versión FINAL: se escribe después de resolver, sin dudas, sin «pensemos» ni «mejor dicho» y sin corregirse a mitad de camino. Si te equivocaste, rehacé la pregunta; no dejes la autocorrección en el texto.`
+const EXPLICACION_FINAL = `- La explicación es la versión FINAL: la redactás después de resolver, sin dudas, sin «pensemos» ni «mejor dicho» y sin corregirse a mitad de camino. Si te equivocaste, rehacé la pregunta; no dejes la autocorrección en el texto.`
 
 export const REGLAS_LENGUA = `REGLAS DE EXACTITUD EN LENGUA:
 - Para clasificar una palabra por su acento (aguda, grave, esdrújula), primero separala en sílabas y ubicá la sílaba tónica; recién después clasificá. Escribí esa separación en la explicación (ej.: «can-CIÓN: la tónica es la última sílaba, es aguda»). Si no estás seguro de la sílaba tónica, elegí otra palabra.
