@@ -56,7 +56,7 @@ describe('resumirMails', () => {
   it('sin mails todo es cero', () => {
     const r = resumirMails([], new Map())
     expect(r.total).toBe(0)
-    expect(r.filas).toHaveLength(7)
+    expect(r.filas).toHaveLength(8)
   })
 })
 

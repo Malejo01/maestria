@@ -2537,6 +2537,7 @@ export const EMBUDO = {
       bienvenida_3: 'Bienvenida 3',
       practico: 'Tu alumno practicó',
       semanal: 'Semanal',
+      resumen_lunes: 'Resumen del lunes',
       invitado_sin_entrar: 'Alumno que no entró',
       examen_cerca: 'Examen cerca',
     },
@@ -4741,6 +4742,37 @@ export const EMBUDO_HITOS = {
       falloQuitar: 'No se pudo quitar el gasto. Probá de nuevo.',
     },
   },
+} as const
+
+/** AY1 · El resumen del lunes: la tarjeta de «Para hoy» y el mail. Voseo, sin signos de más. */
+export const RESUMEN_LUNES = {
+  /** La tarjeta de «Para hoy» (solo los lunes). */
+  tarjeta: { titulo: 'El resumen del lunes', boton: 'Ver la semana', etiqueta: 'Ver la semana en detalle' },
+  /** El mail de los lunes (el de «Resumen de los lunes», ampliado). */
+  mail: {
+    preheader: 'Quién practicó, quién no y qué le falta a cada uno.',
+    preheaderCursos: 'Cómo les fue a tus cursos con la última tarea.',
+    boton: 'Ver la semana',
+  },
+  asunto: (practicaron: number, total: number) =>
+    practicaron <= 0
+      ? 'Esta semana nadie practicó'
+      : practicaron === 1
+        ? `Esta semana practicó 1 de tus ${total} alumnos`
+        : `Esta semana practicaron ${practicaron} de tus ${total} alumnos`,
+  asuntoCursos: 'Cómo les fue a tus cursos esta semana',
+  encabezados: {
+    practicaron: 'Practicaron:',
+    sinPracticar: (nombres: string) => `Todavía no practicaron: ${nombres}.`,
+    noEntraron: (nombres: string) => `Todavía no entraron con su link: ${nombres}.`,
+    cursos: 'Tus cursos:',
+  },
+  alumno: (nombre: string, tema: string | null, rinde: string | null) =>
+    `${nombre}${tema ? `: le falta ${tema}.` : '.'}${rinde ? ` Rinde ${rinde}.` : ''}`,
+  rinde: (dias: number) => (dias <= 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`),
+  curso: (nombre: string, entregaron: number, noEntregaron: number) =>
+    `${nombre}: ${entregaron === 1 ? '1 entregó' : `${entregaron} entregaron`}, ${noEntregaron === 1 ? '1 no' : `${noEntregaron} no`}.`,
+  yMas: (n: number) => `y ${n} más.`,
 } as const
 
 /** AW3 · Aviso de cookies (solo aparece si el píxel de Meta está configurado). */
