@@ -269,8 +269,8 @@ export function ExplanationModal({
             <div className="grid gap-3 sm:grid-cols-2">
               {/* User Answer */}
               <div className="p-3.5 bg-destructive/10 rounded-2xl border border-destructive/25 space-y-1">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-destructive uppercase tracking-wider">
-                  <XCircle className="w-4 h-4 shrink-0" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-texto uppercase tracking-wider">
+                  <XCircle className="w-4 h-4 shrink-0 text-destructive" />
                   <span>Tu respuesta</span>
                 </div>
                 <div className="text-sm font-medium text-foreground pt-0.5">

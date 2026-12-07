@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent } from 'react'
 import { Check, X } from 'lucide-react'
 import { ATRIBUTO_DE_OPCION } from '@/components/quiz-atajos'
+import { formulaATexto, tieneFormula } from '@/lib/formula-a-texto'
 import { moverEnOpciones } from '@/lib/atajos-cuestionario'
 import { ATAJOS } from '@/lib/textos'
 import { LaTeXRenderer } from '@/components/latex-renderer'
@@ -129,6 +130,8 @@ export function MultipleChoiceInput({
             type="button"
             role="radio"
             aria-checked={isSelected}
+            // KaTeX deja partes ocultas al lector: con fórmula, el nombre sale del texto plano (axe button-name).
+            aria-label={tieneFormula(optionValue) ? `${letter}. ${formulaATexto(optionValue)}` : undefined}
             tabIndex={index === activa ? 0 : -1}
             {...{ [ATRIBUTO_DE_OPCION]: index }}
             onFocus={() => setEnfocada(index)}

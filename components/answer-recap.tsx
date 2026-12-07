@@ -30,7 +30,7 @@ export function AnswerRecap({ answer }: { answer: Answer }) {
   return (
     <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 w-full min-w-0 max-w-full">
       <div className="p-3.5 rounded-2xl bg-destructive/10 border border-destructive/25 space-y-1 min-w-0 max-w-full overflow-hidden break-words">
-        <span className="text-xs font-bold text-destructive uppercase tracking-wider block">Tu respuesta</span>
+        <span className="text-xs font-bold text-texto uppercase tracking-wider block">Tu respuesta</span>
         <div className="text-sm font-medium text-foreground break-words min-w-0 overflow-hidden">
           <LaTeXRenderer content={formatValue(answer, 'selected')} />
         </div>
