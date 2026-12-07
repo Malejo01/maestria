@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ShareQuizDialog } from './share-quiz-dialog'
 import type { TeacherQuiz } from '@/lib/types'
 
@@ -28,6 +28,63 @@ describe('ShareQuizDialog · AC2: la compuerta', () => {
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
     expect(screen.queryByText('Antes de mandarla, revisala')).toBeNull()
     expect(screen.getByRole('dialog', { name: 'Mandar la tarea' })).toBeTruthy()
+  })
+})
+
+/** AS7b · «Mandar la tarea»: no se manda mientras carga el grupo, y el éxito nombra a quién llegó. */
+describe('ShareQuizDialog · AS7b', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  const ALUMNOS = [
+    { clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false },
+    { clave: 'u:u2', userId: 'u2', invitacionId: null, nombre: 'Hugo Paz', pendiente: false },
+  ]
+  let soltar: () => void
+  beforeEach(() => {
+    const espera = new Promise<void>((r) => (soltar = r))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) {
+          await espera
+          return json({ disponible: true, permitido: true, alumnos: ALUMNOS })
+        }
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+  })
+
+  it('con la lista cargando, el botón de mandar está deshabilitado y lo explica', async () => {
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    expect(boton.disabled).toBe(true)
+    expect(screen.getByText('Un momento, cargando tu grupo.')).toBeTruthy()
+    soltar()
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false))
+  })
+
+  it('a uno solo: el éxito dice su nombre y el mensaje saluda «Hola Ana,»', async () => {
+    soltar()
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    fireEvent.click(await screen.findByLabelText('Elegir alumnos'))
+    fireEvent.click(await screen.findByLabelText('Mandarle la tarea a Ana Pérez'))
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea a 1 alumno' }))
+    expect(await screen.findByText('La tarea ya está en la cuenta de Ana Pérez.')).toBeTruthy()
+    const mensaje = screen.getByLabelText('Mensaje para WhatsApp') as HTMLTextAreaElement
+    expect(mensaje.value.startsWith('Hola Ana, te dejo')).toBe(true)
+  })
+
+  it('a tres: «Ana Pérez y 2 más»', async () => {
+    soltar()
+    ALUMNOS.push({ clave: 'u:u3', userId: 'u3', invitacionId: null, nombre: 'Cleo Díaz', pendiente: false })
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    fireEvent.click(await screen.findByLabelText('Elegir alumnos'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Elegir a todos los que se ven' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea a 3 alumnos' }))
+    expect(await screen.findByText('La tarea ya está en la cuenta de Ana Pérez y 2 más.')).toBeTruthy()
+    ALUMNOS.pop()
   })
 })
 

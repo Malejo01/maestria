@@ -1,6 +1,8 @@
 'use client'
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { X } from 'lucide-react'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
@@ -9,6 +11,8 @@ import {
   contarElegidos,
   destinatariosDe,
   filtrarElegibles,
+  nombresDe,
+  resumenDeElegidos,
   todosLosVisiblesElegidos,
   type AlumnoElegible,
   type Destinatario,
@@ -21,6 +25,10 @@ export interface QuienRecibe {
   destinatarios: Destinatario[]
   /** Cuántos elegidos hay (0 con «Todo el grupo»). */
   elegidos: number
+  /** Los nombres de los elegidos, en el orden de la lista. */
+  nombres?: string[]
+  /** Mientras se lee la lista de alumnos: no se puede mandar todavía. */
+  cargando?: boolean
 }
 
 const CAMPO =
@@ -79,8 +87,10 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
       todoElGrupo: todo,
       destinatarios: todo ? [] : destinatariosDe(alumnos, elegidos),
       elegidos: todo ? 0 : cantidad,
+      nombres: todo ? [] : nombresDe(alumnos, elegidos),
+      cargando: leida === 'cargando',
     })
-  }, [todo, alumnos, elegidos, cantidad])
+  }, [todo, alumnos, elegidos, cantidad, leida])
 
   const visibles = useMemo(() => filtrarElegibles(alumnos, texto), [alumnos, texto])
 
@@ -105,6 +115,7 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
   }
 
   const todosVisibles = todosLosVisiblesElegidos(visibles, elegidos)
+  const { vistos, restantes } = resumenDeElegidos(alumnos.filter((alumno) => elegidos.has(alumno.clave)))
 
   return (
     <fieldset className="flex flex-col gap-3">
@@ -176,10 +187,33 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
                 )}
               </div>
 
+              {cantidad > 0 && (
+                <div className="flex flex-wrap items-center gap-2" data-elegidos-arriba>
+                  <span className="nota font-semibold text-texto-suave">{T.lista.elegidosArriba}</span>
+                  {vistos.map((alumno) => (
+                    <span
+                      key={alumno.clave}
+                      className="nota inline-flex min-h-11 items-center gap-1 rounded-md border border-borde bg-superficie-suave pl-3 text-texto"
+                    >
+                      {alumno.nombre}
+                      <button
+                        type="button"
+                        aria-label={T.lista.sacarA(alumno.nombre)}
+                        onClick={() => alternar(alumno.clave)}
+                        className="inline-flex size-11 items-center justify-center rounded-md text-texto-suave hover:text-texto"
+                      >
+                        <X aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
+                      </button>
+                    </span>
+                  ))}
+                  {restantes > 0 && <span className="nota text-texto-suave">{T.lista.yMas(restantes)}</span>}
+                </div>
+              )}
+
               {visibles.length === 0 ? (
                 <p className="cuerpo-s text-texto-suave">{T.lista.sinCoincidencias(texto.trim())}</p>
               ) : (
-                <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
+                <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto p-1">
                   {visibles.map((alumno) => (
                     <li key={alumno.clave}>
                       <label className={OPCION}>

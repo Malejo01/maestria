@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MandarAUnAlumno } from './mandar-a-un-alumno'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
 
@@ -58,7 +58,7 @@ describe('MandarAUnAlumno (AS2)', () => {
 
   it('«Armar una nueva» apunta a generar con la materia del grupo', async () => {
     await abrir()
-    const enlace = await screen.findByRole('link', { name: T.ficha.armarNueva })
+    const enlace = within(await screen.findByRole('dialog')).getByRole('link', { name: T.ficha.armarNueva })
     expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=31')
   })
 
@@ -67,7 +67,7 @@ describe('MandarAUnAlumno (AS2)', () => {
     await abrir()
     await screen.findByText('Tarea de Física')
     fireEvent.click(screen.getByRole('button', { name: /Química/ }))
-    const enlace = await screen.findByRole('link', { name: T.ficha.armarNueva })
+    const enlace = within(await screen.findByRole('dialog')).getByRole('link', { name: T.ficha.armarNueva })
     expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=32')
   })
 
@@ -115,6 +115,38 @@ describe('MandarAUnAlumno (AS2)', () => {
     alumno = { disponible: true, permitido: false, grupos: [GRUPO_A] }
     render(<MandarAUnAlumno destino={{ userId: 'u2' }} nombre="Ana" />)
     await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
+  })
+
+  it('AS7b · con tareas guardadas, «Mandarle una tarea» es la principal y armar queda secundaria', async () => {
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref="/armar" />)
+    const mandar = await screen.findByRole('button', { name: T.ficha.boton })
+    const armar = screen.getAllByRole('link', { name: T.ficha.armarNueva })[0]
+    expect(armar.className).not.toBe('')
+    expect(mandar.className).not.toBe(armar.className)
+  })
+
+  it('AS7b · sin tareas de la materia no aparece «Mandarle una tarea» y armar es lo único', async () => {
+    alumno = { disponible: true, permitido: true, grupos: [GRUPO_B], }
+    vi.mocked(fetch).mockImplementation((async (url: string, init?: RequestInit) => {
+      llamadas.push({ url, init })
+      if (url.startsWith('/api/teacher/mandar-a-alumno')) return { ok: true, status: 200, json: async () => alumno }
+      if (url.startsWith('/api/teacher/quizzes')) return { ok: true, status: 200, json: async () => ({ quizzes: [TAREAS[0]] }) }
+      return { ok: true, status: 200, json: async () => ({}) }
+    }) as unknown as typeof fetch)
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref="/armar" />)
+    await waitFor(() => expect(llamadas.some((l) => l.url.startsWith('/api/teacher/quizzes'))).toBe(true))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
+    const armar = screen.getByRole('link', { name: T.ficha.armarNueva })
+    expect(armar.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=32')
+  })
+
+  it('AS7b · sin la 052, igual queda «Armarle una tarea nueva» (con armarHref)', async () => {
+    alumno = { disponible: false, permitido: false, grupos: [] }
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref="/armar" />)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.getByRole('link', { name: T.ficha.armarNueva }).getAttribute('href')).toBe('/armar')
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
   })
 })

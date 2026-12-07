@@ -686,7 +686,9 @@ export const FICHA_ALUMNO = {
     guardado: 'Guardado',
     fallo: 'No se pudo guardar. Probá de nuevo.',
   },
-  asignar: 'Asignarle una tarea',
+  /** AS3b · En cada tarea de la ficha, en cuántas preguntas pidió pista. */
+  pistas: (pidio: number, preguntas: number) =>
+    `Pidió pista en ${pidio} de ${preguntas} ${preguntas === 1 ? 'pregunta' : 'preguntas'}`,
   /** AO7 · El grupo de acciones bajo el nombre (para el lector de pantalla). */
   acciones: 'Acciones con este alumno',
   /** AO7 · «Qué prepara» sin nada cargado va plegado. */
@@ -696,7 +698,7 @@ export const FICHA_ALUMNO = {
   sinActividad: {
     titulo: 'Todavía no hay actividad de este alumno',
     detalle: 'Acá vas a ver cómo le va en cada tema, los errores que se le repiten y sus prácticas. Aparece apenas resuelva su primera tarea.',
-    accion: 'Armar una tarea para él',
+    accion: 'Armarle una tarea nueva',
   },
   temas: {
     titulo: 'Cómo le va en cada tema',
@@ -4331,6 +4333,10 @@ export const MANDAR_A_ALUMNOS = {
     sinCoincidencias: (texto: string) => `Nadie del grupo se llama «${texto}».`,
     invitado: 'invitado, todavía no entró',
     elegidos: (n: number) => (n === 1 ? '1 elegido' : `${n} elegidos`),
+    elegidosArriba: 'Elegidos:',
+    yMas: (n: number) => `y ${n} más`,
+    sacarA: (nombre: string) => `Sacar a ${nombre}`,
+    cargandoGrupo: 'Un momento, cargando tu grupo.',
     marcarTodos: 'Elegir a todos los que se ven',
     desmarcarTodos: 'Sacar a todos los que se ven',
     alumnoAria: (nombre: string) => `Mandarle la tarea a ${nombre}`,
@@ -4340,7 +4346,8 @@ export const MANDAR_A_ALUMNOS = {
     mandarA: (n: number) => (n === 1 ? 'Mandar la tarea a 1 alumno' : `Mandar la tarea a ${n} alumnos`),
   },
   lista_ok: {
-    titulo: (n: number) => (n === 1 ? 'La tarea ya está en la cuenta de 1 alumno.' : `La tarea ya está en la cuenta de ${n} alumnos.`),
+    /** `aQuien` sale de `aQuienLlego` (lib/elegir-alumnos.ts): «Ana Pérez», «Ana Pérez y Hugo Paz» o «Ana Pérez y 2 más». */
+    titulo: (aQuien: string) => `La tarea ya está en la cuenta de ${aQuien}.`,
     detalle: 'Sólo la ven los que elegiste. Los demás del grupo no la ven ni les cuenta en «Quién falta».',
   },
   /** Lo que se le dice a la docente cuando el servidor no la mandó. */
@@ -4368,8 +4375,8 @@ export const MANDAR_A_ALUMNOS = {
     cargando: 'Buscando sus grupos y tus tareas…',
     noSeLeyo: 'No pudimos leer tus tareas. Probá de nuevo.',
     sinGrupo: 'Este alumno no está en ningún grupo abierto, así que todavía no hay dónde mandarle la tarea.',
-    sinTareas: 'Todavía no guardaste ninguna tarea de esta materia. Armá una y volvé.',
-    armarNueva: 'Armar una nueva',
+    sinTareas: 'Todavía no tenés ninguna tarea de esta materia. Armá una y después la mandás.',
+    armarNueva: 'Armarle una tarea nueva',
     armarNuevaAyuda: 'Te llevamos a armar una tarea de esta materia.',
     mandar: (nombre: string) => `Mandarle la tarea a ${nombre}`,
     mandando: 'Mandando…',

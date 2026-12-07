@@ -7,7 +7,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { UserMinus } from 'lucide-react'
+import { Lightbulb, UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
 import { Boton } from '@/components/sistema/boton'
@@ -54,8 +54,8 @@ const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6
  * La ficha de un alumno: el corazón del panel.
  *
  * Quién es y qué prepara, cómo le va tema por tema, los errores que se le
- * repiten y la planilla de sus prácticas. Arriba, una sola acción: asignarle
- * una tarea, con su materia ya elegida.
+ * repiten y la planilla de sus prácticas. Arriba, la acción principal: mandarle una tarea guardada
+ * o armarle una nueva, con su materia ya elegida.
  */
 export function FichaAlumno({ userId }: { userId: string }) {
   const [ficha, setFicha] = useState<Ficha | null>(null)
@@ -184,11 +184,12 @@ export function FichaAlumno({ userId }: { userId: string }) {
           </p>
           {/* AO7: las acciones, justo bajo el nombre: a 390 px no quedan a un kilómetro de scroll. */}
           <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={T.acciones} data-acciones-de-la-ficha>
-            <Boton asChild>
-              <Link href={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}>{T.asignar}</Link>
-            </Boton>
-            {/* AS2: mandarle una tarea sólo a él, en su grupo. */}
-            <MandarAUnAlumno destino={{ userId: ficha.userId }} nombre={ficha.nombre} />
+            {/* AS2 + AS7b: «Mandarle una tarea» (si hay tareas guardadas) y «Armarle una tarea nueva»; una sola es la principal. */}
+            <MandarAUnAlumno
+              destino={{ userId: ficha.userId }}
+              nombre={ficha.nombre}
+              armarHref={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}
+            />
             {paraContar && (
               <BotonWhatsApp
                 compacto
@@ -269,7 +270,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
           titulo={T.sinActividad.titulo}
           detalle={T.sinActividad.detalle}
           accion={
-            <Boton asChild>
+            <Boton variante="secundario" asChild>
               <Link href={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}>{T.sinActividad.accion}</Link>
             </Boton>
           }
@@ -329,7 +330,15 @@ export function FichaAlumno({ userId }: { userId: string }) {
                     <td className="whitespace-nowrap py-3 pr-3 align-top tabular-nums text-texto-suave">
                       {new Date(intento.completadoEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}
                     </td>
-                    <td className="py-3 pr-3 align-top text-texto">{intento.tarea ?? T.planilla.practicaLibre}</td>
+                    <td className="py-3 pr-3 align-top text-texto">
+                      {intento.tarea ?? T.planilla.practicaLibre}
+                      {intento.pistas && (
+                        <span className="nota mt-1 flex items-center gap-1 text-texto-suave" data-pistas-de-la-tarea>
+                          <Lightbulb aria-hidden="true" className="size-4 shrink-0" strokeWidth={TRAZO_ICONO} />
+                          {T.pistas(intento.pistas.pidio, intento.pistas.de)}
+                        </span>
+                      )}
+                    </td>
                     <td className="py-3 pr-3 align-top text-texto-suave">
                       <TemasDeIntento temas={intento.temas} />
                     </td>
