@@ -190,6 +190,8 @@ describe('AH3 · respaldo automático', () => {
     const error = (await generar(m.modelo).catch((e) => e)) as { cause?: unknown }
     expect(error).toMatchObject({ name: 'IaNoDisponibleError', uso: 'pista', proveedor: 'google' })
     expect(error.cause).toMatchObject({ statusCode: 503 })
+    // Copia el status de la causa: el reintento del SDK y quien mire el status no pierden nada.
+    expect(error).toMatchObject({ statusCode: 503 })
     expect(llamadas).toEqual([GEMINI, HAIKU_GW])
   })
 

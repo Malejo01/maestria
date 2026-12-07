@@ -41,3 +41,34 @@ export function esFalloDelProveedor(error: unknown, depth = 0): boolean {
   if (e.name === 'AI_APICallError' && e.isRetryable) return true
   return esFalloDelProveedor(e.cause, depth + 1) || esFalloDelProveedor(e.lastError, depth + 1)
 }
+
+const MARCADOR_API_CALL = Symbol.for('vercel.ai.error.AI_APICallError')
+
+/** ¿Hay en la cadena de causas un error del SDK de IA (APICallError o el RetryError que lo envuelve)? */
+function traeUnErrorDelSdk(error: unknown, depth = 0): boolean {
+  if (!error || typeof error !== 'object' || depth > 3) return false
+  const e = error as { name?: string; cause?: unknown; lastError?: unknown }
+  if (e.name === 'AI_APICallError' || e.name === 'AI_RetryError' || (error as Record<symbol, unknown>)[MARCADOR_API_CALL] === true) return true
+  return traeUnErrorDelSdk(e.cause, depth + 1) || traeUnErrorDelSdk(e.lastError, depth + 1)
+}
+
+/** El primer status HTTP de la cadena de causas (el del proveedor), si hay. */
+export function statusDelProveedor(error: unknown, depth = 0): number | undefined {
+  if (!error || typeof error !== 'object' || depth > 3) return undefined
+  const e = error as { statusCode?: unknown; status?: unknown; cause?: unknown; lastError?: unknown }
+  if (typeof e.statusCode === 'number') return e.statusCode
+  if (typeof e.status === 'number') return e.status
+  return statusDelProveedor(e.lastError, depth + 1) ?? statusDelProveedor(e.cause, depth + 1)
+}
+
+/**
+ * BA3 · La falla de un proveedor de IA que la persona no puede arreglar: un error del SDK de IA con
+ * 429, 5xx, cuota o facturación, o red. NO es: un corte de la base (Neon también dice «fetch failed»), un
+ * 404 (el modelo mal configurado: eso tiene que verse como el error que es) ni un 408.
+ */
+export function esFalloDeIaDelSdk(error: unknown): boolean {
+  if (!traeUnErrorDelSdk(error)) return false
+  const status = statusDelProveedor(error)
+  if (status === 404 || status === 408) return false
+  return esFalloDelProveedor(error)
+}

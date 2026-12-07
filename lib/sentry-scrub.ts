@@ -75,6 +75,13 @@ const SENSITIVE_KEYS = new Set([
   'responsebody',
   'responsebodyvalues',
   'previousquestions',
+  // Valores que arrastran los errores de esquema (Zod, SDK de IA) y los cuerpos genéricos.
+  'data',
+  'value',
+  'received',
+  'input',
+  'requestheaders',
+  'responseheaders',
   // Otros datos de contacto.
   'telefono',
   'phone',
@@ -148,7 +155,7 @@ export interface ScrubbableEvent {
   message?: string
   logentry?: { message?: string; params?: unknown }
   exception?: {
-    values?: Array<{ value?: string; stacktrace?: { frames?: Array<{ vars?: unknown }> } }>
+    values?: Array<{ type?: string; value?: string; stacktrace?: { frames?: Array<{ vars?: unknown }> } }>
   }
   request?: {
     url?: string
@@ -166,11 +173,13 @@ export interface ScrubbableEvent {
   extra?: Record<string, unknown>
   contexts?: Record<string, unknown>
   breadcrumbs?: Array<{ data?: unknown; message?: string }>
+  /** Transacciones: cada span puede traer datos (consultas, urls, cuerpos). */
+  spans?: Array<{ data?: unknown; description?: string }>
 }
 
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/g
 /** Un texto entre comillas largo es casi siempre contenido (una pregunta, una respuesta, un nombre completo). */
-const CITA_LARGA = /(["'«“`])[^"'»”`\n]{40,}\1/g
+const CITA_LARGA = /"[^"\n]{40,}"|«[^»\n]{40,}»|“[^”\n]{40,}”|`[^`\n]{40,}`/g
 const LARGO_MAXIMO_DE_MENSAJE = 300
 
 /**
@@ -181,6 +190,40 @@ const LARGO_MAXIMO_DE_MENSAJE = 300
 export function redactTexto(texto: string): string {
   const limpio = redactUrl(texto).replace(EMAIL, REDACTED).replace(CITA_LARGA, REDACTED)
   return limpio.length > LARGO_MAXIMO_DE_MENSAJE ? `${limpio.slice(0, LARGO_MAXIMO_DE_MENSAJE)}…` : limpio
+}
+
+/**
+ * BA4 · El mensaje de un error de esquema (Zod, validación de tipos del SDK de IA) repite el VALOR que
+ * no cerró: una pregunta, una respuesta. Se reduce a la ruta y el código de cada problema, sin valores.
+ * Devuelve null si el texto no parece de esquema.
+ */
+export function resumenDeErrorDeEsquema(texto: string, tipo?: string): string | null {
+  const pareceDeEsquema = /Zod|TypeValidation|NoObjectGenerated|JSONParse|InvalidResponseData/i.test(tipo ?? '') || /^(Type validation failed|No object generated|JSON parsing failed)/i.test(texto) || /^\s*\[\s*\{[\s\S]*"code"/.test(texto)
+  if (!pareceDeEsquema) return null
+  const inicio = texto.indexOf('[')
+  if (inicio >= 0) {
+    try {
+      const problemas = JSON.parse(texto.slice(inicio, texto.lastIndexOf(']') + 1)) as unknown
+      if (Array.isArray(problemas)) {
+        const lineas = problemas.slice(0, 5).map((p) => {
+          const o = (p ?? {}) as { code?: unknown; path?: unknown }
+          const ruta = Array.isArray(o.path) ? o.path.filter((x) => typeof x === 'string' || typeof x === 'number').join('.') : ''
+          return `${typeof o.code === 'string' ? o.code : 'invalido'} en ${ruta || '(raíz)'}`
+        })
+        if (lineas.length > 0) return `Error de esquema: ${lineas.join('; ')}`
+      }
+    } catch {
+      // No era JSON entero: se cae al corte de abajo.
+    }
+  }
+  // Sin lista de problemas legible: solo el encabezado, hasta el primer «:» o salto de línea.
+  const encabezado = texto.split(/[:\n]/)[0]?.trim().slice(0, 60) || 'Error de esquema'
+  return `${encabezado}: ${REDACTED}`
+}
+
+/** Un query string en pares: se filtran los valores de las claves sensibles y los emails de los demás. */
+function filtrarPar(clave: string, valor: string): string {
+  return isSensitiveKey(clave) || /^(code|joincode)$/i.test(clave) ? REDACTED : valor.replace(EMAIL, REDACTED)
 }
 
 /**
@@ -198,19 +241,31 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
     if (event.logentry.params !== undefined) event.logentry.params = REDACTED
   }
   for (const valor of event.exception?.values ?? []) {
-    if (typeof valor.value === 'string') valor.value = redactTexto(valor.value)
+    if (typeof valor.value === 'string') valor.value = resumenDeErrorDeEsquema(valor.value, valor.type) ?? redactTexto(valor.value)
     // Las variables locales de cada frame pueden traer cualquier cosa: no salen.
     for (const frame of valor.stacktrace?.frames ?? []) if (frame.vars !== undefined) frame.vars = REDACTED
   }
   if (event.request) {
     if (event.request.url) event.request.url = redactUrl(event.request.url)
-    if (typeof event.request.query_string === 'string') {
-      event.request.query_string = redactUrl(event.request.query_string)
-    } else if (event.request.query_string) {
-      event.request.query_string = redactDeep(event.request.query_string) as never
+    const qs = event.request.query_string
+    if (typeof qs === 'string') {
+      // En pares, con o sin «?» adelante: «name=Ana&x=1» no tiene el «?» que buscaba redactUrl.
+      event.request.query_string = qs
+        .replace(/^\?/, '')
+        .split('&')
+        .map((par) => {
+          const i = par.indexOf('=')
+          return i < 0 ? par : `${par.slice(0, i)}=${filtrarPar(par.slice(0, i), par.slice(i + 1))}`
+        })
+        .join('&')
+    } else if (Array.isArray(qs)) {
+      event.request.query_string = qs.map(([k, v]) => [k, filtrarPar(String(k), String(v))] as [string, string])
+    } else if (qs) {
+      event.request.query_string = Object.fromEntries(Object.entries(qs).map(([k, v]) => [k, filtrarPar(k, String(v))]))
     }
+    // El cuerpo de un pedido es contenido (un nombre, una respuesta): un texto no se puede filtrar por clave, sale entero.
     if (event.request.data !== undefined) {
-      event.request.data = redactDeep(event.request.data)
+      event.request.data = typeof event.request.data === 'string' ? REDACTED : redactDeep(event.request.data)
     }
     if (event.request.headers) {
       event.request.headers = redactDeep(event.request.headers) as Record<string, string>
@@ -234,6 +289,14 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
       ...crumb,
       message: crumb.message ? redactTexto(crumb.message) : crumb.message,
       data: crumb.data === undefined ? undefined : redactDeep(crumb.data),
+    }))
+  }
+
+  if (event.spans) {
+    event.spans = event.spans.map((span) => ({
+      ...span,
+      description: span.description ? redactTexto(span.description) : span.description,
+      data: span.data === undefined ? undefined : redactDeep(span.data),
     }))
   }
 

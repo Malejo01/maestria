@@ -5,12 +5,33 @@
  */
 export const NOMBRE_IA_NO_DISPONIBLE = 'IaNoDisponibleError'
 
+/** El marcador con el que el AI SDK reconoce un APICallError (APICallError.isInstance). */
+const MARCADOR_API_CALL = 'vercel.ai.error.AI_APICallError'
+
+/** El primer eslabón de la cadena de causas que trae status o isRetryable. */
+function causaConEstado(causa: unknown, depth = 0): { statusCode?: number; isRetryable?: boolean; esApiCall: boolean } | null {
+  if (!causa || typeof causa !== 'object' || depth > 3) return null
+  const e = causa as { statusCode?: unknown; status?: unknown; isRetryable?: unknown; cause?: unknown; lastError?: unknown }
+  const status = typeof e.statusCode === 'number' ? e.statusCode : typeof e.status === 'number' ? e.status : undefined
+  if (status !== undefined || typeof e.isRetryable === 'boolean') {
+    return {
+      statusCode: status,
+      isRetryable: typeof e.isRetryable === 'boolean' ? e.isRetryable : undefined,
+      esApiCall: (e as Record<symbol, unknown>)[Symbol.for(MARCADOR_API_CALL)] === true,
+    }
+  }
+  return causaConEstado(e.cause, depth + 1) ?? causaConEstado(e.lastError, depth + 1)
+}
+
 export class IaNoDisponibleError extends Error {
   readonly uso: string
   readonly proveedor: string
   readonly modelo: string
   /** El modelo de respaldo que también falló (si había). */
   readonly respaldo: string | null
+  /** Copiados de la causa: el reintento del SDK (APICallError con isRetryable) y quienes miran el status siguen andando. */
+  readonly statusCode?: number
+  readonly isRetryable?: boolean
 
   constructor(datos: { uso: string; proveedor: string; modelo: string; respaldo?: string | null; causa?: unknown }) {
     super(`La IA no está disponible (${datos.uso}: ${datos.modelo}${datos.respaldo ? ` y ${datos.respaldo}` : ''})`, datos.causa === undefined ? undefined : { cause: datos.causa })
@@ -19,6 +40,13 @@ export class IaNoDisponibleError extends Error {
     this.proveedor = datos.proveedor
     this.modelo = datos.modelo
     this.respaldo = datos.respaldo ?? null
+    const origen = causaConEstado(datos.causa)
+    if (origen) {
+      this.statusCode = origen.statusCode
+      this.isRetryable = origen.isRetryable
+      // Con el marcador de APICallError el SDK sigue reintentando esta falla como antes de que existiera el tipado.
+      if (origen.esApiCall) Object.defineProperty(this, Symbol.for(MARCADOR_API_CALL), { value: true, enumerable: false })
+    }
   }
 }
 

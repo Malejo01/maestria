@@ -9,8 +9,11 @@ Lo que BA4 dejó en el código: los errores de IA llegan a Sentry con los tags `
 | `uso` | `generar_cuestionario`, `corregir`, `pista`, `leer_programa`, `extraer_programa`, `guia_programa`, `corregir_tipos`, `revancha`, … (`USOS_IA` de `lib/modelos-ia.ts`) | Qué función de la app |
 | `proveedor` | `google`, `anthropic`, `desconocido` | Quién falló |
 | `modelo` | id del modelo principal | Qué modelo |
+| `status_proveedor` | `429`, `503`, … | El código HTTP que devolvió el proveedor (si lo hubo) |
 
-Fingerprints: `['ia-no-disponible', uso, proveedor]`, `['ia-proveedor', uso, proveedor]`, `['ia-esquema', uso, proveedor]`.
+Fingerprints: `['ia-no-disponible', uso, proveedor, clase]`, `['ia-proveedor', uso, proveedor, clase]`, `['ia-esquema', uso, proveedor]`. La `clase` es `429` (cupo), `5xx` (caído), otro código o `sin-status`: un cupo agotado y una caída son issues distintos porque se arreglan distinto.
+
+Solo se etiquetan como IA los errores del SDK de IA (429, 5xx, cuota, red). Un corte de la base o un 404 de modelo mal configurado quedan como errores comunes (`error_kind:route`): tienen que verse como lo que son.
 
 ## Paso a paso (Sentry web)
 1. Entrá al proyecto de MaestrIA → **Alerts** → **Create Alert** → **Issues**.
@@ -43,4 +46,5 @@ Fingerprints: `['ia-no-disponible', uso, proveedor]`, `['ia-proveedor', uso, pro
 ## Qué verificar después de prender las alertas
 - Que en un evento real de IA aparezcan los tags `uso`, `proveedor` y `modelo`.
 - Que en el detalle del evento (Additional Data, Request, Breadcrumbs) figure `[Filtrado]` donde hubiera nombres, respuestas o preguntas.
+- Que un cuerpo de pedido llegue como `[Filtrado]` y que un error de esquema (Zod) muestre solo la ruta y el código (por ejemplo `invalid_type en questions.0.text`), nunca el valor.
 - Si ves un dato personal en un evento, avisá: se agrega su clave a `SENSITIVE_KEYS` en `lib/sentry-scrub.ts` con un test.

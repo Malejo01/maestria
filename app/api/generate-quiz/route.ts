@@ -323,9 +323,9 @@ function respuestaEnVivo(ctx: {
             await guard.fail()
           }
         }
-        captureRouteFailure(error, { endpoint: '/api/generate-quiz', status: 500, operation: 'generate_quiz_stream', uso: 'generar_cuestionario' })
+        captureRouteFailure(error, { endpoint: '/api/generate-quiz', status: esIaNoDisponible(error) ? 503 : 500, operation: 'generate_quiz_stream', uso: 'generar_cuestionario' })
         // BA3: la IA no responde: el evento lleva el código y el docente ve el banco como alternativa.
-        if (esIaNoDisponible(error)) enviar({ tipo: 'error', mensaje: cuerpoIaNoDisponible({ banco: true }).error, status: 503, codigo: CODIGO_IA_NO_DISPONIBLE })
+        if (esIaNoDisponible(error)) enviar({ tipo: 'error', mensaje: cuerpoIaNoDisponible({ banco: guard.viewer.role === 'DOCENTE' }).error, status: 503, codigo: CODIGO_IA_NO_DISPONIBLE })
         else enviar({ tipo: 'error', mensaje: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.', status: 502 })
       } finally {
         // AS0: las filas del verificador se anotan aunque `generateQuiz` haya lanzado.

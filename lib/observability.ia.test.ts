@@ -25,7 +25,7 @@ describe('errores de IA agrupados por uso y proveedor (BA4)', () => {
   it('la caída de los dos proveedores lleva uso, proveedor y modelo, y un fingerprint por uso y proveedor', () => {
     captureRouteFailure(caida('pista'), { endpoint: '/api/quiz/pista', status: 500 })
     expect(ultimo().tags).toMatchObject({ uso: 'pista', proveedor: 'google', modelo: 'gemini-3.1-flash-lite', error_kind: 'ai_no_disponible' })
-    expect(ultimo().fingerprint).toEqual(['ia-no-disponible', 'pista', 'google'])
+    expect(ultimo().fingerprint).toEqual(['ia-no-disponible', 'pista', 'google', 'sin-status'])
   })
 
   it('el mismo uso y proveedor da el mismo fingerprint aunque cambie el mensaje; otro uso, otro issue', () => {
@@ -38,14 +38,32 @@ describe('errores de IA agrupados por uso y proveedor (BA4)', () => {
   })
 
   it('una caída de un solo proveedor (sin tipar) se agrupa con el uso de la ruta', () => {
-    captureRouteFailure(Object.assign(new Error('x'), { statusCode: 503 }), { endpoint: 'a', uso: 'corregir_tipos' })
-    expect(ultimo().tags).toMatchObject({ uso: 'corregir_tipos', error_kind: 'ai_provider' })
-    expect(ultimo().fingerprint).toEqual(['ia-proveedor', 'corregir_tipos', 'desconocido'])
+    captureRouteFailure(Object.assign(new Error('x'), { name: 'AI_APICallError', statusCode: 503 }), { endpoint: 'a', uso: 'corregir_tipos' })
+    expect(ultimo().tags).toMatchObject({ uso: 'corregir_tipos', error_kind: 'ai_provider', status_proveedor: '503' })
+    expect(ultimo().fingerprint).toEqual(['ia-proveedor', 'corregir_tipos', 'desconocido', '5xx'])
   })
 
   it('un error que no es de IA no recibe etiquetas de IA', () => {
     captureRouteFailure(new Error('bug'), { endpoint: 'a' })
     expect(ultimo().tags.uso).toBeUndefined()
+    expect(ultimo().fingerprint).toBeNull()
+  })
+
+  it('el cupo (429) y la caída (5xx) son issues distintos del mismo uso', () => {
+    const sdk = (statusCode: number) => Object.assign(new Error('x'), { name: 'AI_APICallError', statusCode })
+    captureRouteFailure(sdk(429), { endpoint: 'a', uso: 'pista' })
+    const cupo = ultimo().fingerprint
+    captureRouteFailure(sdk(503), { endpoint: 'a', uso: 'pista' })
+    expect(ultimo().fingerprint).not.toEqual(cupo)
+    expect(ultimo().tags.status_proveedor).toBe('503')
+  })
+
+  it('un corte de la base (Neon dice «fetch failed») y un 404 de modelo mal configurado no se etiquetan como proveedor', () => {
+    captureRouteFailure(Object.assign(new Error('fetch failed'), { name: 'NeonDbError' }), { endpoint: 'a', uso: 'pista' })
+    expect(ultimo().tags.error_kind).toBe('route')
+    expect(ultimo().fingerprint).toBeNull()
+    captureRouteFailure(Object.assign(new Error('model not found'), { name: 'AI_APICallError', statusCode: 404 }), { endpoint: 'a', uso: 'pista' })
+    expect(ultimo().tags.error_kind).toBe('route')
     expect(ultimo().fingerprint).toBeNull()
   })
 

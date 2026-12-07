@@ -3,7 +3,8 @@
  *
  * `esIaNoDisponible(error)`: true si fallaron los dos proveedores (error tipado
  * de lib/modelos-ia.ts) o si el único proveedor configurado falló por su culpa
- * (caído, cuota, red): en ambos casos la persona no puede hacer nada más que
+ * (un error del SDK de IA con 429, 5xx, cuota o red; NO un corte de la base ni un 404 de modelo mal configurado,
+ * que siguen siendo 500 visibles): en ambos casos la persona no puede hacer nada más que
  * esperar. Los errores nuestros (esquema, validación) NO entran: siguen siendo 500/502.
  *
  * Docente: 503 con «La IA no responde ahora; probá en unos minutos. Mientras
@@ -11,7 +12,7 @@
  * 503 con `motivo`, que la pantalla traduce en «no mostrar nada» (la pista no aparece).
  */
 import { NextResponse } from 'next/server'
-import { esFalloDelProveedor } from '@/lib/fallo-del-proveedor'
+import { esFalloDeIaDelSdk } from '@/lib/fallo-del-proveedor'
 import { esIaNoDisponibleTipado, HREF_DEL_BANCO } from '@/lib/ia-no-disponible-error'
 import { IA_NO_DISPONIBLE as T } from '@/lib/textos'
 
@@ -20,7 +21,7 @@ export const STATUS_IA_NO_DISPONIBLE = 503
 export { HREF_DEL_BANCO }
 
 export function esIaNoDisponible(error: unknown): boolean {
-  return esIaNoDisponibleTipado(error) || esFalloDelProveedor(error)
+  return esIaNoDisponibleTipado(error) || esFalloDeIaDelSdk(error)
 }
 
 export interface CuerpoIaNoDisponible {

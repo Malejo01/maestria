@@ -13,7 +13,7 @@
  */
 import * as Sentry from '@sentry/nextjs'
 import { AI_MODEL } from '@/lib/ai-model'
-import { esFalloDelProveedor } from '@/lib/fallo-del-proveedor'
+import { esFalloDeIaDelSdk, esFalloDelProveedor, statusDelProveedor } from '@/lib/fallo-del-proveedor'
 import { iaNoDisponibleDe } from '@/lib/ia-no-disponible-error'
 
 /** Nunca dejar que un fallo del reporte tape al error que se estaba reportando. */
@@ -34,13 +34,22 @@ function safeCapture(error: unknown, configure: (scope: Sentry.Scope) => void): 
  * no uno por mensaje, ni se mezcla con «se cayó Claude en `corregir`». Sin datos de nadie: solo nombres
  * de uso, proveedor y modelo.
  */
+/** 429 (cupo), 5xx (caído) u otro: un issue distinto cada uno, porque se resuelven distinto. */
+function claseDeStatus(status: number | undefined): string {
+  if (status === undefined) return 'sin-status'
+  if (status === 429) return '429'
+  if (status >= 500) return '5xx'
+  return String(status)
+}
+
 export function etiquetarErrorDeIa(
   scope: { setTag(clave: string, valor: string): unknown; setFingerprint(huella: string[]): unknown },
   error: unknown,
   datos: { uso?: string; proveedor?: string; modelo?: string } = {},
 ): void {
   const tipado = iaNoDisponibleDe(error)
-  const delProveedor = tipado !== null || esFalloDelProveedor(error)
+  // Solo errores del SDK de IA: un corte de la base o un 404 de modelo mal configurado no se etiquetan como «proveedor».
+  const delProveedor = tipado !== null || esFalloDeIaDelSdk(error)
   const uso = tipado?.uso ?? datos.uso
   if (!uso && !delProveedor) return
   const proveedor = tipado?.proveedor ?? datos.proveedor ?? 'desconocido'
@@ -49,8 +58,10 @@ export function etiquetarErrorDeIa(
   scope.setTag('proveedor', proveedor)
   scope.setTag('modelo', modelo)
   if (delProveedor) {
+    const status = statusDelProveedor(error)
+    if (status !== undefined) scope.setTag('status_proveedor', String(status))
     scope.setTag('error_kind', tipado ? 'ai_no_disponible' : 'ai_provider')
-    scope.setFingerprint([tipado ? 'ia-no-disponible' : 'ia-proveedor', uso ?? 'desconocido', proveedor])
+    scope.setFingerprint([tipado ? 'ia-no-disponible' : 'ia-proveedor', uso ?? 'desconocido', proveedor, claseDeStatus(status)])
   }
 }
 
