@@ -54,8 +54,10 @@ function dibujar(tareas: TareaDelInforme[], alCambiar = vi.fn()) {
 }
 
 beforeEach(() => simularRed())
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
+  if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
   vi.unstubAllGlobals()
 })
 

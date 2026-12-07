@@ -9,8 +9,10 @@ import type { TeacherQuiz } from '@/lib/types'
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ classrooms: [], alumnos: [] }), { status: 200 })))
 })
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // Radix programa un timer al cerrar el diálogo: se le da un turno para que corra antes del teardown (ver vitest.setup.ts).
+  await new Promise<void>((resolver) => setTimeout(resolver, 0))
   vi.unstubAllGlobals()
 })
 

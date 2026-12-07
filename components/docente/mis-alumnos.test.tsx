@@ -12,8 +12,10 @@ vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }
  * tarjeta de hitos decía "2 de 4 pasos" y esta sección seguía con "Primero
  * armá tu materia" hasta recargar la página.
  */
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
+  if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
   vi.unstubAllGlobals()
 })
 
