@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
+import { SelectorDeArchivo } from '@/components/sistema/selector-de-archivo'
 import { pedirJson } from '@/lib/pedir-json'
 import { importarDeMoodle, type ResultadoDeImportar } from '@/lib/importar-moodle'
 import { MAXIMO_POR_PEDIDO, paraElBanco, type ItemDeVistaPrevia, type PreguntaParaElBanco } from '@/lib/importar-al-banco'
@@ -29,6 +30,7 @@ export function ImportarDeMoodle() {
   const [materias, setMaterias] = useState<{ id: number; nombre: string }[]>([])
   const [materiaId, setMateriaId] = useState('')
   const [resultado, setResultado] = useState<ResultadoDeImportar | null>(null)
+  const [archivoElegido, setArchivoElegido] = useState<File | null>(null)
   const [titulo, setTitulo] = useState('')
   const [estado, setEstado] = useState<'nada' | 'leyendo' | 'guardando' | 'listo'>('nada')
   const [error, setError] = useState<string | null>(null)
@@ -84,6 +86,7 @@ export function ImportarDeMoodle() {
   }
 
   async function leer(archivo: File | undefined) {
+    setArchivoElegido(archivo ?? null)
     if (!archivo) return
     setError(null)
     if (archivo.size > MAXIMO_BYTES) {
@@ -169,15 +172,13 @@ export function ImportarDeMoodle() {
             ))}
           </select>
         </label>
-        <label className="block space-y-1">
-          <span className="cuerpo-s font-semibold text-texto">{T.archivo}</span>
-          <input
-            type="file"
-            accept=".gift,.txt,.xml,text/plain,text/xml,application/xml"
-            className="cuerpo-s block w-full text-texto file:mr-3 file:min-h-11 file:rounded-md file:border file:border-borde-fuerte file:bg-superficie-tarjeta file:px-3 file:font-semibold file:text-texto"
-            onChange={(e) => void leer(e.target.files?.[0])}
-          />
-        </label>
+        <SelectorDeArchivo
+          id="importar-archivo"
+          etiqueta={T.archivo}
+          accept=".gift,.txt,.xml,text/plain,text/xml,application/xml"
+          archivo={archivoElegido}
+          onElegir={(f) => void leer(f ?? undefined)}
+        />
       </div>
 
       {bancoDisponible ? (
@@ -235,9 +236,20 @@ export function ImportarDeMoodle() {
           {resultado.preguntas.length === 0 ? (
             <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
           ) : destino === 'banco' && bancoDisponible ? (
-            <Boton disabled={!vistaBanco || vistaBanco.every((i) => i.estado !== 'nueva') || estado === 'guardando'} onClick={() => void guardarEnBanco()}>
-              {estado === 'guardando' ? T.guardando : T.banco.guardar(vistaBanco?.filter((i) => i.estado === 'nueva').length ?? 0)}
-            </Boton>
+            <div className="flex flex-wrap items-center gap-3">
+              <Boton
+                disabled={!materiaId || !vistaBanco || vistaBanco.every((i) => i.estado !== 'nueva') || estado === 'guardando'}
+                aria-describedby={!materiaId ? 'importar-falta-materia' : undefined}
+                onClick={() => void guardarEnBanco()}
+              >
+                {estado === 'guardando' ? T.guardando : T.banco.guardar(vistaBanco?.filter((i) => i.estado === 'nueva').length ?? 0)}
+              </Boton>
+              {!materiaId && (
+                <p id="importar-falta-materia" className="nota text-texto-suave">
+                  {T.banco.elegirLaMateria}
+                </p>
+              )}
+            </div>
           ) : (
             <div className="space-y-3">
               <label className="block space-y-1">

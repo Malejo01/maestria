@@ -5,6 +5,8 @@ import {
   candidatasDe,
   MAX_PREGUNTAS_POR_EXAMEN,
   preguntaDeBorrador,
+  problemaDelArchivo,
+  ACCEPT_DEL_EXAMEN,
   promptDeExtraccion,
   SISTEMA_DE_EXTRACCION,
   sinLetraDeOpcion,
@@ -95,6 +97,18 @@ describe('BB1 · de lo que lee la IA a candidatas', () => {
     const b = { ...borradorDe(candidatas[0]), numero: '8,5', enunciado: 'nuevo' }
     expect(preguntaDeBorrador(b, candidatas[0].pregunta)).toMatchObject({ correctAnswer: 8.5, question: 'nuevo' })
     expect(preguntaDeBorrador({ ...b, numero: 'abc' })).toBeNull()
+  })
+})
+
+describe('BB5 · el archivo, al elegirlo', () => {
+  it('tipo y 4 MB', () => {
+    expect(problemaDelArchivo(null)).toBeNull()
+    expect(problemaDelArchivo({ name: 'Examen.PDF', size: 1000 })).toBeNull()
+    expect(problemaDelArchivo({ name: 'foto.jpeg', size: 4 * 1024 * 1024 })).toBeNull()
+    expect(problemaDelArchivo({ name: 'foto.jpg', size: 4 * 1024 * 1024 + 1 })).toBe('pesa')
+    expect(problemaDelArchivo({ name: 'planilla.xlsx', size: 10 })).toBe('archivo')
+    expect(problemaDelArchivo({ name: 'sin-extension', size: 10 })).toBe('archivo')
+    expect(ACCEPT_DEL_EXAMEN).toBe('.pdf,.doc,.docx,image/jpeg,image/png')
   })
 })
 

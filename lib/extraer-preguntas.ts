@@ -22,6 +22,19 @@ export const MAX_PREGUNTAS_POR_EXAMEN = 20
 /** Tope del archivo: Vercel corta los pedidos de más de 4,5 MB. */
 export const PESO_MAXIMO_EXAMEN_BYTES = 4 * 1024 * 1024
 
+/** Lo que el selector acepta (el servidor vuelve a mirar el tipo y los primeros bytes). */
+export const ACCEPT_DEL_EXAMEN = '.pdf,.doc,.docx,image/jpeg,image/png'
+
+const EXTENSIONES = ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg']
+
+/** Al elegir el archivo: `null` si sirve, o por qué no. Mira la extensión y el tamaño (4 MB). */
+export function problemaDelArchivo(archivo: { name: string; size: number } | null): 'archivo' | 'pesa' | null {
+  if (!archivo) return null
+  const extension = archivo.name.toLowerCase().split('.').pop() ?? ''
+  if (!EXTENSIONES.includes(extension)) return 'archivo'
+  return archivo.size > PESO_MAXIMO_EXAMEN_BYTES ? 'pesa' : null
+}
+
 const FIRMAS: Record<string, number[][]> = {
   'application/pdf': [[0x25, 0x50, 0x44, 0x46]],
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document': [[0x50, 0x4b]],
