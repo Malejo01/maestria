@@ -167,7 +167,7 @@ export const ASIGNACIONES_INDIVIDUALES = {
 } as const
 
 export const INVITADO = {
-  aviso: 'Estás entrando como invitado. Creá tu cuenta para no perder tu progreso.',
+  aviso: 'Estás como invitado. Creá tu cuenta para no perder tu progreso.',
   conCuenta: 'Con tu cuenta también vas a poder practicar por tu cuenta y ver cómo te va en cada tema.',
   crearCuenta: 'Crear mi cuenta',
   /** Nombre de la franja, para que el aviso quede dentro de un punto de referencia. */
@@ -3486,6 +3486,7 @@ export const IMPORTAR_MOODLE = {
     invalidas: 'No se pueden guardar',
     guardar: (n: number) => (n === 1 ? 'Guardar 1 pregunta en mi banco' : `Guardar ${n} preguntas en mi banco`),
     nadaNuevo: 'No hay preguntas nuevas para guardar.',
+    elegirLaMateria: 'Elegí la materia para seguir.',
     motivos: {
       invalida: 'La pregunta quedó mal armada para MaestrIA (falta algo del enunciado o de las respuestas).',
       repetidaEnElArchivo: 'Está dos veces en el archivo.',
@@ -3543,6 +3544,7 @@ export const EXAMEN_VIEJO = {
   aceptar: (n: number) => (n === 1 ? 'Guardar 1 pregunta en el banco' : `Guardar ${n} preguntas en el banco`),
   guardando: 'Guardando y verificando…',
   numeroInvalido: 'El resultado numérico tiene que ser un número.',
+  elegirLaMateria: 'Elegí la materia para seguir.',
   respuestaVacia: 'Escribí la respuesta esperada: sin ella no se puede guardar.',
   aCompletar: 'A completar',
   salteadas: {
@@ -4951,17 +4953,18 @@ export const RESUMEN_LUNES = {
         ? `Esta semana practicó 1 de tus ${total} alumnos`
         : `Esta semana practicaron ${practicaron} de tus ${total} alumnos`,
   asuntoCursos: 'Cómo les fue a tus cursos esta semana',
+  /** El titular cuando ningún alumno practicó. */
+  nadiePractico: 'Esta semana nadie practicó todavía.',
   encabezados: {
     practicaron: 'Practicaron:',
     sinPracticar: (nombres: string) => `Todavía no practicaron: ${nombres}.`,
-    noEntraron: (nombres: string) => `Todavía no entraron con su link: ${nombres}.`,
-    cursos: 'Tus cursos:',
+    noEntraron: (nombres: string) => `Todavía no entraron: ${nombres}.`,
   },
   alumno: (nombre: string, tema: string | null, rinde: string | null) =>
-    `${nombre}${tema ? `: le falta ${tema}.` : '.'}${rinde ? ` Rinde ${rinde}.` : ''}`,
+    `${nombre}${tema ? `: le falta ${tema}.` : nombre.endsWith('.') ? '' : '.'}${rinde ? ` Rinde ${rinde}.` : ''}`,
   rinde: (dias: number) => (dias <= 0 ? 'hoy' : dias === 1 ? 'mañana' : `en ${dias} días`),
   curso: (nombre: string, entregaron: number, noEntregaron: number) =>
-    `${nombre}: ${entregaron === 1 ? '1 entregó' : `${entregaron} entregaron`}, ${noEntregaron === 1 ? '1 no' : `${noEntregaron} no`}.`,
+    `${nombre}: ${entregaron === 1 ? '1 entregó la tarea' : `${entregaron} entregaron la tarea`}, ${noEntregaron === 1 ? '1 todavía no' : `${noEntregaron} todavía no`}.`,
   yMas: (n: number) => `y ${n} más.`,
 } as const
 
@@ -5033,7 +5036,16 @@ export const PROGRESO_POR_TEMA = {
   },
   practicar: 'Practicar esto',
   /** El invitado llega desde «Mis tareas» (no tiene la barra del alumno). */
-  pantalla: { titulo: 'Mi progreso', ver: 'Ver cómo voy', volver: 'Volver a mis tareas' },
+  pantalla: { titulo: 'Mi progreso', ver: 'Mi progreso', volver: 'Volver a mis tareas' },
+  /** La procedencia del estado de un tema, en una línea chica (AO3). */
+  origen: (tareas: number, practicas: number) => {
+    const t = tareas === 1 ? '1 tarea' : `${tareas} tareas`
+    if (tareas > 0 && practicas > 0) return `Viene de ${t} y tu práctica`
+    if (tareas > 0) return `Viene de ${t}`
+    return 'Viene de tu práctica'
+  },
+  verTodos: (n: number) => `Ver todos los temas (${n})`,
+  verMenos: 'Ver menos temas',
   practicando: 'Armando tu práctica…',
   sinPractica: 'No se pudo armar la práctica. Probá de nuevo.',
   vacio: {

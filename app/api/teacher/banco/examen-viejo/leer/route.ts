@@ -2,17 +2,15 @@ import { NextResponse } from 'next/server'
 import { guardAiCall } from '@/lib/ai-guard'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
-import { candidatasDe, firmaCoincide, PESO_MAXIMO_EXAMEN_BYTES, temasDeLasUnidades } from '@/lib/extraer-preguntas'
+import { candidatasDe, firmaCoincide, MIMES_DEL_EXAMEN, PESO_MAXIMO_EXAMEN_BYTES, temasDeLasUnidades } from '@/lib/extraer-preguntas'
 import { leerExamen, llamadaDeExtraccion } from '@/lib/extraer-preguntas-server'
-import { MIME_DOC, MIME_DOCX, normalizarMimeDePrograma } from '@/lib/lectura-programa-server'
+import { normalizarMimeDePrograma } from '@/lib/lectura-programa-server'
 import { modeloPara } from '@/lib/modelos-ia'
 import { captureRouteFailure } from '@/lib/observability'
 import { EXAMEN_VIEJO as T } from '@/lib/textos'
 
 export const runtime = 'nodejs'
 export const maxDuration = 90
-
-const MIMES = ['application/pdf', MIME_DOCX, MIME_DOC, 'image/png', 'image/jpeg']
 
 /**
  * BB1 · POST /api/teacher/banco/examen-viejo/leer (multipart: `archivo`, `materiaId`).
@@ -30,7 +28,7 @@ export async function POST(req: Request) {
   if (!Number.isInteger(materiaId) || materiaId <= 0) return NextResponse.json({ error: T.errores.materia }, { status: 400 })
   if (archivo.size > PESO_MAXIMO_EXAMEN_BYTES) return NextResponse.json({ error: T.errores.pesa }, { status: 413 })
   const mimeType = normalizarMimeDePrograma(archivo.name, archivo.type)
-  if (!MIMES.includes(mimeType)) return NextResponse.json({ error: T.errores.archivo }, { status: 415 })
+  if (!MIMES_DEL_EXAMEN.includes(mimeType)) return NextResponse.json({ error: T.errores.archivo }, { status: 415 })
   // Lo ilegible se corta antes del cupo y de la IA: los primeros bytes tienen que ser los del tipo que dice ser.
   const bytes = Buffer.from(await archivo.arrayBuffer())
   if (!firmaCoincide(bytes.subarray(0, 8), mimeType)) return NextResponse.json({ error: T.errores.ilegible }, { status: 422 })

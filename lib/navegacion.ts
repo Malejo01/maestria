@@ -150,7 +150,7 @@ export function entradaActiva(
   if (contexto === 'docente') {
     if (!esRutaDocente(pathname)) return null
     // W1: el banco y la revisión de una tarea cuelgan de "Tareas".
-    if (pathname === '/teacher/banco' || pathname === '/teacher/importar' || pathname === '/teacher/correcciones' || pathname.startsWith('/teacher/tareas/')) return 'tareas'
+    if (pathname === '/teacher/banco' || pathname.startsWith('/teacher/banco/') || pathname === '/teacher/importar' || pathname === '/teacher/correcciones' || pathname.startsWith('/teacher/tareas/')) return 'tareas'
     // Grupos, fichas y diagnósticos cuelgan de Alumnos/Cursos; con «los dos», los grupos cuelgan de Cursos.
     if (pathname !== '/teacher') return pistas.ambos && pathname.startsWith('/teacher/grupos') ? 'cursos' : 'alumnos'
     const destino = (): string => {

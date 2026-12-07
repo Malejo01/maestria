@@ -4,6 +4,7 @@
  * día como mucho, dentro de /api/cron/mails-docente, y están apagados por
  * defecto: hace falta MAESTRIA_MAILS_ACTIVOS=1 y la variable de cada tipo.
  */
+import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { avisoDeExamenQueCorresponde, cuandoRinde, examenMasCercano, momentoDelAvisoDeInvitacion, DIAS_DEL_PRIMER_AVISO, DIAS_DEL_SEGUNDO_AVISO, type AlumnoParaExamen, type InvitacionParaAvisar } from '@/lib/avisos-ay'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { diasHasta, hoyArgentino } from '@/lib/preparacion'
@@ -53,16 +54,16 @@ export function alumnosEnUnHitoDeExamen(alumnos: readonly AlumnoParaExamen[], ah
   return salida
 }
 
-const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre
-
 /** Una línea por alumno para el mail: «Juan rinde el viernes · le falta Fracciones». */
 export function lineasDeExamen(items: ReturnType<typeof alumnosEnUnHitoDeExamen>): string[] {
-  return items.map(({ alumno, fecha, dias }) => {
+  // Como en la campanita: dos con el mismo nombre de pila se distinguen (y a nadie se le quita su línea).
+  const etiquetas = etiquetarNombres(items.map((it) => ({ nombre: it.alumno.nombre, clave: it.alumno.clave, it })), { juntar: false })
+  return etiquetas.map(({ etiqueta, items: [{ it: { alumno, fecha, dias } }] }) => {
     const tema = alumno.pendiente ? null : alumno.tema ? temaCorto(alumno.tema) || null : null
-    return M.examen.linea(primerNombre(alumno.nombre), cuandoRinde(fecha, dias), tema)
+    return M.examen.linea(etiqueta, cuandoRinde(fecha, dias), tema)
   })
 }
 
 /** «Lucía (Matemática 3.º B)». */
 export const nombresDeInvitados = (invitaciones: readonly InvitacionParaAvisar[]): string[] =>
-  invitaciones.map((i) => `${primerNombre(i.nombre)} (${i.grupoNombre})`)
+  etiquetarNombres(invitaciones.map((i) => ({ nombre: i.nombre, grupo: i.grupoNombre, clave: `invitacion-${i.id}` })), { juntar: true, siempreGrupo: true }).map((x) => x.etiqueta)

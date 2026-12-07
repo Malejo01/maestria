@@ -9,6 +9,7 @@
  *  AY3 · 7 y 2 días antes de la fecha de examen de un alumno: «Juan rinde el
  *        viernes y le falta X», con el tema más flojo de su ficha.
  */
+import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { temaCorto } from '@/lib/alumnos-docente'
 import { crearAviso, type Aviso, type Lectura } from '@/lib/avisos/tipos'
 import { linkDeWhatsAppA } from '@/lib/mensajes-whatsapp'
@@ -46,11 +47,13 @@ export const momentoDelAvisoDeInvitacion = (creadaEl: string): number => new Dat
 export function avisosDeInvitadosSinEntrar(invitaciones: readonly InvitacionParaAvisar[], ahora: Date, lectura: Lectura, sitio: string): Aviso[] {
   const t = ahora.getTime()
   const base = sitio.replace(/\/+$/, '')
-  return invitaciones
-    .filter((i) => {
-      const cuando = momentoDelAvisoDeInvitacion(i.creadaEl)
-      return Number.isFinite(cuando) && cuando <= t && cuando >= t - DIAS_QUE_SE_MUESTRA * MS_DIA
-    })
+  const aAvisar = invitaciones.filter((i) => {
+    const cuando = momentoDelAvisoDeInvitacion(i.creadaEl)
+    return Number.isFinite(cuando) && cuando <= t && cuando >= t - DIAS_QUE_SE_MUESTRA * MS_DIA
+  })
+  // Dos «Ernesto» no se confunden en la lista: inicial del apellido o grupo en el título (cada invitación, su aviso).
+  const titulos = new Map(etiquetarNombres(aAvisar.map((i) => ({ nombre: i.nombre, grupo: i.grupoNombre, invitacion: i })), { juntar: false }).map((x) => [x.items[0].invitacion, x.etiqueta]))
+  return aAvisar
     .map((i) => {
       const nombre = primerNombre(i.nombre) || i.nombre
       const dias = Math.max(1, Math.floor((t - new Date(i.creadaEl).getTime()) / MS_DIA))
@@ -59,7 +62,7 @@ export function avisosDeInvitadosSinEntrar(invitaciones: readonly InvitacionPara
         'invitadoSinEntrar',
         {
           clave: `invitado-sin-entrar|${i.id}`,
-          titulo: T.invitado.titulo(nombre),
+          titulo: T.invitado.titulo(titulos.get(i) ?? nombre),
           detalle: T.invitado.detalle(i.grupoNombre, dias),
           href: `/teacher/alumnos/invitacion/${i.id}`,
           fecha: new Date(momentoDelAvisoDeInvitacion(i.creadaEl)).toISOString(),
@@ -115,6 +118,7 @@ export const inicioDelAvisoDeExamen = (fecha: string, n: number): string => new 
 
 export function avisosDeExamenCerca(alumnos: readonly AlumnoParaExamen[], ahora: Date, lectura: Lectura): Aviso[] {
   const avisos: Aviso[] = []
+  const titulos = new Map(etiquetarNombres(alumnos.map((a) => ({ nombre: a.nombre, clave: a.clave, alumno: a })), { juntar: false }).map((x) => [x.items[0].alumno, x.etiqueta]))
   for (const a of alumnos) {
     if (!a.href) continue
     const fecha = examenMasCercano(a.fechas, ahora)
@@ -129,7 +133,7 @@ export function avisosDeExamenCerca(alumnos: readonly AlumnoParaExamen[], ahora:
         'examenCerca',
         {
           clave: `examen-cerca|${a.clave}|${fecha}|${cual}`,
-          titulo: T.examen.titulo(nombre, cuandoRinde(fecha, dias), tema),
+          titulo: T.examen.titulo(titulos.get(a) ?? nombre, cuandoRinde(fecha, dias), tema),
           detalle: a.pendiente ? T.examen.detalleSinEntrar : a.tema ? T.examen.detalleConTema(a.tema) : T.examen.detalleSinTema,
           href: a.href,
           fecha: inicioDelAvisoDeExamen(fecha, cual),

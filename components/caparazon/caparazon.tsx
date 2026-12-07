@@ -260,7 +260,9 @@ function AvisoInvitado() {
   return (
     <Franja etiqueta={INVITADO.regionAria}>
       <p className="cuerpo-s flex-1 text-texto">
-        {INVITADO.aviso} <span className="text-texto-suave">{INVITADO.conCuenta}</span>
+        {INVITADO.aviso}
+        {/* Lo demás queda para lectores de pantalla: el cartel en el celular es de dos líneas. */}
+        <span className="sr-only"> {INVITADO.conCuenta}</span>
       </p>
       <Boton
         variante="secundario"

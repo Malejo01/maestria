@@ -14,9 +14,10 @@
  *    no alcanza para decir «bien»)
  */
 
-import { armarTemas, RESPUESTAS_PARA_FLOJO, temasDeIntentos, type IntentoParaTemas, type TemaDeAlumno } from '@/lib/alumnos-docente'
+import { armarTemas, RESPUESTAS_PARA_FLOJO, temasDeIntentos, temasUnicos, type IntentoParaTemas, type TemaDeAlumno } from '@/lib/alumnos-docente'
 import { normalizarTema } from '@/lib/a-reforzar'
 import type { OrigenDelTema } from '@/lib/origen-del-tema'
+import { temaCortoParaAlumno } from '@/lib/tema-corto'
 
 export type EstadoParaElAlumno = 'bien' | 'regular' | 'a_reforzar' | 'poco'
 
@@ -35,19 +36,66 @@ export function estadoParaElAlumno(tema: Pick<TemaDeAlumno, 'estado' | 'califica
 
 const ORDEN: Record<EstadoParaElAlumno, number> = { a_reforzar: 0, regular: 1, bien: 2, poco: 3 }
 
+/** La clave de un tema: materia y nombre corto SIN truncar, normalizado (el truncado con «…» es sólo para mostrar). */
+export function claveDelTema(materia: string, tema: string): string {
+  return `${materia}|${normalizarTema(temaCortoParaAlumno(tema, Number.MAX_SAFE_INTEGER)) || normalizarTema(tema)}`
+}
+
 /** Los temas de UN alumno (los intentos ya son suyos), por materia, lo que más conviene mirar primero. */
 export function progresoPorTema(intentos: readonly (IntentoParaTemas & { materia: string })[]): TemaDelProgreso[] {
   const porMateria = new Map<string, IntentoParaTemas[]>()
   for (const i of intentos) porMateria.set(i.materia, [...(porMateria.get(i.materia) ?? []), i])
 
-  const salida: TemaDelProgreso[] = []
+  // AZ6 · UNA fila por tema y materia. Los temarios traen el mismo tema con textos distintos según el
+  // cuestionario («Fracciones: suma y resta», «Fracciones: ejemplos»…): se juntan por el nombre corto que ve el
+  // alumno (SIN truncar: el «…» es sólo para mostrar), se suman sus respuestas y el estado sale de la MISMA regla
+  // (`estadoDeTema`) sobre el total.
+  const juntos = new Map<string, { materia: string; tema: string; mayor: number; correctas: number; calificadas: number }>()
   for (const [materia, lista] of porMateria) {
     for (const temas of temasDeIntentos(lista).values()) {
-      for (const t of armarTemas(temas)) {
-        salida.push({ materia, tema: t.tema, estado: estadoParaElAlumno(t), origen: t.origen ?? null })
+      for (const t of temas) {
+        const clave = claveDelTema(materia, t.tema)
+        const actual = juntos.get(clave)
+        if (!actual) {
+          juntos.set(clave, { materia, tema: t.tema, mayor: t.calificadas, correctas: t.correctas, calificadas: t.calificadas })
+          continue
+        }
+        actual.correctas += t.correctas
+        actual.calificadas += t.calificadas
+        // El nombre completo que se usa para practicar es el de la variante con más respuestas.
+        if (t.calificadas > actual.mayor) {
+          actual.mayor = t.calificadas
+          actual.tema = t.tema
+        }
       }
     }
   }
+
+  // De dónde sale: se cuenta por CONJUNTO de ids (una tarea, una vez; una práctica, una vez), no sumando
+  // contadores: un cuestionario que trae dos variantes del mismo tema no es «2 tareas».
+  const tareasDe = new Map<string, Set<number>>()
+  const practicasDe = new Map<string, Set<number>>()
+  intentos.forEach((intento, indice) => {
+    for (const nombre of temasUnicos(intento.temas).values()) {
+      const clave = claveDelTema(intento.materia, nombre)
+      if (intento.assignmentId === null) practicasDe.set(clave, (practicasDe.get(clave) ?? new Set()).add(indice))
+      else tareasDe.set(clave, (tareasDe.get(clave) ?? new Set()).add(intento.assignmentId))
+    }
+  })
+  const origenDe = (clave: string): OrigenDelTema | null => {
+    const tareas = tareasDe.get(clave)?.size ?? 0
+    const practicas = practicasDe.get(clave)?.size ?? 0
+    return tareas + practicas === 0 ? null : { tareas, practicas, fechas: [] }
+  }
+
+  const salida: TemaDelProgreso[] = [...juntos].flatMap(([clave, j]) =>
+    armarTemas([{ tema: j.tema, correctas: j.correctas, calificadas: j.calificadas }]).map((t) => ({
+      materia: j.materia,
+      tema: t.tema,
+      estado: estadoParaElAlumno(t),
+      origen: origenDe(clave),
+    })),
+  )
   return salida.sort(
     (a, b) => ORDEN[a.estado] - ORDEN[b.estado] || a.materia.localeCompare(b.materia, 'es') || a.tema.localeCompare(b.tema, 'es'),
   )

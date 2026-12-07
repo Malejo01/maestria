@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Boton } from '@/components/sistema/boton'
 import { TraerDeExamenViejo } from '@/components/docente/traer-de-examen-viejo'
 import { EXAMEN_VIEJO as T } from '@/lib/textos'
 
@@ -6,9 +7,11 @@ import { EXAMEN_VIEJO as T } from '@/lib/textos'
 export default function TraerExamenViejoPage() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6 py-6">
-      <Link href="/teacher/banco" className="cuerpo-s font-semibold text-texto underline underline-offset-2">
-        {T.volver}
-      </Link>
+      <div>
+        <Boton asChild variante="secundario">
+          <Link href="/teacher/banco">{T.volver}</Link>
+        </Boton>
+      </div>
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>

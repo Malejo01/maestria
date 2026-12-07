@@ -115,7 +115,7 @@ describe('entradaActiva', () => {
     for (const ruta of ['/teacher/grupos/4', '/teacher/alumnos/u1', '/teacher/alumnos/invitacion/3', '/teacher/diagnosticos/cargar/9']) {
       expect(entradaActiva('docente', ruta, null)).toBe('alumnos')
     }
-    for (const ruta of ['/teacher/banco', '/teacher/importar', '/teacher/correcciones', '/teacher/tareas/7/revisar']) {
+    for (const ruta of ['/teacher/banco', '/teacher/banco/traer', '/teacher/importar', '/teacher/correcciones', '/teacher/tareas/7/revisar']) {
       expect(entradaActiva('docente', ruta, null)).toBe('tareas')
     }
   })

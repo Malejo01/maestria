@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { armarTemas, estadoDeTema, temasDeIntentos, type IntentoParaTemas } from '@/lib/alumnos-docente'
-import { estadoParaElAlumno, grupoParaPracticar, progresoPorTema } from '@/lib/progreso-del-alumno'
+import { claveDelTema, estadoParaElAlumno, grupoParaPracticar, progresoPorTema } from '@/lib/progreso-del-alumno'
 
 function intento(parte: Partial<IntentoParaTemas> & { aciertos?: number; errores?: number }): IntentoParaTemas {
   const { aciertos = 0, errores = 0, ...resto } = parte
@@ -79,6 +79,62 @@ describe('progresoPorTema', () => {
       { ...intento({ aciertos: 9, errores: 1 }), materia: 'Física' },
     ])
     expect(r.map((t) => t.materia).sort()).toEqual(['Física', 'Matemática'])
+  })
+})
+
+describe('una fila por tema y materia (AZ6)', () => {
+  const variante = (tema: string, aciertos: number, errores: number, assignmentId: number | null) => ({
+    ...intento({ aciertos, errores, assignmentId, temas: [tema], respuestas: [
+      ...Array.from({ length: aciertos }, () => ({ topicName: tema, correcta: true as boolean | null })),
+      ...Array.from({ length: errores }, () => ({ topicName: tema, correcta: false as boolean | null })),
+    ] }),
+    materia: 'Lengua',
+  })
+
+  it('el mismo tema en varios cuestionarios (con textos distintos) es una sola fila', () => {
+    const r = progresoPorTema([
+      variante('Clases de palabras: sustantivo y adjetivo', 3, 0, 1),
+      variante('Clases de palabras: verbos', 3, 0, 2),
+      variante('Clases de palabras', 2, 0, null),
+    ])
+    expect(r).toHaveLength(1)
+    expect(r[0].origen).toMatchObject({ tareas: 2, practicas: 1 })
+  })
+
+  it('el estado sale de TODAS las respuestas juntas, con la regla de siempre', () => {
+    // 3 + 3 + 2 = 8 respuestas, todas bien: «bien» (con una sola variante serían 3 y quedaría «poca práctica»).
+    const r = progresoPorTema([variante('Clases de palabras: a', 3, 0, 1), variante('Clases de palabras: b', 3, 0, 2), variante('Clases de palabras', 2, 0, null)])
+    expect(r[0].estado).toBe(estadoParaElAlumno({ estado: estadoDeTema(8, 8), calificadas: 8 }))
+    expect(r[0].estado).toBe('bien')
+  })
+
+  it('un solo cuestionario con dos variantes del mismo tema es UNA tarea, no dos (AZ6)', () => {
+    const doble = { ...variante('Clases de palabras: sustantivo', 3, 0, 7), temas: ['Clases de palabras: sustantivo', 'Clases de palabras: verbos'] }
+    const r = progresoPorTema([doble])
+    expect(r).toHaveLength(1)
+    expect(r[0].origen).toMatchObject({ tareas: 1, practicas: 0 })
+  })
+
+  it('la misma tarea hecha dos veces cuenta una vez; dos prácticas, dos', () => {
+    const r = progresoPorTema([variante('Fracciones', 3, 0, 4), variante('Fracciones', 3, 0, 4), variante('Fracciones', 3, 0, null), variante('Fracciones', 3, 0, null)])
+    expect(r[0].origen).toMatchObject({ tareas: 1, practicas: 2 })
+  })
+
+  it('dos temas largos con el mismo arranque NO se funden (la clave no se trunca)', () => {
+    const arranque = 'Sistemas del cuerpo humano y su relación con el medio ambiente'
+    const r = progresoPorTema([variante(`${arranque} en la infancia`, 3, 0, 1), variante(`${arranque} en la adolescencia`, 3, 0, 2)])
+    expect(r).toHaveLength(2)
+    expect(claveDelTema('M', `${arranque} en la infancia`)).not.toBe(claveDelTema('M', `${arranque} en la adolescencia`))
+  })
+
+  it('la misma palabra en otra materia es otra fila', () => {
+    const r = progresoPorTema([variante('Fracciones', 6, 0, 1), { ...variante('Fracciones', 6, 0, 1), materia: 'Matemática' }])
+    expect(r).toHaveLength(2)
+  })
+
+  it('con muchas variantes de pocos temas, pocas filas', () => {
+    const lista = Array.from({ length: 40 }, (_, i) => variante(`Concepto ${i % 5}: parte ${i}`, 1, 0, i + 1))
+    expect(progresoPorTema(lista)).toHaveLength(5)
   })
 })
 

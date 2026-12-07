@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { contestarPreguntaDelArchivo, preguntasSimuladas, sqlDeStaging } from './ayudas'
-import { borrarTodo, crearDocente, entrarDocente, guardarVideo, PREFIJO } from './ar1-ayudas'
+import { borrarTodo, crearDocente, entrarDocente, guardarVideo, PREFIJO, sinPrimeraVez } from './ar1-ayudas'
 
 /**
  * AR1 · Martín, profe de nivel superior, en la compu (1280 × 800), de punta a punta
@@ -215,6 +215,7 @@ test('AR1 · Martín: temario, diagnóstico, seguimiento en vivo, cierre, result
 
     // ── 4 · Lucía lo rinde en otro contexto; Martín la ve «rindiendo ahora» ──
     const contextoAlumna = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    await sinPrimeraVez(contextoAlumna)
     try {
       const alumna = await contextoAlumna.newPage()
       const unido = await contextoAlumna.request.post('/api/classrooms/join', { data: { code: codigo, displayName: ALUMNA } })

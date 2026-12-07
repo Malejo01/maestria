@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PrimeraVez } from './primera-vez'
 import { PRIMERA_VEZ as T } from '@/lib/textos'
 
 beforeEach(() => window.localStorage.clear())
-afterEach(cleanup)
+afterEach(async () => {
+  cleanup()
+  // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
+  if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
+})
 
 describe('AZ1 · primera vez del alumno', () => {
   it('muestra el primer paso con «Saltear» siempre a la vista', () => {

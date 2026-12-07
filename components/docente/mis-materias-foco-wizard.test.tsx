@@ -25,8 +25,10 @@ vi.stubGlobal('ResizeObserver', RO)
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {}
 if (!Element.prototype.hasPointerCapture) Element.prototype.hasPointerCapture = () => false
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
+  if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
   vi.unstubAllGlobals()
   vi.stubGlobal('ResizeObserver', RO)
 })

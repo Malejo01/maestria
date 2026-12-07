@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { MODO_PRACTICO, sqlDeStaging } from './ayudas'
-import { borrarTodo, crearDocente, entrarDocente, guardarVideo, idDelInvitado, PREFIJO, simularGeneracionConStream } from './ar1-ayudas'
+import { borrarTodo, crearDocente, entrarDocente, guardarVideo, idDelInvitado, PREFIJO, sinPrimeraVez, simularGeneracionConStream } from './ar1-ayudas'
 
 /**
  * AR1 · Mónica, profe particular, en el celular (390 × 844), de punta a punta con la IA simulada (USD 0):
@@ -159,6 +159,7 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
 
     // ── 4 · El alumno entra en OTRO contexto y responde; Mónica lo ve en vivo ─
     contextoAlumno = await browser.newContext({ viewport: VIEWPORT })
+    await sinPrimeraVez(contextoAlumno)
     const alumno = await contextoAlumno.newPage()
     await alumno.goto(`/aula/${codigo}`)
     // Mónica ya lo anotó con su nombre: toca «Soy …» (no escribe nada).

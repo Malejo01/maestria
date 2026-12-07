@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ProgresoPorTema } from './progreso-por-tema'
 import { useAppStore } from '@/lib/store'
 
@@ -9,9 +9,9 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: () => {} }) }))
 const temas = [{ materia: 'Matemática', tema: 'Fracciones', estado: 'a_reforzar', origen: { tareas: 1, practicas: 0, fechas: ['2026-12-01'] } }]
 const grupo = { id: 1, status: 'open', programaPendiente: false, subjectName: 'Matemática', units: [{ topics: [{ id: 't1', name: 'Fracciones' }] }] }
 
-function simular(opciones: { classrooms: unknown[]; quedan?: number }) {
+function simular(opciones: { classrooms: unknown[]; quedan?: number; temas?: unknown[] }) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const cuerpo = url.includes('progreso') ? { temas } : url.includes('guest/practica') ? { invitado: true, quedan: opciones.quedan ?? 3, gruposApagados: [] } : { classrooms: opciones.classrooms }
+    const cuerpo = url.includes('progreso') ? { temas: opciones.temas ?? temas } : url.includes('guest/practica') ? { invitado: true, quedan: opciones.quedan ?? 3, gruposApagados: [] } : { classrooms: opciones.classrooms }
     return new Response(JSON.stringify(cuerpo), { status: 200, headers: { 'Content-Type': 'application/json' } })
   }))
 }
@@ -53,5 +53,29 @@ describe('AZ2 · progreso por tema, para el invitado', () => {
     simular({ classrooms: [] })
     render(<ProgresoPorTema />)
     expect(await screen.findByRole('button', { name: 'Practicar esto' })).toBeTruthy()
+  })
+
+  it('muestra 6 temas, «Ver todos los temas (N)» abre el resto y «Ver menos» lo vuelve a plegar (AZ6)', async () => {
+    const muchos = Array.from({ length: 9 }, (_, i) => ({ materia: 'Lengua', tema: `Tema número ${i + 1}`, estado: 'regular', origen: { tareas: 2, practicas: 1, fechas: [] } }))
+    simular({ classrooms: [], temas: muchos })
+    render(<ProgresoPorTema invitado />)
+    await screen.findByText('Tema número 1')
+    expect(screen.getAllByRole('listitem')).toHaveLength(6)
+    const ver = screen.getByRole('button', { name: 'Ver todos los temas (9)' })
+    expect(ver.getAttribute('aria-expanded')).toBe('false')
+    fireEvent.click(ver)
+    expect(screen.getAllByRole('listitem')).toHaveLength(9)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver menos temas' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(6)
+  })
+
+  it('sin notas ni porcentajes, y la procedencia en una línea chica sin selector', async () => {
+    simular({ classrooms: [], temas: [{ materia: 'Lengua', tema: 'Clases de palabras', estado: 'a_reforzar', origen: { tareas: 3, practicas: 1, fechas: ['2026-12-01'] } }] })
+    const { container } = render(<ProgresoPorTema invitado />)
+    await screen.findByText('Clases de palabras')
+    expect(screen.getByText('Viene de 3 tareas y tu práctica')).toBeTruthy()
+    expect(container.textContent).not.toMatch(/\d+[.,]\d|%/)
+    // El estado es un rótulo: ningún botón lleva su nombre.
+    expect(screen.queryByRole('button', { name: /A reforzar/ })).toBeNull()
   })
 })
