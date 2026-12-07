@@ -42,3 +42,13 @@ export function guardarConsentimientoEnNavegador(valor: Consentimiento): void {
   document.cookie = cookieDeConsentimiento(valor)
   window.dispatchEvent(new CustomEvent(EVENTO_CONSENTIMIENTO, { detail: valor }))
 }
+
+/** El texto para borrar la cookie (vence ya): el aviso vuelve a aparecer. */
+export function cookieParaBorrar(): string {
+  return `${COOKIE_CONSENTIMIENTO}=; Max-Age=0; Path=/; SameSite=Lax`
+}
+
+export function borrarConsentimientoDelNavegador(): void {
+  if (typeof document === 'undefined') return
+  document.cookie = cookieParaBorrar()
+}

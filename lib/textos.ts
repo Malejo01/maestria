@@ -4635,6 +4635,7 @@ export const COOKIES = {
   aceptar: 'Aceptar',
   rechazar: 'Rechazar',
   masInfo: 'Más información',
+  cambiar: 'Cambiar mi elección de cookies',
 } as const
 
 /** AW3 · Sección de la política de privacidad sobre el píxel (borrador en docs/legal/privacidad-meta-borrador.md; Mauro lo aprueba). */
