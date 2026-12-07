@@ -4627,3 +4627,23 @@ export function vocabularioDe(modalidad: 'particular' | 'curso' | null | undefin
   // Sólo la palabra entera («grupo», «grupos»): «agrupar» y «grupal» no se tocan.
   return (texto) => texto.replace(/(?<![\p{L}])([Gg])rupo(s?)(?![\p{L}])/gu, (_, g: string, s: string) => `${g === 'G' ? 'C' : 'c'}urso${s}`)
 }
+
+/** AW3 · Aviso de cookies (solo aparece si el píxel de Meta está configurado). */
+export const COOKIES = {
+  etiqueta: 'Aviso de cookies',
+  texto: 'Usamos una cookie de Meta para medir cuántas personas llegan desde un anuncio. Podés aceptarla o rechazarla.',
+  aceptar: 'Aceptar',
+  rechazar: 'Rechazar',
+  masInfo: 'Más información',
+} as const
+
+/** AW3 · Sección de la política de privacidad sobre el píxel (borrador en docs/legal/privacidad-meta-borrador.md; Mauro lo aprueba). */
+export const PRIVACIDAD_META = {
+  titulo: 'Píxel de Meta, cookies y medición de anuncios',
+  parrafos: [
+    'Si llegás a MaestrIA desde un anuncio de Facebook o Instagram, usamos el píxel de Meta para saber cuántas personas llegan, miran los precios o se registran. El píxel solo funciona en las páginas públicas de entrada (/profes, /precios e ingreso), nunca dentro de la aplicación ni en pantallas con datos de alumnos.',
+    'El píxel se carga únicamente si aceptás la cookie. Tu elección se guarda en una cookie propia, llamada maestria_cookies, durante 180 días. Si rechazás, no cargamos nada de Meta. Podés cambiar de idea borrando las cookies de tu navegador: el aviso vuelve a aparecer.',
+    'Cuando un docente se registra, activa su prueba o paga, enviamos ese hecho a Meta desde nuestro servidor (API de conversiones) junto con su email convertido en una huella irreversible (hash SHA-256). Meta no recibe el email en claro. Lo usamos para medir si los anuncios funcionan, no para otra cosa.',
+    'Nunca enviamos a Meta datos de alumnos: ni nombres, ni respuestas, ni resultados, ni nada que salga de un aula.',
+  ],
+} as const
