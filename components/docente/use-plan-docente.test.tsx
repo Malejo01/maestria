@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, renderHook, waitFor } from '@testing-library/react'
-import { usePlanDocente, type PlanDelPanel } from './use-plan-docente'
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import { avisarCambioDelPlan, usePlanDocente, type PlanDelPanel } from './use-plan-docente'
 
 const plan = { plan: { estado: 'activo' }, renovar: null } as unknown as PlanDelPanel
 const fetchMock = vi.fn()
@@ -37,5 +37,19 @@ describe('AQ1 · usePlanDocente con el plan que trajo el servidor', () => {
     const { rerender } = renderHook(({ k }) => usePlanDocente(k, plan), { initialProps: { k: 'a' } })
     rerender({ k: 'b' })
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('AT6b · el plan se relee al avisar que cambió un alumno', () => {
+  it('sin recargar la página: el aviso vuelve a pedir el plan', async () => {
+    let alumnos = 2
+    fetchMock.mockImplementation(async () => new Response(JSON.stringify({ plan: { alumnos }, renovar: null })))
+    vi.stubGlobal('fetch', fetchMock)
+    const { result } = renderHook(() => usePlanDocente())
+    await waitFor(() => expect(result.current.datos?.plan).toMatchObject({ alumnos: 2 }))
+    alumnos = 3
+    act(() => avisarCambioDelPlan())
+    await waitFor(() => expect(result.current.datos?.plan).toMatchObject({ alumnos: 3 }))
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 })

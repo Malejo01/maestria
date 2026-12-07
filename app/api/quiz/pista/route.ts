@@ -38,10 +38,10 @@ export async function POST(req: Request) {
     if (!Number.isInteger(assignmentId) || assignmentId <= 0) return Response.json({ error: 'Pedido inválido' }, { status: 400 })
     const viewer = await getViewer()
     if (!viewer) return Response.json({ error: 'Entrá al aula con tu código para pedir una pista.' }, { status: 401 })
-    if (!(await tieneLa063())) return Response.json({ error: PISTA.sinPistasEnTareas }, { status: 403 })
+    if (!(await tieneLa063())) return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
     const tarea = await abrirTareaParaCorregir(viewer.id, assignmentId)
     if (!tarea.ok) return Response.json({ error: tarea.error }, { status: tarea.status })
-    if (tarea.tipo === 'diagnostico') return Response.json({ error: PISTA.sinPistasEnTareas }, { status: 403 })
+    if (tarea.tipo === 'diagnostico') return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
     const guardada = tarea.preguntas.find((p) => p.id === q.id)
     if (!guardada || guardada.type === 'essay') return Response.json({ error: 'Esa pregunta no es de este cuestionario.' }, { status: 404 })
     pregunta = guardada
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
     // asignación hace falta una cuenta (como cuando lo exigía el proxy): sin ella no se gasta IA.
     const viewer = await getViewer()
     if (!viewer || viewer.isGuest) return Response.json({ error: PISTA.sinSesion }, { status: 401 })
-    if (!pistaPermitida(body?.contexto ?? null)) return Response.json({ error: 'En este cuestionario no hay pistas.' }, { status: 403 })
+    if (!pistaPermitida(body?.contexto ?? null)) return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
   }
 
   const devolverElCupo = async () => {

@@ -188,6 +188,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
             <MandarAUnAlumno
               destino={{ userId: ficha.userId }}
               nombre={ficha.nombre}
+              tareasHechas={ficha.intentos.filter((i) => i.deTarea && !i.diagnostico && i.tareaId !== null).map((i) => i.tareaId as number)}
               armarHref={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}
             />
             {paraContar && (
@@ -333,7 +334,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
                     <td className="py-3 pr-3 align-top text-texto">
                       {intento.tarea ?? T.planilla.practicaLibre}
                       {intento.pistas && (
-                        <span className="nota mt-1 flex items-center gap-1 text-texto-suave" data-pistas-de-la-tarea>
+                        <span className="nota mt-1 flex items-center gap-1 font-semibold text-flojo" data-pistas-de-la-tarea>
                           <Lightbulb aria-hidden="true" className="size-4 shrink-0" strokeWidth={TRAZO_ICONO} />
                           {T.pistas(intento.pistas.pidio, intento.pistas.de)}
                         </span>

@@ -1,7 +1,7 @@
 /**
  * AN5 + AT1 · «¿Cómo hago…?»: cuánto acierta el buscador.
  *
- * 40 preguntas ficticias, cada una con la acción o el artículo que corresponde. Las 30 de AN5 (10 por persona) y,
+ * 45 preguntas ficticias, cada una con la acción o el artículo que corresponde. Las 30 de AN5 (10 por persona) y,
  * desde AT1, 10 más sobre lo que sumaron AO, AP y AS (imprimir, banco, calendario, importar alumnos, en vivo,
  * pistas, mandar a un solo alumno):
  *   - Mónica: clases particulares, 55+, celular, escribe como habla.
@@ -84,6 +84,12 @@ export const PREGUNTAS: readonly PreguntaDeMedicion[] = [
   { persona: 'Martín', pregunta: 'guardar las preguntas buenas para usarlas en otros cuestionarios', esperado: ['banco-de-preguntas'] },
   { persona: 'Martín', pregunta: 'ver los exámenes de todos mis alumnos en un mes', esperado: ['calendario-examenes', 'calendario-de-examenes'] },
   { persona: 'Martín', pregunta: 'subir un csv con los estudiantes de la comisión', esperado: ['importar-alumnos'] },
+  // AT6a · Lo que se pregunta en el buscador y el índice no contestaba.
+  { persona: 'Laura', pregunta: 'ver quién no entregó la tarea y recordárselo por whatsapp al curso', esperado: ['quien-falta'] },
+  { persona: 'Martín', pregunta: 'quiero importar preguntas que tengo en un archivo de moodle', esperado: ['importar-preguntas'] },
+  { persona: 'Martín', pregunta: 'corregir las respuestas largas de los alumnos y ponerles nota', esperado: ['corregir-respuestas'] },
+  { persona: 'Mónica', pregunta: 'me llegan muchos mails de MaestrIA, donde elijo cuales recibir', esperado: ['mails-que-recibis'] },
+  { persona: 'Mónica', pregunta: 'donde veo mi cuenta y mis datos', esperado: ['mi-cuenta'] },
 ]
 
 export interface Resultado {
@@ -165,7 +171,7 @@ export function armarInforme(
     '|---|---|',
     ...Object.entries(r.porPersona).map(([p, v]) => `| ${p} | ${v.aciertos} de ${v.total} |`),
     '',
-    '## Las 40 preguntas',
+    `## Las ${filas.length} preguntas`,
     '',
     '| # | Persona | Pregunta | Esperado | Respuesta | Acierta |',
     '|---|---|---|---|---|---|',
@@ -179,17 +185,6 @@ export function armarInforme(
 }
 
 // ─── Corrida ─────────────────────────────────────────────────────────────────
-
-function leerEnv(archivo: string): Record<string, string> {
-  if (!existsSync(archivo)) return {}
-  return Object.fromEntries(
-    readFileSync(archivo, 'utf8')
-      .split(/\r?\n/)
-      .map((l) => l.match(/^([A-Z0-9_]+)=(.*)$/))
-      .filter((m): m is RegExpMatchArray => m !== null)
-      .map(([, k, v]) => [k, v.replace(/^["']|["']$/g, '')]),
-  )
-}
 
 async function main() {
   const args = process.argv.slice(2)
@@ -211,8 +206,9 @@ async function main() {
       filas.push({ pregunta: p, resultado, ok: acierta(resultado, p.esperado) })
     }
   } else {
-    const dotenv = leerEnv('.env.staging.local')
-    for (const k of ['ANTHROPIC_API_KEY', 'AI_GATEWAY_API_KEY']) if (!process.env[k] && dotenv[k]) process.env[k] = dotenv[k]
+    // Sólo las claves de IA (de .env.staging.local y, si no están ahí, de .env.local), como medir-claves.ts.
+    const { cargarClavesDeIA } = await import('./lib/entorno')
+    cargarClavesDeIA()
     // GUARDIA: se fija ANTES de importar el registro y de la primera llamada.
     Object.assign(process.env, entornoDeAyuda())
 

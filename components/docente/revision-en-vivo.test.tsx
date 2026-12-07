@@ -195,7 +195,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
   it('cortado: «Pedir las que faltan» pide las que faltan', () => {
     definirHook({ estado: 'cortado', preguntas: [enVivo(1), enVivo(2)] })
     render(<RevisionEnVivo {...props()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Pedir las que faltan' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Pedir las/ }))
     expect(hook.current.completarFaltantes).toHaveBeenCalled()
   })
 
@@ -203,7 +203,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     definirHook({ estado: 'error', total: 4, preguntas: [], error: 'x' })
     render(<RevisionEnVivo {...props()} />)
     await esperar(50)
-    expect(screen.getByRole('alert').textContent).toBe('Se cortó la conexión con la IA. Probá de nuevo.')
+    expect(screen.getByRole('alert').textContent).toMatch(/Se cortó la conexión con la IA. Tocá Reintentar/)
     expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(hook.current.reintentar).toHaveBeenCalled()
@@ -215,10 +215,21 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     render(<RevisionEnVivo {...props()} />)
     await esperar(50)
     expect(screen.getByRole('alert').textContent).toMatch(/faltan 2 preguntas/)
-    expect((screen.getByRole('button', { name: 'Listo: guardar' }) as HTMLButtonElement).disabled).toBe(false)
-    fireEvent.click(screen.getByRole('button', { name: 'Pedir las que faltan' }))
+    expect((screen.getByRole('button', { name: 'Guardar las 2 que llegaron' }) as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir las 2 que faltan' }))
     expect(hook.current.completarFaltantes).toHaveBeenCalled()
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
+  it('AS8: con falla a mitad, «Guardar las 2 que llegaron» guarda un cuestionario de esas 2 (no de 5)', async () => {
+    definirHook({ estado: 'error', total: 5, preguntas: [enVivo(1), enVivo(2)], error: 'x' })
+    render(<RevisionEnVivo {...props()} />)
+    await esperar(50)
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar las 2 que llegaron' }))
+    await waitFor(() => expect(patches().some((p) => (p.cuerpo as { borrador?: boolean }).borrador === false)).toBe(true))
+    const final = patches().find((p) => (p.cuerpo as { borrador?: boolean }).borrador === false)!
+    expect((final.cuerpo as { questions: unknown[] }).questions).toHaveLength(2)
+    expect(JSON.stringify(final.cuerpo)).not.toMatch(/"questionCount":5/)
   })
 
   it('«Listo: guardar» hace PATCH con borrador: false y recién ahí aparecen las acciones de después', async () => {

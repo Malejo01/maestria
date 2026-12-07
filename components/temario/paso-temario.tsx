@@ -5,7 +5,7 @@ import type { VistaTemario } from '@/lib/wizard-temario'
 
 /**
  * Paso «Temario»: ordena las piezas. El orden cambia según el camino:
- *  - la pregunta del archivo (AS4): sola, con «Agregar temas personalizados» abajo;
+ *  - la pregunta del archivo (AS4): sola; escribir a mano es un link dentro de ella (AS8b);
  *  - el archivo (AS4): el lector primero, después lo armado;
  *  - el plan oficial (AS4): el plan primero, después lo armado;
  *  - subiendo el programa de una materia pendiente (AE3): el archivo primero,
@@ -23,6 +23,7 @@ export function PasoTemario({
   propios,
   panel,
   hayUnidades = false,
+  salida = null,
 }: {
   vista?: VistaTemario
   modoSubirPrograma: boolean
@@ -35,6 +36,8 @@ export function PasoTemario({
   panel: ReactNode
   /** En la pregunta y los caminos nuevos, el panel sólo aparece cuando ya hay algo armado. */
   hayUnidades?: boolean
+  /** AS8b · La salida («← Volver a la pregunta») arriba del armado, si se llegó desde «escribir a mano». */
+  salida?: ReactNode
 }) {
   if (vista === 'pregunta') {
     return (
@@ -42,7 +45,6 @@ export function PasoTemario({
         {area}
         {pregunta}
         {hayUnidades && panel}
-        {propios}
       </div>
     )
   }
@@ -71,6 +73,7 @@ export function PasoTemario({
 
   return (
     <div className="flex flex-col gap-4">
+      {salida}
       {area}
       {modoSubirPrograma ? (
         <>

@@ -56,12 +56,22 @@ const PASO_QUE_FALTA: Record<Exclude<Paso, 'temario'>, Paso> = {
 }
 
 /**
+ * AT6b · Lo que dice un paso. Con modalidad particular, «Mandáselo a tu alumno» (no hay grupo al que mandarlo);
+ * en el resto, lo de siempre.
+ */
+export function textosDelPaso(paso: Paso, modalidad: 'particular' | 'curso' | null): { titulo: string; detalle: string; globo: string } {
+  const base = T.pasos[paso]
+  if (paso === 'asignar' && modalidad === 'particular') return { ...T.pasos.asignar.particular }
+  return { titulo: base.titulo, detalle: base.detalle, globo: base.globo }
+}
+
+/**
  * El recorrido de un paso: la pantalla, el botón (`data-recorrido`), el texto
  * del globo y, si el botón no aparece, qué falta hacer antes con un botón que
  * lleva a ese paso.
  */
-export function pasoDelRecorrido(paso: Paso, conAviso = true): PasoDelRecorrido {
-  const base: PasoDelRecorrido = { ruta: RUTA_DEL_PASO[paso], objetivo: paso, texto: T.pasos[paso].globo }
+export function pasoDelRecorrido(paso: Paso, conAviso = true, modalidad: 'particular' | 'curso' | null = null): PasoDelRecorrido {
+  const base: PasoDelRecorrido = { ruta: RUTA_DEL_PASO[paso], objetivo: paso, texto: textosDelPaso(paso, modalidad).globo }
   if (!conAviso) return base
   const faltante = paso === 'temario' ? null : PASO_QUE_FALTA[paso]
   return {

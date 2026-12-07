@@ -6,6 +6,9 @@ import {
   elegidoConEnter,
   esAtajoDeBusqueda,
   hayQueBuscar,
+  ATAJOS_DEL_BUSCADOR,
+  PAGINAS,
+  RUTA_DE_ALUMNOS,
   moverActivo,
   palabrasDe,
   puntaje,
@@ -126,7 +129,31 @@ describe('armarLista', () => {
   it('respeta el tope de cada grupo', () => {
     const muchos: DatosDelBuscador = { ...DATOS, alumnos: Array.from({ length: 20 }, (_, i) => alumno(`x${i}`, `Ana ${i}`)) }
     const g = armarLista(muchos, 'ana').grupos.find((x) => x.clave === 'alumnos')!
-    expect(g.resultados).toHaveLength(LIMITES.alumnos)
+    // Cinco alumnos y, al final, «Ver los 20 alumnos» (nada se corta sin avisar).
+    expect(g.resultados).toHaveLength(LIMITES.alumnos + 1)
+    expect(g.resultados.slice(0, LIMITES.alumnos).every((r) => r.tipo === 'alumno')).toBe(true)
+    expect(g.resultados.at(-1)).toMatchObject({ tipo: 'ver-todos', titulo: 'Ver los 20 alumnos', href: RUTA_DE_ALUMNOS })
+  })
+
+  it('con cinco o menos alumnos no hay «Ver los N» y «Ver los N» no cuenta como resultado', () => {
+    const cinco: DatosDelBuscador = { ...DATOS, alumnos: Array.from({ length: 5 }, (_, i) => alumno(`y${i}`, `Ana ${i}`)) }
+    expect(armarLista(cinco, 'ana').filas.some((f) => f.tipo === 'ver-todos')).toBe(false)
+    const muchos: DatosDelBuscador = { ...DATOS, alumnos: Array.from({ length: 8 }, (_, i) => alumno(`z${i}`, `Ana ${i}`)) }
+    expect(armarLista(muchos, 'ana').filas.filter((f) => f.tipo === 'alumno')).toHaveLength(LIMITES.alumnos)
+  })
+
+  it('cada alumno dice sólo el nombre de su grupo, sin repetir la materia', () => {
+    const conGrupo: DatosDelBuscador = {
+      ...DATOS,
+      alumnos: [
+        alumno('g1', 'Julia Gómez', { pertenencias: [{ grupoId: 4, grupo: '3.º B', materia: 'Matemática', particular: false }] }),
+        alumno('g2', 'Julio Gómez', { pertenencias: [{ grupoId: 4, grupo: '3.º B', materia: 'Matemática', particular: false }, { grupoId: 0, grupo: 'x', materia: 'Física', particular: true }] }),
+      ],
+    }
+    const filas = armarLista(conGrupo, 'gomez').grupos.find((g) => g.clave === 'alumnos')!.resultados
+    expect(filas[0].detalle).toBe('3.º B')
+    expect(filas[1].detalle).toBe('Particular · 3.º B')
+    expect(filas.every((f) => !f.detalle.includes('Matemática'))).toBe(true)
   })
 
   it('la última fila es siempre «Preguntarle a la ayuda», con la frase tal cual', () => {
@@ -175,5 +202,75 @@ describe('teclado', () => {
     expect(esAtajoDeBusqueda({ key: '/', ctrlKey: true }, false)).toBe(false)
     expect(esAtajoDeBusqueda({ key: '/', metaKey: true }, false)).toBe(false)
     expect(esAtajoDeBusqueda({ key: 'a' }, false)).toBe(false)
+  })
+})
+
+const primeraAccion = (frase: string) =>
+  armarLista(DATOS, frase).grupos.find((g) => g.clave === 'ayuda')?.resultados.find((r) => r.tipo === 'accion')?.accionId
+
+describe('AT6a · las frases de Laura, Martín y Mónica encuentran lo correcto', () => {
+  it('quién no entregó y recordar', () => {
+    for (const frase of ['quién falta', 'quién no entregó', 'no la hizo', 'recordatorio', 'avisarles', 'whatsapp al curso', 'ver quién no hizo la tarea', 'quién no la hizo']) {
+      expect(primeraAccion(frase), frase).toBe('quien-falta')
+    }
+  })
+
+  it('importar preguntas de Moodle, corregir respuestas largas y subir el temario en PDF', () => {
+    for (const frase of ['importar preguntas', 'subir preguntas', 'gift', 'xml', 'moodle']) expect(primeraAccion(frase), frase).toBe('importar-preguntas')
+    for (const frase of ['corregir', 'respuestas largas', 'ensayos', 'poner nota']) expect(primeraAccion(frase), frase).toBe('corregir-respuestas')
+    expect(primeraAccion('subir el temario en pdf')).toBe('subir-programa')
+  })
+
+  it('el título gana a los sinónimos y los sinónimos a la guía', () => {
+    expect(primeraAccion('ver quién pidió pista')).toBe('ver-pistas')
+    expect(primeraAccion('mandarle a un alumno')).toBe('mandar-a-un-alumno')
+    expect(primeraAccion('mandarle a una alumna')).toBe('mandar-a-un-alumno')
+    // «tarea» está en muchos títulos y sinónimos: «Imprimir una tarea» va antes que las que sólo la nombran en un sinónimo.
+    const ayuda = armarLista(DATOS, 'diagnostico').grupos.find((g) => g.clave === 'ayuda')!.resultados
+    expect(ayuda.findIndex((r) => r.tipo === 'articulo')).toBeGreaterThan(ayuda.findIndex((r) => r.tipo === 'accion') - 1)
+  })
+
+  it('cada acción nueva apunta a una ruta real del docente', () => {
+    for (const id of ['quien-falta', 'importar-preguntas', 'corregir-respuestas']) {
+      const a = ACCIONES.find((x) => x.id === id)!
+      expect(a.ruta).toMatch(/^\/teacher/)
+    }
+    expect(ACCIONES.find((a) => a.id === 'importar-preguntas')!.ruta).toBe('/teacher/importar')
+    expect(ACCIONES.find((a) => a.id === 'corregir-respuestas')!.ruta).toBe('/teacher/correcciones')
+  })
+})
+
+describe('AT6a · la sección «Páginas»', () => {
+  const pagina = (frase: string) => armarLista(DATOS, frase).grupos.find((g) => g.clave === 'paginas')?.resultados[0]
+
+  it('cinco destinos fijos con su subtítulo «Página»', () => {
+    expect(PAGINAS.map((p) => p.titulo)).toEqual(['Mi cuenta', 'Cómo das clases', 'Mails que recibís', 'Novedades', 'Mi plan'])
+    const casos: [string, string, string][] = [
+      ['cuenta', 'Mi cuenta', '/cuenta'],
+      ['perfil', 'Mi cuenta', '/cuenta'],
+      ['particular', 'Cómo das clases', '/teacher?comoDasClases=1'],
+      ['modalidad', 'Cómo das clases', '/teacher?comoDasClases=1'],
+      ['avisos', 'Mails que recibís', '/cuenta/avisos'],
+      ['notificaciones', 'Mails que recibís', '/cuenta/avisos'],
+      ['correo', 'Mails que recibís', '/cuenta/avisos'],
+      ['novedades', 'Novedades', '/novedades'],
+      ['pagar', 'Mi plan', '/precios'],
+      ['precio', 'Mi plan', '/precios'],
+      ['vence', 'Mi plan', '/precios'],
+    ]
+    for (const [frase, titulo, href] of casos) expect(pagina(frase), frase).toMatchObject({ tipo: 'pagina', titulo, href, detalle: 'Página' })
+  })
+
+  it('va después de la ayuda y no aparece si nada coincide', () => {
+    const claves = armarLista(DATOS, 'plan').grupos.map((g) => g.clave)
+    expect(claves.at(-1)).toBe('paginas')
+    expect(armarLista(DATOS, 'zzzz qqqq').grupos).toEqual([])
+  })
+})
+
+describe('AT6a · el buscador vacío', () => {
+  it('ofrece cuatro atajos, cada uno una acción del índice', () => {
+    expect(ATAJOS_DEL_BUSCADOR.map((a) => a.titulo)).toEqual(['Imprimir una tarea', 'Mandarle una tarea a un alumno', 'Ver quién no la hizo', 'Agregar un alumno'])
+    for (const a of ATAJOS_DEL_BUSCADOR) expect(ACCIONES.some((x) => x.id === a.accionId), a.accionId).toBe(true)
   })
 })

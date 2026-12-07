@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aciertaEjemplo, ALUMNOS_DE_EJEMPLO, AREAS_DE_EJEMPLO, MATERIAS_DE_EJEMPLO, materiaDeEjemplo, nivelParaElEjemplo, preguntasDeEjemplo, respuestaDeEjemplo, unidadesDeEjemplo } from './materias-de-ejemplo'
+import { aciertaEjemplo, ALUMNOS_DE_EJEMPLO, AREAS_DE_EJEMPLO, MATERIAS_DE_EJEMPLO, materiaDeEjemplo, nivelParaElEjemplo, preguntasDeEjemplo, respuestaDeEjemplo, reveladaDeEjemplo, unidadesDeEjemplo } from './materias-de-ejemplo'
 import { esAreaId } from './areas'
 import { problemaDeTipo } from './validar-tipo-de-pregunta'
 
@@ -61,5 +61,17 @@ describe('AT4 · el ejemplo coincide con el nivel de la docente', () => {
   it('Superior, y las áreas sin variante, siguen igual', () => {
     expect(materiaDeEjemplo('matematica', 'Superior')).toBe(MATERIAS_DE_EJEMPLO.matematica)
     expect(materiaDeEjemplo('economia', 'Secundario')).toBe(MATERIAS_DE_EJEMPLO.economia)
+  })
+})
+
+describe('AT6b · las respuestas del ejemplo para «Ver cómo van»', () => {
+  it('cada pregunta tiene su selección con forma de alumno y el acierto que se pidió', () => {
+    for (const p of MATERIAS_DE_EJEMPLO.economia.preguntas) {
+      const bien = reveladaDeEjemplo(p, true)
+      const mal = reveladaDeEjemplo(p, false)
+      expect(bien).toEqual({ seleccion: { type: p.type, value: p.correctAnswer }, isCorrect: true })
+      expect(mal.isCorrect).toBe(false)
+      expect(mal.seleccion.value).not.toEqual(p.correctAnswer)
+    }
   })
 })

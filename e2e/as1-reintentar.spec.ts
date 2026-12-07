@@ -5,7 +5,7 @@ import { elegirYGenerar, entrarConId, marca, preguntasSimuladas, sqlDeStaging } 
  * Tanda AS · AS1 y AS5 — Si la generación falla, hay salida; y después de guardar, qué sigue.
  *
  * La IA simulada falla la primera vez (se corta la conexión, sin ninguna pregunta) y responde la
- * segunda. Se espera: mensaje «Se cortó la conexión con la IA. Probá de nuevo.», botón principal
+ * segunda. Se espera: mensaje «No pudimos armar las preguntas. Se cortó la conexión con la IA. Tocá Reintentar…», botón principal
  * «Reintentar» (nunca un «Listo: guardar» apagado), sin borrador vacío; al reintentar llegan las
  * preguntas, «Listo: guardar» y, ya guardado, «Mandar la tarea» con el foco.
  *
@@ -65,7 +65,7 @@ test('AS1 · la generación falla, «Reintentar» la vuelve a pedir, y AS5 · qu
   await elegirYGenerar(page, 5)
 
   // Falló sin ninguna pregunta: mensaje simple, «Reintentar» como principal, sin «guardar» apagado ni borrador.
-  await expect(page.getByText('Se cortó la conexión con la IA. Probá de nuevo.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Se cortó la conexión con la IA. Tocá Reintentar y lo pedimos de nuevo.')).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText(/borrador/i)).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Listo: guardar' })).toHaveCount(0)
   expect(borradoresCreados).toHaveLength(0)

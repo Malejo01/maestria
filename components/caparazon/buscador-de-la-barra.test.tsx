@@ -180,3 +180,88 @@ describe('la lupa del celular y el atajo «/» (AT1)', () => {
     expect(await screen.findByRole('dialog')).toBeTruthy()
   })
 })
+
+describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', () => {
+  const PREGUNTA_LARGA = 'como le aviso a la mama de lucas que no vino a la clase de la semana pasada porque estaba enfermo'
+  const RESPUESTA_LARGA = 'Tocá «Mandar a mi grupo» en la tarea: '.repeat(6) + 'Supercalifragilisticoespialidosoextraordinariamente'
+
+  it('el texto, «Mostrame dónde» y la guía cortan renglón (390 y 1280) y el contenedor no se desborda', async () => {
+    respuestaDeLaIA = {
+      cuerpo: { respuesta: RESPUESTA_LARGA, accion: 'mandar-tarea', articulo: { slug: 'armar-una-tarea', titulo: 'Armar una tarea nueva con muchos temas distintos' }, sabe: true },
+    }
+    const usuario = await escribir(PREGUNTA_LARGA)
+    await usuario.click(await screen.findByRole('option', { name: /Preguntarle a la ayuda/ }))
+    const texto = await screen.findByText(RESPUESTA_LARGA)
+    for (const clase of ['min-w-0', 'break-words', 'whitespace-normal']) expect(texto.className, clase).toContain(clase)
+    const mostrar = screen.getByRole('button', { name: 'Mostrame dónde' })
+    const guia = screen.getByRole('link', { name: /Leer la guía/ })
+    for (const boton of [mostrar, guia]) for (const clase of ['w-full', 'text-left', 'whitespace-normal']) expect(boton.className, clase).toContain(clase)
+    const contenedor = texto.closest('[data-buscador-respuesta]')!.parentElement!.parentElement!
+    expect(contenedor.className).toContain('overflow-x-hidden')
+  })
+
+  it('«Pensando…» aparece en el primer instante, antes de que conteste la ayuda', async () => {
+    let soltar: (r: Response) => void = () => {}
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    const usuario = await escribir('zzz qqq')
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (soltar = r)))
+    await usuario.keyboard('{Enter}')
+    expect(await screen.findByText('Pensando…')).toBeTruthy()
+    soltar(Response.json({ respuesta: 'Listo.', accion: 'mandar-tarea', articulo: null, sabe: true }))
+    expect(await screen.findByText('Listo.')).toBeTruthy()
+  })
+
+  it('la sección «Páginas»: subtítulo «Página», acción «Ir» y lleva al destino', async () => {
+    const usuario = await escribir('avisos')
+    const fila = await screen.findByRole('option', { name: /Mails que recibís/ })
+    expect(screen.getByText('Páginas')).toBeTruthy()
+    expect(within(fila).getByText('Página')).toBeTruthy()
+    expect(within(fila).getByText('Ir')).toBeTruthy()
+    await usuario.click(fila)
+    expect(push).toHaveBeenCalledWith('/cuenta/avisos')
+  })
+
+  it('«Ver los N alumnos» aparece cuando hay más de cinco y lleva a la lista', async () => {
+    const muchos = Array.from({ length: 8 }, (_, i) => ({ clave: `m${i}`, userId: `m${i}`, pendiente: null, nombre: `Pablo ${i}`, pertenencias: [] }))
+    fetchMock.mockImplementationOnce(async () => Response.json({ alumnos: muchos }))
+    const usuario = await escribir('pablo')
+    const fila = await screen.findByRole('option', { name: /Ver los 8 alumnos/ })
+    await usuario.click(fila)
+    expect(push).toHaveBeenCalledWith('/teacher?seccion=alumnos&vista=alumnos')
+  })
+
+  it('vacío: «Probá con:» y cuatro atajos tocables que arman el recorrido', async () => {
+    const usuario = userEvent.setup()
+    render(<BuscadorEnLaBarra />)
+    expect(screen.queryByText('Probá con:')).toBeNull()
+    await usuario.click(campo())
+    expect(await screen.findByText('Probá con:')).toBeTruthy()
+    const nombres = ['Imprimir una tarea', 'Mandarle una tarea a un alumno', 'Ver quién no la hizo', 'Agregar un alumno']
+    for (const n of nombres) expect(screen.getByRole('button', { name: n })).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: 'Ver quién no la hizo' }))
+    expect(push).toHaveBeenCalledWith('/teacher?seccion=alumnos&vista=grupos')
+    expect(leerRecorrido(almacenDeSesion())?.pasos[0]).toMatchObject({ objetivo: 'crear-grupo' })
+  })
+
+  it('Escape en el campo no manda el foco a «body»: queda en el campo', async () => {
+    const usuario = userEvent.setup()
+    render(<BuscadorEnLaBarra />)
+    await usuario.click(campo())
+    await usuario.keyboard('{Escape}')
+    expect(document.activeElement).toBe(campo())
+    expect(screen.queryByText('Probá con:')).toBeNull()
+  })
+
+  it('Escape en la pantalla completa devuelve el foco a la lupa', async () => {
+    const usuario = userEvent.setup()
+    render(<LupaDelBuscador />)
+    const lupa = screen.getByRole('button', { name: T.abrir })
+    await usuario.click(lupa)
+    await screen.findByRole('dialog')
+    await usuario.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(lupa))
+  })
+})

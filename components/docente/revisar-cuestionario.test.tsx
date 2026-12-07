@@ -74,13 +74,17 @@ describe('RevisarCuestionario', () => {
   it('«Pedir las que faltan» con cortado o error y alguna llegada', () => {
     const cortado = props({ estado: 'cortado' })
     const { unmount } = render(<RevisarCuestionario {...cortado} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Pedir las que faltan' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir las 7 que faltan' }))
     expect(cortado.onCompletarFaltantes).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar las 3 que llegaron' }))
+    expect(cortado.onGuardar).toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'Revisá tu cuestionario (3 de 10)' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
     unmount()
 
     for (const estado of ['generando', 'listo'] as const) {
       const { unmount: sacar } = render(<RevisarCuestionario {...props({ estado })} />)
-      expect(screen.queryByRole('button', { name: 'Pedir las que faltan' })).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Pedir las/ })).toBeNull()
       sacar()
     }
   })
@@ -93,6 +97,11 @@ describe('RevisarCuestionario', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
     expect(onReintentar).toHaveBeenCalled()
     expect(screen.getByRole('alert').textContent).not.toMatch(/borrador/)
+    // AS8: sin ninguna pregunta, nada de «Revisá tu cuestionario (10)», «0 preguntas» ni «Agregar otra».
+    expect(screen.getByRole('alert').textContent).toBe('No pudimos armar las preguntas' + 'Se cortó la conexión con la IA. Tocá Reintentar y lo pedimos de nuevo.')
+    expect(screen.queryByRole('heading', { name: /Revisá tu cuestionario/ })).toBeNull()
+    expect(screen.queryByText('0 preguntas')).toBeNull()
+    expect(screen.queryByRole('button', { name: '+ Agregar otra pregunta' })).toBeNull()
     unmount()
     render(<RevisarCuestionario {...props({ estado: 'generando', preguntas: [], onReintentar })} />)
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
@@ -218,15 +227,32 @@ describe('RevisarCuestionario', () => {
   })
 })
 
+describe('RevisarCuestionario — al guardar (AS8)', () => {
+  it('lleva el scroll al título, lo anuncia y pone «Guardado. ¿Qué querés hacer ahora?» sobre los botones', () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const { rerender } = render(<RevisarCuestionario {...props()} />)
+    expect(scroll).not.toHaveBeenCalled()
+    rerender(<RevisarCuestionario {...props({ despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
+    expect(scroll).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Guardado. ¿Qué querés hacer ahora?')).toBeTruthy()
+    expect(screen.getAllByText('Tu cuestionario está guardado').length).toBeGreaterThan(0)
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('Tu cuestionario está guardado')
+    expect(screen.getByRole('button', { name: /Probarlo yo/ }).getAttribute('aria-describedby')).toBe('detalle-probar')
+    expect(document.getElementById('detalle-probar')?.textContent).toBe('Resolvelo como si fueras el alumno')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mandar la tarea' }))
+  })
+})
+
 describe('RevisarCuestionario — «sin verificar» (AS0b)', () => {
   it('solo la pregunta marcada lleva el aviso, y después de guardar ya no se ve', async () => {
     const { REVISAR_CUESTIONARIO } = await import('@/lib/textos')
     const preguntas = [1, 2, 3].map((n) => ({ id: `q${n}`, indice: n, pregunta: pregunta(n), ...(n === 2 ? { sinVerificar: true } : {}) }))
     const { rerender } = render(<RevisarCuestionario {...props({ preguntas })} />)
-    expect(screen.getAllByText(REVISAR_CUESTIONARIO.sinVerificar)).toHaveLength(1)
-    const tarjeta = screen.getByText(REVISAR_CUESTIONARIO.sinVerificar).closest('li')
+    expect(screen.getAllByText(REVISAR_CUESTIONARIO.sinVerificarInsignia)).toHaveLength(1)
+    const tarjeta = screen.getByText(REVISAR_CUESTIONARIO.sinVerificarInsignia).closest('li')
     expect(tarjeta?.getAttribute('data-pregunta-id')).toBe('q2')
     rerender(<RevisarCuestionario {...props({ preguntas, despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
-    expect(screen.queryByText(REVISAR_CUESTIONARIO.sinVerificar)).toBeNull()
+    expect(screen.queryByText(REVISAR_CUESTIONARIO.sinVerificarInsignia)).toBeNull()
   })
 })

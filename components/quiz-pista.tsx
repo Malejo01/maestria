@@ -79,15 +79,16 @@ export function QuizPista({
           materia,
         }),
       })
-      const body = (await res.json().catch(() => ({}))) as { pista?: string; general?: boolean }
+      const body = (await res.json().catch(() => ({}))) as { pista?: string; general?: boolean; error?: string; motivo?: string }
       if (res.ok && body.pista) return poner({ tipo: 'lista', pista: body.pista, general: body.general === true })
       // Sin botón sólo cuando insistir no sirve (401, 403, 409, 422, 429); lo demás se puede reintentar (el servidor devuelve el cupo).
-      if (res.status === 429) return poner({ tipo: 'aviso', texto: PISTA.tope, reintentable: false })
+      if (res.status === 429) return poner({ tipo: 'aviso', texto: body.error || PISTA.tope, reintentable: false })
       if (res.status === 422) return poner({ tipo: 'aviso', texto: PISTA.sinPista, reintentable: false })
       if (res.status === 409) return poner({ tipo: 'aviso', texto: PISTA.yaPedida, reintentable: false })
       // 401 y 403: «no te toca», insistir no cambia nada.
       if (res.status === 401) return poner({ tipo: 'aviso', texto: PISTA.sinSesion, reintentable: false })
-      if (res.status === 403) return poner({ tipo: 'aviso', texto: PISTA.sinPistasEnTareas, reintentable: false })
+      // AS8: «no hay pistas» sólo si el servidor lo dice (diagnóstico o sin la 063); otro 403 muestra lo que mande.
+      if (res.status === 403) return poner({ tipo: 'aviso', texto: body.motivo === 'sin_pistas' ? PISTA.sinPistasEnTareas : body.error || PISTA.error, reintentable: false })
       poner({ tipo: 'aviso', texto: PISTA.error, reintentable: true })
     } catch {
       poner({ tipo: 'aviso', texto: PISTA.error, reintentable: true })
@@ -127,7 +128,7 @@ export function QuizPista({
         )}
       </AnimatePresence>
       {estado.tipo === 'aviso' && (
-        <p role="status" className="nota text-texto-suave">
+        <p role="status" className="cuerpo-s text-texto">
           {estado.texto}
         </p>
       )}
