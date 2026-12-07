@@ -83,10 +83,12 @@ describe('respaldo con generateObject', () => {
     expect((await pedir(ENV)).object).toEqual({ n: 2 })
   })
 
-  it('los dos fallan → el error de siempre (el del respaldo)', async () => {
+  it('los dos fallan → IaNoDisponibleError (BA3), con el error del respaldo como causa', async () => {
     principal.doGenerate = async () => { throw apiError(500, 'principal') }
     respaldo.doGenerate = async () => { throw apiError(500, 'respaldo') }
-    await expect(pedir(ENV)).rejects.toThrow('respaldo')
+    const error = await pedir(ENV).catch((e) => e)
+    expect(error).toMatchObject({ name: 'IaNoDisponibleError' })
+    expect(String((error.cause as Error).message)).toContain('respaldo')
   })
 
   it('error de esquema: sin respaldo', async () => {

@@ -13,6 +13,8 @@
  */
 import * as Sentry from '@sentry/nextjs'
 import { AI_MODEL } from '@/lib/ai-model'
+import { esFalloDelProveedor } from '@/lib/fallo-del-proveedor'
+import { iaNoDisponibleDe } from '@/lib/ia-no-disponible-error'
 
 /** Nunca dejar que un fallo del reporte tape al error que se estaba reportando. */
 function safeCapture(error: unknown, configure: (scope: Sentry.Scope) => void): void {
@@ -23,6 +25,32 @@ function safeCapture(error: unknown, configure: (scope: Sentry.Scope) => void): 
     })
   } catch (reportingError) {
     console.error('[observability] no se pudo reportar el error', reportingError)
+  }
+}
+
+/**
+ * BA4 · Los errores de IA se agrupan por uso y proveedor: tags `uso`, `proveedor` y `modelo`, y un
+ * fingerprint propio. Así «se cayó Gemini en `pista`» es UN issue (con su contador y sus alertas) y
+ * no uno por mensaje, ni se mezcla con «se cayó Claude en `corregir`». Sin datos de nadie: solo nombres
+ * de uso, proveedor y modelo.
+ */
+export function etiquetarErrorDeIa(
+  scope: { setTag(clave: string, valor: string): unknown; setFingerprint(huella: string[]): unknown },
+  error: unknown,
+  datos: { uso?: string; proveedor?: string; modelo?: string } = {},
+): void {
+  const tipado = iaNoDisponibleDe(error)
+  const delProveedor = tipado !== null || esFalloDelProveedor(error)
+  const uso = tipado?.uso ?? datos.uso
+  if (!uso && !delProveedor) return
+  const proveedor = tipado?.proveedor ?? datos.proveedor ?? 'desconocido'
+  const modelo = tipado?.modelo ?? datos.modelo ?? 'desconocido'
+  scope.setTag('uso', uso ?? 'desconocido')
+  scope.setTag('proveedor', proveedor)
+  scope.setTag('modelo', modelo)
+  if (delProveedor) {
+    scope.setTag('error_kind', tipado ? 'ai_no_disponible' : 'ai_provider')
+    scope.setFingerprint([tipado ? 'ia-no-disponible' : 'ia-proveedor', uso ?? 'desconocido', proveedor])
   }
 }
 
@@ -45,6 +73,9 @@ export function captureAiSchemaFailure(
     subject?: string | null
     /** I2: 'length' es que el modelo se quedó sin tokens y el JSON salió cortado. */
     finishReason?: string
+    /** BA4: el uso de IA (`USOS_IA`) y el proveedor, para agrupar. */
+    uso?: string
+    proveedor?: string
   }
 ): void {
   safeCapture(error, (scope) => {
@@ -54,6 +85,9 @@ export function captureAiSchemaFailure(
     scope.setTag('ai_endpoint', context.endpoint)
     scope.setTag('ai_fallback', context.fallback)
     scope.setTag('ai_model', context.model ?? AI_MODEL)
+    etiquetarErrorDeIa(scope, error, { uso: context.uso, proveedor: context.proveedor, modelo: context.model })
+    // Un fallo de esquema no es del proveedor: se agrupa por uso y modelo, sin pisar el tipo.
+    if (context.uso && !esFalloDelProveedor(error)) scope.setFingerprint(['ia-esquema', context.uso, context.proveedor ?? 'desconocido'])
     // Sin texto libre del alumno: sólo la forma del pedido, que es lo que hace
     // falta para reproducirlo.
     scope.setContext('generacion', {
@@ -70,14 +104,15 @@ export function captureAiSchemaFailure(
  */
 export function captureRouteFailure(
   error: unknown,
-  context: { endpoint: string; status?: number; operation?: string }
+  context: { endpoint: string; status?: number; operation?: string; /** BA4: el uso de IA, si la ruta llama a un modelo. */ uso?: string }
 ): void {
   safeCapture(error, (scope) => {
     scope.setLevel(context.status && context.status < 500 ? 'warning' : 'error')
     scope.setTag('error_kind', 'route')
     scope.setTag('endpoint', context.endpoint)
     if (context.operation) scope.setTag('operation', context.operation)
-    if (context.status) scope.setContext('respuesta', { status: context.status })
+    etiquetarErrorDeIa(scope, error, { uso: context.uso })
+    if (context.status) scope.setContext('http', { status: context.status })
   })
 }
 

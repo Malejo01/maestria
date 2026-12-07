@@ -20,6 +20,8 @@ import { instanciarCalculada } from '@/lib/calculada'
 import { problemaDeTipoMoodle } from '@/lib/tipos-moodle'
 import { MOTIVO_DE_CALIDAD, problemaDeCalidad, type ProblemaDeCalidad } from '@/lib/validar-tipos-moodle'
 import { generateObject, generateText, type LanguageModel, type RepairTextFunction } from 'ai'
+import { esFalloDelProveedor } from '@/lib/fallo-del-proveedor'
+import { esIaNoDisponibleTipado } from '@/lib/ia-no-disponible-error'
 import { anclarTema } from '@/lib/a-reforzar'
 import { seccionEvitar, type PreguntaAEvitar } from '@/lib/valoraciones'
 import { z } from 'zod'
@@ -703,7 +705,11 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
       fallback: 'generateText',
       nivel,
       subject,
+      uso: 'generar_cuestionario',
     })
+    // BA3: si la IA no responde (los dos proveedores, o el único que hay), reintentar con generateText no sirve:
+    // sale el mismo error y la ruta lo traduce en «La IA no responde ahora».
+    if (esIaNoDisponibleTipado(primaryError) || esFalloDelProveedor(primaryError)) throw primaryError
     console.warn('[generateObject] Primary parse failed, retrying with generateText:', primaryError?.message)
 
     let rawText = ''

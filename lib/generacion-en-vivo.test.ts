@@ -243,3 +243,15 @@ describe('AS0 · sinVerificar', () => {
     expect('sinVerificar' in e.preguntas[1]).toBe(false)
   })
 })
+
+describe('BA3 · el código del error', () => {
+  it('un error del stream con codigo lo guarda; empezar de nuevo lo borra', () => {
+    const e = correr([{ tipo: 'empezar', total: 5 }, ev({ tipo: 'error', mensaje: 'La IA no responde', status: 503, codigo: 'ia_no_disponible' })])
+    expect(e).toMatchObject({ estado: 'error', codigo: 'ia_no_disponible' })
+    expect(reducir(e, { tipo: 'empezar', total: 5 }).codigo).toBeNull()
+  })
+  it('un error sin código deja codigo en null; un fallo previo al stream puede traerlo', () => {
+    expect(correr([{ tipo: 'empezar', total: 5 }, ev({ tipo: 'error', mensaje: 'x' })]).codigo).toBeNull()
+    expect(correr([{ tipo: 'empezar', total: 5 }, { tipo: 'fallo', mensaje: 'x', codigo: 'ia_no_disponible' }]).codigo).toBe('ia_no_disponible')
+  })
+})
