@@ -110,6 +110,7 @@ export function PaginaDelGrupo({
     evento.preventDefault()
     masRef.current?.focus()
   }
+  // LS5: los textos del catálogo pasan por el vocabulario al guardarse; los errores del servidor se muestran tal cual.
   const [aviso, setAviso] = useState<string | null>(nuevo ? T.nuevo : null)
 
   const { informe, error, leer: leerInforme } = useInformeDelGrupo(grupo.id)
@@ -186,7 +187,7 @@ export function PaginaDelGrupo({
     })
     setOcupado(false)
     setRegenerando(false)
-    setAviso('error' in respuesta ? respuesta.error : T.codigoNuevo)
+    setAviso('error' in respuesta ? respuesta.error : v(T.codigoNuevo))
     setCopiado(false)
     void leerGrupo()
   }
@@ -321,7 +322,7 @@ export function PaginaDelGrupo({
 
         {aviso && (
           <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" role="status">
-            {v(aviso)}
+            {aviso === T.nuevo ? v(aviso) : aviso}
           </p>
         )}
         {fila && <AvisoDeInvitados nuevos={fila.new_guests_today} tope={fila.guest_join_limit} />}
