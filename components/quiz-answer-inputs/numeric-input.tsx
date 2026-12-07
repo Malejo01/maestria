@@ -85,11 +85,15 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
   const esFraccion = Boolean(question.fraccion)
   const hasText = raw.trim().length > 0
   // K2: si el valor era el correcto pero la forma no (`6/8` por la irreducible), se le dice por qué.
-  const motivo = submitted && isCorrect === false && parsed !== null ? corregirNumerica(question, parsed, raw).motivo : undefined
+  const motivo = submitted && isCorrect === false && parsed !== null && (value === null || parsed === value) ? corregirNumerica(question, parsed, raw).motivo : undefined
   const noSeEntiende = hasText && parsed === null
   // K1: `1.500` se lee mil quinientos. Se le dice siempre, aunque el número
   // mostrado coincida con lo que escribió: quien quiso decir 1,5 tiene que verlo.
   const usaPuntoDeMiles = !factoriza && parsed !== null && /^\s*[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?\s*$/.test(raw)
+
+  // LS12: ya corregida, el campo muestra lo que VALIÓ (en una tarea, la primera respuesta que fijó el servidor) y no
+  // lo que se escribió después. Si lo escrito se lee igual, se deja tal cual (`1/2` no se vuelve `0,5`).
+  const campoVisible = submitted && value !== null && parsed !== value ? formatearNumero(value) : raw
 
   const textoDelCampo = factoriza
     ? TECLADO_MATEMATICO.factorizacion.placeholder
@@ -108,7 +112,7 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
         type="text"
         inputMode={conBarra ? 'text' : 'decimal'}
         autoComplete="off"
-        value={raw}
+        value={campoVisible}
         onChange={(event) => {
           const next = event.target.value
           setRaw(next)

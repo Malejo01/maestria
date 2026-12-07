@@ -2,7 +2,7 @@
 
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
-import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO } from '@/lib/textos'
+import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA } from '@/lib/textos'
 import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
@@ -164,6 +164,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   })
   const [isGradingShortAnswer, setIsGradingShortAnswer] = useState(false)
   const [shortAnswerFeedback, setShortAnswerFeedback] = useState<string | null>(null)
+  // LS12: el servidor ya tenía una primera respuesta a esta pregunta y vale esa, no la que se acaba de enviar.
+  const [valeLaPrimera, setValeLaPrimera] = useState(false)
   const [detailedExplanation, setDetailedExplanation] = useState<string | null>(null)
   const [showExplanationModal, setShowExplanationModal] = useState(false)
   const [isLoadingExplanation, setIsLoadingExplanation] = useState(false)
@@ -251,6 +253,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const resetAnswerState = useCallback(() => {
     setAnswerState({ selection: emptySelectionFor(currentQuestion), submitted: false, isCorrect: null })
     setShortAnswerFeedback(null)
+    setValeLaPrimera(false)
     cortarLecturaDeExplicacion()
     setDetailedExplanation(null)
   }, [currentQuestion, cortarLecturaDeExplicacion])
@@ -463,6 +466,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       const efectiva = (data.seleccionFijada && typeof data.seleccionFijada === 'object' ? data.seleccionFijada : selection) as AnswerSelection
       // Con la pregunta completa, el orden de los elementos es el de la base.
       const enLaCompleta = seleccionAlEspacioCompleto(pregunta, completa, efectiva)
+      setValeLaPrimera(JSON.stringify((efectiva as { value?: unknown }).value) !== JSON.stringify((selection as { value?: unknown }).value))
       setRevelada(completa)
       setShortAnswerFeedback(typeof data.feedback === 'string' ? data.feedback : null)
       setAnswerState({ selection: enLaCompleta, submitted: true, isCorrect: data.isCorrect })
@@ -1052,6 +1056,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 </div>
               </div>
             </Card>
+          )}
+
+          {answerState.submitted && valeLaPrimera && (
+            <p className="nota text-center text-texto-suave" role="status">
+              {CORRECCION_FIJADA.valeLaPrimera}
+            </p>
           )}
 
           {/* Feedback after answer - incorrect */}

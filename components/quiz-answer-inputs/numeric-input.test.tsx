@@ -218,3 +218,19 @@ describe('estado ya enviado', () => {
     expect(document.body.textContent).toMatch(/no la simplificaste del todo/)
   })
 })
+
+describe('LS12 · el campo corregido muestra lo que valió', () => {
+  it('con una primera respuesta fijada distinta de lo escrito, el campo muestra la fijada', () => {
+    const { rerender } = render(<NumericInput question={pregunta} value={null} submitted={false} onChange={vi.fn()} />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '7777' } })
+    rerender(<NumericInput question={pregunta} value={1} submitted isCorrect={false} onChange={vi.fn()} />)
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('1')
+  })
+
+  it('si lo fijado es lo mismo que se escribió, se deja la forma escrita (1/2 no pasa a 0,5)', () => {
+    const { rerender } = render(<NumericInput question={pregunta} value={null} submitted={false} onChange={vi.fn()} />)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: '1/2' } })
+    rerender(<NumericInput question={pregunta} value={0.5} submitted isCorrect={false} onChange={vi.fn()} />)
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('1/2')
+  })
+})
