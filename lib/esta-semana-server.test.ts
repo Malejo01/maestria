@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+const captureRouteFailure = vi.hoisted(() => vi.fn())
 const { sqlMock, leerMisAlumnos, leerMiembros, invitadosSinEntrarPorGrupo } = vi.hoisted(() => ({
   invitadosSinEntrarPorGrupo: vi.fn(),
   sqlMock: vi.fn(async () => [] as unknown[]),
@@ -8,6 +9,7 @@ const { sqlMock, leerMisAlumnos, leerMiembros, invitadosSinEntrarPorGrupo } = vi
 }))
 
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure }))
 vi.mock('@/lib/alumnos-docente-server', () => ({ leerMisAlumnos, leerMiembros, invitadosSinEntrarPorGrupo }))
 
 import { leerEstaSemana } from './esta-semana-server'
@@ -281,6 +283,8 @@ describe('leerEstaSemana (AT2) · cursos', () => {
     expect(cursos).toHaveLength(1)
     expect(cursos?.[0]).toMatchObject({ grupoId: 4, nombre: '3.º B', entregaron: 2, noEntregaron: 2, faltan: ['Cami', 'Dani'] })
     expect(cursos?.[0].tarea).toMatchObject({ id: 7, titulo: 'Fracciones', codigo: 'ABC234' })
+    // Reusa los miembros ya leídos y entrega = intento de la tarea, sin ventana de fechas (como `submitted_count`).
+    expect(invitadosSinEntrarPorGrupo).toHaveBeenCalledWith('docente', { miembros: expect.any(Array) })
   })
 
   it('una tarea para algunos alumnos (052) no es la del curso: se pasa a la anterior', async () => {
@@ -320,5 +324,6 @@ describe('leerEstaSemana (AT2) · cursos', () => {
     const lectura = await leerEstaSemana('docente')
     expect(lectura.cursos).toEqual([])
     expect(lectura.resumen.total).toBe(1)
+    expect(captureRouteFailure).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'cursos' }))
   })
 })

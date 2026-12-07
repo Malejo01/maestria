@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { captureRouteFailure } from '@/lib/observability'
 import { notaDeProporciones } from '@/lib/dos-poblaciones'
 import { destinatarioDeFila, esDeVarios, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
@@ -268,6 +269,7 @@ async function leerCursos(
     const tareaIds = [...ultimaPorGrupo.values()].map((t) => Number(t.id))
     const entregas = tareaIds.length
       ? ((await sql`
+          -- Entregó = tiene un intento de la tarea: lo mismo que submitted_count del informe del grupo.
           SELECT DISTINCT att.assignment_id, att.user_id FROM quiz_attempts att WHERE att.assignment_id = ANY(${tareaIds}::int[])
         `) as Fila[])
       : []
@@ -276,7 +278,10 @@ async function leerCursos(
       const id = Number(e.assignment_id)
       entregaronPorTarea.set(id, (entregaronPorTarea.get(id) ?? new Set()).add(String(e.user_id)))
     }
-    const invitados = await invitadosSinEntrarPorGrupo(teacherId).catch(() => new Map<number, { id: number; nombre: string }[]>())
+    const invitados = await invitadosSinEntrarPorGrupo(teacherId, { miembros }).catch((error) => {
+      captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos-invitados' })
+      return new Map<number, { id: number; nombre: string }[]>()
+    })
 
     return ids
       .map((grupoId) => {
@@ -302,7 +307,8 @@ async function leerCursos(
         })
       })
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
-  } catch {
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos' })
     return []
   }
 }

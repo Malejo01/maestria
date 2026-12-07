@@ -87,7 +87,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const numero = (v: string | number | null) => (v === null ? null : Number(v))
     // AT3: en una tarea de todo el grupo también falta quien fue invitado y todavía no entró. En las de
     // destinatarios (052) o individuales siguen faltando sólo ellos. Si la lectura falla, la lista es la de antes.
-    const invitados = esDelGrupo(destinatario) ? await invitadosSinEntrarDelGrupo(teacher.id, context.classroomId).catch(() => []) : []
+    const invitados = esDelGrupo(destinatario) ? await invitadosSinEntrarDelGrupo(teacher.id, context.classroomId).catch((error) => {
+        captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'invitados' })
+        return []
+      }) : []
 
     return NextResponse.json({
       tarea: { id: Number(tarea.id), titulo: tarea.title },

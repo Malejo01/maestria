@@ -197,7 +197,7 @@ export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): Resumen
     total > 0 && practicaron === 0 && conActividad > 0
       ? entregaron > 0
         ? ESTA_SEMANA.entregaronNadiePractico(entregaron)
-        : 'Nadie practicó por su cuenta esta semana.'
+        : ESTA_SEMANA.nadiePracticoPorSuCuenta
       : cuantosPracticaron(practicaron, total)
   // AQ2 · Si nadie entró todavía, lo que falta es que entren: no «nadie practicó».
   if (nadie && filas.every((f) => f.todaviaNoEntro)) {

@@ -392,7 +392,13 @@ export const ESTA_SEMANA = {
   /** AT2 · Cuando hubo tareas entregadas pero nadie practicó por su cuenta. */
   entregaronNadiePractico: (n: number) => (n === 1 ? '1 entregó la tarea; nadie practicó por su cuenta.' : `${n} entregaron la tarea; nadie practicó por su cuenta.`),
   /** AT2 · Con alumnos particulares y de curso, dos pestañas; con una sola clase, sin pestañas. */
-  pestanas: { etiqueta: 'Ver la semana de', particulares: 'Particulares', cursos: 'Cursos' },
+  pestanas: {
+    etiqueta: 'Ver la semana de',
+    particulares: (n: number) => `Particulares (${n === 1 ? '1 alumno' : `${n} alumnos`})`,
+    cursos: (n: number) => `Cursos (${n === 1 ? '1 curso' : `${n} cursos`})`,
+  },
+  /** AT2 · Hubo tareas entregadas, pero nadie hizo práctica propia. */
+  nadiePracticoPorSuCuenta: 'Nadie practicó por su cuenta esta semana.',
   cursos: {
     lista: 'Cursos esta semana',
     /** «3.º B · 12 entregaron · 18 no». */

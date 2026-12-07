@@ -217,7 +217,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const extras = await practicasExtraDelGrupo(classroomId)
     // AT3: los invitados que todavía no entraron faltan en toda tarea del grupo entero (no en las de destinatarios).
     // Si la lectura falla, el conteo vuelve a ser sólo el de los que entraron.
-    const invitados = await invitadosSinEntrarDelGrupo(teacher.id, classroomId).catch(() => [])
+    const invitados = await invitadosSinEntrarDelGrupo(teacher.id, classroomId).catch((error) => {
+      captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/report', operation: 'invitados' })
+      return []
+    })
 
     // Per-student topic accuracy, grouped so each student carries only their
     // own weak spots instead of the whole matrix.

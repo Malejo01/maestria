@@ -143,10 +143,10 @@ export function EstaSemana({
           <Tabs value={clase} onValueChange={(valor) => setClase(valor === 'cursos' ? 'cursos' : 'particulares')}>
             <TabsList aria-label={T.pestanas.etiqueta} className="h-auto w-full justify-start gap-1 rounded-md border border-borde bg-superficie-suave p-1 sm:w-fit">
               <TabsTrigger value="particulares" className={ESTILO_PESTANA}>
-                {T.pestanas.particulares} ({clases.particulares.length})
+                {T.pestanas.particulares(clases.particulares.length)}
               </TabsTrigger>
               <TabsTrigger value="cursos" className={ESTILO_PESTANA}>
-                {T.pestanas.cursos} ({cursos.length})
+                {T.pestanas.cursos(cursos.length)}
               </TabsTrigger>
             </TabsList>
             <TabsContent value="particulares" className="space-y-3">

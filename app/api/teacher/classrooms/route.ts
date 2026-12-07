@@ -51,7 +51,10 @@ export async function GET() {
 
     // AT3: los alumnos de cada grupo se cuentan como el cupo del plan (con los invitados que no entraron).
     // Si la lectura falla, la tarjeta vuelve a mostrar sólo a los que entraron (`member_count`).
-    const lugares = await lugaresPorGrupoDelDocente(teacher.id).catch(() => null)
+    const lugares = await lugaresPorGrupoDelDocente(teacher.id).catch((error) => {
+      captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'lugares' })
+      return null
+    })
 
     return NextResponse.json({
       classrooms: rows.map((row, index) => ({
