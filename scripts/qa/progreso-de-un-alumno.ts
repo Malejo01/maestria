@@ -33,9 +33,8 @@ async function main() {
   // `@/lib/db` lee DATABASE_URL al primer uso: se le da la de staging ya verificada, y recién ahí se importa.
   process.env.DATABASE_URL = target.url
   const { leerIntentosDelAlumno } = await import('@/lib/progreso-del-alumno-server')
-  const { progresoPorTema } = await import('@/lib/progreso-del-alumno')
+  const { progresoPorTema, claveDelTema } = await import('@/lib/progreso-del-alumno')
   const { temasDeIntentos } = await import('@/lib/alumnos-docente')
-  const { normalizarTema } = await import('@/lib/a-reforzar')
   const { temaCortoParaAlumno } = await import('@/lib/tema-corto')
 
   const intentos = await leerIntentosDelAlumno(usuario)
@@ -44,7 +43,7 @@ async function main() {
   // Antes: una fila por texto de tema (normalizado), sin juntar las variantes del mismo tema.
   const antes = new Set<string>()
   for (const [materia, lista] of Object.entries(Object.groupBy(intentos, (i) => i.materia))) {
-    for (const temas of temasDeIntentos(lista ?? []).values()) for (const t of temas) antes.add(`${materia}|${normalizarTema(t.tema)}`)
+    for (const temas of temasDeIntentos(lista ?? []).values()) for (const t of temas) antes.add(claveDelTema(materia, t.tema))
   }
 
   console.log(`intentos leídos: ${intentos.length}`)
@@ -52,8 +51,8 @@ async function main() {
   console.log(`filas AHORA (una por tema y materia): ${filas.length}`)
   console.log('estado\tmateria\ttema\tcuestionarios')
   for (const f of filas) {
-    const clave = normalizarTema(temaCortoParaAlumno(f.tema)) || normalizarTema(f.tema)
-    const cuestionarios = intentos.filter((i) => i.materia === f.materia && i.temas.some((t) => (normalizarTema(temaCortoParaAlumno(t)) || normalizarTema(t)) === clave)).length
+    const clave = claveDelTema(f.materia, f.tema)
+    const cuestionarios = intentos.filter((i) => i.materia === f.materia && i.temas.some((t) => claveDelTema(i.materia, t) === clave)).length
     console.log(`${f.estado}\t${f.materia}\t${temaCortoParaAlumno(f.tema)}\t${cuestionarios}`)
   }
 }
