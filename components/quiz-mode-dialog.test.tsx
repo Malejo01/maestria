@@ -5,7 +5,11 @@ import { useState } from 'react'
 import { QuizModeDialog } from './quiz-mode-dialog'
 import { CLAVE_ULTIMO_MODO } from '@/lib/modo-y-cantidad'
 
-afterEach(cleanup)
+afterEach(async () => {
+  cleanup()
+  // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
+  if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
+})
 beforeEach(() => window.localStorage.clear())
 
 function Prueba({
