@@ -214,3 +214,17 @@ describe('AG2 · ayuda, novedades y precios llevan la barra de quien mira', () =
     expect(entradaActiva('alumno', '/autodidacta/5', null)).toBe('practicar')
   })
 })
+
+describe('AT1 · «Mi cuenta» es del docente y no una pantalla de alumno', () => {
+  it.each(['/cuenta', '/cuenta/avisos'])('un docente en %s sigue en su barra, sin vista previa', (ruta) => {
+    expect(resolverCaparazon({ rol: 'DOCENTE', esInvitado: false }, ruta)).toMatchObject({ contexto: 'docente', vistaPrevia: false, campanita: 'docente' })
+  })
+
+  it('una ruta que sólo empieza parecido no cuenta: /cuentas es una pantalla de alumno para un docente', () => {
+    expect(resolverCaparazon({ rol: 'DOCENTE', esInvitado: false }, '/cuentas')).toMatchObject({ contexto: 'alumno', vistaPrevia: true })
+  })
+
+  it('ninguna entrada queda marcada en «Mi cuenta»', () => {
+    expect(entradaActiva('docente', '/cuenta', null)).toBeNull()
+  })
+})

@@ -4225,6 +4225,56 @@ export const COMO_HAGO = {
   paraEscribir: 'Hasta 300 letras',
 } as const
 
+/** AT1 · «¿Qué querés hacer?»: el buscador de la barra del docente. */
+export const BUSCADOR_DE_LA_BARRA = {
+  placeholder: '¿Qué querés hacer?',
+  etiqueta: 'Buscar alumnos, tareas, materias y ayuda',
+  /** El botón de la lupa en el celular. */
+  abrir: 'Buscar',
+  titulo: 'Buscar',
+  detalleDelDialogo: 'Escribí el nombre de un alumno, de una tarea o lo que querés hacer.',
+  cerrar: 'Cerrar',
+  borrar: 'Borrar lo escrito',
+  lista: 'Resultados de la búsqueda',
+  atajo: 'Tecla / para buscar',
+  grupos: { alumnos: 'Alumnos', tareas: 'Tareas', materias: 'Materias', ayuda: 'Ayuda' },
+  detalle: {
+    alumno: 'Su ficha',
+    pendiente: 'Todavía no entró',
+    tarea: (materia: string) => (materia ? `Tarea · ${materia}` : 'Tarea'),
+    materia: 'Materia',
+    accion: 'Mostrame dónde',
+    articulo: 'Guía de la ayuda',
+  },
+  /** La última opción: manda la frase a «¿Cómo hago…?». */
+  preguntar: (texto: string) => `Preguntarle a la ayuda: «${texto}»`,
+  preguntarDetalle: 'Te contesta MaestrIA y te muestra dónde está',
+  cantidad: (n: number) => (n === 1 ? '1 resultado' : `${n} resultados`),
+  sinCoincidencias: 'No encontramos nada con esas palabras. Podés preguntarle a la ayuda.',
+  cargando: 'Buscando tus alumnos, tareas y materias…',
+  noSeLeyo: 'No pudimos leer todos tus datos. Igual podés preguntarle a la ayuda.',
+  /** La respuesta de la ayuda dentro del buscador. */
+  respuesta: { titulo: 'La ayuda dice' },
+} as const
+
+/** AT1 · «Mi cuenta» (`/cuenta`): lo que salió del menú de la cuenta. */
+export const MI_CUENTA = {
+  titulo: 'Mi cuenta',
+  volver: 'Volver a mi panel',
+  /** El renglón de arriba del menú, que lleva a la página. */
+  enMenu: 'Mi cuenta',
+  enMenuDetalle: 'Cómo das clases, mails, novedades',
+  detalle: 'Lo que cambiás pocas veces, todo junto.',
+  comoDasClases: { titulo: 'Cómo das clases', detalle: 'Cambia cómo cuentan los alumnos en tu plan gratis.' },
+  mails: { titulo: 'Mails que recibís', detalle: 'Elegí cuáles te llegan.' },
+  novedades: { titulo: 'Novedades', detalle: 'Lo que sumamos a MaestrIA.' },
+  admin: { titulo: 'Administración', detalle: 'El panel de administrador.' },
+  vista: {
+    titulo: 'Usar mi cuenta como alumno',
+    detalle: 'Cambia tu cuenta de verdad. Para mirar la app como la ve un alumno, sin cambiar nada, usá «Ver como alumno» del menú.',
+  },
+} as const
+
 /** AN2 · La demo guiada con datos de ejemplo. */
 export const DEMO = {
   /** El ítem del menú de la cuenta. */

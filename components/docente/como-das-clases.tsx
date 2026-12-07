@@ -11,7 +11,7 @@ import { MODALIDAD as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 /** La ruta que abre el diálogo: la usan el menú de la cuenta y la ayuda de «Crear grupo». */
-export const RUTA_COMO_DAS_CLASES = '/teacher?comoDasClases=1'
+export { RUTA_COMO_DAS_CLASES } from '@/lib/navegacion'
 
 /** Las dos tarjetas de «¿Cómo das clases?»: en la bienvenida y en el diálogo. */
 export function TarjetasDeModalidad({

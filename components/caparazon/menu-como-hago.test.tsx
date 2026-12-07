@@ -19,22 +19,18 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('«¿Cómo hago…?» en el menú de la cuenta (AN5)', () => {
-  it('el docente lo ve y abre el buscador en un diálogo', async () => {
+/**
+ * AN5 puso «¿Cómo hago…?» en el menú de la cuenta; AT1 lo sacó (el menú bajó a siete renglones) y lo llevó al
+ * buscador de la barra («Preguntarle a la ayuda»). Esto fija que no quede en ningún menú.
+ */
+describe('«¿Cómo hago…?» ya no está en el menú de la cuenta (AT1)', () => {
+  it.each(['DOCENTE', 'ALUMNO'] as const)('el %s no lo ve', async (rol) => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
     const usuario = userEvent.setup()
-    render(<MenuUsuario nombre="Mónica" email={null} rol="DOCENTE" vistaPrevia={false} />)
-    await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
-    await usuario.click(await screen.findByRole('menuitem', { name: new RegExp(T.menu.replace('?', '\?')) }))
-    expect(await screen.findByLabelText(T.etiqueta)).toBeTruthy()
-  })
-
-  it('el alumno no lo ve', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 404 })))
-    const usuario = userEvent.setup()
-    render(<MenuUsuario nombre="Karina" email={null} rol="ALUMNO" vistaPrevia={false} />)
+    render(<MenuUsuario nombre="Mónica" email={null} rol={rol} vistaPrevia={false} />)
     await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
     await screen.findByRole('menuitem', { name: /Ayuda/ })
-    expect(screen.queryByRole('menuitem', { name: new RegExp(T.menu.replace('?', '\?')) })).toBeNull()
+    expect(screen.queryByRole('menuitem', { name: new RegExp(T.menu.replace('?', '\\?')) })).toBeNull()
+    expect(document.querySelector('[data-menu-como-hago]')).toBeNull()
   })
 })

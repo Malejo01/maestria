@@ -1,0 +1,509 @@
+'use client'
+
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { Search, X } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { Boton } from '@/components/sistema/boton'
+import { Cargando } from '@/components/sistema/cargando'
+import { CLASES_DE_CAMPO, Etiqueta } from '@/components/sistema/campo'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { EVENTO_ABRIR_REPORTE } from '@/lib/algo-no-anduvo'
+import type { AlumnoBuscable } from '@/lib/buscar-alumno'
+import {
+  armarLista,
+  cuantosResultados,
+  elegidoConEnter,
+  esAtajoDeBusqueda,
+  hayQueBuscar,
+  moverActivo,
+  type DatosDelBuscador,
+  type Resultado,
+} from '@/lib/buscador-de-la-barra'
+import { GUIAS_PARA_BUSCAR } from '@/lib/ayuda'
+import { ACCIONES, accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib/como-hago'
+import { iniciarRecorrido } from '@/lib/recorrido'
+import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO } from '@/lib/textos'
+import { cn } from '@/lib/utils'
+
+/**
+ * AT1 · «¿Qué querés hacer?»: el buscador de la barra del docente.
+ *
+ * En escritorio (lg y más) es un campo en la barra, entre las pestañas y el grupo de la derecha; en el
+ * celular y la tableta es una lupa que abre el mismo buscador a pantalla completa. «/» lo abre desde
+ * cualquier pantalla del docente (si no se está escribiendo en otro campo).
+ *
+ * Es un combobox (WAI-ARIA): el foco se queda en el campo, las flechas marcan una fila, Enter la abre y
+ * Escape cierra. Busca alumnos, tareas, materias y la ayuda a la vez (lib/buscador-de-la-barra.ts); si nada
+ * coincide, «Preguntarle a la ayuda» manda la frase a «¿Cómo hago…?» (AN5) y muestra la respuesta acá mismo.
+ *
+ * Los datos (alumnos, tareas, materias) se piden la primera vez que se abre y se vuelven a pedir si pasó
+ * más de un minuto: sirve en cualquier ruta del docente, sin depender de lo que cargó el panel.
+ */
+
+const EVENTO_ABRIR_BUSCADOR = 'maestria:abrir-buscador'
+const FRESCO_MS = 60_000
+const MAX_PREGUNTA = 300
+
+type Estado =
+  | { tipo: 'quieta' }
+  | { tipo: 'buscando' }
+  | { tipo: 'respuesta'; respuesta: string; accion: AccionDeAyuda | null; articulo: { slug: string; titulo: string } | null }
+  | { tipo: 'sinRespuesta'; texto: string }
+
+interface DatosDeLaRed {
+  alumnos: AlumnoBuscable[]
+  tareas: DatosDelBuscador['tareas']
+  materias: DatosDelBuscador['materias']
+}
+
+const SIN_DATOS: DatosDeLaRed = { alumnos: [], tareas: [], materias: [] }
+
+async function leer<A>(url: string): Promise<A | null> {
+  try {
+    const res = await fetch(url)
+    return res.ok ? ((await res.json()) as A) : null
+  } catch {
+    return null
+  }
+}
+
+/** Lo que se leyó la última vez, para no pedirlo en cada apertura (y para que la lupa y el campo compartan). */
+/** Una lectura en curso: el campo y la lupa comparten el módulo y no duplican los tres pedidos. */
+let enCurso = false
+
+let ultimaLectura: { cuando: number; datos: DatosDeLaRed } | null = null
+
+/** Para los tests: que la próxima apertura vuelva a leer. */
+export function olvidarLecturasDelBuscador() {
+  ultimaLectura = null
+  enCurso = false
+}
+
+async function leerTodo(): Promise<{ datos: DatosDeLaRed; completo: boolean }> {
+  const [alumnos, programas, tareas] = await Promise.all([
+    leer<{ alumnos?: AlumnoBuscable[] }>('/api/teacher/alumnos'),
+    leer<{ programs?: Record<string, unknown>[] }>('/api/teacher/programs'),
+    leer<{ quizzes?: Record<string, unknown>[] }>('/api/teacher/quizzes'),
+  ])
+  const texto = (v: unknown) => (typeof v === 'string' ? v : '')
+  const datos: DatosDeLaRed = {
+    alumnos: Array.isArray(alumnos?.alumnos) ? alumnos.alumnos : [],
+    materias: (Array.isArray(programas?.programs) ? programas.programs : [])
+      .map((p) => ({ id: Number(p.id), nombre: texto(p.subjectName) || texto(p.subject_name) }))
+      .filter((m) => Number.isFinite(m.id) && m.nombre !== ''),
+    tareas: (Array.isArray(tareas?.quizzes) ? tareas.quizzes : [])
+      .map((q) => ({ id: Number(q.id), titulo: texto(q.title), materia: texto(q.subjectName) || texto(q.subject_name) }))
+      .filter((t) => Number.isFinite(t.id) && t.titulo !== ''),
+  }
+  return { datos, completo: alumnos !== null && programas !== null && tareas !== null }
+}
+
+function useDatosDelBuscador() {
+  const [datos, setDatos] = useState<DatosDeLaRed>(ultimaLectura?.datos ?? SIN_DATOS)
+  const [cargando, setCargando] = useState(false)
+  const [falla, setFalla] = useState(false)
+
+  /** Se llama al abrir: pide los datos si nunca se pidieron o si ya pasó un minuto. */
+  const cargar = useCallback(async () => {
+    if (enCurso) return
+    if (ultimaLectura && Date.now() - ultimaLectura.cuando < FRESCO_MS) {
+      setDatos(ultimaLectura.datos)
+      return
+    }
+    enCurso = true
+    setCargando(true)
+    const { datos: nuevos, completo } = await leerTodo()
+    enCurso = false
+    setCargando(false)
+    setFalla(!completo)
+    // Una lectura incompleta no se guarda: la próxima apertura lo vuelve a intentar.
+    if (completo) ultimaLectura = { cuando: Date.now(), datos: nuevos }
+    setDatos(nuevos)
+  }, [])
+
+  return { datos, cargando, falla, cargar }
+}
+
+function escribiendoEnUnCampo(destino: EventTarget | null): boolean {
+  const el = destino as HTMLElement | null
+  if (!el || !el.tagName) return false
+  return el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
+}
+
+/**
+ * El campo y su lista. `modo="barra"`: la lista flota debajo del campo y se cierra al salir.
+ * `modo="pantalla"`: dentro del diálogo, la lista va debajo y no flota.
+ */
+function CajaDeBusqueda({
+  modo,
+  inputRef,
+  alTerminar,
+}: {
+  modo: 'barra' | 'pantalla'
+  inputRef: RefObject<HTMLInputElement | null>
+  alTerminar?: () => void
+}) {
+  const router = useRouter()
+  const reducido = useReducedMotion()
+  const id = useId()
+  const { datos, cargando, falla, cargar } = useDatosDelBuscador()
+  const [texto, setTexto] = useState('')
+  const [abierto, setAbierto] = useState(true)
+  const [activo, setActivo] = useState(-1)
+  const [ayuda, setAyuda] = useState<Estado>({ tipo: 'quieta' })
+
+  const lista = useMemo(
+    () => armarLista({ ...datos, acciones: ACCIONES, articulos: ARTICULOS_DEL_BUSCADOR }, texto),
+    [datos, texto],
+  )
+  const hayTexto = hayQueBuscar(texto)
+  const conAyuda = ayuda.tipo !== 'quieta'
+  const listaVisible = hayTexto && abierto && !conAyuda
+  const idLista = `${id}-lista`
+  const idFila = (i: number) => `${id}-fila-${i}`
+  const reales = cuantosResultados(lista)
+
+  // En el celular el diálogo se abre para escribir: los datos se piden apenas aparece.
+  useEffect(() => {
+    if (modo === 'pantalla') void cargar()
+  }, [modo, cargar])
+
+  function terminar() {
+    setTexto('')
+    setActivo(-1)
+    setAyuda({ tipo: 'quieta' })
+    setAbierto(true)
+    inputRef.current?.blur()
+    alTerminar?.()
+  }
+
+  async function preguntar(pregunta: string) {
+    if (pregunta.length > MAX_PREGUNTA) return setAyuda({ tipo: 'sinRespuesta', texto: COMO_HAGO.preguntaLarga(MAX_PREGUNTA) })
+    setAyuda({ tipo: 'buscando' })
+    try {
+      const res = await fetch('/api/ayuda/como-hago', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pregunta }),
+      })
+      const cuerpo = (await res.json().catch(() => null)) as {
+        respuesta?: string
+        accion?: string | null
+        articulo?: { slug: string; titulo: string } | null
+        sabe?: boolean
+        error?: string
+      } | null
+      if (!res.ok) return setAyuda({ tipo: 'sinRespuesta', texto: res.status === 429 && cuerpo?.error ? cuerpo.error : COMO_HAGO.error })
+      const accion = accionPorId(cuerpo?.accion)
+      if (!cuerpo?.sabe || (!accion && !cuerpo.articulo)) return setAyuda({ tipo: 'sinRespuesta', texto: COMO_HAGO.noSe })
+      setAyuda({ tipo: 'respuesta', respuesta: cuerpo.respuesta ?? '', accion, articulo: cuerpo.articulo ?? null })
+    } catch {
+      setAyuda({ tipo: 'sinRespuesta', texto: COMO_HAGO.error })
+    }
+  }
+
+  function mostrarDonde(accion: AccionDeAyuda) {
+    iniciarRecorrido([pasoDeLaAccion(accion)])
+    router.push(accion.ruta)
+    terminar()
+  }
+
+  function elegir(fila: Resultado) {
+    if (fila.tipo === 'preguntar') return void preguntar(fila.pregunta ?? '')
+    if (fila.tipo === 'accion') {
+      const accion = accionPorId(fila.accionId)
+      if (accion) return mostrarDonde(accion)
+    }
+    if (fila.href) router.push(fila.href)
+    terminar()
+  }
+
+  function reportar() {
+    terminar()
+    // Con el buscador cerrado, el botón flotante de «Algo no anduvo» abre su formulario.
+    window.setTimeout(() => window.dispatchEvent(new Event(EVENTO_ABRIR_REPORTE)), 0)
+  }
+
+  function alTeclear(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!hayTexto || conAyuda || lista.filas.length === 0) return
+      e.preventDefault()
+      setAbierto(true)
+      setActivo((actual) => moverActivo(actual, e.key === 'ArrowDown' ? 1 : -1, lista.filas.length))
+    } else if (e.key === 'Enter') {
+      if (!hayTexto || conAyuda) return
+      const elegido = elegidoConEnter(lista, activo)
+      if (elegido) {
+        e.preventDefault()
+        elegir(elegido)
+      }
+    } else if (e.key === 'Escape') {
+      // En la pantalla completa, Escape cierra el diálogo entero.
+      if (modo === 'pantalla') return
+      if (conAyuda) {
+        e.preventDefault()
+        setAyuda({ tipo: 'quieta' })
+      } else if (listaVisible) {
+        e.preventDefault()
+        setAbierto(false)
+      } else if (texto) {
+        e.preventDefault()
+        setTexto('')
+      } else {
+        inputRef.current?.blur()
+      }
+    }
+  }
+
+  const anuncio = !hayTexto
+    ? ''
+    : cargando
+      ? T.cargando
+      : reales > 0
+        ? T.cantidad(reales)
+        : T.sinCoincidencias
+
+  const flota = modo === 'barra'
+  const ultima = lista.filas.length - 1
+
+  return (
+    <div
+      className="relative"
+      onBlur={(e) => {
+        if (flota && !e.currentTarget.contains(e.relatedTarget as Node | null)) setAbierto(false)
+      }}
+    >
+      <Etiqueta htmlFor={`${id}-campo`} oculta>
+        {T.etiqueta}
+      </Etiqueta>
+      <div className="relative">
+        <Search
+          aria-hidden="true"
+          strokeWidth={TRAZO_ICONO}
+          className="pointer-events-none absolute left-3 top-1/2 size-[18px] -translate-y-1/2 text-texto-suave"
+        />
+        <input
+          ref={inputRef}
+          id={`${id}-campo`}
+          type="text"
+          role="combobox"
+          autoComplete="off"
+          aria-expanded={listaVisible}
+          aria-controls={idLista}
+          aria-autocomplete="list"
+          aria-activedescendant={listaVisible && activo >= 0 && activo < lista.filas.length ? idFila(activo) : undefined}
+          placeholder={T.placeholder}
+          value={texto}
+          maxLength={MAX_PREGUNTA}
+          data-buscador-de-la-barra=""
+          className={cn(CLASES_DE_CAMPO, 'pl-10', texto && 'pr-11')}
+          onChange={(e) => {
+            setTexto(e.target.value)
+            setAbierto(true)
+            setActivo(-1)
+            setAyuda({ tipo: 'quieta' })
+          }}
+          onFocus={() => {
+            setAbierto(true)
+            void cargar()
+          }}
+          onKeyDown={alTeclear}
+        />
+        {texto && (
+          <button
+            type="button"
+            aria-label={T.borrar}
+            onClick={() => {
+              setTexto('')
+              setActivo(-1)
+              setAyuda({ tipo: 'quieta' })
+              inputRef.current?.focus()
+            }}
+            className="absolute right-0 top-0 flex size-11 items-center justify-center rounded-md text-texto-suave hover:text-texto"
+          >
+            <X aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-[18px]" />
+          </button>
+        )}
+      </div>
+
+      {/* Anuncia cuántos hay sin mover el foco. */}
+      <p role="status" className="sr-only">
+        {anuncio}
+      </p>
+
+      <div
+        // Con el foco en el campo, tocar una fila no tiene que cerrarlo antes del clic.
+        onMouseDown={(e) => e.preventDefault()}
+        className={cn(
+          'overflow-y-auto rounded-md border border-borde-fuerte bg-superficie-tarjeta',
+          flota ? 'absolute left-0 top-full z-40 mt-1 max-h-[70dvh] w-[max(100%,24rem)]' : 'mt-3 max-h-[calc(100dvh-10rem)]',
+          !listaVisible && !conAyuda && 'hidden',
+        )}
+      >
+        <ul id={idLista} role="listbox" aria-label={T.lista} hidden={!listaVisible} className="py-1">
+          {lista.grupos.map((grupo) => (
+            <li key={grupo.clave} role="presentation">
+              <p role="presentation" className="etiqueta px-3 pb-1 pt-3 uppercase text-texto-suave">
+                {grupo.titulo}
+              </p>
+              <ul role="presentation">
+                {grupo.resultados.map((fila) => {
+                  const i = lista.filas.indexOf(fila)
+                  return <Fila key={fila.clave} fila={fila} id={idFila(i)} marcada={i === activo} alMarcar={() => setActivo(i)} alElegir={() => elegir(fila)} />
+                })}
+              </ul>
+            </li>
+          ))}
+          {lista.filas.length > 0 && (
+            <li role="presentation" className={lista.grupos.length > 0 ? 'mt-1 border-t border-borde pt-1' : ''}>
+              {reales === 0 && !cargando && <p className="nota px-3 py-2 text-texto-suave">{falla ? T.noSeLeyo : T.sinCoincidencias}</p>}
+              <ul role="presentation">
+                <Fila fila={lista.filas[ultima]} id={idFila(ultima)} marcada={ultima === activo} alMarcar={() => setActivo(ultima)} alElegir={() => elegir(lista.filas[ultima])} />
+              </ul>
+            </li>
+          )}
+        </ul>
+
+        {conAyuda && (
+          <div aria-live="polite" className="p-3">
+            <motion.div
+              initial={reducido ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reducido ? 0 : 0.2 }}
+              className="space-y-3"
+              data-buscador-respuesta=""
+            >
+              {ayuda.tipo === 'buscando' && (
+                <p className="cuerpo-s flex items-center gap-2 text-texto-suave">
+                  <Cargando /> {COMO_HAGO.preguntando}
+                </p>
+              )}
+              {ayuda.tipo === 'respuesta' && (
+                <>
+                  <p className="etiqueta uppercase text-texto-suave">{T.respuesta.titulo}</p>
+                  <p className="cuerpo-s text-texto">{ayuda.respuesta}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {ayuda.accion && <Boton onClick={() => mostrarDonde(ayuda.accion!)}>{COMO_HAGO.mostrarDonde}</Boton>}
+                    {ayuda.articulo && (
+                      <Boton variante="secundario" asChild>
+                        <Link href={`/ayuda/${ayuda.articulo.slug}`} onClick={terminar}>
+                          {COMO_HAGO.verGuia}: {ayuda.articulo.titulo}
+                        </Link>
+                      </Boton>
+                    )}
+                  </div>
+                </>
+              )}
+              {ayuda.tipo === 'sinRespuesta' && (
+                <>
+                  <p className="cuerpo-s text-texto">{ayuda.texto}</p>
+                  <Boton variante="secundario" onClick={reportar}>
+                    {COMO_HAGO.contarloEnReporte}
+                  </Boton>
+                </>
+              )}
+            </motion.div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function Fila({
+  fila,
+  id,
+  marcada,
+  alMarcar,
+  alElegir,
+}: {
+  fila: Resultado
+  id: string
+  marcada: boolean
+  alMarcar: () => void
+  alElegir: () => void
+}) {
+  return (
+    <li
+      id={id}
+      role="option"
+      aria-selected={marcada}
+      onMouseMove={alMarcar}
+      onClick={alElegir}
+      data-tipo={fila.tipo}
+      className={cn(
+        'flex min-h-11 cursor-pointer flex-col justify-center px-3 py-2 text-texto',
+        marcada && 'bg-accion-tenue outline outline-2 -outline-offset-2 outline-accion',
+      )}
+    >
+      <span className="cuerpo-s break-words font-semibold">{fila.titulo}</span>
+      <span className="nota text-texto-suave">{fila.detalle}</span>
+    </li>
+  )
+}
+
+/** Las guías de la ayuda, por título (los títulos son estáticos: lib/ayuda.ts). */
+const ARTICULOS_DEL_BUSCADOR: DatosDelBuscador['articulos'] = GUIAS_PARA_BUSCAR
+
+/** El campo de la barra (lg y más). Aloja el atajo «/». */
+export function BuscadorEnLaBarra() {
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    function alTeclear(evento: globalThis.KeyboardEvent) {
+      if (evento.defaultPrevented || !esAtajoDeBusqueda(evento, escribiendoEnUnCampo(evento.target))) return
+      // Con la app inerte (el cuestionario a pantalla completa) o con un diálogo abierto, «/» no hace nada.
+      const campo = inputRef.current
+      if (campo?.closest('[inert]') || document.querySelector('[role="dialog"][data-state="open"]')) return
+      evento.preventDefault()
+      // offsetParent es null mientras el campo está oculto (menos de 1024 px): ahí se abre la pantalla completa.
+      if (campo && campo.offsetParent !== null) campo.focus()
+      else window.dispatchEvent(new Event(EVENTO_ABRIR_BUSCADOR))
+    }
+    document.addEventListener('keydown', alTeclear)
+    return () => document.removeEventListener('keydown', alTeclear)
+  }, [])
+
+  return (
+    <div className="hidden min-w-0 flex-1 lg:block lg:max-w-xs xl:max-w-sm" data-buscador-barra="">
+      <CajaDeBusqueda modo="barra" inputRef={inputRef} />
+    </div>
+  )
+}
+
+/** La lupa de la barra (menos de 1024 px) y el buscador a pantalla completa que abre. */
+export function LupaDelBuscador() {
+  const [abierto, setAbierto] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    const abrir = () => setAbierto(true)
+    window.addEventListener(EVENTO_ABRIR_BUSCADOR, abrir)
+    return () => window.removeEventListener(EVENTO_ABRIR_BUSCADOR, abrir)
+  }, [])
+
+  return (
+    <>
+      <Boton variante="icono" aria-label={T.abrir} className="lg:hidden" onClick={() => setAbierto(true)} data-lupa-del-buscador="">
+        <Search aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+      </Boton>
+      <Dialog open={abierto} onOpenChange={setAbierto}>
+        <DialogContent
+          className="content-start border-borde bg-superficie-base max-sm:left-0 max-sm:top-0 max-sm:h-dvh max-sm:max-h-dvh max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 sm:top-24 sm:max-w-xl sm:translate-y-0"
+          onOpenAutoFocus={(evento) => {
+            evento.preventDefault()
+            inputRef.current?.focus()
+          }}
+          etiquetaDeCierre={T.cerrar}
+        >
+          <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
+          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalleDelDialogo}</DialogDescription>
+          {abierto && <CajaDeBusqueda modo="pantalla" inputRef={inputRef} alTerminar={() => setAbierto(false)} />}
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}

@@ -52,3 +52,54 @@ describe('Caparazon — un solo «Agregar alumno» por pantalla (AQ2)', () => {
     expect(botonDeLaBarra().className).not.toContain('max-sm:hidden')
   })
 })
+
+describe('Caparazon — «¿Qué querés hacer?» en la barra del docente (AT1)', () => {
+  const docente = { nombre: 'Mónica', email: null, rol: 'DOCENTE' as const, esInvitado: false, esAdmin: false, modalidad: 'particular' as const }
+  const alumno = { nombre: 'Ana', email: null, rol: 'ALUMNO' as const, esInvitado: false, esAdmin: false }
+
+  it('el docente lo tiene en la barra, con la lupa para el celular', () => {
+    ruta.pathname = '/teacher'
+    render(<Caparazon quien={docente}><p>x</p></Caparazon>)
+    expect(document.querySelector('header [data-buscador-barra] input[role="combobox"]')).toBeTruthy()
+    expect(document.querySelector('header [data-lupa-del-buscador]')).toBeTruthy()
+  })
+
+  it('también en «Mi cuenta», que es una pantalla del docente', () => {
+    ruta.pathname = '/cuenta'
+    render(<Caparazon quien={docente}><p>x</p></Caparazon>)
+    expect(document.querySelector('header [data-buscador-barra]')).toBeTruthy()
+  })
+
+  it('el alumno, el invitado, el visitante y el docente mirando como alumno no lo tienen', () => {
+    render(<Caparazon quien={alumno}><p>x</p></Caparazon>)
+    expect(document.querySelector('[data-buscador-barra]')).toBeNull()
+    cleanup()
+    render(<Caparazon quien={{ ...alumno, esInvitado: true }}><p>x</p></Caparazon>)
+    expect(document.querySelector('[data-buscador-barra]')).toBeNull()
+    cleanup()
+    render(<Caparazon quien={null}><p>x</p></Caparazon>)
+    expect(document.querySelector('[data-buscador-barra]')).toBeNull()
+    cleanup()
+    ruta.pathname = '/aulas'
+    render(<Caparazon quien={docente}><p>x</p></Caparazon>)
+    expect(document.querySelector('[data-buscador-barra]')).toBeNull()
+    expect(document.querySelector('[data-lupa-del-buscador]')).toBeNull()
+  })
+})
+
+describe('Caparazon — el pie fijo no tapa el contenido (AT5)', () => {
+  it('el relleno de abajo suma la altura medida del pie fijo (--alto-barra-de-accion)', () => {
+    ruta.pathname = '/teacher'
+    const docente = { nombre: 'Mónica', email: null, rol: 'DOCENTE' as const, esInvitado: false, esAdmin: false, modalidad: 'particular' as const }
+    render(<Caparazon quien={docente}><p>x</p></Caparazon>)
+    const clases = document.getElementById('contenido')!.className
+    expect(clases).toContain('pb-[calc(7rem+var(--alto-barra-de-accion,0px))]')
+    expect(clases).toContain('md:pb-[calc(5rem+var(--alto-barra-de-accion,0px))]')
+  })
+
+  it('sin barra inferior también: el visitante lleva el mismo suma', () => {
+    ruta.pathname = '/'
+    render(<Caparazon quien={null}><p>x</p></Caparazon>)
+    expect(document.getElementById('contenido')!.className).toContain('pb-[calc(5rem+var(--alto-barra-de-accion,0px))]')
+  })
+})

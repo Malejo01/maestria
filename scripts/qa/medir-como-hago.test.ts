@@ -7,9 +7,10 @@ import {
 } from './medir-como-hago'
 
 describe('medir-como-hago (AN5)', () => {
-  it('son 30 preguntas, 10 por persona, y lo esperado existe en el índice', () => {
-    expect(PREGUNTAS).toHaveLength(30)
-    for (const p of ['Mónica', 'Laura', 'Martín']) expect(PREGUNTAS.filter((x) => x.persona === p)).toHaveLength(10)
+  it('son 40 preguntas (las 30 de AN5 y 10 de AT1), con las tres personas, y lo esperado existe en el índice', () => {
+    expect(PREGUNTAS).toHaveLength(40)
+    for (const p of ['Mónica', 'Laura', 'Martín']) expect(PREGUNTAS.filter((x) => x.persona === p).length).toBeGreaterThanOrEqual(10)
+    expect(new Set(PREGUNTAS.map((x) => x.pregunta)).size).toBe(40)
     const validos = new Set<string>([...ID_DE_ACCIONES, ...GUIAS])
     for (const q of PREGUNTAS) {
       expect(q.esperado.length).toBeGreaterThan(0)
@@ -43,16 +44,25 @@ describe('medir-como-hago (AN5)', () => {
     expect(() => verificarSoloAnthropic([{ uso: 'ayuda', proveedor: 'anthropic', id: 'claude-haiku-5-5' }])).not.toThrow()
   })
 
-  it('el costo usa el precio de Haiku 5.5 y 30 llamadas en el peor caso entran en el tope', () => {
+  it('el costo usa el precio de Haiku 5.5 y 40 llamadas en el peor caso entran en el tope', () => {
     expect(costoDeLlamada({ entrada: 1_000_000, salida: 1_000_000 })).toBeCloseTo(0.6)
-    expect(30 * costoDeLlamada({ entrada: 3500, salida: 500 })).toBeLessThan(TOPE_USD)
+    expect(40 * costoDeLlamada({ entrada: 5000, salida: 500 })).toBeLessThan(TOPE_USD)
   })
 
-  it('el informe trae el acierto, la tabla de 30 y el costo', () => {
+  it('el informe trae el acierto, la tabla de 40 y el costo', () => {
     const filas: FilaDeMedicion[] = PREGUNTAS.map((p, i) => ({ pregunta: p, resultado: { accion: p.esperado[0], articulo: null }, ok: i % 2 === 0 }))
     const t = armarInforme(filas, { modo: 'real', gastoUsd: 0.0123, modelo: 'claude-haiku-5-5', cortes: [] })
-    expect(t).toContain('Acierto: 15 de 30 (50 %)')
+    expect(t).toContain('Acierto: 20 de 40 (50 %)')
     expect(t).toContain('USD 0.0123')
-    expect(t.split('\n').filter((l) => /^\| \d+ \|/.test(l))).toHaveLength(30)
+    expect(t.split('\n').filter((l) => /^\| \d+ \|/.test(l))).toHaveLength(40)
+  })
+
+  it('las 10 de AT1 cubren lo que sumaron AO, AP y AS', () => {
+    const nuevas = PREGUNTAS.slice(30)
+    expect(nuevas).toHaveLength(10)
+    const cubiertas = new Set(nuevas.flatMap((q) => q.esperado))
+    for (const id of ['imprimir-tarea', 'calendario-examenes', 'mandar-a-un-alumno', 'ver-pistas', 'importar-alumnos', 'en-vivo', 'banco-de-preguntas']) {
+      expect(cubiertas.has(id), id).toBe(true)
+    }
   })
 })
