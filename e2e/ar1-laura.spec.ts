@@ -137,7 +137,7 @@ test('AR1 · Laura: 30 alumnos, una tarea para el curso, quién falta y el recor
     await page.getByRole('button', { name: new RegExp(`^Generar ${CANTIDAD} preguntas`) }).click()
     await expect(page.getByRole('heading', { name: `Revisá tu cuestionario (${CANTIDAD})` })).toBeVisible({ timeout: 60_000 })
     await page.getByRole('button', { name: 'Listo: guardar' }).click()
-    await page.getByRole('button', { name: 'Asignar a un grupo', exact: true }).click({ timeout: 60_000 })
+    await page.getByRole('button', { name: 'Mandar la tarea', exact: true }).click({ timeout: 60_000 })
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()

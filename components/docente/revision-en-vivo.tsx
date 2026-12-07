@@ -57,8 +57,8 @@ export interface RevisionEnVivoProps {
   /** «Listo: guardar» terminó: el cuestionario ya es de verdad. */
   alGuardar: (quiz: TeacherQuiz) => void
   alBloquear: (bloqueo: CuerpoDeBloqueo) => void
-  alAsignar: (quiz: TeacherQuiz) => void
-  alCompartir: (quiz: TeacherQuiz) => void
+  /** AS5: «Mandar la tarea» (une asignar y compartir: abrían lo mismo). */
+  alMandar: (quiz: TeacherQuiz) => void
   alProbar: (quiz: TeacherQuiz) => void
 }
 
@@ -95,8 +95,7 @@ export function RevisionEnVivo({
   alCambiar,
   alGuardar,
   alBloquear,
-  alAsignar,
-  alCompartir,
+  alMandar,
   alProbar,
 }: RevisionEnVivoProps) {
   const { toast } = useToast()
@@ -507,6 +506,7 @@ export function RevisionEnVivo({
         anuncio={anuncio}
         onAgregar={() => void agregarUna()}
         onCompletarFaltantes={() => void vivo.completarFaltantes()}
+        onReintentar={esVivo ? () => void vivo.reintentar() : undefined}
         onGuardar={() => void guardar()}
         guardando={guardando}
         bancoMateria={() => resolverMateria().catch(() => null)}
@@ -516,7 +516,7 @@ export function RevisionEnVivo({
         onReintentarBorrador={falloElBorrador ? reintentarBorrador : undefined}
         despuesDeGuardar={
           guardado
-            ? { onAsignar: () => alAsignar(guardado), onCompartir: () => alCompartir(guardado), onProbar: () => alProbar(guardado) }
+            ? { onMandar: () => alMandar(guardado), onProbar: () => alProbar(guardado) }
             : undefined
         }
       />

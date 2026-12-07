@@ -96,7 +96,7 @@ test('AC8 · el docente de curso: su 3.er alumno entra por el link; y «Comparti
   // AM5: la revisión es en vivo, antes de guardar; «Compartir» ya abre «Mandar la tarea» sin otra revisión.
   await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 60_000 })
   await page.screenshot({ path: `${DIR}/02-revisa-tu-cuestionario.png` })
-  await guardarYSeguir(page, 'Compartir')
+  await guardarYSeguir(page, 'Mandar la tarea')
   await expect(page.getByRole('dialog', { name: 'Mandar la tarea' })).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('[data-revision-al-compartir]')).toHaveCount(0)
   await page.screenshot({ path: `${DIR}/03-guardada-recien-ahi-mandar.png` })

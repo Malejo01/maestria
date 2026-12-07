@@ -63,9 +63,9 @@ export async function elegirYGenerar(page: Page, cantidad: number, modo: RegExp 
 
 /**
  * AM5: con la revisión abierta, «Listo: guardar» y la acción de después
- * («Asignar a un grupo», «Compartir» o «Probarlo yo»).
+ * (AS5: «Mandar la tarea» o «Probarlo yo»).
  */
-export async function guardarYSeguir(page: Page, despues: 'Asignar a un grupo' | 'Compartir' | 'Probarlo yo') {
+export async function guardarYSeguir(page: Page, despues: 'Mandar la tarea' | 'Probarlo yo') {
   await expect(page.getByRole('heading', { name: /^Revisá tu cuestionario/ })).toBeVisible({ timeout: 120_000 })
   const guardar = page.getByRole('button', { name: 'Listo: guardar' })
   await expect(guardar).toBeEnabled({ timeout: 120_000 })

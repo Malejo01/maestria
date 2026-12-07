@@ -319,7 +319,7 @@ for (const { perfil, id, modalidad } of PASADAS) {
       await pantalla(page, perfil, notas, 'tareas-armar')
       await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
       await elegirYGenerar(page, 5)
-      await guardarYSeguir(page, 'Asignar a un grupo')
+      await guardarYSeguir(page, 'Mandar la tarea')
       await pantalla(page, perfil, notas, 'tareas-guardada')
       const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
       await expect(mandar).toBeVisible({ timeout: 30_000 })

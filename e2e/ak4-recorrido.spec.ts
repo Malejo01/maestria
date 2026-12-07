@@ -133,7 +133,7 @@ test('AK4 · práctica y tarea quedan separadas de punta a punta', async ({ page
     await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
     await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
     await elegirYGenerar(page, 5)
-    await guardarYSeguir(page, 'Asignar a un grupo')
+    await guardarYSeguir(page, 'Mandar la tarea')
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()

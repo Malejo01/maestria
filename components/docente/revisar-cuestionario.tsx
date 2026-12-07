@@ -1,14 +1,15 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Pencil, RefreshCw, Trash2, Undo2 } from 'lucide-react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
 import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EditorDePregunta, VistaDePregunta } from '@/components/teacher-quiz-review'
-import { puedeCompletar, type EstadoDeLaRevision } from '@/lib/borrador-docente'
+import { faltantes, principalEsReintentar, puedeCompletar, situacionDeLaRevision, type EstadoDeLaRevision } from '@/lib/borrador-docente'
 import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { REVISAR_CUESTIONARIO as T } from '@/lib/textos'
 import type { Question } from '@/lib/types'
@@ -54,7 +55,10 @@ export interface RevisarCuestionarioProps {
   anuncio?: string
   /** AP3: la materia del cuestionario, para «Guardar en mi banco» (se resuelve al tocar). */
   bancoMateria?: () => Promise<number | null>
-  despuesDeGuardar?: { onAsignar: () => void; onCompartir: () => void; onProbar: () => void }
+  /** AS1: vuelve a pedir la generación con los mismos parámetros (sin preguntas es el botón principal). */
+  onReintentar?: () => void
+  /** AS5: «Mandar la tarea» (principal) y «Probarlo yo». */
+  despuesDeGuardar?: { onMandar: () => void; onProbar: () => void }
 }
 
 /**
@@ -85,6 +89,7 @@ export function RevisarCuestionario({
   foco = null,
   anuncio: anuncioDeAccion = '',
   despuesDeGuardar,
+  onReintentar,
   bancoMateria,
 }: RevisarCuestionarioProps) {
   const [editandoId, setEditandoId] = useState<string | null>(null)
@@ -96,8 +101,10 @@ export function RevisarCuestionario({
 
   // Al abrir, el foco va al título: quien usa teclado o lector de pantalla sabe dónde está.
   const refDelTitulo = useRef<HTMLHeadingElement>(null)
+  const abrioGuardado = useRef(Boolean(despuesDeGuardar))
   useEffect(() => {
-    refDelTitulo.current?.focus()
+    // (Si ya se abre guardado, el foco es del botón principal.)
+    if (!abrioGuardado.current) refDelTitulo.current?.focus()
   }, [])
 
   // El foco tras rehacer, borrar o agregar.
@@ -136,11 +143,20 @@ export function RevisarCuestionario({
   }, [llegaron, total, estado])
   const esqueletos = estado === 'generando' ? Math.max(0, total - llegaron) : 0
   const guardado = Boolean(despuesDeGuardar)
+  const reducirMovimiento = useReducedMotion()
+  // AS5: al guardar, el foco va al botón principal de lo que sigue (y el pie fijo ya está a la vista).
+  const refDeLasAcciones = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    if (guardado) refDeLasAcciones.current?.querySelector('button')?.focus()
+  }, [guardado])
   const esperandoPreguntas = estado === 'generando' || llegaron === 0
   const enCurso = rehaciendo.length > 0 || agregando
+  const situacion = situacionDeLaRevision(estado, total, llegaron)
+  // AS1: sin preguntas y sin generación en curso, el principal es «Reintentar» (si hay cómo pedirlo de nuevo).
+  const reintentable = Boolean(onReintentar) && principalEsReintentar(estado, llegaron)
   const noSePuedeGuardar = guardando || esperandoPreguntas || enCurso
   // Un botón apagado dice por qué.
-  const motivoDeEspera = guardando ? null : esperandoPreguntas ? T.esperaLlegar : enCurso ? T.esperaEnCurso : null
+  const motivoDeEspera = guardando || reintentable ? null : esperandoPreguntas ? T.esperaLlegar : enCurso ? T.esperaEnCurso : null
 
   function empezarAEditar(item: PreguntaEnRevision) {
     setEditandoId(item.id)
@@ -171,7 +187,7 @@ export function RevisarCuestionario({
             <p className="nota text-texto-suave">{T.armandoContador(llegaron, total)}</p>
           </>
         )}
-        {estado === 'cortado' && (
+        {estado === 'cortado' && llegaron > 0 && (
           <p role="status" className="nota text-texto-suave">
             {T.cortado(llegaron, total)}
           </p>
@@ -181,9 +197,19 @@ export function RevisarCuestionario({
             {aviso}
           </p>
         ))}
-        {estado === 'error' && (
+        {situacion === 'fallo-sin-preguntas' && estado === 'error' && (
           <p role="alert" className="nota text-flojo">
-            {T.error}
+            {T.errorSinPreguntas}
+          </p>
+        )}
+        {situacion === 'fallo-sin-preguntas' && estado === 'cortado' && (
+          <p role="status" className="nota text-texto-suave">
+            {T.errorSinPreguntas}
+          </p>
+        )}
+        {situacion === 'fallo-con-algunas' && estado === 'error' && (
+          <p role="alert" className="nota text-flojo">
+            {T.errorConFaltantes(faltantes(total, llegaron))}
           </p>
         )}
       </header>
@@ -304,42 +330,60 @@ export function RevisarCuestionario({
         <Boton variante="secundario" onClick={onCompletarFaltantes}>{T.completarFaltantes}</Boton>
       )}
 
-      {guardado ? (
-        <div className="space-y-3" aria-live="polite">
-          <p className="cuerpo text-texto">{T.guardado}</p>
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <Boton onClick={despuesDeGuardar!.onAsignar}>{T.despues.asignar}</Boton>
-            <Boton variante="secundario" onClick={despuesDeGuardar!.onCompartir}>
-              {T.despues.compartir}
-            </Boton>
-            <Boton variante="secundario" onClick={despuesDeGuardar!.onProbar}>
-              {T.despues.probar}
-            </Boton>
-          </div>
-        </div>
-      ) : (
+      {guardado && (
+        <p role="status" className="cuerpo text-texto">
+          {T.guardado}
+        </p>
+      )}
+
+      {
         // En el <body>: un ancestro con `transform` (una animación de entrada) haría que `fixed` se ancle a él y no a la pantalla.
         typeof document !== 'undefined' &&
-        createPortal(
-          <div
-            ref={refDelPie}
-            data-pie-de-revision
-            className="fixed inset-x-0 bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] z-30 border-t border-borde bg-superficie-tarjeta p-4"
-          >
-            <div className="mx-auto max-w-3xl">
-              <Boton ancho disabled={noSePuedeGuardar} onClick={onGuardar}>
-                {guardando ? T.guardando : T.guardar}
-              </Boton>
-              {motivoDeEspera && (
-                <p data-motivo-de-espera className="nota mt-2 text-center text-texto-suave">
-                  {motivoDeEspera}
-                </p>
+          createPortal(
+            <div
+              ref={refDelPie}
+              data-pie-de-revision
+              className="fixed inset-x-0 bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] z-30 border-t border-borde bg-superficie-tarjeta p-4"
+            >
+              {guardado ? (
+                // AS5: lo que sigue queda a la vista en el pie fijo, y el foco va al botón principal.
+                <motion.div
+                  ref={refDeLasAcciones}
+                  data-despues-de-guardar
+                  className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row"
+                  initial={reducirMovimiento ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={reducirMovimiento ? { duration: 0 } : { duration: 0.2 }}
+                >
+                  <Boton className="sm:flex-1" onClick={despuesDeGuardar!.onMandar}>
+                    {T.despues.mandar}
+                  </Boton>
+                  <Boton variante="secundario" className="sm:flex-1" onClick={despuesDeGuardar!.onProbar}>
+                    {T.despues.probar}
+                  </Boton>
+                </motion.div>
+              ) : (
+                <div className="mx-auto max-w-3xl">
+                  {reintentable ? (
+                    <Boton ancho onClick={onReintentar}>
+                      {T.reintentar}
+                    </Boton>
+                  ) : (
+                    <Boton ancho disabled={noSePuedeGuardar} onClick={onGuardar}>
+                      {guardando ? T.guardando : T.guardar}
+                    </Boton>
+                  )}
+                  {motivoDeEspera && (
+                    <p data-motivo-de-espera className="nota mt-2 text-center text-texto-suave">
+                      {motivoDeEspera}
+                    </p>
+                  )}
+                </div>
               )}
-            </div>
-          </div>,
-          document.body,
-        )
-      )}
+            </div>,
+            document.body,
+          )
+      }
     </section>
   )
 }

@@ -184,8 +184,8 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 120_000 })
   await expect(page.getByRole('button', { name: 'Editar la pregunta 1' })).toBeVisible()
   await page.screenshot({ path: `${DIR}/06a-revisa-tu-cuestionario.png` })
-  await guardarYSeguir(page, 'Asignar a un grupo')
-  clics += 2 // «Listo: guardar» y «Asignar a un grupo»
+  await guardarYSeguir(page, 'Mandar la tarea')
+  clics += 2 // «Listo: guardar» y «Mandar la tarea»
   await cerrarPaso(page, 6, 'revisa-y-guarda', IA_REAL ? 'IA real' : 'IA simulada')
 
   // ── 7 · El mensaje para WhatsApp e invitar a 2 alumnos ──────────────────

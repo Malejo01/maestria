@@ -208,7 +208,7 @@ test('3 · con materia y sin práctica, «día 5» → mandar la tarea a 2 alumn
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   await elegirYGenerar(page, 5)
-  await guardarYSeguir(page, 'Asignar a un grupo')
+  await guardarYSeguir(page, 'Mandar la tarea')
   await page.getByRole('dialog', { name: 'Mandar la tarea' }).getByRole('button', { name: 'Mandar la tarea' }).click()
   await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
   const link = await page.getByRole('dialog').getByRole('textbox').first().inputValue()

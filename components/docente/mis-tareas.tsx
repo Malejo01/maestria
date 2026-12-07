@@ -223,11 +223,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                 alCambiar={(cambiado) => useAppStore.getState().updateTeacherQuiz(cambiado.id, cambiado)}
                 alGuardar={(guardado) => useAppStore.getState().updateTeacherQuiz(guardado.id, { ...guardado, borrador: false })}
                 alBloquear={setBloqueoPlan}
-                alAsignar={(guardado) => {
-                  setRetomando(null)
-                  setSharingQuiz(guardado)
-                }}
-                alCompartir={(guardado) => {
+                alMandar={(guardado) => {
                   setRetomando(null)
                   setSharingQuiz(guardado)
                 }}

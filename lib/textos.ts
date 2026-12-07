@@ -4079,15 +4079,19 @@ export const REVISAR_CUESTIONARIO = {
     borrar: (n: number) => `Borrar la pregunta ${n}`,
   },
   agregar: '+ Agregar otra pregunta',
-  completarFaltantes: 'Completar las que faltan',
+  completarFaltantes: 'Pedir las que faltan',
   cortado: (cuantas: number, total: number) => `Se cortó la generación: llegaron ${cuantas} de ${total}.`,
-  error: 'No pudimos armar el cuestionario. Lo que llegó ya está guardado como borrador.',
+  /** AS1: no llegó ninguna pregunta. No dice «borrador»: no se guardó nada. */
+  errorSinPreguntas: 'Se cortó la conexión con la IA. Probá de nuevo.',
+  /** AS1: llegaron algunas y falló a mitad. */
+  errorConFaltantes: (faltan: number) =>
+    `Se cortó la conexión con la IA y faltan ${faltan} ${faltan === 1 ? 'pregunta' : 'preguntas'}. Podés guardar lo que llegó o pedir las que faltan.`,
+  reintentar: 'Reintentar',
   guardar: 'Listo: guardar',
   guardando: 'Guardando…',
   guardado: 'Cuestionario guardado',
   despues: {
-    asignar: 'Asignar a un grupo',
-    compartir: 'Compartir',
+    mandar: 'Mandar la tarea',
     probar: 'Probarlo yo',
   },
 } as const
