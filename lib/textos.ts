@@ -3425,7 +3425,7 @@ export const DUPLICAR_TAREA = {
 export const IMPORTAR_MOODLE = {
   abrir: 'Importar de Moodle',
   titulo: 'Importar preguntas de Moodle',
-  detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Lo que importes queda como un cuestionario nuevo y en tu banco de preguntas.',
+  detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Elegí si va directo a tu banco de preguntas o a un cuestionario nuevo.',
   materia: 'Materia',
   elegirMateria: 'Elegí la materia',
   archivo: 'Archivo (.gift, .txt o .xml)',
@@ -3445,6 +3445,32 @@ export const IMPORTAR_MOODLE = {
   vacio: 'El archivo no tiene preguntas que se puedan importar.',
   noSePudo: 'No se pudo guardar. Probá de nuevo.',
   otroArchivo: 'Elegir otro archivo',
+  /** BB2 · Importar directo al banco. */
+  destino: {
+    titulo: 'Adónde van',
+    banco: 'A mi banco de preguntas',
+    bancoDetalle: 'Quedan guardadas para usarlas cuando armes una tarea. Las que ya tenés no se repiten.',
+    cuestionario: 'A un cuestionario nuevo',
+    cuestionarioDetalle: 'Se arma una tarea con todas, y también quedan en tu banco.',
+  },
+  /** «Pregunta 4 («Fracciones 2») · Ensayo: motivo». */
+  lugar: (numero: number | undefined, nombre: string, tipo: string | undefined) =>
+    `${numero ? `Pregunta ${numero}` : 'Archivo'}${nombre && nombre !== `Q${numero}` ? ` («${nombre}»)` : ''}${tipo ? ` · ${tipo}` : ''}`,
+  banco: {
+    revisando: 'Revisando tu banco…',
+    resumen: (nuevas: number, repetidas: number, invalidas: number) =>
+      `${nuevas === 1 ? '1 pregunta es nueva' : `${nuevas} preguntas son nuevas`}${repetidas ? `; ${repetidas === 1 ? '1 ya está en tu banco' : `${repetidas} ya están en tu banco`}` : ''}${invalidas ? `; ${invalidas === 1 ? '1 no se puede guardar' : `${invalidas} no se pueden guardar`}` : ''}.`,
+    repetidas: 'Ya las tenés',
+    invalidas: 'No se pueden guardar',
+    guardar: (n: number) => (n === 1 ? 'Guardar 1 pregunta en mi banco' : `Guardar ${n} preguntas en mi banco`),
+    nadaNuevo: 'No hay preguntas nuevas para guardar.',
+    listo: (guardadas: number, yaEstaban: number) =>
+      `Listo: ${guardadas === 1 ? 'se guardó 1 pregunta' : `se guardaron ${guardadas} preguntas`} en tu banco${yaEstaban ? ` (${yaEstaban === 1 ? '1 ya estaba' : `${yaEstaban} ya estaban`})` : ''}.`,
+    tope: 'Llegaste al máximo de preguntas guardadas. Borrá alguna para sumar más.',
+    muchas: (n: number) => `El archivo tiene más de ${n} preguntas: importá las primeras ${n} y después subí el resto.`,
+    noDisponible: 'El banco todavía no está disponible en tu cuenta. Podés importar como cuestionario nuevo.',
+    noSePudo: 'No se pudo importar al banco. Probá de nuevo.',
+  },
 } as const
 
 /** Ronda W · W4: el examen impreso con temas A y B. */

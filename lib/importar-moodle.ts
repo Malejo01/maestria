@@ -16,7 +16,7 @@
  */
 import { comoLlegaAMoodle, marcarEscapes } from '@/lib/gift-validar'
 import { leerXml, type NodoXml } from '@/lib/moodle-xml-validar'
-import { problemaDeTipoMoodle } from '@/lib/tipos-moodle'
+import { ETIQUETA_DE_TIPO, problemaDeTipoMoodle } from '@/lib/tipos-moodle'
 import { aleatorioConSemilla, instanciarCalculada } from '@/lib/calculada'
 import type { Question } from '@/lib/types'
 import { limpiarRubrica, MINIMO_CRITERIOS, type CriterioDeRubrica } from '@/lib/ensayo'
@@ -47,11 +47,23 @@ export interface PreguntaSalteada {
   /** "Q3", el nombre de la pregunta o su número. */
   donde: string
   motivo: string
+  /** BB2 · El lugar de la pregunta en el archivo (1 es la primera), sin contar las categorías. */
+  numero?: number
+  /** BB2 · Qué tipo era, en palabras de la profe («Ensayo», «Cloze»); sin dato, no se dice. */
+  tipo?: string
+}
+
+/** BB2 · De dónde salió cada pregunta de `preguntas` (mismo orden): su número en el archivo y su nombre. */
+export interface UbicacionEnElArchivo {
+  numero: number
+  nombre: string
 }
 
 export interface ResultadoDeImportar {
   formato: 'gift' | 'xml'
   preguntas: Question[]
+  /** BB2 · En el mismo orden que `preguntas`. */
+  ubicaciones: UbicacionEnElArchivo[]
   salteadas: PreguntaSalteada[]
   /** El último tramo de la categoría de Moodle, para el título y el tema. */
   categoria: string | null
@@ -64,6 +76,23 @@ export const MOTIVO_DE_SALTEO = {
   desconocido: (tipo: string) => `El tipo «${tipo}» no se puede importar.`,
   malArmada: (detalle: string) => `No se pudo leer: ${detalle}.`,
 } as const
+
+/** BB2 · Los tipos de Moodle XML, en palabras de la profe. */
+export const TIPO_DE_MOODLE: Record<string, string> = {
+  multichoice: 'Opción múltiple',
+  truefalse: 'Verdadero o falso',
+  shortanswer: 'Respuesta corta',
+  numerical: 'Numérica',
+  matching: 'Emparejamiento',
+  ordering: 'Ordenamiento',
+  gapselect: 'Seleccionar la palabra',
+  ddwtos: 'Arrastrar al texto',
+  calculated: 'Calculada',
+  calculatedsimple: 'Calculada',
+  essay: 'Ensayo',
+  multianswer: 'Cloze',
+  description: 'Descripción',
+}
 
 /** `\( x \)` → `$x$` y `\[ x \]` → `$$x$$`, la notación de la app. */
 export function aNotacionDeLaApp(texto: string): string {
@@ -128,7 +157,7 @@ function preguntaGift(bloque: string, numero: number, tema: string): { pregunta?
   const sinTitulo = (titulo ? marcado.slice(titulo[0].length) : marcado).replace(/^\s*\[(html|moodle|plain|markdown)\]/i, '')
   const inicio = sinTitulo.indexOf('{')
   const fin = sinTitulo.lastIndexOf('}')
-  if (inicio === -1 || fin < inicio) return { salteada: { donde, motivo: MOTIVO_DE_SALTEO.descripcion } }
+  if (inicio === -1 || fin < inicio) return { salteada: { donde, motivo: MOTIVO_DE_SALTEO.descripcion, tipo: 'Descripción' } }
 
   const antes = limpio(comoLlegaAMoodle(sinTitulo.slice(0, inicio)))
   const despues = limpio(comoLlegaAMoodle(sinTitulo.slice(fin + 1)))
@@ -139,7 +168,7 @@ function preguntaGift(bloque: string, numero: number, tema: string): { pregunta?
 
   if (r === '') {
     const rubrica = criteriosDeEnsayo(explanation)
-    if (rubrica.length === 0) return { salteada: { donde, motivo: MOTIVO_DE_SALTEO.ensayo } }
+    if (rubrica.length === 0) return { salteada: { donde, motivo: MOTIVO_DE_SALTEO.ensayo, tipo: 'Ensayo' } }
     return { pregunta: { ...base, explanation: sinCriterios(explanation), type: 'essay', question: antes, rubrica } as Question }
   }
 
@@ -213,8 +242,7 @@ export function importarGift(contenido: string): ResultadoDeImportar {
     )
     .filter(Boolean)
   let categoria: string | null = null
-  const preguntas: Question[] = []
-  const salteadas: PreguntaSalteada[] = []
+  const salida = nuevaSalida()
   let numero = 0
   for (const bloque of bloques) {
     if (bloque.startsWith('$CATEGORY:')) {
@@ -223,10 +251,12 @@ export function importarGift(contenido: string): ResultadoDeImportar {
     }
     numero++
     const { pregunta, salteada } = preguntaGift(bloque, numero, categoria ?? 'Importadas')
-    if (pregunta) agregar(pregunta, `Q${numero}`, preguntas, salteadas)
-    if (salteada) salteadas.push(salteada)
+    const titulo = /^::(.*?)::/.exec(marcarEscapes(bloque))
+    const nombre = titulo ? comoLlegaAMoodle(titulo[1]).trim() || `Q${numero}` : `Q${numero}`
+    if (pregunta) agregar(pregunta, { numero, nombre }, salida)
+    if (salteada) salida.salteadas.push({ ...salteada, numero })
   }
-  return { formato: 'gift', preguntas, salteadas, categoria }
+  return { formato: 'gift', ...salida, categoria }
 }
 
 // ─── Moodle XML ─────────────────────────────────────────────────────────────
@@ -364,10 +394,9 @@ function preguntaXmlSinGrafico(q: NodoXml, numero: number, tema: string): { preg
 export function importarMoodleXml(xml: string): ResultadoDeImportar {
   const { raiz, problemas } = leerXml(xml.replace(/^﻿/, ''))
   const quiz = raiz?.nombre === 'quiz' ? raiz : raiz?.hijos.find((h) => h.nombre === 'quiz')
-  if (!quiz) return { formato: 'xml', preguntas: [], salteadas: [{ donde: 'archivo', motivo: MOTIVO_DE_SALTEO.malArmada(problemas[0] ?? 'no es un archivo Moodle XML') }], categoria: null }
+  if (!quiz) return { formato: 'xml', preguntas: [], ubicaciones: [], salteadas: [{ donde: 'archivo', motivo: MOTIVO_DE_SALTEO.malArmada(problemas[0] ?? 'no es un archivo Moodle XML') }], categoria: null }
   let categoria: string | null = null
-  const preguntas: Question[] = []
-  const salteadas: PreguntaSalteada[] = []
+  const salida = nuevaSalida()
   let numero = 0
   for (const q of hijos(quiz, 'question')) {
     if (q.atributos.type === 'category') {
@@ -375,25 +404,36 @@ export function importarMoodleXml(xml: string): ResultadoDeImportar {
       continue
     }
     numero++
-    const { pregunta, salteada } = preguntaXml(q, preguntas.length + 1, categoria ?? 'Importadas')
-    if (pregunta) agregar(pregunta, `Q${numero}`, preguntas, salteadas)
-    if (salteada) salteadas.push(salteada)
+    const { pregunta, salteada } = preguntaXml(q, salida.preguntas.length + 1, categoria ?? 'Importadas')
+    const nombre = htmlATexto(textoDe(hijo(q, 'name'))) || `Q${numero}`
+    if (pregunta) agregar(pregunta, { numero, nombre }, salida)
+    if (salteada) salida.salteadas.push({ ...salteada, numero, tipo: salteada.tipo ?? TIPO_DE_MOODLE[q.atributos.type ?? ''] ?? (q.atributos.type || undefined) })
   }
-  return { formato: 'xml', preguntas, salteadas, categoria }
+  return { formato: 'xml', ...salida, categoria }
 }
 
+interface Salida {
+  preguntas: Question[]
+  ubicaciones: UbicacionEnElArchivo[]
+  salteadas: PreguntaSalteada[]
+}
+
+const nuevaSalida = (): Salida => ({ preguntas: [], ubicaciones: [], salteadas: [] })
+
 /** Se suma si está bien armada para la app (los tipos de Moodle, con su validador); si no, se saltea con el motivo. */
-function agregar(p: Question, donde: string, preguntas: Question[], salteadas: PreguntaSalteada[]) {
+function agregar(p: Question, lugar: UbicacionEnElArchivo, salida: Salida) {
   const problema = problemaDeTipoMoodle(p as unknown as Record<string, unknown>)
+  const tipo = ETIQUETA_DE_TIPO[p.type] ?? p.type
   if (!String(p.question ?? '').trim() && p.type !== 'missing_word') {
-    salteadas.push({ donde, motivo: MOTIVO_DE_SALTEO.malArmada('sin enunciado') })
+    salida.salteadas.push({ donde: lugar.nombre, numero: lugar.numero, tipo, motivo: MOTIVO_DE_SALTEO.malArmada('sin enunciado') })
     return
   }
   if (problema) {
-    salteadas.push({ donde, motivo: MOTIVO_DE_SALTEO.malArmada(problema) })
+    salida.salteadas.push({ donde: lugar.nombre, numero: lugar.numero, tipo, motivo: MOTIVO_DE_SALTEO.malArmada(problema) })
     return
   }
-  preguntas.push({ ...p, id: `q${preguntas.length + 1}` } as Question)
+  salida.preguntas.push({ ...p, id: `q${salida.preguntas.length + 1}` } as Question)
+  salida.ubicaciones.push(lugar)
 }
 
 /** Detecta el formato por el contenido (XML si empieza con `<`). */
