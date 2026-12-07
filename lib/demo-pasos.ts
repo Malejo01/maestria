@@ -24,7 +24,7 @@ export const PASO_CON_TU_MATERIA: PasoDelRecorrido = { ruta: RUTA_DE_MATERIAS, o
 export function pasosDeLaDemo(grupoId: number | null): PasoDelRecorrido[] {
   const delGrupo = (pestana: 'alumnos' | 'tareas', objetivo: string, texto: string, extra: Partial<PasoDelRecorrido> = {}): PasoDelRecorrido[] =>
     grupoId === null ? [] : [{ ruta: rutaDePestana(grupoId, pestana), objetivo, texto, ...extra }]
-  return [
+  const pasos: PasoDelRecorrido[] = [
     { ruta: RUTA_DE_MATERIAS, objetivo: 'materia', texto: DEMO.pasos.materia },
     ...delGrupo('alumnos', 'grupo-lista-alumnos', DEMO.pasos.alumnos),
     { ruta: '/teacher?seccion=tareas', objetivo: 'tareas-armar', texto: DEMO.pasos.generar },
@@ -35,6 +35,7 @@ export function pasosDeLaDemo(grupoId: number | null): PasoDelRecorrido[] {
     ...delGrupo('alumnos', 'grupo-ficha', DEMO.pasos.ficha),
     PASO_CON_TU_MATERIA,
   ]
+  return pasos.map((p) => ({ ...p, demo: true }))
 }
 
 /**
@@ -43,6 +44,5 @@ export function pasosDeLaDemo(grupoId: number | null): PasoDelRecorrido[] {
  */
 export function demoEnCurso(estado: EstadoDelRecorrido | null): boolean {
   if (!estado || estado.pasos.length < 2) return false
-  const esDeLaDemo = estado.pasos[0].texto === DEMO.pasos.materia && estado.pasos[estado.pasos.length - 1].texto === PASO_CON_TU_MATERIA.texto
-  return esDeLaDemo && estado.indice < estado.pasos.length - 1
+  return estado.pasos[0].demo === true && estado.indice < estado.pasos.length - 1
 }

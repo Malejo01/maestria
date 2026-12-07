@@ -30,7 +30,7 @@ describe('pasos de la demo (AN2)', () => {
   it('son 8 pasos con texto, y el último es «Ahora con tu materia»', () => {
     expect(pasos).toHaveLength(8)
     for (const p of pasos) expect(p.texto.length).toBeGreaterThan(20)
-    expect(pasos.at(-1)).toEqual(PASO_CON_TU_MATERIA)
+    expect(pasos.at(-1)).toMatchObject(PASO_CON_TU_MATERIA)
   })
 
   it('las rutas con id salen del grupo de ejemplo que llega', () => {
@@ -42,7 +42,7 @@ describe('pasos de la demo (AN2)', () => {
   it('sin grupo se omiten los pasos que lo necesitan', () => {
     const sin = pasosDeLaDemo(null)
     expect(sin.some((p) => p.ruta.includes('/grupos/'))).toBe(false)
-    expect(sin.at(-1)).toEqual(PASO_CON_TU_MATERIA)
+    expect(sin.at(-1)).toMatchObject(PASO_CON_TU_MATERIA)
   })
 
   it('«generar» no dispara nada: sólo ilumina la pestaña Armar, y ya no dice «para no gastar nada»', () => {

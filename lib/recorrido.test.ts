@@ -253,3 +253,17 @@ describe('AT4 · tocarAlSeguir', () => {
     expect(leerRecorrido(almacen)?.pasos[0].tocarAlSeguir).toBe(true)
   })
 })
+
+describe('AT4 · el globo queda dentro de la pantalla aunque el objetivo no', () => {
+  const m = { ventana: { ancho: 1280, alto: 800 }, globo: { ancho: 320, alto: 150 }, margen: 12, barra: 68 }
+  it('objetivo muy arriba (fuera de la pantalla): el globo no sube por debajo de la barra ni se sale', () => {
+    const p = posicionDelGlobo({ top: -400, left: 100, width: 160, height: 44 }, m)
+    expect(p.top).toBeGreaterThanOrEqual(68 + 12)
+    expect(p.top + 150).toBeLessThanOrEqual(800 - 12)
+  })
+  it('objetivo muy abajo (fuera de la pantalla): el globo queda dentro', () => {
+    const p = posicionDelGlobo({ top: 1500, left: 100, width: 160, height: 44 }, m)
+    expect(p.top).toBeGreaterThanOrEqual(68 + 12)
+    expect(p.top + 150).toBeLessThanOrEqual(800 - 12)
+  })
+})

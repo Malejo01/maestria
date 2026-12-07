@@ -135,6 +135,8 @@ function Globo({
   const hallado = useRef(false)
   const yaEnfocado = useRef(false)
   const yaDesplazado = useRef<HTMLElement | null>(null)
+  // El objetivo cuyo desplazamiento ya se intentó: si después sigue sin lugar, la página no pudo moverse.
+  const [desplazado, setDesplazado] = useState<HTMLElement | null>(null)
   // AT4: el alto REAL del globo (con su texto y sus botones), para saber si entra arriba o abajo del objetivo.
   const [altoDelGlobo, setAltoDelGlobo] = useState(0)
 
@@ -215,6 +217,7 @@ function Globo({
   useEffect(() => {
     if (!elemento || desplazar === 0 || altoDelGlobo === 0 || yaDesplazado.current === elemento) return
     yaDesplazado.current = elemento
+    setDesplazado(elemento)
     window.scrollBy({ top: desplazar, behavior: sinMovimiento ? 'auto' : 'smooth' })
   }, [elemento, desplazar, altoDelGlobo, sinMovimiento])
 
@@ -253,7 +256,18 @@ function Globo({
   let posicion: CSSProperties
   const lugar = caja && typeof window !== 'undefined' ? calcularLugar(caja, altoDelGlobo) : null
   if (caja && lugar) {
-    posicion = { width: lugar.ancho, left: lugar.left, top: lugar.top, maxHeight: lugar.altoMaximo, overflowY: 'auto' }
+    // Si ya se movió la página y igual no hay lugar (no pudo bajar o subir más), el globo se apoya abajo y deja a la vista
+    // el comienzo del objetivo (su primera franja): tapa lo menos posible en vez de quedarse sobre él.
+    const atascado = lugar.lado === 'desplazar' && desplazado === elemento
+    const topLibre = atascado && caja ? Math.max(lugar.top, caja.top + Math.min(caja.height, 48) + MARGEN) : lugar.top
+    const hasta = typeof window === 'undefined' ? lugar.altoMaximo : window.innerHeight - MARGEN - topLibre
+    posicion = {
+      width: lugar.ancho,
+      left: lugar.left,
+      top: topLibre,
+      maxHeight: atascado ? Math.max(120, Math.min(lugar.altoMaximo, hasta)) : lugar.altoMaximo,
+      overflowY: 'auto',
+    }
   } else {
     // Sin objetivo: arriba y al centro, lejos del círculo de «¿Algo no anduvo?» y de la barra de abajo.
     posicion = { top: 80, left: MARGEN, right: MARGEN, marginInline: 'auto', maxWidth: ANCHO_DEL_GLOBO }

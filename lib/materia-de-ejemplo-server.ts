@@ -101,17 +101,26 @@ async function guardarIntento(params: {
 
 /** AT4 · El nivel de la docente: el de su perfil o el de sus materias propias; sin dato, Secundario. */
 async function nivelDeLaDocente(teacherId: string): Promise<'Secundario' | 'Superior'> {
+  // Una consulta por separado: si falta una columna, la otra fuente igual cuenta.
+  let delPerfil: string | null | undefined
+  let delasMaterias: string | null | undefined
   try {
     const [usuario] = (await sql`SELECT nivel FROM users WHERE id = ${teacherId} LIMIT 1`) as { nivel: string | null }[]
+    delPerfil = usuario?.nivel
+  } catch {
+    delPerfil = undefined
+  }
+  try {
     const propias = (await sql`
       SELECT nivel FROM teacher_programs
       WHERE user_id = ${teacherId} AND COALESCE(ejemplo, FALSE) = FALSE AND nivel IS NOT NULL
       ORDER BY id DESC LIMIT 1
     `) as { nivel: string | null }[]
-    return nivelParaElEjemplo(usuario?.nivel, propias[0]?.nivel)
+    delasMaterias = propias[0]?.nivel
   } catch {
-    return 'Secundario'
+    delasMaterias = undefined
   }
+  return nivelParaElEjemplo(delPerfil, delasMaterias)
 }
 
 /**

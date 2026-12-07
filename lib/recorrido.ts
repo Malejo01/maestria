@@ -30,9 +30,12 @@ export interface PasoDelRecorrido {
   completaCon?: string
   /**
    * AT4 · Al tocar «Siguiente», el globo toca el botón señalado (si todavía no está abierto) para que el
-   * paso que sigue encuentre lo que muestra. Sólo para botones que abren algo sin cambiar datos.
+   * paso que sigue encuentre lo que muestra. Sólo para botones de lectura con `aria-expanded` (abren o
+   * cierran algo, no cambian datos): si ya está abierto no se toca.
    */
   tocarAlSeguir?: boolean
+  /** La demo guiada (AN2/AT4) marca sus pasos: el aviso del ejemplo sabe así que hay una demo a medias. */
+  demo?: boolean
   /**
    * Qué decir si el botón no está en la pantalla (casi siempre porque falta
    * algo antes). Si el paso no lo trae, el globo dice el aviso genérico y ofrece «Seguir».
@@ -78,6 +81,7 @@ function esPaso(valor: unknown): valor is PasoDelRecorrido {
     typeof paso.texto === 'string' &&
     (paso.completaCon === undefined || typeof paso.completaCon === 'string') &&
     (paso.tocarAlSeguir === undefined || typeof paso.tocarAlSeguir === 'boolean') &&
+    (paso.demo === undefined || typeof paso.demo === 'boolean') &&
     (paso.sinObjetivo === undefined ||
       (typeof paso.sinObjetivo?.texto === 'string' &&
         (paso.sinObjetivo.accion === undefined ||
@@ -249,6 +253,15 @@ export interface MedidasDelGlobo {
  * parte de abajo (`tapa`), con el comienzo a la vista. Usa el alto real del globo, no un tope fijo.
  */
 export function posicionDelGlobo(caja: CajaDelObjetivo, medidas: MedidasDelGlobo): PosicionDelGlobo {
+  const p = posicionSinAcotar(caja, medidas)
+  // Con el objetivo fuera de la pantalla, el globo igual queda dentro de ella.
+  const minimo = medidas.barra + medidas.margen
+  const alto = Math.min(medidas.globo.alto, p.altoMaximo)
+  const maximo = Math.max(minimo, medidas.ventana.alto - medidas.margen - alto)
+  return { ...p, top: Math.max(minimo, Math.min(p.top, maximo)) }
+}
+
+function posicionSinAcotar(caja: CajaDelObjetivo, medidas: MedidasDelGlobo): PosicionDelGlobo {
   const { ventana, margen, barra } = medidas
   const ancho = Math.min(medidas.globo.ancho, ventana.ancho - margen * 2)
   const altoMaximo = Math.max(120, ventana.alto - barra - margen * 2)
