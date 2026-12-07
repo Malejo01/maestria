@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { contar, MI_PROGRESO } from '@/lib/textos'
+import { contar, ERRORES_QUE_SE_REPITEN as E, MI_PROGRESO } from '@/lib/textos'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -154,7 +154,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground font-medium">
-                    {points.length} tema{points.length > 1 ? 's' : ''} a reforzar
+                    {E.temas(points.length)}
                   </p>
                 </div>
               </div>
@@ -190,7 +190,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                   <div className="w-9 h-9 rounded-xl bg-flojo-fondo flex items-center justify-center text-flojo shrink-0">
                     <Target className="w-5 h-5" />
                   </div>
-                  <span>Temas a reforzar — {subjectId}</span>
+                  <span>{E.dialogo(subjectId)}</span>
                   {firstGrado && (
                     <span className="px-2.5 py-0.5 rounded-lg bg-flojo/15 text-texto text-xs font-extrabold ml-1">
                       {firstGrado}
@@ -249,7 +249,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                           <button
                             onClick={() => removeWeakPoint(wp.topic)}
                             className="text-muted-foreground hover:text-flojo transition-colors p-1"
-                            title="Eliminar de temas a reforzar"
+                            title={E.sacar}
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -291,7 +291,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
             setActiveSubjectModal(subId)
           }}
           isLoading={Boolean(loadingSubjectId)}
-          title="Practicar temas a reforzar"
+          title={E.practicar}
           description="Elegí sobre qué querés que sean las preguntas."
         />
       )}

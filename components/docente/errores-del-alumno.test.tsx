@@ -20,12 +20,12 @@ describe('AQ4 · «Ya lo superó» en la ficha', () => {
     expect(boton.textContent).toBe(A_REFORZAR.marcarSuperado)
   })
 
-  it('marca por la ruta del grupo y deja el error visible como «superado», con «Volver a reforzar»', async () => {
+  it('marca por la ruta del grupo y deja el error visible como «superado», con «Todavía se repite»', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
     render(<ErroresDelAlumno errores={errores} userId="alu-1" grupoId={3} ahora={ahora} />)
     await userEvent.click(screen.getByRole('button', { name: /Ya lo superó: Fracciones/ }))
-    await waitFor(() => expect(screen.getByRole('button', { name: /Volver a reforzar: Fracciones/ })).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('button', { name: /Todavía se repite: Fracciones/ })).toBeTruthy())
     expect(fetchMock.mock.calls[0][0]).toBe('/api/teacher/classrooms/3/students/alu-1')
     expect(JSON.parse(String(fetchMock.mock.calls[0][1].body))).toEqual({ misconceptionId: 7, superado: true })
     expect(screen.getByText(new RegExp(A_REFORZAR.superado))).toBeTruthy()
@@ -36,7 +36,7 @@ describe('AQ4 · «Ya lo superó» en la ficha', () => {
     render(<ErroresDelAlumno errores={errores} userId="alu-1" grupoId={3} ahora={ahora} />)
     await userEvent.click(screen.getByRole('button', { name: /Ya lo superó: Fracciones/ }))
     expect(await screen.findByRole('alert')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /Volver a reforzar/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Todavía se repite/ })).toBeNull()
   })
 
   it('sin grupo donde marcar, muestra la lista sin botones', () => {
