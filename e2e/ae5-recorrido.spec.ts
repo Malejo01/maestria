@@ -17,7 +17,7 @@ import { AGREGAR_ALUMNO, MIS_ALUMNOS, PROGRAMA_PENDIENTE } from '../lib/textos'
  *   8. «Esta semana» muestra los días que faltan
  *
  * Necesita un docente RECIÉN creado y sin materias:
- *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging
+ *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging --sin-rol
  *   $env:AE5_ID="aa4-docente-…"; npx playwright test e2e/ae5-recorrido.spec.ts
  *
  * La lectura del programa está SIMULADA por defecto (`/api/teacher/programs/extract`

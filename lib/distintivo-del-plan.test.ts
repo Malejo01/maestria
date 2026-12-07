@@ -52,7 +52,7 @@ describe('B2 · el estado del plan en el avatar: los 6 estados', () => {
 
   it('gratis: sin distintivo, lo que le queda del mes y Pasate a un plan', () => {
     const e = estadoEnElAvatar({ ...base, estado: 'gratis', cuestionarios: 6, topeCuestionarios: 10, venceEl: null, diasRestantes: null })
-    expect(e).toMatchObject({ distintivo: null, punto: false, titulo: 'Plan gratis', detalle: 'Te quedan 4 de 10 cuestionarios este mes' })
+    expect(e).toMatchObject({ distintivo: null, punto: false, titulo: 'Plan gratis', detalle: 'Te quedan 4 de 10 cuestionarios (cada 30 días)' })
     expect(e.accion?.texto).toBe('Pasate a un plan')
   })
 

@@ -20,7 +20,7 @@ import { entrarConId, preguntasSimuladas, responderUna, simularGeneracion, sqlDe
  * una página de vista previa.
  *
  * Preparación:
- *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging      (imprime el id; uno por corrida: el spec lo deja como DOCENTE)
+ *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging --sin-rol      (imprime el id; uno por corrida: el spec lo deja como DOCENTE)
  *   $env:AI6_ID="aa4-docente-…"; npx playwright test e2e/ai6-mails.spec.ts
  * El servidor (`npm run dev:staging`) tiene que tener MAESTRIA_MAILS_ACTIVOS=1,
  * AUTH_RESEND_KEY, AUTH_EMAIL_FROM, CRON_SECRET y la migración 054 en staging.
