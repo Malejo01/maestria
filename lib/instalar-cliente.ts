@@ -1,3 +1,5 @@
+import { esCelular } from '@/lib/pwa'
+
 /**
  * Ronda X · X4 — Lo del navegador para instalar MaestrIA (sólo cliente).
  * `beforeinstallprompt` llega temprano, en cualquier página: se guarda acá
@@ -36,6 +38,11 @@ export function estaInstalada(): boolean {
 export function esIOS(): boolean {
   if (typeof navigator === 'undefined') return false
   return /iphone|ipad|ipod/i.test(navigator.userAgent)
+}
+
+/** AZ3: nunca se ofrece en la compu. */
+export function esCelularActual(): boolean {
+  return typeof navigator !== 'undefined' && esCelular(navigator.userAgent)
 }
 
 export function sePuedeInstalar(): boolean {

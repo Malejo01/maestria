@@ -6,15 +6,15 @@ import { Download } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { debeOfrecerInstalar } from '@/lib/pwa'
-import { contarPractica, esIOS, estaInstalada, marcarOfrecido, pedirInstalacion, sePuedeInstalar, yaSeOfrecio } from '@/lib/instalar-cliente'
+import { contarPractica, esCelularActual, esIOS, estaInstalada, marcarOfrecido, pedirInstalacion, sePuedeInstalar, yaSeOfrecio } from '@/lib/instalar-cliente'
 import { PWA } from '@/lib/textos'
 
 const T = PWA.instalar
 
 /**
- * Ronda X · X4 — "Instalá MaestrIA", en los resultados de una práctica: una
- * sola vez, después de la segunda, y sólo si el navegador permite instalar
- * (en el iPhone, con la explicación de cómo).
+ * Ronda X · X4 / AZ3 — «Agregala a tu pantalla de inicio», en los resultados:
+ * una sola vez, al terminar el primer cuestionario, sólo en el celular y sólo
+ * si el navegador permite instalar (en el iPhone, con los pasos).
  */
 export function OfrecerInstalar({ intento }: { intento: string }) {
   const sinMovimiento = useReducedMotion()
@@ -24,7 +24,7 @@ export function OfrecerInstalar({ intento }: { intento: string }) {
   const [visible, setVisible] = useState(
     () =>
       typeof window !== 'undefined' &&
-      debeOfrecerInstalar({ practicas: contarPractica(intento), yaOfrecido: yaSeOfrecio(), instalable: sePuedeInstalar(), instalada: estaInstalada() }),
+      debeOfrecerInstalar({ practicas: contarPractica(intento), yaOfrecido: yaSeOfrecio(), instalable: sePuedeInstalar(), instalada: estaInstalada(), celular: esCelularActual() }),
   )
 
   useEffect(() => {

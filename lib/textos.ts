@@ -3608,11 +3608,11 @@ export const PWA = {
     reintentar: 'Probar de nuevo',
   },
   instalar: {
-    titulo: 'Instalá MaestrIA',
-    detalle: 'Tenela a mano como una app más del celular o la compu, sin buscarla en el navegador.',
-    boton: 'Instalar',
+    titulo: 'Agregala a tu pantalla de inicio',
+    detalle: 'Así abrís MaestrIA con un toque, como cualquier app del celular.',
+    boton: 'Agregar',
     ahoraNo: 'Ahora no',
-    ios: 'En el iPhone: tocá Compartir y después "Agregar a inicio".',
+    ios: 'En Safari, tocá Compartir y después «Agregar a inicio».',
   },
 } as const
 

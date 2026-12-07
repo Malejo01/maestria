@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { debeGuardarse, debeOfrecerInstalar, RUTA_SIN_CONEXION, VERSION_DEL_CACHE } from './pwa'
+import { debeGuardarse, debeOfrecerInstalar, esCelular, RUTA_SIN_CONEXION, VERSION_DEL_CACHE } from './pwa'
 
 const O = 'https://maestria.app'
 const u = (p: string, origen = O) => new URL(p, origen)
@@ -33,14 +33,28 @@ describe('debeGuardarse: sólo la cáscara y lo estático', () => {
 })
 
 describe('debeOfrecerInstalar', () => {
-  const base = { practicas: 2, yaOfrecido: false, instalable: true, instalada: false }
-  it('después de la segunda práctica, una vez', () => {
+  const base = { practicas: 1, yaOfrecido: false, instalable: true, instalada: false, celular: true }
+  it('al terminar el primer cuestionario, una vez', () => {
     expect(debeOfrecerInstalar(base)).toBe(true)
-    expect(debeOfrecerInstalar({ ...base, practicas: 1 })).toBe(false)
+    expect(debeOfrecerInstalar({ ...base, practicas: 0 })).toBe(false)
     expect(debeOfrecerInstalar({ ...base, yaOfrecido: true })).toBe(false)
   })
   it('no si el navegador no lo permite o ya está instalada', () => {
     expect(debeOfrecerInstalar({ ...base, instalable: false })).toBe(false)
     expect(debeOfrecerInstalar({ ...base, instalada: true })).toBe(false)
+  })
+  it('nunca en la compu', () => {
+    expect(debeOfrecerInstalar({ ...base, celular: false })).toBe(false)
+  })
+})
+
+describe('esCelular', () => {
+  it('Android, iPhone y iPad sí; Windows, Mac y Linux no', () => {
+    expect(esCelular('Mozilla/5.0 (Linux; Android 10; SM-A105M) Chrome/120 Mobile Safari/537.36')).toBe(true)
+    expect(esCelular('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148')).toBe(true)
+    expect(esCelular('Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X)')).toBe(true)
+    expect(esCelular('Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120 Safari/537.36')).toBe(false)
+    expect(esCelular('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15')).toBe(false)
+    expect(esCelular(null)).toBe(false)
   })
 })

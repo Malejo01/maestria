@@ -15,7 +15,7 @@ test.skip(!URL_PWA, 'Hace falta PWA_URL (un build de producción servido contra 
 test('X4 · manifiesto, íconos y service worker que guarda sólo la cáscara', async ({ page, context }) => {
   test.setTimeout(120_000)
   const manifiesto = await (await page.request.get(`${URL_PWA}/manifest.webmanifest`)).json()
-  expect(manifiesto).toMatchObject({ name: 'MaestrIA', display: 'standalone', start_url: '/' })
+  expect(manifiesto).toMatchObject({ name: 'MaestrIA', display: 'standalone', start_url: '/', id: '/' })
   expect(manifiesto.icons.map((i: { purpose: string }) => i.purpose)).toEqual(['any', 'any', 'maskable'])
   for (const icono of manifiesto.icons as { src: string }[]) {
     const res = await page.request.get(`${URL_PWA}${icono.src}`)

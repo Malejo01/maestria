@@ -497,8 +497,8 @@ export function ResultsScreen() {
           </div>
         </Card>
 
-        {/* X4: "Instalá MaestrIA", una vez, después de la segunda práctica. */}
-        {!config?.previewOnly && !config?.assignmentId && <OfrecerInstalar intento={clientAttemptId} />}
+        {/* AZ3: «Agregala a tu pantalla de inicio», una vez, al terminar el primer cuestionario (tarea o práctica). */}
+        {!config?.previewOnly && <OfrecerInstalar intento={clientAttemptId} />}
 
         {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}
         <div className="grid grid-cols-2 gap-3">

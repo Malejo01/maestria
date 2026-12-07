@@ -1,43 +1,56 @@
 // @vitest-environment jsdom
-import { afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { OfrecerInstalar } from './ofrecer-instalar'
 import { escucharInstalacion } from '@/lib/instalar-cliente'
 
-/** Ronda X · X4 — "Instalá MaestrIA": una vez, después de la segunda práctica, si el navegador lo permite. */
+const TITULO = 'Agregala a tu pantalla de inicio'
+const ANDROID = 'Mozilla/5.0 (Linux; Android 10; SM-A105M) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36'
+const ESCRITORIO = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0 Safari/537.36'
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1'
+
+/** AZ3 · «Agregala a tu pantalla de inicio»: una vez, al terminar el primer cuestionario, sólo en el celular. */
 describe('OfrecerInstalar', () => {
   beforeAll(() => {
     Object.defineProperty(window, 'matchMedia', { value: () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {}, addListener: () => {}, removeListener: () => {} }), configurable: true })
-  })
-  afterEach(cleanup)
-
-  it('sin el aviso del navegador no ofrece nada, aunque haya practicado', () => {
-    localStorage.clear()
-    render(<OfrecerInstalar intento="a" />)
-    cleanup()
-    render(<OfrecerInstalar intento="b" />)
-    expect(screen.queryByText('Instalá MaestrIA')).toBeNull()
-  })
-
-  it('con el aviso: no en la primera, sí en la segunda, y nunca más', () => {
-    localStorage.clear()
     escucharInstalacion()
-    act(() => {
-      const evento = Object.assign(new Event('beforeinstallprompt'), { prompt: async () => {}, userChoice: Promise.resolve({ outcome: 'dismissed' }) })
-      window.dispatchEvent(evento)
-    })
-    render(<OfrecerInstalar intento="1" />)
-    expect(screen.queryByText('Instalá MaestrIA')).toBeNull()
+  })
+  beforeEach(() => localStorage.clear())
+  afterEach(() => {
     cleanup()
-    // El mismo intento dos veces (StrictMode, volver a la pantalla) cuenta una sola.
+    vi.unstubAllGlobals()
+  })
+
+  const avisoDelNavegador = () =>
+    act(() => {
+      window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => {}, userChoice: Promise.resolve({ outcome: 'dismissed' }) }))
+    })
+  const usuario = (ua: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
+
+  it('en Android, con el aviso: aparece al terminar el primero y nunca más', () => {
+    usuario(ANDROID)
+    avisoDelNavegador()
     render(<OfrecerInstalar intento="1" />)
-    expect(screen.queryByText('Instalá MaestrIA')).toBeNull()
+    expect(screen.getByText(TITULO)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Agregar' })).toBeTruthy()
     cleanup()
     render(<OfrecerInstalar intento="2" />)
-    expect(screen.getByText('Instalá MaestrIA')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Instalar' })).toBeTruthy()
-    cleanup()
-    render(<OfrecerInstalar intento="3" />)
-    expect(screen.queryByText('Instalá MaestrIA')).toBeNull()
+    expect(screen.queryByText(TITULO)).toBeNull()
+  })
+
+  it('en la compu no se ofrece nunca, aunque el navegador lo permita', () => {
+    usuario(ESCRITORIO)
+    avisoDelNavegador()
+    render(<OfrecerInstalar intento="1" />)
+    expect(screen.queryByText(TITULO)).toBeNull()
+  })
+
+  it('en el iPhone explica los pasos de Safari, sin botón de instalar', () => {
+    usuario(IPHONE)
+    render(<OfrecerInstalar intento="1" />)
+    expect(screen.getByText(TITULO)).toBeTruthy()
+    expect(screen.getByText(/Compartir/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Agregar' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Ahora no' })).toBeTruthy()
   })
 })

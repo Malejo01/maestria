@@ -21,9 +21,17 @@ export function debeGuardarse(url: { origin: string; pathname: string }, origen:
   return false
 }
 
-/** "Instalá MaestrIA": una sola vez, después de la segunda práctica, y sólo si el navegador lo permite. */
-export const PRACTICAS_PARA_OFRECER = 2
+/**
+ * AZ3 · «Agregala a tu pantalla de inicio»: una sola vez, al terminar el primer cuestionario
+ * (tarea o práctica), sólo en el celular y sólo si el navegador lo permite. Nunca en la compu.
+ */
+export const PRACTICAS_PARA_OFRECER = 1
 
-export function debeOfrecerInstalar(e: { practicas: number; yaOfrecido: boolean; instalable: boolean; instalada: boolean }): boolean {
-  return e.instalable && !e.instalada && !e.yaOfrecido && e.practicas >= PRACTICAS_PARA_OFRECER
+/** Un celular o una tablet (Android, iPhone, iPad). Una compu no. */
+export function esCelular(userAgent: string | null | undefined): boolean {
+  return /android|iphone|ipad|ipod|mobile/i.test(userAgent ?? '')
+}
+
+export function debeOfrecerInstalar(e: { practicas: number; yaOfrecido: boolean; instalable: boolean; instalada: boolean; celular: boolean }): boolean {
+  return e.celular && e.instalable && !e.instalada && !e.yaOfrecido && e.practicas >= PRACTICAS_PARA_OFRECER
 }
