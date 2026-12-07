@@ -149,6 +149,22 @@ describe('leerEstaSemana (AE4) · exámenes cercanos', () => {
     expect(examenes[0].frase).toContain('Beto')
   })
 
+  it('AY1 · el dato del resumen del lunes no se recorta a 3 y viene por clave estable del alumno', async () => {
+    leerMisAlumnos.mockResolvedValue(
+      listado(
+        ['a', 'b', 'c', 'd', 'e'].map((id, i) => conExamenes(id, `Alumno ${id}`, [examen(MATE, 'mesa', `2026-12-0${i + 1}`)])),
+        [],
+      ),
+    )
+    const r = await leerEstaSemana('docente')
+    expect(r.examenes).toHaveLength(3)
+    expect(r.examenesDeLaSemana).toHaveLength(5)
+    expect(new Set(r.examenesDeLaSemana?.map((e) => e.alumnoClave)).size).toBe(5)
+    // La clave de la fila del resumen es la misma que la del examen.
+    const claves = new Set(r.resumen.filas.map((f) => f.alumnoClave))
+    for (const e of r.examenesDeLaSemana ?? []) expect(claves.has(e.alumnoClave)).toBe(true)
+  })
+
   it('los alumnos de ejemplo no cuentan', async () => {
     leerMiembros.mockResolvedValue([{ userId: 'ejemplo1', ejemplo: true }])
     leerMisAlumnos.mockResolvedValue(
