@@ -254,8 +254,10 @@ export function PaginaDelGrupo({
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             {/* AS6: el botón principal según el momento. Sin diagnósticos, «Armar diagnóstico»; con alguno, «Mandar tarea». */}
+            {grupo.estado === 'open' && !diagnosticos && <div aria-hidden="true" className="min-h-11 w-40" />}
             {botonesDelGrupo({
               abierto: grupo.estado === 'open',
+              cargado: Boolean(diagnosticos),
               puedeArmarDiagnostico: Boolean(diagnosticos?.disponible && diagnosticos.grupo),
               cantidadDeDiagnosticos: listaDeDiagnosticos.length,
             }).map(({ accion, principal }) =>

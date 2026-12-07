@@ -9,13 +9,15 @@ export type AccionDelGrupo = 'armar' | 'mandar'
 
 export interface EstadoDelGrupo {
   abierto: boolean
+  /** Ya se leyeron los diagnósticos del grupo. Antes no se dibuja ninguno: sin salto del principal. */
+  cargado: boolean
   /** El docente puede armar un diagnóstico en este grupo (plan y materia lo permiten). */
   puedeArmarDiagnostico: boolean
   cantidadDeDiagnosticos: number
 }
 
 export function botonesDelGrupo(estado: EstadoDelGrupo): { accion: AccionDelGrupo; principal: boolean }[] {
-  if (!estado.abierto) return []
+  if (!estado.abierto || !estado.cargado) return []
   if (!estado.puedeArmarDiagnostico) return [{ accion: 'mandar', principal: true }]
   if (estado.cantidadDeDiagnosticos === 0) {
     return [
