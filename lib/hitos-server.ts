@@ -1,0 +1,197 @@
+import { after } from 'next/server'
+import { cookies } from 'next/headers'
+import { sql } from '@/lib/db'
+import { isAdminEmail } from '@/lib/ai-rate-limit'
+import { estaActivado } from '@/lib/criterio-de-verificacion'
+import { docentesParaElCriterio } from '@/lib/criterio-de-verificacion-server'
+import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type Origen } from '@/lib/origen'
+import { datosDeRegistroDeLaCookie, generaHitos, SIN_DATOS_DE_REGISTRO, type DatosDeRegistro, type Hito } from '@/lib/hitos'
+
+/**
+ * AW1 · Los hitos de activación del docente, parte que toca la base (064).
+ *
+ * LA VÁLVULA: sin la 064 (`tieneLa064()` en falso) no se marca nada y nada
+ * lanza: la app anda como antes. `marcarHito` NUNCA tira: marcar un hito no
+ * puede tumbar un registro, una tarea ni un pago.
+ */
+
+let confirmada = false
+let sinTablaDesde = 0
+let falloDesde = 0
+let avisoDeAdmins = false
+const RECORDAR_EL_NO_MS = 5 * 60 * 1000
+const RECORDAR_EL_FALLO_MS = 10 * 1000
+
+/** Si la 064 corrió. Recuerda el sí para siempre y el no unos 5 minutos; si la consulta falla, es «no». */
+export async function tieneLa064(ahora: number = Date.now()): Promise<boolean> {
+  if (confirmada) return true
+  if (sinTablaDesde && ahora - sinTablaDesde < RECORDAR_EL_NO_MS) return false
+  if (falloDesde && ahora - falloDesde < RECORDAR_EL_FALLO_MS) return false
+  try {
+    const filas = (await sql`SELECT to_regclass('hitos_docente') AS tabla`) as { tabla: string | null }[]
+    confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
+    sinTablaDesde = confirmada ? 0 : ahora
+    falloDesde = 0
+    return confirmada
+  } catch {
+    falloDesde = ahora // si la base falla, no se la insiste en cada pedido
+    return false
+  }
+}
+
+/** Para los tests: olvidar lo confirmado. */
+export function olvidarLa064(): void {
+  confirmada = false
+  sinTablaDesde = 0
+  falloDesde = 0
+  avisoDeAdmins = false
+}
+
+export interface DatosDelHito {
+  /** Lo que lo disparó es un dato de ejemplo (materia, grupo o alumno de ejemplo): no cuenta. */
+  datoDeEjemplo?: boolean
+  /** El grupo donde ocurrió: si es de ejemplo, no cuenta. */
+  deGrupo?: number
+  /** Cuándo ocurrió, si no es ahora (el script de reconstrucción). */
+  ocurrioEl?: Date | string
+  /** Sólo para `registro`: el canal y las UTM. */
+  registro?: DatosDeRegistro
+}
+
+/** Si el hito ya está (una consulta barata): sirve para cortar antes de los SELECT más pesados. */
+export async function yaTieneElHito(userId: string, hito: Hito): Promise<boolean> {
+  const filas = (await sql`SELECT 1 AS ya FROM hitos_docente WHERE user_id = ${userId} AND hito = ${hito}`) as unknown[]
+  return filas.length > 0
+}
+
+/**
+ * Marca un hito del docente: `INSERT … ON CONFLICT DO NOTHING`. Devuelve `true`
+ * sólo si ESTA llamada lo insertó (para que AW3 mande el evento a Meta una sola
+ * vez); `false` si ya estaba, si la persona no genera hitos, si falta la 064 o
+ * si algo falló.
+ */
+export async function marcarHito(userId: string, hito: Hito, datos: DatosDelHito = {}): Promise<boolean> {
+  try {
+    if (!userId || !(await tieneLa064())) return false
+    if (await yaTieneElHito(userId, hito)) return false
+    if (!avisoDeAdmins && !process.env.ADMIN_EMAILS?.trim()) {
+      avisoDeAdmins = true
+      console.warn('[hitos] ADMIN_EMAILS está vacío: los admins no se excluyen de los hitos')
+    }
+
+    const [u] = (await sql`
+      SELECT email, role, COALESCE(is_guest, false) AS is_guest,
+        COALESCE((to_jsonb(users) ->> 'ejemplo')::boolean, false) AS ejemplo
+      FROM users WHERE id = ${userId}
+    `) as { email: string | null; role: string | null; is_guest: boolean; ejemplo: boolean }[]
+    if (!u) return false
+    let datoDeEjemplo = datos.datoDeEjemplo === true
+    if (!datoDeEjemplo && datos.deGrupo !== undefined) {
+      const [g] = (await sql`
+        SELECT COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) AS ejemplo FROM classrooms c WHERE c.id = ${datos.deGrupo}
+      `) as { ejemplo: boolean }[]
+      datoDeEjemplo = g?.ejemplo === true
+    }
+    const puede = generaHitos(
+      { esAdmin: isAdminEmail(u.email), esInvitado: u.is_guest === true, esEjemplo: u.ejemplo === true, rol: u.role, datoDeEjemplo },
+      hito,
+    )
+    if (!puede) return false
+
+    const r = hito === 'registro' ? (datos.registro ?? SIN_DATOS_DE_REGISTRO) : SIN_DATOS_DE_REGISTRO
+    const cuando = datos.ocurrioEl ? new Date(datos.ocurrioEl).toISOString() : null
+    const filas = (await sql`
+      INSERT INTO hitos_docente (user_id, hito, ocurrio_el, canal, ref, utm_source, utm_medium, utm_campaign)
+      VALUES (${userId}, ${hito}, COALESCE(${cuando}::timestamptz, NOW()), ${r.canal}, ${r.ref}, ${r.utmSource}, ${r.utmMedium}, ${r.utmCampaign})
+      ON CONFLICT (user_id, hito) DO NOTHING
+      RETURNING hito
+    `) as unknown[]
+    return filas.length > 0
+  } catch (error) {
+    console.warn('[hitos] no se marcó', hito, (error as { code?: string })?.code ?? (error instanceof Error ? error.message : error))
+    return false
+  }
+}
+
+/** Marca el hito sin bloquear la respuesta: `after()` y, fuera de un pedido, en segundo plano. */
+export function marcarHitoDespues(userId: string, hito: Hito, datos?: DatosDelHito): void {
+  try {
+    after(() => marcarHito(userId, hito, datos))
+  } catch {
+    void marcarHito(userId, hito, datos)
+  }
+}
+
+/** `registro`, con el canal y las UTM de la cookie de la primera visita. */
+export async function marcarRegistro(userId: string, origen?: Origen | null): Promise<boolean> {
+  let registro = SIN_DATOS_DE_REGISTRO
+  try {
+    const o = origen === undefined ? leerCookieDeOrigen((await cookies()).get(COOKIE_DE_ORIGEN)?.value) : origen
+    registro = datosDeRegistroDeLaCookie(o)
+  } catch {
+    // sin cookie legible: el hito igual se marca, sin canal
+  }
+  return marcarHito(userId, 'registro', { registro })
+}
+
+/** `registro` sin bloquear el ingreso; el origen ya se leyó una vez (no se lee la cookie dentro del `after`). */
+export function marcarRegistroDespues(userId: string, origen: Origen | null): void {
+  try {
+    after(() => marcarRegistro(userId, origen))
+  } catch {
+    void marcarRegistro(userId, origen)
+  }
+}
+
+/**
+ * `activado`: el criterio de siempre (`estaActivado`) con los mismos datos que
+ * /admin/embudo. Si se cumple lo marca; devuelve si lo insertó ahora.
+ */
+export async function evaluarActivado(docenteId: string): Promise<boolean> {
+  try {
+    if (!(await tieneLa064())) return false
+    if (await yaTieneElHito(docenteId, 'activado')) return false // ya está: no se recalcula el criterio
+    const [d] = await docentesParaElCriterio(docenteId)
+    if (!d || !estaActivado(d)) return false
+    return await marcarHito(docenteId, 'activado')
+  } catch (error) {
+    console.warn('[hitos] no se evaluó «activado»:', error instanceof Error ? error.message : error)
+    return false
+  }
+}
+
+/**
+ * Llegó una entrega (un intento de un alumno en una tarea): `primera_entrega`
+ * del docente dueño del grupo y, si con eso se cumple el criterio, `activado`.
+ * No cuenta si el grupo es de ejemplo ni si quien entrega es el propio docente.
+ */
+export async function marcarPorEntrega(quizAttemptId: number | string): Promise<void> {
+  try {
+    if (!(await tieneLa064())) return
+    const [f] = (await sql`
+      SELECT c.teacher_id, att.user_id,
+        COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) AS grupo_de_ejemplo,
+        COALESCE((to_jsonb(u) ->> 'ejemplo')::boolean, false) AS alumno_de_ejemplo
+      FROM quiz_attempts att
+      JOIN classroom_assignments a ON a.id = att.assignment_id
+      JOIN classrooms c ON c.id = a.classroom_id
+      LEFT JOIN users u ON u.id = att.user_id
+      WHERE att.id = ${quizAttemptId}
+    `) as { teacher_id: string; user_id: string; grupo_de_ejemplo: boolean; alumno_de_ejemplo: boolean }[]
+    if (!f || f.teacher_id === f.user_id) return
+    if (f.grupo_de_ejemplo || f.alumno_de_ejemplo) return
+    await marcarHito(f.teacher_id, 'primera_entrega')
+    await evaluarActivado(f.teacher_id)
+  } catch (error) {
+    console.warn('[hitos] no se marcó la entrega:', error instanceof Error ? error.message : error)
+  }
+}
+
+/** Lo mismo, sin bloquear la respuesta. */
+export function marcarPorEntregaDespues(quizAttemptId: number | string): void {
+  try {
+    after(() => marcarPorEntrega(quizAttemptId))
+  } catch {
+    void marcarPorEntrega(quizAttemptId)
+  }
+}
