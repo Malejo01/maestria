@@ -4672,6 +4672,7 @@ export const EMBUDO_HITOS = {
       fallo: 'No se pudo guardar el gasto. Probá de nuevo.',
     },
   },
+} as const
 
 /** AW3 · Aviso de cookies (solo aparece si el píxel de Meta está configurado). */
 export const COOKIES = {
