@@ -7,7 +7,7 @@ const BS = String.fromCharCode(92)
 const b = (s: string) => s.split('@').join(BS)
 
 const FIXTURE = b(
-  '{"questions":[{"question":"Calculá $@sqrt{9}$ y $-@frac{7}{4}$","options":["$3 @times 10^{-2}$","$x @geq 2$","$@left( -@frac{1}{2} @right)^2$","$@dfrac{1}{2} @cdot 4$"],"explanation":"$@beta @neq @nu$, $@rho @le 1$, @text{ok}"}]}',
+  '{"questions":[{"question":"Calculá $@sqrt{9}$ y $-@frac{7}{4}$","options":["$3 @times 10^{-2}$","$x @geq 2$","$@left( -@frac{1}{2} @right)^2$","$@dfrac{1}{2} @cdot 4$"],"explanation":"$@beta @neq @nu$, $@rho @le 1$, $@text{ok}$"}]}',
 )
 
 describe('escaparBarrasDeLatex', () => {
@@ -21,7 +21,7 @@ describe('escaparBarrasDeLatex', () => {
       b('$@left( -@frac{1}{2} @right)^2$'),
       b('$@dfrac{1}{2} @cdot 4$'),
     ])
-    expect(q.explanation).toBe(b('$@beta @neq @nu$, $@rho @le 1$, @text{ok}'))
+    expect(q.explanation).toBe(b('$@beta @neq @nu$, $@rho @le 1$, $@text{ok}$'))
   })
 
   it('las barras ya duplicadas no se tocan', () => {
@@ -43,12 +43,38 @@ describe('escaparBarrasDeLatex', () => {
 
 describe('restaurarLatexCorrompido', () => {
   it('recompone lo que el parser ya había convertido en control', () => {
-    const roto = JSON.parse('{"a":"' + BS + 'frac{1}{2} ' + BS + 'times ' + BS + 'beta ' + BS + 'neq ' + BS + 'rho"}').a
-    expect(restaurarLatexCorrompido(roto)).toBe(b('@frac{1}{2} @times @beta @neq @rho'))
+    const roto = JSON.parse('{"a":"$' + BS + 'frac{1}{2} ' + BS + 'times ' + BS + 'beta ' + BS + 'neq ' + BS + 'rho$"}').a
+    expect(restaurarLatexCorrompido(roto)).toBe(b('$@frac{1}{2} @times @beta @neq @rho$'))
   })
 
   it('no toca saltos de línea ni tabs legítimos', () => {
     expect(restaurarLatexCorrompido('Hola\nmundo\ttexto\nnuevo\r\nfin')).toBe('Hola\nmundo\ttexto\nnuevo\r\nfin')
+  })
+})
+
+describe('prosa en castellano (falsos positivos)', () => {
+  const NL = String.fromCharCode(10)
+  const TAB = String.fromCharCode(9)
+  const FF = String.fromCharCode(12)
+
+  it('restaurar no toca saltos y tabs de prosa aunque formen una palabra de comando', () => {
+    for (const t of ['Paso 1' + NL + 'e igualá', 'Ítem' + NL + 'u otro', 'col' + TAB + 'o', 'a' + NL + 'neq b']) {
+      expect(restaurarLatexCorrompido(t)).toBe(t)
+    }
+  })
+
+  it('restaurar sí arregla dentro de fórmulas, y exige comando completo', () => {
+    const roto = '$' + NL + 'eq$ y $-' + FF + 'rac{7}{4}$ y $3 ' + TAB + 'imes 10^{-2}$'
+    expect(restaurarLatexCorrompido(roto)).toBe(b('$@neq$ y $-@frac{7}{4}$ y $3 @times 10^{-2}$'))
+    const incompleto = '$' + NL + 'ex$ Paso' + NL + 'e $x ' + NL + 'neq 0$'
+    expect(restaurarLatexCorrompido(incompleto)).toBe(incompleto)
+  })
+
+  it('escapar deja como escape la prosa dentro del string JSON y arregla las fórmulas', () => {
+    const j = '{"a":"Paso 1' + BS + 'ne igualá' + BS + 'nu otro' + BS + 'to y $' + BS + 'neq$ $3 ' + BS + 'times 10^{-2}$"}'
+    expect(JSON.parse(escaparBarrasDeLatex(j)).a).toBe(
+      'Paso 1' + NL + 'e igualá' + NL + 'u otro' + TAB + 'o y ' + b('$@neq$ $3 @times 10^{-2}$'),
+    )
   })
 })
 

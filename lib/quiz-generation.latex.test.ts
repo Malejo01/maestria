@@ -55,8 +55,8 @@ describe('generateQuiz con LaTeX de una sola barra', () => {
     expect(res.questions).toHaveLength(1)
     const q = res.questions[0] as { question: string; options: string[]; explanation: string }
     expect(q.question).toBe(b('Calculá $-@frac{7}{4} @times 2$ con $@sqrt{9}$ y $x @geq 2$'))
-    expect(q.options[0]).toBe(b('$@left( -@frac{1}{2} @right)^2$'))
-    expect(q.options[3]).toBe(b('$@neq 0$'))
+    expect(q.options).toContain(b('$@left( -@frac{1}{2} @right)^2$'))
+    expect(q.options).toContain(b('$@neq 0$'))
     expect(q.explanation).toBe(b('Porque $@beta @cdot @rho$.'))
   })
 

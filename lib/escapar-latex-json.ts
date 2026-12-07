@@ -55,14 +55,23 @@ function formaComandoLatex(letra: string, resto: string): boolean {
   return COMANDOS_LATEX.has(letra + resto)
 }
 
+/** Qué puede seguir a un comando para que cuente como comando y no como prosa. */
+function cierraComando(c: string | undefined): boolean {
+  return c === undefined || '{ ^_()[]}|.,;=+-0123456789$'.includes(c) || c === BS
+}
+
 export function escaparBarrasDeLatex(texto: string): string {
   let salida = ''
   let enString = false
+  let dolares = 0 // `$` sin escapar vistos en el string actual: impar = dentro de una fórmula
   let i = 0
   while (i < texto.length) {
     const c = texto[i]
     if (!enString) {
-      if (c === '"') enString = true
+      if (c === '"') {
+        enString = true
+        dolares = 0
+      }
       salida += c
       i++
       continue
@@ -74,6 +83,7 @@ export function escaparBarrasDeLatex(texto: string): string {
       continue
     }
     if (c !== BS) {
+      if (c === '$') dolares++
       salida += c
       i++
       continue
@@ -101,7 +111,10 @@ export function escaparBarrasDeLatex(texto: string): string {
     }
     if ('bfnrt'.includes(sig)) {
       const resto = tramoDeLetras(texto, i + 2)
-      if (formaComandoLatex(sig, resto)) {
+      const esFB = sig === 'b' || sig === 'f'
+      // Para n, t y r: sólo dentro de $…$ y con el comando completo (sin letras pegadas).
+      const dentro = esFB || (dolares % 2 === 1 && cierraComando(texto[i + 2 + resto.length]))
+      if (dentro && formaComandoLatex(sig, resto)) {
         salida += BS + BS
       } else {
         salida += c + sig
@@ -118,32 +131,49 @@ export function escaparBarrasDeLatex(texto: string): string {
   return salida
 }
 
-/**
- * Después del parse: `\frac` que llegó como form feed + "rac", etc. Los
- * form feed y backspace nunca son texto legítimo; tab, salto y retorno sólo se
- * restauran si con las letras siguientes forman un comando conocido.
- */
-export function restaurarLatexCorrompido(texto: string): string {
-  const mapa: Record<string, string> = {
-    [CHAR_F]: 'f',
-    [CHAR_B]: 'b',
-    '\t': 't',
-    '\n': 'n',
-    '\r': 'r',
-  }
+const FORMULAS = /\$\$[\s\S]*?\$\$|\$[^$]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g
+
+const CHAR_T = String.fromCharCode(9)
+const CHAR_N = String.fromCharCode(10)
+const CHAR_R = String.fromCharCode(13)
+
+function restaurarTramo(texto: string, soloFormula: boolean): string {
+  const mapa: Record<string, string> = { [CHAR_T]: 't', [CHAR_N]: 'n', [CHAR_R]: 'r' }
   let salida = ''
   for (let i = 0; i < texto.length; i++) {
     const c = texto[i]
+    if (c === CHAR_F || c === CHAR_B) {
+      salida += BS + (c === CHAR_F ? 'f' : 'b')
+      continue
+    }
     const letra = mapa[c]
-    if (letra === undefined) {
+    if (letra === undefined || !soloFormula) {
       salida += c
       continue
     }
-    if (c === CHAR_F || c === CHAR_B || formaComandoLatex(letra, tramoDeLetras(texto, i + 1))) {
+    const resto = tramoDeLetras(texto, i + 1)
+    if (formaComandoLatex(letra, resto) && cierraComando(texto[i + 1 + resto.length])) {
       salida += BS + letra
     } else {
       salida += c
     }
   }
   return salida
+}
+
+/**
+ * Después del parse: un comando que llegó como form feed + "rac", etc. Form
+ * feed y backspace nunca son texto legítimo: se restauran siempre. Tab, salto
+ * y retorno sólo dentro de una fórmula (dólares, paréntesis o corchetes de
+ * LaTeX) y si lo que sigue es un comando completo: en prosa son texto real.
+ */
+export function restaurarLatexCorrompido(texto: string): string {
+  let salida = ''
+  let ultimo = 0
+  for (const m of texto.matchAll(FORMULAS)) {
+    const ini = m.index ?? 0
+    salida += restaurarTramo(texto.slice(ultimo, ini), false) + restaurarTramo(m[0], true)
+    ultimo = ini + m[0].length
+  }
+  return salida + restaurarTramo(texto.slice(ultimo), false)
 }
