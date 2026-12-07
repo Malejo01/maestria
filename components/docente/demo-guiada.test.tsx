@@ -50,6 +50,13 @@ afterEach(() => {
 })
 
 describe('DemoGuiada (AN2)', () => {
+  it('AU6c · con 3 primeros pasos hechos no ofrece la demo (el menú sigue teniéndola)', async () => {
+    red()
+    render(<DemoGuiada pasosHechos={3} />)
+    await waitFor(() => expect(llamadas).toContain('GET /api/teacher/ejemplo'))
+    expect(screen.queryByRole('button', { name: T.oferta.ver })).toBeNull()
+  })
+
   it('la primera vez ofrece la demo; «Ver la demo» crea el ejemplo, arranca el recorrido y navega', async () => {
     red()
     render(<DemoGuiada />)

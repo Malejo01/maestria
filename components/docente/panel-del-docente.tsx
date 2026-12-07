@@ -182,7 +182,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
           </div>
           <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
           {/* AN2: la demo guiada (se ofrece la primera vez), debajo de los accesos. */}
-          <DemoGuiada />
+          <DemoGuiada pasosHechos={conteoDePasos?.hechos} />
           <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
           {/* Lo urgente, la semana y Recomendar quedan debajo del pliegue. */}
           <InicioDelDocente

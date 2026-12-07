@@ -840,7 +840,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       )}
 
       {/* Header with Progress */}
-      <header className="sticky top-0 z-20 bg-card/95 border-b-2 border-border">
+      <header className="sticky top-0 z-20 bg-card border-b-2 border-border">
         <div className="px-4 py-3 flex items-center gap-4">
           <Button
             variant="ghost"

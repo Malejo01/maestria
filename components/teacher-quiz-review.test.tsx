@@ -86,6 +86,16 @@ describe('TeacherQuizReview · estado de cambios sin guardar', () => {
     vi.restoreAllMocks()
   })
 
+  it('AU6c · el título puede ir en dos líneas y las acciones de cada pregunta llevan rótulo visible en el celular', () => {
+    render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)
+    const titulo = screen.getByText(quiz.title)
+    expect(titulo.className).toContain('line-clamp-2')
+    expect(titulo.className).not.toContain('truncate')
+    for (const rotulo of ['Editar', 'Regenerar', 'Quitar']) {
+      expect(screen.getByText(rotulo).className).not.toContain('hidden')
+    }
+  })
+
   it('arranca limpio y se ensucia al editar', async () => {
     const user = userEvent.setup()
     render(<TeacherQuizReview quiz={quiz} onClose={() => {}} onSaved={() => {}} />)

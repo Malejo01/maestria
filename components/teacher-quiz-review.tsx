@@ -411,7 +411,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
         <div className="min-w-0 flex-1">
           {/* AB7: el paso se llama «Revisá y aprobá»: nada le llega al alumno sin tu OK. */}
           <p className="etiqueta uppercase text-texto-suave">{REVISA_Y_APROBA.titulo}</p>
-          <p className="truncate text-sm font-semibold">{quiz.title}</p>
+          {/* AU6c · A 390 px el título pasa a dos líneas (con «…» sólo si es muy largo): «Diagnóstico…» cortado no decía qué se revisa. */}
+          <p className="line-clamp-2 break-words text-sm font-semibold">{quiz.title}</p>
           <p className="text-xs text-muted-foreground">
             <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
             {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
@@ -543,7 +544,8 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                       sincronizar. Son tres acciones y hay lugar, así que el
                       texto no cuesta nada. En pantallas chicas queda sólo el
                       ícono, y ahí el aria-label y el title siguen puestos. */}
-                  <div className="flex shrink-0 gap-1">
+                  {/* AU6c · En el celular los botones van en su propia fila, con rótulo: ícono solo no decía qué hacía cada uno. */}
+                  <div className="flex w-full flex-wrap gap-1 sm:w-auto sm:shrink-0">
                     {/* AB7: aprobar en un clic. */}
                     <Button
                       size="sm"
@@ -554,7 +556,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                       aria-label={REVISA_Y_APROBA.aprobarEtiqueta(index + 1)}
                     >
                       <Check className="h-4 w-4" />
-                      <span className="ml-1 hidden sm:inline">{aprobada ? REVISA_Y_APROBA.aprobada : REVISA_Y_APROBA.aprobar}</span>
+                      <span className="ml-1">{aprobada ? REVISA_Y_APROBA.aprobada : REVISA_Y_APROBA.aprobar}</span>
                     </Button>
                     <Button
                       size="sm"
@@ -564,7 +566,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                       aria-label={enEdicion ? 'Terminar edición' : 'Editar pregunta'}
                     >
                       {enEdicion ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
-                      <span className="ml-1 hidden sm:inline">{enEdicion ? 'Listo' : 'Editar'}</span>
+                      <span className="ml-1">{enEdicion ? 'Listo' : 'Editar'}</span>
                     </Button>
                     <Button
                       size="sm"
@@ -582,7 +584,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                       ) : (
                         <RefreshCw className="h-4 w-4" />
                       )}
-                      <span className="ml-1 hidden sm:inline">Regenerar</span>
+                      <span className="ml-1">Regenerar</span>
                     </Button>
                     <Button
                       size="sm"
@@ -593,7 +595,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                       aria-label="Eliminar pregunta"
                     >
                       <Trash2 className="h-4 w-4" />
-                      <span className="ml-1 hidden sm:inline">Quitar</span>
+                      <span className="ml-1">Quitar</span>
                     </Button>
                   </div>
                 </div>

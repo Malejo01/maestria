@@ -11,6 +11,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
@@ -50,6 +51,13 @@ export function ResultsScreen() {
   const { answers, questions, config } = currentQuiz
   const [showCorrect, setShowCorrect] = useState(false)
   const [showIncorrect, setShowIncorrect] = useState(false)
+  // AU6c: al expandir «Ver», la lista queda debajo del pliegue: se baja hasta ella (al instante con movimiento reducido).
+  const reducirMovimiento = useReducedMotion()
+  const listaRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!showCorrect && !showIncorrect) return
+    listaRef.current?.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
+  }, [showCorrect, showIncorrect, reducirMovimiento])
   const [loadingExplanation, setLoadingExplanation] = useState<string | null>(null)
   const [explanations, setExplanations] = useState<Record<string, string>>({})
   const [isRetrying, setIsRetrying] = useState(false)
@@ -417,7 +425,7 @@ export function ResultsScreen() {
 
       {/* Main Content */}
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
-      <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(9rem+env(safe-area-inset-bottom))]">
+      <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
         <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} />
 
         {/* Score Card */}
@@ -540,7 +548,7 @@ export function ResultsScreen() {
 
         {/* Correct Answers List */}
         {showCorrect && results.correctAnswers.length > 0 && (
-          <div className="space-y-3 fade-in-50 slide-in-from-top-4">
+          <div ref={listaRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
             <h2 className="font-bold text-foreground flex items-center gap-2 px-1">
               <CheckCircle className="w-5 h-5 text-logrado" />
               Respuestas Correctas
@@ -574,7 +582,7 @@ export function ResultsScreen() {
 
         {/* Incorrect Answers List */}
         {showIncorrect && results.incorrectAnswers.length > 0 && (
-          <div className="space-y-3 fade-in-50 slide-in-from-top-4">
+          <div ref={listaRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
             <h2 className="font-bold text-foreground flex items-center gap-2 px-1">
               <XCircle className="w-5 h-5 text-destructive" />
               Respuestas Incorrectas
@@ -657,7 +665,7 @@ export function ResultsScreen() {
         // P8: es una región con nombre (axe, region): "Practicar otra vez" y su texto no quedan sueltos.
         role="region"
         aria-label={RESULTADOS.acciones}
-        className="fixed bottom-0 left-0 right-0 z-20 border-t-2 border-border bg-card/95 px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        className="fixed bottom-0 left-0 right-0 z-20 border-t-2 border-border bg-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
         <div className="max-w-md mx-auto space-y-2.5">
           {/* E1: del modo autodidacta se vuelve al plan de la materia. */}

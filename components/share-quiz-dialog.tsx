@@ -101,6 +101,8 @@ export function ShareQuizDialog({
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
 
   const materiaId = quiz?.teacherProgramId ?? null
+  // AU6c · Profe particular con un solo alumno en la materia: «La tarea ya está para Sofía», no «en el grupo».
+  const soloAlumno = modalidadDelDialogo === 'particular' && alumnos.length === 1 ? alumnos[0].nombre.trim().split(/\s+/)[0] || null : null
 
   useEffect(() => {
     if (!open || !materiaId) return
@@ -248,16 +250,16 @@ export function ShareQuizDialog({
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div>
               <DialogTitle className="titulo-m text-texto">
-                {mandadaA === null || mandadaA.length === 0 ? T.lista.titulo : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
+                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.titulo(soloAlumno) : T.lista.titulo) : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
               </DialogTitle>
               <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
-                {mandadaA === null || mandadaA.length === 0 ? T.lista.detalle : MA.lista_ok.detalle}
+                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : T.lista.detalle) : MA.lista_ok.detalle}
               </DialogDescription>
             </div>
 
             <div>
               <label htmlFor={`${id}-link`} className={ETIQUETA}>
-                {T.lista.link}
+                {soloAlumno ? T.lista.paraUno.link(soloAlumno) : T.lista.link}
               </label>
               <input
                 id={`${id}-link`}

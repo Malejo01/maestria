@@ -252,7 +252,8 @@ export function PaginaDelGrupo({
             </div>
             <p className="nota mt-1 text-texto-suave">
               {T.codigo(grupo.codigo)} · {T.alumnos(alumnos.length + invitados)}
-              {invitados > 0 && ` (${CONTADORES.invitadosSinEntrar(invitados)})`}
+              {/* AU6c · Si ninguno entró, la planilla ya dice «Todavía no entró ningún alumno»: no se repite al lado del total. */}
+              {invitados > 0 && alumnos.length > 0 && ` (${CONTADORES.invitadosSinEntrar(invitados)})`}
             </p>
             {grupo.estado === 'closed' && <p className="nota mt-1 font-semibold text-flojo">{T.cerrado}</p>}
           </div>

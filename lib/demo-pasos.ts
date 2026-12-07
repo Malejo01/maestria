@@ -46,3 +46,10 @@ export function demoEnCurso(estado: EstadoDelRecorrido | null): boolean {
   if (!estado || estado.pasos.length < 2) return false
   return estado.pasos[0].demo === true && estado.indice < estado.pasos.length - 1
 }
+
+/** AU6c · Con esta cantidad de «primeros pasos» hechos, el inicio ya no ofrece la demo (en el menú de la cuenta sigue). */
+export const PASOS_HECHOS_PARA_NO_OFRECER_LA_DEMO = 3
+
+export function ofreceLaDemoEnHoy(pasosHechos: number | null | undefined): boolean {
+  return (pasosHechos ?? 0) < PASOS_HECHOS_PARA_NO_OFRECER_LA_DEMO
+}
