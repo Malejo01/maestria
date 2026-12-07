@@ -3427,9 +3427,27 @@ export const DUPLICAR_TAREA = {
 
 /** Ronda W · W3: importar preguntas desde Moodle. */
 export const IMPORTAR_MOODLE = {
+  /** BB2 · Los tipos de Moodle XML, en palabras de la profe (para decir cuál no se pudo importar). */
+  tipoDeMoodle: {
+    multichoice: 'Opción múltiple',
+    truefalse: 'Verdadero o falso',
+    shortanswer: 'Respuesta corta',
+    numerical: 'Numérica',
+    matching: 'Emparejamiento',
+    ordering: 'Ordenamiento',
+    gapselect: 'Seleccionar la palabra',
+    ddwtos: 'Arrastrar al texto',
+    calculated: 'Calculada',
+    calculatedsimple: 'Calculada',
+    essay: 'Ensayo',
+    multianswer: 'Cloze',
+    description: 'Descripción',
+  } as Record<string, string>,
+  /** El archivo es más grande que lo que se lee en el navegador (5 MB). */
+  archivoGrande: 'El archivo pesa más de 5 MB. Exportá menos preguntas por vez o dividilo en partes.',
   abrir: 'Importar de Moodle',
   titulo: 'Importar preguntas de Moodle',
-  detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Lo que importes queda como un cuestionario nuevo y en tu banco de preguntas.',
+  detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Elegí si va directo a tu banco de preguntas o a un cuestionario nuevo.',
   materia: 'Materia',
   elegirMateria: 'Elegí la materia',
   archivo: 'Archivo (.gift, .txt o .xml)',
@@ -3449,6 +3467,116 @@ export const IMPORTAR_MOODLE = {
   vacio: 'El archivo no tiene preguntas que se puedan importar.',
   noSePudo: 'No se pudo guardar. Probá de nuevo.',
   otroArchivo: 'Elegir otro archivo',
+  /** BB2 · Importar directo al banco. */
+  destino: {
+    titulo: 'Adónde van',
+    banco: 'A mi banco de preguntas',
+    bancoDetalle: 'Quedan guardadas para usarlas cuando armes una tarea. Las que ya tenés no se repiten.',
+    cuestionario: 'A un cuestionario nuevo',
+    cuestionarioDetalle: 'Se arma una tarea con todas, y también quedan en tu banco.',
+  },
+  /** «Pregunta 4 («Fracciones 2») · Ensayo: motivo». */
+  lugar: (numero: number | undefined, nombre: string, tipo: string | undefined) =>
+    `${numero ? `Pregunta ${numero}` : 'Archivo'}${nombre && nombre !== `Q${numero}` ? ` («${nombre}»)` : ''}${tipo ? ` · ${tipo}` : ''}`,
+  banco: {
+    revisando: 'Revisando tu banco…',
+    resumen: (nuevas: number, repetidas: number, invalidas: number) =>
+      `${nuevas === 1 ? '1 pregunta es nueva' : `${nuevas} preguntas son nuevas`}${repetidas ? `; ${repetidas === 1 ? '1 ya está en tu banco' : `${repetidas} ya están en tu banco`}` : ''}${invalidas ? `; ${invalidas === 1 ? '1 no se puede guardar' : `${invalidas} no se pueden guardar`}` : ''}.`,
+    repetidas: 'Ya las tenés',
+    invalidas: 'No se pueden guardar',
+    guardar: (n: number) => (n === 1 ? 'Guardar 1 pregunta en mi banco' : `Guardar ${n} preguntas en mi banco`),
+    nadaNuevo: 'No hay preguntas nuevas para guardar.',
+    motivos: {
+      invalida: 'La pregunta quedó mal armada para MaestrIA (falta algo del enunciado o de las respuestas).',
+      repetidaEnElArchivo: 'Está dos veces en el archivo.',
+      yaEstaba: 'Ya está en tu banco.',
+    },
+    listo: (guardadas: number, yaEstaban: number) =>
+      `Listo: ${guardadas === 1 ? 'se guardó 1 pregunta' : `se guardaron ${guardadas} preguntas`} en tu banco${yaEstaban ? ` (${yaEstaban === 1 ? '1 ya estaba' : `${yaEstaban} ya estaban`})` : ''}.`,
+    tope: 'Llegaste al máximo de preguntas guardadas. Borrá alguna para sumar más.',
+    muchas: (n: number) => `El archivo tiene más de ${n} preguntas: importá las primeras ${n} y después subí el resto.`,
+    noDisponible: 'El banco todavía no está disponible en tu cuenta. Podés importar como cuestionario nuevo.',
+    noSePudo: 'No se pudo importar al banco. Probá de nuevo.',
+  },
+} as const
+
+/** Tanda BB · BB1: traer las preguntas de un examen viejo al banco. */
+export const EXAMEN_VIEJO = {
+  boton: 'Traer de un examen viejo',
+  titulo: 'Traer de un examen viejo',
+  detalle:
+    'Subí un PDF, un Word o una foto de un examen que ya tomaste. MaestrIA saca las preguntas y te las muestra para que las revises y las edites. Las que aceptes van a tu banco, y antes pasan por el verificador de respuestas.',
+  volver: 'Volver al banco',
+  materia: 'Materia',
+  elegirMateria: 'Elegí la materia',
+  archivo: 'Archivo del examen (PDF, Word o foto)',
+  leer: 'Leer el examen',
+  leyendo: 'Leyendo el examen. Puede tardar un minuto.',
+  sinMaterias: 'Primero armá una materia: las preguntas se guardan con su materia y su tema.',
+  resumen: (n: number, salteadas: number) =>
+    `${n === 1 ? 'Encontramos 1 pregunta' : `Encontramos ${n} preguntas`}${salteadas ? `; ${salteadas === 1 ? '1 no se puede traer' : `${salteadas} no se pueden traer`}` : ''}.`,
+  ninguna: 'No encontramos preguntas en ese archivo. Probá con una foto más nítida o con el Word original.',
+  pregunta: (n: number) => `Pregunta ${n}`,
+  campos: {
+    tipo: 'Tipo',
+    enunciado: 'Enunciado',
+    opciones: 'Opciones (una por línea)',
+    correcta: 'Opción correcta',
+    verdadero: 'La afirmación es',
+    verdaderoSi: 'Verdadera',
+    verdaderoNo: 'Falsa',
+    numero: 'Respuesta numérica',
+    respuesta: 'Respuesta esperada',
+    explicacion: 'Explicación o rúbrica',
+    tema: 'Tema',
+    sinTema: 'Sin tema',
+  },
+  tipos: { multiple_choice: 'Opción múltiple', true_false: 'Verdadero o falso', numeric: 'Numérica', short_answer: 'Respuesta corta' },
+  revisar: {
+    sin_clave: 'El examen no marca la respuesta correcta: elegila vos.',
+    pocas_opciones: 'Encontramos menos de dos opciones: revisalas.',
+    sin_resultado: 'No encontramos el resultado: escribilo vos.',
+    sin_respuesta_modelo: 'El examen no trae la respuesta esperada: escribila vos (la rúbrica queda en la explicación).',
+  },
+  incluir: 'Traer esta pregunta',
+  noSePuede: 'No se pueden traer',
+  aceptar: (n: number) => (n === 1 ? 'Guardar 1 pregunta en el banco' : `Guardar ${n} preguntas en el banco`),
+  guardando: 'Guardando y verificando…',
+  numeroInvalido: 'El resultado numérico tiene que ser un número.',
+  respuestaVacia: 'Escribí la respuesta esperada: sin ella no se puede guardar.',
+  aCompletar: 'A completar',
+  salteadas: {
+    sinEnunciado: 'No tiene enunciado.',
+    otroTipo: 'Es de un tipo que no se puede traer (unir, completar u ordenar).',
+    sobran: (n: number) => `Se toman las primeras ${n} preguntas de cada examen.`,
+  },
+  resultado: {
+    titulo: 'Listo',
+    guardadas: (n: number) => (n === 1 ? 'Se guardó 1 pregunta en tu banco.' : `Se guardaron ${n} preguntas en tu banco.`),
+    yaEstaban: (n: number) => (n === 1 ? '1 ya estaba en tu banco.' : `${n} ya estaban en tu banco.`),
+    paraRevisar: (n: number) =>
+      n === 1
+        ? 'El verificador no coincide con la respuesta de 1 pregunta: quedó guardada y marcada «Para revisar».'
+        : `El verificador no coincide con la respuesta de ${n} preguntas: quedaron guardadas y marcadas «Para revisar».`,
+    sinVerificar: (n: number) => (n === 1 ? '1 pregunta no se pudo verificar y quedó marcada.' : `${n} preguntas no se pudieron verificar y quedaron marcadas.`),
+    invalidas: (n: number) => (n === 1 ? '1 pregunta no era válida y no se guardó.' : `${n} preguntas no eran válidas y no se guardaron.`),
+    tope: 'Llegaste al máximo de preguntas guardadas: borrá alguna para sumar más.',
+    verBanco: 'Ver el banco',
+    otro: 'Traer otro examen',
+  },
+  marca: { paraRevisar: 'Para revisar', sinVerificar: 'Sin verificar' },
+  errores: {
+    archivo: 'Elegí un PDF, un Word (.docx o .doc) o una foto (JPG o PNG).',
+    pesa: 'El archivo pesa más de 4 MB. Si es un escaneo, sacale una foto sólo a las hojas del examen.',
+    noEsDeVos: 'Esa materia no existe o no es tuya.',
+    materia: 'Elegí la materia.',
+    ilegible: 'No pudimos leer este archivo. Probá con el Word o el PDF original, o con una foto más nítida.',
+    sinRespuesta: 'La IA no pudo armar las preguntas de este examen. Probá de nuevo.',
+    tiempo: 'La lectura tardó demasiado. Probá con menos páginas.',
+    sinBanco: 'El banco todavía no está disponible.',
+    soloDocentes: 'Esta función es exclusiva del panel docente.',
+    fallo: 'No se pudo completar. Probá de nuevo.',
+  },
 } as const
 
 /** Ronda W · W4: el examen impreso con temas A y B. */

@@ -285,3 +285,17 @@ describe('bucket «ayuda» (AN5)', () => {
     expect(evaluate('ayuda', 'guest', 0).allowed).toBe(false)
   })
 })
+
+describe('bucket «extraccion_examen» (BB1)', () => {
+  it('el docente tiene 5 por día; el 6.º se frena', () => {
+    expect(evaluate('extraccion_examen', 'docente', 4, 1).allowed).toBe(true)
+    const d = evaluate('extraccion_examen', 'docente', 5, 1)
+    expect(d.allowed === false && d.reason).toBe('day_limit')
+  })
+  it('alumnos e invitados no entran, y los cupos de antes no cambiaron', () => {
+    expect(evaluate('extraccion_examen', 'alumno', 0).allowed).toBe(false)
+    expect(evaluate('extraccion_examen', 'guest', 0).allowed).toBe(false)
+    expect(evaluate('ayuda', 'docente', 19, 5).allowed).toBe(true)
+    expect(evaluate('ayuda', 'docente', 20, 5).allowed).toBe(false)
+  })
+})

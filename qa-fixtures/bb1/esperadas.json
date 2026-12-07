@@ -1,0 +1,77 @@
+{
+  "examen-matematica.pdf": {
+    "temaDelExamen": "Matemática 3.º año · Evaluación de ecuaciones",
+    "preguntas": [
+      {
+        "tipo": "multiple_choice",
+        "correcta": 1
+      },
+      {
+        "tipo": "multiple_choice",
+        "correcta": 0
+      },
+      {
+        "tipo": "multiple_choice",
+        "correcta": 2
+      },
+      {
+        "tipo": "true_false",
+        "correcta": true
+      },
+      {
+        "tipo": "true_false",
+        "correcta": false
+      },
+      {
+        "tipo": "numeric",
+        "correcta": 9
+      }
+    ]
+  },
+  "examen-biologia.docx": {
+    "temaDelExamen": "Biología 2.º año · La célula",
+    "preguntas": [
+      {
+        "tipo": "multiple_choice",
+        "correcta": 1
+      },
+      {
+        "tipo": "multiple_choice",
+        "correcta": 0
+      },
+      {
+        "tipo": "multiple_choice",
+        "correcta": 2
+      },
+      {
+        "tipo": "true_false",
+        "correcta": true
+      },
+      {
+        "tipo": "short_answer",
+        "correcta": null
+      }
+    ]
+  },
+  "examen-historia.png": {
+    "temaDelExamen": "Historia 1.er año · Revolución de Mayo",
+    "preguntas": [
+      {
+        "tipo": "multiple_choice",
+        "correcta": 1
+      },
+      {
+        "tipo": "multiple_choice",
+        "correcta": 2
+      },
+      {
+        "tipo": "true_false",
+        "correcta": true
+      },
+      {
+        "tipo": "otro",
+        "correcta": null
+      }
+    ]
+  }
+}
