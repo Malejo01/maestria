@@ -38,7 +38,7 @@ export default async function MiCuentaPage() {
         {T.volver}
       </Link>
       <header className="space-y-1">
-        <h1 className="titulo-l text-texto">{T.titulo}</h1>
+        <h1 className="titulo-l text-texto" data-recorrido="cuenta-titulo">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{viewer.email ? `${viewer.email}. ${T.detalle}` : T.detalle}</p>
       </header>
 

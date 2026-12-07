@@ -239,7 +239,7 @@ export const ACCIONES: readonly AccionDeAyuda[] = [
     id: 'mi-cuenta',
     boton: '«Mi cuenta» (en el menú de arriba a la derecha)',
     ruta: '/cuenta',
-    objetivo: 'cuenta-como-das-clases',
+    objetivo: 'cuenta-titulo',
     titulo: 'Ver mi cuenta y mis datos',
     texto: 'Esta es «Mi cuenta»: Cómo das clases, Mails que recibís y Novedades. Se abre desde el menú de arriba a la derecha, tocando tu nombre.',
     sinonimos: ['mi cuenta', 'mis datos', 'perfil', 'mi perfil', 'cambiar mis datos', 'mi usuario', 'cuenta'],
