@@ -3427,6 +3427,8 @@ export const PISTA = {
   tope: 'Ya usaste las pistas de hoy. Mañana tenés de nuevo.',
   sinPista: 'Para esta pregunta no hay una pista que no regale la respuesta. Probá con lo que sepas.',
   error: 'No se pudo pensar una pista. Probá de nuevo.',
+  /** AS7a: 401, sin cuenta (o sin entrar al aula) no se piden pistas. */
+  sinSesion: 'Para pedir una pista entrá con tu cuenta o al aula con tu código.',
   /** AS7a: el botón después de un error que se puede reintentar (el cupo se devuelve). */
   probarDeNuevo: 'Probar de nuevo',
   /** AS7a: la pista de estrategia fija (sin IA) avisa que no es sobre esta pregunta en particular. */

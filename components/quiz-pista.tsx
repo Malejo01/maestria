@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Lightbulb } from 'lucide-react'
 import { useSession } from 'next-auth/react'
@@ -12,7 +12,11 @@ import { PISTA } from '@/lib/textos'
 
 type Estado = { tipo: 'quieto' } | { tipo: 'pidiendo' } | { tipo: 'lista'; pista: string; general?: boolean } | { tipo: 'aviso'; texto: string; reintentable: boolean }
 
-/** AS7a: en qué pregunta de cada tarea se mostró la leyenda («Podés pedir una pista…»): sólo ahí, no en todas. */
+/**
+ * AS7a: en qué pregunta de cada tarea se mostró la leyenda («Podés pedir una pista…»): sólo ahí, no en todas.
+ * El Map de módulo es a propósito y se reinicia al recargar la página. La primera pregunta que se ve la
+ * reclama en el render (síncrono, sin useEffect), así que dos preguntas no pueden mostrarla a la vez.
+ */
 const leyendaVista = new Map<number, string>()
 
 /**
@@ -44,10 +48,8 @@ export function QuizPista({
   const enTarea = Boolean(contexto?.assignmentId)
   const visible = !((status !== 'authenticated' && !enTarea) || !pistaPermitida(contexto) || question.type === 'essay' || (respondida && estado.tipo !== 'lista'))
   const tareaId = Number(contexto?.assignmentId)
-  const mostrarLeyenda = enTarea && (leyendaVista.get(tareaId) ?? question.id) === question.id
-  useEffect(() => {
-    if (visible && enTarea && !leyendaVista.has(tareaId)) leyendaVista.set(tareaId, question.id)
-  }, [visible, enTarea, tareaId, question.id])
+  if (visible && enTarea && !leyendaVista.has(tareaId)) leyendaVista.set(tareaId, question.id)
+  const mostrarLeyenda = enTarea && leyendaVista.get(tareaId) === question.id
   if (!visible) return null
 
   const poner = (e: Estado) => setPorPregunta((prev) => ({ ...prev, [question.id]: e }))
@@ -79,10 +81,13 @@ export function QuizPista({
       })
       const body = (await res.json().catch(() => ({}))) as { pista?: string; general?: boolean }
       if (res.ok && body.pista) return poner({ tipo: 'lista', pista: body.pista, general: body.general === true })
-      // Sin botón sólo cuando insistir no sirve (409, 422, 429); lo demás se puede reintentar (el servidor devuelve el cupo).
+      // Sin botón sólo cuando insistir no sirve (401, 403, 409, 422, 429); lo demás se puede reintentar (el servidor devuelve el cupo).
       if (res.status === 429) return poner({ tipo: 'aviso', texto: PISTA.tope, reintentable: false })
       if (res.status === 422) return poner({ tipo: 'aviso', texto: PISTA.sinPista, reintentable: false })
       if (res.status === 409) return poner({ tipo: 'aviso', texto: PISTA.yaPedida, reintentable: false })
+      // 401 y 403: «no te toca», insistir no cambia nada.
+      if (res.status === 401) return poner({ tipo: 'aviso', texto: PISTA.sinSesion, reintentable: false })
+      if (res.status === 403) return poner({ tipo: 'aviso', texto: PISTA.sinPistasEnTareas, reintentable: false })
       poner({ tipo: 'aviso', texto: PISTA.error, reintentable: true })
     } catch {
       poner({ tipo: 'aviso', texto: PISTA.error, reintentable: true })

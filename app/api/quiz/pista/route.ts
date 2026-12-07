@@ -51,7 +51,7 @@ export async function POST(req: Request) {
     // AS7a: la ruta es pública para el proxy (el invitado pide pista en las tareas); en la práctica sin
     // asignación hace falta una cuenta (como cuando lo exigía el proxy): sin ella no se gasta IA.
     const viewer = await getViewer()
-    if (!viewer || viewer.isGuest) return Response.json({ error: PISTA.error }, { status: 401 })
+    if (!viewer || viewer.isGuest) return Response.json({ error: PISTA.sinSesion }, { status: 401 })
     if (!pistaPermitida(body?.contexto ?? null)) return Response.json({ error: 'En este cuestionario no hay pistas.' }, { status: 403 })
   }
 

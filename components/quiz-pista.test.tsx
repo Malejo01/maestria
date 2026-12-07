@@ -68,7 +68,7 @@ describe('QuizPista · reintento, pista general y leyenda (AS7a)', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Probar de nuevo' })).toBeTruthy())
   })
 
-  it.each([409, 422, 429])('con %i no hay botón para insistir', async (status) => {
+  it.each([401, 403, 409, 422, 429])('con %i no hay botón para insistir', async (status) => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'x' }, { status })))
     render(<QuizPista question={{ ...pregunta, id: 'r3' }} contexto={{ ...tarea, assignmentId: 23 }} respondida={false} />)
     pedir()
