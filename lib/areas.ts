@@ -172,12 +172,12 @@ export const PERFILES: Record<AreaId, PerfilDeArea> = {
         ejemplos: ['¿Qué condición tiene que cumplir una función para ser inyectiva?'],
       },
       practico: {
-        etiqueta: 'Ejercicios: ejercicios y problemas',
+        etiqueta: 'Ejercicios: problemas para resolver',
         descripcion: 'Ejercicios de cálculo y resolución de problemas numéricos.',
         ejemplos: ['Calculá el MCD entre 84 y 126.', 'Un tanque pierde 3,5 litros por hora: ¿cuántas horas tarda en vaciarse si tiene 42 litros?'],
       },
       mixto: {
-        etiqueta: 'Teoría y ejercicios: conceptos y ejercicios',
+        etiqueta: 'Teoría y ejercicios: conceptos y práctica',
         descripcion: 'Equilibrar preguntas teóricas y prácticas.',
         ejemplos: [],
       },

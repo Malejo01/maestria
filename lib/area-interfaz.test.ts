@@ -17,7 +17,7 @@ describe('el renglón del área', () => {
   })
 
   it('matemática sigue diciendo ejercicios', () => {
-    expect(queSonLasPracticas('matematica')).toBe('ejercicios y problemas')
+    expect(queSonLasPracticas('matematica')).toBe('problemas para resolver')
   })
 
   it('el chip de cada unidad', () => {
@@ -29,6 +29,6 @@ describe('las tarjetas de modo según el área (A4)', () => {
   it('Antropología: "Ejercicios: análisis de casos", no ejercicios', async () => {
     const { tarjetaDeModo } = await import('./area-interfaz')
     expect(tarjetaDeModo('sociales', 'practico')).toEqual({ titulo: 'Ejercicios: análisis de casos', detalle: 'Aplicar lo aprendido: análisis de casos.' })
-    expect(tarjetaDeModo('matematica', 'practico').titulo).toBe('Ejercicios: ejercicios y problemas')
+    expect(tarjetaDeModo('matematica', 'practico').titulo).toBe('Ejercicios: problemas para resolver')
   })
 })

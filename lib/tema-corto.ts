@@ -28,17 +28,38 @@ export function temaCortoParaAlumno(texto: string | null | undefined, largo = LA
   if (!entero) return ''
   // «Unidad 3: Números racionales» / «Unidad III — Números racionales»: el rótulo no nombra el tema.
   const sinRotulo = entero.replace(/^(?:unidad|eje|bloque|módulo|modulo|tema)\s+(?:\d+|[ivxlc]+)\s*[:.\-–—]\s*/iu, '') || entero
-  const protegido = sinRotulo.replace(ABREVIATURAS, (m) => m.slice(0, -1) + MARCA_PUNTO)
+  // Fórmulas `$…$`: se esconden para que ningún corte caiga adentro.
+  const formulas: string[] = []
+  const protegido = sinRotulo
+    .replace(/\$[^$]*\$/g, (m) => {
+      formulas.push(m)
+      return `\u0002${formulas.length - 1}\u0003`
+    })
+    .replace(ABREVIATURAS, (m) => m.slice(0, -1) + MARCA_PUNTO)
+  const devolver = (t: string) =>
+    t
+      .replace(/\u0002(\d+)\u0003/g, (_, i) => formulas[Number(i)])
+      .split(MARCA_PUNTO)
+      .join('.')
   const corte = protegido.search(/[:;(]|\.(?![\p{L}\d])|\s[—–]\s/u)
-  const titulo = (corte > 0 ? protegido.slice(0, corte) : protegido).split(MARCA_PUNTO).join('.').trim()
+  let titulo = corte > 0 ? protegido.slice(0, corte) : protegido
+  if (corte > 0 && protegido[corte] === '(') {
+    // «Ecuaciones (1.er grado) y sistemas»: si tras el paréntesis cerrado sigue texto, se saca el paréntesis y se conserva el resto.
+    const cierre = protegido.indexOf(')', corte)
+    const resto = cierre > 0 ? protegido.slice(cierre + 1).trim() : ''
+    if (resto && /^[\p{L}\d]/u.test(resto) && !/^[:;]/.test(resto)) titulo = `${protegido.slice(0, corte).trim()} ${resto}`
+  }
+  titulo = devolver(titulo).trim()
+  if (/\$/.test(titulo) && (titulo.match(/\$/g) ?? []).length % 2 === 1) titulo = devolver(protegido).trim()
   const base = sinColgantes(titulo) || sinRotulo
-  if (base.length <= largo) return conMayuscula(base)
+  const cerrada = (t: string) => (t.match(/\$/g) ?? []).length % 2 === 0
+  if (base.length <= largo || !cerrada(base)) return conMayuscula(base)
 
   // Largo: primero se prueba por la coma («Fuentes, formas y usos»), después por palabra con «…».
   const coma = base.lastIndexOf(',', largo)
-  if (coma >= 12) return conMayuscula(sinColgantes(base.slice(0, coma)))
+  if (coma >= 12 && cerrada(base.slice(0, coma))) return conMayuscula(sinColgantes(base.slice(0, coma)))
   const recorte = base.slice(0, largo - 1)
   const espacio = recorte.lastIndexOf(' ')
   const palabras = sinColgantes(espacio >= 12 ? recorte.slice(0, espacio) : recorte)
-  return `${conMayuscula(palabras)}…`
+  return cerrada(palabras) ? `${conMayuscula(palabras)}…` : conMayuscula(base)
 }

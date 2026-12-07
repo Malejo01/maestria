@@ -19,6 +19,8 @@ const CASOS: Array<[string, string]> = [
   ['Números racionales: expresiones decimales finitas y periódicas; su relación con fracciones', 'Números racionales'],
   ['Unidad III — Números racionales', 'Números racionales'],
   ['Unidad 3: Números racionales', 'Números racionales'],
+  ['Ecuaciones (1.er grado) y sistemas', 'Ecuaciones y sistemas'],
+  ['Función $f(x)=x^2: y$ y su gráfico: parábola', 'Función $f(x)=x^2: y$ y su gráfico'],
   ['Necesidades colectivas', 'Necesidades colectivas'],
   ['Educación sistemática actual vs. asistemática indígena', 'Educación sistemática actual vs. asistemática…'],
 ]
@@ -40,6 +42,12 @@ describe('temaCortoParaAlumno', () => {
   it('es estable: un nombre corto queda igual', () => {
     expect(temaCortoParaAlumno('Fracciones equivalentes')).toBe('Fracciones equivalentes')
     expect(temaCortoParaAlumno(temaCortoParaAlumno(CASOS[3][0]))).toBe(temaCortoParaAlumno(CASOS[3][0]))
+  })
+
+  it('nunca devuelve un $ sin cerrar', () => {
+    const largo = 'Cálculo del área bajo la curva $\int_0^1 x^2 \, dx$ con sumas de Riemann y límites'
+    const corto = temaCortoParaAlumno(largo)
+    expect((corto.match(/\$/g) ?? []).length % 2).toBe(0)
   })
 
   it('vacío o nulo da vacío y no rompe con decimales', () => {
