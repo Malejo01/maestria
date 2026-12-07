@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useSession } from 'next-auth/react'
 
+/** Cuánto se espera, como máximo, a que la sesión termine de leerse. */
+const ESPERA_MAXIMA_MS = 8000
+
 /**
  * Pide que el JWT se vuelva a armar leyendo la base.
  *
@@ -32,7 +35,7 @@ import { useSession } from 'next-auth/react'
  * manda el cliente: ignora el cuerpo y lee todo de la base.
  */
 export function useRefrescarSesion(): () => Promise<void> {
-  const { update } = useSession()
+  const { update, status } = useSession()
 
   // Siempre la `update` del último render. next-auth la recrea cada vez que
   // cambia su estado interno, y la del primer render nace con `loading: true`
@@ -42,12 +45,34 @@ export function useRefrescarSesion(): () => Promise<void> {
   // `update()` sin argumento. Lo mostró la pestaña de red: después de guardar
   // el rol no salía ningún POST a /api/auth/session.
   const ultima = useRef(update)
+  const cargando = useRef(status === 'loading')
+  const esperando = useRef<Array<() => void>>([])
   useEffect(() => {
     ultima.current = update
-  }, [update])
+    cargando.current = status === 'loading'
+    if (status !== 'loading') {
+      // AU7: quien llamó mientras la sesión todavía se estaba leyendo sigue ahora.
+      const pendientes = esperando.current
+      esperando.current = []
+      pendientes.forEach((seguir) => seguir())
+    }
+  }, [update, status])
 
   // La función que se devuelve sí es estable, para poder usarla en efectos.
   return useCallback(async () => {
+    // AU7: por el camino de la portada la bienvenida guarda el rol apenas monta,
+    // con la sesión aún en `loading`; ahí `update` sale sin hacer nada y el JWT
+    // quedaba con `role: null`. Se espera a que next-auth termine de leerla
+    // (con un tope, para no colgar el guardado si la lectura nunca vuelve).
+    if (cargando.current) {
+      await new Promise<void>((seguir) => {
+        const tope = setTimeout(seguir, ESPERA_MAXIMA_MS)
+        esperando.current.push(() => {
+          clearTimeout(tope)
+          seguir()
+        })
+      })
+    }
     await ultima.current({})
   }, [])
 }

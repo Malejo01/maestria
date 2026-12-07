@@ -73,4 +73,43 @@ describe('useRefrescarSesion, ejecutado', () => {
     expect(laBuena).toHaveBeenCalledTimes(1)
     expect(deLaCarga).not.toHaveBeenCalled()
   })
+
+  it('AU7: si la sesión todavía está cargando, espera a que termine y recién ahí llama a update', async () => {
+    const deLaCarga = vi.fn(async () => null)
+    const laBuena = vi.fn(async () => null)
+
+    useSessionMock.mockReturnValue({ data: null, status: 'loading', update: deLaCarga } as never)
+    const { result, rerender } = renderHook(() => useRefrescarSesion())
+
+    let termino = false
+    const promesa = result.current().then(() => {
+      termino = true
+    })
+    await Promise.resolve()
+    expect(termino).toBe(false)
+    expect(deLaCarga).not.toHaveBeenCalled()
+
+    sesionCon(laBuena)
+    rerender()
+    await promesa
+
+    expect(laBuena).toHaveBeenCalledTimes(1)
+    expect(laBuena).toHaveBeenCalledWith({})
+    expect(deLaCarga).not.toHaveBeenCalled()
+  })
+
+  it('AU7: si la sesión nunca termina de cargar, no se cuelga: llama pasado el tope', async () => {
+    vi.useFakeTimers()
+    try {
+      const update = vi.fn(async () => null)
+      useSessionMock.mockReturnValue({ data: null, status: 'loading', update } as never)
+      const { result } = renderHook(() => useRefrescarSesion())
+      const promesa = result.current()
+      await vi.advanceTimersByTimeAsync(9000)
+      await promesa
+      expect(update).toHaveBeenCalledWith({})
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
