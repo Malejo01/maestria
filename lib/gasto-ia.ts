@@ -3,7 +3,7 @@
  * (ya sumadas por la base) a lo que se muestra y a la alerta diaria. El día es
  * el de Argentina. Nada acá bloquea a nadie: es observación.
  *
- *  BA1 · Si el gasto de hoy pasa el umbral (US$ 2, o MAESTRIA_ALERTA_GASTO_USD),
+ *  BA1 · Si el gasto del día anterior pasa el umbral (US$ 2, o MAESTRIA_ALERTA_GASTO_USD),
  *        un mail a los admins con el total, por uso y los 5 docentes que más gastaron
  *        (sin datos de alumnos), una vez por día (clave del día).
  *  BA2 · Gasto por docente por día; se marca a quien pase US$ 0,50 por día.
