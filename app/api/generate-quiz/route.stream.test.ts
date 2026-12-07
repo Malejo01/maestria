@@ -29,6 +29,7 @@ vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar }))
 vi.mock('@/lib/fichas-server', () => ({ perfilSinRomper }))
 vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar, registrarUso }))
 
+import { IaNoDisponibleError } from '@/lib/ia-no-disponible-error'
 import { crearLectorDeEventos, TIPO_NDJSON, type EventoDeGeneracion } from '@/lib/stream-generacion'
 import { POST } from './route'
 
@@ -247,5 +248,35 @@ describe('POST sin el encabezado', () => {
   it('un Accept de otro tipo tampoco activa el stream', async () => {
     const response = await POST(request({ questionCount: 3 }, 'application/json'))
     expect((await response.json()).questions).toHaveLength(3)
+  })
+})
+
+describe('BA3 · la IA no responde (los dos proveedores caídos)', () => {
+  const caida = () => new IaNoDisponibleError({ uso: 'generar_cuestionario', proveedor: 'google', modelo: 'gemini-3.1-flash-lite', respaldo: 'claude-haiku-5-5', causa: new Error('503') })
+
+  it('el stream cierra con un error 503 con el código y el mensaje con el banco (docente)', async () => {
+    guardAiCall.mockResolvedValue({ ok: true, viewer: { id: 'd1', role: 'DOCENTE', isGuest: false, displayName: 'D', email: 'd@b.c' }, actor: 'docente', finish: guardFinish, fail: guardFail })
+    generateObject.mockRejectedValue(caida())
+    const eventos = await leer(await POST(request()))
+    expect(eventos.at(-1)).toEqual({
+      tipo: 'error',
+      mensaje: 'La IA no responde ahora; probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.',
+      status: 503,
+      codigo: 'ia_no_disponible',
+    })
+    expect(guardFail).toHaveBeenCalledTimes(1)
+  })
+
+  it('al alumno el stream no le ofrece el banco: el banco es del docente', async () => {
+    generateObject.mockRejectedValue(caida())
+    const eventos = await leer(await POST(request()))
+    expect(eventos.at(-1)).toEqual({ tipo: 'error', mensaje: 'La IA no responde ahora; probá en unos minutos.', status: 503, codigo: 'ia_no_disponible' })
+  })
+
+  it('un error que no es de la IA sigue siendo el 502 de siempre', async () => {
+    generateObject.mockRejectedValue(new Error('bug nuestro'))
+    const eventos = await leer(await POST(request()))
+    expect(eventos.at(-1)).toMatchObject({ tipo: 'error', status: 502 })
+    expect((eventos.at(-1) as { codigo?: string }).codigo).toBeUndefined()
   })
 })

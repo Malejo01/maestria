@@ -5,6 +5,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { guardAiCall } from '@/lib/ai-guard'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
+import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { crearGenerarConGemini, proponerCorrecciones } from '@/lib/corregir-tipos-server'
 import { correccionPorRegla, preguntasMarcadas } from '@/lib/corregir-tipos'
@@ -75,7 +76,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ propuestas })
   } catch (error) {
     if (markFailed) await markFailed()
-    captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/corregir-tipos', operation: 'POST' })
+    captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/corregir-tipos', operation: 'POST', uso: 'corregir_tipos' })
+    if (esIaNoDisponible(error)) return respuestaIaNoDisponible({ banco: true })
     return NextResponse.json({ error: 'No pudimos armar las correcciones. Probá de nuevo en un momento.' }, { status: 502 })
   }
 }

@@ -30,6 +30,8 @@ export interface EstadoEnVivo {
   preguntas: PreguntaEnVivo[]
   avisos: string[]
   error: string | null
+  /** BA3 · El código del error si el servidor lo dio (`ia_no_disponible`: fallaron los dos proveedores de IA). */
+  codigo: string | null
   /** El cuerpo de un 402 (plan), tal cual. */
   bloqueo: unknown | null
   /**
@@ -45,6 +47,7 @@ export const ESTADO_INICIAL: EstadoEnVivo = {
   preguntas: [],
   avisos: [],
   error: null,
+  codigo: null,
   bloqueo: null,
   huecos: null,
 }
@@ -57,7 +60,7 @@ export type AccionEnVivo =
   | { tipo: 'completar'; huecos: number[] }
   | { tipo: 'evento'; evento: EventoDeGeneracion }
   | { tipo: 'cortado' }
-  | { tipo: 'fallo'; mensaje: string; bloqueo?: unknown }
+  | { tipo: 'fallo'; mensaje: string; bloqueo?: unknown; codigo?: string }
   | { tipo: 'reemplazar'; id: string; pregunta: Question; /** LS3: la pregunta rehecha que el verificador no alcanzó a mirar. */ sinVerificar?: boolean }
   | { tipo: 'quitar'; id: string }
   | { tipo: 'agregar'; id: string; pregunta: Question }
@@ -83,11 +86,11 @@ export function reducir(estado: EstadoEnVivo, accion: AccionEnVivo): EstadoEnViv
     case 'empezar':
       return { ...ESTADO_INICIAL, estado: 'generando', total: accion.total }
     case 'completar':
-      return { ...estado, estado: 'generando', error: null, bloqueo: null, huecos: accion.huecos }
+      return { ...estado, estado: 'generando', error: null, codigo: null, bloqueo: null, huecos: accion.huecos }
     case 'cortado':
       return estado.estado === 'generando' ? { ...estado, estado: 'cortado' } : estado
     case 'fallo':
-      return { ...estado, estado: 'error', error: accion.mensaje, bloqueo: accion.bloqueo ?? null }
+      return { ...estado, estado: 'error', error: accion.mensaje, codigo: accion.codigo ?? null, bloqueo: accion.bloqueo ?? null }
     case 'reemplazar':
       return {
         ...estado,
@@ -144,7 +147,7 @@ function reducirEvento(estado: EstadoEnVivo, evento: EventoDeGeneracion): Estado
     case 'fin':
       return { ...estado, estado: 'listo', huecos: null }
     case 'error':
-      return { ...estado, estado: 'error', error: evento.mensaje || ERROR_GENERICO_EN_VIVO, huecos: null }
+      return { ...estado, estado: 'error', error: evento.mensaje || ERROR_GENERICO_EN_VIVO, codigo: evento.codigo ?? null, huecos: null }
   }
 }
 
