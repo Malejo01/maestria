@@ -1,0 +1,33 @@
+{
+  "plan": {
+    "estado": "gratis",
+    "nivel": 0,
+    "cupo": 2,
+    "alumnos": 0,
+    "venceEl": null,
+    "diasRestantes": null,
+    "avisoDePruebaPendiente": false,
+    "diasDePrueba": 0,
+    "cupoGratis": 2,
+    "topeCuestionarios": 10,
+    "cuestionarios": 0,
+    "docenteNuevo": true,
+    "tipo": "particular",
+    "aulaCursos": 0,
+    "alumnosPorCurso": 35,
+    "permiteIndividual": true,
+    "permiteImprimirYMoodle": false,
+    "fundadoraDesde": null,
+    "modalidad": "particular",
+    "lugares": {
+      "particulares": 0,
+      "curso": 0
+    }
+  },
+  "renovar": {
+    "nivel": 1,
+    "cupo": 5,
+    "mensual": null,
+    "pase": null
+  }
+}
