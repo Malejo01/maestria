@@ -13,6 +13,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { CompartirInforme } from '@/components/docente/compartir-informe'
+import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { ConfirmarQuitar } from '@/components/docente/quitar-alumnos'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
@@ -186,6 +187,8 @@ export function FichaAlumno({ userId }: { userId: string }) {
             <Boton asChild>
               <Link href={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}>{T.asignar}</Link>
             </Boton>
+            {/* AS2: mandarle una tarea sólo a él, en su grupo. */}
+            <MandarAUnAlumno destino={{ userId: ficha.userId }} nombre={ficha.nombre} />
             {paraContar && (
               <BotonWhatsApp
                 compacto

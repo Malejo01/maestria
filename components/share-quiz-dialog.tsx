@@ -11,7 +11,8 @@ import { Check, Copy, MessageCircle } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import Link from 'next/link'
 import { necesitaRevision, rutaDeRevisarYAprobar } from '@/lib/revisa-y-aproba'
-import { REVISA_Y_APROBA, COMPARTIR_TAREA as T, ERRORES } from '@/lib/textos'
+import { REVISA_Y_APROBA, COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, ERRORES } from '@/lib/textos'
+import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -88,6 +89,9 @@ export function ShareQuizDialog({
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [mandada, setMandada] = useState(false)
+  // AS2: a quién va. Por defecto, todo el grupo.
+  const [quien, setQuien] = useState<QuienRecibe>({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
+  const [mandadaA, setMandadaA] = useState<number | null>(null)
   const [mensaje, setMensaje] = useState('')
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
 
@@ -105,6 +109,8 @@ export function ShareQuizDialog({
     setIntentos('')
     setError(null)
     setMandada(false)
+    setMandadaA(null)
+    setQuien({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
     setCopiado('nada')
 
     async function preparar() {
@@ -156,6 +162,7 @@ export function ShareQuizDialog({
 
   async function mandar() {
     if (!quiz || !grupo) return
+    if (!quien.todoElGrupo && quien.elegidos === 0) return
 
     const maximo = intentos.trim() ? Number(intentos) : null
     if (maximo !== null && (!Number.isInteger(maximo) || maximo < 1)) {
@@ -174,6 +181,7 @@ export function ShareQuizDialog({
           opensAt: aFecha(desde)?.toISOString() ?? null,
           dueAt: aFecha(hasta)?.toISOString() ?? null,
           maxAttempts: maximo,
+          ...(quien.todoElGrupo ? {} : { destinatarios: quien.destinatarios }),
         }),
       })
       const data = await res.json().catch(() => null)
@@ -181,13 +189,14 @@ export function ShareQuizDialog({
 
       setMensaje(
         armarMensaje({
-          nombre: aQuienSaludar(alumnos),
+          nombre: quien.todoElGrupo ? aQuienSaludar(alumnos) : null,
           temas: quiz.selectedTopics.map((tema) => tema.name),
           materia: quiz.subjectName,
           link,
           hasta: aFecha(hasta),
         }),
       )
+      setMandadaA(quien.todoElGrupo ? null : quien.elegidos)
       setMandada(true)
       // K4: los primeros pasos del panel ("mandá tu primera tarea") se ponen al
       // día aunque el diálogo se haya abierto desde la materia, fuera del panel.
@@ -231,8 +240,12 @@ export function ShareQuizDialog({
         {mandada ? (
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div>
-              <DialogTitle className="titulo-m text-texto">{T.lista.titulo}</DialogTitle>
-              <DialogDescription className="cuerpo-s mt-1 text-texto-suave">{T.lista.detalle}</DialogDescription>
+              <DialogTitle className="titulo-m text-texto">
+                {mandadaA === null ? T.lista.titulo : MA.lista_ok.titulo(mandadaA)}
+              </DialogTitle>
+              <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
+                {mandadaA === null ? T.lista.detalle : MA.lista_ok.detalle}
+              </DialogDescription>
             </div>
 
             <div>
@@ -350,6 +363,9 @@ export function ShareQuizDialog({
 
             {grupo && (
               <>
+                {/* AS2: a todo el grupo (por defecto) o sólo a algunos alumnos. */}
+                <ElegirAlumnos grupoId={grupo.id} onCambio={setQuien} />
+
                 <div>
                   <button
                     type="button"
@@ -408,10 +424,26 @@ export function ShareQuizDialog({
                   )}
                 </div>
 
-                <Boton ancho onClick={mandar} disabled={mandando}>
-                  {mandando && <Cargando />}
-                  {mandando ? T.mandar.mandando : T.mandar.boton}
-                </Boton>
+                {(() => {
+                  const sinElegir = !quien.todoElGrupo && quien.elegidos === 0
+                  return (
+                    <>
+                      <Boton ancho onClick={mandar} disabled={mandando || sinElegir} aria-describedby={sinElegir ? `${id}-sin-elegir` : undefined}>
+                        {mandando && <Cargando />}
+                        {mandando
+                          ? T.mandar.mandando
+                          : quien.todoElGrupo
+                            ? T.mandar.boton
+                            : MA.boton.mandarA(quien.elegidos)}
+                      </Boton>
+                      {sinElegir && (
+                        <p id={`${id}-sin-elegir`} className="nota -mt-2 text-texto-suave">
+                          {MA.boton.elegirPrimero}
+                        </p>
+                      )}
+                    </>
+                  )
+                })()}
               </>
             )}
 

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
+import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { CargaFallida } from '@/components/carga-fallida'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
@@ -138,6 +139,10 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
           <p className="nota mt-1 text-texto-suave">
             {T.todaviaNoEntro} · {T.pasaleElLink}
           </p>
+          {/* AS2: mandarle una tarea sólo a él, aunque todavía no haya entrado. */}
+          <div className="mt-3">
+            <MandarAUnAlumno destino={{ invitacionId }} nombre={nombre} />
+          </div>
           {sinPrograma && materiaDelGrupo && (
             <p className="mt-2 flex flex-wrap items-center gap-2">
               <span className="nota font-semibold text-flojo">{sinPrograma.texto}</span>
