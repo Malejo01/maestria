@@ -14,7 +14,7 @@ import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tar
 import { rutaDePestana } from '@/lib/grupo-del-docente'
 import { mensajeRecordatorioAlGrupo } from '@/lib/mensajes-whatsapp'
 import { temaCorto } from '@/lib/alumnos-docente'
-import { partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
+import { claseInicial, partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
 import { ESTA_SEMANA as T, MIS_ALUMNOS } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -30,6 +30,7 @@ export function EstaSemana({
   lectura,
   sinExamenes = false,
   sinAgregar = false,
+  modalidad = null,
 }: {
   refrescarCon?: unknown
   /** AG3 · La lectura ya hecha por el inicio del docente: no se vuelve a pedir. */
@@ -38,6 +39,8 @@ export function EstaSemana({
   sinExamenes?: boolean
   /** AQ2 · En «Hoy» el acceso grande «Agregar alumno» ya está arriba: sin segundo botón igual. */
   sinAgregar?: boolean
+  /** AT6b · La modalidad de la docente: desempata qué pestaña abre primero. */
+  modalidad?: 'particular' | 'curso' | null
 }) {
   const propia = useEstaSemana(refrescarCon, !lectura)
   const { datos, fallo, leer } = lectura ?? propia
@@ -47,7 +50,8 @@ export function EstaSemana({
   // AG · En el celular la lista por alumno va plegada: la frase ya resume la semana.
   const [detalleAbierto, setDetalleAbierto] = useState(false)
   // AT2 · Con alumnos particulares y de curso, la pestaña que se mira.
-  const [clase, setClase] = useState<'particulares' | 'cursos'>('particulares')
+  // AT6b · Abre en la que tiene más alumnos; la que elige la docente manda desde entonces.
+  const [claseElegida, setClase] = useState<'particulares' | 'cursos' | null>(null)
   useEffect(() => {
     const abrir = () => setDetalleAbierto(true)
     window.addEventListener(EVENTO_VER_DETALLE_SEMANA, abrir)
@@ -104,6 +108,7 @@ export function EstaSemana({
   const clases = repartirPorClase(resumen.filas)
   const conCursos = cursos.length > 0 && clases.cursos.length > 0
   const conPestanas = conCursos && clases.particulares.length > 0
+  const clase = claseElegida ?? claseInicial(clases, modalidad)
   // Con cursos y sin particulares, lo único que se lista son los cursos; si no, los alumnos que no son de curso.
   const filasDeAlumnos = conCursos ? clases.particulares : resumen.filas
 
@@ -270,7 +275,7 @@ function FilaDeCurso({ curso }: { curso: CursoDeLaSemana }) {
       {tarea && (
         <div className="flex flex-wrap items-center gap-2">
           <Boton asChild variante="secundario">
-            <Link href={rutaDePestana(curso.grupoId, 'tareas')} aria-label={T.cursos.verQuienDe(curso.nombre)}>
+            <Link href={rutaDePestana(curso.grupoId, 'tareas', new URLSearchParams({ faltan: String(tarea.id) }))} aria-label={T.cursos.verQuienDe(curso.nombre)}>
               {T.cursos.verQuien}
             </Link>
           </Boton>

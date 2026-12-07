@@ -7,9 +7,13 @@ import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
 import { AGREGAR_ALUMNO } from '@/lib/textos'
 import { invitadosSinEntrarPorGrupo, leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
+import { leerModalidad } from '@/lib/modalidad-server'
+import type { Modalidad } from '@/lib/modalidad'
 import {
   armarCursoDeLaSemana,
   DIAS_DE_LA_SEMANA,
+  esPertenenciaParticular,
+  esSoloParticular,
   resumenDeLaSemana,
   type AlumnoDeLaSemana,
   type CursoDeLaSemana,
@@ -65,9 +69,10 @@ type Fila = Record<string, unknown>
  * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan, ni los intentos de un diagnóstico (AG: no es práctica). Sólo lee.
  */
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
-  const [listado, miembros, semana, tareasDeLaSemana, ultima, asignadasPorAlumno] = await Promise.all([
+  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno] = await Promise.all([
     leerMisAlumnos(teacherId),
     leerMiembros(teacherId),
+    leerModalidad(teacherId),
     sql`
       SELECT att.user_id,
              COUNT(*)::int AS intentos,
@@ -155,7 +160,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         temaMasFlojo: fila.temaMasFlojo,
         todaviaNoEntro: Boolean(fila.pendiente),
         invitacionId: fila.pendiente?.invitacionId ?? null,
-        soloParticular: fila.pendiente ? true : (fila.pertenencias?.length ?? 0) > 0 && (fila.pertenencias ?? []).every((x) => x.particular),
+        soloParticular: esSoloParticular(fila, modalidad),
         tareasAsignadas: fila.userId ? Number(tareasPorAlumno.get(fila.userId)?.asignadas ?? 0) : 0,
         tareasEntregadas: fila.userId ? Number(tareasPorAlumno.get(fila.userId)?.entregadas ?? 0) : 0,
       }
@@ -214,7 +219,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     .sort((a, b) => a.dias - b.dias)
     .slice(0, MAXIMO_DE_EXAMENES)
 
-  const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo))
+  const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad)
 
   return { resumen, ultimaTarea, programaPendiente, examenes, cursos }
 }
@@ -239,11 +244,12 @@ async function leerCursos(
   teacherId: string,
   alumnos: Awaited<ReturnType<typeof leerMisAlumnos>>['alumnos'],
   miembros: Awaited<ReturnType<typeof leerMiembros>>,
+  modalidad: Modalidad | null = null,
 ): Promise<CursoDeLaSemana[]> {
   try {
     const grupos = new Map<number, { nombre: string; materia: string }>()
     for (const alumno of alumnos) {
-      for (const p of alumno.pertenencias ?? []) if (!p.particular && !grupos.has(p.grupoId)) grupos.set(p.grupoId, { nombre: p.grupo, materia: p.materia })
+      for (const p of alumno.pertenencias ?? []) if (!esPertenenciaParticular(p, modalidad) && !grupos.has(p.grupoId)) grupos.set(p.grupoId, { nombre: p.grupo, materia: p.materia })
     }
     if (grupos.size === 0) return []
     const ids = [...grupos.keys()]

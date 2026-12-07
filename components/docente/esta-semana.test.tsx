@@ -144,7 +144,7 @@ describe('AT2 · Particulares y Cursos', () => {
     render(<EstaSemana />)
     await userEvent.click(await screen.findByRole('tab', { name: /^Cursos/ }))
     expect(screen.getByText('3.º B · 12 entregaron · 18 no')).toBeTruthy()
-    expect(screen.getByRole('link', { name: ESTA_SEMANA.cursos.verQuienDe('3.º B') }).getAttribute('href')).toBe('/teacher/grupos/4?pesta%C3%B1a=tareas')
+    expect(screen.getByRole('link', { name: ESTA_SEMANA.cursos.verQuienDe('3.º B') }).getAttribute('href')).toBe('/teacher/grupos/4?faltan=7&pesta%C3%B1a=tareas')
     const whatsapp = screen.getByRole('link', { name: new RegExp(ESTA_SEMANA.cursos.recordarles) })
     const href = decodeURIComponent(whatsapp.getAttribute('href') ?? '')
     expect(href).toContain('https://wa.me/')
