@@ -40,3 +40,4 @@ qa-reports/
 # Playwright (O1)
 /test-results/
 /playwright-report/
+.au1-tmp/

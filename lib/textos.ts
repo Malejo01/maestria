@@ -3255,6 +3255,41 @@ export const PROFES = {
   video: 'Mirá cómo funciona',
   captura: 'La ficha de un alumno en MaestrIA: lo que domina y lo que tiene que reforzar',
   datosDeEjemplo: 'Alumnos ficticios, de una materia de ejemplo.',
+  videoDetalle: '30 segundos: generar, revisar, mandar y ver en vivo.',
+  /** AU1: la tarjeta de ejemplo armada en código (sin la X ni «sin verificar» de la captura vieja). */
+  ejemplo: {
+    titulo: 'Así ve a cada alumno',
+    alumno: 'Joaquín Benítez',
+    alumnoDetalle: 'Actividad de este alumno dentro del grupo.',
+    precision: 'Precisión por tema',
+    temas: [
+      { tema: 'Ecuaciones lineales', bien: 4, total: 5 },
+      { tema: 'Operaciones con fracciones', bien: 3, total: 4 },
+      { tema: 'Potencias y raíces', bien: 2, total: 4 },
+      { tema: 'Sistemas de ecuaciones', bien: 1, total: 4 },
+    ],
+    niveles: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo' },
+    aciertos: (bien: number, total: number, porcentaje: number, nivel: string) =>
+      `${bien} de ${total} (${porcentaje} %), nivel ${nivel}`,
+  },
+  pantallas: {
+    titulo: 'Lo que vas a ver',
+    paraHoy: {
+      titulo: 'Para hoy',
+      detalle: 'Qué tarea mandar, a quién y qué tema falta.',
+      alt: 'La pantalla Para hoy de MaestrIA: las tareas sugeridas para cada grupo y los alumnos que tienen que practicar un tema.',
+    },
+    revision: {
+      titulo: 'Revisás cada pregunta',
+      detalle: 'Aprobás, editás o descartás antes de que le llegue a nadie.',
+      alt: 'La revisión de preguntas de MaestrIA: cada pregunta generada con su respuesta y los botones para aprobarla, editarla o descartarla.',
+    },
+    enVivo: {
+      titulo: 'Ves cómo van, en vivo',
+      detalle: 'Quién empezó, quién terminó y en qué tema se traba.',
+      alt: 'El seguimiento en vivo de una tarea en MaestrIA: la lista de alumnos con su avance y las respuestas a medida que llegan.',
+    },
+  },
   descripcion: 'Empezá gratis con 2 alumnos. Subís tu programa, MaestrIA arma la práctica y nada le llega a tu alumno sin tu OK. Cada lunes ves quién practicó y qué le falta.',
 } as const
 
