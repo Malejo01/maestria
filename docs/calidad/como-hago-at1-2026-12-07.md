@@ -1,16 +1,16 @@
 # «¿Cómo hago…?»: medición de acierto (AN5 + AT1)
 
-Modo: **real**, modelo `claude-haiku-5-5`, esfuerzo bajo, sin respaldo. Costo: **USD 0.0163** (tope USD 0.50).
+Modo: **real**, modelo `claude-haiku-5-5`, esfuerzo bajo, sin respaldo. Costo: **USD 0.0212** (tope USD 0.50).
 
-**Acierto: 39 de 40 (98 %).**
+**Acierto: 43 de 45 (96 %).**
 
 | Persona | Aciertos |
 |---|---|
-| Mónica | 13 de 14 |
-| Laura | 13 de 13 |
-| Martín | 13 de 13 |
+| Mónica | 15 de 16 |
+| Laura | 13 de 14 |
+| Martín | 15 de 15 |
 
-## Las 40 preguntas
+## Las 45 preguntas
 
 | # | Persona | Pregunta | Esperado | Respuesta | Acierta |
 |---|---|---|---|---|---|
@@ -27,7 +27,7 @@ Modo: **real**, modelo `claude-haiku-5-5`, esfuerzo bajo, sin respaldo. Costo: *
 | 11 | Laura | crear grupo 3ro B | crear-grupo | crear-grupo | sí |
 | 12 | Laura | mandar tarea a todo el curso | mandar-tarea | mandar-tarea | sí |
 | 13 | Laura | generar 10 preguntas de ecuaciones | generar-cuestionario | generar-cuestionario | sí |
-| 14 | Laura | agregar alumnos nuevos al curso rápido | agregar-alumno o grupos-y-alumnos | agregar-alumno | sí |
+| 14 | Laura | agregar alumnos nuevos al curso rápido | agregar-alumno o grupos-y-alumnos | importar-alumnos | no |
 | 15 | Laura | pasarle el link del curso a los chicos | crear-grupo o grupos-y-alumnos | crear-grupo | sí |
 | 16 | Laura | armar tarea nueva para 2do A | armar-tarea o armar-una-tarea | armar-tarea | sí |
 | 17 | Laura | exportar cuestionario a moodle | exportar-a-moodle | exportar-a-moodle | sí |
@@ -36,7 +36,7 @@ Modo: **real**, modelo `claude-haiku-5-5`, esfuerzo bajo, sin respaldo. Costo: *
 | 20 | Laura | una pregunta salió mal, cómo la reporto | algo-no-anduvo o reportar-un-problema | algo-no-anduvo | sí |
 | 21 | Martín | subir el programa de la cátedra en PDF | subir-programa o cargar-el-programa | subir-programa | sí |
 | 22 | Martín | cómo hago un diagnóstico para los alumnos antes de arrancar la cursada | diagnostico | diagnostico | sí |
-| 23 | Martín | mandar una práctica distinta a cada alumno según el diagnóstico | repartir-la-practica | repartir-la-practica | sí |
+| 23 | Martín | mandar una práctica distinta a cada alumno según el diagnóstico | repartir-la-practica | mandar-a-un-alumno | sí |
 | 24 | Martín | el área de la materia está mal, cómo la cambio | el-area-de-la-materia | el-area-de-la-materia | sí |
 | 25 | Martín | cargar la unidad 3 con sus temas | cargar-temario o cargar-el-programa | cargar-temario | sí |
 | 26 | Martín | ver la ficha de un alumno y qué tiene que reforzar | ver-ficha | ver-ficha | sí |
@@ -54,3 +54,8 @@ Modo: **real**, modelo `claude-haiku-5-5`, esfuerzo bajo, sin respaldo. Costo: *
 | 38 | Martín | guardar las preguntas buenas para usarlas en otros cuestionarios | banco-de-preguntas | banco-de-preguntas | sí |
 | 39 | Martín | ver los exámenes de todos mis alumnos en un mes | calendario-examenes o calendario-de-examenes | calendario-examenes | sí |
 | 40 | Martín | subir un csv con los estudiantes de la comisión | importar-alumnos | importar-alumnos | sí |
+| 41 | Laura | ver quién no entregó la tarea y recordárselo por whatsapp al curso | quien-falta | quien-falta | sí |
+| 42 | Martín | quiero importar preguntas que tengo en un archivo de moodle | importar-preguntas | importar-preguntas | sí |
+| 43 | Martín | corregir las respuestas largas de los alumnos y ponerles nota | corregir-respuestas | corregir-respuestas | sí |
+| 44 | Mónica | me llegan muchos mails de MaestrIA, donde elijo cuales recibir | mails-que-recibis | mails-que-recibis | sí |
+| 45 | Mónica | donde veo mi cuenta y mis datos | mi-cuenta | mi-cuenta | sí |
