@@ -44,14 +44,19 @@ test('AS4 · la pregunta del archivo, el plan oficial sin chips de materias y la
     await expect(d.getByRole('button', { name: /^Sí, subirlo \(PDF, Word o foto\)/ })).toBeVisible()
     const no = d.getByRole('button', { name: 'No, elegir del plan oficial' })
     await expect(no).toBeVisible()
+    // AS8b: escribir a mano es un link chico (no un acordeón), y el pie pide elegir una opción.
+    await expect(d.getByRole('button', { name: 'O escribir los temas a mano' })).toBeVisible()
+    await expect(d.getByRole('button', { name: /Agregar temas personalizados/ })).toHaveCount(0)
+    await expect(d.getByText('Elegí una opción para seguir.')).toBeVisible()
 
     // «No»: el plan oficial, sin repetir los chips de materias (Geografía ya está elegida) y con las salidas.
     await no.click()
     const crearUnidad = d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ })
     await expect(crearUnidad).toBeVisible({ timeout: 30_000 })
     await expect(d.getByRole('button', { name: 'Geografía', exact: true })).toHaveCount(0)
-    await expect(d.getByRole('button', { name: 'Volver a la pregunta' })).toBeVisible()
-    await expect(d.getByRole('button', { name: 'Mejor subir un archivo' })).toBeVisible()
+    await expect(d.getByRole('button', { name: '← Cambiar: subir un archivo' })).toBeVisible()
+    // AS8b: los ejes arrancan plegados, con el título y «(N temas)».
+    await expect(d.getByRole('button', { name: /^Dimensión Ambiental.*\(3 temas\)/ })).toHaveAttribute('aria-expanded', 'false')
     await crearUnidad.click()
     await expect(d.getByText('1 unidad · 3 temas')).toBeVisible()
     await d.getByRole('button', { name: 'Continuar' }).click()

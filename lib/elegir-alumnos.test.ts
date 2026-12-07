@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   alternarVisibles,
+  idsDeTareasHechas,
   claveDeInvitacion,
   claveDeMiembro,
   contarElegidos,
@@ -100,5 +101,19 @@ describe('AS7b · nombres de los elegidos', () => {
   it('resumenDeElegidos corta y cuenta lo que sobra', () => {
     expect(resumenDeElegidos([1, 2, 3], 5)).toEqual({ vistos: [1, 2, 3], restantes: 0 })
     expect(resumenDeElegidos([1, 2, 3, 4, 5, 6, 7], 5)).toEqual({ vistos: [1, 2, 3, 4, 5], restantes: 2 })
+  })
+})
+
+describe('idsDeTareasHechas (AS8b)', () => {
+  const tareas = [
+    { id: 1, title: 'Tarea de repaso' },
+    { id: 2, title: 'Tarea de velocidad' },
+  ]
+  it('marca las que el alumno ya hizo, sin importar mayúsculas ni espacios', () => {
+    expect([...idsDeTareasHechas(tareas, ['  tarea DE  repaso ', null, 'Otra'])]).toEqual([1])
+  })
+  it('sin nada hecho, ninguna', () => {
+    expect(idsDeTareasHechas(tareas, []).size).toBe(0)
+    expect(idsDeTareasHechas(tareas, [null, undefined, '  ']).size).toBe(0)
   })
 })

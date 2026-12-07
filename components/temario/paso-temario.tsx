@@ -5,7 +5,7 @@ import type { VistaTemario } from '@/lib/wizard-temario'
 
 /**
  * Paso «Temario»: ordena las piezas. El orden cambia según el camino:
- *  - la pregunta del archivo (AS4): sola, con «Agregar temas personalizados» abajo;
+ *  - la pregunta del archivo (AS4): sola; escribir a mano es un link dentro de ella (AS8b);
  *  - el archivo (AS4): el lector primero, después lo armado;
  *  - el plan oficial (AS4): el plan primero, después lo armado;
  *  - subiendo el programa de una materia pendiente (AE3): el archivo primero,
@@ -42,7 +42,6 @@ export function PasoTemario({
         {area}
         {pregunta}
         {hayUnidades && panel}
-        {propios}
       </div>
     )
   }

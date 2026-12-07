@@ -28,6 +28,7 @@ import {
   pendienteDeAjustes,
   puedeLlegarA,
   vistaDelTemario,
+  bloqueoParaLaVista,
   type NivelSugerido,
   type PasoId,
   type RespuestaArchivo,
@@ -249,7 +250,7 @@ export function TeacherSubjectWizard({
    * (ver `browseMateria` más abajo) y el estado guarda sólo la decisión humana.
    */
   const [browseMateriaChoice, setBrowseMateriaChoice] = useState<string | null>(null)
-  const [collapsedAxes, setCollapsedAxes] = useState<string[]>([])
+  const [openAxes, setOpenAxes] = useState<string[]>([])
   const [topicSearch, setTopicSearch] = useState('')
 
   const [activeUnitId, setActiveUnitId] = useState<string | null>(null)
@@ -315,7 +316,7 @@ export function TeacherSubjectWizard({
     setActiveUnitId(null)
     setCustomTopicDraft({})
     setTopicSearch('')
-    setCollapsedAxes([])
+    setOpenAxes([])
 
     // AE3: subir el programa de una materia que se cargó sin temario abre ya en «importar».
     if (initialPath === 'import' && (!programToEdit || esMateriaPendiente(programToEdit.units))) {
@@ -575,7 +576,7 @@ export function TeacherSubjectWizard({
 
   const goToStep = (target: StepId) => {
     if (!canReachStep(target)) {
-      toast({ title: A.faltaPasoTitulo, description: stepBlockers[step] ?? A.faltaPaso })
+      toast({ title: A.faltaPasoTitulo, description: currentBlocker ?? A.faltaPaso })
       setIntentoFallido(true)
       return
     }
@@ -691,8 +692,6 @@ export function TeacherSubjectWizard({
       .filter((axis) => axis.temas.length > 0 || normalizeTopicKey(axis.eje).includes(query))
   }, [axes, topicSearch])
 
-  const currentBlocker = stepBlockers[step]
-
   // AS4: la pregunta del archivo y los dos caminos que salen de ella.
   const vistaTemario = vistaDelTemario({
     camino,
@@ -702,6 +701,8 @@ export function TeacherSubjectWizard({
     respuesta: respuestaArchivo,
     hayUnidades: units.length > 0,
   })
+  // AS8b: con la pregunta del archivo a la vista, el pie dice «Elegí una opción», no «Armá al menos una unidad».
+  const currentBlocker = bloqueoParaLaVista(vistaTemario, stepBlockers[step], B.sinUnidades, B.elegiUnaOpcion)
   const hayPlanOficial = isLoadingSubjects || curriculumSubjects.length > 0
   const responderSi = () => {
     setShowFileImport(false)
@@ -709,8 +710,15 @@ export function TeacherSubjectWizard({
   }
   const responderNo = () => {
     setShowCurriculumSection(true)
-    if (!hayPlanOficial) setShowCustomSection(true)
     setRespuestaArchivo('plan')
+  }
+  // AS8b: «O escribir los temas a mano» (o «No, escribir…» sin plan oficial): el armado con una unidad en blanco.
+  const escribirAMano = () => {
+    setShowFileImport(false)
+    setShowCurriculumSection(false)
+    setShowCustomSection(true)
+    setRespuestaArchivo('manual')
+    if (units.length === 0) addEmptyUnit()
   }
   const volverALaPregunta = () => setRespuestaArchivo('pregunta')
 
@@ -806,15 +814,19 @@ export function TeacherSubjectWizard({
               vista={vistaTemario}
               hayUnidades={units.length > 0}
               modoSubirPrograma={modoSubirPrograma}
-              pregunta={<PreguntaArchivo hayPlanOficial={hayPlanOficial} onSi={responderSi} onNo={responderNo} />}
+              pregunta={<PreguntaArchivo hayPlanOficial={hayPlanOficial} onSi={responderSi} onNo={responderNo} onEscribir={escribirAMano} />}
               archivo={
                 <EnfocarAlMontar key="archivo">
-                  <div className="flex flex-col gap-3">
+                  <div className="flex flex-col gap-1">
+                    {hayPlanOficial ? (
+                      <CambiarDeCamino texto={P.cambiarAPlan} onClick={responderNo} />
+                    ) : (
+                      <CambiarDeCamino texto={P.volver} onClick={volverALaPregunta} />
+                    )}
                     <div className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
                       <p className="cuerpo-s text-texto-suave">{SUBIR_PROGRAMA.explicacion}</p>
                       {importador}
                     </div>
-                    <CambiarDeCamino otro={P.cambiarAPlan} onOtro={responderNo} onVolver={volverALaPregunta} />
                   </div>
                 </EnfocarAlMontar>
               }
@@ -833,12 +845,7 @@ export function TeacherSubjectWizard({
               // sólo aparece después de «Usar el plan oficial» (si el archivo no se pudo leer).
               planOficial={
                 nivel && grado && (!modoSubirPrograma || showCurriculumSection) ? (
-                  <PlanConCambio
-                    visible={vistaTemario === 'plan'}
-                    otro={P.cambiarAArchivo}
-                    onOtro={responderSi}
-                    onVolver={volverALaPregunta}
-                  >
+                  <PlanConCambio visible={vistaTemario === 'plan'} texto={P.cambiarAArchivo} onCambiar={responderSi}>
                     <SeccionPlanOficial
                       nivel={nivel}
                       grado={grado}
@@ -851,9 +858,9 @@ export function TeacherSubjectWizard({
                       onBuscar={setTopicSearch}
                       isLoadingAxes={isLoadingAxes}
                       filteredAxes={filteredAxes}
-                      collapsedAxes={collapsedAxes}
+                      openAxes={openAxes}
                       onAlternarEje={(eje) =>
-                        setCollapsedAxes((prev) =>
+                        setOpenAxes((prev) =>
                           prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
                         )
                       }

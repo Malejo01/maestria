@@ -56,19 +56,27 @@ describe('MandarAUnAlumno (AS2)', () => {
     expect(screen.queryByText('Tarea de Física')).toBeNull()
   })
 
-  it('«Armar una nueva» apunta a generar con la materia del grupo', async () => {
-    await abrir()
-    const enlace = within(await screen.findByRole('dialog')).getByRole('link', { name: T.ficha.armarNueva })
-    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=31')
-  })
-
-  it('con otro grupo, «Armar una nueva» lleva la materia de ese grupo', async () => {
-    alumno = { disponible: true, permitido: true, grupos: [GRUPO_A, GRUPO_B] }
+  it('AS8b · con tareas para elegir, «Armarle una tarea nueva» no se repite en el diálogo (queda el de la ficha)', async () => {
     await abrir()
     await screen.findByText('Tarea de Física')
-    fireEvent.click(screen.getByRole('button', { name: /Química/ }))
-    const enlace = within(await screen.findByRole('dialog')).getByRole('link', { name: T.ficha.armarNueva })
-    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=32')
+    expect(within(screen.getByRole('dialog')).queryByRole('link', { name: T.ficha.armarNueva })).toBeNull()
+  })
+
+  it('AS8b · una tarea que el alumno ya hizo lleva «Ya la hizo»; las otras no', async () => {
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" titulosHechos={['  tarea de FÍSICA ']} />)
+    fireEvent.click(await screen.findByRole('button', { name: T.ficha.boton }))
+    await screen.findByText('Tarea de Física')
+    const dialogo = within(screen.getByRole('dialog'))
+    expect(dialogo.getAllByText(T.ficha.yaLaHizo)).toHaveLength(1)
+  })
+
+  it('AS8b · en un grupo sin tareas guardadas, el diálogo sí ofrece armar con la materia de ese grupo', async () => {
+    alumno = { disponible: true, permitido: true, grupos: [GRUPO_A, { classroomId: 7, nombre: '3.º C', materiaId: 33, materia: 'Historia' }] }
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    fireEvent.click(screen.getByRole('button', { name: /Historia/ }))
+    const enlace = await within(screen.getByRole('dialog')).findByRole('link', { name: T.ficha.armarNueva })
+    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=33')
   })
 
   it('el POST va al grupo del alumno y lleva un único destinatario', async () => {
