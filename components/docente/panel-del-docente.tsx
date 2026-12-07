@@ -12,7 +12,7 @@ import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
 import { useEstaSemana } from '@/components/docente/use-esta-semana'
 import { Cargando } from '@/components/sistema/cargando'
 import { CopiarTuLink } from '@/components/docente/copiar-tu-link'
-import { MIS_GRUPOS, NAVEGACION } from '@/lib/textos'
+import { MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoPanel } from '@/components/docente/esqueletos'
 import { AvisoDePrueba } from '@/components/docente/aviso-de-prueba'
@@ -224,7 +224,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
                   href="/teacher?seccion=alumnos&vista=grupos"
                   className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
                 >
-                  {modalidad === 'particular' ? MIS_GRUPOS.verLink : MIS_GRUPOS.verGrupos}
+                  {modalidad === 'particular' ? MIS_GRUPOS.verLink : vocabularioDe(modalidad)(MIS_GRUPOS.verGrupos)}
                 </Link>
               </div>
               <MisAlumnos

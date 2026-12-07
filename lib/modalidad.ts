@@ -45,6 +45,23 @@ export function tipoDeLugar(modalidad: Modalidad | null, ingreso: IngresoDelAlum
   return ingreso === 'invitacion' ? 'particular' : 'curso'
 }
 
+/**
+ * LS4 · LA regla de quién es particular: una pertenencia (alumno en un grupo) es particular según
+ * `tipoDeLugar`. La usan «Esta semana», la etiqueta y el filtro «Particulares» de Mis alumnos y el
+ * buscador de la barra. Sólo lectura: no cambia cupos ni datos.
+ */
+export function esPertenenciaParticular(p: { particular: boolean }, modalidad: Modalidad | null): boolean {
+  return tipoDeLugar(modalidad, p.particular ? 'invitacion' : 'codigo') === 'particular'
+}
+
+/** LS4 · Las pertenencias con `particular` ya resuelto por la modalidad: así todo lo que las lee coincide. */
+export function conParticularSegunModalidad<P extends { particular: boolean }>(pertenencias: P[], modalidad: Modalidad | null): P[] {
+  return pertenencias.map((p) => {
+    const particular = esPertenenciaParticular(p, modalidad)
+    return particular === p.particular ? p : { ...p, particular }
+  })
+}
+
 /** Si los alumnos que entran por el código de un grupo cuentan como curso (B1) o como particulares. */
 export function usaCursos(modalidad: Modalidad | null): boolean {
   return tipoDeLugar(modalidad, 'codigo') === 'curso'

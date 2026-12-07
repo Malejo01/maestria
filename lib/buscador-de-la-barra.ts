@@ -241,14 +241,14 @@ export function preguntaDe(texto: string): string {
 }
 
 /** Los primeros alumnos y, si había más, una fila «Ver los N alumnos» (sin avisar nada se perdían los demás). */
-function alumnosConVerTodos(todos: Resultado[]): Resultado[] {
+function alumnosConVerTodos(todos: Resultado[], texto: string): Resultado[] {
   if (todos.length <= LIMITES.alumnos) return todos
   const verTodos: Resultado = {
     clave: 'alumnos-ver-todos',
     tipo: 'ver-todos',
     titulo: T.verLosAlumnos(todos.length),
     detalle: T.verLosAlumnosDetalle,
-    href: RUTA_DE_ALUMNOS,
+    href: `${RUTA_DE_ALUMNOS}&buscar=${encodeURIComponent(preguntaDe(texto))}`,
   }
   return [...todos.slice(0, LIMITES.alumnos), verTodos]
 }
@@ -259,7 +259,7 @@ const esReal = (f: Resultado) => f.tipo !== 'preguntar' && f.tipo !== 'ver-todos
 export function armarLista(datos: DatosDelBuscador, texto: string): Lista {
   if (!hayQueBuscar(texto)) return VACIA
   const candidatos: GrupoDeResultados[] = [
-    { clave: 'alumnos', titulo: T.grupos.alumnos, resultados: alumnosConVerTodos(resultadosDeAlumnos(datos.alumnos, texto)) },
+    { clave: 'alumnos', titulo: T.grupos.alumnos, resultados: alumnosConVerTodos(resultadosDeAlumnos(datos.alumnos, texto), texto) },
     { clave: 'tareas', titulo: T.grupos.tareas, resultados: resultadosDeTareas(datos.tareas, texto).slice(0, LIMITES.tareas) },
     { clave: 'materias', titulo: T.grupos.materias, resultados: resultadosDeMaterias(datos.materias, texto).slice(0, LIMITES.materias) },
     { clave: 'ayuda', titulo: T.grupos.ayuda, resultados: resultadosDeAyuda(datos.acciones, datos.articulos, texto).slice(0, LIMITES.ayuda) },

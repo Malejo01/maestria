@@ -172,3 +172,12 @@ describe('AN0b · nombres y filtros que sirven', () => {
     expect(hayFiltros([alumno('A'), alumno('B')])).toBe(false)
   })
 })
+
+describe('LS4 · textoDeLaUrl', () => {
+  it('lee ?buscar= sin espacios de más y tolera que no esté', async () => {
+    const { textoDeLaUrl } = await import('./buscar-alumno')
+    expect(textoDeLaUrl('?seccion=alumnos&buscar=%20Ana%20%20P%C3%A9rez ')).toBe('Ana Pérez')
+    expect(textoDeLaUrl('?seccion=alumnos')).toBe('')
+    expect(textoDeLaUrl('')).toBe('')
+  })
+})

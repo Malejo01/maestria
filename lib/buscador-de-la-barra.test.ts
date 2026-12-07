@@ -132,7 +132,7 @@ describe('armarLista', () => {
     // Cinco alumnos y, al final, «Ver los 20 alumnos» (nada se corta sin avisar).
     expect(g.resultados).toHaveLength(LIMITES.alumnos + 1)
     expect(g.resultados.slice(0, LIMITES.alumnos).every((r) => r.tipo === 'alumno')).toBe(true)
-    expect(g.resultados.at(-1)).toMatchObject({ tipo: 'ver-todos', titulo: 'Ver los 20 alumnos', href: RUTA_DE_ALUMNOS })
+    expect(g.resultados.at(-1)).toMatchObject({ tipo: 'ver-todos', titulo: 'Ver los 20 alumnos', href: `${RUTA_DE_ALUMNOS}&buscar=ana` })
   })
 
   it('con cinco o menos alumnos no hay «Ver los N» y «Ver los N» no cuenta como resultado', () => {

@@ -12,7 +12,7 @@
  */
 
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
-import { tipoDeLugar, type Modalidad } from '@/lib/modalidad'
+import { esPertenenciaParticular, type Modalidad } from '@/lib/modalidad'
 import { ESTA_SEMANA, REPORTE_DOS } from '@/lib/textos'
 
 export const DIAS_DE_LA_SEMANA = 7
@@ -135,9 +135,7 @@ export function repartirPorClase(filas: readonly FilaDeLaSemana[]): ClasesDeLaSe
  * modalidad, ese alumno pasaba a verse de curso en «Esta semana» aunque el plan lo cuente como particular.
  * Sólo lectura: no cambia ningún lugar.
  */
-export function esPertenenciaParticular(p: { particular: boolean }, modalidad: Modalidad | null): boolean {
-  return tipoDeLugar(modalidad, p.particular ? 'invitacion' : 'codigo') === 'particular'
-}
+export { esPertenenciaParticular }
 
 /** AT6b · `soloParticular` de una fila de alumno: quien no entró es particular; si no, todas sus pertenencias lo son. */
 export function esSoloParticular(fila: { pendiente?: unknown; pertenencias?: { particular: boolean }[] }, modalidad: Modalidad | null): boolean {

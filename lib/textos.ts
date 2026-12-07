@@ -4613,3 +4613,17 @@ export const REHACER_PREGUNTA = {
 export const GENERACION_FALLO = {
   noSePudoArmar: 'No pudimos armar este cuestionario. Probá de nuevo; suele salir a la segunda.',
 } as const
+
+/**
+ * LS5 · Vocabulario de cursos. Quien tiene modalidad «curso» ve «curso» donde el resto ve «grupo»
+ * («+ Grupo» → «+ Curso», «Cerrar grupo» → «Cerrar curso»). Los dos son masculinos, así que el cambio
+ * de palabra no toca artículos ni concordancias. Con «particular» o sin modalidad, el texto queda igual.
+ * Sólo cambia lo que se muestra: nombres de rutas, de datos y de la API siguen igual.
+ */
+export type Vocabulario = (texto: string) => string
+
+export function vocabularioDe(modalidad: 'particular' | 'curso' | null | undefined): Vocabulario {
+  if (modalidad !== 'curso') return (texto) => texto
+  // Sólo la palabra entera («grupo», «grupos»): «agrupar» y «grupal» no se tocan.
+  return (texto) => texto.replace(/(?<![\p{L}])([Gg])rupo(s?)(?![\p{L}])/gu, (_, g: string, s: string) => `${g === 'G' ? 'C' : 'c'}urso${s}`)
+}

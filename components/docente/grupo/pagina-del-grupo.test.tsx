@@ -61,7 +61,7 @@ function simularRed(modalidad: string | null) {
 const dibujar = () => render(<PaginaDelGrupo grupo={grupo} pestana="alumnos" nuevo={false} />)
 
 import userEvent from '@testing-library/user-event'
-import { CONFIRMAR, INFORME_IMPRESO, PAGINA_DEL_GRUPO as T } from '@/lib/textos'
+import { CONFIRMAR, INFORME_IMPRESO, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
 
 describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
   it('particular: «Tu link para alumnos» arriba de todo, antes del nombre del grupo, con su explicación', async () => {
@@ -132,6 +132,9 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
   })
 })
 
+// LS5: estos tests usan modalidad curso, que dice «curso» donde los textos dicen «grupo».
+const vc = vocabularioDe('curso')
+
 describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', () => {
   it('Copiar link queda a la vista; Regenerar código, Imprimir y Cerrar van en «Más acciones»', async () => {
     simularRed('curso')
@@ -140,10 +143,10 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
     expect(screen.getByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.nombre) })).toBeTruthy()
     expect(screen.queryByRole('button', { name: T.regenerarCodigo })).toBeNull()
-    expect(screen.queryByRole('button', { name: MIS_GRUPOS.cerrar })).toBeNull()
-    await usuario.click(screen.getByRole('button', { name: T.mas }))
+    expect(screen.queryByRole('button', { name: vc(MIS_GRUPOS.cerrar) })).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: vc(T.mas) }))
     expect(await screen.findByRole('menuitem', { name: T.regenerarCodigo })).toBeTruthy()
-    expect(screen.getByRole('menuitem', { name: MIS_GRUPOS.cerrar })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: vc(MIS_GRUPOS.cerrar) })).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: INFORME_IMPRESO.boton })).toBeTruthy()
   })
 
@@ -152,9 +155,9 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     const usuario = userEvent.setup()
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
-    await usuario.click(screen.getByRole('button', { name: T.mas }))
-    await usuario.click(await screen.findByRole('menuitem', { name: MIS_GRUPOS.cerrar }))
-    expect(await screen.findByText(CONFIRMAR.cerrarGrupo.titulo(grupo.nombre))).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: vc(T.mas) }))
+    await usuario.click(await screen.findByRole('menuitem', { name: vc(MIS_GRUPOS.cerrar) }))
+    expect(await screen.findByText(vc(CONFIRMAR.cerrarGrupo.titulo('@')).replace('@', grupo.nombre))).toBeTruthy()
     const llamadas = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls
     expect(llamadas.some((c) => (c[1] as RequestInit | undefined)?.method === 'PATCH')).toBe(false)
   })
@@ -164,10 +167,10 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     const usuario = userEvent.setup()
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
-    const mas = screen.getByRole('button', { name: T.mas })
+    const mas = screen.getByRole('button', { name: vc(T.mas) })
     mas.focus()
     await usuario.keyboard('{Enter}')
-    const cerrar = await screen.findByRole('menuitem', { name: MIS_GRUPOS.cerrar })
+    const cerrar = await screen.findByRole('menuitem', { name: vc(MIS_GRUPOS.cerrar) })
     cerrar.focus()
     await usuario.keyboard('{Enter}')
     const dialogo = await screen.findByRole('dialog')

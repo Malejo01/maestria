@@ -137,3 +137,16 @@ describe('tarjeta de grupo (AT3) · cuenta a los invitados', () => {
     expect(screen.getByText('Entró 1 alumno. Hay 1 invitado que todavía no entró.')).toBeTruthy()
   })
 })
+
+describe('LS5 · vocabulario de cursos', () => {
+  it('con modalidad curso el botón dice «Cerrar curso»', async () => {
+    const { vocabularioDe } = await import('@/lib/textos')
+    render(
+      <ul>
+        <TarjetaDeGrupo grupo={grupo} materia="Matemática" ocupado={false} alCerrar={vi.fn()} vocabulario={vocabularioDe('curso')} />
+      </ul>,
+    )
+    expect(screen.getByRole('button', { name: 'Cerrar curso' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Cerrar grupo' })).toBeNull()
+  })
+})

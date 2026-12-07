@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PESTANAS_DEL_GRUPO, rutaDePestana, type PestanaDelGrupo } from '@/lib/grupo-del-docente'
 import { pedirJson } from '@/lib/pedir-json'
-import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T } from '@/lib/textos'
+import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
 import { useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
@@ -116,6 +116,8 @@ export function PaginaDelGrupo({
   // AF1 (AC1): para el docente particular el grupo es «tu link para alumnos», no un curso.
   const { datos: plan, cargado: planCargado } = usePlanDocente()
   const particular = plan?.plan.modalidad === 'particular'
+  // LS5: quien tiene modalidad «curso» ve «curso» donde el resto ve «grupo».
+  const v = vocabularioDe(plan?.plan.modalidad)
   const { datos: diagnosticos, leer: leerDiagnosticos } = useDiagnosticosDelGrupo(grupo.id)
   // AQ2: «Práctica» es una pestaña sólo si hay temas que elegir (sin la 056 o sin temario, no aparece).
   const temasDePractica = useTemasDePractica(grupo.id)
@@ -255,7 +257,7 @@ export function PaginaDelGrupo({
               {/* AU6c · Si ninguno entró, la planilla ya dice «Todavía no entró ningún alumno»: no se repite al lado del total. */}
               {invitados > 0 && alumnos.length > 0 && ` (${CONTADORES.invitadosSinEntrar(invitados)})`}
             </p>
-            {grupo.estado === 'closed' && <p className="nota mt-1 font-semibold text-flojo">{T.cerrado}</p>}
+            {grupo.estado === 'closed' && <p className="nota mt-1 font-semibold text-flojo">{v(T.cerrado)}</p>}
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             {/* AS6: el botón principal según el momento. Sin diagnósticos, «Armar diagnóstico»; con alguno, «Mandar tarea». */}
@@ -280,13 +282,13 @@ export function PaginaDelGrupo({
             )}
             {grupo.estado === 'closed' && (
               <Boton variante="secundario" disabled={ocupado} onClick={() => void cambiarEstado('open')}>
-                {T.reabrir}
+                {v(T.reabrir)}
               </Boton>
             )}
             {/* AG: lo de uso poco frecuente va en «Más» para que Armar, Mandar tarea y Copiar link entren en 390 px. */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Boton ref={masRef} variante="icono" aria-label={T.mas} aria-disabled={ocupado || undefined} className="aria-disabled:opacity-60">
+                <Boton ref={masRef} variante="icono" aria-label={v(T.mas)} aria-disabled={ocupado || undefined} className="aria-disabled:opacity-60">
                   <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 </Boton>
               </DropdownMenuTrigger>
@@ -306,7 +308,7 @@ export function PaginaDelGrupo({
                     </DropdownMenuItem>
                     <DropdownMenuItem className={ITEM_DEL_MENU} disabled={ocupado} onSelect={() => setCerrando(true)}>
                       <Lock aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                      {MIS_GRUPOS.cerrar}
+                      {v(MIS_GRUPOS.cerrar)}
                     </DropdownMenuItem>
                   </>
                 )}
@@ -319,7 +321,7 @@ export function PaginaDelGrupo({
 
         {aviso && (
           <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" role="status">
-            {aviso}
+            {v(aviso)}
           </p>
         )}
         {fila && <AvisoDeInvitados nuevos={fila.new_guests_today} tope={fila.guest_join_limit} />}
@@ -378,12 +380,12 @@ export function PaginaDelGrupo({
 
       {error && !informe ? (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta">
-          <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leerInforme} />
+          <CargaFallida que={v(T.queCargamos)} detalle={error} onReintentar={leerInforme} />
         </div>
       ) : !informe ? (
         <div className="min-h-[24rem]">
           <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-            <Cargando /> {T.cargando}
+            <Cargando /> {v(T.cargando)}
           </p>
         </div>
       ) : mostrada === 'alumnos' ? (
@@ -430,6 +432,7 @@ export function PaginaDelGrupo({
 
       <ConfirmarCerrarGrupo
         nombre={cerrando ? grupo.nombre : null}
+        vocabulario={v}
         ocupado={ocupado}
         alCerrarFoco={devolverFoco}
         alCancelar={() => setCerrando(false)}
@@ -469,8 +472,8 @@ export function PaginaDelGrupo({
 
       <Dialog open={regenerando} onOpenChange={setRegenerando}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]" onCloseAutoFocus={devolverFoco}>
-          <DialogTitle className="titulo-m text-texto">{T.regenerarDialogo.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.regenerarDialogo.detalle}</DialogDescription>
+          <DialogTitle className="titulo-m text-texto">{v(T.regenerarDialogo.titulo)}</DialogTitle>
+          <DialogDescription className="cuerpo-s text-texto-suave">{v(T.regenerarDialogo.detalle)}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" onClick={() => setRegenerando(false)}>
               {T.regenerarDialogo.cancelar}

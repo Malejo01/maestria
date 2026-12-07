@@ -229,7 +229,7 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
     const usuario = await escribir('pablo')
     const fila = await screen.findByRole('option', { name: /Ver los 8 alumnos/ })
     await usuario.click(fila)
-    expect(push).toHaveBeenCalledWith('/teacher?seccion=alumnos&vista=alumnos')
+    expect(push).toHaveBeenCalledWith('/teacher?seccion=alumnos&vista=alumnos&buscar=pablo')
   })
 
   it('vacío: «Probá con:» y cuatro atajos tocables que arman el recorrido', async () => {

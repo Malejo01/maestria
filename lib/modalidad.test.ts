@@ -55,3 +55,27 @@ describe('decidirIngresoPorCodigo (AC1): el 3.er alumno que entra por el link', 
     expect(decidirIngresoPorCodigo({ ...gratis, estado: 'vencido', modalidad: 'particular', alumnos: 3, enEsteCurso: 0 })).toBe('sin_lugar')
   })
 })
+
+describe('LS4 · una sola regla de quién es particular', () => {
+  it('con modalidad particular todos lo son; con curso o sin dato, el que sumó el docente', async () => {
+    const { esPertenenciaParticular, conParticularSegunModalidad } = await import('./modalidad')
+    expect(esPertenenciaParticular({ particular: false }, 'particular')).toBe(true)
+    expect(esPertenenciaParticular({ particular: false }, 'curso')).toBe(false)
+    expect(esPertenenciaParticular({ particular: false }, null)).toBe(false)
+    expect(esPertenenciaParticular({ particular: true }, 'curso')).toBe(true)
+    const filas = [{ grupoId: 1, particular: false }, { grupoId: 2, particular: true }]
+    expect(conParticularSegunModalidad(filas, 'particular').map((f) => f.particular)).toEqual([true, true])
+    expect(conParticularSegunModalidad(filas, 'curso')).toEqual(filas)
+    expect(filas[0].particular).toBe(false)
+  })
+  it('esParticular de la lista coincide con «Esta semana» una vez alineadas las pertenencias', async () => {
+    const { esParticular } = await import('./buscar-alumno')
+    const { esSoloParticular } = await import('./esta-semana')
+    const { conParticularSegunModalidad } = await import('./modalidad')
+    const alumno = { clave: 'a', userId: 'u', pendiente: null, nombre: 'Ana', pertenencias: [{ grupoId: 1, grupo: 'A', materia: 'M', particular: false }] }
+    for (const m of ['particular', 'curso', null] as const) {
+      const alineado = { ...alumno, pertenencias: conParticularSegunModalidad(alumno.pertenencias, m) }
+      expect(esParticular(alineado)).toBe(esSoloParticular(alumno, m))
+    }
+  })
+})
