@@ -29,8 +29,12 @@ export async function tieneLa064(ahora: number = Date.now()): Promise<boolean> {
   if (sinTablaDesde && ahora - sinTablaDesde < RECORDAR_EL_NO_MS) return false
   if (falloDesde && ahora - falloDesde < RECORDAR_EL_FALLO_MS) return false
   try {
-    const filas = (await sql`SELECT to_regclass('hitos_docente') AS tabla`) as { tabla: string | null }[]
-    confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
+    // La tabla y la columna del consentimiento: con la 064 vieja (sin columna) tampoco se marca nada.
+    const filas = (await sql`
+      SELECT to_regclass('hitos_docente') AS tabla,
+        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'hitos_docente' AND column_name = 'consentimiento_meta') AS columna
+    `) as { tabla: string | null; columna: boolean }[]
+    confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined && filas[0]?.columna === true
     sinTablaDesde = confirmada ? 0 : ahora
     falloDesde = 0
     return confirmada
@@ -57,6 +61,8 @@ export interface DatosDelHito {
   ocurrioEl?: Date | string
   /** Sólo para `registro`: el canal y las UTM. */
   registro?: DatosDeRegistro
+  /** Sólo para `registro`: aceptó las cookies de Meta. */
+  consentimientoMeta?: boolean
 }
 
 /** Si el hito ya está (una consulta barata): sirve para cortar antes de los SELECT más pesados. */
@@ -102,8 +108,8 @@ export async function marcarHito(userId: string, hito: Hito, datos: DatosDelHito
     const r = hito === 'registro' ? (datos.registro ?? SIN_DATOS_DE_REGISTRO) : SIN_DATOS_DE_REGISTRO
     const cuando = datos.ocurrioEl ? new Date(datos.ocurrioEl).toISOString() : null
     const filas = (await sql`
-      INSERT INTO hitos_docente (user_id, hito, ocurrio_el, canal, ref, utm_source, utm_medium, utm_campaign)
-      VALUES (${userId}, ${hito}, COALESCE(${cuando}::timestamptz, NOW()), ${r.canal}, ${r.ref}, ${r.utmSource}, ${r.utmMedium}, ${r.utmCampaign})
+      INSERT INTO hitos_docente (user_id, hito, ocurrio_el, canal, ref, utm_source, utm_medium, utm_campaign, consentimiento_meta)
+      VALUES (${userId}, ${hito}, COALESCE(${cuando}::timestamptz, NOW()), ${r.canal}, ${r.ref}, ${r.utmSource}, ${r.utmMedium}, ${r.utmCampaign}, ${hito === 'registro' && datos.consentimientoMeta === true})
       ON CONFLICT (user_id, hito) DO NOTHING
       RETURNING hito
     `) as unknown[]
@@ -136,7 +142,7 @@ export function marcarHitoDespues(userId: string, hito: Hito, datos?: DatosDelHi
 }
 
 /** `registro`, con el canal y las UTM de la cookie de la primera visita. */
-export async function marcarRegistro(userId: string, origen?: Origen | null): Promise<boolean> {
+export async function marcarRegistro(userId: string, origen?: Origen | null, consentimientoMeta = false): Promise<boolean> {
   let registro = SIN_DATOS_DE_REGISTRO
   try {
     const o = origen === undefined ? leerCookieDeOrigen((await cookies()).get(COOKIE_DE_ORIGEN)?.value) : origen
@@ -144,15 +150,36 @@ export async function marcarRegistro(userId: string, origen?: Origen | null): Pr
   } catch {
     // sin cookie legible: el hito igual se marca, sin canal
   }
-  return marcarHito(userId, 'registro', { registro })
+  return marcarHito(userId, 'registro', { registro, consentimientoMeta })
 }
 
 /** `registro` sin bloquear el ingreso; el origen ya se leyó una vez (no se lee la cookie dentro del `after`). */
-export function marcarRegistroDespues(userId: string, origen: Origen | null): void {
+export function marcarRegistroDespues(userId: string, origen: Origen | null, consentimientoMeta = false): void {
   try {
-    after(() => marcarRegistro(userId, origen))
+    after(() => marcarRegistro(userId, origen, consentimientoMeta))
   } catch {
-    void marcarRegistro(userId, origen)
+    void marcarRegistro(userId, origen, consentimientoMeta)
+  }
+}
+
+/** Si la persona aceptó las cookies de Meta al registrarse. `false` sin la 064, sin fila `registro` o si algo falla. */
+export async function consintioMeta(userId: string): Promise<boolean> {
+  try {
+    if (!userId || !(await tieneLa064())) return false
+    const filas = (await sql`SELECT consentimiento_meta FROM hitos_docente WHERE user_id = ${userId} AND hito = 'registro'`) as { consentimiento_meta: boolean }[]
+    return filas[0]?.consentimiento_meta === true
+  } catch {
+    return false
+  }
+}
+
+/** Cambia el consentimiento en la fila `registro` (si el visitante después acepta o rechaza). Nunca tira. */
+export async function guardarConsentimientoMeta(userId: string, valor: boolean): Promise<void> {
+  try {
+    if (!userId || !(await tieneLa064())) return
+    await sql`UPDATE hitos_docente SET consentimiento_meta = ${valor} WHERE user_id = ${userId} AND hito = 'registro'`
+  } catch (error) {
+    console.warn('[hitos] no se guardó el consentimiento:', error instanceof Error ? error.message : error)
   }
 }
 

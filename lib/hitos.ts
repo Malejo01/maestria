@@ -72,6 +72,13 @@ export function generaHitos(q: QuienGeneraUnHito, hito: Hito): boolean {
   return q.rol === 'DOCENTE'
 }
 
+/** La cookie del aviso de cookies y el valor que cuenta como «aceptó» (AW3 la unifica con la suya). */
+export const COOKIE_DE_CONSENTIMIENTO = 'maestria_cookies'
+export const VALOR_DE_CONSENTIMIENTO = 'si'
+
+/** Sólo `si` es un consentimiento: rechazar, vacío o cualquier otra cosa no lo es. */
+export const consentimientoDeLaCookie = (valor: string | null | undefined): boolean => valor?.trim() === VALOR_DE_CONSENTIMIENTO
+
 /** Lo que la fila `registro` guarda del origen. */
 export interface DatosDeRegistro {
   canal: Canal | null

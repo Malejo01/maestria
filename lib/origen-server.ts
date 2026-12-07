@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { sql } from '@/lib/db'
+import { COOKIE_DE_CONSENTIMIENTO, consentimientoDeLaCookie } from '@/lib/hitos'
 import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type Origen, type PersonaConOrigen } from '@/lib/origen'
 
 /**
@@ -10,10 +11,19 @@ import { COOKIE_DE_ORIGEN, leerCookieDeOrigen, type Origen, type PersonaConOrige
  * no puede fallar por esto.
  */
 export async function leerOrigenDeLaCookie(): Promise<Origen | null> {
+  return (await leerCookiesDelRegistro()).origen
+}
+
+/** AW1: las dos cookies del registro (origen y consentimiento de Meta) en una sola lectura. */
+export async function leerCookiesDelRegistro(): Promise<{ origen: Origen | null; consintioMeta: boolean }> {
   try {
-    return leerCookieDeOrigen((await cookies()).get(COOKIE_DE_ORIGEN)?.value)
+    const jar = await cookies()
+    return {
+      origen: leerCookieDeOrigen(jar.get(COOKIE_DE_ORIGEN)?.value),
+      consintioMeta: consentimientoDeLaCookie(jar.get(COOKIE_DE_CONSENTIMIENTO)?.value),
+    }
   } catch {
-    return null
+    return { origen: null, consintioMeta: false }
   }
 }
 

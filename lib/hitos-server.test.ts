@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Una «base» mínima en memoria: reconoce las consultas por su texto.
-const estado = { tabla: true as boolean, usuario: { email: 'profe@ejemplo.test', role: 'DOCENTE', is_guest: false, ejemplo: false } as Record<string, unknown> | null, filas: new Set<string>(), consultas: [] as string[], grupoEjemplo: false, ultimo: [] as unknown[] }
+const estado = { tabla: true as boolean, usuario: { email: 'profe@ejemplo.test', role: 'DOCENTE', is_guest: false, ejemplo: false } as Record<string, unknown> | null, filas: new Set<string>(), consultas: [] as string[], grupoEjemplo: false, ultimo: [] as unknown[], columna: true, consent: false }
 
 vi.mock('@/lib/db', () => ({
   sql: vi.fn(async (strings: TemplateStringsArray, ...valores: unknown[]) => {
     const texto = strings.join('?')
     estado.consultas.push(texto)
-    if (texto.includes('to_regclass')) return [{ tabla: estado.tabla ? 'hitos_docente' : null }]
+    if (texto.includes('to_regclass')) return [{ tabla: estado.tabla ? 'hitos_docente' : null, columna: estado.columna }]
+    if (texto.includes('SELECT consentimiento_meta')) return estado.filas.has(`${valores[0]}|registro`) ? [{ consentimiento_meta: estado.consent }] : []
+    if (texto.includes('UPDATE hitos_docente')) { estado.consent = valores[0] as boolean; return [] }
     if (texto.includes('FROM users WHERE id')) return estado.usuario ? [estado.usuario] : []
     if (texto.includes('FROM classrooms c WHERE')) return [{ ejemplo: estado.grupoEjemplo }]
     if (texto.includes('FROM hitos_docente WHERE')) return estado.filas.has(`${valores[0]}|${valores[1]}`) ? [{ ya: 1 }] : []
@@ -16,6 +18,7 @@ vi.mock('@/lib/db', () => ({
       if (estado.filas.has(clave)) return []
       estado.filas.add(clave)
       estado.ultimo = valores
+      estado.consent = valores[valores.length - 1] as boolean
       return [{ hito: valores[1] }]
     }
     return []
@@ -24,7 +27,7 @@ vi.mock('@/lib/db', () => ({
 vi.mock('next/server', () => ({ after: () => { throw new Error('fuera de un pedido') } }))
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'meta|AD-PRUEBA|2026-12-07|meta|cpc|ad-prueba' }) }) }))
 
-import { marcarHito, marcarRegistro, olvidarLa064, tieneLa064 } from './hitos-server'
+import { consintioMeta, guardarConsentimientoMeta, marcarHito, marcarRegistro, olvidarLa064, tieneLa064 } from './hitos-server'
 
 beforeEach(() => {
   olvidarLa064()
@@ -33,6 +36,8 @@ beforeEach(() => {
   estado.filas.clear()
   estado.consultas.length = 0
   estado.grupoEjemplo = false
+  estado.columna = true
+  estado.consent = false
   delete process.env.ADMIN_EMAILS
 })
 
@@ -112,6 +117,28 @@ describe('marcarRegistro', () => {
   it('guarda el canal y las UTM de la cookie en la fila registro', async () => {
     expect(await marcarRegistro('u1')).toBe(true)
     expect(estado.filas.has('u1|registro')).toBe(true)
-    expect(estado.ultimo.slice(3)).toEqual(['meta', 'AD-PRUEBA', 'meta', 'cpc', 'ad-prueba'])
+    expect(estado.ultimo.slice(3, 8)).toEqual(['meta', 'AD-PRUEBA', 'meta', 'cpc', 'ad-prueba'])
+    expect(estado.ultimo[8]).toBe(false) // sin aceptar las cookies, no hay consentimiento
+  })
+})
+
+describe('consentimiento de Meta', () => {
+  it('el registro lo guarda sólo si se aceptó; otro hito, nunca', async () => {
+    await marcarRegistro('u1', null, true)
+    expect(await consintioMeta('u1')).toBe(true)
+    await marcarHito('u1', 'primera_tarea', { consentimientoMeta: true })
+    expect(estado.ultimo[8]).toBe(false)
+  })
+  it('sin la 064, sin la columna o sin fila: false, sin tirar', async () => {
+    expect(await consintioMeta('nadie')).toBe(false)
+    olvidarLa064()
+    estado.columna = false
+    expect(await consintioMeta('u1')).toBe(false)
+    await expect(guardarConsentimientoMeta('u1', true)).resolves.toBeUndefined()
+  })
+  it('guardarConsentimientoMeta cambia la fila registro', async () => {
+    await marcarRegistro('u1', null, true)
+    await guardarConsentimientoMeta('u1', false)
+    expect(await consintioMeta('u1')).toBe(false)
   })
 })

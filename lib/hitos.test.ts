@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { datosDeRegistroDeLaCookie, EVENTO_A_HITO, esHito, generaHitos, HITOS, hitoDelEvento, NOMBRE_DEL_HITO } from './hitos'
+import { consentimientoDeLaCookie, datosDeRegistroDeLaCookie, EVENTO_A_HITO, esHito, generaHitos, HITOS, hitoDelEvento, NOMBRE_DEL_HITO } from './hitos'
 import { leerCookieDeOrigen } from './origen'
 
 const docente = { esAdmin: false, esInvitado: false, esEjemplo: false, rol: 'DOCENTE' }
@@ -47,5 +47,12 @@ describe('los datos del registro', () => {
   })
   it('sin cookie, todo vacío', () => {
     expect(datosDeRegistroDeLaCookie(null).canal).toBeNull()
+  })
+})
+
+describe('consentimiento de cookies', () => {
+  it('sólo «si» cuenta', () => {
+    expect(consentimientoDeLaCookie('si')).toBe(true)
+    for (const v of ['no', '', 'SI', 'true', null, undefined]) expect(consentimientoDeLaCookie(v)).toBe(false)
   })
 })

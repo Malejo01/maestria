@@ -28,8 +28,14 @@ CREATE TABLE IF NOT EXISTS hitos_docente (
   utm_source   TEXT,
   utm_medium   TEXT,
   utm_campaign TEXT,
+  -- Sólo en la fila `registro`: true si aceptó las cookies de Meta (cookie `maestria_cookies` = `si`).
+  -- La API de conversiones no manda nada de quien no consintió.
+  consentimiento_meta BOOLEAN NOT NULL DEFAULT false,
   PRIMARY KEY (user_id, hito)
 );
+
+-- Por si alguien corrió la 064 antes de que existiera la columna.
+ALTER TABLE hitos_docente ADD COLUMN IF NOT EXISTS consentimiento_meta BOOLEAN NOT NULL DEFAULT false;
 
 CREATE INDEX IF NOT EXISTS idx_hitos_docente_hito_fecha ON hitos_docente (hito, ocurrio_el);
 

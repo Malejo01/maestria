@@ -1,4 +1,4 @@
-import { leerOrigenDeLaCookie, registrarOrigen } from '@/lib/origen-server'
+import { leerCookiesDelRegistro, registrarOrigen } from '@/lib/origen-server'
 import { marcarRegistroDespues } from '@/lib/hitos-server'
 import { registrarReferido } from '@/lib/referidos-server'
 import NextAuth, { type DefaultSession } from 'next-auth'
@@ -144,10 +144,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         // V1: si se acaba de registrar, el canal del link de su primera visita.
         if (fila?.nuevo) {
-          const origen = await leerOrigenDeLaCookie() // una sola lectura de la cookie
+          const { origen, consintioMeta } = await leerCookiesDelRegistro() // una sola lectura de las cookies
           await registrarOrigen(userId, origen)
           // AW1: el hito «registro», con el canal y las UTM, sin bloquear el ingreso (nunca lanza).
-          marcarRegistroDespues(userId, origen)
+          marcarRegistroDespues(userId, origen, consintioMeta)
           // V3: si vino con el link de referido de otro docente, queda anotado.
           await registrarReferido(userId)
         }
