@@ -108,6 +108,13 @@ describe('BB5 · el archivo, al elegirlo', () => {
     expect(problemaDelArchivo({ name: 'foto.jpg', size: 4 * 1024 * 1024 + 1 })).toBe('pesa')
     expect(problemaDelArchivo({ name: 'planilla.xlsx', size: 10 })).toBe('archivo')
     expect(problemaDelArchivo({ name: 'sin-extension', size: 10 })).toBe('archivo')
+    // Una foto de celular puede venir sin extensión: sirve por su tipo, como en el servidor.
+    expect(problemaDelArchivo({ name: 'IMG_2041', size: 500_000, type: 'image/jpeg' })).toBeNull()
+    expect(problemaDelArchivo({ name: 'examen', size: 10, type: 'application/pdf' })).toBeNull()
+    expect(problemaDelArchivo({ name: 'x', size: 10, type: 'application/msword' })).toBeNull()
+    expect(problemaDelArchivo({ name: 'x', size: 10, type: 'text/csv' })).toBe('archivo')
+    expect(problemaDelArchivo({ name: 'IMG', size: 5 * 1024 * 1024, type: 'image/png' })).toBe('pesa')
+    expect(problemaDelArchivo({ name: 'vacio.pdf', size: 0 })).toBe('archivo')
     expect(ACCEPT_DEL_EXAMEN).toBe('.pdf,.doc,.docx,image/jpeg,image/png')
   })
 })

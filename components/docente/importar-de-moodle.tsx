@@ -31,6 +31,7 @@ export function ImportarDeMoodle() {
   const [materiaId, setMateriaId] = useState('')
   const [resultado, setResultado] = useState<ResultadoDeImportar | null>(null)
   const [archivoElegido, setArchivoElegido] = useState<File | null>(null)
+  const [errorDelArchivo, setErrorDelArchivo] = useState<string | null>(null)
   const [titulo, setTitulo] = useState('')
   const [estado, setEstado] = useState<'nada' | 'leyendo' | 'guardando' | 'listo'>('nada')
   const [error, setError] = useState<string | null>(null)
@@ -86,13 +87,18 @@ export function ImportarDeMoodle() {
   }
 
   async function leer(archivo: File | undefined) {
-    setArchivoElegido(archivo ?? null)
-    if (!archivo) return
-    setError(null)
-    if (archivo.size > MAXIMO_BYTES) {
-      setError(T.archivoGrande)
+    if (!archivo) {
+      setArchivoElegido(null)
       return
     }
+    setError(null)
+    if (archivo.size > MAXIMO_BYTES) {
+      setArchivoElegido(null)
+      setErrorDelArchivo(T.archivoGrande)
+      return
+    }
+    setErrorDelArchivo(null)
+    setArchivoElegido(archivo)
     setEstado('leyendo')
     const r = importarDeMoodle(await archivo.text())
     setResultado(r)
@@ -177,6 +183,7 @@ export function ImportarDeMoodle() {
           etiqueta={T.archivo}
           accept=".gift,.txt,.xml,text/plain,text/xml,application/xml"
           archivo={archivoElegido}
+          error={errorDelArchivo}
           onElegir={(f) => void leer(f ?? undefined)}
         />
       </div>

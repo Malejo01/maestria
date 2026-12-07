@@ -22,16 +22,39 @@ export const MAX_PREGUNTAS_POR_EXAMEN = 20
 /** Tope del archivo: Vercel corta los pedidos de más de 4,5 MB. */
 export const PESO_MAXIMO_EXAMEN_BYTES = 4 * 1024 * 1024
 
-/** Lo que el selector acepta (el servidor vuelve a mirar el tipo y los primeros bytes). */
-export const ACCEPT_DEL_EXAMEN = '.pdf,.doc,.docx,image/jpeg,image/png'
+/**
+ * Los tipos de archivo que se aceptan, en un solo lugar: de acá salen el `accept` del selector, la validación
+ * al elegir el archivo y la lista de tipos del servidor. TIENE QUE COINCIDIR con `normalizarMimeDePrograma`
+ * (lib/lectura-programa-server.ts), que decide el tipo real por la extensión y por lo que manda el navegador.
+ */
+export const TIPOS_DEL_EXAMEN = [
+  { mime: 'application/pdf', extensiones: ['pdf'], foto: false },
+  { mime: 'application/msword', extensiones: ['doc'], foto: false },
+  { mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', extensiones: ['docx'], foto: false },
+  { mime: 'image/png', extensiones: ['png'], foto: true },
+  { mime: 'image/jpeg', extensiones: ['jpg', 'jpeg'], foto: true },
+] as const
 
-const EXTENSIONES = ['pdf', 'doc', 'docx', 'png', 'jpg', 'jpeg']
+export const MIMES_DEL_EXAMEN: string[] = TIPOS_DEL_EXAMEN.map((t) => t.mime)
 
-/** Al elegir el archivo: `null` si sirve, o por qué no. Mira la extensión y el tamaño (4 MB). */
-export function problemaDelArchivo(archivo: { name: string; size: number } | null): 'archivo' | 'pesa' | null {
+/** `.pdf,.doc,.docx,image/jpeg,image/png`: los documentos por extensión y las fotos por tipo (un celular puede no poner extensión). */
+export const ACCEPT_DEL_EXAMEN = [
+  ...TIPOS_DEL_EXAMEN.filter((t) => !t.foto).flatMap((t) => t.extensiones.map((e) => `.${e}`)),
+  ...TIPOS_DEL_EXAMEN.filter((t) => t.foto).map((t) => t.mime).reverse(),
+].join(',')
+
+/**
+ * Al elegir el archivo: `null` si sirve, o por qué no. Sirve por la extensión O por el tipo que manda el navegador
+ * (una foto de celular puede venir sin extensión); vacío no sirve; más de 4 MB, tampoco.
+ */
+export function problemaDelArchivo(archivo: { name: string; size: number; type?: string } | null): 'archivo' | 'pesa' | null {
   if (!archivo) return null
-  const extension = archivo.name.toLowerCase().split('.').pop() ?? ''
-  if (!EXTENSIONES.includes(extension)) return 'archivo'
+  if (archivo.size === 0) return 'archivo'
+  const nombre = archivo.name.toLowerCase()
+  const extension = nombre.includes('.') ? (nombre.split('.').pop() ?? '') : ''
+  const porExtension = TIPOS_DEL_EXAMEN.some((t) => (t.extensiones as readonly string[]).includes(extension))
+  const porTipo = MIMES_DEL_EXAMEN.includes((archivo.type ?? '').toLowerCase())
+  if (!porExtension && !porTipo) return 'archivo'
   return archivo.size > PESO_MAXIMO_EXAMEN_BYTES ? 'pesa' : null
 }
 
