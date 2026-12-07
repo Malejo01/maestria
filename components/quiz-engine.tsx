@@ -885,11 +885,11 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       </header>
 
       {/* Question Content */}
-      {/* El contenido va dentro del <main id="contenido"> del caparazón (uno solo por pantalla). El padding inferior reserva la barra de acción (su alto medido) más el botón
+      {/* QuizOverlay se monta como hermano del caparazón (que queda inert): este <main> es el landmark del cuestionario. El padding inferior reserva (mínimo 11rem) la barra de acción (su alto medido) más el botón
           de reporte que ahora se apoya encima (h-12 + separación), más el
           safe-area: si no, la última opción de la pregunta termina abajo de
           uno de los dos cuando el contenido llega al final del scroll. */}
-      <div className="flex-1 px-4 py-6 pb-[calc(var(--alto-barra-de-accion,5.5rem)_+_4.5rem_+_env(safe-area-inset-bottom))] overflow-y-auto">
+      <main className="flex-1 px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
         <div className="space-y-5">
           {/* Question */}
           <Card className="p-6 border-2 border-border bg-card/90">
@@ -1111,7 +1111,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             </Card>
           )}
         </div>
-      </div>
+      </main>
 
       {/* Fixed Action Button */}
       {/* `data-quiz-action-bar` es el enganche que usa

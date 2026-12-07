@@ -10,6 +10,13 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { cn } from '@/lib/utils'
 import type { MultipleChoiceQuestion } from '@/lib/types'
 
+/** El `aria-label` de una opción, o `undefined` si el contenido ya alcanza como nombre. */
+function etiquetaDeOpcion(letra: string, opcion: string, estado: string): string | undefined {
+  const conFormula = tieneFormula(opcion)
+  if (!conFormula && !estado) return undefined
+  return `${letra}. ${conFormula ? formulaATexto(opcion) : opcion}${estado}`.replace('. (', ' (')
+}
+
 interface MultipleChoiceInputProps {
   question: MultipleChoiceQuestion
   selected: number | null
@@ -130,8 +137,8 @@ export function MultipleChoiceInput({
             type="button"
             role="radio"
             aria-checked={isSelected}
-            // KaTeX deja partes ocultas al lector: con fórmula, el nombre sale del texto plano (axe button-name).
-            aria-label={tieneFormula(optionValue) ? `${letter}. ${formulaATexto(optionValue)}` : undefined}
+            // KaTeX deja partes ocultas al lector: con fórmula, el nombre sale del texto plano (axe button-name). Con la respuesta enviada, también el estado (antes lo decían los íconos).
+            aria-label={etiquetaDeOpcion(letter, optionValue, showCorrect ? ' (correcta)' : showIncorrect ? ' (tu respuesta, incorrecta)' : '')}
             tabIndex={index === activa ? 0 : -1}
             {...{ [ATRIBUTO_DE_OPCION]: index }}
             onFocus={() => setEnfocada(index)}

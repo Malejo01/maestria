@@ -29,4 +29,16 @@ describe('AZ7b · nombre accesible de las opciones con fórmula', () => {
     render(<MultipleChoiceInput question={pregunta} selected={null} submitted={false} onSelect={vi.fn()} />)
     expect(document.querySelectorAll('button[data-opcion-cuestionario]')[2].hasAttribute('aria-label')).toBe(false)
   })
+
+  it('con la respuesta enviada el nombre conserva el estado', () => {
+    render(<MultipleChoiceInput question={pregunta} selected={0} submitted onSelect={vi.fn()} />)
+    expect(screen.getByRole('radio', { name: 'A. a sobre b (tu respuesta, incorrecta)' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: 'B. 1 sobre 6 (correcta)' })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: /^C.? ?Mariana$/ })).toBeTruthy()
+  })
+
+  it('una opción de texto correcta también dice que lo es', () => {
+    render(<MultipleChoiceInput question={{ ...pregunta, correctAnswer: 2 }} selected={2} submitted onSelect={vi.fn()} />)
+    expect(screen.getByRole('radio', { name: 'C. Mariana (correcta)' })).toBeTruthy()
+  })
 })
