@@ -10,6 +10,8 @@ const nextConfig = {
   },
   // AU4 (Next 16.5): que `next dev` no escriba un bloque propio en AGENTS.md.
   agentRules: false,
+  // …ni instrucciones de actualización en AGENTS.md.
+  experimental: { agentUpgrade: false },
   // X4: el service worker no se cachea en el navegador: una versión nueva se toma al toque.
   async headers() {
     return [
