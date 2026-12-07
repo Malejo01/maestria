@@ -30,6 +30,12 @@ export const GUIAS = [
   'como-das-clases',
   'repartir-la-practica',
   'practicar-y-mi-progreso',
+  'imprimir-una-tarea',
+  'banco-de-preguntas',
+  'calendario-de-examenes',
+  'importar-alumnos',
+  'seguimiento-en-vivo',
+  'mandar-a-un-alumno',
 ] as const
 export type Guia = (typeof GUIAS)[number]
 

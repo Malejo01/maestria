@@ -1,7 +1,9 @@
 /**
- * AN5 · «¿Cómo hago…?»: cuánto acierta el buscador.
+ * AN5 + AT1 · «¿Cómo hago…?»: cuánto acierta el buscador.
  *
- * 30 preguntas ficticias, 10 por persona, cada una con la acción o el artículo que corresponde:
+ * 40 preguntas ficticias, cada una con la acción o el artículo que corresponde. Las 30 de AN5 (10 por persona) y,
+ * desde AT1, 10 más sobre lo que sumaron AO, AP y AS (imprimir, banco, calendario, importar alumnos, en vivo,
+ * pistas, mandar a un solo alumno):
  *   - Mónica: clases particulares, 55+, celular, escribe como habla.
  *   - Laura: tres cursos, 90 alumnos, apurada (frases cortas).
  *   - Martín: nivel superior, PDF, diagnóstico.
@@ -24,9 +26,9 @@ import { Gasto, costoUsd, verificarSoloAnthropic } from './rehacer-muestra'
 export const MODELO_AYUDA = 'anthropic/claude-haiku-5-5'
 export const PRECIO_HAIKU = { input: 0.1, output: 0.5 }
 export const TOPE_USD = 0.5
-export const INFORME_REAL = 'docs/calidad/como-hago-an5-2026-12-06.md'
+export const INFORME_REAL = 'docs/calidad/como-hago-at1-2026-12-07.md'
 /** Peor caso de una llamada: el índice (~1.500 tokens) más la pregunta, y una respuesta corta. */
-export const PEOR_CASO_TOKENS = { entrada: 3500, salida: 500 }
+export const PEOR_CASO_TOKENS = { entrada: 5000, salida: 500 }
 
 export type Persona = 'Mónica' | 'Laura' | 'Martín'
 
@@ -71,6 +73,17 @@ export const PREGUNTAS: readonly PreguntaDeMedicion[] = [
   { persona: 'Martín', pregunta: 'llevar las preguntas al aula virtual de la facultad', esperado: ['exportar-a-moodle'] },
   { persona: 'Martín', pregunta: 'enviar un informe del desempeño a un alumno', esperado: ['informe-familia', 'ver-ficha'] },
   { persona: 'Martín', pregunta: 'asignar el cuestionario a la comisión', esperado: ['mandar-tarea'] },
+  // AT1 · Lo de AO, AP y AS.
+  { persona: 'Mónica', pregunta: 'quiero imprimir la tarea para que mi alumno la haga en papel', esperado: ['imprimir-tarea', 'imprimir-una-tarea'] },
+  { persona: 'Mónica', pregunta: 'mi alumna tiene examen el viernes, donde lo anoto para que me avise', esperado: ['calendario-examenes', 'calendario-de-examenes'] },
+  { persona: 'Mónica', pregunta: 'quiero mandarle una tarea solo a Lucas y no a los otros', esperado: ['mandar-a-un-alumno'] },
+  { persona: 'Mónica', pregunta: 'el nene me dijo que pidió una pista, donde veo eso', esperado: ['ver-pistas', 'seguimiento-en-vivo'] },
+  { persona: 'Laura', pregunta: 'pasar la lista del curso desde el excel a los alumnos', esperado: ['importar-alumnos'] },
+  { persona: 'Laura', pregunta: 'ver quién está haciendo la tarea ahora mismo', esperado: ['en-vivo', 'seguimiento-en-vivo'] },
+  { persona: 'Laura', pregunta: 'imprimir el examen con dos temas', esperado: ['imprimir-tarea', 'imprimir-una-tarea'] },
+  { persona: 'Martín', pregunta: 'guardar las preguntas buenas para usarlas en otros cuestionarios', esperado: ['banco-de-preguntas'] },
+  { persona: 'Martín', pregunta: 'ver los exámenes de todos mis alumnos en un mes', esperado: ['calendario-examenes', 'calendario-de-examenes'] },
+  { persona: 'Martín', pregunta: 'subir un csv con los estudiantes de la comisión', esperado: ['importar-alumnos'] },
 ]
 
 export interface Resultado {
@@ -140,7 +153,7 @@ export function armarInforme(
 ): string {
   const r = resumir(filas)
   const l: string[] = [
-    '# «¿Cómo hago…?»: medición de acierto (AN5)',
+    '# «¿Cómo hago…?»: medición de acierto (AN5 + AT1)',
     '',
     datos.modo === 'real'
       ? `Modo: **real**, modelo \`${datos.modelo}\`, esfuerzo bajo, sin respaldo. Costo: **USD ${datos.gastoUsd.toFixed(4)}** (tope USD ${TOPE_USD.toFixed(2)}).`
@@ -152,7 +165,7 @@ export function armarInforme(
     '|---|---|',
     ...Object.entries(r.porPersona).map(([p, v]) => `| ${p} | ${v.aciertos} de ${v.total} |`),
     '',
-    '## Las 30 preguntas',
+    '## Las 40 preguntas',
     '',
     '| # | Persona | Pregunta | Esperado | Respuesta | Acierta |',
     '|---|---|---|---|---|---|',

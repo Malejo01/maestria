@@ -9,6 +9,7 @@ import { EnlacesLegales } from '@/components/legal-notice'
 import { PageContainer } from '@/components/layout/page-container'
 import { AvisoDeReporte } from '@/components/caparazon/aviso-de-reporte'
 import { BotonAdmin } from '@/components/caparazon/boton-admin'
+import { BuscadorEnLaBarra, LupaDelBuscador } from '@/components/caparazon/buscador-de-la-barra'
 import { CampanitaAlumno } from '@/components/caparazon/campanita-alumno'
 import { CampanitaDocente } from '@/components/caparazon/campanita-docente'
 import { MenuUsuario } from '@/components/caparazon/menu-usuario'
@@ -79,6 +80,8 @@ function Marco({
   const ambos = contexto === 'docente' && perfilEfectivo(quien?.modalidad, quien?.inicio) === 'ambos'
   const activa = entradaActiva(contexto, pathname, seccion, { ...pistas, ambos: ambos ? { modalidad: quien?.modalidad } : undefined })
   const tieneBarraInferior = entradas.length > 0
+  // AT1: el buscador es del docente (la ayuda con IA es sólo para docentes); en la vista previa de alumno no va.
+  const conBuscador = contexto === 'docente' && !!quien && !quien.esInvitado && quien.rol === 'DOCENTE'
   // P8: con el cuestionario a pantalla completa (QuizOverlay, encima), la app
   // de atrás queda inerte: ni el foco ni el lector de pantalla llegan a una
   // barra y un <main> que no se ven (axe: landmarks duplicados).
@@ -100,9 +103,10 @@ function Marco({
       <header className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta">
         {/* O16: a 360 px el docente tiene modo, campanita, "+ Alumno" y su menú: en el
             celular la separación es más chica para que nada se salga de la pantalla. */}
+        {/* AT1: con la lupa del buscador, el docente suma un botón de 44 px: en el celular el logo queda en el isotipo (como ya pasaba con el botón de admin) para que todo entre en 360 px. */}
         <div className="mx-auto flex min-h-[60px] w-full max-w-7xl items-center gap-3 px-3 min-[400px]:px-4 sm:px-6 md:min-h-[68px] md:gap-6 lg:px-8">
           <Link href="/" className="inline-flex min-h-11 items-center rounded-sm" aria-label="MaestrIA, ir al inicio">
-            <Logo variante="barra" soloIsotipoEnCelular={contexto === 'docente' && !!quien?.esAdmin} />
+            <Logo variante="barra" soloIsotipoEnCelular={contexto === 'docente'} />
           </Link>
 
           {entradas.length > 0 && (
@@ -113,7 +117,11 @@ function Marco({
             </nav>
           )}
 
+          {/* AT1: «¿Qué querés hacer?», el buscador del docente (en lg y más, el campo; antes, la lupa de abajo). */}
+          {conBuscador && <BuscadorEnLaBarra />}
+
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
+            {conBuscador && <LupaDelBuscador />}
             <BotonModo />
             {!quien && (
               <Boton variante="secundario" asChild>
@@ -147,7 +155,17 @@ function Marco({
       {/* N1: a quien reportó algo que ya se corrigió (cuenta o invitado). */}
       {quien && <AvisoDeReporte quien={quien.email ?? `invitado:${quien.nombre}`} />}
 
-      <main id="contenido" tabIndex={-1} className={cn('flex-1 outline-none', tieneBarraInferior ? 'pb-28 md:pb-20' : 'pb-20')}>
+      <main
+        id="contenido"
+        tabIndex={-1}
+        // AT5: el pie fijo de una pantalla (`--alto-barra-de-accion`, hooks/use-barra-de-accion.ts) suma su alto medido al relleno: en 1280 × 600 ya no tapa el final del contenido.
+        className={cn(
+          'flex-1 outline-none',
+          tieneBarraInferior
+            ? 'pb-[calc(7rem+var(--alto-barra-de-accion,0px))] md:pb-[calc(5rem+var(--alto-barra-de-accion,0px))]'
+            : 'pb-[calc(5rem+var(--alto-barra-de-accion,0px))]',
+        )}
+      >
         {/* AQ2: el final de cada pantalla queda libre del botón flotante «¿Algo no anduvo?» (círculo de 48 px abajo a la derecha). */}
         <PageContainer>
           {children}
