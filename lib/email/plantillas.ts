@@ -9,7 +9,7 @@
  * de diseño a propósito: lib/email no está en sus zonas y un cliente de mail no
  * lee tokens.css ni variables CSS). Todo dato que viene de afuera (nombres, temas) se escapa.
  */
-import { MAILS_DOCENTE } from '@/lib/textos'
+import { MAILS_DOCENTE, RESUMEN_LUNES } from '@/lib/textos'
 import type { TipoDeMail } from '@/lib/email/tipos'
 
 const T = MAILS_DOCENTE.mail
@@ -41,6 +41,8 @@ export type DatosDeMail =
       /** Para el asunto: alumnos que practicaron y alumnos en total. Sin ellos, el asunto es el de siempre. */
       practicaron?: number
       alumnos?: number
+      /** AY1 · El resumen del lunes ampliado: reemplaza el cuerpo y el asunto, con un solo botón «Ver la semana». */
+      resumenLunes?: { asunto: string; parrafos: string[] }
     } & Comunes)
 
 export function escaparHtml(valor: string): string {
@@ -111,6 +113,9 @@ function contenidoDe(datos: DatosDeMail): Contenido {
       }
     }
     case 'semanal': {
+      if (datos.resumenLunes && datos.resumenLunes.parrafos.length > 0) {
+        return { asunto: datos.resumenLunes.asunto, preheader: RESUMEN_LUNES.mail.preheader, parrafos: datos.resumenLunes.parrafos, boton: RESUMEN_LUNES.mail.boton }
+      }
       const resumen = datos.resumen?.trim()
       const conDato = typeof datos.practicaron === 'number' && typeof datos.alumnos === 'number'
       if (datos.hayActividad && resumen) {

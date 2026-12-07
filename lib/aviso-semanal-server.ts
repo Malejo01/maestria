@@ -1,5 +1,6 @@
 import { sql } from '@/lib/db'
 import { guardarAviso } from '@/lib/avisos-guardados-server'
+import { armarResumenDelLunes, asuntoDelResumen, parrafosDelResumen, resumenLunesPorMailPrendido } from '@/lib/resumen-lunes'
 import { leerEstaSemana } from '@/lib/esta-semana-server'
 import { armarAvisoSemanal, claveDelAvisoSemanal, datosDelMailSemanal, esDocenteDePrueba, recibeElAviso } from '@/lib/aviso-semanal'
 import { enviarMailAlDocente } from '@/lib/email/enviar-server'
@@ -62,7 +63,8 @@ export async function correrAvisoSemanal(ahora: Date = new Date()): Promise<Resu
   for (const d of docentes) {
     try {
       const datos = { id: String(d.id), nombre: d.name, ejemplo: d.ejemplo }
-      const { resumen } = await leerEstaSemana(datos.id)
+      const esta = await leerEstaSemana(datos.id)
+      const { resumen } = esta
       const recibeCampanita = recibeElAviso(datos, resumen)
       if (recibeCampanita) {
         const aviso = armarAvisoSemanal(resumen, ahora, AVISO_SEMANAL.titulo)
@@ -81,7 +83,9 @@ export async function correrAvisoSemanal(ahora: Date = new Date()): Promise<Resu
         } else {
           try {
             const datosDelMail = datosDelMailSemanal(resumen, resumen.total > 0 || (await tieneGrupoOTarea(datos.id)), ahora)
-            if (datosDelMail) {
+            // AY1: con MAESTRIA_MAIL_RESUMEN_LUNES=1 el mail de los lunes lleva el resumen ampliado (mismo tipo, misma baja).
+            const ampliado = resumenLunesPorMailPrendido() ? armarResumenDelLunes(esta) : null
+            if (datosDelMail || ampliado) {
               const envio = await enviarMailAlDocente({
                 userId: datos.id,
                 tipo: 'semanal',
@@ -91,8 +95,9 @@ export async function correrAvisoSemanal(ahora: Date = new Date()): Promise<Resu
                     {
                       tipo: 'semanal',
                       nombre,
-                      hayActividad: datosDelMail.hayActividad,
-                      resumen: datosDelMail.resumen,
+                      hayActividad: datosDelMail?.hayActividad ?? true,
+                      resumen: datosDelMail?.resumen ?? null,
+                      ...(ampliado ? { resumenLunes: { asunto: asuntoDelResumen(ampliado), parrafos: parrafosDelResumen(ampliado) } } : {}),
                       practicaron: resumen.practicaron,
                       alumnos: resumen.total,
                       urlDelBoton: `${urlDelSitio()}/teacher`,

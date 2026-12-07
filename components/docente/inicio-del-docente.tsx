@@ -7,8 +7,9 @@ import { Boton } from '@/components/sistema/boton'
 import { EVENTO_VER_DETALLE_SEMANA, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
 import { abrirAvisos, useAvisosSinLeer } from '@/lib/avisos/almacen'
 import { armarInicio } from '@/lib/inicio-docente'
+import { armarResumenDelLunes, esLunesEnArgentina, parrafosDelResumen } from '@/lib/resumen-lunes'
 import { necesitaRevision } from '@/lib/revisa-y-aproba'
-import { INICIO_DOCENTE as T } from '@/lib/textos'
+import { INICIO_DOCENTE as T, RESUMEN_LUNES as R } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 
 /**
@@ -46,9 +47,35 @@ export function InicioDelDocente({
     [datos, tareas, avisosSinLeer, arranque],
   )
 
-  if (arranque === undefined || inicio.urgentes.length === 0) return null
+  // AY1 · Los lunes (en Argentina), el resumen de la semana, con lo mismo que el mail y un solo botón.
+  const resumenLunes = useMemo(() => (datos && esLunesEnArgentina(new Date()) ? armarResumenDelLunes(datos) : null), [datos])
+
+  if (arranque === undefined || (inicio.urgentes.length === 0 && !resumenLunes)) return null
 
   return (
+    <>
+      {resumenLunes && (
+        <Aparecer>
+          <section aria-labelledby="resumen-lunes-titulo" className="mb-3 space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-5" data-resumen-lunes>
+            <h2 id="resumen-lunes-titulo" className="cuerpo font-bold text-texto">
+              {R.tarjeta.titulo}
+            </h2>
+            <div className="space-y-1">
+              {parrafosDelResumen(resumenLunes).map((linea) => (
+                <p key={linea} className="cuerpo-s text-texto">
+                  {linea}
+                </p>
+              ))}
+            </div>
+            <Boton variante="secundario" asChild>
+              <a href="#esta-semana-titulo" aria-label={R.tarjeta.etiqueta} onClick={() => window.dispatchEvent(new Event(EVENTO_VER_DETALLE_SEMANA))}>
+                {R.tarjeta.boton}
+              </a>
+            </Boton>
+          </section>
+        </Aparecer>
+      )}
+      {inicio.urgentes.length > 0 && (
     <Aparecer>
       <section aria-labelledby="inicio-titulo" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-5" data-inicio-docente>
         <>
@@ -84,5 +111,7 @@ export function InicioDelDocente({
         </>
       </section>
     </Aparecer>
+      )}
+    </>
   )
 }
