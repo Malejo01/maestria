@@ -25,10 +25,10 @@ export default async function MiCuentaPage() {
   const esAdmin = isAdminEmail(viewer.email)
 
   const renglones = [
-    { href: RUTA_COMO_DAS_CLASES, icono: GraduationCap, texto: T.comoDasClases, dato: 'data-cuenta-como-das-clases' },
-    { href: '/cuenta/avisos', icono: Mail, texto: T.mails, dato: 'data-cuenta-avisos' },
-    { href: '/novedades', icono: Megaphone, texto: T.novedades, dato: 'data-cuenta-novedades' },
-    ...(esAdmin ? [{ href: '/admin', icono: ShieldCheck, texto: T.admin, dato: 'data-cuenta-admin' }] : []),
+    { href: RUTA_COMO_DAS_CLASES, icono: GraduationCap, texto: T.comoDasClases, dato: 'data-cuenta-como-das-clases', recorrido: 'cuenta-como-das-clases' },
+    { href: '/cuenta/avisos', icono: Mail, texto: T.mails, dato: 'data-cuenta-avisos', recorrido: 'cuenta-avisos' },
+    { href: '/novedades', icono: Megaphone, texto: T.novedades, dato: 'data-cuenta-novedades', recorrido: 'cuenta-novedades' },
+    ...(esAdmin ? [{ href: '/admin', icono: ShieldCheck, texto: T.admin, dato: 'data-cuenta-admin', recorrido: 'cuenta-admin' }] : []),
   ]
 
   return (
@@ -43,11 +43,12 @@ export default async function MiCuentaPage() {
       </header>
 
       <ul className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
-        {renglones.map(({ href, icono: Icono, texto, dato }) => (
+        {renglones.map(({ href, icono: Icono, texto, dato, recorrido }) => (
           <li key={href}>
             <Link
               href={href}
               {...{ [dato]: '' }}
+              data-recorrido={recorrido}
               className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-superficie-suave"
             >
               <Icono aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-5 shrink-0 text-texto-suave" />

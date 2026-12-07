@@ -13,6 +13,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { EVENTO_ABRIR_REPORTE } from '@/lib/algo-no-anduvo'
 import type { AlumnoBuscable } from '@/lib/buscar-alumno'
 import {
+  ATAJOS_DEL_BUSCADOR,
   armarLista,
   cuantosResultados,
   elegidoConEnter,
@@ -46,6 +47,13 @@ import { cn } from '@/lib/utils'
 const EVENTO_ABRIR_BUSCADOR = 'maestria:abrir-buscador'
 const FRESCO_MS = 60_000
 const MAX_PREGUNTA = 300
+
+/**
+ * AT6a · Cortes de línea de la respuesta de la ayuda: con una pregunta larga o el título de una guía largo, nada
+ * se sale del ancho (390 y 1280). El texto corta palabras largas; los botones ocupan el ancho y bajan de renglón.
+ */
+export const CLASES_DEL_TEXTO_DE_RESPUESTA = 'min-w-0 whitespace-normal break-words'
+export const CLASES_DE_BOTON_DE_RESPUESTA = 'h-auto w-full justify-start whitespace-normal break-words text-left'
 
 type Estado =
   | { tipo: 'quieta' }
@@ -154,6 +162,7 @@ function CajaDeBusqueda({
   const [abierto, setAbierto] = useState(true)
   const [activo, setActivo] = useState(-1)
   const [ayuda, setAyuda] = useState<Estado>({ tipo: 'quieta' })
+  const [enfocado, setEnfocado] = useState(false)
 
   const lista = useMemo(
     () => armarLista({ ...datos, acciones: ACCIONES, articulos: ARTICULOS_DEL_BUSCADOR }, texto),
@@ -165,6 +174,8 @@ function CajaDeBusqueda({
   const idLista = `${id}-lista`
   const idFila = (i: number) => `${id}-fila-${i}`
   const reales = cuantosResultados(lista)
+  // AT6a · Sin nada escrito, el buscador no queda mudo: ofrece cuatro cosas para probar.
+  const vacioVisible = !hayTexto && !conAyuda && (modo === 'pantalla' || (abierto && enfocado))
 
   // En el celular el diálogo se abre para escribir: los datos se piden apenas aparece.
   useEffect(() => {
@@ -181,8 +192,9 @@ function CajaDeBusqueda({
   }
 
   async function preguntar(pregunta: string) {
-    if (pregunta.length > MAX_PREGUNTA) return setAyuda({ tipo: 'sinRespuesta', texto: COMO_HAGO.preguntaLarga(MAX_PREGUNTA) })
+    // «Pensando…» desde el primer instante: el estado cambia antes de cualquier pedido.
     setAyuda({ tipo: 'buscando' })
+    if (pregunta.length > MAX_PREGUNTA) return setAyuda({ tipo: 'sinRespuesta', texto: COMO_HAGO.preguntaLarga(MAX_PREGUNTA) })
     try {
       const res = await fetch('/api/ayuda/como-hago', {
         method: 'POST',
@@ -252,9 +264,11 @@ function CajaDeBusqueda({
       } else if (texto) {
         e.preventDefault()
         setTexto('')
-      } else {
-        inputRef.current?.blur()
+      } else if (vacioVisible) {
+        e.preventDefault()
+        setAbierto(false)
       }
+      // Con todo cerrado el foco se queda en el campo: no vuelve a «body».
     }
   }
 
@@ -271,9 +285,12 @@ function CajaDeBusqueda({
 
   return (
     <div
-      className="relative"
+      className="relative min-w-0"
       onBlur={(e) => {
-        if (flota && !e.currentTarget.contains(e.relatedTarget as Node | null)) setAbierto(false)
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setEnfocado(false)
+          if (flota) setAbierto(false)
+        }
       }}
     >
       <Etiqueta htmlFor={`${id}-campo`} oculta>
@@ -308,6 +325,7 @@ function CajaDeBusqueda({
           }}
           onFocus={() => {
             setAbierto(true)
+            setEnfocado(true)
             void cargar()
           }}
           onKeyDown={alTeclear}
@@ -338,9 +356,9 @@ function CajaDeBusqueda({
         // Con el foco en el campo, tocar una fila no tiene que cerrarlo antes del clic.
         onMouseDown={(e) => e.preventDefault()}
         className={cn(
-          'overflow-y-auto rounded-md border border-borde-fuerte bg-superficie-tarjeta',
+          'overflow-y-auto overflow-x-hidden rounded-md border border-borde-fuerte bg-superficie-tarjeta',
           flota ? 'absolute left-0 top-full z-40 mt-1 max-h-[70dvh] w-[max(100%,24rem)]' : 'mt-3 max-h-[calc(100dvh-10rem)]',
-          !listaVisible && !conAyuda && 'hidden',
+          !listaVisible && !conAyuda && !vacioVisible && 'hidden',
         )}
       >
         <ul id={idLista} role="listbox" aria-label={T.lista} hidden={!listaVisible} className="py-1">
@@ -367,28 +385,54 @@ function CajaDeBusqueda({
           )}
         </ul>
 
+        {vacioVisible && (
+          <div className="space-y-2 p-3" data-buscador-vacio="">
+            <p className="etiqueta uppercase text-texto-suave">{T.probaCon}</p>
+            <ul className="flex flex-col gap-2">
+              {ATAJOS_DEL_BUSCADOR.map((atajo) => (
+                <li key={atajo.accionId}>
+                  <Boton
+                    variante="secundario"
+                    className={CLASES_DE_BOTON_DE_RESPUESTA}
+                    onClick={() => {
+                      const accion = accionPorId(atajo.accionId)
+                      if (accion) mostrarDonde(accion)
+                    }}
+                  >
+                    {atajo.titulo}
+                  </Boton>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {conAyuda && (
-          <div aria-live="polite" className="p-3">
+          <div aria-live="polite" className="min-w-0 p-3">
             <motion.div
               initial={reducido ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: reducido ? 0 : 0.2 }}
-              className="space-y-3"
+              className="min-w-0 space-y-3"
               data-buscador-respuesta=""
             >
               {ayuda.tipo === 'buscando' && (
                 <p className="cuerpo-s flex items-center gap-2 text-texto-suave">
-                  <Cargando /> {COMO_HAGO.preguntando}
+                  <Cargando /> {T.pensando}
                 </p>
               )}
               {ayuda.tipo === 'respuesta' && (
                 <>
                   <p className="etiqueta uppercase text-texto-suave">{T.respuesta.titulo}</p>
-                  <p className="cuerpo-s text-texto">{ayuda.respuesta}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {ayuda.accion && <Boton onClick={() => mostrarDonde(ayuda.accion!)}>{COMO_HAGO.mostrarDonde}</Boton>}
+                  <p className={cn('cuerpo-s text-texto', CLASES_DEL_TEXTO_DE_RESPUESTA)}>{ayuda.respuesta}</p>
+                  <div className="flex min-w-0 flex-col gap-2">
+                    {ayuda.accion && (
+                      <Boton className={CLASES_DE_BOTON_DE_RESPUESTA} onClick={() => mostrarDonde(ayuda.accion!)}>
+                        {COMO_HAGO.mostrarDonde}
+                      </Boton>
+                    )}
                     {ayuda.articulo && (
-                      <Boton variante="secundario" asChild>
+                      <Boton variante="secundario" asChild className={CLASES_DE_BOTON_DE_RESPUESTA}>
                         <Link href={`/ayuda/${ayuda.articulo.slug}`} onClick={terminar}>
                           {COMO_HAGO.verGuia}: {ayuda.articulo.titulo}
                         </Link>
@@ -399,8 +443,8 @@ function CajaDeBusqueda({
               )}
               {ayuda.tipo === 'sinRespuesta' && (
                 <>
-                  <p className="cuerpo-s text-texto">{ayuda.texto}</p>
-                  <Boton variante="secundario" onClick={reportar}>
+                  <p className={cn('cuerpo-s text-texto', CLASES_DEL_TEXTO_DE_RESPUESTA)}>{ayuda.texto}</p>
+                  <Boton variante="secundario" className={CLASES_DE_BOTON_DE_RESPUESTA} onClick={reportar}>
                     {COMO_HAGO.contarloEnReporte}
                   </Boton>
                 </>
@@ -435,12 +479,15 @@ function Fila({
       onClick={alElegir}
       data-tipo={fila.tipo}
       className={cn(
-        'flex min-h-11 cursor-pointer flex-col justify-center px-3 py-2 text-texto',
+        'flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 text-texto',
         marcada && 'bg-accion-tenue outline outline-2 -outline-offset-2 outline-accion',
       )}
     >
-      <span className="cuerpo-s break-words font-semibold">{fila.titulo}</span>
-      <span className="nota text-texto-suave">{fila.detalle}</span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="cuerpo-s break-words font-semibold">{fila.titulo}</span>
+        <span className="nota break-words text-texto-suave">{fila.detalle}</span>
+      </span>
+      {fila.tipo === 'pagina' && <span className="nota shrink-0 font-semibold text-accion">{T.paginas.ir}</span>}
     </li>
   )
 }
@@ -478,6 +525,7 @@ export function BuscadorEnLaBarra() {
 export function LupaDelBuscador() {
   const [abierto, setAbierto] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+  const lupaRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const abrir = () => setAbierto(true)
@@ -487,7 +535,7 @@ export function LupaDelBuscador() {
 
   return (
     <>
-      <Boton variante="icono" aria-label={T.abrir} className="lg:hidden" onClick={() => setAbierto(true)} data-lupa-del-buscador="">
+      <Boton ref={lupaRef} variante="icono" aria-label={T.abrir} className="lg:hidden" onClick={() => setAbierto(true)} data-lupa-del-buscador="">
         <Search aria-hidden="true" strokeWidth={TRAZO_ICONO} />
       </Boton>
       <Dialog open={abierto} onOpenChange={setAbierto}>
@@ -496,6 +544,11 @@ export function LupaDelBuscador() {
           onOpenAutoFocus={(evento) => {
             evento.preventDefault()
             inputRef.current?.focus()
+          }}
+          // Al cerrar (Escape o la X) el foco vuelve a la lupa, no a «body».
+          onCloseAutoFocus={(evento) => {
+            evento.preventDefault()
+            lupaRef.current?.focus()
           }}
           etiquetaDeCierre={T.cerrar}
         >

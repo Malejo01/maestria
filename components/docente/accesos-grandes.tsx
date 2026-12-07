@@ -69,8 +69,8 @@ export function AccesosGrandes({ vista }: { vista: 'alumnos' | 'grupos' | null }
             </Acceso>
           )}
         </div>
-        {/* La lectura sale al enfocar o tocar el campo (no al pasar por los links). */}
-        <div onFocusCapture={() => void leerAlumnos()} onPointerDownCapture={() => void leerAlumnos()}>
+        {/* AT6a: en el celular el buscador es la lupa de la barra (Alumnos, tareas y ayuda); acá sólo en pantallas más grandes. La lectura sale al enfocar o tocar el campo. */}
+        <div className="max-sm:hidden" onFocusCapture={() => void leerAlumnos()} onPointerDownCapture={() => void leerAlumnos()}>
           <BuscadorDeAlumnos alumnos={alumnos} />
         </div>
         {lectura === 'cargando' && (

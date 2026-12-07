@@ -4265,8 +4265,9 @@ export const BUSCADOR_DE_LA_BARRA = {
   borrar: 'Borrar lo escrito',
   lista: 'Resultados de la búsqueda',
   atajo: 'Tecla / para buscar',
-  grupos: { alumnos: 'Alumnos', tareas: 'Tareas', materias: 'Materias', ayuda: 'Ayuda' },
+  grupos: { alumnos: 'Alumnos', tareas: 'Tareas', materias: 'Materias', ayuda: 'Ayuda', paginas: 'Páginas' },
   detalle: {
+    pagina: 'Página',
     alumno: 'Su ficha',
     pendiente: 'Todavía no entró',
     tarea: (materia: string) => (materia ? `Tarea · ${materia}` : 'Tarea'),
@@ -4283,6 +4284,28 @@ export const BUSCADOR_DE_LA_BARRA = {
   noSeLeyo: 'No pudimos leer todos tus datos. Igual podés preguntarle a la ayuda.',
   /** La respuesta de la ayuda dentro del buscador. */
   respuesta: { titulo: 'La ayuda dice' },
+  /** AT6a · Las páginas fijas: título de la fila y la acción (los sinónimos están en lib/buscador-de-la-barra.ts). */
+  paginas: {
+    cuenta: 'Mi cuenta',
+    comoDasClases: 'Cómo das clases',
+    mails: 'Mails que recibís',
+    novedades: 'Novedades',
+    plan: 'Mi plan',
+    ir: 'Ir',
+  },
+  /** AT6a · Había más alumnos que los que entran en la lista: una fila lleva a todos. */
+  verLosAlumnos: (n: number) => `Ver los ${n} alumnos`,
+  verLosAlumnosDetalle: 'Abre la lista de tus alumnos',
+  /** AT6a · El buscador sin nada escrito. */
+  probaCon: 'Probá con:',
+  atajos: {
+    imprimir: 'Imprimir una tarea',
+    mandarUno: 'Mandarle una tarea a un alumno',
+    quienNoLaHizo: 'Ver quién no la hizo',
+    agregarAlumno: 'Agregar un alumno',
+  },
+  /** AT6a · Mientras la ayuda piensa, desde el primer instante. */
+  pensando: 'Pensando…',
 } as const
 
 /** AT1 · «Mi cuenta» (`/cuenta`): lo que salió del menú de la cuenta. */
