@@ -4,7 +4,10 @@ import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { PROGRAMA_PENDIENTE, TAREA_PARA_VARIOS } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS, PROGRAMA_PENDIENTE, TAREA_PARA_VARIOS } from '@/lib/textos'
+import { crearTareaParaAlumnos } from '@/lib/destinatarios-server'
+import { leerDestinatariosDelPedido, respuestaDelMotivo } from '@/lib/destinatarios-pedido'
+import { bloqueoIndividual } from '@/lib/planes-server'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 import {
   getClassroomAssignments,
@@ -88,6 +91,20 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       return NextResponse.json({ error: 'Cuestionario inválido' }, { status: 400 })
     }
 
+    // AS2: `destinatarios` opcional. Si viene, la tarea es sólo para esos alumnos.
+    const destinatarios = leerDestinatariosDelPedido(body?.destinatarios)
+    if (!destinatarios.ok) {
+      return NextResponse.json(
+        {
+          error:
+            destinatarios.motivo === 'vacio'
+              ? MANDAR_A_ALUMNOS.errores.sinDestinatarios
+              : MANDAR_A_ALUMNOS.errores.destinatariosInvalidos,
+        },
+        { status: 400 },
+      )
+    }
+
     const quizRows = await sql`
       SELECT id, teacher_program_id
       FROM teacher_quizzes
@@ -128,6 +145,28 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     if (opensAt && dueAt && opensAt >= dueAt) {
       return NextResponse.json({ error: 'La fecha límite tiene que ser posterior a la de apertura', codigo: CODIGO_CIERRE_ANTES_DE_APERTURA }, { status: 400 })
+    }
+
+    // AS2: mandarla sólo a algunos alumnos. Quién es del grupo y del docente lo valida
+    // `crearTareaParaAlumnos`; el plan Aula no manda a alumnos sueltos (402).
+    if (destinatarios.alumnos) {
+      const bloqueo = await bloqueoIndividual(teacher.id, teacher.email)
+      if (bloqueo) return bloqueo
+      const creada = await crearTareaParaAlumnos(
+        teacher.id,
+        classroomId,
+        { teacherQuizId, opensAt: opensAt ?? null, dueAt: dueAt ?? null, maxAttempts: maxAttempts ?? null },
+        destinatarios.alumnos,
+      )
+      if (!creada.ok) {
+        const { status, error } = respuestaDelMotivo(creada.motivo)
+        return NextResponse.json({ error }, { status })
+      }
+      return NextResponse.json({
+        assignment: { id: creada.assignmentId, classroom_id: classroomId, teacher_quiz_id: teacherQuizId },
+        destinatarios: destinatarios.alumnos.length,
+        assignments: await getClassroomAssignments(classroomId),
+      })
     }
 
     // AD3a: si ese cuestionario ya se mandó a algunos alumnos, mandarlo «al grupo» no

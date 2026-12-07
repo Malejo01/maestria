@@ -4286,3 +4286,72 @@ export const PRACTICAR_DOCENTE = {
   volver: 'Volver a mi panel',
   volverAlumno: 'Volver a Mis tareas',
 } as const
+
+/** AS2 · Mandar una tarea a uno o varios alumnos (desde «Mandar la tarea» y desde la ficha). */
+export const MANDAR_A_ALUMNOS = {
+  /** El selector de «Mandar la tarea», después de elegir el grupo. */
+  quien: {
+    leyenda: 'A quién',
+    todoElGrupo: 'Todo el grupo',
+    elegirAlumnos: 'Elegir alumnos',
+    /** El plan Aula no manda a algunos alumnos. */
+    soloParticular: 'Mandarla sólo a algunos alumnos viene con el plan Particular.',
+  },
+  lista: {
+    buscar: 'Buscar por nombre',
+    buscarAyuda: 'Escribí parte del nombre. No importan las mayúsculas ni las tildes.',
+    cargando: 'Buscando a los alumnos…',
+    noSeLeyo: 'No pudimos traer a los alumnos del grupo. Probá de nuevo.',
+    grupoVacio: 'Este grupo todavía no tiene alumnos. Pasales el link para que entren o mandá la tarea a todo el grupo.',
+    sinCoincidencias: (texto: string) => `Nadie del grupo se llama «${texto}».`,
+    invitado: 'invitado, todavía no entró',
+    elegidos: (n: number) => (n === 1 ? '1 elegido' : `${n} elegidos`),
+    marcarTodos: 'Elegir a todos los que se ven',
+    desmarcarTodos: 'Sacar a todos los que se ven',
+    alumnoAria: (nombre: string) => `Mandarle la tarea a ${nombre}`,
+  },
+  boton: {
+    elegirPrimero: 'Elegí al menos un alumno para mandar la tarea',
+    mandarA: (n: number) => (n === 1 ? 'Mandar la tarea a 1 alumno' : `Mandar la tarea a ${n} alumnos`),
+  },
+  lista_ok: {
+    titulo: (n: number) => (n === 1 ? 'La tarea ya está en la cuenta de 1 alumno.' : `La tarea ya está en la cuenta de ${n} alumnos.`),
+    detalle: 'Sólo la ven los que elegiste. Los demás del grupo no la ven ni les cuenta en «Quién falta».',
+  },
+  /** Lo que se le dice a la docente cuando el servidor no la mandó. */
+  errores: {
+    sinDestinatarios: 'Elegí al menos un alumno.',
+    destinatariosInvalidos: 'No pudimos leer a quién mandarla. Volvé a elegir a los alumnos.',
+    alumnoAjeno: 'Alguno de los alumnos elegidos ya no está en el grupo. Volvé a elegirlos.',
+    yaAsignada: 'Esta tarea ya está asignada en el grupo. Para cambiar a quién le llega, retirala primero.',
+    sinActualizar: 'Todavía no se puede mandar una tarea a algunos alumnos. Probá más tarde.',
+    fechas: 'La fecha límite tiene que ser posterior a la de apertura.',
+    sinPrograma: 'Esta materia todavía no tiene temario. Subilo para poder mandar tareas.',
+    grupoAjeno: 'No encontramos ese grupo.',
+    cuestionarioAjeno: 'Esa tarea no es tuya.',
+    otraMateria: 'La tarea es de otra materia. Elegí una de la materia del grupo.',
+    alumnoYInvitacion: 'Elegí un alumno o una invitación, no los dos.',
+    otro: 'No pudimos mandarla. Probá de nuevo.',
+  },
+  /** El diálogo de la ficha de un alumno. */
+  ficha: {
+    boton: 'Mandarle una tarea',
+    titulo: (nombre: string) => `Mandarle una tarea a ${nombre}`,
+    detalle: 'La recibe sólo esta persona. Nadie más del grupo la ve.',
+    grupo: 'En qué grupo',
+    tarea: 'Qué tarea',
+    cargando: 'Buscando sus grupos y tus tareas…',
+    noSeLeyo: 'No pudimos leer tus tareas. Probá de nuevo.',
+    sinGrupo: 'Este alumno no está en ningún grupo abierto, así que todavía no hay dónde mandarle la tarea.',
+    sinTareas: 'Todavía no guardaste ninguna tarea de esta materia. Armá una y volvé.',
+    armarNueva: 'Armar una nueva',
+    armarNuevaAyuda: 'Te llevamos a armar una tarea de esta materia.',
+    mandar: (nombre: string) => `Mandarle la tarea a ${nombre}`,
+    mandando: 'Mandando…',
+    hecho: (nombre: string) => `La tarea ya le llegó a ${nombre}.`,
+    hechoDetalle: 'La ve en Mis tareas. Nadie más del grupo la ve.',
+    elegirTarea: 'Elegí una tarea para mandarla',
+    cerrar: 'Cerrar',
+    preguntas: (n: number) => (n === 1 ? '1 pregunta' : `${n} preguntas`),
+  },
+} as const

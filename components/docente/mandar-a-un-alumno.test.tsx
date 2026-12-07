@@ -1,0 +1,120 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MandarAUnAlumno } from './mandar-a-un-alumno'
+import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
+
+/** AS2 · «Mandarle una tarea» desde la ficha, sobre un servidor simulado. */
+const GRUPO_A = { classroomId: 3, nombre: '3.º A', materiaId: 31, materia: 'Física' }
+const GRUPO_B = { classroomId: 5, nombre: '3.º B', materiaId: 32, materia: 'Química' }
+const TAREAS = [
+  { id: 1, title: 'Tarea de Física', teacher_program_id: 31, question_count: 5, status: 'saved', tipo: 'tarea', borrador: null },
+  { id: 2, title: 'Tarea de Química', teacher_program_id: 32, question_count: 1, status: 'saved', tipo: 'tarea', borrador: null },
+]
+
+let alumno: Record<string, unknown>
+let llamadas: { url: string; init?: RequestInit }[]
+
+beforeEach(() => {
+  llamadas = []
+  alumno = { disponible: true, permitido: true, grupos: [GRUPO_A] }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      llamadas.push({ url, init })
+      if (url.startsWith('/api/teacher/mandar-a-alumno')) return { ok: true, status: 200, json: async () => alumno }
+      if (url.startsWith('/api/teacher/quizzes')) return { ok: true, status: 200, json: async () => ({ quizzes: TAREAS }) }
+      return { ok: true, status: 200, json: async () => ({ assignment: { id: 9 } }) }
+    }),
+  )
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const abrir = async (destino: { userId: string } | { invitacionId: number } = { userId: 'u1' }) => {
+  render(<MandarAUnAlumno destino={destino} nombre="Ana" />)
+  fireEvent.click(await screen.findByRole('button', { name: T.ficha.boton }))
+}
+
+describe('MandarAUnAlumno (AS2)', () => {
+  it('con un solo grupo no pide elegir grupo', async () => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    expect(screen.queryByText(T.ficha.grupo)).toBeNull()
+  })
+
+  it('con dos grupos lo pide, y la lista de tareas sigue a la materia del grupo', async () => {
+    alumno = { disponible: true, permitido: true, grupos: [GRUPO_A, GRUPO_B] }
+    await abrir()
+    await screen.findByText(T.ficha.grupo)
+    await screen.findByText('Tarea de Física')
+    expect(screen.queryByText('Tarea de Química')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Química/ }))
+    await screen.findByText('Tarea de Química')
+    expect(screen.queryByText('Tarea de Física')).toBeNull()
+  })
+
+  it('«Armar una nueva» apunta a generar con la materia del grupo', async () => {
+    await abrir()
+    const enlace = await screen.findByRole('link', { name: T.ficha.armarNueva })
+    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=31')
+  })
+
+  it('con otro grupo, «Armar una nueva» lleva la materia de ese grupo', async () => {
+    alumno = { disponible: true, permitido: true, grupos: [GRUPO_A, GRUPO_B] }
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    fireEvent.click(screen.getByRole('button', { name: /Química/ }))
+    const enlace = await screen.findByRole('link', { name: T.ficha.armarNueva })
+    expect(enlace.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=32')
+  })
+
+  it('el POST va al grupo del alumno y lleva un único destinatario', async () => {
+    await abrir({ userId: 'u1' })
+    fireEvent.click(await screen.findByLabelText(/Tarea de Física/))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    await screen.findByText(T.ficha.hecho('Ana'))
+    const post = llamadas.find((l) => l.init?.method === 'POST')!
+    expect(post.url).toBe('/api/teacher/classrooms/3/assignments')
+    expect(JSON.parse(String(post.init!.body))).toEqual({ teacherQuizId: 1, destinatarios: [{ userId: 'u1' }] })
+  })
+
+  it('una invitación pendiente se manda como invitacionId', async () => {
+    await abrir({ invitacionId: 12 })
+    fireEvent.click(await screen.findByLabelText(/Tarea de Física/))
+    fireEvent.click(screen.getByRole('button', { name: T.ficha.mandar('Ana') }))
+    await screen.findByText(T.ficha.hecho('Ana'))
+    const post = llamadas.find((l) => l.init?.method === 'POST')!
+    expect(JSON.parse(String(post.init!.body)).destinatarios).toEqual([{ invitacionId: 12 }])
+    expect(llamadas[0].url).toContain('invitacionId=12')
+  })
+
+  it('el botón de mandar está deshabilitado hasta elegir tarea', async () => {
+    await abrir()
+    await screen.findByText('Tarea de Física')
+    expect((screen.getByRole('button', { name: T.ficha.mandar('Ana') }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('sin la 052 el botón no aparece', async () => {
+    alumno = { disponible: false, permitido: false, grupos: [] }
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" />)
+    await waitFor(() => expect(llamadas.length).toBeGreaterThan(0))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
+  })
+
+  it('sin grupos abiertos o con plan Aula, tampoco', async () => {
+    alumno = { disponible: true, permitido: true, grupos: [] }
+    const a = render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" />)
+    await waitFor(() => expect(llamadas.length).toBeGreaterThan(0))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
+    a.unmount()
+    alumno = { disponible: true, permitido: false, grupos: [GRUPO_A] }
+    render(<MandarAUnAlumno destino={{ userId: 'u2' }} nombre="Ana" />)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
+  })
+})

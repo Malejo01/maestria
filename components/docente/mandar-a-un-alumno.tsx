@@ -1,0 +1,246 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { Send } from 'lucide-react'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { Boton } from '@/components/sistema/boton'
+import { Cargando } from '@/components/sistema/cargando'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
+import { tareasMandables } from '@/lib/elegir-alumnos'
+import { textoDelError } from '@/lib/mensaje-de-error'
+import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
+
+interface GrupoDelAlumno {
+  classroomId: number
+  nombre: string
+  materiaId: number
+  materia: string
+}
+
+interface TareaGuardada {
+  id: number
+  title: string
+  teacher_program_id: number
+  question_count: number
+  status?: string | null
+  tipo?: string | null
+  borrador?: string | null
+}
+
+/** A quién: una persona con cuenta (`userId`) o una invitación que todavía no entró. */
+export type DestinoDeLaTarea = { userId: string } | { invitacionId: number }
+
+/**
+ * AS2 · «Mandarle una tarea» desde la ficha: elegir una tarea guardada (o armar
+ * una nueva con la materia ya elegida) y mandarla SÓLO a esta persona, en su
+ * grupo. Sin la migración 052 el botón no aparece.
+ */
+export function MandarAUnAlumno({ destino, nombre }: { destino: DestinoDeLaTarea; nombre: string }) {
+  const [abierto, setAbierto] = useState(false)
+  const [estado, setEstado] = useState<'cargando' | 'error' | 'listo'>('cargando')
+  const [disponible, setDisponible] = useState<boolean | null>(null)
+  const [permitido, setPermitido] = useState(true)
+  const [grupos, setGrupos] = useState<GrupoDelAlumno[]>([])
+  const [tareas, setTareas] = useState<TareaGuardada[]>([])
+  const [grupoId, setGrupoId] = useState<number | null>(null)
+  const [tareaId, setTareaId] = useState<number | null>(null)
+  const [mandando, setMandando] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [hecho, setHecho] = useState(false)
+
+  const consulta = 'userId' in destino ? `userId=${encodeURIComponent(destino.userId)}` : `invitacionId=${destino.invitacionId}`
+
+  // Se sabe si hay 052 desde el principio, para no mostrar un botón que no va a andar.
+  useEffect(() => {
+    let vigente = true
+    fetch(`/api/teacher/mandar-a-alumno?${consulta}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((datos) => {
+        if (!vigente) return
+        setDisponible(Boolean(datos?.disponible))
+        setPermitido(datos?.permitido !== false)
+        setGrupos(datos?.grupos ?? [])
+        setGrupoId((datos?.grupos ?? [])[0]?.classroomId ?? null)
+      })
+      .catch(() => {
+        if (vigente) setDisponible(false)
+      })
+    return () => {
+      vigente = false
+    }
+  }, [consulta])
+
+  useEffect(() => {
+    if (!abierto) return
+    let vigente = true
+    setEstado('cargando')
+    setHecho(false)
+    setError(null)
+    setTareaId(null)
+    fetch('/api/teacher/quizzes')
+      .then(async (res) => {
+        const datos = await res.json().catch(() => null)
+        if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        return (datos?.quizzes ?? []) as TareaGuardada[]
+      })
+      .then((filas) => {
+        if (!vigente) return
+        setTareas(filas)
+        setEstado('listo')
+      })
+      .catch(() => {
+        if (vigente) setEstado('error')
+      })
+    return () => {
+      vigente = false
+    }
+  }, [abierto])
+
+  const grupo = useMemo(() => grupos.find((g) => g.classroomId === grupoId) ?? null, [grupos, grupoId])
+  const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])
+
+  if (!disponible || !permitido || grupos.length === 0) return null
+
+  async function mandar() {
+    if (!grupo || tareaId === null) return
+    setMandando(true)
+    setError(null)
+    try {
+      const res = await fetch(`/api/teacher/classrooms/${grupo.classroomId}/assignments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ teacherQuizId: tareaId, destinatarios: [destino] }),
+      })
+      const datos = await res.json().catch(() => null)
+      if (!res.ok) throw new Error(datos?.error || T.errores.otro)
+      setHecho(true)
+      window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
+    } catch (causa) {
+      setError(textoDelError(causa, T.errores.otro))
+    } finally {
+      setMandando(false)
+    }
+  }
+
+  return (
+    <>
+      <Boton variante="secundario" onClick={() => setAbierto(true)}>
+        <Send aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+        {T.ficha.boton}
+      </Boton>
+
+      <Dialog open={abierto} onOpenChange={setAbierto}>
+        <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-lg border-borde sm:max-w-[520px]">
+          {hecho ? (
+            <div className="flex flex-col gap-4">
+              <div>
+                <DialogTitle className="titulo-m text-texto">{T.ficha.hecho(nombre)}</DialogTitle>
+                <DialogDescription className="cuerpo-s mt-1 text-texto-suave">{T.ficha.hechoDetalle}</DialogDescription>
+              </div>
+              <Boton variante="secundario" onClick={() => setAbierto(false)}>
+                {T.ficha.cerrar}
+              </Boton>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-4">
+              <div>
+                <DialogTitle className="titulo-m text-texto">{T.ficha.titulo(nombre)}</DialogTitle>
+                <DialogDescription className="cuerpo-s mt-1 text-texto-suave">{T.ficha.detalle}</DialogDescription>
+              </div>
+
+              {estado === 'cargando' && (
+                <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+                  <Cargando />
+                  {T.ficha.cargando}
+                </p>
+              )}
+              {estado === 'error' && (
+                <p className="cuerpo-s text-flojo" role="alert">
+                  {T.ficha.noSeLeyo}
+                </p>
+              )}
+
+              {estado === 'listo' && (
+                <>
+                  {grupos.length > 1 && (
+                    <fieldset>
+                      <legend className="nota mb-2 block font-semibold text-texto-suave">{T.ficha.grupo}</legend>
+                      <div className="flex flex-wrap gap-2">
+                        {grupos.map((g) => (
+                          <Boton
+                            key={g.classroomId}
+                            variante="secundario"
+                            aria-pressed={grupoId === g.classroomId}
+                            className="aria-pressed:border-texto"
+                            onClick={() => {
+                              setGrupoId(g.classroomId)
+                              setTareaId(null)
+                            }}
+                          >
+                            {g.materia === g.nombre ? g.materia : `${g.materia} · ${g.nombre}`}
+                          </Boton>
+                        ))}
+                      </div>
+                    </fieldset>
+                  )}
+
+                  {grupo && (
+                    <fieldset>
+                      <legend className="nota mb-2 block font-semibold text-texto-suave">{T.ficha.tarea}</legend>
+                      {mandables.length === 0 ? (
+                        <p className="cuerpo-s text-texto-suave">{T.ficha.sinTareas}</p>
+                      ) : (
+                        <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto pr-1">
+                          {mandables.map((t) => (
+                            <li key={t.id}>
+                              <label className="cuerpo-s flex min-h-11 cursor-pointer items-center gap-3 rounded-md border border-borde bg-superficie-tarjeta px-3 py-2 text-texto has-[:checked]:border-texto has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2">
+                                <input
+                                  type="radio"
+                                  name="tarea-para-el-alumno"
+                                  checked={tareaId === t.id}
+                                  onChange={() => setTareaId(t.id)}
+                                  className="size-5 shrink-0 accent-accion"
+                                />
+                                <span className="min-w-0">
+                                  <span className="block break-words font-semibold">{t.title}</span>
+                                  <span className="nota block text-texto-suave">{T.ficha.preguntas(t.question_count)}</span>
+                                </span>
+                              </label>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <Boton variante="secundario" asChild className="mt-3">
+                        <Link href={`/teacher?seccion=tareas&armar=1&materia=${grupo.materiaId}`} onClick={() => setAbierto(false)}>
+                          {T.ficha.armarNueva}
+                        </Link>
+                      </Boton>
+                      <p className="nota mt-1 text-texto-suave">{T.ficha.armarNuevaAyuda}</p>
+                    </fieldset>
+                  )}
+
+                  <Boton ancho onClick={mandar} disabled={mandando || tareaId === null || !grupo} aria-describedby="mandar-a-uno-ayuda">
+                    {mandando && <Cargando />}
+                    {mandando ? T.ficha.mandando : T.ficha.mandar(nombre)}
+                  </Boton>
+                  {tareaId === null && (
+                    <p id="mandar-a-uno-ayuda" className="nota -mt-2 text-texto-suave">
+                      {T.ficha.elegirTarea}
+                    </p>
+                  )}
+                  {error && (
+                    <p className="cuerpo-s text-flojo" role="alert">
+                      {error}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
