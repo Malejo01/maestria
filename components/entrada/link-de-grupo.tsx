@@ -63,6 +63,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   )
   const [isLoading, setIsLoading] = useState(codigoValido && !inicial)
   const [guestName, setGuestName] = useState('')
+  const [errorNombre, setErrorNombre] = useState(false)
   const [isJoining, setIsJoining] = useState(false)
   // K5: los que el docente sumó por nombre y no entraron todavía.
   const [pendientes, setPendientes] = useState<{ id: number; nombre: string }[]>(vistaDelServidor?.pendientes ?? [])
@@ -131,8 +132,16 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
   function entrarComoInvitado(evento: FormEvent) {
     evento.preventDefault()
-    const nombre = guestName.trim()
-    if (nombre) void join(nombre)
+    // Se lee del formulario, no del estado: quien escribe antes de que la página hidrate tiene el nombre en el
+    // campo pero no en el estado, y el botón no puede quedar apagado por eso.
+    const dato = new FormData(evento.currentTarget as HTMLFormElement).get('nombre')
+    const nombre = (typeof dato === 'string' ? dato : guestName).trim()
+    if (!nombre) {
+      setErrorNombre(true)
+      return
+    }
+    setErrorNombre(false)
+    void join(nombre)
   }
 
   function entrarConGoogle() {
@@ -213,14 +222,25 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
                 <input
                   id={idNombre}
                   type="text"
+                  name="nombre"
                   value={guestName}
-                  onChange={(evento) => setGuestName(evento.target.value)}
+                  onChange={(evento) => {
+                    setGuestName(evento.target.value)
+                    setErrorNombre(false)
+                  }}
+                  aria-invalid={errorNombre || undefined}
+                  aria-describedby={errorNombre ? `${idNombre}-error` : undefined}
                   placeholder={GRUPO.nombre.ejemplo}
                   autoComplete="name"
                   maxLength={80}
                   className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] text-texto placeholder:text-texto-suave placeholder:opacity-70"
                 />
-                <Boton type="submit" ancho disabled={isJoining || !guestName.trim()}>
+                {errorNombre && (
+                  <p id={`${idNombre}-error`} className="nota -mt-1 mb-3 text-flojo" role="alert">
+                    {GRUPO.nombre.vacio}
+                  </p>
+                )}
+                <Boton type="submit" ancho disabled={isJoining}>
                   {isJoining && <Cargando />}
                   {isJoining ? GRUPO.entrando : GRUPO.entrar}
                 </Boton>

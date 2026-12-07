@@ -965,6 +965,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                 <label className="block text-sm font-semibold text-foreground mb-3">Tipos de pregunta</label>
                 <QuestionTypeSelector
                   conMasTipos={isDocente}
+                  variante={isDocente ? 'docente' : 'alumno'}
                   sugeridos={tiposSugeridos}
                   value={questionTypes}
                   onChange={(next) => {
