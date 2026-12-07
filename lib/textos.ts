@@ -2537,6 +2537,8 @@ export const EMBUDO = {
       bienvenida_3: 'Bienvenida 3',
       practico: 'Tu alumno practicó',
       semanal: 'Semanal',
+      invitado_sin_entrar: 'Alumno que no entró',
+      examen_cerca: 'Examen cerca',
     },
     columnas: {
       tipo: 'Mail',
@@ -4627,6 +4629,43 @@ export function vocabularioDe(modalidad: 'particular' | 'curso' | null | undefin
   // Sólo la palabra entera («grupo», «grupos»): «agrupar» y «grupal» no se tocan.
   return (texto) => texto.replace(/(?<![\p{L}])([Gg])rupo(s?)(?![\p{L}])/gu, (_, g: string, s: string) => `${g === 'G' ? 'C' : 'c'}urso${s}`)
 }
+
+/** AY2 y AY3 · Los avisos de seguimiento en la campanita del docente: el alumno que no entró y el examen cercano. */
+export const AVISOS_SEGUIMIENTO = {
+  invitado: {
+    titulo: (nombre: string) => `${nombre} todavía no entró`,
+    detalle: (grupo: string, dias: number) => `${grupo} · lo sumaste hace ${dias === 1 ? '1 día' : `${dias} días`}`,
+    accion: 'Mandarle el link',
+    /** El mensaje de WhatsApp (se escribe a mano: nada sale solo). */
+    mensaje: (nombre: string | null, grupo: string, link: string) =>
+      `${nombre ? `Hola ${nombre}` : 'Hola'}, te dejo el link para entrar a ${grupo} en MaestrIA:\n${link}\nCuando entres, elegí tu nombre en la lista.`,
+  },
+  examen: {
+    cuando: { hoy: 'hoy', manana: 'mañana', elDia: (dia: string) => `el ${dia}` },
+    titulo: (nombre: string, cuando: string, tema: string | null) => `${nombre} rinde ${cuando}${tema ? ` y le falta ${tema}` : ''}`,
+    detalleConTema: (tema: string) => `Su tema más flojo hoy: ${tema}`,
+    detalleSinTema: 'Todavía no hay un tema flojo: mirá su ficha.',
+    detalleSinEntrar: 'Todavía no entró: mandale el link.',
+    accion: 'Ver su ficha',
+  },
+} as const
+
+/** AY2 y AY3 · Los mails opcionales (apagados por defecto). Los textos los aprueba Mauro antes de prender nada. */
+export const MAILS_SEGUIMIENTO = {
+  invitado: {
+    asunto: (n: number) => (n === 1 ? '1 alumno todavía no entró a MaestrIA' : `${n} alumnos todavía no entraron a MaestrIA`),
+    titulo: (n: number) => (n === 1 ? 'Hay un alumno que no entró' : `Hay ${n} alumnos que no entraron`),
+    intro: 'Hace más de 2 días que los sumaste y todavía no abrieron el link. No les escribimos nosotros: si querés, mandales el link vos.',
+    boton: 'Ver quién falta',
+  },
+  examen: {
+    asunto: (n: number) => (n === 1 ? '1 alumno rinde pronto' : `${n} alumnos rinden pronto`),
+    titulo: (n: number) => (n === 1 ? 'Un alumno rinde pronto' : `${n} alumnos rinden pronto`),
+    intro: 'Estos alumnos rinden en los próximos días. Mirá cuál es su tema más flojo y mandales práctica.',
+    boton: 'Ver a mis alumnos',
+    linea: (nombre: string, cuando: string, tema: string | null) => `${nombre} rinde ${cuando}${tema ? ` · le falta ${tema}` : ''}`,
+  },
+} as const
 
 /** AW3 · Aviso de cookies (solo aparece si el píxel de Meta está configurado). */
 export const COOKIES = {

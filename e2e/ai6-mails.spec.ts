@@ -102,7 +102,11 @@ async function capturarMail(page: Page, tipo: DatosDeMail['tipo']) {
         ? { tipo, ...comunes, alumno: 'Alumno Prueba', tema: 'fracciones', aciertos: 3, total: 5, leCuesta: 'sumar fracciones' }
         : tipo === 'semanal'
           ? { tipo, ...comunes, hayActividad: false }
-          : { tipo, ...comunes }
+          : tipo === 'invitado_sin_entrar'
+            ? { tipo, ...comunes, nombres: ['Lucía (3.º B)'] }
+            : tipo === 'examen_cerca'
+              ? { tipo, ...comunes, lineas: ['Juan rinde el viernes'] }
+              : { tipo, ...comunes }
   const mail = armarMail(datos, { urlDeBaja: 'https://ejemplo.test/avisos-mail/baja?t=ejemplo' })
   mkdirSync(DIR, { recursive: true })
   await page.setContent(mail.html)
