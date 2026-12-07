@@ -119,3 +119,41 @@ describe('AC2 · los caminos que abren el diálogo de mandar', () => {
     ])
   })
 })
+
+/** AS8 · I3: «Mandar la tarea» sin alumnos y con la modalidad particular. */
+describe('ShareQuizDialog · AS8', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 0 }
+  const montar = (alumnos: unknown[], modalidad: string | null) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        if (url === '/api/teacher/plan') return json({ plan: { modalidad }, renovar: null })
+        return json({ ok: true })
+      }),
+    )
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+  }
+
+  it('sin miembros ni invitaciones: no hay «A quién» y el subtítulo explica el link', async () => {
+    montar([], 'curso')
+    expect(await screen.findByText('Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.')).toBeTruthy()
+    expect(screen.queryByText('A quién')).toBeNull()
+    expect(screen.queryByLabelText('Elegir alumnos')).toBeNull()
+    expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('con alumnos: «A quién» sigue, y en particular el subtítulo dice «tu materia»', async () => {
+    montar([{ clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false }], 'particular')
+    expect(await screen.findByText('A quién')).toBeTruthy()
+    await waitFor(() => expect(screen.getByText(/Va para tu materia M\./)).toBeTruthy())
+  })
+
+  it('en curso, «tu grupo de»', async () => {
+    montar([{ clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false }], 'curso')
+    expect(await screen.findByText(/Va para tu grupo de M\./)).toBeTruthy()
+  })
+})

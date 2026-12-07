@@ -19,6 +19,7 @@ vi.mock('@/lib/pista-ia', () => ({ pensarPista: m.pensarPista }))
 vi.mock('@/lib/observability', () => ({ captureAiSchemaFailure: vi.fn() }))
 
 import { base } from '@/lib/pregunta-alumno.ejemplos'
+import { evaluateAiRateLimit, type AiBucket } from '@/lib/ai-rate-limit'
 import { POST } from './route'
 
 const pregunta = { ...base, id: 'q1', type: 'multiple_choice', question: 'Elegí', options: ['A', 'B', 'C'], correctAnswer: 1 }
@@ -124,6 +125,27 @@ describe('POST /api/quiz/pista en una tarea (AS3)', () => {
   it('AS7a: un invitado sí pide pista en una tarea', async () => {
     m.getViewer.mockResolvedValue({ id: 'g1', isGuest: true })
     expect((await pedir(enTarea)).status).toBe(200)
+  })
+
+  it('AS8: el guard mira el rol con los topes reales: el invitado en una tarea pasa (no es «exclusiva del panel docente»)', async () => {
+    m.getViewer.mockResolvedValue({ id: 'g1', isGuest: true })
+    m.guardAiCall.mockImplementation(async ({ bucket }: { bucket: AiBucket }) => {
+      const d = evaluateAiRateLimit({ bucket, actor: 'guest', usedInDay: 0, usedInHour: 0, now: new Date() })
+      return d.allowed ? { ok: true, finish: m.finish, fail: m.fail, alRespaldo: undefined } : { ok: false, response: Response.json({ error: 'Esta función es exclusiva del panel docente.' }, { status: 403 }) }
+    })
+    const res = await pedir(enTarea)
+    expect(res.status).toBe(200)
+    expect((await res.json()).pista).toBeTruthy()
+  })
+
+  it('AS8: los 403 de «no hay pistas» llevan motivo; el de «no es tu tarea» no', async () => {
+    m.tieneLa063.mockResolvedValue(false)
+    expect((await (await pedir(enTarea)).json()).motivo).toBe('sin_pistas')
+    m.tieneLa063.mockResolvedValue(true)
+    m.abrirTareaParaCorregir.mockResolvedValue({ ok: true, preguntas: [pregunta], tipo: 'diagnostico', classroomId: 3, intentosUsados: 0 })
+    expect((await (await pedir(enTarea)).json()).motivo).toBe('sin_pistas')
+    m.abrirTareaParaCorregir.mockResolvedValue({ ok: false, status: 403, error: 'Este cuestionario es para otro alumno.' })
+    expect((await (await pedir(enTarea)).json()).motivo).toBeUndefined()
   })
 
   it('AS7a: avisa cuando la pista es la general de estrategia (sin IA)', async () => {

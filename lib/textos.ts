@@ -1138,7 +1138,10 @@ export const MENSAJES_WHATSAPP = {
 export const COMPARTIR_TAREA = {
   mandar: {
     titulo: 'Mandar la tarea',
-    detalle: (materia: string) => `Va para tu grupo de ${materia}. Después te damos el link y un mensaje para pasarles.`,
+    detalle: (materia: string, particular = false) =>
+      `Va para tu ${particular ? 'materia' : 'grupo de'} ${materia}. Después te damos el link y un mensaje para pasarles.`,
+    /** AS8: la materia todavía no tiene a nadie: se entra por el link. */
+    detalleSinAlumnos: 'Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.',
     preparando: 'Preparando el grupo…',
     grupo: 'A qué grupo',
     alumnos: (n: number) => (n === 1 ? '1 alumno' : `${n} alumnos`),
@@ -4065,6 +4068,11 @@ export const BORRADOR = {
 export const REVISAR_CUESTIONARIO = {
   /** AS0b: el verificador de claves no llegó a mirar esta pregunta. */
   sinVerificar: 'Sin verificar: no llegamos a chequear la respuesta correcta. Revisala antes de guardar.',
+  /** AS8: la insignia y su explicación, por separado. */
+  sinVerificarInsignia: 'Sin verificar',
+  sinVerificarDetalle: 'No llegamos a chequear la respuesta correcta. Revisala antes de guardar.',
+  /** AS8: falló a mitad: «(2 de 5)». */
+  tituloParcial: (llegaron: number, total: number) => `Revisá tu cuestionario (${llegaron} de ${total})`,
   titulo: (total: number) => `Revisá tu cuestionario (${total})`,
   generando: (cuantas: number, total: number) => `Llegaron ${cuantas} de ${total}. Podés ir revisando mientras tanto.`,
   armando: (indice: number, total: number) => `Armando la pregunta ${indice} de ${total}…`,
@@ -4109,6 +4117,14 @@ export const REVISAR_CUESTIONARIO = {
   cortado: (cuantas: number, total: number) => `Se cortó la generación: llegaron ${cuantas} de ${total}.`,
   /** AS1: no llegó ninguna pregunta. No dice «borrador»: no se guardó nada. */
   errorSinPreguntas: 'Se cortó la conexión con la IA. Probá de nuevo.',
+  /** AS8: la tarjeta cuando no llegó ninguna (reemplaza al título de la revisión). */
+  sinPreguntas: {
+    titulo: 'No pudimos armar las preguntas',
+    cuerpo: 'Se cortó la conexión con la IA. Tocá Reintentar y lo pedimos de nuevo.',
+  },
+  /** AS8: el pie fijo cuando faltan algunas. */
+  pedirFaltan: (n: number) => (n === 1 ? 'Pedir la 1 que falta' : `Pedir las ${n} que faltan`),
+  guardarLasQueLlegaron: (n: number) => (n === 1 ? 'Guardar la 1 que llegó' : `Guardar las ${n} que llegaron`),
   /** AS1: llegaron algunas y falló a mitad. */
   errorConFaltantes: (faltan: number) =>
     `Se cortó la conexión con la IA y faltan ${faltan} ${faltan === 1 ? 'pregunta' : 'preguntas'}. Podés guardar lo que llegó o pedir las que faltan.`,
@@ -4119,6 +4135,9 @@ export const REVISAR_CUESTIONARIO = {
   despues: {
     mandar: 'Mandar la tarea',
     probar: 'Probarlo yo',
+    /** AS8: sobre los botones del pie, para que se note que se guardó. */
+    queSigue: 'Guardado. ¿Qué querés hacer ahora?',
+    probarDetalle: 'Resolvelo como si fueras el alumno',
   },
 } as const
 
@@ -4346,7 +4365,6 @@ export const MANDAR_A_ALUMNOS = {
     buscarAyuda: 'Escribí parte del nombre. No importan las mayúsculas ni las tildes.',
     cargando: 'Buscando a los alumnos…',
     noSeLeyo: 'No pudimos traer a los alumnos del grupo. Probá de nuevo.',
-    grupoVacio: 'Este grupo todavía no tiene alumnos. Pasales el link para que entren o mandá la tarea a todo el grupo.',
     sinCoincidencias: (texto: string) => `Nadie del grupo se llama «${texto}».`,
     invitado: 'invitado, todavía no entró',
     elegidos: (n: number) => (n === 1 ? '1 elegido' : `${n} elegidos`),

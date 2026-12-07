@@ -29,6 +29,8 @@ export interface QuienRecibe {
   nombres?: string[]
   /** Mientras se lee la lista de alumnos: no se puede mandar todavía. */
   cargando?: boolean
+  /** AS8: el grupo no tiene miembros ni invitaciones: no hay a quién elegir y el selector no se dibuja. */
+  vacio?: boolean
 }
 
 const CAMPO =
@@ -89,12 +91,15 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
       elegidos: todo ? 0 : cantidad,
       nombres: todo ? [] : nombresDe(alumnos, elegidos),
       cargando: leida === 'cargando',
+      vacio: leida === 'ok' && alumnos.length === 0,
     })
   }, [todo, alumnos, elegidos, cantidad, leida])
 
   const visibles = useMemo(() => filtrarElegibles(alumnos, texto), [alumnos, texto])
 
   if (leida === 'no') return null
+  // AS8: sin nadie en el grupo, «A quién» no tiene sentido: el diálogo explica que se entra por el link.
+  if (leida === 'ok' && alumnos.length === 0) return null
 
   if (leida === 'cargando') {
     return (
@@ -154,9 +159,7 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
 
       {!todo && leida === 'ok' && (
         <div className="flex flex-col gap-3">
-          {alumnos.length === 0 ? (
-            <p className="cuerpo-s text-texto-suave">{T.lista.grupoVacio}</p>
-          ) : (
+          {(
             <>
               <div>
                 <label htmlFor={`${id}-buscar`} className="nota mb-2 block font-semibold text-texto-suave">
@@ -210,6 +213,8 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
                 </div>
               )}
 
+              {/* AS8: altura mínima según cuántos hay, para que el diálogo no salte de alto al buscar. */}
+              <div className={alumnos.length <= 2 ? 'min-h-24' : alumnos.length <= 4 ? 'min-h-44' : 'min-h-64'}>
               {visibles.length === 0 ? (
                 <p className="cuerpo-s text-texto-suave">{T.lista.sinCoincidencias(texto.trim())}</p>
               ) : (
@@ -233,6 +238,7 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
                   ))}
                 </ul>
               )}
+              </div>
             </>
           )}
         </div>

@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Pencil, RefreshCw, ShieldQuestion, Trash2, Undo2 } from 'lucide-react'
+import { CircleAlert, Pencil, RefreshCw, Trash2, TriangleAlert, Undo2, WifiOff } from 'lucide-react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
 import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
@@ -100,6 +100,7 @@ export function RevisarCuestionario({
   const refDelPie = useBarraDeAccion()
 
   const llegaron = preguntas.length
+  const guardado = Boolean(despuesDeGuardar)
 
   // Al abrir, el foco va al título: quien usa teclado o lector de pantalla sabe dónde está.
   const refDelTitulo = useRef<HTMLHeadingElement>(null)
@@ -135,25 +136,34 @@ export function RevisarCuestionario({
   // Lo que se anuncia: «Llegaron N de M» mientras se genera, agrupado (no pregunta por pregunta); después, «N preguntas».
   const [anuncio, setAnuncio] = useState('')
   useEffect(() => {
-    const texto = estado === 'generando' ? T.llegaron(llegaron, total) : T.cuantas(llegaron)
+    // AS8: sin ninguna pregunta no se anuncia «0 preguntas» (la tarjeta de aviso ya lo dice); guardado, se anuncia que se guardó.
+    const texto = guardado ? T.tituloGuardado : estado === 'generando' ? T.llegaron(llegaron, total) : llegaron === 0 ? '' : T.cuantas(llegaron)
     if (estado !== 'generando') {
       setAnuncio(texto)
       return
     }
     const espera = setTimeout(() => setAnuncio(texto), ESPERA_DEL_ANUNCIO_MS)
     return () => clearTimeout(espera)
-  }, [llegaron, total, estado])
+  }, [llegaron, total, estado, guardado])
   const esqueletos = estado === 'generando' ? Math.max(0, total - llegaron) : 0
-  const guardado = Boolean(despuesDeGuardar)
   const reducirMovimiento = useReducedMotion()
   // AS5: al guardar, el foco va al botón principal de lo que sigue (y el pie fijo ya está a la vista).
   const refDeLasAcciones = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    if (guardado) refDeLasAcciones.current?.querySelector('button')?.focus()
+    if (!guardado) return
+    // AS8: el foco queda en «Mandar la tarea» sin mover la pantalla, y el scroll lleva al título para que se note que se guardó.
+    refDeLasAcciones.current?.querySelector('button')?.focus({ preventScroll: true })
+    refDelTitulo.current?.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
+    // Sólo al pasar a guardado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guardado])
   const esperandoPreguntas = estado === 'generando' || llegaron === 0
   const enCurso = rehaciendo.length > 0 || agregando
   const situacion = situacionDeLaRevision(estado, total, llegaron)
+  const sinNinguna = situacion === 'fallo-sin-preguntas'
+  // AS8: falló a mitad: dos botones en el pie, «Pedir las que faltan» (principal) y «Guardar las que llegaron».
+  const aMitad = puedeCompletar(estado, total, llegaron)
+  const faltan = faltantes(total, llegaron)
   // AS1: sin preguntas y sin generación en curso, el principal es «Reintentar» (si hay cómo pedirlo de nuevo).
   const reintentable = Boolean(onReintentar) && principalEsReintentar(estado, llegaron)
   const noSePuedeGuardar = guardando || esperandoPreguntas || enCurso
@@ -173,10 +183,23 @@ export function RevisarCuestionario({
   return (
     <section aria-label={titulo} className="min-w-0 space-y-4 pb-28">
       <header className="space-y-1">
-        <h2 ref={refDelTitulo} tabIndex={-1} className="titulo-l text-texto outline-none">
-          {guardado ? T.tituloGuardado : T.titulo(total)}
-        </h2>
-        <p role="status" className="sr-only">
+        {sinNinguna ? (
+          // AS8: sin ninguna pregunta no hay nada que revisar: el título es el del aviso, sin «(5)» ni «0 preguntas».
+          <div role={estado === 'error' ? 'alert' : 'status'} className="flex items-start gap-3 rounded-lg border border-flojo bg-flojo-fondo p-4">
+            <WifiOff aria-hidden="true" className="mt-1 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+            <div className="min-w-0 space-y-1">
+              <h2 ref={refDelTitulo} tabIndex={-1} className="titulo-m text-texto outline-none">
+                {T.sinPreguntas.titulo}
+              </h2>
+              <p className="cuerpo-s text-texto">{T.sinPreguntas.cuerpo}</p>
+            </div>
+          </div>
+        ) : (
+          <h2 ref={refDelTitulo} tabIndex={-1} className="titulo-l text-texto outline-none">
+            {guardado ? T.tituloGuardado : aMitad ? T.tituloParcial(llegaron, total) : T.titulo(total)}
+          </h2>
+        )}
+        <p role="status" aria-live="polite" className="sr-only">
           {anuncio}
         </p>
         <p role="status" data-anuncio-de-accion className="sr-only">
@@ -189,30 +212,17 @@ export function RevisarCuestionario({
             <p className="nota text-texto-suave">{T.armandoContador(llegaron, total)}</p>
           </>
         )}
-        {estado === 'cortado' && llegaron > 0 && (
-          <p role="status" className="nota text-texto-suave">
-            {T.cortado(llegaron, total)}
-          </p>
-        )}
         {avisos.map((aviso) => (
           <p key={aviso} role="status" className="nota text-texto-suave">
             {aviso}
           </p>
         ))}
-        {situacion === 'fallo-sin-preguntas' && estado === 'error' && (
-          <p role="alert" className="nota text-flojo">
-            {T.errorSinPreguntas}
-          </p>
-        )}
-        {situacion === 'fallo-sin-preguntas' && estado === 'cortado' && (
-          <p role="status" className="nota text-texto-suave">
-            {T.errorSinPreguntas}
-          </p>
-        )}
-        {situacion === 'fallo-con-algunas' && estado === 'error' && (
-          <p role="alert" className="nota text-flojo">
-            {T.errorConFaltantes(faltantes(total, llegaron))}
-          </p>
+        {aMitad && (
+          // AS8: el aviso arriba de la lista, con ícono y a tamaño de lectura.
+          <div role={estado === 'error' ? 'alert' : 'status'} className="flex items-start gap-3 rounded-lg border border-flojo bg-flojo-fondo p-3">
+            <CircleAlert aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+            <p className="cuerpo-s text-texto">{estado === 'error' ? T.errorConFaltantes(faltan) : T.cortado(llegaron, total)}</p>
+          </div>
         )}
       </header>
 
@@ -264,10 +274,13 @@ export function RevisarCuestionario({
               ) : (
                 <>
                   {item.sinVerificar && !guardado && (
-                    <p className="nota flex items-start gap-2 rounded-md border border-borde-fuerte bg-superficie-suave p-2 text-texto">
-                      <ShieldQuestion aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={TRAZO_ICONO} />
-                      <span>{T.sinVerificar}</span>
-                    </p>
+                    <div className="space-y-1">
+                      <span className="etiqueta inline-flex items-center gap-1.5 rounded-sm border border-flojo bg-flojo-fondo px-2 py-1 text-texto">
+                        <TriangleAlert aria-hidden="true" className="size-4 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />
+                        {T.sinVerificarInsignia}
+                      </span>
+                      <p className="nota text-texto-suave">{T.sinVerificarDetalle}</p>
+                    </div>
                   )}
                   <div className="max-w-prose">
                     <VistaDePregunta question={item.pregunta} />
@@ -322,7 +335,7 @@ export function RevisarCuestionario({
         )}
       </ol>
 
-      {!guardado && estado !== 'generando' && (
+      {!guardado && estado !== 'generando' && !sinNinguna && (
         <Boton variante="secundario" disabled={agregando} onClick={onAgregar}>
           {agregando ? T.agregando : T.agregar}
         </Boton>
@@ -332,10 +345,6 @@ export function RevisarCuestionario({
         <Boton variante="secundario" onClick={onReintentarBorrador}>
           {T.probarDeNuevo}
         </Boton>
-      )}
-
-      {puedeCompletar(estado, total, llegaron) && (
-        <Boton variante="secundario" onClick={onCompletarFaltantes}>{T.completarFaltantes}</Boton>
       )}
 
       {guardado && (
@@ -355,10 +364,12 @@ export function RevisarCuestionario({
             >
               {guardado ? (
                 // AS5: lo que sigue queda a la vista en el pie fijo, y el foco va al botón principal.
+                <div className="mx-auto max-w-3xl space-y-2">
+                <p className="cuerpo-s text-center text-texto">{T.despues.queSigue}</p>
                 <motion.div
                   ref={refDeLasAcciones}
                   data-despues-de-guardar
-                  className="mx-auto flex max-w-3xl flex-col gap-2 sm:flex-row"
+                  className="flex flex-col gap-2 sm:flex-row sm:items-start"
                   initial={reducirMovimiento ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={reducirMovimiento ? { duration: 0 } : { duration: 0.2 }}
@@ -366,16 +377,31 @@ export function RevisarCuestionario({
                   <Boton className="sm:flex-1" onClick={despuesDeGuardar!.onMandar}>
                     {T.despues.mandar}
                   </Boton>
-                  <Boton variante="secundario" className="sm:flex-1" onClick={despuesDeGuardar!.onProbar}>
-                    {T.despues.probar}
-                  </Boton>
+                  <div className="flex flex-col gap-1 sm:flex-1">
+                    <Boton variante="secundario" aria-describedby="detalle-probar" onClick={despuesDeGuardar!.onProbar}>
+                      {T.despues.probar}
+                    </Boton>
+                    <p id="detalle-probar" className="nota text-center text-texto-suave">
+                      {T.despues.probarDetalle}
+                    </p>
+                  </div>
                 </motion.div>
+                </div>
               ) : (
                 <div className="mx-auto max-w-3xl">
                   {reintentable ? (
                     <Boton ancho onClick={onReintentar}>
                       {T.reintentar}
                     </Boton>
+                  ) : aMitad ? (
+                    <div className="flex flex-col gap-2 sm:flex-row">
+                      <Boton className="sm:flex-1" disabled={guardando || enCurso} onClick={onCompletarFaltantes}>
+                        {T.pedirFaltan(faltan)}
+                      </Boton>
+                      <Boton variante="secundario" className="sm:flex-1" disabled={noSePuedeGuardar} onClick={onGuardar}>
+                        {guardando ? T.guardando : T.guardarLasQueLlegaron(llegaron)}
+                      </Boton>
+                    </div>
                   ) : (
                     <Boton ancho disabled={noSePuedeGuardar} onClick={onGuardar}>
                       {guardando ? T.guardando : T.guardar}

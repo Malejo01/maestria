@@ -22,6 +22,7 @@ import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tar
 import type { TeacherQuiz } from '@/lib/types'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { usePlanDocente } from '@/components/docente/use-plan-docente'
 
 interface Grupo {
   id: number
@@ -80,6 +81,8 @@ export function ShareQuizDialog({
   grupoInicial = null,
 }: ShareQuizDialogProps) {
   const id = useId()
+  // AS8: en la modalidad particular se habla de «tu materia», no de «tu grupo».
+  const particular = usePlanDocente().datos?.plan?.modalidad === 'particular'
   const [grupos, setGrupos] = useState<Grupo[] | null>(null)
   const [grupoId, setGrupoId] = useState<number | null>(null)
   const [alumnos, setAlumnos] = useState<{ nombre: string }[]>([])
@@ -326,7 +329,7 @@ export function ShareQuizDialog({
             <div>
               <DialogTitle className="titulo-m text-texto">{T.mandar.titulo}</DialogTitle>
               <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
-                {T.mandar.detalle(quiz?.subjectName ?? '')}
+                {quien.vacio ? T.mandar.detalleSinAlumnos : T.mandar.detalle(quiz?.subjectName ?? '', particular)}
               </DialogDescription>
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}
               {quiz && quiz.questionCount > 0 && (
