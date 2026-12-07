@@ -13,6 +13,7 @@ import type { Nivel } from '@/lib/types'
 import { AGREGAR_ALUMNO as T } from '@/lib/textos'
 import { asegurarGrupoDe } from '@/lib/onboarding-docente-server'
 import { bloqueoParaSumarAlumno } from '@/lib/planes-server'
+import { marcarHitoDespues } from '@/lib/hitos-server'
 
 const NIVELES = ['Primario', 'Secundario', 'Superior'] as const
 
@@ -118,6 +119,7 @@ export async function POST(req: Request) {
       const creada = await crearMateriaPendiente(teacher.id, datos.materia)
       if (!creada.ok) return NextResponse.json({ error: T.errores.materia }, { status: 400 })
       materiaId = creada.id
+      marcarHitoDespues(teacher.id, 'primera_materia') // AW1
     } else {
       materiaId = datos.materia.id
     }
@@ -128,6 +130,7 @@ export async function POST(req: Request) {
     }
 
     const invitacionId = await insertarInvitacion(grupo.id, datos.nombre, '', datos.preparacion)
+    marcarHitoDespues(teacher.id, 'primer_alumno', { deGrupo: grupo.id }) // AW1
     return NextResponse.json({ invitacionId, grupo, materiaId, materiaNueva: datos.materia.tipo === 'nueva' })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'POST' })

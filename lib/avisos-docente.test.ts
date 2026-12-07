@@ -82,7 +82,8 @@ describe('avisosDelDocente', () => {
 
   it('todo filtrado por el docente', async () => {
     await avisosDelDocente('irina')
-    const deDatos = consultas.filter((c) => !c.texto.includes('avisos_docente_visto_el'))
+    // Las consultas de esquema (válvulas de columnas) no llevan datos de nadie.
+    const deDatos = consultas.filter((c) => !c.texto.includes('avisos_docente_visto_el') && !c.texto.includes('information_schema'))
     expect(deDatos.length).toBeGreaterThan(0)
     expect(deDatos.every((c) => c.valores.includes('irina'))).toBe(true)
   })
