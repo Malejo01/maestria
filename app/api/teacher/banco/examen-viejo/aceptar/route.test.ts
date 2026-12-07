@@ -56,6 +56,10 @@ describe('POST /api/teacher/banco/examen-viejo/aceptar (BB1)', () => {
     expect(guardarEnElBanco).toHaveBeenCalledTimes(2)
     expect(guardarEnElBanco).toHaveBeenCalledWith('d1', expect.objectContaining({ revisar: { motivo: 'verificador_dice_mal' } }), { materiaId: 3 })
   })
+  it('LS10 · sin materia es 400 y no se guarda nada', async () => {
+    expect((await POST(pedido({ preguntas: [vf] }))).status).toBe(400)
+    expect(guardarEnElBanco).not.toHaveBeenCalled()
+  })
   it('la materia de otro docente es 404 y no gasta cupo', async () => {
     sqlMock.mockResolvedValue([])
     expect((await POST(pedido({ materiaId: 3, preguntas: [vf] }))).status).toBe(404)

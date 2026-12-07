@@ -69,16 +69,31 @@ describe('POST /api/teacher/banco/importar', () => {
 
   it('confirmar guarda sólo las nuevas', async () => {
     estado.yaEstan = [huellaDePregunta(buena)]
-    const r = await (await post({ preguntas: [item(1, buena), item(2, otra)], confirmar: true })).json()
+    const r = await (await post({ preguntas: [item(1, buena), item(2, otra)], materiaId: 5, confirmar: true })).json()
     expect(r.guardadas).toBe(1)
     expect(consultas.filter((c) => c.includes('INSERT INTO banco_guardadas'))).toHaveLength(1)
   })
 
   const materiaGuardada = () => valores[consultas.findIndex((c) => c.includes('INSERT INTO banco_guardadas'))][4]
 
-  it('una materiaId ajena no se asigna: la pregunta queda sin materia', async () => {
-    await post({ preguntas: [item(1, buena)], materiaId: 99, confirmar: true })
-    expect(materiaGuardada()).toBeNull()
+  it('LS10 · al guardar, sin materia: 400, con el mensaje de textos.ts y nada se escribe', async () => {
+    for (const materiaId of [undefined, null]) {
+      const r = await post({ preguntas: [item(1, buena)], materiaId, confirmar: true })
+      expect(r.status).toBe(400)
+      expect((await r.json()).error).toBe('Elegí la materia a la que van estas preguntas.')
+    }
+    expect(consultas.some((c) => c.includes('INSERT'))).toBe(false)
+  })
+
+  it('LS10 · una materiaId ajena o inexistente: 404 y nada se guarda', async () => {
+    const r = await post({ preguntas: [item(1, buena)], materiaId: 99, confirmar: true })
+    expect(r.status).toBe(404)
+    expect((await r.json()).error).toBe('Esa materia no existe o no es tuya.')
+    expect(consultas.some((c) => c.includes('INSERT'))).toBe(false)
+  })
+
+  it('LS10 · la vista previa no necesita materia (no escribe)', async () => {
+    expect((await post({ preguntas: [item(1, buena)], confirmar: false })).status).toBe(200)
   })
 
   it('una materia propia se asigna, y se resuelve una sola vez aunque haya varias preguntas', async () => {

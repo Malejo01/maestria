@@ -3497,6 +3497,8 @@ export const IMPORTAR_MOODLE = {
     tope: 'Llegaste al máximo de preguntas guardadas. Borrá alguna para sumar más.',
     muchas: (n: number) => `El archivo tiene más de ${n} preguntas: importá las primeras ${n} y después subí el resto.`,
     noDisponible: 'El banco todavía no está disponible en tu cuenta. Podés importar como cuestionario nuevo.',
+    sinMateria: 'Elegí la materia a la que van estas preguntas.',
+    materiaAjena: 'Esa materia no existe o no es tuya.',
     noSePudo: 'No se pudo importar al banco. Probá de nuevo.',
   },
 } as const
