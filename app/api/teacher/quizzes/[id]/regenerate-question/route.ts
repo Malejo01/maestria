@@ -181,8 +181,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!verificadorApagado()) {
       try {
         modeloVerificador = modeloPara('verificar_pregunta').modelo
-      } catch {
+      } catch (errorDelModelo) {
+        // Sin modelo no se verifica (la pregunta sale como antes), pero queda dicho.
         modeloVerificador = null
+        captureRouteFailure(errorDelModelo instanceof Error ? errorDelModelo : new Error(String(errorDelModelo)), {
+          endpoint: '/api/teacher/quizzes/[id]/regenerate-question',
+          operation: 'verificador_sin_modelo',
+        })
       }
     }
     const idDelVerificador = modeloVerificador ? idModeloPara('verificar_pregunta') : ''
@@ -197,13 +202,19 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         return { ok: true as const, pregunta: r.questions[0] as unknown as Question }
       },
       verificar: modeloVerificador
-        ? (pregunta) =>
-            verificarPregunta(pregunta, {
-              modelo: modeloVerificador,
-              alUso: ({ ok, usage }) => {
-                anotaciones.push(registrarLlamadaDeVerificador({ userId: teacher.id, isGuest: false, model: idDelVerificador, ok, usage }))
-              },
-            })
+        ? async (pregunta) => {
+            // Si el verificador lanza, la pregunta sigue como «sin verificar».
+            try {
+              return await verificarPregunta(pregunta, {
+                modelo: modeloVerificador,
+                alUso: ({ ok, usage }) => {
+                  anotaciones.push(registrarLlamadaDeVerificador({ userId: teacher.id, isGuest: false, model: idDelVerificador, ok, usage }))
+                },
+              })
+            } catch {
+              return { estado: 'sin_verificar' as const, motivo: 'el verificador falló' }
+            }
+          }
         : null,
     })
     await Promise.all(anotaciones)

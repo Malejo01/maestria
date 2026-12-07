@@ -98,6 +98,13 @@ describe('POST regenerate-question — LS3 verificador de claves', () => {
     expect(cuerpo.question).toBeTruthy()
   })
 
+  it('si el verificador lanza, la pregunta sale sin verificar', async () => {
+    verificarPregunta.mockRejectedValue(new Error('boom'))
+    const res = await pedir()
+    expect(res.status).toBe(200)
+    expect((await res.json()).sinVerificar).toBe(true)
+  })
+
   it('MAESTRIA_MODELO_VERIFICAR_PREGUNTA=ninguno: no verifica', async () => {
     apagado.valor = true
     const res = await pedir()

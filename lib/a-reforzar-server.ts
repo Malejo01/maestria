@@ -93,10 +93,11 @@ async function marcarResueltos(userId: string, ids: number[], quien: string) {
 /**
  * El docente marca un tema como superado (o lo devuelve a "a reforzar").
  * Quien llama ya verificó que el alumno está en un grupo del docente. Devuelve
- * false si ese tema no es de ese alumno o no es de una materia del docente
- * (LS2: por API no se marca un error del mismo alumno en otra materia).
+ * false si ese tema no es de ese alumno o no es de la materia del grupo
+ * (`materia`, comparada sin mayúsculas ni espacios de más; LS2: por API no se marca
+ * un error del mismo alumno en otra materia).
  */
-export async function marcarTemaDelAlumno(userId: string, misconceptionId: number, superado: boolean, docenteId: string): Promise<boolean> {
+export async function marcarTemaDelAlumno(userId: string, misconceptionId: number, superado: boolean, docenteId: string, materia: string): Promise<boolean> {
   try {
     const filas = (
       superado
@@ -104,14 +105,14 @@ export async function marcarTemaDelAlumno(userId: string, misconceptionId: numbe
             UPDATE student_misconceptions
             SET resolved = TRUE, resolved_at = NOW(), resolved_by = ${docenteId}, updated_at = NOW()
             WHERE id = ${misconceptionId} AND user_id = ${userId}
-              AND subject IN (SELECT subject_name FROM teacher_programs WHERE user_id = ${docenteId})
+              AND lower(btrim(subject)) = lower(btrim(${materia}))
             RETURNING id
           `
         : await sql`
             UPDATE student_misconceptions
             SET resolved = FALSE, resolved_at = NULL, resolved_by = NULL, updated_at = NOW()
             WHERE id = ${misconceptionId} AND user_id = ${userId}
-              AND subject IN (SELECT subject_name FROM teacher_programs WHERE user_id = ${docenteId})
+              AND lower(btrim(subject)) = lower(btrim(${materia}))
             RETURNING id
           `
     ) as { id: number }[]
@@ -121,7 +122,7 @@ export async function marcarTemaDelAlumno(userId: string, misconceptionId: numbe
     const filas = (await sql`
       UPDATE student_misconceptions SET resolved = ${superado}, updated_at = NOW()
       WHERE id = ${misconceptionId} AND user_id = ${userId}
-              AND subject IN (SELECT subject_name FROM teacher_programs WHERE user_id = ${docenteId})
+        AND lower(btrim(subject)) = lower(btrim(${materia}))
       RETURNING id
     `) as { id: number }[]
     return filas.length > 0
