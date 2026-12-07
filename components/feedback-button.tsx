@@ -338,7 +338,7 @@ export function FeedbackButton() {
 
             {status === 'sent' ? (
               <div className="flex min-h-0 flex-col items-center gap-3 overflow-y-auto px-5 py-8 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-logrado/15 text-logrado dark:text-logrado">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-logrado-fondo text-logrado">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div className="space-y-1">

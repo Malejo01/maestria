@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { ESPERA } from '@/lib/textos'
 import { Brain, Sparkles, BookOpen, Zap } from 'lucide-react'
 
 const loadingMessages = [
@@ -12,9 +13,17 @@ const loadingMessages = [
   { text: 'Casi listo...', icon: Brain },
 ]
 
-export function LoadingScreen() {
+/** Desde cuántas preguntas el armado puede tardar más de unos segundos. */
+export const PREGUNTAS_PARA_ESPERA_LARGA = 15
+
+export function LoadingScreen({ preguntas }: { preguntas?: number } = {}) {
   const [messageIndex, setMessageIndex] = useState(0)
   const [progress, setProgress] = useState(0)
+
+  // Al entrar a la espera se vuelve arriba: con la pantalla anterior larga, el texto quedaba fuera de vista.
+  useEffect(() => {
+    window.scrollTo?.(0, 0)
+  }, [])
 
   // Rotate loading messages every 4 seconds
   useEffect(() => {
@@ -72,7 +81,7 @@ export function LoadingScreen() {
         </div>
         
         <p className="text-xs text-muted-foreground">
-          Esto puede tardar unos segundos...
+          {preguntas !== undefined && preguntas >= PREGUNTAS_PARA_ESPERA_LARGA ? ESPERA.muchas : ESPERA.pocas}
         </p>
 
         {/* Animated Dots */}

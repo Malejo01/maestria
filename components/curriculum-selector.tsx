@@ -8,6 +8,7 @@ import { tiposSugeridosDelArea } from '@/lib/areas'
 import { inferirArea } from '@/lib/inferir-area'
 import { useSession } from 'next-auth/react'
 import {
+  Check,
   ChevronRight,
   CheckSquare,
   Square,
@@ -840,19 +841,21 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                   onChange={handleFileChange}
                 />
                 <button
+                  type="button"
+                  aria-pressed={Boolean(uploadedFile && !uploadError)}
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadLoading}
                   className={cn(
                     'w-full flex items-center justify-center gap-3 px-4 py-3 rounded-xl border-2 border-dashed transition-all',
                     uploadedFile && !uploadError
-                      ? 'border-primary bg-primary/5 text-primary'
+                      ? 'border-primary bg-primary/5 text-texto'
                       : 'border-border hover:border-primary/50 text-muted-foreground hover:text-foreground'
                   )}
                 >
                   {uploadLoading ? (
                     <><Cargando className="w-4 h-4" /><span className="text-sm">Leyendo el archivo...</span></>
                   ) : uploadedFile && !uploadError ? (
-                    <><FileText className="w-4 h-4" /><span className="text-sm font-medium">{uploadedFile.name}</span></>
+                    <><Check className="w-4 h-4 shrink-0" aria-hidden="true" /><FileText className="w-4 h-4" /><span className="text-sm font-medium">{uploadedFile.name}</span></>
                   ) : (
                     <><Upload className="w-4 h-4" /><span className="text-sm">Subir programa (PDF, DOCX, DOC)</span></>
                   )}
@@ -902,14 +905,17 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                   {(['teorico', 'practico', 'mixto'] as QuizMode[]).map((m) => (
                     <button
                       key={m}
+                      type="button"
+                      aria-pressed={mode === m}
                       onClick={() => setMode(m)}
                       className={cn(
-                        'p-3 rounded-xl border text-sm font-semibold transition-all',
+                        'inline-flex items-center justify-center gap-1.5 p-3 rounded-xl border text-sm font-semibold transition-all',
                         mode === m
-                          ? 'border-primary bg-primary/10 text-primary'
+                          ? 'border-primary bg-primary/10 text-texto'
                           : 'border-border bg-card text-muted-foreground hover:border-primary/50'
                       )}
                     >
+                      {mode === m && <Check className="size-4 shrink-0" aria-hidden="true" />}
                       {ETIQUETA_MODO[m]}
                     </button>
                   ))}
@@ -925,14 +931,17 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                   {[5, 10, 15, 20, 30, 40].map((n) => (
                     <button
                       key={n}
+                      type="button"
+                      aria-pressed={questionCount === n}
                       onClick={() => setQuestionCount(n)}
                       className={cn(
-                        'w-12 h-10 rounded-xl border text-sm font-bold transition-all',
+                        'min-w-12 h-10 px-2 inline-flex items-center justify-center gap-1 rounded-xl border text-sm font-bold transition-all',
                         questionCount === n
-                          ? 'border-primary bg-primary/10 text-primary'
+                          ? 'border-primary bg-primary/10 text-texto'
                           : 'border-border bg-card text-muted-foreground hover:border-primary/50'
                       )}
                     >
+                      {questionCount === n && <Check className="size-4 shrink-0" aria-hidden="true" />}
                       {n}
                     </button>
                   ))}
@@ -946,14 +955,17 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                   {(['basico', 'intermedio', 'avanzado'] as const).map((d) => (
                     <button
                       key={d}
+                      type="button"
+                      aria-pressed={difficulty === d}
                       onClick={() => setDifficulty(d)}
                       className={cn(
-                        'p-3 rounded-xl border text-sm font-semibold transition-all',
+                        'inline-flex items-center justify-center gap-1.5 p-3 rounded-xl border text-sm font-semibold transition-all',
                         difficulty === d
-                          ? 'border-primary bg-primary/10 text-primary'
+                          ? 'border-primary bg-primary/10 text-texto'
                           : 'border-border bg-card text-muted-foreground hover:border-primary/50'
                       )}
                     >
+                      {difficulty === d && <Check className="size-4 shrink-0" aria-hidden="true" />}
                       {ETIQUETA_DIFICULTAD[d]}
                     </button>
                   ))}
@@ -965,6 +977,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                 <label className="block text-sm font-semibold text-foreground mb-3">Tipos de pregunta</label>
                 <QuestionTypeSelector
                   conMasTipos={isDocente}
+                  variante={isDocente ? 'docente' : 'alumno'}
                   sugeridos={tiposSugeridos}
                   value={questionTypes}
                   onChange={(next) => {

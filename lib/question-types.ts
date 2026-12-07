@@ -5,6 +5,8 @@ export interface QuestionTypeOption {
   value: QuestionType
   label: string
   description: string
+  /** Lo mismo, hablándole a quien practica («Escribís la respuesta…») en vez de al docente. */
+  descripcionAlumno?: string
   Icon: LucideIcon
 }
 
@@ -31,12 +33,14 @@ export const QUESTION_TYPE_OPTIONS: QuestionTypeOption[] = [
     value: 'short_answer',
     label: 'Respuesta corta',
     description: 'El alumno escribe la respuesta; la IA la corrige.',
+    descripcionAlumno: 'Escribís la respuesta; la IA la corrige.',
     Icon: PenLine,
   },
   {
     value: 'numeric',
     label: 'Respuesta numérica',
     description: 'El alumno ingresa un número.',
+    descripcionAlumno: 'Ingresás un número.',
     Icon: Hash,
   },
   // Ronda T · F2 a F7: los tipos como en Moodle (F8 los agrupa en "Más tipos").

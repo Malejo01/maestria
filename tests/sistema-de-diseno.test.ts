@@ -93,6 +93,17 @@ describe('sistema de diseño — lo ya rediseñado', () => {
     expect(infractores(/bg-gradient|bg-linear|linear-gradient|radial-gradient/)).toEqual([])
   })
 
+  it('contraste AA: un fondo tenue de un color no lleva texto de ese mismo color (en claro da menos de 4,5:1)', () => {
+    // Medido con app/tokens.css, en claro, para texto de 12 a 14 px sobre las tres superficies: color/10 da 4,0 a 4,5:1; color/15 y color/20, 3,5 a 4,2:1
+    // (primario, flojo y logrado dan parecido). En oscuro pasan (4,2 a 7:1, salvo /20 sobre superficie-suave). Por eso el texto va en `text-texto` (más de 12:1)
+    // y el color queda en el borde o en un ícono. Se mira el mismo className: cualquier opacidad y también `text-[var(--accion)]`.
+    const color = '(?:primary|accion|flojo|logrado)'
+    const fondo = new RegExp(String.raw`bg-${color}/(?:\d+|\[[^\]]+\])`)
+    const texto = new RegExp(String.raw`(?<![-:/\w])text-(?:${color}|\[var\(--(?:accion|flojo|logrado)\)\])(?![-/\w])`)
+    const mismo = (codigo: string) => (codigo.match(/(?:"[^"\n]*"|'[^'\n]*'|`[^`]*`)/g) ?? []).some((c) => fondo.test(c) && texto.test(c))
+    expect(FUENTES.filter((ruta) => mismo(sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8'))))).toEqual([])
+  })
+
   it('nunca rojo: lo flojo es naranja y sale del token', () => {
     expect(infractores(/\b(text|bg|border)-(red|rose|pink)-\d/)).toEqual([])
   })

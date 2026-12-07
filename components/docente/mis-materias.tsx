@@ -336,7 +336,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <h1 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Mis materias</h1>
                   <ComoFunciona guia="cargar-el-programa" soloIcono />
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs h-11 text-primary hover:text-primary hover:bg-primary/10">
+                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs h-11 text-texto hover:text-texto hover:bg-primary/10">
                   <Sparkles className="w-3.5 h-3.5 mr-1" />
                   Ayuda para crear
                 </Button>

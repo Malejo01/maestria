@@ -8,7 +8,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { formatearNumero, respuestaNumerica } from '@/lib/numeros'
 import { esFactorizacion, factorizacionEnLatex, leerProducto, textoDeFactorizacion, type MotivoDeFactorizacion } from '@/lib/factorizacion'
 import { llevaBarra } from '@/lib/notacion-matematica'
-import { TECLADO_MATEMATICO } from '@/lib/textos'
+import { CAMPO_DE_RESPUESTA, TECLADO_MATEMATICO } from '@/lib/textos'
 import dynamic from 'next/dynamic'
 
 /**
@@ -91,6 +91,12 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
   // mostrado coincida con lo que escribió: quien quiso decir 1,5 tiene que verlo.
   const usaPuntoDeMiles = !factoriza && parsed !== null && /^\s*[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?\s*$/.test(raw)
 
+  const textoDelCampo = factoriza
+    ? TECLADO_MATEMATICO.factorizacion.placeholder
+    : esFraccion
+      ? CAMPO_DE_RESPUESTA.fraccion
+      : CAMPO_DE_RESPUESTA.numero
+
   return (
     <div className="space-y-3">
       <input
@@ -109,13 +115,9 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
           onChange(leer(next, question, factoriza), next)
         }}
         disabled={submitted || disabled}
-        placeholder={
-          factoriza
-            ? TECLADO_MATEMATICO.factorizacion.placeholder
-            : esFraccion
-              ? 'Tu respuesta (una fracción, como 3/4)'
-              : 'Tu respuesta (coma o fracción)'
-        }
+        placeholder={textoDelCampo}
+        // El placeholder no es una etiqueta: el campo se nombra con el mismo texto.
+        aria-label={textoDelCampo}
         aria-invalid={noSeEntiende}
         aria-describedby={noSeEntiende ? 'numeric-input-error' : !hasText && !submitted ? 'numeric-input-ayuda' : undefined}
         className={cn(

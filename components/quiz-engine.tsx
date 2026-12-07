@@ -823,7 +823,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
       {/* Teacher Preview Banner */}
       {isPreviewMode && (
-        <div className="bg-flojo/15 border-b border-flojo/30 text-flojo dark:text-flojo px-4 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold z-30">
+        <div className="bg-flojo/15 border-b border-flojo/30 text-texto px-4 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold z-30">
           <div className="flex items-center gap-2 min-w-0">
             <Eye className="w-4 h-4 text-flojo dark:text-flojo shrink-0" />
             <span className="truncate">Modo Vista Previa (Docente) — Estás simulando la experiencia del alumno.</span>
@@ -832,7 +832,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             variant="outline"
             size="sm"
             onClick={handleExit}
-            className="h-8 px-3 rounded-lg border-flojo/40 bg-flojo/20 hover:bg-flojo/30 text-flojo dark:text-flojo text-xs font-bold shrink-0"
+            className="h-8 px-3 rounded-lg border-flojo/40 bg-flojo/20 hover:bg-flojo/30 text-texto text-xs font-bold shrink-0"
           >
             Volver al Editor
           </Button>
@@ -885,11 +885,11 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       </header>
 
       {/* Question Content */}
-      {/* El padding inferior reserva la barra de acción (~88px) más el botón
+      {/* QuizOverlay se monta como hermano del caparazón (que queda inert): este <main> es el landmark del cuestionario. El padding inferior reserva (mínimo 11rem) la barra de acción (su alto medido) más el botón
           de reporte que ahora se apoya encima (h-12 + separación), más el
           safe-area: si no, la última opción de la pregunta termina abajo de
           uno de los dos cuando el contenido llega al final del scroll. */}
-      <main className="flex-1 px-4 py-6 pb-[calc(11rem_+_env(safe-area-inset-bottom))] overflow-y-auto">
+      <main className="flex-1 px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
         <div className="space-y-5">
           {/* Question */}
           <Card className="p-6 border-2 border-border bg-card/90">
@@ -1099,7 +1099,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                         variant="outline"
                         onClick={handleExplainError}
                         disabled={isLoadingExplanation}
-                        className="w-full sm:flex-1 h-12 rounded-xl border-2 border-primary/40 bg-background text-primary font-bold text-xs gap-1.5 hover:bg-primary/10 whitespace-normal leading-tight px-3"
+                        className="w-full sm:flex-1 h-12 rounded-xl border-2 border-primary/40 bg-background text-texto font-bold text-xs gap-1.5 hover:bg-primary/10 whitespace-normal leading-tight px-3"
                       >
                         <Sparkles className="w-4 h-4 text-primary shrink-0" />
                         <span>Explicar mi error con la IA</span>
@@ -1192,7 +1192,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                     setModalInitialMode('revancha')
                     setShowExplanationModal(true)
                   }}
-                  className="flex-1 h-14 rounded-2xl border-2 border-flojo/40 bg-flojo/10 text-flojo dark:text-flojo font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
+                  className="min-w-0 flex-1 h-14 rounded-2xl border-2 border-flojo/40 bg-flojo/10 text-texto font-bold text-xs sm:text-sm gap-1.5 hover:bg-flojo/20 transition-all"
                 >
                   <Zap className="w-4 h-4 fill-flojo text-flojo shrink-0" />
                   <span className="truncate">Revancha</span>
@@ -1204,7 +1204,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   variant="outline"
                   onClick={handleExplainError}
                   disabled={isLoadingExplanation}
-                  className="flex-1 h-14 rounded-2xl border-2 border-primary/30 font-bold text-primary text-xs sm:text-sm gap-1.5 hover:bg-primary/10 transition-all"
+                  className="min-w-0 flex-1 h-14 rounded-2xl border-2 border-primary/30 font-bold text-texto text-xs sm:text-sm gap-1.5 hover:bg-primary/10 transition-all"
                 >
                   {isLoadingExplanation ? (
                     <>
@@ -1247,7 +1247,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             <Button
               onClick={handleNext}
               className={cn(
-                'flex-1 h-14 text-xs sm:text-sm font-bold gap-1.5 rounded-2xl transition-all',
+                'min-w-0 flex-1 h-14 text-xs sm:text-sm font-bold gap-1.5 rounded-2xl transition-all',
                 ' hover:scale-[1.02] active:scale-[0.98]',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1 con texto blanco).
                 answerState.isCorrect

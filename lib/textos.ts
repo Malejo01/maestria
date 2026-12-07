@@ -139,7 +139,7 @@ export const GRUPO = {
   buscando: 'Buscando el grupo…',
   teInvito: (docente: string) => `Te invitó ${docente}`,
   bajadaInvitado: 'Entrás con tu nombre. No necesitás cuenta; para volver, abrí este mismo link desde este mismo dispositivo.',
-  nombre: { etiqueta: '¿Cómo te llamás?', ejemplo: 'Nombre y apellido' },
+  nombre: { etiqueta: '¿Cómo te llamás?', ejemplo: 'Nombre y apellido', vacio: 'Escribí tu nombre.' },
   entrar: 'Entrar al grupo',
   entrarComo: (nombre: string) => `Entrar como ${nombre}`,
   entrando: 'Entrando…',
@@ -2141,6 +2141,8 @@ export const MIS_TAREAS_ALUMNO = {
     temasDeTuProfe: 'Temas de tu profe',
     temasDeTuProfeDetalle: 'Un clic y practicás ese tema, sin nota.',
     porTuCuenta: 'Practicar por tu cuenta',
+    /** LS9 · El atajo de arriba: una línea que baja a «Practicar por tu cuenta». */
+    irAPorTuCuenta: 'Ir a practicar por tu cuenta',
     sinTemas: 'Tu profe todavía no abrió temas para practicar. Mientras tanto podés practicar por tu cuenta.',
     porMiCuenta: 'Practicar por mi cuenta',
     armando: 'Armando tus preguntas…',
@@ -3497,6 +3499,8 @@ export const IMPORTAR_MOODLE = {
     tope: 'Llegaste al máximo de preguntas guardadas. Borrá alguna para sumar más.',
     muchas: (n: number) => `El archivo tiene más de ${n} preguntas: importá las primeras ${n} y después subí el resto.`,
     noDisponible: 'El banco todavía no está disponible en tu cuenta. Podés importar como cuestionario nuevo.',
+    sinMateria: 'Elegí la materia a la que van estas preguntas.',
+    materiaAjena: 'Esa materia no existe o no es tuya.',
     noSePudo: 'No se pudo importar al banco. Probá de nuevo.',
   },
 } as const
@@ -4176,6 +4180,12 @@ export const PRACTICA_TEMAS = {
  * «Failed to fetch», un JSON roto), se muestra el de acá en vez de ése.
  */
 const ERRORES_GENERICO = 'Algo salió mal de nuestro lado. Probá de nuevo en un momento.'
+
+/** AZ7 · La pantalla de espera mientras se arma el cuestionario. */
+export const ESPERA = {
+  pocas: 'Esto puede tardar unos segundos...',
+  muchas: 'Armando tus preguntas. Con muchas puede tardar medio minuto.',
+} as const
 
 export const ERRORES = {
   sinConexion: 'No pudimos conectarnos. Revisá tu internet y probá de nuevo.',
@@ -5062,9 +5072,16 @@ export const PRIMERA_VEZ = {
   pasos: [
     { titulo: 'Esto es MaestrIA', texto: 'Acá hacés las tareas que te manda tu profe. También podés practicar solo. Cada pregunta te dice si está bien.' },
     { titulo: 'Tus tareas están en «Mis tareas»', texto: 'Es la primera pantalla. Ahí aparece lo que tenés para hacer y hasta cuándo.' },
-    { titulo: 'Si no sabés, pedí una pista', texto: 'En cada pregunta hay un botón «Pedir una pista». Te ayuda a pensar, no te da la respuesta.' },
+    { titulo: 'Si no sabés, pedí una pista', texto: 'En las tareas, si no sabés, tocá «Pedir una pista». Te ayuda a pensar, no te da la respuesta.' },
   ],
   siguiente: 'Siguiente',
   empezar: 'Empezar',
   saltear: 'Saltear',
+} as const
+
+/** AZ7c: los campos de respuesta escrita (placeholder y nombre accesible, que es el mismo texto). */
+export const CAMPO_DE_RESPUESTA = {
+  fraccion: 'Tu respuesta (una fracción, como 3/4)',
+  numero: 'Tu respuesta (coma o fracción)',
+  corta: { placeholder: 'Escribí tu respuesta…', nombre: 'Escribí tu respuesta' },
 } as const
