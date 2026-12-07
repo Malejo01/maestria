@@ -101,9 +101,10 @@ export function RevisarCuestionario({
 
   // Al abrir, el foco va al título: quien usa teclado o lector de pantalla sabe dónde está.
   const refDelTitulo = useRef<HTMLHeadingElement>(null)
+  const abrioGuardado = useRef(Boolean(despuesDeGuardar))
   useEffect(() => {
     // (Si ya se abre guardado, el foco es del botón principal.)
-    if (!document.querySelector('[data-despues-de-guardar]')) refDelTitulo.current?.focus()
+    if (!abrioGuardado.current) refDelTitulo.current?.focus()
   }, [])
 
   // El foco tras rehacer, borrar o agregar.

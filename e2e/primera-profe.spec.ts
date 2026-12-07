@@ -11,7 +11,7 @@ import { entrarConId, marca, MODO_PRACTICO, preguntasSimuladas, responderUna, sq
  * siempre; «Rehacer» también está simulado.
  *
  *   1. registro de desarrollo (un docente nuevo, sin rol)      9. «Listo: guardar»
- *   2. «Tus primeros pasos», «0 de 5»                          10. «Asignar a un grupo»
+ *   2. «Tus primeros pasos», «0 de 5»                          10. «Mandar la tarea»
  *   3. «Mostrame dónde» del paso 1 + «Entendido»               11. la alumna (invitada) responde la tarea y practica
  *   4. la materia de ejemplo (y se borra)                      12. la ficha de la alumna
  *   5. agregar un alumno                                       13. la lista en «5 de 5»
@@ -262,7 +262,7 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await expect(page.getByText('Pregunta rehecha por MaestrIA', { exact: false })).toBeVisible({ timeout: 30_000 })
     await foto(page, 9, 'editada-y-rehecha')
 
-    // ── 9 · «Listo: guardar»  ·  10 · «Asignar a un grupo» ──────────────────
+    // ── 9 · «Listo: guardar»  ·  10 · «Mandar la tarea» ──────────────────
     await toque(page.getByRole('button', { name: 'Listo: guardar' }))
     await expect(page.getByRole('button', { name: 'Mandar la tarea', exact: true })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByRole('button', { name: 'Probarlo yo' })).toBeVisible()
