@@ -3409,6 +3409,19 @@ export const ENSAYO = {
 /** Ronda X · X1: la pista antes de responder (sólo en la práctica). */
 export const PISTA = {
   pedir: 'Pedir una pista',
+  /** AS3: en las tareas, lo que se dice junto al botón. */
+  avisoEnTareas: 'Podés pedir una pista por pregunta. No te baja la nota.',
+  /** AS3: lo que ve el docente en el seguimiento en vivo. */
+  enVivo: {
+    marca: 'pidió pista',
+    leyenda: 'Pidió pista',
+    leyendaDetalle: 'Las preguntas con este ícono son donde el alumno pidió una pista.',
+    casilla: (n: number) => `, pidió pista en la pregunta ${n}`,
+  },
+  /** AS3: ya había pedido la de esta pregunta. */
+  yaPedida: 'Ya pediste la pista de esta pregunta.',
+  /** AS3: un diagnóstico, o una tarea sin la migración, no da pistas. */
+  sinPistasEnTareas: 'En este cuestionario no hay pistas.',
   pensando: 'Pensando una pista…',
   titulo: 'Pista',
   tope: 'Ya usaste las pistas de hoy. Mañana tenés de nuevo.',

@@ -37,7 +37,9 @@ export function QuizPista({
   const [porPregunta, setPorPregunta] = useState<Record<string, Estado>>({})
   const estado = porPregunta[question.id] ?? { tipo: 'quieto' }
 
-  if (status !== 'authenticated' || !pistaPermitida(contexto) || question.type === 'essay') return null
+  // AS3: en una tarea también la pide el invitado (tiene sesión de invitado, no de NextAuth).
+  const enTarea = Boolean(contexto?.assignmentId)
+  if ((status !== 'authenticated' && !enTarea) || !pistaPermitida(contexto) || question.type === 'essay') return null
   if (respondida && estado.tipo !== 'lista') return null
 
   const poner = (e: Estado) => setPorPregunta((prev) => ({ ...prev, [question.id]: e }))
@@ -59,6 +61,8 @@ export function QuizPista({
             devolucion: contexto?.devolucion,
             limiteMinutos: contexto?.limiteMinutos,
             autodidacta: contexto?.autodidacta ? { tipo: contexto.autodidacta.tipo } : undefined,
+            tipo: contexto?.tipo,
+            pistasEnTareas: contexto?.pistasEnTareas,
           },
           nivel,
           grado,
@@ -67,7 +71,7 @@ export function QuizPista({
       })
       const body = (await res.json().catch(() => ({}))) as { pista?: string }
       if (res.ok && body.pista) return poner({ tipo: 'lista', pista: body.pista })
-      poner({ tipo: 'aviso', texto: res.status === 429 ? PISTA.tope : res.status === 422 ? PISTA.sinPista : PISTA.error })
+      poner({ tipo: 'aviso', texto: res.status === 429 ? PISTA.tope : res.status === 422 ? PISTA.sinPista : res.status === 409 ? PISTA.yaPedida : PISTA.error })
     } catch {
       poner({ tipo: 'aviso', texto: PISTA.error })
     }
@@ -76,10 +80,13 @@ export function QuizPista({
   return (
     <div className="space-y-2" data-pista={estado.tipo}>
       {(estado.tipo === 'quieto' || estado.tipo === 'pidiendo') && (
-        <Boton variante="secundario" onClick={pedir} disabled={estado.tipo === 'pidiendo'}>
-          <Lightbulb className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-          {estado.tipo === 'pidiendo' ? PISTA.pensando : PISTA.pedir}
-        </Boton>
+        <>
+          <Boton variante="secundario" onClick={pedir} disabled={estado.tipo === 'pidiendo'}>
+            <Lightbulb className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+            {estado.tipo === 'pidiendo' ? PISTA.pensando : PISTA.pedir}
+          </Boton>
+          {enTarea && <p className="nota text-texto-suave">{PISTA.avisoEnTareas}</p>}
+        </>
       )}
       <AnimatePresence initial={false}>
         {estado.tipo === 'lista' && (

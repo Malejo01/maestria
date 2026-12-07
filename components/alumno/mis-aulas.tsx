@@ -227,6 +227,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           pedagogyContext: assignment.pedagogyContext,
           classroomId: classroom.id,
           assignmentId: assignment.id,
+          // AS3: la pista en las tareas (no en un diagnóstico, ni sin la 063).
+          tipo: assignment.tipo === 'diagnostico' ? 'diagnostico' : 'tarea',
+          pistasEnTareas: assignment.pistasEnTareas === true,
           teacherQuizId: assignment.quizId,
           quizTitle: assignment.title,
           dueAt: assignment.dueAt ?? null,

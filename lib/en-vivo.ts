@@ -160,6 +160,13 @@ export interface ProgresoDeFila {
   actualizadaEl: string
 }
 
+/** AS3 · Una fila de pistas_en_tareas (063): en qué pregunta de qué intento pidió pista un alumno. */
+export interface PistaDeFila {
+  userId: string
+  questionId: string
+  intentoClave: number
+}
+
 export type EstadoDeCasilla = 'sin_responder' | 'abierta' | 'respondida'
 
 export interface CasillaEnVivo {
@@ -171,6 +178,8 @@ export interface CasillaEnVivo {
   respuesta: string | null
   /** AO7 · La correcta, para que el docente la compare. Sólo en tareas. */
   correcta: string | null
+  /** AS3 · Pidió una pista en esta pregunta (sólo con la 063). */
+  pidioPista: boolean
 }
 
 export type EstadoDeAlumno = 'sin_empezar' | 'rindiendo' | 'a_medias' | 'termino'
@@ -197,6 +206,8 @@ export interface EntradaDeEnVivo {
   alumnos: readonly AlumnoParaEnVivo[]
   reveladas: readonly ReveladaDeFila[]
   progreso: readonly ProgresoDeFila[]
+  /** AS3 · Las pistas pedidas (063). Sin la 063, nada. */
+  pistas?: readonly PistaDeFila[]
   /** Reloj (ms) para decidir «a medias»; por defecto, ahora. */
   ahora?: number
 }
@@ -245,7 +256,7 @@ const masReciente = (a: string | null, b: string | null) => (a === null ? b : b 
  * curso; «terminó» si sólo tiene las de un intento ya guardado; «sin empezar» si
  * no tiene ninguna ni intentos. En un diagnóstico nunca hay ✓/✗.
  */
-export function armarFilas({ preguntas, tipo, alumnos, reveladas, progreso, ahora = Date.now() }: EntradaDeEnVivo): FilaEnVivo[] {
+export function armarFilas({ preguntas, tipo, alumnos, reveladas, progreso, pistas = [], ahora = Date.now() }: EntradaDeEnVivo): FilaEnVivo[] {
   const ordenadas = ordenDelAlumno(preguntas)
   return alumnos.map((alumno) => {
     const suyasR = reveladas.filter((r) => r.userId === alumno.userId)
@@ -260,6 +271,7 @@ export function armarFilas({ preguntas, tipo, alumnos, reveladas, progreso, ahor
     }
 
     const rev = new Map(suyasR.filter((r) => r.intentoClave === intento).map((r) => [r.questionId, r]))
+    const conPista = new Set(pistas.filter((x) => x.userId === alumno.userId && x.intentoClave === intento).map((x) => x.questionId))
     const prog = new Map(suyasP.filter((p) => p.intentoClave === intento).map((p) => [p.questionId, p]))
     const estado: EstadoDeAlumno = hayEnCurso ? 'rindiendo' : 'termino'
 
@@ -281,6 +293,7 @@ export function armarFilas({ preguntas, tipo, alumnos, reveladas, progreso, ahor
         acierto: tipo === 'tarea' && r ? r.isCorrect : null,
         respuesta: textoDeLaRespuesta(q, r ? r.seleccion : p?.respondida ? p.respuesta : null),
         correcta: tipo === 'tarea' ? textoDeLaCorrecta(q) : null,
+        pidioPista: conPista.has(q.id),
       })
     }
     if (abierta !== null) casillas[abierta.numero - 1] = { ...casillas[abierta.numero - 1], estado: 'abierta' }
