@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { ERRORES, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { ERRORES, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { textoDeTope } from '@/lib/practica-invitado'
 import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
@@ -298,6 +298,15 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="titulo-l text-texto">{T.titulo}</h1>
+
+      {/* AZ2: el invitado no tiene la barra del alumno; su progreso cuelga de acá. */}
+      {esInvitado && !isLoading && !loadError && classrooms.length > 0 && (
+        <div>
+          <Boton asChild variante="secundario">
+            <Link href="/aulas/progreso">{PROGRESO_POR_TEMA.pantalla.ver}</Link>
+          </Boton>
+        </div>
+      )}
 
       {isLoading && !loadError && (
         <div className="min-h-[60vh]">
