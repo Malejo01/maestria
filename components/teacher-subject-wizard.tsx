@@ -19,7 +19,19 @@ import { Boton } from '@/components/sistema/boton'
 import { esMateriaPendiente, METODOLOGIA_PENDIENTE } from '@/lib/materia-pendiente'
 import { ProgramFileImport, type AreaSugerida, type ProgramSourceMeta } from '@/components/program-file-import'
 import { AreaDeLaMateria } from '@/components/docente/area-de-la-materia'
-import { PASO, gradoAPrecargar, ordenDePasos, pasoVecino, puedeLlegarA, type NivelSugerido, type PasoId } from '@/lib/wizard-temario'
+import { CambiarDeCamino, EnfocarAlMontar, PlanConCambio, PreguntaArchivo } from '@/components/temario/pregunta-archivo'
+import {
+  PASO,
+  gradoAPrecargar,
+  ordenDePasos,
+  pasoVecino,
+  pendienteDeAjustes,
+  puedeLlegarA,
+  vistaDelTemario,
+  type NivelSugerido,
+  type PasoId,
+  type RespuestaArchivo,
+} from '@/lib/wizard-temario'
 import { SUBIR_PROGRAMA, WIZARD_TEMARIO, contar, ERRORES } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import type {
@@ -56,6 +68,8 @@ type StepId = PasoId
 const STEP_LABEL: Record<StepId, string> = WIZARD_TEMARIO.pasos
 const A = WIZARD_TEMARIO.avisos
 const B = WIZARD_TEMARIO.bloqueos
+const P = WIZARD_TEMARIO.pregunta
+const BLOQUEO_DE_AJUSTES = { carrera: B.carrera, complejidad: B.complejidad, ninguno: null } as const
 
 /**
  * The methodology used to ship prefilled with a generic sentence, so every
@@ -249,6 +263,10 @@ export function TeacherSubjectWizard({
   // only needed once they diverge from it.
   const [showCurriculumSection, setShowCurriculumSection] = useState(true)
   const [showCustomSection, setShowCustomSection] = useState(false)
+  // AS4: qué contestó el docente a «¿Tenés tu programa en un archivo?».
+  const [respuestaArchivo, setRespuestaArchivo] = useState<RespuestaArchivo>(null)
+  // Si el docente tocó una materia en el plan oficial de este paso (la lista queda a la vista para cambiarla).
+  const [eligioMateriaEnPlan, setEligioMateriaEnPlan] = useState(false)
 
   // ─── Load / reset when the dialog opens ────────────────────────────────────
   useEffect(() => {
@@ -290,6 +308,8 @@ export function TeacherSubjectWizard({
     }
 
     setIntentoFallido(false)
+    setRespuestaArchivo(null)
+    setEligioMateriaEnPlan(false)
     setSourceMeta(null)
     setSugerido(null)
     setActiveUnitId(null)
@@ -323,7 +343,7 @@ export function TeacherSubjectWizard({
     'grades'
   )
 
-  const { data: curriculumSubjects } = useCurriculumLookup<string>(
+  const { data: curriculumSubjects, isLoading: isLoadingSubjects } = useCurriculumLookup<string>(
     open && nivel && grado
       ? `/api/curriculum/subjects?nivel=${encodeURIComponent(nivel)}&grado=${encodeURIComponent(grado)}`
       : null,
@@ -447,6 +467,7 @@ export function TeacherSubjectWizard({
    */
   const irAlPlanOficial = () => {
     setShowFileImport(false)
+    setRespuestaArchivo('plan')
     setShowCurriculumSection(true)
     if (!(nivel && grado)) {
       setCamino('curriculum')
@@ -543,14 +564,8 @@ export function TeacherSubjectWizard({
             : units.some((unit) => unit.topics.length === 0)
               ? B.unidadSinTemas
               : null,
-      4:
-        nivel === 'Superior' && !pedagogy.degree.trim()
-          ? B.carrera
-          : !pedagogy.complexity.trim()
-            ? B.complejidad
-            : !pedagogy.methodology.trim()
-              ? B.metodologia
-              : null,
+      // AS4: la metodología es opcional, no figura entre lo que frena.
+      4: BLOQUEO_DE_AJUSTES[pendienteDeAjustes({ nivel, carrera: pedagogy.degree, complejidad: pedagogy.complexity }) ?? 'ninguno'],
     }
   }, [nivel, grado, subjectName, units, pedagogy])
 
@@ -678,6 +693,27 @@ export function TeacherSubjectWizard({
 
   const currentBlocker = stepBlockers[step]
 
+  // AS4: la pregunta del archivo y los dos caminos que salen de ella.
+  const vistaTemario = vistaDelTemario({
+    camino,
+    editando: isEditing,
+    // `=== true`: pasar el valor tal cual hace que el React Compiler descarte las memoizaciones de más arriba.
+    modoSubirPrograma: modoSubirPrograma === true,
+    respuesta: respuestaArchivo,
+    hayUnidades: units.length > 0,
+  })
+  const hayPlanOficial = isLoadingSubjects || curriculumSubjects.length > 0
+  const responderSi = () => {
+    setShowFileImport(false)
+    setRespuestaArchivo('archivo')
+  }
+  const responderNo = () => {
+    setShowCurriculumSection(true)
+    if (!hayPlanOficial) setShowCustomSection(true)
+    setRespuestaArchivo('plan')
+  }
+  const volverALaPregunta = () => setRespuestaArchivo('pregunta')
+
   // El mismo lector de archivos sirve en el modo «subir el programa» y en «temas personalizados».
   const importador = (
     <ProgramFileImport
@@ -767,7 +803,21 @@ export function TeacherSubjectWizard({
           )}
           {step === 3 && (
             <PasoTemario
+              vista={vistaTemario}
+              hayUnidades={units.length > 0}
               modoSubirPrograma={modoSubirPrograma}
+              pregunta={<PreguntaArchivo hayPlanOficial={hayPlanOficial} onSi={responderSi} onNo={responderNo} />}
+              archivo={
+                <EnfocarAlMontar key="archivo">
+                  <div className="flex flex-col gap-3">
+                    <div className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+                      <p className="cuerpo-s text-texto-suave">{SUBIR_PROGRAMA.explicacion}</p>
+                      {importador}
+                    </div>
+                    <CambiarDeCamino otro={P.cambiarAPlan} onOtro={responderNo} onVolver={volverALaPregunta} />
+                  </div>
+                </EnfocarAlMontar>
+              }
               area={
                 pedagogy.area ? (
                   <AreaDeLaMateria
@@ -783,29 +833,39 @@ export function TeacherSubjectWizard({
               // sólo aparece después de «Usar el plan oficial» (si el archivo no se pudo leer).
               planOficial={
                 nivel && grado && (!modoSubirPrograma || showCurriculumSection) ? (
-                  <SeccionPlanOficial
-                    nivel={nivel}
-                    grado={grado}
-                    abierta={showCurriculumSection}
-                    onAlternar={() => setShowCurriculumSection((prev) => !prev)}
-                    curriculumSubjects={curriculumSubjects}
-                    browseMateria={browseMateria}
-                    onElegirMateria={setBrowseMateriaChoice}
-                    topicSearch={topicSearch}
-                    onBuscar={setTopicSearch}
-                    isLoadingAxes={isLoadingAxes}
-                    filteredAxes={filteredAxes}
-                    collapsedAxes={collapsedAxes}
-                    onAlternarEje={(eje) =>
-                      setCollapsedAxes((prev) =>
-                        prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
-                      )
-                    }
-                    addedTopicKeys={addedTopicKeys}
-                    onAgregarEje={addAxisAsUnit}
-                    onAgregarTema={addCurriculumTopic}
-                    elegiste={units.length === 0 && browseMateria && axes.length > 0 ? browseMateria : null}
-                  />
+                  <PlanConCambio
+                    visible={vistaTemario === 'plan'}
+                    otro={P.cambiarAArchivo}
+                    onOtro={responderSi}
+                    onVolver={volverALaPregunta}
+                  >
+                    <SeccionPlanOficial
+                      nivel={nivel}
+                      grado={grado}
+                      abierta={showCurriculumSection}
+                      onAlternar={() => setShowCurriculumSection((prev) => !prev)}
+                      curriculumSubjects={curriculumSubjects}
+                      browseMateria={browseMateria}
+                      onElegirMateria={setBrowseMateriaChoice}
+                      topicSearch={topicSearch}
+                      onBuscar={setTopicSearch}
+                      isLoadingAxes={isLoadingAxes}
+                      filteredAxes={filteredAxes}
+                      collapsedAxes={collapsedAxes}
+                      onAlternarEje={(eje) =>
+                        setCollapsedAxes((prev) =>
+                          prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
+                        )
+                      }
+                      addedTopicKeys={addedTopicKeys}
+                      onAgregarEje={addAxisAsUnit}
+                      onAgregarTema={addCurriculumTopic}
+                      elegiste={units.length === 0 && browseMateria && axes.length > 0 ? browseMateria : null}
+                      ocultarMateriaElegida={!isEditing && !modoSubirPrograma}
+                      eligioAca={eligioMateriaEnPlan}
+                      onEligioAca={() => setEligioMateriaEnPlan(true)}
+                    />
+                  </PlanConCambio>
                 ) : null
               }
               propios={
@@ -817,6 +877,7 @@ export function TeacherSubjectWizard({
                   mostrandoImportador={showFileImport}
                   onAlternarImportador={() => setShowFileImport((prev) => !prev)}
                   importador={importador}
+                  sinArchivo={vistaTemario === 'archivo'}
                 />
               }
               panel={

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PASO, elegirGrado, gradoAPrecargar, leerNivelSugerido, ordenDePasos, pasoVecino, puedeLlegarA, type PasoId } from './wizard-temario'
+import { PASO, elegirGrado, gradoAPrecargar, leerNivelSugerido, ordenDePasos, pasoVecino, pendienteDeAjustes, puedeLlegarA, vistaDelTemario, type PasoId } from './wizard-temario'
 
 const sinPendientes: Record<PasoId, string | null> = { 1: null, 2: null, 3: null, 4: null }
 
@@ -118,5 +118,48 @@ describe('gradoAPrecargar (I5)', () => {
   it('lo que no es un número va tal cual; vacío, nada', () => {
     expect(gradoAPrecargar('Ciclo básico', [])).toBe('Ciclo básico')
     expect(gradoAPrecargar('  ', [])).toBeNull()
+  })
+})
+
+describe('vistaDelTemario (AS4)', () => {
+  const base = { camino: null, editando: false, modoSubirPrograma: false, respuesta: null, hayUnidades: false } as const
+
+  it('creando sin camino elegido, lo primero es la pregunta del archivo', () => {
+    expect(vistaDelTemario(base)).toBe('pregunta')
+  })
+
+  it('«Sí, subirlo» muestra el archivo y «No, plan oficial» el plan, aunque ya haya unidades', () => {
+    expect(vistaDelTemario({ ...base, respuesta: 'archivo', hayUnidades: true })).toBe('archivo')
+    expect(vistaDelTemario({ ...base, respuesta: 'plan' })).toBe('plan')
+  })
+
+  it('volver a la pregunta la muestra otra vez, aunque ya haya unidades', () => {
+    expect(vistaDelTemario({ ...base, respuesta: 'pregunta', hayUnidades: true })).toBe('pregunta')
+  })
+
+  it('un camino elegido antes se respeta y se salta la pregunta', () => {
+    for (const camino of ['import', 'curriculum', 'manual'] as const) {
+      expect(vistaDelTemario({ ...base, camino })).toBe('armado')
+    }
+  })
+
+  it('al editar o al subir el programa de una materia pendiente no hay pregunta', () => {
+    expect(vistaDelTemario({ ...base, editando: true })).toBe('armado')
+    expect(vistaDelTemario({ ...base, modoSubirPrograma: true })).toBe('armado')
+  })
+
+  it('con unidades y sin respuesta (volvió al paso) muestra el armado', () => {
+    expect(vistaDelTemario({ ...base, hayUnidades: true })).toBe('armado')
+  })
+})
+
+describe('pendienteDeAjustes (AS4)', () => {
+  it('la metodología no frena: sólo cuentan carrera (Superior) y complejidad', () => {
+    expect(pendienteDeAjustes({ nivel: 'Secundario', carrera: '', complejidad: 'Básica' })).toBeNull()
+  })
+
+  it('en Superior pide la carrera; sin complejidad pide la complejidad', () => {
+    expect(pendienteDeAjustes({ nivel: 'Superior', carrera: ' ', complejidad: 'Básica' })).toBe('carrera')
+    expect(pendienteDeAjustes({ nivel: 'Secundario', carrera: '', complejidad: '' })).toBe('complejidad')
   })
 })

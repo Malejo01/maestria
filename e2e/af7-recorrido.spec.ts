@@ -296,7 +296,10 @@ for (const { perfil, id, modalidad } of PASADAS) {
       await wizard.getByRole('textbox', { name: 'Nombre de la materia' }).fill(`AF7 recorrido ${perfil}`)
       await pantalla(page, perfil, notas, 'temario-paso-materia')
       await wizard.getByRole('button', { name: WIZARD_TEMARIO.continuar }).click()
-      await expect(wizard.getByText(/Tu temario/)).toBeVisible({ timeout: 15_000 })
+      // AS4: el temario arranca con «¿Tenés tu programa en un archivo?»; «No» lleva al plan oficial.
+      await expect(wizard.getByText(WIZARD_TEMARIO.pregunta.titulo)).toBeVisible({ timeout: 15_000 })
+      await pantalla(page, perfil, notas, 'temario-pregunta-archivo')
+      await wizard.getByRole('button', { name: WIZARD_TEMARIO.pregunta.no }).click()
       await pantalla(page, perfil, notas, 'temario-paso-temario')
       // El paso 4 pide al menos una unidad: se escribe una a mano, sin guardar nada.
       await wizard.getByRole('button', { name: /Agregar temas personalizados/ }).click()

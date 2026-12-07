@@ -42,6 +42,8 @@ async function crearMateria(page: Page) {
   await d.getByRole('button', { name: 'Geografía', exact: true }).click()
   await d.getByRole('textbox', { name: 'Nombre de la materia' }).fill(MATERIA)
   await d.getByRole('button', { name: 'Continuar' }).click()
+  // AS4: antes de elegir temas, la pregunta del archivo.
+  await d.getByRole('button', { name: 'No, elegir del plan oficial' }).click()
   await d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }).click()
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Prueba automática de humo.')

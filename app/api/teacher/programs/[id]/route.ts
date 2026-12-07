@@ -182,7 +182,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       resolvedProfile?.academicYear,
       resolvedProfile?.complexity,
       resolvedProfile?.assessmentStyle,
-      resolvedProfile?.methodology,
+      // AS4: la metodología es opcional (vacía no rompe: pedagogyProfileToContext la omite).
     ]
 
     if (requiredPedagogy.some((value) => !value || String(value).trim().length === 0)) {

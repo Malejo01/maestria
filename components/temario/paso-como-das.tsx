@@ -16,6 +16,14 @@ const ASSESSMENT_OPTIONS: { value: PedagogyProfile['assessmentStyle']; label: st
   { value: 'mixto', label: T.enfoques.mixto },
 ]
 
+/** Un ejemplo no pisa lo que el docente ya escribió: se suma en otra línea (y si ya está, no se repite). */
+function agregarEjemplo(actual: string, ejemplo: string): string {
+  if (!actual.trim()) return ejemplo
+  if (actual.includes(ejemplo)) return actual
+  return `${actual.trimEnd()}
+${ejemplo}`
+}
+
 /** Paso «Cómo das la materia»: carrera, complejidad, enfoque, metodología y el resumen. */
 export function PasoComoDas({
   nivel,
@@ -92,6 +100,22 @@ export function PasoComoDas({
         value={pedagogy.methodology}
         onChange={(event) => onPedagogy({ methodology: event.target.value })}
       />
+
+      <div role="group" aria-labelledby="wizard-ejemplos-metodologia" className="-mt-2 flex flex-col gap-2">
+        <p id="wizard-ejemplos-metodologia" className="nota text-texto-suave">{T.ejemplosTitulo}</p>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+          {T.ejemplos.map((ejemplo) => (
+            <Opcion
+              key={ejemplo}
+              activa={pedagogy.methodology.includes(ejemplo)}
+              onClick={() => onPedagogy({ methodology: agregarEjemplo(pedagogy.methodology, ejemplo) })}
+              className="w-full justify-start text-left sm:w-auto"
+            >
+              {ejemplo}
+            </Opcion>
+          ))}
+        </div>
+      </div>
 
       <Superficie className="gap-1 bg-superficie-base">
         <p className="cuerpo flex items-center gap-2 text-texto">

@@ -38,6 +38,9 @@ export function SeccionPlanOficial({
   onAgregarEje,
   onAgregarTema,
   elegiste,
+  ocultarMateriaElegida = false,
+  eligioAca = false,
+  onEligioAca,
 }: {
   nivel: Nivel | null
   grado: string
@@ -57,7 +60,14 @@ export function SeccionPlanOficial({
   onAgregarTema: (tema: string, eje: string) => void
   /** La materia que se eligió en el paso 2, si el temario sigue vacío: se le dice qué tocar. */
   elegiste?: string | null
+  /** AS4: al crear, la materia ya elegida en el paso anterior no se vuelve a ofrecer. Al editar, la lista sigue como siempre. */
+  ocultarMateriaElegida?: boolean
+  /** Si se tocó una materia acá (el estado lo lleva el wizard, así no se pierde al cambiar de camino). */
+  eligioAca?: boolean
+  onEligioAca?: () => void
 }) {
+  const verMaterias = curriculumSubjects.length > 0 && (!browseMateria || eligioAca || !ocultarMateriaElegida)
+
   return (
     <div className="flex flex-col gap-3">
       {elegiste && abierta && <p className="cuerpo-s text-texto">{T.elegiste(elegiste)}</p>}
@@ -67,14 +77,17 @@ export function SeccionPlanOficial({
         abierta={abierta}
         onAlternar={onAlternar}
       >
-        {curriculumSubjects.length > 0 && (
+        {verMaterias && (
           <div className="flex flex-wrap gap-2">
             {curriculumSubjects.map((materia) => (
               <Opcion
                 key={materia}
                 activa={browseMateria === materia}
                 title={materia}
-                onClick={() => onElegirMateria(materia)}
+                onClick={() => {
+                  onEligioAca?.()
+                  onElegirMateria(materia)
+                }}
               >
                 <span className="min-w-0 truncate">{materia}</span>
               </Opcion>

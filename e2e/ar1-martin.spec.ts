@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { contestarPreguntaDelArchivo, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, guardarVideo, PREFIJO } from './ar1-ayudas'
 
 /**
@@ -114,6 +114,8 @@ test('AR1 · Martín: temario, diagnóstico, seguimiento en vivo, cierre, result
     await wizard.getByRole('textbox', { name: 'Nombre de la materia' }).fill(MATERIA)
     await wizard.getByRole('button', { name: 'Continuar' }).click()
     // Paso 3 · el temario, desde un archivo.
+    // AS4: si aparece la pregunta del archivo, «Sí, subirlo».
+    await contestarPreguntaDelArchivo(wizard, 'archivo')
     if (!(await wizard.locator('#program-file').count())) {
       await wizard.getByRole('button', { name: /Agregar temas personalizados/ }).click().catch(() => undefined)
       await wizard.getByRole('button', { name: /Importar desde un archivo/ }).click()

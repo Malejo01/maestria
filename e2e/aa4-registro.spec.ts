@@ -1,6 +1,6 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
-import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { contestarPreguntaDelArchivo, entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
  * Tanda AA · AA4 — El registro de un docente nuevo, de punta a punta, en
@@ -146,6 +146,8 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
     await nombre.fill(`AA4 · Materia ${sello}`)
     await clic(wizard.getByRole('button', { name: 'Continuar' }))
   }
+  // AS4: si el temario arranca con la pregunta del archivo, se contesta «Sí».
+  await contestarPreguntaDelArchivo(wizard, 'archivo')
   await wizard.locator('#program-file').setInputFiles(PDF)
   await clic(wizard.getByRole('button', { name: 'Leer el archivo' }))
   await expect(wizard.getByText(/^Listo: \d+ unidad/)).toBeVisible({ timeout: 90_000 })
