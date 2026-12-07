@@ -1,0 +1,114 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const m = vi.hoisted(() => ({
+  getViewer: vi.fn(),
+  abrirTareaParaCorregir: vi.fn(),
+  tieneLa063: vi.fn(),
+  registrarPista: vi.fn(),
+  liberarPista: vi.fn(),
+  guardAiCall: vi.fn(),
+  pensarPista: vi.fn(),
+  finish: vi.fn(),
+  fail: vi.fn(),
+}))
+vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
+vi.mock('@/lib/tarea-alumno-server', () => ({ abrirTareaParaCorregir: m.abrirTareaParaCorregir }))
+vi.mock('@/lib/pistas-en-tareas-server', () => ({ tieneLa063: m.tieneLa063, registrarPista: m.registrarPista, liberarPista: m.liberarPista }))
+vi.mock('@/lib/ai-guard', () => ({ guardAiCall: m.guardAiCall }))
+vi.mock('@/lib/pista-ia', () => ({ pensarPista: m.pensarPista }))
+vi.mock('@/lib/observability', () => ({ captureAiSchemaFailure: vi.fn() }))
+
+import { base } from '@/lib/pregunta-alumno.ejemplos'
+import { POST } from './route'
+
+const pregunta = { ...base, id: 'q1', type: 'multiple_choice', question: 'Elegí', options: ['A', 'B', 'C'], correctAnswer: 1 }
+const delCliente = { ...pregunta, correctAnswer: undefined }
+const pedir = (contexto: unknown) => POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ question: delCliente, contexto }) }))
+const enTarea = { assignmentId: 7, tipo: 'tarea', pistasEnTareas: true }
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  m.getViewer.mockResolvedValue({ id: 'ana' })
+  m.tieneLa063.mockResolvedValue(true)
+  m.abrirTareaParaCorregir.mockResolvedValue({ ok: true, preguntas: [pregunta], tipo: 'tarea', classroomId: 3, intentosUsados: 1 })
+  m.registrarPista.mockResolvedValue(true)
+  m.guardAiCall.mockResolvedValue({ ok: true, finish: m.finish, fail: m.fail, alRespaldo: undefined })
+  m.pensarPista.mockResolvedValue('Pensá en lo que pide el enunciado.')
+})
+
+describe('POST /api/quiz/pista en una tarea (AS3)', () => {
+  it('registra la pista ANTES de pensarla, en el intento en curso, y usa la pregunta guardada', async () => {
+    const orden: string[] = []
+    m.registrarPista.mockImplementation(async () => (orden.push('registra'), true))
+    m.pensarPista.mockImplementation(async () => (orden.push('piensa'), 'Una pista'))
+    const res = await pedir(enTarea)
+    expect(res.status).toBe(200)
+    expect((await res.json()).pista).toBe('Una pista')
+    expect(orden).toEqual(['registra', 'piensa'])
+    expect(m.registrarPista).toHaveBeenCalledWith({ userId: 'ana', assignmentId: 7, intentoClave: 2, questionId: 'q1' })
+    expect(m.pensarPista.mock.calls[0][0].question.correctAnswer).toBe(1)
+  })
+
+  it('la segunda pista de la misma pregunta: 409 y no llama a la IA', async () => {
+    m.registrarPista.mockResolvedValue(false)
+    const res = await pedir(enTarea)
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe('Ya pediste la pista de esta pregunta.')
+    expect(m.guardAiCall).not.toHaveBeenCalled()
+    expect(m.pensarPista).not.toHaveBeenCalled()
+  })
+
+  it('quien no es destinatario de la tarea: 403 y nada registrado', async () => {
+    m.abrirTareaParaCorregir.mockResolvedValue({ ok: false, status: 403, error: 'Este cuestionario es para otro alumno.' })
+    const res = await pedir(enTarea)
+    expect(res.status).toBe(403)
+    expect(m.registrarPista).not.toHaveBeenCalled()
+    expect(m.pensarPista).not.toHaveBeenCalled()
+  })
+
+  it('un diagnóstico: 403, aunque el cliente diga que es una tarea', async () => {
+    m.abrirTareaParaCorregir.mockResolvedValue({ ok: true, preguntas: [pregunta], tipo: 'diagnostico', classroomId: 3, intentosUsados: 0 })
+    const res = await pedir(enTarea)
+    expect(res.status).toBe(403)
+    expect(m.registrarPista).not.toHaveBeenCalled()
+    expect(m.pensarPista).not.toHaveBeenCalled()
+  })
+
+  it('sin la 063: 403 sin llamar a la IA ni a la base', async () => {
+    m.tieneLa063.mockResolvedValue(false)
+    const res = await pedir(enTarea)
+    expect(res.status).toBe(403)
+    expect(m.abrirTareaParaCorregir).not.toHaveBeenCalled()
+    expect(m.pensarPista).not.toHaveBeenCalled()
+  })
+
+  it('sin sesión: 401', async () => {
+    m.getViewer.mockResolvedValue(null)
+    expect((await pedir(enTarea)).status).toBe(401)
+    expect(m.registrarPista).not.toHaveBeenCalled()
+  })
+
+  it('una pregunta que no es de la tarea: 404', async () => {
+    m.abrirTareaParaCorregir.mockResolvedValue({ ok: true, preguntas: [{ ...pregunta, id: 'otra' }], tipo: 'tarea', classroomId: 3, intentosUsados: 0 })
+    expect((await pedir(enTarea)).status).toBe(404)
+  })
+
+  it('si la IA no da una pista que sirva, se devuelve el cupo', async () => {
+    m.pensarPista.mockResolvedValue(null)
+    expect((await pedir(enTarea)).status).toBe(422)
+    expect(m.liberarPista).toHaveBeenCalledWith({ userId: 'ana', assignmentId: 7, intentoClave: 2, questionId: 'q1' })
+  })
+
+  it('si el tope diario de la IA la frena, se devuelve el cupo', async () => {
+    m.guardAiCall.mockResolvedValue({ ok: false, response: Response.json({ error: 'tope' }, { status: 429 }) })
+    expect((await pedir(enTarea)).status).toBe(429)
+    expect(m.liberarPista).toHaveBeenCalled()
+  })
+
+  it('la práctica libre sigue igual: sin registrar nada', async () => {
+    const res = await pedir({})
+    expect(res.status).toBe(200)
+    expect(m.registrarPista).not.toHaveBeenCalled()
+    expect(m.abrirTareaParaCorregir).not.toHaveBeenCalled()
+  })
+})

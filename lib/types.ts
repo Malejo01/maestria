@@ -243,6 +243,10 @@ export interface QuizConfig {
   classroomId?: number
   /** Set only for an assigned cuestionario; enforces the deadline and attempt cap. */
   assignmentId?: number
+  /** AS3: el tipo de la tarea ('tarea' | 'diagnostico'); un diagnóstico no da pistas. */
+  tipo?: 'tarea' | 'diagnostico'
+  /** AS3: el servidor dice que la 063 corrió, o sea que la tarea puede dar pistas. */
+  pistasEnTareas?: boolean
   /**
    * M1/M6: el cuestionario guardado del docente del que salen las preguntas,
    * si sale de uno. Lo usan la clave del borrador local y el contexto del

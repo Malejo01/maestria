@@ -6,9 +6,10 @@ import { PISTA } from '@/lib/textos'
  *
  * Una sola regla para el botón y para la ruta: la pista existe en la práctica
  * libre, en la práctica extra de una tarea y en la práctica del día del
- * autodidacta. Nunca en lo que tiene nota o mide: tareas (incluidos los
- * diagnósticos del aula, que son tareas), diagnósticos sin devolución,
- * simulacros, ni en la vista previa del docente.
+ * autodidacta. AS3: también en las tareas (una por pregunta, sin restar nota),
+ * si la migración 063 está. Nunca en lo que mide: diagnósticos (del aula o
+ * autodidactas), simulacros, tareas con tiempo límite, ni en la vista previa
+ * del docente.
  */
 export interface ContextoDePista {
   assignmentId?: number | null
@@ -18,12 +19,16 @@ export interface ContextoDePista {
   devolucion?: 'inmediata' | 'al_final'
   limiteMinutos?: number | null
   autodidacta?: { tipo: 'diagnostico' | 'practica' | 'simulacro' } | null
+  /** AS3: el tipo de la tarea del aula (el `tipo` del cuestionario). Un diagnóstico no da pistas. */
+  tipo?: 'tarea' | 'diagnostico'
+  /** AS3: la 063 corrió (lo dice el servidor al abrir la tarea). Sin ella, en las tareas no hay pista. */
+  pistasEnTareas?: boolean
 }
 
 export function pistaPermitida(contexto: ContextoDePista | null | undefined): boolean {
   if (!contexto) return true
   if (contexto.previewOnly) return false
-  if (contexto.assignmentId) return false
+  if (contexto.assignmentId && (contexto.tipo === 'diagnostico' || contexto.pistasEnTareas !== true)) return false
   if (contexto.devolucion === 'al_final') return false
   if (contexto.limiteMinutos) return false
   if (contexto.autodidacta) return contexto.autodidacta.tipo === 'practica'
