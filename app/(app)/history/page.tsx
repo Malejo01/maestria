@@ -1,6 +1,7 @@
 'use client'
 
-import { Suspense, useEffect, useState, useMemo } from 'react'
+import { useReducedMotion } from 'framer-motion'
+import { Suspense, useEffect, useRef, useState, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -231,6 +232,31 @@ function HistoryPageContent() {
    */
   // AK3: el promedio es de la práctica y la nota es de las tareas: dos tarjetas, nunca un número que las junte.
   const mostrarPromedio = selectedSubjectFilter !== 'all'
+
+  // AU6c · `?intento=<id>` (el link «Ver cómo me fue» de la tarea) abre ese intento. Sólo si está entre los del
+  // propio alumno: `attempts` sale de su historial y el detalle lo vuelve a filtrar por usuario en el servidor.
+  const intentoPedido = searchParams.get('intento')
+  const intentoAbierto = useRef(false)
+  useEffect(() => {
+    if (!intentoPedido || intentoAbierto.current || loading) return
+    const lugar = attempts.findIndex((a) => String(a.id) === intentoPedido)
+    if (lugar === -1) return
+    intentoAbierto.current = true
+    setCuantosIntentos((n) => Math.max(n, lugar + 1))
+    void handleExpandAttempt(String(attempts[lugar].id))
+    setParaDesplazar(String(attempts[lugar].id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intentoPedido, attempts, loading])
+  // Ya dibujado (la lista pudo crecer): se baja hasta ese intento, al instante con movimiento reducido.
+  const [paraDesplazar, setParaDesplazar] = useState<string | null>(null)
+  const reducirMovimiento = useReducedMotion()
+  useEffect(() => {
+    if (!paraDesplazar) return
+    Array.from(document.querySelectorAll<HTMLElement>('[data-intento]'))
+      .find((el) => el.dataset.intento === paraDesplazar)
+      ?.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
+    setParaDesplazar(null)
+  }, [paraDesplazar, reducirMovimiento, cuantosIntentos])
 
   const handleExpandAttempt = async (attemptId: string) => {
     if (expandedAttempt === attemptId) {

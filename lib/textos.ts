@@ -2126,6 +2126,8 @@ export const MIS_TAREAS_ALUMNO = {
         : `Te ${maximo - hechos === 1 ? 'queda' : 'quedan'} ${maximo - hechos} de ${maximo} ${maximo === 1 ? 'intento' : 'intentos'}`
       : hechos === 0 ? 'sin empezar' : `la hiciste ${hechos} ${hechos === 1 ? 'vez' : 'veces'}`,
   mejorNota: (nota: string) => `Tu mejor nota: ${nota}`,
+  /** AU6c · Abre el último intento en «Mi progreso». */
+  verComoMeFue: 'Ver cómo me fue',
   /** AK2: /aulas en dos secciones. */
   secciones: {
     tareas: 'Tareas',
