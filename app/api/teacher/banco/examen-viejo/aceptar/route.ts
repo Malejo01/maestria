@@ -10,6 +10,7 @@ import { aceptarEnElBanco, MAX_PREGUNTAS_POR_EXAMEN, TIPOS_EXTRAIBLES, type Esta
 import { idModeloPara, modeloPara, verificadorApagado } from '@/lib/modelos-ia'
 import { captureRouteFailure } from '@/lib/observability'
 import { verificarPregunta } from '@/lib/verificar-pregunta'
+import { verificarExtraida } from '@/lib/verificar-extraida'
 import { EXAMEN_VIEJO as T } from '@/lib/textos'
 
 export const runtime = 'nodejs'
@@ -61,7 +62,8 @@ export async function POST(req: Request) {
     const anotaciones: Promise<void>[] = []
     const verificar = async (p: Record<string, unknown>): Promise<{ estado: EstadoDeVerificacion; motivo?: string }> => {
       if (!modelo) return verificarPregunta(p, {})
-      return verificarPregunta(p, {
+      // Una pregunta extraída de un examen casi nunca trae explicación: sin ella no se evalúa la coherencia (lib/verificar-extraida.ts).
+      return verificarExtraida(p, {
         modelo,
         alUso: ({ ok, usage }) => {
           anotaciones.push(registrarLlamadaDeVerificador({ userId: docente.id, isGuest: false, model: idDelVerificador, ok, usage }))

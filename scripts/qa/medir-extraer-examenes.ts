@@ -72,7 +72,7 @@ async function main() {
 
   const { candidatasDe } = await import('../../lib/extraer-preguntas')
   const { leerExamen, llamadaDeExtraccion } = await import('../../lib/extraer-preguntas-server')
-  const { verificarPregunta } = await import('../../lib/verificar-pregunta')
+  const { verificarExtraida } = await import('../../lib/verificar-extraida')
   const { estimateCostUsd } = await import('../../lib/ai-usage')
   const { modeloPara, idModeloPara } = await import('../../lib/modelos-ia')
 
@@ -81,6 +81,7 @@ async function main() {
   const temas = ['Ecuaciones', 'Funciones', 'La célula', 'Fotosíntesis', 'Revolución de Mayo']
   let gastado = 0
   const lineas: string[] = []
+  const motivos: string[] = []
   const totales = { esperadas: 0, extraidas: 0, tipoOk: 0, claveOk: 0, conClave: 0, mal: 0, ok: 0, sinVerificar: 0 }
 
   console.log(real ? `REAL · tope USD ${maxUsd}` : 'EN SECO (IA simulada)')
@@ -119,9 +120,13 @@ async function main() {
     let sin = 0
     for (const c of candidatas) {
       if (real && gastado >= maxUsd) break
-      const v = await verificarPregunta(c.pregunta, real ? { modelo: modeloPara('verificar_pregunta').modelo, timeoutMs: 30_000, alUso: ({ usage }) => { gastado += estimateCostUsd(idModeloPara('verificar_pregunta'), usage?.inputTokens ?? 0, usage?.outputTokens ?? 0) } } : { llamar: async ({ tarea }) => ({ objeto: tarea === 'resolver' ? { respuesta: 'A', justificacion: '-' } : { sostiene: true, motivo: '-' } }) })
+      const v = await verificarExtraida(c.pregunta, real ? { modelo: modeloPara('verificar_pregunta').modelo, timeoutMs: 30_000, alUso: ({ usage }) => { gastado += estimateCostUsd(idModeloPara('verificar_pregunta'), usage?.inputTokens ?? 0, usage?.outputTokens ?? 0) } } : { llamar: async ({ tarea }) => ({ objeto: tarea === 'resolver' ? { respuesta: 'A', justificacion: '-' } : { sostiene: true, motivo: '-' } }) })
       if (v.estado === 'ok') ok++
-      else if (v.estado === 'mal') mal++
+      else if (v.estado === 'mal') {
+        mal++
+        // El motivo del verificador (una línea; sin el texto de la pregunta ni la clave).
+        motivos.push(`${archivo} · pregunta ${c.numero} (${String(c.pregunta.type)}): ${String(v.motivo ?? 'sin motivo').replace(/\s+/g, ' ').slice(0, 160)}`)
+      }
       else if (v.estado === 'sin_verificar') sin++
     }
     const conClave = esperado.preguntas.filter((e) => e.correcta !== null).length
@@ -145,6 +150,7 @@ async function main() {
     '|---|---|---|---|---|---|---|',
     ...lineas,
     '',
+    ...(motivos.length > 0 ? ['Por qué el verificador dijo «mal»:', '', ...motivos.map((m) => `- ${m}`), ''] : []),
     `Total: ${totales.extraidas} extraídas de ${totales.esperadas} esperadas; tipo bien ${totales.tipoOk}; clave bien ${totales.claveOk} de ${totales.conClave}.`,
     '',
     'Los exámenes son ficticios (`qa-fixtures/bb1`, generados con `generar.mjs`); lo esperado está en `esperadas.json`. «Clave bien» no cuenta las que la IA dejó sin clave (quedan marcadas para revisar).',
