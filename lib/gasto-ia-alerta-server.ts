@@ -1,16 +1,17 @@
 import { sql } from '@/lib/db'
-import { diaArgentino } from '@/lib/autodidacta'
+import { destinatarioPermitido } from '@/lib/ingreso-email'
 import { emailDisponible } from '@/lib/ingreso-email'
+import { produccionRealAhora } from '@/lib/email/enviar-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { urlDelSitio } from '@/lib/sitio'
 import { tieneLa054 } from '@/lib/email/preferencias-server'
 import { cerrarEnvio, reservarEnvio } from '@/lib/email/registro-server'
 import { elCheckAceptaElTipo } from '@/lib/email/tipos-server'
 import { alertaDeGastoPrendida, armarMailDeAlerta, superaElUmbral, umbralDeAlerta } from '@/lib/gasto-ia'
-import { gastoDeHoy } from '@/lib/gasto-ia-server'
+import { diaDeAyer, gastoDeAyer } from '@/lib/gasto-ia-server'
 
 /**
- * BA1 · La alerta diaria de gasto de IA, a los ADMIN_EMAILS (no a docentes: no pasa por la puerta
+ * BA1 · La alerta diaria del gasto de IA del DÍA ARGENTINO ANTERIOR (ya cerrado: el cron corre a las 10), a los ADMIN_EMAILS (no a docentes: no pasa por la puerta
  * del docente, que exige rol DOCENTE y preferencias). Mismas guardas: MAESTRIA_MAILS_ACTIVOS,
  * MAESTRIA_MAIL_ALERTA_GASTO, Resend, la 054 y la 065, e idempotencia por (admin, 'alerta_gasto', día).
  * Se corre dentro de /api/cron/mails-docente (sin cron nuevo). Nunca lanza.
@@ -36,19 +37,26 @@ export async function correrLaAlertaDeGasto(ahora: Date, env: Env = process.env,
     if (admins.length === 0) return { estado: 'sin_destinatarios', enviados: 0 }
     if (!(await tieneLa054()) || !(await elCheckAceptaElTipo('alerta_gasto'))) return { estado: 'sin_migracion', enviados: 0 }
 
-    const gasto = await gastoDeHoy(ahora)
+    const gasto = await gastoDeAyer(ahora)
     const umbral = umbralDeAlerta(env)
     if (!superaElUmbral(gasto.total, umbral)) return { estado: 'bajo_el_umbral', enviados: 0, total: gasto.total }
 
-    const usuarios = (await sql`SELECT id, email FROM users WHERE LOWER(email) = ANY(${admins})`) as { id: string; email: string }[]
+    // Sólo cuentas con el email verificado (o de Google), y sólo a destinatarios que la puerta deja pasar en este entorno.
+    const produccionReal = await produccionRealAhora(env)
+    const candidatos = (await sql`
+      SELECT u.id, u.email FROM users u
+      WHERE LOWER(u.email) = ANY(${admins})
+        AND (u.email_verified IS NOT NULL OR EXISTS (SELECT 1 FROM accounts a WHERE a.user_id = u.id AND a.provider = 'google'))
+    `) as { id: string; email: string }[]
+    const usuarios = candidatos.filter((u) => destinatarioPermitido(u.email, { produccionReal, adminEmails: env.ADMIN_EMAILS }))
     if (usuarios.length === 0) return { estado: 'sin_destinatarios', enviados: 0 }
 
-    const clave = diaArgentino(ahora)
+    const clave = diaDeAyer(ahora) // el día evaluado: una alerta por día cerrado
     const mail = armarMailDeAlerta(gasto, umbral, `${urlDelSitio()}/admin/embudo`)
     let enviados = 0
     for (const u of usuarios) {
       const reserva = await reservarEnvio(u.id, 'alerta_gasto', clave)
-      if (reserva === null) continue // ya se mandó hoy
+      if (reserva === null) continue // ya se mandó para ese día
       try {
         const res = await fetchFn('https://api.resend.com/emails', {
           method: 'POST',

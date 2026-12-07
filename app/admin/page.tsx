@@ -37,13 +37,13 @@ export default async function AdminPage() {
   const admin = await getAdminViewer()
   if (!admin) notFound()
 
+  const tope = topeDeObservacion()
   const [{ hoy, tarjetas }, alertas, gastoDocentes] = await Promise.all([
     leerPortada(),
     alertasActuales().catch(() => null),
     // BA2: si la consulta falla, la lista no aparece.
-    gastoPorDocentePorDia().catch(() => null),
+    gastoPorDocentePorDia(tope).catch(() => null),
   ])
-  const tope = topeDeObservacion()
 
   const dato: Record<Exclude<SeccionAdmin, 'inicio'>, string> = {
     reportes: tarjetas.reportesNuevos === null ? ADMIN.sinDato : ADMIN.tarjetas.reportes(tarjetas.reportesNuevos),

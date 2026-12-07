@@ -4690,12 +4690,12 @@ export const PRIVACIDAD_META = {
 /** BA1 y BA2 · El gasto de IA: la alerta diaria por mail al admin y los cuadros de /admin. */
 export const GASTO_IA = {
   mail: {
-    asunto: (total: string, dia: string) => `Gasto de IA de hoy (${dia}): ${total}`,
-    intro: (total: string, umbral: string, dia: string) => `Hoy (${dia}) el gasto de IA ya pasó el umbral de ${umbral}: va ${total}.`,
+    asunto: (total: string, dia: string) => `Gasto de IA de ayer (${dia}): ${total}`,
+    intro: (total: string, umbral: string, dia: string) => `Ayer (${dia}) se gastaron ${total} en IA y se pasó el umbral de ${umbral}.`,
     porUso: 'Por uso',
     topDocentes: 'Los 5 docentes que más gastaron',
     otros: (usd: string) => `Alumnos, invitados y otros: ${usd}`,
-    sinDocentes: 'Ningún docente gastó hoy.',
+    sinDocentes: 'Ningún docente gastó ayer.',
     boton: 'Ver el gasto',
     pie: 'Es una alerta interna: llega una sola vez por día y solo a quienes están en ADMIN_EMAILS. Se apaga sacando MAESTRIA_MAIL_ALERTA_GASTO.',
     firma: 'MaestrIA',

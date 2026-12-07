@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { diaArgentino } from '@/lib/autodidacta'
+import { hoyArgentino } from '@/lib/preparacion'
 import { DIAS_DEL_PANEL, DIAS_DE_LA_LISTA_DE_TOPES, type DocenteDelDia, type FilaDeGastoPorDia, type GastoDelDia, type GastoDeUnDocenteEnUnDia, type UsoDelDia } from '@/lib/gasto-ia'
 
 /**
@@ -35,17 +35,20 @@ export async function gastoPorDia(dias = DIAS_DEL_PANEL): Promise<FilaDeGastoPor
 
 /** El detalle de un día: por uso y por docente (los que más gastaron primero). */
 export async function gastoDeUnDia(dia: string): Promise<GastoDelDia> {
+  // Rango sobre created_at (medianoche a medianoche en Argentina, UTC-3): usa idx_ai_usage_log_time.
+  const desde = new Date(`${dia}T00:00:00-03:00`).toISOString()
+  const hasta = new Date(new Date(`${dia}T00:00:00-03:00`).getTime() + 86_400_000).toISOString()
   const [usos, docentes] = await Promise.all([
     sql`
       SELECT l.endpoint AS uso, COALESCE(SUM(l.estimated_cost_usd), 0)::float8 AS usd, COUNT(*)::int AS llamadas
       FROM ai_usage_log l
-      WHERE (l.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date = ${dia}::date
+      WHERE l.created_at >= ${desde}::timestamptz AND l.created_at < ${hasta}::timestamptz
       GROUP BY 1 ORDER BY 2 DESC
     ` as unknown as Promise<{ uso: string; usd: number; llamadas: number }[]>,
     sql`
       SELECT u.id, u.name AS nombre, COALESCE(SUM(l.estimated_cost_usd), 0)::float8 AS usd, COUNT(*)::int AS llamadas
       FROM ai_usage_log l JOIN users u ON u.id = l.user_id
-      WHERE (l.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date = ${dia}::date
+      WHERE l.created_at >= ${desde}::timestamptz AND l.created_at < ${hasta}::timestamptz
         AND u.role = 'DOCENTE' AND COALESCE(u.is_guest, false) = false
       GROUP BY u.id, u.name ORDER BY 3 DESC
     ` as unknown as Promise<{ id: string; nombre: string | null; usd: number; llamadas: number }[]>,
@@ -55,11 +58,15 @@ export async function gastoDeUnDia(dia: string): Promise<GastoDelDia> {
   return { dia, total: Math.round(porUso.reduce((s, u) => s + u.usd, 0) * 1_000_000) / 1_000_000, porUso, docentes: listaDeDocentes }
 }
 
-/** Gasto de hoy (día argentino de `ahora`). */
-export const gastoDeHoy = (ahora: Date = new Date()): Promise<GastoDelDia> => gastoDeUnDia(diaArgentino(ahora))
+/** El día argentino ANTERIOR a `ahora`, ya cerrado (el cron corre a las 10 de la mañana). */
+export function diaDeAyer(ahora: Date): string {
+  return new Date(new Date(`${hoyArgentino(ahora)}T12:00:00Z`).getTime() - 86_400_000).toISOString().slice(0, 10)
+}
 
-/** BA2: lo que gastó cada docente en cada uno de los últimos días, con su plan (la 026 puede faltar: queda null). */
-export async function gastoPorDocentePorDia(dias = DIAS_DE_LA_LISTA_DE_TOPES): Promise<GastoDeUnDocenteEnUnDia[]> {
+export const gastoDeAyer = (ahora: Date = new Date()): Promise<GastoDelDia> => gastoDeUnDia(diaDeAyer(ahora))
+
+/** BA2: los docentes que pasaron `tope` en algún día, con su plan (sólo de ellos; la 026 puede faltar: queda null). */
+export async function gastoPorDocentePorDia(tope: number, dias = DIAS_DE_LA_LISTA_DE_TOPES): Promise<GastoDeUnDocenteEnUnDia[]> {
   const filas = (await sql`
     SELECT u.id, u.name AS nombre,
            to_char((l.created_at AT TIME ZONE 'America/Argentina/Buenos_Aires')::date, 'YYYY-MM-DD') AS dia,
@@ -70,6 +77,7 @@ export async function gastoPorDocentePorDia(dias = DIAS_DE_LA_LISTA_DE_TOPES): P
     WHERE l.created_at >= NOW() - ${`${dias + 1} days`}::interval
       AND u.role = 'DOCENTE' AND COALESCE(u.is_guest, false) = false
     GROUP BY u.id, u.name, 3, to_jsonb(u) ->> 'plan_nivel'
+    HAVING SUM(l.estimated_cost_usd) > ${tope}
   `) as { id: string; nombre: string | null; dia: string; usd: number; llamadas: number; plan_nivel: string | null }[]
   return filas.map((f) => {
     const nivel = f.plan_nivel === null ? null : Number(f.plan_nivel)

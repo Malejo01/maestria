@@ -39,24 +39,28 @@ describe('el mail de la alerta', () => {
   const g: GastoDelDia = {
     dia: '2026-12-07', total: 3.5,
     porUso: [{ uso: 'hint', usd: 0.5, llamadas: 20 }, { uso: 'quiz_generation', usd: 3, llamadas: 10 }],
-    docentes: [d('1', 'Laura <b>', 2), d('2', null, 0.4)],
+    docentes: [d('1', 'Laura <b> Pérez', 2), d('2', null, 0.4)],
   }
   const m = armarMailDeAlerta(g, 2, 'https://x.test/admin/embudo')
   it('lleva total, usos (el más caro primero), docentes y lo de alumnos como resto', () => {
-    expect(m.asunto).toContain('2026-12-07')
+    expect(m.asunto).toContain('ayer')
+    expect(m.texto).toContain('Ayer (2026-12-07)')
     expect(m.texto).toContain('US$ 3,50')
     expect(m.texto.indexOf('quiz_generation')).toBeLessThan(m.texto.indexOf('hint'))
-    expect(m.texto).toContain('Laura <b>: US$ 2,00')
+    expect(m.texto).toContain('Laura: US$ 2,00') // sólo el nombre de pila
+    expect(m.texto).not.toContain('Pérez')
     expect(m.texto).toContain('Sin nombre: US$ 0,40')
     expect(m.texto).toContain('Alumnos, invitados y otros: US$ 1,10')
     expect(m.texto).toContain('https://x.test/admin/embudo')
   })
   it('el html escapa el nombre y no trae datos de alumnos', () => {
-    expect(m.html).toContain('Laura &lt;b&gt;')
-    expect(m.html).not.toContain('<b>')
+    d('9', '<i>Ana', 1)
+    const h = armarMailDeAlerta({ ...g, docentes: [d('9', '<i>Ana', 1)] }, 2, 'u').html
+    expect(h).toContain('&lt;i&gt;Ana')
+    expect(h).not.toContain('<i>')
   })
   it('sin docentes que gastaron lo dice', () => {
-    expect(armarMailDeAlerta({ ...g, docentes: [] }, 2, 'u').texto).toContain('Ningún docente gastó hoy.')
+    expect(armarMailDeAlerta({ ...g, docentes: [] }, 2, 'u').texto).toContain('Ningún docente gastó ayer.')
   })
 })
 

@@ -79,7 +79,7 @@ export function armarMailDeAlerta(g: GastoDelDia, umbral: number, urlDelBoton: s
   const otros = Math.max(0, redondear(g.total - deDocentes))
   const porUso = [...g.porUso].sort((a, b) => b.usd - a.usd)
   const lineasUso = porUso.map((u) => `· ${u.uso}: ${formatearUsd(u.usd)} (${u.llamadas})`)
-  const lineasDocentes = docentes.length > 0 ? docentes.map((d) => `· ${d.nombre?.trim() || T.tope.sinNombre}: ${formatearUsd(d.usd)}`) : [M.sinDocentes]
+  const lineasDocentes = docentes.length > 0 ? docentes.map((d) => `· ${d.nombre?.trim().split(/\s+/)[0] || T.tope.sinNombre}: ${formatearUsd(d.usd)}`) : [M.sinDocentes]
   const intro = M.intro(formatearUsd(g.total), formatearUsd(umbral), g.dia)
 
   const texto = [intro, '', M.porUso, ...lineasUso, '', M.topDocentes, ...lineasDocentes, M.otros(formatearUsd(otros)), '', `${M.boton}: ${urlDelBoton}`, '', M.firma, '', '--', M.pie].join('\n')
