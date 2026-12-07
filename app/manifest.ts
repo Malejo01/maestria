@@ -12,6 +12,9 @@ export default function manifest(): MetadataRoute.Manifest {
     name: MARCA.nombre,
     short_name: MARCA.nombre,
     description: PWA.descripcion,
+    // Un solo id: Chrome identifica la app por él y no por la ruta de arranque.
+    id: '/',
+    // La raíz manda a cada quien a su inicio (alumno e invitado a /aulas, docente a /teacher) sin perder la sesión.
     start_url: '/',
     scope: '/',
     display: 'standalone',

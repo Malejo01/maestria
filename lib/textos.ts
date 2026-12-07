@@ -2183,6 +2183,7 @@ export const MI_PROGRESO = {
     historial: 'Lo que hice',
     reforzar: (n: number) => (n > 0 ? `A reforzar (${n})` : 'A reforzar'),
     tips: 'Mis tips',
+    temas: 'Por tema',
   },
   // O4: lo que hace el alumno son cuestionarios (tareas y prácticas), no "evaluaciones".
   cuestionarios: 'Cuestionarios',
@@ -3611,11 +3612,12 @@ export const PWA = {
     reintentar: 'Probar de nuevo',
   },
   instalar: {
-    titulo: 'Instalá MaestrIA',
-    detalle: 'Tenela a mano como una app más del celular o la compu, sin buscarla en el navegador.',
-    boton: 'Instalar',
+    titulo: 'Agregala a tu pantalla de inicio',
+    detalle: 'Así abrís MaestrIA con un toque, como cualquier app del celular.',
+    boton: 'Agregar',
     ahoraNo: 'Ahora no',
-    ios: 'En el iPhone: tocá Compartir y después "Agregar a inicio".',
+    ios: 'En Safari, tocá Compartir y después «Agregar a inicio».',
+    iosSesion: 'En el iPhone, al abrirla desde el ícono tenés que volver a entrar con el link de tu profe.',
   },
 } as const
 
@@ -4826,4 +4828,43 @@ export const GASTO_IA = {
     plan: (nivel: number | null) => (nivel === null || nivel === 0 ? 'Gratis' : `Nivel ${nivel}`),
     sinNombre: 'Sin nombre',
   },
+} as const
+
+/** AZ2 · «Por tema» en Mi progreso: bien, regular o a reforzar, sin nota ni porcentaje. */
+export const PROGRESO_POR_TEMA = {
+  titulo: 'Cómo te va en cada tema',
+  detalle: 'Mirá qué temas ya tenés firmes y cuáles conviene practicar. No lleva nota.',
+  cargando: 'Buscando tus temas…',
+  queCargamos: 'tus temas',
+  estados: { bien: 'Bien', regular: 'Regular', a_reforzar: 'A reforzar', poco: 'Poca práctica' },
+  explicacion: {
+    bien: 'Venís respondiendo bien.',
+    regular: 'Venís bien, pero falta un poco más de práctica.',
+    a_reforzar: 'Te cuesta un poco. Practicalo y mejorás.',
+    poco: 'Todavía practicaste poco este tema.',
+  },
+  practicar: 'Practicar esto',
+  /** El invitado llega desde «Mis tareas» (no tiene la barra del alumno). */
+  pantalla: { titulo: 'Mi progreso', ver: 'Ver cómo voy', volver: 'Volver a mis tareas' },
+  practicando: 'Armando tu práctica…',
+  sinPractica: 'No se pudo armar la práctica. Probá de nuevo.',
+  vacio: {
+    titulo: 'Todavía no hay temas',
+    detalle: 'Cuando hagas una tarea o practiques, tus temas aparecen acá con cómo te va en cada uno.',
+    accion: 'Ir a mis tareas',
+  },
+} as const
+
+/** AZ1 · La primera vez del alumno: tres pasos cortos, para alguien de 13 años. */
+export const PRIMERA_VEZ = {
+  titulo: 'Primeros pasos',
+  paso: (n: number, total: number) => `Paso ${n} de ${total}`,
+  pasos: [
+    { titulo: 'Esto es MaestrIA', texto: 'Acá hacés las tareas que te manda tu profe. También podés practicar solo. Cada pregunta te dice si está bien.' },
+    { titulo: 'Tus tareas están en «Mis tareas»', texto: 'Es la primera pantalla. Ahí aparece lo que tenés para hacer y hasta cuándo.' },
+    { titulo: 'Si no sabés, pedí una pista', texto: 'En cada pregunta hay un botón «Pedir una pista». Te ayuda a pensar, no te da la respuesta.' },
+  ],
+  siguiente: 'Siguiente',
+  empezar: 'Empezar',
+  saltear: 'Saltear',
 } as const
