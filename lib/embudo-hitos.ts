@@ -34,6 +34,13 @@ export interface GastoCargado {
   montoArs: number
 }
 
+/** Una fila de «lo cargado»: el gasto más quién y cuándo lo cargó. */
+export interface GastoListado extends GastoCargado {
+  cargadoPor: string | null
+  /** ISO. */
+  cargadoEl: string
+}
+
 export interface Conversion {
   de: Hito
   a: Hito
@@ -66,6 +73,9 @@ export function semanaDelGasto(fecha: string): string | null {
   const d = new Date(`${fecha}T12:00:00-03:00`)
   return Number.isFinite(d.getTime()) ? lunesDe(d) : null
 }
+
+/** Largo máximo de la campaña del gasto (el mismo en el formulario y en la API). */
+export const CAMPANA_MAX = 60
 
 /** La campaña del gasto: mayúsculas, letras, números y `-_.`, hasta 60; vacía = todo el canal. null si es inválida. */
 export function normalizarCampanaDelGasto(valor: unknown): string | null {
@@ -188,4 +198,20 @@ export function formatearPesos(valor: number | null): string {
 /** «40 %» o «—». */
 export function formatearConversion(valor: number | null): string {
   return valor === null ? '—' : `${Math.round(valor * 100)} %`
+}
+
+/** Cuántas semanas hacia atrás muestra la lista de lo cargado. */
+export const SEMANAS_DE_LA_LISTA = 12
+
+/** El lunes más viejo que entra en la lista, dado el lunes de hoy («AAAA-MM-DD»). */
+export function primeraSemanaDeLaLista(lunesDeHoy: string): string {
+  const d = new Date(`${lunesDeHoy}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() - 7 * (SEMANAS_DE_LA_LISTA - 1))
+  return d.toISOString().slice(0, 10)
+}
+
+/** «lun 7/12» para un lunes «2026-12-07». Vacío si no es una fecha. */
+export function semanaCorta(lunes: string): string {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(lunes)
+  return m ? `lun ${Number(m[2])}/${Number(m[1])}` : ''
 }

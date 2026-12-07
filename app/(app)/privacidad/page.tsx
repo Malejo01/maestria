@@ -124,16 +124,6 @@ export default function PrivacidadPage() {
         </p>
       </section>
 
-      {process.env.META_PIXEL_ID?.trim() && (
-        <section data-privacidad-meta>
-          <h2>{META.titulo}</h2>
-          {META.parrafos.map((parrafo) => (
-            <p key={parrafo}>{parrafo}</p>
-          ))}
-          <CambiarCookies />
-        </section>
-      )}
-
       <section>
         <h2>6. Derechos ARCO (Acceso, Rectificación, Actualización y Supresión)</h2>
         <p>
@@ -156,6 +146,16 @@ export default function PrivacidadPage() {
           derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.
         </p>
       </section>
+
+      {process.env.META_PIXEL_ID?.trim() && (
+        <section data-privacidad-meta>
+          <h2>{META.titulo}</h2>
+          {META.parrafos.map((parrafo) => (
+            <p key={parrafo}>{parrafo}</p>
+          ))}
+          <CambiarCookies />
+        </section>
+      )}
     </div>
   )
 }
