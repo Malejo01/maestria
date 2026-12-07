@@ -31,6 +31,11 @@ test('V2 · probar con una materia de ejemplo y borrarla', async ({ page }, info
   await page.request.delete('/api/teacher/ejemplo')
   await page.goto('/teacher')
 
+  // Los huérfanos que ya había en staging (corridas viejas, de noviembre) no son de esta corrida: se compara contra ellos.
+  const huerfanosDeAntes = async () =>
+    ((await sql`SELECT COUNT(*)::int AS n FROM quiz_attempts WHERE classroom_id IS NULL AND user_id LIKE 'ejemplo_%'`) as { n: number }[])[0].n
+  const huerfanosAntes = await huerfanosDeAntes()
+
   const avisosAntes = (await (await page.request.get('/api/teacher/avisos')).json()) as { avisos?: unknown[] }
 
   await desplegarPrimerosPasos(page)
@@ -81,10 +86,10 @@ test('V2 · probar con una materia de ejemplo y borrarla', async ({ page }, info
 
   const [quedan] = (await sql`
     SELECT (SELECT COUNT(*)::int FROM teacher_programs WHERE user_id = ${DOCENTE_ID}) AS materias,
-           (SELECT COUNT(*)::int FROM classrooms WHERE teacher_id = ${DOCENTE_ID}) AS grupos,
-           (SELECT COUNT(*)::int FROM quiz_attempts WHERE id IN (SELECT id FROM quiz_attempts WHERE classroom_id IS NULL AND user_id LIKE 'ejemplo_%')) AS huerfanos
-  `) as { materias: number; grupos: number; huerfanos: number }[]
-  expect(quedan).toEqual({ materias: 0, grupos: 0, huerfanos: 0 })
+           (SELECT COUNT(*)::int FROM classrooms WHERE teacher_id = ${DOCENTE_ID}) AS grupos
+  `) as { materias: number; grupos: number }[]
+  expect(quedan).toEqual({ materias: 0, grupos: 0 })
+  expect(await huerfanosDeAntes()).toBe(huerfanosAntes)
   // Y vuelve a aparecer la oferta (dentro de «Tus primeros pasos», que llega plegada).
   await desplegarPrimerosPasos(page)
   await expect(page.getByRole('button', { name: 'Probar con una materia de ejemplo' })).toBeVisible()

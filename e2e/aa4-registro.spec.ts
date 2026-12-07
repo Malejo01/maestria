@@ -1,6 +1,6 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
-import { contestarPreguntaDelArchivo, entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { contestarPreguntaDelArchivo, entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos } from './ayudas'
 
 /**
  * Tanda AA · AA4 — El registro de un docente nuevo, de punta a punta, en
@@ -125,6 +125,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   await cerrarPaso(page, 3, 'entro', `llegó a ${new URL(page.url()).pathname}`)
 
   // ── 4 · El arranque guiado (AB4), sin aviso de prueba (AA1) ────────────
+  await desplegarPrimerosPasos(page) // AS: «Tus primeros pasos» llega plegado
   const arranque = page.locator('[data-arranque="lista"]')
   await expect(arranque).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('button', { name: /Empezar los/ })).toHaveCount(0)

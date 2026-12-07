@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
 import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
 
 /**
@@ -239,6 +239,8 @@ for (const { perfil, id, modalidad } of PASADAS) {
       await expect(page.getByText('Preparando tu cuenta')).toBeHidden({ timeout: 60_000 })
 
       // ── Arranque ─────────────────────────────────────────────────────────
+      await desplegarPrimerosPasos(page) // AS: «Tus primeros pasos» llega plegado
+      await esperarAltaCompleta(page, modalidad)
       const arranque = page.locator('[data-arranque]').first()
       await expect(arranque).toBeVisible({ timeout: 60_000 })
       const plan = (await (await page.request.get('/api/teacher/plan')).json()) as { plan?: { modalidad?: string | null } }

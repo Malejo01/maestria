@@ -45,7 +45,8 @@ test('X2 · repasar hoy: vuelve lo que costó y, al acertarlo, se aleja', async 
       await terminar.click()
       if (texto?.includes('Ver resultados')) break
       // Las demás del repaso: la primera opción, sin importar.
-      const opcion = page.getByRole('radio').first()
+      // (El repaso trae preguntas de la historia de Sofía: también de varias correctas, con casillas.)
+      const opcion = page.getByRole('radio').or(page.getByRole('checkbox')).first()
       if (await opcion.isVisible({ timeout: 3000 }).catch(() => false)) await opcion.click()
       else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
       await page.getByRole('button', { name: /^Verificar/ }).click()

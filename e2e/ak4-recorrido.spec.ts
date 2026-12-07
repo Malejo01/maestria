@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, responderUna, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { entrarConId, marca, responderUna, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
 
 /**
  * Tanda AK · AK4 — recorrido de «evaluación y práctica separadas» (BORRADOR).
@@ -30,9 +30,9 @@ const CONFIG = {
   docente: {
     seccion: (p: Page) => p.getByTestId('temas-de-practica'),
     resumen: (p: Page) => p.getByTestId('temas-de-practica-resumen'),
-    abrirPractica: (p: Page) => p.getByRole('button', { name: /^(Elegir temas|Cambiar los temas)$/ }).first(),
+
     temaCasilla: (p: Page, tema: string) => p.getByRole('checkbox', { name: new RegExp(tema) }),
-    confirmar: (p: Page) => p.getByRole('button', { name: 'Guardar temas' }),
+
   },
   /** Alumno, /aulas: dos secciones separadas y el botón para practicar un tema. */
   alumno: {
@@ -69,6 +69,8 @@ test('AK4 · práctica y tarea quedan separadas de punta a punta', async ({ page
   await entrarConId(page, ID)
   await page.goto('/teacher')
   await page.waitForURL(/\/teacher/)
+  await desplegarPrimerosPasos(page) // AS: «Tus primeros pasos» llega plegado
+  await esperarAltaCompleta(page)
   await expect(page.locator('[data-arranque]').first()).toBeVisible({ timeout: 60_000 })
   const materia = await page.request.post('/api/teacher/programs', {
     data: {
@@ -91,13 +93,17 @@ test('AK4 · práctica y tarea quedan separadas de punta a punta', async ({ page
 
   // ── Docente: abre la práctica de los 2 temas (UI de AK1) ────────────────
   await page.goto(`/teacher/grupos/${aulaId}`)
-  const abrir = CONFIG.docente.abrirPractica(page)
-  await expect(abrir, 'AK1: «Elegir temas» en la página del grupo').toBeVisible({ timeout: 60_000 })
-  await abrir.click()
-  await CONFIG.docente.temaCasilla(page, 'Fracciones').check()
+  // AS/AT: la página del grupo tiene pestañas y los temas de práctica están en «Práctica». Ya no hay «Elegir temas»
+  // ni «Guardar temas»: cada casilla se guarda al tocarla y un grupo nuevo trae todo el temario abierto.
+  await page.getByRole('link', { name: /^Práctica/ }).first().click()
+  await expect(CONFIG.docente.seccion(page)).toBeVisible({ timeout: 60_000 })
+  await expect(CONFIG.docente.temaCasilla(page, 'Fracciones')).toBeChecked()
+  await expect(CONFIG.docente.temaCasilla(page, 'Decimales')).toBeChecked()
+  // Se cierra un tema y se vuelve a abrir: queda guardado con los 2 temas.
+  await CONFIG.docente.temaCasilla(page, 'Decimales').uncheck()
+  await expect(CONFIG.docente.resumen(page)).toContainText(/1 de 2 temas/, { timeout: 30_000 })
   await CONFIG.docente.temaCasilla(page, 'Decimales').check()
-  await CONFIG.docente.confirmar(page).click()
-  // Con los 2 temas elegidos, el resumen dice «todo el temario (2 temas)» (o los nombra).
+  // Con los 2 temas abiertos, el resumen dice «todo el temario (2 temas)» (o los nombra).
   await expect(CONFIG.docente.resumen(page)).toContainText(/2 temas|Fracciones/, { timeout: 30_000 })
   await page.screenshot({ path: `${DIR}/01-docente-practica-abierta.png` })
 

@@ -103,7 +103,7 @@ test('AN0 · filtros, filtro recordado y buscador sin tildes que abre la ficha',
   await expect(chip('Todos')).toHaveAttribute('aria-pressed', 'false')
 
   // El buscador busca en todos (aunque el filtro sea el grupo), sin tildes ni mayúsculas.
-  const campo = page.getByRole('combobox', { name: 'Buscar alumno' })
+  const campo = page.getByRole('combobox', { name: 'Buscar alumno', exact: true })
   await campo.fill('monica')
   const opcion = page.getByRole('option', { name: /Mónica E2E AN0/ })
   await expect(opcion).toBeVisible()
@@ -120,7 +120,7 @@ test('AN0 · a 390 px el buscador y los chips entran sin scroll horizontal', asy
   await page.setViewportSize({ width: 390, height: 844 })
   await entrar(page)
   const filtros = page.getByRole('group', { name: 'Mostrar' })
-  const campo = page.getByRole('combobox', { name: 'Buscar alumno' })
+  const campo = page.getByRole('combobox', { name: 'Buscar alumno', exact: true })
   await expect(filtros).toBeVisible()
   await expect(campo).toBeVisible()
   await campo.fill('monica')

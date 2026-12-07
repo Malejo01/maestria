@@ -5,8 +5,8 @@ import { ALUMNA, capturarSinRecargar, entrarComo, GRUPO_LENGUA, marca, preguntas
  * Ronda X · X1 — La pista antes de responder:
  *   1. en la práctica del día del autodidacta aparece "Pedir una pista" y la
  *      pista se ve (la ruta, simulada: no gasta);
- *   2. en una tarea del aula no hay botón;
- *   3. la ruta real rechaza un pedido con contexto de tarea (403), sin gastar.
+ *   2. (AS3) en una tarea del aula el botón también está, con una pista por pregunta;
+ *   3. la ruta real rechaza un pedido de una tarea que no es del alumno (404), sin gastar.
  */
 async function practicaDelDia(page: Page) {
   const sql = await sqlDeStaging()
@@ -40,14 +40,14 @@ test('X1 · la pista aparece en la práctica y no regala la respuesta', async ({
   expect(pedido!.contexto).not.toHaveProperty('pedagogyContext')
   await capturarSinRecargar(page, 'docs/capturas/ronda-x/x1', 'pista')
 
-  // La ruta real: con contexto de tarea, 403 antes de llamar a la IA.
+  // La ruta real: AS3 comprueba en el servidor que la tarea es del alumno; si no, 404 antes de llamar a la IA.
   const res = await page.request.post('/api/quiz/pista', {
     data: { question: preguntasSimuladas(1)[0], contexto: { assignmentId: 1 } },
   })
-  expect(res.status()).toBe(403)
+  expect([403, 404]).toContain(res.status())
 })
 
-test('X1 · en una tarea del aula no hay pista', async ({ browser }) => {
+test('X1 · AS3 · en una tarea del aula hay pista, una por pregunta', async ({ browser }) => {
   test.setTimeout(120_000)
   const sql = await sqlDeStaging()
   const [grupo] = (await sql`SELECT c.teacher_program_id, p.subject_name FROM classrooms c JOIN teacher_programs p ON p.id = c.teacher_program_id WHERE c.id = ${GRUPO_LENGUA.id}`) as {
@@ -68,7 +68,16 @@ test('X1 · en una tarea del aula no hay pista', async ({ browser }) => {
     await page.goto('/aulas')
     await page.getByRole('listitem').filter({ hasText: titulo }).first().getByRole('button', { name: 'Empezar tarea' }).click()
     await expect(page.getByText(/^1\/2$/)).toBeVisible({ timeout: 30_000 })
-    await expect(page.getByRole('button', { name: 'Pedir una pista' })).toHaveCount(0)
+    let contexto: Record<string, unknown> | undefined
+    await page.route('**/api/quiz/pista', async (ruta) => {
+      contexto = ruta.request().postDataJSON()?.contexto
+      await ruta.fulfill({ json: { pista: 'Pensá qué operación junta las dos cantidades.' } })
+    })
+    const pedir = page.getByRole('button', { name: 'Pedir una pista' })
+    await expect(pedir).toHaveCount(1)
+    await pedir.click()
+    await expect(page.getByRole('status').filter({ hasText: 'Pista:' })).toContainText('qué operación junta')
+    expect(contexto).toMatchObject({ assignmentId: asignacion.id })
   } finally {
     await sql`DELETE FROM quiz_attempts WHERE assignment_id = ${asignacion.id}`
     await sql`DELETE FROM classroom_assignments WHERE id = ${asignacion.id}`
