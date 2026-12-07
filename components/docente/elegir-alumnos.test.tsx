@@ -80,11 +80,19 @@ describe('ElegirAlumnos (AS2)', () => {
     expect(screen.getByText(T.quien.soloParticular)).toBeTruthy()
   })
 
-  it('un grupo sin alumnos lo explica', async () => {
+  it('AS8 · un grupo sin alumnos ni invitaciones no dibuja «A quién» y avisa que está vacío', async () => {
     respuesta = { disponible: true, permitido: true, alumnos: [] }
+    const { container } = dibujar()
+    await waitFor(() => expect(ultimo?.vacio).toBe(true))
+    expect(container.textContent).toBe('')
+    expect(screen.queryByText(T.quien.leyenda)).toBeNull()
+  })
+
+  it('AS8 · el hueco de la lista tiene altura mínima: al buscar sin coincidencias no se achica el diálogo', async () => {
     dibujar()
     await elegirAlumnos()
-    expect(await screen.findByText(T.lista.grupoVacio)).toBeTruthy()
+    fireEvent.change(await screen.findByLabelText(T.lista.buscar), { target: { value: 'zzz' } })
+    expect(screen.getByText(T.lista.sinCoincidencias('zzz')).parentElement?.className).toMatch(/min-h-/)
   })
 
   it('AS7b · mientras carga avisa «cargando» y después lo baja, con los nombres', async () => {

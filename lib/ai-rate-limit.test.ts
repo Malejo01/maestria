@@ -20,6 +20,13 @@ function evaluate(bucket: AiBucket, actor: AiActor, usedInDay: number, usedInHou
   return evaluateAiRateLimit({ bucket, actor, usedInDay, usedInHour, now: NOW })
 }
 
+describe('AS8 · la pista del invitado', () => {
+  it('el invitado tiene cupo de pistas (igual que el alumno): no se corta como «exclusiva del panel docente»', () => {
+    expect(AI_LIMITS.hint.guest).toEqual({ perDay: 20, perHour: 12 })
+    expect(evaluate('hint', 'guest', 0).allowed).toBe(true)
+  })
+})
+
 describe('evaluateAiRateLimit — el límite corta', () => {
   it('deja pasar al invitado hasta el tope diario y corta en el siguiente', () => {
     const limit = AI_LIMITS.quiz_generation.guest.perDay
