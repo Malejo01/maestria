@@ -62,8 +62,9 @@ function plantillaDe(tipo: TipoDeMail, urlDeBaja: string, nombre: string | null)
       return armarMail({ tipo, nombre, urlDelBoton: url, mensajeParaAlumnos: 'Hola, la tarea.' }, { urlDeBaja })
     case 'practico':
       return armarMail({ tipo, nombre, urlDelBoton: url, alumno: 'Alumno Prueba', tema: 'funciones', aciertos: 7, total: 10 }, { urlDeBaja })
+    case 'resumen_lunes':
     case 'semanal':
-      return armarMail({ tipo, nombre, urlDelBoton: url, hayActividad: false }, { urlDeBaja })
+      return armarMail({ tipo: 'semanal', nombre, urlDelBoton: url, hayActividad: false }, { urlDeBaja })
     case 'invitado_sin_entrar':
       return armarMail({ tipo, nombre, urlDelBoton: url, nombres: ['Lucía (3.º B)'] }, { urlDeBaja })
     case 'examen_cerca':
@@ -108,7 +109,7 @@ describe('QA · staging nunca le escribe a una dirección real', () => {
     expect(insertsDeReserva()).toHaveLength(0)
   })
 
-  it('lo mismo para los cinco tipos de mail', async () => {
+  it('lo mismo para todos los tipos de mail', async () => {
     for (const tipo of TIPOS_DE_MAIL) {
       const f = fetchOk()
       const r = await enviarMailAlDocente(pedido({ tipo, clave: `k-${tipo}` }), { env: ENV, fetchFn: f })
@@ -320,7 +321,7 @@ describe('QA · baja total y preferencias valen para TODOS los tipos', () => {
 
   it.each([
     ['bienvenida', ['bienvenida_1', 'bienvenida_2', 'bienvenida_3']],
-    ['semanal', ['semanal', 'invitado_sin_entrar', 'examen_cerca']],
+    ['semanal', ['semanal', 'resumen_lunes', 'invitado_sin_entrar', 'examen_cerca']],
     ['practico', ['practico']],
   ] as const)('apagar «%s» corta exactamente sus tipos y deja pasar los otros', async (pref, apagados) => {
     m.prefs = [{ bienvenida: true, semanal: true, practico: true, baja_total_el: null, [pref]: false }]
