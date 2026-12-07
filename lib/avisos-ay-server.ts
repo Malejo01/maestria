@@ -1,6 +1,5 @@
-import { hrefDeFicha } from '@/lib/buscar-alumno'
-import { invitacionesSinUsarDelDocente, leerMisAlumnos } from '@/lib/alumnos-docente-server'
-import { avisosDeExamenCerca, avisosDeInvitadosSinEntrar, type AlumnoParaExamen } from '@/lib/avisos-ay'
+import { invitacionesSinUsarDelDocente, leerExamenesCercanos } from '@/lib/alumnos-docente-server'
+import { avisosDeExamenCerca, avisosDeInvitadosSinEntrar } from '@/lib/avisos-ay'
 import type { Aviso, Lectura } from '@/lib/avisos/tipos'
 import { urlDelSitio } from '@/lib/sitio'
 
@@ -21,16 +20,8 @@ async function invitados(docenteId: string, ahora: Date, lectura: Lectura): Prom
 }
 
 async function examenes(docenteId: string, ahora: Date, lectura: Lectura): Promise<Aviso[]> {
-  const { alumnos } = await leerMisAlumnos(docenteId, ahora)
-  const paraAvisar: AlumnoParaExamen[] = alumnos.map((a) => ({
-    clave: a.clave,
-    nombre: a.nombre,
-    href: hrefDeFicha(a),
-    fechas: [...a.examenes.map((e) => e.preparacion.fecha), a.fechaExamen],
-    tema: a.temaMasFlojo,
-    pendiente: Boolean(a.pendiente),
-  }))
-  return avisosDeExamenCerca(paraAvisar, ahora, lectura)
+  // Una lectura liviana: sólo los alumnos con examen en los próximos 7 días (051 y ficha 027), no «Mis alumnos».
+  return avisosDeExamenCerca(await leerExamenesCercanos(docenteId, ahora), ahora, lectura)
 }
 
 export async function avisosDeSeguimiento(docenteId: string, lectura: Lectura, ahora: Date = new Date()): Promise<Aviso[]> {

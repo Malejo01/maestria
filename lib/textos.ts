@@ -2537,6 +2537,9 @@ export const EMBUDO = {
       bienvenida_3: 'Bienvenida 3',
       practico: 'Tu alumno practicó',
       semanal: 'Semanal',
+      resumen_lunes: 'Resumen del lunes',
+      invitado_sin_entrar: 'Alumno que no entró',
+      examen_cerca: 'Examen cerca',
     },
     columnas: {
       tipo: 'Mail',

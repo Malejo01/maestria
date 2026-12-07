@@ -1,7 +1,5 @@
 import { sql } from '@/lib/db'
-import { invitacionesSinUsarDelDocente, leerMisAlumnos } from '@/lib/alumnos-docente-server'
-import type { AlumnoParaExamen } from '@/lib/avisos-ay'
-import { hrefDeFicha } from '@/lib/buscar-alumno'
+import { invitacionesSinUsarDelDocente, leerExamenesCercanos } from '@/lib/alumnos-docente-server'
 import { diaArgentino } from '@/lib/avisos-guardados-server'
 import { enviarMailAlDocente, type ResultadoDeEnvio } from '@/lib/email/enviar-server'
 import { armarMail } from '@/lib/email/plantillas'
@@ -72,8 +70,19 @@ async function docentesConExamenEnUnHito(ahora: Date): Promise<string[]> {
       `) as Fila[],
     )
   } catch (error) {
-    if ((error as { code?: string })?.code === '42703') return []
-    throw error
+    if ((error as { code?: string })?.code !== '42703') throw error
+    return []
+  }
+}
+
+/** Lo mismo con la fecha de la ficha (027): el mail también la toma, igual que la campanita. */
+async function docentesConFichaConExamenEnUnHito(ahora: Date): Promise<string[]> {
+  const dia = (n: number) => new Date(new Date(`${hoyArgentino(ahora)}T12:00:00Z`).getTime() + n * 86_400_000).toISOString().slice(0, 10)
+  try {
+    return ids((await sql`SELECT DISTINCT teacher_id FROM fichas_alumno WHERE fecha_examen::text = ANY(${[dia(7), dia(2)]}::text[])`) as Fila[])
+  } catch (error) {
+    if (!['42703', '42P01'].includes((error as { code?: string })?.code ?? '')) throw error
+    return []
   }
 }
 
@@ -113,17 +122,10 @@ export async function correrMailsDeSeguimiento(ahora: Date, env: Env, tope: numb
 
   if (conExamen) {
     try {
-      for (const docenteId of await docentesConExamenEnUnHito(ahora)) {
+      const candidatos = [...new Set([...(await docentesConExamenEnUnHito(ahora)), ...(await docentesConFichaConExamenEnUnHito(ahora))])]
+      for (const docenteId of candidatos) {
         if (resumen.intentos >= tope) break
-        const { alumnos } = await leerMisAlumnos(docenteId, ahora)
-        const paraMail: AlumnoParaExamen[] = alumnos.map((a) => ({
-          clave: a.clave,
-          nombre: a.nombre,
-          href: hrefDeFicha(a),
-          fechas: [...a.examenes.map((e) => e.preparacion.fecha), a.fechaExamen],
-          tema: a.temaMasFlojo,
-          pendiente: Boolean(a.pendiente),
-        }))
+        const paraMail = await leerExamenesCercanos(docenteId, ahora)
         const lineas = lineasDeExamen(alumnosEnUnHitoDeExamen(paraMail, ahora))
         if (lineas.length === 0) continue
         const r = await enviarMailAlDocente({

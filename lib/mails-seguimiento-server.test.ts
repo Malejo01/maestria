@@ -8,7 +8,7 @@ const m = vi.hoisted(() => ({
 vi.mock('@/lib/db', () => ({ sql: vi.fn(async () => { m.consultas++; return [] }) }))
 vi.mock('@/lib/email/preferencias-server', () => ({ tieneLa054: vi.fn(async () => m.tiene054) }))
 vi.mock('@/lib/email/enviar-server', () => ({ enviarMailAlDocente: vi.fn() }))
-vi.mock('@/lib/alumnos-docente-server', () => ({ invitacionesSinUsarDelDocente: vi.fn(async () => []), leerMisAlumnos: vi.fn(async () => ({ alumnos: [] })) }))
+vi.mock('@/lib/alumnos-docente-server', () => ({ invitacionesSinUsarDelDocente: vi.fn(async () => []), leerExamenesCercanos: vi.fn(async () => []) }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
 import { enviarMailAlDocente } from '@/lib/email/enviar-server'
@@ -41,7 +41,7 @@ describe('correrMailsDeSeguimiento: las válvulas', () => {
   })
   it('con una variable prendida mira sólo ese tipo y, sin candidatos, no manda nada', async () => {
     const r = await correrMailsDeSeguimiento(ahora, { MAESTRIA_MAILS_ACTIVOS: '1', MAESTRIA_MAIL_EXAMEN_CERCA: '1' }, 50)
-    expect(m.consultas).toBe(1) // sólo la de exámenes
+    expect(m.consultas).toBe(2) // sólo las de exámenes (preparación y ficha)
     expect(r.examen_cerca).toEqual({ enviados: 0, omitidos: 0, errores: 0 })
     expect(enviarMailAlDocente).not.toHaveBeenCalled()
   })

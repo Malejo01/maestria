@@ -21,6 +21,7 @@ vi.mock('@/lib/db', () => ({
     const texto = partes.join('?').replace(/\s+/g, ' ').trim()
     m.consultas.push({ texto, valores })
     if (m.demoraDeLaBase) await new Promise((r) => setTimeout(r, m.demoraDeLaBase))
+    if (texto.includes('pg_get_constraintdef')) return [{ definicion: "CHECK ((tipo = ANY (ARRAY['resumen_lunes'::text, 'invitado_sin_entrar'::text, 'examen_cerca'::text, 'alerta_gasto'::text])))" }]
     if (texto.includes('to_regclass')) return [{ preferencias: 'mails_preferencias', enviados: 'mails_enviados' }]
     if (texto.includes('FROM mails_preferencias')) return m.prefs
     if (texto.includes('deployment_env')) return m.entorno ? [{ environment: m.entorno }] : []
