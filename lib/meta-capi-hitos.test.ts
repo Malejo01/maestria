@@ -10,6 +10,14 @@ vi.mock('@/lib/db', () => ({
   },
 }))
 
+const { consiente } = vi.hoisted(() => ({ consiente: { valor: true, llamadas: 0 } }))
+vi.mock('@/lib/hitos-server', () => ({
+  consintioMeta: async () => {
+    consiente.llamadas++
+    return consiente.valor
+  },
+}))
+
 import { capiPrendida, enviarEventoDeHito } from './meta-capi-hitos'
 
 const DOCENTE = [{ email: 'docente.ficticia@example.com', role: 'DOCENTE', is_guest: false }]
@@ -18,6 +26,8 @@ beforeEach(() => {
   filas.usuario = DOCENTE
   filas.hito = [{ ya: 1 }]
   filas.consultas = 0
+  consiente.valor = true
+  consiente.llamadas = 0
   vi.stubEnv('ADMIN_EMAILS', 'admin@example.com')
 })
 afterEach(() => {
@@ -37,6 +47,7 @@ describe('meta-capi-hitos (AW3b)', () => {
     expect(capiPrendida()).toBe(false)
     await enviarEventoDeHito({ userId: 'u1', evento: 'StartTrial', hito: 'activado' })
     expect(filas.consultas).toBe(0)
+    expect(consiente.llamadas).toBe(0)
     expect(f).not.toHaveBeenCalled()
   })
 
@@ -69,6 +80,15 @@ describe('meta-capi-hitos (AW3b)', () => {
       filas.usuario = [u]
       await enviarEventoDeHito({ userId: 'u1', evento: 'StartTrial', hito: 'activado' })
     }
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('si rechazó las cookies no se manda nada', async () => {
+    prender()
+    consiente.valor = false
+    const f = ok()
+    await enviarEventoDeHito({ userId: 'u1', evento: 'Purchase', hito: 'primer_pago', valor: 10 })
+    expect(consiente.llamadas).toBe(1)
     expect(f).not.toHaveBeenCalled()
   })
 

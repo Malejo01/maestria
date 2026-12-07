@@ -182,8 +182,12 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
   // AW3b: y a Meta, una vez, con el monto del pago.
   const pagador = String(fila.user_id)
   const monto = Number(fila.monto)
-  marcarHitoDespues(pagador, 'primer_pago', undefined, () =>
-    enviarEventoDeHito({ userId: pagador, evento: 'Purchase', hito: 'primer_pago', valor: Number.isFinite(monto) ? monto : undefined, moneda: 'ARS' }),
+  if (!Number.isFinite(monto)) console.warn('[meta-capi] Purchase sin monto numérico: no se manda')
+  marcarHitoDespues(
+    pagador,
+    'primer_pago',
+    undefined,
+    Number.isFinite(monto) ? () => enviarEventoDeHito({ userId: pagador, evento: 'Purchase', hito: 'primer_pago', valor: monto, moneda: 'ARS' }) : undefined,
   )
   return 'acreditado'
 }

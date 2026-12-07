@@ -1,7 +1,7 @@
 'use client'
 
 import { Boton } from '@/components/sistema/boton'
-import { borrarConsentimientoDelNavegador } from '@/lib/consentimiento-cookies'
+import { avisarConsentimientoAlServidor, borrarConsentimientoDelNavegador } from '@/lib/consentimiento-cookies'
 import { COOKIES as T } from '@/lib/textos'
 
 /**
@@ -15,6 +15,7 @@ export function CambiarCookies() {
       variante="secundario"
       onClick={() => {
         borrarConsentimientoDelNavegador()
+        void avisarConsentimientoAlServidor(false)
         window.location.reload()
       }}
     >

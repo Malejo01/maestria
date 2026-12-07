@@ -1,3 +1,4 @@
+import { consintioMeta } from '@/lib/hitos-server'
 import { sql } from '@/lib/db'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { enviarEventoMeta, type EventoMeta } from '@/lib/meta-capi'
@@ -28,6 +29,8 @@ export interface PedidoDeHito {
 export async function enviarEventoDeHito(p: PedidoDeHito): Promise<void> {
   try {
     if (!capiPrendida() || !p.userId) return
+    // Respeta el rechazo de cookies: solo si al registrarse (o después) aceptó.
+    if (!(await consintioMeta(p.userId))) return
     const [u] = (await sql`
       SELECT email, role, COALESCE(is_guest, false) AS is_guest FROM users WHERE id = ${p.userId}
     `) as { email: string | null; role: string | null; is_guest: boolean }[]

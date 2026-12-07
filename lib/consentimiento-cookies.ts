@@ -52,3 +52,17 @@ export function borrarConsentimientoDelNavegador(): void {
   if (typeof document === 'undefined') return
   document.cookie = cookieParaBorrar()
 }
+
+/** Avisa al servidor la elección (solo la guarda si hay sesión real; sin sesión da 401 y no pasa nada). Nunca tira. */
+export async function avisarConsentimientoAlServidor(valor: boolean): Promise<void> {
+  try {
+    await fetch('/api/user/consentimiento-meta', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ valor }),
+      keepalive: true,
+    })
+  } catch {
+    // la elección ya quedó en la cookie
+  }
+}
