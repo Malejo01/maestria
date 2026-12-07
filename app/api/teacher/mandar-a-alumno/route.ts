@@ -1,3 +1,4 @@
+import { MANDAR_A_ALUMNOS } from '@/lib/textos'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
@@ -22,6 +23,9 @@ export async function GET(req: Request) {
 
   const { searchParams } = new URL(req.url)
   const userId = searchParams.get('userId')?.trim() || null
+  if (userId && searchParams.has('invitacionId')) {
+    return NextResponse.json({ error: MANDAR_A_ALUMNOS.errores.alumnoYInvitacion }, { status: 400 })
+  }
   const invitacionId = Number(searchParams.get('invitacionId'))
   const esInvitacion = !userId && Number.isInteger(invitacionId) && invitacionId > 0
   if (!userId && !esInvitacion) return NextResponse.json({ error: 'Falta el alumno' }, { status: 400 })

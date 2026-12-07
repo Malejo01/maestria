@@ -62,11 +62,11 @@ export function respuestaDelMotivo(motivo: MotivoSinTarea): { status: number; er
     case 'sin052':
       return { status: 409, error: E.sinActualizar }
     case 'grupoAjeno':
-      return { status: 404, error: 'Aula no encontrada' }
+      return { status: 404, error: E.grupoAjeno }
     case 'cuestionarioAjeno':
-      return { status: 403, error: 'El cuestionario no pertenece a este docente' }
+      return { status: 403, error: E.cuestionarioAjeno }
     case 'otraMateria':
-      return { status: 400, error: 'El cuestionario es de otra materia. Asigná uno de la materia del aula.' }
+      return { status: 400, error: E.otraMateria }
     case 'borrador':
       return { status: 409, error: E.otro }
     case 'sinChequeo':

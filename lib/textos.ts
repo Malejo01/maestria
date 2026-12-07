@@ -4327,6 +4327,10 @@ export const MANDAR_A_ALUMNOS = {
     sinActualizar: 'Todavía no se puede mandar una tarea a algunos alumnos. Probá más tarde.',
     fechas: 'La fecha límite tiene que ser posterior a la de apertura.',
     sinPrograma: 'Esta materia todavía no tiene temario. Subilo para poder mandar tareas.',
+    grupoAjeno: 'No encontramos ese grupo.',
+    cuestionarioAjeno: 'Esa tarea no es tuya.',
+    otraMateria: 'La tarea es de otra materia. Elegí una de la materia del grupo.',
+    alumnoYInvitacion: 'Elegí un alumno o una invitación, no los dos.',
     otro: 'No pudimos mandarla. Probá de nuevo.',
   },
   /** El diálogo de la ficha de un alumno. */
