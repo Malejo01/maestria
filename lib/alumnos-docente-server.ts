@@ -1,4 +1,3 @@
-import { armarOrigen, type OrigenDelTema } from '@/lib/origen-del-tema'
 import { sql } from '@/lib/db'
 import { notaDeProporciones, separar, temaQueMasMejoro, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { captureRouteFailure } from '@/lib/observability'
@@ -12,6 +11,8 @@ import {
   armarFilas,
   armarQuitados,
   armarTemas,
+  intentoDesdeFila,
+  temasDeIntentos,
   contarLugares,
   invitacionesSinUsar,
   lugaresPorGrupo,
@@ -157,32 +158,21 @@ export async function leerInvitaciones(teacherId: string, grupoId: number | null
 
 /** Temas por alumno, de los intentos hechos dentro de los grupos del docente. `soloDe` acota a un alumno. */
 async function leerTemas(teacherId: string, soloDe: string | null = null): Promise<Map<string, TemaDeAlumno[]>> {
+  // AU6a: el acierto de cada tema sale de las respuestas (`temasDeIntentos`), no del intento entero.
   const filas = (await sql`
-    SELECT att.user_id, t.tema,
-           SUM(att.correct_answers)::int AS correctas,
-           SUM(att.total_questions - COALESCE(att.ungraded_answers, 0))::int AS calificadas,
-           -- AO3: de dónde sale (sólo se cuenta; la regla del estado no lo mira).
-           COUNT(DISTINCT att.assignment_id)::int AS tareas,
-           COUNT(*) FILTER (WHERE att.assignment_id IS NULL)::int AS practicas,
-           ARRAY_AGG(DISTINCT to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD')) AS fechas
+    SELECT att.id, att.user_id, att.assignment_id, att.topics,
+           att.correct_answers, att.total_questions, att.ungraded_answers,
+           to_char(att.completed_at AT TIME ZONE 'America/Argentina/Buenos_Aires', 'YYYY-MM-DD') AS dia,
+           (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json)
+              FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
     FROM quiz_attempts att
     JOIN classrooms c ON c.id = att.classroom_id
-    CROSS JOIN LATERAL unnest(att.topics) AS t(tema)
     WHERE c.teacher_id = ${teacherId}
       AND c.status = 'open'
       AND (${soloDe}::text IS NULL OR att.user_id = ${soloDe})
-    GROUP BY att.user_id, t.tema
   `) as Fila[]
 
-  const porAlumno = new Map<string, { tema: string; correctas: number; calificadas: number; origen: OrigenDelTema | null }[]>()
-  for (const fila of filas) {
-    const userId = String(fila.user_id)
-    porAlumno.set(userId, [
-      ...(porAlumno.get(userId) ?? []),
-      { tema: String(fila.tema), correctas: Number(fila.correctas), calificadas: Number(fila.calificadas), origen: armarOrigen(fila) },
-    ])
-  }
-
+  const porAlumno = temasDeIntentos(filas.map(intentoDesdeFila))
   return new Map([...porAlumno].map(([userId, temas]) => [userId, armarTemas(temas)]))
 }
 
