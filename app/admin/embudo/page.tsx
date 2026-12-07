@@ -11,6 +11,9 @@ import { EMBUDO as T } from '@/lib/textos'
 import { medirMailsDelEmbudo } from '@/lib/embudo-mails-server'
 import { porcentajeDe, type ResumenDeMails } from '@/lib/embudo-mails'
 import { cn } from '@/lib/utils'
+import { GastoDeIA } from '@/components/admin/gasto-ia'
+import { gastoPorDia } from '@/lib/gasto-ia-server'
+import { diaArgentino } from '@/lib/autodidacta'
 
 /**
  * O12: /admin/embudo (FASE 2, activación). En qué paso del camino de un
@@ -37,7 +40,7 @@ export default async function EmbudoAdminPage() {
   const admin = await getAdminViewer()
   if (!admin) notFound()
 
-  const [docentes, personas, paraElCriterio, mails] = await Promise.all([
+  const [docentes, personas, paraElCriterio, mails, gasto] = await Promise.all([
     embudoDeDocentes(),
     personasConOrigen().catch(() => []),
     // AA2: si la consulta falla, las dos secciones nuevas no aparecen; el resto del embudo sí.
@@ -47,6 +50,8 @@ export default async function EmbudoAdminPage() {
       console.error('[embudo] no se pudo medir los mails', error instanceof Error ? error.message : 'error')
       return undefined
     }),
+    // BA1: si la consulta falla, el cuadro no aparece; el resto sí.
+    gastoPorDia().catch(() => null),
   ])
   // V1: por canal, con el paso del embudo de cada docente (la conversión).
   const indice = new Map(docentes.map((d) => [d.id, d.indice]))
@@ -137,6 +142,7 @@ export default async function EmbudoAdminPage() {
         </>
       )}
       {mails !== undefined && <MailsDelEmbudo resumen={mails} />}
+      {gasto !== null && <GastoDeIA filas={gasto} hoy={diaArgentino(new Date())} />}
     </main>
   )
 }

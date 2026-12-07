@@ -4686,3 +4686,34 @@ export const PRIVACIDAD_META = {
     'Nunca enviamos a Meta datos de alumnos: ni nombres, ni respuestas, ni resultados, ni nada que salga de un aula.',
   ],
 } as const
+
+/** BA1 y BA2 · El gasto de IA: la alerta diaria por mail al admin y los cuadros de /admin. */
+export const GASTO_IA = {
+  mail: {
+    asunto: (total: string, dia: string) => `Gasto de IA de hoy (${dia}): ${total}`,
+    intro: (total: string, umbral: string, dia: string) => `Hoy (${dia}) el gasto de IA ya pasó el umbral de ${umbral}: va ${total}.`,
+    porUso: 'Por uso',
+    topDocentes: 'Los 5 docentes que más gastaron',
+    otros: (usd: string) => `Alumnos, invitados y otros: ${usd}`,
+    sinDocentes: 'Ningún docente gastó hoy.',
+    boton: 'Ver el gasto',
+    pie: 'Es una alerta interna: llega una sola vez por día y solo a quienes están en ADMIN_EMAILS. Se apaga sacando MAESTRIA_MAIL_ALERTA_GASTO.',
+    firma: 'MaestrIA',
+  },
+  panel: {
+    titulo: 'Gasto de IA por día',
+    detalle: 'Los últimos 14 días (día de Argentina), con lo que costó cada llamada según nuestras tarifas. Es una estimación: la factura real de los proveedores manda.',
+    sinLaTabla: 'Todavía no hay datos de gasto.',
+    columnas: { dia: 'Día', total: 'Total', docentes: 'Docentes que usaron IA', porDocente: 'Por docente activo', alumnos: 'Alumnos e invitados', llamadas: 'Llamadas' },
+    umbral: (usd: string) => `Alerta a partir de ${usd} por día.`,
+    porUsoTitulo: 'Hoy, por uso',
+  },
+  tope: {
+    titulo: 'Docentes que pasaron el tope diario',
+    detalle: (usd: string) => `Los últimos 7 días, quienes gastaron más de ${usd} en un día. Solo se observa: a nadie se le bloquea nada.`,
+    vacio: 'Nadie pasó el tope en los últimos 7 días.',
+    columnas: { docente: 'Docente', dia: 'Día', gasto: 'Gasto', plan: 'Plan', llamadas: 'Llamadas' },
+    plan: (nivel: number | null) => (nivel === null || nivel === 0 ? 'Gratis' : `Nivel ${nivel}`),
+    sinNombre: 'Sin nombre',
+  },
+} as const
