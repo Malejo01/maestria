@@ -9,6 +9,9 @@ import { ADMIN } from '@/lib/textos'
 import { LinksPorCanal } from '@/components/admin/links-por-canal'
 import { urlDelSitio } from '@/lib/sitio'
 import { alertasActuales } from '@/lib/salud-server'
+import { DocentesSobreElTope } from '@/components/admin/docentes-sobre-el-tope'
+import { docentesQuePasaronElTope, topeDeObservacion } from '@/lib/gasto-ia'
+import { gastoPorDocentePorDia } from '@/lib/gasto-ia-server'
 
 /**
  * P1 · /admin: la portada del panel. Arriba, cuatro números del día; abajo,
@@ -34,7 +37,13 @@ export default async function AdminPage() {
   const admin = await getAdminViewer()
   if (!admin) notFound()
 
-  const [{ hoy, tarjetas }, alertas] = await Promise.all([leerPortada(), alertasActuales().catch(() => null)])
+  const tope = topeDeObservacion()
+  const [{ hoy, tarjetas }, alertas, gastoDocentes] = await Promise.all([
+    leerPortada(),
+    alertasActuales().catch(() => null),
+    // BA2: si la consulta falla, la lista no aparece.
+    gastoPorDocentePorDia(tope).catch(() => null),
+  ])
 
   const dato: Record<Exclude<SeccionAdmin, 'inicio'>, string> = {
     reportes: tarjetas.reportesNuevos === null ? ADMIN.sinDato : ADMIN.tarjetas.reportes(tarjetas.reportesNuevos),
@@ -86,6 +95,8 @@ export default async function AdminPage() {
           </li>
         ))}
       </ul>
+
+      {gastoDocentes !== null && <DocentesSobreElTope filas={docentesQuePasaronElTope(gastoDocentes, tope)} tope={tope} />}
 
       {/* V1: los links de difusión, uno por canal. */}
       <LinksPorCanal base={urlDelSitio()} />
