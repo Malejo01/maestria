@@ -6,6 +6,7 @@ import { CambiarDeVista } from '@/components/cuenta/cambiar-de-vista'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { getTeacherViewer } from '@/lib/auth-session'
+import { RUTA_COMO_DAS_CLASES } from '@/lib/navegacion'
 import { MI_CUENTA as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -24,8 +25,7 @@ export default async function MiCuentaPage() {
   const esAdmin = isAdminEmail(viewer.email)
 
   const renglones = [
-    { // La misma ruta que RUTA_COMO_DAS_CLASES (components/docente/como-das-clases.tsx, un módulo de cliente: no se importa en el servidor).
-    href: '/teacher?comoDasClases=1', icono: GraduationCap, texto: T.comoDasClases, dato: 'data-cuenta-como-das-clases' },
+    { href: RUTA_COMO_DAS_CLASES, icono: GraduationCap, texto: T.comoDasClases, dato: 'data-cuenta-como-das-clases' },
     { href: '/cuenta/avisos', icono: Mail, texto: T.mails, dato: 'data-cuenta-avisos' },
     { href: '/novedades', icono: Megaphone, texto: T.novedades, dato: 'data-cuenta-novedades' },
     ...(esAdmin ? [{ href: '/admin', icono: ShieldCheck, texto: T.admin, dato: 'data-cuenta-admin' }] : []),

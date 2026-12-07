@@ -22,6 +22,7 @@ import {
   type DatosDelBuscador,
   type Resultado,
 } from '@/lib/buscador-de-la-barra'
+import { GUIAS_PARA_BUSCAR } from '@/lib/ayuda'
 import { ACCIONES, accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib/como-hago'
 import { iniciarRecorrido } from '@/lib/recorrido'
 import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO } from '@/lib/textos'
@@ -70,11 +71,15 @@ async function leer<A>(url: string): Promise<A | null> {
 }
 
 /** Lo que se leyó la última vez, para no pedirlo en cada apertura (y para que la lupa y el campo compartan). */
+/** Una lectura en curso: el campo y la lupa comparten el módulo y no duplican los tres pedidos. */
+let enCurso = false
+
 let ultimaLectura: { cuando: number; datos: DatosDeLaRed } | null = null
 
 /** Para los tests: que la próxima apertura vuelva a leer. */
 export function olvidarLecturasDelBuscador() {
   ultimaLectura = null
+  enCurso = false
 }
 
 async function leerTodo(): Promise<{ datos: DatosDeLaRed; completo: boolean }> {
@@ -100,19 +105,18 @@ function useDatosDelBuscador() {
   const [datos, setDatos] = useState<DatosDeLaRed>(ultimaLectura?.datos ?? SIN_DATOS)
   const [cargando, setCargando] = useState(false)
   const [falla, setFalla] = useState(false)
-  const enCurso = useRef(false)
 
   /** Se llama al abrir: pide los datos si nunca se pidieron o si ya pasó un minuto. */
   const cargar = useCallback(async () => {
-    if (enCurso.current) return
+    if (enCurso) return
     if (ultimaLectura && Date.now() - ultimaLectura.cuando < FRESCO_MS) {
       setDatos(ultimaLectura.datos)
       return
     }
-    enCurso.current = true
+    enCurso = true
     setCargando(true)
     const { datos: nuevos, completo } = await leerTodo()
-    enCurso.current = false
+    enCurso = false
     setCargando(false)
     setFalla(!completo)
     // Una lectura incompleta no se guarda: la próxima apertura lo vuelve a intentar.
@@ -441,12 +445,8 @@ function Fila({
   )
 }
 
-/**
- * El índice de artículos para el buscador: sólo se sabe en el servidor, pero los títulos de las guías no cambian
- * entre abrir y cerrar, así que el buscador de la barra usa los de las acciones y deja las guías para la IA y para
- * `/ayuda`. (Un artículo que la IA elige llega en su respuesta con su título.)
- */
-const ARTICULOS_DEL_BUSCADOR: DatosDelBuscador['articulos'] = []
+/** Las guías de la ayuda, por título (los títulos son estáticos: lib/ayuda.ts). */
+const ARTICULOS_DEL_BUSCADOR: DatosDelBuscador['articulos'] = GUIAS_PARA_BUSCAR
 
 /** El campo de la barra (lg y más). Aloja el atajo «/». */
 export function BuscadorEnLaBarra() {

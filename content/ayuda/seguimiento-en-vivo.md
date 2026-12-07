@@ -11,7 +11,7 @@ Mientras tus alumnos hacen una tarea, la ves en vivo.
 
 1. Abrí tu grupo y entrá a la pestaña **Tareas**.
 2. En la tarea abierta aparece **rindiendo ahora** con la cantidad de alumnos. Tocala.
-3. Arriba del panel de la tarea está **En vivo**: una fila por alumno, con un número por pregunta. Se actualiza sola cada 10 segundos.
+3. Arriba del panel de la tarea está **En vivo**: una fila por alumno, con un número por pregunta. Se actualiza sola cada pocos segundos.
 4. Tocá un número para ver la pregunta y lo que respondió.
 
 Si alguien dejó de responder hace un rato, la fila lo dice y deja de contar como rindiendo.

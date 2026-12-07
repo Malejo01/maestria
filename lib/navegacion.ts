@@ -81,6 +81,9 @@ export function navDelDocente(modalidad: Modalidad | null | undefined, inicio?: 
   ]
 }
 
+/** «Cómo das clases» (se abre desde el panel). Vive acá, y no en el componente de cliente, para que también la lea el servidor. */
+export const RUTA_COMO_DAS_CLASES = '/teacher?comoDasClases=1'
+
 function esRutaDocente(pathname: string): boolean {
   return pathname === '/teacher' || pathname.startsWith('/teacher/')
 }
