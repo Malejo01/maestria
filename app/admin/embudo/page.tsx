@@ -11,8 +11,8 @@ import { EMBUDO as T } from '@/lib/textos'
 import { medirMailsDelEmbudo } from '@/lib/embudo-mails-server'
 import { porcentajeDe, type ResumenDeMails } from '@/lib/embudo-mails'
 import { cn } from '@/lib/utils'
-import { docentesConHitos, gastosCargados } from '@/lib/embudo-hitos-server'
-import { canalDeCohorte, cohortesPorSemanaYCanal, formatearConversion, formatearPesos, type FilaDeCohorte } from '@/lib/embudo-hitos'
+import { docentesConHitos, gastosCargados, gastosListados } from '@/lib/embudo-hitos-server'
+import { canalDeCohorte, cohortesPorSemanaYCanal, formatearConversion, formatearPesos, semanaCorta, type FilaDeCohorte, type GastoListado } from '@/lib/embudo-hitos'
 import { HITOS } from '@/lib/hitos'
 import { lunesDe } from '@/lib/aviso-semanal'
 import { CargarGasto } from '@/components/admin/gasto-anuncios'
@@ -43,7 +43,7 @@ export default async function EmbudoAdminPage() {
   const admin = await getAdminViewer()
   if (!admin) notFound()
 
-  const [docentes, personas, paraElCriterio, mails, hitos, gastos] = await Promise.all([
+  const [docentes, personas, paraElCriterio, mails, hitos, gastos, listado] = await Promise.all([
     embudoDeDocentes(),
     personasConOrigen().catch(() => []),
     // AA2: si la consulta falla, las dos secciones nuevas no aparecen; el resto del embudo sí.
@@ -56,6 +56,7 @@ export default async function EmbudoAdminPage() {
     // AW2: null = falta la 064; undefined = falló la consulta (la sección no aparece).
     docentesConHitos().catch(() => undefined),
     gastosCargados().catch(() => undefined),
+    gastosListados().catch(() => null as GastoListado[] | null),
   ])
   // V1: por canal, con el paso del embudo de cada docente (la conversión).
   const indice = new Map(docentes.map((d) => [d.id, d.indice]))
@@ -145,7 +146,7 @@ export default async function EmbudoAdminPage() {
           )}
         </>
       )}
-      {hitos !== undefined && gastos !== undefined && <CohortesPorCanal filas={hitos === null ? null : cohortesPorSemanaYCanal(hitos, gastos ?? [])} hoy={lunesDe(new Date())} />}
+      {hitos !== undefined && gastos !== undefined && <CohortesPorCanal filas={hitos === null ? null : cohortesPorSemanaYCanal(hitos, gastos ?? [])} cargados={listado ?? []} hoy={lunesDe(new Date())} />}
       {mails !== undefined && <MailsDelEmbudo resumen={mails} />}
     </main>
   )
@@ -285,7 +286,7 @@ function AnuncioDeMeta({ docentes }: { docentes: DocenteParaElCriterio[] }) {
 }
 
 /** AW2: cohortes por semana de registro × canal (y campaña), con conversión entre hitos y costos. */
-function CohortesPorCanal({ filas, hoy }: { filas: FilaDeCohorte[] | null; hoy: string }) {
+function CohortesPorCanal({ filas, cargados, hoy }: { filas: FilaDeCohorte[] | null; cargados: GastoListado[]; hoy: string }) {
   return (
     <section aria-labelledby="embudo-cohortes" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-cohortes>
       <h2 id="embudo-cohortes" className="cuerpo font-bold text-texto">{H.titulo}</h2>
@@ -298,12 +299,11 @@ function CohortesPorCanal({ filas, hoy }: { filas: FilaDeCohorte[] | null; hoy: 
             <p className="cuerpo-s text-texto-suave">{H.vacio}</p>
           ) : (
             <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={H.titulo}>
-              <table className="w-full min-w-[64rem] text-left">
+              <table className="w-full min-w-[64rem] border-separate border-spacing-0 text-left">
                 <caption className="sr-only">{H.titulo}</caption>
                 <thead>
                   <tr className="nota text-texto-suave">
-                    <th scope="col" className="py-2 pr-3 font-semibold">{H.columnas.semana}</th>
-                    <th scope="col" className="py-2 pr-3 font-semibold">{H.columnas.canal}</th>
+                    <th scope="col" className="sticky left-0 z-10 bg-superficie-tarjeta py-2 pr-3 font-semibold">{H.columnas.semanaYCanal}</th>
                     {HITOS.map((h) => (
                       <th key={h} scope="col" className="py-2 pr-3 text-right font-semibold">{H.hitos[h]}</th>
                     ))}
@@ -315,11 +315,20 @@ function CohortesPorCanal({ filas, hoy }: { filas: FilaDeCohorte[] | null; hoy: 
                 </thead>
                 <tbody>
                   {filas.map((f) => (
-                    <tr key={`${f.semana}|${f.canal}|${f.campana ?? ''}`} className={cn('cuerpo-s border-t border-borde text-texto', f.campana === null && 'font-semibold')} data-cohorte={`${f.semana}|${f.canal}|${f.campana ?? ''}`}>
-                      <th scope="row" className="py-2 pr-3 font-normal tabular-nums" title={H.semanaDesde(f.semana)}>{f.campana === null ? f.semana : <span className="sr-only">{f.semana}</span>}</th>
-                      <td className="py-2 pr-3">
-                        {f.campana === null ? (f.canal === 'sin-dato' ? H.sinDato : NOMBRE_DEL_CANAL[canalDeCohorte(f.canal) as keyof typeof NOMBRE_DEL_CANAL]) : <span className="pl-3 font-normal">{f.campana}</span>}
-                      </td>
+                    <tr key={`${f.semana}|${f.canal}|${f.campana ?? ''}`} className={cn('cuerpo-s [&>*]:border-t [&>*]:border-borde text-texto', f.campana === null && 'font-semibold')} data-cohorte={`${f.semana}|${f.canal}|${f.campana ?? ''}`}>
+                      <th scope="row" className="sticky left-0 z-10 bg-superficie-tarjeta py-2 pr-3 text-left font-normal">
+                        {f.campana === null ? (
+                          <>
+                            <time dateTime={f.semana} title={H.semanaDesde(f.semana)} className="block nota tabular-nums text-texto-suave">{semanaCorta(f.semana)}</time>
+                            <span className="font-semibold">{f.canal === 'sin-dato' ? H.sinDato : NOMBRE_DEL_CANAL[canalDeCohorte(f.canal) as keyof typeof NOMBRE_DEL_CANAL]}</span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="sr-only">{semanaCorta(f.semana)}, {f.canal === 'sin-dato' ? H.sinDato : NOMBRE_DEL_CANAL[canalDeCohorte(f.canal) as keyof typeof NOMBRE_DEL_CANAL]}</span>
+                            <span className="pl-3">{f.campana}</span>
+                          </>
+                        )}
+                      </th>
                       {HITOS.map((h, i) => (
                         <td key={h} className="py-2 pr-3 text-right tabular-nums" data-hito={h}>
                           {f.conteos[h]}
@@ -337,7 +346,7 @@ function CohortesPorCanal({ filas, hoy }: { filas: FilaDeCohorte[] | null; hoy: 
             </div>
           )}
           <p className="nota text-texto-suave">{H.costosNota}</p>
-          <CargarGasto hoy={hoy} />
+          <CargarGasto hoy={hoy} cargados={cargados} />
         </>
       )}
     </section>

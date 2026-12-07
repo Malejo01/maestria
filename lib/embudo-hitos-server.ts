@@ -3,7 +3,8 @@ import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { tieneLa064 } from '@/lib/hitos-server'
 import { esHito, type Hito } from '@/lib/hitos'
 import { esCampana } from '@/lib/origen'
-import type { DocenteConHitos, GastoCargado } from '@/lib/embudo-hitos'
+import { lunesDe } from '@/lib/aviso-semanal'
+import { primeraSemanaDeLaLista, type DocenteConHitos, type GastoCargado, type GastoListado } from '@/lib/embudo-hitos'
 
 /**
  * AW2 · Lo que las cohortes leen de la base (migración 064). Sin la 064 las
@@ -67,4 +68,31 @@ export async function guardarGasto(g: GastoCargado & { cargadoPor: string }): Pr
       SET monto_ars = EXCLUDED.monto_ars, cargado_por = EXCLUDED.cargado_por, cargado_el = NOW()
   `
   return 'ok'
+}
+
+/** Lo cargado en las últimas 12 semanas, con quién y cuándo, más reciente primero. null sin la 064. */
+export async function gastosListados(ahora: Date = new Date()): Promise<GastoListado[] | null> {
+  if (!(await tieneLa064())) return null
+  const desde = primeraSemanaDeLaLista(lunesDe(ahora))
+  const filas = (await sql`
+    SELECT semana::text AS semana, canal, campana, monto_ars::float8 AS monto, cargado_por, cargado_el
+    FROM gasto_anuncios WHERE semana >= ${desde}::date ORDER BY semana DESC, canal, campana
+  `) as { semana: string; canal: string; campana: string; monto: number; cargado_por: string | null; cargado_el: string | Date }[]
+  return filas.map((f) => ({
+    semana: f.semana.slice(0, 10),
+    canal: f.canal,
+    campana: f.campana,
+    montoArs: Number(f.monto),
+    cargadoPor: f.cargado_por,
+    cargadoEl: new Date(f.cargado_el).toISOString(),
+  }))
+}
+
+/** Quita el gasto de una semana × canal × campaña (por su clave). `'no_estaba'` si no existía; `'sin_la_064'` si falta la migración. */
+export async function quitarGasto(k: { semana: string; canal: string; campana: string }): Promise<'ok' | 'no_estaba' | 'sin_la_064'> {
+  if (!(await tieneLa064())) return 'sin_la_064'
+  const filas = (await sql`
+    DELETE FROM gasto_anuncios WHERE semana = ${k.semana}::date AND canal = ${k.canal} AND campana = ${k.campana} RETURNING 1 AS borrada
+  `) as unknown[]
+  return filas.length > 0 ? 'ok' : 'no_estaba'
 }
