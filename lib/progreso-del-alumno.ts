@@ -16,7 +16,8 @@
 
 import { armarTemas, RESPUESTAS_PARA_FLOJO, temasDeIntentos, type IntentoParaTemas, type TemaDeAlumno } from '@/lib/alumnos-docente'
 import { normalizarTema } from '@/lib/a-reforzar'
-import type { OrigenDelTema } from '@/lib/origen-del-tema'
+import { sumarOrigenes, type OrigenDelTema } from '@/lib/origen-del-tema'
+import { temaCortoParaAlumno } from '@/lib/tema-corto'
 
 export type EstadoParaElAlumno = 'bien' | 'regular' | 'a_reforzar' | 'poco'
 
@@ -40,14 +41,38 @@ export function progresoPorTema(intentos: readonly (IntentoParaTemas & { materia
   const porMateria = new Map<string, IntentoParaTemas[]>()
   for (const i of intentos) porMateria.set(i.materia, [...(porMateria.get(i.materia) ?? []), i])
 
-  const salida: TemaDelProgreso[] = []
+  // AZ6 · UNA fila por tema y materia. Los temarios traen el mismo tema con textos distintos según el
+  // cuestionario («Fracciones: suma y resta», «Fracciones: ejemplos»…): se juntan por el nombre corto que ve el
+  // alumno, se suman sus respuestas y el estado sale de la MISMA regla (`estadoDeTema`) sobre el total.
+  const juntos = new Map<string, { materia: string; tema: string; mayor: number; correctas: number; calificadas: number; origen: OrigenDelTema | null }>()
   for (const [materia, lista] of porMateria) {
     for (const temas of temasDeIntentos(lista).values()) {
-      for (const t of armarTemas(temas)) {
-        salida.push({ materia, tema: t.tema, estado: estadoParaElAlumno(t), origen: t.origen ?? null })
+      for (const t of temas) {
+        const clave = `${materia}|${normalizarTema(temaCortoParaAlumno(t.tema)) || normalizarTema(t.tema)}`
+        const actual = juntos.get(clave)
+        if (!actual) {
+          juntos.set(clave, { materia, tema: t.tema, mayor: t.calificadas, correctas: t.correctas, calificadas: t.calificadas, origen: t.origen ?? null })
+          continue
+        }
+        actual.correctas += t.correctas
+        actual.calificadas += t.calificadas
+        actual.origen = actual.origen && t.origen ? sumarOrigenes(actual.origen, t.origen) : (actual.origen ?? t.origen ?? null)
+        // El nombre completo que se usa para practicar es el de la variante con más respuestas.
+        if (t.calificadas > actual.mayor) {
+          actual.mayor = t.calificadas
+          actual.tema = t.tema
+        }
       }
     }
   }
+  const salida: TemaDelProgreso[] = [...juntos.values()].flatMap((j) =>
+    armarTemas([{ tema: j.tema, correctas: j.correctas, calificadas: j.calificadas, origen: j.origen }]).map((t) => ({
+      materia: j.materia,
+      tema: t.tema,
+      estado: estadoParaElAlumno(t),
+      origen: t.origen ?? null,
+    })),
+  )
   return salida.sort(
     (a, b) => ORDEN[a.estado] - ORDEN[b.estado] || a.materia.localeCompare(b.materia, 'es') || a.tema.localeCompare(b.tema, 'es'),
   )

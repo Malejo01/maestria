@@ -6,7 +6,6 @@ import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { CargaFallida } from '@/components/carga-fallida'
-import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { useToast } from '@/hooks/use-toast'
 import { pedirJson } from '@/lib/pedir-json'
 import { PracticarTema } from '@/components/alumno/practicar-tema'
@@ -30,6 +29,9 @@ const CLASES: Record<EstadoParaElAlumno, string> = {
  * porcentaje, con «Practicar esto» y de dónde sale (tareas o práctica, AO3).
  * La regla es la que ve el docente (lib/progreso-del-alumno.ts).
  */
+/** Cuántos temas se ven de entrada; el resto, detrás de «Ver todos los temas». */
+export const TEMAS_A_LA_VISTA_DEL_ALUMNO = 6
+
 export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
   const [temas, setTemas] = useState<TemaDelProgreso[] | null>(null)
   const [grupos, setGrupos] = useState<StudentClassroom[]>([])
@@ -86,6 +88,8 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
 
 function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgreso[]; grupos: StudentClassroom[]; invitado: boolean; tope: TopeDelInvitado | null }) {
   const [armando, setArmando] = useState<string | null>(null)
+  const [todos, setTodos] = useState(false)
+  const visibles = todos ? temas : temas.slice(0, TEMAS_A_LA_VISTA_DEL_ALUMNO)
   return (
     <section aria-labelledby="progreso-por-tema" className="flex flex-col gap-3">
       <div>
@@ -95,7 +99,7 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
       </div>
       <ul className="flex flex-col gap-3">
-        {temas.map((t) => {
+        {visibles.map((t) => {
           const clave = `${t.materia}|${t.tema}`
           return (
             <li key={clave} className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-3">
@@ -106,13 +110,11 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
                 <p className="nota text-texto-suave">{t.materia}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <OrigenDelTema origen={t.origen} estado={T.estados[t.estado]}>
-                  <span className={cn('nota inline-flex items-center rounded-sm px-2 py-1 font-semibold', CLASES[t.estado])}>
-                    {T.estados[t.estado]}
-                  </span>
-                </OrigenDelTema>
+                {/* Un rótulo, no un selector: sin borde ni flecha. */}
+                <span className={cn('nota inline-flex items-center rounded-sm px-2 py-1 font-semibold', CLASES[t.estado])}>{T.estados[t.estado]}</span>
                 <span className="nota text-texto-suave">{T.explicacion[t.estado]}</span>
               </div>
+              {t.origen && <p className="nota text-texto-suave">{T.origen(t.origen.tareas, t.origen.practicas)}</p>}
               {t.estado !== 'bien' && (() => {
                 const bloqueado = armando !== null && armando !== clave
                 const alCambiar = (a: boolean) => setArmando(a ? clave : null)
@@ -128,6 +130,11 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
           )
         })}
       </ul>
+      {temas.length > TEMAS_A_LA_VISTA_DEL_ALUMNO && (
+        <Boton variante="secundario" aria-expanded={todos} onClick={() => setTodos((v) => !v)} className="self-start">
+          {todos ? T.verMenos : T.verTodos(temas.length)}
+        </Boton>
+      )}
     </section>
   )
 }
