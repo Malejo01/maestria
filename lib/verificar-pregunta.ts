@@ -208,6 +208,10 @@ export interface OpcionesDeVerificacion {
   alUso?: (info: { ok: boolean; usage?: AiSdkUsage }) => void
 }
 
+/**
+ * OJO con el costo: si el plazo vence, `alUso` se llama con `ok: false` y SIN tokens (la llamada sigue o se
+ * cancela sin que sepamos cuánto gastó). El uso del verificador queda subregistrado en `ai_usage_log`.
+ */
 type Intento<T> = { ok: true; objeto: T; usage?: AiSdkUsage } | { ok: false }
 
 /**

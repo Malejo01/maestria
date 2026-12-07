@@ -135,6 +135,31 @@ describe('generateQuiz en vivo con verificador de claves', () => {
     expect(textos).not.toContain('Describí el concepto alfaalfa')
   })
 
+  it('una rehecha que no responde vence a su plazo: se descarta como clave_dudosa y la reposición sigue', async () => {
+    const r = recolector()
+    const descartes: MotivoDeDescarte[] = []
+    const { llamar } = verificadorQue((c) => c === 'alfaalfa')
+    let colgada = false
+    const normal = generateObject.getMockImplementation()!
+    generateObject.mockImplementation((args: { schemaDescription: string }) => {
+      // El pedido de UNA pregunta (la rehecha) nunca contesta, pero respeta el abort.
+      if (/exactamente 1 preguntas/.test(args.schemaDescription) && !colgada) {
+        colgada = true
+        return new Promise(() => {})
+      }
+      return normal(args)
+    })
+    const res = await generateQuiz(
+      params({ questionCount: 3 }),
+      undefined,
+      { descarte: (_, m) => void descartes.push(m) },
+      { enVivo: r.enVivo, verificador: { llamar, plazoDeRehechaMs: 40 } },
+    )
+    expect(descartes).toContain('clave_dudosa')
+    expect(res.ok).toBe(true)
+    expect(r.preguntas.map((p) => p.pregunta.question)).not.toContain('Describí el concepto alfaalfa')
+  })
+
   it('el verificador vence: la pregunta sale igual con sinVerificar', async () => {
     const r = recolector()
     const llamar: Llamar = async () => {

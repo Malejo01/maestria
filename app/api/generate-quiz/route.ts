@@ -291,7 +291,6 @@ function respuestaEnVivo(ctx: {
           },
         })
         await guard.anotarGeneracion?.(cuentas)
-        await Promise.allSettled(anotaciones)
         finishIntentado = true
         await guard.finish(sumUsage(...usageParts))
         finishOk = true
@@ -319,6 +318,8 @@ function respuestaEnVivo(ctx: {
         captureRouteFailure(error, { endpoint: '/api/generate-quiz', status: 500, operation: 'generate_quiz_stream' })
         enviar({ tipo: 'error', mensaje: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.', status: 502 })
       } finally {
+        // AS0: las filas del verificador se anotan aunque `generateQuiz` haya lanzado.
+        await Promise.allSettled(anotaciones)
         cerrado = true
         try {
           controller.close()

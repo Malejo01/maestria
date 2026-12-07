@@ -1221,11 +1221,16 @@ export interface GeneracionEnParalelo {
  * AS0 · El verificador de claves de la generación en vivo. Sin este objeto no se verifica nada
  * (la app lo pasa desde la ruta; `MAESTRIA_MODELO_VERIFICAR_PREGUNTA=ninguno` lo apaga).
  */
+/** AS0: lo que se espera a la pregunta rehecha antes de descartar la dudosa. */
+const PLAZO_DE_REHECHA_MS = 15_000
+
 export interface VerificadorDeClaves {
   /** SÓLO para medir: otro modelo. Sin esto, `modeloPara('verificar_pregunta')`. */
   modelo?: LanguageModel
   esfuerzo?: EsfuerzoIA
   timeoutMs?: number
+  /** Plazo de la pregunta rehecha (por defecto 15 s). */
+  plazoDeRehechaMs?: number
   /** Para probar sin red. */
   llamar?: Llamar
   /** Una vez por llamada del verificador: la ruta la anota en `ai_usage_log` con el uso `verificar_pregunta`. */
@@ -1522,7 +1527,10 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
   /** U4: la tanda del modelo, tal cual, para quien observa; después se filtra como siempre. */
   const pedirTanda = async (p: Parameters<typeof generateQuizBatch>[0], alRespaldoDelLote?: AlRespaldo) => {
     const respaldo = alRespaldoDelLote ?? opciones?.alRespaldo
-    const extra = { ...(opciones?.modelo ? { modelo: opciones.modelo } : {}), ...(respaldo ? { alRespaldo: respaldo } : {}), ...(opciones?.signal ? { abortSignal: opciones.signal } : {}) }
+    // AS0: un plazo propio del pedido (la rehecha) se combina con el corte del cliente.
+    const propio = (p as { abortSignal?: AbortSignal }).abortSignal
+    const corte = propio && opciones?.signal ? AbortSignal.any([propio, opciones.signal]) : (propio ?? opciones?.signal)
+    const extra = { ...(opciones?.modelo ? { modelo: opciones.modelo } : {}), ...(respaldo ? { alRespaldo: respaldo } : {}), ...(corte ? { abortSignal: corte } : {}) }
     const tanda = await generateQuizBatch(Object.keys(extra).length ? { ...p, ...extra } : p)
     observar?.tanda?.(tanda as Record<string, unknown>[])
     return tanda
@@ -1795,10 +1803,20 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     const rehacer = async (lote: Lote, mala: any, baseTanda: Parameters<typeof pedirTanda>[0]): Promise<any | null> => {
       if (cortado()) return null
       const delTema = lote.temas.filter((t) => t.id === mala.topic || normalizeQuestionText(t.name) === normalizeQuestionText(String(mala.topicName ?? '')))
+      // La rehecha tiene plazo propio: el cierre del stream la espera. Vencida, se descarta (`clave_dudosa`).
+      const plazo = new AbortController()
+      let reloj: ReturnType<typeof setTimeout> | undefined
+      const vencida = new Promise<'vencida'>((resolve) => {
+        reloj = setTimeout(() => {
+          plazo.abort()
+          resolve('vencida')
+        }, verif?.plazoDeRehechaMs ?? PLAZO_DE_REHECHA_MS)
+      })
       try {
-        const tanda = await pedirTanda(
+        const pedido = pedirTanda(
           {
             ...baseTanda,
+            abortSignal: plazo.signal,
             questionCount: 1,
             questionTypes: [mala.type],
             questionMix: undefined,
@@ -1809,6 +1827,12 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           },
           respaldoPorLote(opciones?.alRespaldo),
         )
+        pedido.catch(() => {})
+        const tanda = await Promise.race([pedido, vencida])
+        if (tanda === 'vencida') {
+          console.warn('[generate-quiz] La pregunta rehecha no respondió a tiempo: se descarta.')
+          return null
+        }
         const crudo = tanda[0]
         if (!crudo || !quizSchema.safeParse({ questions: [crudo] }).success) return null
         const q = { ...crudo, id: crudo.id || mala.id, topic: crudo.topic || mala.topic || 'unknown', topicName: crudo.topicName || mala.topicName || 'Unknown Topic' }
@@ -1816,6 +1840,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       } catch (error) {
         console.warn('[generate-quiz] No se pudo rehacer una pregunta con la clave dudosa:', error instanceof Error ? error.message : error)
         return null
+      } finally {
+        if (reloj) clearTimeout(reloj)
       }
     }
 
