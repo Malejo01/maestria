@@ -86,32 +86,59 @@ export function numericSignature(question: { question?: string; topic?: string; 
  * multiplica por 3 y le suma 5…» tres veces en una generación). La firma
  * numérica no la agarra porque los números cambian y la léxica porque cambian
  * las cifras. Acá los números se borran y se comparan las palabras (Jaccard).
- * Umbral conservador: enunciados de al menos 9 palabras y 80 % en común.
+ *
+ * MUY conservador, porque una serie legítima («el área de un rectángulo de base
+ * 5 cm…» y «…base 7 cm…») o una pregunta de teoría que cambia un término
+ * («…describe mejor la fotosíntesis?» / «…la mitosis?») no son repetidas:
+ *  - enunciados de al menos 14 palabras y Jaccard ≥ 0,9;
+ *  - y además coinciden las opciones sin números (≥ 0,9) o la explicación (≥ 0,9);
+ *  - sólo multiple_choice y numeric (nunca short_answer ni true_false).
  */
-export const UMBRAL_DE_PLANTILLA = 0.8
-const MIN_PALABRAS_DE_PLANTILLA = 9
+export const UMBRAL_DE_PLANTILLA = 0.9
+const MIN_PALABRAS_DE_PLANTILLA = 14
+/** Tipos cuyo enunciado lleva el dato y para los que la regla tiene sentido. */
+const TIPOS_CON_PLANTILLA = ['multiple_choice', 'numeric']
 
 export interface PlantillaDePregunta {
   topic: string
   palabras: Set<string>
+  opciones: Set<string>
+  explicacion: Set<string>
 }
 
-export function plantillaDePregunta(question: { question?: string; topic?: string; topicName?: string }): PlantillaDePregunta | null {
-  const sinNumeros = String(question.question ?? '').replace(/\d+(?:[.,]\d+)?/g, ' ')
-  const palabras = normalizeQuestionText(sinNumeros)
-    .split(' ')
-    .filter((p) => p.length > 1)
-  if (palabras.length < MIN_PALABRAS_DE_PLANTILLA) return null
+function palabrasSinNumeros(texto: unknown): Set<string> {
+  const sinNumeros = String(texto ?? '').replace(/\d+(?:[.,]\d+)?/g, ' ')
+  return new Set(normalizeQuestionText(sinNumeros).split(' ').filter((p) => p.length > 1))
+}
+
+export function plantillaDePregunta(question: {
+  question?: string
+  topic?: string
+  topicName?: string
+  type?: string
+  options?: unknown
+  explanation?: string
+}): PlantillaDePregunta | null {
+  if (question.type !== undefined && !TIPOS_CON_PLANTILLA.includes(question.type)) return null
+  const palabras = palabrasSinNumeros(question.question)
+  if (palabras.size < MIN_PALABRAS_DE_PLANTILLA) return null
   return {
     topic: String(question.topic || question.topicName || '').toLowerCase().trim(),
-    palabras: new Set(palabras),
+    palabras,
+    opciones: palabrasSinNumeros(Array.isArray(question.options) ? question.options.join(' ') : ''),
+    explicacion: palabrasSinNumeros(question.explanation),
   }
+}
+
+function jaccard(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 && b.size === 0) return 1
+  let comunes = 0
+  for (const p of a) if (b.has(p)) comunes++
+  return comunes / (a.size + b.size - comunes)
 }
 
 export function plantillasParecidas(a: PlantillaDePregunta, b: PlantillaDePregunta): boolean {
   if (a.topic && b.topic && a.topic !== b.topic) return false
-  let comunes = 0
-  for (const p of a.palabras) if (b.palabras.has(p)) comunes++
-  const union = a.palabras.size + b.palabras.size - comunes
-  return union > 0 && comunes / union >= UMBRAL_DE_PLANTILLA
+  if (jaccard(a.palabras, b.palabras) < UMBRAL_DE_PLANTILLA) return false
+  return jaccard(a.opciones, b.opciones) >= UMBRAL_DE_PLANTILLA || (a.explicacion.size > 0 && jaccard(a.explicacion, b.explicacion) >= UMBRAL_DE_PLANTILLA)
 }

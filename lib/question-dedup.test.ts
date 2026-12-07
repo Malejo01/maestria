@@ -59,23 +59,37 @@ describe('numericSignature', () => {
 })
 
 describe('AU6b · plantillas parecidas dentro de una generación', () => {
-  const P = (question: string, topic = 'ecuaciones') => plantillaDePregunta({ question, topic })!
+  const MARCELA = (a: number, b: number, c: number) =>
+    plantillaDePregunta({
+      question: `Marcela piensa un número, lo multiplica por ${a} y al resultado le suma ${b}. Después de hacer la cuenta obtiene ${c}. ¿Qué número pensó Marcela al empezar?`,
+      topic: 'ecuaciones',
+      type: 'multiple_choice',
+      options: [`${a}`, `${b}`, `${c}`, `${a + b}`],
+      explanation: `Se resuelve restando ${b} y dividiendo por ${a}.`,
+    })!
 
-  it('agarra la misma plantilla con otros números', () => {
-    const a = P('Marcela piensa un número, lo multiplica por 3 y al resultado le suma 5. Obtiene 20. ¿Qué número pensó Marcela?')
-    const b = P('Marcela piensa un número, lo multiplica por 4 y al resultado le suma 7. Obtiene 31. ¿Qué número pensó Marcela?')
-    expect(plantillasParecidas(a, b)).toBe(true)
+  it('agarra la plantilla real de Marcela con otros números', () => {
+    expect(plantillasParecidas(MARCELA(3, 5, 20), MARCELA(4, 7, 31))).toBe(true)
   })
-  it('no junta preguntas distintas aunque compartan alguna palabra', () => {
-    const a = P('Marcela piensa un número, lo multiplica por 3 y al resultado le suma 5. Obtiene 20. ¿Qué número pensó?')
-    const b = P('¿Cuál es la pendiente de la recta que pasa por los puntos (1, 2) y (3, 8) en el plano cartesiano?')
-    expect(plantillasParecidas(a, b)).toBe(false)
+  it('no descarta teoría que cambia un solo término', () => {
+    const f = (t: string) => plantillaDePregunta({ question: `¿Cuál de las siguientes opciones describe mejor ${t}?`, type: 'multiple_choice', options: ['A', 'B'] })
+    expect(f('la fotosíntesis')).toBeNull() // muy corta para ser plantilla
+    expect(f('la mitosis')).toBeNull()
   })
-  it('no junta temas distintos', () => {
-    const t = 'Marcela piensa un número, lo multiplica por 3 y al resultado le suma 5. Obtiene 20. ¿Qué número pensó?'
-    expect(plantillasParecidas(P(t, 'ecuaciones'), P(t, 'fracciones'))).toBe(false)
+  it('no descarta una serie corta de áreas (base 5 cm / base 7 cm)', () => {
+    const f = (n: number) => plantillaDePregunta({ question: `Calculá el área de un rectángulo de base ${n} cm y altura 3 cm.`, type: 'numeric' })
+    expect(f(5)).toBeNull()
   })
-  it('un enunciado corto no tiene plantilla', () => {
-    expect(plantillaDePregunta({ question: '¿Cuánto es 2 + 2?' })).toBeNull()
+  it('un enunciado largo de teoría con opciones distintas no cuenta', () => {
+    const f = (t: string, o: string[]) =>
+      plantillaDePregunta({ question: `En el marco de la unidad que estamos trabajando en clase, ¿cuál de las siguientes opciones describe mejor el proceso de ${t} en las células?`, type: 'multiple_choice', options: o })!
+    expect(plantillasParecidas(f('mitosis', ['Se duplica el ADN', 'Se forman gametas']), f('fotosíntesis', ['Se captura luz', 'Se libera oxígeno']))).toBe(false)
+  })
+  it('no junta temas distintos ni aplica a short_answer o true_false', () => {
+    const base = 'Marcela piensa un número, lo multiplica por 3 y al resultado le suma 5. Después de hacer la cuenta obtiene 20. ¿Qué número pensó Marcela al empezar?'
+    const t = (topic: string) => plantillaDePregunta({ question: base, topic, type: 'multiple_choice', options: ['1'] })!
+    expect(plantillasParecidas(t('a'), t('b'))).toBe(false)
+    expect(plantillaDePregunta({ question: base, type: 'short_answer' })).toBeNull()
+    expect(plantillaDePregunta({ question: base, type: 'true_false' })).toBeNull()
   })
 })

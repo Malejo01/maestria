@@ -27,6 +27,13 @@ describe('envolverLatexSuelto', () => {
     const t = 'En Unicode, \\u0041 representa la letra A y \\n un salto.'
     expect(envolverLatexSuelto(t)).toBe(t)
   })
+  it('un tramo contiguo es una sola fórmula', () => {
+    expect(envolverLatexSuelto('Calculá \\left(\\frac{1}{2}\\right) de 8.')).toBe('Calculá $\\left(\\frac{1}{2}\\right)$ de 8.')
+  })
+  it('no toca lo que está entre backticks', () => {
+    const t = 'Escribí `\\frac{1}{2}` en el código.'
+    expect(envolverLatexSuelto(t)).toBe(t)
+  })
   it('con dólares desparejos no arriesga', () => {
     const t = 'Cuesta $5 y \\frac{1}{2} más.'
     expect(envolverLatexSuelto(t)).toBe(t)

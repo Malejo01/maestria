@@ -61,7 +61,12 @@ export function cerrarEnOracionCompleta(pista: string, finishReason?: string): s
   const cortada = finishReason === 'length' || pista.length >= LARGO_MAXIMO_PISTA
   if (!cortada || /[.?!…]["')»]?$/.test(pista)) return pista
   const ultimo = Math.max(...['. ', '? ', '! '].map((c) => pista.lastIndexOf(c)))
-  return ultimo > 0 ? pista.slice(0, ultimo + 1).trim() : pista
+  if (ultimo <= 0) return pista
+  const corte = pista.slice(0, ultimo + 1).trim()
+  const antes = pista.slice(0, ultimo)
+  // Un corte muy corto, o que cae en un dígito o una abreviatura («p. ej.», «etc.», «Dra.»), no es una oración completa.
+  if (corte.length < 20 || /\d$/.test(antes) || /(?:^|\s)(?:\p{L}|sr|sra|dr|dra|etc|ej|pág|págs|cap|fig|vs|aprox|núm|eq|ec)$/iu.test(antes)) return pista
+  return corte
 }
 
 export interface MedidaDePista {

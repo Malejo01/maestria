@@ -188,7 +188,7 @@ const TRAMOS_DE_FORMULA = /\$\$[\s\S]*?\$\$|\$[^$]*\$|\\\([\s\S]*?\\\)|\\\[[\s\S
 /** Comando + argumentos entre llaves/corchetes + sub/superíndices (`\lim_{x \to 0}`, `\frac{2}{3}`). */
 const COMANDO_SUELTO = /\\[a-zA-Z]+(?:\s*(?:[_^]\s*)?(?:\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}|\[[^\]]*\]|[_^][A-Za-z0-9]))*/g
 
-/** Sólo comandos de LaTeX reconocibles: `A` o `\n` en prosa no son fórmulas. */
+/** Sólo comandos de LaTeX reconocibles: una barra seguida de "u0041" o "n" en prosa no es una fórmula. */
 const COMANDOS_ENVOLVIBLES = new Set([
   'frac', 'dfrac', 'tfrac', 'sqrt', 'lim', 'to', 'cdot', 'times', 'div', 'sum', 'prod', 'int', 'infty',
   'leq', 'geq', 'neq', 'le', 'ge', 'ne', 'approx', 'pm', 'mp', 'sin', 'cos', 'tan', 'log', 'ln', 'exp',
@@ -197,11 +197,46 @@ const COMANDOS_ENVOLVIBLES = new Set([
   'subset', 'cup', 'cap', 'forall', 'exists', 'partial', 'nabla', 'degree', 'circ', 'angle', 'hat', 'bar',
 ])
 
-function envolverEnProsa(prosa: string): string {
-  return prosa.replace(COMANDO_SUELTO, (m) => {
-    const nombre = /^\\([a-zA-Z]+)/.exec(m)?.[1] ?? ''
-    return COMANDOS_ENVOLVIBLES.has(nombre) ? `$${m.trim()}$` : m
+/** Lo que puede haber entre dos comandos para que sigan siendo una sola fórmula. */
+const ENTRE_COMANDOS = /^\s?[()[\]|+\-=<>]?\s?$/
+
+function envolverTramo(prosa: string): string {
+  const comandos = [...prosa.matchAll(COMANDO_SUELTO)].filter((m) => {
+    const nombre = /^\\([a-zA-Z]+)/.exec(m[0])?.[1] ?? ''
+    return COMANDOS_ENVOLVIBLES.has(nombre)
   })
+  if (comandos.length === 0) return prosa
+  // Se juntan los comandos contiguos en un solo tramo: `\left(\frac{1}{2}\right)` es UNA fórmula.
+  const tramos: { ini: number; fin: number; ultimo: string }[] = []
+  for (const m of comandos) {
+    const ini = m.index ?? 0
+    const fin = ini + m[0].length
+    const previo = tramos[tramos.length - 1]
+    if (previo && ENTRE_COMANDOS.test(prosa.slice(previo.fin, ini))) {
+      previo.fin = fin
+      previo.ultimo = m[0]
+    } else {
+      tramos.push({ ini, fin, ultimo: m[0] })
+    }
+  }
+  let salida = ''
+  let cursor = 0
+  for (const t of tramos) {
+    let fin = t.fin
+    // `\right` o `\bigr` cierran con su delimitador.
+    if (/^\\(?:right|bigr|Bigr)/.test(t.ultimo) && /[)\]|]/.test(prosa[fin] ?? '')) fin++
+    salida += prosa.slice(cursor, t.ini) + '$' + prosa.slice(t.ini, fin).trim() + '$'
+    cursor = fin
+  }
+  return salida + prosa.slice(cursor)
+}
+
+function envolverEnProsa(prosa: string): string {
+  // Lo que está entre backticks es código: no se toca.
+  return prosa
+    .split(/(`[^`]*`)/)
+    .map((parte) => (parte.startsWith('`') && parte.endsWith('`') && parte.length > 1 ? parte : envolverTramo(parte)))
+    .join('')
 }
 
 export function envolverLatexSuelto(texto: string): string {

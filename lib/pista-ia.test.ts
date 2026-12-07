@@ -140,6 +140,10 @@ describe('AU6b · pista cortada', () => {
     expect(cerrarEnOracionCompleta('Pensá qué operación deshace la suma. Aplicala sobre ambos miembr', 'length')).toBe('Pensá qué operación deshace la suma.')
     expect(cerrarEnOracionCompleta('Pensá qué operación deshace la suma. Aplicala sobre ambos miembr', 'stop')).toBe('Pensá qué operación deshace la suma. Aplicala sobre ambos miembr')
     expect(cerrarEnOracionCompleta('Pensá en el método.', 'length')).toBe('Pensá en el método.')
+    // Corte muy corto, en dígito o en abreviatura: queda como estaba.
+    expect(cerrarEnOracionCompleta('Hola. Aplicala sobre ambos miembr', 'length')).toBe('Hola. Aplicala sobre ambos miembr')
+    expect(cerrarEnOracionCompleta('Pensá en lo que pasa en el paso 2. Aplicala sobre ambos miembr', 'length')).toBe('Pensá en lo que pasa en el paso 2. Aplicala sobre ambos miembr')
+    expect(cerrarEnOracionCompleta('Usá un método, p. ej. despejar la incógnita sobre ambos miembr', 'length')).toBe('Usá un método, p. ej. despejar la incógnita sobre ambos miembr')
     expect(cerrarEnOracionCompleta('Sin ninguna oración completa sobre ambos miembr', 'length')).toBe('Sin ninguna oración completa sobre ambos miembr')
   })
 

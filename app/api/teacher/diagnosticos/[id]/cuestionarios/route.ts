@@ -7,7 +7,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { GENERACION_FALLO, PROGRAMA_PENDIENTE } from '@/lib/textos'
-import { generateQuiz } from '@/lib/quiz-generation'
+import { esErrorDeParseo, generateQuiz } from '@/lib/quiz-generation'
 import { validarCuestionario } from '@/lib/diagnostico'
 import { separarPorTemasPedidos } from '@/lib/diagnostico-resultados'
 import { grupoDelDiagnostico, guardarParaAprobar, leerDiagnostico, parametrosDeGeneracion } from '@/lib/diagnostico-server'
@@ -71,6 +71,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     try {
       resultado = await generateQuiz(parametros, (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
     } catch (primero) {
+      // Sólo un error de lectura (JSON/esquema) se reintenta: un 429, un 402, un corte o la red, no.
+      if (!esErrorDeParseo(primero)) throw primero
       console.warn('[diagnostico] La generación falló, se reintenta una vez:', primero instanceof Error ? primero.message : primero)
       resultado = await generateQuiz(parametros, (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
     }
@@ -109,7 +111,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (marcarFalla) await marcarFalla()
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/cuestionarios', operation: 'POST' })
     return NextResponse.json(
-      { error: GENERACION_FALLO.noSePudoArmar, details: error instanceof Error ? error.message : String(error) },
+      { error: esErrorDeParseo(error) ? GENERACION_FALLO.noSePudoArmar : 'No se pudo generar este cuestionario', details: error instanceof Error ? error.message : String(error) },
       { status: 502 },
     )
   }

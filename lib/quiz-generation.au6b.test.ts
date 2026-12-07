@@ -53,7 +53,7 @@ describe('generateQuiz · AU6b', () => {
       object: {
         questions: [
           mc('Cuánto es la suma de un tercio de litro y un cuarto de litro de jugo', ['5/12', '7/12', '7/12', '2/7']),
-          mc('Qué fracción equivale a tres cuartos de una torta en partes iguales', ['6/8', '2/3', '9/12', '1/2']),
+          mc('Qué fracción representa tres cuartos de una torta repartida en partes iguales', ['6/8', '2/3', '9/12', '1/2']),
           buenas[0],
         ],
       },
@@ -73,8 +73,8 @@ describe('generateQuiz · AU6b', () => {
     generateObject.mockResolvedValueOnce({
       object: {
         questions: [
-          mc('Marcela piensa un número, lo multiplica por 3 y al resultado le suma 5. Obtiene 20. ¿Qué número pensó Marcela?', ['5', '6', '7', '8']),
-          mc('Marcela piensa un número, lo multiplica por 4 y al resultado le suma 7. Obtiene 31. ¿Qué número pensó Marcela?', ['5', '6', '7', '8']),
+          mc('Marcela piensa un número, lo multiplica por 3 y al resultado le suma 5. Después de hacer la cuenta obtiene 20. ¿Qué número pensó Marcela al empezar?', ['5', '6', '7', '8']),
+          mc('Marcela piensa un número, lo multiplica por 4 y al resultado le suma 7. Después de hacer la cuenta obtiene 31. ¿Qué número pensó Marcela al empezar?', ['5', '6', '7', '8']),
         ],
       },
       usage: undefined,
@@ -83,5 +83,17 @@ describe('generateQuiz · AU6b', () => {
     const descartes: MotivoDeDescarte[] = []
     await generateQuiz(params(2), undefined, { descarte: (_, m) => void descartes.push(m) })
     expect(descartes).toContain('plantilla_repetida')
+  })
+})
+
+describe('esErrorDeParseo · AU6b', () => {
+  it('sólo los errores de lectura se reintentan', async () => {
+    const { esErrorDeParseo } = await import('./quiz-generation')
+    expect(esErrorDeParseo(new Error('No object generated: could not parse the response.'))).toBe(true)
+    expect(esErrorDeParseo(new SyntaxError('Unexpected token in JSON at position 4'))).toBe(true)
+    expect(esErrorDeParseo(new Error('429 Too Many Requests'))).toBe(false)
+    expect(esErrorDeParseo(new Error('402 Payment Required'))).toBe(false)
+    expect(esErrorDeParseo(new Error('The operation was aborted'))).toBe(false)
+    expect(esErrorDeParseo(new Error('fetch failed'))).toBe(false)
   })
 })
