@@ -99,11 +99,13 @@ export const AI_LIMITS: Record<AiBucket, Record<Exclude<AiActor, 'admin'>, Bucke
   },
   /**
    * Ronda X · X1: la pista antes de responder, sólo en la práctica (lib/pista.ts).
-   * 20 por día alcanza para dos o tres prácticas pidiendo pista en casi todo;
-   * el invitado no tiene (no hay práctica libre de invitado).
+   * 20 por día alcanza para dos o tres prácticas pidiendo pista en casi todo.
+   * AS3/AS8: el invitado también tiene cupo. Sólo puede pedir en las tareas (la práctica libre sin
+   * cuenta se corta antes, con 401) y una por pregunta e intento (clave primaria de la 063), así
+   * que el tope es el mismo que el del alumno. Con 0 la ruta devolvía 403 «exclusiva del panel docente».
    */
   hint: {
-    guest: { perDay: 0, perHour: 0 },
+    guest: { perDay: 20, perHour: 12 },
     alumno: { perDay: 20, perHour: 12 },
     docente: { perDay: 20, perHour: 12 },
   },

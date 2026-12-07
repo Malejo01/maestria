@@ -180,17 +180,6 @@ export function armarInforme(
 
 // ─── Corrida ─────────────────────────────────────────────────────────────────
 
-function leerEnv(archivo: string): Record<string, string> {
-  if (!existsSync(archivo)) return {}
-  return Object.fromEntries(
-    readFileSync(archivo, 'utf8')
-      .split(/\r?\n/)
-      .map((l) => l.match(/^([A-Z0-9_]+)=(.*)$/))
-      .filter((m): m is RegExpMatchArray => m !== null)
-      .map(([, k, v]) => [k, v.replace(/^["']|["']$/g, '')]),
-  )
-}
-
 async function main() {
   const args = process.argv.slice(2)
   const real = args.includes('--real')
@@ -211,8 +200,9 @@ async function main() {
       filas.push({ pregunta: p, resultado, ok: acierta(resultado, p.esperado) })
     }
   } else {
-    const dotenv = leerEnv('.env.staging.local')
-    for (const k of ['ANTHROPIC_API_KEY', 'AI_GATEWAY_API_KEY']) if (!process.env[k] && dotenv[k]) process.env[k] = dotenv[k]
+    // Sólo las claves de IA (de .env.staging.local y, si no están ahí, de .env.local), como medir-claves.ts.
+    const { cargarClavesDeIA } = await import('./lib/entorno')
+    cargarClavesDeIA()
     // GUARDIA: se fija ANTES de importar el registro y de la primera llamada.
     Object.assign(process.env, entornoDeAyuda())
 

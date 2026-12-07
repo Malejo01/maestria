@@ -299,6 +299,8 @@ describe('TeacherSubjectWizard — el guardado por el plan oficial (AF2)', () =>
     fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
 
     // La materia del plan oficial coincide por nombre: sus ejes y temas se ofrecen solos.
+    // AS8b: los ejes arrancan plegados.
+    fireEvent.click(await screen.findByRole('button', { name: /^Movimiento/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Agregar MRU' }))
     fireEvent.click(screen.getByRole('button', { name: 'Agregar MRUV' }))
     fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
@@ -408,6 +410,7 @@ describe('TeacherSubjectWizard — los retoques de AF2', () => {
     montar({ initialPath: 'curriculum' })
     await llegarAlTemarioDelPlan()
     await screen.findByText(WIZARD_TEMARIO.plan.elegiste('Física'))
+    fireEvent.click(await screen.findByRole('button', { name: /^Movimiento/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Agregar MRU' }))
     await waitFor(() => expect(screen.queryByText(WIZARD_TEMARIO.plan.elegiste('Física'))).toBeNull())
   })
@@ -466,8 +469,10 @@ describe('TeacherSubjectWizard — la pregunta del archivo (AS4)', () => {
     expect(screen.getByRole('button', { name: new RegExp(WIZARD_TEMARIO.pregunta.si.slice(0, 12)) })).toBeTruthy()
     expect(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.no })).toBeTruthy()
     expect(screen.queryByText(WIZARD_TEMARIO.plan.titulo)).toBeNull()
-    // «Agregar temas personalizados» sigue disponible abajo.
-    expect(screen.getByRole('button', { name: new RegExp(WIZARD_TEMARIO.propios.titulo) })).toBeTruthy()
+    // AS8b: escribir a mano es un link chico, no el acordeón «Agregar temas personalizados».
+    expect(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.escribirAMano })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: new RegExp(WIZARD_TEMARIO.propios.titulo) })).toBeNull()
+    expect(screen.getByText(WIZARD_TEMARIO.bloqueos.elegiUnaOpcion)).toBeTruthy()
   })
 
   it('«Sí, subirlo» muestra el lector de archivo y se puede volver a la pregunta', async () => {
@@ -477,8 +482,20 @@ describe('TeacherSubjectWizard — la pregunta del archivo (AS4)', () => {
     fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.si }))
     expect(await screen.findByText(SUBIR_PROGRAMA.explicacion)).toBeTruthy()
     expect(screen.queryByText(WIZARD_TEMARIO.plan.titulo)).toBeNull()
+    // AS8b: una sola línea para cambiar de camino.
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.cambiarAPlan }))
+    expect(await screen.findByRole('button', { name: /^Movimiento/ })).toBeTruthy()
+  })
+
+  it('«O escribir los temas a mano» arma una unidad en blanco y se puede volver a la pregunta', async () => {
+    simularPlanOficial()
+    montar()
+    await llegarALaPregunta()
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.escribirAMano }))
+    expect(await screen.findByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.volver }))
     expect(await screen.findByText(WIZARD_TEMARIO.pregunta.titulo)).toBeTruthy()
+    expect(screen.queryByPlaceholderText(WIZARD_TEMARIO.panel.nombreUnidad)).toBeNull()
   })
 
   it('«No, elegir del plan oficial» muestra el plan con los temas de la materia ya elegida, sin repetir la lista de materias', async () => {
@@ -486,6 +503,7 @@ describe('TeacherSubjectWizard — la pregunta del archivo (AS4)', () => {
     montar()
     await llegarALaPregunta()
     fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.no }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Movimiento/ }))
     expect(await screen.findByRole('button', { name: 'Agregar MRU' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Física' })).toBeNull()
     // Y se puede pasar al otro camino.

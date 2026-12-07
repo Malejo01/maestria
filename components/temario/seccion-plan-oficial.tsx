@@ -32,7 +32,7 @@ export function SeccionPlanOficial({
   onBuscar,
   isLoadingAxes,
   filteredAxes,
-  collapsedAxes,
+  openAxes,
   onAlternarEje,
   addedTopicKeys,
   onAgregarEje,
@@ -53,7 +53,7 @@ export function SeccionPlanOficial({
   onBuscar: (texto: string) => void
   isLoadingAxes: boolean
   filteredAxes: EjeDelPlan[]
-  collapsedAxes: string[]
+  openAxes: string[]
   onAlternarEje: (eje: string) => void
   addedTopicKeys: Set<string>
   onAgregarEje: (eje: EjeDelPlan) => void
@@ -124,7 +124,8 @@ export function SeccionPlanOficial({
 
           {!isLoadingAxes &&
             filteredAxes.map((axis) => {
-              const isCollapsed = collapsedAxes.includes(axis.eje)
+              // AS8b: los ejes arrancan plegados; buscando, se abren los que coinciden.
+              const isCollapsed = !topicSearch.trim() && !openAxes.includes(axis.eje)
               const pendingCount = axis.temas.filter((tema) => !addedTopicKeys.has(normalizeTopicKey(tema))).length
               const Chevron = isCollapsed ? ChevronRight : ChevronDown
 
@@ -139,7 +140,7 @@ export function SeccionPlanOficial({
                     >
                       <Chevron aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4 shrink-0 text-texto-suave" />
                       <span className="cuerpo-s min-w-0 break-words font-semibold text-texto sm:truncate">{axis.eje}</span>
-                      <span className="nota shrink-0 text-texto-suave">({axis.temas.length})</span>
+                      <span className="nota shrink-0 text-texto-suave">{T.temasDelEje(axis.temas.length)}</span>
                     </button>
                     <Boton
                       variante="secundario"

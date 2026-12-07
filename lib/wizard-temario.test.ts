@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PASO, elegirGrado, gradoAPrecargar, leerNivelSugerido, ordenDePasos, pasoVecino, pendienteDeAjustes, puedeLlegarA, vistaDelTemario, type PasoId } from './wizard-temario'
+import { PASO, bloqueoParaLaVista, mostrarInsigniaPropio, elegirGrado, gradoAPrecargar, leerNivelSugerido, ordenDePasos, pasoVecino, pendienteDeAjustes, puedeLlegarA, vistaDelTemario, type PasoId } from './wizard-temario'
 
 const sinPendientes: Record<PasoId, string | null> = { 1: null, 2: null, 3: null, 4: null }
 
@@ -161,5 +161,28 @@ describe('pendienteDeAjustes (AS4)', () => {
   it('en Superior pide la carrera; sin complejidad pide la complejidad', () => {
     expect(pendienteDeAjustes({ nivel: 'Superior', carrera: ' ', complejidad: 'Básica' })).toBe('carrera')
     expect(pendienteDeAjustes({ nivel: 'Secundario', carrera: '', complejidad: '' })).toBe('complejidad')
+  })
+})
+
+describe('AS8b · pregunta del archivo, pie e insignia', () => {
+  const base = { camino: null, editando: false, modoSubirPrograma: false, respuesta: null, hayUnidades: false } as const
+
+  it('«O escribir los temas a mano» lleva al armado, aunque no haya unidades todavía', () => {
+    expect(vistaDelTemario({ ...base, respuesta: 'manual' })).toBe('armado')
+  })
+
+  it('en la pregunta el pie dice que hay que elegir; en el resto, lo de siempre', () => {
+    const sin = 'Armá al menos una unidad'
+    const elegi = 'Elegí una opción para seguir.'
+    expect(bloqueoParaLaVista('pregunta', sin, sin, elegi)).toBe(elegi)
+    expect(bloqueoParaLaVista('plan', sin, sin, elegi)).toBe(sin)
+    expect(bloqueoParaLaVista('pregunta', null, sin, elegi)).toBeNull()
+  })
+
+  it('«Propio» sólo se marca si el temario mezcla temas del plan oficial', () => {
+    const propio = { topics: [{ origin: 'custom' }, { origin: 'custom' }] }
+    expect(mostrarInsigniaPropio([propio])).toBe(false)
+    expect(mostrarInsigniaPropio([propio, { topics: [{ origin: 'curriculum' }] }])).toBe(true)
+    expect(mostrarInsigniaPropio([])).toBe(false)
   })
 })

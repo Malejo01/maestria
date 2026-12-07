@@ -84,21 +84,53 @@ describe('ProgramFileImport — fallas con salida (I4)', () => {
     expect(screen.getByRole('button', { name: 'Escribirlo yo' })).toBeTruthy()
   })
 
-  it('el progreso de una foto dice que la lee la IA', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        progreso([
-          { etapa: 'leyendo' },
-          { etapa: 'leyendo-con-ia' },
-          { etapa: 'ordenando' },
-          { etapa: 'listo', resultado: { units: [{ name: 'Unidad 1', topics: [{ name: 'Fracciones' }] }], summary: { unitCount: 1, topicCount: 1 } } },
-        ]),
-      ),
-    )
+  it('el progreso de una foto dice que la lee la IA (mientras lee; al terminar se pliega)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(progreso([{ etapa: 'leyendo' }, { etapa: 'leyendo-con-ia' }], true)))
     montar()
     elegir(archivoDe('foto.jpg', 'image/jpeg', 1000))
     fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
     expect(await screen.findByText('Es una imagen: la estoy leyendo. Puede tardar un poco.')).toBeTruthy()
+  })
+})
+
+describe('ProgramFileImport — leer y listo (AS8b · I7)', () => {
+  const listo = [
+    { etapa: 'leyendo' },
+    { etapa: 'leido' },
+    { etapa: 'ordenando' },
+    { etapa: 'listo', resultado: { units: [{ name: 'Unidad 1', topics: [{ name: 'Fracciones' }] }], summary: { unitCount: 1, topicCount: 1 } } },
+  ]
+
+  it('sin archivo dice qué hacer, y con archivo ya no hace falta decirlo', () => {
+    vi.stubGlobal('fetch', vi.fn())
+    montar()
+    expect(screen.getByText('Elegí el archivo y tocá «Leer el archivo».')).toBeTruthy()
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    expect(screen.queryByText('Elegí el archivo y tocá «Leer el archivo».')).toBeNull()
+  })
+
+  it('leído: la lista de pasos se pliega en «Listo», el botón pasa a «Leer de nuevo» y no se repite el conteo', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(progreso(listo)))
+    montar()
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+
+    expect(await screen.findByText('Listo: 1 unidad y 1 tema.')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Leer de nuevo' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Leer el archivo' })).toBeNull()
+    expect(screen.queryByText('Subiendo el archivo…')).toBeNull()
+    expect(screen.queryByText('Leyendo el archivo…')).toBeNull()
+    expect(screen.queryByText(/Encontramos/)).toBeNull()
+  })
+
+  it('al elegir otro archivo después de leer, el resumen se limpia y el botón vuelve a «Leer el archivo»', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(progreso(listo)))
+    montar()
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await screen.findByRole('button', { name: 'Leer de nuevo' })
+    elegir(archivoDe('otro.pdf', 'application/pdf', 1000))
+    expect(screen.getByRole('button', { name: 'Leer el archivo' })).toBeTruthy()
+    expect(screen.queryByText(/^Listo:/)).toBeNull()
   })
 })

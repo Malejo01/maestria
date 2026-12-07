@@ -75,6 +75,24 @@ describe('QuizPista · reintento, pista general y leyenda (AS7a)', () => {
     await waitFor(() => expect(screen.queryByRole('button')).toBeNull())
   })
 
+  it('AS8: «no hay pistas» sólo si el servidor manda el motivo; otro 403 o un 429 muestran lo que dice el servidor', async () => {
+    for (const [status, cuerpo, esperado] of [
+      [403, { error: 'En este cuestionario no hay pistas.', motivo: 'sin_pistas' }, PISTA.sinPistasEnTareas],
+      [403, { error: 'Esta función es exclusiva del panel docente.' }, 'Esta función es exclusiva del panel docente.'],
+      [403, {}, PISTA.error],
+      [429, { error: 'Llegaste al tope por ahora. Probá en una hora.' }, 'Llegaste al tope por ahora. Probá en una hora.'],
+    ] as const) {
+      vi.stubGlobal('fetch', vi.fn(async () => Response.json(cuerpo, { status })))
+      const { unmount } = render(<QuizPista question={pregunta} contexto={tarea} respondida={false} />)
+      fireEvent.click(screen.getByRole('button', { name: /Pedir una pista/ }))
+      const aviso = await waitFor(() => screen.getByText(esperado))
+      expect(aviso.className).toContain('cuerpo-s')
+      expect(aviso.className).toContain('text-texto')
+      expect(aviso.className).not.toContain('text-texto-suave')
+      unmount()
+    }
+  })
+
   it('la pista general de estrategia lleva su línea', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => Response.json({ pista: 'Descartá opciones.', general: true })))
     render(<QuizPista question={{ ...pregunta, id: 'r4' }} contexto={{ ...tarea, assignmentId: 24 }} respondida={false} />)

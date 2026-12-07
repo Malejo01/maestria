@@ -7,6 +7,7 @@ import { Insignia } from '@/components/sistema/insignia'
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { WIZARD_TEMARIO, contar } from '@/lib/textos'
 import type { ProgramUnit } from '@/lib/types'
+import { mostrarInsigniaPropio } from '@/lib/wizard-temario'
 import { Superficie } from './temario-ui'
 
 const T = WIZARD_TEMARIO.panel
@@ -40,6 +41,7 @@ export function PanelTemario({
   onAgregarTemaPropio: (unitId: string) => void
 }) {
   if (modoSubirPrograma && units.length === 0) return null
+  const conInsigniaPropio = mostrarInsigniaPropio(units)
 
   return (
     <Superficie>
@@ -124,7 +126,7 @@ export function PanelTemario({
                         {T.curriculo}
                       </Insignia>
                     ) : (
-                      <Insignia>{T.propio}</Insignia>
+                      conInsigniaPropio && <Insignia>{T.propio}</Insignia>
                     )}
                     <Boton variante="icono" onClick={() => onQuitarTema(unit.id, topic.id)} aria-label={T.quitar(topic.name)}>
                       <Trash2 aria-hidden="true" strokeWidth={TRAZO_ICONO} />
