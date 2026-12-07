@@ -21,7 +21,8 @@ describe('índice de acciones (AN5)', () => {
 
   it('cada acción apunta a un data-recorrido que existe en el código', () => {
     for (const a of ACCIONES) {
-      const literal = CODIGO.includes(`data-recorrido="${a.objetivo}"`)
+      // AT6a: «Mi cuenta» arma sus renglones con una lista (`recorrido: 'cuenta-avisos'`) y los pasa a `data-recorrido`.
+      const literal = CODIGO.includes(`data-recorrido="${a.objetivo}"`) || CODIGO.includes(`recorrido: '${a.objetivo}'`)
       const pestana = a.objetivo.startsWith('tareas-') && CODIGO.includes('data-recorrido={`tareas-${p}`}')
       expect(literal || pestana, `${a.id} → ${a.objetivo}`).toBe(true)
     }
@@ -29,7 +30,7 @@ describe('índice de acciones (AN5)', () => {
 
   it('las rutas son internas y todas tienen texto y sinónimos', () => {
     for (const a of ACCIONES) {
-      expect(a.ruta).toMatch(/^\/teacher/)
+      expect(a.ruta).toMatch(/^\/(teacher|cuenta)/)
       expect(a.texto.length).toBeGreaterThan(10)
       expect(a.sinonimos.length).toBeGreaterThan(2)
     }
