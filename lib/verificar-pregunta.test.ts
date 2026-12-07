@@ -92,7 +92,7 @@ describe('verificarPregunta', () => {
     try {
       const llamar: Llamar = () => new Promise(() => {})
       const promesa = verificarPregunta(mc, { llamar, timeoutMs: 4000 })
-      await vi.advanceTimersByTimeAsync(4001)
+      await vi.advanceTimersByTimeAsync(6001)
       expect((await promesa).estado).toBe('sin_verificar')
     } finally {
       vi.useRealTimers()
@@ -188,5 +188,47 @@ describe('AX3 · la coherencia también mira el contenido', () => {
     expect((await verificarPregunta(num, { llamar: simulado('1') })).estado).toBe('ok')
     const vf = { type: 'true_false', question: '-2 es mayor que -5.', correctAnswer: true, explanation: 'Está más a la derecha.' }
     expect((await verificarPregunta(vf, { llamar: simulado('verdadero') })).estado).toBe('ok')
+  })
+})
+
+describe('AX3 · plazos separados', () => {
+  /** La coherencia contesta a los `coherenciaMs`; la de ciegas, al instante. */
+  const lenta = (coherenciaMs: number): Llamar =>
+    vi.fn(
+      ({ tarea }) =>
+        new Promise<{ objeto: unknown }>((resolve) => {
+          if (tarea === 'resolver') resolve({ objeto: { respuesta: 'B', justificacion: 'x' } })
+          else setTimeout(() => resolve({ objeto: { sostiene: true, motivo: 'ok' } }), coherenciaMs)
+        }),
+    )
+  it('una coherencia de 5 s entra (plazo de 6 s) aunque el de la llamada a ciegas sea de 4 s', async () => {
+    vi.useFakeTimers()
+    try {
+      const promesa = verificarPregunta(mc, { llamar: lenta(5000), timeoutMs: 4000 })
+      await vi.advanceTimersByTimeAsync(5001)
+      expect((await promesa).estado).toBe('ok')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('una coherencia que pasa los 6 s sale sin verificar', async () => {
+    vi.useFakeTimers()
+    try {
+      const promesa = verificarPregunta(mc, { llamar: lenta(7000), timeoutMs: 4000 })
+      await vi.advanceTimersByTimeAsync(6001)
+      expect((await promesa).estado).toBe('sin_verificar')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('el plazo de la coherencia se puede fijar aparte', async () => {
+    vi.useFakeTimers()
+    try {
+      const promesa = verificarPregunta(mc, { llamar: lenta(3000), timeoutMs: 4000, plazoCoherenciaMs: 2000 })
+      await vi.advanceTimersByTimeAsync(2001)
+      expect((await promesa).estado).toBe('sin_verificar')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

@@ -415,8 +415,25 @@ describe('AX3 · reglas de exactitud por materia', () => {
   })
   it('los bloques están en voseo', () => {
     for (const t of [REGLAS_LENGUA, REGLAS_HISTORIA, REGLAS_BIOLOGIA, REGLAS_FISICA]) {
-      expect(t).not.toMatch(/\b(tú|puedes|tienes|fíjate|debes|usa|elige|evita|escribe|separa|ubica)\b/i)
+      expect(t).not.toMatch(/(?<![\p{L}])(tú|puedes|tienes|fíjate|debes|usa|elige|evita|escribe|separa|ubica)(?![\p{L}])/iu)
       expect(t).toMatch(/\b(usá|elegí|preguntá|escribí|estés|dudás|resolvé|revisá|cuidado)\b/i)
     }
+  })
+})
+
+describe('AX3 · segunda ronda de reglas', () => {
+  const p = (materia: string) => buildEducationSystemPrompt({ nivel: 'Secundario', grado: '3', materia, difficulty: 'avanzado' })
+  it('la explicación es la versión final en las cuatro materias, y matemática no lo lleva', () => {
+    for (const m of ['Lengua', 'Historia', 'Biología', 'Física']) expect(p(m)).toMatch(/versión FINAL/)
+    expect(p('Matemática')).not.toMatch(/versión FINAL/)
+  })
+  it('Lengua revisa cada sílaba; Historia verifica nombres, cargos y fechas del V/F', () => {
+    expect(p('Lengua')).toMatch(/mur-cié-la-go/)
+    expect(p('Historia')).toMatch(/cada nombre, cargo y fecha/)
+  })
+  it('Biología no suma propiedades laterales; Física pide datos consistentes y V/F inequívoco', () => {
+    expect(p('Biología')).toMatch(/afirmaciones laterales/)
+    expect(p('Física')).toMatch(/consistentes entre sí/)
+    expect(p('Física')).toMatch(/inequívoca/)
   })
 })

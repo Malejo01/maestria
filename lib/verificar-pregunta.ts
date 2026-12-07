@@ -36,7 +36,7 @@ export interface ResultadoDeVerificacion {
 
 export const TIPOS_VERIFICABLES = ['multiple_choice', 'true_false', 'numeric'] as const
 
-/** Plazo por defecto de las dos llamadas juntas: pasado eso, la pregunta sale «sin verificar». */
+/** Plazo por defecto de la llamada a ciegas (la coherencia tiene 1,5 veces): pasado eso, la pregunta sale «sin verificar». */
 export const PLAZO_DE_VERIFICACION_MS = 4000
 
 export function esVerificable(pregunta: { type?: string } | null | undefined): boolean {
@@ -51,7 +51,7 @@ export const esquemaResolver = z.object({
 })
 export const esquemaCoherencia = z.object({
   sostiene: z.boolean().describe('true sólo si la explicación sostiene la respuesta marcada Y no hay ninguna afirmación falsa en el enunciado, las opciones o la explicación'),
-  motivo: z.string().describe('Una línea con el porqué'),
+  motivo: z.string().describe('Una línea corta (máximo 20 palabras) con qué es lo falso o por qué no sostiene'),
 })
 
 export type TareaDeVerificacion = 'resolver' | 'coherencia'
@@ -96,7 +96,7 @@ export const SISTEMA_COHERENCIA =
   'Revisá además el CONTENIDO de todo el texto (enunciado, opciones y explicación): si alguna afirmación es falsa o inexacta (un dato, una fecha, un hecho histórico o científico, ' +
   'una cita atribuida a alguien, una regla o una clasificación gramatical mal hecha, como decir que una palabra es aguda o esdrújula cuando no lo es), la respuesta es no, aunque la clave esté bien. ' +
   'Para clasificar palabras, separalas en sílabas y ubicá la tónica antes de decidir. Ante la duda razonable no marques error: sólo decí no si estás seguro de que algo es falso. ' +
-  'En matemática, sólo marcá error si lo verificás con la cuenta: no marques por estilo, redondeos o simplificaciones didácticas. En "motivo", una línea que diga qué es lo falso.'
+  'En matemática, sólo marcá error si lo verificás con la cuenta: no marques por estilo, redondeos o simplificaciones didácticas. En "motivo", una línea corta (máximo 20 palabras) que diga qué es lo falso.'
 
 /** Los dos prompts de una pregunta: a ciegas (sin clave ni explicación) y de coherencia (con ambas). */
 export function promptsDeVerificacion(p: Verificable): { resolver: string; coherencia: string } {
@@ -194,7 +194,7 @@ export function llamadaConModelo(modelo: LanguageModel, esfuerzo?: EsfuerzoIA): 
       schema: tarea === 'resolver' ? esquemaResolver : esquemaCoherencia,
       system: sistema,
       prompt,
-      maxOutputTokens: 600,
+      maxOutputTokens: tarea === 'resolver' ? 600 : 300,
       abortSignal: signal,
       ...(esfuerzo ? { providerOptions: { anthropic: opcionesDeEsfuerzo(esfuerzo) } as never } : {}),
     })
@@ -205,8 +205,10 @@ export function llamadaConModelo(modelo: LanguageModel, esfuerzo?: EsfuerzoIA): 
 export interface OpcionesDeVerificacion {
   modelo?: LanguageModel
   esfuerzo?: EsfuerzoIA
-  /** Plazo de las dos llamadas juntas. */
+  /** Plazo de la llamada a ciegas. */
   timeoutMs?: number
+  /** Plazo de la coherencia (por defecto 1,5 veces `timeoutMs`). */
+  plazoCoherenciaMs?: number
   signal?: AbortSignal
   /** Para probar sin red. Sin esto se llama a `modelo`. */
   llamar?: Llamar
@@ -228,23 +230,36 @@ export async function verificarPregunta(pregunta: Verificable, opciones: Opcione
   const llamar = opciones.llamar ?? (opciones.modelo ? llamadaConModelo(opciones.modelo, opciones.esfuerzo) : null)
   if (!llamar) return { estado: 'sin_verificar', motivo: 'sin modelo' }
 
-  const plazo = opciones.timeoutMs ?? PLAZO_DE_VERIFICACION_MS
-  const corte = new AbortController()
-  const alAbortar = () => corte.abort()
+  // AX3: cada llamada con su plazo y su corte. La de coherencia mira también el contenido y tarda más: tiene 1,5 veces el plazo
+  // (6 s con el de 4 s). Las dos salen a la vez, así que la pregunta espera como máximo el de la coherencia.
+  const plazos: Record<TareaDeVerificacion, number> = {
+    resolver: opciones.timeoutMs ?? PLAZO_DE_VERIFICACION_MS,
+    coherencia: opciones.plazoCoherenciaMs ?? Math.round((opciones.timeoutMs ?? PLAZO_DE_VERIFICACION_MS) * 1.5),
+  }
+  const cortes: Record<TareaDeVerificacion, AbortController> = { resolver: new AbortController(), coherencia: new AbortController() }
+  const alAbortar = () => {
+    cortes.resolver.abort()
+    cortes.coherencia.abort()
+  }
   if (opciones.signal?.aborted) return { estado: 'sin_verificar', motivo: 'cortado' }
   opciones.signal?.addEventListener('abort', alAbortar, { once: true })
-  let reloj: ReturnType<typeof setTimeout> | undefined
-  const vencido = new Promise<'vencido'>((resolve) => {
-    reloj = setTimeout(() => {
-      corte.abort()
-      resolve('vencido')
-    }, plazo)
-  })
+  const relojes: ReturnType<typeof setTimeout>[] = []
+  const vencidos = {} as Record<TareaDeVerificacion, Promise<'vencido'>>
+  for (const tarea of ['resolver', 'coherencia'] as const) {
+    vencidos[tarea] = new Promise<'vencido'>((resolve) => {
+      relojes.push(
+        setTimeout(() => {
+          cortes[tarea].abort()
+          resolve('vencido')
+        }, plazos[tarea]),
+      )
+    })
+  }
 
   const prompts = promptsDeVerificacion(pregunta)
   const intentar = async <T>(tarea: TareaDeVerificacion, sistema: string, prompt: string, esquema: z.ZodType<T>): Promise<Intento<T>> => {
     try {
-      const carrera = await Promise.race([llamar({ tarea, sistema, prompt, signal: corte.signal }), vencido])
+      const carrera = await Promise.race([llamar({ tarea, sistema, prompt, signal: cortes[tarea].signal }), vencidos[tarea]])
       if (carrera === 'vencido') {
         opciones.alUso?.({ ok: false })
         return { ok: false }
@@ -278,7 +293,7 @@ export async function verificarPregunta(pregunta: Verificable, opciones: Opcione
     if (ciego.ok && lectura && coherente.ok) return { estado: 'ok', respuestaDelVerificador: lectura.leida, usage }
     return { estado: 'sin_verificar', motivo: !ciego.ok || !coherente.ok ? 'una llamada falló o venció' : 'no se pudo leer la respuesta', respuestaDelVerificador: lectura?.leida, usage }
   } finally {
-    if (reloj) clearTimeout(reloj)
+    for (const r of relojes) clearTimeout(r)
     opciones.signal?.removeEventListener('abort', alAbortar)
   }
 }
