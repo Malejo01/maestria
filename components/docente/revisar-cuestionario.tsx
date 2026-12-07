@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion, useReducedMotion } from 'framer-motion'
-import { Pencil, RefreshCw, Trash2, Undo2 } from 'lucide-react'
+import { Pencil, RefreshCw, ShieldQuestion, Trash2, Undo2 } from 'lucide-react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
 import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
@@ -23,6 +23,8 @@ export interface PreguntaEnRevision {
   /** Posición (1, 2, 3…) dentro del cuestionario. */
   indice: number
   pregunta: Question
+  /** AS0b: el verificador de claves no llegó a mirarla: se avisa para que la docente revise la respuesta correcta. */
+  sinVerificar?: boolean
 }
 
 export interface RevisarCuestionarioProps {
@@ -261,6 +263,12 @@ export function RevisarCuestionario({
                 </>
               ) : (
                 <>
+                  {item.sinVerificar && !guardado && (
+                    <p className="nota flex items-start gap-2 rounded-md border border-borde-fuerte bg-superficie-suave p-2 text-texto">
+                      <ShieldQuestion aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={TRAZO_ICONO} />
+                      <span>{T.sinVerificar}</span>
+                    </p>
+                  )}
                   <div className="max-w-prose">
                     <VistaDePregunta question={item.pregunta} />
                   </div>

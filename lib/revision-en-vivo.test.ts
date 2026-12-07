@@ -82,3 +82,14 @@ describe('el borrador', () => {
     expect(tituloDelCuestionario('Física', 'mixto', '1/12/2026')).toBe('Física - Teoría y ejercicios - 1/12/2026')
   })
 })
+
+describe('paraLaPantalla — AS0b', () => {
+  it('lleva la marca «sin verificar» solo cuando viene', async () => {
+    const { paraLaPantalla: aPantalla } = await import('./revision-en-vivo')
+    const q = { id: 'x', type: 'true_false', question: 'p', correctAnswer: true } as never
+    expect(aPantalla([{ id: 'a', indice: 0, pregunta: q, sinVerificar: true }, { id: 'b', indice: 1, pregunta: q }])).toEqual([
+      { id: 'a', indice: 1, pregunta: q, sinVerificar: true },
+      { id: 'b', indice: 2, pregunta: q },
+    ])
+  })
+})

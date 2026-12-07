@@ -95,6 +95,13 @@ describe('editar mientras llegan las demás', () => {
     expect(e.preguntas[2].pregunta.question).toBe('tres editada')
   })
 
+  it('AS0b: reemplazar (editar o rehacer) saca la marca «sin verificar»', () => {
+    let e = reducir(reducir(base(), { tipo: 'empezar', total: 1 }), ev({ tipo: 'pregunta', id: 'z', indice: 0, pregunta: q('cero'), sinVerificar: true }))
+    expect(e.preguntas.find((p) => p.id === 'z')?.sinVerificar).toBe(true)
+    e = reducir(e, { tipo: 'reemplazar', id: 'z', pregunta: q('cero editada') })
+    expect(e.preguntas.find((p) => p.id === 'z')?.sinVerificar).toBeUndefined()
+  })
+
   it('quitar baja el total; agregar sube el total y va al final', () => {
     let e = reducir(base(), { tipo: 'quitar', id: 'a' })
     expect(e.total).toBe(2)

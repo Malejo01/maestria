@@ -217,3 +217,16 @@ describe('RevisarCuestionario', () => {
     expect(container.querySelector('.max-w-prose')).toBeTruthy()
   })
 })
+
+describe('RevisarCuestionario — «sin verificar» (AS0b)', () => {
+  it('solo la pregunta marcada lleva el aviso, y después de guardar ya no se ve', async () => {
+    const { REVISAR_CUESTIONARIO } = await import('@/lib/textos')
+    const preguntas = [1, 2, 3].map((n) => ({ id: `q${n}`, indice: n, pregunta: pregunta(n), ...(n === 2 ? { sinVerificar: true } : {}) }))
+    const { rerender } = render(<RevisarCuestionario {...props({ preguntas })} />)
+    expect(screen.getAllByText(REVISAR_CUESTIONARIO.sinVerificar)).toHaveLength(1)
+    const tarjeta = screen.getByText(REVISAR_CUESTIONARIO.sinVerificar).closest('li')
+    expect(tarjeta?.getAttribute('data-pregunta-id')).toBe('q2')
+    rerender(<RevisarCuestionario {...props({ preguntas, despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
+    expect(screen.queryByText(REVISAR_CUESTIONARIO.sinVerificar)).toBeNull()
+  })
+})

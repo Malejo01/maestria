@@ -18,8 +18,8 @@ export function estadoDeLaPantalla(estado: EstadoGeneracion): EstadoDeLaRevision
 }
 
 /** Lo que pinta la pantalla: el número que se ve es la posición (1, 2, 3…), no el índice del stream. */
-export function paraLaPantalla(preguntas: PreguntaEnVivo[]): { id: string; indice: number; pregunta: Question }[] {
-  return preguntas.map((p, i) => ({ id: p.id, indice: i + 1, pregunta: p.pregunta }))
+export function paraLaPantalla(preguntas: PreguntaEnVivo[]): { id: string; indice: number; pregunta: Question; sinVerificar?: boolean }[] {
+  return preguntas.map((p, i) => ({ id: p.id, indice: i + 1, pregunta: p.pregunta, ...(p.sinVerificar ? { sinVerificar: true } : {}) }))
 }
 
 /** Cambia cuando cambia alguna pregunta (para saber si hay algo que guardar). */
