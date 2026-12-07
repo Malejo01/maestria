@@ -7,7 +7,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { mensajeRecordatorio, mensajeRecordatorioAlGrupo } from '@/lib/mensajes-whatsapp'
 import { pedirJson } from '@/lib/pedir-json'
-import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { CONTADORES, MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import type { AlumnoEnTarea } from './planilla-de-tarea'
 
@@ -43,17 +43,23 @@ export function QuienFalta({
 }) {
   const [abierto, setAbierto] = useState(false)
   const [faltan, setFaltan] = useState<AlumnoEnTarea[] | null>(null)
+  // AT3 · Los invitados que todavía no entraron: faltan en toda tarea del grupo entero.
+  const [invitados, setInvitados] = useState<{ id: number; nombre: string }[]>([])
   const [error, setError] = useState(false)
 
   async function leer() {
     setError(false)
-    const respuesta = await pedirJson<{ alumnos: AlumnoEnTarea[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`)
+    const respuesta = await pedirJson<{ alumnos: AlumnoEnTarea[]; invitados?: { id: number; nombre: string }[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`)
     if ('error' in respuesta) {
       setError(true)
       return
     }
+    setInvitados(Array.isArray(respuesta.data.invitados) ? respuesta.data.invitados : [])
     setFaltan((respuesta.data.alumnos ?? []).filter((a) => a.intentos === 0))
   }
+
+  // Los que faltan, para el mensaje al grupo: los que entraron sin entregar y los invitados que no entraron.
+  const todos = [...(faltan ?? []), ...invitados]
 
   if (cantidad === 0) return <p className="nota text-texto-suave">{T.nadieFalta}</p>
 
@@ -88,19 +94,19 @@ export function QuienFalta({
               <Cargando /> {T.buscandoQuienFalta}
             </p>
           )}
-          {faltan && cerradaEl && faltan.length > 0 && <p className="nota text-texto-suave">{T.seCerroEl(cerradaEl)}</p>}
-          {faltan && recordatorio && !cerradaEl && faltan.length > 0 && (
+          {faltan && cerradaEl && todos.length > 0 && <p className="nota text-texto-suave">{T.seCerroEl(cerradaEl)}</p>}
+          {faltan && recordatorio && !cerradaEl && todos.length > 0 && (
             <>
               <p className="nota text-texto-suave">{T.avisoWhatsApp}</p>
               <BotonWhatsApp
                 etiqueta={W.recordarATodos}
-                mensaje={mensajeRecordatorioAlGrupo({ nombres: faltan.map((a) => a.nombre), ...recordatorio })}
+                mensaje={mensajeRecordatorioAlGrupo({ nombres: todos.map((a) => a.nombre), ...recordatorio })}
               />
             </>
           )}
           {faltan && (
             <ul className="nota flex flex-col gap-1 text-texto">
-              {faltan.length === 0 && <li className="text-texto-suave">{T.nadieFalta}</li>}
+              {todos.length === 0 && <li className="text-texto-suave">{T.nadieFalta}</li>}
               {faltan.map((a) => (
                 <li key={a.memberId} className="flex flex-wrap items-center gap-x-2 break-words">
                   <span>
@@ -114,6 +120,23 @@ export function QuienFalta({
                       para={a.nombre}
                       copiarAria={T.copiarAria(a.nombre)}
                       mensaje={mensajeRecordatorio({ nombre: a.nombre, ...recordatorio })}
+                    />
+                  )}
+                </li>
+              ))}
+              {invitados.map((i) => (
+                <li key={`invitacion-${i.id}`} className="flex flex-wrap items-center gap-x-2 break-words" data-invitado>
+                  <span>
+                    {i.nombre}
+                    <span className="text-texto-suave"> · {CONTADORES.invitadoNoEntro}</span>
+                  </span>
+                  {recordatorio && !cerradaEl && (
+                    <BotonWhatsApp
+                      compacto
+                      etiqueta={W.recordarle}
+                      para={i.nombre}
+                      copiarAria={T.copiarAria(i.nombre)}
+                      mensaje={mensajeRecordatorio({ nombre: i.nombre, ...recordatorio })}
                     />
                   )}
                 </li>

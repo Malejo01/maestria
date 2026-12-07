@@ -203,3 +203,21 @@ describe('PaginaDelGrupo — el botón principal según el momento (AS6)', () =>
     expect(botonesDeAccion()).toEqual([T.mandarTarea, MIS_GRUPOS.armar])
   })
 })
+
+describe('PaginaDelGrupo — el contador de alumnos cuenta a los invitados (AT3)', () => {
+  it('«7 alumnos (2 invitados, todavía no entraron)»: los que entraron más los invitados', async () => {
+    const alumno = (i: number) => ({ memberId: i, userId: `u${i}`, displayName: `Alumno ${i}`, isVerified: true, attemptCount: 0, weakTopics: [] })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        return new Response(
+          JSON.stringify({ students: [1, 2, 3, 4, 5].map(alumno), topics: [], assignments: [], summary: { studentCount: 5, invitedCount: 2 } }),
+        )
+      }),
+    )
+    dibujar()
+    expect(await screen.findByText(/7 alumnos \(2 invitados, todavía no entraron\)/)).toBeTruthy()
+  })
+})

@@ -13,6 +13,8 @@ import {
   armarQuitados,
   armarTemas,
   contarLugares,
+  invitacionesSinUsar,
+  lugaresPorGrupo,
   lugaresPorTipo,
   elegirSugerencia,
   resumir,
@@ -21,6 +23,7 @@ import {
   type QuitadoCrudo,
   type FilaAlumno,
   type InvitacionCruda,
+  type LugaresDeUnGrupo,
   type MiembroCrudo,
   type ResumenAlumnos,
   type Sugerencia,
@@ -42,7 +45,8 @@ const NIVELES: readonly string[] = ['Primario', 'Secundario', 'Superior']
 
 type Fila = Record<string, unknown>
 
-export async function leerMiembros(teacherId: string): Promise<MiembroCrudo[]> {
+/** `grupoId` (AT3) acota la lectura a un solo grupo, en SQL. */
+export async function leerMiembros(teacherId: string, grupoId: number | null = null): Promise<MiembroCrudo[]> {
   const filas = (await sql`
     SELECT m.user_id, m.display_name, m.contexto, m.joined_at,
            c.id AS grupo_id, c.name AS grupo_nombre,
@@ -57,6 +61,7 @@ export async function leerMiembros(teacherId: string): Promise<MiembroCrudo[]> {
       AND c.status = 'open'
       AND m.status = 'active'
       AND m.user_id <> ${teacherId}
+      AND (${grupoId}::int IS NULL OR c.id = ${grupoId})
     ORDER BY m.joined_at ASC, m.id ASC
   `) as Fila[]
 
@@ -82,7 +87,7 @@ const sinEjemplo = (miembros: MiembroCrudo[]) => miembros.filter((m) => !m.ejemp
  * `removed_at` (027); sin la columna, `updated_at`, que es lo que escribe el
  * mismo UPDATE sin la 027.
  */
-async function leerQuitadosCrudos(teacherId: string): Promise<(QuitadoCrudo & { grupoId: number })[]> {
+async function leerQuitadosCrudos(teacherId: string, grupoId: number | null = null): Promise<(QuitadoCrudo & { grupoId: number })[]> {
   let filas: Fila[]
   try {
     filas = (await sql`
@@ -93,6 +98,7 @@ async function leerQuitadosCrudos(teacherId: string): Promise<(QuitadoCrudo & { 
       JOIN teacher_programs p ON p.id = c.teacher_program_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
         AND m.status = 'removed' AND m.user_id <> ${teacherId}
+        AND (${grupoId}::int IS NULL OR c.id = ${grupoId})
     `) as Fila[]
   } catch (error) {
     if (!esColumnaInexistente(error)) throw error
@@ -104,6 +110,7 @@ async function leerQuitadosCrudos(teacherId: string): Promise<(QuitadoCrudo & { 
       JOIN teacher_programs p ON p.id = c.teacher_program_id
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
         AND m.status = 'removed' AND m.user_id <> ${teacherId}
+        AND (${grupoId}::int IS NULL OR c.id = ${grupoId})
     `) as Fila[]
   }
 
@@ -122,7 +129,7 @@ export function esColumnaInexistente(error: unknown): boolean {
   return (error as { code?: string })?.code === '42703'
 }
 
-export async function leerInvitaciones(teacherId: string): Promise<InvitacionCruda[]> {
+export async function leerInvitaciones(teacherId: string, grupoId: number | null = null): Promise<InvitacionCruda[]> {
   const filas = (await sql`
     SELECT i.id, i.nombre, i.contexto, i.created_at,
            c.id AS grupo_id, c.name AS grupo_nombre, c.join_code,
@@ -131,6 +138,7 @@ export async function leerInvitaciones(teacherId: string): Promise<InvitacionCru
     JOIN classrooms c ON c.id = i.classroom_id
     JOIN teacher_programs p ON p.id = c.teacher_program_id
     WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
+      AND (${grupoId}::int IS NULL OR c.id = ${grupoId})
     ORDER BY i.created_at ASC, i.id ASC
   `) as Fila[]
 
@@ -199,6 +207,46 @@ export async function lugaresDelDocente(
   ])
   const { particulares, cursos, porGrupo } = lugaresPorTipo(sinEjemplo(miembros), invitaciones, quitados)
   return { total: contarLugares(sinEjemplo(miembros), invitaciones, quitados), porTipo: { particulares, cursos }, porGrupo }
+}
+
+/** AT3 · Los lugares de cada grupo del docente (los que entraron y los invitados sin entrar), con la regla del cupo. */
+export async function lugaresPorGrupoDelDocente(teacherId: string): Promise<Map<number, LugaresDeUnGrupo>> {
+  const [miembros, invitaciones, quitados] = await Promise.all([
+    leerMiembros(teacherId),
+    leerInvitaciones(teacherId),
+    leerQuitadosCrudos(teacherId),
+  ])
+  return lugaresPorGrupo(sinEjemplo(miembros), invitaciones, quitados)
+}
+
+/**
+ * AT3 · Los invitados que todavía no entraron, por grupo del docente: «invitado, todavía no entró».
+ * Si quien llama ya leyó los miembros activos, los pasa y no se vuelven a leer.
+ */
+export async function invitadosSinEntrarPorGrupo(
+  teacherId: string,
+  yaLeidos?: { miembros?: MiembroCrudo[] },
+): Promise<Map<number, { id: number; nombre: string }[]>> {
+  const [miembros, invitaciones, quitados] = await Promise.all([
+    yaLeidos?.miembros ?? leerMiembros(teacherId),
+    leerInvitaciones(teacherId),
+    leerQuitadosCrudos(teacherId),
+  ])
+  const porGrupo = new Map<number, { id: number; nombre: string }[]>()
+  for (const i of invitacionesSinUsar(miembros, invitaciones, quitados)) {
+    porGrupo.set(i.grupoId, [...(porGrupo.get(i.grupoId) ?? []), { id: i.id, nombre: i.nombre }])
+  }
+  return porGrupo
+}
+
+/** AT3 · Los invitados de un grupo que todavía no entraron; lee sólo ese grupo. */
+export async function invitadosSinEntrarDelGrupo(teacherId: string, grupoId: number): Promise<{ id: number; nombre: string }[]> {
+  const [miembros, invitaciones, quitados] = await Promise.all([
+    leerMiembros(teacherId, grupoId),
+    leerInvitaciones(teacherId, grupoId),
+    leerQuitadosCrudos(teacherId, grupoId),
+  ])
+  return invitacionesSinUsar(miembros, invitaciones, quitados).map((i) => ({ id: i.id, nombre: i.nombre }))
 }
 
 /** AE4 · Un examen de un alumno: qué prepara y para cuándo, y de qué materia (la del grupo). */

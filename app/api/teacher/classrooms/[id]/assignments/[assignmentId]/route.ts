@@ -3,7 +3,8 @@ import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { getOwnedClassroom, parseOptionalDate, parseOptionalPositiveInt } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
+import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
+import { destinatarioDeFila, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { CODIGO_CIERRE_ANTES_DE_APERTURA } from '@/lib/classrooms'
 
@@ -84,9 +85,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     const destinatario = destinatarioDeFila(tarea as unknown as Record<string, unknown>)
     const numero = (v: string | number | null) => (v === null ? null : Number(v))
+    // AT3: en una tarea de todo el grupo también falta quien fue invitado y todavía no entró. En las de
+    // destinatarios (052) o individuales siguen faltando sólo ellos. Si la lectura falla, la lista es la de antes.
+    const invitados = esDelGrupo(destinatario) ? await invitadosSinEntrarDelGrupo(teacher.id, context.classroomId).catch((error) => {
+        captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments/[assignmentId]', operation: 'invitados' })
+        return []
+      }) : []
 
     return NextResponse.json({
       tarea: { id: Number(tarea.id), titulo: tarea.title },
+      invitados,
       alumnos: filas
         .filter((f) => visibleParaAlumno(destinatario, f.user_id))
         .map((f) => ({

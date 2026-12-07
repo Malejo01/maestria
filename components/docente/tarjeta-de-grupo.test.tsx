@@ -108,3 +108,32 @@ describe('tarjeta de grupo — modalidad (AF1, AC1)', () => {
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
   })
 })
+
+describe('tarjeta de grupo (AT3) · cuenta a los invitados', () => {
+  it('curso: «27 alumnos (2 invitados, todavía no entraron)», el total del cupo', () => {
+    render(
+      <ul>
+        <TarjetaDeGrupo grupo={{ ...grupo, member_count: 25, invited_count: 2, student_count: 27 }} materia="Matemática" ocupado={false} alCerrar={vi.fn()} />
+      </ul>,
+    )
+    expect(screen.getByText(/27 alumnos \(2 invitados, todavía no entraron\)/)).toBeTruthy()
+  })
+
+  it('sin invitados, igual que antes', () => {
+    render(
+      <ul>
+        <TarjetaDeGrupo grupo={grupo} materia="Matemática" ocupado={false} alCerrar={vi.fn()} />
+      </ul>,
+    )
+    expect(screen.getByText(/25 alumnos · 3 tareas mandadas/)).toBeTruthy()
+  })
+
+  it('particular: dice cuántos entraron y cuántos invitados faltan', () => {
+    render(
+      <ul>
+        <TarjetaDeGrupo grupo={{ ...grupo, member_count: 1, invited_count: 1, student_count: 2 }} materia="Matemática" ocupado={false} alCerrar={vi.fn()} particular />
+      </ul>,
+    )
+    expect(screen.getByText('Entró 1 alumno. Hay 1 invitado que todavía no entró.')).toBeTruthy()
+  })
+})

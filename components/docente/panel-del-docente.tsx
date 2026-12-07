@@ -23,6 +23,7 @@ import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { AccesosGrandes } from '@/components/docente/accesos-grandes'
 import { ACCESOS_GRANDES, CALENDARIO_DE_EXAMENES } from '@/lib/textos'
 import { leerPerfilGuardado, perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
+import { rutaDelListado } from '@/lib/alumnos-docente'
 
 // AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
 const Recomendar = dynamic(() => import('@/components/docente/recomendar').then((x) => x.Recomendar), { ssr: false })
@@ -230,7 +231,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
                 onAgregarCambia={(abierto) => {
                   setAgregarAlumno(abierto)
                   // Saca ?agregar=1 de la URL: si no, recargar reabre el diálogo.
-                  if (!abierto && agregarDesdeLaUrl) router.replace('/teacher?seccion=alumnos')
+                  if (!abierto && agregarDesdeLaUrl) router.replace(rutaDelListado(vista))
                 }}
                 onArmarTarea={(materiaId) =>
                   router.push(`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`)
