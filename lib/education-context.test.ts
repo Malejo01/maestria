@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import {
   buildEducationSystemPrompt,
@@ -7,6 +8,11 @@ import {
   getEducationContext,
   normalizarNivel,
   quitarEmojis,
+  REGLAS_BIOLOGIA,
+  REGLAS_FISICA,
+  REGLAS_HISTORIA,
+  REGLAS_LENGUA,
+  reglasDeLaMateria,
   resolverNivelYGrado,
   type ContextoProfesionalCarrera,
 } from './education-context'
@@ -374,5 +380,60 @@ describe('O3 · Superior + Matemática en una unidad de didáctica no exige demo
   it('el prompt de generación recibe la persona según el contenido', () => {
     const prompt = buildEducationSystemPrompt({ nivel: 'Superior', grado: '1er Año', materia: 'Matemática', contenido: { unidades: ['Didáctica de la geometría'] } })
     expect(prompt).toContain('Didáctica de la Matemática')
+  })
+})
+
+describe('AX3 · reglas de exactitud por materia', () => {
+  const prompt = (materia: string, nivel = 'Secundario', grado = '3') => buildEducationSystemPrompt({ nivel, grado, materia, difficulty: 'avanzado' })
+
+  it('Lengua separa en sílabas y ubica la tónica; no da una función discutida como única', () => {
+    const p = prompt('Lengua')
+    expect(p).toContain('REGLAS DE EXACTITUD EN LENGUA')
+    expect(p).toMatch(/separala en sílabas y ubicá la sílaba tónica/)
+    expect(p).toMatch(/no des como única una función discutida/)
+  })
+  it('Historia no inventa citas, no mezcla reformas y pide un solo hecho por afirmación', () => {
+    const p = prompt('Historia')
+    expect(p).toMatch(/No inventes citas textuales/)
+    expect(p).toMatch(/sin mezclar lo que se agregó en reformas/)
+    expect(p).toMatch(/UN solo hecho/)
+  })
+  it('Biología y Física llevan su bloque', () => {
+    expect(prompt('Biología')).toContain('REGLAS DE EXACTITUD EN BIOLOGÍA')
+    expect(prompt('Física')).toContain('REGLAS DE EXACTITUD EN FÍSICA')
+  })
+  it('un área de Lengua sigue recibiendo su bloque aunque venga el perfil del área', () => {
+    expect(buildEducationSystemPrompt({ nivel: 'Superior', grado: '1', materia: 'Lengua', area: 'lengua' as never })).toContain('REGLAS DE EXACTITUD EN LENGUA')
+  })
+  it('matemática, inglés y el resto no cambian: mismo prompt que antes de AX3', () => {
+    const hash = (t: string) => createHash('sha256').update(t).digest('hex').slice(0, 16)
+    expect(hash(prompt('Matemática'))).toBe('ee978141bf0864bc')
+    expect(hash(prompt('Análisis Matemático I', 'Superior', '1'))).toBe('920e7f8889deec61')
+    expect(hash(prompt('Geografía'))).toBe('016ca60f1c00a386')
+    expect(hash(prompt('Inglés'))).toBe('17eb7dbc6a5cf23a')
+    expect(reglasDeLaMateria('Matemática')).toBe('')
+  })
+  it('los bloques están en voseo', () => {
+    for (const t of [REGLAS_LENGUA, REGLAS_HISTORIA, REGLAS_BIOLOGIA, REGLAS_FISICA]) {
+      expect(t).not.toMatch(/(?<![\p{L}])(tú|puedes|tienes|fíjate|debes|usa|elige|evita|escribe|separa|ubica)(?![\p{L}])/iu)
+      expect(t).toMatch(/\b(usá|elegí|preguntá|escribí|estés|dudás|resolvé|revisá|cuidado)\b/i)
+    }
+  })
+})
+
+describe('AX3 · segunda ronda de reglas', () => {
+  const p = (materia: string) => buildEducationSystemPrompt({ nivel: 'Secundario', grado: '3', materia, difficulty: 'avanzado' })
+  it('la explicación es la versión final en las cuatro materias, y matemática no lo lleva', () => {
+    for (const m of ['Lengua', 'Historia', 'Biología', 'Física']) expect(p(m)).toMatch(/versión FINAL/)
+    expect(p('Matemática')).not.toMatch(/versión FINAL/)
+  })
+  it('Lengua revisa cada sílaba; Historia verifica nombres, cargos y fechas del V/F', () => {
+    expect(p('Lengua')).toMatch(/mur-cié-la-go/)
+    expect(p('Historia')).toMatch(/cada nombre, cargo y fecha/)
+  })
+  it('Biología no suma propiedades laterales; Física pide datos consistentes y V/F inequívoco', () => {
+    expect(p('Biología')).toMatch(/afirmaciones laterales/)
+    expect(p('Física')).toMatch(/consistentes entre sí/)
+    expect(p('Física')).toMatch(/inequívoca/)
   })
 })

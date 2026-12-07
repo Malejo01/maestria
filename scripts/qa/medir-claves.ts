@@ -20,6 +20,13 @@
  *
  * Opciones: --variantes= · --pedidos=N · --salida= · --set=<json> · --esfuerzo-juez=bajo|medio · --timeout-ms=4000
  *
+ * Tanda AX · `--set-de=otras`: los 10 pedidos de PEDIDOS_OTRAS (Lengua, Historia, Biología, Física e Inglés, uno de
+ * secundario y uno del ingreso por materia), con la etiqueta ampliada del juez (contenido_falso, fuera_del_temario,
+ * nivel_inadecuado) y la salida de `variantes` por materia y por tipo de error. Guarda por defecto en
+ * docs/calidad/otras-materias-set-2026-12-07.json y escribe docs/calidad/otras-materias-2026-12-07.md.
+ *   npx tsx scripts/qa/medir-claves.ts --fase=set --set-de=otras --real --env=staging --max-usd=3
+ *   npx tsx scripts/qa/medir-claves.ts --fase=variantes --set-de=otras --variantes=sonnet --real --env=staging --max-usd=4
+ *
  * Guardia: corta ANTES de la primera llamada si la generación, el verificador, el respaldo o el juez no son de
  * Anthropic (el loop tiene Gemini en USD 0). `--max-usd` corta al pasarse (cuenta con `estimateCostUsd`, que no
  * ve el pensamiento: dejá margen). Sin `--real` no llama a nadie ni toca la base.
@@ -110,6 +117,27 @@ export const PEDIDOS: Pedido[] = [
   { id: 'bio-1', materia: 'Biología', nivel: 'Secundario', grado: '3', temas: ['La célula y sus organelas', 'La fotosíntesis'], tipos: ['multiple_choice', 'true_false'] },
 ]
 
+const TF_MC: Pedido['tipos'] = ['multiple_choice', 'true_false']
+const TEXTO_ACONCAGUA =
+  'Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): ' +
+  '«El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, ' +
+  'pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso ' +
+  'y no subir nunca solo.»'
+
+/** AX1: 10 pedidos de 10 en otras materias, 2 por materia: uno de secundario y uno del ingreso (Superior, primer año). */
+export const PEDIDOS_OTRAS: Pedido[] = [
+  { id: 'len-s', materia: 'Lengua', nivel: 'Secundario', grado: '2', temas: [TEXTO_ACONCAGUA], tipos: TF_MC },
+  { id: 'len-i', materia: 'Lengua', nivel: 'Superior', grado: '1', temas: ['Clases de palabras y funciones sintácticas: sujeto, predicado y complementos', 'Reglas de tildación: agudas, graves, esdrújulas y diptongos'], tipos: TF_MC },
+  { id: 'his-s', materia: 'Historia', nivel: 'Secundario', grado: '4', temas: ['La Revolución Francesa: causas y etapas', 'La Primera Guerra Mundial: causas, alianzas y Tratado de Versalles'], tipos: TF_MC },
+  { id: 'his-i', materia: 'Historia', nivel: 'Superior', grado: '1', temas: ['La organización nacional argentina (1853-1880): Constitución, presidencias históricas y Conquista del Desierto', 'El modelo agroexportador argentino y la inmigración masiva'], tipos: TF_MC },
+  { id: 'bio-s', materia: 'Biología', nivel: 'Secundario', grado: '3', temas: ['Sistema circulatorio humano: corazón, vasos y sangre', 'Leyes de Mendel y cuadros de Punnett'], tipos: TF_MC },
+  { id: 'bio-i', materia: 'Biología', nivel: 'Superior', grado: '1', temas: ['Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos', 'Mitosis y meiosis'], tipos: TF_MC },
+  { id: 'fis-s', materia: 'Física', nivel: 'Secundario', grado: '4', temas: ['Movimiento rectilíneo uniforme y uniformemente variado', 'Leyes de Newton y fuerza de rozamiento'], tipos: ['multiple_choice', 'numeric', 'true_false'] },
+  { id: 'fis-i', materia: 'Física', nivel: 'Superior', grado: '1', temas: ['Vectores: suma, componentes y módulo', 'Trabajo, energía cinética y potencial, y conservación de la energía mecánica'], tipos: ['multiple_choice', 'numeric', 'true_false'] },
+  { id: 'ing-s', materia: 'Inglés', nivel: 'Secundario', grado: '3', temas: ['Present perfect vs. past simple', 'First conditional y zero conditional'], tipos: TF_MC },
+  { id: 'ing-i', materia: 'Inglés', nivel: 'Superior', grado: '1', temas: ['Passive voice en present simple y past simple', 'Relative clauses: who, which, that, whose'], tipos: TF_MC },
+]
+
 // ─── El juez ─────────────────────────────────────────────────────────────────
 
 export interface Etiqueta {
@@ -121,6 +149,13 @@ export interface Etiqueta {
   nota: string
 }
 
+/** La etiqueta del set de otras materias: suma tres defectos de contenido. En el set de AS0 esos campos no existen. */
+export interface EtiquetaAmpliada extends Etiqueta {
+  contenido_falso?: boolean
+  fuera_del_temario?: boolean
+  nivel_inadecuado?: boolean
+}
+
 type Preg = Record<string, unknown> & { type: string; question: string; explanation?: string; options?: string[]; correctAnswer?: unknown; tolerance?: unknown }
 
 const LETRAS = 'ABCDEFGHIJ'
@@ -130,6 +165,14 @@ export const SISTEMA_DEL_JUEZ =
   'sin mirar la clave ni la explicación (escribí tu resultado en "respuesta_del_juez"); DESPUÉS compará con la clave. ' +
   'clave_correcta = true sólo si la respuesta marcada es correcta. mas_de_una_correcta = true si otra opción también sería correcta o si el enunciado admite otra lectura razonable con otra respuesta. ' +
   'explicacion_contradice = true si la explicación llega a otro resultado que la clave o tiene un error que la contradice. En "nota", una línea (vacía si todo está bien).'
+
+/** El juez del set de otras materias: el de AS0 más tres defectos de contenido (el de AS0 no cambia). */
+export const SISTEMA_DEL_JUEZ_OTRAS =
+  SISTEMA_DEL_JUEZ +
+  ' Además: contenido_falso = true si el enunciado, alguna opción o la explicación afirman un dato, fecha, definición, regla gramatical o hecho que es falso o inexacto (aunque la clave sea la opción más razonable). ' +
+  'fuera_del_temario = true si la pregunta no corresponde a la materia, a los temas pedidos o (en comprensión lectora) no se puede responder con el texto dado. ' +
+  'nivel_inadecuado = true si el vocabulario o la dificultad no corresponden al nivel y grado indicados (demasiado fácil, demasiado difícil o con un registro que no es de escuela). ' +
+  'En las preguntas de Inglés la consigna y la explicación van en castellano y el contenido en inglés: no lo marques como defecto. Todos los booleanos son independientes. En "nota", una línea que nombre el defecto.'
 
 export function itemParaElJuez(id: string, q: Preg): Record<string, unknown> {
   const base = { id, tipo: q.type, enunciado: q.question, explicacion: q.explanation ?? '' }
@@ -146,6 +189,46 @@ export function itemParaElJuez(id: string, q: Preg): Record<string, unknown> {
 export const claveMal = (e: Etiqueta) => !e.clave_correcta
 /** Cualquier defecto que una profe no querría: clave mal, otra opción también correcta o explicación que contradice. */
 export const conDefecto = (e: Etiqueta) => !e.clave_correcta || e.mas_de_una_correcta || e.explicacion_contradice
+
+/** Los defectos de contenido del set de otras materias (los tres campos ausentes cuentan como false). */
+export const TIPOS_DE_ERROR: { campo: keyof EtiquetaAmpliada; titulo: string }[] = [
+  { campo: 'clave_correcta', titulo: 'Clave mal' },
+  { campo: 'mas_de_una_correcta', titulo: 'Más de una correcta' },
+  { campo: 'explicacion_contradice', titulo: 'Explicación contradice' },
+  { campo: 'contenido_falso', titulo: 'Contenido falso' },
+  { campo: 'fuera_del_temario', titulo: 'Fuera del temario' },
+  { campo: 'nivel_inadecuado', titulo: 'Nivel inadecuado' },
+]
+
+/** Cuenta cada tipo de error en una etiqueta: `clave_correcta` es al revés (false = error). */
+export const tiposDeErrorDe = (e: EtiquetaAmpliada): string[] =>
+  TIPOS_DE_ERROR.filter((t) => (t.campo === 'clave_correcta' ? e.clave_correcta === false : e[t.campo] === true)).map((t) => t.titulo)
+
+/** Un error = cualquiera de los seis defectos en true. */
+export const hayError = (e: EtiquetaAmpliada) => tiposDeErrorDe(e).length > 0
+
+/**
+ * Tabla markdown por materia y por tipo de error: preguntas juzgadas, las que tienen algún error (n y %) y la cuenta de
+ * cada tipo (una pregunta puede sumar en varios). Las materias salen en el orden en que aparecen.
+ */
+export function tablaPorMateria(filas: { materia: string; etiqueta: EtiquetaAmpliada }[]): string {
+  const materias = [...new Set(filas.map((f) => f.materia))]
+  const cuenta = (fs: typeof filas) => ({
+    n: fs.length,
+    error: fs.filter((f) => hayError(f.etiqueta)).length,
+    porTipo: TIPOS_DE_ERROR.map((t) => fs.filter((f) => tiposDeErrorDe(f.etiqueta).includes(t.titulo)).length),
+  })
+  const fila = (nombre: string, fs: typeof filas) => {
+    const c = cuenta(fs)
+    return `| ${nombre} | ${c.n} | ${c.error} (${pct(c.error, c.n)}) | ${c.porTipo.map((x) => `${x} (${pct(x, c.n)})`).join(' | ')} |`
+  }
+  return [
+    `| Materia | Juzgadas | Con algún error | ${TIPOS_DE_ERROR.map((t) => t.titulo).join(' | ')} |`,
+    `|---|---|---|${TIPOS_DE_ERROR.map(() => '---').join('|')}|`,
+    ...materias.map((m) => fila(m, filas.filter((f) => f.materia === m))),
+    fila('Total', filas),
+  ].join('\n')
+}
 
 // ─── Costos y cuentas ────────────────────────────────────────────────────────
 
@@ -215,13 +298,13 @@ async function iaSimulada() {
     }
     return { objeto: { sostiene: true, motivo: 'simulado' }, usage }
   }
-  const juzgar = async (items: Record<string, unknown>[]): Promise<{ etiquetas: Etiqueta[]; costoUsd: number }> => {
+  const juzgar = async (items: Record<string, unknown>[]): Promise<{ etiquetas: EtiquetaAmpliada[]; costoUsd: number }> => {
     const etiquetas = items.map((it) => {
       const q = { type: String(it.tipo), question: String(it.enunciado), options: ((it.opciones as string[] | undefined) ?? []).map((o) => o.replace(/^[A-J]\) /, '')) } as Preg
       const mio = resolver(q)
       const clave = String(it.clave)
       const ok = it.tipo === 'multiple_choice' ? clave.startsWith(`${mio})`) : it.tipo === 'true_false' ? clave.toLowerCase() === mio : Number(clave) === Number(mio)
-      return { id: String(it.id), respuesta_del_juez: mio, clave_correcta: ok, mas_de_una_correcta: false, explicacion_contradice: false, nota: ok ? '' : 'simulado' }
+      return { id: String(it.id), respuesta_del_juez: mio, clave_correcta: ok, mas_de_una_correcta: false, explicacion_contradice: false, contenido_falso: false, fuera_del_temario: false, nivel_inadecuado: false, nota: ok ? '' : 'simulado' }
     })
     return { etiquetas, costoUsd: 0.0001 * items.length }
   }
@@ -237,6 +320,8 @@ interface Contexto {
   maxUsd: number
   esfuerzoJuez: 'bajo' | 'medio'
   timeoutMs: number
+  /** `--set-de=otras`: pedidos, juez y salida del set de otras materias. */
+  otras: boolean
   gastado: number
   cortar: AbortController
   ia: Awaited<ReturnType<typeof iaSimulada>> | null
@@ -250,7 +335,10 @@ async function main() {
   const esfuerzoJuez = arg('esfuerzo-juez') === 'bajo' ? 'bajo' : 'medio'
   const claves = (arg('variantes') ?? 'haiku,sonnet,haiku-medio').split(',').map((v) => v.trim()).filter(Boolean)
   for (const v of claves) if (!VARIANTES[v]) throw new Error(`Variante desconocida «${v}». Válidas: ${Object.keys(VARIANTES).join(', ')}.`)
-  const archivoSet = resolve(arg('set') ?? 'docs/calidad/claves-set-2026-12-07.json')
+  const setDe = arg('set-de') ?? 'matematica'
+  if (setDe !== 'otras' && setDe !== 'matematica') throw new Error(`--set-de=${setDe} no existe. Válidos: otras, matematica.`)
+  const otras = setDe === 'otras'
+  const archivoSet = resolve(arg('set') ?? (otras ? 'docs/calidad/otras-materias-set-2026-12-07.json' : 'docs/calidad/claves-set-2026-12-07.json'))
 
   if (real) {
     if (!process.argv.includes('--env=staging')) throw new Error('Lo real sólo corre contra staging: agregá --env=staging.')
@@ -269,11 +357,14 @@ async function main() {
     }
   }
 
-  const ctx: Contexto = { real, maxUsd, esfuerzoJuez, timeoutMs: Number(arg('timeout-ms')) || 4000, gastado: 0, cortar: new AbortController(), ia: real ? null : await iaSimulada() }
+  const ctx: Contexto = { real, maxUsd, esfuerzoJuez, timeoutMs: Number(arg('timeout-ms')) || 4000, otras, gastado: 0, cortar: new AbortController(), ia: real ? null : await iaSimulada() }
   console.log(real ? `REAL · fase ${fase} · tope ${usd(maxUsd)}` : `EN SECO (IA simulada) · fase ${fase}`)
   if (fase === 'set') await faseSet(ctx, archivoSet)
-  else await faseVariantes(ctx, claves, archivoSet, resolve(arg('salida') ?? 'docs/calidad/claves-2026-12-07.md'), Number(arg('pedidos')) || PEDIDOS.length)
+  else await faseVariantes(ctx, claves, archivoSet, resolve(arg('salida') ?? (otras ? 'docs/calidad/otras-materias-2026-12-07.md' : 'docs/calidad/claves-2026-12-07.md')), Number(arg('pedidos')) || pedidosDe(ctx).length)
 }
+
+/** Los pedidos del set elegido. */
+const pedidosDe = (ctx: Pick<Contexto, 'otras'>) => (ctx.otras ? PEDIDOS_OTRAS : PEDIDOS)
 
 /** Suma al gasto; al pasarse del tope, corta la corrida (las llamadas en vuelo se cancelan). */
 function gastar(ctx: Contexto, costo: number) {
@@ -302,8 +393,12 @@ async function paramsDelPedido(p: Pedido, n = 10) {
 }
 
 /** Juzga con Opus (o el simulado): una llamada por pedido, ids opacos. */
-async function juzgar(ctx: Contexto, preguntas: { id: string; q: Preg }[]): Promise<Map<string, Etiqueta>> {
-  const items = preguntas.map(({ id, q }) => itemParaElJuez(id, q))
+async function juzgar(ctx: Contexto, preguntas: { id: string; q: Preg; pedido?: Pedido }[]): Promise<Map<string, EtiquetaAmpliada>> {
+  // En el set de otras materias el juez ve de qué materia, nivel y temas es cada pregunta (sin eso no puede marcar fuera del temario ni nivel).
+  const items = preguntas.map(({ id, q, pedido }) => ({
+    ...itemParaElJuez(id, q),
+    ...(ctx.otras && pedido ? { materia: pedido.materia, nivel: pedido.nivel, grado: pedido.grado, temas_pedidos: pedido.temas } : {}),
+  }))
   if (!ctx.ia) {
     const { z } = await import('zod')
     const { generateObject } = await import('ai')
@@ -317,6 +412,7 @@ async function juzgar(ctx: Contexto, preguntas: { id: string; q: Preg }[]): Prom
           clave_correcta: z.boolean(),
           mas_de_una_correcta: z.boolean(),
           explicacion_contradice: z.boolean(),
+          ...(ctx.otras ? { contenido_falso: z.boolean(), fuera_del_temario: z.boolean(), nivel_inadecuado: z.boolean() } : {}),
           nota: z.string(),
         }),
       ),
@@ -326,11 +422,11 @@ async function juzgar(ctx: Contexto, preguntas: { id: string; q: Preg }[]): Prom
       schema: esquema,
       maxOutputTokens: 16000,
       maxRetries: 1,
-      system: SISTEMA_DEL_JUEZ,
+      system: ctx.otras ? SISTEMA_DEL_JUEZ_OTRAS : SISTEMA_DEL_JUEZ,
       prompt: `PREGUNTAS (JSON):\n${JSON.stringify(items, null, 1)}`,
       providerOptions: { anthropic: opcionesDeEsfuerzo(ctx.esfuerzoJuez === 'bajo' ? 'bajo' : 'medio') } as never,
     } as never)
-    const salida = r as unknown as { object: { items: Etiqueta[] }; usage: Parameters<typeof usageDelSdk>[0] }
+    const salida = r as unknown as { object: { items: EtiquetaAmpliada[] }; usage: Parameters<typeof usageDelSdk>[0] }
     gastar(ctx, estimateCostUsd(evaluadorDeCalidad(process.env).id, usageDelSdk(salida.usage)))
     return new Map(salida.object.items.map((e) => [e.id, e]))
   }
@@ -351,11 +447,11 @@ async function faseSet(ctx: Contexto, archivo: string) {
   const { estimateCostUsd } = await import('../../lib/ai-usage')
   const ids = ctx.real ? await idsDeModelos() : { generador: 'simulado', verificador: 'simulado', juez: 'simulado' }
   const preguntas: { id: string; pedido: string; pregunta: Preg }[] = []
-  const etiquetas: Record<string, Etiqueta> = {}
+  const etiquetas: Record<string, EtiquetaAmpliada> = {}
   let costoGeneracion = 0
   let costoJuez = 0
 
-  for (const pedido of PEDIDOS) {
+  for (const pedido of pedidosDe(ctx)) {
     if (ctx.cortar.signal.aborted) break
     const uso: Tokens = { entrada: 0, salida: 0 }
     try {
@@ -372,7 +468,7 @@ async function faseSet(ctx: Contexto, archivo: string) {
       }
       const nuevas = (r.questions as unknown as Preg[]).map((q, i) => ({ id: `${pedido.id}-${i + 1}`, pedido: pedido.id, pregunta: q }))
       const antes = ctx.gastado
-      const juez = await juzgar(ctx, nuevas.map((n) => ({ id: n.id, q: n.pregunta })))
+      const juez = await juzgar(ctx, nuevas.map((n) => ({ id: n.id, q: n.pregunta, pedido })))
       costoJuez += ctx.gastado - antes
       for (const n of nuevas) {
         preguntas.push(n)
@@ -388,12 +484,18 @@ async function faseSet(ctx: Contexto, archivo: string) {
   const juzgadas = preguntas.filter((p) => etiquetas[p.id])
   const mal = juzgadas.filter((p) => claveMal(etiquetas[p.id])).length
   const defecto = juzgadas.filter((p) => conDefecto(etiquetas[p.id])).length
-  const resumen = { preguntas: preguntas.length, juzgadas: juzgadas.length, clavesMal: mal, conDefecto: defecto, pctClavesMal: pct(mal, juzgadas.length), pctConDefecto: pct(defecto, juzgadas.length) }
+  const errores = juzgadas.filter((p) => hayError(etiquetas[p.id])).length
+  const filas = juzgadas.map((p) => ({ materia: pedidosDe(ctx).find((x) => x.id === p.pedido)?.materia ?? p.pedido, etiqueta: etiquetas[p.id] }))
+  const resumen = {
+    preguntas: preguntas.length, juzgadas: juzgadas.length, clavesMal: mal, conDefecto: defecto, pctClavesMal: pct(mal, juzgadas.length), pctConDefecto: pct(defecto, juzgadas.length),
+    ...(ctx.otras ? { conAlgunError: errores, pctConAlgunError: pct(errores, juzgadas.length), porMateria: tablaPorMateria(filas) } : {}),
+  }
   const salida = {
     fecha: new Date().toISOString().slice(0, 10),
     simulado: !ctx.real,
     modelos: { ...ids, esfuerzoGenerar: 'bajo', esfuerzoJuez: ctx.esfuerzoJuez },
-    pedidos: PEDIDOS,
+    conjunto: ctx.otras ? 'otras' : 'matematica',
+    pedidos: pedidosDe(ctx),
     preguntas,
     etiquetas,
     costo: { generacionUsd: Number(costoGeneracion.toFixed(6)), juezUsd: Number(costoJuez.toFixed(6)), totalUsd: Number(ctx.gastado.toFixed(6)) },
@@ -404,12 +506,14 @@ async function faseSet(ctx: Contexto, archivo: string) {
   mkdirSync(dirname(destino), { recursive: true })
   writeFileSync(destino, JSON.stringify(salida, null, 2), 'utf8')
   console.log(`\nLínea de base: ${resumen.clavesMal} claves mal de ${resumen.juzgadas} (${resumen.pctClavesMal}); con algún defecto ${resumen.conDefecto} (${resumen.pctConDefecto}). Costo ${usd(ctx.gastado)}.\nEscrito en ${destino}`)
+  if (ctx.otras) console.log(`\n${resumen.porMateria}`)
 }
 
 // ─── Fase 2: las variantes ───────────────────────────────────────────────────
 
 interface MedidaDePedido {
   pedido: string
+  materia: string
   llegaron: number
   pedidas: number
   primeraMs: number
@@ -418,21 +522,25 @@ interface MedidaDePedido {
   rehechas: number
   descartadas: number
   sinVerificar: number
-  etiquetas: Etiqueta[]
+  etiquetas: EtiquetaAmpliada[]
   sinJuzgar: number
   malas: { enunciado: string; nota: string; sinVerificar: boolean }[]
+  /** Todas las preguntas que llegaron, con su etiqueta (para el JSON del informe). */
+  detalle: { id: string; pregunta: Preg; sinVerificar: boolean; etiqueta: EtiquetaAmpliada | null }[]
 }
 
 async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string, salida: string, cuantos: number) {
   const { generateQuiz } = await import('../../lib/quiz-generation')
   const { estimateCostUsd } = await import('../../lib/ai-usage')
-  const base = existsSync(archivoSet) ? (JSON.parse(readFileSync(archivoSet, 'utf8')) as { pedidos: Pedido[]; preguntas: { id: string; pedido: string }[]; etiquetas: Record<string, Etiqueta> }) : null
+  /** En otras materias, «defecto» es cualquiera de los seis; en AS0, los tres de siempre. */
+  const defectoDe = ctx.otras ? hayError : conDefecto
+  const base = existsSync(archivoSet) ? (JSON.parse(readFileSync(archivoSet, 'utf8')) as { pedidos: Pedido[]; preguntas: { id: string; pedido: string }[]; etiquetas: Record<string, EtiquetaAmpliada> }) : null
   if (!base && ctx.real) throw new Error(`No existe el set (${archivoSet}): corré antes --fase=set.`)
-  const pedidos = (base?.pedidos ?? PEDIDOS).slice(0, cuantos)
+  const pedidos = (base?.pedidos ?? pedidosDe(ctx)).slice(0, cuantos)
   const lineaBase = base
     ? (() => {
         const ids = base.preguntas.filter((p) => pedidos.some((x) => x.id === p.pedido)).map((p) => p.id).filter((id) => base.etiquetas[id])
-        return { n: ids.length, mal: ids.filter((id) => claveMal(base.etiquetas[id])).length, defecto: ids.filter((id) => conDefecto(base.etiquetas[id])).length }
+        return { n: ids.length, mal: ids.filter((id) => claveMal(base.etiquetas[id])).length, defecto: ids.filter((id) => defectoDe(base.etiquetas[id])).length }
       })()
     : null
 
@@ -491,17 +599,18 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
       const totalMs = Date.now() - t0
       const costoMotor = costo
       const nuevas = llegadas.map((l, i) => ({ id: `${clave}-${pedido.id}-${i + 1}`, q: l.pregunta, sv: l.sinVerificar }))
-      let juez = new Map<string, Etiqueta>()
+      let juez = new Map<string, EtiquetaAmpliada>()
       if (nuevas.length > 0) {
         try {
-          juez = await juzgar(ctx, nuevas.map((n) => ({ id: n.id, q: n.q })))
+          juez = await juzgar(ctx, nuevas.map((n) => ({ id: n.id, q: n.q, pedido })))
         } catch (e) {
           console.log(`${clave} · ${pedido.id}: el juez falló (${(e instanceof Error ? e.message : String(e)).slice(0, 100)})`)
         }
       }
-      const etiquetas = nuevas.flatMap((n) => (juez.get(n.id) ? [juez.get(n.id) as Etiqueta] : []))
+      const etiquetas = nuevas.flatMap((n) => (juez.get(n.id) ? [juez.get(n.id) as EtiquetaAmpliada] : []))
       medidas.push({
         pedido: pedido.id,
+        materia: pedido.materia,
         llegaron: llegadas.length,
         pedidas: 10,
         primeraMs: primeraMs || totalMs,
@@ -512,7 +621,8 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
         sinVerificar,
         etiquetas,
         sinJuzgar: nuevas.length - etiquetas.length,
-        malas: nuevas.filter((n) => juez.get(n.id) && claveMal(juez.get(n.id) as Etiqueta)).map((n) => ({ enunciado: n.q.question.slice(0, 140), nota: juez.get(n.id)?.nota ?? '', sinVerificar: n.sv })),
+        detalle: nuevas.map((n) => ({ id: n.id, pregunta: n.q, sinVerificar: n.sv, etiqueta: juez.get(n.id) ?? null })),
+        malas: nuevas.filter((n) => juez.get(n.id) && (ctx.otras ? hayError : claveMal)(juez.get(n.id) as EtiquetaAmpliada)).map((n) => ({ enunciado: n.q.question.slice(0, 140), nota: [...(juez.get(n.id) ? tiposDeErrorDe(juez.get(n.id) as EtiquetaAmpliada) : []), juez.get(n.id)?.nota].filter(Boolean).join(' · '), sinVerificar: n.sv })),
       })
       console.log(`${clave} · ${pedido.id}: ${llegadas.length}/10 · primera ${seg(primeraMs || totalMs)} · total ${seg(totalMs)} · rehechas ${rehechas} · descartadas ${descartadas} · sin verificar ${sinVerificar} · ${usd(ctx.gastado)} acumulado`)
     }
@@ -526,15 +636,18 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
     ...[...porVariante].map(([clave, ms]) => {
       const juzgadas = ms.reduce((s, m) => s + m.etiquetas.length, 0)
       const mal = ms.reduce((s, m) => s + m.etiquetas.filter(claveMal).length, 0)
-      const defecto = ms.reduce((s, m) => s + m.etiquetas.filter(conDefecto).length, 0)
+      const defecto = ms.reduce((s, m) => s + m.etiquetas.filter(defectoDe).length, 0)
       const costoMedio = ms.length ? ms.reduce((s, m) => s + m.costoUsd, 0) / ms.length : 0
       return `| ${VARIANTES[clave].etiqueta} | ${ms.length} | ${ms.reduce((s, m) => s + m.llegaron, 0)} | ${mal} (${pct(mal, juzgadas)}) | ${defecto} (${pct(defecto, juzgadas)}) | ${ms.reduce((s, m) => s + m.rehechas, 0)} | ${ms.reduce((s, m) => s + m.descartadas, 0)} | ${ms.reduce((s, m) => s + m.sinVerificar, 0)} | ${seg(percentil(ms.map((m) => m.primeraMs), 50))} / ${seg(percentil(ms.map((m) => m.primeraMs), 90))} | ${seg(percentil(ms.map((m) => m.totalMs), 50))} / ${seg(percentil(ms.map((m) => m.totalMs), 90))} | ${usd(costoMedio)} |`
     }),
   ].join('\n')
+  const porMateria = ctx.otras
+    ? [...porVariante].map(([clave, ms]) => `### ${VARIANTES[clave].etiqueta}\n\n${tablaPorMateria(ms.flatMap((m) => m.etiquetas.map((etiqueta) => ({ materia: m.materia, etiqueta }))))}`).join('\n\n')
+    : ''
   const malas = [...porVariante].flatMap(([clave, ms]) => ms.flatMap((m) => m.malas.map((x) => `- ${VARIANTES[clave].etiqueta} · ${m.pedido}${x.sinVerificar ? ' · sin verificar' : ''}: «${x.enunciado}» — ${x.nota || 'sin nota'}`)))
   const sinJuzgar = [...porVariante.values()].flat().reduce((s, m) => s + m.sinJuzgar, 0)
   const texto = [
-    '# Medición del verificador de claves (AS0)',
+    ctx.otras ? '# Calidad en otras materias con el verificador prendido (AX2)' : '# Medición del verificador de claves (AS0)',
     '',
     `${ctx.real ? 'Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus), contra staging.' : '**EN SECO**: IA simulada, sólo prueba el script; no sirve para decidir.'} Gasto estimado: ${usd(ctx.gastado)} (tope ${usd(ctx.maxUsd)}). Juez con esfuerzo ${ctx.esfuerzoJuez}. Plazo del verificador: ${seg(ctx.timeoutMs)}.`,
     '',
@@ -542,8 +655,9 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
     '',
     tabla,
     '',
+    ...(ctx.otras ? ['## Por materia y por tipo de error', '', '«Con algún error» = cualquiera de los seis tipos en true (una pregunta puede sumar en varios). Meta de AX3: menos de 2 % en cada materia.', '', porMateria, ''] : []),
     sinJuzgar > 0 ? `${sinJuzgar} preguntas no se pudieron juzgar (no cuentan en los porcentajes).\n` : '',
-    '## Claves mal que llegaron igual',
+    ctx.otras ? '## Preguntas con error que llegaron igual' : '## Claves mal que llegaron igual',
     '',
     malas.length ? malas.join('\n') : 'Ninguna.',
     '',
@@ -555,7 +669,24 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
   const destino = ctx.real ? salida : salida.replace(/\.md$/, '.simulado.md')
   mkdirSync(dirname(destino), { recursive: true })
   writeFileSync(destino, texto, 'utf8')
-  console.log(`\n${tabla}\n\nEscrito en ${destino}`)
+  // El detalle por pregunta, para armar el informe (junto al .md, mismo nombre con .json).
+  const destinoJson = destino.replace(/\.md$/, '.json')
+  const detalle = {
+    fecha: new Date().toISOString().slice(0, 10),
+    simulado: !ctx.real,
+    conjunto: ctx.otras ? 'otras' : 'matematica',
+    costoUsd: Number(ctx.gastado.toFixed(6)),
+    variantes: [...porVariante].map(([clave, ms]) => ({
+      variante: clave,
+      pedidos: ms.map((m) => ({
+        pedido: m.pedido, materia: m.materia, llegaron: m.llegaron, rehechas: m.rehechas, descartadas: m.descartadas, sinVerificar: m.sinVerificar, primeraMs: m.primeraMs, totalMs: m.totalMs, costoUsd: m.costoUsd,
+        preguntas: m.detalle,
+      })),
+    })),
+  }
+  writeFileSync(destinoJson, JSON.stringify(detalle, null, 2), 'utf8')
+  console.log(`Etiquetas por pregunta en ${destinoJson}`)
+  console.log(`\n${tabla}${ctx.otras ?`\n\n${porMateria}` : ''}\n\nEscrito en ${destino}`)
 }
 
 // Sólo corre como script: los tests importan lo de arriba sin disparar nada.

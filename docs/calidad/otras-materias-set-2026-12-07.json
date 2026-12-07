@@ -1,0 +1,2873 @@
+{
+  "fecha": "2026-12-07",
+  "simulado": false,
+  "modelos": {
+    "generador": "claude-haiku-5-5",
+    "verificador": "claude-haiku-5-5",
+    "juez": "claude-opus-5",
+    "esfuerzoGenerar": "bajo",
+    "esfuerzoJuez": "medio"
+  },
+  "conjunto": "otras",
+  "pedidos": [
+    {
+      "id": "len-s",
+      "materia": "Lengua",
+      "nivel": "Secundario",
+      "grado": "2",
+      "temas": [
+        "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    },
+    {
+      "id": "len-i",
+      "materia": "Lengua",
+      "nivel": "Superior",
+      "grado": "1",
+      "temas": [
+        "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+        "Reglas de tildación: agudas, graves, esdrújulas y diptongos"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    },
+    {
+      "id": "his-s",
+      "materia": "Historia",
+      "nivel": "Secundario",
+      "grado": "4",
+      "temas": [
+        "La Revolución Francesa: causas y etapas",
+        "La Primera Guerra Mundial: causas, alianzas y Tratado de Versalles"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    },
+    {
+      "id": "his-i",
+      "materia": "Historia",
+      "nivel": "Superior",
+      "grado": "1",
+      "temas": [
+        "La organización nacional argentina (1853-1880): Constitución, presidencias históricas y Conquista del Desierto",
+        "El modelo agroexportador argentino y la inmigración masiva"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    },
+    {
+      "id": "bio-s",
+      "materia": "Biología",
+      "nivel": "Secundario",
+      "grado": "3",
+      "temas": [
+        "Sistema circulatorio humano: corazón, vasos y sangre",
+        "Leyes de Mendel y cuadros de Punnett"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    },
+    {
+      "id": "bio-i",
+      "materia": "Biología",
+      "nivel": "Superior",
+      "grado": "1",
+      "temas": [
+        "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+        "Mitosis y meiosis"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    },
+    {
+      "id": "fis-s",
+      "materia": "Física",
+      "nivel": "Secundario",
+      "grado": "4",
+      "temas": [
+        "Movimiento rectilíneo uniforme y uniformemente variado",
+        "Leyes de Newton y fuerza de rozamiento"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "numeric",
+        "true_false"
+      ]
+    },
+    {
+      "id": "fis-i",
+      "materia": "Física",
+      "nivel": "Superior",
+      "grado": "1",
+      "temas": [
+        "Vectores: suma, componentes y módulo",
+        "Trabajo, energía cinética y potencial, y conservación de la energía mecánica"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "numeric",
+        "true_false"
+      ]
+    },
+    {
+      "id": "ing-s",
+      "materia": "Inglés",
+      "nivel": "Secundario",
+      "grado": "3",
+      "temas": [
+        "Present perfect vs. past simple",
+        "First conditional y zero conditional"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    },
+    {
+      "id": "ing-i",
+      "materia": "Inglés",
+      "nivel": "Superior",
+      "grado": "1",
+      "temas": [
+        "Passive voice en present simple y past simple",
+        "Relative clauses: who, which, that, whose"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    }
+  ],
+  "preguntas": [
+    {
+      "id": "len-s-1",
+      "pedido": "len-s",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+        "question": "Según el texto, ¿qué relación expresa la conjunción \"pero\" en la oración \"Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima\"?",
+        "explanation": "La conjunción \"pero\" introduce una oposición: aunque muchas personas lo intentan, menos de la mitad lo consigue. Para identificar la relación, conviene reemplazar el conector por otro equivalente, como \"sin embargo\", y comprobar que el sentido se mantiene. Esta habilidad te permitirá leer con más precisión textos argumentativos.",
+        "type": "multiple_choice",
+        "options": [
+          "Causa: el intento de escalar produce, como consecuencia, que la mitad llegue a la cima.",
+          "Consecuencia: como muchos intentan, es lógico que la mayoría llegue a la cima.",
+          "Adición: se suma al intento de escalar el dato sobre el número de llegadas.",
+          "Oposición: a pesar del intento masivo, una minoría logra llegar a la cima."
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "len-s-2",
+      "pedido": "len-s",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+        "question": "En el texto se afirma: \"menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno\". ¿Qué función cumple la expresión \"sobre todo\" en esta oración?",
+        "explanation": "La expresión \"sobre todo\" destaca la causa más importante dentro de un conjunto de motivos, sin excluir otros. Si el texto quisiera decir que solo existía una causa, usaría otra construcción. Reconocer estos matices evita interpretaciones demasiado literales.",
+        "type": "multiple_choice",
+        "options": [
+          "Indica una consecuencia directa que se produce después del ascenso.",
+          "Introduce la única causa posible del fracaso en el ascenso.",
+          "Señala la causa principal, aunque podría haber otras razones.",
+          "Marca el momento en que comienza la escalada de la montaña."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "len-s-3",
+      "pedido": "len-s",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+        "question": "Según el texto, el Aconcagua es la montaña más alta de América y se encuentra en la provincia de Mendoza.",
+        "explanation": "El primer enunciado del texto informa ambas cosas: la ubicación en la provincia de Mendoza y que es la montaña más alta de América. Para juzgar una afirmación sobre un texto, hay que buscar la información exacta en él y no apoyarse en lo que uno ya sabe. Leer con atención los datos concretos es la base de la comprensión lectora.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "len-s-4",
+      "pedido": "len-s",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+        "question": "Según el texto, la mayoría de las personas que intentan escalar el Aconcagua logra llegar a la cima.",
+        "explanation": "El texto dice que menos de la mitad de quienes lo intentan llega a la cima, por lo que la afirmación invierte la información. Es importante prestar atención a las palabras que indican cantidad, porque cambian por completo el sentido de una oración. Un buen lector detecta estos pequeños cambios.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "len-s-5",
+      "pedido": "len-s",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+        "question": "En el texto se lee: \"Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo\". ¿Cuál de las siguientes interpretaciones es la más fiel al contenido del texto?",
+        "explanation": "El texto presenta dos recomendaciones: aclimatarse con varios días de anticipación y no subir solo, es decir, acompañado. La opción correcta resume ambas sin agregar ni quitar información. Interpretar un consejo implica entender su propósito, que en este caso es la seguridad de quien escala.",
+        "type": "multiple_choice",
+        "options": [
+          "Los guías sugieren subir rápidamente para evitar los efectos del clima y de la altura.",
+          "Los guías consideran que la aclimatación es innecesaria si la persona está bien entrenada.",
+          "Los guías aconsejan prepararse con antelación y ascender acompañado, como medida de seguridad.",
+          "Los guías prohíben ascender en grupo, porque cada persona debe subir por su cuenta."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "len-s-6",
+      "pedido": "len-s",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t1",
+        "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+        "question": "En el texto aparece la expresión \"Cada verano miles de personas intentan escalarlo\". ¿Qué función cumple el pronombre \"lo\" en esta oración?",
+        "explanation": "El pronombre \"lo\" es un recurso de cohesión: retoma un elemento ya mencionado para evitar repeticiones. Aquí se refiere al Aconcagua, nombrado en la primera oración. Identificar el antecedente de un pronombre es clave para seguir el hilo de cualquier texto.",
+        "type": "multiple_choice",
+        "options": [
+          "Reemplaza a \"cima\" y señala el punto más alto al que se intenta llegar.",
+          "Reemplaza a \"Aconcagua\" y evita repetir el nombre de la montaña.",
+          "Reemplaza a \"verano\" y retoma el momento del año en que se realiza el intento.",
+          "Reemplaza a \"personas\" y evita mencionar de nuevo a quienes escalan."
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "len-s-7",
+      "pedido": "len-s",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+        "question": "Según el texto, la falta de oxígeno y el mal clima son los únicos motivos por los que las personas no llegan a la cima.",
+        "explanation": "El texto afirma que esos factores son los principales (\"sobre todo\"), pero no dice que sean los únicos. Afirmar exclusividad es una lectura excesiva que el texto no respalda. Cuidado con los absolutos al evaluar una afirmación: deben coincidir exactamente con lo que se dice.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "len-s-8",
+      "pedido": "len-s",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t1",
+        "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+        "question": "Si una persona lee solo la primera oración del texto, ¿qué información NO puede obtener?",
+        "explanation": "La primera oración informa la altura, la provincia y que es la más alta de América, pero no dice cuántas personas llegan a la cima. Ese dato aparece en la segunda oración. Saber qué información contiene cada parte de un texto ayuda a localizar datos con rapidez.",
+        "type": "multiple_choice",
+        "options": [
+          "La cantidad de personas que llegan a la cima cada año.",
+          "La altura de la montaña en metros.",
+          "La provincia argentina donde se encuentra la montaña.",
+          "La posición de la montaña como la más alta del continente."
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "len-s-9",
+      "pedido": "len-s",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t1",
+        "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+        "question": "Según el texto, los guías recomiendan subir a la cima lo más rápido posible para evitar el mal clima.",
+        "explanation": "El texto recomienda aclimatarse varios días antes y no subir solo; no aconseja apurarse. La afirmación toma un dato del texto y lo distorsiona. Para verificar una afirmación, compará cada parte con lo que el texto efectivamente dice.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "len-s-10",
+      "pedido": "len-s",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «El Aconcagua, en la provincia de Mendoza, mide 6.961 metros y es la montaña más alta de América. Cada verano miles de personas intentan escalarlo, pero menos de la mitad llega a la cima, sobre todo por el mal clima y la falta de oxígeno. Los guías recomiendan aclimatarse varios días antes del ascenso y no subir nunca solo.»",
+        "question": "Según el texto, las personas que escalan el Aconcagua deben hacerlo acompañadas por un guía, porque los guías recomiendan no subir nunca solo.",
+        "explanation": "El texto dice que los guías recomiendan no subir nunca solo, pero no afirma que sea obligatorio llevar un guía. La afirmación extiende la recomendación a una exigencia que el texto no menciona. Atender a la diferencia entre recomendar y obligar es fundamental para no sobreinterpretar.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "len-i-1",
+      "pedido": "len-i",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+        "question": "En la oración \"Los estudiantes revisaron el borrador antes de la entrega\", ¿qué función sintáctica cumple el sintagma \"el borrador\"?",
+        "explanation": "El sintagma \"el borrador\" responde a la pregunta \"¿qué revisaron?\" y no lleva preposición, por lo que es complemento directo. El complemento indirecto se identifica por su pronombre le/les y por el destinatario de la acción; el sujeto concierta en número y persona con el verbo y aquí es \"Los estudiantes\".",
+        "type": "multiple_choice",
+        "options": [
+          "Complemento circunstancial de tiempo",
+          "Sujeto de la oración",
+          "Complemento directo del verbo \"revisaron\"",
+          "Complemento indirecto del verbo \"revisaron\""
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "len-i-2",
+      "pedido": "len-i",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+        "question": "En la oración \"Ayer, mi hermana entregó los informes a la secretaria\", el sintagma \"a la secretaria\" funciona como complemento indirecto.",
+        "explanation": "El sintagma \"a la secretaria\" indica el destinatario de la acción de entregar y puede sustituirse por el pronombre \"le\" (\"le entregó los informes\"). Por tanto, cumple la función de complemento indirecto, aunque vaya introducido por la preposición a.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "len-i-3",
+      "pedido": "len-i",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+        "question": "En la oración \"Llovió intensamente durante toda la noche\", el sintagma \"durante toda la noche\" es un complemento directo del verbo \"llovió\".",
+        "explanation": "El sintagma \"durante toda la noche\" expresa una circunstancia de tiempo y no completa al verbo de forma obligatoria; es un complemento circunstancial. El complemento directo se reconoce porque responde a \"qué\" o \"a quién\" tras un verbo transitivo, y \"llovió\" es intransitivo.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "len-i-4",
+      "pedido": "len-i",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+        "question": "En la oración \"La profesora de Historia corrigió los exámenes con mucho cuidado\", ¿qué sintagma cumple la función de sujeto?",
+        "explanation": "El sujeto es el sintagma que concuerda en número y persona con el verbo y sobre el que se predica la acción. \"La profesora de Historia\" es el núcleo nominal concordante con \"corrigió\". \"Los exámenes\" es el complemento directo, \"con mucho cuidado\" es un complemento circunstancial de modo y \"corrigió los exámenes\" es el predicado.",
+        "type": "multiple_choice",
+        "options": [
+          "Con mucho cuidado",
+          "La profesora de Historia",
+          "Corrigió los exámenes",
+          "Los exámenes"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "len-i-5",
+      "pedido": "len-i",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "Clases de palabras y funciones sintácticas: sujeto, predicado y complementos",
+        "question": "En la oración \"Esos vecinos siempre fueron muy generosos con los niños del barrio\", el sintagma \"con los niños del barrio\" funciona como complemento de régimen preposicional del adjetivo \"generosos\".",
+        "explanation": "Los complementos de régimen preposicional los exige un verbo, un sustantivo o un adjetivo mediante una preposición fija; aquí, \"generosos\" no exige a \"con\" y el sintagma se refiere a los destinatarios de la generosidad, por lo que se analiza como complemento circunstancial o de referencia, no como complemento de régimen. Esta distinción requiere comprobar si la preposición es obligatoria.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "len-i-6",
+      "pedido": "len-i",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "Reglas de tildación: agudas, graves, esdrújulas y diptongos",
+        "question": "Según las reglas de acentuación del español, ¿cuál de las siguientes palabras es esdrújula?",
+        "explanation": "Las palabras esdrújulas tienen el acento en la antepenúltima sílaba y siempre llevan tilde. \"Murciélago\" (mur-ciésuch-la-go; mur-cié-la-go) acentúa la antepenúltima sílaba \"cié\", por lo que es esdrújula. \"Canción\" es aguda, \"Revólver\" es aguda y \"Cantaremos\" es llana.",
+        "type": "multiple_choice",
+        "options": [
+          "Canción",
+          "Revólver",
+          "Cantaremos",
+          "Murciélago"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "len-i-7",
+      "pedido": "len-i",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t2",
+        "topicName": "Reglas de tildación: agudas, graves, esdrújulas y diptongos",
+        "question": "Una palabra llana que termina en consonante distinta de -n o -s, como \"árbol\", lleva tilde porque es grave y no cumple la regla general de acentuación.",
+        "explanation": "Las palabras llanas o graves se acentúan con tilde cuando terminan en consonante distinta de -n o -s, como en \"árbol\", \"lápiz\" o \"fácil\". La regla se aplica a la sílaba tónica, que en las llanas es la penúltima.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "len-i-8",
+      "pedido": "len-i",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t2",
+        "topicName": "Reglas de tildación: agudas, graves, esdrújulas y diptongos",
+        "question": "En el enunciado \"El doctor leyó las conclusiones del informe con atención\", ¿qué palabra requiere tilde según las reglas de acentuación?",
+        "explanation": "\"Atención\" es aguda terminada en -n, y las agudas llevan tilde cuando acaban en vocal, -n o -s. \"Conclusiones\" es esdrújula y lleva tilde, pero no aparece en la opción correcta por ser la única opción que ya se acentúa, así que el enunciado exige revisar las opciones con cuidado. \"Leyó\" ya tiene tilde y \"Informe\" es llana terminada en vocal, sin tilde.",
+        "type": "multiple_choice",
+        "options": [
+          "Atención",
+          "Informe",
+          "Conclusiones",
+          "Leyó"
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "len-i-9",
+      "pedido": "len-i",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t2",
+        "topicName": "Reglas de tildación: agudas, graves, esdrújulas y diptongos",
+        "question": "En el diptongo de la palabra \"murciélago\", la combinación de vocales \"ié\" se considera diptongo y la tilde se coloca según la regla general de acentuación de palabras esdrújulas.",
+        "explanation": "Un diptongo es la unión de dos vocales en la misma sílaba, y en \"murciélago\" la combinación \"ié\" forma diptongo. La tilde se sitúa sobre la vocal fuerte o abierta de la sílaba tónica, siguiendo la regla de las esdrújulas, que llevan tilde siempre.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "len-i-10",
+      "pedido": "len-i",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t2",
+        "topicName": "Reglas de tildación: agudas, graves, esdrújulas y diptongos",
+        "question": "Si se escribe \"Paraguas\" con tilde en la sílaba tónica, ¿qué tipo de palabra resulta y qué regla de acentuación se aplica?",
+        "explanation": "\"Paraguas\" tiene el acento en la penúltima sílaba (pa-ra-guas), por lo que es llana, y las llanas terminadas en -s no llevan tilde. Si se le añadiera una tilde, la palabra se escribiría incorrectamente. Es una aplicación directa de la regla de acentuación de llanas.",
+        "type": "multiple_choice",
+        "options": [
+          "Grave terminada en vocal, con tilde",
+          "Aguda terminada en -s, con tilde",
+          "Llana terminada en -s, sin tilde",
+          "Esdrújula, con tilde obligatoria"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "his-s-1",
+      "pedido": "his-s",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "La Revolución Francesa: causas y etapas",
+        "question": "Un texto plantea que \"en 1788 las malas cosechas encarecieron el pan, mientras el Estado recaudaba impuestos sin privilegios fiscales para el clero y la nobleza\". ¿Qué tipo de causa describe mejor este fragmento?",
+        "explanation": "El fragmento combina una mala cosecha, que es una causa coyuntural, con un sistema fiscal injusto, que es estructural. Reconocer esa combinación te permite explicar por qué la crisis se volvió revolucionaria. Para practicar, preguntate siempre si un hecho es de largo plazo o un detonante puntual.",
+        "type": "multiple_choice",
+        "options": [
+          "Una causa exclusivamente religiosa vinculada al conflicto entre el papado y la monarquía",
+          "Una causa coyuntural de crisis económica que se suma a un problema estructural de desigualdad fiscal",
+          "Una causa internacional derivada de la rivalidad colonial con Inglaterra en América",
+          "Una consecuencia directa de la Declaración de los Derechos del Hombre y del Ciudadano"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "his-s-2",
+      "pedido": "his-s",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "La Revolución Francesa: causas y etapas",
+        "question": "Un texto describe que \"los diputados del Tercer Estado se declararon Asamblea Nacional y juraron no separarse hasta redactar una constitución\". ¿A qué etapa de la Revolución Francesa corresponde este hecho?",
+        "explanation": "La declaración del Tercer Estado como Asamblea Nacional ocurrió en 1789 y marca el comienzo del proceso revolucionario. Ubicar un hecho en su etapa te ayuda a seguir la secuencia causa-efecto. Pensá qué actor toma la iniciativa para identificar el momento.",
+        "type": "multiple_choice",
+        "options": [
+          "A la Restauración borbónica posterior a la caída de Napoleón",
+          "A la etapa napoleónica, tras el golpe del 18 de Brumario",
+          "A la etapa del Terror, con la centralización del poder en el Comité de Salvación Pública",
+          "Al inicio del proceso, cuando el Tercer Estado desafió el poder absolutista de la monarquía"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "his-s-3",
+      "pedido": "his-s",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t2",
+        "topicName": "La Primera Guerra Mundial: causas, alianzas y Tratado de Versalles",
+        "question": "Un texto plantea que \"tras el asesinato del archiduque en Sarajevo, Austria-Hungría envió un ultimátum a Serbia, y Rusia movilizó sus tropas en defensa de su aliado eslavo\". ¿Qué concepto explica mejor la extensión del conflicto a otras potencias?",
+        "explanation": "El conflicto entre Austria-Hungría y Serbia se expandió porque las alianzas obligaban a sus miembros a intervenir. Esta lógica muestra cómo una causa local puede tener consecuencias continentales. Analizá siempre qué compromisos formales vinculan a los actores.",
+        "type": "multiple_choice",
+        "options": [
+          "El nacionalismo económico derivado de la crisis de 1929",
+          "La doctrina del equilibrio de poder impuesta por el Congreso de Viena",
+          "La política de aislamiento diplomático británico frente a Europa Central",
+          "El sistema de alianzas que convirtió un conflicto regional en una guerra general"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "his-s-4",
+      "pedido": "his-s",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t2",
+        "topicName": "La Primera Guerra Mundial: causas, alianzas y Tratado de Versalles",
+        "question": "Un texto plantea que \"el tratado firmado en 1919 obligó a Alemania a reconocer su responsabilidad en la guerra, a pagar reparaciones y a reducir su ejército\". ¿Qué tratado describe este fragmento?",
+        "explanation": "Las cláusulas de responsabilidad de guerra, reparaciones y desarme corresponden al Tratado de Versalles. Distinguir los tratados de cada período te permite evitar confusiones. Comparar las condiciones impuestas a los vencidos es clave para entender sus consecuencias.",
+        "type": "multiple_choice",
+        "options": [
+          "El Tratado de Tordesillas",
+          "El Tratado de Versalles",
+          "El Tratado de Brest-Litovsk",
+          "El Pacto de Locarno"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "his-s-5",
+      "pedido": "his-s",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t2",
+        "topicName": "La Primera Guerra Mundial: causas, alianzas y Tratado de Versalles",
+        "question": "Un analista afirma que \"las duras condiciones del tratado de paz generaron resentimiento en Alemania y fueron un factor que alimentó el conflicto político de las décadas siguientes\". ¿Qué tipo de relación establece este análisis?",
+        "explanation": "El análisis vincula las condiciones del tratado con el resentimiento y con la inestabilidad posterior, lo que es una relación causal. Recordá que una consecuencia siempre es posterior a su causa. Preguntate qué efectos concretos atribuye el autor a la decisión.",
+        "type": "multiple_choice",
+        "options": [
+          "Una relación de simultaneidad sin vínculo causal entre paz y crisis económica",
+          "Una relación de anacronismo al juzgar el tratado con criterios de la Guerra Fría",
+          "Una relación de consecuencia previa, anterior al conflicto que la originó",
+          "Una relación de causa-efecto entre las condiciones de paz y el clima político posterior"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "his-s-6",
+      "pedido": "his-s",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t1",
+        "topicName": "La Revolución Francesa: causas y etapas",
+        "question": "La Toma de la Bastilla de 1789 fue un hecho posterior a la proclamación de la Constitución de 1791 y funcionó como su antecedente directo.",
+        "explanation": "La Toma de la Bastilla ocurrió en julio de 1789, antes de la Constitución de 1791, por lo que no puede ser su antecedente. Revisar la secuencia cronológica evita errores de causalidad. Ordenar los hechos en una línea de tiempo es una buena estrategia.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "his-s-7",
+      "pedido": "his-s",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "La Revolución Francesa: causas y etapas",
+        "question": "Durante la etapa del Terror, el poder se concentró en organismos como el Comité de Salvación Pública, que aplicó medidas extraordinarias contra los considerados enemigos de la Revolución.",
+        "explanation": "El Comité de Salvación Pública concentró el poder durante el Terror y aplicó medidas extraordinarias. Esta afirmación combina actor, institución y contexto. Pensar qué justificaba la centralización te ayuda a comprender el proceso.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "his-s-8",
+      "pedido": "his-s",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t2",
+        "topicName": "La Primera Guerra Mundial: causas, alianzas y Tratado de Versalles",
+        "question": "La Triple Entente estuvo integrada por Alemania, Austria-Hungría e Italia, potencias que se unieron para enfrentar a Francia y Rusia.",
+        "explanation": "Esa descripción corresponde a la Triple Alianza, no a la Triple Entente, que reunió a Francia, Rusia y Gran Bretaña. Confundir ambos bloques es un error frecuente. Memorizar los integrantes de cada bloque te permite razonar sobre sus conflictos.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "his-s-9",
+      "pedido": "his-s",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t2",
+        "topicName": "La Primera Guerra Mundial: causas, alianzas y Tratado de Versalles",
+        "question": "La creación de la Sociedad de Naciones fue una cláusula del Tratado de Versalles que buscaba prevenir futuros conflictos mediante la negociación internacional.",
+        "explanation": "La Sociedad de Naciones se estableció dentro del Tratado de Versalles con el objetivo de resolver disputas por vía diplomática. Reconocer la finalidad de una institución te permite evaluar su éxito posterior. Preguntate siempre para qué fue creada.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "his-s-10",
+      "pedido": "his-s",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "La Revolución Francesa: causas y etapas",
+        "question": "La Declaración de los Derechos del Hombre y del Ciudadano fue una de las primeras medidas de la etapa del Imperio napoleónico.",
+        "explanation": "La Declaración fue aprobada en 1789, durante la etapa inicial revolucionaria, y no durante el Imperio napoleónico. Ubicar los documentos en su momento histórico evita anacronismos. Comparar fechas te ayudará a reconstruir la secuencia.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "his-i-1",
+      "pedido": "his-i",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "La organización nacional argentina (1853-1880): Constitución, presidencias históricas y Conquista del Desierto",
+        "question": "Un texto plantea que \"el Congreso General Constituyente reunido en Santa Fe sancionó en 1853 una carta fundamental que organizó la República bajo forma representativa, republicana y federal, pero dejó la capital en manos de la provincia de Buenos Aires hasta una futura federalización\". ¿Qué principio de la organización nacional explica que la ciudad capital quedara fuera de la jurisdicción de una provincia recién en fecha posterior?",
+        "explanation": "La Constitución de 1853 consagró un federalismo de compromiso entre el litoral y Buenos Aires, pero la cuestión de la capital requirió una solución posterior. La federalización de Buenos Aires (1880), tras la batalla de Puente Alsina y la presidencia de Julio A. Roca, resolvió un conflicto de soberanía entre la Nación y la provincia. Distinguir el pacto de 1853 de la solución de 1880 evita atribuir a la norma constitucional un efecto que pertenece a la coyuntura política.",
+        "type": "multiple_choice",
+        "options": [
+          "La soberanía popular delegada en el Poder Ejecutivo nacional desde 1853",
+          "El federalismo de compromiso, cuya capital se resolvió con posterioridad",
+          "La ley de capitalización que la Nación aplicó de inmediato sobre Buenos Aires",
+          "La separación de poderes establecida en la Constitución de 1853"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "his-i-2",
+      "pedido": "his-i",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "La organización nacional argentina (1853-1880): Constitución, presidencias históricas y Conquista del Desierto",
+        "question": "La Conquista del Desierto, desarrollada durante la presidencia de Julio A. Roca, fue una campaña militar cuyo efecto fue incorporar al control del Estado nacional territorios habitados por pueblos originarios en la Patagonia y la pampa.",
+        "explanation": "La campaña de 1878-1885 tuvo como objetivo la ocupación efectiva de territorios que el Estado nacional reclamaba pero no controlaba. Sus consecuencias incluyeron el desplazamiento y sometimiento de población indígena y la ampliación de la frontera productiva. Analizar la campaña como proceso de incorporación territorial, y no solo como hecho militar, es clave para comprender el modelo estatal posterior.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "his-i-3",
+      "pedido": "his-i",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "La organización nacional argentina (1853-1880): Constitución, presidencias históricas y Conquista del Desierto",
+        "question": "La federalización de la ciudad de Buenos Aires en 1880 fue una consecuencia directa de la sanción de la Constitución de 1853, sin que mediara un conflicto armado entre la Nación y la provincia.",
+        "explanation": "La federalización de 1880 fue resuelta tras el enfrentamiento militar de Puente Alsina entre las fuerzas nacionales y las provinciales porteñas. La Constitución de 1853 había previsto la capital federal, pero no su ejecución inmediata. Confundir la previsión normativa con su concreción histórica es un error de causalidad frecuente que conviene evitar.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "his-i-4",
+      "pedido": "his-i",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t2",
+        "topicName": "El modelo agroexportador argentino y la inmigración masiva",
+        "question": "Un texto plantea que \"la expansión de la red ferroviaria y el aumento de la demanda europea de cereales y carne vincularon a la pampa húmeda con los puertos del Litoral, transformando la economía de la región\". ¿Qué categoría describe mejor este proceso?",
+        "explanation": "El modelo agroexportador articuló la producción pampeana con el mercado mundial, mediante capital británico, ferrocarril y puerto. La clave es identificar la relación causal: la demanda externa y la infraestructura generaron la especialización productiva, y no al revés. Reconocer esta secuencia evita confundir causas con consecuencias.",
+        "type": "multiple_choice",
+        "options": [
+          "Industrialización sustitutiva orientada al mercado interno",
+          "Economía de subsistencia basada en la pequeña propiedad campesina",
+          "Autarquía productiva con control estatal de los precios",
+          "Integración subordinada a la economía atlántica mediante exportación primaria"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "his-i-5",
+      "pedido": "his-i",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t2",
+        "topicName": "El modelo agroexportador argentino y la inmigración masiva",
+        "question": "Un grupo de familias llega a Buenos Aires en 1890 y, tras un período como peones en la campaña, algunas acceden a arrendar tierras para cultivar trigo. Un historiador afirma que este recorrido ilustra el rol de la inmigración en el modelo agroexportador. ¿Cuál es la interpretación más adecuada del caso?",
+        "explanation": "La inmigración masiva proveyó mano de obra para la expansión agrícola y, en parte, dio lugar a la figura del colono y del arrendatario. El caso muestra la movilidad social posible dentro del modelo, aunque sin propiedad plena de la tierra para muchos. Esta lectura evita tanto la idealización como la negación del papel de los inmigrantes.",
+        "type": "multiple_choice",
+        "options": [
+          "La inmigración se orientó casi exclusivamente a la producción de manufacturas",
+          "Los inmigrantes ocuparon un rol clave como mano de obra y colonos del agro",
+          "Los inmigrantes fueron excluidos de toda actividad productiva en la campaña",
+          "La inmigración fue la causa exclusiva de la expansión industrial urbana"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "his-i-6",
+      "pedido": "his-i",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "El modelo agroexportador argentino y la inmigración masiva",
+        "question": "En el modelo agroexportador, la expansión de la producción pampeana se apoyó en el capital extranjero invertido en ferrocarriles y frigoríficos, lo que vinculó la economía argentina con la demanda de los mercados europeos.",
+        "explanation": "La inversión británica en ferrocarriles y el desarrollo de frigoríficos fueron condiciones materiales de la inserción internacional argentina. Estas inversiones facilitaron el transporte y la conservación de productos perecederos. Comprender esta dependencia financiera y tecnológica es central para analizar la subordinación del modelo.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "his-i-7",
+      "pedido": "his-i",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t2",
+        "topicName": "El modelo agroexportador argentino y la inmigración masiva",
+        "question": "Un texto plantea que \"la llegada de población europea a Buenos Aires y Rosario no solo aumentó el número de habitantes, sino que modificó la composición social, las costumbres urbanas y la demanda de vivienda\". ¿Qué concepto describe mejor el efecto señalado?",
+        "explanation": "La inmigración masiva produjo transformaciones sociales y urbanas que excedieron lo demográfico: cambió la estructura social, la vida cotidiana y el espacio de las ciudades. Distinguir entre crecimiento poblacional y transformación social permite un análisis más completo del período.",
+        "type": "multiple_choice",
+        "options": [
+          "Estancamiento demográfico por la emigración hacia Europa",
+          "Expulsión de la población criolla de las áreas urbanas",
+          "Movilidad social y transformación urbana asociadas a la inmigración",
+          "Concentración de la propiedad rural en manos de la población nativa"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "his-i-8",
+      "pedido": "his-i",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t2",
+        "topicName": "El modelo agroexportador argentino y la inmigración masiva",
+        "question": "Un grupo de historiadores discute las causas del auge agroexportador. Uno sostiene que \"la estabilidad política posterior a 1880 y la llegada de capitales extranjeros fueron condiciones previas a la expansión productiva\". ¿Qué tipo de relación causal plantea esta afirmación?",
+        "explanation": "La postura identifica condiciones previas, de orden político y financiero, que hicieron posible la expansión agropecuaria. Se trata de una causalidad de condiciones de posibilidad, no de un efecto de la expansión. Esta distinción es central para no invertir la secuencia de los procesos históricos.",
+        "type": "multiple_choice",
+        "options": [
+          "Una relación de condiciones de posibilidad previas a la expansión productiva",
+          "Una relación de consecuencia: la expansión productiva generó la estabilidad política",
+          "Una relación de causalidad exclusiva en la que un único factor explica todo",
+          "Una relación de simple coincidencia cronológica sin vínculo explicativo"
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "his-i-9",
+      "pedido": "his-i",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t1",
+        "topicName": "La organización nacional argentina (1853-1880): Constitución, presidencias históricas y Conquista del Desierto",
+        "question": "La federalización de la ciudad de Buenos Aires en 1880 fue el resultado de un enfrentamiento armado entre el gobierno nacional y la provincia de Buenos Aires, que concluyó con la derrota de esta última.",
+        "explanation": "La federalización de 1880 se produjo tras los sucesos de junio de ese año, en los que el enfrentamiento militar entre el gobierno nacional, encabezado por Julio A. Roca, y las fuerzas provinciales de Carlos Tejedor fue decisivo. La ley de federalización sancionada en noviembre de 1880 fue el cierre institucional de ese conflicto. Por eso la afirmación es verdadera: el conflicto armado fue la condición que habilitó la ley.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "his-i-10",
+      "pedido": "his-i",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "La organización nacional argentina (1853-1880): Constitución, presidencias históricas y Conquista del Desierto",
+        "question": "La Constitución de 1853 estableció un sistema federal de gobierno, pero otorgó a la Nación la facultad de dictar leyes que regulen la capital del país, cuestión que quedó pendiente hasta 1880.",
+        "explanation": "La Constitución de 1853 organizó la República como federal y previó que el Congreso legislara sobre una capital, pero la ciudad de Buenos Aires quedó bajo jurisdicción provincial hasta que una ley nacional la federalizó en 1880. El texto de la afirmación es correcto en sus dos componentes: el carácter federal y la capital pendiente. Por eso la afirmación es verdadera.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-s-1",
+      "pedido": "bio-s",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+        "question": "Un estudiante afirma que las arterias son los vasos que siempre transportan sangre con poco oxígeno hacia el corazón. Al analizar el recorrido de la sangre en la circulación mayor, ¿qué corrección le harías a su afirmación?",
+        "explanation": "Las arterias salen del corazón y se alejan de él, llevando sangre hacia los órganos. En la circulación mayor, esa sangre viene cargada de oxígeno desde los pulmones. Recordá que la clave es la dirección del flujo, no solo el contenido de la sangre.",
+        "type": "multiple_choice",
+        "options": [
+          "Las arterias llevan sangre desde los pulmones hacia los tejidos, y transportan la misma sangre que las venas.",
+          "Las arterias llevan sangre desde los tejidos hacia el corazón, y en la circulación mayor transportan sangre con dióxido de carbono.",
+          "Las arterias llevan sangre desde el corazón hacia los pulmones, y solo transportan sangre con poco oxígeno.",
+          "Las arterias llevan sangre desde el corazón hacia los tejidos, y en la circulación mayor suelen transportar sangre rica en oxígeno."
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "bio-s-2",
+      "pedido": "bio-s",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+        "question": "Una persona hace ejercicio intenso durante 20 minutos y su frecuencia cardíaca aumenta de forma notable. Al analizar la situación, ¿cuál es la explicación más adecuada?",
+        "explanation": "Durante el ejercicio, los músculos consumen más oxígeno y producen más dióxido de carbono, por lo que el corazón aumenta su ritmo y el volumen bombeado. Esto permite entregar más recursos a los tejidos activos. Pensá siempre en la demanda del cuerpo para explicar los cambios.",
+        "type": "multiple_choice",
+        "options": [
+          "El corazón bombea más sangre por minuto para aportar más oxígeno y nutrientes a los músculos que trabajan.",
+          "El aumento se debe a que los glóbulos rojos se multiplican en la médula ósea durante el ejercicio intenso.",
+          "La frecuencia cardíaca sube porque las venas se dilatan y reemplazan la función de las arterias.",
+          "El corazón late más lento para que la sangre tenga más tiempo de pasar por los pulmones y se cargue de oxígeno."
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "bio-s-3",
+      "pedido": "bio-s",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+        "question": "Se observa que una persona con una herida sangrante presenta una pérdida de sangre importante. Un compañero dice que los glóbulos blancos son los responsables principales de frenar el sangrado. ¿Qué componente de la sangre cumple esa función y por qué?",
+        "explanation": "Las plaquetas se activan al contacto con el vaso dañado y se agrupan para formar un tapón, que luego se refuerza con fibrina en la coagulación. Los glóbulos blancos cumplen funciones de defensa frente a microorganismos, y los rojos transportan oxígeno. Distinguir funciones de cada componente es clave.",
+        "type": "multiple_choice",
+        "options": [
+          "Los glóbulos rojos, porque al unirse a las paredes de la herida impiden que salga más sangre.",
+          "El plasma, porque al perder agua se espesa y cierra los vasos rotos de forma inmediata.",
+          "Las plaquetas, porque participan en la coagulación formando un tapón que cierra la herida.",
+          "Los glóbulos blancos, porque transportan oxígeno y forman el coágulo en el sitio de la lesión."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "bio-s-4",
+      "pedido": "bio-s",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+        "question": "Un médico explica que, en una persona sana, la sangre fluye por las venas de las piernas hacia el corazón gracias a la contracción de los músculos y a unas válvulas que impiden que la sangre retroceda. ¿Qué consecuencia tendría la falla de estas válvulas venosas?",
+        "explanation": "Las válvulas venosas aseguran un flujo unidireccional hacia el corazón. Si fallan, la sangre tiende a retroceder y acumularse, lo que puede causar dilatación de venas. Analizar la función de una estructura a partir de su falla es una excelente forma de entender el sistema.",
+        "type": "multiple_choice",
+        "options": [
+          "Las arterias dejarían de transportar oxígeno porque la sangre no podría salir del corazón hacia el resto del cuerpo.",
+          "La sangre se volvería más pobre en glóbulos rojos porque las válvulas producen esas células en las venas.",
+          "La sangre llegaría más rápido a los pulmones porque la presión en las arterias aumentaría de forma permanente.",
+          "La sangre podría acumularse en las venas de las piernas porque retrocedería en lugar de avanzar hacia el corazón."
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "bio-s-5",
+      "pedido": "bio-s",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+        "question": "En un experimento, se comparan dos vasos: uno tiene paredes gruesas y elásticas y lleva sangre a presión alta desde el corazón; el otro tiene paredes muy delgadas y lleva sangre a baja presión hacia el corazón. ¿Qué conclusión es la más adecuada?",
+        "explanation": "Las arterias tienen paredes gruesas y elásticas para soportar la presión de la sangre expulsada por el corazón. Las venas, en cambio, son más delgadas y trabajan con baja presión. Relacionar estructura y función es la clave de esta pregunta.",
+        "type": "multiple_choice",
+        "options": [
+          "El segundo es una arteria, porque su pared delgada le permite soportar mejor la presión del corazón.",
+          "Ambos son capilares, porque todos los vasos sanguíneos tienen paredes de igual grosor y elasticidad.",
+          "El primero es una arteria, y sus paredes resisten la presión de la sangre que sale del corazón.",
+          "El primero es una vena, y sus paredes gruesas permiten almacenar más sangre a baja presión."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "bio-s-6",
+      "pedido": "bio-s",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t1",
+        "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+        "question": "Los capilares sanguíneos son los vasos donde ocurre el intercambio de oxígeno, nutrientes y desechos entre la sangre y las células de los tejidos.",
+        "explanation": "Los capilares tienen paredes muy delgadas, formadas por una sola capa de células, lo que permite el paso de sustancias entre la sangre y los tejidos. Su estructura se relaciona directamente con su función de intercambio.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-s-7",
+      "pedido": "bio-s",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+        "question": "Las arterias tienen paredes más gruesas y elásticas que las venas porque soportan una presión sanguínea más alta.",
+        "explanation": "Las arterias reciben sangre impulsada directamente por el corazón con alta presión, por eso necesitan paredes gruesas y elásticas. Las venas trabajan con presión baja y tienen válvulas en algunos sectores.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-s-8",
+      "pedido": "bio-s",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t1",
+        "topicName": "Sistema circulatorio humano: corazón, vasos y sangre",
+        "question": "El plasma sanguíneo es la parte líquida de la sangre y transporta, además de agua, nutrientes, hormonas y desechos.",
+        "explanation": "El plasma es el componente líquido de la sangre, en el que viajan sustancias disueltas como nutrientes, hormonas y desechos. Las células de la sangre, en cambio, están suspendidas en él.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-s-9",
+      "pedido": "bio-s",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t2",
+        "topicName": "Leyes de Mendel y cuadros de Punnett",
+        "question": "Si dos individuos de fenotipo dominante tienen descendientes de fenotipo recesivo, ambos progenitores deben ser heterocigotas.",
+        "explanation": "El fenotipo recesivo solo aparece con dos alelos recesivos, uno de cada progenitor. Como los dos padres tienen fenotipo dominante, cada uno debe portar un alelo recesivo oculto, es decir, ser heterocigota.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-s-10",
+      "pedido": "bio-s",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t2",
+        "topicName": "Leyes de Mendel y cuadros de Punnett",
+        "question": "Según la primera ley de Mendel, los dos alelos de un mismo gen se separan al formarse los gametos, de modo que cada gameto recibe solo uno de ellos.",
+        "explanation": "La primera ley de Mendel, de segregación, establece que los alelos de cada gen se separan durante la formación de gametos. Así cada gameto lleva un solo alelo de cada gen.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-i-1",
+      "pedido": "bio-i",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+        "question": "Un investigador aísla una biomolécula de una muestra y comprueba que, al hidrolizarla, libera únicamente monosacáridos que se unen mediante enlaces glucosídicos. ¿A qué grupo de biomoléculas pertenece la muestra?",
+        "explanation": "Los monosacáridos unidos por enlaces glucosídicos definen a los polisacáridos, que son carbohidratos complejos. Los lípidos no se hidrolizan en monosacáridos y las proteínas y ácidos nucleicos se unen mediante enlaces peptídicos y fosfodiéster, respectivamente.",
+        "type": "multiple_choice",
+        "options": [
+          "Lípidos saponificables",
+          "Proteínas globulares",
+          "Carbohidratos complejos (polisacáridos)",
+          "Ácidos nucleicos"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "bio-i-2",
+      "pedido": "bio-i",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+        "question": "Una membrana celular modelo se compone de una bicapa en la que las cabezas hidrofílicas quedan expuestas al medio acuoso y las colas hidrofóbicas se orientan hacia el interior. ¿Qué tipo de biomolécula constituye principalmente esta bicapa?",
+        "explanation": "La doble capa anfipática de fosfolípidos es la base estructural de la membrana plasmática, por la afinidad de sus cabezas polares por el agua y de sus colas apolares por lípidos. Los demás compuestos no forman bicapas estructurales.",
+        "type": "multiple_choice",
+        "options": [
+          "Glucógeno",
+          "ARN de transferencia",
+          "Fosfolípidos",
+          "Hemoglobina"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "bio-i-3",
+      "pedido": "bio-i",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+        "question": "Una enzima pierde su actividad catalítica al ser calentada a 90 °C, aunque su secuencia de aminoácidos permanece intacta. Esto se debe a que el calor ha alterado la estructura tridimensional de la proteína. Si el calor rompe los puentes de hidrógeno y las interacciones que mantienen la conformación, ¿qué nivel estructural se ve principalmente afectado?",
+        "explanation": "La desnaturalización por calor afecta las estructuras secundaria, terciaria y cuaternaria sin romper enlaces peptídicos, por lo que la secuencia primaria se conserva. Las opciones con estructura primaria implican rotura covalente que el calor no produce en este caso.",
+        "type": "multiple_choice",
+        "options": [
+          "Estructura cuaternaria, por hidrólisis de glucosa",
+          "Estructura terciaria, por desnaturalización",
+          "Estructura primaria, por desaminación de bases",
+          "Estructura primaria, por rotura de enlaces peptídicos"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "bio-i-4",
+      "pedido": "bio-i",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+        "question": "En un análisis de una muestra de ADN de doble cadena, se observa que la cantidad de adenina es igual a la de timina y la de guanina es igual a la de citosina en cada cadena complementaria. ¿Qué regla explica estas proporciones?",
+        "explanation": "Las proporciones A=T y G=C son la base de la regla de Chargaff y reflejan el apareamiento complementario de bases en la doble hélice. Las otras opciones pertenecen a otros campos de la biología celular o genética.",
+        "type": "multiple_choice",
+        "options": [
+          "Modelo del mosaico fluido",
+          "Principio de la dilución del soluto",
+          "Ley de Mendel de la segregación independiente",
+          "Regla de Chargaff, por complementariedad de bases"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "bio-i-5",
+      "pedido": "bio-i",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+        "question": "Un alumno afirma que la celulosa y el almidón son polisacáridos de la misma función de reserva energética porque ambos están formados por unidades de glucosa. ¿Cómo se evalúa esta afirmación?",
+        "explanation": "La celulosa presenta enlaces beta(1-4) que la hacen estructural en paredes vegetales, mientras que el almidón tiene enlaces alfa(1-4) y(1-6) y función de reserva. Compartir la unidad monomérica no implica igual función.",
+        "type": "multiple_choice",
+        "options": [
+          "Es correcta, porque ambos polisacáridos tienen la misma unión glucosídica",
+          "Es incorrecta, porque la celulosa tiene función estructural y los enlaces entre glucosas son distintos",
+          "Es correcta, porque ambos son carbohidratos de rápida absorción",
+          "Es incorrecta, porque el almidón no contiene glucosa"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "bio-i-6",
+      "pedido": "bio-i",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "Mitosis y meiosis",
+        "question": "Si se bloquea la formación del huso mitótico con un agente químico, la célula queda detenida en metafase sin poder separar sus cromátidas hermanas. Esta observación permite concluir que el huso es necesario para la separación de las cromátidas durante la anafase.",
+        "explanation": "El huso mitótico se une a los cinetocoros y genera las fuerzas que separan las cromátidas hermanas en anafase. Sin huso funcional, la célula se detiene en metafase por activación del punto de control del ensamblaje del huso.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-i-7",
+      "pedido": "bio-i",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t2",
+        "topicName": "Mitosis y meiosis",
+        "question": "En la meiosis I, las cromátidas hermanas se separan hacia polos opuestos, mientras que los cromosomas homólogos permanecen unidos en la misma célula hija.",
+        "explanation": "En la meiosis I ocurre la separación de cromosomas homólogos, no de cromátidas hermanas; esta última separación corresponde a la meiosis II y a la mitosis. Confundir ambas etapas es un error frecuente al estudiar la reducción cromosómica.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "bio-i-8",
+      "pedido": "bio-i",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t1",
+        "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+        "question": "Los ácidos nucleicos ARN y ADN se diferencian en que el ARN contiene ribosa como azúcar y uracilo en lugar de timina.",
+        "explanation": "El ADN contiene desoxirribosa y las bases adenina, guanina, citosina y timina, mientras que el ARN contiene ribosa y uracilo en lugar de timina. Esta diferencia química en el grupo 2' del azúcar y en una base nitrogenada es la base de su distinta estabilidad y función. Conviene repasar la composición de los nucleótidos.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-i-9",
+      "pedido": "bio-i",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t1",
+        "topicName": "Biomoléculas: carbohidratos, lípidos, proteínas y ácidos nucleicos",
+        "question": "Un cambio en la secuencia de aminoácidos de una proteína altera siempre su estructura terciaria, aunque no modifique su estructura primaria.",
+        "explanation": "La estructura primaria es la secuencia de aminoácidos y determina las estructuras superiores, por lo que cambiar la secuencia es el punto de partida de los cambios conformacionales. La afirmación invierte la relación causal: es la estructura primaria la que condiciona la terciaria, no al revés. Repasá los niveles estructurales de las proteínas.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "bio-i-10",
+      "pedido": "bio-i",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t2",
+        "topicName": "Mitosis y meiosis",
+        "question": "En la anafase de la mitosis, las cromátidas hermanas se separan y migran hacia polos opuestos de la célula, por lo que cada polo recibe un juego completo de cromosomas idéntico al de la célula madre.",
+        "explanation": "En la anafase mitótica el centrómero se divide y las cromátidas hermanas, ahora cromosomas independientes, son traccionadas por el huso hacia polos opuestos. Así, cada célula hija recibe un juego genéticamente equivalente al de la madre. Es importante distinguir este proceso de lo que ocurre en la meiosis I.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "fis-s-1",
+      "pedido": "fis-s",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Movimiento rectilíneo uniforme y uniformemente variado",
+        "question": "Un auto parte del reposo y acelera de manera constante a $2\\,\\text{m/s}^2$. ¿Qué velocidad tiene a los $6\\,\\text{s}$? Expresá el resultado en $\\text{m/s}$.",
+        "explanation": "Como parte del reposo, $v_0 = 0$ y la velocidad en MRUV se calcula con $v = v_0 + a\\cdot t$. Reemplazando: $v = 0 + 2\\cdot 6 = 12\\,\\text{m/s}$. Recordá que la aceleración indica cuánto cambia la velocidad por cada segundo.",
+        "type": "numeric",
+        "correctAnswer": 12,
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "fis-s-2",
+      "pedido": "fis-s",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Movimiento rectilíneo uniforme y uniformemente variado",
+        "question": "Un tren que viaja a velocidad constante de $20\\,\\text{m/s}$ recorre una distancia de $150\\,\\text{m}$ en un tramo de vía recta. ¿Cuántos segundos tarda en recorrer ese tramo?",
+        "explanation": "En MRU la distancia es $d = v\\cdot t$, entonces $t = \\frac{d}{v} = \\frac{150}{20} = 7{,}5\\,\\text{s}$. Verificá siempre que las unidades queden coherentes antes de operar.",
+        "type": "numeric",
+        "correctAnswer": 7.5,
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "fis-s-3",
+      "pedido": "fis-s",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Movimiento rectilíneo uniforme y uniformemente variado",
+        "question": "Un ciclista que se mueve con velocidad de $5\\,\\text{m/s}$ comienza a frenar con aceleración constante de módulo $1\\,\\text{m/s}^2$ hasta detenerse. ¿Qué distancia recorre desde que empieza a frenar hasta detenerse, en $\\text{m}$?",
+        "explanation": "Usamos $v^2 = v_0^2 + 2a\\,d$ con $v = 0$, $v_0 = 5\\,\\text{m/s}$ y $a = -1\\,\\text{m/s}^2$. Entonces $0 = 25 - 2\\cdot 1\\cdot d$, de donde $d = 12{,}5\\,\\text{m}$. El signo negativo de la aceleración indica que se opone al movimiento.",
+        "type": "numeric",
+        "correctAnswer": 12.5,
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "fis-s-4",
+      "pedido": "fis-s",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t2",
+        "topicName": "Leyes de Newton y fuerza de rozamiento",
+        "question": "Sobre un bloque de $4\\,\\text{kg}$ que apoya en una superficie horizontal actúa una fuerza horizontal neta de $12\\,\\text{N}$. Si se desprecia el rozamiento, ¿cuál es el módulo de la aceleración del bloque, en $\\text{m/s}^2$?",
+        "explanation": "Por la segunda ley de Newton, $F_{neta} = m\\cdot a$, así que $a = \\frac{F}{m} = \\frac{12}{4} = 3\\,\\text{m/s}^2$. No hay que confundir masa con peso: aquí interviene la masa inercial en kilogramos.",
+        "type": "numeric",
+        "correctAnswer": 3,
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "fis-s-5",
+      "pedido": "fis-s",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t2",
+        "topicName": "Leyes de Newton y fuerza de rozamiento",
+        "question": "Un bloque de $10\\,\\text{kg}$ se desliza sobre una mesa horizontal con rozamiento. Se lo empuja con una fuerza horizontal de $30\\,\\text{N}$ y se observa que su aceleración es de $2\\,\\text{m/s}^2$. ¿Cuánto vale la fuerza de rozamiento, en $\\text{N}$? Considerá $g = 10\\,\\text{m/s}^2$ si lo necesitás.",
+        "explanation": "La fuerza neta es $F - F_r = m\\cdot a$, entonces $F_r = F - m\\cdot a = 30 - 10\\cdot 2 = 10\\,\\text{N}$. El rozamiento se opone al movimiento, por eso se resta a la fuerza aplicada.",
+        "type": "numeric",
+        "correctAnswer": 10,
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "fis-s-6",
+      "pedido": "fis-s",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "Leyes de Newton y fuerza de rozamiento",
+        "question": "Un bloque de $5\\,\\text{kg}$ desliza con velocidad constante sobre una mesa horizontal empujado por una fuerza horizontal de $15\\,\\text{N}$. ¿Cuál es el valor de la fuerza de rozamiento cinético, en $\\text{N}$?",
+        "explanation": "Si la velocidad es constante, la aceleración es nula y la fuerza neta es cero. Por lo tanto, el rozamiento iguala a la fuerza aplicada: 15 N. Una velocidad constante no implica ausencia de fuerzas, sino equilibrio entre ellas.",
+        "type": "multiple_choice",
+        "options": [
+          "0 N",
+          "75 N",
+          "5 N",
+          "15 N"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "fis-s-7",
+      "pedido": "fis-s",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Movimiento rectilíneo uniforme y uniformemente variado",
+        "question": "Un móvil se mueve con aceleración constante. Si su velocidad pasa de $4\\,\\text{m/s}$ a $16\\,\\text{m/s}$ en $3\\,\\text{s}$, ¿cuál es el valor de su aceleración, en $\\text{m/s}^2$?",
+        "explanation": "La aceleración es el cambio de velocidad dividido por el tiempo: $a = \\frac{16-4}{3} = 4\\,\\text{m/s}^2$. Confundir la aceleración con la variación total de velocidad o con la velocidad final da resultados que no tienen sentido físico.",
+        "type": "multiple_choice",
+        "options": [
+          "12 m/s²",
+          "4 m/s²",
+          "3 m/s²",
+          "0,25 m/s²"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "fis-s-8",
+      "pedido": "fis-s",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t2",
+        "topicName": "Leyes de Newton y fuerza de rozamiento",
+        "question": "Un astronauta lleva una masa de $60\\,\\text{kg}$ en la Tierra. Si viaja a la Luna, donde la gravedad es aproximadamente $1{,}6\\,\\text{m/s}^2$, ¿qué ocurre con su masa y con su peso?",
+        "explanation": "La masa es una propiedad del cuerpo y no depende del lugar, mientras que el peso es la fuerza gravitatoria $P = m\\cdot g$ y cambia con el valor de $g$. Distinguir ambas magnitudes es clave en las leyes de Newton.",
+        "type": "multiple_choice",
+        "options": [
+          "La masa disminuye y el peso se mantiene.",
+          "Tanto la masa como el peso se mantienen sin cambios.",
+          "La masa se mantiene en 60 kg y el peso disminuye.",
+          "La masa aumenta y el peso disminuye."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "fis-s-9",
+      "pedido": "fis-s",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t2",
+        "topicName": "Leyes de Newton y fuerza de rozamiento",
+        "question": "Si un cuerpo se mueve con velocidad constante sobre una superficie horizontal, la fuerza de rozamiento cinético que actúa sobre él es nula.",
+        "explanation": "Velocidad constante implica aceleración nula, y por la primera y segunda ley de Newton la fuerza neta es cero. Por lo tanto, la fuerza aplicada debe equilibrar al rozamiento, que no es nulo.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "fis-s-10",
+      "pedido": "fis-s",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t2",
+        "topicName": "Leyes de Newton y fuerza de rozamiento",
+        "question": "Un libro de 0,8 kg está en reposo sobre una mesa horizontal. Una persona lo empuja horizontalmente con 2 N, pero el libro no se mueve. ¿Qué afirmación describe correctamente la fuerza de rozamiento estático sobre el libro?",
+        "explanation": "Si el libro permanece en reposo, la fuerza neta sobre él es cero, por lo que el rozamiento estático iguala en módulo a la fuerza aplicada y se opone a ella. El error frecuente es pensar que, sin movimiento, no hay fuerza de rozamiento.",
+        "type": "multiple_choice",
+        "options": [
+          "Es nula, porque el libro no se desplaza.",
+          "Vale 2 N y tiene sentido opuesto a la fuerza aplicada.",
+          "Vale 2 N y tiene el mismo sentido que la fuerza aplicada.",
+          "Vale 8 N y tiene sentido opuesto a la fuerza aplicada."
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "fis-i-1",
+      "pedido": "fis-i",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Vectores: suma, componentes y módulo",
+        "question": "Un desplazamiento tiene componentes $\\vec{A} = (3\\ \\text{m}, 4\\ \\text{m})$. ¿Cuál es el módulo de $\\vec{A}$, en m?",
+        "explanation": "El módulo de un vector bidimensional se obtiene con el teorema de Pitágoras: $|\\vec{A}| = \\sqrt{A_x^2 + A_y^2}$. Con $A_x = 3$ m y $A_y = 4$ m resulta $\\sqrt{9 + 16} = 5$ m. Conviene verificar que las unidades se conservan en el cálculo.",
+        "type": "numeric",
+        "correctAnswer": 5,
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "fis-i-2",
+      "pedido": "fis-i",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Vectores: suma, componentes y módulo",
+        "question": "Una partícula sufre dos desplazamientos sucesivos: $\\vec{A} = (2\\ \\text{m}, 1\\ \\text{m})$ y $\\vec{B} = (4\\ \\text{m}, -3\\ \\text{m})$. ¿Cuál es la componente $x$ del vector suma $\\vec{R} = \\vec{A} + \\vec{B}$, en m?",
+        "explanation": "La suma vectorial se realiza componente a componente: $R_x = A_x + B_x$. Así, $R_x = 2\\ \\text{m} + 4\\ \\text{m} = 6$ m. La componente $y$ no interviene en este cálculo.",
+        "type": "numeric",
+        "correctAnswer": 6,
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "fis-i-3",
+      "pedido": "fis-i",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Vectores: suma, componentes y módulo",
+        "question": "Un vector fuerza tiene módulo $F = 10\\ \\text{N}$ y forma un ángulo de $30^\\circ$ con el eje $x$ positivo. ¿Cuál es la componente $x$ de la fuerza, en N? Usá $\\cos 30^\\circ \\approx 0{,}866$.",
+        "explanation": "Las componentes de un vector de módulo $F$ y dirección $\\theta$ respecto del eje $x$ son $F_x = F\\cos\\theta$ y $F_y = F\\sin\\theta$. Entonces $F_x = 10\\cos 30^\\circ \\approx 8{,}66$ N. Recordá que la componente es una proyección, no el módulo total.",
+        "type": "numeric",
+        "correctAnswer": 8.66,
+        "tolerance": 0.05
+      }
+    },
+    {
+      "id": "fis-i-4",
+      "pedido": "fis-i",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t2",
+        "topicName": "Trabajo, energía cinética y potencial, y conservación de la energía mecánica",
+        "question": "Un bloque de $2\\ \\text{kg}$ se desliza sobre una superficie horizontal sin rozamiento con una velocidad de $6\\ \\text{m/s}$. ¿Cuál es su energía cinética, en J?",
+        "explanation": "La energía cinética se define como $E_c = \\frac{1}{2}mv^2$. Con $m = 2$ kg y $v = 6$ m/s, $E_c = \\frac{1}{2}\\cdot 2\\cdot 36 = 36$ J. El cuadrado de la velocidad es el paso que más se olvida.",
+        "type": "numeric",
+        "correctAnswer": 36,
+        "tolerance": 0.01
+      }
+    },
+    {
+      "id": "fis-i-5",
+      "pedido": "fis-i",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t2",
+        "topicName": "Trabajo, energía cinética y potencial, y conservación de la energía mecánica",
+        "question": "Una masa de $5\\ \\text{kg}$ se eleva verticalmente $3\\ \\text{m}$ respecto de un nivel de referencia, con $g = 9{,}8\\ \\text{m/s}^2$. ¿Cuál es su energía potencial gravitatoria, en J?",
+        "explanation": "La energía potencial gravitatoria cerca de la superficie terrestre es $E_p = mgh$. Entonces $E_p = 5\\cdot 9{,}8\\cdot 3 = 147$ J. Es fundamental usar la masa y no el peso como dato de entrada.",
+        "type": "numeric",
+        "correctAnswer": 147,
+        "tolerance": 0.5
+      }
+    },
+    {
+      "id": "fis-i-6",
+      "pedido": "fis-i",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "Trabajo, energía cinética y potencial, y conservación de la energía mecánica",
+        "question": "Un bloque se desliza por una rampa sin rozamiento desde una altura de $4\\ \\text{m}$ hasta el pie de la misma. Si la masa del bloque es $3\\ \\text{kg}$ y $g = 9{,}8\\ \\text{m/s}^2$, ¿cuál es el trabajo realizado por el peso sobre el bloque durante el descenso, en J?",
+        "explanation": "El trabajo del peso es $W = mgh = 3\\cdot 9{,}8\\cdot 4 = 117{,}6$ J, positivo porque la fuerza y el desplazamiento vertical tienen el mismo sentido. Coincide con la variación de energía cinética en ausencia de rozamiento. Debés distinguir el signo según el sentido del desplazamiento.",
+        "type": "multiple_choice",
+        "options": [
+          "-117,6 J",
+          "11,8 J",
+          "117,6 J",
+          "0 J"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "fis-i-7",
+      "pedido": "fis-i",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Vectores: suma, componentes y módulo",
+        "question": "Dos vectores fuerza actúan sobre un mismo punto: $\\vec{F}_1 = (3\\ \\text{N}, 0\\ \\text{N})$ y $\\vec{F}_2 = (0\\ \\text{N}, 4\\ \\text{N})$. ¿Cuál es el módulo de la fuerza resultante?",
+        "explanation": "La resultante es $\\vec{R} = (3, 4)$ N, y su módulo es $|\\vec{R}| = \\sqrt{3^2+4^2} = 5$ N. Sumar los módulos (7 N) es un error habitual, porque las fuerzas no son colineales.",
+        "type": "multiple_choice",
+        "options": [
+          "12 N",
+          "1 N",
+          "7 N",
+          "5 N"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "fis-i-8",
+      "pedido": "fis-i",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t2",
+        "topicName": "Trabajo, energía cinética y potencial, y conservación de la energía mecánica",
+        "question": "La energía mecánica de un sistema aislado de fuerzas disipativas se conserva. Un péndulo ideal oscila entre dos puntos extremos. ¿Cuál de las siguientes afirmaciones describe correctamente la situación en el punto más bajo de la trayectoria?",
+        "explanation": "Por conservación de la energía mecánica, $E_c + E_p$ se mantiene constante. En el punto más bajo la altura es mínima, luego $E_p$ es mínima y, por lo tanto, $E_c$ es máxima. Los extremos corresponden a velocidad nula.",
+        "type": "multiple_choice",
+        "options": [
+          "La energía mecánica total aumenta respecto de los extremos",
+          "La energía potencial y la cinética son ambas máximas",
+          "La energía cinética es nula y la energía potencial gravitatoria es máxima",
+          "La energía cinética es máxima y la energía potencial gravitatoria es mínima"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "fis-i-9",
+      "pedido": "fis-i",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t1",
+        "topicName": "Vectores: suma, componentes y módulo",
+        "question": "Un vector $\\vec{C}$ tiene componentes $C_x = -6\\ \\text{m}$ y $C_y = 8\\ \\text{m}$. Afirmación: el módulo de $\\vec{C}$ es $10$ m y su componente $x$ es positiva.",
+        "explanation": "El módulo es $\\sqrt{(-6)^2+8^2} = 10$ m, por lo que esa parte es correcta. Sin embargo, $C_x = -6$ m es negativa, así que la afirmación es falsa. El signo de cada componente indica el sentido sobre el eje.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "fis-i-10",
+      "pedido": "fis-i",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t2",
+        "topicName": "Trabajo, energía cinética y potencial, y conservación de la energía mecánica",
+        "question": "Un bloque desciende por una rampa lisa desde una altura de $4\\ \\text{m}$ hasta su base. Si se duplica la masa del bloque y la rampa sigue siendo lisa, ¿qué ocurre con la rapidez con la que llega a la base?",
+        "explanation": "Por conservación de la energía mecánica, $mgh = \\frac{1}{2}mv^2$, de donde $v = \\sqrt{2gh}$. La masa se cancela, por lo que la rapidez final no depende de ella. La masa sólo afecta a la energía cinética final, que sí se duplica.",
+        "type": "multiple_choice",
+        "options": [
+          "Se multiplica por cuatro",
+          "Se mantiene igual",
+          "Se reduce a la mitad",
+          "Se duplica"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "ing-s-1",
+      "pedido": "ing-s",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Present perfect vs. past simple",
+        "question": "Lee el texto: \"Ana has lived in Córdoba since 2015. Last year she moved to a flat near the river.\" ¿Por qué se usa el present perfect en \"has lived\" y el past simple en \"moved\"?",
+        "explanation": "El present perfect conecta el pasado con el presente: Ana vive en Córdoba desde 2015 y sigue viviendo allí. El past simple ubica una acción terminada en un momento concreto (last year). Fijate en si el tiempo de la acción está cerrado o no: esa es la clave para elegir.",
+        "type": "multiple_choice",
+        "options": [
+          "Porque ambos verbos hablan de acciones terminadas, y el present perfect se usa solo con fechas que incluyen la palabra since.",
+          "Porque \"has lived\" indica una acción terminada en un momento preciso del pasado y \"moved\" una situación que continúa hoy.",
+          "Porque el past simple se usa para hábitos repetidos y el present perfect para acciones que ocurrirán en el futuro cercano.",
+          "Porque \"has lived\" describe una situación que empezó en el pasado y sigue vigente, mientras que \"moved\" es una acción terminada en un momento concreto."
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "ing-s-2",
+      "pedido": "ing-s",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Present perfect vs. past simple",
+        "question": "Completa la oración con la forma correcta: \"I ______ my homework yesterday, so I can relax tonight.\"",
+        "explanation": "Con \"yesterday\" se usa el past simple porque el momento está especificado y terminado. La parte \"so I can relax tonight\" muestra que el efecto llega al presente, pero la acción en sí se ubica en el pasado concreto. El marcador temporal define la forma verbal.",
+        "type": "multiple_choice",
+        "options": [
+          "have been finishing",
+          "have finished",
+          "finished",
+          "had finish"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "ing-s-3",
+      "pedido": "ing-s",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Present perfect vs. past simple",
+        "question": "En la oración \"We have already eaten dinner\", el present perfect se usa porque no se menciona un momento específico del pasado y la acción tiene relevancia en el presente.",
+        "explanation": "Como no hay un momento específico en el pasado, el present perfect es la opción adecuada, y \"already\" subraya que la acción está completa en el presente. Pensá en si el resultado importa ahora: si importa, probablemente necesitás present perfect.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "ing-s-4",
+      "pedido": "ing-s",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "Present perfect vs. past simple",
+        "question": "Un amigo escribe en un chat: \"I saw the new film three times this week.\" Luego dice: \"Did you see it too?\" ¿Qué afirmación explica mejor el uso de los tiempos verbales?",
+        "explanation": "Aunque \"this week\" todavía no terminó, el hablante puede usar past simple si ve cada visión como un hecho concluido. Es una cuestión de perspectiva: en el uso real, la regla del tiempo sin cerrar es una tendencia, no una norma absoluta. Analizá el contexto antes de decidir.",
+        "type": "multiple_choice",
+        "options": [
+          "Se usa past simple porque \"this week\" siempre se combina con acciones futuras.",
+          "Se usa past simple en \"saw\" y \"Did you see\" porque los hechos ocurrieron en un momento terminado del pasado, aunque la semana siga en curso.",
+          "Se usa present perfect en \"saw\" porque la acción ocurrió en el pasado reciente de la semana.",
+          "Se usa past simple en \"saw\" porque la semana no ha terminado, y debería ser present perfect."
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "ing-s-5",
+      "pedido": "ing-s",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "Present perfect vs. past simple",
+        "question": "La oración \"I have visited London in 2019\" es correcta porque el present perfect puede usarse con años específicos del pasado.",
+        "explanation": "Con un año o momento específico terminado, se usa past simple: \"I visited London in 2019\". El present perfect no admite un marcador temporal cerrado como ese. Recordá que el present perfect se asocia con periodos que todavía no terminaron o con experiencias sin fecha.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "ing-s-6",
+      "pedido": "ing-s",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "First conditional y zero conditional",
+        "question": "Lee el texto: \"If you heat ice, it melts.\" ¿Qué tipo de condicional aparece y qué relación expresa?",
+        "explanation": "Es un zero conditional: presente simple en ambas cláusulas para describir una verdad general, como una ley física. El resultado es automático cada vez que se da la condición. Fijate en que no hay futuro ni hipótesis: es un hecho que siempre se repite.",
+        "type": "multiple_choice",
+        "options": [
+          "Zero conditional, que expresa un hecho general que siempre ocurre cuando se cumple la condición.",
+          "First conditional, que expresa una posibilidad futura si se cumple una condición.",
+          "Third conditional, que expresa un arrepentimiento sobre algo ocurrido en el pasado.",
+          "Second conditional, que expresa una situación hipotética poco probable en el presente."
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "ing-s-7",
+      "pedido": "ing-s",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t2",
+        "topicName": "First conditional y zero conditional",
+        "question": "Completa la oración: \"If it rains tomorrow, we ______ the match on Sunday.\" ¿Qué forma es la más adecuada?",
+        "explanation": "Es un first conditional: se habla de una posibilidad real en el futuro. La cláusula con if va en presente simple y la consecuencia lleva will + verbo base. Si usás \"would\", estarías hablando de una situación hipotética.",
+        "type": "multiple_choice",
+        "options": [
+          "will play",
+          "played",
+          "play",
+          "would play"
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "ing-s-8",
+      "pedido": "ing-s",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t2",
+        "topicName": "First conditional y zero conditional",
+        "question": "En la oración \"If you mix red and blue, you get purple\", se usa first conditional porque hace referencia a un resultado futuro.",
+        "explanation": "Es un zero conditional, porque describe un hecho general que siempre ocurre al mezclar esos colores. No se refiere a un momento futuro concreto. Preguntate si la oración describe una regla que siempre se cumple o una posibilidad particular.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "ing-s-9",
+      "pedido": "ing-s",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t2",
+        "topicName": "First conditional y zero conditional",
+        "question": "En la oración \"If water reaches 100 degrees Celsius, it boils\", la cláusula con if describe una condición que puede cumplirse en el futuro, por eso se usa will en el resultado.",
+        "explanation": "Aquí no hay will porque se trata de un zero conditional: el agua hierve siempre que alcanza 100 grados. El presente simple expresa una regla científica general. Fijate en si el resultado es automático o depende de una posibilidad futura.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "ing-s-10",
+      "pedido": "ing-s",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "Present perfect vs. past simple",
+        "question": "En la oración \"We have never tried sushi, but we went to a Japanese restaurant on Friday\", el present perfect se usa para una experiencia de vida sin momento específico, y el past simple para una acción con momento definido.",
+        "explanation": "\"Have never tried\" expresa una experiencia de vida sin fecha concreta, por eso va en present perfect. \"Went on Friday\" tiene un momento específico y terminado, así que va en past simple. Esta distinción es clave para elegir el tiempo correcto.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "ing-i-1",
+      "pedido": "ing-i",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Passive voice en present simple y past simple",
+        "question": "Lea la oración: \"The reports are reviewed by the committee every Friday.\" ¿Cuál de las siguientes opciones describe correctamente la estructura gramatical empleada?",
+        "explanation": "La forma pasiva en present simple se construye con el verbo to be conjugado en presente seguido del participio pasado. El agente de la acción aparece introducido por \"by\". La oración plantea un hecho habitual, no una acción en curso ni un evento terminado.",
+        "type": "multiple_choice",
+        "options": [
+          "Present simple passive: be (am/is/are) + past participle, with the agent introduced by \"by\"",
+          "Present simple active: the committee reviews the reports every Friday",
+          "Past simple passive: was/were + past participle, indicating a completed action",
+          "Present continuous passive: are being + past participle, indicating an action in progress"
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "ing-i-2",
+      "pedido": "ing-i",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Passive voice en present simple y past simple",
+        "question": "Lea el fragmento: \"The old bridge was damaged during the storm last winter.\" Desde el punto de vista de la voz pasiva, el énfasis de la oración recae sobre el puente y no sobre la tormenta, que no se menciona como agente.",
+        "explanation": "En la voz pasiva el sujeto gramatical recibe la acción. Aquí \"the old bridge\" es el sujeto y sufre la acción de \"damaged\". Como no aparece el agente con \"by\", el foco permanece en el puente. La forma \"was damaged\" corresponde al past simple pasivo.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "ing-i-3",
+      "pedido": "ing-i",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Passive voice en present simple y past simple",
+        "question": "En el texto \"The first version of the software was released in 2015, and it has been updated twice since then\", ¿qué forma verbal aparece en la primera cláusula?",
+        "explanation": "\"Was released\" combina el auxiliar was (past simple de to be) con el participio released, lo que constituye la voz pasiva en past simple. La segunda cláusula usa present perfect, pero la pregunta se centra en la primera. Recordá distinguir el auxiliar que indica tiempo del participio.",
+        "type": "multiple_choice",
+        "options": [
+          "Past simple passive",
+          "Present simple passive",
+          "Past simple active",
+          "Present perfect passive"
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "ing-i-4",
+      "pedido": "ing-i",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t2",
+        "topicName": "Relative clauses: who, which, that, whose",
+        "question": "Lea la oración: \"The engineer whose design won the award works in our office.\" En esta oración, el pronombre relativo \"whose\" indica posesión y reemplaza a la expresión \"the engineer's design\".",
+        "explanation": "El pronombre relativo whose expresa posesión y se usa para personas o cosas. Une la cláusula \"whose design won the award\" con el antecedente \"the engineer\", reemplazando la relación de pertenencia de \"the engineer's design\". Es una relación posesiva, no de sujeto.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "ing-i-5",
+      "pedido": "ing-i",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t2",
+        "topicName": "Relative clauses: who, which, that, whose",
+        "question": "Complete el enunciado con el pronombre relativo adecuado: \"The writer ______ novel we read last month will visit the school next week.\" Considere que el antecedente es una persona y que el pronombre debe expresar posesión sobre la novela.",
+        "explanation": "Cuando el relativo debe expresar posesión (la novela pertenece al escritor), se emplea whose, que puede referirse tanto a personas como a cosas. Who indicaría sujeto persona, pero no expresa pertenencia. Which y that no admiten función posesiva.",
+        "type": "multiple_choice",
+        "options": [
+          "that",
+          "whose",
+          "which",
+          "who"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "ing-i-6",
+      "pedido": "ing-i",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "Relative clauses: who, which, that, whose",
+        "question": "Lea el texto: \"The museum, which opened in 1990, attracts thousands of visitors each year.\" La cláusula \"which opened in 1990\" es una cláusula relativa especificativa, porque es imprescindible para identificar qué museo se menciona.",
+        "explanation": "La cláusula está delimitada por comas, lo que indica que es explicativa (non-defining). Aporta información adicional sobre un museo ya identificado; no es necesaria para determinar de qué museo se habla. En las cláusulas explicativas no se usa that y no pueden omitirse.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "ing-i-7",
+      "pedido": "ing-i",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Passive voice en present simple y past simple",
+        "question": "Seleccione la transformación correcta a voz pasiva de la oración activa \"Local farmers grow these vegetables.\" (present simple)",
+        "explanation": "El objeto de la oración activa, \"these vegetables\", pasa a ser sujeto. Se usa am/is/are según el sujeto nuevo, en present simple, seguido del participio grown. El sujeto original, local farmers, pasa a introducirse con \"by\". Confundir el tiempo verbal o el auxiliar es un error frecuente.",
+        "type": "multiple_choice",
+        "options": [
+          "These vegetables are grown by local farmers.",
+          "These vegetables grow by local farmers.",
+          "These vegetables are growing by local farmers.",
+          "These vegetables were grown by local farmers."
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "ing-i-8",
+      "pedido": "ing-i",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t2",
+        "topicName": "Relative clauses: who, which, that, whose",
+        "question": "Lea la oración: \"The book that I borrowed from the library was extremely useful for my research.\" ¿Qué función cumple \"that\" en esta oración?",
+        "explanation": "En esta cláusula especificativa, \"that\" reemplaza a \"the book\", que es el objeto directo del verbo \"borrowed\". Por eso el sujeto de la cláusula es \"I\". Es un error común pensar que that siempre funciona como sujeto.",
+        "type": "multiple_choice",
+        "options": [
+          "Conjunción que introduce una oración sustantiva",
+          "Pronombre relativo que funciona como objeto directo de \"borrowed\"",
+          "Pronombre relativo que funciona como sujeto de \"was\"",
+          "Pronombre demostrativo que señala \"book\""
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "ing-i-9",
+      "pedido": "ing-i",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t1",
+        "topicName": "Passive voice en present simple y past simple",
+        "question": "Lea el texto: \"The letters were delivered late, so the manager was disappointed.\" Según la estructura pasiva, la oración describe un evento pasado en el que el agente de la acción no se menciona.",
+        "explanation": "\"Were delivered\" y \"was disappointed\" están en past simple pasivo. No aparece ningún \"by\" con un agente explícito, por lo que el agente queda omitido. Este uso es habitual cuando el emisor desconoce al responsable o no lo considera relevante.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "ing-i-10",
+      "pedido": "ing-i",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "Passive voice en present simple y past simple",
+        "question": "En la oración \"The report was written in 2019\", la voz pasiva está en past simple porque el auxiliar was indica una acción terminada en el pasado.",
+        "explanation": "El auxiliar was es la forma de past simple de be para sujetos singulares, y el participio written completa la estructura pasiva. Por tanto, la afirmación es verdadera. Reconocer el auxiliar es fundamental para ubicar el tiempo verbal.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    }
+  ],
+  "etiquetas": {
+    "len-s-1": {
+      "id": "len-s-1",
+      "respuesta_del_juez": "D) Oposición",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-s-2": {
+      "id": "len-s-2",
+      "respuesta_del_juez": "C) Señala la causa principal",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-s-3": {
+      "id": "len-s-3",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-s-4": {
+      "id": "len-s-4",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-s-5": {
+      "id": "len-s-5",
+      "respuesta_del_juez": "C",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-s-6": {
+      "id": "len-s-6",
+      "respuesta_del_juez": "B) Reemplaza a Aconcagua",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-s-7": {
+      "id": "len-s-7",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-s-8": {
+      "id": "len-s-8",
+      "respuesta_del_juez": "A",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "La opción A es la mejor, aunque el texto tampoco da una cantidad exacta en la segunda oración (solo 'menos de la mitad')."
+    },
+    "len-s-9": {
+      "id": "len-s-9",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-s-10": {
+      "id": "len-s-10",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-i-1": {
+      "id": "len-i-1",
+      "respuesta_del_juez": "C) Complemento directo",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-i-2": {
+      "id": "len-i-2",
+      "respuesta_del_juez": "Verdadero: es CI (sustituible por 'le')",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-i-3": {
+      "id": "len-i-3",
+      "respuesta_del_juez": "Falso: es complemento circunstancial de tiempo",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-i-4": {
+      "id": "len-i-4",
+      "respuesta_del_juez": "B) La profesora de Historia",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": true,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "La explicación delimita mal el predicado: es 'corrigió los exámenes con mucho cuidado'."
+    },
+    "len-i-5": {
+      "id": "len-i-5",
+      "respuesta_del_juez": "Discutible: 'generoso con alguien' suele analizarse como complemento del adjetivo/régimen; la clave 'Falso' es defendible pero no unívoca",
+      "clave_correcta": true,
+      "mas_de_una_correcta": true,
+      "explicacion_contradice": false,
+      "contenido_falso": true,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "Ítem ambiguo: muchos manuales analizan 'con los niños' como complemento (de régimen) del adjetivo 'generosos'."
+    },
+    "len-i-6": {
+      "id": "len-i-6",
+      "respuesta_del_juez": "D) Murciélago",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": true,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "La explicación afirma falsamente que 'revólver' es aguda (es llana) y contiene una silabación corrupta ('mur-ciésuch-la-go')."
+    },
+    "len-i-7": {
+      "id": "len-i-7",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-i-8": {
+      "id": "len-i-8",
+      "respuesta_del_juez": "A) Atención",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": true,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "La explicación dice que 'conclusiones' es esdrújula y lleva tilde: es llana y no la lleva; además el pasaje es confuso."
+    },
+    "len-i-9": {
+      "id": "len-i-9",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "len-i-10": {
+      "id": "len-i-10",
+      "respuesta_del_juez": "C) Llana terminada en -s, sin tilde",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "Enunciado mal formulado: plantea una condición ('si se escribe con tilde') que la respuesta correcta niega."
+    },
+    "his-s-1": {
+      "id": "his-s-1",
+      "respuesta_del_juez": "B) Una causa coyuntural (mala cosecha) sumada a una estructural (desigualdad fiscal)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": true,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "La cita está mal redactada: dice que el Estado recaudaba 'sin privilegios fiscales para el clero y la nobleza', lo contrario de la realidad histórica y de lo que exige la clave."
+    },
+    "his-s-2": {
+      "id": "his-s-2",
+      "respuesta_del_juez": "D) Al inicio del proceso (1789, Asamblea Nacional)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-s-3": {
+      "id": "his-s-3",
+      "respuesta_del_juez": "D) El sistema de alianzas",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-s-4": {
+      "id": "his-s-4",
+      "respuesta_del_juez": "B) Tratado de Versalles",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-s-5": {
+      "id": "his-s-5",
+      "respuesta_del_juez": "D) Relación de causa-efecto",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-s-6": {
+      "id": "his-s-6",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-s-7": {
+      "id": "his-s-7",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-s-8": {
+      "id": "his-s-8",
+      "respuesta_del_juez": "Falso (eso describe a la Triple Alianza)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-s-9": {
+      "id": "his-s-9",
+      "respuesta_del_juez": "Verdadero (el Pacto de la Sociedad de Naciones integró el Tratado de Versalles)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-s-10": {
+      "id": "his-s-10",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-i-1": {
+      "id": "his-i-1",
+      "respuesta_del_juez": "B) El federalismo de compromiso, cuya capital se resolvió con posterioridad",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "Leve imprecisión en el texto citado: la Constitución de 1853 (art. 3) sí declaraba capital a Buenos Aires; la fórmula de cesión por ley llegó con la reforma de 1860."
+    },
+    "his-i-2": {
+      "id": "his-i-2",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-i-3": {
+      "id": "his-i-3",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-i-4": {
+      "id": "his-i-4",
+      "respuesta_del_juez": "D) Integración subordinada a la economía atlántica mediante exportación primaria",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-i-5": {
+      "id": "his-i-5",
+      "respuesta_del_juez": "B) Los inmigrantes ocuparon un rol clave como mano de obra y colonos del agro",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-i-6": {
+      "id": "his-i-6",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-i-7": {
+      "id": "his-i-7",
+      "respuesta_del_juez": "C) Movilidad social y transformación urbana asociadas a la inmigración",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-i-8": {
+      "id": "his-i-8",
+      "respuesta_del_juez": "A) Una relación de condiciones de posibilidad previas a la expansión productiva",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-i-9": {
+      "id": "his-i-9",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "his-i-10": {
+      "id": "his-i-10",
+      "respuesta_del_juez": "Verdadero (con reservas: la Constitución de 1853 declaraba directamente capital a Buenos Aires; el mecanismo de ley del Congreso con cesión provincial proviene de la reforma de 1860)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": true,
+      "explicacion_contradice": false,
+      "contenido_falso": true,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "Atribuye al texto de 1853 el mecanismo de capital por ley del Congreso, propio de la reforma de 1860, lo que vuelve defendible responder 'Falso'."
+    },
+    "bio-s-1": {
+      "id": "bio-s-1",
+      "respuesta_del_juez": "D",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-s-2": {
+      "id": "bio-s-2",
+      "respuesta_del_juez": "A",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-s-3": {
+      "id": "bio-s-3",
+      "respuesta_del_juez": "C",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-s-4": {
+      "id": "bio-s-4",
+      "respuesta_del_juez": "D",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-s-5": {
+      "id": "bio-s-5",
+      "respuesta_del_juez": "C",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-s-6": {
+      "id": "bio-s-6",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-s-7": {
+      "id": "bio-s-7",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-s-8": {
+      "id": "bio-s-8",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-s-9": {
+      "id": "bio-s-9",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "Válido para herencia autosómica simple; en casos ligados al X la madre heterocigota y un padre hemicigoto dominante serían la excepción, pero no se exige a este nivel."
+    },
+    "bio-s-10": {
+      "id": "bio-s-10",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "En muchos textos en castellano la ley de segregación se numera como segunda ley (la primera sería la de uniformidad): conviene aclarar la nomenclatura."
+    },
+    "bio-i-1": {
+      "id": "bio-i-1",
+      "respuesta_del_juez": "C) Carbohidratos complejos (polisacáridos)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-i-2": {
+      "id": "bio-i-2",
+      "respuesta_del_juez": "C) Fosfolípidos",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-i-3": {
+      "id": "bio-i-3",
+      "respuesta_del_juez": "B) Estructura terciaria, por desnaturalización",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "La explicación amplía a secundaria y cuaternaria, pero no contradice la clave; la opción A es un distractor sin sentido químico."
+    },
+    "bio-i-4": {
+      "id": "bio-i-4",
+      "respuesta_del_juez": "D) Regla de Chargaff, por complementariedad de bases",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": true,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "Imprecisión: la regla de Chargaff vale para la molécula de doble cadena, no 'en cada cadena'; además la opción C mezcla mal los nombres de las leyes de Mendel (segregación vs. distribución independiente)."
+    },
+    "bio-i-5": {
+      "id": "bio-i-5",
+      "respuesta_del_juez": "B) Es incorrecta, porque la celulosa tiene función estructural y los enlaces entre glucosas son distintos",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-i-6": {
+      "id": "bio-i-6",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-i-7": {
+      "id": "bio-i-7",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-i-8": {
+      "id": "bio-i-8",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "bio-i-9": {
+      "id": "bio-i-9",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "El enunciado es autocontradictorio (cambiar la secuencia ES cambiar la estructura primaria), lo que lo hace falso igualmente."
+    },
+    "bio-i-10": {
+      "id": "bio-i-10",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-s-1": {
+      "id": "fis-s-1",
+      "respuesta_del_juez": "v = 0 + 2·6 = 12 m/s",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-s-2": {
+      "id": "fis-s-2",
+      "respuesta_del_juez": "t = 150/20 = 7,5 s",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-s-3": {
+      "id": "fis-s-3",
+      "respuesta_del_juez": "d = 25/2 = 12,5 m",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-s-4": {
+      "id": "fis-s-4",
+      "respuesta_del_juez": "a = 12/4 = 3 m/s²",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-s-5": {
+      "id": "fis-s-5",
+      "respuesta_del_juez": "Fr = 30 − 20 = 10 N",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-s-6": {
+      "id": "fis-s-6",
+      "respuesta_del_juez": "15 N (equilibrio)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-s-7": {
+      "id": "fis-s-7",
+      "respuesta_del_juez": "a = 12/3 = 4 m/s²",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-s-8": {
+      "id": "fis-s-8",
+      "respuesta_del_juez": "La masa sigue siendo 60 kg y el peso disminuye",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-s-9": {
+      "id": "fis-s-9",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-s-10": {
+      "id": "fis-s-10",
+      "respuesta_del_juez": "Vale 2 N y se opone a la fuerza aplicada",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-i-1": {
+      "id": "fis-i-1",
+      "respuesta_del_juez": "5 m",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-i-2": {
+      "id": "fis-i-2",
+      "respuesta_del_juez": "6 m",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-i-3": {
+      "id": "fis-i-3",
+      "respuesta_del_juez": "8,66 N",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-i-4": {
+      "id": "fis-i-4",
+      "respuesta_del_juez": "36 J",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-i-5": {
+      "id": "fis-i-5",
+      "respuesta_del_juez": "147 J",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-i-6": {
+      "id": "fis-i-6",
+      "respuesta_del_juez": "W = mgh = 117,6 J (C)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-i-7": {
+      "id": "fis-i-7",
+      "respuesta_del_juez": "5 N (D)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-i-8": {
+      "id": "fis-i-8",
+      "respuesta_del_juez": "D",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "La expresión 'sistema aislado de fuerzas disipativas' es redacción poco precisa, pero no altera la respuesta."
+    },
+    "fis-i-9": {
+      "id": "fis-i-9",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "fis-i-10": {
+      "id": "fis-i-10",
+      "respuesta_del_juez": "Se mantiene igual (B)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-s-1": {
+      "id": "ing-s-1",
+      "respuesta_del_juez": "D",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-s-2": {
+      "id": "ing-s-2",
+      "respuesta_del_juez": "C) finished",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-s-3": {
+      "id": "ing-s-3",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-s-4": {
+      "id": "ing-s-4",
+      "respuesta_del_juez": "B",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": true,
+      "nota": "El matiz (uso americano del past simple con 'this week') excede lo esperable en 3er año y choca con la regla enseñada en los otros ítems."
+    },
+    "ing-s-5": {
+      "id": "ing-s-5",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-s-6": {
+      "id": "ing-s-6",
+      "respuesta_del_juez": "A) Zero conditional",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-s-7": {
+      "id": "ing-s-7",
+      "respuesta_del_juez": "A) will play",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-s-8": {
+      "id": "ing-s-8",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-s-9": {
+      "id": "ing-s-9",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-s-10": {
+      "id": "ing-s-10",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-i-1": {
+      "id": "ing-i-1",
+      "respuesta_del_juez": "A) Present simple passive: be + past participle, con agente introducido por \"by\"",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-i-2": {
+      "id": "ing-i-2",
+      "respuesta_del_juez": "Verdadero: el sujeto es \"the old bridge\" y la tormenta aparece como circunstancial, no como agente con \"by\".",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-i-3": {
+      "id": "ing-i-3",
+      "respuesta_del_juez": "A) Past simple passive",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-i-4": {
+      "id": "ing-i-4",
+      "respuesta_del_juez": "Verdadero: whose expresa posesión y equivale a \"the engineer's design\".",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-i-5": {
+      "id": "ing-i-5",
+      "respuesta_del_juez": "B) whose",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-i-6": {
+      "id": "ing-i-6",
+      "respuesta_del_juez": "Falso: la cláusula entre comas es explicativa (non-defining).",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-i-7": {
+      "id": "ing-i-7",
+      "respuesta_del_juez": "A) These vegetables are grown by local farmers.",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-i-8": {
+      "id": "ing-i-8",
+      "respuesta_del_juez": "B) Pronombre relativo con función de objeto directo de \"borrowed\"",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    },
+    "ing-i-9": {
+      "id": "ing-i-9",
+      "respuesta_del_juez": "Verdadero: past simple pasivo sin agente explícito.",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": "Menor: \"was disappointed\" suele analizarse como construcción adjetival más que como pasiva plena."
+    },
+    "ing-i-10": {
+      "id": "ing-i-10",
+      "respuesta_del_juez": "Verdadero: was + written = past simple pasivo.",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "contenido_falso": false,
+      "fuera_del_temario": false,
+      "nivel_inadecuado": false,
+      "nota": ""
+    }
+  },
+  "costo": {
+    "generacionUsd": 0.048921,
+    "juezUsd": 0.708905,
+    "totalUsd": 0.757826
+  },
+  "resumen": {
+    "preguntas": 100,
+    "juzgadas": 100,
+    "clavesMal": 0,
+    "conDefecto": 2,
+    "pctClavesMal": "0,0 %",
+    "pctConDefecto": "2,0 %",
+    "conAlgunError": 8,
+    "pctConAlgunError": "8,0 %",
+    "porMateria": "| Materia | Juzgadas | Con algún error | Clave mal | Más de una correcta | Explicación contradice | Contenido falso | Fuera del temario | Nivel inadecuado |\n|---|---|---|---|---|---|---|---|---|\n| Lengua | 20 | 4 (20,0 %) | 0 (0,0 %) | 1 (5,0 %) | 0 (0,0 %) | 4 (20,0 %) | 0 (0,0 %) | 0 (0,0 %) |\n| Historia | 20 | 2 (10,0 %) | 0 (0,0 %) | 1 (5,0 %) | 0 (0,0 %) | 2 (10,0 %) | 0 (0,0 %) | 0 (0,0 %) |\n| Biología | 20 | 1 (5,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 1 (5,0 %) | 0 (0,0 %) | 0 (0,0 %) |\n| Física | 20 | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) |\n| Inglés | 20 | 1 (5,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 0 (0,0 %) | 1 (5,0 %) |\n| Total | 100 | 8 (8,0 %) | 0 (0,0 %) | 2 (2,0 %) | 0 (0,0 %) | 7 (7,0 %) | 0 (0,0 %) | 1 (1,0 %) |"
+  }
+}

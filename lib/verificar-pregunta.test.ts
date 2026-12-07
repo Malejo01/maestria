@@ -92,7 +92,7 @@ describe('verificarPregunta', () => {
     try {
       const llamar: Llamar = () => new Promise(() => {})
       const promesa = verificarPregunta(mc, { llamar, timeoutMs: 4000 })
-      await vi.advanceTimersByTimeAsync(4001)
+      await vi.advanceTimersByTimeAsync(6001)
       expect((await promesa).estado).toBe('sin_verificar')
     } finally {
       vi.useRealTimers()
@@ -143,5 +143,92 @@ describe('ayudas', () => {
   })
   it('promptsDeVerificacion: la de ciegas no lleva la explicación', () => {
     expect(promptsDeVerificacion(mc).resolver).not.toContain(mc.explanation)
+  })
+})
+
+describe('AX3 · la coherencia también mira el contenido', () => {
+  const lengua = {
+    type: 'multiple_choice',
+    question: '¿Cómo se clasifica «revólver» según su acento?',
+    options: ['Aguda', 'Grave', 'Esdrújula', 'Sobresdrújula'],
+    correctAnswer: 1,
+    explanation: 'Revólver es aguda porque la tónica es la última sílaba.',
+  }
+  it('el sistema de coherencia pide revisar datos, fechas y clasificaciones, y no cambia el de la resolución', async () => {
+    const llamar = simulado('B')
+    await verificarPregunta(lengua, { llamar })
+    const pedidos = (llamar as ReturnType<typeof vi.fn>).mock.calls.map(([p]) => p)
+    const coherencia = pedidos.find((p) => p.tarea === 'coherencia')!
+    const ciego = pedidos.find((p) => p.tarea === 'resolver')!
+    expect(coherencia.sistema).toMatch(/falsa|inexacta/)
+    expect(coherencia.sistema).toMatch(/fecha/)
+    expect(coherencia.sistema).toMatch(/aguda/)
+    expect(coherencia.sistema).toMatch(/matemática/)
+    expect(coherencia.prompt).toMatch(/todo lo que está escrito/)
+    expect(ciego.sistema).not.toMatch(/falsa|inexacta/)
+  })
+  it('sigue siendo una llamada de coherencia y una a ciegas (no se suma una tercera)', async () => {
+    const llamar = simulado('B')
+    await verificarPregunta(lengua, { llamar })
+    expect((llamar as ReturnType<typeof vi.fn>).mock.calls).toHaveLength(2)
+  })
+  it('un error de contenido con la clave bien: mal, con el motivo', async () => {
+    const llamar: Llamar = vi.fn(async ({ tarea }) =>
+      tarea === 'resolver'
+        ? { objeto: { respuesta: 'B', justificacion: 'cuenta' } }
+        : { objeto: { sostiene: false, motivo: 'revólver es grave, no aguda' } },
+    )
+    const r = await verificarPregunta(lengua, { llamar })
+    expect(r.estado).toBe('mal')
+    expect(r.motivo).toMatch(/error de contenido.*revólver es grave/)
+  })
+  it('matemática que hoy pasa sigue pasando (ok con a ciegas y coherencia afirmativos)', async () => {
+    expect((await verificarPregunta(mc, { llamar: simulado('B') })).estado).toBe('ok')
+    const num = { type: 'numeric', question: 'Calculá 3/4 + 1/4.', correctAnswer: 1, explanation: 'Los denominadores son iguales: 4/4 = 1.' }
+    expect((await verificarPregunta(num, { llamar: simulado('1') })).estado).toBe('ok')
+    const vf = { type: 'true_false', question: '-2 es mayor que -5.', correctAnswer: true, explanation: 'Está más a la derecha.' }
+    expect((await verificarPregunta(vf, { llamar: simulado('verdadero') })).estado).toBe('ok')
+  })
+})
+
+describe('AX3 · plazos separados', () => {
+  /** La coherencia contesta a los `coherenciaMs`; la de ciegas, al instante. */
+  const lenta = (coherenciaMs: number): Llamar =>
+    vi.fn(
+      ({ tarea }) =>
+        new Promise<{ objeto: unknown }>((resolve) => {
+          if (tarea === 'resolver') resolve({ objeto: { respuesta: 'B', justificacion: 'x' } })
+          else setTimeout(() => resolve({ objeto: { sostiene: true, motivo: 'ok' } }), coherenciaMs)
+        }),
+    )
+  it('una coherencia de 5 s entra (plazo de 6 s) aunque el de la llamada a ciegas sea de 4 s', async () => {
+    vi.useFakeTimers()
+    try {
+      const promesa = verificarPregunta(mc, { llamar: lenta(5000), timeoutMs: 4000 })
+      await vi.advanceTimersByTimeAsync(5001)
+      expect((await promesa).estado).toBe('ok')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('una coherencia que pasa los 6 s sale sin verificar', async () => {
+    vi.useFakeTimers()
+    try {
+      const promesa = verificarPregunta(mc, { llamar: lenta(7000), timeoutMs: 4000 })
+      await vi.advanceTimersByTimeAsync(6001)
+      expect((await promesa).estado).toBe('sin_verificar')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  it('el plazo de la coherencia se puede fijar aparte', async () => {
+    vi.useFakeTimers()
+    try {
+      const promesa = verificarPregunta(mc, { llamar: lenta(3000), timeoutMs: 4000, plazoCoherenciaMs: 2000 })
+      await vi.advanceTimersByTimeAsync(2001)
+      expect((await promesa).estado).toBe('sin_verificar')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

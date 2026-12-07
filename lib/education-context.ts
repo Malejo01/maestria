@@ -69,8 +69,61 @@ export const COHERENCIA_DE_TIPOS = `COHERENCIA ENTRE TIPO Y CONSIGNA:
 function getSubjectStrategy(materia: string, area?: AreaId): string {
   // Ronda T · A4: con el área conocida, la estrategia de su perfil.
   const estrategia = area && esAreaId(area) ? perfilDeArea(area).estrategiaDistractores : estrategiaDeLaMateria(materia)
+  const reglas = reglasDeLaMateria(materia)
   return `${estrategia}
-${COHERENCIA_DE_TIPOS}`
+${reglas ? `${reglas}
+` : ''}${COHERENCIA_DE_TIPOS}`
+}
+
+// ── Tanda AX · AX3: reglas por materia, sólo donde la medición falló ─────────
+// La medición de otras materias (docs/calidad/otras-materias-2026-12-07.md) mostró que el error dominante no es la
+// clave sino el contenido falso en el enunciado o la explicación. Cada bloque cubre un tipo de error visto.
+// Matemática, Inglés y el resto no reciben nada (su prompt no cambia).
+
+/** La explicación es la versión final: sin dudas en voz alta ni correcciones (medición AX3: salían como borrador). */
+const EXPLICACION_FINAL = `- La explicación es la versión FINAL: la redactás después de resolver, sin dudas, sin «pensemos» ni «mejor dicho» y sin corregirse a mitad de camino. Si te equivocaste, rehacé la pregunta; no dejes la autocorrección en el texto.`
+
+export const REGLAS_LENGUA = `REGLAS DE EXACTITUD EN LENGUA:
+- Para clasificar una palabra por su acento (aguda, grave, esdrújula), primero separala en sílabas y ubicá la sílaba tónica; recién después clasificá. Escribí esa separación en la explicación (ej.: «can-CIÓN: la tónica es la última sílaba, es aguda»). Si no estás seguro de la sílaba tónica, elegí otra palabra.
+- Con diptongos e hiatos, contá las sílabas con cuidado antes de decidir si lleva tilde.
+- En sintaxis, no des como única una función discutida (ej.: objeto indirecto frente a complemento de régimen o circunstancial). Usá oraciones donde el análisis escolar sea uno solo.
+- En comprensión lectora, la respuesta sale únicamente del texto incluido: no sumes datos de afuera y citá en la explicación lo que dice el texto.
+- Toda regla o clasificación que afirmes (enunciado, opciones y explicación) tiene que ser correcta según la norma vigente de la RAE.
+- Al silabear, escribí cada sílaba completa y revisala (mur-cié-la-go: la tónica es «cié»; no cortes una sílaba por la mitad).
+${EXPLICACION_FINAL}`
+
+export const REGLAS_HISTORIA = `REGLAS DE EXACTITUD EN HISTORIA:
+- No inventes citas textuales ni atribuyas frases a personajes reales; si necesitás una fuente, parafraseala sin comillas o escribila vos aclarando que es un texto de ejemplo.
+- Usá sólo fechas, nombres y hechos de los que estés seguro, y ubicalos en su período sin mezclar lo que se agregó en reformas, etapas o gobiernos posteriores (ej.: no le atribuyas a una constitución lo que recién se incorporó en una reforma posterior). Si dudás de un dato, preguntá por otro.
+- En verdadero/falso, una afirmación tiene UN solo hecho verificable: no encadenes dos hechos en la misma frase.
+- En verdadero/falso de Historia, cada nombre, cargo y fecha del enunciado tiene que ser verificable y coincidir con lo que dice la explicación (ej.: no ubiques un hecho bajo la presidencia equivocada); no pongas nombres de gobernantes si no hacen falta para la afirmación.
+- La explicación no agrega fechas, cifras ni nombres que no hagan falta para justificar la clave.
+${EXPLICACION_FINAL}`
+
+export const REGLAS_BIOLOGIA = `REGLAS DE EXACTITUD EN BIOLOGÍA:
+- Cada afirmación (enunciado, opciones y explicación) tiene que ser científicamente exacta: cuidado con las generalizaciones («siempre», «en todas», «en cada cadena») y con las reglas que valen sólo en un caso (ej.: una relación que vale para la molécula completa y no para cada parte).
+- Usá sólo datos que estés seguro de recordar bien (nombres, cantidades, ubicaciones); si dudás, preguntá por otro.
+- No sumes en el enunciado propiedades ni afirmaciones laterales que no hacen falta para la pregunta (cada una es una chance de error): sólo lo necesario.
+- La explicación no agrega datos extra que no hagan falta para justificar la clave.
+${EXPLICACION_FINAL}`
+
+export const REGLAS_FISICA = `REGLAS DE EXACTITUD EN FÍSICA:
+- Resolvé el problema completo antes de escribir la explicación y revisá que unidades, signos y resultado coincidan en el enunciado, las opciones y la explicación.
+- Cada afirmación conceptual tiene que ser exacta: cuidado con las generalizaciones («siempre», «nunca») y con las leyes aplicadas fuera de sus condiciones.
+- Los datos de un mismo enunciado tienen que ser consistentes entre sí (no pongas dos valores distintos para la misma magnitud, como dos coeficientes de rozamiento); resolvé con esos datos y comprobá que el resultado cierre.
+- En verdadero/falso, evitá afirmaciones con «cada», «todas» o «ninguna» que admitan dos lecturas: la afirmación tiene que ser inequívoca.
+- La explicación no agrega datos extra que no hagan falta para justificar la clave.
+${EXPLICACION_FINAL}`
+
+/** El bloque de exactitud de la materia, o '' si no le toca ninguno (matemática, inglés y demás no cambian). */
+export function reglasDeLaMateria(materia: string): string {
+  const m = materia.toLowerCase()
+  if (m.includes('matemát') || m.includes('matemat')) return ''
+  if (m.includes('lengua') || m.includes('literat') || m.includes('español')) return REGLAS_LENGUA
+  if (m.includes('histor') || m.includes('social')) return REGLAS_HISTORIA
+  if (m.includes('biolog') || m.includes('natural')) return REGLAS_BIOLOGIA
+  if (m.includes('física') || m.includes('fisica')) return REGLAS_FISICA
+  return ''
 }
 
 /**
