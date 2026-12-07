@@ -11,6 +11,7 @@ import { VideoDelReel } from '@/components/profes/video-del-reel'
 import { EmpezarProfes } from '@/components/entrada/empezar-profes'
 import { ALUMNOS_POR_BLOQUE, cupoGratis, formatearPesos, precioMensual } from '@/lib/planes'
 import { linkDeWhatsApp } from '@/lib/precios'
+import { PixelDeMeta } from '@/components/publico/pixel-de-meta'
 import { PROFES as T } from '@/lib/textos'
 
 /**
@@ -52,6 +53,7 @@ export default function ProfesPage() {
 
   return (
     <div className="flex w-full max-w-xl flex-col gap-6" data-profes>
+      <PixelDeMeta pixelId={process.env.META_PIXEL_ID} />
       <header className="flex flex-col items-center gap-3 text-center">
         <Logo />
         <h1 className="titulo-l text-balance text-texto">{T.titulo(gratis)}</h1>
