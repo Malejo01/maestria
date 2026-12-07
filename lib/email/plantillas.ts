@@ -9,7 +9,7 @@
  * de diseño a propósito: lib/email no está en sus zonas y un cliente de mail no
  * lee tokens.css ni variables CSS). Todo dato que viene de afuera (nombres, temas) se escapa.
  */
-import { MAILS_DOCENTE, RESUMEN_LUNES } from '@/lib/textos'
+import { MAILS_DOCENTE, MAILS_SEGUIMIENTO, RESUMEN_LUNES } from '@/lib/textos'
 import type { TipoDeMail } from '@/lib/email/tipos'
 
 const T = MAILS_DOCENTE.mail
@@ -30,6 +30,9 @@ interface Comunes {
 }
 
 export type DatosDeMail =
+  // AY2 / AY3: un resumen diario con una línea por alumno; el botón lleva a «Mis alumnos».
+  | ({ tipo: 'invitado_sin_entrar'; nombres: string[] } & Comunes)
+  | ({ tipo: 'examen_cerca'; lineas: string[] } & Comunes)
   | ({ tipo: 'bienvenida_1' } & Comunes)
   | ({ tipo: 'bienvenida_2'; whatsapp?: string | null } & Comunes)
   | ({ tipo: 'bienvenida_3'; mensajeParaAlumnos: string } & Comunes)
@@ -77,6 +80,14 @@ interface Contenido {
 
 function contenidoDe(datos: DatosDeMail): Contenido {
   switch (datos.tipo) {
+    case 'invitado_sin_entrar': {
+      const M = MAILS_SEGUIMIENTO.invitado
+      return { asunto: M.asunto(datos.nombres.length), preheader: M.titulo(datos.nombres.length), parrafos: [M.intro, ...datos.nombres.map((n) => `· ${n}`)], boton: M.boton }
+    }
+    case 'examen_cerca': {
+      const M = MAILS_SEGUIMIENTO.examen
+      return { asunto: M.asunto(datos.lineas.length), preheader: M.titulo(datos.lineas.length), parrafos: [M.intro, ...datos.lineas.map((l) => `· ${l}`)], boton: M.boton }
+    }
     case 'bienvenida_1':
       return { asunto: T.bienvenida1.asunto, preheader: T.bienvenida1.preheader, parrafos: [...T.bienvenida1.parrafos], boton: T.bienvenida1.boton }
     case 'bienvenida_2': {

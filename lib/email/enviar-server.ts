@@ -6,6 +6,7 @@ import { firmarBaja, urlDeBaja, urlDeBajaUnClic } from '@/lib/email/baja'
 import type { Plantilla } from '@/lib/email/plantillas'
 import { leerPreferencias, tieneLa054 } from '@/lib/email/preferencias-server'
 import { cerrarEnvio, reservarEnvio } from '@/lib/email/registro-server'
+import { elCheckAceptaElTipo } from '@/lib/email/tipos-server'
 import { preferenciaDe, quiereRecibir, type TipoDeMail } from '@/lib/email/tipos'
 
 /**
@@ -127,6 +128,8 @@ export async function enviarMailAlDocente(pedido: PedidoDeMail, deps: Dependenci
     if (!emailDisponible(env)) return omitido('sin_resend')
     // 3 · la migración
     if (!(await tieneLa054())) return omitido('sin_migracion')
+    // 3b · AY: los tipos nuevos esperan a la 065 (que amplía el CHECK de `tipo`)
+    if (!(await elCheckAceptaElTipo(tipo))) return omitido('sin_migracion')
 
     // 4 · preferencias
     const decision = quiereRecibir(await leerPreferencias(userId), tipo)

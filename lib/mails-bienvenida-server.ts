@@ -19,6 +19,7 @@ import { clavePractico } from '@/lib/mail-practico'
 import { juntarPendientesDelDia } from '@/lib/mail-practico-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { urlDelSitio } from '@/lib/sitio'
+import { correrMailsDeSeguimiento } from '@/lib/mails-seguimiento-server'
 
 /**
  * Tanda AI · AI2 — La bienvenida en 3 mails, del lado del servidor.
@@ -71,6 +72,9 @@ export interface ResumenDeLaCorrida {
   bienvenida_2: ResumenDeTipo
   bienvenida_3: ResumenDeTipo
   practico_resumen: ResumenDeTipo
+  /** AY2 / AY3: los mails de seguimiento (apagados por defecto). */
+  invitado_sin_entrar: ResumenDeTipo
+  examen_cerca: ResumenDeTipo
   /** Cuántos mails se mandaron o fallaron antes de llegar al tope. */
   tope: number
   cortadoPorElTope: boolean
@@ -114,6 +118,8 @@ export async function correrMailsDelDocente(ahora: Date, env: Env = process.env)
     bienvenida_2: vacio(),
     bienvenida_3: vacio(),
     practico_resumen: vacio(),
+    invitado_sin_entrar: vacio(),
+    examen_cerca: vacio(),
     tope: topeDeLaCorrida(env.MAESTRIA_MAILS_TOPE_CORRIDA),
     cortadoPorElTope: false,
     revisados: 0,
@@ -214,6 +220,15 @@ export async function correrMailsDelDocente(ahora: Date, env: Env = process.env)
   } catch (error) {
     // Sin la 054 la tabla no existe: no es un error del cron.
     if ((error as { code?: string })?.code !== '42P01') captureRouteFailure(error, { endpoint: 'lib/mails-bienvenida-server', operation: 'pendientes' })
+  }
+
+  // AY2 / AY3: el resumen diario de invitados sin entrar y de exámenes cercanos (cada uno, detrás de su variable).
+  if (intentos < resumen.tope) {
+    const seguimiento = await correrMailsDeSeguimiento(ahora, env, resumen.tope - intentos)
+    resumen.invitado_sin_entrar = seguimiento.invitado_sin_entrar
+    resumen.examen_cerca = seguimiento.examen_cerca
+  } else {
+    resumen.cortadoPorElTope = true
   }
 
   return resumen
