@@ -286,20 +286,66 @@ export function contarLugares(
   invitaciones: Pick<InvitacionCruda, 'id' | 'nombre' | 'grupoId'>[],
   quitados: Pick<MiembroCrudo, 'nombre' | 'grupoId'>[] = [],
 ): number {
-  const porPersona = new Map<string, Pick<MiembroCrudo, 'nombre' | 'grupoId'>[]>()
-  for (const miembro of miembros) {
-    porPersona.set(miembro.userId, [...(porPersona.get(miembro.userId) ?? []), miembro])
-  }
+  const personas = new Set(miembros.map((m) => m.userId)).size
+  return personas + invitacionesSinUsar(miembros, invitaciones, quitados).length
+}
+
+/**
+ * AT3 · Las invitaciones que todavía esperan a su alumno: ni entró (un miembro
+ * con el mismo nombre en el mismo grupo) ni lo quitaron. Es la regla de
+ * `contarLugares`, dicha una sola vez para la barra, el menú, la tarjeta del
+ * grupo, la página del grupo y «Quién falta».
+ */
+export function invitacionesSinUsar<I extends Pick<InvitacionCruda, 'id' | 'nombre' | 'grupoId'>>(
+  miembros: Pick<MiembroCrudo, 'userId' | 'nombre' | 'grupoId'>[],
+  invitaciones: I[],
+  quitados: Pick<MiembroCrudo, 'nombre' | 'grupoId'>[] = [],
+): I[] {
   const usadas = invitacionesDeQuitados(invitaciones, quitados)
+  const porPersona = new Map<string, Pick<MiembroCrudo, 'nombre' | 'grupoId'>[]>()
+  for (const miembro of miembros) porPersona.set(miembro.userId, [...(porPersona.get(miembro.userId) ?? []), miembro])
   for (const membresias of porPersona.values()) {
     const suya = invitaciones.find((invitacion) =>
-      membresias.some(
-        (m) => m.grupoId === invitacion.grupoId && normalizarNombre(m.nombre) === normalizarNombre(invitacion.nombre),
-      ),
+      membresias.some((m) => m.grupoId === invitacion.grupoId && normalizarNombre(m.nombre) === normalizarNombre(invitacion.nombre)),
     )
     if (suya) usadas.add(suya.id)
   }
-  return porPersona.size + invitaciones.filter((invitacion) => !usadas.has(invitacion.id)).length
+  return invitaciones.filter((invitacion) => !usadas.has(invitacion.id))
+}
+
+export interface LugaresDeUnGrupo {
+  /** Los que ya entraron (miembros activos, cada persona una vez). */
+  entraron: number
+  /** Los invitados que todavía no entraron. */
+  invitados: number
+  /** `entraron + invitados`: lo que dicen la tarjeta y la página del grupo. */
+  total: number
+}
+
+/**
+ * AT3 · Los lugares de cada grupo, con la misma regla que `contarLugares`. Con
+ * cada persona en un solo grupo, la suma de los grupos es el total de
+ * `contarLugares`; con una persona en dos grupos, el total la cuenta una vez y
+ * cada grupo la suya.
+ */
+export function lugaresPorGrupo(
+  miembros: Pick<MiembroCrudo, 'userId' | 'nombre' | 'grupoId'>[],
+  invitaciones: Pick<InvitacionCruda, 'id' | 'nombre' | 'grupoId'>[],
+  quitados: Pick<MiembroCrudo, 'nombre' | 'grupoId'>[] = [],
+): Map<number, LugaresDeUnGrupo> {
+  const grupos = new Set([...miembros.map((m) => m.grupoId), ...invitaciones.map((i) => i.grupoId)])
+  const resultado = new Map<number, LugaresDeUnGrupo>()
+  for (const grupoId of grupos) {
+    const deEste = miembros.filter((m) => m.grupoId === grupoId)
+    const entraron = new Set(deEste.map((m) => m.userId)).size
+    const invitados = invitacionesSinUsar(
+      deEste,
+      invitaciones.filter((i) => i.grupoId === grupoId),
+      quitados.filter((q) => q.grupoId === grupoId),
+    ).length
+    resultado.set(grupoId, { entraron, invitados, total: entraron + invitados })
+  }
+  return resultado
 }
 
 /**
@@ -628,4 +674,13 @@ export function resumir(
     tareasEstaSemana,
     temaMasFlojo: masFlojo ? { tema: masFlojo[0], alumnos: masFlojo[1], deCuantos: conDatos } : null,
   }
+}
+
+/**
+ * AT3 · «Volver al listado» vuelve a la vista de donde se salió (Mis alumnos o
+ * Mis grupos), no a la que toque por defecto: sin `vista` en la URL, un docente
+ * de curso aterrizaba en sus grupos después de agregar un alumno.
+ */
+export function rutaDelListado(vista: 'alumnos' | 'grupos'): string {
+  return `/teacher?seccion=alumnos&vista=${vista}`
 }

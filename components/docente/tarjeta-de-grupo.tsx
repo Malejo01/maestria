@@ -14,6 +14,9 @@ export interface DatosDeLaTarjeta {
   name: string
   join_code: string
   member_count: number
+  /** AT3 · Los invitados que todavía no entraron y el total (entraron + invitados), como los cuenta el cupo. Ausentes: un servidor viejo. */
+  invited_count?: number
+  student_count?: number
   assignment_count: number
 }
 
@@ -106,7 +109,7 @@ export function TarjetaDeGrupo({
           </h2>
           {filaDelLink}
           <p className="nota max-w-prose text-texto-suave">{T.particular.explicacion(grupo.join_code)}</p>
-          <p className="nota font-semibold text-texto">{T.particular.entraron(grupo.member_count)}</p>
+          <p className="nota font-semibold text-texto">{T.particular.entraron(grupo.member_count, grupo.invited_count ?? 0)}</p>
         </div>
       ) : (
       <>
@@ -131,7 +134,7 @@ export function TarjetaDeGrupo({
               <ChevronRight aria-hidden="true" className="size-5 text-texto-suave" strokeWidth={TRAZO_ICONO} />
             </a>
           </h2>
-          <p className="nota mt-1 text-texto-suave">{T.resumen(grupo.join_code, grupo.member_count, grupo.assignment_count)}</p>
+          <p className="nota mt-1 text-texto-suave">{T.resumen(grupo.join_code, grupo.student_count ?? grupo.member_count, grupo.assignment_count, grupo.invited_count ?? 0)}</p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
           <Boton

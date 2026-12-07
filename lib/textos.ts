@@ -389,6 +389,23 @@ export const CHIP_TEMA = {
 /** Tanda AB · AB5: «Esta semana», quién practicó y qué le falta (lib/esta-semana.ts). */
 export const ESTA_SEMANA = {
   titulo: 'Esta semana',
+  /** AT2 · Cuando hubo tareas entregadas pero nadie practicó por su cuenta. */
+  entregaronNadiePractico: (n: number) => (n === 1 ? '1 entregó la tarea; nadie practicó por su cuenta.' : `${n} entregaron la tarea; nadie practicó por su cuenta.`),
+  /** AT2 · Con alumnos particulares y de curso, dos pestañas; con una sola clase, sin pestañas. */
+  pestanas: { etiqueta: 'Ver la semana de', particulares: 'Particulares', cursos: 'Cursos' },
+  cursos: {
+    lista: 'Cursos esta semana',
+    /** «3.º B · 12 entregaron · 18 no». */
+    fila: (nombre: string, entregaron: number, no: number) => `${nombre} · ${entregaron === 1 ? '1 entregó' : `${entregaron} entregaron`} · ${no} no`,
+    tarea: (titulo: string) => `Última tarea: ${titulo}`,
+    sinTarea: (nombre: string) => `${nombre} · sin tareas a la vista esta semana`,
+    verQuien: 'Ver quién',
+    verQuienDe: (nombre: string) => `Ver quién entregó en ${nombre}`,
+    recordarles: 'Recordarles',
+    /** Para «Copiar resumen». */
+    renglon: (nombre: string, entregaron: number, no: number, tarea: string) =>
+      `${nombre}: ${entregaron === 1 ? '1 entregó' : `${entregaron} entregaron`} y ${no} no, de ${tarea}.`,
+  },
   detalle: 'Los últimos 7 días en tus grupos.',
   /** AR0 · Con alumnos sólo particulares, sin grupos. */
   detalleSinGrupos: 'Los últimos 7 días de tus alumnos.',
@@ -1357,6 +1374,16 @@ export const ATAJOS = {
   },
 } as const
 
+/** AT3: los contadores de alumnos dicen lo mismo en la barra, el menú, la tarjeta y la página del grupo, e incluyen a los invitados. */
+export const CONTADORES = {
+  /** «1 invitado, todavía no entró»: al lado de un total que ya lo incluye. */
+  invitadosSinEntrar: (n: number) => (n === 1 ? '1 invitado, todavía no entró' : `${n} invitados, todavía no entraron`),
+  /** Como oración, tras «Entraron 3 alumnos.». */
+  invitadosSinEntrarFrase: (n: number) => (n === 1 ? 'Hay 1 invitado que todavía no entró.' : `Hay ${n} invitados que todavía no entraron.`),
+  /** «Quién falta»: la marca de quien sumaste con su nombre y no abrió su link. */
+  invitadoNoEntro: 'invitado, todavía no entró',
+} as const
+
 /** L4: la pestaña Mis grupos, al lado de Mis alumnos. */
 export const MIS_GRUPOS = {
   pestanas: { etiqueta: 'Ver', alumnos: 'Mis alumnos', grupos: 'Mis grupos' },
@@ -1387,8 +1414,9 @@ export const MIS_GRUPOS = {
     detalle: 'Un grupo se crea solo cuando sumás un alumno o mandás una tarea desde una materia.',
     agregar: 'Agregar alumno',
   },
-  resumen: (codigo: string, alumnos: number, tareas: number) =>
-    `Código ${codigo} · ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`} · ${tareas === 1 ? '1 tarea mandada' : `${tareas} tareas mandadas`}`,
+  /** AT3: `alumnos` ya incluye a los invitados que no entraron; `invitados` los aclara. */
+  resumen: (codigo: string, alumnos: number, tareas: number, invitados = 0) =>
+    `Código ${codigo} · ${alumnos === 1 ? '1 alumno' : `${alumnos} alumnos`}${invitados > 0 ? ` (${CONTADORES.invitadosSinEntrar(invitados)})` : ''} · ${tareas === 1 ? '1 tarea mandada' : `${tareas} tareas mandadas`}`,
   armar: 'Armar diagnóstico',
   cerrar: 'Cerrar grupo',
   copiar: 'Copiar link',
@@ -1402,7 +1430,10 @@ export const MIS_GRUPOS = {
       detalle: 'Se arma solo cuando sumás un alumno o mandás una tarea desde una materia.',
     },
     /** El particular no «cierra un grupo»: ve cuántos alumnos entraron con su link. */
-    entraron: (n: number) => (n === 0 ? 'Todavía no entró nadie.' : n === 1 ? 'Entró 1 alumno.' : `Entraron ${n} alumnos.`),
+    entraron: (n: number, invitados = 0) => {
+      const entraron = n === 0 ? 'Todavía no entró nadie.' : n === 1 ? 'Entró 1 alumno.' : `Entraron ${n} alumnos.`
+      return invitados > 0 ? `${entraron} ${CONTADORES.invitadosSinEntrarFrase(invitados)}` : entraron
+    },
     explicacion: (codigo: string) => `Quien entre con este link queda como alumno tuyo en esta materia. También sirve el código ${codigo}.`,
   },
   /** O17: empieza por lo que dice el botón ("Copiar link"), para que coincida con el nombre accesible. */

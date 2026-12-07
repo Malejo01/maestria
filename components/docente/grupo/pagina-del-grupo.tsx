@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PESTANAS_DEL_GRUPO, rutaDePestana, type PestanaDelGrupo } from '@/lib/grupo-del-docente'
 import { pedirJson } from '@/lib/pedir-json'
-import { CARGANDO, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T } from '@/lib/textos'
+import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
 import { useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
@@ -157,6 +157,8 @@ export function PaginaDelGrupo({
 
   const link = typeof window === 'undefined' ? `/aula/${grupo.codigo}` : `${window.location.origin}/aula/${grupo.codigo}`
   const alumnos = informe?.students ?? []
+  // AT3: los invitados que no entraron cuentan en el contador de la cabecera, como en el cupo.
+  const invitados = informe?.summary?.invitedCount ?? 0
   const tareasDelGrupo = (informe?.assignments ?? []).filter((t) => !t.individual)
   const listaDeDiagnosticos = diagnosticos?.diagnosticos ?? []
 
@@ -248,7 +250,8 @@ export function PaginaDelGrupo({
               <ComoFunciona guia="grupos-y-alumnos" soloIcono />
             </div>
             <p className="nota mt-1 text-texto-suave">
-              {T.codigo(grupo.codigo)} · {T.alumnos(alumnos.length)}
+              {T.codigo(grupo.codigo)} · {T.alumnos(alumnos.length + invitados)}
+              {invitados > 0 && ` (${CONTADORES.invitadosSinEntrar(invitados)})`}
             </p>
             {grupo.estado === 'closed' && <p className="nota mt-1 font-semibold text-flojo">{T.cerrado}</p>}
           </div>

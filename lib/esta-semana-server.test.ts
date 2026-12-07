@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { sqlMock, leerMisAlumnos, leerMiembros } = vi.hoisted(() => ({
+const { sqlMock, leerMisAlumnos, leerMiembros, invitadosSinEntrarPorGrupo } = vi.hoisted(() => ({
+  invitadosSinEntrarPorGrupo: vi.fn(),
   sqlMock: vi.fn(async () => [] as unknown[]),
   leerMisAlumnos: vi.fn(),
   leerMiembros: vi.fn(),
 }))
 
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
-vi.mock('@/lib/alumnos-docente-server', () => ({ leerMisAlumnos, leerMiembros }))
+vi.mock('@/lib/alumnos-docente-server', () => ({ leerMisAlumnos, leerMiembros, invitadosSinEntrarPorGrupo }))
 
 import { leerEstaSemana } from './esta-semana-server'
 
@@ -32,6 +33,7 @@ function listado(alumnos: ReturnType<typeof alumno>[], pendientes: number[]) {
 beforeEach(() => {
   vi.clearAllMocks()
   leerMiembros.mockResolvedValue([])
+  invitadosSinEntrarPorGrupo.mockResolvedValue(new Map())
 })
 
 describe('leerEstaSemana (AE3) · programaPendiente', () => {
@@ -247,5 +249,76 @@ describe('leerEstaSemana — el diagnóstico no cuenta como práctica (AG)', () 
     expect(deIntentos).toMatch(/LEFT JOIN classroom_assignments/)
     expect(deIntentos).toMatch(/LEFT JOIN teacher_quizzes/)
     expect(deIntentos).toMatch(/COALESCE\(to_jsonb\(tq\) ->> 'tipo', 'tarea'\) <> 'diagnostico'/)
+  })
+})
+
+
+describe('leerEstaSemana (AT2) · cursos', () => {
+  const deCurso = (userId: string, nombre: string, grupoId: number, particular = false) => ({
+    ...alumno(userId, nombre, [MATE]),
+    pertenencias: [{ grupoId, grupo: '3.º B', materia: 'Matemática', particular }],
+  })
+  const miembro = (userId: string, nombre: string, grupoId: number) => ({ userId, nombre, grupoId, ejemplo: false })
+
+  function responder({ tareas, entregas }: { tareas: unknown[]; entregas: unknown[] }) {
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('ANY(') && texto.includes('classroom_id')) return tareas
+      if (texto.includes('DISTINCT att.assignment_id')) return entregas
+      return []
+    }) as never)
+  }
+
+  it('una fila por curso con la última tarea del grupo: quién entregó y quién no, invitados incluidos', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([deCurso('a', 'Ana', 4), deCurso('b', 'Beto', 4), deCurso('c', 'Cami', 4)], []))
+    leerMiembros.mockResolvedValue([miembro('a', 'Ana', 4), miembro('b', 'Beto', 4), miembro('c', 'Cami', 4)])
+    invitadosSinEntrarPorGrupo.mockResolvedValue(new Map([[4, [{ id: 1, nombre: 'Dani' }]]]))
+    responder({
+      tareas: [{ id: 7, grupo_id: 4, title: 'Fracciones', subject_name: 'Matemática', selected_topics: ['Fracciones'], join_code: 'ABC234', due_at: null }],
+      entregas: [{ assignment_id: 7, user_id: 'a' }, { assignment_id: 7, user_id: 'b' }],
+    })
+    const { cursos } = await leerEstaSemana('docente')
+    expect(cursos).toHaveLength(1)
+    expect(cursos?.[0]).toMatchObject({ grupoId: 4, nombre: '3.º B', entregaron: 2, noEntregaron: 2, faltan: ['Cami', 'Dani'] })
+    expect(cursos?.[0].tarea).toMatchObject({ id: 7, titulo: 'Fracciones', codigo: 'ABC234' })
+  })
+
+  it('una tarea para algunos alumnos (052) no es la del curso: se pasa a la anterior', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([deCurso('a', 'Ana', 4)], []))
+    leerMiembros.mockResolvedValue([miembro('a', 'Ana', 4)])
+    responder({
+      tareas: [
+        { id: 9, grupo_id: 4, title: 'Sólo para Ana', subject_name: 'Matemática', selected_topics: [], join_code: 'ABC234', due_at: null, solo_user_id: 'a' },
+        { id: 7, grupo_id: 4, title: 'Fracciones', subject_name: 'Matemática', selected_topics: [], join_code: 'ABC234', due_at: null },
+      ],
+      entregas: [],
+    })
+    const { cursos } = await leerEstaSemana('docente')
+    expect(cursos?.[0].tarea?.id).toBe(7)
+  })
+
+  it('un curso sin tarea a la vista igual tiene su fila, sin números', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([deCurso('a', 'Ana', 4)], []))
+    leerMiembros.mockResolvedValue([miembro('a', 'Ana', 4)])
+    responder({ tareas: [], entregas: [] })
+    const { cursos } = await leerEstaSemana('docente')
+    expect(cursos?.[0]).toMatchObject({ grupoId: 4, tarea: null, entregaron: 0, noEntregaron: 0 })
+  })
+
+  it('con sólo alumnos particulares no hay cursos', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([deCurso('a', 'Ana', 4, true)], []))
+    responder({ tareas: [], entregas: [] })
+    expect((await leerEstaSemana('docente')).cursos).toEqual([])
+  })
+
+  it('si falla la lectura de cursos, la semana sigue funcionando', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([deCurso('a', 'Ana', 4)], []))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      if (strings.join('?').includes('ANY(') && strings.join('?').includes('classroom_id')) throw new Error('boom')
+      return []
+    }) as never)
+    const lectura = await leerEstaSemana('docente')
+    expect(lectura.cursos).toEqual([])
+    expect(lectura.resumen.total).toBe(1)
   })
 })

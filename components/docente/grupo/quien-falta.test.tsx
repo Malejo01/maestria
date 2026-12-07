@@ -4,7 +4,7 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QuienFalta } from './quien-falta'
 import type { AlumnoEnTarea } from './planilla-de-tarea'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { CONTADORES, PAGINA_DEL_GRUPO } from '@/lib/textos'
 
 /** Tanda AF · AF1. «Quién falta» lee la planilla de la tarea al abrirse. Datos ficticios. */
 const T = PAGINA_DEL_GRUPO.tareas
@@ -137,5 +137,37 @@ describe('QuienFalta (AO7)', () => {
     expect(await screen.findByText(T.seCerroEl('29/11'))).toBeTruthy()
     expect(screen.queryByText(/Recordarle/)).toBeNull()
     expect(screen.queryByRole('link')).toBeNull()
+  })
+})
+
+describe('QuienFalta (AT3) · invitados que no entraron', () => {
+  const recordatorio = { tarea: 'Fracciones', hasta: null, link: 'https://x.example/aula/ABC' }
+  const conInvitados = () =>
+    new Response(JSON.stringify({ alumnos: [alumno(1, 'Ana Falta')], invitados: [{ id: 9, nombre: 'Camila Paz' }] }), { status: 200 })
+
+  it('los lista como «invitado, todavía no entró», junto a quien falta', async () => {
+    simular(conInvitados)
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={2} />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(2) }))
+    expect(await screen.findByText(/Camila Paz/)).toBeTruthy()
+    expect(screen.getByText(new RegExp(CONTADORES.invitadoNoEntro))).toBeTruthy()
+    expect(screen.getByText(/Ana Falta/)).toBeTruthy()
+  })
+
+  it('sin la clave `invitados` (servidor viejo), todo sigue como antes', async () => {
+    simular(ok([alumno(1, 'Ana Falta')]))
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={1} />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(1) }))
+    expect(await screen.findByText(/Ana Falta/)).toBeTruthy()
+    expect(screen.queryByText(new RegExp(CONTADORES.invitadoNoEntro))).toBeNull()
+  })
+
+  it('el recordatorio al grupo nombra también al invitado', async () => {
+    simular(conInvitados)
+    render(<QuienFalta grupoId={4} tareaId={10} cantidad={2} recordatorio={recordatorio} />)
+    await userEvent.click(screen.getByRole('button', { name: T.quienFalta(2) }))
+    await screen.findByText(/Camila Paz/)
+    const links = screen.getAllByRole('link').map((a) => decodeURIComponent(a.getAttribute('href') ?? ''))
+    expect(links.some((h) => h.includes('Ana') && h.includes('Camila'))).toBe(true)
   })
 })

@@ -65,6 +65,8 @@ export interface TareaDelInforme {
 
 export interface ResumenDelGrupo {
   studentCount: number
+  /** AT3 · Invitados que todavía no entraron (suman al contador de alumnos del grupo). */
+  invitedCount?: number
   inactiveCount: number
   totalAttempts: number
   /** AK3 · Nota de tareas del grupo (sin práctica ni diagnósticos). */

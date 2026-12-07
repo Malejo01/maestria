@@ -13,6 +13,8 @@ import {
   armarQuitados,
   armarTemas,
   contarLugares,
+  invitacionesSinUsar,
+  lugaresPorGrupo,
   lugaresPorTipo,
   elegirSugerencia,
   resumir,
@@ -21,6 +23,7 @@ import {
   type QuitadoCrudo,
   type FilaAlumno,
   type InvitacionCruda,
+  type LugaresDeUnGrupo,
   type MiembroCrudo,
   type ResumenAlumnos,
   type Sugerencia,
@@ -199,6 +202,35 @@ export async function lugaresDelDocente(
   ])
   const { particulares, cursos, porGrupo } = lugaresPorTipo(sinEjemplo(miembros), invitaciones, quitados)
   return { total: contarLugares(sinEjemplo(miembros), invitaciones, quitados), porTipo: { particulares, cursos }, porGrupo }
+}
+
+/** AT3 · Los lugares de cada grupo del docente (los que entraron y los invitados sin entrar), con la regla del cupo. */
+export async function lugaresPorGrupoDelDocente(teacherId: string): Promise<Map<number, LugaresDeUnGrupo>> {
+  const [miembros, invitaciones, quitados] = await Promise.all([
+    leerMiembros(teacherId),
+    leerInvitaciones(teacherId),
+    leerQuitadosCrudos(teacherId),
+  ])
+  return lugaresPorGrupo(sinEjemplo(miembros), invitaciones, quitados)
+}
+
+/** AT3 · Los invitados que todavía no entraron, por grupo del docente: «invitado, todavía no entró». */
+export async function invitadosSinEntrarPorGrupo(teacherId: string): Promise<Map<number, { id: number; nombre: string }[]>> {
+  const [miembros, invitaciones, quitados] = await Promise.all([
+    leerMiembros(teacherId),
+    leerInvitaciones(teacherId),
+    leerQuitadosCrudos(teacherId),
+  ])
+  const porGrupo = new Map<number, { id: number; nombre: string }[]>()
+  for (const i of invitacionesSinUsar(miembros, invitaciones, quitados)) {
+    porGrupo.set(i.grupoId, [...(porGrupo.get(i.grupoId) ?? []), { id: i.id, nombre: i.nombre }])
+  }
+  return porGrupo
+}
+
+/** AT3 · Los invitados de un grupo que todavía no entraron. */
+export async function invitadosSinEntrarDelGrupo(teacherId: string, grupoId: number): Promise<{ id: number; nombre: string }[]> {
+  return (await invitadosSinEntrarPorGrupo(teacherId)).get(grupoId) ?? []
 }
 
 /** AE4 · Un examen de un alumno: qué prepara y para cuándo, y de qué materia (la del grupo). */

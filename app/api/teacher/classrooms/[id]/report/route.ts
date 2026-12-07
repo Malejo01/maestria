@@ -6,6 +6,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { cantidadDeDestinatarios, destinatarioDeFila, esDelGrupo, esDeVarios } from '@/lib/destinatario'
 import { conDestinatarios, tareasConLista } from '@/lib/destinatarios-server'
 import { armarOrigen, UMBRAL_TEMA_FLOJO_DEL_GRUPO } from '@/lib/origen-del-tema'
+import { invitadosSinEntrarDelGrupo } from '@/lib/alumnos-docente-server'
 import { practicasExtraDelGrupo } from '@/lib/practica-extra-server'
 
 export const dynamic = 'force-dynamic'
@@ -214,6 +215,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     const students = (studentRows as FilaDeAlumno[]).map((row) => String(row.user_id))
     const extras = await practicasExtraDelGrupo(classroomId)
+    // AT3: los invitados que todavía no entraron faltan en toda tarea del grupo entero (no en las de destinatarios).
+    // Si la lectura falla, el conteo vuelve a ser sólo el de los que entraron.
+    const invitados = await invitadosSinEntrarDelGrupo(teacher.id, classroomId).catch(() => [])
 
     // Per-student topic accuracy, grouped so each student carries only their
     // own weak spots instead of the whole matrix.
@@ -274,6 +278,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       },
       summary: {
         studentCount,
+        // AT3: invitados que no entraron todavía (cuentan como alumnos del grupo en la cabecera).
+        invitedCount: invitados.length,
         // Students who never opened anything — the number a teacher chases.
         inactiveCount: (studentRows as FilaDeAlumno[]).filter((row) => Number(row.attempt_count) === 0).length,
         totalAttempts,
@@ -316,7 +322,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
           maxAttempts: row.max_attempts === null ? null : Number(row.max_attempts),
           submittedCount: submitted,
           // N son sus destinatarios: el grupo, uno, o los de la lista que siguen en el grupo.
-          pendingCount: Math.max(0, cantidadDeDestinatarios(destinatario, students) - submitted),
+          pendingCount: Math.max(0, cantidadDeDestinatarios(destinatario, students) + (esDelGrupo(destinatario) ? invitados.length : 0) - submitted),
           individual,
           // AD3a: para varios alumnos elegidos (no es «individual»: no tiene un solo destinatario).
           deVarios: esDeVarios(destinatario),

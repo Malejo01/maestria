@@ -4,6 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { classroomDailyNewGuestLimit, countNewGuestsInClassroom } from '@/lib/classroom-guest-cap'
+import { lugaresPorGrupoDelDocente } from '@/lib/alumnos-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar } from '@/lib/planes-server'
 
 export const dynamic = 'force-dynamic'
@@ -48,9 +49,15 @@ export async function GET() {
     const guestJoinLimit = classroomDailyNewGuestLimit()
     const newGuestCounts = await Promise.all(rows.map((row) => countNewGuestsInClassroom(Number(row.id))))
 
+    // AT3: los alumnos de cada grupo se cuentan como el cupo del plan (con los invitados que no entraron).
+    // Si la lectura falla, la tarjeta vuelve a mostrar sólo a los que entraron (`member_count`).
+    const lugares = await lugaresPorGrupoDelDocente(teacher.id).catch(() => null)
+
     return NextResponse.json({
       classrooms: rows.map((row, index) => ({
         ...row,
+        invited_count: lugares?.get(Number(row.id))?.invitados ?? 0,
+        student_count: lugares?.get(Number(row.id))?.total ?? Number(row.member_count ?? 0),
         new_guests_today: newGuestCounts[index],
         guest_join_limit: guestJoinLimit,
       })),

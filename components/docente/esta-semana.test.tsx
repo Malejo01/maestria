@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { EstaSemana } from './esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA } from './use-esta-semana'
 import { ESTA_SEMANA } from '@/lib/textos'
@@ -104,5 +105,92 @@ describe('AR0 · nadie entró todavía', () => {
     render(<EstaSemana />)
     const enlace = await screen.findByRole('link', { name: ESTA_SEMANA.verSusLinks })
     expect(enlace.getAttribute('href')).toBe('/teacher?seccion=alumnos&vista=alumnos')
+  })
+})
+
+describe('AT2 · Particulares y Cursos', () => {
+  const base = { intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null }
+  const particular = { ...base, nombre: 'Lucía Particular', soloParticular: true }
+  const deCurso = { ...base, nombre: 'Beto de Curso', soloParticular: false }
+  const curso = {
+    grupoId: 4,
+    nombre: '3.º B',
+    materia: 'Matemática',
+    entregaron: 12,
+    noEntregaron: 18,
+    faltan: ['Cami Paz', 'Dani Ruiz'],
+    tarea: { id: 7, titulo: 'Fracciones', materia: 'Matemática', temas: [], codigo: 'ABC234', hasta: null },
+  }
+  const leer = (filas: object[], cursos: object[] = [curso]) => {
+    const datos = { resumen: { total: filas.length, practicaron: 0, nadie: false, frase: 'Frase', filas }, ultimaTarea: null, programaPendiente: null, examenes: [], cursos }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+  }
+
+  it('con las dos clases: pestañas Particulares y Cursos; Particulares va primero, uno por uno', async () => {
+    leer([particular, deCurso])
+    render(<EstaSemana />)
+    const lista = await screen.findByRole('tablist', { name: ESTA_SEMANA.pestanas.etiqueta })
+    expect(lista).toBeTruthy()
+    const [primera, segunda] = screen.getAllByRole('tab')
+    expect(primera.textContent).toContain(ESTA_SEMANA.pestanas.particulares)
+    expect(segunda.textContent).toContain(ESTA_SEMANA.pestanas.cursos)
+    expect(primera.getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByText('Lucía Particular')).toBeTruthy()
+    expect(screen.queryByText('Beto de Curso')).toBeNull()
+  })
+
+  it('Cursos: una fila «3.º B · 12 entregaron · 18 no» con «Ver quién» (a la tarea del grupo) y «Recordarles» por WhatsApp', async () => {
+    leer([particular, deCurso])
+    render(<EstaSemana />)
+    await userEvent.click(await screen.findByRole('tab', { name: new RegExp(ESTA_SEMANA.pestanas.cursos) }))
+    expect(screen.getByText('3.º B · 12 entregaron · 18 no')).toBeTruthy()
+    expect(screen.getByRole('link', { name: ESTA_SEMANA.cursos.verQuienDe('3.º B') }).getAttribute('href')).toBe('/teacher/grupos/4?pesta%C3%B1a=tareas')
+    const whatsapp = screen.getByRole('link', { name: new RegExp(ESTA_SEMANA.cursos.recordarles) })
+    const href = decodeURIComponent(whatsapp.getAttribute('href') ?? '')
+    expect(href).toContain('https://wa.me/')
+    expect(href).toContain('Fracciones')
+    expect(href).toContain('Cami')
+    expect(href).toContain('/aula/ABC234')
+    expect(screen.queryByText('Lucía Particular')).toBeNull()
+  })
+
+  it('con las flechas se pasa de una pestaña a la otra', async () => {
+    leer([particular, deCurso])
+    render(<EstaSemana />)
+    const [primera, segunda] = await screen.findAllByRole('tab')
+    primera.focus()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(document.activeElement).toBe(segunda)
+    await userEvent.keyboard('{Enter}')
+    expect(segunda.getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('sólo cursos: sin pestañas, la fila de cada curso', async () => {
+    leer([deCurso])
+    render(<EstaSemana />)
+    expect(await screen.findByText('3.º B · 12 entregaron · 18 no')).toBeTruthy()
+    expect(screen.queryByRole('tablist')).toBeNull()
+  })
+
+  it('sólo particulares: sin pestañas, uno por uno como antes', async () => {
+    leer([particular], [])
+    render(<EstaSemana />)
+    await screen.findByText('Lucía Particular')
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.queryByText('3.º B · 12 entregaron · 18 no')).toBeNull()
+  })
+
+  it('un curso sin tarea a la vista lo dice, sin números ni botones', async () => {
+    leer([deCurso], [{ ...curso, tarea: null, entregaron: 0, noEntregaron: 0, faltan: [] }])
+    render(<EstaSemana />)
+    expect(await screen.findByText(ESTA_SEMANA.cursos.sinTarea('3.º B'))).toBeTruthy()
+    expect(screen.queryByRole('link', { name: ESTA_SEMANA.cursos.verQuienDe('3.º B') })).toBeNull()
+  })
+
+  it('si todos entregaron, no ofrece «Recordarles»', async () => {
+    leer([deCurso], [{ ...curso, entregaron: 5, noEntregaron: 0, faltan: [] }])
+    render(<EstaSemana />)
+    await screen.findByText('3.º B · 5 entregaron · 0 no')
+    expect(screen.queryByRole('link', { name: new RegExp(ESTA_SEMANA.cursos.recordarles) })).toBeNull()
   })
 })
