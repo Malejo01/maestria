@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { CLASE_ENLACE_ENTRADA } from '@/components/entrada/tarjeta-entrada'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import { vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
 import { pedirJson } from '@/lib/pedir-json'
@@ -20,6 +21,7 @@ export function TemasDeTuProfe({ alResolver, inicial }: { alResolver?: () => voi
   useEffect(() => {
     resolver.current = alResolver
   })
+  const porTuCuenta = useRef<HTMLHeadingElement>(null)
   const [grupos, setGrupos] = useState<StudentClassroom[] | null>(inicial ?? null)
 
   useEffect(() => {
@@ -40,8 +42,18 @@ export function TemasDeTuProfe({ alResolver, inicial }: { alResolver?: () => voi
   const abiertos = (grupos ?? []).filter((g) => g.status !== 'closed' && vistaDelAulaParaAlumno(g) === 'material')
   if (abiertos.length === 0) return null
 
+  // LS9 · El atajo baja a «Practicar por tu cuenta» y le pasa el foco: de ahí el siguiente Tab cae en la configuración.
+  const irAPorTuCuenta = (evento: MouseEvent) => {
+    evento.preventDefault()
+    porTuCuenta.current?.focus()
+    porTuCuenta.current?.scrollIntoView?.({ block: 'start' })
+  }
+
   return (
     <section aria-labelledby="temas-de-tu-profe" className="mx-auto flex max-w-3xl flex-col gap-3 px-4 pt-2" data-seccion="temas-de-tu-profe">
+      <a href="#practicar-por-tu-cuenta" onClick={irAPorTuCuenta} className={`${CLASE_ENLACE_ENTRADA} self-start`} data-atajo="por-tu-cuenta">
+        {T.irAPorTuCuenta} ↓
+      </a>
       <div>
         <h2 id="temas-de-tu-profe" className="titulo-m text-texto">
           {T.temasDeTuProfe}
@@ -61,7 +73,9 @@ export function TemasDeTuProfe({ alResolver, inicial }: { alResolver?: () => voi
           </div>
         )
       })}
-      <h2 className="titulo-m mt-2 text-texto">{T.porTuCuenta}</h2>
+      <h2 id="practicar-por-tu-cuenta" ref={porTuCuenta} tabIndex={-1} className="titulo-m mt-2 text-texto focus:outline-none">
+        {T.porTuCuenta}
+      </h2>
     </section>
   )
 }

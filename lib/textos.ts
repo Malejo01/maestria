@@ -2141,6 +2141,8 @@ export const MIS_TAREAS_ALUMNO = {
     temasDeTuProfe: 'Temas de tu profe',
     temasDeTuProfeDetalle: 'Un clic y practicás ese tema, sin nota.',
     porTuCuenta: 'Practicar por tu cuenta',
+    /** LS9 · El atajo de arriba: una línea que baja a «Practicar por tu cuenta». */
+    irAPorTuCuenta: 'Practicar por tu cuenta',
     sinTemas: 'Tu profe todavía no abrió temas para practicar. Mientras tanto podés practicar por tu cuenta.',
     porMiCuenta: 'Practicar por mi cuenta',
     armando: 'Armando tus preguntas…',
