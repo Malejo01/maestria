@@ -32,6 +32,10 @@ export type TipoDeAviso =
   | 'muroDelPlan'
   // Docente (tanda AC · AC5): el resumen de «Esta semana» de los lunes
   | 'resumenSemanal'
+  // Docente (tanda AY · AY2): una invitación lleva 48 h sin usarse
+  | 'invitadoSinEntrar'
+  // Docente (tanda AY · AY3): un alumno rinde en 7 o en 2 días
+  | 'examenCerca'
   // Alumno (P3)
   | 'tareaNueva'
   | 'vencePronto'
@@ -51,6 +55,8 @@ export const ESTILO_DEL_AVISO: Record<TipoDeAviso, { rol: RolDeAviso; icono: Ico
   novedad: { rol: 'informacion', icono: 'novedad' },
   muroDelPlan: { rol: 'atencion', icono: 'personaMas' },
   resumenSemanal: { rol: 'informacion', icono: 'checkLista' },
+  invitadoSinEntrar: { rol: 'informacion', icono: 'personaMas' },
+  examenCerca: { rol: 'atencion', icono: 'reloj' },
   tareaNueva: { rol: 'informacion', icono: 'tareaNueva' },
   vencePronto: { rol: 'atencion', icono: 'reloj' },
   diagnosticoNuevo: { rol: 'informacion', icono: 'diagnostico' },
@@ -74,6 +80,11 @@ interface AvisoBase<T extends TipoDeAviso> {
   /** El evento más nuevo del aviso (ISO). Decide el orden, el grupo del día y si es no leído. */
   fecha: string
   noLeido: boolean
+  /**
+   * AY2/AY3 · Una acción aparte de la fila (un botón debajo): «Mandarle el link» por WhatsApp o ir a la
+   * ficha. No va dentro del link de la fila (un link no se anida en otro).
+   */
+  accion?: { etiqueta: string; href: string; /** true = otra pestaña (WhatsApp). */ externa?: boolean }
 }
 
 export type Aviso = { [T in TipoDeAviso]: AvisoBase<T> }[TipoDeAviso]
@@ -105,7 +116,7 @@ export function esNoLeido(fecha: string, lectura: Lectura): boolean {
 /** Arma un aviso con el estilo de su tipo. Todas las fuentes pasan por acá. */
 export function crearAviso<T extends TipoDeAviso>(
   tipo: T,
-  datos: { clave: string; titulo: string; detalle: string; href: string; fecha: string },
+  datos: { clave: string; titulo: string; detalle: string; href: string; fecha: string; accion?: AvisoBase<TipoDeAviso>['accion'] },
   lectura: Lectura,
 ): AvisoBase<T> {
   const { rol, icono } = ESTILO_DEL_AVISO[tipo]

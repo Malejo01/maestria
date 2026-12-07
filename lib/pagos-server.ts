@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { marcarHitoDespues } from '@/lib/hitos-server'
 import { MOTIVO_DEL_RECHAZO, validarCodigo, type ResultadoDelCodigo } from '@/lib/codigos-descuento'
 import { buscarCodigo, registrarUso } from '@/lib/codigos-descuento-server'
 import { acreditarPlan, marcarFundadora } from '@/lib/planes-server'
@@ -176,6 +177,8 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
   }
 
   await acreditarDesdePago(fila)
+  // AW1: el primer pago aprobado del docente (idempotente; nunca lanza).
+  marcarHitoDespues(String(fila.user_id), 'primer_pago')
   return 'acreditado'
 }
 

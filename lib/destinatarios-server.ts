@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { marcarHitoDespues } from '@/lib/hitos-server'
 import { cuestionarioEsBorrador } from '@/lib/borrador-docente-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { pendientesDelGrupo } from '@/lib/invitacion-al-entrar-server'
@@ -217,5 +218,6 @@ export async function crearTareaParaAlumnos(
     UPDATE teacher_quizzes SET status = 'saved', updated_at = NOW()
     WHERE id = ${datos.teacherQuizId} AND user_id = ${teacherId} AND status = 'pending_share'
   `
+  marcarHitoDespues(teacherId, 'primera_tarea', { deGrupo: classroomId }) // AW1
   return { ok: true, assignmentId: Number(filas[0].assignment_id) }
 }
