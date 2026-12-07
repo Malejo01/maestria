@@ -265,6 +265,8 @@ export function TeacherSubjectWizard({
   const [showCustomSection, setShowCustomSection] = useState(false)
   // AS4: qué contestó el docente a «¿Tenés tu programa en un archivo?».
   const [respuestaArchivo, setRespuestaArchivo] = useState<RespuestaArchivo>(null)
+  // Si el docente tocó una materia en el plan oficial de este paso (la lista queda a la vista para cambiarla).
+  const [eligioMateriaEnPlan, setEligioMateriaEnPlan] = useState(false)
 
   // ─── Load / reset when the dialog opens ────────────────────────────────────
   useEffect(() => {
@@ -307,6 +309,7 @@ export function TeacherSubjectWizard({
 
     setIntentoFallido(false)
     setRespuestaArchivo(null)
+    setEligioMateriaEnPlan(false)
     setSourceMeta(null)
     setSugerido(null)
     setActiveUnitId(null)
@@ -836,29 +839,32 @@ export function TeacherSubjectWizard({
                     onOtro={responderSi}
                     onVolver={volverALaPregunta}
                   >
-                  <SeccionPlanOficial
-                    nivel={nivel}
-                    grado={grado}
-                    abierta={showCurriculumSection}
-                    onAlternar={() => setShowCurriculumSection((prev) => !prev)}
-                    curriculumSubjects={curriculumSubjects}
-                    browseMateria={browseMateria}
-                    onElegirMateria={setBrowseMateriaChoice}
-                    topicSearch={topicSearch}
-                    onBuscar={setTopicSearch}
-                    isLoadingAxes={isLoadingAxes}
-                    filteredAxes={filteredAxes}
-                    collapsedAxes={collapsedAxes}
-                    onAlternarEje={(eje) =>
-                      setCollapsedAxes((prev) =>
-                        prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
-                      )
-                    }
-                    addedTopicKeys={addedTopicKeys}
-                    onAgregarEje={addAxisAsUnit}
-                    onAgregarTema={addCurriculumTopic}
-                    elegiste={units.length === 0 && browseMateria && axes.length > 0 ? browseMateria : null}
-                  />
+                    <SeccionPlanOficial
+                      nivel={nivel}
+                      grado={grado}
+                      abierta={showCurriculumSection}
+                      onAlternar={() => setShowCurriculumSection((prev) => !prev)}
+                      curriculumSubjects={curriculumSubjects}
+                      browseMateria={browseMateria}
+                      onElegirMateria={setBrowseMateriaChoice}
+                      topicSearch={topicSearch}
+                      onBuscar={setTopicSearch}
+                      isLoadingAxes={isLoadingAxes}
+                      filteredAxes={filteredAxes}
+                      collapsedAxes={collapsedAxes}
+                      onAlternarEje={(eje) =>
+                        setCollapsedAxes((prev) =>
+                          prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
+                        )
+                      }
+                      addedTopicKeys={addedTopicKeys}
+                      onAgregarEje={addAxisAsUnit}
+                      onAgregarTema={addCurriculumTopic}
+                      elegiste={units.length === 0 && browseMateria && axes.length > 0 ? browseMateria : null}
+                      ocultarMateriaElegida={!isEditing && !modoSubirPrograma}
+                      eligioAca={eligioMateriaEnPlan}
+                      onEligioAca={() => setEligioMateriaEnPlan(true)}
+                    />
                   </PlanConCambio>
                 ) : null
               }

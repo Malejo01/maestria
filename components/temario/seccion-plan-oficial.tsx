@@ -5,7 +5,6 @@ import { Campo } from '@/components/sistema/campo'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Opcion } from '@/components/sistema/opcion'
-import { useState } from 'react'
 import { Check, ChevronDown, ChevronRight, Plus } from 'lucide-react'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { WIZARD_TEMARIO } from '@/lib/textos'
@@ -39,6 +38,9 @@ export function SeccionPlanOficial({
   onAgregarEje,
   onAgregarTema,
   elegiste,
+  ocultarMateriaElegida = false,
+  eligioAca = false,
+  onEligioAca,
 }: {
   nivel: Nivel | null
   grado: string
@@ -58,11 +60,13 @@ export function SeccionPlanOficial({
   onAgregarTema: (tema: string, eje: string) => void
   /** La materia que se eligió en el paso 2, si el temario sigue vacío: se le dice qué tocar. */
   elegiste?: string | null
+  /** AS4: al crear, la materia ya elegida en el paso anterior no se vuelve a ofrecer. Al editar, la lista sigue como siempre. */
+  ocultarMateriaElegida?: boolean
+  /** Si se tocó una materia acá (el estado lo lleva el wizard, así no se pierde al cambiar de camino). */
+  eligioAca?: boolean
+  onEligioAca?: () => void
 }) {
-  // AS4: la materia que se eligió en el paso anterior no se vuelve a ofrecer; la lista sólo
-  // aparece si todavía no hay materia elegida, o si se la tocó acá para cambiarla.
-  const [eligioAca, setEligioAca] = useState(false)
-  const verMaterias = curriculumSubjects.length > 0 && (!browseMateria || eligioAca)
+  const verMaterias = curriculumSubjects.length > 0 && (!browseMateria || eligioAca || !ocultarMateriaElegida)
 
   return (
     <div className="flex flex-col gap-3">
@@ -81,7 +85,7 @@ export function SeccionPlanOficial({
                 activa={browseMateria === materia}
                 title={materia}
                 onClick={() => {
-                  setEligioAca(true)
+                  onEligioAca?.()
                   onElegirMateria(materia)
                 }}
               >

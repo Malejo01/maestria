@@ -54,20 +54,20 @@ export function SeccionTemasPropios({
       </div>
 
       {!sinArchivo && (
-      <div className="flex flex-col gap-3 border-t border-borde pt-3">
-        <div>
-          <Boton variante="secundario" aria-expanded={mostrandoImportador} onClick={onAlternarImportador}>
-            <Upload aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-            {mostrandoImportador ? T.ocultarArchivo : T.mostrarArchivo}
-          </Boton>
-        </div>
-        {mostrandoImportador && (
-          <div className="flex flex-col gap-3">
-            <p className="nota text-texto-suave">{T.nota}</p>
-            {importador}
+        <div className="flex flex-col gap-3 border-t border-borde pt-3">
+          <div>
+            <Boton variante="secundario" aria-expanded={mostrandoImportador} onClick={onAlternarImportador}>
+              <Upload aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+              {mostrandoImportador ? T.ocultarArchivo : T.mostrarArchivo}
+            </Boton>
           </div>
-        )}
-      </div>
+          {mostrandoImportador && (
+            <div className="flex flex-col gap-3">
+              <p className="nota text-texto-suave">{T.nota}</p>
+              {importador}
+            </div>
+          )}
+        </div>
       )}
     </SeccionPlegable>
   )

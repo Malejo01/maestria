@@ -191,3 +191,13 @@ export async function desplegarPrimerosPasos(page: Page) {
   }
   if ((await boton.getAttribute('aria-expanded')) === 'false') await boton.click()
 }
+
+/**
+ * AS4 · En el paso del temario de «Crear materia», contesta «¿Tenés tu programa en un archivo?».
+ * Si el asistente ya se abrió con un camino elegido (subir el programa, plan oficial), la pregunta no
+ * aparece y no se hace nada: sirve para los dos modos de abrirlo.
+ */
+export async function contestarPreguntaDelArchivo(dialogo: Locator, respuesta: 'archivo' | 'plan') {
+  const boton = dialogo.getByRole('button', { name: respuesta === 'archivo' ? /^Sí, subirlo/ : 'No, elegir del plan oficial' })
+  if (await boton.isVisible({ timeout: 3_000 }).catch(() => false)) await boton.click()
+}

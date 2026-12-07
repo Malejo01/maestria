@@ -255,15 +255,20 @@ describe('TeacherSubjectWizard — el guardado, hoy (AF2)', () => {
     expect(red.cuerpoDe(red.guardados()[0]).pedagogyProfile.methodology).toBe('')
   })
 
-  it('AS4 · los tres ejemplos completan la metodología al tocarlos', async () => {
+  it('AS4 · un ejemplo completa el campo vacío y, si ya hay texto, se suma en otra línea sin pisarlo ni repetirse', async () => {
     simularRed({ ok: true, cuerpo: { program: FILA } })
     montar({ programToEdit: programa({ id: 5 }) })
     irAlUltimoPaso()
     const campo = (await screen.findByLabelText(/Tu metodología de enseñanza/)) as HTMLTextAreaElement
-    for (const ejemplo of WIZARD_TEMARIO.comoDas.ejemplos) {
-      fireEvent.click(screen.getByRole('button', { name: ejemplo }))
-      expect(campo.value).toBe(ejemplo)
-    }
+    const [uno, dos] = WIZARD_TEMARIO.comoDas.ejemplos
+    fireEvent.click(screen.getByRole('button', { name: uno }))
+    expect(campo.value).toBe(uno)
+    fireEvent.click(screen.getByRole('button', { name: dos }))
+    expect(campo.value).toBe(`${uno}
+${dos}`)
+    fireEvent.click(screen.getByRole('button', { name: dos }))
+    expect(campo.value).toBe(`${uno}
+${dos}`)
   })
 })
 
