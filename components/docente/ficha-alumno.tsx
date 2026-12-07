@@ -24,7 +24,7 @@ import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import type { FichaLeida } from '@/lib/fichas-server'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
-import { mensajeComoLeFue, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
+import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
 import { MENSAJES_WHATSAPP } from '@/lib/textos'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { ChipTema } from '@/components/sistema/chip-tema'
@@ -191,6 +191,19 @@ export function FichaAlumno({ userId }: { userId: string }) {
               tareasHechas={ficha.intentos.filter((i) => i.deTarea && !i.diagnostico && i.tareaId !== null).map((i) => i.tareaId as number)}
               armarHref={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}
             />
+            {/* LS6: con una tarea sin hacer, «Recordarle» abre WhatsApp con el mensaje armado. */}
+            {ficha.tareaPendiente && (
+              <BotonWhatsApp
+                compacto
+                etiqueta={MENSAJES_WHATSAPP.botones.recordarle}
+                mensaje={mensajeRecordatorio({
+                  nombre: ficha.nombre,
+                  tarea: ficha.tareaPendiente.tarea,
+                  hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
+                  link: `${window.location.origin}/aula/${ficha.tareaPendiente.codigo}`,
+                })}
+              />
+            )}
             {paraContar && (
               <BotonWhatsApp
                 compacto

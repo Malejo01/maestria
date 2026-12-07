@@ -561,6 +561,8 @@ export interface FichaAlumno {
   errores: ErrorRecurrente[]
   /** AQ4: un grupo del docente donde está el alumno; la ruta de «Ya lo superó» pide uno. */
   grupoParaMarcar: number | null
+  /** LS6 · La tarea más reciente que tiene sin hacer (para «Recordarle»); null si no tiene pendientes. */
+  tareaPendiente?: { tarea: string; hasta: string | null; codigo: string } | null
 }
 
 /** La ficha de un alumno, o null si no es alumno de ese docente. */
@@ -629,6 +631,31 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pistas' })
   }
 
+  // LS6: la tarea abierta, sin plazo vencido, que el alumno todavía no empezó. Si la lectura falla, no hay botón.
+  let tareaPendiente: FichaAlumno['tareaPendiente'] = null
+  try {
+    const pendientes = (await sql`
+      SELECT q.title, a.due_at, c.join_code
+      FROM classroom_members m
+      JOIN classrooms c ON c.id = m.classroom_id
+      JOIN classroom_assignments a ON a.classroom_id = c.id
+      JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+      WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND m.status = 'active' AND m.user_id = ${userId}
+        AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND COALESCE(to_jsonb(a) ->> 'solo_user_id', ${userId}) = ${userId}
+        AND to_jsonb(a) ->> 'solo_invitacion_id' IS NULL
+        AND (a.opens_at IS NULL OR a.opens_at <= NOW())
+        AND (a.due_at IS NULL OR a.due_at >= NOW())
+        AND NOT EXISTS (SELECT 1 FROM quiz_attempts att WHERE att.assignment_id = a.id AND att.user_id = m.user_id)
+      ORDER BY a.created_at DESC, a.id DESC
+      LIMIT 1
+    `) as Fila[]
+    const fila = pendientes[0]
+    if (fila) tareaPendiente = { tarea: String(fila.title), hasta: fila.due_at ? new Date(fila.due_at as string).toISOString() : null, codigo: String(fila.join_code) }
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pendiente' })
+  }
+
   const intentos: IntentoDeAlumno[] = intentoFilas.map((fila) => {
     const sinCalificar = Number(fila.sin_calificar)
     return {
@@ -683,6 +710,7 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
         respuestasDePractica.map((f) => ({ tema: String(f.topic_name), correcta: f.is_correct === true, completadoEl: new Date(f.completed_at as string).toISOString() })),
       )?.tema ?? null,
     grupoParaMarcar: membresias[0]?.grupoId ?? null,
+    tareaPendiente,
     errores: errorFilas.map((error) => ({
       id: Number(error.id),
       tema: String(error.topic_name),
