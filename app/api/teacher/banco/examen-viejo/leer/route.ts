@@ -1,0 +1,63 @@
+import { NextResponse } from 'next/server'
+import { guardAiCall } from '@/lib/ai-guard'
+import { getTeacherViewer } from '@/lib/auth-session'
+import { sql } from '@/lib/db'
+import { candidatasDe, firmaCoincide, PESO_MAXIMO_EXAMEN_BYTES, temasDeLasUnidades } from '@/lib/extraer-preguntas'
+import { leerExamen, llamadaDeExtraccion } from '@/lib/extraer-preguntas-server'
+import { MIME_DOC, MIME_DOCX, normalizarMimeDePrograma } from '@/lib/lectura-programa-server'
+import { modeloPara } from '@/lib/modelos-ia'
+import { captureRouteFailure } from '@/lib/observability'
+import { EXAMEN_VIEJO as T } from '@/lib/textos'
+
+export const runtime = 'nodejs'
+export const maxDuration = 90
+
+const MIMES = ['application/pdf', MIME_DOCX, MIME_DOC, 'image/png', 'image/jpeg']
+
+/**
+ * BB1 · POST /api/teacher/banco/examen-viejo/leer (multipart: `archivo`, `materiaId`).
+ * Lee el examen con la IA (uso `extraer_preguntas`, cupo `extraccion_examen`) y devuelve las
+ * preguntas como candidatas editables, con el tema sugerido. No guarda nada.
+ */
+export async function POST(req: Request) {
+  const docente = await getTeacherViewer()
+  if (!docente) return NextResponse.json({ error: T.errores.soloDocentes }, { status: 403 })
+
+  const form = await req.formData().catch(() => null)
+  const archivo = form?.get('archivo')
+  const materiaId = Number(form?.get('materiaId'))
+  if (!(archivo instanceof File) || archivo.size === 0) return NextResponse.json({ error: T.errores.archivo }, { status: 400 })
+  if (!Number.isInteger(materiaId) || materiaId <= 0) return NextResponse.json({ error: T.errores.materia }, { status: 400 })
+  if (archivo.size > PESO_MAXIMO_EXAMEN_BYTES) return NextResponse.json({ error: T.errores.pesa }, { status: 413 })
+  const mimeType = normalizarMimeDePrograma(archivo.name, archivo.type)
+  if (!MIMES.includes(mimeType)) return NextResponse.json({ error: T.errores.archivo }, { status: 415 })
+  // Lo ilegible se corta antes del cupo y de la IA: los primeros bytes tienen que ser los del tipo que dice ser.
+  const bytes = Buffer.from(await archivo.arrayBuffer())
+  if (!firmaCoincide(bytes.subarray(0, 8), mimeType)) return NextResponse.json({ error: T.errores.ilegible }, { status: 422 })
+
+  const [materia] = (await sql`
+    SELECT id, units FROM teacher_programs WHERE id = ${materiaId} AND user_id = ${docente.id} LIMIT 1
+  `) as { id: number; units: unknown }[]
+  if (!materia) return NextResponse.json({ error: T.errores.materia }, { status: 404 })
+
+  const guard = await guardAiCall({ bucket: 'extraccion_examen', uso: 'extraer_preguntas', actor: 'docente' })
+  if (!guard.ok) return guard.response
+
+  try {
+    const temas = temasDeLasUnidades(materia.units)
+    const llamar = llamadaDeExtraccion(modeloPara('extraer_preguntas', { alRespaldo: guard.alRespaldo }).modelo)
+    const r = await leerExamen({ buffer: bytes, mimeType, temas, llamar })
+    if (!r.ok) {
+      await guard.fail()
+      const [mensaje, estado] = r.motivo === 'ilegible' ? [T.errores.ilegible, 422] : r.motivo === 'tiempo' ? [T.errores.tiempo, 504] : [T.errores.sinRespuesta, 502]
+      return NextResponse.json({ error: mensaje }, { status: estado })
+    }
+    await guard.finish(r.usage)
+    const { candidatas, salteadas } = candidatasDe(r.salida, temas)
+    return NextResponse.json({ candidatas, salteadas, temas })
+  } catch (error) {
+    await guard.fail()
+    captureRouteFailure(error, { endpoint: '/api/teacher/banco/examen-viejo/leer', operation: 'POST' })
+    return NextResponse.json({ error: T.errores.fallo }, { status: 502 })
+  }
+}

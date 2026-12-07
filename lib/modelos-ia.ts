@@ -88,6 +88,8 @@ export const USOS_IA = [
   'ayuda',
   /** AS0: el verificador de claves (lib/verificar-pregunta.ts). `ninguno` lo apaga. */
   'verificar_pregunta',
+  /** BB1: leer un examen viejo (PDF, Word o foto) y sacar sus preguntas (lib/extraer-preguntas*.ts). */
+  'extraer_preguntas',
 ] as const
 export type UsoIA = (typeof USOS_IA)[number]
 
