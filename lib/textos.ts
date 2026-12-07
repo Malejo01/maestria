@@ -4627,3 +4627,50 @@ export function vocabularioDe(modalidad: 'particular' | 'curso' | null | undefin
   // Sólo la palabra entera («grupo», «grupos»): «agrupar» y «grupal» no se tocan.
   return (texto) => texto.replace(/(?<![\p{L}])([Gg])rupo(s?)(?![\p{L}])/gu, (_, g: string, s: string) => `${g === 'G' ? 'C' : 'c'}urso${s}`)
 }
+
+/** AW2 · Las cohortes del embudo por semana de registro y canal, y el gasto en anuncios. */
+export const EMBUDO_HITOS = {
+  titulo: 'Cohortes por semana y canal',
+  detalle:
+    'Docentes agrupados por la semana en que se registraron (de lunes a domingo) y el canal de su primer link. En cada hito: cuántos llegaron y, entre paréntesis, qué parte de los que llegaron al hito anterior. No cuentan admins, invitados ni datos de ejemplo.',
+  sinLa064:
+    'Todavía no hay hitos guardados: falta correr la migración 064. Mientras tanto la página muestra lo de siempre.',
+  vacio: 'Todavía no hay docentes registrados para armar cohortes.',
+  columnas: {
+    semana: 'Semana',
+    canal: 'Canal',
+    gasto: 'Gasto',
+    costoPorRegistro: 'Por registro',
+    costoPorActivado: 'Por activado',
+    costoPorPago: 'Por pago',
+  },
+  hitos: {
+    registro: 'Registro',
+    primera_materia: 'Materia',
+    primer_alumno: 'Alumno',
+    primera_tarea: 'Tarea',
+    primera_entrega: 'Entrega',
+    activado: 'Activado',
+    primer_pago: 'Pago',
+  },
+  totalDelCanal: 'Todo el canal',
+  sinDato: 'Sin dato',
+  semanaDesde: (lunes: string) => `Desde el lunes ${lunes}`,
+  costosNota:
+    'Los costos son el gasto cargado de esa semana y canal dividido por los docentes que llegaron al hito. Sin gasto cargado, o sin nadie en el hito, aparece «—».',
+  gasto: {
+    titulo: 'Cargar el gasto de la semana',
+    detalle:
+      'El gasto en anuncios, en pesos. Elegí cualquier día de la semana: se guarda en su lunes. Dejá la campaña vacía para el gasto de todo el canal. Si cargás otra vez la misma semana, canal y campaña, se reemplaza el monto.',
+    campos: { semana: 'Un día de la semana', canal: 'Canal', campana: 'Campaña (opcional)', monto: 'Monto en pesos' },
+    campanaAyuda: 'Por ejemplo AD-PRUEBA',
+    guardar: 'Guardar el gasto',
+    guardando: 'Guardando…',
+    guardado: 'Listo, el gasto quedó guardado.',
+    errores: {
+      pedido: 'Revisá la semana, el canal, la campaña (letras, números y guiones) y el monto (cero o más).',
+      sinLa064: 'Falta correr la migración 064 para cargar gasto.',
+      fallo: 'No se pudo guardar el gasto. Probá de nuevo.',
+    },
+  },
+} as const
