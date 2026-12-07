@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { armarTemas, estadoDeTema, temasDeIntentos, type IntentoParaTemas } from '@/lib/alumnos-docente'
-import { estadoParaElAlumno, grupoParaPracticar, progresoPorTema } from '@/lib/progreso-del-alumno'
+import { claveDelTema, estadoParaElAlumno, grupoParaPracticar, progresoPorTema } from '@/lib/progreso-del-alumno'
 
 function intento(parte: Partial<IntentoParaTemas> & { aciertos?: number; errores?: number }): IntentoParaTemas {
   const { aciertos = 0, errores = 0, ...resto } = parte
@@ -106,6 +106,25 @@ describe('una fila por tema y materia (AZ6)', () => {
     const r = progresoPorTema([variante('Clases de palabras: a', 3, 0, 1), variante('Clases de palabras: b', 3, 0, 2), variante('Clases de palabras', 2, 0, null)])
     expect(r[0].estado).toBe(estadoParaElAlumno({ estado: estadoDeTema(8, 8), calificadas: 8 }))
     expect(r[0].estado).toBe('bien')
+  })
+
+  it('un solo cuestionario con dos variantes del mismo tema es UNA tarea, no dos (AZ6)', () => {
+    const doble = { ...variante('Clases de palabras: sustantivo', 3, 0, 7), temas: ['Clases de palabras: sustantivo', 'Clases de palabras: verbos'] }
+    const r = progresoPorTema([doble])
+    expect(r).toHaveLength(1)
+    expect(r[0].origen).toMatchObject({ tareas: 1, practicas: 0 })
+  })
+
+  it('la misma tarea hecha dos veces cuenta una vez; dos prácticas, dos', () => {
+    const r = progresoPorTema([variante('Fracciones', 3, 0, 4), variante('Fracciones', 3, 0, 4), variante('Fracciones', 3, 0, null), variante('Fracciones', 3, 0, null)])
+    expect(r[0].origen).toMatchObject({ tareas: 1, practicas: 2 })
+  })
+
+  it('dos temas largos con el mismo arranque NO se funden (la clave no se trunca)', () => {
+    const arranque = 'Sistemas del cuerpo humano y su relación con el medio ambiente'
+    const r = progresoPorTema([variante(`${arranque} en la infancia`, 3, 0, 1), variante(`${arranque} en la adolescencia`, 3, 0, 2)])
+    expect(r).toHaveLength(2)
+    expect(claveDelTema('M', `${arranque} en la infancia`)).not.toBe(claveDelTema('M', `${arranque} en la adolescencia`))
   })
 
   it('la misma palabra en otra materia es otra fila', () => {

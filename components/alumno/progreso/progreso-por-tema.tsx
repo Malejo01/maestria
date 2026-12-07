@@ -24,14 +24,14 @@ const CLASES: Record<EstadoParaElAlumno, string> = {
   poco: 'border border-borde bg-superficie-tarjeta text-texto-suave',
 }
 
+/** Cuántos temas se ven de entrada; el resto, detrás de «Ver todos los temas». */
+export const TEMAS_A_LA_VISTA_DEL_ALUMNO = 6
+
 /**
  * AZ2 · «Por tema» en Mi progreso: bien, regular o a reforzar, sin nota ni
  * porcentaje, con «Practicar esto» y de dónde sale (tareas o práctica, AO3).
  * La regla es la que ve el docente (lib/progreso-del-alumno.ts).
  */
-/** Cuántos temas se ven de entrada; el resto, detrás de «Ver todos los temas». */
-export const TEMAS_A_LA_VISTA_DEL_ALUMNO = 6
-
 export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
   const [temas, setTemas] = useState<TemaDelProgreso[] | null>(null)
   const [grupos, setGrupos] = useState<StudentClassroom[]>([])
@@ -89,16 +89,17 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
 function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgreso[]; grupos: StudentClassroom[]; invitado: boolean; tope: TopeDelInvitado | null }) {
   const [armando, setArmando] = useState<string | null>(null)
   const [todos, setTodos] = useState(false)
+  const encabezado = useRef<HTMLHeadingElement>(null)
   const visibles = todos ? temas : temas.slice(0, TEMAS_A_LA_VISTA_DEL_ALUMNO)
   return (
     <section aria-labelledby="progreso-por-tema" className="flex flex-col gap-3">
       <div>
-        <h2 id="progreso-por-tema" className="cuerpo font-bold text-texto">
+        <h2 id="progreso-por-tema" ref={encabezado} tabIndex={-1} className="cuerpo font-bold text-texto focus:outline-none">
           {T.titulo}
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
       </div>
-      <ul className="flex flex-col gap-3">
+      <ul id="lista-de-temas" className="flex flex-col gap-3">
         {visibles.map((t) => {
           const clave = `${t.materia}|${t.tema}`
           return (
@@ -131,7 +132,17 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
         })}
       </ul>
       {temas.length > TEMAS_A_LA_VISTA_DEL_ALUMNO && (
-        <Boton variante="secundario" aria-expanded={todos} onClick={() => setTodos((v) => !v)} className="self-start">
+        <Boton
+          variante="secundario"
+          aria-expanded={todos}
+          aria-controls="lista-de-temas"
+          onClick={() => {
+            // Al plegar, el foco vuelve al encabezado: el botón sigue ahí abajo, pero la lista ya no.
+            if (todos) encabezado.current?.focus()
+            setTodos((v) => !v)
+          }}
+          className="self-start"
+        >
           {todos ? T.verMenos : T.verTodos(temas.length)}
         </Boton>
       )}
