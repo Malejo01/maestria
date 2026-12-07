@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { PASO_CON_TU_MATERIA, pasosDeLaDemo } from '@/lib/demo-pasos'
+import { demoEnCurso, PASO_CON_TU_MATERIA, pasosDeLaDemo } from '@/lib/demo-pasos'
+import { DEMO } from '@/lib/textos'
 
 function fuentes(dir: string, salida: string[] = []): string[] {
   for (const n of readdirSync(dir)) {
@@ -26,15 +27,15 @@ describe('pasos de la demo (AN2)', () => {
     }
   })
 
-  it('son 7 pasos con texto, y el último es «Ahora con tu materia»', () => {
-    expect(pasos).toHaveLength(7)
+  it('son 8 pasos con texto, y el último es «Ahora con tu materia»', () => {
+    expect(pasos).toHaveLength(8)
     for (const p of pasos) expect(p.texto.length).toBeGreaterThan(20)
     expect(pasos.at(-1)).toEqual(PASO_CON_TU_MATERIA)
   })
 
   it('las rutas con id salen del grupo de ejemplo que llega', () => {
     const conId = pasos.filter((p) => p.ruta.startsWith('/teacher/grupos/'))
-    expect(conId.length).toBe(3)
+    expect(conId.length).toBe(4)
     for (const p of conId) expect(p.ruta).toContain('/teacher/grupos/42')
   })
 
@@ -44,8 +45,26 @@ describe('pasos de la demo (AN2)', () => {
     expect(sin.at(-1)).toEqual(PASO_CON_TU_MATERIA)
   })
 
-  it('«generar» no dispara nada: sólo ilumina la pestaña Armar', () => {
-    const g = pasos.find((p) => p.texto.includes('no lo hacemos'))
+  it('«generar» no dispara nada: sólo ilumina la pestaña Armar, y ya no dice «para no gastar nada»', () => {
+    const g = pasos.find((p) => p.texto === DEMO.pasos.generar)
     expect(g?.objetivo).toBe('tareas-armar')
+    for (const p of pasos) expect(p.texto).not.toMatch(/gastar/i)
+  })
+
+  it('AT4 · después de «Ver cómo van» hay un paso con la fila de preguntas de cada alumno', () => {
+    const i = pasos.findIndex((p) => p.objetivo === 'grupo-quienes')
+    expect(pasos[i].tocarAlSeguir).toBe(true)
+    expect(pasos[i + 1].objetivo).toBe('grupo-preguntas')
+    expect(pasos[i + 1].ruta).toBe(pasos[i].ruta)
+    expect(pasos[i + 2].objetivo).toBe('grupo-ficha')
+  })
+
+  it('AT4 · la demo está en curso hasta llegar al último paso; después, y con otro recorrido, no', () => {
+    expect(demoEnCurso(null)).toBe(false)
+    expect(demoEnCurso({ pasos, indice: 0 })).toBe(true)
+    expect(demoEnCurso({ pasos, indice: pasos.length - 2 })).toBe(true)
+    expect(demoEnCurso({ pasos, indice: pasos.length - 1 })).toBe(false)
+    expect(demoEnCurso({ pasos: [PASO_CON_TU_MATERIA], indice: 0 })).toBe(false)
+    expect(demoEnCurso({ pasos: [{ ruta: '/teacher', objetivo: 'alumno', texto: 'Tocá acá.' }], indice: 0 })).toBe(false)
   })
 })

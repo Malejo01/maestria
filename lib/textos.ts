@@ -4213,11 +4213,12 @@ export const DEMO = {
   pasos: {
     materia: 'Esta es una materia. Guarda el temario: la lista de temas que das. Las preguntas salen sólo de esos temas.',
     alumnos: 'Estos son los alumnos del grupo (ficticios). A tus alumnos reales los sumás con su nombre y un link.',
-    generar: 'Acá armás una tarea nueva: marcás los temas y MaestrIA genera las preguntas. En la demo no lo hacemos, para no gastar nada.',
+    generar: 'Acá armás una tarea nueva: marcás los temas y MaestrIA genera las preguntas. Esta vez sólo mirá dónde está.',
     revisar: 'Las tareas quedan guardadas acá. Las abrís y revisás cada pregunta antes de mandarlas: nada le llega a un alumno sin tu OK.',
-    resultados: 'Tocá acá para ver quién hizo la tarea y cómo le fue a cada uno.',
+    resultados: 'Acá está «Ver cómo van»: quién hizo la tarea y cómo le fue a cada uno. Al tocar «Siguiente» lo abrimos por vos.',
+    preguntas: 'Cada cuadradito es una pregunta: con tilde si la acertó, con cruz si no. Tocá uno y ves qué respondió.',
     ficha: 'En la ficha de cada alumno ves cómo le fue en cada tarea y en cada tema, y qué le falta reforzar.',
-    final: 'Ahora con tu materia: tocá este botón y cargá la tuya. Los datos de ejemplo los borrás desde el aviso de arriba.',
+    final: 'Ahora con tu materia: tocá este botón y cargá la tuya. Los datos de ejemplo los borrás desde el inicio, con «Borrar el ejemplo».',
   },
 } as const
 

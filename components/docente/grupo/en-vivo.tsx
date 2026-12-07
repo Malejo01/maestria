@@ -162,7 +162,7 @@ function Detalle({ casilla, enunciado, total, onCerrar }: { casilla: CasillaEnVi
   )
 }
 
-function FilaDeAlumno({ fila, datos, ahora }: { fila: FilaEnVivo; datos: DatosEnVivo; ahora: number }) {
+function FilaDeAlumno({ fila, datos, ahora, primera = false }: { fila: FilaEnVivo; datos: DatosEnVivo; ahora: number; /** AT4: la demo señala la fila de preguntas de la primera. */ primera?: boolean }) {
   const [abierta, setAbierta] = useState<number | null>(null)
   const total = datos.preguntas.length
   const casilla = abierta === null ? null : fila.casillas.find((c) => c.numero === abierta) ?? null
@@ -188,7 +188,7 @@ function FilaDeAlumno({ fila, datos, ahora }: { fila: FilaEnVivo; datos: DatosEn
       {resumen && (
         <p className="nota font-semibold text-texto">{T.resumenFila(resumen.respondidas, resumen.total, resumen.correctas, resumen.incorrectas)}</p>
       )}
-      <div className="flex flex-wrap gap-1.5 p-1" role="group" aria-label={T.filaDe(fila.nombre)}>
+      <div className="flex flex-wrap gap-1.5 p-1" role="group" aria-label={T.filaDe(fila.nombre)} data-recorrido={primera ? 'grupo-preguntas' : undefined}>
         {fila.casillas.map((c) => (
           <Casilla key={c.id} casilla={c} activa={abierta === c.numero} onTocar={() => setAbierta(abierta === c.numero ? null : c.numero)} />
         ))}
@@ -238,8 +238,8 @@ export function EnVivo({ grupoId, tareaId }: { grupoId: number; tareaId: number 
           </p>
           {empezaron.length > 0 && (
             <ul className="flex flex-col gap-2">
-              {empezaron.map((fila) => (
-                <FilaDeAlumno key={fila.userId} fila={fila} datos={datos} ahora={ahora} />
+              {empezaron.map((fila, i) => (
+                <FilaDeAlumno key={fila.userId} fila={fila} datos={datos} ahora={ahora} primera={i === 0} />
               ))}
             </ul>
           )}

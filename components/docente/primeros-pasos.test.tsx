@@ -66,6 +66,18 @@ describe('PrimerosPasos (AM7)', () => {
     expect(recorrido?.pasos[0].sinObjetivo?.texto).toBe(T.pasos.cuestionario.sinObjetivo)
   })
 
+  it('AT5 · cuando el paso se completa, su recorrido se cierra y el globo no vuelve', async () => {
+    red({ materias: 1, temas: 4 })
+    const { rerender } = render(<PrimerosPasos refrescarCon={0} />)
+    fireEvent.click(await screen.findByRole('button', { name: `${T.mostrarDonde}: ${T.pasos.alumno.titulo}` }))
+    expect(leerRecorrido(almacenDeSesion())?.pasos[0]).toMatchObject({ objetivo: 'alumno', completaCon: 'alumno' })
+    // La docente carga el alumno y vuelve: la lista se relee.
+    red({ materias: 1, temas: 4, alumnos: 1 })
+    rerender(<PrimerosPasos refrescarCon={1} />)
+    await screen.findByText(T.progreso(2, 5))
+    expect(leerRecorrido(almacenDeSesion())).toBeNull()
+  })
+
   it('los pasos hechos no ofrecen «Mostrame dónde»', async () => {
     red({ materias: 1, temas: 4 })
     dibujar()

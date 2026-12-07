@@ -62,13 +62,18 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     await expect(globo).toBeVisible({ timeout: 90_000 })
     await expect(globo).toContainText('Esta es una materia')
     let pasos = 1
-    for (let i = 0; i < 10; i++) {
+    const textos = [await globo.innerText()]
+    for (let i = 0; i < 12; i++) {
       const siguiente = globo.getByRole('button', { name: 'Siguiente', exact: true })
       if (!(await siguiente.isVisible({ timeout: 5_000 }).catch(() => false))) break
       await siguiente.click()
       pasos++
       await expect(globo).toContainText(new RegExp(`Paso ${pasos} de \\d+`), { timeout: 30_000 })
+      textos.push(await globo.innerText())
     }
+    // AT4: un paso muestra cómo le fue a cada alumno en cada pregunta (la fila de casillas), y nadie habla de «gastar».
+    expect(textos.some((t) => t.includes('Cada cuadradito es una pregunta')), 'el paso de las preguntas por alumno').toBe(true)
+    expect(textos.some((t) => /gastar/i.test(t))).toBe(false)
     expect(pasos, 'la demo se recorre con «Siguiente» (al menos 3 pasos)').toBeGreaterThanOrEqual(3)
     // El último paso se cierra con «Listo»; el ejemplo no cuenta para el plan y se borra con un clic.
     const listo = globo.getByRole('button', { name: 'Listo', exact: true })

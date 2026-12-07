@@ -24,6 +24,16 @@ export interface PasoDelRecorrido {
   objetivo: string
   texto: string
   /**
+   * AT5 · El paso de «Tus primeros pasos» que, al completarse, hace innecesario este globo: si ya está
+   * hecho no se muestra, y al completarse se cierra el recorrido.
+   */
+  completaCon?: string
+  /**
+   * AT4 · Al tocar «Siguiente», el globo toca el botón señalado (si todavía no está abierto) para que el
+   * paso que sigue encuentre lo que muestra. Sólo para botones que abren algo sin cambiar datos.
+   */
+  tocarAlSeguir?: boolean
+  /**
    * Qué decir si el botón no está en la pantalla (casi siempre porque falta
    * algo antes). Si el paso no lo trae, el globo dice el aviso genérico y ofrece «Seguir».
    */
@@ -66,6 +76,8 @@ function esPaso(valor: unknown): valor is PasoDelRecorrido {
     typeof paso.objetivo === 'string' &&
     paso.objetivo !== '' &&
     typeof paso.texto === 'string' &&
+    (paso.completaCon === undefined || typeof paso.completaCon === 'string') &&
+    (paso.tocarAlSeguir === undefined || typeof paso.tocarAlSeguir === 'boolean') &&
     (paso.sinObjetivo === undefined ||
       (typeof paso.sinObjetivo?.texto === 'string' &&
         (paso.sinObjetivo.accion === undefined ||
@@ -142,14 +154,39 @@ export function estaEnLaRuta(ruta: string, camino: string | null, parametros: { 
   return true
 }
 
-/** El paso que hay que mostrar en esta pantalla, o null si el recorrido espera en otra. */
+/**
+ * El paso que hay que mostrar en esta pantalla, o null si el recorrido espera en otra o si el paso
+ * ya está hecho (AT5: `pasosHechos` son los de «Tus primeros pasos» completos).
+ */
 export function pasoParaMostrar(
   estado: EstadoDelRecorrido | null,
   camino: string | null,
   parametros: { get(nombre: string): string | null } | null,
+  pasosHechos: readonly string[] = [],
 ): PasoDelRecorrido | null {
   const paso = estado?.pasos[estado.indice] ?? null
+  if (paso?.completaCon && pasosHechos.includes(paso.completaCon)) return null
   return paso && estaEnLaRuta(paso.ruta, camino, parametros) ? paso : null
+}
+
+/* AT5 · Los pasos de «Tus primeros pasos» que ya están hechos (los declara esa lista; el globo los lee). */
+let pasosHechosAhora: readonly string[] = []
+
+export function pasosHechosDelRecorrido(): readonly string[] {
+  return pasosHechosAhora
+}
+
+/**
+ * La lista de primeros pasos avisa cuáles están hechos. Si el recorrido en curso señala uno de ellos
+ * (el docente tocó «Mostrame dónde», lo hizo y volvió), se cierra: el globo no vuelve a aparecer.
+ */
+export function declararPasosHechos(hechos: readonly string[], almacen: Almacen | null = almacenDeSesion()) {
+  const cambio = hechos.length !== pasosHechosAhora.length || hechos.some((h, i) => h !== pasosHechosAhora[i])
+  pasosHechosAhora = [...hechos]
+  const actual = leerRecorrido(almacen)
+  const paso = actual?.pasos[actual.indice]
+  if (paso?.completaCon && hechos.includes(paso.completaCon)) cerrarRecorrido(almacen)
+  else if (cambio) avisar()
 }
 
 /**
@@ -164,4 +201,96 @@ export function elegirObjetivo(candidatos: readonly { visible: boolean }[]): num
 /** El valor de `data-recorrido` escapado para usarlo dentro de un selector de atributo. */
 export function selectorDelObjetivo(objetivo: string): string {
   return `[data-recorrido="${objetivo.replace(/["\\]/g, '\\$&')}"]`
+}
+
+/* ───────────────────────── AT4 · Dónde va el globo ───────────────────────── */
+
+export interface CajaDelObjetivo {
+  top: number
+  left: number
+  width: number
+  height: number
+}
+
+export type LadoDelGlobo = 'abajo' | 'arriba' | 'derecha' | 'izquierda' | 'desplazar' | 'sobre'
+
+export interface PosicionDelGlobo {
+  lado: LadoDelGlobo
+  /** Posición `fixed` del globo, en píxeles de la ventana. */
+  top: number
+  left: number
+  ancho: number
+  /** Alto máximo del globo (con más contenido, se desplaza adentro). */
+  altoMaximo: number
+  /**
+   * Cuántos píxeles hay que bajar la página para que el globo entre sin tapar el objetivo
+   * (0 si ya entra). Con `lado: 'desplazar'` el globo espera pegado al borde hasta que la página se mueva.
+   */
+  desplazar: number
+  /** Ni moviendo la página entra sin tapar (un objetivo más alto que la pantalla): el globo queda abajo, sobre su parte de abajo. */
+  tapa: boolean
+}
+
+export interface MedidasDelGlobo {
+  ventana: { ancho: number; alto: number }
+  /** Lo que el globo ocupa de verdad (alto real, ya dibujado). */
+  globo: { ancho: number; alto: number }
+  margen: number
+  /** Lo que ocupa el encabezado fijo de arriba: el globo no sube por debajo de él. */
+  barra: number
+}
+
+/**
+ * AT4 · Dónde poner el globo para que NUNCA tape el objetivo que señala.
+ *
+ * Prueba primero el lado que más lugar suele tener (arriba si el objetivo está en la mitad de abajo de la
+ * pantalla, abajo si no), después el otro, después los costados. Si no entra en ninguno, pide bajar o subir
+ * la página lo justo (`desplazar`); sólo si el objetivo es más alto que la pantalla, el globo queda sobre su
+ * parte de abajo (`tapa`), con el comienzo a la vista. Usa el alto real del globo, no un tope fijo.
+ */
+export function posicionDelGlobo(caja: CajaDelObjetivo, medidas: MedidasDelGlobo): PosicionDelGlobo {
+  const { ventana, margen, barra } = medidas
+  const ancho = Math.min(medidas.globo.ancho, ventana.ancho - margen * 2)
+  const altoMaximo = Math.max(120, ventana.alto - barra - margen * 2)
+  const alto = Math.min(medidas.globo.alto, altoMaximo)
+  const izquierdaAlineada = Math.max(margen, Math.min(caja.left, ventana.ancho - ancho - margen))
+  const base = { ancho, altoMaximo, desplazar: 0, tapa: false }
+
+  const bordeInferior = caja.top + caja.height
+  const topAbajo = bordeInferior + margen
+  const topArriba = caja.top - margen - alto
+  const entraAbajo = topAbajo + alto <= ventana.alto - margen
+  const entraArriba = topArriba >= barra + margen
+
+  const centro = caja.top + caja.height / 2
+  const primero: 'abajo' | 'arriba' = centro > ventana.alto / 2 ? 'arriba' : 'abajo'
+  const orden = primero === 'arriba' ? (['arriba', 'abajo'] as const) : (['abajo', 'arriba'] as const)
+  for (const lado of orden) {
+    if (lado === 'abajo' && entraAbajo) return { ...base, lado, top: topAbajo, left: izquierdaAlineada }
+    if (lado === 'arriba' && entraArriba) return { ...base, lado, top: topArriba, left: izquierdaAlineada }
+  }
+
+  // Al costado, a la altura del objetivo (o lo más cerca que entre).
+  const topLateral = Math.max(barra + margen, Math.min(caja.top, ventana.alto - margen - alto))
+  const derecha = caja.left + caja.width + margen
+  if (derecha + ancho <= ventana.ancho - margen) return { ...base, lado: 'derecha', top: topLateral, left: derecha }
+  const izquierda = caja.left - margen - ancho
+  if (izquierda >= margen) return { ...base, lado: 'izquierda', top: topLateral, left: izquierda }
+
+  // Con la página movida: el objetivo sube (o baja) lo justo para que el globo entre del otro lado.
+  const lugarAbajo = ventana.alto - margen - topAbajo
+  const lugarArriba = caja.top - margen - barra - margen
+  const topDeEspera = ventana.alto - margen - alto
+  const bajar = Math.max(0, alto - lugarAbajo)
+  const margenParaSubir = Math.max(0, caja.top - (barra + margen))
+  if (bajar > 0 && bajar <= margenParaSubir) {
+    return { ...base, lado: 'desplazar', top: topDeEspera, left: izquierdaAlineada, desplazar: bajar }
+  }
+  const subir = Math.max(0, alto - lugarArriba)
+  const margenParaBajar = Math.max(0, ventana.alto - margen - bordeInferior)
+  if (subir > 0 && subir <= margenParaBajar) {
+    return { ...base, lado: 'desplazar', top: barra + margen, left: izquierdaAlineada, desplazar: -subir }
+  }
+  // Más alto que la pantalla: se lleva su comienzo a la vista y el globo se apoya abajo, sobre lo que ya se pasó.
+  return { ...base, lado: 'sobre', top: topDeEspera, left: izquierdaAlineada, desplazar: caja.top - (barra + margen), tapa: true }
 }
