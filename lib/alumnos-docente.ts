@@ -112,46 +112,79 @@ export function intentoDesdeFila(fila: Record<string, unknown>): IntentoParaTema
   }
 }
 
-/**
- * Reparte las respuestas de UN intento entre sus temas (clave normalizada).
- * Sin ninguna respuesta ubicable, cada tema recibe el total del intento (datos viejos).
- */
-function repartirIntento(intento: IntentoParaTemas, unicos: Map<string, string>): Map<string, { correctas: number; calificadas: number }> {
-  const nombres = [...unicos.values()]
-  const aportes = new Map<string, { correctas: number; calificadas: number }>()
+/** Los temas del intento sin repetir: clave normalizada (sin mayúsculas ni tildes) y primer nombre visto. */
+export function temasUnicos(temas: readonly string[]): Map<string, string> {
+  const unicos = new Map<string, string>()
+  for (const t of temas) if (normalizarTema(t) && !unicos.has(normalizarTema(t))) unicos.set(normalizarTema(t), t)
+  return unicos
+}
+
+/** Con menos de esta fracción de las respuestas corregidas ubicadas, el reparto no es confiable. */
+export const FRACCION_MINIMA_UBICADA = 0.5
+
+/** Cuántas respuestas corregidas tiene el intento y cuántas se ubican en uno de sus temas. */
+export function ubicacionDeIntento(intento: IntentoParaTemas): { corregidas: number; ubicadas: number } {
+  const nombres = [...temasUnicos(intento.temas).values()]
+  let corregidas = 0
+  let ubicadas = 0
   for (const r of intento.respuestas) {
     if (r.correcta === null) continue
+    corregidas += 1
+    if (ubicarRespuesta(r.topicName, nombres)) ubicadas += 1
+  }
+  return { corregidas, ubicadas }
+}
+
+/**
+ * Reparte las respuestas de UN intento entre sus temas (clave normalizada).
+ * Si se ubican menos de la mitad de las respuestas corregidas (o ninguna), el
+ * reparto sería una muestra sesgada: cada tema recibe el total del intento,
+ * como antes (`respaldo: true`).
+ */
+function repartirIntento(
+  intento: IntentoParaTemas,
+  unicos: Map<string, string>,
+): { reparto: Map<string, { correctas: number; calificadas: number }>; respaldo: boolean } {
+  const nombres = [...unicos.values()]
+  const aportes = new Map<string, { correctas: number; calificadas: number }>()
+  let corregidas = 0
+  let ubicadas = 0
+  for (const r of intento.respuestas) {
+    if (r.correcta === null) continue
+    corregidas += 1
     const ubicado = ubicarRespuesta(r.topicName, nombres)
     if (!ubicado) continue
+    ubicadas += 1
     const clave = normalizarTema(ubicado)
     const actual = aportes.get(clave) ?? { correctas: 0, calificadas: 0 }
     actual.calificadas += 1
     if (r.correcta) actual.correctas += 1
     aportes.set(clave, actual)
   }
-  if (aportes.size > 0) return aportes
-  return new Map([...unicos.keys()].map((clave) => [clave, { correctas: intento.correctas, calificadas: intento.calificadas }]))
+  if (ubicadas > 0 && ubicadas >= corregidas * FRACCION_MINIMA_UBICADA) return { reparto: aportes, respaldo: false }
+  return { reparto: new Map([...unicos.keys()].map((clave) => [clave, { correctas: intento.correctas, calificadas: intento.calificadas }])), respaldo: true }
 }
 
 /**
  * AU6a · Lo del alumno por materia y tema (`/api/quiz/history`): la mejor nota
  * (0 a 10) que sacó en ese tema con SUS respuestas, cuántos intentos lo
- * incluyeron y cuándo fue el último. Un intento sin respuestas corregidas en
- * el tema no suma nota (queda en el conteo y la fecha).
+ * incluyeron y cuándo fue el último. Un tema sin respuestas corregidas en un
+ * intento no se cuenta en ese intento (sin nota no hay tema que mostrar). Con
+ * pocas respuestas ubicables el intento usa el total, como antes.
  */
 export function dominioPorTema(
   intentos: readonly (IntentoParaTemas & { materia: string; completadoEl: string })[],
 ): { subject: string; topic_id: string; topic_name: string; max_score: number; attempts_count: number; last_attempt_at: string }[] {
   const acum = new Map<string, { subject: string; tema: string; max: number; n: number; ultimo: string }>()
   for (const intento of intentos) {
-    const unicos = new Map<string, string>()
-    for (const t of intento.temas) if (normalizarTema(t) && !unicos.has(normalizarTema(t))) unicos.set(normalizarTema(t), t)
-    const reparto = repartirIntento(intento, unicos)
+    const unicos = temasUnicos(intento.temas)
+    const { reparto } = repartirIntento(intento, unicos)
     for (const [clave, nombre] of unicos) {
+      const aporte = reparto.get(clave)
+      if (!aporte || aporte.calificadas === 0) continue
       const k = `${intento.materia}|${clave}`
       const a = acum.get(k) ?? { subject: intento.materia, tema: nombre, max: 0, n: 0, ultimo: '' }
-      const aporte = reparto.get(clave)
-      if (aporte && aporte.calificadas > 0) a.max = Math.max(a.max, (10 * aporte.correctas) / aporte.calificadas)
+      a.max = Math.max(a.max, (10 * aporte.correctas) / aporte.calificadas)
       a.n += 1
       if (intento.completadoEl > a.ultimo) a.ultimo = intento.completadoEl
       acum.set(k, a)
@@ -178,11 +211,10 @@ export function temasDeIntentos(intentos: readonly IntentoParaTemas[]): Map<stri
   const porAlumno = new Map<string, Map<string, Acum>>()
 
   for (const intento of intentos) {
-    const unicos = new Map<string, string>()
-    for (const t of intento.temas) if (normalizarTema(t) && !unicos.has(normalizarTema(t))) unicos.set(normalizarTema(t), t)
+    const unicos = temasUnicos(intento.temas)
     if (unicos.size === 0) continue
 
-    const reparto = repartirIntento(intento, unicos)
+    const { reparto } = repartirIntento(intento, unicos)
 
     const delAlumno = porAlumno.get(intento.userId) ?? new Map<string, Acum>()
     porAlumno.set(intento.userId, delAlumno)

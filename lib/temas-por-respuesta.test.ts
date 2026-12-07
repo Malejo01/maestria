@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarTemas, dominioPorTema, intentoDesdeFila, temaMasFlojoDe, temasDeIntentos, type IntentoParaTemas } from './alumnos-docente'
+import { armarTemas, dominioPorTema, intentoDesdeFila, ubicacionDeIntento, temaMasFlojoDe, temasDeIntentos, type IntentoParaTemas } from './alumnos-docente'
 
 const A = 'Suma y resta de fracciones'
 const B = 'Multiplicación de fracciones'
@@ -83,5 +83,26 @@ describe('dominioPorTema (AU6a, lado del alumno)', () => {
     ])
     expect(lista).toHaveLength(1)
     expect(lista[0]).toMatchObject({ max_score: 10, attempts_count: 2, last_attempt_at: '2026-12-03T10:00:00.000Z' })
+  })
+})
+
+describe('umbral de ubicación (AU6a)', () => {
+  it('caso asimétrico: pocas respuestas ubicadas, todas mal, usa el total del intento', () => {
+    const respuestas = [r(A, false), r(A, false), ...Array.from({ length: 10 }, () => r('texto libre de la IA', true))]
+    const i = intento({ respuestas, correctas: 10, calificadas: 12 })
+    expect(ubicacionDeIntento(i)).toEqual({ corregidas: 12, ubicadas: 2 })
+    const temas = temasDeIntentos([i]).get('u1')!
+    for (const t of temas) expect(t).toMatchObject({ correctas: 10, calificadas: 12 })
+  })
+
+  it('con la mitad o más ubicada, reparte por respuestas', () => {
+    const respuestas = [r(A, false), r(A, false), r(B, true), r('libre', true)]
+    const temas = temasDeIntentos([intento({ respuestas })]).get('u1')!
+    expect(temas.find((t) => t.tema === A)).toMatchObject({ correctas: 0, calificadas: 2 })
+  })
+
+  it('dominioPorTema: un tema sin respuestas corregidas no se emite', () => {
+    const lista = dominioPorTema([{ ...intento({ respuestas: [r(A, true), r(A, true), r(B, true)] }), materia: 'M', completadoEl: '2026-12-01T10:00:00.000Z' }])
+    expect(lista.map((t) => t.topic_name).sort()).toEqual([A, B].sort())
   })
 })

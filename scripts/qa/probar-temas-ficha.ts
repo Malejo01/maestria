@@ -10,7 +10,7 @@
  * Exige --env=staging y que la base se declare staging. Solo SELECT.
  */
 import { resolveDbTarget } from '../lib/db-target'
-import { armarTemas, intentoDesdeFila, temasDeIntentos } from '../../lib/alumnos-docente'
+import { armarTemas, intentoDesdeFila, temasDeIntentos, ubicacionDeIntento } from '../../lib/alumnos-docente'
 
 async function main() {
   if (!process.argv.includes('--env=staging')) {
@@ -49,6 +49,20 @@ async function main() {
       WHERE att.user_id = ${userId}
     `) as Record<string, unknown>[]
     const nuevo = armarTemas(temasDeIntentos(filas.map(intentoDesdeFila)).get(userId) ?? [])
+
+    // El intento más raro: el de menor fracción de respuestas ubicadas (con 4 corregidas o más).
+    const intentosDeVarios = filas.map(intentoDesdeFila).filter((i) => i.temas.length > 1)
+    const raro = intentosDeVarios
+      .map((i) => ({ i, u: ubicacionDeIntento(i) }))
+      .filter(({ u }) => u.corregidas >= 4)
+      .sort((x, y) => x.u.ubicadas / x.u.corregidas - y.u.ubicadas / y.u.corregidas)[0]
+    if (raro) {
+      console.log(`  intento más raro: ${raro.u.ubicadas} ubicadas / ${raro.u.corregidas - raro.u.ubicadas} sin ubicar de ${raro.u.corregidas} corregidas · ${raro.i.temas.length} temas${raro.u.ubicadas < raro.u.corregidas * 0.5 ? ' -> usa el RESPALDO' : ''}`)
+      console.log(`  temas del intento: ${raro.i.temas.map((t) => t.slice(0, 40)).join(' | ')}`)
+      for (const r of raro.i.respuestas.slice(0, 8)) {
+        console.log(`    topic_name=${JSON.stringify((r.topicName ?? '').slice(0, 50))} is_correct=${r.correcta}`)
+      }
+    }
 
     // El cálculo viejo, para comparar.
     const viejo = (await sql`

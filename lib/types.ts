@@ -497,6 +497,7 @@ export interface TopicMastery {
   subject: string
   topic_id: string
   topic_name: string
+  /** Mejor nota (0 a 10) en ese tema, con las respuestas de ese tema (AU6a: no la del intento entero). */
   max_score: number
   attempts_count: number
   last_attempt_at: string

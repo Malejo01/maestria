@@ -112,6 +112,8 @@ export async function GET(req: Request) {
     // (que sólo guardaba los aprobados y nunca escribía `mastered_at`; se retira
     // con la migración 059). La mejor nota de cada tema, cuántas veces se rindió
     // y cuándo fue la última. Los diagnósticos no son una nota y no cuentan (AK).
+    // AU6a: la nota de un tema (0 a 10, como `att.score`) sale de las respuestas de
+    // ESE tema; un tema sin respuestas corregidas no figura.
     debugLog('[v0] Fetching topic mastery...')
     // AU6a: la nota de cada tema sale de SUS respuestas (dominioPorTema), no del intento entero.
     const intentosDeTemas = (await sql`
