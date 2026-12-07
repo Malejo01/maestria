@@ -65,22 +65,20 @@ async function verLosTres(page: Page) {
   await expect(fila(TEMAS.bien).getByRole('button', { name: /^Practicar/ })).toHaveCount(0)
   await expect(fila(TEMAS.regular).getByRole('button', { name: /^Practicar/ })).toBeVisible()
   await expect(fila(TEMAS.flojo).getByRole('button', { name: /^Practicar/ })).toBeVisible()
-  // De dónde sale: una tarea y ninguna práctica.
-  await fila(TEMAS.flojo).getByRole('button', { name: /de dónde sale/ }).click()
-  await expect(fila(TEMAS.flojo).getByText('1 tarea, 0 prácticas')).toBeVisible()
+  // De dónde sale: una línea a la vista, sin botón ni fechas.
+  await expect(fila(TEMAS.flojo).getByText('Viene de 1 tarea')).toBeVisible()
 }
 
-test('invitado: «Ver cómo voy» lleva a su progreso por tema y practica con la IA simulada', async () => {
+test('invitado: «Mi progreso» lleva a su progreso por tema y practica con la IA simulada', async () => {
   test.setTimeout(180_000)
   const page = await invitado.newPage()
   await simularGeneracion(page)
   await page.goto('/aulas')
   await saltearPrimeraVez(page)
-  await page.getByRole('link', { name: 'Ver cómo voy' }).click()
+  await page.getByRole('link', { name: 'Mi progreso' }).first().click()
   await page.waitForURL(/\/aulas\/progreso/)
   await expect(page.getByRole('heading', { name: 'Mi progreso', level: 1 })).toBeVisible()
   await verLosTres(page)
-  await page.waitForTimeout(600) // el panel «de dónde sale» entra con un fundido de 0,2 s: axe a mitad de camino mide un contraste falso
   await sinViolacionesGraves(page, '/aulas/progreso')
 
   // «Practicar …» arma una práctica del tema (generación simulada) y la empieza.
@@ -97,7 +95,6 @@ test('alumna con cuenta: Mi progreso → Por tema', async () => {
   await page.waitForURL(/\/history/)
   await page.getByRole('tab', { name: 'Por tema' }).click()
   await verLosTres(page)
-  await page.waitForTimeout(600) // fundido del panel «de dónde sale» (0,2 s)
   await sinViolacionesGraves(page, '/history?tab=temas')
   await page.close()
 })
