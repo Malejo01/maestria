@@ -221,6 +221,17 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
   })
 
+  it('AS8: con falla a mitad, «Guardar las 2 que llegaron» guarda un cuestionario de esas 2 (no de 5)', async () => {
+    definirHook({ estado: 'error', total: 5, preguntas: [enVivo(1), enVivo(2)], error: 'x' })
+    render(<RevisionEnVivo {...props()} />)
+    await esperar(50)
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar las 2 que llegaron' }))
+    await waitFor(() => expect(patches().some((p) => (p.cuerpo as { borrador?: boolean }).borrador === false)).toBe(true))
+    const final = patches().find((p) => (p.cuerpo as { borrador?: boolean }).borrador === false)!
+    expect((final.cuerpo as { questions: unknown[] }).questions).toHaveLength(2)
+    expect(JSON.stringify(final.cuerpo)).not.toMatch(/"questionCount":5/)
+  })
+
   it('«Listo: guardar» hace PATCH con borrador: false y recién ahí aparecen las acciones de después', async () => {
     const p = props()
     definirHook({ estado: 'listo', total: 2, preguntas: [enVivo(1), enVivo(2)] })

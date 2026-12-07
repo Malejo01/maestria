@@ -82,7 +82,8 @@ export function ShareQuizDialog({
 }: ShareQuizDialogProps) {
   const id = useId()
   // AS8: en la modalidad particular se habla de «tu materia», no de «tu grupo».
-  const particular = usePlanDocente().datos?.plan?.modalidad === 'particular'
+  const { datos: planDelDocente, cargado: planCargado } = usePlanDocente()
+  const modalidadDelDialogo = planCargado ? (planDelDocente?.plan?.modalidad === 'particular' ? 'particular' : 'curso') : null
   const [grupos, setGrupos] = useState<Grupo[] | null>(null)
   const [grupoId, setGrupoId] = useState<number | null>(null)
   const [alumnos, setAlumnos] = useState<{ nombre: string }[]>([])
@@ -329,7 +330,7 @@ export function ShareQuizDialog({
             <div>
               <DialogTitle className="titulo-m text-texto">{T.mandar.titulo}</DialogTitle>
               <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
-                {quien.vacio ? T.mandar.detalleSinAlumnos : T.mandar.detalle(quiz?.subjectName ?? '', particular)}
+                {quien.vacio ? T.mandar.detalleSinAlumnos : T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo)}
               </DialogDescription>
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}
               {quiz && quiz.questionCount > 0 && (

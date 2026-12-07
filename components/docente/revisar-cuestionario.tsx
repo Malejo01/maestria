@@ -149,13 +149,13 @@ export function RevisarCuestionario({
   const reducirMovimiento = useReducedMotion()
   // AS5: al guardar, el foco va al botón principal de lo que sigue (y el pie fijo ya está a la vista).
   const refDeLasAcciones = useRef<HTMLDivElement>(null)
+  const sinMovimientoRef = useRef(reducirMovimiento)
+  sinMovimientoRef.current = reducirMovimiento
   useLayoutEffect(() => {
     if (!guardado) return
     // AS8: el foco queda en «Mandar la tarea» sin mover la pantalla, y el scroll lleva al título para que se note que se guardó.
     refDeLasAcciones.current?.querySelector('button')?.focus({ preventScroll: true })
-    refDelTitulo.current?.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
-    // Sólo al pasar a guardado.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    refDelTitulo.current?.scrollIntoView?.({ behavior: sinMovimientoRef.current ? 'auto' : 'smooth', block: 'start' })
   }, [guardado])
   const esperandoPreguntas = estado === 'generando' || llegaron === 0
   const enCurso = rehaciendo.length > 0 || agregando
@@ -365,27 +365,27 @@ export function RevisarCuestionario({
               {guardado ? (
                 // AS5: lo que sigue queda a la vista en el pie fijo, y el foco va al botón principal.
                 <div className="mx-auto max-w-3xl space-y-2">
-                <p className="cuerpo-s text-center text-texto">{T.despues.queSigue}</p>
-                <motion.div
-                  ref={refDeLasAcciones}
-                  data-despues-de-guardar
-                  className="flex flex-col gap-2 sm:flex-row sm:items-start"
-                  initial={reducirMovimiento ? false : { opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={reducirMovimiento ? { duration: 0 } : { duration: 0.2 }}
-                >
-                  <Boton className="sm:flex-1" onClick={despuesDeGuardar!.onMandar}>
-                    {T.despues.mandar}
-                  </Boton>
-                  <div className="flex flex-col gap-1 sm:flex-1">
-                    <Boton variante="secundario" aria-describedby="detalle-probar" onClick={despuesDeGuardar!.onProbar}>
-                      {T.despues.probar}
+                  <p className="cuerpo-s text-center text-texto">{T.despues.queSigue}</p>
+                  <motion.div
+                    ref={refDeLasAcciones}
+                    data-despues-de-guardar
+                    className="flex flex-col gap-2 sm:flex-row sm:items-start"
+                    initial={reducirMovimiento ? false : { opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={reducirMovimiento ? { duration: 0 } : { duration: 0.2 }}
+                  >
+                    <Boton className="sm:flex-1" onClick={despuesDeGuardar!.onMandar}>
+                      {T.despues.mandar}
                     </Boton>
-                    <p id="detalle-probar" className="nota text-center text-texto-suave">
-                      {T.despues.probarDetalle}
-                    </p>
-                  </div>
-                </motion.div>
+                    <div className="flex flex-col gap-1 sm:flex-1">
+                      <Boton variante="secundario" aria-describedby="detalle-probar" onClick={despuesDeGuardar!.onProbar}>
+                        {T.despues.probar}
+                      </Boton>
+                      <p id="detalle-probar" className="nota text-center text-texto-suave">
+                        {T.despues.probarDetalle}
+                      </p>
+                    </div>
+                  </motion.div>
                 </div>
               ) : (
                 <div className="mx-auto max-w-3xl">

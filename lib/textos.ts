@@ -1138,8 +1138,9 @@ export const MENSAJES_WHATSAPP = {
 export const COMPARTIR_TAREA = {
   mandar: {
     titulo: 'Mandar la tarea',
-    detalle: (materia: string, particular = false) =>
-      `Va para tu ${particular ? 'materia' : 'grupo de'} ${materia}. Después te damos el link y un mensaje para pasarles.`,
+    /** `modalidad` null: todavía no se sabe cuál es y no se nombra ni «grupo» ni «materia». */
+    detalle: (materia: string, modalidad: 'particular' | 'curso' | null | undefined = 'curso') =>
+      `Va para ${modalidad === null ? '' : modalidad === 'particular' ? 'tu materia ' : 'tu grupo de '}${materia}. Después te damos el link y un mensaje para pasarles.`,
     /** AS8: la materia todavía no tiene a nadie: se entra por el link. */
     detalleSinAlumnos: 'Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.',
     preparando: 'Preparando el grupo…',
@@ -4067,7 +4068,6 @@ export const BORRADOR = {
 
 export const REVISAR_CUESTIONARIO = {
   /** AS0b: el verificador de claves no llegó a mirar esta pregunta. */
-  sinVerificar: 'Sin verificar: no llegamos a chequear la respuesta correcta. Revisala antes de guardar.',
   /** AS8: la insignia y su explicación, por separado. */
   sinVerificarInsignia: 'Sin verificar',
   sinVerificarDetalle: 'No llegamos a chequear la respuesta correcta. Revisala antes de guardar.',
