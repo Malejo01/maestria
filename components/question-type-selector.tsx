@@ -74,7 +74,7 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
         <Icon className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
         <span className="min-w-0">
           <span className="block text-sm font-semibold leading-tight">{label}</span>
-          <span className="block text-xs opacity-80 leading-snug">{variante === 'alumno' ? (descripcionAlumno ?? description) : description}</span>
+          <span className={cn('block text-xs leading-snug', isSelected && 'text-texto')}>{variante === 'alumno' ? (descripcionAlumno ?? description) : description}</span>
           {sugeridos.includes(type) && <span className="mt-1 block text-xs font-semibold text-texto">{T.masTipos.sugerido}</span>}
         </span>
       </button>

@@ -47,8 +47,8 @@ export function OfrecerInstalar({ intento }: { intento: string }) {
         <h2 id="instalar-maestria" className="titulo-s text-texto">
           {T.titulo}
         </h2>
-        <p className="cuerpo-s text-texto-suave">{ios ? T.ios : T.detalle}</p>
-        {ios && <p className="cuerpo-s text-texto-suave">{T.iosSesion}</p>}
+        <p className="cuerpo-s text-texto">{ios ? T.ios : T.detalle}</p>
+        {ios && <p className="cuerpo-s text-texto">{T.iosSesion}</p>}
       </div>
       <div className="flex flex-wrap gap-2">
         {!ios && (
