@@ -20,7 +20,7 @@ import { LaTeXRenderer } from './latex-renderer'
 import { ExplicacionMarkdown } from './explicacion-markdown'
 import { Home, RotateCcw, TrendingUp, TrendingDown, Sparkles, XCircle, CheckCircle, ChevronDown, ChevronUp, AlertCircle, Lightbulb, History } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import confetti from 'canvas-confetti'
+import papelPicado from 'canvas-confetti'
 import type { Answer } from '@/lib/types'
 import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from '@/lib/answer-grading'
 import { QuizModeDialog } from './quiz-mode-dialog'
@@ -181,12 +181,18 @@ export function ResultsScreen() {
   // no dibuje nada. Ver design-reference/sistema/accesibilidad.md, "Movimiento".
   // AD1: en un diagnóstico de un docente no se festeja ni se avisa nada: delataría el resultado. El autodidacta también usa 'al_final' (diagnóstico y simulacro) y conserva su pantalla.
   const esDiagnostico = config?.devolucion === 'al_final' && !config.previewOnly && !config.autodidacta
+  // LS12: el papel picado se dibuja en un lienzo propio DETRÁS del contenido (z-0, sin tocar clics), no en el de la
+  // librería, que va encima de todo y tapaba el subtítulo.
+  const lienzo = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     if (results.passed && !esDiagnostico) {
       const duration = 3000
       const end = Date.now() + duration
+      let vigente = true
+      const confetti = lienzo.current ? papelPicado.create(lienzo.current, { resize: true, useWorker: false, disableForReducedMotion: true }) : papelPicado
 
       const frame = () => {
+        if (!vigente) return
         confetti({
           particleCount: 3,
           angle: 60,
@@ -209,6 +215,10 @@ export function ResultsScreen() {
         }
       }
       frame()
+      return () => {
+        vigente = false
+        ;(confetti as { reset?: () => void }).reset?.()
+      }
     }
   }, [results.passed, esDiagnostico])
 
@@ -409,6 +419,7 @@ export function ResultsScreen() {
 
   return (
     <div className="min-h-screen relative bg-superficie-base">
+      <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
       {/* Header */}
       <header className="px-4 py-8 text-center relative z-10 space-y-2">
         <div className={cn(
@@ -711,13 +722,13 @@ export function ResultsScreen() {
             </Button>
           )}
 
-          <div className="flex gap-2.5">
+          <div className="flex flex-wrap gap-2.5">
             {results.passed && conRevancha && (
               <Button
                 variant="outline"
                 onClick={() => setShowRetryModal(true)}
                 disabled={isRetrying}
-                className="flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-xs sm:text-sm"
+                className="min-w-36 flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-xs sm:text-sm"
               >
                 {isRetrying ? (
                   <>
@@ -739,7 +750,7 @@ export function ResultsScreen() {
                 onClick={handleGoToHistory}
                 // P8: sin hover:text-primary ni dark:bg-transparent, el outline de shadcn
                 // dejaba el texto sin contraste en oscuro (fondo input/30 o accent-foreground).
-                className="flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-texto border-primary/30 text-xs sm:text-sm hover:bg-primary/5 hover:text-texto dark:bg-transparent dark:hover:bg-primary/5"
+                className="min-w-36 flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-texto border-primary/30 text-xs sm:text-sm hover:bg-primary/5 hover:text-texto dark:bg-transparent dark:hover:bg-primary/5"
               >
                 <History className="w-4 h-4" />
                 <span>Historial</span>
@@ -749,7 +760,7 @@ export function ResultsScreen() {
             <Button
               onClick={handleGoHome}
               className={cn(
-                'flex-1 h-13 gap-2 rounded-2xl font-bold text-sm text-texto-sobre-accion',
+                'min-w-36 flex-1 h-13 gap-2 rounded-2xl font-bold text-sm text-texto-sobre-accion',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1).
                 ' bg-[var(--algebra)] hover:bg-[var(--algebra)]',
                 ' hover:scale-[1.02] active:scale-[0.98] transition-all'
