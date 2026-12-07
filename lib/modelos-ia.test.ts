@@ -169,3 +169,11 @@ describe('uso «verificar_pregunta» (AS0)', () => {
     expect(esfuerzoPara('verificar_pregunta', { MAESTRIA_ESFUERZO_VERIFICAR_PREGUNTA: 'bajo' })).toBe('bajo')
   })
 })
+
+describe('uso «extraer_preguntas» (BB1)', () => {
+  it('sin variable, el defecto de siempre; con variable, el que se pide', () => {
+    expect(USOS_IA).toContain('extraer_preguntas')
+    expect(modeloPara('extraer_preguntas', {}, ENV).id).toBe(AI_MODEL)
+    expect(modeloPara('extraer_preguntas', {}, { ...ENV, MAESTRIA_MODELO_EXTRAER_PREGUNTAS: 'anthropic/claude-haiku-5-5' }).id).toBe('claude-haiku-5-5')
+  })
+})

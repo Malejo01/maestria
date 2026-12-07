@@ -143,3 +143,10 @@ describe('el barajado no se puede repetir desde afuera (AL0)', () => {
     }
   })
 })
+
+describe('preguntaParaElAlumno · marcas del banco (BB1)', () => {
+  it('una marca `revisar` no llega al alumno', () => {
+    const q = { ...base, id: 'q1', type: 'true_false', question: 'x', correctAnswer: true, revisar: { motivo: 'verificador_dice_mal' } } as unknown as Question
+    expect(JSON.stringify(preguntaParaElAlumno(q))).not.toContain('revisar')
+  })
+})
