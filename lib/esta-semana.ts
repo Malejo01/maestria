@@ -19,6 +19,8 @@ export const DIAS_DE_LA_SEMANA = 7
 
 export interface AlumnoDeLaSemana {
   nombre: string
+  /** AY1 · Identificador estable del alumno (la clave de la ficha): sirve para cruzar con sus exámenes sin depender del nombre. */
+  alumnoClave?: string
   /** Intentos en los últimos 7 días (tareas y práctica en sus grupos): decide si «practicó». */
   intentos: number
   /**

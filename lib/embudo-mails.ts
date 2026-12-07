@@ -69,7 +69,7 @@ export interface ResumenDeMails {
 export function accionDelTipo(tipo: TipoDeMail): keyof AccionesDelDocente {
   if (tipo === 'bienvenida_1' || tipo === 'bienvenida_2') return 'materias'
   // AY: el resumen del lunes y el examen cerca piden mandar práctica (una tarea); los invitados, que sus alumnos practiquen.
-  if (tipo === 'semanal' || tipo === 'examen_cerca') return 'tareas'
+  if (tipo === 'semanal' || tipo === 'resumen_lunes' || tipo === 'examen_cerca') return 'tareas'
   return 'intentos'
 }
 

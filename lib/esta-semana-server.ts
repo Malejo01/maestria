@@ -37,6 +37,8 @@ export interface EstaSemana {
   /** AE3: la primera materia sin programa de un alumno del listado, para ofrecer subirlo en vez de «Ir a mis tareas». */
   programaPendiente: { materiaId: number; nombre: string } | null
   /** AE4: los exámenes de los próximos 14 días, el más cercano primero («A Juan le quedan 9 días para la mesa de Física»). */
+  /** AY1: TODOS los exámenes de los próximos 14 días (sin el recorte de `examenes`), por clave estable del alumno: lo usa el resumen del lunes. */
+  examenesDeLaSemana?: { alumnoClave: string; dias: number }[]
   examenes: { clave: string; frase: string; dias: number; /** El primer nombre del alumno (para el nombre accesible del botón). */ nombre?: string }[]
 }
 
@@ -152,6 +154,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       const s = fila.userId ? porAlumno.get(fila.userId) : undefined
       return {
         nombre: fila.nombre,
+        alumnoClave: fila.clave,
         intentos: Number(s?.intentos ?? 0),
         ejercicios: Number(s?.ejercicios ?? 0),
         correctas: Number(s?.correctas ?? 0),
@@ -202,7 +205,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   // AE4: los exámenes de los próximos 14 días. Un alumno con examen en dos grupos
   // (dos materias) cuenta dos veces, cada uno con la materia de su grupo.
   const ahora = new Date()
-  const examenes = listado.alumnos
+  const todosLosExamenes = listado.alumnos
     .filter((alumno) => !alumno.userId || !deEjemplo.has(alumno.userId))
     .flatMap((alumno) =>
       (alumno.examenes ?? []).map((examen) => ({
@@ -213,15 +216,23 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
           : fraseSinMateria(alumno.nombre, examen.preparacion, ahora),
         dias: examen.preparacion.fecha ? diasHasta(examen.preparacion.fecha, ahora) : Number.POSITIVE_INFINITY,
         nombre: alumno.nombre.trim().split(/\s+/)[0] || alumno.nombre,
+        alumnoClave: alumno.clave,
       })),
     )
     .filter((e): e is typeof e & { frase: string } => e.frase !== null)
     .sort((a, b) => a.dias - b.dias)
-    .slice(0, MAXIMO_DE_EXAMENES)
+  const examenes = todosLosExamenes.slice(0, MAXIMO_DE_EXAMENES)
 
   const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad)
 
-  return { resumen, ultimaTarea, programaPendiente, examenes, cursos }
+  return {
+    resumen,
+    ultimaTarea,
+    programaPendiente,
+    examenes,
+    examenesDeLaSemana: todosLosExamenes.filter((e) => Number.isFinite(e.dias)).map((e) => ({ alumnoClave: e.alumnoClave, dias: e.dias })),
+    cursos,
+  }
 }
 
 /** `teacher_quizzes.selected_topics`: nombres sueltos u objetos con `name`, según la versión. */
