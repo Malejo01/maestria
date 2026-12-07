@@ -19,7 +19,9 @@ export function RepasarHoy({ materia, nivel, alResolver }: { materia?: string; n
   const { startQuiz, setActiveView } = useAppStore()
   const sinMovimiento = useReducedMotion()
   const resolver = useRef(alResolver)
-  resolver.current = alResolver
+  useEffect(() => {
+    resolver.current = alResolver
+  })
   const [preguntas, setPreguntas] = useState<Question[]>([])
 
   useEffect(() => {

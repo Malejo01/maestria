@@ -232,7 +232,7 @@ export function usePanelDocente() {
     // Fire-and-forget: si falla, el tour vuelve en la próxima visita. Es el
     // fallo barato, y no vale trabar la UI con un await ni un spinner.
     fetch('/api/teacher/tour', { method: 'POST' }).catch(() => {})
-  }, [])
+  }, [setShowOnboardingModal])
 
   useEffect(() => {
     if (!isSignedIn || !isTeacher) {
