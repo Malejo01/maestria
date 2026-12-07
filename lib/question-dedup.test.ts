@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeQuestionText, numericSignature } from './question-dedup'
+import { normalizeQuestionText, numericSignature, plantillaDePregunta, plantillasParecidas } from './question-dedup'
 
 describe('normalizeQuestionText', () => {
   it('ignores case, LaTeX and punctuation', () => {
@@ -55,5 +55,27 @@ describe('numericSignature', () => {
 
   it('returns null for a statement with no numbers', () => {
     expect(numericSignature({ ...topic, question: '¿Qué es una potencia?' })).toBeNull()
+  })
+})
+
+describe('AU6b · plantillas parecidas dentro de una generación', () => {
+  const P = (question: string, topic = 'ecuaciones') => plantillaDePregunta({ question, topic })!
+
+  it('agarra la misma plantilla con otros números', () => {
+    const a = P('Marcela piensa un número, lo multiplica por 3 y al resultado le suma 5. Obtiene 20. ¿Qué número pensó Marcela?')
+    const b = P('Marcela piensa un número, lo multiplica por 4 y al resultado le suma 7. Obtiene 31. ¿Qué número pensó Marcela?')
+    expect(plantillasParecidas(a, b)).toBe(true)
+  })
+  it('no junta preguntas distintas aunque compartan alguna palabra', () => {
+    const a = P('Marcela piensa un número, lo multiplica por 3 y al resultado le suma 5. Obtiene 20. ¿Qué número pensó?')
+    const b = P('¿Cuál es la pendiente de la recta que pasa por los puntos (1, 2) y (3, 8) en el plano cartesiano?')
+    expect(plantillasParecidas(a, b)).toBe(false)
+  })
+  it('no junta temas distintos', () => {
+    const t = 'Marcela piensa un número, lo multiplica por 3 y al resultado le suma 5. Obtiene 20. ¿Qué número pensó?'
+    expect(plantillasParecidas(P(t, 'ecuaciones'), P(t, 'fracciones'))).toBe(false)
+  })
+  it('un enunciado corto no tiene plantilla', () => {
+    expect(plantillaDePregunta({ question: '¿Cuánto es 2 + 2?' })).toBeNull()
   })
 })

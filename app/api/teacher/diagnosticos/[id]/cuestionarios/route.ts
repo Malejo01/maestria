@@ -6,7 +6,7 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { GENERACION_FALLO, PROGRAMA_PENDIENTE } from '@/lib/textos'
 import { generateQuiz } from '@/lib/quiz-generation'
 import { validarCuestionario } from '@/lib/diagnostico'
 import { separarPorTemasPedidos } from '@/lib/diagnostico-resultados'
@@ -64,7 +64,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     marcarFalla = guard.fail
 
     const usos: (AiSdkUsage | undefined)[] = []
-    const resultado = await generateQuiz(await parametrosDeGeneracion(teacher.id, grupo, cuestionario), (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
+    const parametros = await parametrosDeGeneracion(teacher.id, grupo, cuestionario)
+    // AU6b · B2: si la IA devuelve algo que no se puede leer, UN reintento automático
+    // en el servidor antes de devolver el error (suele salir a la segunda).
+    let resultado: Awaited<ReturnType<typeof generateQuiz>>
+    try {
+      resultado = await generateQuiz(parametros, (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
+    } catch (primero) {
+      console.warn('[diagnostico] La generación falló, se reintenta una vez:', primero instanceof Error ? primero.message : primero)
+      resultado = await generateQuiz(parametros, (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
+    }
     await guard.finish(sumUsage(...usos))
     marcarFalla = null
 
@@ -100,7 +109,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (marcarFalla) await marcarFalla()
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/cuestionarios', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo generar este cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: GENERACION_FALLO.noSePudoArmar, details: error instanceof Error ? error.message : String(error) },
       { status: 502 },
     )
   }

@@ -13,7 +13,8 @@
  * Si hay que elegir entre "más prolijo" y "idéntico", gana idéntico: los `any`
  * y las ramas tolerantes de abajo están tal como estaban.
  */
-import { escaparBarrasDeLatex, restaurarLatexCorrompido } from '@/lib/escapar-latex-json'
+import { envolverLatexSuelto, escaparBarrasDeLatex, restaurarLatexCorrompido } from '@/lib/escapar-latex-json'
+import { opcionesEquivalentes } from '@/lib/opciones-equivalentes'
 import { limpiarGrafico, temasDeFunciones } from '@/lib/grafico'
 import { instanciarCalculada } from '@/lib/calculada'
 import { problemaDeTipoMoodle } from '@/lib/tipos-moodle'
@@ -26,7 +27,7 @@ import { buildEducationSystemPrompt, type ContextoProfesionalCarrera } from '@/l
 import type { PerfilAlumnos } from '@/lib/perfil-alumnos'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import type { AiSdkUsage } from '@/lib/ai-usage'
-import { contenidoParaComparar, normalizeQuestionText, numericSignature } from '@/lib/question-dedup'
+import { contenidoParaComparar, normalizeQuestionText, numericSignature, plantillaDePregunta, plantillasParecidas, type PlantillaDePregunta } from '@/lib/question-dedup'
 import { normalizarFraccionGenerada } from '@/lib/fraccion'
 import { pideMasDeUnValor } from '@/lib/consigna-multiple'
 import { corregirTipoDePregunta, MOTIVO_DE_PROBLEMA } from '@/lib/validar-tipo-de-pregunta'
@@ -462,14 +463,14 @@ function decodeStrandedUnicodeEscapes(text: string): string {
 }
 
 function normalizeLogicalNotation(text: string): string {
-  return decodeStrandedUnicodeEscapes(restaurarLatexCorrompido(text))
+  return envolverLatexSuelto(decodeStrandedUnicodeEscapes(restaurarLatexCorrompido(text))
     .replace(/\\leftrightarrow/g, '↔')
     .replace(/\\rightarrow/g, '→')
     .replace(/\\wedge/g, '∧')
     .replace(/\\vee/g, '∨')
     .replace(/\\neg\s*/g, '¬')
     // Recover already-corrupted tokens like "egp" or "eg(q∨r)".
-    .replace(/(^|[\s(])eg(?=[a-zA-Z(])/gi, '$1¬')
+    .replace(/(^|[\s(])eg(?=[a-zA-Z(])/gi, '$1¬'))
 }
 
 function normalizeQuestionSetLogicalNotation(questions: any[]) {
@@ -1195,6 +1196,10 @@ export type MotivoDeDescarte =
   | 'numerica-conceptual'
   | 'mas-de-un-valor'
   | 'repetida'
+  /** AU6b: dos opciones con el mismo valor (7/12 y 7/12, 6/8 y 9/12): la pregunta tendría dos correctas. */
+  | 'opciones_equivalentes'
+  /** AU6b: la misma plantilla con otros números dentro de una misma generación. */
+  | 'plantilla_repetida'
   /** AS0: la clave no pasó el verificador, ni la pregunta rehecha. */
   | 'clave_dudosa'
 
@@ -1430,6 +1435,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
 
   /** Signatures seen in THIS run — see numericSignature for why it is not global. */
   const runSignatures = new Set<string>()
+  /** AU6b: las plantillas (enunciado sin números) de esta generación. */
+  const runPlantillas: PlantillaDePregunta[] = []
 
   /** Returns true when the question is a duplicate, or a numeric one that asks for words, and should be dropped. */
   const shouldDrop = (
@@ -1502,6 +1509,12 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       return descartar('mas-de-un-valor')
     }
 
+    // AU6b · B3: dos opciones con el mismo valor = dos correctas. Se descarta y se repone.
+    if (question.type === 'multiple_choice' && opcionesEquivalentes((question as { options?: unknown }).options)) {
+      console.log('[generate-quiz] Dropped a question with equivalent options:', question.question)
+      return descartar('opciones_equivalentes')
+    }
+
     // U4: con el texto de los huecos, los pares o los pasos (la consigna de esos tipos es genérica).
     const contenido = contenidoParaComparar(question)
     const fingerprint = normalizeQuestionText(contenido)
@@ -1513,8 +1526,19 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       return descartar('repetida')
     }
 
+    // AU6b: la misma plantilla con otros números ya vista en esta generación.
+    // Sólo los tipos cuyo enunciado lleva el dato; en los de Moodle la consigna es genérica a propósito.
+    const plantilla = ['multiple_choice', 'numeric', 'short_answer', 'true_false'].includes(String(question.type))
+      ? plantillaDePregunta({ question: question.question, topic: question.topic, topicName: question.topicName })
+      : null
+    if (plantilla && runPlantillas.some((otra) => plantillasParecidas(otra, plantilla))) {
+      console.log('[generate-quiz] Dropped a repeated template:', question.question)
+      return descartar('plantilla_repetida')
+    }
+
     previousQuestionFingerprints.add(fingerprint)
     if (signature) runSignatures.add(signature)
+    if (plantilla) runPlantillas.push(plantilla)
     askedTexts.push(contenido)
     return false
   }

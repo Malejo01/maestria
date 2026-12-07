@@ -80,3 +80,38 @@ export function numericSignature(question: { question?: string; topic?: string; 
     [...new Set(operators)].sort().join(''),
   ].join('::')
 }
+
+/**
+ * AU6b · Misma plantilla con otros números («Marcela piensa un número, lo
+ * multiplica por 3 y le suma 5…» tres veces en una generación). La firma
+ * numérica no la agarra porque los números cambian y la léxica porque cambian
+ * las cifras. Acá los números se borran y se comparan las palabras (Jaccard).
+ * Umbral conservador: enunciados de al menos 9 palabras y 80 % en común.
+ */
+export const UMBRAL_DE_PLANTILLA = 0.8
+const MIN_PALABRAS_DE_PLANTILLA = 9
+
+export interface PlantillaDePregunta {
+  topic: string
+  palabras: Set<string>
+}
+
+export function plantillaDePregunta(question: { question?: string; topic?: string; topicName?: string }): PlantillaDePregunta | null {
+  const sinNumeros = String(question.question ?? '').replace(/\d+(?:[.,]\d+)?/g, ' ')
+  const palabras = normalizeQuestionText(sinNumeros)
+    .split(' ')
+    .filter((p) => p.length > 1)
+  if (palabras.length < MIN_PALABRAS_DE_PLANTILLA) return null
+  return {
+    topic: String(question.topic || question.topicName || '').toLowerCase().trim(),
+    palabras: new Set(palabras),
+  }
+}
+
+export function plantillasParecidas(a: PlantillaDePregunta, b: PlantillaDePregunta): boolean {
+  if (a.topic && b.topic && a.topic !== b.topic) return false
+  let comunes = 0
+  for (const p of a.palabras) if (b.palabras.has(p)) comunes++
+  const union = a.palabras.size + b.palabras.size - comunes
+  return union > 0 && comunes / union >= UMBRAL_DE_PLANTILLA
+}
