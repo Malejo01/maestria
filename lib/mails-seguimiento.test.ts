@@ -98,3 +98,11 @@ describe('las plantillas de los dos mails', () => {
     expect(dos.asunto).toBe('2 alumnos todavía no entraron a MaestrIA')
   })
 })
+
+describe('AY5 · lineasDeExamen con dos alumnos del mismo nombre de pila', () => {
+  it('se distinguen con la inicial del apellido y a nadie se le quita su línea', () => {
+    const al = (clave: string, nombre: string) => ({ alumno: { clave, nombre, href: '/x', fechas: ['2026-12-11'], tema: null, pendiente: true }, fecha: '2026-12-11', dias: 2 })
+    const lineas = lineasDeExamen([al('a1', 'Ana Paz'), al('a2', 'Ana Luna'), al('j1', 'Juan Gómez')] as never)
+    expect(lineas.map((l) => l.split(' rinde')[0])).toEqual(['Ana P.', 'Ana L.', 'Juan'])
+  })
+})

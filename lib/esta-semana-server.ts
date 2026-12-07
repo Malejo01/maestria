@@ -5,6 +5,7 @@ import { destinatarioDeFila, esDeVarios, esDelGrupo, visibleParaAlumno } from '@
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { sinFrasesRepetidas } from '@/lib/esta-semana'
+import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
 import { AGREGAR_ALUMNO } from '@/lib/textos'
 import { invitadosSinEntrarPorGrupo, leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
@@ -48,12 +49,12 @@ export interface EstaSemana {
  * tiene varios grupos): «A Juan le quedan 9 días para el examen». Mismo rango
  * que `fraseDeExamenCercano`: hoy incluido, hasta 14 días.
  */
-function fraseSinMateria(nombre: string, preparacion: Preparacion, ahora: Date): string | null {
+function fraseSinMateria(nombre: string, preparacion: Preparacion, ahora: Date, etiqueta?: string): string | null {
   if (!preparacion.fecha) return null
   const dias = diasHasta(preparacion.fecha, ahora)
   if (dias < 0 || dias > DIAS_A_LA_VISTA) return null
   const T = AGREGAR_ALUMNO.preparacion
-  const primerNombre = nombre.trim().split(/\s+/)[0] || nombre
+  const primerNombre = etiqueta ?? (nombre.trim().split(/\s+/)[0] || nombre)
   const examen = preparacion.tipo ? T.enFrase[preparacion.tipo] : T.examenGenerico
   if (dias === 0) return T.frases.hoy(primerNombre, examen)
   if (dias === 1) return T.frases.manana(primerNombre, examen)
@@ -206,17 +207,19 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   // AE4: los exámenes de los próximos 14 días. Un alumno con examen en dos grupos
   // (dos materias) cuenta dos veces, cada uno con la materia de su grupo.
   const ahora = new Date()
-  const todosLosExamenes = listado.alumnos
-    .filter((alumno) => !alumno.userId || !deEjemplo.has(alumno.userId))
+  const conExamen = listado.alumnos.filter((alumno) => (!alumno.userId || !deEjemplo.has(alumno.userId)) && (alumno.examenes ?? []).length > 0)
+  // AY5 · Como en la campanita: dos alumnos con el mismo nombre de pila se distinguen («Ana P.»).
+  const etiquetaDe = new Map(etiquetarNombres(conExamen.map((a) => ({ nombre: a.nombre, clave: a.clave })), { juntar: false }).map((x, i) => [conExamen[i].clave, x.etiqueta]))
+  const todosLosExamenes = conExamen
     .flatMap((alumno) =>
       (alumno.examenes ?? []).map((examen) => ({
         // Alumno, grupo (materia) y fecha: la frase sola puede repetirse.
         clave: `${alumno.clave}-${examen.materiaId}-${examen.preparacion.fecha ?? ''}`,
         frase: examen.materia
-          ? fraseDeExamenCercano({ nombre: alumno.nombre, materia: examen.materia, preparacion: examen.preparacion }, ahora)
-          : fraseSinMateria(alumno.nombre, examen.preparacion, ahora),
+          ? fraseDeExamenCercano({ nombre: alumno.nombre, materia: examen.materia, preparacion: examen.preparacion, etiqueta: etiquetaDe.get(alumno.clave) }, ahora)
+          : fraseSinMateria(alumno.nombre, examen.preparacion, ahora, etiquetaDe.get(alumno.clave)),
         dias: examen.preparacion.fecha ? diasHasta(examen.preparacion.fecha, ahora) : Number.POSITIVE_INFINITY,
-        nombre: alumno.nombre.trim().split(/\s+/)[0] || alumno.nombre,
+        nombre: etiquetaDe.get(alumno.clave) ?? (alumno.nombre.trim().split(/\s+/)[0] || alumno.nombre),
         alumnoClave: alumno.clave,
       })),
     )

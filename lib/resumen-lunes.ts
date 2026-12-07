@@ -55,7 +55,6 @@ export function resumenLunesPorMailPrendido(env: Env = process.env): boolean {
   return env.MAESTRIA_MAILS_ACTIVOS === '1' && env.MAESTRIA_MAIL_RESUMEN_LUNES === '1'
 }
 
-
 const cortar = (items: string[]): ListaCorta => ({ items: items.slice(0, MAXIMO_POR_LISTA), mas: Math.max(0, items.length - MAXIMO_POR_LISTA) })
 
 /**
@@ -78,9 +77,12 @@ export function armarResumenDelLunes(datos: DatosDelResumen): ResumenDelLunes | 
 
   const activos = filas.filter((f) => f.activo && !f.todaviaNoEntro)
   // Cada persona una vez (la misma en dos grupos no se repite) y, si dos comparten nombre de pila, con la inicial del apellido.
-  const deNombre = (f: (typeof filas)[number]) => ({ nombre: f.nombre, clave: f.alumnoClave ?? null })
-  const nombresDe = (lista: typeof filas) => etiquetarNombres(lista.map((f) => ({ ...deNombre(f), fila: f })), { juntar: true }).map((x) => x.etiqueta)
-  const practicaron = etiquetarNombres(activos.map((f) => ({ ...deNombre(f), fila: f })), { juntar: false }).map(({ etiqueta, items: [{ fila: f }] }) => {
+  // Sin clave estable no se asume que dos son la misma persona: cada fila sin clave es una persona distinta.
+  const deNombre = (f: (typeof filas)[number], i: number) => ({ nombre: f.nombre, clave: f.alumnoClave ?? `fila-${i}` })
+  const nombresDe = (lista: typeof filas) => etiquetarNombres(lista.map((f, i) => ({ ...deNombre(f, i), fila: f })), { juntar: true }).map((x) => x.etiqueta)
+  // La misma persona en dos grupos aparece una vez en «Practicaron».
+  const activosUnicos = activos.filter((f, i) => !f.alumnoClave || activos.findIndex((g) => g.alumnoClave === f.alumnoClave) === i)
+  const practicaron = etiquetarNombres(activosUnicos.map((f, i) => ({ ...deNombre(f, i), fila: f })), { juntar: false }).map(({ etiqueta, items: [{ fila: f }] }) => {
     const dias = f.alumnoClave ? diasDe.get(f.alumnoClave) : undefined
     return T.alumno(etiqueta, f.temaMasFlojo ? temaParaFrase(f.temaMasFlojo) : null, dias === undefined ? null : T.rinde(dias))
   })

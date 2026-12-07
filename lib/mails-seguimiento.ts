@@ -54,16 +54,16 @@ export function alumnosEnUnHitoDeExamen(alumnos: readonly AlumnoParaExamen[], ah
   return salida
 }
 
-const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre
-
 /** Una línea por alumno para el mail: «Juan rinde el viernes · le falta Fracciones». */
 export function lineasDeExamen(items: ReturnType<typeof alumnosEnUnHitoDeExamen>): string[] {
-  return items.map(({ alumno, fecha, dias }) => {
+  // Como en la campanita: dos con el mismo nombre de pila se distinguen (y a nadie se le quita su línea).
+  const etiquetas = etiquetarNombres(items.map((it) => ({ nombre: it.alumno.nombre, clave: it.alumno.clave, it })), { juntar: false })
+  return etiquetas.map(({ etiqueta, items: [{ it: { alumno, fecha, dias } }] }) => {
     const tema = alumno.pendiente ? null : alumno.tema ? temaCorto(alumno.tema) || null : null
-    return M.examen.linea(primerNombre(alumno.nombre), cuandoRinde(fecha, dias), tema)
+    return M.examen.linea(etiqueta, cuandoRinde(fecha, dias), tema)
   })
 }
 
 /** «Lucía (Matemática 3.º B)». */
 export const nombresDeInvitados = (invitaciones: readonly InvitacionParaAvisar[]): string[] =>
-  etiquetarNombres(invitaciones.map((i) => ({ nombre: i.nombre, grupo: i.grupoNombre })), { juntar: true, siempreGrupo: true }).map((x) => x.etiqueta)
+  etiquetarNombres(invitaciones.map((i) => ({ nombre: i.nombre, grupo: i.grupoNombre, clave: `invitacion-${i.id}` })), { juntar: true, siempreGrupo: true }).map((x) => x.etiqueta)

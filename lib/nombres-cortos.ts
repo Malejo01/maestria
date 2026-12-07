@@ -19,29 +19,38 @@ export interface Etiquetado<T> {
   items: T[]
 }
 
-const norm = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const norm = (s: string) => s.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
 export const primerNombreDe = (nombre: string): string => nombre.trim().split(/\s+/)[0] || nombre.trim()
+/** La inicial del apellido: la ÚLTIMA palabra («María José Pérez» → P), si hay más de una. */
 const inicialDelApellido = (nombre: string): string | null => {
   const partes = nombre.trim().split(/\s+/)
-  const letra = partes.length > 1 ? partes[1].charAt(0) : ''
+  const letra = partes.length > 1 ? partes[partes.length - 1].charAt(0) : ''
   return letra && /\p{L}/u.test(letra) ? letra.toLocaleUpperCase('es') : null
 }
 
 /** «Ernesto (Lengua)» + 2 → «Ernesto (Lengua, 2)»; «Ernesto» + 2 → «Ernesto (2)». */
 export const conCantidad = (etiqueta: string, n: number): string => (n <= 1 ? etiqueta : etiqueta.endsWith(')') ? `${etiqueta.slice(0, -1)}, ${n})` : `${etiqueta} (${n})`)
 
+/**
+ * `juntar: true`  → una etiqueta por etiqueta igual (con su cantidad), y la misma `clave` cuenta una sola vez.
+ *                   Sin `clave` NUNCA se asume que dos son la misma persona (dos «Ernesto» sin dato se cuentan).
+ *                   Las claves de `invitacion-N` y `alumno-<id>` no pueden coincidir para una misma persona en una
+ *                   lista: una invitación usada pasa a ser miembro y deja de listarse como invitación.
+ * `juntar: false` → una etiqueta por elemento, en el mismo orden, sin quitar a nadie (un aviso por persona).
+ */
 export function etiquetarNombres<T extends DeNombre>(
   items: readonly T[],
-  opciones: { /** Juntar las etiquetas iguales con su cantidad. */ juntar: boolean; /** Mostrar siempre el grupo (cuando hay). */ siempreGrupo?: boolean },
+  opciones: { juntar: boolean; /** Mostrar siempre el grupo (cuando hay). */ siempreGrupo?: boolean },
 ): Etiquetado<T>[] {
-  // La misma persona (misma clave) en dos grupos es una sola vez; sin clave, el nombre completo y el grupo.
-  const vistos = new Set<string>()
-  const unicos = items.filter((i) => {
-    const k = i.clave ? `c:${i.clave}` : `n:${norm(i.nombre)}|${norm(i.grupo ?? '')}${opciones.juntar ? '' : `|${vistos.size}`}`
-    if (vistos.has(k)) return false
-    vistos.add(k)
-    return true
-  })
+  const vistas = new Set<string>()
+  const unicos = opciones.juntar
+    ? items.filter((i) => {
+        if (!i.clave) return true
+        if (vistas.has(i.clave)) return false
+        vistas.add(i.clave)
+        return true
+      })
+    : [...items]
   const porPila = new Map<string, T[]>()
   for (const i of unicos) {
     const k = norm(primerNombreDe(i.nombre))
@@ -54,16 +63,25 @@ export function etiquetarNombres<T extends DeNombre>(
       const inicial = grupo.length > 1 ? inicialDelApellido(i.nombre) : null
       etiqueta.set(i, inicial ? `${pila} ${inicial}.` : pila)
     }
-    // Si aún chocan (misma inicial o sin apellido), el grupo los distingue.
-    const repetidas = new Set([...grupo.map((i) => etiqueta.get(i)!)].filter((e, n, todas) => todas.indexOf(e) !== n))
+    // Si aún chocan (misma inicial o sin apellido; sin mayúsculas ni tildes), el grupo los distingue.
+    const cuenta = new Map<string, number>()
+    for (const i of grupo) cuenta.set(norm(etiqueta.get(i)!), (cuenta.get(norm(etiqueta.get(i)!)) ?? 0) + 1)
     for (const i of grupo) {
-      if (repetidas.has(etiqueta.get(i)!) && i.grupo) etiqueta.set(i, `${etiqueta.get(i)} (${i.grupo})`)
+      if ((cuenta.get(norm(etiqueta.get(i)!)) ?? 0) > 1 && i.grupo) etiqueta.set(i, `${etiqueta.get(i)} (${i.grupo})`)
     }
   }
-  if (opciones.siempreGrupo) for (const i of unicos) if (i.grupo && !etiqueta.get(i)!.includes(`(${i.grupo}`)) etiqueta.set(i, `${etiqueta.get(i)} (${i.grupo})`)
+  if (opciones.siempreGrupo) {
+    for (const i of unicos) if (i.grupo && !etiqueta.get(i)!.endsWith(`(${i.grupo})`)) etiqueta.set(i, `${etiqueta.get(i)} (${i.grupo})`)
+  }
 
   if (!opciones.juntar) return unicos.map((i) => ({ etiqueta: etiqueta.get(i)!, items: [i] }))
-  const juntas = new Map<string, T[]>()
-  for (const i of unicos) juntas.set(etiqueta.get(i)!, [...(juntas.get(etiqueta.get(i)!) ?? []), i])
-  return [...juntas.entries()].map(([e, lista]) => ({ etiqueta: conCantidad(e, lista.length), items: lista }))
+  const juntas = new Map<string, { etiqueta: string; items: T[] }>()
+  for (const i of unicos) {
+    const e = etiqueta.get(i)!
+    const k = norm(e)
+    const previa = juntas.get(k)
+    if (previa) previa.items.push(i)
+    else juntas.set(k, { etiqueta: e, items: [i] })
+  }
+  return [...juntas.values()].map(({ etiqueta: e, items: lista }) => ({ etiqueta: conCantidad(e, lista.length), items: lista }))
 }
