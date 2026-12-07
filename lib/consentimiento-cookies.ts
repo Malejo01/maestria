@@ -1,0 +1,44 @@
+/**
+ * AW3 · Consentimiento de cookies del píxel de Meta.
+ *
+ * Una sola cookie, `maestria_cookies`, con `si` o `no`, que dura 180 días.
+ * Sin cookie no se sabe: el píxel no carga y el aviso se muestra.
+ * Las funciones de arriba son puras (reciben el texto de `document.cookie`);
+ * las de abajo tocan el navegador y se protegen si no hay `document`.
+ */
+
+export const COOKIE_CONSENTIMIENTO = 'maestria_cookies'
+export const DIAS_DE_CONSENTIMIENTO = 180
+/** Evento de `window` con el que el aviso le avisa al píxel que la elección cambió. */
+export const EVENTO_CONSENTIMIENTO = 'maestria:cookies'
+
+export type Consentimiento = 'si' | 'no'
+
+/** Lee la elección de un texto tipo `document.cookie`. Cualquier otra cosa es «sin elegir». */
+export function leerConsentimiento(cookies: string | null | undefined): Consentimiento | null {
+  if (!cookies) return null
+  for (const parte of cookies.split(';')) {
+    const [nombre, ...resto] = parte.trim().split('=')
+    if (nombre !== COOKIE_CONSENTIMIENTO) continue
+    const valor = resto.join('=').trim()
+    return valor === 'si' || valor === 'no' ? valor : null
+  }
+  return null
+}
+
+/** El texto para asignar a `document.cookie`. */
+export function cookieDeConsentimiento(valor: Consentimiento): string {
+  const segundos = DIAS_DE_CONSENTIMIENTO * 24 * 60 * 60
+  return `${COOKIE_CONSENTIMIENTO}=${valor}; Max-Age=${segundos}; Path=/; SameSite=Lax`
+}
+
+export function leerConsentimientoDelNavegador(): Consentimiento | null {
+  if (typeof document === 'undefined') return null
+  return leerConsentimiento(document.cookie)
+}
+
+export function guardarConsentimientoEnNavegador(valor: Consentimiento): void {
+  if (typeof document === 'undefined') return
+  document.cookie = cookieDeConsentimiento(valor)
+  window.dispatchEvent(new CustomEvent(EVENTO_CONSENTIMIENTO, { detail: valor }))
+}

@@ -33,6 +33,7 @@ import {
 } from '@/lib/precios'
 import { getViewer } from '@/lib/auth-session'
 import { resumenDelPlan } from '@/lib/planes-server'
+import { PixelDeMeta } from '@/components/publico/pixel-de-meta'
 import { cn } from '@/lib/utils'
 
 /** AB3: lo que dice la vista previa de WhatsApp: la oferta Particular, sin la prueba. */
@@ -86,6 +87,7 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
 
   return (
     <div className="w-full max-w-3xl space-y-8">
+      <PixelDeMeta pixelId={process.env.META_PIXEL_ID} verContenido />
       <header className="space-y-4 text-center">
         <Logo className="mx-auto [[data-con-barra]_&]:hidden" />
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
