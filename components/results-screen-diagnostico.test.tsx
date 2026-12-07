@@ -4,7 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 
 /** AD1 · Al terminar un DIAGNÓSTICO el alumno no ve una nota: ve que se entregó y vuelve a sus tareas. */
 const push = vi.fn()
-const confeti = vi.hoisted(() => vi.fn())
+const confeti = vi.hoisted(() => Object.assign(vi.fn(), { create: (): unknown => confeti }))
 vi.mock('canvas-confetti', () => ({ default: confeti }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
@@ -113,6 +113,30 @@ describe('ResultsScreen · un diagnóstico (AD1)', () => {
     })
     vi.useRealTimers()
     expect(confeti).toHaveBeenCalled()
+  })
+
+  it('LS12 · la fila de botones hace wrap: ninguno queda pegado al borde a 390 px', () => {
+    const { container } = mostrar({ ...base, assignmentId: 12, classroomId: 4 }, bien)
+    const botones = [...container.querySelectorAll('button')].filter((b) => b.textContent === 'Continuar')
+    const fila = botones[0]?.parentElement
+    expect(fila?.className).toContain('flex-wrap')
+    expect(botones[0].className).toContain('min-w-36')
+  })
+
+  it('LS12 · el papel picado va en un lienzo detrás del contenido, sin tocar clics, y respeta el movimiento reducido', () => {
+    vi.useFakeTimers()
+    const { container } = mostrar({ ...base, assignmentId: 12, classroomId: 4 }, bien)
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    vi.useRealTimers()
+    const lienzo = container.querySelector('canvas')
+    expect(lienzo?.className).toContain('pointer-events-none')
+    expect(lienzo?.className).toContain('z-0')
+    expect(lienzo?.getAttribute('aria-hidden')).toBe('true')
+    expect(confeti.mock.calls.every(([opciones]) => (opciones as { disableForReducedMotion?: boolean }).disableForReducedMotion === true)).toBe(true)
+    // El contenido va encima del lienzo.
+    expect(container.querySelector('header')?.className).toContain('z-10')
   })
 })
 
