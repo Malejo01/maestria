@@ -15,6 +15,7 @@
  */
 
 import { armarTemas, RESPUESTAS_PARA_FLOJO, temasDeIntentos, type IntentoParaTemas, type TemaDeAlumno } from '@/lib/alumnos-docente'
+import { normalizarTema } from '@/lib/a-reforzar'
 import type { OrigenDelTema } from '@/lib/origen-del-tema'
 
 export type EstadoParaElAlumno = 'bien' | 'regular' | 'a_reforzar' | 'poco'
@@ -50,4 +51,44 @@ export function progresoPorTema(intentos: readonly (IntentoParaTemas & { materia
   return salida.sort(
     (a, b) => ORDEN[a.estado] - ORDEN[b.estado] || a.materia.localeCompare(b.materia, 'es') || a.tema.localeCompare(b.tema, 'es'),
   )
+}
+
+/** Lo mínimo de un grupo del alumno para saber si se puede practicar un tema ahí. */
+export interface GrupoParaPracticar {
+  id: number
+  status?: string
+  programaPendiente?: boolean
+  units?: { topics: { id: string; name: string }[] }[]
+  unidadesDePractica?: { topics: { id: string; name: string }[] }[] | null
+}
+
+/** Lo que el invitado puede pedir hoy (AG8): cuántas le quedan y qué grupos apagaron la práctica. */
+export interface TopeDelInvitado {
+  quedan: number
+  apagados: number[]
+}
+
+/**
+ * AZ2 · ¿Con qué grupo se practica este tema? El que lo tiene en su temario (por nombre, sin mirar
+ * mayúsculas ni tildes): así la práctica usa su nivel, grado y temario. Un grupo cerrado, a la
+ * espera del programa o (para el invitado) con la práctica apagada no sirve; sin cupo, el invitado
+ * tampoco practica. Sin grupo, null: quien tiene cuenta practica «suelto» y el invitado no practica.
+ */
+export function grupoParaPracticar<G extends GrupoParaPracticar>(
+  tema: string,
+  grupos: readonly G[],
+  invitado: TopeDelInvitado | null,
+): { grupo: G; tema: { id: string; name: string } } | null {
+  if (invitado && invitado.quedan <= 0) return null
+  const buscado = normalizarTema(tema)
+  if (!buscado) return null
+  for (const grupo of grupos) {
+    if (grupo.status === 'closed' || grupo.programaPendiente) continue
+    if (invitado?.apagados.includes(grupo.id)) continue
+    for (const unidad of grupo.unidadesDePractica ?? grupo.units ?? []) {
+      const encontrado = unidad.topics.find((t) => normalizarTema(t.name) === buscado)
+      if (encontrado) return { grupo, tema: { id: encontrado.id, name: encontrado.name } }
+    }
+  }
+  return null
 }

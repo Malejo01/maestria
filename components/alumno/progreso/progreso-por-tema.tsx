@@ -9,7 +9,10 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
 import { useToast } from '@/hooks/use-toast'
 import { pedirJson } from '@/lib/pedir-json'
-import type { EstadoParaElAlumno, TemaDelProgreso } from '@/lib/progreso-del-alumno'
+import { PracticarTema } from '@/components/alumno/practicar-tema'
+import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
+import { grupoParaPracticar, type EstadoParaElAlumno, type TemaDelProgreso, type TopeDelInvitado } from '@/lib/progreso-del-alumno'
+import type { StudentClassroom } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
 import { PROGRESO_POR_TEMA as T } from '@/lib/textos'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
@@ -27,25 +30,32 @@ const CLASES: Record<EstadoParaElAlumno, string> = {
  * porcentaje, con «Practicar esto» y de dónde sale (tareas o práctica, AO3).
  * La regla es la que ve el docente (lib/progreso-del-alumno.ts).
  */
-export function ProgresoPorTema() {
+export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
   const [temas, setTemas] = useState<TemaDelProgreso[] | null>(null)
+  const [grupos, setGrupos] = useState<StudentClassroom[]>([])
+  const [tope, setTope] = useState<TopeDelInvitado | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [intento, setIntento] = useState(0)
 
   useEffect(() => {
     let vigente = true
-    pedirJson<{ temas?: TemaDelProgreso[] }>('/api/student/progreso').then((res) => {
+    void (async () => {
+      const res = await pedirJson<{ temas?: TemaDelProgreso[] }>('/api/student/progreso')
       if (!vigente) return
-      if ('error' in res) setError(res.error)
-      else {
-        setError(null)
-        setTemas(res.data.temas ?? [])
-      }
-    })
+      if ('error' in res) return setError(res.error)
+      // Los grupos y el tope son para «Practicar esto»; si fallan, la lista se ve igual y sólo falta ese botón.
+      const aulas = await pedirJson<{ classrooms?: StudentClassroom[] }>('/api/student/classrooms')
+      const practica = invitado ? await pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica') : null
+      if (!vigente) return
+      setGrupos('error' in aulas ? [] : (aulas.data.classrooms ?? []))
+      setTope(practica && !('error' in practica) && typeof practica.data.quedan === 'number' ? { quedan: practica.data.quedan, apagados: practica.data.gruposApagados ?? [] } : null)
+      setError(null)
+      setTemas(res.data.temas ?? [])
+    })()
     return () => {
       vigente = false
     }
-  }, [intento])
+  }, [intento, invitado])
 
   if (error) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={() => { setError(null); setIntento((n) => n + 1) }} />
   if (!temas) {
@@ -69,10 +79,10 @@ export function ProgresoPorTema() {
       />
     )
   }
-  return <ListaDeTemas temas={temas} />
+  return <ListaDeTemas temas={temas} grupos={grupos} invitado={invitado} tope={tope} />
 }
 
-function ListaDeTemas({ temas }: { temas: TemaDelProgreso[] }) {
+function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgreso[]; grupos: StudentClassroom[]; invitado: boolean; tope: TopeDelInvitado | null }) {
   const [armando, setArmando] = useState<string | null>(null)
   return (
     <section aria-labelledby="progreso-por-tema" className="flex flex-col gap-3">
@@ -101,14 +111,17 @@ function ListaDeTemas({ temas }: { temas: TemaDelProgreso[] }) {
                 </OrigenDelTema>
                 <span className="nota text-texto-suave">{T.explicacion[t.estado]}</span>
               </div>
-              {t.estado !== 'bien' && (
-                <PracticarEsto
-                  materia={t.materia}
-                  tema={t.tema}
-                  bloqueado={armando !== null && armando !== clave}
-                  alCambiar={(a) => setArmando(a ? clave : null)}
-                />
-              )}
+              {t.estado !== 'bien' && (() => {
+                const bloqueado = armando !== null && armando !== clave
+                const alCambiar = (a: boolean) => setArmando(a ? clave : null)
+                // Si el tema es del temario de un grupo, se practica con su nivel, grado y temario.
+                const delGrupo = grupoParaPracticar(t.tema, grupos, invitado ? (tope ?? { quedan: 0, apagados: [] }) : null)
+                if (delGrupo) {
+                  return <PracticarTema classroom={delGrupo.grupo} tema={delGrupo.tema} bloqueado={bloqueado} alCambiar={alCambiar} />
+                }
+                // El invitado sólo practica el temario de su grupo; quien tiene cuenta, también por su cuenta.
+                return invitado ? null : <PracticarEsto materia={t.materia} tema={t.tema} bloqueado={bloqueado} alCambiar={alCambiar} />
+              })()}
             </li>
           )
         })}
@@ -149,8 +162,12 @@ function PracticarEsto({ materia, tema, bloqueado, alCambiar }: { materia: strin
           previousQuestionIds: getUsedQuestionIds(),
         }),
       })
+      const corte = await aiCutoffMessage(respuesta)
       const datos = await respuesta.json().catch(() => null)
-      if (!respuesta.ok || !datos?.questions?.length) throw new Error('sin preguntas')
+      if (!respuesta.ok || !datos?.questions?.length) {
+        toast({ title: T.sinPractica, description: corte ?? undefined, variant: 'destructive' })
+        return
+      }
       startQuiz({ subject: materia, subjectName: materia, nivel, grado, topics, mode: 'practico', questionCount: datos.questions.length }, datos.questions)
     } catch {
       toast({ title: T.sinPractica, variant: 'destructive' })

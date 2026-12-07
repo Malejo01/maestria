@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { armarTemas, estadoDeTema, temasDeIntentos, type IntentoParaTemas } from '@/lib/alumnos-docente'
-import { estadoParaElAlumno, progresoPorTema } from '@/lib/progreso-del-alumno'
+import { estadoParaElAlumno, grupoParaPracticar, progresoPorTema } from '@/lib/progreso-del-alumno'
 
 function intento(parte: Partial<IntentoParaTemas> & { aciertos?: number; errores?: number }): IntentoParaTemas {
   const { aciertos = 0, errores = 0, ...resto } = parte
@@ -79,5 +79,26 @@ describe('progresoPorTema', () => {
       { ...intento({ aciertos: 9, errores: 1 }), materia: 'Física' },
     ])
     expect(r.map((t) => t.materia).sort()).toEqual(['Física', 'Matemática'])
+  })
+})
+
+describe('grupoParaPracticar', () => {
+  const grupo = { id: 1, units: [{ topics: [{ id: 't1', name: 'Fracciones' }] }] }
+  it('usa el grupo que tiene el tema, sin mirar tildes ni mayúsculas', () => {
+    expect(grupoParaPracticar('fracciónes'.replace('ó', 'o'), [grupo], null)?.tema).toEqual({ id: 't1', name: 'Fracciones' })
+    expect(grupoParaPracticar('Decimales', [grupo], null)).toBeNull()
+  })
+  it('prefiere el temario de práctica abierto por el docente', () => {
+    const g = { ...grupo, unidadesDePractica: [{ topics: [] }] }
+    expect(grupoParaPracticar('Fracciones', [g], null)).toBeNull()
+  })
+  it('descarta grupos cerrados o sin programa', () => {
+    expect(grupoParaPracticar('Fracciones', [{ ...grupo, status: 'closed' }], null)).toBeNull()
+    expect(grupoParaPracticar('Fracciones', [{ ...grupo, programaPendiente: true }], null)).toBeNull()
+  })
+  it('el invitado respeta el tope y los grupos apagados', () => {
+    expect(grupoParaPracticar('Fracciones', [grupo], { quedan: 2, apagados: [] })).not.toBeNull()
+    expect(grupoParaPracticar('Fracciones', [grupo], { quedan: 0, apagados: [] })).toBeNull()
+    expect(grupoParaPracticar('Fracciones', [grupo], { quedan: 2, apagados: [1] })).toBeNull()
   })
 })

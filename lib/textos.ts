@@ -4643,6 +4643,8 @@ export const PROGRESO_POR_TEMA = {
     poco: 'Todavía practicaste poco este tema.',
   },
   practicar: 'Practicar esto',
+  /** El invitado llega desde «Mis tareas» (no tiene la barra del alumno). */
+  pantalla: { titulo: 'Mi progreso', ver: 'Ver cómo voy', volver: 'Volver a mis tareas' },
   practicando: 'Armando tu práctica…',
   sinPractica: 'No se pudo armar la práctica. Probá de nuevo.',
   deDondeSale: 'De dónde sale',
