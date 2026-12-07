@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarResumenDelLunes, asuntoDelResumen, esLunesEnArgentina, MAXIMO_POR_LISTA, parrafosDelResumen, resumenLunesPorMailPrendido } from './resumen-lunes'
+import { armarResumenDelLunes, asuntoDelResumen, esLunesEnArgentina, MAXIMO_POR_LISTA, parrafosDelResumen, preheaderDelResumen, resumenLunesPorMailPrendido } from './resumen-lunes'
 
 type Fila = Record<string, unknown>
 const fila = (nombre: string, parcial: Fila = {}) => ({ nombre, activo: false, practico: false, intentos: 0, ejercicios: 0, temaMasFlojo: null, ...parcial }) as never
@@ -34,29 +34,32 @@ describe('armarResumenDelLunes (AY1)', () => {
   it('particular: quién practicó (con su tema y «rinde en N días»), quién no y quién no entró', () => {
     const r = armarResumenDelLunes({
       resumen: {
-        total: 4,
+        total: 5,
         filas: [
-          fila('Ana Pérez', { activo: true, practico: true, temaMasFlojo: 'Fracciones: suma' }),
-          fila('Juan', { activo: true, practico: true }),
+          fila('Ana Pérez', { alumnoClave: 'alumno-ana', activo: true, practico: true, temaMasFlojo: 'Fracciones: suma' }),
+          fila('Juan', { alumnoClave: 'alumno-juan', activo: true, practico: true }),
+          fila('Ana López', { alumnoClave: 'alumno-ana2', activo: true, practico: true }),
           fila('Luis'),
           fila('Camila', { todaviaNoEntro: true }),
         ],
       },
-      examenes: [
-        { dias: 3, nombre: 'Ana' },
-        { dias: 9, nombre: 'Ana' },
-        { dias: 0, nombre: 'Juan' },
+      // Dos «Ana»: el examen es de la primera y no se le pega a la otra. El de 9 días es el más lejano de la misma Ana.
+      examenesDeLaSemana: [
+        { alumnoClave: 'alumno-ana', dias: 3 },
+        { alumnoClave: 'alumno-ana', dias: 9 },
+        { alumnoClave: 'alumno-juan', dias: 0 },
+        { alumnoClave: 'alumno-x', dias: Number.NaN },
       ],
     })
     expect(r).not.toBeNull()
-    expect(r?.practicaron).toEqual(['Ana: le falta fracciones. Rinde en 3 días.', 'Juan. Rinde hoy.'])
-    expect(r?.sinPracticar).toEqual(['Luis'])
-    expect(r?.noEntraron).toEqual(['Camila'])
-    expect(r?.titular).toBe('2 de tus 4 alumnos practicaron esta semana.')
+    expect(r?.practicaron.items).toEqual(['Ana: le falta fracciones. Rinde en 3 días.', 'Juan. Rinde hoy.', 'Ana.'])
+    expect(r?.sinPracticar.items).toEqual(['Luis'])
+    expect(r?.noEntraron.items).toEqual(['Camila'])
+    expect(r?.titular).toBe('3 de tus 5 alumnos practicaron esta semana.')
     const parrafos = parrafosDelResumen(r!)
     expect(parrafos).toContain('Todavía no practicaron: Luis.')
     expect(parrafos).toContain('Todavía no entraron con su link: Camila.')
-    expect(asuntoDelResumen(r!)).toBe('Esta semana practicaron 2 de tus 4 alumnos')
+    expect(asuntoDelResumen(r!)).toBe('Esta semana practicaron 3 de tus 5 alumnos')
   })
 
   it('curso: una línea por curso y sus alumnos no van uno por uno', () => {
@@ -65,8 +68,8 @@ describe('armarResumenDelLunes (AY1)', () => {
       cursos: [curso('3.º B', 12, 18)],
     })
     expect(r?.cursos).toEqual(['3.º B: 12 entregaron, 18 no.'])
-    expect(r?.practicaron).toEqual(['Ana.'])
-    expect(r?.sinPracticar).toEqual([])
+    expect(r?.practicaron.items).toEqual(['Ana.'])
+    expect(r?.sinPracticar.items).toEqual([])
     expect(parrafosDelResumen(r!)).toContain('Tus cursos:')
   })
 
@@ -75,6 +78,7 @@ describe('armarResumenDelLunes (AY1)', () => {
     expect(r?.titular).toBeNull()
     expect(r?.cursos).toEqual(['3.º B: 1 entregó, 1 no.'])
     expect(asuntoDelResumen(r!)).toBe('Cómo les fue a tus cursos esta semana')
+    expect(preheaderDelResumen(r!)).toBe('Cómo les fue a tus cursos con la última tarea.')
   })
 
   it('nadie practicó: el asunto lo dice', () => {
@@ -85,7 +89,11 @@ describe('armarResumenDelLunes (AY1)', () => {
   it('recorta las listas largas', () => {
     const filas = Array.from({ length: MAXIMO_POR_LISTA + 3 }, (_, i) => fila(`Alumno${i}`))
     const r = armarResumenDelLunes({ resumen: { total: filas.length, filas } })
-    expect(r?.sinPracticar).toHaveLength(MAXIMO_POR_LISTA + 1)
-    expect(r?.sinPracticar.at(-1)).toBe('y 3 más.')
+    expect(r?.sinPracticar.items).toHaveLength(MAXIMO_POR_LISTA)
+    expect(r?.sinPracticar.mas).toBe(3)
+    // Una sola vez el punto: «…, Alumno5 y 3 más.», no «más..».
+    const frase = parrafosDelResumen(r!).find((l) => l.startsWith('Todavía no practicaron'))
+    expect(frase?.endsWith('y 3 más.')).toBe(true)
+    expect(frase).not.toContain('..')
   })
 })

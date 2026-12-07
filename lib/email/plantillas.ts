@@ -42,7 +42,7 @@ export type DatosDeMail =
       practicaron?: number
       alumnos?: number
       /** AY1 · El resumen del lunes ampliado: reemplaza el cuerpo y el asunto, con un solo botón «Ver la semana». */
-      resumenLunes?: { asunto: string; parrafos: string[] }
+      resumenLunes?: { asunto: string; preheader?: string; parrafos: string[] }
     } & Comunes)
 
 export function escaparHtml(valor: string): string {
@@ -114,7 +114,7 @@ function contenidoDe(datos: DatosDeMail): Contenido {
     }
     case 'semanal': {
       if (datos.resumenLunes && datos.resumenLunes.parrafos.length > 0) {
-        return { asunto: datos.resumenLunes.asunto, preheader: RESUMEN_LUNES.mail.preheader, parrafos: datos.resumenLunes.parrafos, boton: RESUMEN_LUNES.mail.boton }
+        return { asunto: datos.resumenLunes.asunto, preheader: datos.resumenLunes.preheader ?? RESUMEN_LUNES.mail.preheader, parrafos: datos.resumenLunes.parrafos, boton: RESUMEN_LUNES.mail.boton }
       }
       const resumen = datos.resumen?.trim()
       const conDato = typeof datos.practicaron === 'number' && typeof datos.alumnos === 'number'

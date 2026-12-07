@@ -1,6 +1,6 @@
 import { sql } from '@/lib/db'
 import { guardarAviso } from '@/lib/avisos-guardados-server'
-import { armarResumenDelLunes, asuntoDelResumen, parrafosDelResumen, resumenLunesPorMailPrendido } from '@/lib/resumen-lunes'
+import { armarResumenDelLunes, asuntoDelResumen, parrafosDelResumen, preheaderDelResumen, resumenLunesPorMailPrendido } from '@/lib/resumen-lunes'
 import { leerEstaSemana } from '@/lib/esta-semana-server'
 import { armarAvisoSemanal, claveDelAvisoSemanal, datosDelMailSemanal, esDocenteDePrueba, recibeElAviso } from '@/lib/aviso-semanal'
 import { enviarMailAlDocente } from '@/lib/email/enviar-server'
@@ -97,7 +97,7 @@ export async function correrAvisoSemanal(ahora: Date = new Date()): Promise<Resu
                       nombre,
                       hayActividad: datosDelMail?.hayActividad ?? true,
                       resumen: datosDelMail?.resumen ?? null,
-                      ...(ampliado ? { resumenLunes: { asunto: asuntoDelResumen(ampliado), parrafos: parrafosDelResumen(ampliado) } } : {}),
+                      ...(ampliado ? { resumenLunes: { asunto: asuntoDelResumen(ampliado), preheader: preheaderDelResumen(ampliado), parrafos: parrafosDelResumen(ampliado) } } : {}),
                       practicaron: resumen.practicaron,
                       alumnos: resumen.total,
                       urlDelBoton: `${urlDelSitio()}/teacher`,

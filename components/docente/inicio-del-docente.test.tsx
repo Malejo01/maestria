@@ -105,16 +105,17 @@ describe('InicioDelDocente (AG3)', () => {
 
 describe('la tarjeta del lunes (AY1)', () => {
   const filas = [
-    { nombre: 'Ana Pérez', practico: true, activo: true, temaMasFlojo: 'Fracciones: suma', intentos: 1, ejercicios: 5 },
+    { nombre: 'Ana Pérez', alumnoClave: 'alumno-ana', practico: true, activo: true, temaMasFlojo: 'Fracciones: suma', intentos: 1, ejercicios: 5 },
     { nombre: 'Luis', practico: false, activo: false, intentos: 0, ejercicios: 0 },
     { nombre: 'Camila', practico: false, activo: false, todaviaNoEntro: true, intentos: 0, ejercicios: 0 },
   ]
-  const datos = (resumen: unknown, examenes: unknown[] = []) => lectura(resumen, examenes)
+  const datos = (resumen: unknown, examenesDeLaSemana: unknown[] = []) =>
+    ({ datos: { resumen, examenes: [], examenesDeLaSemana, ultimaTarea: null, programaPendiente: null }, fallo: false, leer: async () => {} }) as never
 
   it('el lunes muestra el resumen con un solo botón', () => {
     vi.setSystemTime(new Date('2026-12-07T15:00:00Z'))
     avisos(0)
-    render(<InicioDelDocente tareas={[]} lectura={datos({ total: 3, filas }, [{ clave: 'x', frase: 'x', dias: 3, nombre: 'Ana' }])} arranque={null} />)
+    render(<InicioDelDocente tareas={[]} lectura={datos({ total: 3, filas }, [{ alumnoClave: 'alumno-ana', dias: 3 }])} arranque={null} />)
     expect(screen.getByText(R.tarjeta.titulo)).toBeTruthy()
     expect(screen.getByText('Ana: le falta fracciones. Rinde en 3 días.')).toBeTruthy()
     expect(screen.getByText('Todavía no entraron con su link: Camila.')).toBeTruthy()

@@ -4635,6 +4635,7 @@ export const RESUMEN_LUNES = {
   /** El mail de los lunes (el de «Resumen de los lunes», ampliado). */
   mail: {
     preheader: 'Quién practicó, quién no y qué le falta a cada uno.',
+    preheaderCursos: 'Cómo les fue a tus cursos con la última tarea.',
     boton: 'Ver la semana',
   },
   asunto: (practicaron: number, total: number) =>

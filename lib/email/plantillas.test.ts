@@ -142,3 +142,13 @@ describe('el resumen del lunes ampliado (AY1)', () => {
     expect(m.html.match(/<a /g)?.length).toBe(2)
   })
 })
+
+describe('el preheader del resumen del lunes (AY1)', () => {
+  it('usa el propio cuando viene y el de siempre si no', () => {
+    const base = { tipo: 'semanal' as const, hayActividad: true, urlDelBoton: 'https://ejemplo.test/teacher' }
+    const con = armarMail({ ...base, resumenLunes: { asunto: 'A', preheader: 'Solo cursos.', parrafos: ['x'] } }, { urlDeBaja: 'https://ejemplo.test/baja' })
+    const sin = armarMail({ ...base, resumenLunes: { asunto: 'A', parrafos: ['x'] } }, { urlDeBaja: 'https://ejemplo.test/baja' })
+    expect(con.preheader).toBe('Solo cursos.')
+    expect(sin.preheader).toBe('Quién practicó, quién no y qué le falta a cada uno.')
+  })
+})
