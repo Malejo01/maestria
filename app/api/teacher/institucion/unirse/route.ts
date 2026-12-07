@@ -3,6 +3,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
 import { unirseConInvitacion } from '@/lib/instituciones-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { INSTITUCION } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,7 +15,7 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: Request) {
   if (!institucionesActivas()) return new NextResponse(null, { status: 404 })
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: INSTITUCION.errores.noAutorizado }, { status: 401 })
   const cuerpo = (await req.json().catch(() => null)) as { token?: unknown } | null
   const token = typeof cuerpo?.token === 'string' ? cuerpo.token : ''
   try {
@@ -25,6 +26,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'invalida' }, { status: 410 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/institucion/unirse', operation: 'unirse' })
-    return NextResponse.json({ error: 'No pudimos sumarte' }, { status: 500 })
+    return NextResponse.json({ error: INSTITUCION.errores.noPudimosSumar }, { status: 500 })
   }
 }

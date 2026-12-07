@@ -59,7 +59,8 @@ async function main() {
   if (!tabla[0]?.tabla) throw new Error('Falta la migración 066 en staging: npx tsx scripts/run-migration-066.ts --env=staging')
 
   // Idempotente: lo anterior de este prefijo se va (las claves foráneas en cascada se llevan cursos, intentos y membresías).
-  await sql`DELETE FROM instituciones WHERE nombre = ${NOMBRE_DE_LA_INSTITUCION}`
+  // Solo lo que sembró este script (`creada_por` de los usuarios `bc-seed-`): nunca una institución real que se llame igual.
+  await sql`DELETE FROM instituciones WHERE nombre = ${NOMBRE_DE_LA_INSTITUCION} AND creada_por LIKE ${PREFIJO + '%'}`
   await sql`DELETE FROM users WHERE id LIKE ${PREFIJO + '%'}`
 
   const coordinadora = `${PREFIJO}coord`

@@ -29,7 +29,12 @@ export function nuevoTokenDeInvitacion(): string {
   return randomBytes(32).toString('base64url')
 }
 
-/** Lo único que se guarda del token. */
+/**
+ * Lo único que se guarda del token. No hace falta `timingSafeEqual`: el token nunca se compara
+ * en la aplicación; la base busca por igualdad del HASH (índice único), y un atacante que mide
+ * tiempos solo aprende algo sobre el hash de lo que él mismo mandó, no sobre un token real.
+ * Con 256 bits al azar no hay nada que adivinar poco a poco.
+ */
 export function hashDelToken(token: string): string {
   return createHash('sha256').update(token, 'utf8').digest('hex')
 }
@@ -132,8 +137,18 @@ export interface VistaDeCoordinacion {
   institucion: { id: number; nombre: string }
   cursos: CursoVisible[]
   temasFlojos: TemaVisible[]
-  /** Cursos que no llegan al umbral (para decirlo sin mostrar números). */
+  /** Cursos que no llegan al umbral (para decirlo sin mostrar números; con uno solo, la pantalla no dice cuántos). */
   cursosConPocosAlumnos: number
+}
+
+/**
+ * LA REGLA CONSERVADORA CONTRA LA RESTA: los temas (y cualquier total de la institución) se
+ * calculan SOLO con los cursos visibles, es decir, los de al menos `UMBRAL_DE_ALUMNOS` alumnos.
+ * Un curso oculto no aporta a ningún agregado: así nadie puede restar el total de la suma de
+ * los cursos grandes para deducir qué hizo uno chico. La consulta recibe estos ids.
+ */
+export function idsDeCursosVisibles(cursos: CursoCrudo[]): number[] {
+  return cursos.filter((c) => sobreElUmbral(c.alumnos)).map((c) => c.id)
 }
 
 export function armarVistaDeCoordinacion(

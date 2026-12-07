@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { INSTITUCION } from '@/lib/textos'
 import {
   armarVistaDeCoordinacion,
   cursoParaMostrar,
   estadoDeInvitacion,
   hashDelToken,
+  idsDeCursosVisibles,
   institucionesActivas,
   nuevoTokenDeInvitacion,
   puedeInvitar,
@@ -132,5 +134,35 @@ describe('el umbral de privacidad', () => {
     for (const prohibida of ['userId', 'user_id', 'displayName', 'display_name', 'selected', 'respuestaDada', 'email']) {
       expect(claves).not.toContain(prohibida)
     }
+  })
+})
+
+describe('la resta: no se puede deducir un curso oculto', () => {
+  const grande = curso({ id: 1, alumnos: 8 })
+  const chico = curso({ id: 2, alumnos: 3 })
+
+  it('solo los cursos con 5 alumnos o más son visibles para los agregados', () => {
+    expect(idsDeCursosVisibles([grande, chico, curso({ id: 3, alumnos: UMBRAL_DE_ALUMNOS })])).toEqual([1, 3])
+  })
+
+  it('el total de un tema es la suma de los cursos visibles: restarle los cursos grandes da cero, no el curso chico', () => {
+    // Lo que la consulta devuelve ahora: solo los cursos visibles aportan. El curso chico (3 alumnos) no está en el total.
+    const delGrande = { tema: 'Funciones', alumnos: 8, respuestas: 80, correctas: 24 }
+    const totalDeLaInstitucion = temasFlojosParaMostrar([delGrande])[0]
+    expect(totalDeLaInstitucion).toMatchObject({ tema: 'Funciones', alumnos: 8, aciertos: 30 })
+    // Total (8 alumnos) menos la suma de los cursos visibles (8 alumnos) = 0: no queda nada del curso oculto.
+    const alumnosVisibles = [grande].reduce((n, c) => n + c.alumnos, 0)
+    expect(totalDeLaInstitucion.alumnos - alumnosVisibles).toBe(0)
+  })
+
+  it('un tema que solo trabajó un curso oculto no aparece en ningún lado', () => {
+    // El curso oculto no manda sus temas; la lista queda vacía en vez de mostrar «3 alumnos».
+    expect(temasFlojosParaMostrar([])).toEqual([])
+  })
+
+  it('el aviso de cursos con pocos alumnos no dice cuántos cuando es uno solo', () => {
+    expect(INSTITUCION.coordinacion.pocosAlumnosDetalle(1)).not.toMatch(/\d+ curso/)
+    expect(INSTITUCION.coordinacion.pocosAlumnosDetalle(1)).toContain('cursos con pocos alumnos')
+    expect(INSTITUCION.coordinacion.pocosAlumnosDetalle(3)).toContain('3 cursos')
   })
 })

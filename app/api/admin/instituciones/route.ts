@@ -4,6 +4,7 @@ import { sql } from '@/lib/db'
 import { institucionesActivas } from '@/lib/instituciones'
 import { crearInstitucion } from '@/lib/instituciones-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { INSTITUCION } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -20,15 +21,18 @@ export async function POST(req: Request) {
   const cuerpo = (await req.json().catch(() => null)) as { nombre?: unknown; coordinacionEmail?: unknown } | null
   const nombre = typeof cuerpo?.nombre === 'string' ? cuerpo.nombre : ''
   const email = typeof cuerpo?.coordinacionEmail === 'string' ? cuerpo.coordinacionEmail.trim().toLowerCase() : ''
-  if (!nombre.trim() || !email) return NextResponse.json({ error: 'Faltan el nombre o el mail de la coordinación' }, { status: 400 })
+  if (!nombre.trim() || !email) return NextResponse.json({ error: INSTITUCION.errores.faltanDatos }, { status: 400 })
   try {
     const filas = (await sql`SELECT id FROM users WHERE LOWER(email) = ${email} AND COALESCE(role, 'ALUMNO') = 'DOCENTE' LIMIT 1`) as { id: string }[]
-    if (!filas[0]) return NextResponse.json({ error: 'No hay un docente con ese mail' }, { status: 404 })
-    const id = await crearInstitucion(nombre, filas[0].id, admin.id)
-    if (!id) return NextResponse.json({ error: 'No se pudo crear (¿la migración 066 corrió? ¿ya integra otra?)' }, { status: 409 })
-    return NextResponse.json({ id })
+    if (!filas[0]) return NextResponse.json({ error: INSTITUCION.errores.sinDocente }, { status: 404 })
+    const r = await crearInstitucion(nombre, filas[0].id, admin.id)
+    if (r.ok) return NextResponse.json({ id: r.id })
+    // Un docente integra una sola institución: es un conflicto, no una falla del servidor.
+    if (r.motivo === 'ya_integra') return NextResponse.json({ error: INSTITUCION.errores.yaIntegra }, { status: 409 })
+    if (r.motivo === 'nombre') return NextResponse.json({ error: INSTITUCION.errores.faltanDatos }, { status: 400 })
+    return NextResponse.json({ error: INSTITUCION.errores.noSePudoCrear }, { status: 503 })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/admin/instituciones', operation: 'crear' })
-    return NextResponse.json({ error: 'No pudimos crear la institución' }, { status: 500 })
+    return NextResponse.json({ error: INSTITUCION.errores.noPudimosCrear }, { status: 500 })
   }
 }

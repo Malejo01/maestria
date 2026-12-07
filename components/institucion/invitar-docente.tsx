@@ -6,7 +6,7 @@ import { INSTITUCION as T } from '@/lib/textos'
 
 /** BC2 · La coordinación genera un link de invitación. El token se muestra una vez. */
 export function InvitarDocente() {
-  const [estado, setEstado] = useState<'quieto' | 'generando' | 'error'>('quieto')
+  const [estado, setEstado] = useState<'quieto' | 'generando' | 'error' | 'tope'>('quieto')
   const [link, setLink] = useState<{ url: string; vence: string } | null>(null)
   const [copiado, setCopiado] = useState(false)
 
@@ -15,6 +15,11 @@ export function InvitarDocente() {
     setCopiado(false)
     try {
       const res = await fetch('/api/teacher/institucion/invitaciones', { method: 'POST' })
+      if (res.status === 409) {
+        setLink(null)
+        setEstado('tope')
+        return
+      }
       if (!res.ok) throw new Error(String(res.status))
       const datos = (await res.json()) as { token: string; venceEl: string }
       setLink({
@@ -46,6 +51,7 @@ export function InvitarDocente() {
         {estado === 'generando' ? T.invitar.generando : T.invitar.boton}
       </Boton>
       {estado === 'error' && <p role="alert" className="cuerpo-s text-texto">{T.invitar.error}</p>}
+      {estado === 'tope' && <p role="alert" className="cuerpo-s text-texto">{T.invitar.tope}</p>}
       {link && (
         <div className="space-y-2" aria-live="polite">
           <p className="cuerpo-s text-texto">{T.invitar.listo}</p>

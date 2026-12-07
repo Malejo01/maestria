@@ -10,13 +10,15 @@ import {
   institucionesDisponibles,
   miInstitucion,
   olvidarLa066,
+  crearInstitucion,
+  MAXIMO_DE_INVITACIONES_VIGENTES,
   unirseConInvitacion,
   vistaDeCoordinacion,
 } from './instituciones-server'
 import { hashDelToken, nuevoTokenDeInvitacion } from './instituciones'
 
 /** Responde según el texto de la consulta (el tagged template llega como strings + valores). */
-function responder(respuestas: { tabla?: string | null; miembro?: { id: number; nombre: string; rol: string } | null; cursos?: unknown[]; temas?: unknown[]; sumado?: { nombre: string }[] }) {
+function responder(respuestas: { vigentes?: number; tabla?: string | null; miembro?: { id: number; nombre: string; rol: string } | null; cursos?: unknown[]; temas?: unknown[]; sumado?: { nombre: string }[] }) {
   sqlMock.mockImplementation(async (strings: TemplateStringsArray) => {
     const texto = strings.join('?')
     if (texto.includes('to_regclass')) return [{ tabla: respuestas.tabla === undefined ? 'instituciones' : respuestas.tabla }]
@@ -24,6 +26,7 @@ function responder(respuestas: { tabla?: string | null; miembro?: { id: number; 
     if (texto.includes('FROM classrooms c')) return respuestas.cursos ?? []
     if (texto.includes('FROM quiz_attempts q') && texto.includes('GROUP BY')) return respuestas.temas ?? []
     if (texto.includes('WITH gastada')) return respuestas.sumado ?? []
+    if (texto.includes('FROM invitaciones_institucion') && texto.includes('COUNT(*)')) return [{ n: respuestas.vigentes ?? 0 }]
     return []
   })
 }
@@ -97,13 +100,13 @@ describe('permisos', () => {
 
   it('la invitación guarda el hash y devuelve el token una sola vez', async () => {
     responder({ miembro: { id: 7, nombre: 'Instituto Ejemplo', rol: 'coordinacion' } })
-    const inv = await crearInvitacion('coord-1', new Date('2026-12-07T12:00:00Z'))
-    expect(inv?.token).toMatch(/^[A-Za-z0-9_-]{43}$/)
+    const inv = (await crearInvitacion('coord-1', new Date('2026-12-07T12:00:00Z'))) as { token: string }
+    expect(inv.token).toMatch(/^[A-Za-z0-9_-]{43}$/)
     const insercion = sqlMock.mock.calls.find((c) => (c[0] as TemplateStringsArray).join('?').includes('INSERT INTO invitaciones_institucion'))
     expect(insercion).toBeTruthy()
     const valores = insercion!.slice(1)
-    expect(valores).toContain(hashDelToken(inv!.token))
-    expect(valores).not.toContain(inv!.token)
+    expect(valores).toContain(hashDelToken(inv.token))
+    expect(valores).not.toContain(inv.token)
   })
 
   it('unirse: token con mala forma ni llega a la base; token bueno suma; token gastado no', async () => {
@@ -116,6 +119,106 @@ describe('permisos', () => {
     expect(await unirseConInvitacion('d1', nuevoTokenDeInvitacion())).toEqual({ ok: false, motivo: 'invalido' })
     responder({ miembro: { id: 9, nombre: 'Otra', rol: 'docente' }, sumado: [] })
     expect(await unirseConInvitacion('d1', nuevoTokenDeInvitacion())).toEqual({ ok: false, motivo: 'ya_integra' })
+  })
+})
+
+describe('conflictos: un docente integra una sola institución', () => {
+  beforeEach(() => {
+    process.env.MAESTRIA_INSTITUCIONES = '1'
+  })
+
+  it('crear la institución de quien ya integra otra: ya_integra, sin insertar', async () => {
+    responder({ miembro: { id: 9, nombre: 'Otra', rol: 'docente' } })
+    expect(await crearInstitucion('Nueva', 'd1', 'admin')).toEqual({ ok: false, motivo: 'ya_integra' })
+    const consultas = sqlMock.mock.calls.map((c) => (c[0] as TemplateStringsArray).join('?'))
+    expect(consultas.some((t) => t.includes('INSERT INTO instituciones'))).toBe(false)
+  })
+
+  it('crear con una carrera (23505 del índice único): ya_integra, no una falla', async () => {
+    sqlMock.mockImplementation(async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('to_regclass')) return [{ tabla: 'instituciones' }]
+      if (texto.includes('JOIN instituciones i')) return []
+      throw Object.assign(new Error('duplicate key'), { code: '23505' })
+    })
+    expect(await crearInstitucion('Nueva', 'd1', 'admin')).toEqual({ ok: false, motivo: 'ya_integra' })
+  })
+
+  it('aceptar con otro token del mismo docente a la vez (23505): ya_integra', async () => {
+    sqlMock.mockImplementation(async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('to_regclass')) return [{ tabla: 'instituciones' }]
+      throw Object.assign(new Error('duplicate key'), { code: '23505' })
+    })
+    expect(await unirseConInvitacion('d1', nuevoTokenDeInvitacion())).toEqual({ ok: false, motivo: 'ya_integra' })
+  })
+
+  it('un error de la base que no es un duplicado sí se propaga', async () => {
+    sqlMock.mockImplementation(async (strings: TemplateStringsArray) => {
+      if (strings.join('?').includes('to_regclass')) return [{ tabla: 'instituciones' }]
+      throw new Error('se cayó')
+    })
+    await expect(unirseConInvitacion('d1', nuevoTokenDeInvitacion())).rejects.toThrow('se cayó')
+  })
+
+  it('tope de invitaciones vigentes por institución', async () => {
+    responder({ miembro: { id: 7, nombre: 'Instituto Ejemplo', rol: 'coordinacion' }, vigentes: MAXIMO_DE_INVITACIONES_VIGENTES })
+    expect(await crearInvitacion('coord-1')).toBe('tope')
+    const consultas = sqlMock.mock.calls.map((c) => (c[0] as TemplateStringsArray).join('?'))
+    expect(consultas.some((t) => t.includes('INSERT INTO invitaciones_institucion'))).toBe(false)
+    responder({ miembro: { id: 7, nombre: 'Instituto Ejemplo', rol: 'coordinacion' }, vigentes: MAXIMO_DE_INVITACIONES_VIGENTES - 1 })
+    expect(await crearInvitacion('coord-1')).toMatchObject({ token: expect.any(String) })
+  })
+})
+
+describe('la válvula recuerda por 10 segundos que la base falló', () => {
+  it('no vuelve a consultar enseguida, y sí después', async () => {
+    process.env.MAESTRIA_INSTITUCIONES = '1'
+    sqlMock.mockRejectedValue(new Error('base caída'))
+    const t0 = 1_000_000
+    const { tieneLa066 } = await import('./instituciones-server')
+    expect(await tieneLa066(t0)).toBe(false)
+    expect(await tieneLa066(t0 + 5_000)).toBe(false)
+    expect(sqlMock).toHaveBeenCalledTimes(1)
+    expect(await tieneLa066(t0 + 11_000)).toBe(false)
+    expect(sqlMock).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('la resta: un curso oculto no aporta a ningún agregado', () => {
+  beforeEach(() => {
+    process.env.MAESTRIA_INSTITUCIONES = '1'
+  })
+
+  it('la consulta de temas recibe solo los cursos con 5 alumnos o más', async () => {
+    responder({
+      miembro: { id: 7, nombre: 'Instituto Ejemplo', rol: 'coordinacion' },
+      cursos: [
+        { id: 1, curso: '4to A', materia: 'M', docente: 'D', alumnos: '24', tareas: '1', entregas: '20', alumnos_con_entrega: '20' },
+        { id: 2, curso: '4to B', materia: 'M', docente: 'D', alumnos: '12', tareas: '1', entregas: '10', alumnos_con_entrega: '10' },
+        { id: 3, curso: '3ro C', materia: 'M', docente: 'D', alumnos: '3', tareas: '1', entregas: '3', alumnos_con_entrega: '3' },
+      ],
+      temas: [],
+    })
+    await vistaDeCoordinacion('coord-1')
+    const consulta = sqlMock.mock.calls.find((c) => (c[0] as TemplateStringsArray).join('?').includes('GROUP BY ra.topic_name'))
+    expect(consulta).toBeTruthy()
+    // Los valores de la consulta: el id de la institución y la lista de ids visibles; el curso 3 (3 alumnos) no está.
+    const ids = consulta!.slice(1).find((v) => Array.isArray(v)) as number[]
+    expect(ids).toEqual([1, 2])
+    expect(ids).not.toContain(3)
+  })
+
+  it('si ningún curso es visible no se pide ningún tema', async () => {
+    responder({
+      miembro: { id: 7, nombre: 'Instituto Ejemplo', rol: 'coordinacion' },
+      cursos: [{ id: 3, curso: '3ro C', materia: 'M', docente: 'D', alumnos: '3', tareas: '1', entregas: '3', alumnos_con_entrega: '3' }],
+    })
+    const vista = await vistaDeCoordinacion('coord-1')
+    expect(vista?.temasFlojos).toEqual([])
+    expect(vista?.cursosConPocosAlumnos).toBe(1)
+    const consultas = sqlMock.mock.calls.map((c) => (c[0] as TemplateStringsArray).join('?'))
+    expect(consultas.some((t) => t.includes('GROUP BY ra.topic_name'))).toBe(false)
   })
 })
 

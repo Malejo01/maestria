@@ -3,6 +3,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
 import { crearInvitacion } from '@/lib/instituciones-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { INSTITUCION } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -14,13 +15,14 @@ export const dynamic = 'force-dynamic'
 export async function POST() {
   if (!institucionesActivas()) return new NextResponse(null, { status: 404 })
   const teacher = await getTeacherViewer()
-  if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
+  if (!teacher) return NextResponse.json({ error: INSTITUCION.errores.noAutorizado }, { status: 401 })
   try {
     const invitacion = await crearInvitacion(teacher.id)
     if (!invitacion) return new NextResponse(null, { status: 404 })
+    if (invitacion === 'tope') return NextResponse.json({ error: INSTITUCION.invitar.tope }, { status: 409 })
     return NextResponse.json({ token: invitacion.token, venceEl: invitacion.venceEl.toISOString() })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/institucion/invitaciones', operation: 'crear' })
-    return NextResponse.json({ error: 'No pudimos generar la invitación' }, { status: 500 })
+    return NextResponse.json({ error: INSTITUCION.errores.noPudimosInvitar }, { status: 500 })
   }
 }

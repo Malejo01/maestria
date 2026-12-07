@@ -8,6 +8,9 @@ import { INSTITUCION as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
+// El token viaja en la URL: que no salga en el encabezado Referer si la página enlaza afuera.
+export const metadata = { referrer: 'no-referrer' as const }
+
 /**
  * BC2 · La invitación por link. Sin MAESTRIA_INSTITUCIONES=1, 404. Para ver a qué institución
  * te invitan hay que ser docente con sesión (el proxy manda al ingreso al resto). El token no

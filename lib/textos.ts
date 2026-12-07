@@ -4643,10 +4643,11 @@ export const INSTITUCION = {
     cursosVacio: { titulo: 'Todavía no hay cursos', detalle: 'Cuando los docentes que invites creen sus cursos, van a aparecer acá.' },
     columnas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos', tareas: 'Tareas', entregas: 'Entregas' },
     pocosAlumnos: 'Pocos alumnos para mostrar',
+    // Con uno solo no se dice cuántos: «1 curso» ya apunta a uno en particular.
     pocosAlumnosDetalle: (n: number) =>
-      n === 1 ? 'Hay 1 curso con menos de 5 alumnos: no se muestran sus números.' : `Hay ${n} cursos con menos de 5 alumnos: no se muestran sus números.`,
+      n <= 1 ? 'Hay cursos con pocos alumnos (menos de 5): no se muestran sus números ni suman a los totales.' : `Hay ${n} cursos con pocos alumnos (menos de 5): no se muestran sus números ni suman a los totales.`,
     temasTitulo: 'Temas que más cuestan en toda la institución',
-    temasDetalle: 'Del tema con menos aciertos al que más. Solo temas con al menos 5 alumnos.',
+    temasDetalle: 'Del tema con menos aciertos al que más. Solo temas con al menos 5 alumnos, y solo de los cursos que se muestran.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
     aciertos: (porcentaje: number, alumnos: number) => `${porcentaje} % de aciertos, ${alumnos} alumnos`,
     umbral: 'Por privacidad, lo que viene de menos de 5 alumnos no se muestra.',
@@ -4661,6 +4662,7 @@ export const INSTITUCION = {
     copiado: 'Link copiado',
     vence: (fecha: string) => `Vence el ${fecha}.`,
     error: 'No pudimos generar el link. Probá de nuevo en un rato.',
+    tope: 'Ya hay 20 invitaciones sin usar. Esperá a que se usen o venzan para generar otra.',
   },
   unirse: {
     titulo: (nombre: string) => `Te invitaron a ${nombre}`,
@@ -4672,5 +4674,16 @@ export const INSTITUCION = {
     invalida: { titulo: 'Este link ya no sirve', detalle: 'Pudo haberse usado o vencido. Pedile a la coordinación que te genere otro.' },
     yaIntegra: 'Ya integrás una institución. Para sumarte a otra, primero hablá con quien administra la tuya.',
     error: 'No pudimos sumarte. Probá de nuevo en un rato.',
+  },
+  /** Los errores de las rutas de la API (BC2). Los códigos `ya_integra` e `invalida` los lee la pantalla y no cambian. */
+  errores: {
+    noAutorizado: 'No autorizado',
+    faltanDatos: 'Faltan el nombre o el mail de la coordinación',
+    sinDocente: 'No hay un docente con ese mail',
+    yaIntegra: 'Ese docente ya integra una institución',
+    noSePudoCrear: 'No se pudo crear: ¿la migración 066 corrió?',
+    noPudimosCrear: 'No pudimos crear la institución',
+    noPudimosInvitar: 'No pudimos generar la invitación',
+    noPudimosSumar: 'No pudimos sumarte',
   },
 } as const

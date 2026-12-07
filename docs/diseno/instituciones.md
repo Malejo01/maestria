@@ -43,7 +43,7 @@ Y una tercera, más adelante: que dos docentes de la misma cátedra no armen tod
 ## 3. Panel de coordinación (lo que hace el primer corte)
 Una página de solo lectura, `/teacher/institucion` (también `/cuenta` suma un renglón «Mi institución», solo para la coordinación):
 - **Cursos**: curso, materia, docente, alumnos, tareas y entregas.
-- **Temas que más cuestan en toda la institución**: los 5 con menos aciertos, con el porcentaje y la cantidad de alumnos.
+- **Temas que más cuestan en toda la institución**: los 5 con menos aciertos, con el porcentaje y la cantidad de alumnos. Se calculan **solo con los cursos que se muestran** (los de 5 alumnos o más).
 - **Invitar a un docente**: genera el link.
 
 Lo que **no** hay, a propósito: notas individuales, ranking de alumnos, ranking de docentes, comparaciones entre cursos con juicio de valor, ni cualquier cosa que identifique a un alumno.
@@ -54,17 +54,23 @@ Lo que **no** hay, a propósito: notas individuales, ranking de alumnos, ranking
 **Umbral mínimo: 5 alumnos por celda.** Una celda es cada número que se muestra:
 - Un curso con menos de 5 alumnos aparece con su nombre, materia y docente, pero **sin cantidad de alumnos**: «Pocos alumnos para mostrar».
 - Las **entregas** de un curso se muestran solo si entregaron al menos 5 alumnos distintos (con 28 alumnos y 2 entregas, mostrar «3 entregas» diría casi quiénes son).
-- Un **tema** entra en «los que más cuestan» solo si lo trabajaron al menos 5 alumnos distintos de toda la institución.
+- Un **tema** entra en «los que más cuestan» solo si lo trabajaron al menos 5 alumnos distintos, **contando únicamente los cursos visibles**.
 
 **Cómo se garantiza:** (1) las consultas devuelven solo conteos (un test lee el SQL y falla si aparece un nombre, un mail, una respuesta o el texto de una pregunta); (2) el umbral se aplica en una función pura con tests (`lib/instituciones.ts`); (3) la vista que se arma no tiene campos para personas.
 
-**Límite conocido (se dice, no se esconde):** el umbral no impide la resta. Si el total de la institución muestra un tema con 12 alumnos y los cursos grandes suman 8, alguien podría deducir que un curso chico aportó 4. El primer corte muestra los temas **solo a nivel institución** (no por curso), lo que reduce el riesgo; si se muestran por curso hace falta supresión complementaria. Va a las preguntas.
+**La resta, resuelta con una regla conservadora.** El umbral solo no alcanza: si el total de un tema (12 alumnos) se publica junto a los cursos grandes (8 alumnos), se puede deducir que un curso chico aportó 4. Por eso **los temas y cualquier total de la institución se calculan solo con los cursos visibles** (los de al menos 5 alumnos); un curso oculto no aporta a ningún agregado. La consulta recibe la lista de cursos visibles (`idsDeCursosVisibles`), y hay tests que lo documentan (`lib/instituciones.test.ts`, `lib/instituciones-server.test.ts`). El aviso de cursos con pocos alumnos no da el número cuando es uno solo («hay cursos con pocos alumnos»): «1 curso» ya apuntaría a uno en particular. El costo: lo que hicieron los cursos chicos no se ve en ningún total. Es lo que se quiere.
+
+**Límites conocidos (se dicen, no se esconden):**
+- **El conteo de entregas con exactamente 5 alumnos puede delatar comportamiento individual.** Un curso de 5 alumnos que muestra «entregas: 5» dice que cada uno entregó una; con «entregas: 12» y 5 alumnos, se sabe que alguien entregó varias veces (o que alguien no entregó y otro sí lo hizo muchas). El umbral protege de identificar a una persona en un curso chico, no de inferir hábitos de un grupo de 5. Si Mauro quiere más margen, la salida es subir el umbral (pregunta 8) o mostrar entregas solo como «la mayoría / pocos», sin número.
+- **Mostrar los temas por curso** (pregunta 9) reabre la resta aunque se oculten los chicos: requiere supresión complementaria, y por eso no está.
 
 **Consentimiento del docente.** Al aceptar la invitación el docente lee qué ve la coordinación (el texto está en la pantalla). Decisión pendiente: si además cada docente puede **elegir qué cursos** entran (pregunta 5). El primer corte incluye **todos los cursos abiertos** de los docentes que integran la institución.
 
 **Los alumnos** no ven ni saben nada de esto en el primer corte. Si la institución es una escuela de menores, la política de privacidad y el texto para las familias tienen que decirlo antes de prender esto en producción (pregunta 4).
 
 ## 5. Qué hace el primer corte (BC2) y qué queda afuera
+**Seguridad de las invitaciones:** el token es de 32 bytes al azar y en la base queda su hash (sha256), que se busca por igualdad en un índice único; no hace falta una comparación de tiempo constante porque la aplicación nunca compara el token. Hay un tope de **20 invitaciones vigentes** por institución. La página del link no manda el `Referer` (`referrer: no-referrer`). Un docente que ya integra otra institución recibe **409** (también si dos pedidos coinciden: lo frena el índice único).
+
 **Hace:** las tablas `instituciones`, `miembros_institucion` e `invitaciones_institucion` (migración 066, aditiva); alta por administración (`POST /api/admin/instituciones`, solo `ADMIN_EMAILS`); invitar con link; aceptar la invitación; la página de coordinación; la siembra ficticia para staging (`scripts/seed-staging-institucion.ts`).
 
 **Válvulas (dos):** `MAESTRIA_INSTITUCIONES=1` (sin ella, 404 en las rutas y nada en la interfaz ni consultas nuevas) y la migración 066 (`to_regclass`; sin ella, la app anda como antes).
@@ -80,7 +86,7 @@ Lo que **no** hay, a propósito: notas individuales, ranking de alumnos, ranking
 6. **¿Hay cátedras?** Varios docentes de la misma materia que comparten temario y banco: ¿es un pedido real de las escuelas que ya hablaron con vos, o es futuro?
 7. **¿Qué se comparte y con qué permisos?** Propuesta: temario de solo lectura más «copiar», banco compartido con autoría, tareas copiables. ¿Alguien edita lo de otro?
 8. **El umbral: ¿5 alumnos te parece bien?** Más alto protege más y deja más cosas ocultas en cursos chicos (comunes en institutos y en terciarios). ¿Algún cliente real con cursos de menos de 10?
-9. **¿La coordinación puede ver por curso los temas flojos?** Hoy solo a nivel institución (por la resta). Por curso es más útil y más riesgoso; requiere supresión complementaria.
+9. **¿La coordinación puede ver por curso los temas flojos?** Hoy solo a nivel institución y solo con los cursos visibles (por la resta). Por curso es más útil y más riesgoso; requiere supresión complementaria.
 10. **¿Un docente en dos instituciones?** Hoy, una sola (índice único). Es común que un docente dé clases en dos colegios.
 11. **¿Qué pasa con los datos si la institución deja de pagar o se da de baja?** ¿Los cursos y alumnos siguen siendo del docente? (Propuesta: sí, la institución solo es una vista.)
 12. **¿Quitar a un docente y cambiar de coordinación?** Hoy se hace a mano. ¿Pantalla propia antes de la primera venta?

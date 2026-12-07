@@ -96,6 +96,23 @@ describe('con la válvula prendida', () => {
     expect(unirseConInvitacion).toHaveBeenCalledWith('d1', 'a')
   })
 
+  it('el alta: un docente que ya integra otra institución da 409, no 500', async () => {
+    sqlMock.mockResolvedValue([{ id: 'd2' }])
+    crearInstitucion.mockResolvedValue({ ok: false, motivo: 'ya_integra' })
+    expect((await altaAdmin(pedido({ nombre: 'X', coordinacionEmail: 'a@b.c' }))).status).toBe(409)
+    crearInstitucion.mockResolvedValue({ ok: true, id: 5 })
+    const ok = await altaAdmin(pedido({ nombre: 'X', coordinacionEmail: 'a@b.c' }))
+    expect(ok.status).toBe(200)
+    expect(await ok.json()).toEqual({ id: 5 })
+  })
+
+  it('invitar: con el tope de invitaciones vigentes, 409 con el mensaje', async () => {
+    crearInvitacion.mockResolvedValue('tope')
+    const res = await invitar()
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toContain('20 invitaciones')
+  })
+
   it('el alta de instituciones es solo del administrador', async () => {
     getAdminViewer.mockResolvedValue(null)
     expect((await altaAdmin(pedido({ nombre: 'X', coordinacionEmail: 'a@b.c' }))).status).toBe(404)

@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import {
   armarVistaDeCoordinacion,
+  idsDeCursosVisibles,
   hashDelToken,
   institucionesActivas,
   nuevoTokenDeInvitacion,
@@ -26,18 +27,26 @@ import {
 
 let confirmada = false
 let sinTablaDesde = 0
+let fallo = 0
 const RECORDAR_EL_NO_MS = 5 * 60 * 1000
+/** Si la consulta de la válvula falla (la base caída), no se insiste en cada pedido. */
+const RECORDAR_EL_FALLO_MS = 10 * 1000
+/** Invitaciones vigentes (sin usar y sin vencer) que puede tener una institución a la vez. */
+export const MAXIMO_DE_INVITACIONES_VIGENTES = 20
 
 /** Si la 066 corrió. Recuerda el sí para siempre y el no unos 5 minutos; si la consulta falla, es «no». */
 export async function tieneLa066(ahora: number = Date.now()): Promise<boolean> {
   if (confirmada) return true
   if (sinTablaDesde && ahora - sinTablaDesde < RECORDAR_EL_NO_MS) return false
+  if (fallo && ahora - fallo < RECORDAR_EL_FALLO_MS) return false
   try {
     const filas = (await sql`SELECT to_regclass('instituciones') AS tabla`) as { tabla: string | null }[]
     confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
     sinTablaDesde = confirmada ? 0 : ahora
+    fallo = 0
     return confirmada
   } catch {
+    fallo = ahora
     return false
   }
 }
@@ -46,6 +55,7 @@ export async function tieneLa066(ahora: number = Date.now()): Promise<boolean> {
 export function olvidarLa066(): void {
   confirmada = false
   sinTablaDesde = 0
+  fallo = 0
 }
 
 /** Las dos válvulas juntas: la variable y la migración. Sin la variable, ni siquiera consulta. */
@@ -78,19 +88,31 @@ export async function miInstitucion(userId: string): Promise<MiInstitucion | nul
  * Crea una institución y deja a quien la pidió como coordinación. Es de administración
  * (ADMIN_EMAILS): en este primer corte nadie se arma una institución solo.
  */
-export async function crearInstitucion(nombre: string, coordinacionUserId: string, creadaPor: string): Promise<number | null> {
-  if (!(await institucionesDisponibles())) return null
+export type ResultadoDeCrear = { ok: true; id: number } | { ok: false; motivo: 'apagado' | 'nombre' | 'ya_integra' }
+
+/** El error de Postgres «ya existe» (índice único): un docente integra una sola institución. */
+const esDuplicado = (e: unknown) => (e as { code?: string } | null)?.code === '23505'
+
+export async function crearInstitucion(nombre: string, coordinacionUserId: string, creadaPor: string): Promise<ResultadoDeCrear> {
+  if (!(await institucionesDisponibles())) return { ok: false, motivo: 'apagado' }
   const limpio = nombre.trim().slice(0, 120)
-  if (!limpio) return null
-  const filas = (await sql`
-    WITH nueva AS (
-      INSERT INTO instituciones (nombre, creada_por) VALUES (${limpio}, ${creadaPor}) RETURNING id
-    )
-    INSERT INTO miembros_institucion (institucion_id, user_id, rol)
-    SELECT id, ${coordinacionUserId}, 'coordinacion' FROM nueva
-    RETURNING institucion_id
-  `) as { institucion_id: number }[]
-  return filas[0] ? Number(filas[0].institucion_id) : null
+  if (!limpio) return { ok: false, motivo: 'nombre' }
+  // El chequeo previo da el caso común; el índice único, el de dos pedidos a la vez (todo en una sentencia: no queda una institución a medias).
+  if (await miInstitucion(coordinacionUserId)) return { ok: false, motivo: 'ya_integra' }
+  try {
+    const filas = (await sql`
+      WITH nueva AS (
+        INSERT INTO instituciones (nombre, creada_por) VALUES (${limpio}, ${creadaPor}) RETURNING id
+      )
+      INSERT INTO miembros_institucion (institucion_id, user_id, rol)
+      SELECT id, ${coordinacionUserId}, 'coordinacion' FROM nueva
+      RETURNING institucion_id
+    `) as { institucion_id: number }[]
+    return filas[0] ? { ok: true, id: Number(filas[0].institucion_id) } : { ok: false, motivo: 'apagado' }
+  } catch (error) {
+    if (esDuplicado(error)) return { ok: false, motivo: 'ya_integra' }
+    throw error
+  }
 }
 
 /**
@@ -101,9 +123,14 @@ export async function crearInstitucion(nombre: string, coordinacionUserId: strin
 export async function crearInvitacion(
   userId: string,
   ahora: Date = new Date(),
-): Promise<{ token: string; venceEl: Date } | null> {
+): Promise<{ token: string; venceEl: Date } | 'tope' | null> {
   const mia = await miInstitucion(userId)
   if (!mia || mia.rol !== 'coordinacion') return null
+  const vigentes = (await sql`
+    SELECT COUNT(*)::int AS n FROM invitaciones_institucion
+    WHERE institucion_id = ${mia.id} AND usada_el IS NULL AND vence_el > NOW()
+  `) as { n: number }[]
+  if (Number(vigentes[0]?.n ?? 0) >= MAXIMO_DE_INVITACIONES_VIGENTES) return 'tope'
   const token = nuevoTokenDeInvitacion()
   const venceEl = venceElDe(ahora)
   await sql`
@@ -137,7 +164,9 @@ export async function institucionDeLaInvitacion(token: string): Promise<{ nombre
 export async function unirseConInvitacion(userId: string, token: string): Promise<ResultadoDeUnirse> {
   if (!(await institucionesDisponibles())) return { ok: false, motivo: 'apagado' }
   if (!tokenConForma(token)) return { ok: false, motivo: 'invalido' }
-  const filas = (await sql`
+  let filas: { nombre: string }[]
+  try {
+    filas = (await sql`
     WITH gastada AS (
       UPDATE invitaciones_institucion
       SET usada_el = NOW(), usada_por = ${userId}
@@ -154,6 +183,12 @@ export async function unirseConInvitacion(userId: string, token: string): Promis
     )
     SELECT i.nombre FROM sumado s JOIN instituciones i ON i.id = s.institucion_id
   `) as { nombre: string }[]
+  } catch (error) {
+    // Dos aceptaciones a la vez (u otro token del mismo docente): el índice único frena la segunda y,
+    // como es una sola sentencia, su token no se gasta.
+    if (esDuplicado(error)) return { ok: false, motivo: 'ya_integra' }
+    throw error
+  }
   if (filas[0]) return { ok: true, institucion: filas[0].nombre }
   return { ok: false, motivo: (await miInstitucion(userId)) ? 'ya_integra' : 'invalido' }
 }
@@ -183,7 +218,11 @@ export async function vistaDeCoordinacion(userId: string): Promise<VistaDeCoordi
     ORDER BY c.name
   `) as { id: number; curso: string; materia: string; docente: string; alumnos: string | number; tareas: string | number; entregas: string | number; alumnos_con_entrega: string | number }[]
 
-  const temas = (await sql`
+  // Solo los cursos visibles aportan a los temas: ver `idsDeCursosVisibles` (la defensa contra la resta).
+  const idsVisibles = idsDeCursosVisibles(
+    cursos.map((f) => ({ id: Number(f.id), curso: '', materia: '', docente: '', alumnos: Number(f.alumnos), tareas: 0, entregas: 0, alumnosConEntrega: 0 })),
+  )
+  const temas = idsVisibles.length === 0 ? [] : (await sql`
     SELECT ra.topic_name AS tema,
            COUNT(DISTINCT q.user_id) AS alumnos,
            COUNT(*) AS respuestas,
@@ -192,7 +231,7 @@ export async function vistaDeCoordinacion(userId: string): Promise<VistaDeCoordi
     JOIN quiz_answers ra ON ra.quiz_attempt_id = q.id
     JOIN classrooms c ON c.id = q.classroom_id
     JOIN miembros_institucion mi ON mi.user_id = c.teacher_id AND mi.institucion_id = ${mia.id}
-    WHERE c.status = 'open'
+    WHERE c.status = 'open' AND c.id = ANY(${idsVisibles})
     GROUP BY ra.topic_name
   `) as { tema: string; alumnos: string | number; respuestas: string | number; correctas: string | number }[]
 
