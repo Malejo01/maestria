@@ -46,17 +46,28 @@ export function useRefrescarSesion(): () => Promise<void> {
   // el rol no salía ningún POST a /api/auth/session.
   const ultima = useRef(update)
   const cargando = useRef(status === 'loading')
-  const esperando = useRef<Array<() => void>>([])
+  /** Cada espera se resuelve con «¿hay que llamar a update?». */
+  const esperando = useRef<Array<(llamar: boolean) => void>>([])
   useEffect(() => {
     ultima.current = update
     cargando.current = status === 'loading'
     if (status !== 'loading') {
-      // AU7: quien llamó mientras la sesión todavía se estaba leyendo sigue ahora.
+      // AU7: quien llamó mientras la sesión se estaba leyendo sigue ahora. Si
+      // terminó sin sesión no hay JWT que refrescar: se suelta sin llamar a update.
       const pendientes = esperando.current
       esperando.current = []
-      pendientes.forEach((seguir) => seguir())
+      pendientes.forEach((seguir) => seguir(status === 'authenticated'))
     }
   }, [update, status])
+
+  // Al desmontar no queda nadie esperando ni timers vivos.
+  useEffect(() => {
+    return () => {
+      const pendientes = esperando.current
+      esperando.current = []
+      pendientes.forEach((seguir) => seguir(false))
+    }
+  }, [])
 
   // La función que se devuelve sí es estable, para poder usarla en efectos.
   return useCallback(async () => {
@@ -65,13 +76,20 @@ export function useRefrescarSesion(): () => Promise<void> {
     // quedaba con `role: null`. Se espera a que next-auth termine de leerla
     // (con un tope, para no colgar el guardado si la lectura nunca vuelve).
     if (cargando.current) {
-      await new Promise<void>((seguir) => {
-        const tope = setTimeout(seguir, ESPERA_MAXIMA_MS)
-        esperando.current.push(() => {
+      const llamar = await new Promise<boolean>((resolver) => {
+        const terminar = (valor: boolean) => {
           clearTimeout(tope)
-          seguir()
-        })
+          resolver(valor)
+        }
+        const tope = setTimeout(() => {
+          esperando.current = esperando.current.filter((f) => f !== terminar)
+          console.warn(`[sesion] La sesión no terminó de leerse en ${ESPERA_MAXIMA_MS} ms; se intenta refrescar igual.`)
+          // Por si ya cargó y el efecto todavía no lo anotó: se intenta con la última update.
+          resolver(true)
+        }, ESPERA_MAXIMA_MS)
+        esperando.current.push(terminar)
       })
+      if (!llamar) return
     }
     await ultima.current({})
   }, [])
