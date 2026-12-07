@@ -19,6 +19,10 @@ export async function leerProgresoDelAlumno(userId: string): Promise<TemaDelProg
     LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
     WHERE att.user_id = ${userId}
       AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+      -- Acotado: lo reciente es lo que dice cómo le va hoy, y la lectura no crece sin techo.
+      AND att.completed_at >= NOW() - INTERVAL '90 days'
+    ORDER BY att.completed_at DESC
+    LIMIT 200
   `) as Record<string, unknown>[]
   return progresoPorTema(filas.map((f) => ({ ...intentoDesdeFila(f), materia: String(f.subject ?? '') })))
 }

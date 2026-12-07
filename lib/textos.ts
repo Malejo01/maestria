@@ -4639,7 +4639,7 @@ export const PROGRESO_POR_TEMA = {
   explicacion: {
     bien: 'Venís respondiendo bien.',
     regular: 'Venís bien, pero falta un poco más de práctica.',
-    a_reforzar: 'Te cuesta un poco. Practicalo y mejora.',
+    a_reforzar: 'Te cuesta un poco. Practicalo y mejorás.',
     poco: 'Todavía practicaste poco este tema.',
   },
   practicar: 'Practicar esto',
@@ -4647,7 +4647,6 @@ export const PROGRESO_POR_TEMA = {
   pantalla: { titulo: 'Mi progreso', ver: 'Ver cómo voy', volver: 'Volver a mis tareas' },
   practicando: 'Armando tu práctica…',
   sinPractica: 'No se pudo armar la práctica. Probá de nuevo.',
-  deDondeSale: 'De dónde sale',
   vacio: {
     titulo: 'Todavía no hay temas',
     detalle: 'Cuando hagas una tarea o practiques, tus temas aparecen acá con cómo te va en cada uno.',
@@ -4667,5 +4666,4 @@ export const PRIMERA_VEZ = {
   siguiente: 'Siguiente',
   empezar: 'Empezar',
   saltear: 'Saltear',
-  cerrar: 'Cerrar',
 } as const

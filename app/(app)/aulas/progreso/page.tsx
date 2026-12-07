@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
 import { ProgresoPorTema } from '@/components/alumno/progreso/progreso-por-tema'
 import { Boton } from '@/components/sistema/boton'
 import { getViewer } from '@/lib/auth-session'
@@ -13,6 +14,7 @@ export const dynamic = 'force-dynamic'
  */
 export default async function ProgresoDelInvitadoPage() {
   const viewer = await getViewer()
+  if (!viewer) redirect('/aulas')
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -21,7 +23,7 @@ export default async function ProgresoDelInvitadoPage() {
           <Link href="/aulas">{T.pantalla.volver}</Link>
         </Boton>
       </div>
-      <ProgresoPorTema invitado={Boolean(viewer?.isGuest)} />
+      <ProgresoPorTema invitado={viewer.isGuest} />
     </div>
   )
 }

@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { ProgresoPorTema } from './progreso-por-tema'
+import { useAppStore } from '@/lib/store'
 
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: () => {} }) }))
 
@@ -39,7 +40,16 @@ describe('AZ2 · progreso por tema, para el invitado', () => {
     expect(screen.queryByRole('button', { name: /Practicar/ })).toBeNull()
   })
 
-  it('con cuenta y sin grupo, practica por su cuenta', async () => {
+  it('con cuenta y sin perfil, no se inventa un nivel: no hay botón', async () => {
+    useAppStore.setState({ userProfile: null } as never)
+    simular({ classrooms: [] })
+    render(<ProgresoPorTema />)
+    await screen.findByText('Fracciones')
+    expect(screen.queryByRole('button', { name: 'Practicar esto' })).toBeNull()
+  })
+
+  it('con cuenta, perfil y sin grupo, practica por su cuenta', async () => {
+    useAppStore.setState({ userProfile: { nivel: 'Secundario', grado: '1er Año' } } as never)
     simular({ classrooms: [] })
     render(<ProgresoPorTema />)
     expect(await screen.findByRole('button', { name: 'Practicar esto' })).toBeTruthy()

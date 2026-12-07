@@ -44,8 +44,10 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
       if (!vigente) return
       if ('error' in res) return setError(res.error)
       // Los grupos y el tope son para «Practicar esto»; si fallan, la lista se ve igual y sólo falta ese botón.
-      const aulas = await pedirJson<{ classrooms?: StudentClassroom[] }>('/api/student/classrooms')
-      const practica = invitado ? await pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica') : null
+      const [aulas, practica] = await Promise.all([
+        pedirJson<{ classrooms?: StudentClassroom[] }>('/api/student/classrooms'),
+        invitado ? pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica') : Promise.resolve(null),
+      ])
       if (!vigente) return
       setGrupos('error' in aulas ? [] : (aulas.data.classrooms ?? []))
       setTope(practica && !('error' in practica) && typeof practica.data.quedan === 'number' ? { quedan: practica.data.quedan, apagados: practica.data.gruposApagados ?? [] } : null)
@@ -105,7 +107,7 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <OrigenDelTema origen={t.origen} estado={T.estados[t.estado]}>
-                  <span className={cn('inline-flex items-center rounded-sm px-2 py-1 text-[11px] font-semibold leading-[14px]', CLASES[t.estado])}>
+                  <span className={cn('nota inline-flex items-center rounded-sm px-2 py-1 font-semibold', CLASES[t.estado])}>
                     {T.estados[t.estado]}
                   </span>
                 </OrigenDelTema>
@@ -144,8 +146,10 @@ function PracticarEsto({ materia, tema, bloqueado, alCambiar }: { materia: strin
     enCurso.current = true
     setArmando(true)
     alCambiar(true)
-    const nivel = userProfile?.nivel || 'Primario'
-    const grado = userProfile?.grado || '2do Grado'
+    // Sin nivel y grado del perfil no se inventan: el botón ni se dibuja (ver más abajo).
+    const nivel = userProfile?.nivel
+    const grado = userProfile?.grado
+    if (!nivel || !grado) return
     const topics = [{ id: tema, name: tema }]
     try {
       const respuesta = await fetch('/api/generate-quiz', {
@@ -178,6 +182,7 @@ function PracticarEsto({ materia, tema, bloqueado, alCambiar }: { materia: strin
     }
   }
 
+  if (!userProfile?.nivel || !userProfile?.grado) return null
   return (
     <Boton variante="secundario" onClick={practicar} disabled={armando || bloqueado} aria-busy={armando} className="self-start">
       {armando ? T.practicando : T.practicar}

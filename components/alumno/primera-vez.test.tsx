@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PrimeraVez } from './primera-vez'
 import { PRIMERA_VEZ as T } from '@/lib/textos'
 
@@ -34,5 +34,29 @@ describe('AZ1 · primera vez del alumno', () => {
     cleanup()
     render(<PrimeraVez usuarioId="u2" />)
     expect(screen.getByText(T.pasos[0].titulo)).toBeTruthy()
+  })
+
+  it('Escape cierra y no vuelve', async () => {
+    const { unmount } = render(<PrimeraVez usuarioId="u3" />)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    unmount()
+    render(<PrimeraVez usuarioId="u3" />)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('un clic afuera no cuenta como saltear', () => {
+    render(<PrimeraVez usuarioId="u4" />)
+    fireEvent.pointerDown(document.body)
+    fireEvent.click(document.body)
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect(window.localStorage.length).toBe(0)
+  })
+
+  it('el nombre del diálogo es fijo en los tres pasos', async () => {
+    render(<PrimeraVez usuarioId="u5" />)
+    expect(screen.getByRole('dialog', { name: T.titulo })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: T.siguiente }))
+    expect(screen.getByRole('dialog', { name: T.titulo })).toBeTruthy()
   })
 })

@@ -33,7 +33,10 @@ export function PrimeraVez({ usuarioId }: { usuarioId: string }) {
 
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && cerrar()}>
-      <DialogContent showCloseButton={false} className="gap-4" data-primera-vez>
+      {/* Un clic afuera no es «Saltear»: cierran Saltear, Empezar y Escape. */}
+      <DialogContent showCloseButton={false} className="gap-4" data-primera-vez onInteractOutside={(e) => e.preventDefault()}>
+        {/* El nombre del diálogo es fijo: lo que cambia entre pasos es el encabezado de cada uno. */}
+        <DialogTitle className="sr-only">{T.titulo}</DialogTitle>
         <p className="nota text-texto-suave">{T.paso(indice + 1, T.pasos.length)}</p>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -44,7 +47,7 @@ export function PrimeraVez({ usuarioId }: { usuarioId: string }) {
             transition={{ duration: sinMovimiento ? 0 : 0.18 }}
             className="flex flex-col gap-2"
           >
-            <DialogTitle className="titulo-m text-texto">{paso.titulo}</DialogTitle>
+            <h2 className="titulo-m text-texto">{paso.titulo}</h2>
             <DialogDescription className="cuerpo text-texto-suave">{paso.texto}</DialogDescription>
           </motion.div>
         </AnimatePresence>
