@@ -5,6 +5,8 @@ import {
   candidatasDe,
   MAX_PREGUNTAS_POR_EXAMEN,
   preguntaDeBorrador,
+  problemaDelArchivo,
+  ACCEPT_DEL_EXAMEN,
   promptDeExtraccion,
   SISTEMA_DE_EXTRACCION,
   sinLetraDeOpcion,
@@ -95,6 +97,25 @@ describe('BB1 · de lo que lee la IA a candidatas', () => {
     const b = { ...borradorDe(candidatas[0]), numero: '8,5', enunciado: 'nuevo' }
     expect(preguntaDeBorrador(b, candidatas[0].pregunta)).toMatchObject({ correctAnswer: 8.5, question: 'nuevo' })
     expect(preguntaDeBorrador({ ...b, numero: 'abc' })).toBeNull()
+  })
+})
+
+describe('BB5 · el archivo, al elegirlo', () => {
+  it('tipo y 4 MB', () => {
+    expect(problemaDelArchivo(null)).toBeNull()
+    expect(problemaDelArchivo({ name: 'Examen.PDF', size: 1000 })).toBeNull()
+    expect(problemaDelArchivo({ name: 'foto.jpeg', size: 4 * 1024 * 1024 })).toBeNull()
+    expect(problemaDelArchivo({ name: 'foto.jpg', size: 4 * 1024 * 1024 + 1 })).toBe('pesa')
+    expect(problemaDelArchivo({ name: 'planilla.xlsx', size: 10 })).toBe('archivo')
+    expect(problemaDelArchivo({ name: 'sin-extension', size: 10 })).toBe('archivo')
+    // Una foto de celular puede venir sin extensión: sirve por su tipo, como en el servidor.
+    expect(problemaDelArchivo({ name: 'IMG_2041', size: 500_000, type: 'image/jpeg' })).toBeNull()
+    expect(problemaDelArchivo({ name: 'examen', size: 10, type: 'application/pdf' })).toBeNull()
+    expect(problemaDelArchivo({ name: 'x', size: 10, type: 'application/msword' })).toBeNull()
+    expect(problemaDelArchivo({ name: 'x', size: 10, type: 'text/csv' })).toBe('archivo')
+    expect(problemaDelArchivo({ name: 'IMG', size: 5 * 1024 * 1024, type: 'image/png' })).toBe('pesa')
+    expect(problemaDelArchivo({ name: 'vacio.pdf', size: 0 })).toBe('archivo')
+    expect(ACCEPT_DEL_EXAMEN).toBe('.pdf,.doc,.docx,image/jpeg,image/png')
   })
 })
 

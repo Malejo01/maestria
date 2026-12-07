@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
+import { SelectorDeArchivo } from '@/components/sistema/selector-de-archivo'
 import { pedirJson } from '@/lib/pedir-json'
-import { borradorDe, preguntaDeBorrador, type Borrador, type Candidata, type ResultadoDeAceptar, type Salteada } from '@/lib/extraer-preguntas'
+import { ACCEPT_DEL_EXAMEN, borradorDe, preguntaDeBorrador, problemaDelArchivo, type Borrador, type Candidata, type ResultadoDeAceptar, type Salteada } from '@/lib/extraer-preguntas'
 import { EXAMEN_VIEJO as T } from '@/lib/textos'
 
 const CAMPO = 'min-h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
@@ -37,8 +38,10 @@ export function TraerDeExamenViejo() {
     })
   }, [])
 
+  const problema = problemaDelArchivo(archivo)
+
   async function leer() {
-    if (!archivo) return setError(T.errores.archivo)
+    if (!archivo || problema) return setError(T.errores.archivo)
     if (!materiaId) return setError(T.errores.materia)
     setError(null)
     setFase('leyendo')
@@ -175,19 +178,28 @@ export function TraerDeExamenViejo() {
             ))}
           </select>
         </label>
-        <label className="block space-y-1">
-          <span className="cuerpo-s font-semibold text-texto">{T.archivo}</span>
-          <input
-            type="file"
-            accept=".pdf,.docx,.doc,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-            className="cuerpo-s block w-full text-texto file:mr-3 file:min-h-11 file:rounded-md file:border file:border-borde-fuerte file:bg-superficie-tarjeta file:px-3 file:font-semibold file:text-texto"
-            onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
-          />
-        </label>
+        <SelectorDeArchivo
+          id="examen-viejo-archivo"
+          etiqueta={T.archivo}
+          accept={ACCEPT_DEL_EXAMEN}
+          archivo={archivo}
+          error={problema ? T.errores[problema] : null}
+          onElegir={(f) => {
+            setError(null)
+            setArchivo(f)
+          }}
+        />
       </div>
-      <Boton disabled={fase === 'leyendo' || !archivo || !materiaId} onClick={() => void leer()}>
-        {fase === 'leyendo' ? T.leyendo : T.leer}
-      </Boton>
+      <div className="flex flex-wrap items-center gap-3">
+        <Boton disabled={fase === 'leyendo' || !archivo || !!problema || !materiaId} aria-describedby={!materiaId ? 'examen-viejo-falta-materia' : undefined} onClick={() => void leer()}>
+          {fase === 'leyendo' ? T.leyendo : T.leer}
+        </Boton>
+        {!materiaId && (
+          <p id="examen-viejo-falta-materia" className="nota text-texto-suave">
+            {T.elegirLaMateria}
+          </p>
+        )}
+      </div>
       {error && (
         <p className="cuerpo-s text-flojo" role="alert">
           {error}

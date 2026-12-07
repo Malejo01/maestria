@@ -3486,6 +3486,7 @@ export const IMPORTAR_MOODLE = {
     invalidas: 'No se pueden guardar',
     guardar: (n: number) => (n === 1 ? 'Guardar 1 pregunta en mi banco' : `Guardar ${n} preguntas en mi banco`),
     nadaNuevo: 'No hay preguntas nuevas para guardar.',
+    elegirLaMateria: 'Elegí la materia para seguir.',
     motivos: {
       invalida: 'La pregunta quedó mal armada para MaestrIA (falta algo del enunciado o de las respuestas).',
       repetidaEnElArchivo: 'Está dos veces en el archivo.',
@@ -3543,6 +3544,7 @@ export const EXAMEN_VIEJO = {
   aceptar: (n: number) => (n === 1 ? 'Guardar 1 pregunta en el banco' : `Guardar ${n} preguntas en el banco`),
   guardando: 'Guardando y verificando…',
   numeroInvalido: 'El resultado numérico tiene que ser un número.',
+  elegirLaMateria: 'Elegí la materia para seguir.',
   respuestaVacia: 'Escribí la respuesta esperada: sin ella no se puede guardar.',
   aCompletar: 'A completar',
   salteadas: {
