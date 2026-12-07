@@ -747,9 +747,9 @@ export const FICHA_ALUMNO = {
     detalle: 'Lo que detectó MaestrIA en sus respuestas. Habla del razonamiento, no de la nota.',
     vacio: 'Todavía no detectamos ninguno.',
     /** AQ4: «Ya lo superó» en la ficha. */
-    ayudaSuperar: 'Si ya lo superó, marcalo y sale de «A reforzar». También sale solo con 3 aciertos seguidos en ese tema.',
+    ayudaSuperar: 'Si ya lo superó, marcalo y sale de «Errores que se le repiten». También sale solo con 3 aciertos seguidos en ese tema.',
     marcarEtiqueta: (tema: string) => `Ya lo superó: ${tema}`,
-    volverEtiqueta: (tema: string) => `Volver a reforzar: ${tema}`,
+    volverEtiqueta: (tema: string) => `Todavía se repite: ${tema}`,
     /** AR0 · Cuando el error no trae enunciado propio («Error en la práctica»), se dice con el tema. */
     sinEnunciado: (tema: string) => `Se equivocó en ${tema}.`,
     noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
@@ -1709,14 +1709,22 @@ export const DIAGNOSTICO_DEL_CURSO = {
   mapaOriginal: 'Análisis de Sistemas (el mapa con que se armó el 10/08)',
 } as const
 
+/** LS15 · La sección «Errores que se repiten» (la pestaña de Mi progreso y su vista previa): el mismo nombre en todos lados. */
+export const ERRORES_QUE_SE_REPITEN = {
+  temas: (n: number) => `${n} ${n === 1 ? 'tema' : 'temas'} con errores que se repiten`,
+  dialogo: (materia: string) => `Errores que se repiten — ${materia}`,
+  sacar: 'Sacar de errores que se repiten',
+  practicar: 'Practicar los temas con errores',
+} as const
+
 /** O2: "A reforzar" se cierra (3 aciertos seguidos) o lo cierra el docente. */
 export const A_REFORZAR = {
   superado: 'superado',
   marcarSuperado: 'Ya lo superó',
-  volverAReforzar: 'Volver a reforzar',
+  volverAReforzar: 'Todavía se repite',
   yaLoDominas: 'Ya lo dominás',
   yaLoDominasDetalle: (n: number) =>
-    n === 1 ? '1 tema que tenías para reforzar y ya superaste.' : `${n} temas que tenías para reforzar y ya superaste.`,
+    n === 1 ? '1 error que se repetía y ya superaste.' : `${n} errores que se repetían y ya superaste.`,
   superadoEl: (fecha: string) => `Superado el ${fecha}`,
 } as const
 
@@ -2183,7 +2191,8 @@ export const MI_PROGRESO = {
   detalle: 'Lo que hiciste, los temas que te conviene reforzar y tus tips.',
   pestanas: {
     historial: 'Lo que hice',
-    reforzar: (n: number) => (n > 0 ? `A reforzar (${n})` : 'A reforzar'),
+    /** LS15 · No se llama «A reforzar»: esa palabra es el estado de «Por tema» (otra regla). Esta pestaña lista los errores que detectó la IA y siguen sin superarse. */
+    reforzar: (n: number) => (n > 0 ? `Errores que se repiten (${n})` : 'Errores que se repiten'),
     tips: 'Mis tips',
     temas: 'Por tema',
   },
@@ -2197,9 +2206,9 @@ export const MI_PROGRESO = {
   queCargamos: 'tu historial',
   sinPendientes: {
     titulo: 'Sin temas pendientes',
-    detalle: 'A medida que practiques, los temas donde tengas más errores van a aparecer acá para que los puedas reforzar.',
+    detalle: 'A medida que practiques, los errores que se te repitan van a aparecer acá para que los puedas reforzar.',
   },
-  resumen: { etiqueta: 'Resumen', promedio: 'Promedio de práctica', notaDeTareas: 'Nota de tareas', aReforzar: 'A reforzar' },
+  resumen: { etiqueta: 'Resumen', promedio: 'Promedio de práctica', notaDeTareas: 'Nota de tareas', aReforzar: 'Errores que se repiten' },
   filtros: { titulo: 'Filtrar', materia: 'Materia', todasLasMaterias: 'Todas las materias' },
   sinIntentos: 'Todavía no hiciste ningún cuestionario.',
   /** AG4 · Para qué sirve esta pantalla, debajo de «Todavía no hiciste…». */
