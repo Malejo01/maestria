@@ -62,7 +62,7 @@ export async function enviarEventoMeta(
 ): Promise<ResultadoEventoMeta> {
   const pixel = env.META_PIXEL_ID?.trim()
   const token = env.META_CAPI_TOKEN?.trim()
-  if (!pixel || !token) return { enviado: false, motivo: 'apagado' }
+  if (!pixel || !/^\d{5,20}$/.test(pixel) || !token) return { enviado: false, motivo: 'apagado' }
   if (!p.email?.trim()) return { enviado: false, motivo: 'sin_email' }
 
   try {

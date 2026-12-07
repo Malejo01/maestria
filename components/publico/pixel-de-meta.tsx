@@ -1,8 +1,7 @@
 'use client'
 
 import Script from 'next/script'
-import { useEffect, useState } from 'react'
-import { EVENTO_CONSENTIMIENTO, leerConsentimientoDelNavegador, type Consentimiento } from '@/lib/consentimiento-cookies'
+import { useConsentimiento } from '@/lib/consentimiento-hook'
 import { AvisoDeCookies } from './aviso-de-cookies'
 
 /** El id de un píxel son solo dígitos; cualquier otra cosa no se carga (se escribe dentro de un script). */
@@ -17,15 +16,8 @@ export function pixelIdValido(id: string | null | undefined): id is string {
  * `verContenido`, ViewContent. Incluye el aviso de cookies.
  */
 export function PixelDeMeta({ pixelId, verContenido = false }: { pixelId?: string | null; verContenido?: boolean }) {
-  const [consentimiento, setConsentimiento] = useState<Consentimiento | null>(null)
+  const consentimiento = useConsentimiento()
   const activo = pixelIdValido(pixelId)
-
-  useEffect(() => {
-    setConsentimiento(leerConsentimientoDelNavegador())
-    const alCambiar = () => setConsentimiento(leerConsentimientoDelNavegador())
-    window.addEventListener(EVENTO_CONSENTIMIENTO, alCambiar)
-    return () => window.removeEventListener(EVENTO_CONSENTIMIENTO, alCambiar)
-  }, [])
 
   if (!activo) return null
   const id = pixelId.trim()

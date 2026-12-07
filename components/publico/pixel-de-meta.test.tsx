@@ -7,6 +7,8 @@ vi.mock('next/script', () => ({
 }))
 vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: React.ReactNode }) => <a href={href}>{children}</a> }))
 
+import { guardarConsentimientoEnNavegador } from '@/lib/consentimiento-cookies'
+import { act } from '@testing-library/react'
 import { PixelDeMeta, pixelIdValido } from './pixel-de-meta'
 
 afterEach(() => {
@@ -40,5 +42,13 @@ describe('PixelDeMeta (AW3)', () => {
     render(<PixelDeMeta pixelId="1234567890" />)
     expect(screen.queryByTestId('pixel-de-meta')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Aceptar' })).toBeNull()
+  })
+
+  it('aceptar y después rechazar: el script ya no está', () => {
+    render(<PixelDeMeta pixelId="1234567890" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Aceptar' }))
+    expect(screen.getByTestId('pixel-de-meta')).toBeTruthy()
+    act(() => guardarConsentimientoEnNavegador('no'))
+    expect(screen.queryByTestId('pixel-de-meta')).toBeNull()
   })
 })

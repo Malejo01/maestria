@@ -1,10 +1,10 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
-import { guardarConsentimientoEnNavegador, leerConsentimientoDelNavegador } from '@/lib/consentimiento-cookies'
+import { guardarConsentimientoEnNavegador } from '@/lib/consentimiento-cookies'
+import { useConsentimiento } from '@/lib/consentimiento-hook'
 import { COOKIES as T } from '@/lib/textos'
 
 /**
@@ -13,16 +13,11 @@ import { COOKIES as T } from '@/lib/textos'
  * `META_PIXEL_ID` está cargado: sin píxel no hay nada que consentir.
  */
 export function AvisoDeCookies() {
-  const [visible, setVisible] = useState(false)
+  const visible = useConsentimiento() === 'sin_elegir'
   const reducir = useReducedMotion()
-
-  useEffect(() => {
-    setVisible(leerConsentimientoDelNavegador() === null)
-  }, [])
 
   const elegir = (valor: 'si' | 'no') => {
     guardarConsentimientoEnNavegador(valor)
-    setVisible(false)
   }
 
   return (
