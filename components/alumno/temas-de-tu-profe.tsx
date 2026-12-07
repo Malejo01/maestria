@@ -46,13 +46,14 @@ export function TemasDeTuProfe({ alResolver, inicial }: { alResolver?: () => voi
   const irAPorTuCuenta = (evento: MouseEvent) => {
     evento.preventDefault()
     porTuCuenta.current?.focus()
+    // Sin `behavior: 'smooth'`: si algún día se usa, tiene que ir condicionado con `useReducedMotion()`.
     porTuCuenta.current?.scrollIntoView?.({ block: 'start' })
   }
 
   return (
     <section aria-labelledby="temas-de-tu-profe" className="mx-auto flex max-w-3xl flex-col gap-3 px-4 pt-2" data-seccion="temas-de-tu-profe">
       <a href="#practicar-por-tu-cuenta" onClick={irAPorTuCuenta} className={`${CLASE_ENLACE_ENTRADA} self-start`} data-atajo="por-tu-cuenta">
-        {T.irAPorTuCuenta} ↓
+        {T.irAPorTuCuenta} <span aria-hidden="true">↓</span>
       </a>
       <div>
         <h2 id="temas-de-tu-profe" className="titulo-m text-texto">

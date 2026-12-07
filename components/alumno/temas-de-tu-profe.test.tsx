@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 vi.mock('@/lib/store', () => ({ useAppStore: (sel: (s: unknown) => unknown) => sel({ startQuiz: vi.fn(), setActiveView: vi.fn(), getUsedQuestionIds: () => [] }) }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
@@ -72,7 +72,7 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
   it('LS9 · un atajo arriba lleva a «Practicar por tu cuenta» y le da el foco', async () => {
     conGrupos([grupo({ unidadesDePractica: unidades })])
     render(<TemasDeTuProfe />)
-    const atajo = await screen.findByRole('link', { name: /Practicar por tu cuenta/ })
+    const atajo = await screen.findByRole('link', { name: /Ir a practicar por tu cuenta/ })
     const secciones = screen.getByRole('heading', { name: T.temasDeTuProfe })
     // El atajo va antes que las listas del profe (que no se mueven).
     expect(atajo.compareDocumentPosition(secciones) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -83,7 +83,8 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
   it('LS9 · sin grupo no hay atajo (el autodidacta no cambia)', async () => {
     conGrupos([])
     render(<TemasDeTuProfe />)
-    await new Promise((r) => setTimeout(r, 20))
-    expect(screen.queryByRole('link', { name: /Practicar por tu cuenta/ })).toBeNull()
+    const pedir = globalThis.fetch as ReturnType<typeof vi.fn>
+    await waitFor(() => expect(pedir).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByRole('link', { name: /por tu cuenta/ })).toBeNull())
   })
 })
