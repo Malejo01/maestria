@@ -8,6 +8,7 @@ import { DIAGNOSTICO_DEL_CURSO } from '@/lib/textos'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { ArrowLeft } from 'lucide-react'
+import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import {
   DiagnosticCourseReport,
   type CourseDiagnostic,
@@ -33,10 +34,7 @@ export function DiagnosticoDelDiezDeAgosto() {
       .then((res) => (res.ok ? res.json() : { programs: [] }))
       .then((data) =>
         setProgramas(
-          (Array.isArray(data?.programs) ? data.programs : []).map((p: { id: number; subject_name?: string; grado?: string | null }) => ({
-            id: Number(p.id),
-            nombre: [p.subject_name, p.grado].filter(Boolean).join(' · '),
-          })),
+          opcionesDeMaterias(Array.isArray(data?.programs) ? data.programs : []),
         ),
       )
       .catch(() => setProgramas([]))

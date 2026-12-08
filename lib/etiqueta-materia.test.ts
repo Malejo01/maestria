@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { etiquetaDeMateria, etiquetaPorId, nombreRepetido, type MateriaConNivel } from './etiqueta-materia'
+import { etiquetaDeMateria, etiquetaPorId, nombreRepetido, opcionesDeMaterias, type MateriaConNivel } from './etiqueta-materia'
 
 const m = (id: number, nombre: string, nivel: string | null = null, grado: string | null = null): MateriaConNivel => ({
   id,
@@ -114,5 +114,25 @@ describe('K6 · la etiqueta en el texto de "Armar diagnóstico"', () => {
     const { DIAGNOSTICO } = await import('./textos')
     expect(DIAGNOSTICO.dialogo.detalle('Matemática · 3.º Sec.')).toBe('Sobre el temario de Matemática · 3.º Sec. Lo ve sólo este alumno, con un intento por cuestionario.')
     expect(DIAGNOSTICO.dialogo.detalle('Lengua')).toMatch(/^Sobre el temario de Lengua\. /)
+  })
+})
+
+describe('BD7 · opcionesDeMaterias (los selectores de materia del docente)', () => {
+  it('dos "Matemática" de distinto año salen distintas, con «.º»', () => {
+    const op = opcionesDeMaterias([
+      { id: 1, subject_name: 'Matemática', nivel: 'Secundario', grado: '3er Año' },
+      { id: 2, subjectName: 'Matemática', nivel: 'Secundario', grado: '5to Año' },
+      { id: 3, subject_name: 'Lengua', nivel: 'Secundario', grado: '3er Año' },
+    ])
+    expect(op.map((o) => o.nombre)).toEqual(['Matemática · 3.º Sec.', 'Matemática · 5.º Sec.', 'Lengua'])
+    expect(op.map((o) => o.id)).toEqual([1, 2, 3])
+  })
+
+  it('si con nivel y año se repiten, se numeran', () => {
+    const op = opcionesDeMaterias([
+      { id: 1, subject_name: 'Matemática', nivel: 'Secundario', grado: '3er Año' },
+      { id: 2, subject_name: 'Matemática', nivel: 'Secundario', grado: '3er Año' },
+    ])
+    expect(op.map((o) => o.nombre)).toEqual(['Matemática · 3.º Sec.', 'Matemática · 3.º Sec. (2)'])
   })
 })
