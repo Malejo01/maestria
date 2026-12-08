@@ -166,6 +166,12 @@ export const ASIGNACIONES_INDIVIDUALES = {
   pendiente: 'Pendiente',
 } as const
 
+/** BD5 · El cartel que se muestra solo si se pasó algo de un invitado a la cuenta. */
+export const TRASPASO_DE_INVITADO = {
+  titulo: 'Progreso recuperado',
+  detalle: 'Lo que practicaste como invitado quedó en tu cuenta.',
+} as const
+
 export const INVITADO = {
   aviso: 'Estás como invitado. Creá tu cuenta para no perder tu progreso.',
   conCuenta: 'Con tu cuenta también vas a poder practicar por tu cuenta y ver cómo te va en cada tema.',
