@@ -29,6 +29,16 @@ const elegirAlumnos = async () => {
   fireEvent.click(radio)
 }
 
+describe('ElegirAlumnos (BD6) · nombres accesibles', () => {
+  it('cada radio tiene nombre y el grupo también', async () => {
+    dibujar()
+    expect(await screen.findByRole('radio', { name: T.quien.todoElGrupo })).toBeTruthy()
+    expect(screen.getByRole('radio', { name: T.quien.elegirAlumnos })).toBeTruthy()
+    expect(screen.getByRole('group', { name: T.quien.leyenda })).toBeTruthy()
+    for (const radio of screen.getAllByRole('radio')) expect(radio.id).not.toBe('')
+  })
+})
+
 describe('ElegirAlumnos (AS2)', () => {
   it('por defecto es todo el grupo, sin destinatarios', async () => {
     dibujar()
