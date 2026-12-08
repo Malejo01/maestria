@@ -1,5 +1,8 @@
 import { RevisarTarea } from '@/components/docente/revisar-tarea'
 import { destinoDeVuelta } from '@/lib/tarea-docente'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.revisarTarea }
 
 /**
  * L1: revisar y editar una tarea fuera de *Mis tareas* (desde la ficha o desde

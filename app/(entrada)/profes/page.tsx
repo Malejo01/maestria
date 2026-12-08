@@ -31,7 +31,7 @@ import { PROFES as T } from '@/lib/textos'
 export const dynamic = 'force-static'
 
 export const metadata: Metadata = {
-  title: 'Empezá gratis con 2 alumnos | MaestrIA',
+  title: 'Empezá gratis con 2 alumnos',
   description: T.descripcion,
   openGraph: { title: 'Empezá gratis con 2 alumnos', description: T.descripcion },
 }

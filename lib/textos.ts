@@ -5110,3 +5110,40 @@ export const NO_ENCONTRADA = {
   /** Título de la pestaña del navegador. */
   tituloPestana: 'Página no encontrada',
 } as const
+
+/**
+ * BD11 · Los títulos de las pestañas del navegador. El `title.template` del
+ * layout raíz les agrega « · MaestrIA», así que acá van sin la marca.
+ * Los nombres de personas NUNCA entran acá: se arman en páginas que exigen sesión de docente (lib/titulos.ts).
+ */
+export const TITULOS = {
+  hoy: 'Hoy',
+  alumnos: 'Mis alumnos',
+  cursos: 'Mis cursos',
+  materias: 'Mis materias',
+  tareas: 'Mis tareas',
+  /** Ficha de un alumno sin nombre disponible. */
+  ficha: 'Alumno',
+  grupo: 'Grupo',
+  invitacion: 'Invitación',
+  progreso: 'Mi progreso',
+  progresoPorTema: 'Mi progreso por tema',
+  practicar: 'Practicar',
+  banco: 'Banco',
+  traerAlBanco: 'Traer al banco',
+  calendario: 'Calendario',
+  importar: 'Importar',
+  correcciones: 'Correcciones',
+  diagnostico: 'Diagnóstico',
+  cargarDiagnostico: 'Cargar un diagnóstico',
+  revisarTarea: 'Revisar una tarea',
+  imprimir: 'Imprimir',
+  consejos: 'Consejos',
+  reporte: 'Tu reporte',
+  autodidacta: 'Me preparo solo para un examen',
+  unirseAUnGrupo: 'Unirte a un grupo',
+  probar: 'Probar sin cuenta',
+  ingresar: 'Ingresar',
+  crearCuenta: 'Crear cuenta',
+  admin: 'Administración',
+} as const
