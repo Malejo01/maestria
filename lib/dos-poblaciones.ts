@@ -11,7 +11,7 @@
  * Mi progreso) sale de acá. Puro: los datos los traen los `*-server.ts`.
  */
 
-import { formatearNumero } from '@/lib/numeros'
+import { notaConEscala } from '@/lib/nota'
 import { DOS_POBLACIONES as T } from '@/lib/textos'
 
 export type Poblacion = 'tarea' | 'practica' | 'diagnostico'
@@ -127,10 +127,10 @@ export function separar(intentos: readonly IntentoParaSeparar[]): DosPoblaciones
   }
 }
 
-/** LA forma de escribir una nota de tareas, en todas las pantallas: un decimal y coma («1,7», «8,0»). */
-export const formatearNotaDeTareas = (nota: number): string => formatearNumero(nota, { decimales: 1 })
+/** La nota de tareas, en todas las pantallas, con su escala: «1,7 de 10» (BD3, `lib/nota.ts`). */
+export const formatearNotaDeTareas = (nota: number): string => notaConEscala(nota)
 
-/** «Nota de tareas: 8 sobre 10», o «Sin tareas entregadas todavía». */
+/** «Nota de tareas: 8,0 de 10», o «Sin tareas entregadas todavía». */
 export function fraseDeNota(nota: number | null): string {
   return nota === null ? T.tareas.sin : T.tareas.nota(formatearNotaDeTareas(nota))
 }

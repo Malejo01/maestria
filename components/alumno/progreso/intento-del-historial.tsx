@@ -3,7 +3,7 @@
 import type { ElementType, ReactNode } from 'react'
 import { Calendar, ChevronDown } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { formatearNumero } from '@/lib/numeros'
+import { notaConEscala } from '@/lib/nota'
 import { aprueba } from '@/lib/answer-grading'
 import { MI_PROGRESO } from '@/lib/textos'
 import type { QuizAttempt } from '@/lib/types'
@@ -85,7 +85,7 @@ export function IntentoDelHistorial({
         <span className="flex shrink-0 items-center gap-2">
           <span className="text-right">
             <span className={cn('titulo-m block leading-none', aprobado ? 'text-logrado' : 'text-flojo')}>
-              {formatearNumero(Number(intento.score), { decimales: 1 })}
+              {notaConEscala(intento.score)}
             </span>
             <span className="nota text-texto-suave">
               {intento.correct_answers}/{intento.total_questions}
