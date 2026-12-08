@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { SelectorDeArchivo } from '@/components/sistema/selector-de-archivo'
 import { pedirJson } from '@/lib/pedir-json'
+import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { importarDeMoodle, type ResultadoDeImportar } from '@/lib/importar-moodle'
 import { MAXIMO_POR_PEDIDO, paraElBanco, type ItemDeVistaPrevia, type PreguntaParaElBanco } from '@/lib/importar-al-banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
@@ -46,9 +47,9 @@ export function ImportarDeMoodle() {
   const [guardadoEnBanco, setGuardadoEnBanco] = useState<{ guardadas: number; yaEstaban: number; tope: boolean } | null>(null)
 
   useEffect(() => {
-    void pedirJson<{ programs: { id: number; subjectName?: string; subject_name?: string }[] }>('/api/teacher/programs').then((res) => {
+    void pedirJson<{ programs: { id: number; subjectName?: string; subject_name?: string; nivel?: string | null; grado?: string | null }[] }>('/api/teacher/programs').then((res) => {
       if ('error' in res) return
-      const lista = (res.data.programs ?? []).map((p) => ({ id: Number(p.id), nombre: String(p.subjectName ?? p.subject_name ?? '') }))
+      const lista = opcionesDeMaterias(res.data.programs ?? [])
       setMaterias(lista)
       if (lista.length === 1) setMateriaId(String(lista[0].id))
     })

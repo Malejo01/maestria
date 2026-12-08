@@ -86,4 +86,14 @@ describe('TraerDeExamenViejo (BB1): subir → editar → aceptar → al banco', 
     fireEvent.click(await screen.findByLabelText(T.incluir))
     expect((screen.getByRole('button', { name: T.aceptar(0) }) as HTMLButtonElement).disabled).toBe(true)
   })
+
+  it('BD7: dos materias con el mismo nombre se distinguen por nivel y año', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ programs: [
+      { id: 1, subject_name: 'Matemática', nivel: 'Secundario', grado: '3er Año' },
+      { id: 2, subject_name: 'Matemática', nivel: 'Secundario', grado: '5to Año' },
+    ] }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
+    render(<TraerDeExamenViejo />)
+    await screen.findByRole('option', { name: 'Matemática · 3.º Sec.' })
+    expect(screen.getByRole('option', { name: 'Matemática · 5.º Sec.' })).toBeTruthy()
+  })
 })
