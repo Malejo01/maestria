@@ -5099,3 +5099,12 @@ export const CAMPO_DE_RESPUESTA = {
   numero: 'Tu respuesta (coma o fracción)',
   corta: { placeholder: 'Escribí tu respuesta…', nombre: 'Escribí tu respuesta' },
 } as const
+
+/** BD10 · La 404 propia: la pantalla a la que llega quien abre una dirección que no existe (o que no es para esa persona). */
+export const NO_ENCONTRADA = {
+  titulo: 'No encontramos esta página',
+  detalle: 'Puede que el enlace esté mal escrito o que la página ya no exista. Volvé al inicio y seguí desde ahí.',
+  irAlInicio: 'Ir al inicio',
+  /** Título de la pestaña del navegador. */
+  tituloPestana: 'Página no encontrada',
+} as const
