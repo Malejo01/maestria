@@ -639,6 +639,7 @@ async function generateQuizBatchWithFallback({
     perfilAlumnos,
     contenido,
     area,
+    cantidad: questionCount,
   })
 
   const systemPrompt = `${educationPrompt}
@@ -1294,7 +1295,7 @@ export async function generateQuiz(
   onUsage?: (usage: AiSdkUsage | undefined) => void,
   observar?: ObservadorDeGeneracion,
   /** Ronda Y · Y4: SÓLO para medir otro modelo. La app nunca lo pasa: el modelo por defecto no cambia. */
-  opciones?: { modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AS0: verificar las claves antes de emitir (sólo en vivo). */ verificador?: VerificadorDeClaves; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal },
+  opciones?: { /** BD14: SÓLO para medir (scripts/medir-contexto.ts): la orientación de la carrera sin pasar por `curriculum`. */ contextoProfesional?: ContextoProfesionalCarrera; modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AS0: verificar las claves antes de emitir (sólo en vivo). */ verificador?: VerificadorDeClaves; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal },
 ): Promise<GenerateQuizResult> {
   const {
     subject,
@@ -1349,7 +1350,7 @@ export async function generateQuiz(
 
   // Lo que declara el programa de cátedra: contexto profesional (migración 022)
   // y mezcla sugerida de tipos de pregunta (migración 023).
-  const { contextoProfesional, questionMix: suggestedMix } = await loadCurriculumPedagogy({
+  const { contextoProfesional, questionMix: suggestedMix } = opciones?.contextoProfesional ? { contextoProfesional: opciones.contextoProfesional, questionMix: undefined } : await loadCurriculumPedagogy({
     nivel,
     grado,
     materia: subject,

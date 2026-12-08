@@ -636,7 +636,59 @@ export function ejemplosDeCarrera(carrera: string | null | undefined): { ejemplo
   return null
 }
 
-function buildProfessionalContextSection(ctx: ContextoProfesionalCarrera | undefined): string {
+/**
+ * BD14 · Cuántas preguntas como máximo pueden situarse en la orientación de la materia o la carrera.
+ * Un tercio, redondeado hacia abajo: con 10 preguntas son 3; con 3, 1; con 1 o 2, ninguna (1 de 2 ya es la mitad).
+ * Lo calcula el código y no la IA: «un tercio» a ojo se vuelve «casi todas» en cuanto el programa insiste.
+ */
+export function maxPreguntasConOrientacion(cantidad: number): number {
+  if (!Number.isFinite(cantidad) || cantidad < 1) return 0
+  return Math.floor(cantidad / 3)
+}
+
+/** Contextos cotidianos por etapa, para que «variado» no sea una palabra vacía. Sin estereotipos de género ni de clase. */
+const CONTEXTOS_COTIDIANOS: Record<NivelEducativo, string> = {
+  Primario: 'el recreo y el aula, la panadería o el kiosco del barrio, un cumpleaños, la plaza, las mascotas, los juegos de mesa, una receta para hacer en familia, el viaje en colectivo a la escuela, un partido en el patio',
+  Secundario: 'el deporte y los torneos del colegio, la música y los recitales, un viaje de egresados, ahorrar para algo, las compras y los descuentos, el celular y sus datos, los videojuegos, una receta, el transporte, una huerta o un proyecto del colegio',
+  Superior: 'el presupuesto del hogar, un alquiler o un préstamo, el transporte y los traslados, la salud y la alimentación, el deporte, los datos de un servicio o una factura, un emprendimiento chico, una receta o una obra en casa',
+}
+
+export interface InstruccionDeContexto {
+  /** La orientación de la materia o la carrera (por ejemplo «Técnico en Electrónica»). Vacía: no hay nada que limitar. */
+  orientacion?: string | null
+  /** Cuántas preguntas se piden. Sin dato, la regla queda en «un tercio» sin número. */
+  cantidad?: number
+  nivel?: string | null
+  grado?: string | null
+}
+
+/**
+ * BD14 · La regla de contexto del prompt de generación. Antes la orientación pedía «al menos la mitad» de las preguntas
+ * y el resultado era un cuestionario donde todo pasaba en el mismo taller. Ahora: como máximo un tercio la usa, y el
+ * resto sale de situaciones cotidianas distintas entre sí y de la edad de quien responde.
+ * Sin orientación devuelve '' (no hay nada que repartir).
+ */
+export function instruccionDeContexto({ orientacion, cantidad, nivel, grado }: InstruccionDeContexto): string {
+  const o = (orientacion ?? '').trim()
+  if (!o) return ''
+  const etapa = normalizarNivel(nivel) ?? 'Secundario'
+  const edad = etapa === 'Superior' ? 'personas adultas' : `estudiantes de ${grado ? `${grado} de ` : ''}${etapa}`
+  const hayCantidad = typeof cantidad === 'number' && Number.isFinite(cantidad) && cantidad >= 1
+  const tope = hayCantidad ? maxPreguntasConOrientacion(cantidad) : null
+  const limite =
+    tope === null
+      ? `COMO MÁXIMO UN TERCIO de las preguntas puede situarse en la orientación (${o}).`
+      : tope === 0
+        ? `Con ${cantidad} ${cantidad === 1 ? 'pregunta' : 'preguntas'}, NINGUNA se sitúa en la orientación (${o}): todas usan contextos cotidianos.`
+        : `De las ${cantidad} preguntas, COMO MÁXIMO ${tope} ${tope === 1 ? 'se sitúa' : 'se sitúan'} en la orientación (${o}). No es una meta que haya que llenar: menos también está bien.`
+  return `${limite}
+Las demás preguntas usan contextos cotidianos DISTINTOS ENTRE SÍ, adecuados para ${edad} (por ejemplo: ${CONTEXTOS_COTIDIANOS[etapa]}). No repitas el mismo escenario en dos preguntas ni uses la orientación como adorno en todas. Los contextos no se reparten por género, origen ni clase social, y el rigor del tema no cambia con el contexto.`
+}
+
+function buildProfessionalContextSection(
+  ctx: ContextoProfesionalCarrera | undefined,
+  { cantidad, nivel, grado }: { cantidad?: number; nivel?: string; grado?: string } = {},
+): string {
   if (!ctx || ctx.unidades.length === 0 || !ctx.carrera.trim()) return ''
   const deLaCarrera = ejemplosDeCarrera(ctx.carrera)
 
@@ -656,11 +708,10 @@ Los estudiantes cursan ${ctx.carrera}. Esta no es una materia de matemática gen
 ${unidades}
 
 REGLAS DE CONTEXTUALIZACIÓN:
-1. Al menos la MITAD de las preguntas deben estar situadas en un problema real del dominio profesional listado arriba${deLaCarrera ? ` (por ejemplo: ${deLaCarrera.ejemplos})` : ''}.
-2. Usá el vocabulario del dominio${deLaCarrera ? ` (${deLaCarrera.vocabulario})` : ''} en los enunciados situados.
+1. ${instruccionDeContexto({ orientacion: ctx.carrera, cantidad, nivel, grado })}
+2. Las preguntas situadas en la orientación son problemas reales del dominio profesional listado arriba${deLaCarrera ? ` (por ejemplo: ${deLaCarrera.ejemplos})` : ''}, con el vocabulario del dominio${deLaCarrera ? ` (${deLaCarrera.vocabulario})` : ''}.
 3. El rigor matemático NO se relaja al contextualizar: el problema se sitúa, la exigencia formal se mantiene.
-4. Evitá el ejercicio descontextualizado ("resolvé la siguiente ecuación", "hallá el dominio de f(x)") cuando el tema admite una situación profesional. Reservalo sólo para lo puramente instrumental.
-5. Una situación profesional REAL cambia lo que hay que hacer: los datos, la unidad o la decisión salen del caso, y sin el caso el problema es otro. Un contexto DECORADO no cuenta: si al sacar la frase del dominio ("que describe el rendimiento de un algoritmo") el ejercicio queda idéntico ("derivá f(x)=3x⁴−5x²+2"), es un ejercicio suelto con adorno. Y el adorno no puede mentir sobre el objeto matemático (no llames "inecuación" a una ecuación f(t)=0, ni "gráfico" a una función que no se muestra).`
+4. Una situación REAL cambia lo que hay que hacer: los datos, la unidad o la decisión salen del caso, y sin el caso el problema es otro. Un contexto DECORADO no cuenta: si al sacar la frase del contexto ("que describe el rendimiento de un algoritmo") el ejercicio queda idéntico ("derivá f(x)=3x⁴−5x²+2"), es un ejercicio suelto con adorno. Y el adorno no puede mentir sobre el objeto matemático (no llames "inecuación" a una ecuación f(t)=0, ni "gráfico" a una función que no se muestra).`
 }
 
 export function buildEducationSystemPrompt({
@@ -672,11 +723,14 @@ export function buildEducationSystemPrompt({
   perfilAlumnos,
   contenido,
   area,
+  cantidad,
 }: {
   nivel?: string
   grado?: string
   materia: string
   difficulty?: string
+  /** BD14: cuántas preguntas se piden (para el tope de las que usan la orientación). */
+  cantidad?: number
   /** O3: unidades y temas que se generan (reconoce una unidad de didáctica). */
   contenido?: { unidades?: readonly string[]; temas?: readonly string[] }
   contextoProfesional?: ContextoProfesionalCarrera
@@ -715,7 +769,7 @@ PÚBLICO OBJETIVO Y EDAD:
 
 DISCIPLINA Y MATERIA:
 ${ctx.estrategiaMateria}
-${buildProfessionalContextSection(contextoProfesional)}${seccionPerfilAlumnos(perfilAlumnos)}
+${buildProfessionalContextSection(contextoProfesional, { cantidad, nivel, grado })}${seccionPerfilAlumnos(perfilAlumnos)}
 
 REGISTRO LINGÜÍSTICO Y FORMATO:
 ${ctx.registroLinguistico}
