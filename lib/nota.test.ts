@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { notaConEscala } from './nota'
+import { notaConEscala, notaSola } from './nota'
 
 describe('notaConEscala', () => {
   it('coma decimal, un decimal y la escala', () => {
@@ -19,6 +19,11 @@ describe('notaConEscala', () => {
     expect(notaConEscala(null)).toBe('')
     expect(notaConEscala(undefined)).toBe('')
     expect(notaConEscala(Number.NaN)).toBe('')
+  })
+  it('notaSola: el número a secas, para celdas de tabla', () => {
+    expect(notaSola(7.5)).toBe('7,5')
+    expect(notaSola(10)).toBe('10')
+    expect(notaSola(null)).toBe('')
   })
   it('acepta un número escrito como texto (columnas numeric de la base)', () => {
     expect(notaConEscala('7.5')).toBe('7,5 de 10')

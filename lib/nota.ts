@@ -11,11 +11,19 @@ import { formatearNumero } from '@/lib/numeros'
 
 export const ESCALA_DE_NOTA = 10
 
-export function notaConEscala(nota: number | string | null | undefined): string {
+/** «de 10»: la escala sola, para ponerla chica al lado del número. */
+export const ESCALA_TEXTO = `de ${ESCALA_DE_NOTA}`
+
+/** El número de la nota, sin escala («7,5», «10»), para celdas de tabla cuyo encabezado ya dice «(de 10)». '' si no hay nota. */
+export function notaSola(nota: number | string | null | undefined): string {
   if (nota === null || nota === undefined || nota === '') return ''
   const n = Number(nota)
   if (!Number.isFinite(n)) return ''
   const redondeada = Math.round(n * 10) / 10
-  const texto = redondeada === ESCALA_DE_NOTA ? '10' : formatearNumero(n, { decimales: 1 })
-  return `${texto} de ${ESCALA_DE_NOTA}`
+  return redondeada === ESCALA_DE_NOTA ? '10' : formatearNumero(n, { decimales: 1 })
+}
+
+export function notaConEscala(nota: number | string | null | undefined): string {
+  const sola = notaSola(nota)
+  return sola ? `${sola} ${ESCALA_TEXTO}` : ''
 }

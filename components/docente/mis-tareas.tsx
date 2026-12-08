@@ -408,7 +408,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                     <li key={String(attempt.id)} className="rounded-lg border border-borde p-4">
                       <p className="cuerpo text-texto">{String(attempt.subject)}</p>
                       <p className="nota text-texto-suave">
-                        {T.nota(notaConEscala(attempt.score as number | string))} ·{' '}
+                        {notaConEscala(attempt.score as number | string) ? `${T.nota(notaConEscala(attempt.score as number | string))} · ` : ''}
                         {new Date(String(attempt.completed_at)).toLocaleDateString('es-AR')}
                       </p>
                     </li>

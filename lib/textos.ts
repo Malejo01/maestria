@@ -1808,10 +1808,10 @@ export const PAGINA_DEL_GRUPO = {
     },
     alumno: 'Alumno',
     resueltos: 'Tareas hechas',
-    promedio: 'Nota de tareas',
+    promedio: 'Nota de tareas (de 10)',
     /** El detalle de la columna (title del encabezado y pie). */
     promedioDetalle: 'De cada tarea cuenta el mejor intento.',
-    mejor: 'Mejor nota',
+    mejor: 'Mejor nota (de 10)',
     practica: 'Práctica',
     ejercicios: (n: number) => (n === 1 ? '1 ejercicio' : `${n} ejercicios`),
     sinTareas: 'Sin tareas hechas todavía',
@@ -1929,7 +1929,7 @@ export const PAGINA_DEL_GRUPO = {
       vacio: 'Todavía no hay alumnos en el grupo.',
       alumno: 'Alumno',
       intentos: 'Intentos',
-      nota: 'Mejor nota',
+      nota: 'Mejor nota (de 10)',
       ultima: 'Última vez',
       descargar: 'Descargar',
       filtros: {

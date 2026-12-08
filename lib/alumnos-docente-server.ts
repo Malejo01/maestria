@@ -9,6 +9,7 @@ import type { MateriaDelDocente } from '@/lib/agregar-alumno'
 import type { Nivel } from '@/lib/types'
 import type { AlumnoParaExamen } from '@/lib/avisos-ay'
 import { pistasDelAlumno } from '@/lib/pistas-en-tareas-server'
+import { lecturaDelError } from '@/lib/lectura-docente'
 import { faltaLa027, leerResumenDeFichas } from '@/lib/fichas-server'
 import {
   armarFilas,
@@ -645,7 +646,7 @@ export interface ErrorRecurrente {
   /** `student_misconceptions.id`: lo que el docente usa para marcarlo «Ya lo superó». */
   id: number
   tema: string
-  /** El diagnóstico que escribió la IA: habla del razonamiento, no de la nota. */
+  /** BD1 · La lectura para la docente (`lecturaDelError`): habla del razonamiento, en tercera persona. */
   diagnostico: string
   detectadoEl: string
 }
@@ -831,7 +832,8 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     errores: errorFilas.map((error) => ({
       id: Number(error.id),
       tema: String(error.topic_name),
-      diagnostico: String(error.tip || error.misconception_type),
+      // BD1: la pista del alumno (`tip`) no es para la docente; se lee la etiqueta de la confusión, en tercera persona.
+      diagnostico: lecturaDelError({ tema: String(error.topic_name), tipo: String(error.misconception_type ?? '') }),
       detectadoEl: new Date(error.created_at as string).toISOString(),
     })),
   }

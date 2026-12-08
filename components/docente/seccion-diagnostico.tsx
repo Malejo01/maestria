@@ -16,6 +16,8 @@ import type { EstadoTema } from '@/lib/alumnos-docente'
 import { DIAGNOSTICO as T } from '@/lib/textos'
 import type { ProgramUnit } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { sinEmojis } from '@/lib/sin-emojis'
+import { textoPlano } from '@/lib/lectura-docente'
 
 const R = T.resultado
 
@@ -219,7 +221,7 @@ function Resultado({
                   </div>
                   {t.error && (
                     <p className="nota mt-1 border-l-2 border-flojo pl-2 text-texto-suave">
-                      <span className="font-semibold">{R.errorDetectado}</span> {t.error}
+                      <span className="font-semibold">{R.errorDetectado}</span> {textoPlano(sinEmojis(t.error))}
                     </p>
                   )}
                 </li>

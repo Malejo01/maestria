@@ -2,6 +2,9 @@
 
 import { useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
+import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
+import { sinEmojis } from '@/lib/sin-emojis'
+import { textoPlano } from '@/lib/lectura-docente'
 import type { ErrorRecurrente } from '@/lib/alumnos-docente-server'
 import { haceCuanto } from '@/lib/alumnos-docente'
 import { pedirJson } from '@/lib/pedir-json'
@@ -16,7 +19,7 @@ const LARGO_DEL_ENUNCIADO = 140
  * («Error en la práctica») no dice nada: se reemplaza por el tema.
  */
 export function enunciadoCorto(item: Pick<ErrorRecurrente, 'tema' | 'diagnostico'>): string {
-  const texto = item.diagnostico.trim()
+  const texto = textoPlano(sinEmojis(item.diagnostico))
   if (!texto || /^error en la práctica\.?$/i.test(texto)) return T.sinEnunciado(item.tema)
   if (texto.length <= LARGO_DEL_ENUNCIADO) return texto
   const corte = texto.slice(0, LARGO_DEL_ENUNCIADO)
@@ -77,7 +80,7 @@ export function ErroresDelAlumno({
           const superado = superados.has(item.id)
           return (
             <li key={item.id} className="border-l-2 border-flojo pl-3" data-error-del-alumno data-superado={superado || undefined}>
-              <p className="cuerpo-s text-texto">{enunciadoCorto(item)}</p>
+              <ExplicacionMarkdown content={enunciadoCorto(item)} tamano="compacto" className="cuerpo-s text-texto" />
               <p className="nota text-texto-suave">
                 {item.tema} · {ahora ? haceCuanto(new Date(item.detectadoEl), ahora) : ''}
                 {superado && <span className="font-semibold text-logrado"> · {A_REFORZAR.superado}</span>}
