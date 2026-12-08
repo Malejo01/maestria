@@ -3,7 +3,9 @@ import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
 import { Correcciones } from '@/components/docente/correcciones'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { ensayosParaCorregir } from '@/lib/correcciones-server'
-import { ENSAYO } from '@/lib/textos'
+import { ENSAYO, TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.correcciones }
 
 export const dynamic = 'force-dynamic'
 

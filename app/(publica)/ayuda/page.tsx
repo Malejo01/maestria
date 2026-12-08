@@ -9,7 +9,7 @@ import { leerGuias } from '@/lib/ayuda-server'
 import { AYUDA, COMO_HAGO } from '@/lib/textos'
 
 /** Ronda V · V6 — El índice del centro de ayuda (público: sirve antes de registrarse). */
-export const metadata: Metadata = { title: 'Ayuda · MaestrIA', description: AYUDA.detalle }
+export const metadata: Metadata = { title: 'Ayuda', description: AYUDA.detalle }
 
 export default async function AyudaPage() {
   const [guias, docente] = await Promise.all([leerGuias(), getTeacherViewer()])

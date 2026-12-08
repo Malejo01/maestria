@@ -9,8 +9,9 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { ERRORES, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
+import { ERRORES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
 import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
 import { SubjectContent } from '@/components/subject-content'
@@ -153,11 +154,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     fetch('/api/student/guest/claim', { method: 'POST' })
       .then((res) => res.json())
       .then((data) => {
-        if (!data?.claimed) return
-        toast({
-          title: 'Progreso recuperado',
-          description: 'Lo que practicaste como invitado quedó en tu cuenta.',
-        })
+        if (!huboTraspasoReal(data)) return
+        toast({ title: T_TRASPASO.titulo, description: T_TRASPASO.detalle })
         load()
       })
       .catch(() => {

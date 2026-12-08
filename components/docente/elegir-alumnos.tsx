@@ -129,8 +129,9 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
       <legend className="nota mb-2 block font-semibold text-texto-suave">{T.quien.leyenda}</legend>
 
       <div className="flex flex-wrap gap-2">
-        <label className={OPCION}>
+        <label htmlFor={`${id}-quien-grupo`} className={OPCION}>
           <input
+            id={`${id}-quien-grupo`}
             type="radio"
             name={`${id}-quien`}
             checked={todo}
@@ -139,8 +140,9 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
           />
           {T.quien.todoElGrupo}
         </label>
-        <label className={`${OPCION} ${leida === 'ok' && permitido ? '' : 'opacity-70'}`}>
+        <label htmlFor={`${id}-quien-alumnos`} className={`${OPCION} ${leida === 'ok' && permitido ? '' : 'opacity-70'}`}>
           <input
+            id={`${id}-quien-alumnos`}
             type="radio"
             name={`${id}-quien`}
             checked={!todo}

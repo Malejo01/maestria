@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest'
+import { tituloConNombre, tituloDelPanel } from './titulos'
+import { TITULOS } from './textos'
+
+describe('BD11 · títulos', () => {
+  it('con nombre: el nombre; vacío o ausente: el genérico', () => {
+    expect(tituloConNombre('  Sofía   Ramírez ', 'Alumno')).toBe('Sofía Ramírez')
+    expect(tituloConNombre('', 'Alumno')).toBe('Alumno')
+    expect(tituloConNombre(null, 'Grupo')).toBe('Grupo')
+  })
+  it('el panel: una sección, un título', () => {
+    expect(tituloDelPanel(undefined)).toBe('Hoy')
+    expect(tituloDelPanel('alumnos', 'alumnos')).toBe('Mis alumnos')
+    expect(tituloDelPanel('alumnos', 'grupos')).toBe('Mis cursos')
+    expect(tituloDelPanel('tareas')).toBe('Mis tareas')
+    expect(tituloDelPanel('rara')).toBe('Hoy')
+  })
+  it('los títulos no repiten la marca (la agrega el template)', () => {
+    for (const t of Object.values(TITULOS)) expect(t).not.toMatch(/MaestrIA$/)
+  })
+})

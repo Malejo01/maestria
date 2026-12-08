@@ -4,12 +4,12 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
 import { institucionDeLaInvitacion } from '@/lib/instituciones-server'
-import { INSTITUCION as T } from '@/lib/textos'
+import { INSTITUCION as T, TITULOS as TIT } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
 // El token viaja en la URL: que no salga en el encabezado Referer si la página enlaza afuera.
-export const metadata = { referrer: 'no-referrer' as const }
+export const metadata = { title: TIT.invitacion, referrer: 'no-referrer' as const }
 
 /**
  * BC2 · La invitación por link. Sin MAESTRIA_INSTITUCIONES=1, 404. Para ver a qué institución

@@ -5,6 +5,9 @@ import { devLoginHabilitado } from '@/lib/dev-login'
 import { TarjetaEntrada, TituloEntrada, BajadaEntrada } from '@/components/entrada/tarjeta-entrada'
 import { EntrarComo } from './entrar-como'
 import { limiteDelFiltro, rolDelFiltro, ROLES, textoDeConteo } from './filtro-de-roles'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.ingresar }
 
 export const dynamic = 'force-dynamic'
 

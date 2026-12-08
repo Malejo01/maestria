@@ -129,7 +129,7 @@ describe('/history — el resumen (AF4)', () => {
     const dl = screen.getByLabelText(MI_PROGRESO.resumen.etiqueta)
     expect(within(dl).getByText('5')).toBeTruthy()
     expect(within(dl).getByText(MI_PROGRESO.resumen.promedio)).toBeTruthy()
-    expect(within(dl).getByText(/^9[.,]0$/)).toBeTruthy()
+    expect(within(dl).getByText(/^9[.,]0 de 10$/)).toBeTruthy()
   })
 })
 
@@ -466,5 +466,22 @@ describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
     parametros.actuales = 'intento=a2'
     rerender(<HistoryPage />)
     await waitFor(() => expect(botonDe('Historia de Prueba')?.getAttribute('aria-expanded')).toBe('true'))
+  })
+})
+
+describe('BD2 · pestañas de Mi progreso', () => {
+  it('marca con aria-selected solo la pestaña elegida y cambia al elegir otra', async () => {
+    parametros.actuales = ''
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ attempts: [], mastery: [], totals: [] }), { status: 200 })))
+    render(<HistoryPage />)
+    const pestanas = await screen.findAllByRole('tab')
+    expect(pestanas).toHaveLength(4)
+    const elegidas = () => pestanas.filter((p) => p.getAttribute('aria-selected') === 'true')
+    expect(elegidas()).toHaveLength(1)
+    expect(elegidas()[0].textContent).toBe(MI_PROGRESO.pestanas.historial)
+    await userEvent.click(screen.getByRole('tab', { name: MI_PROGRESO.pestanas.tips }))
+    expect(elegidas()).toHaveLength(1)
+    expect(elegidas()[0].textContent).toBe(MI_PROGRESO.pestanas.tips)
+    vi.unstubAllGlobals()
   })
 })

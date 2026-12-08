@@ -84,6 +84,26 @@ export async function leerMiembros(teacherId: string, grupoId: number | null = n
   }))
 }
 
+/**
+ * BD11 · El nombre de un alumno para el título de la pestaña: una consulta mínima
+ * con el mismo control de dueño que `leerMiembros` (grupo abierto del docente, membresía activa).
+ */
+export async function nombreDelAlumno(teacherId: string, userId: string): Promise<string | null> {
+  const filas = (await sql`
+    SELECT m.display_name
+    FROM classroom_members m
+    JOIN classrooms c ON c.id = m.classroom_id
+    WHERE c.teacher_id = ${teacherId}
+      AND c.status = 'open'
+      AND m.status = 'active'
+      AND m.user_id = ${userId}
+      AND m.user_id <> ${teacherId}
+    ORDER BY m.joined_at ASC, m.id ASC
+    LIMIT 1
+  `) as Fila[]
+  return filas[0] ? String(filas[0].display_name) : null
+}
+
 /** V2: los alumnos ficticios de un grupo de ejemplo no ocupan lugar en el plan. */
 const sinEjemplo = (miembros: MiembroCrudo[]) => miembros.filter((m) => !m.ejemplo)
 

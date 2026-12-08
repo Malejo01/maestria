@@ -9,7 +9,7 @@
  */
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { notaDeMejoresIntentos } from '@/lib/dos-poblaciones'
-import { formatearNumero } from '@/lib/numeros'
+import { notaConEscala } from '@/lib/nota'
 import { fechaParaMensaje } from '@/lib/compartir-tarea'
 import { MENSAJES_WHATSAPP as M } from '@/lib/textos'
 
@@ -49,8 +49,8 @@ export function mensajeRecordatorioAlGrupo({ nombres, tarea, hasta, link }: { no
   return `${cuerpo}\n${link}`
 }
 
-/** «5,5»: la nota con coma y un decimal, como se dice en la clase. */
-export const notaParaMensaje = (nota: number) => formatearNumero(nota, { decimales: 1 })
+/** «5,5 de 10»: la nota con coma, un decimal y su escala (BD3). */
+export const notaParaMensaje = (nota: number) => notaConEscala(nota)
 
 /** «Hola Lu, hiciste la tarea de X. Tu mejor nota fue 8,5. Para reforzar: a y b.» */
 export function mensajeComoLeFue({

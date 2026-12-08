@@ -3,6 +3,7 @@
 import { useSearchParams } from 'next/navigation'
 import { caminoAlMandar, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { REVISA_Y_APROBA } from '@/lib/textos'
+import { notaConEscala } from '@/lib/nota'
 import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { pedirJson } from '@/lib/pedir-json'
@@ -407,7 +408,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                     <li key={String(attempt.id)} className="rounded-lg border border-borde p-4">
                       <p className="cuerpo text-texto">{String(attempt.subject)}</p>
                       <p className="nota text-texto-suave">
-                        {T.nota(String(attempt.score))} ·{' '}
+                        {T.nota(notaConEscala(attempt.score as number | string))} ·{' '}
                         {new Date(String(attempt.completed_at)).toLocaleDateString('es-AR')}
                       </p>
                     </li>

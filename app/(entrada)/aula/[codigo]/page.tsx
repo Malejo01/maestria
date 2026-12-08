@@ -2,6 +2,9 @@ import { LinkDeGrupo } from '@/components/entrada/link-de-grupo'
 import { SessionProvider } from 'next-auth/react'
 import { getSession } from '@/lib/auth-session'
 import { vistaDelGrupo } from '@/lib/vista-del-grupo-server'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.unirseAUnGrupo }
 
 export const dynamic = 'force-dynamic'
 

@@ -2,7 +2,7 @@ import { Metadata } from 'next'
 import { LEGAL_CONTACT_EMAIL, LEGAL_LAST_UPDATED } from '@/lib/legal-config'
 
 export const metadata: Metadata = {
-  title: 'Términos y Condiciones | MaestrIA',
+  title: 'Términos y condiciones',
   description: 'Términos y condiciones de uso de la plataforma MaestrIA.',
 }
 

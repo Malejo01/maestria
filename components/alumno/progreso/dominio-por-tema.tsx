@@ -3,7 +3,7 @@
 import { ChevronDown, TrendingUp } from 'lucide-react'
 import { useMemo, useState, type ElementType } from 'react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { formatearNumero } from '@/lib/numeros'
+import { notaConEscala } from '@/lib/nota'
 import { MI_PROGRESO } from '@/lib/textos'
 import type { TopicMastery } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -88,7 +88,7 @@ export function DominioPorTema({
                       <span className="shrink-0 text-right">
                         <span className="flex items-center justify-end gap-1 font-bold text-accion">
                           <TrendingUp aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
-                          <span className="cuerpo-s">{formatearNumero(Number(tema.max_score), { decimales: 1 })}</span>
+                          <span className="cuerpo-s">{notaConEscala(tema.max_score)}</span>
                         </span>
                         <span className="nota text-texto-suave">{MI_PROGRESO.intentos(Number(tema.attempts_count))}</span>
                       </span>
