@@ -149,7 +149,9 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
       {seccionDeLaBarra === 'hoy' && (
         <div className="space-y-4">
           <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
-          {/* AN3 · La primera pantalla: «Tus primeros pasos» (plegada, así los cuatro accesos entran en 390 × 844) y los accesos grandes con el buscador. */}
+          {/* AN3 · La primera pantalla: los accesos grandes. BD4: van primero y no dependen de nada que llegue tarde; lo que llega después (el arranque, «Para hoy», la semana) va debajo y con su lugar reservado, así no corren nada. */}
+          <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
+          {/* AN3 · «Tus primeros pasos», plegada. */}
           {/* Mientras no se sabe si la lista corresponde, se reserva su alto: el primer pintado no salta. */}
           {arranqueMostrado === undefined && <div aria-hidden="true" className="min-h-14" />}
           {arranqueMostrado === 'lista' && (
@@ -180,7 +182,6 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
               modalidad={modalidad}
             />
           </div>
-          <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
           {/* AN2: la demo guiada (se ofrece la primera vez), debajo de los accesos. */}
           <DemoGuiada pasosHechos={conteoDePasos?.hechos} />
           <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
@@ -195,6 +196,8 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
             {/* Mientras no hay alumnos lo que hace falta es cargar el temario; después, cómo seguir a los alumnos. */}
             <ComoFunciona guia={(lecturaDeLaSemana.datos?.resumen.total ?? 0) === 0 ? 'cargar-el-programa' : 'grupos-y-alumnos'} />
           </div>
+          {/* BD4: mientras la semana no llegó se reserva su lugar: «Recomendar» y el pie no bajan al llegar. */}
+          {!lecturaDeLaSemana.datos && !lecturaDeLaSemana.fallo && <div aria-hidden="true" data-reserva="esta-semana" className="min-h-56" />}
           <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
           <Recomendar />
         </div>
