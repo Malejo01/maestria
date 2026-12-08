@@ -129,7 +129,7 @@ describe('/history — el resumen (AF4)', () => {
     const dl = screen.getByLabelText(MI_PROGRESO.resumen.etiqueta)
     expect(within(dl).getByText('5')).toBeTruthy()
     expect(within(dl).getByText(MI_PROGRESO.resumen.promedio)).toBeTruthy()
-    expect(within(dl).getByText(/^9[.,]0$/)).toBeTruthy()
+    expect(within(dl).getByText(/^9[.,]0 de 10$/)).toBeTruthy()
   })
 })
 

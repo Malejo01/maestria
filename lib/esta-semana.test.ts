@@ -61,8 +61,8 @@ describe('resumenDeLaSemana (AB5)', () => {
 
   it('AQ2 · «Tareas: 1 de 2 entregadas», con o sin nota; sin entregas no hay línea', () => {
     const conNota = resumenDeLaSemana([alumno('Ana', { intentos: 1, notaDeTareas: 8, tareasAsignadas: 2, tareasEntregadas: 1 })]).filas[0]
-    expect(partesDelAlumno(conNota)).toEqual(['Tareas de esta semana: 1 de 2 entregadas, nota 8,0'])
-    expect(renglonDelAlumno(conNota)).toBe('Ana: Tareas de esta semana: 1 de 2 entregadas, nota 8,0.')
+    expect(partesDelAlumno(conNota)).toEqual(['Tareas de esta semana: 1 de 2 entregadas, nota 8,0 de 10'])
+    expect(renglonDelAlumno(conNota)).toBe('Ana: Tareas de esta semana: 1 de 2 entregadas, nota 8,0 de 10.')
     const sinNota = resumenDeLaSemana([alumno('Beto', { intentos: 1, tareasAsignadas: 1, tareasEntregadas: 1 })]).filas[0]
     expect(partesDelAlumno(sinNota)).toEqual(['Tareas de esta semana: 1 de 1 entregada'])
     const ninguna = resumenDeLaSemana([alumno('Caro', { tareasAsignadas: 2, tareasEntregadas: 0 })]).filas[0]
@@ -121,13 +121,13 @@ describe('resumenDeLaSemana (AB5)', () => {
 describe('AK3 · tareas y práctica nunca se mezclan', () => {
   it('dice la nota de tareas y la práctica por separado, sin un porcentaje juntando las dos', () => {
     const r = resumenDeLaSemana([alumno('Juan', { intentos: 3, ejercicios: 12, correctas: 6, calificadas: 12, notaDeTareas: 8 })])
-    expect(renglonDelAlumno(r.filas[0])).toBe('Juan: Tareas de esta semana: nota 8,0. Practicó 12 ejercicios, 50 % de aciertos.')
+    expect(renglonDelAlumno(r.filas[0])).toBe('Juan: Tareas de esta semana: nota 8,0 de 10. Practicó 12 ejercicios, 50 % de aciertos.')
     expect(r.filas[0]).toMatchObject({ notaDeTareas: 8, porcentajePractica: 50 })
   })
 
   it('con sólo tareas no inventa una práctica', () => {
     const r = resumenDeLaSemana([alumno('Ana', { intentos: 1, notaDeTareas: 9 })])
-    expect(renglonDelAlumno(r.filas[0])).toBe('Ana: Tareas de esta semana: nota 9,0.')
+    expect(renglonDelAlumno(r.filas[0])).toBe('Ana: Tareas de esta semana: nota 9,0 de 10.')
     expect(r.filas[0].porcentajePractica).toBeNull()
   })
 })
@@ -135,12 +135,12 @@ describe('AK3 · tareas y práctica nunca se mezclan', () => {
 describe('AK3 · las dos líneas de «Esta semana»', () => {
   it('una línea por población, con la nota igual que en el resto de las pantallas', () => {
     const r = resumenDeLaSemana([alumno('Sofía', { intentos: 3, ejercicios: 20, correctas: 10, calificadas: 20, notaDeTareas: 1.7 })])
-    expect(partesDelAlumno(r.filas[0])).toEqual(['Tareas de esta semana: nota 1,7', 'Práctica: 20 ejercicios esta semana'])
+    expect(partesDelAlumno(r.filas[0])).toEqual(['Tareas de esta semana: nota 1,7 de 10', 'Práctica: 20 ejercicios esta semana'])
   })
 
   it('sólo práctica o sólo tareas: una sola línea', () => {
     expect(partesDelAlumno(resumenDeLaSemana([alumno('A', { intentos: 1, ejercicios: 1 })]).filas[0])).toEqual(['Práctica: 1 ejercicio esta semana'])
-    expect(partesDelAlumno(resumenDeLaSemana([alumno('B', { intentos: 1, notaDeTareas: 8 })]).filas[0])).toEqual(['Tareas de esta semana: nota 8,0'])
+    expect(partesDelAlumno(resumenDeLaSemana([alumno('B', { intentos: 1, notaDeTareas: 8 })]).filas[0])).toEqual(['Tareas de esta semana: nota 8,0 de 10'])
   })
 })
 

@@ -1,4 +1,4 @@
-import { formatearNumero } from '@/lib/numeros'
+import { notaConEscala } from '@/lib/nota'
 import { MI_PROGRESO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -25,10 +25,10 @@ export function ResumenDelProgreso({
   const filas: { valor: string; etiqueta: string; detalle?: string }[] = [
     { valor: String(total), etiqueta: MI_PROGRESO.cuestionarios },
     ...(notaDeTareas !== null
-      ? [{ valor: formatearNumero(notaDeTareas, { decimales: 1 }), etiqueta: MI_PROGRESO.resumen.notaDeTareas, detalle: materia === 'all' ? undefined : materia }]
+      ? [{ valor: notaConEscala(notaDeTareas), etiqueta: MI_PROGRESO.resumen.notaDeTareas, detalle: materia === 'all' ? undefined : materia }]
       : []),
     ...(promedio !== null
-      ? [{ valor: formatearNumero(promedio, { decimales: 1 }), etiqueta: MI_PROGRESO.resumen.promedio, detalle: materia }]
+      ? [{ valor: notaConEscala(promedio), etiqueta: MI_PROGRESO.resumen.promedio, detalle: materia }]
       : []),
     { valor: String(aReforzar), etiqueta: MI_PROGRESO.resumen.aReforzar },
   ]

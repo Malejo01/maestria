@@ -46,7 +46,7 @@ describe('mensajeRecordatorioAlGrupo', () => {
 describe('mensajeComoLeFue', () => {
   it('con nota y temas a reforzar', () => {
     const m = mensajeComoLeFue({ nombre: 'Lu', tarea: 'Fracciones', mejor: 7.5, reforzar: ['suma', 'resta', 'producto', 'otro'] })
-    expect(m).toBe('Hola Lu, hiciste la tarea de Fracciones. Tu mejor nota fue 7,5. Para reforzar: suma y resta.')
+    expect(m).toBe('Hola Lu, hiciste la tarea de Fracciones. Tu mejor nota fue 7,5 de 10. Para reforzar: suma y resta.')
   })
   it('sin temas y nota que no aprueba, cierre neutro y sin la nota', () => {
     const m = mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: 4, reforzar: [] })
@@ -65,15 +65,15 @@ describe('mensajeComoLeFue', () => {
       mejor: 8,
       reforzar: ['Fracciones: suma de fracciones con distinto denominador.', 'Ecuaciones. Despeje de incógnitas.', 'Tercero'],
     })
-    expect(m).toBe('Hola Lu, hiciste la tarea de X. Tu mejor nota fue 8,0. Para reforzar: Fracciones y Ecuaciones.')
+    expect(m).toBe('Hola Lu, hiciste la tarea de X. Tu mejor nota fue 8,0 de 10. Para reforzar: Fracciones y Ecuaciones.')
     expect(m).not.toContain('..')
   })
   it('AO7 · la nota 6 sí se dice', () => {
-    expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: 6, reforzar: [] })).toContain('6,0')
+    expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: 6, reforzar: [] })).toContain('6,0 de 10')
   })
   it('sin nada que reforzar felicita; sin nota no la nombra', () => {
     expect(mensajeComoLeFue({ nombre: null, tarea: 'X', mejor: 10, reforzar: [] })).toBe(
-      'Hola, hiciste la tarea de X. Tu mejor nota fue 10,0. Muy bien, seguí así.',
+      'Hola, hiciste la tarea de X. Tu mejor nota fue 10 de 10. Muy bien, seguí así.',
     )
     expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', mejor: null, reforzar: [] })).not.toContain('Muy bien')
   })
@@ -85,7 +85,7 @@ describe('listaDeNombres y nota', () => {
     expect(listaDeNombres(['Ana', 'Bea'])).toBe('Ana y Bea')
     expect(listaDeNombres([])).toBe('')
   })
-  it('nota con coma', () => expect(notaParaMensaje(6)).toBe('6,0'))
+  it('nota con coma', () => expect(notaParaMensaje(6)).toBe('6,0 de 10'))
 })
 
 describe('linkDeWhatsAppA', () => {
