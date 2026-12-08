@@ -4,6 +4,9 @@ import { ProgresoPorTema } from '@/components/alumno/progreso/progreso-por-tema'
 import { Boton } from '@/components/sistema/boton'
 import { getViewer } from '@/lib/auth-session'
 import { PROGRESO_POR_TEMA as T } from '@/lib/textos'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.progresoPorTema }
 
 export const dynamic = 'force-dynamic'
 

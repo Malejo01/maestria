@@ -1,6 +1,9 @@
 import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
 import { ImportarDeMoodle } from '@/components/docente/importar-de-moodle'
 import { IMPORTAR_MOODLE } from '@/lib/textos'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.importar }
 
 /** Ronda W · W3 — Importar preguntas de Moodle (GIFT o Moodle XML) a un cuestionario nuevo. */
 export default function ImportarPage() {

@@ -1,4 +1,7 @@
 import { CargarImpreso } from '@/components/docente/diagnostico-impreso'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.cargarDiagnostico }
 
 /** J7: cargar a mano los resultados del impreso. */
 export default async function Pagina({

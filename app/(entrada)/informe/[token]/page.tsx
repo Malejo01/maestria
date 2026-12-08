@@ -16,7 +16,7 @@ export const revalidate = 0
 export const fetchCache = 'force-no-store'
 
 export const metadata: Metadata = {
-  title: 'Informe · MaestrIA',
+  title: 'Informe',
   robots: { index: false, follow: false, nocache: true },
   referrer: 'no-referrer',
 }

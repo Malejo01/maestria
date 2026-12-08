@@ -3,6 +3,9 @@ import { ListaDelBanco } from '@/components/docente/banco-de-preguntas'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { BANCO, EXAMEN_VIEJO } from '@/lib/textos'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.banco }
 
 /** Ronda W · W1 — El banco de preguntas del docente (buscar y leer; se suman al armar una tarea). */
 export default function BancoPage() {

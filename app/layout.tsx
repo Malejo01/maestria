@@ -44,7 +44,7 @@ const DESCRIPCION =
 /** V5: las URLs absolutas (Open Graph, canónica) salen de NEXT_PUBLIC_SITE_URL (lib/sitio.ts). */
 export const metadata: Metadata = {
   metadataBase: new URL(urlDelSitio()),
-  title: 'MaestrIA: tu alumno llega a la mesa sabiendo qué le falta',
+  title: { default: 'MaestrIA: tu alumno llega a la mesa sabiendo qué le falta', template: '%s · MaestrIA' },
   description: DESCRIPCION,
   alternates: { canonical: '/' },
   openGraph: {

@@ -2,6 +2,9 @@ import Link from 'next/link'
 import { Logo } from '@/components/sistema/logo'
 import { NIVELES_DE_MUESTRA, segmentoDeNivel } from '@/lib/muestra'
 import { PRACTICA_SIN_CUENTA } from '@/lib/textos'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.probar }
 
 const T = PRACTICA_SIN_CUENTA.muestra
 

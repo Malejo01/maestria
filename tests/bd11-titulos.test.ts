@@ -1,0 +1,83 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, sep } from 'node:path'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { getTeacherViewer, leerMiembros, grupoDelDocente } = vi.hoisted(() => ({
+  getTeacherViewer: vi.fn(),
+  leerMiembros: vi.fn(),
+  grupoDelDocente: vi.fn(),
+}))
+vi.mock('@/lib/auth-session', () => ({ getTeacherViewer, getViewer: vi.fn() }))
+vi.mock('@/lib/alumnos-docente-server', () => ({ leerMiembros }))
+vi.mock('@/lib/grupo-del-docente-server', () => ({ grupoDelDocente }))
+vi.mock('@/components/docente/ficha-alumno', () => ({ FichaAlumno: () => null }))
+vi.mock('@/components/docente/grupo/pagina-del-grupo', () => ({ PaginaDelGrupo: () => null }))
+vi.mock('@/lib/etiqueta-materia-server', () => ({ etiquetaDeMateriaDe: vi.fn() }))
+vi.mock('@/components/docente/panel-del-docente', () => ({ PanelDelDocente: () => null }))
+vi.mock('@/lib/plan-del-panel-server', () => ({ planDelPanel: vi.fn() }))
+
+import { generateMetadata as deFicha } from '@/app/(app)/teacher/alumnos/[userId]/page'
+import { generateMetadata as deGrupo } from '@/app/(app)/teacher/grupos/[id]/page'
+import { generateMetadata as dePanel } from '@/app/(app)/teacher/page'
+
+beforeEach(() => vi.clearAllMocks())
+
+describe('BD11 · títulos de pestaña', () => {
+  it('la ficha: el nombre del alumno, solo con sesión de docente dueño', async () => {
+    getTeacherViewer.mockResolvedValue({ id: 'd1' })
+    leerMiembros.mockResolvedValue([{ userId: 'u1', nombre: 'Sofía Ramírez' }])
+    expect(await deFicha({ params: Promise.resolve({ userId: 'u1' }) })).toEqual({ title: 'Sofía Ramírez' })
+  })
+  it('la ficha: sin docente, alumno ajeno o error de lectura, título genérico', async () => {
+    getTeacherViewer.mockResolvedValue(null)
+    expect(await deFicha({ params: Promise.resolve({ userId: 'u1' }) })).toEqual({ title: 'Alumno' })
+    getTeacherViewer.mockResolvedValue({ id: 'd1' })
+    leerMiembros.mockResolvedValue([{ userId: 'otro', nombre: 'Otra Persona' }])
+    expect(await deFicha({ params: Promise.resolve({ userId: 'u1' }) })).toEqual({ title: 'Alumno' })
+    leerMiembros.mockRejectedValue(new Error('x'))
+    expect(await deFicha({ params: Promise.resolve({ userId: 'u1' }) })).toEqual({ title: 'Alumno' })
+  })
+  it('el grupo: su nombre si es del docente; genérico si no', async () => {
+    grupoDelDocente.mockResolvedValue({ name: '3.º B' })
+    expect(await deGrupo({ params: Promise.resolve({ id: '5' }) })).toEqual({ title: '3.º B' })
+    grupoDelDocente.mockResolvedValue(null)
+    expect(await deGrupo({ params: Promise.resolve({ id: '6' }) })).toEqual({ title: 'Grupo' })
+  })
+  it('el panel: según la sección', async () => {
+    expect(await dePanel({ searchParams: Promise.resolve({}) })).toEqual({ title: 'Hoy' })
+    expect(await dePanel({ searchParams: Promise.resolve({ seccion: 'alumnos', vista: 'grupos' }) })).toEqual({ title: 'Mis cursos' })
+  })
+})
+
+function paginas(dir: string, salida: string[] = []): string[] {
+  for (const nombre of readdirSync(dir)) {
+    const ruta = join(dir, nombre)
+    if (statSync(ruta).isDirectory()) paginas(ruta, salida)
+    else if (/^(page|layout)\.tsx$/.test(nombre)) salida.push(ruta.split(sep).join('/'))
+  }
+  return salida
+}
+
+describe('BD11 · las páginas públicas no llevan nombres de personas en el título', () => {
+  const publicas = [...paginas('app/(entrada)'), ...paginas('app/(publica)')]
+  // Títulos de contenido (guías, novedades, precios), no de personas.
+  const permitidas = ['app/(publica)/ayuda/[slug]/page.tsx', 'app/(publica)/novedades/[slug]/page.tsx', 'app/(publica)/precios/page.tsx']
+
+  it('(entrada) usa metadata estática; (publica) solo genera la de contenido propio', () => {
+    for (const ruta of publicas) {
+      const fuente = readFileSync(ruta, 'utf8')
+      if (!/generateMetadata/.test(fuente)) continue
+      expect(permitidas, `${ruta} no puede calcular su título`).toContain(ruta)
+      const desde = fuente.indexOf('generateMetadata')
+      const cuerpo = fuente.slice(desde, desde + 700)
+      expect(cuerpo, ruta).not.toMatch(/getViewer|getTeacherViewer|userId|displayName/)
+    }
+  })
+
+  it('los títulos que exigen docente dueño son solo la ficha y el grupo', () => {
+    const conNombre = paginas('app/(app)').filter((r) => /generateMetadata/.test(readFileSync(r, 'utf8')))
+    expect(conNombre.sort()).toEqual(
+      ['app/(app)/teacher/alumnos/[userId]/page.tsx', 'app/(app)/teacher/grupos/[id]/page.tsx', 'app/(app)/teacher/page.tsx'].sort(),
+    )
+  })
+})

@@ -6,6 +6,9 @@ import { PLANES_GRATIS } from '@/lib/textos'
 import { InformeParaImprimir } from '@/components/docente/grupo/informe-para-imprimir'
 import { grupoDelDocente } from '@/lib/grupo-del-docente-server'
 import { etiquetaDeMateriaDe } from '@/lib/etiqueta-materia-server'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.imprimir }
 
 export const dynamic = 'force-dynamic'
 
