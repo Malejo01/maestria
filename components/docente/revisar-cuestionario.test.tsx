@@ -236,7 +236,9 @@ describe('RevisarCuestionario — al guardar (AS8)', () => {
     rerender(<RevisarCuestionario {...props({ despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
     expect(scroll).toHaveBeenCalledTimes(1)
     expect(screen.getByText('Guardado. ¿Qué querés hacer ahora?')).toBeTruthy()
-    expect(screen.getAllByText('Tu cuestionario está guardado').length).toBeGreaterThan(0)
+    // BD12: el título y la zona viva (sólo para lector de pantalla); ninguna tercera línea igual.
+    expect(screen.getAllByText('Tu cuestionario está guardado')).toHaveLength(2)
+    expect(screen.queryByText('Cuestionario guardado')).toBeNull()
     expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('Tu cuestionario está guardado')
     expect(screen.getByRole('button', { name: /Probarlo yo/ }).getAttribute('aria-describedby')).toBe('detalle-probar')
     expect(document.getElementById('detalle-probar')?.textContent).toBe('Resolvelo como si fueras el alumno')

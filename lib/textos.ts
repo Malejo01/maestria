@@ -4400,7 +4400,6 @@ export const REVISAR_CUESTIONARIO = {
   reintentar: 'Reintentar',
   guardar: 'Listo: guardar',
   guardando: 'Guardando…',
-  guardado: 'Cuestionario guardado',
   despues: {
     mandar: 'Mandar la tarea',
     probar: 'Probarlo yo',
@@ -4497,6 +4496,7 @@ export const BUSCADOR_DE_LA_BARRA = {
     materia: 'Materia',
     accion: 'Mostrame dónde',
     articulo: 'Guía de la ayuda',
+    leerGuia: 'Leer la guía',
   },
   /** La última opción: manda la frase a «¿Cómo hago…?». */
   preguntar: (texto: string) => `Preguntarle a la ayuda: «${texto}»`,
@@ -4871,7 +4871,7 @@ export const AVISOS_SEGUIMIENTO = {
   },
   examen: {
     cuando: { hoy: 'hoy', manana: 'mañana', elDia: (dia: string) => `el ${dia}` },
-    titulo: (nombre: string, cuando: string, tema: string | null) => `${nombre} rinde ${cuando}${tema ? ` y le falta ${tema}` : ''}`,
+    titulo: (nombre: string, cuando: string, tema: string | null) => `${nombre} rinde ${cuando}${tema ? ` y le cuesta «${tema}»` : ''}`,
     detalleConTema: (tema: string) => `Su tema más flojo hoy: ${tema}`,
     detalleSinTema: 'Todavía no hay un tema flojo: mirá su ficha.',
     detalleSinEntrar: 'Todavía no entró: mandale el link.',
