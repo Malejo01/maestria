@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 import { ArmarDiagnostico } from '@/components/docente/armar-diagnostico'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
@@ -44,15 +44,18 @@ export function SeccionDiagnostico({
   destino,
   nombre = null,
   alMarcarTemas,
+  inicial,
 }: {
   destino: { alumno: string } | { invitacion: number }
   /** L1: para el "Listo. … asignados a {nombre}". */
   nombre?: string | null
   /** Para que la ficha vuelva a leer "Qué le cuesta" después de marcar. */
   alMarcarTemas?: () => void
+  /** BD4 · Lo que la página ya leyó en el servidor: la sección está desde el primer pintado. */
+  inicial?: EstadoDiagnostico
 }) {
   const consulta = 'alumno' in destino ? `alumno=${encodeURIComponent(destino.alumno)}` : `invitacion=${destino.invitacion}`
-  const [estado, setEstado] = useState<EstadoDiagnostico | null>(null)
+  const [estado, setEstado] = useState<EstadoDiagnostico | null>(inicial ?? null)
   const [armando, setArmando] = useState(false)
 
   const leer = useCallback(async () => {
@@ -64,7 +67,9 @@ export function SeccionDiagnostico({
     }
   }, [consulta])
 
+  const traido = useRef(Boolean(inicial))
   useEffect(() => {
+    if (traido.current) return
     void leer()
   }, [leer])
 
