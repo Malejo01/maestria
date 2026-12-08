@@ -4,12 +4,38 @@ Documento vivo. Última actualización: **7 de diciembre de 2026** (loop del 7/1
 
 ## 👉 Lo que deja el loop del 7/12 (AS → AV, LS, AW → BC) — leer primero
 
-Todo el loop va en **una sola PR `loop2/integracion` → `main`, sin mergear** (sale de `main`, que ya tiene el loop del 5/12 y las migraciones hasta la 062 en producción). Informe general, con migraciones, variables, gasto, decisiones y pasos de Mauro: [docs/informes/loop-2026-12-07.md](informes/loop-2026-12-07.md). Informes por tanda: [AS](informes/tanda-as-2026-12-07.md) · [AT](informes/tanda-at-2026-12-07.md) · [AU](informes/tanda-au-2026-12-07.md) · AV y las etapas, en el informe general.
+Todo el loop va en **una sola PR `loop2/integracion` → `main` ([#307](https://github.com/Malejo01/maestria/pull/307)), sin mergear**. Sale de `main`, que ya tiene el loop del 5/12 y las migraciones hasta la 062 en producción. El informe general tiene las migraciones 063 → 066, las variables, el gasto (Claude ≈ US$ 11,3 de 35; Gemini 0), las decisiones y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-07.md](informes/loop-2026-12-07.md). Informes por tanda: [AS](informes/tanda-as-2026-12-07.md) · [AT](informes/tanda-at-2026-12-07.md) · [AU](informes/tanda-au-2026-12-07.md) · [AW](informes/tanda-aw-2026-12-07.md) · [AX](informes/tanda-ax-2026-12-07.md) · [AY](informes/tanda-ay-2026-12-07.md) · [AZ](informes/tanda-az-2026-12-07.md) · [BA](informes/tanda-ba-2026-12-07.md) · [BB](informes/tanda-bb-2026-12-07.md) · [BC](informes/tanda-bc-2026-12-07.md).
 
-1. **Mauro · Revisar y mergear la PR del loop del 7/12**, con la migración **063** (pistas en tareas) y las variables del verificador de claves (`MAESTRIA_MODELO_VERIFICAR_PREGUNTA`). Pasos en el informe general.
-2. **Hecho en el loop:** claves mal de 7,5 % a **0 %** (verificador Sonnet, medido dos veces: 0 de 80 y 0 de 49); «Reintentar» si falla la generación; mandar a uno o varios alumnos; «Pedir una pista» en tareas; temario desde el archivo; botón del grupo según el momento; «¿Qué querés hacer?» en la barra (98 %); «Esta semana» Particulares / Cursos; `/profes` con capturas y reel (LCP 1,2 s); **Next 16.5.0**; recorrido real con IA en el celular.
-3. **Mauro · [BLOQUEADO]:** Mercado Pago sandbox (AU3: credenciales `TEST-` y secreto del webhook en `.env.staging.local`); e2e en el CI (`DATABASE_URL_STAGING_CI`).
-4. **Mauro · Decisiones del lead marcadas «para revisar»** en el informe general (entre otras: `hint.guest` 20/día para que el invitado pida pista en tareas; «Elegir alumnos» desactivado en el plan Aula; Sonnet como verificador).
+1. **Mauro · Revisar y mergear la PR** con las migraciones **063 → 066 en orden** y las variables del verificador. Todo lo de las etapas AW → BC queda **apagado** detrás de variables: se prende de a una, después de aprobar los textos de cada informe.
+2. **Hecho en AS → AV y LS:**
+   - Claves mal de 7,5 % a **0 %** (verificador Sonnet).
+   - «Reintentar», mandar a uno o varios alumnos, «Pedir una pista» en tareas, temario desde el archivo.
+   - El botón del grupo según el momento, «¿Qué querés hacer?» en la barra, «Esta semana» Particulares / Cursos.
+   - `/profes` con capturas y reel, **Next 16.5.0**.
+   - Barras de LaTeX que rompían la generación (LS1); lint sin errores (LS7).
+3. **Hecho en AW → BC (apagado hasta que Mauro lo prenda):**
+   - **AW** · Origen de cada docente y embudo por canal, con el gasto de anuncios cargado a mano. Píxel y API de conversiones de Meta, solo con las cookies aceptadas.
+   - **AX** · Reglas por materia y verificador con el contenido: el contenido falso baja de 4–6 a 1 en 100 preguntas (una sola muestra).
+   - **AY** · Resumen del lunes, «todavía no entró» y «rinde y le falta», en la campanita y por mail.
+   - **AZ** · Primera vez del alumno, progreso por tema sin nota, instalable en el celular. Recorrido con IA real de un chico de 13 años en un celular lento.
+   - **BA** · Alerta de gasto diaria, tope de observación por docente, aviso si fallan los dos proveedores de IA, Sentry agrupado y limpio.
+   - **BB** · De un examen viejo al banco (15 de 15 preguntas extraídas, clave bien 13 de 13) y Moodle XML al banco con el error de cada pregunta. Google Forms solo en diseño.
+   - **BC** · Instituciones: diseño con 15 preguntas, y un primer corte con coordinación de solo lectura y umbral de privacidad.
+4. **Mauro · Decisiones abiertas:**
+   - Las 15 preguntas de instituciones (la de escuelas de menores, antes que nada).
+   - Google Forms: OAuth o Apps Script.
+   - Topes de IA por plan, con datos de producción.
+   - Las decisiones «para revisar» del informe general.
+5. **Mauro · [BLOQUEADO]:**
+   - Mercado Pago sandbox (AU3).
+   - e2e en el CI (`DATABASE_URL_STAGING_CI`).
+   - `ADMIN_EMAILS` y `MAESTRIA_INSTITUCIONES` en `.env.staging.local`, para probar el admin y la coordinación en staging.
+6. **Equipo · Lo que sigue (UX y deuda):**
+   - Del recorrido de AZ4: «Practicar por tu cuenta» más arriba en `/practicar`, un tono sin porcentaje en la práctica sin nota, unificar las dos pantallas «Mi progreso».
+   - Validar en el servidor la materia al importar al banco.
+   - Segunda muestra de AX3c.
+   - Reglas para Inglés.
+   - Limpiar los datos de e2e acumulados en staging (la alumna Sofía tiene 29 materias «E2E · …»).
 
 ## Lo que dejó el loop del 5/12 (AM → AR)
 
