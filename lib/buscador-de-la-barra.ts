@@ -28,8 +28,6 @@ export interface Resultado {
   href: string | null
   /** El `id` del índice de acciones (sólo `accion`). */
   accionId?: string
-  /** BD12 · La guía de la ayuda con el mismo título que esta acción: un solo resultado, con las dos salidas (sólo `accion`). */
-  guiaHref?: string
   /** El texto a mandar a la IA (sólo `preguntar`). */
   pregunta?: string
 }
@@ -183,20 +181,22 @@ export function resultadosDeMaterias(materias: readonly MateriaBuscable[], texto
 /** Acciones del índice (por título, sinónimos y botón) y artículos (por título y resumen). */
 export function resultadosDeAyuda(acciones: readonly AccionDeAyuda[], articulos: readonly ArticuloDeAyuda[], texto: string): Resultado[] {
   const palabras = palabrasDe(texto)
-  // BD12 · Una guía con el mismo título que una acción (normalizado) no es otro resultado: es la segunda salida de la acción.
-  const guiaPorTitulo = new Map(articulos.map((g) => [normalizar(g.titulo), g.slug]))
+  // BD12 · Una guía con el mismo título que una acción (normalizado) no es otro resultado suelto: va justo debajo de la acción
+  // como «<título> · Leer la guía» (una opción más del listbox, sin controles anidados) y no se repite entre las guías.
+  const guiaPorTitulo = new Map(articulos.map((g) => [normalizar(g.titulo), g]))
   const titulosDeAcciones = new Set(acciones.map((a) => normalizar(a.titulo)))
-  const deAcciones = filtrarPorTier(acciones, palabras, (a) => a.titulo, (a) => a.sinonimos, (a) => a.boton).map((a) => {
-    const slug = guiaPorTitulo.get(normalizar(a.titulo))
-    return {
+  const deAcciones = filtrarPorTier(acciones, palabras, (a) => a.titulo, (a) => a.sinonimos, (a) => a.boton).flatMap((a): Resultado[] => {
+    const accion: Resultado = {
       clave: `accion-${a.id}`,
-      tipo: 'accion' as const,
+      tipo: 'accion',
       titulo: a.titulo,
       detalle: T.detalle.accion,
       href: a.ruta,
       accionId: a.id,
-      ...(slug ? { guiaHref: `/ayuda/${slug}` } : {}),
     }
+    const guia = guiaPorTitulo.get(normalizar(a.titulo))
+    if (!guia) return [accion]
+    return [accion, { clave: `articulo-${guia.slug}`, tipo: 'articulo', titulo: `${a.titulo} · ${T.detalle.leerGuia}`, detalle: T.detalle.articulo, href: `/ayuda/${guia.slug}` }]
   })
   const deArticulos = filtrarPorPuntaje(
     articulos.filter((g) => !titulosDeAcciones.has(normalizar(g.titulo))),

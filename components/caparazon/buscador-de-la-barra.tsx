@@ -370,7 +370,7 @@ function CajaDeBusqueda({
               <ul role="presentation">
                 {grupo.resultados.map((fila) => {
                   const i = lista.filas.indexOf(fila)
-                  return <Fila key={fila.clave} fila={fila} id={idFila(i)} marcada={i === activo} alMarcar={() => setActivo(i)} alElegir={() => elegir(fila)} alAbrirGuia={terminar} />
+                  return <Fila key={fila.clave} fila={fila} id={idFila(i)} marcada={i === activo} alMarcar={() => setActivo(i)} alElegir={() => elegir(fila)} />
                 })}
               </ul>
             </li>
@@ -463,14 +463,12 @@ function Fila({
   marcada,
   alMarcar,
   alElegir,
-  alAbrirGuia,
 }: {
   fila: Resultado
   id: string
   marcada: boolean
   alMarcar: () => void
   alElegir: () => void
-  alAbrirGuia?: () => void
 }) {
   return (
     <li
@@ -490,18 +488,6 @@ function Fila({
         <span className="nota break-words text-texto-suave">{fila.detalle}</span>
       </span>
       {fila.tipo === 'pagina' && <span className="nota shrink-0 font-semibold text-accion">{T.paginas.ir}</span>}
-      {fila.guiaHref && (
-        <Link
-          href={fila.guiaHref}
-          onClick={(e) => {
-            e.stopPropagation()
-            alAbrirGuia?.()
-          }}
-          className="nota inline-flex min-h-11 shrink-0 items-center font-semibold text-accion underline underline-offset-2"
-        >
-          {T.detalle.leerGuia}
-        </Link>
-      )}
     </li>
   )
 }

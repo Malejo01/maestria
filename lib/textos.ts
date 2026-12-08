@@ -4865,7 +4865,7 @@ export const AVISOS_SEGUIMIENTO = {
   },
   examen: {
     cuando: { hoy: 'hoy', manana: 'mañana', elDia: (dia: string) => `el ${dia}` },
-    titulo: (nombre: string, cuando: string, tema: string | null) => `${nombre} rinde ${cuando}${tema ? ` y le falta ${tema}` : ''}`,
+    titulo: (nombre: string, cuando: string, tema: string | null) => `${nombre} rinde ${cuando}${tema ? ` y le cuesta «${tema}»` : ''}`,
     detalleConTema: (tema: string) => `Su tema más flojo hoy: ${tema}`,
     detalleSinTema: 'Todavía no hay un tema flojo: mirá su ficha.',
     detalleSinEntrar: 'Todavía no entró: mandale el link.',

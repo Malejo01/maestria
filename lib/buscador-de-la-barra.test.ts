@@ -51,17 +51,17 @@ describe('BD12 · una acción y una guía con el mismo título son un solo resul
   const accion = ACCIONES.find((a) => a.titulo === 'Mandarle una tarea a un solo alumno')!
   const guia = { slug: 'mandar-a-un-alumno', titulo: 'MANDARLE una tarea a un solo alumno', resumen: 'Cómo mandarle una tarea a uno.' }
 
-  it('queda la acción, con la guía como segunda salida, y el artículo repetido no aparece', () => {
+  it('la guía va como opción propia justo debajo de la acción, sin repetir el título suelto', () => {
     const r = resultadosDeAyuda(ACCIONES, [guia, { slug: 'otra', titulo: 'Otra guía', resumen: 'tarea a un solo alumno' }], 'solo alumno')
-    expect(r.filter((x) => x.titulo.toLowerCase() === accion.titulo.toLowerCase())).toHaveLength(1)
-    expect(r.find((x) => x.accionId === accion.id)?.guiaHref).toBe('/ayuda/mandar-a-un-alumno')
-    expect(r.some((x) => x.clave === 'articulo-mandar-a-un-alumno')).toBe(false)
+    const i = r.findIndex((x) => x.accionId === accion.id)
+    expect(r[i + 1]).toMatchObject({ tipo: 'articulo', clave: 'articulo-mandar-a-un-alumno', titulo: `${accion.titulo} · Leer la guía`, href: '/ayuda/mandar-a-un-alumno' })
+    expect(r.filter((x) => x.titulo === guia.titulo)).toHaveLength(0)
     expect(r.some((x) => x.clave === 'articulo-otra')).toBe(true)
   })
 
-  it('sin guía del mismo título, la acción no lleva guiaHref', () => {
+  it('sin guía del mismo título, no hay opción de guía', () => {
     const r = resultadosDeAyuda(ACCIONES, [], 'solo alumno')
-    expect(r.find((x) => x.accionId === accion.id)?.guiaHref).toBeUndefined()
+    expect(r.some((x) => x.tipo === 'articulo')).toBe(false)
   })
 })
 
