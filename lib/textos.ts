@@ -3140,11 +3140,6 @@ export const ACCESOS_GRANDES = {
     detalle: 'Ver la guía',
     ocultar: 'Ocultar la guía',
   },
-  buscador: {
-    cargando: 'Cargando tus alumnos…',
-    fallo: 'No pudimos cargar tus alumnos.',
-    reintentar: 'Reintentar',
-  },
 } as const
 
 /** Ronda V · V2: la materia de ejemplo. */
