@@ -14,7 +14,10 @@
 import { guardAiCall } from '@/lib/ai-guard'
 import { preguntasAEvitar } from '@/lib/valoraciones-server'
 import { captureRouteFailure } from '@/lib/observability'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { CODIGO_IA_NO_DISPONIBLE, cuerpoIaNoDisponible, esIaNoDisponible } from '@/lib/ia-no-disponible'
+import { IA_NO_DISPONIBLE } from '@/lib/textos'
+import { registrarLlamadaDeVerificador, sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { idModeloPara } from '@/lib/modelos-ia'
 import { generateQuiz, resolveQuizRequest } from '@/lib/quiz-generation'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
@@ -202,7 +205,13 @@ export async function POST(req: Request) {
       endpoint: '/api/generate-quiz',
       status: 500,
       operation: 'generate_quiz',
+      uso: 'generar_cuestionario',
     })
+
+    // BA3: la IA no responde (los dos proveedores). El docente ve el mensaje con el banco; el alumno, sin mención al banco.
+    if (esIaNoDisponible(error)) {
+      return Response.json({ questions: [], ...cuerpoIaNoDisponible({ banco: guard.viewer.role === 'DOCENTE' }) }, { status: 503, headers: { 'Retry-After': '120' } })
+    }
 
     const err = error instanceof Error ? error : new Error(String(error))
     console.error('[POST] Final error:', {
@@ -269,14 +278,22 @@ function respuestaEnVivo(ctx: {
       let finishIntentado = false
       let finishOk = false
       enviar({ tipo: 'inicio', total: params.questionCount })
+      // AS0: cada llamada del verificador queda anotada (uso `verificar_pregunta`); se espera antes de cerrar.
+      const anotaciones: Promise<void>[] = []
+      const modeloDelVerificador = idModeloPara('verificar_pregunta')
       try {
         const result = await generateQuiz(params, ctx.collectUsage, ctx.observar, {
           alRespaldo: guard.alRespaldo,
           signal: corte.signal,
+          verificador: {
+            alUso: ({ ok, usage }) => {
+              anotaciones.push(registrarLlamadaDeVerificador({ userId: guard.viewer.id, isGuest: guard.viewer.isGuest, model: modeloDelVerificador, ok, usage }))
+            },
+          },
           enVivo: {
-            alPregunta: ({ id, indice, pregunta }) => {
+            alPregunta: ({ id, indice, pregunta, sinVerificar }) => {
               recibidas++
-              enviar({ tipo: 'pregunta', id, indice, pregunta: pregunta as unknown as Question })
+              enviar({ tipo: 'pregunta', id, indice, pregunta: pregunta as unknown as Question, ...(sinVerificar ? { sinVerificar: true } : {}) })
             },
             alAviso: (mensaje) => enviar({ tipo: 'aviso', mensaje }),
           },
@@ -306,9 +323,13 @@ function respuestaEnVivo(ctx: {
             await guard.fail()
           }
         }
-        captureRouteFailure(error, { endpoint: '/api/generate-quiz', status: 500, operation: 'generate_quiz_stream' })
-        enviar({ tipo: 'error', mensaje: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.', status: 502 })
+        captureRouteFailure(error, { endpoint: '/api/generate-quiz', status: esIaNoDisponible(error) ? 503 : 500, operation: 'generate_quiz_stream', uso: 'generar_cuestionario' })
+        // BA3: la IA no responde: el evento lleva el código y el docente ve el banco como alternativa.
+        if (esIaNoDisponible(error)) enviar({ tipo: 'error', mensaje: cuerpoIaNoDisponible({ banco: guard.viewer.role === 'DOCENTE' }).error, status: 503, codigo: CODIGO_IA_NO_DISPONIBLE })
+        else enviar({ tipo: 'error', mensaje: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.', status: 502 })
       } finally {
+        // AS0: las filas del verificador se anotan aunque `generateQuiz` haya lanzado.
+        await Promise.allSettled(anotaciones)
         cerrado = true
         try {
           controller.close()
@@ -368,7 +389,8 @@ async function generarPracticaExtra(practicaExtraId: number) {
     return Response.json({ questions: result.questions })
   } catch (error) {
     await guard.fail()
-    captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'practicaExtra' })
+    captureRouteFailure(error, { endpoint: '/api/generate-quiz', operation: 'practicaExtra', uso: 'generar_cuestionario' })
+    if (esIaNoDisponible(error)) return Response.json({ questions: [], error: IA_NO_DISPONIBLE.alumno, codigo: CODIGO_IA_NO_DISPONIBLE }, { status: 503, headers: { 'Retry-After': '120' } })
     return Response.json(
       { questions: [], error: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.' },
       { status: 502 },

@@ -1,12 +1,26 @@
 import { sql } from '@/lib/db'
+import { captureRouteFailure } from '@/lib/observability'
 import { notaDeProporciones } from '@/lib/dos-poblaciones'
-import { destinatarioDeFila, esDeVarios, visibleParaAlumno } from '@/lib/destinatario'
+import { destinatarioDeFila, esDeVarios, esDelGrupo, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
+import { sinFrasesRepetidas } from '@/lib/esta-semana'
+import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
 import { AGREGAR_ALUMNO } from '@/lib/textos'
-import { leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
-import { DIAS_DE_LA_SEMANA, resumenDeLaSemana, type AlumnoDeLaSemana, type ResumenDeLaSemana } from '@/lib/esta-semana'
+import { invitadosSinEntrarPorGrupo, leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
+import { leerModalidad } from '@/lib/modalidad-server'
+import type { Modalidad } from '@/lib/modalidad'
+import {
+  armarCursoDeLaSemana,
+  DIAS_DE_LA_SEMANA,
+  esPertenenciaParticular,
+  esSoloParticular,
+  resumenDeLaSemana,
+  type AlumnoDeLaSemana,
+  type CursoDeLaSemana,
+  type ResumenDeLaSemana,
+} from '@/lib/esta-semana'
 
 /** La última tarea mandada, para volver a armar su mensaje (lib/compartir-tarea.ts) si nadie practicó. */
 export interface TareaParaReenviar {
@@ -20,9 +34,13 @@ export interface TareaParaReenviar {
 export interface EstaSemana {
   resumen: ResumenDeLaSemana
   ultimaTarea: TareaParaReenviar | null
+  /** AT2: una fila por curso (grupo con alumnos que entraron con el código): quién entregó la última tarea del grupo entero. Ausente: un servidor viejo. */
+  cursos?: CursoDeLaSemana[]
   /** AE3: la primera materia sin programa de un alumno del listado, para ofrecer subirlo en vez de «Ir a mis tareas». */
   programaPendiente: { materiaId: number; nombre: string } | null
   /** AE4: los exámenes de los próximos 14 días, el más cercano primero («A Juan le quedan 9 días para la mesa de Física»). */
+  /** AY1: TODOS los exámenes de los próximos 14 días (sin el recorte de `examenes`), por clave estable del alumno: lo usa el resumen del lunes. */
+  examenesDeLaSemana?: { alumnoClave: string; dias: number }[]
   examenes: { clave: string; frase: string; dias: number; /** El primer nombre del alumno (para el nombre accesible del botón). */ nombre?: string }[]
 }
 
@@ -31,12 +49,12 @@ export interface EstaSemana {
  * tiene varios grupos): «A Juan le quedan 9 días para el examen». Mismo rango
  * que `fraseDeExamenCercano`: hoy incluido, hasta 14 días.
  */
-function fraseSinMateria(nombre: string, preparacion: Preparacion, ahora: Date): string | null {
+function fraseSinMateria(nombre: string, preparacion: Preparacion, ahora: Date, etiqueta?: string): string | null {
   if (!preparacion.fecha) return null
   const dias = diasHasta(preparacion.fecha, ahora)
   if (dias < 0 || dias > DIAS_A_LA_VISTA) return null
   const T = AGREGAR_ALUMNO.preparacion
-  const primerNombre = nombre.trim().split(/\s+/)[0] || nombre
+  const primerNombre = etiqueta ?? (nombre.trim().split(/\s+/)[0] || nombre)
   const examen = preparacion.tipo ? T.enFrase[preparacion.tipo] : T.examenGenerico
   if (dias === 0) return T.frases.hoy(primerNombre, examen)
   if (dias === 1) return T.frases.manana(primerNombre, examen)
@@ -55,9 +73,10 @@ type Fila = Record<string, unknown>
  * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan, ni los intentos de un diagnóstico (AG: no es práctica). Sólo lee.
  */
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
-  const [listado, miembros, semana, tareasDeLaSemana, ultima, asignadasPorAlumno] = await Promise.all([
+  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno] = await Promise.all([
     leerMisAlumnos(teacherId),
     leerMiembros(teacherId),
+    leerModalidad(teacherId),
     sql`
       SELECT att.user_id,
              COUNT(*)::int AS intentos,
@@ -137,6 +156,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
       const s = fila.userId ? porAlumno.get(fila.userId) : undefined
       return {
         nombre: fila.nombre,
+        alumnoClave: fila.clave,
         intentos: Number(s?.intentos ?? 0),
         ejercicios: Number(s?.ejercicios ?? 0),
         correctas: Number(s?.correctas ?? 0),
@@ -145,7 +165,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         temaMasFlojo: fila.temaMasFlojo,
         todaviaNoEntro: Boolean(fila.pendiente),
         invitacionId: fila.pendiente?.invitacionId ?? null,
-        soloParticular: fila.pendiente ? true : (fila.pertenencias?.length ?? 0) > 0 && (fila.pertenencias ?? []).every((x) => x.particular),
+        soloParticular: esSoloParticular(fila, modalidad),
         tareasAsignadas: fila.userId ? Number(tareasPorAlumno.get(fila.userId)?.asignadas ?? 0) : 0,
         tareasEntregadas: fila.userId ? Number(tareasPorAlumno.get(fila.userId)?.entregadas ?? 0) : 0,
       }
@@ -187,24 +207,36 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   // AE4: los exámenes de los próximos 14 días. Un alumno con examen en dos grupos
   // (dos materias) cuenta dos veces, cada uno con la materia de su grupo.
   const ahora = new Date()
-  const examenes = listado.alumnos
-    .filter((alumno) => !alumno.userId || !deEjemplo.has(alumno.userId))
+  const conExamen = listado.alumnos.filter((alumno) => (!alumno.userId || !deEjemplo.has(alumno.userId)) && (alumno.examenes ?? []).length > 0)
+  // AY5 · Como en la campanita: dos alumnos con el mismo nombre de pila se distinguen («Ana P.»).
+  const etiquetaDe = new Map(etiquetarNombres(conExamen.map((a) => ({ nombre: a.nombre, clave: a.clave })), { juntar: false }).map((x, i) => [conExamen[i].clave, x.etiqueta]))
+  const todosLosExamenes = conExamen
     .flatMap((alumno) =>
       (alumno.examenes ?? []).map((examen) => ({
         // Alumno, grupo (materia) y fecha: la frase sola puede repetirse.
         clave: `${alumno.clave}-${examen.materiaId}-${examen.preparacion.fecha ?? ''}`,
         frase: examen.materia
-          ? fraseDeExamenCercano({ nombre: alumno.nombre, materia: examen.materia, preparacion: examen.preparacion }, ahora)
-          : fraseSinMateria(alumno.nombre, examen.preparacion, ahora),
+          ? fraseDeExamenCercano({ nombre: alumno.nombre, materia: examen.materia, preparacion: examen.preparacion, etiqueta: etiquetaDe.get(alumno.clave) }, ahora)
+          : fraseSinMateria(alumno.nombre, examen.preparacion, ahora, etiquetaDe.get(alumno.clave)),
         dias: examen.preparacion.fecha ? diasHasta(examen.preparacion.fecha, ahora) : Number.POSITIVE_INFINITY,
-        nombre: alumno.nombre.trim().split(/\s+/)[0] || alumno.nombre,
+        nombre: etiquetaDe.get(alumno.clave) ?? (alumno.nombre.trim().split(/\s+/)[0] || alumno.nombre),
+        alumnoClave: alumno.clave,
       })),
     )
     .filter((e): e is typeof e & { frase: string } => e.frase !== null)
     .sort((a, b) => a.dias - b.dias)
-    .slice(0, MAXIMO_DE_EXAMENES)
+  const examenes = sinFrasesRepetidas(todosLosExamenes).slice(0, MAXIMO_DE_EXAMENES)
 
-  return { resumen, ultimaTarea, programaPendiente, examenes }
+  const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad)
+
+  return {
+    resumen,
+    ultimaTarea,
+    programaPendiente,
+    examenes,
+    examenesDeLaSemana: todosLosExamenes.filter((e) => Number.isFinite(e.dias)).map((e) => ({ alumnoClave: e.alumnoClave, dias: e.dias })),
+    cursos,
+  }
 }
 
 /** `teacher_quizzes.selected_topics`: nombres sueltos u objetos con `name`, según la versión. */
@@ -214,4 +246,90 @@ function temasDe(valor: unknown): string[] {
     .map((t) => (typeof t === 'string' ? t : typeof t === 'object' && t !== null ? String((t as { name?: unknown }).name ?? '') : ''))
     .map((t) => t.trim())
     .filter(Boolean)
+}
+
+
+/**
+ * AT2 · Los cursos: grupos con alumnos que entraron con el código (no los que sumó el docente con su
+ * invitación). De cada uno, la última tarea del grupo entero que está a la vista esta semana (ya abierta,
+ * y sin plazo o vencida hace menos de 7 días; sin diagnósticos ni tareas para algunos alumnos) y quién la
+ * entregó. Los invitados que no entraron cuentan como «no» (AT3). Sólo lee; si algo falla, sin cursos.
+ */
+async function leerCursos(
+  teacherId: string,
+  alumnos: Awaited<ReturnType<typeof leerMisAlumnos>>['alumnos'],
+  miembros: Awaited<ReturnType<typeof leerMiembros>>,
+  modalidad: Modalidad | null = null,
+): Promise<CursoDeLaSemana[]> {
+  try {
+    const grupos = new Map<number, { nombre: string; materia: string }>()
+    for (const alumno of alumnos) {
+      for (const p of alumno.pertenencias ?? []) if (!esPertenenciaParticular(p, modalidad) && !grupos.has(p.grupoId)) grupos.set(p.grupoId, { nombre: p.grupo, materia: p.materia })
+    }
+    if (grupos.size === 0) return []
+    const ids = [...grupos.keys()]
+
+    const tareas = (await sql`
+      SELECT a.id, a.classroom_id AS grupo_id, q.title, q.subject_name, q.selected_topics, c.join_code, a.due_at,
+             to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
+             to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id
+      FROM classroom_assignments a
+      JOIN classrooms c ON c.id = a.classroom_id
+      JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
+      WHERE c.teacher_id = ${teacherId} AND c.status = 'open' AND a.classroom_id = ANY(${ids}::int[])
+        AND COALESCE(to_jsonb(q) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND (a.opens_at IS NULL OR a.opens_at <= NOW())
+        AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
+      ORDER BY a.created_at DESC, a.id DESC
+    `) as Fila[]
+    // Sólo las del grupo entero: una para algunos alumnos no dice nada del curso.
+    const delGrupo = (await conDestinatarios(tareas)).filter((t) => esDelGrupo(destinatarioDeFila(t)))
+    const ultimaPorGrupo = new Map<number, Fila>()
+    for (const t of delGrupo) if (!ultimaPorGrupo.has(Number(t.grupo_id))) ultimaPorGrupo.set(Number(t.grupo_id), t)
+
+    const tareaIds = [...ultimaPorGrupo.values()].map((t) => Number(t.id))
+    const entregas = tareaIds.length
+      ? ((await sql`
+          -- Entregó = tiene un intento de la tarea: lo mismo que submitted_count del informe del grupo.
+          SELECT DISTINCT att.assignment_id, att.user_id FROM quiz_attempts att WHERE att.assignment_id = ANY(${tareaIds}::int[])
+        `) as Fila[])
+      : []
+    const entregaronPorTarea = new Map<number, Set<string>>()
+    for (const e of entregas) {
+      const id = Number(e.assignment_id)
+      entregaronPorTarea.set(id, (entregaronPorTarea.get(id) ?? new Set()).add(String(e.user_id)))
+    }
+    const invitados = await invitadosSinEntrarPorGrupo(teacherId, { miembros }).catch((error) => {
+      captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos-invitados' })
+      return new Map<number, { id: number; nombre: string }[]>()
+    })
+
+    return ids
+      .map((grupoId) => {
+        const t = ultimaPorGrupo.get(grupoId)
+        const datos = grupos.get(grupoId) as { nombre: string; materia: string }
+        return armarCursoDeLaSemana({
+          grupoId,
+          nombre: datos.nombre,
+          materia: datos.materia,
+          tarea: t
+            ? {
+                id: Number(t.id),
+                titulo: String(t.title),
+                materia: String(t.subject_name),
+                temas: temasDe(t.selected_topics),
+                codigo: String(t.join_code),
+                hasta: t.due_at ? new Date(t.due_at as string).toISOString() : null,
+              }
+            : null,
+          miembros: miembros.filter((m) => m.grupoId === grupoId).map((m) => ({ userId: m.userId, nombre: m.nombre })),
+          entregaron: entregaronPorTarea.get(t ? Number(t.id) : -1) ?? new Set(),
+          invitados: invitados.get(grupoId) ?? [],
+        })
+      })
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/esta-semana-server', operation: 'cursos' })
+    return []
+  }
 }

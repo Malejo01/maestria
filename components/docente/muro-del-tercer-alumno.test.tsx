@@ -6,7 +6,11 @@ import { VistaDelMuro } from './muro-del-tercer-alumno'
 import { esMuroDelTercerAlumno } from './pantalla-de-limite'
 import type { CuerpoDeBloqueo } from '@/lib/planes'
 
-afterEach(cleanup)
+afterEach(async () => {
+  cleanup()
+  // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
+  if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
+})
 
 const AHORA = new Date('2026-11-27T15:00:00Z')
 const pinta = (props: Partial<Parameters<typeof VistaDelMuro>[0]> = {}) =>

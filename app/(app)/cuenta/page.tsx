@@ -1,0 +1,81 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { Building2, ChevronRight, GraduationCap, Mail, Megaphone, ShieldCheck } from 'lucide-react'
+import { CambiarDeVista } from '@/components/cuenta/cambiar-de-vista'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { isAdminEmail } from '@/lib/ai-rate-limit'
+import { getTeacherViewer } from '@/lib/auth-session'
+import { puedeVerLaCoordinacion } from '@/lib/instituciones'
+import { miInstitucion } from '@/lib/instituciones-server'
+import { RUTA_COMO_DAS_CLASES } from '@/lib/navegacion'
+import { INSTITUCION, MI_CUENTA as T } from '@/lib/textos'
+
+export const dynamic = 'force-dynamic'
+export const metadata: Metadata = { title: T.titulo }
+
+/**
+ * AT1 · /cuenta, «Mi cuenta»: lo que se toca pocas veces y salió del menú de la cuenta para dejarlo en siete
+ * renglones: Cómo das clases, Mails que recibís, Novedades, Administración (sólo para la lista de admin) y el
+ * cambio real de rol. El plan y «Mi inicio» siguen en el menú.
+ *
+ * Es del docente. Quien no lo sea vuelve al inicio.
+ */
+export default async function MiCuentaPage() {
+  const viewer = await getTeacherViewer()
+  if (!viewer) redirect('/')
+  const esAdmin = isAdminEmail(viewer.email)
+  // BC2: sin MAESTRIA_INSTITUCIONES=1 (o sin la 066) devuelve null sin consultar nada: el renglón no existe.
+  const institucion = await miInstitucion(viewer.id)
+
+  const renglones = [
+    { href: RUTA_COMO_DAS_CLASES, icono: GraduationCap, texto: T.comoDasClases, dato: 'data-cuenta-como-das-clases', recorrido: 'cuenta-como-das-clases' },
+    { href: '/cuenta/avisos', icono: Mail, texto: T.mails, dato: 'data-cuenta-avisos', recorrido: 'cuenta-avisos' },
+    { href: '/novedades', icono: Megaphone, texto: T.novedades, dato: 'data-cuenta-novedades', recorrido: 'cuenta-novedades' },
+    ...(puedeVerLaCoordinacion(institucion?.rol)
+      ? [{ href: '/teacher/institucion', icono: Building2, texto: INSTITUCION.enCuenta, dato: 'data-cuenta-institucion', recorrido: 'cuenta-institucion' }]
+      : []),
+    ...(esAdmin ? [{ href: '/admin', icono: ShieldCheck, texto: T.admin, dato: 'data-cuenta-admin', recorrido: 'cuenta-admin' }] : []),
+  ]
+
+  return (
+    // El padding de abajo deja pasar la barra inferior del celular por encima del último renglón.
+    <div className="mx-auto w-full max-w-2xl space-y-6 px-4 pb-28 pt-8 sm:px-6 md:pb-8" data-mi-cuenta>
+      <Link href="/teacher" className="cuerpo-s inline-flex min-h-11 items-center font-semibold text-accion underline-offset-2 hover:underline">
+        {T.volver}
+      </Link>
+      <header className="space-y-1">
+        <h1 className="titulo-l text-texto" data-recorrido="cuenta-titulo">{T.titulo}</h1>
+        <p className="cuerpo-s text-texto-suave">{viewer.email ? `${viewer.email}. ${T.detalle}` : T.detalle}</p>
+      </header>
+
+      <ul className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
+        {renglones.map(({ href, icono: Icono, texto, dato, recorrido }) => (
+          <li key={href}>
+            <Link
+              href={href}
+              {...{ [dato]: '' }}
+              data-recorrido={recorrido}
+              className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-superficie-suave"
+            >
+              <Icono aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-5 shrink-0 text-texto-suave" />
+              <span className="min-w-0 flex-1">
+                <span className="cuerpo-s block font-semibold text-texto">{texto.titulo}</span>
+                <span className="nota block text-texto-suave">{texto.detalle}</span>
+              </span>
+              <ChevronRight aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-5 shrink-0 text-texto-suave" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <section aria-labelledby="mi-cuenta-vista" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <h2 id="mi-cuenta-vista" className="titulo-s text-texto">
+          {T.vista.titulo}
+        </h2>
+        <p className="cuerpo-s text-texto-suave">{T.vista.detalle}</p>
+        <CambiarDeVista rol="DOCENTE" />
+      </section>
+    </div>
+  )
+}

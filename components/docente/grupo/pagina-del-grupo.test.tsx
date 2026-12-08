@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { PaginaDelGrupo, type GrupoDeLaPagina } from './pagina-del-grupo'
-import { MIS_GRUPOS } from '@/lib/textos'
+import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 
 /**
  * Tanda AF · AF1 (AC1). La cabecera de la página del grupo según la modalidad:
@@ -23,14 +23,19 @@ vi.mock('./mandar-tarea-al-grupo', () => ({ MandarTareaAlGrupo: () => null }))
 vi.mock('./planilla-del-grupo', () => ({ PlanillaDelGrupo: () => null }))
 vi.mock('./tareas-del-grupo', () => ({ TareasDelGrupo: () => null }))
 vi.mock('./temas-del-grupo', () => ({ TemasDelGrupo: () => null }))
+// AS6: los diagnósticos del grupo se cambian por test.
+const diagnosticosSimulados: { datos: unknown } = { datos: null }
 vi.mock('./diagnosticos-del-grupo', () => ({
   DiagnosticosDelGrupo: () => null,
-  useDiagnosticosDelGrupo: () => ({ datos: null, leer: vi.fn() }),
+  useDiagnosticosDelGrupo: () => ({ datos: diagnosticosSimulados.datos, leer: vi.fn() }),
 }))
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
+  if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
   vi.unstubAllGlobals()
+  diagnosticosSimulados.datos = null
 })
 
 const grupo: GrupoDeLaPagina = {
@@ -58,7 +63,7 @@ function simularRed(modalidad: string | null) {
 const dibujar = () => render(<PaginaDelGrupo grupo={grupo} pestana="alumnos" nuevo={false} />)
 
 import userEvent from '@testing-library/user-event'
-import { CONFIRMAR, INFORME_IMPRESO, PAGINA_DEL_GRUPO as T } from '@/lib/textos'
+import { CONFIRMAR, INFORME_IMPRESO, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
 
 describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
   it('particular: «Tu link para alumnos» arriba de todo, antes del nombre del grupo, con su explicación', async () => {
@@ -129,6 +134,9 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
   })
 })
 
+// LS5: estos tests usan modalidad curso, que dice «curso» donde los textos dicen «grupo».
+const vc = vocabularioDe('curso')
+
 describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', () => {
   it('Copiar link queda a la vista; Regenerar código, Imprimir y Cerrar van en «Más acciones»', async () => {
     simularRed('curso')
@@ -137,10 +145,10 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
     expect(screen.getByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.nombre) })).toBeTruthy()
     expect(screen.queryByRole('button', { name: T.regenerarCodigo })).toBeNull()
-    expect(screen.queryByRole('button', { name: MIS_GRUPOS.cerrar })).toBeNull()
-    await usuario.click(screen.getByRole('button', { name: T.mas }))
+    expect(screen.queryByRole('button', { name: vc(MIS_GRUPOS.cerrar) })).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: vc(T.mas) }))
     expect(await screen.findByRole('menuitem', { name: T.regenerarCodigo })).toBeTruthy()
-    expect(screen.getByRole('menuitem', { name: MIS_GRUPOS.cerrar })).toBeTruthy()
+    expect(screen.getByRole('menuitem', { name: vc(MIS_GRUPOS.cerrar) })).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: INFORME_IMPRESO.boton })).toBeTruthy()
   })
 
@@ -149,9 +157,9 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     const usuario = userEvent.setup()
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
-    await usuario.click(screen.getByRole('button', { name: T.mas }))
-    await usuario.click(await screen.findByRole('menuitem', { name: MIS_GRUPOS.cerrar }))
-    expect(await screen.findByText(CONFIRMAR.cerrarGrupo.titulo(grupo.nombre))).toBeTruthy()
+    await usuario.click(screen.getByRole('button', { name: vc(T.mas) }))
+    await usuario.click(await screen.findByRole('menuitem', { name: vc(MIS_GRUPOS.cerrar) }))
+    expect(await screen.findByText(vc(CONFIRMAR.cerrarGrupo.titulo('@')).replace('@', grupo.nombre))).toBeTruthy()
     const llamadas = (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls
     expect(llamadas.some((c) => (c[1] as RequestInit | undefined)?.method === 'PATCH')).toBe(false)
   })
@@ -161,10 +169,10 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     const usuario = userEvent.setup()
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
-    const mas = screen.getByRole('button', { name: T.mas })
+    const mas = screen.getByRole('button', { name: vc(T.mas) })
     mas.focus()
     await usuario.keyboard('{Enter}')
-    const cerrar = await screen.findByRole('menuitem', { name: MIS_GRUPOS.cerrar })
+    const cerrar = await screen.findByRole('menuitem', { name: vc(MIS_GRUPOS.cerrar) })
     cerrar.focus()
     await usuario.keyboard('{Enter}')
     const dialogo = await screen.findByRole('dialog')
@@ -173,5 +181,65 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(mas))
     expect(document.body.style.pointerEvents).not.toBe('none')
+  })
+})
+
+describe('PaginaDelGrupo — el botón principal según el momento (AS6)', () => {
+  function botonesDeAccion() {
+    return screen
+      .getAllByRole('button')
+      .map((b) => b.textContent?.trim())
+      .filter((t) => t === MIS_GRUPOS.armar || t === T.mandarTarea)
+  }
+
+  it('sin diagnósticos: «Armar diagnóstico» va primero', async () => {
+    diagnosticosSimulados.datos = { disponible: true, grupo: { id: 4 }, diagnosticos: [] }
+    simularRed('curso')
+    dibujar()
+    await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    expect(botonesDeAccion()).toEqual([MIS_GRUPOS.armar, T.mandarTarea])
+  })
+
+  it('con un diagnóstico: «Mandar tarea» va primero', async () => {
+    diagnosticosSimulados.datos = { disponible: true, grupo: { id: 4 }, diagnosticos: [{ id: 1 }] }
+    simularRed('curso')
+    dibujar()
+    await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    expect(botonesDeAccion()).toEqual([T.mandarTarea, MIS_GRUPOS.armar])
+  })
+})
+
+describe('PaginaDelGrupo — el contador de alumnos cuenta a los invitados (AT3)', () => {
+  it('AU6c · si ninguno entró, el total no repite «todavía no entraron» (lo dice la planilla)', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        return new Response(JSON.stringify({ students: [], topics: [], assignments: [], summary: { studentCount: 0, invitedCount: 30 } }))
+      }),
+    )
+    dibujar()
+    expect(await screen.findByText(/30 alumnos/)).toBeTruthy()
+    expect(screen.queryByText(/30 invitados, todavía no entraron/)).toBeNull()
+  })
+
+  it('«7 alumnos (2 invitados, todavía no entraron)»: los que entraron más los invitados', async () => {
+    const alumno = (i: number) => ({ memberId: i, userId: `u${i}`, displayName: `Alumno ${i}`, isVerified: true, attemptCount: 0, weakTopics: [] })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        if (url === '/api/teacher/plan') return new Response(JSON.stringify({ plan: { modalidad: 'curso' }, renovar: null }))
+        if (url === '/api/teacher/classrooms') return new Response(JSON.stringify({ classrooms: [] }))
+        return new Response(
+          JSON.stringify({ students: [1, 2, 3, 4, 5].map(alumno), topics: [], assignments: [], summary: { studentCount: 5, invitedCount: 2 } }),
+        )
+      }),
+    )
+    dibujar()
+    expect(await screen.findByText(/7 alumnos \(2 invitados, todavía no entraron\)/)).toBeTruthy()
+    // AT6b · El recuadro de números y la pestaña dicen lo mismo que la cabecera.
+    expect(screen.getByText('7', { selector: 'dd' })).toBeTruthy()
+    expect(screen.getByText(PAGINA_DEL_GRUPO.pestanas.alumnos(7))).toBeTruthy()
   })
 })

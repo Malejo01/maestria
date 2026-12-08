@@ -20,6 +20,13 @@ function evaluate(bucket: AiBucket, actor: AiActor, usedInDay: number, usedInHou
   return evaluateAiRateLimit({ bucket, actor, usedInDay, usedInHour, now: NOW })
 }
 
+describe('AS8 · la pista del invitado', () => {
+  it('el invitado tiene cupo de pistas (igual que el alumno): no se corta como «exclusiva del panel docente»', () => {
+    expect(AI_LIMITS.hint.guest).toEqual({ perDay: 20, perHour: 12 })
+    expect(evaluate('hint', 'guest', 0).allowed).toBe(true)
+  })
+})
+
 describe('evaluateAiRateLimit — el límite corta', () => {
   it('deja pasar al invitado hasta el tope diario y corta en el siguiente', () => {
     const limit = AI_LIMITS.quiz_generation.guest.perDay
@@ -276,5 +283,19 @@ describe('bucket «ayuda» (AN5)', () => {
   it('alumnos e invitados no entran', () => {
     expect(evaluate('ayuda', 'alumno', 0).allowed).toBe(false)
     expect(evaluate('ayuda', 'guest', 0).allowed).toBe(false)
+  })
+})
+
+describe('bucket «extraccion_examen» (BB1)', () => {
+  it('el docente tiene 5 por día; el 6.º se frena', () => {
+    expect(evaluate('extraccion_examen', 'docente', 4, 1).allowed).toBe(true)
+    const d = evaluate('extraccion_examen', 'docente', 5, 1)
+    expect(d.allowed === false && d.reason).toBe('day_limit')
+  })
+  it('alumnos e invitados no entran, y los cupos de antes no cambiaron', () => {
+    expect(evaluate('extraccion_examen', 'alumno', 0).allowed).toBe(false)
+    expect(evaluate('extraccion_examen', 'guest', 0).allowed).toBe(false)
+    expect(evaluate('ayuda', 'docente', 19, 5).allowed).toBe(true)
+    expect(evaluate('ayuda', 'docente', 20, 5).allowed).toBe(false)
   })
 })

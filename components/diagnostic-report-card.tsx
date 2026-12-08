@@ -154,7 +154,7 @@ export function DiagnosticReportView({
         aria-expanded={open}
         className="w-full p-4 flex items-center gap-3 text-left hover:bg-muted/40 transition-colors"
       >
-        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-accion-tenue flex items-center justify-center text-primary shrink-0">
           <ClipboardList className="w-5 h-5" />
         </div>
         <div className="min-w-0 flex-1">

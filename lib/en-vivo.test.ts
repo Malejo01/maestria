@@ -77,6 +77,23 @@ describe('armarFilas', () => {
   const armar = (extra: Partial<Parameters<typeof armarFilas>[0]> = {}) =>
     armarFilas({ preguntas: tres, tipo: 'tarea', alumnos: [ana], reveladas: [], progreso: [], ahora: Date.parse('2026-12-06T10:10:00.000Z'), ...extra })
 
+  it('AS3: las preguntas donde pidió pista (en el intento que se muestra) llevan la marca', () => {
+    const [f] = armar({
+      reveladas: [rev('ana', 'q1'), rev('ana', 'q2')],
+      pistas: [
+        { userId: 'ana', questionId: 'q2', intentoClave: 1 },
+        { userId: 'ana', questionId: 'q3', intentoClave: 2 },
+        { userId: 'beto', questionId: 'q1', intentoClave: 1 },
+      ],
+    })
+    expect(f.casillas.map((c) => c.pidioPista)).toEqual([false, true, false])
+  })
+
+  it('AS3: sin pistas (sin la 063) ninguna casilla lleva marca', () => {
+    const [f] = armar({ reveladas: [rev('ana', 'q1')] })
+    expect(f.casillas.every((c) => c.pidioPista === false)).toBe(true)
+  })
+
   it('sin nada: sin empezar y sin casillas', () => {
     expect(armar()[0]).toMatchObject({ estado: 'sin_empezar', intento: null, casillas: [], abierta: null, ultimaActividad: null })
   })
@@ -206,7 +223,7 @@ describe('AO7 · «rindiendo» que envejece', () => {
     expect(estadoVisible({ estado: 'a_medias', ultimaActividad: fila.ultimaActividad }, t(60))).toBe('a_medias')
   })
   it('resume la fila larga', () => {
-    const c = (estado: 'respondida' | 'sin_responder', acierto: boolean | null) => ({ numero: 1, id: 'x', estado, acierto, respuesta: null, correcta: null })
+    const c = (estado: 'respondida' | 'sin_responder', acierto: boolean | null) => ({ numero: 1, id: 'x', estado, acierto, respuesta: null, correcta: null, pidioPista: false })
     expect(resumenDeCasillas([c('respondida', true), c('respondida', false), c('respondida', null), c('sin_responder', null)])).toEqual({ respondidas: 3, total: 4, correctas: 1, incorrectas: 1 })
   })
 })

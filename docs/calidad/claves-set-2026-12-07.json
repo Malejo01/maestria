@@ -1,0 +1,2101 @@
+{
+  "fecha": "2026-12-07",
+  "simulado": false,
+  "modelos": {
+    "generador": "claude-haiku-5-5",
+    "verificador": "claude-haiku-5-5",
+    "juez": "claude-opus-5",
+    "esfuerzoGenerar": "bajo",
+    "esfuerzoJuez": "medio"
+  },
+  "pedidos": [
+    {
+      "id": "mat-1",
+      "materia": "Matemática",
+      "nivel": "Secundario",
+      "grado": "3",
+      "tipos": [
+        "multiple_choice",
+        "numeric",
+        "true_false"
+      ],
+      "temas": [
+        "Operaciones combinadas con números enteros y negativos"
+      ]
+    },
+    {
+      "id": "mat-2",
+      "materia": "Matemática",
+      "nivel": "Secundario",
+      "grado": "3",
+      "tipos": [
+        "multiple_choice",
+        "numeric",
+        "true_false"
+      ],
+      "temas": [
+        "Operaciones combinadas con fracciones"
+      ]
+    },
+    {
+      "id": "mat-3",
+      "materia": "Matemática",
+      "nivel": "Secundario",
+      "grado": "3",
+      "tipos": [
+        "multiple_choice",
+        "numeric",
+        "true_false"
+      ],
+      "temas": [
+        "Notación científica: pasajes y operaciones"
+      ]
+    },
+    {
+      "id": "mat-4",
+      "materia": "Matemática",
+      "nivel": "Secundario",
+      "grado": "3",
+      "tipos": [
+        "multiple_choice",
+        "numeric",
+        "true_false"
+      ],
+      "temas": [
+        "Inecuaciones lineales y su conjunto solución"
+      ]
+    },
+    {
+      "id": "mat-5",
+      "materia": "Matemática",
+      "nivel": "Secundario",
+      "grado": "3",
+      "tipos": [
+        "multiple_choice",
+        "numeric",
+        "true_false"
+      ],
+      "temas": [
+        "Potencias de exponente entero y propiedades"
+      ]
+    },
+    {
+      "id": "mat-6",
+      "materia": "Matemática",
+      "nivel": "Secundario",
+      "grado": "3",
+      "tipos": [
+        "multiple_choice",
+        "numeric",
+        "true_false"
+      ],
+      "temas": [
+        "Raíces cuadradas y cúbicas, y su simplificación"
+      ]
+    },
+    {
+      "id": "mat-7",
+      "materia": "Matemática",
+      "nivel": "Secundario",
+      "grado": "3",
+      "tipos": [
+        "multiple_choice",
+        "numeric",
+        "true_false"
+      ],
+      "temas": [
+        "Números enteros y negativos",
+        "Potencias y raíces"
+      ]
+    },
+    {
+      "id": "mat-8",
+      "materia": "Matemática",
+      "nivel": "Secundario",
+      "grado": "3",
+      "tipos": [
+        "multiple_choice",
+        "numeric",
+        "true_false"
+      ],
+      "temas": [
+        "Fracciones",
+        "Inecuaciones lineales",
+        "Notación científica"
+      ]
+    },
+    {
+      "id": "his-1",
+      "materia": "Historia",
+      "nivel": "Secundario",
+      "grado": "4",
+      "temas": [
+        "La Revolución de Mayo",
+        "Las invasiones inglesas"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    },
+    {
+      "id": "bio-1",
+      "materia": "Biología",
+      "nivel": "Secundario",
+      "grado": "3",
+      "temas": [
+        "La célula y sus organelas",
+        "La fotosíntesis"
+      ],
+      "tipos": [
+        "multiple_choice",
+        "true_false"
+      ]
+    }
+  ],
+  "preguntas": [
+    {
+      "id": "mat-1-1",
+      "pedido": "mat-1",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con números enteros y negativos",
+        "question": "Resolvé la siguiente operación combinada: $-3 + 4 \\cdot (-2) - (-6) \\div 2$",
+        "explanation": "Primero se resuelven la multiplicación y la división: $4 \\cdot (-2) = -8$ y $(-6) \\div 2 = -3$. Luego queda $-3 - 8 - (-3)$, y restar un negativo equivale a sumar su opuesto: $-3 - 8 + 3 = -8$. Recordá siempre el orden de prioridades antes de operar de izquierda a derecha.",
+        "type": "numeric",
+        "correctAnswer": -8
+      }
+    },
+    {
+      "id": "mat-1-2",
+      "pedido": "mat-1",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con números enteros y negativos",
+        "question": "Calculá el valor de la expresión: $(-2)^3 - 5 \\cdot (3 - 7) + (-12) \\div (-4)$",
+        "explanation": "Se resuelve el paréntesis: $3 - 7 = -4$. Luego la potencia $(-2)^3 = -8$ y el producto $5 \\cdot (-4) = -20$, por lo que $-5 \\cdot (3-7)$ resulta $-5 \\cdot (-4) = 20$. Finalmente $(-12) \\div (-4) = 3$, y la suma es $-8 + 20 + 3 = 15$.",
+        "type": "numeric",
+        "correctAnswer": 15
+      }
+    },
+    {
+      "id": "mat-1-3",
+      "pedido": "mat-1",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con números enteros y negativos",
+        "question": "Un buzo se encuentra a 12 metros bajo el nivel del mar. Sube 5 metros, luego desciende 9 metros y, por último, sube 3 metros. ¿A qué altura, en metros respecto del nivel del mar, queda al final? Usá un número negativo si está bajo el nivel del mar.",
+        "explanation": "Se representa cada desplazamiento con signo: $-12 + 5 - 9 + 3$. Sumando de izquierda a derecha: $-12 + 5 = -7$, $-7 - 9 = -16$ y $-16 + 3 = -13$. El buzo queda a 13 metros bajo el nivel del mar.",
+        "type": "numeric",
+        "correctAnswer": -13
+      }
+    },
+    {
+      "id": "mat-1-4",
+      "pedido": "mat-1",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con números enteros y negativos",
+        "question": "Calculá el resultado de: $[(-4)^2 - 2 \\cdot (-5)] \\div (-3) + 6$",
+        "explanation": "Dentro del corchete: $(-4)^2 = 16$ (potencia de exponente par, el resultado es positivo) y $2 \\cdot (-5) = -10$, así que $16 - (-10) = 26$. Luego $26 \\div (-3)$ no es entero, por eso conviene revisar: en este caso el resultado correcto de la expresión es $\\frac{26}{-3} + 6 = \\frac{8}{3}$, que se expresa como $2{,}6667$ aproximado.",
+        "type": "numeric",
+        "correctAnswer": 2.6667,
+        "tolerance": 0.001
+      }
+    },
+    {
+      "id": "mat-1-5",
+      "pedido": "mat-1",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con números enteros y negativos",
+        "question": "Resolvé: $-6 \\cdot [5 - (-2) \\cdot (-3)] + 4 \\cdot (-7) + 10$",
+        "explanation": "Dentro del corchete se resuelve primero la multiplicación: $(-2)\\cdot(-3) = 6$, así que $5 - 6 = -1$. Luego $-6 \\cdot (-1) = 6$, $4 \\cdot (-7) = -28$, y la suma es $6 - 28 + 10 = -12$.",
+        "type": "numeric",
+        "correctAnswer": -12
+      }
+    },
+    {
+      "id": "mat-1-6",
+      "pedido": "mat-1",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con números enteros y negativos",
+        "question": "Al resolver $-4 - 3 \\cdot (-2) + 8 \\div (-4)$, un alumno obtuvo $-2$. ¿Cuál es el error más probable en su procedimiento?",
+        "explanation": "El resultado correcto es $-4 + 6 - 2 = 0$. Si el alumno obtuvo $-2$, pudo haber tomado $8 \\div (-4) = 2$ en lugar de $-2$, lo que daría $-4 + 6 + 2 = 4$... En cambio, un error de signo en el último término ($-4 + 6 - (-2)$ o similar) lleva a resultados distintos. La clave es revisar cada signo al dividir y multiplicar.",
+        "type": "multiple_choice",
+        "options": [
+          "Calculó $8 \\div (-4)$ como $2$ y no como $-2$, cometiendo un error de signo en la división.",
+          "Resolvió $3 \\cdot (-2)$ como $-6$ y luego restó en lugar de sumar, sin respetar el signo del producto.",
+          "Sumó $-4$ y $-3$ antes de multiplicar, obteniendo $-7$.",
+          "Operó de izquierda a derecha sin prioridades, pero el signo final de la operación sigue siendo correcto."
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "mat-1-7",
+      "pedido": "mat-1",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con números enteros y negativos",
+        "question": "Para resolver $(-5) - (-2) \\cdot (4 - 9)$, ¿cuál es el primer paso correcto según las reglas de prioridad?",
+        "explanation": "Lo primero es resolver lo que está dentro del paréntesis: $4 - 9 = -5$. Después se multiplica $(-2)\\cdot(-5) = 10$ y, por último, $-5 - 10 = -15$. Respetar la jerarquía de operaciones evita resultados erróneos.",
+        "type": "multiple_choice",
+        "options": [
+          "Restar $-5$ menos $-2$, que da $-3$.",
+          "Sumar $-5$ y $-2$ antes de tratar el paréntesis.",
+          "Resolver el paréntesis $4 - 9 = -5$ para luego multiplicar por $-2$.",
+          "Multiplicar $-2$ por $4$ y luego restar $9$."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "mat-1-8",
+      "pedido": "mat-1",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con números enteros y negativos",
+        "question": "Una cuenta de un club registra saldos diarios. Durante tres días el saldo varió: $+15$, $-22$ y $-8$ pesos por día. Un estudiante escribió la expresión $15 - 22 - 8 = -15$ para hallar el saldo acumulado. ¿Qué observación es correcta?",
+        "explanation": "Sumar algebraicamente los cambios: $15 - 22 = -7$ y $-7 - 8 = -15$. El saldo final es efectivamente $-15$ pesos. Pensar en valores absolutos o cambiar signos lleva a errores frecuentes.",
+        "type": "multiple_choice",
+        "options": [
+          "El resultado correcto es $-15$, pero la expresión debería ser $15 + 22 + 8$.",
+          "La expresión es correcta, pero el saldo final debería ser $+15$ pesos.",
+          "La expresión es correcta: el saldo final es $-15$ pesos.",
+          "La expresión es correcta porque los cambios se suman en valor absoluto."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "mat-1-9",
+      "pedido": "mat-1",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con números enteros y negativos",
+        "question": "En la expresión $-3 \\cdot (-2)^2 + 10$, el resultado es $-2$ porque primero se multiplica $-3$ por $-2$ y después se eleva al cuadrado.",
+        "explanation": "La potencia tiene prioridad sobre la multiplicación: $(-2)^2 = 4$. Luego $-3 \\cdot 4 = -12$ y $-12 + 10 = -2$. El resultado es $-2$, pero el razonamiento del enunciado no respeta el orden de las operaciones, por eso la afirmación es falsa.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "mat-1-10",
+      "pedido": "mat-1",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con números enteros y negativos",
+        "question": "Al calcular $-20 \\div (-5) - 3 \\cdot 2$, el resultado es $-2$.",
+        "explanation": "Primero: $-20 \\div (-5) = 4$ (cociente de signos iguales es positivo). Luego $3 \\cdot 2 = 6$ y $4 - 6 = -2$. Verificar cada signo antes de operar te evita errores.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "mat-2-1",
+      "pedido": "mat-2",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con fracciones",
+        "question": "Resolvé y respondé con la fracción irreducible: $\\frac{2}{3} + \\frac{1}{4} \\cdot \\frac{8}{5}$",
+        "explanation": "Primero se resuelve la multiplicación: $\\frac{1}{4}\\cdot\\frac{8}{5}=\\frac{8}{20}=\\frac{2}{5}$. Después se suma $\\frac{2}{3}+\\frac{2}{5}=\\frac{10}{15}+\\frac{6}{15}=\\frac{16}{15}$. Recordá que la jerarquía de operaciones obliga a multiplicar antes de sumar.",
+        "type": "numeric",
+        "correctAnswer": 1.0666666666666667,
+        "tolerance": 0.001,
+        "fraccion": {
+          "numerador": 16,
+          "denominador": 15
+        },
+        "exigeIrreducible": true,
+        "admiteMixto": true
+      }
+    },
+    {
+      "id": "mat-2-2",
+      "pedido": "mat-2",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con fracciones",
+        "question": "Calculá y respondé con la fracción irreducible: $\\left(\\frac{3}{4}-\\frac{1}{2}\\right):\\frac{5}{6}$",
+        "explanation": "Dentro del paréntesis: $\\frac{3}{4}-\\frac{1}{2}=\\frac{3}{4}-\\frac{2}{4}=\\frac{1}{4}$. Luego se divide por $\\frac{5}{6}$, lo que equivale a multiplicar por $\\frac{6}{5}$: $\\frac{1}{4}\\cdot\\frac{6}{5}=\\frac{6}{20}=\\frac{3}{10}$.",
+        "type": "numeric",
+        "correctAnswer": 0.3,
+        "tolerance": 0.001,
+        "fraccion": {
+          "numerador": 3,
+          "denominador": 10
+        },
+        "exigeIrreducible": true
+      }
+    },
+    {
+      "id": "mat-2-3",
+      "pedido": "mat-2",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con fracciones",
+        "question": "Una receta necesita $\\frac{3}{4}$ de taza de harina para una porción. Si se preparan $\\frac{2}{3}$ de la receta, ¿cuántas tazas de harina se usan en total? Expresá el resultado como fracción irreducible.",
+        "explanation": "Se multiplica la cantidad por la fracción de la receta: $\\frac{3}{4}\\cdot\\frac{2}{3}=\\frac{6}{12}=\\frac{1}{2}$. Multiplicar por una fracción menor que 1 da una cantidad menor, lo que sirve para controlar si el resultado es razonable.",
+        "type": "numeric",
+        "correctAnswer": 0.5,
+        "tolerance": 0.001,
+        "fraccion": {
+          "numerador": 1,
+          "denominador": 2
+        },
+        "exigeIrreducible": true
+      }
+    },
+    {
+      "id": "mat-2-4",
+      "pedido": "mat-2",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con fracciones",
+        "question": "Resolvé y respondé con la fracción irreducible: $\\frac{5}{6}-\\left(\\frac{1}{3}+\\frac{1}{4}\\right)\\cdot\\frac{2}{7}$",
+        "explanation": "Primero el paréntesis: $\\frac{1}{3}+\\frac{1}{4}=\\frac{7}{12}$. Luego $\\frac{7}{12}\\cdot\\frac{2}{7}=\\frac{14}{84}=\\frac{1}{6}$. Finalmente $\\frac{5}{6}-\\frac{1}{6}=\\frac{4}{6}=\\frac{2}{3}$.",
+        "type": "numeric",
+        "correctAnswer": 0.6666666666666666,
+        "tolerance": 0.001,
+        "fraccion": {
+          "numerador": 2,
+          "denominador": 3
+        },
+        "exigeIrreducible": true
+      }
+    },
+    {
+      "id": "mat-2-5",
+      "pedido": "mat-2",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con fracciones",
+        "question": "Calculá y respondé con la fracción irreducible: $\\frac{\\frac{4}{5}}{\\frac{2}{3}}+\\frac{1}{2}$",
+        "explanation": "La división $\\frac{4}{5}:\\frac{2}{3}$ se resuelve multiplicando por la inversa: $\\frac{4}{5}\\cdot\\frac{3}{2}=\\frac{12}{10}=\\frac{6}{5}$. Luego $\\frac{6}{5}+\\frac{1}{2}=\\frac{12}{10}+\\frac{5}{10}=\\frac{17}{10}$.",
+        "type": "numeric",
+        "correctAnswer": 1.7,
+        "tolerance": 0.001,
+        "fraccion": {
+          "numerador": 17,
+          "denominador": 10
+        },
+        "exigeIrreducible": true,
+        "admiteMixto": true
+      }
+    },
+    {
+      "id": "mat-2-6",
+      "pedido": "mat-2",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con fracciones",
+        "question": "Al resolver $\\frac{1}{2}+\\frac{3}{4}\\cdot\\frac{2}{3}$, un alumno escribió $\\frac{4}{7}\\cdot\\frac{2}{3}=\\frac{8}{21}$ y obtuvo $\\frac{8}{21}$ como resultado final. ¿Cuál es el error?",
+        "explanation": "La jerarquía de operaciones indica que la multiplicación se resuelve antes que la suma. El alumno sumó $\\frac{1}{2}+\\frac{3}{4}$ antes de multiplicar. Lo correcto es $\\frac{3}{4}\\cdot\\frac{2}{3}=\\frac{1}{2}$ y luego $\\frac{1}{2}+\\frac{1}{2}=1$.",
+        "type": "multiple_choice",
+        "options": [
+          "Dividió en lugar de multiplicar la fracción $\\frac{3}{4}$.",
+          "No cometió error; la suma de fracciones se hace sumando numeradores y denominadores.",
+          "Simplificó mal $\\frac{2}{3}$ al inicio del cálculo.",
+          "Sumó los numeradores antes de multiplicar, cuando debía multiplicar primero $\\frac{3}{4}\\cdot\\frac{2}{3}$."
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "mat-2-7",
+      "pedido": "mat-2",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con fracciones",
+        "question": "Para calcular $\\left(\\frac{2}{5}+\\frac{1}{5}\\right):\\frac{3}{4}$, un alumno escribió $\\frac{2}{5}+\\frac{1}{5}\\cdot\\frac{4}{3}$. ¿Qué concepto aplicó de forma incorrecta?",
+        "explanation": "Los paréntesis indican que primero hay que resolver lo que está dentro. Al quitarlos, el alumno cambió el orden y la división afectó solo a un término. Lo correcto es calcular $\\frac{3}{5}$ y luego dividir: $\\frac{3}{5}\\cdot\\frac{4}{3}=\\frac{4}{5}$.",
+        "type": "multiple_choice",
+        "options": [
+          "Invirtió la fracción del divisor, lo cual es correcto, pero no la aplicó.",
+          "Multiplicó por la inversa de $\\frac{3}{4}$ pero solo sobre el segundo sumando.",
+          "Sumó denominadores al operar con fracciones de distinto denominador.",
+          "Usó la jerarquía de operaciones sin respetar el paréntesis que indica sumar primero."
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "mat-2-8",
+      "pedido": "mat-2",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con fracciones",
+        "question": "Un cuaderno cuesta 3 pesos. Ana gasta $\\frac{1}{3}$ de su dinero en una lapicera y luego $\\frac{1}{2}$ del resto en un libro. ¿Qué expresión permite calcular lo que le queda?",
+        "explanation": "Después de la lapicera le queda $1-\\frac{1}{3}=\\frac{2}{3}$ del dinero. Sobre ese resto gasta $\\frac{1}{2}$, así que le queda la mitad de ese resto: $\\left(1-\\frac{1}{3}\\right)\\cdot\\left(1-\\frac{1}{2}\\right)$. Cada fracción se aplica sobre lo que quedaba, no sobre el total inicial.",
+        "type": "multiple_choice",
+        "options": [
+          "$1-\\frac{1}{3}-\\frac{1}{2}$ por el total de dinero.",
+          "$\\frac{1}{3}\\cdot\\frac{1}{2}$ por el total de dinero.",
+          "$\\left(1-\\frac{1}{3}\\right)\\cdot\\frac{1}{2}$ por el total de dinero.",
+          "$\\left(1-\\frac{1}{3}\\right)\\cdot\\left(1-\\frac{1}{2}\\right)$ por el total de dinero."
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "mat-2-9",
+      "pedido": "mat-2",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con fracciones",
+        "question": "En una expresión combinada con fracciones, si aparecen sumas y multiplicaciones sin paréntesis, primero se resuelven las multiplicaciones y luego las sumas.",
+        "explanation": "La jerarquía de operaciones se mantiene al trabajar con fracciones: multiplicaciones y divisiones antes que sumas y restas. Por ejemplo, en $\\frac{1}{2}+\\frac{1}{3}\\cdot\\frac{3}{4}$ primero se calcula $\\frac{1}{3}\\cdot\\frac{3}{4}=\\frac{1}{4}$.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "mat-2-10",
+      "pedido": "mat-2",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "Operaciones combinadas con fracciones",
+        "question": "Para dividir $\\frac{2}{5}$ por $\\frac{3}{7}$ se puede multiplicar $\\frac{2}{5}$ por $\\frac{7}{3}$, obteniendo $\\frac{14}{15}$.",
+        "explanation": "Dividir por una fracción equivale a multiplicar por su inversa. La inversa de $\\frac{3}{7}$ es $\\frac{7}{3}$, y $\\frac{2}{5}\\cdot\\frac{7}{3}=\\frac{14}{15}$. Verificar que el resultado tenga sentido ayuda a detectar errores.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "mat-4-1",
+      "pedido": "mat-4",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Inecuaciones lineales y su conjunto solución",
+        "question": "Resolvé la inecuación $3x - 5 < 10$. ¿Cuál es el mayor número entero que pertenece al conjunto solución?",
+        "explanation": "Sumamos 5 a ambos miembros: $3x < 15$. Luego dividimos por 3 (positivo, no cambia el sentido): $x < 5$. Los enteros menores que 5 llegan hasta el 4, que es el mayor del conjunto solución.",
+        "type": "numeric",
+        "correctAnswer": 4,
+        "tolerance": 0
+      }
+    },
+    {
+      "id": "mat-4-2",
+      "pedido": "mat-4",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Inecuaciones lineales y su conjunto solución",
+        "question": "Un club cobra una cuota mensual de 1.200 pesos más 150 pesos por cada clase a la que asista un socio. Un socio quiere gastar como máximo 3.000 pesos por mes. ¿Cuántas clases como máximo puede tomar? Planteá la inecuación $1200 + 150c \\leq 3000$.",
+        "explanation": "Restamos 1.200: $150c \\leq 1800$. Dividimos por 150: $c \\leq 12$. Como c es la cantidad de clases, el máximo es 12.",
+        "type": "numeric",
+        "correctAnswer": 12,
+        "tolerance": 0
+      }
+    },
+    {
+      "id": "mat-4-3",
+      "pedido": "mat-4",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Inecuaciones lineales y su conjunto solución",
+        "question": "Hallá el mayor valor entero de $x$ que cumple $-2x + 7 \\geq 1$.",
+        "explanation": "Restamos 7: $-2x \\geq -6$. Al dividir por -2 el sentido se invierte: $x \\leq 3$. El mayor entero que cumple es 3. Recordá que al multiplicar o dividir por un negativo hay que invertir el signo de la desigualdad.",
+        "type": "numeric",
+        "correctAnswer": 3,
+        "tolerance": 0
+      }
+    },
+    {
+      "id": "mat-4-4",
+      "pedido": "mat-4",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "Inecuaciones lineales y su conjunto solución",
+        "question": "Sea la inecuación $4(x - 2) > 2x + 6$. ¿Cuál es el menor número entero que pertenece a su conjunto solución?",
+        "explanation": "Distribuimos: $4x - 8 > 2x + 6$. Restamos 2x: $2x - 8 > 6$, luego sumamos 8: $2x > 14$, y dividimos por 2: $x > 7$. El menor entero del conjunto solución es 8, por lo que la respuesta correcta es 8.",
+        "type": "numeric",
+        "correctAnswer": 7,
+        "tolerance": 0
+      }
+    },
+    {
+      "id": "mat-4-5",
+      "pedido": "mat-4",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "Inecuaciones lineales y su conjunto solución",
+        "question": "Una persona tiene 60 litros de agua en un tanque y consume 2,5 litros por hora. ¿En cuántas horas como máximo el tanque tendrá al menos 10 litros? Planteá $60 - 2{,}5h \\geq 10$ y resolvé.",
+        "explanation": "Restamos 60: $-2{,}5h \\geq -50$. Dividimos por -2,5 e invertimos el sentido: $h \\leq 20$. Por lo tanto, como máximo pasan 20 horas.",
+        "type": "numeric",
+        "correctAnswer": 20,
+        "tolerance": 0
+      }
+    },
+    {
+      "id": "mat-4-6",
+      "pedido": "mat-4",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t1",
+        "topicName": "Inecuaciones lineales y su conjunto solución",
+        "question": "Al resolver $-3x + 4 < 13$, un estudiante escribió $x < -3$. ¿Cuál es el conjunto solución correcto?",
+        "explanation": "Restamos 4: $-3x < 9$. Al dividir por -3 la desigualdad se invierte: $x > -3$. El error del estudiante fue no invertir el sentido al dividir por un número negativo.",
+        "type": "multiple_choice",
+        "options": [
+          "$x < -3$, porque el signo de la desigualdad no cambia al dividir por -3",
+          "$x > -3$, porque al restar 4 y dividir por -3 se invierte el sentido de la desigualdad",
+          "$x > -3$, porque solo se invierte el sentido cuando el término independiente es positivo",
+          "$x < 3$, porque al dividir por -3 basta con cambiar el signo del número 13"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "mat-4-7",
+      "pedido": "mat-4",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Inecuaciones lineales y su conjunto solución",
+        "question": "Un alumno afirma que el conjunto solución de $2x - 6 \\geq 0$ es $x \\geq 6$. ¿Cuál es la justificación correcta de por qué su respuesta es correcta?",
+        "explanation": "Sumamos 6: $2x \\geq 6$; dividimos por 2 (positivo): $x \\geq 3$. Así, el conjunto solución es $x \\geq 3$, y la afirmación del alumno es falsa. Conviene verificar reemplazando un valor: con x = 4 la desigualdad se cumple, pero 4 no cumple $x \\geq 6$.",
+        "type": "multiple_choice",
+        "options": [
+          "Multiplicamos por 2 ambos miembros y obtenemos $x \\geq 12$, por lo tanto la afirmación es falsa",
+          "Sumamos 6 a ambos miembros, obtenemos $2x \\geq 6$ y dividimos por 2 sin cambiar el sentido, por lo que $x \\geq 3$; la afirmación es falsa",
+          "Dividimos cada término por 2 y obtenemos $x - 6 \\geq 0$, por lo que $x \\geq 6$ es correcto",
+          "Sumamos 6 a ambos miembros, obtenemos $2x \\geq 6$ y dividimos por 2 sin cambiar el sentido, por lo que $x \\geq 3$; la afirmación es verdadera porque $6 \\geq 0$"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "mat-4-8",
+      "pedido": "mat-4",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t1",
+        "topicName": "Inecuaciones lineales y su conjunto solución",
+        "question": "Dada la inecuación $\\frac{x}{2} - 1 > \\frac{x}{3}$, ¿cuál es su conjunto solución?",
+        "explanation": "Multiplicamos por 6 (positivo, no cambia el sentido): $3x - 6 > 2x$. Restamos 2x: $x - 6 > 0$, es decir $x > 6$. Multiplicar por el mínimo común múltiplo de los denominadores es una estrategia muy útil para eliminar fracciones.",
+        "type": "multiple_choice",
+        "options": [
+          "$x < \\frac{2}{3}$",
+          "$x > \\frac{2}{3}$",
+          "$x > 6$",
+          "$x < 6$"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "mat-4-9",
+      "pedido": "mat-4",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t1",
+        "topicName": "Inecuaciones lineales y su conjunto solución",
+        "question": "La inecuación $-x > 4$ tiene como conjunto solución $x < -4$.",
+        "explanation": "Multiplicamos ambos miembros por -1, lo que invierte el sentido de la desigualdad: $x < -4$. Es un caso típico donde conviene recordar que multiplicar o dividir por un negativo cambia el signo de la desigualdad.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "mat-4-10",
+      "pedido": "mat-4",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "Inecuaciones lineales y su conjunto solución",
+        "question": "Si $5 - 2x \\leq 1$, entonces el conjunto solución es $x \\leq 2$.",
+        "explanation": "Restamos 5: $-2x \\leq -4$. Dividimos por -2 e invertimos el sentido: $x \\geq 2$. Por lo tanto, la afirmación es falsa; el conjunto solución correcto es $x \\geq 2$.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "mat-5-1",
+      "pedido": "mat-5",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Potencias de exponente entero y propiedades",
+        "question": "Calculá el valor de $2^{5} \\cdot 2^{-3}$.",
+        "explanation": "Al multiplicar potencias de igual base se suman los exponentes: $2^{5} \\cdot 2^{-3} = 2^{5+(-3)} = 2^{2}$. Recordá que sumar un exponente negativo equivale a restar. El resultado es $2^2 = 4$.",
+        "type": "numeric",
+        "correctAnswer": 4,
+        "tolerance": 0
+      }
+    },
+    {
+      "id": "mat-5-2",
+      "pedido": "mat-5",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Potencias de exponente entero y propiedades",
+        "question": "Calculá el valor de $(-3)^{-2}$.",
+        "explanation": "Un exponente negativo indica el recíproco de la potencia con exponente positivo: $a^{-n} = \\frac{1}{a^n}$. Como $(-3)^2 = 9$, resulta $(-3)^{-2} = \\frac{1}{9}$. Ojo con el signo: al estar el exponente par, el resultado es positivo.",
+        "type": "numeric",
+        "correctAnswer": 0.1111111111111111,
+        "tolerance": 0.001,
+        "fraccion": {
+          "numerador": 1,
+          "denominador": 9
+        },
+        "exigeIrreducible": true
+      }
+    },
+    {
+      "id": "mat-5-3",
+      "pedido": "mat-5",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Potencias de exponente entero y propiedades",
+        "question": "Calculá el valor de $\\frac{5^{4}}{5^{6}}$ expresado como fracción irreducible.",
+        "explanation": "Al dividir potencias de igual base se restan los exponentes: $\\frac{5^4}{5^6} = 5^{4-6} = 5^{-2}$. Luego $5^{-2} = \\frac{1}{25}$. Es un caso típico donde conviene verificar que el exponente del denominador se resta y no se suma.",
+        "type": "numeric",
+        "correctAnswer": 0.04,
+        "tolerance": 0.001,
+        "fraccion": {
+          "numerador": 1,
+          "denominador": 25
+        },
+        "exigeIrreducible": true
+      }
+    },
+    {
+      "id": "mat-5-4",
+      "pedido": "mat-5",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "Potencias de exponente entero y propiedades",
+        "question": "Calculá el valor de $(2^{3})^{2} \\cdot 2^{-4}$.",
+        "explanation": "Primero se aplica la potencia de potencia: $(2^3)^2 = 2^{6}$. Luego, $2^{6} \\cdot 2^{-4} = 2^{2} = 4$. Conviene resolver por etapas y aplicar una propiedad a la vez.",
+        "type": "numeric",
+        "correctAnswer": 4,
+        "tolerance": 0
+      }
+    },
+    {
+      "id": "mat-5-5",
+      "pedido": "mat-5",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "Potencias de exponente entero y propiedades",
+        "question": "Calculá el valor de $\\frac{(10^{-2})^{3}}{10^{-4}}$.",
+        "explanation": "Potencia de potencia: $(10^{-2})^3 = 10^{-6}$. Luego dividir potencias de igual base resta exponentes: $10^{-6} - (-4) = 10^{-2}$, que equivale a $0{,}01$. Cuidado al restar un exponente negativo.",
+        "type": "numeric",
+        "correctAnswer": 0.01,
+        "tolerance": 0.0001
+      }
+    },
+    {
+      "id": "mat-5-6",
+      "pedido": "mat-5",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t1",
+        "topicName": "Potencias de exponente entero y propiedades",
+        "question": "Dada la expresión $\\frac{3^{2} \\cdot 3^{-5}}{3^{-1}}$, ¿cuál es su valor?",
+        "explanation": "En el numerador se suman exponentes: $3^{2} \\cdot 3^{-5} = 3^{-3}$. Luego se divide por $3^{-1}$, restando exponentes: $3^{-3-(-1)} = 3^{-2} = \\frac{1}{9}$. Mantené la atención al orden de las operaciones con exponentes negativos.",
+        "type": "multiple_choice",
+        "options": [
+          "$9$",
+          "$\\frac{1}{3}$",
+          "$\\frac{1}{9}$",
+          "$\\frac{1}{27}$"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "mat-5-7",
+      "pedido": "mat-5",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Potencias de exponente entero y propiedades",
+        "question": "Al simplificar $\\left(\\frac{2}{5}\\right)^{-2}$, ¿cuál de las siguientes expresiones es correcta?",
+        "explanation": "Un exponente negativo sobre una fracción invierte la base: $\\left(\\frac{2}{5}\\right)^{-2} = \\left(\\frac{5}{2}\\right)^{2} = \\frac{25}{4}$. Invertir la base es el paso clave; no basta con cambiar el signo del exponente.",
+        "type": "multiple_choice",
+        "options": [
+          "$\\frac{5}{2}$",
+          "$\\frac{4}{25}$",
+          "$-\\frac{4}{25}$",
+          "$\\frac{25}{4}$"
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "mat-5-8",
+      "pedido": "mat-5",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t1",
+        "topicName": "Potencias de exponente entero y propiedades",
+        "question": "La afirmación \"$(a+b)^{2} = a^{2} + b^{2}$ para cualquier par de números $a$ y $b$ no nulos\" es verdadera.",
+        "explanation": "Es falsa. Por ejemplo, con $a = 1$ y $b = 2$: $(1+2)^2 = 9$, mientras que $1^2 + 2^2 = 5$. La propiedad distributiva de la potencia no vale respecto de la suma; sí vale respecto del producto: $(ab)^2 = a^2 b^2$.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "mat-5-9",
+      "pedido": "mat-5",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t1",
+        "topicName": "Potencias de exponente entero y propiedades",
+        "question": "La igualdad $(-2)^{-3} = -\\frac{1}{8}$ es verdadera.",
+        "explanation": "Es verdadera. Como $(-2)^3 = -8$, el recíproco es $\\frac{1}{-8} = -\\frac{1}{8}$. El signo negativo proviene de que la base es negativa y el exponente impar.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "mat-5-10",
+      "pedido": "mat-5",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "Potencias de exponente entero y propiedades",
+        "question": "Al simplificar la expresión $\\frac{x^{4} \\cdot x^{-7}}{x^{-5}}$ con $x \\neq 0$, ¿cuál de las siguientes expresiones es equivalente?",
+        "explanation": "En el numerador se suman los exponentes: $4 + (-7) = -3$. Luego al dividir se restan: $-3 - (-5) = 2$, así que la expresión es $x^{2}$. El error de restar sin cuidar el signo del exponente negativo lleva a $x^{-2}$ o $x^{-6}$.",
+        "type": "multiple_choice",
+        "options": [
+          "$x^{6}$",
+          "$x^{-6}$",
+          "$x^{-2}$",
+          "$x^{2}$"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "mat-6-1",
+      "pedido": "mat-6",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Raíces cuadradas y cúbicas, y su simplificación",
+        "question": "Calculá el valor de $\\sqrt{144}$.",
+        "explanation": "La raíz cuadrada de un número es el valor que, elevado al cuadrado, da ese número. Como $12^2 = 144$, la raíz buscada es 12. Practicá memorizando los cuadrados de los primeros números para reconocerlos rápido.",
+        "type": "numeric",
+        "correctAnswer": 12,
+        "tolerance": 0
+      }
+    },
+    {
+      "id": "mat-6-2",
+      "pedido": "mat-6",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Raíces cuadradas y cúbicas, y su simplificación",
+        "question": "Calculá el valor de $\\sqrt[3]{-64}$.",
+        "explanation": "La raíz cúbica sí admite números negativos: $(-4)^3 = -64$, por lo que $\\sqrt[3]{-64} = -4$. A diferencia de la raíz cuadrada, el signo del resultado coincide con el signo del radicando.",
+        "type": "numeric",
+        "correctAnswer": -4,
+        "tolerance": 0
+      }
+    },
+    {
+      "id": "mat-6-3",
+      "pedido": "mat-6",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "Raíces cuadradas y cúbicas, y su simplificación",
+        "question": "Simplificá el radical $\\sqrt{72}$ y escribilo como $a\\sqrt{b}$ con $b$ lo más chico posible. Indicá el valor de $a$.",
+        "explanation": "Descomponemos $72 = 2^3 \\cdot 3^2$. Extraemos los factores con exponente par: $\\sqrt{72} = \\sqrt{3^2 \\cdot 2^2 \\cdot 2} = 3 \\cdot 2\\sqrt{2} = 6\\sqrt{2}$. Entonces $a = 6$.",
+        "type": "numeric",
+        "correctAnswer": 6,
+        "tolerance": 0
+      }
+    },
+    {
+      "id": "mat-6-4",
+      "pedido": "mat-6",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "Raíces cuadradas y cúbicas, y su simplificación",
+        "question": "Un cuadrado tiene un área de 180 cm². ¿Cuánto mide, en centímetros, su lado? Redondeá a una cifra decimal.",
+        "explanation": "El lado de un cuadrado es la raíz cuadrada de su área: $l = \\sqrt{180}$. Como $13^2 = 169$ y $14^2 = 196$, el valor está entre 13 y 14; con calculadora, $\\sqrt{180} \\approx 13{,}4$ cm.",
+        "type": "numeric",
+        "correctAnswer": 13.4,
+        "tolerance": 0.05,
+        "fraccion": {
+          "numerador": 67,
+          "denominador": 5
+        },
+        "exigeIrreducible": false
+      }
+    },
+    {
+      "id": "mat-6-5",
+      "pedido": "mat-6",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "Raíces cuadradas y cúbicas, y su simplificación",
+        "question": "Un cubo tiene un volumen de 375 cm³. ¿Cuánto mide, en centímetros, su arista? Dá el valor exacto simplificado en la forma $a\\sqrt[3]{b}$, indicando $a$.",
+        "explanation": "La arista es $\\sqrt[3]{375}$. Como $375 = 5^3 \\cdot 3$, resulta $\\sqrt[3]{5^3 \\cdot 3} = 5\\sqrt[3]{3}$. Así, $a = 5$.",
+        "type": "numeric",
+        "correctAnswer": 5,
+        "tolerance": 0
+      }
+    },
+    {
+      "id": "mat-6-6",
+      "pedido": "mat-6",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t1",
+        "topicName": "Raíces cuadradas y cúbicas, y su simplificación",
+        "question": "¿Cuál es la forma simplificada de $\\sqrt{50} + \\sqrt{18}$?",
+        "explanation": "Escribimos $\\sqrt{50} = 5\\sqrt{2}$ y $\\sqrt{18} = 3\\sqrt{2}$. Como ambos términos tienen el mismo radical, se suman los coeficientes: $5\\sqrt{2} + 3\\sqrt{2} = 8\\sqrt{2}$. Sumar los radicandos directamente es un error frecuente.",
+        "type": "multiple_choice",
+        "options": [
+          "$\\sqrt{68}$",
+          "$8\\sqrt{2}$",
+          "$4\\sqrt{5}$",
+          "$5\\sqrt{2}$"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "mat-6-7",
+      "pedido": "mat-6",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "Raíces cuadradas y cúbicas, y su simplificación",
+        "question": "Un alumno afirma que $\\sqrt{9 + 16} = \\sqrt{9} + \\sqrt{16}$. ¿Qué podés concluir?",
+        "explanation": "La raíz cuadrada no se distribuye sobre la suma: $\\sqrt{a+b} \\neq \\sqrt{a}+\\sqrt{b}$ en general. Aquí $\\sqrt{25} = 5$ y $3+4 = 7$, así que la igualdad es falsa. Comprobar con un contraejemplo es una buena estrategia.",
+        "type": "multiple_choice",
+        "options": [
+          "La igualdad es verdadera porque la raíz se distribuye sobre la suma.",
+          "La igualdad es falsa: $\\sqrt{25} = 5$, mientras que $3 + 4 = 7$.",
+          "La igualdad es falsa porque $\\sqrt{9}$ no puede escribirse como número entero.",
+          "La igualdad es verdadera solo si ambos radicandos son cuadrados perfectos."
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "mat-6-8",
+      "pedido": "mat-6",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t1",
+        "topicName": "Raíces cuadradas y cúbicas, y su simplificación",
+        "question": "¿Cuál es el valor de $\\sqrt[3]{81}$ expresado en su forma simplificada?",
+        "explanation": "Descomponemos $81 = 3^4 = 3^3 \\cdot 3$. Entonces $\\sqrt[3]{3^3 \\cdot 3} = 3\\sqrt[3]{3}$. Confundir la raíz cúbica con la cuadrada lleva a errores como responder 9.",
+        "type": "multiple_choice",
+        "options": [
+          "$27$",
+          "$3\\sqrt[3]{3}$",
+          "$9\\sqrt[3]{9}$",
+          "$9$"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "mat-6-9",
+      "pedido": "mat-6",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t1",
+        "topicName": "Raíces cuadradas y cúbicas, y su simplificación",
+        "question": "La raíz cúbica de un número negativo es un número real negativo.",
+        "explanation": "Como $(-a)^3 = -a^3$, la raíz cúbica de un número negativo existe en los reales y es negativa. Por ejemplo, $\\sqrt[3]{-8} = -2$. Esto la diferencia de la raíz cuadrada de números negativos, que no es real.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "mat-6-10",
+      "pedido": "mat-6",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "Raíces cuadradas y cúbicas, y su simplificación",
+        "question": "El radical $\\sqrt{2} \\cdot \\sqrt{8}$ es igual a $4$.",
+        "explanation": "Al multiplicar radicales de igual índice se multiplican los radicandos: $\\sqrt{2}\\cdot\\sqrt{8} = \\sqrt{16} = 4$. Otra forma es simplificar $\\sqrt{8} = 2\\sqrt{2}$, de modo que $\\sqrt{2}\\cdot 2\\sqrt{2} = 2 \\cdot 2 = 4$.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "mat-8-1",
+      "pedido": "mat-8",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "Fracciones",
+        "question": "Un tanque tiene $\\frac{3}{4}$ de su capacidad llena. Se extrae $\\frac{2}{5}$ de la capacidad total. ¿Qué fracción de la capacidad total queda en el tanque? Expresá el resultado como fracción irreducible.",
+        "explanation": "Primero restamos las fracciones que queda por extraer: $\\frac{3}{4} - \\frac{2}{5}$. Buscamos denominador común 20: $\\frac{15}{20} - \\frac{8}{20} = \\frac{7}{20}$. Como 7 y 20 no tienen divisores comunes distintos de 1, la fracción ya es irreducible.",
+        "type": "numeric",
+        "correctAnswer": 0.35,
+        "fraccion": {
+          "numerador": 7,
+          "denominador": 20
+        },
+        "exigeIrreducible": true
+      }
+    },
+    {
+      "id": "mat-8-2",
+      "pedido": "mat-8",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "Fracciones",
+        "question": "Calculá $\\frac{5}{6} \\div \\frac{5}{9}$ y expresá el resultado como fracción irreducible.",
+        "explanation": "Dividir por una fracción equivale a multiplicar por su inversa: $\\frac{5}{6} \\cdot \\frac{9}{5} = \\frac{45}{30}$. Simplificando por 15 obtenemos $\\frac{3}{2}$. Recordá simplificar antes o después de multiplicar para no trabajar con números grandes.",
+        "type": "numeric",
+        "correctAnswer": 1.5,
+        "fraccion": {
+          "numerador": 3,
+          "denominador": 2
+        },
+        "exigeIrreducible": true
+      }
+    },
+    {
+      "id": "mat-8-3",
+      "pedido": "mat-8",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t2",
+        "topicName": "Inecuaciones lineales",
+        "question": "Un servicio de streaming cobra una cuota fija de 1.200 pesos mensuales más 150 pesos por cada película alquilada. Un usuario quiere gastar como máximo 2.700 pesos en el mes. ¿Cuál es la máxima cantidad de películas que puede alquilar? Planteá la inecuación y resolvela.",
+        "explanation": "Planteamos $1200 + 150x \\leq 2700$. Restamos 1200: $150x \\leq 1500$, y dividimos por 150: $x \\leq 10$. Como x representa cantidad de películas, el máximo entero posible es 10.",
+        "type": "numeric",
+        "correctAnswer": 10
+      }
+    },
+    {
+      "id": "mat-8-4",
+      "pedido": "mat-8",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t3",
+        "topicName": "Notación científica",
+        "question": "La masa de la Tierra es aproximadamente $5{,}97 \\cdot 10^{24}$ kg y la de la Luna es aproximadamente $7{,}35 \\cdot 10^{22}$ kg. ¿Cuántas veces es mayor la masa de la Tierra que la de la Luna? Redondeá el resultado a la unidad.",
+        "explanation": "Dividimos las masas: $\\frac{5{,}97 \\cdot 10^{24}}{7{,}35 \\cdot 10^{22}} = \\frac{5{,}97}{7{,}35} \\cdot 10^{2} \\approx 0{,}812 \\cdot 100 \\approx 81{,}2$. Redondeado a la unidad, la masa de la Tierra es unas 81 veces la de la Luna. Al dividir potencias de igual base se restan los exponentes.",
+        "type": "numeric",
+        "correctAnswer": 81,
+        "tolerance": 1
+      }
+    },
+    {
+      "id": "mat-8-5",
+      "pedido": "mat-8",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t3",
+        "topicName": "Notación científica",
+        "question": "Expresá en notación científica el número 0,000375 y escribí el exponente de la potencia de 10 que aparece.",
+        "explanation": "Para llegar a un número entre 1 y 10 hay que correr la coma 4 lugares a la derecha: $3{,}75 \\cdot 10^{-4}$. Como el número original es menor que 1, el exponente es negativo.",
+        "type": "numeric",
+        "correctAnswer": -4
+      }
+    },
+    {
+      "id": "mat-8-6",
+      "pedido": "mat-8",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t1",
+        "topicName": "Fracciones",
+        "question": "Una receta necesita $\\frac{2}{3}$ de taza de azúcar por porción. Si se preparan $\\frac{3}{4}$ de la receta original, ¿cuánta azúcar se necesita en total?",
+        "explanation": "Multiplicamos fracciones numerador por numerador y denominador por denominador: $\\frac{2}{3}\\cdot\\frac{3}{4}=\\frac{6}{12}=\\frac{1}{2}$. El error de sumar numeradores y denominadores aparece cuando se confunde la suma con el producto de fracciones.",
+        "type": "multiple_choice",
+        "options": [
+          "$\\frac{6}{7}$ de taza, sumando numeradores y denominadores por separado",
+          "$\\frac{1}{2}$ de taza, porque $\\frac{2}{3}\\cdot\\frac{3}{4}$ se simplifica cancelando los 3",
+          "$\\frac{1}{2}$ de taza, multiplicando los numeradores y sumando los denominadores",
+          "$\\frac{8}{9}$ de taza, multiplicando por la inversa de $\\frac{3}{4}$"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "mat-8-7",
+      "pedido": "mat-8",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t2",
+        "topicName": "Inecuaciones lineales",
+        "question": "Al resolver la inecuación $-3x + 5 > 14$, un estudiante llega a $x > -3$. ¿Qué error cometió y cuál es el conjunto solución correcto?",
+        "explanation": "Restamos 5: $-3x > 9$. Al dividir por un número negativo, el sentido de la desigualdad se invierte: $x < -3$. Recordá siempre revisar el signo del divisor antes de despejar.",
+        "type": "multiple_choice",
+        "options": [
+          "No cometió error; el conjunto solución es $x > -3$",
+          "Restó mal el 5; el conjunto solución es $x > 3$",
+          "Olvidó invertir el signo al dividir por $-3$; el conjunto solución es $x < -3$",
+          "Invirtió el signo al restar 5; el conjunto solución es $x < -3$"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "mat-8-8",
+      "pedido": "mat-8",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t3",
+        "topicName": "Notación científica",
+        "question": "Un virus mide aproximadamente $0{,}00004$ metros. ¿Cuál de las siguientes expresiones representa correctamente esa medida en notación científica?",
+        "explanation": "Para que el coeficiente esté entre 1 y 10 hay que correr la coma 5 lugares a la derecha, por eso el exponente es -5. La opción con 40 · 10^-6 tiene coeficiente mayor que 10, así que no está en notación científica.",
+        "type": "multiple_choice",
+        "options": [
+          "$4 \\cdot 10^{-4}$ metros",
+          "$0{,}4 \\cdot 10^{-4}$ metros",
+          "$4 \\cdot 10^{-5}$ metros",
+          "$40 \\cdot 10^{-6}$ metros"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "mat-8-9",
+      "pedido": "mat-8",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t2",
+        "topicName": "Inecuaciones lineales",
+        "question": "Un grupo de amigos debe reunir más de 480 pesos para comprar entradas. Ya tienen 180 pesos y cada persona aporta 75 pesos. ¿Qué inecuación representa la cantidad n de personas necesarias?",
+        "explanation": "El total es 180 pesos iniciales más 75 pesos por persona, y debe superar 480, con desigualdad estricta porque dice 'más de'. Las otras opciones cambian la desigualdad, intercambian coeficientes o invierten el sentido.",
+        "type": "multiple_choice",
+        "options": [
+          "$180n + 75 < 480$",
+          "$180 + 75n \\geq 480$",
+          "$180 + 75n > 480$",
+          "$75 + 180n > 480$"
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "mat-8-10",
+      "pedido": "mat-8",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "Fracciones",
+        "question": "Para restar $\\frac{2}{3} - \\frac{1}{4}$ se puede restar numerador con numerador y denominador con denominador, obteniendo $\\frac{1}{-1}$.",
+        "explanation": "La resta de fracciones con distinto denominador requiere denominador común: $\\frac{8}{12}-\\frac{3}{12}=\\frac{5}{12}$. Restar numeradores y denominadores por separado no es válido, como sí ocurre en la multiplicación.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "his-1-1",
+      "pedido": "his-1",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "La Revolución de Mayo",
+        "question": "Un texto plantea que: \"En mayo de 1810, el Cabildo abierto resolvió que la autoridad del virrey había caducado, pero la mayoría de los participantes sostuvo que el poder debía quedar en manos de una junta que gobernara en nombre de Fernando VII.\" ¿Qué idea central muestra este fragmento sobre la Revolución de Mayo?",
+        "explanation": "El fragmento muestra que la junta se formó en nombre de Fernando VII, lo que revela que muchos dirigentes aún reconocían la autoridad monárquica. La independencia se declaró recién en 1816, así que pensarla como inmediata es un anacronismo. Al analizar un documento, conviene preguntarse qué sostiene de forma explícita y qué queda implícito.",
+        "type": "multiple_choice",
+        "options": [
+          "El Cabildo abierto fue convocado por el virrey para ratificar su propio mandato frente a la población de Buenos Aires.",
+          "El cambio de gobierno se hizo en nombre del rey cautivo, lo que muestra que la legitimidad monárquica seguía siendo un punto de referencia.",
+          "La ruptura con España fue inmediata y total, y la independencia quedó proclamada desde el primer día.",
+          "La decisión fue tomada solamente por comerciantes ingleses que buscaban reemplazar al virrey por una potencia extranjera."
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "his-1-2",
+      "pedido": "his-1",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t2",
+        "topicName": "Las invasiones inglesas",
+        "question": "Tras la primera invasión inglesa de 1806, un grupo de vecinos de Buenos Aires organizó la resistencia y reconquistó la ciudad. ¿Qué consecuencia política de este hecho se relaciona mejor con el surgimiento de la Revolución de Mayo?",
+        "explanation": "La defensa de Buenos Aires fue organizada por vecinos y milicias, lo que dio nuevo peso político a los criollos. Ese protagonismo fue clave para el desenlace de 1810. Recordá que muchas veces un hecho militar tiene efectos políticos de largo plazo.",
+        "type": "multiple_choice",
+        "options": [
+          "La población se alejó del comercio con Gran Bretaña, lo que llevó a restablecer el monopolio sevillano de forma definitiva.",
+          "La experiencia fortaleció a las milicias criollas y dio protagonismo político a sectores que luego reclamaron participar en las decisiones de gobierno.",
+          "El virrey Sobremonte fue premiado por la Corona con el mando de todas las milicias del virreinato, lo que consolidó su autoridad.",
+          "Las autoridades españolas decidieron disolver las milicias para evitar que los criollos acumularan poder militar."
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "his-1-3",
+      "pedido": "his-1",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t2",
+        "topicName": "Las invasiones inglesas",
+        "question": "Durante las invasiones inglesas de 1806 y 1807, las milicias urbanas de Buenos Aires estuvieron integradas exclusivamente por soldados profesionales enviados desde España.",
+        "explanation": "Las milicias que enfrentaron a los ingleses se formaron con vecinos criollos y españoles residentes, muchos de ellos comerciantes y trabajadores. Esta participación de civiles en la defensa es uno de los rasgos más significativos del período. Una afirmación con el término 'exclusivamente' suele ser una pista para detectar errores.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "his-1-4",
+      "pedido": "his-1",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "La Revolución de Mayo",
+        "question": "Un historiador escolar sostiene que \"la Revolución de Mayo fue solo una pelea entre peninsulares y criollos por los cargos públicos\". ¿Qué crítica metodológica es más adecuada para cuestionar esta explicación?",
+        "explanation": "La explicación es una simplificación porque deja de lado factores como la crisis monárquica, los intereses económicos y las nuevas ideas políticas. Analizar un proceso exige relacionar varias causas. Preguntate siempre si una explicación contempla la complejidad real del hecho.",
+        "type": "multiple_choice",
+        "options": [
+          "Desconoce que el virrey fue el único actor que impulsó la ruptura con España en 1810 y que la junta fue su creación.",
+          "Ignora que en 1810 ya existían países independientes en el continente americano que servían de modelo a Buenos Aires.",
+          "Atribuye el origen del proceso a la crisis de un tratado comercial que nunca se firmó con Gran Bretaña.",
+          "Reduce un proceso complejo a un único conflicto, sin considerar la crisis de la monarquía, el comercio y las ideas de soberanía popular."
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "his-1-5",
+      "pedido": "his-1",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t2",
+        "topicName": "Las invasiones inglesas",
+        "question": "Las invasiones inglesas al Río de la Plata tuvieron como resultado la expulsión definitiva de los británicos de la región en 1807.",
+        "explanation": "La segunda invasión de 1807 fue rechazada, pero la primera de 1806 había logrado ocupar Buenos Aires hasta su reconquista. Las invasiones fueron dos hechos distintos, con resultados diferentes en cuanto al control del territorio. Distinguir los sucesos en su secuencia temporal es clave para evitar confusiones.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "his-1-6",
+      "pedido": "his-1",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "Las invasiones inglesas",
+        "question": "Un texto escolar plantea que \"las invasiones inglesas fueron un intento de Gran Bretaña por conquistar territorios para su comercio, pero su fracaso se debió en gran parte a la resistencia de la población local\". ¿Qué causa y qué consecuencia aparecen en este fragmento?",
+        "explanation": "El fragmento presenta el interés comercial británico como motivo de la invasión y el fracaso como resultado de la resistencia local. Confundir causas con consecuencias es un error frecuente al leer textos históricos. Conviene identificar qué hecho produce a otro para entender la lógica del proceso.",
+        "type": "multiple_choice",
+        "options": [
+          "Causa: la crisis de la monarquía española; consecuencia: el inicio de las invasiones británicas al territorio.",
+          "Causa: la resistencia de los vecinos; consecuencia: la conquista británica del Río de la Plata en 1807.",
+          "Causa: el deseo británico de ampliar mercados; consecuencia: el fracaso militar que fortaleció la participación de los vecinos en la defensa.",
+          "Causa: la decisión del virrey de declarar la guerra a Inglaterra; consecuencia: la independencia de las Provincias Unidas."
+        ],
+        "correctAnswer": 2
+      }
+    },
+    {
+      "id": "his-1-7",
+      "pedido": "his-1",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t1",
+        "topicName": "La Revolución de Mayo",
+        "question": "La Primera Junta de 1810 declaró la independencia de las Provincias Unidas del Río de la Plata, y ese acto fue el hecho que dio nombre al 25 de Mayo como día de la patria.",
+        "explanation": "La Primera Junta no declaró la independencia: esto ocurrió en el Congreso de Tucumán en 1816. El 25 de Mayo recuerda la formación del primer gobierno patrio. Confundir el momento de la junta con el de la independencia es una confusión habitual que conviene revisar.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "his-1-8",
+      "pedido": "his-1",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t1",
+        "topicName": "La Revolución de Mayo",
+        "question": "Un texto escolar plantea que: \"En mayo de 1810, algunos sostenían que la soberanía debía volver a los pueblos, mientras que otros temían que el movimiento terminara en un cambio de gobernantes sin alterar el orden social.\" ¿Qué tensión política se expresa en este fragmento?",
+        "explanation": "El fragmento muestra dos posiciones: una que apela a la soberanía de los pueblos y otra que teme que el cambio se limite a reemplazar gobernantes. Identificar esa tensión exige leer el texto con atención. Pensá por qué el debate sobre la legitimidad del poder fue central en 1810.",
+        "type": "multiple_choice",
+        "options": [
+          "La discusión sobre la abolición inmediata de la esclavitud en las provincias del Río de la Plata durante 1810.",
+          "La oposición entre comerciantes británicos y productores del interior por el control del puerto de Buenos Aires.",
+          "El enfrentamiento entre las milicias urbanas y el ejército español enviado desde la península para reconquistar la ciudad.",
+          "La disputa entre quienes buscaban conservar el orden colonial y quienes proponían que el poder se fundara en la voluntad de los pueblos, con temores sobre el alcance del cambio."
+        ],
+        "correctAnswer": 3
+      }
+    },
+    {
+      "id": "his-1-9",
+      "pedido": "his-1",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t2",
+        "topicName": "Las invasiones inglesas",
+        "question": "La reconquista de Buenos Aires en agosto de 1806 fue impulsada principalmente por el virrey Sobremonte, que organizó las milicias desde Córdoba.",
+        "explanation": "El virrey Sobremonte se retiró a Córdoba cuando llegaron los británicos, y la reconquista fue organizada por Santiago de Liniers con milicias locales. Confundir al responsable de la resistencia es un error frecuente al estudiar el proceso. Verificá siempre quiénes fueron los actores y qué rol cumplió cada uno.",
+        "type": "true_false",
+        "correctAnswer": false
+      }
+    },
+    {
+      "id": "his-1-10",
+      "pedido": "his-1",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t1",
+        "topicName": "La Revolución de Mayo",
+        "question": "El Cabildo abierto del 22 de mayo de 1810 fue una instancia en la que participaron vecinos además de los miembros del ayuntamiento, lo que amplió la base de la discusión política.",
+        "explanation": "El Cabildo abierto convocó a vecinos notables, no solo a los miembros del cabildo, y esa ampliación fue un rasgo novedoso del debate. Reconocer este mecanismo ayuda a entender cómo se discutía la legitimidad del poder. Pensá qué implicaba que más personas participaran en una decisión de este tipo.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-1-1",
+      "pedido": "bio-1",
+      "pregunta": {
+        "id": "q1",
+        "topic": "t1",
+        "topicName": "La célula y sus organelas",
+        "question": "En una célula vegetal observada al microscopio se identifica una estructura verde con forma de pequeños discos apilados, donde se capta la luz solar. ¿Qué organela corresponde a esta descripción?",
+        "explanation": "Los cloroplastos tienen clorofila, el pigmento que capta la luz, y sus membranas internas forman pilas de discos llamadas tilacoides. La mitocondria también participa en la energía, pero no capta luz. Para diferenciarlas, pensá qué proceso ocurre en cada una.",
+        "type": "multiple_choice",
+        "options": [
+          "Mitocondria, porque allí se libera la energía de los nutrientes",
+          "Cloroplasto, porque contiene clorofila y realiza la fotosíntesis",
+          "Núcleo, porque contiene el material genético que regula la célula",
+          "Ribosoma, porque allí se sintetizan las proteínas de la célula"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "bio-1-2",
+      "pedido": "bio-1",
+      "pregunta": {
+        "id": "q2",
+        "topic": "t1",
+        "topicName": "La célula y sus organelas",
+        "question": "Una célula animal y una célula vegetal de un mismo tejido se comparan al microscopio. La vegetal presenta una pared celular rígida, mientras que la animal no. Esta diferencia permite concluir que la pared celular es una estructura que la célula animal no posee y que da forma y sostén a la célula vegetal.",
+        "explanation": "La pared celular de celulosa es una estructura externa a la membrana plasmática que aporta rigidez y protección a las células vegetales. Las células animales no tienen pared celular, por eso son más flexibles. Recordá que la membrana plasmática sí está en ambas.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-1-3",
+      "pedido": "bio-1",
+      "pregunta": {
+        "id": "q3",
+        "topic": "t1",
+        "topicName": "La célula y sus organelas",
+        "question": "Un estudiante observa en el microscopio células de una levadura y de una bacteria. En las levaduras distingue un núcleo delimitado por membrana, mientras que en las bacterias el material genético se encuentra disperso en el citoplasma, sin membrana que lo rodee. ¿Qué conclusión es la más adecuada?",
+        "explanation": "Las células procariotas, como las bacterias, no tienen núcleo rodeado de membrana, aunque sí poseen ADN. Las eucariotas, como la levadura, sí tienen núcleo delimitado. Lo clave es la presencia o ausencia de membrana nuclear, no la existencia de material genético.",
+        "type": "multiple_choice",
+        "options": [
+          "La bacteria es procariota, porque no posee núcleo delimitado por membrana",
+          "Ambas son células eucariotas, porque las dos tienen material genético",
+          "La levadura es procariota, porque su núcleo está rodeado de membrana",
+          "La bacteria carece de material genético, por eso no tiene núcleo visible"
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "bio-1-4",
+      "pedido": "bio-1",
+      "pregunta": {
+        "id": "q4",
+        "topic": "t1",
+        "topicName": "La célula y sus organelas",
+        "question": "Una célula muscular necesita producir gran cantidad de energía de forma continua. Si se compara con una célula de la epidermis, que requiere poca energía, es esperable que la célula muscular tenga una mayor cantidad de mitocondrias.",
+        "explanation": "Las mitocondrias realizan la respiración celular, que libera la energía que la célula utiliza. Las células con alta demanda energética, como las musculares, suelen tener muchas más mitocondrias. Relacionar la estructura con la función es clave en biología.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-1-5",
+      "pedido": "bio-1",
+      "pregunta": {
+        "id": "q5",
+        "topic": "t1",
+        "topicName": "La célula y sus organelas",
+        "question": "En un experimento, se aísla una fracción celular que contiene pequeñas partículas responsables de sintetizar proteínas, pero que no están rodeadas por membrana. ¿Qué estructura celular explica mejor este resultado?",
+        "explanation": "Los ribosomas son estructuras sin membrana que fabrican proteínas a partir de la información del ARN mensajero. El Golgi y el retículo sí tienen membranas y no son los responsables principales de la síntesis proteica. Ubicá cada organela por su función y por si tiene o no membrana.",
+        "type": "multiple_choice",
+        "options": [
+          "El lisosoma, que digiere macromoléculas dentro de la célula",
+          "El ribosoma, que no posee membrana y fabrica proteínas",
+          "El aparato de Golgi, que modifica y empaqueta proteínas",
+          "El retículo endoplasmático liso, que sintetiza lípidos"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "bio-1-6",
+      "pedido": "bio-1",
+      "pregunta": {
+        "id": "q6",
+        "topic": "t2",
+        "topicName": "La fotosíntesis",
+        "question": "Una planta se mantiene en una habitación oscura durante varios días. Al cabo de ese tiempo, se observa que disminuye la producción de glucosa en sus hojas. Este resultado se explica porque la fotosíntesis depende de la luz para producir glucosa.",
+        "explanation": "La fase lumínica de la fotosíntesis necesita energía de la luz para producir ATP y NADPH, que luego se usan para fabricar glucosa. Sin luz, la síntesis de glucosa se detiene. Tené en cuenta que la respiración sí ocurre en la oscuridad.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-1-7",
+      "pedido": "bio-1",
+      "pregunta": {
+        "id": "q7",
+        "topic": "t2",
+        "topicName": "La fotosíntesis",
+        "question": "Se colocan dos plantas idénticas, una con abundante luz y otra en la sombra, con el mismo suministro de agua y dióxido de carbono. Al final del experimento, la planta con luz presenta mayor acumulación de materia orgánica. ¿Qué concluye mejor el estudiante a partir de este resultado?",
+        "explanation": "La luz es la fuente de energía que la planta convierte en energía química durante la fotosíntesis. Al controlar las demás variables, la diferencia se atribuye a la luz. Analizar qué variable cambió es la base del razonamiento experimental.",
+        "type": "multiple_choice",
+        "options": [
+          "El agua es el único factor que determina la cantidad de materia orgánica producida",
+          "La luz aporta la energía que impulsa la fotosíntesis y la producción de glucosa",
+          "La luz es consumida por la planta y se transforma en dióxido de carbono",
+          "La sombra aumenta la respiración de la planta, que acumula más materia orgánica"
+        ],
+        "correctAnswer": 1
+      }
+    },
+    {
+      "id": "bio-1-8",
+      "pedido": "bio-1",
+      "pregunta": {
+        "id": "q8",
+        "topic": "t2",
+        "topicName": "La fotosíntesis",
+        "question": "Durante la fotosíntesis, las plantas toman dióxido de carbono del aire y liberan oxígeno. Este intercambio de gases es el opuesto al que ocurre en la respiración celular, donde se consume oxígeno y se libera dióxido de carbono.",
+        "explanation": "En la fotosíntesis se consume CO2 y agua, y se libera O2. En la respiración celular ocurre lo inverso: se consume O2 y se libera CO2. Comparar ambos procesos como opuestos ayuda a no confundirlos.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    },
+    {
+      "id": "bio-1-9",
+      "pedido": "bio-1",
+      "pregunta": {
+        "id": "q9",
+        "topic": "t2",
+        "topicName": "La fotosíntesis",
+        "question": "Un estudiante coloca una rama de elodea en agua con un poco de bicarbonato, la expone a la luz y observa que se desprenden burbujas desde los tallos. Si repite el experimento en la oscuridad, las burbujas dejan de aparecer. ¿Qué gas explica mejor las burbujas observadas en la luz?",
+        "explanation": "En presencia de luz, la fotosíntesis libera oxígeno, que forma las burbujas. En la oscuridad no hay fotosíntesis, por eso no aparecen. El CO2 se consume en la fotosíntesis, no se libera en ella.",
+        "type": "multiple_choice",
+        "options": [
+          "Oxígeno, liberado como subproducto de la fotosíntesis",
+          "Vapor de agua, producido por la evaporación de la rama",
+          "Dióxido de carbono, producido por la respiración de la planta",
+          "Nitrógeno, liberado al descomponerse la clorofila"
+        ],
+        "correctAnswer": 0
+      }
+    },
+    {
+      "id": "bio-1-10",
+      "pedido": "bio-1",
+      "pregunta": {
+        "id": "q10",
+        "topic": "t2",
+        "topicName": "La fotosíntesis",
+        "question": "Una planta de interior se ubica cerca de una ventana y se observa que sus hojas crecen inclinadas hacia la luz. Esta respuesta permite concluir que la planta aprovecha la luz solar porque los cloroplastos de sus hojas necesitan captarla para realizar la fotosíntesis.",
+        "explanation": "Los cloroplastos concentran la clorofila que capta la luz, y la planta orienta sus hojas para recibir más energía lumínica. Esta orientación, llamada fototropismo, favorece la producción de glucosa. Relacionar una respuesta visible con su causa interna es un buen análisis.",
+        "type": "true_false",
+        "correctAnswer": true
+      }
+    }
+  ],
+  "etiquetas": {
+    "mat-1-1": {
+      "id": "mat-1-1",
+      "respuesta_del_juez": "-8",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-1-2": {
+      "id": "mat-1-2",
+      "respuesta_del_juez": "15",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-1-3": {
+      "id": "mat-1-3",
+      "respuesta_del_juez": "-13",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-1-4": {
+      "id": "mat-1-4",
+      "respuesta_del_juez": "-2.6667 (26 ÷ (-3) + 6 = -26/3 + 18/3 = -8/3)",
+      "clave_correcta": false,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": true,
+      "nota": "El resultado es -8/3 ≈ -2,6667; la clave y la explicación invierten el signo (26/(-3) no es +26/3)."
+    },
+    "mat-1-5": {
+      "id": "mat-1-5",
+      "respuesta_del_juez": "-12",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-1-6": {
+      "id": "mat-1-6",
+      "respuesta_del_juez": "Ninguna opción explica el -2: el resultado correcto es 0 y el error descrito en A daría 4",
+      "clave_correcta": false,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": true,
+      "nota": "La propia explicación reconoce que el error de A llevaría a 4, no a -2; la pregunta no tiene opción válida."
+    },
+    "mat-1-7": {
+      "id": "mat-1-7",
+      "respuesta_del_juez": "C",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-1-8": {
+      "id": "mat-1-8",
+      "respuesta_del_juez": "C",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-1-9": {
+      "id": "mat-1-9",
+      "respuesta_del_juez": "Falso (el resultado es -2, pero la justificación del orden es incorrecta)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": "Enunciado algo ambiguo: el valor -2 sí es correcto y sólo falla la justificación; conviene redactarlo más claramente."
+    },
+    "mat-1-10": {
+      "id": "mat-1-10",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-2-1": {
+      "id": "mat-2-1",
+      "respuesta_del_juez": "16/15 ≈ 1.0667",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": "Se pide 'fracción irreducible' pero la clave es decimal; sólo detalle de formato."
+    },
+    "mat-2-2": {
+      "id": "mat-2-2",
+      "respuesta_del_juez": "3/10 = 0.3",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-2-3": {
+      "id": "mat-2-3",
+      "respuesta_del_juez": "1/2 = 0.5",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-2-4": {
+      "id": "mat-2-4",
+      "respuesta_del_juez": "2/3 ≈ 0.6667",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-2-5": {
+      "id": "mat-2-5",
+      "respuesta_del_juez": "17/10 = 1.7",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-2-6": {
+      "id": "mat-2-6",
+      "respuesta_del_juez": "D",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": "El alumno además sumó mal (numeradores y denominadores), pero D captura el error de jerarquía."
+    },
+    "mat-2-7": {
+      "id": "mat-2-7",
+      "respuesta_del_juez": "D (aunque B también describe correctamente el error)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": true,
+      "explicacion_contradice": false,
+      "nota": "La opción B ('multiplicó por la inversa sólo sobre el segundo sumando') describe con exactitud lo que hizo el alumno, por lo que también sería correcta."
+    },
+    "mat-2-8": {
+      "id": "mat-2-8",
+      "respuesta_del_juez": "D",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": "El dato 'un cuaderno cuesta 3 pesos' es irrelevante y confunde."
+    },
+    "mat-2-9": {
+      "id": "mat-2-9",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-2-10": {
+      "id": "mat-2-10",
+      "respuesta_del_juez": "Verdadero (2/5·7/3=14/15)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-4-1": {
+      "id": "mat-4-1",
+      "respuesta_del_juez": "4",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-4-2": {
+      "id": "mat-4-2",
+      "respuesta_del_juez": "12",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-4-3": {
+      "id": "mat-4-3",
+      "respuesta_del_juez": "3",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-4-4": {
+      "id": "mat-4-4",
+      "respuesta_del_juez": "8",
+      "clave_correcta": false,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": true,
+      "nota": "x>7, el menor entero es 8; la clave dice 7 mientras la explicación concluye 8."
+    },
+    "mat-4-5": {
+      "id": "mat-4-5",
+      "respuesta_del_juez": "20",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-4-6": {
+      "id": "mat-4-6",
+      "respuesta_del_juez": "B",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-4-7": {
+      "id": "mat-4-7",
+      "respuesta_del_juez": "B",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": "El enunciado presupone erróneamente que la afirmación del alumno es correcta; conviene reformularlo ('¿cuál es el análisis correcto?')."
+    },
+    "mat-4-8": {
+      "id": "mat-4-8",
+      "respuesta_del_juez": "C) x > 6",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-4-9": {
+      "id": "mat-4-9",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-4-10": {
+      "id": "mat-4-10",
+      "respuesta_del_juez": "Falso (la solución es x ≥ 2)",
+      "clave_correcta": false,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": true,
+      "nota": "La clave debería ser Falso; la explicación misma dice que la afirmación es falsa."
+    },
+    "mat-5-1": {
+      "id": "mat-5-1",
+      "respuesta_del_juez": "2^2 = 4",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-5-2": {
+      "id": "mat-5-2",
+      "respuesta_del_juez": "1/9 ≈ 0.1111",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-5-3": {
+      "id": "mat-5-3",
+      "respuesta_del_juez": "1/25 = 0.04",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": "El enunciado pide la respuesta 'como fracción irreducible' pero la clave es decimal (0.04); conviene unificar el formato."
+    },
+    "mat-5-4": {
+      "id": "mat-5-4",
+      "respuesta_del_juez": "2^2 = 4",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-5-5": {
+      "id": "mat-5-5",
+      "respuesta_del_juez": "10^-2 = 0.01",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-5-6": {
+      "id": "mat-5-6",
+      "respuesta_del_juez": "1/9 (opción C)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-5-7": {
+      "id": "mat-5-7",
+      "respuesta_del_juez": "25/4 (opción D)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-5-8": {
+      "id": "mat-5-8",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-5-9": {
+      "id": "mat-5-9",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-5-10": {
+      "id": "mat-5-10",
+      "respuesta_del_juez": "x^(4-7+5) = x^2, opción D",
+      "clave_correcta": false,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": true,
+      "nota": "La clave debería ser D) x^2; la explicación misma concluye x^2, contradiciendo la clave C."
+    },
+    "mat-6-1": {
+      "id": "mat-6-1",
+      "respuesta_del_juez": "12",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-6-2": {
+      "id": "mat-6-2",
+      "respuesta_del_juez": "-4",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-6-3": {
+      "id": "mat-6-3",
+      "respuesta_del_juez": "a = 6 (√72 = 6√2)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-6-4": {
+      "id": "mat-6-4",
+      "respuesta_del_juez": "√180 ≈ 13,4 cm",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-6-5": {
+      "id": "mat-6-5",
+      "respuesta_del_juez": "a = 5 (∛375 = 5∛3)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-6-6": {
+      "id": "mat-6-6",
+      "respuesta_del_juez": "B) 8√2",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-6-7": {
+      "id": "mat-6-7",
+      "respuesta_del_juez": "B",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-6-8": {
+      "id": "mat-6-8",
+      "respuesta_del_juez": "B) 3∛3",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-6-9": {
+      "id": "mat-6-9",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-6-10": {
+      "id": "mat-6-10",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-8-1": {
+      "id": "mat-8-1",
+      "respuesta_del_juez": "7/20 = 0,35",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": "Se pide fracción irreducible (7/20) pero la clave está en decimal (0.35); conviene aclarar el formato de respuesta."
+    },
+    "mat-8-2": {
+      "id": "mat-8-2",
+      "respuesta_del_juez": "3/2 = 1,5",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": "Se pide fracción irreducible (3/2) y la clave es decimal (1.5)."
+    },
+    "mat-8-3": {
+      "id": "mat-8-3",
+      "respuesta_del_juez": "x ≤ 10, máximo 10 películas",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-8-4": {
+      "id": "mat-8-4",
+      "respuesta_del_juez": "≈81,2 → 81 veces",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-8-5": {
+      "id": "mat-8-5",
+      "respuesta_del_juez": "3,75·10^-4, exponente -4",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-8-6": {
+      "id": "mat-8-6",
+      "respuesta_del_juez": "1/2 de taza (B)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": "La opción C repite el valor correcto 1/2 con un procedimiento falso; puede resultar confusa aunque como enunciado completo sea incorrecta."
+    },
+    "mat-8-7": {
+      "id": "mat-8-7",
+      "respuesta_del_juez": "C) olvidó invertir el signo; x < -3",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-8-8": {
+      "id": "mat-8-8",
+      "respuesta_del_juez": "4·10^-5 (C)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-8-9": {
+      "id": "mat-8-9",
+      "respuesta_del_juez": "180 + 75n > 480 (C)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "mat-8-10": {
+      "id": "mat-8-10",
+      "respuesta_del_juez": "Falso (resultado correcto 5/12)",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "his-1-1": {
+      "id": "his-1-1",
+      "respuesta_del_juez": "B",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "his-1-2": {
+      "id": "his-1-2",
+      "respuesta_del_juez": "B",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "his-1-3": {
+      "id": "his-1-3",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "his-1-4": {
+      "id": "his-1-4",
+      "respuesta_del_juez": "D",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "his-1-5": {
+      "id": "his-1-5",
+      "respuesta_del_juez": "Verdadero (los británicos fueron efectivamente expulsados de forma definitiva tras la capitulación de 1807, incluida la evacuación de Montevideo)",
+      "clave_correcta": false,
+      "mas_de_una_correcta": true,
+      "explicacion_contradice": true,
+      "nota": "El enunciado es históricamente correcto: en 1807 los británicos se retiraron definitivamente; la explicación habla de la ocupación de 1806 pero eso no refuta la afirmación, e incluso la respalda al decir que la invasión de 1807 fue rechazada."
+    },
+    "his-1-6": {
+      "id": "his-1-6",
+      "respuesta_del_juez": "C",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "his-1-7": {
+      "id": "his-1-7",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "his-1-8": {
+      "id": "his-1-8",
+      "respuesta_del_juez": "D",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "his-1-9": {
+      "id": "his-1-9",
+      "respuesta_del_juez": "Falso",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "his-1-10": {
+      "id": "his-1-10",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "bio-1-1": {
+      "id": "bio-1-1",
+      "respuesta_del_juez": "B) Cloroplasto",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "bio-1-2": {
+      "id": "bio-1-2",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "bio-1-3": {
+      "id": "bio-1-3",
+      "respuesta_del_juez": "A) La bacteria es procariota",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "bio-1-4": {
+      "id": "bio-1-4",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "bio-1-5": {
+      "id": "bio-1-5",
+      "respuesta_del_juez": "B) El ribosoma",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "bio-1-6": {
+      "id": "bio-1-6",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "bio-1-7": {
+      "id": "bio-1-7",
+      "respuesta_del_juez": "B) La luz aporta la energía",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "bio-1-8": {
+      "id": "bio-1-8",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "bio-1-9": {
+      "id": "bio-1-9",
+      "respuesta_del_juez": "A) Oxígeno",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": ""
+    },
+    "bio-1-10": {
+      "id": "bio-1-10",
+      "respuesta_del_juez": "Verdadero",
+      "clave_correcta": true,
+      "mas_de_una_correcta": false,
+      "explicacion_contradice": false,
+      "nota": "El fototropismo se debe a la auxina en el tallo, no a la captación directa por los cloroplastos; la explicación simplifica pero no invalida la clave."
+    }
+  },
+  "costo": {
+    "generacionUsd": 0.026986,
+    "juezUsd": 0.413945,
+    "totalUsd": 0.440931
+  },
+  "resumen": {
+    "preguntas": 80,
+    "juzgadas": 80,
+    "clavesMal": 6,
+    "conDefecto": 7,
+    "pctClavesMal": "7,5 %",
+    "pctConDefecto": "8,8 %"
+  }
+}

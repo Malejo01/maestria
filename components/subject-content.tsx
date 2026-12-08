@@ -3,6 +3,7 @@ import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
 import { contar, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO } from '@/lib/textos'
+import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
 import { sinPrefijoDeUnidad } from '@/lib/nombre-de-unidad'
 import { useRef, useState } from 'react'
@@ -512,8 +513,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
             bloqueoRef.current = bloqueo
             setBloqueoPlan(bloqueo)
           }}
-          alAsignar={mandar}
-          alCompartir={mandar}
+          alMandar={mandar}
           alProbar={(quiz) =>
             startQuiz(
               {
@@ -723,7 +723,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
                                     'flex-1 font-medium text-sm',
                                     isSelected ? 'text-foreground font-semibold' : 'text-muted-foreground'
                                   )}>
-                                    {topic.name}
+                                    <span title={topic.name}>{temaCortoParaAlumno(topic.name)}</span>
                                   </span>
                                 </button>
                               )

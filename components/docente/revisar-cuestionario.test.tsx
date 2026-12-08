@@ -71,18 +71,40 @@ describe('RevisarCuestionario', () => {
     expect(container.querySelectorAll('[data-esqueleto]')).toHaveLength(0)
   })
 
-  it('«Completar las que faltan» sólo con cortado', () => {
+  it('«Pedir las que faltan» con cortado o error y alguna llegada', () => {
     const cortado = props({ estado: 'cortado' })
     const { unmount } = render(<RevisarCuestionario {...cortado} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Completar las que faltan' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir las 7 que faltan' }))
     expect(cortado.onCompletarFaltantes).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar las 3 que llegaron' }))
+    expect(cortado.onGuardar).toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'Revisá tu cuestionario (3 de 10)' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
     unmount()
 
-    for (const estado of ['generando', 'listo', 'error'] as const) {
+    for (const estado of ['generando', 'listo'] as const) {
       const { unmount: sacar } = render(<RevisarCuestionario {...props({ estado })} />)
-      expect(screen.queryByRole('button', { name: 'Completar las que faltan' })).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Pedir las/ })).toBeNull()
       sacar()
     }
+  })
+
+  it('AS1: sin preguntas y fallido el principal es «Reintentar»; generando no; sin onReintentar queda «Listo: guardar»', () => {
+    const onReintentar = vi.fn()
+    const sin = props({ estado: 'error', preguntas: [], onReintentar })
+    const { unmount } = render(<RevisarCuestionario {...sin} />)
+    expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(onReintentar).toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).not.toMatch(/borrador/)
+    // AS8: sin ninguna pregunta, nada de «Revisá tu cuestionario (10)», «0 preguntas» ni «Agregar otra».
+    expect(screen.getByRole('alert').textContent).toBe('No pudimos armar las preguntas' + 'Se cortó la conexión con la IA. Tocá Reintentar y lo pedimos de nuevo.')
+    expect(screen.queryByRole('heading', { name: /Revisá tu cuestionario/ })).toBeNull()
+    expect(screen.queryByText('0 preguntas')).toBeNull()
+    expect(screen.queryByRole('button', { name: '+ Agregar otra pregunta' })).toBeNull()
+    unmount()
+    render(<RevisarCuestionario {...props({ estado: 'generando', preguntas: [], onReintentar })} />)
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
   })
 
   it('un solo botón principal: «Listo: guardar»; las acciones de después todavía no están', () => {
@@ -90,8 +112,7 @@ describe('RevisarCuestionario', () => {
     render(<RevisarCuestionario {...p} />)
     fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
     expect(p.onGuardar).toHaveBeenCalled()
-    expect(screen.queryByRole('button', { name: 'Asignar a un grupo' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Probarlo yo' })).toBeNull()
     expect(screen.getByRole('button', { name: '+ Agregar otra pregunta' })).toBeTruthy()
   })
@@ -101,15 +122,16 @@ describe('RevisarCuestionario', () => {
     expect((screen.getByRole('button', { name: 'Guardando…' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('después de guardar aparecen Asignar, Compartir y Probarlo yo, y se va «Listo: guardar»', () => {
-    const despuesDeGuardar = { onAsignar: vi.fn(), onCompartir: vi.fn(), onProbar: vi.fn() }
+  it('después de guardar aparecen «Mandar la tarea» (con el foco) y Probarlo yo, y se va «Listo: guardar»', () => {
+    const despuesDeGuardar = { onMandar: vi.fn(), onProbar: vi.fn() }
     render(<RevisarCuestionario {...props({ despuesDeGuardar })} />)
     expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Asignar a un grupo' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Compartir' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mandar la tarea' }))
+    expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Asignar a un grupo' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea' }))
     fireEvent.click(screen.getByRole('button', { name: 'Probarlo yo' }))
-    expect(despuesDeGuardar.onAsignar).toHaveBeenCalled()
-    expect(despuesDeGuardar.onCompartir).toHaveBeenCalled()
+    expect(despuesDeGuardar.onMandar).toHaveBeenCalled()
     expect(despuesDeGuardar.onProbar).toHaveBeenCalled()
   })
 
@@ -194,7 +216,7 @@ describe('RevisarCuestionario', () => {
   })
 
   it('después de guardar el título dice «Tu cuestionario está guardado»', () => {
-    render(<RevisarCuestionario {...props({ despuesDeGuardar: { onAsignar: vi.fn(), onCompartir: vi.fn(), onProbar: vi.fn() } })} />)
+    render(<RevisarCuestionario {...props({ despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
     expect(screen.getByRole('heading', { level: 2, name: 'Tu cuestionario está guardado' })).toBeTruthy()
   })
 
@@ -202,5 +224,52 @@ describe('RevisarCuestionario', () => {
     const { container } = render(<RevisarCuestionario {...props()} />)
     expect(screen.getByRole('button', { name: 'Borrar la pregunta 1' }).className).toContain('text-flojo')
     expect(container.querySelector('.max-w-prose')).toBeTruthy()
+  })
+})
+
+describe('RevisarCuestionario — al guardar (AS8)', () => {
+  it('lleva el scroll al título, lo anuncia y pone «Guardado. ¿Qué querés hacer ahora?» sobre los botones', () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const { rerender } = render(<RevisarCuestionario {...props()} />)
+    expect(scroll).not.toHaveBeenCalled()
+    rerender(<RevisarCuestionario {...props({ despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
+    expect(scroll).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Guardado. ¿Qué querés hacer ahora?')).toBeTruthy()
+    expect(screen.getAllByText('Tu cuestionario está guardado').length).toBeGreaterThan(0)
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toBe('Tu cuestionario está guardado')
+    expect(screen.getByRole('button', { name: /Probarlo yo/ }).getAttribute('aria-describedby')).toBe('detalle-probar')
+    expect(document.getElementById('detalle-probar')?.textContent).toBe('Resolvelo como si fueras el alumno')
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mandar la tarea' }))
+  })
+})
+
+describe('RevisarCuestionario — «sin verificar» (AS0b)', () => {
+  it('solo la pregunta marcada lleva el aviso, y después de guardar ya no se ve', async () => {
+    const { REVISAR_CUESTIONARIO } = await import('@/lib/textos')
+    const preguntas = [1, 2, 3].map((n) => ({ id: `q${n}`, indice: n, pregunta: pregunta(n), ...(n === 2 ? { sinVerificar: true } : {}) }))
+    const { rerender } = render(<RevisarCuestionario {...props({ preguntas })} />)
+    expect(screen.getAllByText(REVISAR_CUESTIONARIO.sinVerificarInsignia)).toHaveLength(1)
+    const tarjeta = screen.getByText(REVISAR_CUESTIONARIO.sinVerificarInsignia).closest('li')
+    expect(tarjeta?.getAttribute('data-pregunta-id')).toBe('q2')
+    rerender(<RevisarCuestionario {...props({ preguntas, despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
+    expect(screen.queryByText(REVISAR_CUESTIONARIO.sinVerificarInsignia)).toBeNull()
+  })
+})
+
+describe('RevisarCuestionario · la IA no responde (BA3)', () => {
+  const sin = (extra: Partial<RevisarCuestionarioProps> = {}) => props({ estado: 'error', preguntas: [], onReintentar: vi.fn(), ...extra })
+
+  it('con la IA caída, sin preguntas: el aviso dice qué pasa y ofrece el banco', () => {
+    render(<RevisarCuestionario {...sin({ iaNoDisponible: true })} />)
+    const aviso = screen.getByRole('alert')
+    expect(aviso.textContent).toContain('La IA no responde ahora')
+    expect(aviso.textContent).toContain('Mientras tanto, podés armar la tarea con tu banco.')
+    expect(screen.getByRole('link', { name: 'Ir a mi banco' }).getAttribute('href')).toBe('/teacher/banco')
+  })
+
+  it('sin el aviso de IA caída, no hay link al banco', () => {
+    render(<RevisarCuestionario {...sin()} />)
+    expect(screen.queryByRole('link', { name: 'Ir a mi banco' })).toBeNull()
   })
 })

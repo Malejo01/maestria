@@ -12,7 +12,7 @@ import { InicioDelDocente } from '@/components/docente/inicio-del-docente'
 import { useEstaSemana } from '@/components/docente/use-esta-semana'
 import { Cargando } from '@/components/sistema/cargando'
 import { CopiarTuLink } from '@/components/docente/copiar-tu-link'
-import { MIS_GRUPOS, NAVEGACION } from '@/lib/textos'
+import { MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import { usePanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoPanel } from '@/components/docente/esqueletos'
 import { AvisoDePrueba } from '@/components/docente/aviso-de-prueba'
@@ -23,6 +23,7 @@ import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { AccesosGrandes } from '@/components/docente/accesos-grandes'
 import { ACCESOS_GRANDES, CALENDARIO_DE_EXAMENES } from '@/lib/textos'
 import { leerPerfilGuardado, perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
+import { rutaDelListado } from '@/lib/alumnos-docente'
 
 // AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
 const Recomendar = dynamic(() => import('@/components/docente/recomendar').then((x) => x.Recomendar), { ssr: false })
@@ -176,11 +177,12 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
               refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}
               alMostrar={setArranqueMostrado}
               alContar={setConteoDePasos}
+              modalidad={modalidad}
             />
           </div>
           <AccesosGrandes vista={planCargado && perfilLeido ? vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad) : null} />
           {/* AN2: la demo guiada (se ofrece la primera vez), debajo de los accesos. */}
-          <DemoGuiada />
+          <DemoGuiada pasosHechos={conteoDePasos?.hechos} />
           <AvisoDeEjemplo acciones={<AccionesDeLaDemo />} />
           {/* Lo urgente, la semana y Recomendar quedan debajo del pliegue. */}
           <InicioDelDocente
@@ -193,7 +195,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
             {/* Mientras no hay alumnos lo que hace falta es cargar el temario; después, cómo seguir a los alumnos. */}
             <ComoFunciona guia={(lecturaDeLaSemana.datos?.resumen.total ?? 0) === 0 ? 'cargar-el-programa' : 'grupos-y-alumnos'} />
           </div>
-          <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar />
+          <EstaSemana lectura={lecturaDeLaSemana} sinExamenes sinAgregar modalidad={modalidad} />
           <Recomendar />
         </div>
       )}
@@ -222,7 +224,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
                   href="/teacher?seccion=alumnos&vista=grupos"
                   className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
                 >
-                  {modalidad === 'particular' ? MIS_GRUPOS.verLink : MIS_GRUPOS.verGrupos}
+                  {modalidad === 'particular' ? MIS_GRUPOS.verLink : vocabularioDe(modalidad)(MIS_GRUPOS.verGrupos)}
                 </Link>
               </div>
               <MisAlumnos
@@ -230,7 +232,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
                 onAgregarCambia={(abierto) => {
                   setAgregarAlumno(abierto)
                   // Saca ?agregar=1 de la URL: si no, recargar reabre el diálogo.
-                  if (!abierto && agregarDesdeLaUrl) router.replace('/teacher?seccion=alumnos')
+                  if (!abierto && agregarDesdeLaUrl) router.replace(rutaDelListado(vista))
                 }}
                 onArmarTarea={(materiaId) =>
                   router.push(`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`)

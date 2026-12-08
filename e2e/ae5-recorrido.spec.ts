@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
-import { entrarConId, marca } from './ayudas'
+import { entrarConId, marca, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
 import { AGREGAR_ALUMNO, MIS_ALUMNOS, PROGRAMA_PENDIENTE } from '../lib/textos'
 
 /**
@@ -17,7 +17,7 @@ import { AGREGAR_ALUMNO, MIS_ALUMNOS, PROGRAMA_PENDIENTE } from '../lib/textos'
  *   8. «Esta semana» muestra los días que faltan
  *
  * Necesita un docente RECIÉN creado y sin materias:
- *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging
+ *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging --sin-rol
  *   $env:AE5_ID="aa4-docente-…"; npx playwright test e2e/ae5-recorrido.spec.ts
  *
  * La lectura del programa está SIMULADA por defecto (`/api/teacher/programs/extract`
@@ -158,6 +158,8 @@ test('AE5 · del alumno con materia nueva al material subido, de punta a punta',
     await page.waitForURL(/\/teacher/, { timeout: 60_000 })
   }
   await expect(page.getByText('Preparando tu cuenta')).toBeHidden({ timeout: 60_000 })
+  await desplegarPrimerosPasos(page) // AS: «Tus primeros pasos» llega plegado
+  await esperarAltaCompleta(page)
   await expect(page.locator('[data-arranque]').first()).toBeVisible({ timeout: 60_000 })
   const leerModalidad = async () => {
     const plan = (await (await page.request.get('/api/teacher/plan')).json()) as { plan?: { modalidad?: string | null } }

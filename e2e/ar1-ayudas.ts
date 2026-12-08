@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs'
-import { expect, type Page } from '@playwright/test'
+import { expect, type BrowserContext, type Page } from '@playwright/test'
 import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
 
 /**
@@ -8,7 +8,7 @@ import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
  * La IA va simulada en el navegador: ninguna de estas ayudas llama a un modelo.
  */
 export const PREFIJO = 'E2E AR1'
-export const DIR_VIDEOS = 'docs/capturas/ar1'
+export const DIR_VIDEOS = process.env.E2E_VIDEOS ?? 'docs/capturas/ar1'
 
 type Sql = Awaited<ReturnType<typeof sqlDeStaging>>
 
@@ -95,4 +95,14 @@ export async function guardarVideo(page: Page, persona: string) {
 /** El id de usuario del invitado que está en esa página (para borrarlo al final). */
 export async function idDelInvitado(page: Page): Promise<string> {
   return ((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id
+}
+
+/** AZ1 · El alumno ve los tres pasos de la primera vez salvo que ya los haya visto: estos recorridos no los prueban (lo hace az-primera-vez), así que los dan por vistos. */
+export async function sinPrimeraVez(contexto: BrowserContext) {
+  await contexto.addInitScript(() => {
+    const original = Storage.prototype.getItem
+    Storage.prototype.getItem = function (clave: string) {
+      return clave.startsWith('maestria-primera-vez:') ? '1' : original.call(this, clave)
+    }
+  })
 }

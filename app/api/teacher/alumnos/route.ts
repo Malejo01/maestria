@@ -3,6 +3,8 @@ import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerMateriasDelDocente, leerMisAlumnos } from '@/lib/alumnos-docente-server'
+import { leerModalidad } from '@/lib/modalidad-server'
+import { conParticularSegunModalidad } from '@/lib/modalidad'
 import { validarAlta } from '@/lib/agregar-alumno'
 import { crearMateriaPendiente } from '@/lib/materia-pendiente-server'
 import { insertarInvitacion, tieneLa051 } from '@/lib/preparacion-server'
@@ -11,6 +13,7 @@ import type { Nivel } from '@/lib/types'
 import { AGREGAR_ALUMNO as T } from '@/lib/textos'
 import { asegurarGrupoDe } from '@/lib/onboarding-docente-server'
 import { bloqueoParaSumarAlumno } from '@/lib/planes-server'
+import { marcarHitoDespues } from '@/lib/hitos-server'
 
 const NIVELES = ['Primario', 'Secundario', 'Superior'] as const
 
@@ -27,7 +30,12 @@ export async function GET() {
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
 
   try {
-    return NextResponse.json(await leerMisAlumnos(teacher.id))
+    const [datos, modalidad] = await Promise.all([leerMisAlumnos(teacher.id), leerModalidad(teacher.id)])
+    // LS4: «particular» se lee con la misma regla que «Esta semana» y el cupo (por modalidad).
+    return NextResponse.json({
+      ...datos,
+      alumnos: datos.alumnos.map((a) => (a.pertenencias ? { ...a, pertenencias: conParticularSegunModalidad(a.pertenencias, modalidad) } : a)),
+    })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'GET' })
     return NextResponse.json(
@@ -111,6 +119,7 @@ export async function POST(req: Request) {
       const creada = await crearMateriaPendiente(teacher.id, datos.materia)
       if (!creada.ok) return NextResponse.json({ error: T.errores.materia }, { status: 400 })
       materiaId = creada.id
+      marcarHitoDespues(teacher.id, 'primera_materia') // AW1
     } else {
       materiaId = datos.materia.id
     }
@@ -121,6 +130,7 @@ export async function POST(req: Request) {
     }
 
     const invitacionId = await insertarInvitacion(grupo.id, datos.nombre, '', datos.preparacion)
+    marcarHitoDespues(teacher.id, 'primer_alumno', { deGrupo: grupo.id }) // AW1
     return NextResponse.json({ invitacionId, grupo, materiaId, materiaNueva: datos.materia.tipo === 'nueva' })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos', operation: 'POST' })

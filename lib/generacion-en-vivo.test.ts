@@ -95,6 +95,20 @@ describe('editar mientras llegan las demás', () => {
     expect(e.preguntas[2].pregunta.question).toBe('tres editada')
   })
 
+  it('AS0b: reemplazar (editar o rehacer) saca la marca «sin verificar»', () => {
+    let e = reducir(reducir(base(), { tipo: 'empezar', total: 1 }), ev({ tipo: 'pregunta', id: 'z', indice: 0, pregunta: q('cero'), sinVerificar: true }))
+    expect(e.preguntas.find((p) => p.id === 'z')?.sinVerificar).toBe(true)
+    e = reducir(e, { tipo: 'reemplazar', id: 'z', pregunta: q('cero editada') })
+    expect(e.preguntas.find((p) => p.id === 'z')?.sinVerificar).toBeUndefined()
+  })
+
+  it('LS3: reemplazar con sinVerificar deja la marca en la pregunta rehecha', () => {
+    let e = reducir(base(), { tipo: 'reemplazar', id: 'a', pregunta: q('cero rehecha'), sinVerificar: true })
+    expect(e.preguntas.find((p) => p.id === 'a')?.sinVerificar).toBe(true)
+    e = reducir(e, { tipo: 'reemplazar', id: 'a', pregunta: q('cero editada') })
+    expect(e.preguntas.find((p) => p.id === 'a')?.sinVerificar).toBeUndefined()
+  })
+
   it('quitar baja el total; agregar sube el total y va al final', () => {
     let e = reducir(base(), { tipo: 'quitar', id: 'a' })
     expect(e.total).toBe(2)
@@ -215,5 +229,29 @@ describe('cobertura de temas entre lotes', () => {
 
   it('un solo lote ve todo, sin enfoque', () => {
     expect(repartirTemas(['a', 'b'], 1)).toEqual([{ temas: ['a', 'b'] }])
+  })
+})
+
+describe('AS0 · sinVerificar', () => {
+  it('el reductor guarda sinVerificar sólo cuando viene marcada', () => {
+    const e = correr([
+      { tipo: 'empezar', total: 2 },
+      ev({ tipo: 'pregunta', id: 'a', indice: 0, pregunta: q('primera'), sinVerificar: true }),
+      ev({ tipo: 'pregunta', id: 'b', indice: 1, pregunta: q('segunda') }),
+    ])
+    expect(e.preguntas[0].sinVerificar).toBe(true)
+    expect('sinVerificar' in e.preguntas[1]).toBe(false)
+  })
+})
+
+describe('BA3 · el código del error', () => {
+  it('un error del stream con codigo lo guarda; empezar de nuevo lo borra', () => {
+    const e = correr([{ tipo: 'empezar', total: 5 }, ev({ tipo: 'error', mensaje: 'La IA no responde', status: 503, codigo: 'ia_no_disponible' })])
+    expect(e).toMatchObject({ estado: 'error', codigo: 'ia_no_disponible' })
+    expect(reducir(e, { tipo: 'empezar', total: 5 }).codigo).toBeNull()
+  })
+  it('un error sin código deja codigo en null; un fallo previo al stream puede traerlo', () => {
+    expect(correr([{ tipo: 'empezar', total: 5 }, ev({ tipo: 'error', mensaje: 'x' })]).codigo).toBeNull()
+    expect(correr([{ tipo: 'empezar', total: 5 }, { tipo: 'fallo', mensaje: 'x', codigo: 'ia_no_disponible' }]).codigo).toBe('ia_no_disponible')
   })
 })

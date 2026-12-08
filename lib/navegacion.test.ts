@@ -115,7 +115,7 @@ describe('entradaActiva', () => {
     for (const ruta of ['/teacher/grupos/4', '/teacher/alumnos/u1', '/teacher/alumnos/invitacion/3', '/teacher/diagnosticos/cargar/9']) {
       expect(entradaActiva('docente', ruta, null)).toBe('alumnos')
     }
-    for (const ruta of ['/teacher/banco', '/teacher/importar', '/teacher/correcciones', '/teacher/tareas/7/revisar']) {
+    for (const ruta of ['/teacher/banco', '/teacher/banco/traer', '/teacher/importar', '/teacher/correcciones', '/teacher/tareas/7/revisar']) {
       expect(entradaActiva('docente', ruta, null)).toBe('tareas')
     }
   })
@@ -136,6 +136,12 @@ describe('entradaActiva', () => {
   it('historial y tips son los dos "Mi progreso"', () => {
     expect(entradaActiva('alumno', '/history', null)).toBe('progreso')
     expect(entradaActiva('alumno', '/tips', null)).toBe('progreso')
+  })
+
+  it('/aulas/progreso marca «Mi progreso», no «Mis tareas» (AZ7)', () => {
+    expect(entradaActiva('alumno', '/aulas/progreso', null)).toBe('progreso')
+    expect(entradaActiva('alumno', '/aulas', null)).toBe('tareas')
+    expect(entradaActiva('alumno', '/aulas/12', null)).toBe('tareas')
   })
 
   it('marca Mis tareas y Practicar', () => {
@@ -212,5 +218,19 @@ describe('AG2 · ayuda, novedades y precios llevan la barra de quien mira', () =
     expect(resolverCaparazon({ rol: 'ALUMNO', esInvitado: false }, '/ayuda')).toMatchObject({ contexto: 'alumno', vistaPrevia: false })
     expect(entradaActiva('alumno', '/autodidacta', null)).toBe('practicar')
     expect(entradaActiva('alumno', '/autodidacta/5', null)).toBe('practicar')
+  })
+})
+
+describe('AT1 · «Mi cuenta» es del docente y no una pantalla de alumno', () => {
+  it.each(['/cuenta', '/cuenta/avisos'])('un docente en %s sigue en su barra, sin vista previa', (ruta) => {
+    expect(resolverCaparazon({ rol: 'DOCENTE', esInvitado: false }, ruta)).toMatchObject({ contexto: 'docente', vistaPrevia: false, campanita: 'docente' })
+  })
+
+  it('una ruta que sólo empieza parecido no cuenta: /cuentas es una pantalla de alumno para un docente', () => {
+    expect(resolverCaparazon({ rol: 'DOCENTE', esInvitado: false }, '/cuentas')).toMatchObject({ contexto: 'alumno', vistaPrevia: true })
+  })
+
+  it('ninguna entrada queda marcada en «Mi cuenta»', () => {
+    expect(entradaActiva('docente', '/cuenta', null)).toBeNull()
   })
 })

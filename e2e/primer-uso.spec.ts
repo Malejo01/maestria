@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { contestarPreguntaDelArchivo, entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
  * O13 → P5 · El primer uso de un docente nuevo, de "¿Cómo entrás?" a la
@@ -61,6 +61,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   await d.getByRole('button', { name: 'Geografía', exact: true }).click()
   await d.getByRole('textbox', { name: 'Nombre de la materia' }).fill(MATERIA)
   await d.getByRole('button', { name: 'Continuar' }).click()
+  await contestarPreguntaDelArchivo(d, 'plan')
   await d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }).click()
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Clases con mapas y casos reales.')
@@ -109,7 +110,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   await elegirYGenerar(page, 5)
-  await guardarYSeguir(page, 'Compartir')
+  await guardarYSeguir(page, 'Mandar la tarea')
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
   await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible()

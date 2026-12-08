@@ -12,7 +12,16 @@ describe('pistaPermitida', () => {
     expect(pistaPermitida({ practicaExtraId: 3, practicaDeTarea: 9 })).toBe(true)
     expect(pistaPermitida({ autodidacta: { tipo: 'practica' } })).toBe(true)
   })
-  it('nunca en tareas, diagnósticos, simulacros ni en la vista previa', () => {
+  it('AS3: en una tarea sí, salvo diagnóstico, vista previa, tiempo límite o sin la 063', () => {
+    expect(pistaPermitida({ assignmentId: 1, tipo: 'tarea', pistasEnTareas: true })).toBe(true)
+    expect(pistaPermitida({ assignmentId: 1, pistasEnTareas: true })).toBe(true)
+    expect(pistaPermitida({ assignmentId: 1, tipo: 'diagnostico', pistasEnTareas: true })).toBe(false)
+    expect(pistaPermitida({ assignmentId: 1, tipo: 'tarea', pistasEnTareas: true, previewOnly: true })).toBe(false)
+    expect(pistaPermitida({ assignmentId: 1, tipo: 'tarea', pistasEnTareas: true, limiteMinutos: 30 })).toBe(false)
+    expect(pistaPermitida({ assignmentId: 1, tipo: 'tarea', pistasEnTareas: false })).toBe(false)
+    expect(pistaPermitida({ assignmentId: 1, tipo: 'tarea' })).toBe(false)
+  })
+  it('nunca en diagnósticos, simulacros ni en la vista previa', () => {
     expect(pistaPermitida({ assignmentId: 1 })).toBe(false)
     expect(pistaPermitida({ devolucion: 'al_final' })).toBe(false)
     expect(pistaPermitida({ limiteMinutos: 40 })).toBe(false)

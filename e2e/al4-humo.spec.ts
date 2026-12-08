@@ -42,6 +42,8 @@ async function crearMateria(page: Page) {
   await d.getByRole('button', { name: 'Geografía', exact: true }).click()
   await d.getByRole('textbox', { name: 'Nombre de la materia' }).fill(MATERIA)
   await d.getByRole('button', { name: 'Continuar' }).click()
+  // AS4: antes de elegir temas, la pregunta del archivo.
+  await d.getByRole('button', { name: 'No, elegir del plan oficial' }).click()
   await d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }).click()
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Prueba automática de humo.')
@@ -72,7 +74,7 @@ async function crearYMandarTarea(page: Page) {
   await page.getByRole('button', { name: /Unidad 1: Dimensión Ambiental/ }).click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   await elegirYGenerar(page, 5)
-  await guardarYSeguir(page, 'Compartir')
+  await guardarYSeguir(page, 'Mandar la tarea')
   // Desde AM5 la docente revisa las preguntas en vivo, antes de guardar: no hay otro «Revisá y aprobá».
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await expect(mandar).toBeVisible({ timeout: 30_000 })

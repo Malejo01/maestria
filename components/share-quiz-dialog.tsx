@@ -11,15 +11,18 @@ import { Check, Copy, MessageCircle } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import Link from 'next/link'
 import { necesitaRevision, rutaDeRevisarYAprobar } from '@/lib/revisa-y-aproba'
-import { REVISA_Y_APROBA, COMPARTIR_TAREA as T, ERRORES } from '@/lib/textos'
+import { REVISA_Y_APROBA, COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, ERRORES } from '@/lib/textos'
+import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { aQuienLlego } from '@/lib/elegir-alumnos'
 import type { MisAlumnos } from '@/lib/alumnos-docente-server'
 import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tarea'
 import type { TeacherQuiz } from '@/lib/types'
 import { tamanoDeTarea } from '@/lib/diagnostico'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { usePlanDocente } from '@/components/docente/use-plan-docente'
 
 interface Grupo {
   id: number
@@ -78,6 +81,9 @@ export function ShareQuizDialog({
   grupoInicial = null,
 }: ShareQuizDialogProps) {
   const id = useId()
+  // AS8: en la modalidad particular se habla de «tu materia», no de «tu grupo».
+  const { datos: planDelDocente, cargado: planCargado } = usePlanDocente()
+  const modalidadDelDialogo = planCargado ? (planDelDocente?.plan?.modalidad === 'particular' ? 'particular' : 'curso') : null
   const [grupos, setGrupos] = useState<Grupo[] | null>(null)
   const [grupoId, setGrupoId] = useState<number | null>(null)
   const [alumnos, setAlumnos] = useState<{ nombre: string }[]>([])
@@ -88,10 +94,15 @@ export function ShareQuizDialog({
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [mandada, setMandada] = useState(false)
+  // AS2: a quién va. Por defecto, todo el grupo.
+  const [quien, setQuien] = useState<QuienRecibe>({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
+  const [mandadaA, setMandadaA] = useState<string[] | null>(null)
   const [mensaje, setMensaje] = useState('')
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
 
   const materiaId = quiz?.teacherProgramId ?? null
+  // AU6c · Profe particular con un solo alumno en la materia: «La tarea ya está para Sofía», no «en el grupo».
+  const soloAlumno = modalidadDelDialogo === 'particular' && alumnos.length === 1 ? alumnos[0].nombre.trim().split(/\s+/)[0] || null : null
 
   useEffect(() => {
     if (!open || !materiaId) return
@@ -105,6 +116,8 @@ export function ShareQuizDialog({
     setIntentos('')
     setError(null)
     setMandada(false)
+    setMandadaA(null)
+    setQuien({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
     setCopiado('nada')
 
     async function preparar() {
@@ -156,6 +169,8 @@ export function ShareQuizDialog({
 
   async function mandar() {
     if (!quiz || !grupo) return
+    if (quien.cargando) return
+    if (!quien.todoElGrupo && quien.elegidos === 0) return
 
     const maximo = intentos.trim() ? Number(intentos) : null
     if (maximo !== null && (!Number.isInteger(maximo) || maximo < 1)) {
@@ -174,20 +189,23 @@ export function ShareQuizDialog({
           opensAt: aFecha(desde)?.toISOString() ?? null,
           dueAt: aFecha(hasta)?.toISOString() ?? null,
           maxAttempts: maximo,
+          ...(quien.todoElGrupo ? {} : { destinatarios: quien.destinatarios }),
         }),
       })
       const data = await res.json().catch(() => null)
       if (!res.ok) throw new Error(data?.error || T.mandar.fallo)
 
-      setMensaje(
-        armarMensaje({
-          nombre: aQuienSaludar(alumnos),
-          temas: quiz.selectedTopics.map((tema) => tema.name),
-          materia: quiz.subjectName,
-          link,
-          hasta: aFecha(hasta),
-        }),
-      )
+      // A una sola persona elegida se la saluda por su nombre de pila, igual que a un grupo de uno.
+      const unica = !quien.todoElGrupo && quien.nombres?.length === 1 ? quien.nombres[0] : null
+      const texto = armarMensaje({
+        nombre: quien.todoElGrupo ? aQuienSaludar(alumnos) : unica,
+        temas: quiz.selectedTopics.map((tema) => tema.name),
+        materia: quiz.subjectName,
+        link,
+        hasta: aFecha(hasta),
+      })
+      setMensaje(texto)
+      setMandadaA(quien.todoElGrupo ? null : (quien.nombres ?? []))
       setMandada(true)
       // K4: los primeros pasos del panel ("mandá tu primera tarea") se ponen al
       // día aunque el diálogo se haya abierto desde la materia, fuera del panel.
@@ -231,13 +249,17 @@ export function ShareQuizDialog({
         {mandada ? (
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div>
-              <DialogTitle className="titulo-m text-texto">{T.lista.titulo}</DialogTitle>
-              <DialogDescription className="cuerpo-s mt-1 text-texto-suave">{T.lista.detalle}</DialogDescription>
+              <DialogTitle className="titulo-m text-texto">
+                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.titulo(soloAlumno) : T.lista.titulo) : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
+              </DialogTitle>
+              <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
+                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : T.lista.detalle) : MA.lista_ok.detalle}
+              </DialogDescription>
             </div>
 
             <div>
               <label htmlFor={`${id}-link`} className={ETIQUETA}>
-                {T.lista.link}
+                {soloAlumno ? T.lista.paraUno.link(soloAlumno) : T.lista.link}
               </label>
               <input
                 id={`${id}-link`}
@@ -310,7 +332,7 @@ export function ShareQuizDialog({
             <div>
               <DialogTitle className="titulo-m text-texto">{T.mandar.titulo}</DialogTitle>
               <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
-                {T.mandar.detalle(quiz?.subjectName ?? '')}
+                {quien.vacio ? T.mandar.detalleSinAlumnos : T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo)}
               </DialogDescription>
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}
               {quiz && quiz.questionCount > 0 && (
@@ -350,6 +372,9 @@ export function ShareQuizDialog({
 
             {grupo && (
               <>
+                {/* AS2: a todo el grupo (por defecto) o sólo a algunos alumnos. */}
+                <ElegirAlumnos grupoId={grupo.id} onCambio={setQuien} />
+
                 <div>
                   <button
                     type="button"
@@ -408,14 +433,43 @@ export function ShareQuizDialog({
                   )}
                 </div>
 
-                <Boton ancho onClick={mandar} disabled={mandando}>
-                  {mandando && <Cargando />}
-                  {mandando ? T.mandar.mandando : T.mandar.boton}
-                </Boton>
+                {(() => {
+                  const sinElegir = !quien.todoElGrupo && quien.elegidos === 0
+                  const cargandoDestinatarios = Boolean(quien.cargando)
+                  const ayuda = cargandoDestinatarios ? MA.lista.cargandoGrupo : sinElegir ? MA.boton.elegirPrimero : null
+                  return (
+                    // AS7b: el pie queda a la vista aunque la lista de alumnos sea larga.
+                    <div className="sticky bottom-0 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3" data-pie-de-mandar>
+                      <Boton
+                        ancho
+                        onClick={mandar}
+                        disabled={mandando || sinElegir || cargandoDestinatarios}
+                        aria-describedby={ayuda ? `${id}-sin-elegir` : undefined}
+                      >
+                        {mandando && <Cargando />}
+                        {mandando
+                          ? T.mandar.mandando
+                          : quien.todoElGrupo
+                            ? T.mandar.boton
+                            : MA.boton.mandarA(quien.elegidos)}
+                      </Boton>
+                      {ayuda && (
+                        <p id={`${id}-sin-elegir`} className="nota text-texto-suave">
+                          {ayuda}
+                        </p>
+                      )}
+                      {error && (
+                        <p className="cuerpo-s text-flojo" role="alert">
+                          {error}
+                        </p>
+                      )}
+                    </div>
+                  )
+                })()}
               </>
             )}
 
-            {error && (
+            {error && !grupo && (
               <p className="cuerpo-s text-flojo" role="alert">
                 {error}
               </p>

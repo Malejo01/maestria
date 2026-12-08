@@ -243,6 +243,10 @@ export interface QuizConfig {
   classroomId?: number
   /** Set only for an assigned cuestionario; enforces the deadline and attempt cap. */
   assignmentId?: number
+  /** AS3: el tipo de la tarea ('tarea' | 'diagnostico'); un diagnóstico no da pistas. */
+  tipo?: 'tarea' | 'diagnostico'
+  /** AS3: el servidor dice que la 063 corrió, o sea que la tarea puede dar pistas. */
+  pistasEnTareas?: boolean
   /**
    * M1/M6: el cuestionario guardado del docente del que salen las preguntas,
    * si sale de uno. Lo usan la clave del borrador local y el contexto del
@@ -493,6 +497,7 @@ export interface TopicMastery {
   subject: string
   topic_id: string
   topic_name: string
+  /** Mejor nota (0 a 10) en ese tema, con las respuestas de ese tema (AU6a: no la del intento entero). */
   max_score: number
   attempts_count: number
   last_attempt_at: string
@@ -763,6 +768,8 @@ export interface StudentAssignment extends ClassroomAssignment {
   state: AssignmentState
   attemptsUsed: number
   bestScore: number | null
+  /** AU6c · El último intento del propio alumno (para «Ver cómo me fue»); null sin intentos y siempre en un diagnóstico. */
+  ultimoIntentoId?: string | null
 }
 
 /** Everything the student needs to practise inside an aula. */

@@ -22,7 +22,11 @@ vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
-afterEach(cleanup)
+afterEach(async () => {
+  cleanup()
+  // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
+  if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
+})
 
 const programa = (id: number, nombre: string, extra: Partial<TeacherProgram> = {}): TeacherProgram =>
   ({
@@ -326,5 +330,14 @@ describe('Mis materias — el foco de los diálogos (AF3)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
     await waitFor(() => expect(document.activeElement).toBe(tacho))
+  })
+})
+
+describe('Mis materias — toques de 44 px (AU6c)', () => {
+  it('«Crear materia», «Filtros» y «Ayuda para crear» miden 44 px de alto', () => {
+    dibujar(armarPanel())
+    for (const nombre of [MIS_MATERIAS.crearMateria, MIS_MATERIAS.filtros, /Ayuda para crear/]) {
+      expect(screen.getByRole('button', { name: nombre }).className).toContain('h-11')
+    }
   })
 })

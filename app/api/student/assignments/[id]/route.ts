@@ -6,6 +6,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { preguntasGuardadas } from '@/lib/tarea-alumno-server'
+import { tieneLa063 } from '@/lib/pistas-en-tareas-server'
 import { preguntasParaElAlumno } from '@/lib/pregunta-alumno'
 
 export const dynamic = 'force-dynamic'
@@ -104,6 +105,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         quizId: Number(row.quiz_id),
         // J5: un diagnóstico se rinde sin devolución hasta el final.
         tipo,
+        // AS3: si la tarea puede dar pistas (la 063 corrió). Sin ella, el botón no aparece.
+        pistasEnTareas: await tieneLa063(),
         classroomId: Number(row.classroom_id),
         teacherProgramId: Number(row.teacher_program_id),
         title: row.title,

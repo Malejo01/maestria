@@ -3,6 +3,7 @@ import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { preguntasGuardadas } from '@/lib/tarea-alumno-server'
+import { pistasDeLaTarea } from '@/lib/pistas-en-tareas-server'
 import { armarFilas, numerarPreguntas, type FilaEnVivo, type PreguntaNumerada, type ProgresoDeFila, type ReveladaDeFila } from '@/lib/en-vivo'
 
 /**
@@ -178,11 +179,14 @@ export async function leerEnVivo(classroomId: number, assignmentId: number): Pro
     }))
   }
 
+  // AS3: las pistas pedidas (sin la 063, nada).
+  const pistas = await pistasDeLaTarea(assignmentId)
+
   const preguntas = preguntasGuardadas(tarea.questions)
   return {
     tipo,
     conProgreso,
     preguntas: numerarPreguntas(preguntas),
-    alumnos: armarFilas({ preguntas, tipo, alumnos, reveladas, progreso, ahora: Date.now() }),
+    alumnos: armarFilas({ preguntas, tipo, alumnos, reveladas, progreso, pistas, ahora: Date.now() }),
   }
 }

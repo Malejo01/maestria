@@ -22,6 +22,8 @@ interface QuestionTypeSelectorProps {
   conMasTipos?: boolean
   /** W5: los de "Más tipos" que el perfil del área pone primero (el ensayo, en las conceptuales). */
   sugeridos?: readonly QuestionType[]
+  /** AZ7 · Con `alumno`, las descripciones le hablan a quien practica («Escribís la respuesta…»). */
+  variante?: 'docente' | 'alumno'
 }
 
 /**
@@ -33,7 +35,7 @@ interface QuestionTypeSelectorProps {
  * F8: los cuatro de siempre a la vista; los de Moodle, en "Más tipos (como en
  * Moodle)", que se abre solo si ya hay alguno elegido.
  */
-export function QuestionTypeSelector({ value, onChange, disabled = false, className, conMasTipos = false, sugeridos = [] }: QuestionTypeSelectorProps) {
+export function QuestionTypeSelector({ value, onChange, disabled = false, className, conMasTipos = false, sugeridos = [], variante = 'docente' }: QuestionTypeSelectorProps) {
   const sinMovimiento = useReducedMotion()
   const idDelGrupo = useId()
   const deSiempre = QUESTION_TYPE_OPTIONS.filter((o) => !esTipoMoodle(o.value))
@@ -54,7 +56,7 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
     }
   }
 
-  const chip = ({ value: type, label, description, Icon }: QuestionTypeOption) => {
+  const chip = ({ value: type, label, description, descripcionAlumno, Icon }: QuestionTypeOption) => {
     const isSelected = value.includes(type)
     return (
       <button
@@ -66,13 +68,13 @@ export function QuestionTypeSelector({ value, onChange, disabled = false, classN
         data-tipo-de-pregunta={type}
         className={cn(
           'flex items-start gap-2 rounded-xl border p-3 text-left transition-all disabled:opacity-50 disabled:pointer-events-none',
-          isSelected ? 'border-primary bg-primary/10 text-primary' : 'border-border bg-card text-muted-foreground hover:border-primary/50',
+          isSelected ? 'border-primary bg-primary/10 text-texto' : 'border-border bg-card text-muted-foreground hover:border-primary/50',
         )}
       >
         <Icon className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
         <span className="min-w-0">
           <span className="block text-sm font-semibold leading-tight">{label}</span>
-          <span className="block text-xs opacity-80 leading-snug">{description}</span>
+          <span className={cn('block text-xs leading-snug', isSelected && 'text-texto')}>{variante === 'alumno' ? (descripcionAlumno ?? description) : description}</span>
           {sugeridos.includes(type) && <span className="mt-1 block text-xs font-semibold text-texto">{T.masTipos.sugerido}</span>}
         </span>
       </button>

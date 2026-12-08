@@ -38,6 +38,7 @@ import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { useAppStore } from '@/lib/store'
 import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
+import { tituloEnLista } from '@/lib/titulo-de-borrador'
 import type { TeacherQuiz } from '@/lib/types'
 
 /**
@@ -223,11 +224,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                 alCambiar={(cambiado) => useAppStore.getState().updateTeacherQuiz(cambiado.id, cambiado)}
                 alGuardar={(guardado) => useAppStore.getState().updateTeacherQuiz(guardado.id, { ...guardado, borrador: false })}
                 alBloquear={setBloqueoPlan}
-                alAsignar={(guardado) => {
-                  setRetomando(null)
-                  setSharingQuiz(guardado)
-                }}
-                alCompartir={(guardado) => {
+                alMandar={(guardado) => {
                   setRetomando(null)
                   setSharingQuiz(guardado)
                 }}
@@ -276,12 +273,12 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                 {tareasLeidas && teacherQuizzes.length > 0 && visibles.length === 0 && (
                   <p className="cuerpo-s text-texto-suave">{T.sinDelTipo}</p>
                 )}
-                <ul className="grid gap-3 lg:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {visibles.map((quiz) => (
-                    <li key={quiz.id} className="flex flex-col gap-3 rounded-lg border border-borde p-4">
+                    <li key={quiz.id} className="flex min-w-0 flex-col gap-3 break-words rounded-lg border border-borde p-4">
                       <div>
                         {quiz.borrador && (
-                          <span className="etiqueta mb-1 mr-1 inline-block rounded-sm border border-borde-fuerte bg-superficie-suave px-2 py-0.5 text-texto">
+                          <span className="etiqueta mb-1 mr-1 inline-block rounded-sm border border-flojo bg-flojo-fondo px-2 py-0.5 font-bold text-texto">
                             {BORRADOR.etiqueta}
                           </span>
                         )}
@@ -290,7 +287,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                             {T.diagnostico}
                           </span>
                         )}
-                        <h2 className="cuerpo text-texto">{quiz.title}</h2>
+                        <h2 className="cuerpo text-texto">{tituloEnLista(quiz)}</h2>
                         <p className="nota text-texto-suave">
                           {materiaDeTarea(quiz)} · {T.preguntas(quiz.questionCount)} · {T.modo[quiz.mode]}
                         </p>
@@ -338,7 +335,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                               </>
                             ) : (
                               <Boton variante="secundario" onClick={() => setBorrando(quiz.id)}>
-                                {T.borrar}
+                                {BORRADOR.borrar}
                               </Boton>
                             )}
                           </>
@@ -405,7 +402,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                     accion={<Boton onClick={() => setTeacherSection('crear')}>{T.sinHechas.armar}</Boton>}
                   />
                 )}
-                <ul className="grid gap-3 lg:grid-cols-2">
+                <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                   {performedQuizzes.map((attempt) => (
                     <li key={String(attempt.id)} className="rounded-lg border border-borde p-4">
                       <p className="cuerpo text-texto">{String(attempt.subject)}</p>

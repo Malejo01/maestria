@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 import { Check } from 'lucide-react'
+import { useReducedMotion } from 'framer-motion'
 import { DEFAULT_JURISDICTION } from '@/lib/curriculum-config'
 import { normalizeTopicKey } from '@/components/temario/clave-de-tema'
 import { PasoNivel } from '@/components/temario/paso-nivel'
@@ -19,7 +20,20 @@ import { Boton } from '@/components/sistema/boton'
 import { esMateriaPendiente, METODOLOGIA_PENDIENTE } from '@/lib/materia-pendiente'
 import { ProgramFileImport, type AreaSugerida, type ProgramSourceMeta } from '@/components/program-file-import'
 import { AreaDeLaMateria } from '@/components/docente/area-de-la-materia'
-import { PASO, gradoAPrecargar, ordenDePasos, pasoVecino, puedeLlegarA, type NivelSugerido, type PasoId } from '@/lib/wizard-temario'
+import { CambiarDeCamino, EnfocarAlMontar, PlanConCambio, PreguntaArchivo } from '@/components/temario/pregunta-archivo'
+import {
+  PASO,
+  gradoAPrecargar,
+  ordenDePasos,
+  pasoVecino,
+  pendienteDeAjustes,
+  puedeLlegarA,
+  vistaDelTemario,
+  bloqueoParaLaVista,
+  type NivelSugerido,
+  type PasoId,
+  type RespuestaArchivo,
+} from '@/lib/wizard-temario'
 import { SUBIR_PROGRAMA, WIZARD_TEMARIO, contar, ERRORES } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import type {
@@ -56,6 +70,8 @@ type StepId = PasoId
 const STEP_LABEL: Record<StepId, string> = WIZARD_TEMARIO.pasos
 const A = WIZARD_TEMARIO.avisos
 const B = WIZARD_TEMARIO.bloqueos
+const P = WIZARD_TEMARIO.pregunta
+const BLOQUEO_DE_AJUSTES = { carrera: B.carrera, complejidad: B.complejidad, ninguno: null } as const
 
 /**
  * The methodology used to ship prefilled with a generic sentence, so every
@@ -206,6 +222,15 @@ export function TeacherSubjectWizard({
   const modoSubirPrograma = initialPath === 'import' && programToEdit != null && esMateriaPendiente(programToEdit.units)
 
   const [step, setStep] = useState<StepId>(1)
+  // AU6c · Al avanzar, el título del asistente no queda cortado arriba: se vuelve a él (al instante con movimiento reducido).
+  const reducirMovimiento = useReducedMotion()
+  const tituloRef = useRef<HTMLHeadingElement | null>(null)
+  const pasoAnterior = useRef(step)
+  useEffect(() => {
+    if (pasoAnterior.current === step) return
+    pasoAnterior.current = step
+    tituloRef.current?.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
+  }, [step, reducirMovimiento])
   /**
    * El camino elegido al abrir. Puede cambiar adentro del wizard: si el
    * archivo no se pudo leer, el docente pasa al plan oficial desde ahí (I4).
@@ -235,7 +260,7 @@ export function TeacherSubjectWizard({
    * (ver `browseMateria` más abajo) y el estado guarda sólo la decisión humana.
    */
   const [browseMateriaChoice, setBrowseMateriaChoice] = useState<string | null>(null)
-  const [collapsedAxes, setCollapsedAxes] = useState<string[]>([])
+  const [openAxes, setOpenAxes] = useState<string[]>([])
   const [topicSearch, setTopicSearch] = useState('')
 
   const [activeUnitId, setActiveUnitId] = useState<string | null>(null)
@@ -249,6 +274,10 @@ export function TeacherSubjectWizard({
   // only needed once they diverge from it.
   const [showCurriculumSection, setShowCurriculumSection] = useState(true)
   const [showCustomSection, setShowCustomSection] = useState(false)
+  // AS4: qué contestó el docente a «¿Tenés tu programa en un archivo?».
+  const [respuestaArchivo, setRespuestaArchivo] = useState<RespuestaArchivo>(null)
+  // Si el docente tocó una materia en el plan oficial de este paso (la lista queda a la vista para cambiarla).
+  const [eligioMateriaEnPlan, setEligioMateriaEnPlan] = useState(false)
 
   // ─── Load / reset when the dialog opens ────────────────────────────────────
   useEffect(() => {
@@ -290,12 +319,14 @@ export function TeacherSubjectWizard({
     }
 
     setIntentoFallido(false)
+    setRespuestaArchivo(null)
+    setEligioMateriaEnPlan(false)
     setSourceMeta(null)
     setSugerido(null)
     setActiveUnitId(null)
     setCustomTopicDraft({})
     setTopicSearch('')
-    setCollapsedAxes([])
+    setOpenAxes([])
 
     // AE3: subir el programa de una materia que se cargó sin temario abre ya en «importar».
     if (initialPath === 'import' && (!programToEdit || esMateriaPendiente(programToEdit.units))) {
@@ -323,7 +354,7 @@ export function TeacherSubjectWizard({
     'grades'
   )
 
-  const { data: curriculumSubjects } = useCurriculumLookup<string>(
+  const { data: curriculumSubjects, isLoading: isLoadingSubjects } = useCurriculumLookup<string>(
     open && nivel && grado
       ? `/api/curriculum/subjects?nivel=${encodeURIComponent(nivel)}&grado=${encodeURIComponent(grado)}`
       : null,
@@ -447,6 +478,7 @@ export function TeacherSubjectWizard({
    */
   const irAlPlanOficial = () => {
     setShowFileImport(false)
+    setRespuestaArchivo('plan')
     setShowCurriculumSection(true)
     if (!(nivel && grado)) {
       setCamino('curriculum')
@@ -543,14 +575,8 @@ export function TeacherSubjectWizard({
             : units.some((unit) => unit.topics.length === 0)
               ? B.unidadSinTemas
               : null,
-      4:
-        nivel === 'Superior' && !pedagogy.degree.trim()
-          ? B.carrera
-          : !pedagogy.complexity.trim()
-            ? B.complejidad
-            : !pedagogy.methodology.trim()
-              ? B.metodologia
-              : null,
+      // AS4: la metodología es opcional, no figura entre lo que frena.
+      4: BLOQUEO_DE_AJUSTES[pendienteDeAjustes({ nivel, carrera: pedagogy.degree, complejidad: pedagogy.complexity }) ?? 'ninguno'],
     }
   }, [nivel, grado, subjectName, units, pedagogy])
 
@@ -560,7 +586,7 @@ export function TeacherSubjectWizard({
 
   const goToStep = (target: StepId) => {
     if (!canReachStep(target)) {
-      toast({ title: A.faltaPasoTitulo, description: stepBlockers[step] ?? A.faltaPaso })
+      toast({ title: A.faltaPasoTitulo, description: currentBlocker ?? A.faltaPaso })
       setIntentoFallido(true)
       return
     }
@@ -676,7 +702,39 @@ export function TeacherSubjectWizard({
       .filter((axis) => axis.temas.length > 0 || normalizeTopicKey(axis.eje).includes(query))
   }, [axes, topicSearch])
 
-  const currentBlocker = stepBlockers[step]
+  // AS4: la pregunta del archivo y los dos caminos que salen de ella.
+  const vistaTemario = vistaDelTemario({
+    camino,
+    editando: isEditing,
+    // `=== true`: pasar el valor tal cual hace que el React Compiler descarte las memoizaciones de más arriba.
+    modoSubirPrograma: modoSubirPrograma === true,
+    respuesta: respuestaArchivo,
+    hayUnidades: units.length > 0,
+  })
+  // AS8b: con la pregunta del archivo a la vista, el pie dice «Elegí una opción», no «Armá al menos una unidad».
+  const currentBlocker = bloqueoParaLaVista(vistaTemario, stepBlockers[step], B.sinUnidades, B.elegiUnaOpcion)
+  const hayPlanOficial = isLoadingSubjects || curriculumSubjects.length > 0
+  const responderSi = () => {
+    setShowFileImport(false)
+    setRespuestaArchivo('archivo')
+  }
+  const responderNo = () => {
+    setShowCurriculumSection(true)
+    setRespuestaArchivo('plan')
+  }
+  // AS8b: «O escribir los temas a mano» (o «No, escribir…» sin plan oficial): el armado con una unidad en blanco.
+  const escribirAMano = () => {
+    setShowFileImport(false)
+    setShowCurriculumSection(false)
+    setShowCustomSection(true)
+    setRespuestaArchivo('manual')
+    if (units.length === 0) addEmptyUnit()
+  }
+  const volverALaPregunta = () => {
+    // Desde «escribir a mano»: la unidad en blanco que se abrió no se queda sola.
+    setUnits((prev) => (prev.every((u) => !u.name.trim() && u.topics.length === 0) ? [] : prev))
+    setRespuestaArchivo('pregunta')
+  }
 
   // El mismo lector de archivos sirve en el modo «subir el programa» y en «temas personalizados».
   const importador = (
@@ -696,7 +754,7 @@ export function TeacherSubjectWizard({
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader className="text-left">
-          <DialogTitle className="titulo-m text-texto">
+          <DialogTitle ref={tituloRef} className="titulo-m text-texto">
             {isEditing ? WIZARD_TEMARIO.tituloEditar : WIZARD_TEMARIO.tituloCrear}
           </DialogTitle>
           <DialogDescription className="cuerpo-s text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
@@ -767,7 +825,32 @@ export function TeacherSubjectWizard({
           )}
           {step === 3 && (
             <PasoTemario
+              vista={vistaTemario}
+              hayUnidades={units.length > 0}
+              salida={
+                respuestaArchivo === 'manual' && !isEditing && !modoSubirPrograma ? (
+                  <div>
+                    <CambiarDeCamino texto={P.volver} onClick={volverALaPregunta} />
+                  </div>
+                ) : null
+              }
               modoSubirPrograma={modoSubirPrograma}
+              pregunta={<PreguntaArchivo hayPlanOficial={hayPlanOficial} onSi={responderSi} onNo={responderNo} onEscribir={escribirAMano} />}
+              archivo={
+                <EnfocarAlMontar key="archivo">
+                  <div className="flex flex-col gap-1">
+                    {hayPlanOficial ? (
+                      <CambiarDeCamino texto={P.cambiarAPlan} onClick={responderNo} />
+                    ) : (
+                      <CambiarDeCamino texto={P.volver} onClick={volverALaPregunta} />
+                    )}
+                    <div className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+                      <p className="cuerpo-s text-texto-suave">{SUBIR_PROGRAMA.explicacion}</p>
+                      {importador}
+                    </div>
+                  </div>
+                </EnfocarAlMontar>
+              }
               area={
                 pedagogy.area ? (
                   <AreaDeLaMateria
@@ -783,29 +866,34 @@ export function TeacherSubjectWizard({
               // sólo aparece después de «Usar el plan oficial» (si el archivo no se pudo leer).
               planOficial={
                 nivel && grado && (!modoSubirPrograma || showCurriculumSection) ? (
-                  <SeccionPlanOficial
-                    nivel={nivel}
-                    grado={grado}
-                    abierta={showCurriculumSection}
-                    onAlternar={() => setShowCurriculumSection((prev) => !prev)}
-                    curriculumSubjects={curriculumSubjects}
-                    browseMateria={browseMateria}
-                    onElegirMateria={setBrowseMateriaChoice}
-                    topicSearch={topicSearch}
-                    onBuscar={setTopicSearch}
-                    isLoadingAxes={isLoadingAxes}
-                    filteredAxes={filteredAxes}
-                    collapsedAxes={collapsedAxes}
-                    onAlternarEje={(eje) =>
-                      setCollapsedAxes((prev) =>
-                        prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
-                      )
-                    }
-                    addedTopicKeys={addedTopicKeys}
-                    onAgregarEje={addAxisAsUnit}
-                    onAgregarTema={addCurriculumTopic}
-                    elegiste={units.length === 0 && browseMateria && axes.length > 0 ? browseMateria : null}
-                  />
+                  <PlanConCambio visible={vistaTemario === 'plan'} texto={P.cambiarAArchivo} onCambiar={responderSi}>
+                    <SeccionPlanOficial
+                      nivel={nivel}
+                      grado={grado}
+                      abierta={showCurriculumSection}
+                      onAlternar={() => setShowCurriculumSection((prev) => !prev)}
+                      curriculumSubjects={curriculumSubjects}
+                      browseMateria={browseMateria}
+                      onElegirMateria={setBrowseMateriaChoice}
+                      topicSearch={topicSearch}
+                      onBuscar={setTopicSearch}
+                      isLoadingAxes={isLoadingAxes}
+                      filteredAxes={filteredAxes}
+                      openAxes={openAxes}
+                      onAlternarEje={(eje) =>
+                        setOpenAxes((prev) =>
+                          prev.includes(eje) ? prev.filter((item) => item !== eje) : [...prev, eje]
+                        )
+                      }
+                      addedTopicKeys={addedTopicKeys}
+                      onAgregarEje={addAxisAsUnit}
+                      onAgregarTema={addCurriculumTopic}
+                      elegiste={units.length === 0 && browseMateria && axes.length > 0 ? browseMateria : null}
+                      ocultarMateriaElegida={!isEditing && !modoSubirPrograma}
+                      eligioAca={eligioMateriaEnPlan}
+                      onEligioAca={() => setEligioMateriaEnPlan(true)}
+                    />
+                  </PlanConCambio>
                 ) : null
               }
               propios={
@@ -817,6 +905,7 @@ export function TeacherSubjectWizard({
                   mostrandoImportador={showFileImport}
                   onAlternarImportador={() => setShowFileImport((prev) => !prev)}
                   importador={importador}
+                  sinArchivo={vistaTemario === 'archivo'}
                 />
               }
               panel={

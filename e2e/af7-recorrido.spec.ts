@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
 import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
 
 /**
@@ -13,7 +13,7 @@ import { MIS_GRUPOS, WIZARD_TEMARIO } from '../lib/textos'
  *   mandar una tarea (IA simulada) → un alumno la hace → /history del alumno.
  *
  * Necesita DOS docentes recién creados en staging, sin materias:
- *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging   (dos veces)
+ *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging --sin-rol   (dos veces)
  *   $env:AF7_PARTICULAR_ID="aa4-docente-…"; $env:AF7_CURSO_ID="aa4-docente-…"
  *   npx playwright test e2e/af7-recorrido.spec.ts
  * Contra `npm run dev:staging` en http://localhost:3000. Sin el id de una
@@ -239,6 +239,8 @@ for (const { perfil, id, modalidad } of PASADAS) {
       await expect(page.getByText('Preparando tu cuenta')).toBeHidden({ timeout: 60_000 })
 
       // ── Arranque ─────────────────────────────────────────────────────────
+      await desplegarPrimerosPasos(page) // AS: «Tus primeros pasos» llega plegado
+      await esperarAltaCompleta(page, modalidad)
       const arranque = page.locator('[data-arranque]').first()
       await expect(arranque).toBeVisible({ timeout: 60_000 })
       const plan = (await (await page.request.get('/api/teacher/plan')).json()) as { plan?: { modalidad?: string | null } }
@@ -296,7 +298,10 @@ for (const { perfil, id, modalidad } of PASADAS) {
       await wizard.getByRole('textbox', { name: 'Nombre de la materia' }).fill(`AF7 recorrido ${perfil}`)
       await pantalla(page, perfil, notas, 'temario-paso-materia')
       await wizard.getByRole('button', { name: WIZARD_TEMARIO.continuar }).click()
-      await expect(wizard.getByText(/Tu temario/)).toBeVisible({ timeout: 15_000 })
+      // AS4: el temario arranca con «¿Tenés tu programa en un archivo?»; «No» lleva al plan oficial.
+      await expect(wizard.getByText(WIZARD_TEMARIO.pregunta.titulo)).toBeVisible({ timeout: 15_000 })
+      await pantalla(page, perfil, notas, 'temario-pregunta-archivo')
+      await wizard.getByRole('button', { name: WIZARD_TEMARIO.pregunta.no }).click()
       await pantalla(page, perfil, notas, 'temario-paso-temario')
       // El paso 4 pide al menos una unidad: se escribe una a mano, sin guardar nada.
       await wizard.getByRole('button', { name: /Agregar temas personalizados/ }).click()
@@ -319,7 +324,7 @@ for (const { perfil, id, modalidad } of PASADAS) {
       await pantalla(page, perfil, notas, 'tareas-armar')
       await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
       await elegirYGenerar(page, 5)
-      await guardarYSeguir(page, 'Asignar a un grupo')
+      await guardarYSeguir(page, 'Mandar la tarea')
       await pantalla(page, perfil, notas, 'tareas-guardada')
       const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
       await expect(mandar).toBeVisible({ timeout: 30_000 })

@@ -8,8 +8,8 @@ import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
-import { EVENTO_EJEMPLO, useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
-import { PASO_CON_TU_MATERIA, RUTA_DE_MATERIAS, pasosDeLaDemo } from '@/lib/demo-pasos'
+import { EVENTO_EJEMPLO, useDemoEnCurso, useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
+import { PASO_CON_TU_MATERIA, RUTA_DE_MATERIAS, ofreceLaDemoEnHoy, pasosDeLaDemo } from '@/lib/demo-pasos'
 import { pedirJson } from '@/lib/pedir-json'
 import { iniciarRecorrido } from '@/lib/recorrido'
 import { DEMO as T } from '@/lib/textos'
@@ -111,7 +111,7 @@ export function ItemVerLaDemo({ className }: { className?: string }) {
  * En el inicio del docente: la primera vez ofrece la demo (descartable y recordado); cuando la demo ya
  * empezó y el ejemplo sigue ahí, ofrece seguir con la materia propia o borrar los datos de ejemplo.
  */
-export function DemoGuiada() {
+export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}) {
   const estado = useMateriaDeEjemplo()
   const router = useRouter()
   const reducido = useReducedMotion()
@@ -155,7 +155,8 @@ export function DemoGuiada() {
     )
   }
 
-  if (estado?.disponible && !tieneEjemplo && !descartada) {
+  // AU6c: con 3 primeros pasos hechos la oferta ya no hace falta (la demo sigue en el menú).
+  if (estado?.disponible && !tieneEjemplo && !descartada && ofreceLaDemoEnHoy(pasosHechos)) {
     return (
       <motion.section {...animacion} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-demo="oferta">
         <h2 className="titulo-s text-texto">{T.oferta.titulo}</h2>
@@ -189,15 +190,17 @@ export function DemoGuiada() {
 
 /**
  * Los botones de la demo dentro del aviso de ejemplo (un solo aviso, con un solo «borrar»): seguir con la
- * materia propia (volver a ver la demo está en el menú de la cuenta). Sólo aparecen cuando la demo ya empezó.
+ * materia propia (volver a ver la demo está en el menú de la cuenta). AT4: sólo aparecen al final, cuando la
+ * demo llegó a su último paso (o se cerró): con la demo a medias no se ofrece ni seguir ni borrar.
  */
 export function AccionesDeLaDemo() {
   const router = useRouter()
+  const aMedias = useDemoEnCurso()
   const [iniciada, setIniciada] = useState(false)
   useEffect(() => {
     setIniciada(leer(CLAVE_DEMO) === 'iniciada')
   }, [])
-  if (!iniciada) return null
+  if (!iniciada || aMedias) return null
   return (
     <div className="space-y-2" data-demo="acciones">
       <p className="cuerpo-s font-semibold text-texto">{T.fin.titulo}</p>

@@ -40,7 +40,11 @@ const base: ResumenDelPlan = {
   fundadoraDesde: null,
 }
 
-afterEach(cleanup)
+afterEach(async () => {
+  cleanup()
+  // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
+  if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
+})
 
 describe('queMostrar', () => {
   it('nada con exento, con datos que no llegaron o con más de 7 días', () => {

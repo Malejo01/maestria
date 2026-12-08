@@ -30,6 +30,12 @@ export const GUIAS = [
   'como-das-clases',
   'repartir-la-practica',
   'practicar-y-mi-progreso',
+  'imprimir-una-tarea',
+  'banco-de-preguntas',
+  'calendario-de-examenes',
+  'importar-alumnos',
+  'seguimiento-en-vivo',
+  'mandar-a-un-alumno',
 ] as const
 export type Guia = (typeof GUIAS)[number]
 
@@ -97,3 +103,95 @@ export function parsearGuia(fuente: string, slug: Guia): GuiaLeida | null {
 export function ordenarGuias(guias: (GuiaLeida | null)[]): GuiaLeida[] {
   return guias.filter((g): g is GuiaLeida => g !== null).sort((a, b) => a.orden - b.orden || a.titulo.localeCompare(b.titulo, 'es'))
 }
+
+/**
+ * AT1 · Título y resumen de cada guía, para el buscador de la barra (que corre en el navegador y no lee content/ayuda).
+ * Un test compara esta lista con los archivos: si se cambia un título en el .md, falla hasta actualizarla acá.
+ */
+export const GUIAS_PARA_BUSCAR: readonly { slug: Guia; titulo: string; resumen: string }[] = [
+  {
+    slug: "cargar-el-programa",
+    titulo: "Cargar el programa de tu materia",
+    resumen: "Subí el archivo que ya tenés y MaestrIA arma el temario por unidades."
+  },
+  {
+    slug: "el-area-de-la-materia",
+    titulo: "El área de la materia",
+    resumen: "Por qué importa y cómo la cambiás si no es la que corresponde."
+  },
+  {
+    slug: "armar-una-tarea",
+    titulo: "Armar una tarea",
+    resumen: "Elegí los temas, el tipo de preguntas y a quién se la mandás."
+  },
+  {
+    slug: "grupos-y-alumnos",
+    titulo: "Grupos y alumnos",
+    resumen: "Cómo sumás a tus alumnos, qué ves de cada uno y cómo seguir tu semana."
+  },
+  {
+    slug: "diagnostico",
+    titulo: "El diagnóstico",
+    resumen: "Para saber de dónde parte cada alumno antes de empezar."
+  },
+  {
+    slug: "exportar-a-moodle",
+    titulo: "Exportar a Moodle",
+    resumen: "Llevá tus cuestionarios al aula virtual de tu institución."
+  },
+  {
+    slug: "planes-y-pagos",
+    titulo: "Planes y pagos",
+    resumen: "Qué incluye cada plan y cómo se paga."
+  },
+  {
+    slug: "reportar-un-problema",
+    titulo: "Reportar un problema",
+    resumen: "Si una pregunta está mal o algo no anda, avisanos desde ahí mismo."
+  },
+  {
+    slug: "como-das-clases",
+    titulo: "Cómo das clases",
+    resumen: "Clases particulares o un curso: qué cambia en tu plan gratis y en tus pantallas."
+  },
+  {
+    slug: "repartir-la-practica",
+    titulo: "Mandar la práctica que le corresponde a cada uno",
+    resumen: "Después de un diagnóstico, una práctica por unidad sólo para quienes la necesitan."
+  },
+  {
+    slug: "practicar-y-mi-progreso",
+    titulo: "Practicar y Mi progreso",
+    resumen: "Para alumnos: cómo practicás por tu cuenta y dónde ves cómo te va."
+  },
+  {
+    slug: "imprimir-una-tarea",
+    titulo: "Imprimir una tarea o un examen en papel",
+    resumen: "La hoja para los alumnos, con la clave de respuestas aparte, o un examen con dos temas."
+  },
+  {
+    slug: "banco-de-preguntas",
+    titulo: "Usar tu banco de preguntas",
+    resumen: "Todas las preguntas de tus tareas, sin repetidas, para sumarlas a una tarea nueva."
+  },
+  {
+    slug: "calendario-de-examenes",
+    titulo: "Ver las fechas de examen de tus alumnos",
+    resumen: "El calendario junta las fechas que cargaste y te deja mandar práctica de lo que flojea."
+  },
+  {
+    slug: "importar-alumnos",
+    titulo: "Importar una lista de alumnos",
+    resumen: "Pegá los nombres o subí un CSV y se suman al grupo como invitaciones."
+  },
+  {
+    slug: "seguimiento-en-vivo",
+    titulo: "Ver en vivo cómo rinden y dónde piden pista",
+    resumen: "Quién está haciendo la tarea ahora, pregunta por pregunta, y en cuáles pidió una pista."
+  },
+  {
+    slug: "mandar-a-un-alumno",
+    titulo: "Mandarle una tarea a un solo alumno",
+    resumen: "La recibe sólo quien elegiste; el resto del grupo no la ve."
+  }
+]

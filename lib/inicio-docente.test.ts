@@ -53,6 +53,13 @@ describe('armarInicio', () => {
     expect(texto(['Ana', 'Luis', 'Eva', 'Teo'])).toBe('Ana, Luis y 2 más no practicaron esta semana.')
   })
 
+  it('AT6b · con 8 o más no lista nombres: dice cuántos', () => {
+    const texto = (n: number) => armarInicio({ ...base, alumnosTotal: n + 1, sinPracticar: Array.from({ length: n }, (_, i) => `Alumno${i}`) }).urgentes[0].texto
+    expect(texto(7)).toBe('Alumno0, Alumno1 y 5 más no practicaron esta semana.')
+    expect(texto(8)).toBe('8 alumnos no practicaron por su cuenta esta semana.')
+    expect(texto(90)).toBe('90 alumnos no practicaron por su cuenta esta semana.')
+  })
+
   it('con el arranque a la vista se omite lo que el arranque ya pide ', () => {
     const r = armarInicio({
       ...base,
@@ -79,5 +86,14 @@ describe('armarInicio', () => {
       expect(u.href === null || /^[/#]/.test(u.href)).toBe(true)
       expect(u.boton.length).toBeGreaterThan(0)
     }
+  })
+
+  it('AU6c · si quien no practicó sí entregó la tarea, la frase no choca con «entregó la tarea»', () => {
+    const texto = (n: string[], e: string[]) => armarInicio({ ...base, alumnosTotal: n.length + 1, sinPracticar: n, sinPracticarQueEntregaron: e }).urgentes[0].texto
+    expect(texto(['Sofía'], ['Sofía'])).toBe('Sofía no practicó por su cuenta esta semana (sí entregó la tarea).')
+    expect(texto(['Ana', 'Luis'], ['Ana', 'Luis'])).toBe('Ana y Luis no practicaron por su cuenta esta semana (sí entregaron la tarea).')
+    // Si sólo algunos entregaron, no se afirma de todos.
+    expect(texto(['Ana', 'Luis'], ['Ana'])).toBe('Ana y Luis no practicaron esta semana.')
+    expect(texto(['Ana'], [])).toBe('Ana no practicó esta semana.')
   })
 })

@@ -103,7 +103,9 @@ export function FeedbackButton() {
   // ya vería «visto» y la píldora quedaría sin su temporizador.
   const primeraVez = useRef<boolean | null>(null)
   const reducidoAlMontar = useRef(false)
-  reducidoAlMontar.current = Boolean(reduceMotion)
+  useEffect(() => {
+    reducidoAlMontar.current = Boolean(reduceMotion)
+  })
 
   useEffect(() => {
     if (primeraVez.current === null) {
@@ -205,7 +207,9 @@ export function FeedbackButton() {
 
   // AN5: «¿Cómo hago…?» abre este formulario cuando no supo qué responder.
   const abrirRef = useRef(openWithContext)
-  abrirRef.current = openWithContext
+  useEffect(() => {
+    abrirRef.current = openWithContext
+  })
   useEffect(() => {
     const alPedir = () => abrirRef.current()
     window.addEventListener(EVENTO_ABRIR_REPORTE, alPedir)
@@ -334,7 +338,7 @@ export function FeedbackButton() {
 
             {status === 'sent' ? (
               <div className="flex min-h-0 flex-col items-center gap-3 overflow-y-auto px-5 py-8 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-logrado/15 text-logrado dark:text-logrado">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-logrado-fondo text-logrado">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div className="space-y-1">

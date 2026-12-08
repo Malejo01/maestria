@@ -34,14 +34,17 @@ export interface GeneracionEnVivo {
   preguntas: PreguntaEnVivo[]
   avisos: string[]
   error: string | null
+  codigo: string | null
   /** El cuerpo de un 402 (plan), tal cual, para leerBloqueo(). */
   bloqueo: unknown | null
   /** POST /api/generate-quiz con Accept ndjson. */
   generar: (cuerpo: Record<string, unknown>) => Promise<void>
   /** Pide total - recibidas con previousQuestions = las que ya llegaron. */
   completarFaltantes: () => Promise<void>
+  /** AS1: vuelve a pedir con los mismos parámetros. Sin nada recibido pide todo de nuevo; con algunas, las que faltan. */
+  reintentar: () => Promise<void>
   /** Editar o rehacer, sin cambiar id ni indice. */
-  reemplazar: (id: string, pregunta: Question) => void
+  reemplazar: (id: string, pregunta: Question, opciones?: { sinVerificar?: boolean }) => void
   quitar: (id: string) => void
   /** «+ Agregar otra pregunta»: id nuevo, al final. */
   agregar: (pregunta: Question) => void
@@ -92,14 +95,14 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
       const tipo = respuesta.headers.get('content-type') ?? ''
       if (!tipo.includes(TIPO_NDJSON)) {
         // Un status de error antes de empezar (400/402/403/409) o una respuesta de siempre: es JSON.
-        const json = (await respuesta.json().catch(() => null)) as { questions?: unknown; error?: unknown; avisosDeTipos?: unknown } | null
+        const json = (await respuesta.json().catch(() => null)) as { questions?: unknown; error?: unknown; codigo?: unknown; avisosDeTipos?: unknown } | null
         if (!vigente()) return
         if (respuesta.ok && json && Array.isArray(json.questions)) {
           for (const evento of eventosDeRespuestaJson(json)) despachar({ tipo: 'evento', evento })
           return
         }
         const mensaje = typeof json?.error === 'string' && json.error ? json.error : ERROR_GENERICO_EN_VIVO
-        despachar({ tipo: 'fallo', mensaje, ...(respuesta.status === 402 ? { bloqueo: json } : {}) })
+        despachar({ tipo: 'fallo', mensaje, ...(typeof json?.codigo === 'string' ? { codigo: json.codigo } : {}), ...(respuesta.status === 402 ? { bloqueo: json } : {}) })
         return
       }
       if (!respuesta.body) {
@@ -138,7 +141,15 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
     await pedir(cuerpoParaCompletar(cuerpo, actual))
   }, [pedir])
 
-  const reemplazar = useCallback((id: string, pregunta: Question) => despachar({ tipo: 'reemplazar', id, pregunta }), [])
+  const reintentar = useCallback(async () => {
+    const cuerpo = cuerpoRef.current
+    if (!cuerpo) return
+    if (estadoRef.current.preguntas.length > 0) return completarFaltantes()
+    despachar({ tipo: 'empezar', total: totalPedido(cuerpo) })
+    await pedir(cuerpo)
+  }, [completarFaltantes, pedir])
+
+  const reemplazar = useCallback((id: string, pregunta: Question, opciones?: { sinVerificar?: boolean }) => despachar({ tipo: 'reemplazar', id, pregunta, ...(opciones?.sinVerificar ? { sinVerificar: true } : {}) }), [])
   const quitar = useCallback((id: string) => despachar({ tipo: 'quitar', id }), [])
   const agregar = useCallback((pregunta: Question) => despachar({ tipo: 'agregar', id: idDePregunta(), pregunta }), [])
 
@@ -148,9 +159,11 @@ export function useGenerarEnVivo(): GeneracionEnVivo {
     preguntas: estado.preguntas,
     avisos: estado.avisos,
     error: estado.error,
+    codigo: estado.codigo,
     bloqueo: estado.bloqueo,
     generar,
     completarFaltantes,
+    reintentar,
     reemplazar,
     quitar,
     agregar,

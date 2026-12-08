@@ -1,5 +1,6 @@
 'use client'
 
+import { avisarCambioDelPlan } from '@/components/docente/use-plan-docente'
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BuscadorDeAlumnos } from '@/components/docente/buscador-de-alumnos'
@@ -108,6 +109,8 @@ export function MisAlumnos({
   const releerTrasCambio = useCallback(async () => {
     await leer()
     alCambiarAlumnos?.()
+    // AT6b: el contador del plan se actualiza al instante, sin recargar.
+    avisarCambioDelPlan()
   }, [leer, alCambiarAlumnos])
 
   // AG5: quitar a quien todavía no entró también mata su link, así que se pregunta antes.

@@ -1,6 +1,6 @@
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { expect, test, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { entrarConId, sqlDeStaging, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
 import { CREAR_GRUPO, DIAGNOSTICO, DIAGNOSTICO_TERMINADO, REPARTO } from '../lib/textos'
 
 /**
@@ -278,6 +278,8 @@ test('AD4 · una docente nueva: diagnóstico, reporte, nivelar y mandar la prác
     await entrarConId(page, ID)
     await page.goto('/teacher')
     await page.waitForURL(/\/teacher/)
+    await desplegarPrimerosPasos(page) // AS: «Tus primeros pasos» llega plegado
+    await esperarAltaCompleta(page)
     await expect(page.locator('[data-arranque]').first()).toBeVisible({ timeout: 60_000 })
     const plan = (await (await page.request.get('/api/teacher/plan')).json()) as { plan: { modalidad?: string | null } }
     expect(plan.plan.modalidad).toBe('curso')

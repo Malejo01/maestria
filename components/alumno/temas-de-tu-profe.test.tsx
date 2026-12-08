@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 vi.mock('@/lib/store', () => ({ useAppStore: (sel: (s: unknown) => unknown) => sel({ startQuiz: vi.fn(), setActiveView: vi.fn(), getUsedQuestionIds: () => [] }) }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
@@ -56,5 +56,35 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
     render(<TemasDeTuProfe inicial={[grupo({ unidadesDePractica: unidades }) as never]} alResolver={alResolver} />)
     expect(screen.getByRole('heading', { name: T.temasDeTuProfe })).toBeTruthy()
     expect(pedir).not.toHaveBeenCalled()
+  })
+
+  it('AU4 · avisa con el alResolver de la última pintura, no con el del primer render', async () => {
+    conGrupos([])
+    const primero = vi.fn()
+    const ultimo = vi.fn()
+    const { rerender } = render(<TemasDeTuProfe alResolver={primero} />)
+    rerender(<TemasDeTuProfe alResolver={ultimo} />)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(primero).not.toHaveBeenCalled()
+    expect(ultimo).toHaveBeenCalledTimes(1)
+  })
+
+  it('LS9 · un atajo arriba lleva a «Practicar por tu cuenta» y le da el foco', async () => {
+    conGrupos([grupo({ unidadesDePractica: unidades })])
+    render(<TemasDeTuProfe />)
+    const atajo = await screen.findByRole('link', { name: /Ir a practicar por tu cuenta/ })
+    const secciones = screen.getByRole('heading', { name: T.temasDeTuProfe })
+    // El atajo va antes que las listas del profe (que no se mueven).
+    expect(atajo.compareDocumentPosition(secciones) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent.click(atajo)
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: T.porTuCuenta }))
+  })
+
+  it('LS9 · sin grupo no hay atajo (el autodidacta no cambia)', async () => {
+    conGrupos([])
+    render(<TemasDeTuProfe />)
+    const pedir = globalThis.fetch as ReturnType<typeof vi.fn>
+    await waitFor(() => expect(pedir).toHaveBeenCalled())
+    await waitFor(() => expect(screen.queryByRole('link', { name: /por tu cuenta/ })).toBeNull())
   })
 })

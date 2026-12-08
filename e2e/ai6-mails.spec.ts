@@ -20,7 +20,7 @@ import { entrarConId, preguntasSimuladas, responderUna, simularGeneracion, sqlDe
  * una página de vista previa.
  *
  * Preparación:
- *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging      (imprime el id; uno por corrida: el spec lo deja como DOCENTE)
+ *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging --sin-rol      (imprime el id; uno por corrida: el spec lo deja como DOCENTE)
  *   $env:AI6_ID="aa4-docente-…"; npx playwright test e2e/ai6-mails.spec.ts
  * El servidor (`npm run dev:staging`) tiene que tener MAESTRIA_MAILS_ACTIVOS=1,
  * AUTH_RESEND_KEY, AUTH_EMAIL_FROM, CRON_SECRET y la migración 054 en staging.
@@ -102,7 +102,11 @@ async function capturarMail(page: Page, tipo: DatosDeMail['tipo']) {
         ? { tipo, ...comunes, alumno: 'Alumno Prueba', tema: 'fracciones', aciertos: 3, total: 5, leCuesta: 'sumar fracciones' }
         : tipo === 'semanal'
           ? { tipo, ...comunes, hayActividad: false }
-          : { tipo, ...comunes }
+          : tipo === 'invitado_sin_entrar'
+            ? { tipo, ...comunes, nombres: ['Lucía (3.º B)'] }
+            : tipo === 'examen_cerca'
+              ? { tipo, ...comunes, lineas: ['Juan rinde el viernes'] }
+              : { tipo, ...comunes }
   const mail = armarMail(datos, { urlDeBaja: 'https://ejemplo.test/avisos-mail/baja?t=ejemplo' })
   mkdirSync(DIR, { recursive: true })
   await page.setContent(mail.html)
@@ -208,7 +212,7 @@ test('3 · con materia y sin práctica, «día 5» → mandar la tarea a 2 alumn
   await page.getByRole('button', { name: /Unidad 1:/ }).first().click()
   await page.getByRole('button', { name: /^Generar cuestionario/ }).click()
   await elegirYGenerar(page, 5)
-  await guardarYSeguir(page, 'Asignar a un grupo')
+  await guardarYSeguir(page, 'Mandar la tarea')
   await page.getByRole('dialog', { name: 'Mandar la tarea' }).getByRole('button', { name: 'Mandar la tarea' }).click()
   await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
   const link = await page.getByRole('dialog').getByRole('textbox').first().inputValue()

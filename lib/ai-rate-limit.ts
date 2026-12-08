@@ -30,6 +30,8 @@ export const AI_BUCKETS = [
   'autodidacta',
   'hint',
   'ayuda',
+  'extraccion_examen',
+  'importar_banco',
 ] as const
 export type AiBucket = (typeof AI_BUCKETS)[number]
 
@@ -99,11 +101,13 @@ export const AI_LIMITS: Record<AiBucket, Record<Exclude<AiActor, 'admin'>, Bucke
   },
   /**
    * Ronda X · X1: la pista antes de responder, sólo en la práctica (lib/pista.ts).
-   * 20 por día alcanza para dos o tres prácticas pidiendo pista en casi todo;
-   * el invitado no tiene (no hay práctica libre de invitado).
+   * 20 por día alcanza para dos o tres prácticas pidiendo pista en casi todo.
+   * AS3/AS8: el invitado también tiene cupo. Sólo puede pedir en las tareas (la práctica libre sin
+   * cuenta se corta antes, con 401) y una por pregunta e intento (clave primaria de la 063), así
+   * que el tope es el mismo que el del alumno. Con 0 la ruta devolvía 403 «exclusiva del panel docente».
    */
   hint: {
-    guest: { perDay: 0, perHour: 0 },
+    guest: { perDay: 20, perHour: 12 },
     alumno: { perDay: 20, perHour: 12 },
     docente: { perDay: 20, perHour: 12 },
   },
@@ -115,6 +119,21 @@ export const AI_LIMITS: Record<AiBucket, Record<Exclude<AiActor, 'admin'>, Bucke
     guest: { perDay: 0, perHour: 0 },
     alumno: { perDay: 0, perHour: 0 },
     docente: { perDay: 20, perHour: 10 },
+  },
+  /**
+   * Tanda BB · BB1: traer las preguntas de un examen viejo (PDF, Word o foto) al banco. Sólo docentes,
+   * y poco: es una tarea de una vez por examen, y cada lectura manda el archivo entero al modelo.
+   */
+  extraccion_examen: {
+    guest: { perDay: 0, perHour: 0 },
+    alumno: { perDay: 0, perHour: 0 },
+    docente: { perDay: 5, perHour: 3 },
+  },
+  /** BB1: aceptar las preguntas de un examen viejo (cada una pasa por el verificador). */
+  importar_banco: {
+    guest: { perDay: 0, perHour: 0 },
+    alumno: { perDay: 0, perHour: 0 },
+    docente: { perDay: 10, perHour: 5 },
   },
 }
 

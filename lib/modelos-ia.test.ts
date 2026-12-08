@@ -16,7 +16,7 @@ vi.mock('@sentry/nextjs', () => ({ captureMessage: mocks.captureMessage }))
 
 import { AI_MODEL } from '@/lib/ai-model'
 import { MODEL_PRICING_USD_PER_MTOK } from '@/lib/ai-usage'
-import { CATALOGO, USOS_IA, modeloPara, reiniciarAvisosDeModelos } from '@/lib/modelos-ia'
+import { CATALOGO, USOS_IA, esfuerzoPara, modeloPara, reiniciarAvisosDeModelos, verificadorApagado } from '@/lib/modelos-ia'
 
 const esquema = z.object({ n: z.number() })
 const respuesta = (texto: string) => ({
@@ -83,10 +83,12 @@ describe('respaldo con generateObject', () => {
     expect((await pedir(ENV)).object).toEqual({ n: 2 })
   })
 
-  it('los dos fallan → el error de siempre (el del respaldo)', async () => {
+  it('los dos fallan → IaNoDisponibleError (BA3), con el error del respaldo como causa', async () => {
     principal.doGenerate = async () => { throw apiError(500, 'principal') }
     respaldo.doGenerate = async () => { throw apiError(500, 'respaldo') }
-    await expect(pedir(ENV)).rejects.toThrow('respaldo')
+    const error = await pedir(ENV).catch((e) => e)
+    expect(error).toMatchObject({ name: 'IaNoDisponibleError' })
+    expect(String((error.cause as Error).message)).toContain('respaldo')
   })
 
   it('error de esquema: sin respaldo', async () => {
@@ -147,5 +149,31 @@ describe('uso «ayuda» (AN5)', () => {
     expect(USOS_IA).toContain('ayuda')
     expect(modeloPara('ayuda', {}, ENV).id).toBe(AI_MODEL)
     expect(modeloPara('ayuda', {}, { ...ENV, MAESTRIA_MODELO_AYUDA: 'anthropic/claude-haiku-5-5' }).id).toBe('claude-haiku-5-5')
+  })
+})
+
+describe('uso «verificar_pregunta» (AS0)', () => {
+  it('es un uso y, sin variable, sigue el mismo defecto que los demás', () => {
+    expect(USOS_IA).toContain('verificar_pregunta')
+    expect(modeloPara('verificar_pregunta', {}, ENV).id).toBe(AI_MODEL)
+    expect(modeloPara('verificar_pregunta', {}, { ...ENV, MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-haiku-5-5' }).id).toBe('claude-haiku-5-5')
+  })
+  it('«ninguno» lo apaga; otro valor, no', () => {
+    expect(verificadorApagado({})).toBe(false)
+    expect(verificadorApagado({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'ninguno' })).toBe(true)
+    expect(verificadorApagado({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: ' Ninguno ' })).toBe(true)
+    expect(verificadorApagado({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-haiku-5-5' })).toBe(false)
+  })
+  it('el esfuerzo se lee igual que el de los demás usos', () => {
+    expect(esfuerzoPara('verificar_pregunta', {})).toBe('ninguno')
+    expect(esfuerzoPara('verificar_pregunta', { MAESTRIA_ESFUERZO_VERIFICAR_PREGUNTA: 'bajo' })).toBe('bajo')
+  })
+})
+
+describe('uso «extraer_preguntas» (BB1)', () => {
+  it('sin variable, el defecto de siempre; con variable, el que se pide', () => {
+    expect(USOS_IA).toContain('extraer_preguntas')
+    expect(modeloPara('extraer_preguntas', {}, ENV).id).toBe(AI_MODEL)
+    expect(modeloPara('extraer_preguntas', {}, { ...ENV, MAESTRIA_MODELO_EXTRAER_PREGUNTAS: 'anthropic/claude-haiku-5-5' }).id).toBe('claude-haiku-5-5')
   })
 })

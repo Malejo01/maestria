@@ -5,6 +5,7 @@ import { inferirArea } from '@/lib/inferir-area'
 import { guardAiCall } from '@/lib/ai-guard'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
+import { esIaNoDisponible, respuestaIaNoDisponibleParaAlumno } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
 
 const singleQuestionSchema = z.object({
@@ -148,7 +149,9 @@ OBJETIVO PEDAGÓGICO:
       endpoint: '/api/quiz/revancha',
       status: 500,
       operation: 'generate_revancha',
+      uso: 'revancha',
     })
+    if (esIaNoDisponible(error)) return respuestaIaNoDisponibleParaAlumno()
     console.error('[POST /api/quiz/revancha] Error:', error)
     const message = error instanceof Error ? error.message : String(error)
     return Response.json({ error: message || 'Error al generar pregunta de revancha' }, { status: 500 })

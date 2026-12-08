@@ -3,13 +3,26 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
+import { SelectorDeArchivo } from '@/components/sistema/selector-de-archivo'
 import { pedirJson } from '@/lib/pedir-json'
 import { importarDeMoodle, type ResultadoDeImportar } from '@/lib/importar-moodle'
+import { MAXIMO_POR_PEDIDO, paraElBanco, type ItemDeVistaPrevia, type PreguntaParaElBanco } from '@/lib/importar-al-banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { IMPORTAR_MOODLE as T } from '@/lib/textos'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 const MAXIMO_BYTES = 5 * 1024 * 1024
+
+/** El servidor manda su mensaje (de textos.ts) cuando falta la materia, es ajena o el banco no está; ante otra cosa, el genérico. */
+const mensajeDelBanco = (error: string): string => ([T.banco.noDisponible, T.banco.sinMateria, T.banco.materiaAjena] as string[]).includes(error) ? error : T.banco.noSePudo
+
+function pedirAlBanco(items: PreguntaParaElBanco[], confirmar: boolean, materiaId: string) {
+  return pedirJson<{ items: ItemDeVistaPrevia[]; guardadas: number; tope?: boolean }>('/api/teacher/banco/importar', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ preguntas: items.slice(0, MAXIMO_POR_PEDIDO), materiaId: materiaId ? Number(materiaId) : null, confirmar }),
+  })
+}
 
 /**
  * Ronda W · W3 — Importar desde Moodle: el archivo se lee en el navegador
@@ -20,9 +33,17 @@ export function ImportarDeMoodle() {
   const [materias, setMaterias] = useState<{ id: number; nombre: string }[]>([])
   const [materiaId, setMateriaId] = useState('')
   const [resultado, setResultado] = useState<ResultadoDeImportar | null>(null)
+  const [archivoElegido, setArchivoElegido] = useState<File | null>(null)
+  const [errorDelArchivo, setErrorDelArchivo] = useState<string | null>(null)
   const [titulo, setTitulo] = useState('')
   const [estado, setEstado] = useState<'nada' | 'leyendo' | 'guardando' | 'listo'>('nada')
   const [error, setError] = useState<string | null>(null)
+  // BB2: directo al banco (si la 061 está) o como cuestionario nuevo, como siempre.
+  const [bancoDisponible, setBancoDisponible] = useState(false)
+  const [destino, setDestino] = useState<'banco' | 'cuestionario'>('cuestionario')
+  const [paraBanco, setParaBanco] = useState<PreguntaParaElBanco[]>([])
+  const [vistaBanco, setVistaBanco] = useState<ItemDeVistaPrevia[] | null>(null)
+  const [guardadoEnBanco, setGuardadoEnBanco] = useState<{ guardadas: number; yaEstaban: number; tope: boolean } | null>(null)
 
   useEffect(() => {
     void pedirJson<{ programs: { id: number; subjectName?: string; subject_name?: string }[] }>('/api/teacher/programs').then((res) => {
@@ -33,16 +54,59 @@ export function ImportarDeMoodle() {
     })
   }, [])
 
-  async function leer(archivo: File | undefined) {
-    if (!archivo) return
+  useEffect(() => {
+    void pedirJson<{ disponible?: boolean }>('/api/teacher/banco/guardadas').then((res) => {
+      if ('error' in res || !res.data.disponible) return
+      setBancoDisponible(true)
+      setDestino('banco')
+    })
+  }, [])
+
+  // La vista previa del banco (qué es nueva, repetida o inválida) se vuelve a pedir si cambia el destino o el archivo.
+  useEffect(() => {
+    if (destino !== 'banco' || paraBanco.length === 0) return
+    let vigente = true
+    void pedirAlBanco(paraBanco, false, '').then((res) => {
+      if (!vigente) return
+      if ('error' in res) setError(mensajeDelBanco(res.error))
+      else setVistaBanco(res.data.items)
+    })
+    return () => {
+      vigente = false
+    }
+  }, [destino, paraBanco])
+
+  async function guardarEnBanco() {
+    setEstado('guardando')
     setError(null)
-    if (archivo.size > MAXIMO_BYTES) {
-      setError(T.vacio)
+    const res = await pedirAlBanco(paraBanco, true, materiaId)
+    if ('error' in res) {
+      setError(mensajeDelBanco(res.error))
+      setEstado('nada')
       return
     }
+    setGuardadoEnBanco({ guardadas: res.data.guardadas, yaEstaban: res.data.items.filter((i) => i.estado === 'repetida').length, tope: Boolean(res.data.tope) })
+    setEstado('listo')
+  }
+
+  async function leer(archivo: File | undefined) {
+    if (!archivo) {
+      setArchivoElegido(null)
+      return
+    }
+    setError(null)
+    if (archivo.size > MAXIMO_BYTES) {
+      setArchivoElegido(null)
+      setErrorDelArchivo(T.archivoGrande)
+      return
+    }
+    setErrorDelArchivo(null)
+    setArchivoElegido(archivo)
     setEstado('leyendo')
     const r = importarDeMoodle(await archivo.text())
     setResultado(r)
+    setVistaBanco(null)
+    setParaBanco(paraElBanco(r, ETIQUETA_DE_TIPO))
     setTitulo(T.tituloPorDefecto(r.categoria))
     setEstado('nada')
   }
@@ -75,6 +139,18 @@ export function ImportarDeMoodle() {
     setEstado('listo')
   }
 
+  if (estado === 'listo' && guardadoEnBanco) {
+    return (
+      <div className="space-y-3" role="status" data-importado-banco>
+        <p className="cuerpo text-texto">{T.banco.listo(guardadoEnBanco.guardadas, guardadoEnBanco.yaEstaban)}</p>
+        {guardadoEnBanco.tope && <p className="cuerpo-s text-texto-suave">{T.banco.tope}</p>}
+        <Boton asChild>
+          <Link href="/teacher/banco">{T.verBanco}</Link>
+        </Boton>
+      </div>
+    )
+  }
+
   if (estado === 'listo') {
     return (
       <div className="space-y-3" role="status" data-importado>
@@ -105,16 +181,30 @@ export function ImportarDeMoodle() {
             ))}
           </select>
         </label>
-        <label className="block space-y-1">
-          <span className="cuerpo-s font-semibold text-texto">{T.archivo}</span>
-          <input
-            type="file"
-            accept=".gift,.txt,.xml,text/plain,text/xml,application/xml"
-            className="cuerpo-s block w-full text-texto file:mr-3 file:min-h-11 file:rounded-md file:border file:border-borde-fuerte file:bg-superficie-tarjeta file:px-3 file:font-semibold file:text-texto"
-            onChange={(e) => void leer(e.target.files?.[0])}
-          />
-        </label>
+        <SelectorDeArchivo
+          id="importar-archivo"
+          etiqueta={T.archivo}
+          accept=".gift,.txt,.xml,text/plain,text/xml,application/xml"
+          archivo={archivoElegido}
+          error={errorDelArchivo}
+          onElegir={(f) => void leer(f ?? undefined)}
+        />
       </div>
+
+      {bancoDisponible ? (
+        <fieldset className="space-y-2">
+          <legend className="cuerpo-s font-semibold text-texto">{T.destino.titulo}</legend>
+          {(['banco', 'cuestionario'] as const).map((d) => (
+            <label key={d} className="flex min-h-11 items-start gap-2">
+              <input type="radio" name="destino" className="mt-1" checked={destino === d} onChange={() => setDestino(d)} />
+              <span>
+                <span className="cuerpo-s block font-semibold text-texto">{T.destino[d]}</span>
+                <span className="nota block text-texto-suave">{d === 'banco' ? T.destino.bancoDetalle : T.destino.cuestionarioDetalle}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
 
       {estado === 'leyendo' && (
         <p className="cuerpo-s text-texto-suave" role="status">
@@ -146,14 +236,30 @@ export function ImportarDeMoodle() {
               <ul className="space-y-1 rounded-md border border-borde p-3">
                 {resultado.salteadas.map((s, i) => (
                   <li key={`${s.donde}-${i}`} className="cuerpo-s text-texto-suave" data-salteada>
-                    <span className="font-semibold text-texto">{s.donde}:</span> {s.motivo}
+                    <span className="font-semibold text-texto">{T.lugar(s.numero, s.donde, s.tipo)}:</span> {s.motivo}
                   </li>
                 ))}
               </ul>
             </section>
           )}
+          {destino === 'banco' && bancoDisponible && resultado.preguntas.length > 0 && <VistaDelBanco items={vistaBanco} total={paraBanco.length} />}
           {resultado.preguntas.length === 0 ? (
             <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
+          ) : destino === 'banco' && bancoDisponible ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <Boton
+                disabled={!materiaId || !vistaBanco || vistaBanco.every((i) => i.estado !== 'nueva') || estado === 'guardando'}
+                aria-describedby={!materiaId ? 'importar-falta-materia' : undefined}
+                onClick={() => void guardarEnBanco()}
+              >
+                {estado === 'guardando' ? T.guardando : T.banco.guardar(vistaBanco?.filter((i) => i.estado === 'nueva').length ?? 0)}
+              </Boton>
+              {!materiaId && (
+                <p id="importar-falta-materia" className="nota text-texto-suave">
+                  {T.banco.elegirLaMateria}
+                </p>
+              )}
+            </div>
           ) : (
             <div className="space-y-3">
               <label className="block space-y-1">
@@ -172,6 +278,46 @@ export function ImportarDeMoodle() {
           {error}
         </p>
       )}
+    </div>
+  )
+}
+
+/** BB2 · Lo que pasaría en el banco, pregunta por pregunta: las repetidas y las que no se pueden guardar, con su motivo. */
+function VistaDelBanco({ items, total }: { items: ItemDeVistaPrevia[] | null; total: number }) {
+  if (!items) {
+    return (
+      <p className="cuerpo-s text-texto-suave" role="status">
+        {T.banco.revisando}
+      </p>
+    )
+  }
+  const cuenta = (e: ItemDeVistaPrevia['estado']) => items.filter((i) => i.estado === e)
+  const repetidas = cuenta('repetida')
+  const invalidas = cuenta('invalida')
+  return (
+    <div className="space-y-3" data-vista-banco>
+      <p className="cuerpo text-texto" role="status">
+        {T.banco.resumen(cuenta('nueva').length, repetidas.length, invalidas.length)}
+      </p>
+      {cuenta('nueva').length === 0 && <p className="cuerpo-s text-texto-suave">{T.banco.nadaNuevo}</p>}
+      {total > MAXIMO_POR_PEDIDO && <p className="cuerpo-s text-texto-suave">{T.banco.muchas(MAXIMO_POR_PEDIDO)}</p>}
+      {[
+        { titulo: T.banco.repetidas, lista: repetidas, marca: 'data-repetida' },
+        { titulo: T.banco.invalidas, lista: invalidas, marca: 'data-invalida' },
+      ]
+        .filter((g) => g.lista.length > 0)
+        .map((g) => (
+          <section key={g.marca} className="space-y-2">
+            <h2 className="cuerpo-s font-bold text-texto">{g.titulo}</h2>
+            <ul className="space-y-1 rounded-md border border-borde p-3">
+              {g.lista.map((i) => (
+                <li key={i.numero} className="cuerpo-s text-texto-suave" {...{ [g.marca]: '' }}>
+                  <span className="font-semibold text-texto">{T.lugar(i.numero, i.nombre, i.tipo)}:</span> {i.motivo}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
     </div>
   )
 }

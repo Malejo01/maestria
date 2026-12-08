@@ -9,6 +9,7 @@ import {
   RUTA_DEL_PASO,
   queMostrar,
   SIN_MARCAS,
+  textosDelPaso,
   type DatosOnboarding,
 } from './onboarding-docente'
 
@@ -152,5 +153,19 @@ describe('marcas en el navegador', () => {
   it('si escribir falla, devuelve igual las marcas nuevas para esta carga', () => {
     const roto = { getItem: () => null, setItem: () => { throw new Error('lleno') } }
     expect(guardarMarcas(roto, { felicitado: true }).felicitado).toBe(true)
+  })
+})
+
+describe('AT6b · «Mandáselo a tu alumno» con modalidad particular', () => {
+  it('particular: no habla de grupo; curso o sin dato: «Mandáselo a un grupo»', () => {
+    expect(textosDelPaso('asignar', 'particular').titulo).toBe('Mandáselo a tu alumno')
+    expect(textosDelPaso('asignar', 'particular').globo).not.toMatch(/grupo/i)
+    expect(textosDelPaso('asignar', 'curso').titulo).toBe('Mandáselo a un grupo')
+    expect(textosDelPaso('asignar', null).titulo).toBe('Mandáselo a un grupo')
+    expect(textosDelPaso('ficha', 'particular').titulo).toBe(textosDelPaso('ficha', null).titulo)
+  })
+  it('el globo del recorrido sigue la modalidad', () => {
+    expect(pasoDelRecorrido('asignar', true, 'particular').texto).toBe(textosDelPaso('asignar', 'particular').globo)
+    expect(pasoDelRecorrido('asignar').texto).toBe(textosDelPaso('asignar', null).globo)
   })
 })

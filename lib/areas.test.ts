@@ -86,8 +86,8 @@ describe('los perfiles de área', () => {
   })
 
   it('el práctico de sociales y psicología dice "análisis de casos", no ejercicios', () => {
-    expect(PERFILES.sociales.modos.practico.etiqueta).toBe('Práctico: análisis de casos')
-    expect(PERFILES.psicologia.modos.practico.etiqueta).toBe('Práctico: análisis de casos')
+    expect(PERFILES.sociales.modos.practico.etiqueta).toBe('Ejercicios: análisis de casos')
+    expect(PERFILES.psicologia.modos.practico.etiqueta).toBe('Ejercicios: análisis de casos')
     for (const id of AREA_IDS.filter((a) => PERFILES[a].caracter === 'conceptual')) {
       expect(PERFILES[id].modos.practico.descripcion, id).not.toMatch(/c[aá]lculo de|ejercicios de c[aá]lculo|problemas num[eé]ricos/i)
     }

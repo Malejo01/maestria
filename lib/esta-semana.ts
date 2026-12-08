@@ -12,12 +12,15 @@
  */
 
 import { formatearNotaDeTareas } from '@/lib/dos-poblaciones'
-import { REPORTE_DOS } from '@/lib/textos'
+import { esPertenenciaParticular, type Modalidad } from '@/lib/modalidad'
+import { ESTA_SEMANA, REPORTE_DOS } from '@/lib/textos'
 
 export const DIAS_DE_LA_SEMANA = 7
 
 export interface AlumnoDeLaSemana {
   nombre: string
+  /** AY1 · Identificador estable del alumno (la clave de la ficha): sirve para cruzar con sus exámenes sin depender del nombre. */
+  alumnoClave?: string
   /** Intentos en los últimos 7 días (tareas y práctica en sus grupos): decide si «practicó». */
   intentos: number
   /**
@@ -66,6 +69,21 @@ export interface ResumenDeLaSemana {
   nadie: boolean
 }
 
+/**
+ * AY5 · Ninguna frase de examen repetida PARA EL MISMO ALUMNO en «Para hoy»: el mismo alumno con el mismo examen
+ * en dos grupos de la misma materia dice lo mismo dos veces. Dos alumnos distintos con la misma frase se quedan
+ * los dos (por eso la frase lleva su etiqueta: «Ana P.»); dos materias distintas, dos frases. Conserva el orden.
+ */
+export function sinFrasesRepetidas<E extends { alumnoClave: string; frase: string }>(examenes: readonly E[]): E[] {
+  const vistas = new Set<string>()
+  return examenes.filter((e) => {
+    const k = `${e.alumnoClave}|${e.frase}`
+    if (vistas.has(k)) return false
+    vistas.add(k)
+    return true
+  })
+}
+
 const primerNombre = (nombre: string) => nombre.trim().split(/\s+/)[0] || nombre.trim()
 
 /** Lo que se lee del tema en una frase: lo de antes de los dos puntos, en minúscula y sin cortar a la mitad. */
@@ -107,11 +125,108 @@ function aQuienNombrar(filas: FilaDeLaSemana[]): FilaDeLaSemana | null {
   return practicaron[0] ?? conTema[0]
 }
 
+/**
+ * AT2 · Quién es de curso (entró a algún grupo con el código) y quién es
+ * particular (lo sumó el docente, con su invitación). Sin el dato, particular:
+ * es como se lo trató hasta ahora.
+ */
+export const esDeCurso = (f: Pick<AlumnoDeLaSemana, 'soloParticular'>) => f.soloParticular === false
+
+export interface ClasesDeLaSemana {
+  particulares: FilaDeLaSemana[]
+  cursos: FilaDeLaSemana[]
+  /** Hay de las dos clases: sólo entonces van las pestañas «Particulares» y «Cursos». */
+  dosClases: boolean
+}
+
+export function repartirPorClase(filas: readonly FilaDeLaSemana[]): ClasesDeLaSemana {
+  const cursos = filas.filter(esDeCurso)
+  const particulares = filas.filter((f) => !esDeCurso(f))
+  return { particulares, cursos, dosClases: cursos.length > 0 && particulares.length > 0 }
+}
+
+/**
+ * AT6b · ¿Esta pertenencia (alumno en un grupo) es de un alumno particular? Es la MISMA regla que usa el cupo
+ * (`tipoDeLugar`): con modalidad «particular», todos; con «curso» o sin dato, el que sumó el docente con su invitación.
+ * Hace falta porque `usarInvitacion` borra la invitación cuando el alumno entra por su link («Soy X»): sin la
+ * modalidad, ese alumno pasaba a verse de curso en «Esta semana» aunque el plan lo cuente como particular.
+ * Sólo lectura: no cambia ningún lugar.
+ */
+export { esPertenenciaParticular }
+
+/** AT6b · `soloParticular` de una fila de alumno: quien no entró es particular; si no, todas sus pertenencias lo son. */
+export function esSoloParticular(fila: { pendiente?: unknown; pertenencias?: { particular: boolean }[] }, modalidad: Modalidad | null): boolean {
+  if (fila.pendiente) return true
+  const pertenencias = fila.pertenencias ?? []
+  return pertenencias.length > 0 && pertenencias.every((p) => esPertenenciaParticular(p, modalidad))
+}
+
+/**
+ * AT6b · La pestaña con la que abre «Esta semana»: la que tiene más alumnos; con la misma cantidad, la de la
+ * modalidad (curso → «Cursos», lo demás → «Particulares»).
+ */
+export function claseInicial(clases: Pick<ClasesDeLaSemana, 'particulares' | 'cursos'>, modalidad: 'particular' | 'curso' | null | undefined): 'particulares' | 'cursos' {
+  if (clases.cursos.length > clases.particulares.length) return 'cursos'
+  if (clases.particulares.length > clases.cursos.length) return 'particulares'
+  return modalidad === 'curso' ? 'cursos' : 'particulares'
+}
+
+/** AT2 · La última tarea del grupo entero que el docente tiene a la vista esta semana, para recordarla. */
+export interface TareaDelCurso {
+  id: number
+  titulo: string
+  materia: string
+  temas: string[]
+  codigo: string
+  /** ISO, o null si no tiene fecha límite. */
+  hasta: string | null
+}
+
+/** AT2 · Una fila de «Cursos»: «3.º B · 12 entregaron · 18 no». */
+export interface CursoDeLaSemana {
+  grupoId: number
+  nombre: string
+  materia: string
+  /** Null: el curso no tiene tareas a la vista esta semana. */
+  tarea: TareaDelCurso | null
+  entregaron: number
+  /** Los que no entregaron, invitados que todavía no entraron incluidos. */
+  noEntregaron: number
+  /** Sus nombres, para «Recordarles» por WhatsApp. */
+  faltan: string[]
+}
+
+/**
+ * AT2 · Arma la fila de un curso con la última tarea del grupo entero: quién entregó (tiene un
+ * intento de esa tarea) y quién no. Los invitados que no entraron cuentan como «no» (AT3):
+ * hay que avisarles igual.
+ */
+export function armarCursoDeLaSemana(datos: {
+  grupoId: number
+  nombre: string
+  materia: string
+  tarea: TareaDelCurso | null
+  miembros: { userId: string; nombre: string }[]
+  entregaron: ReadonlySet<string>
+  invitados: { nombre: string }[]
+}): CursoDeLaSemana {
+  const { grupoId, nombre, materia, tarea } = datos
+  if (!tarea) return { grupoId, nombre, materia, tarea: null, entregaron: 0, noEntregaron: 0, faltan: [] }
+  const porUsuario = new Map(datos.miembros.map((m) => [m.userId, m.nombre]))
+  const entregaron = [...porUsuario.keys()].filter((id) => datos.entregaron.has(id)).length
+  const faltan = [
+    ...[...porUsuario].filter(([id]) => !datos.entregaron.has(id)).map(([, n]) => n),
+    ...datos.invitados.map((i) => i.nombre),
+  ]
+  return { grupoId, nombre, materia, tarea, entregaron, noEntregaron: faltan.length, faltan }
+}
+
 export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): ResumenDeLaSemana {
   const filas = alumnos.map((a) => ({
     ...a,
     practico: a.ejercicios > 0,
-    activo: a.intentos > 0,
+    // AT2 · Una tarea entregada (de las que tiene a la vista esta semana) también es «hacer algo».
+    activo: a.intentos > 0 || (a.tareasEntregadas ?? 0) > 0,
     porcentajePractica: a.ejercicios > 0 ? porcentajeDe(a.correctas, a.calificadas) : null,
     notaDeTareas: a.notaDeTareas ?? null,
   }))
@@ -120,7 +235,14 @@ export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): Resumen
   const conActividad = filas.filter((f) => f.activo).length
   const nadie = total > 0 && conActividad === 0
   // El titular cuenta sólo la práctica propia; si hubo tareas pero ninguna práctica, lo dice.
-  let frase = total > 0 && practicaron === 0 && conActividad > 0 ? 'Nadie practicó por su cuenta esta semana.' : cuantosPracticaron(practicaron, total)
+  // AT2 · Si hubo entregas, el titular las dice: «12 entregaron la tarea; nadie practicó por su cuenta.», no «Nadie practicó todavía».
+  const entregaron = filas.filter((f) => (f.tareasEntregadas ?? 0) > 0 || f.notaDeTareas !== null).length
+  let frase =
+    total > 0 && practicaron === 0 && conActividad > 0
+      ? entregaron > 0
+        ? ESTA_SEMANA.entregaronNadiePractico(entregaron)
+        : ESTA_SEMANA.nadiePracticoPorSuCuenta
+      : cuantosPracticaron(practicaron, total)
   // AQ2 · Si nadie entró todavía, lo que falta es que entren: no «nadie practicó».
   if (nadie && filas.every((f) => f.todaviaNoEntro)) {
     frase = total === 1 ? REPORTE_DOS.todaviaNoEntro.uno : REPORTE_DOS.todaviaNoEntro.varios(total)
@@ -177,9 +299,13 @@ export function renglonDelAlumno(f: FilaDeLaSemana): string {
 const fecha = (d: Date) => `${d.getDate()}/${d.getMonth() + 1}`
 
 /** El texto plano para «Copiar resumen»: para pegar en el WhatsApp del profe o mandárselo a quien quiera. */
-export function textoParaCopiar(resumen: ResumenDeLaSemana, ahora: Date): string {
+export function textoParaCopiar(resumen: ResumenDeLaSemana, ahora: Date, cursos: readonly CursoDeLaSemana[] = []): string {
   const desde = new Date(ahora.getTime() - DIAS_DE_LA_SEMANA * 24 * 60 * 60 * 1000)
   const renglones = [`Esta semana en MaestrIA (del ${fecha(desde)} al ${fecha(ahora)})`, resumen.frase]
-  if (resumen.filas.length > 0) renglones.push('', ...resumen.filas.map(renglonDelAlumno))
+  // AT2 · Los cursos van en una línea cada uno; sus alumnos, uno por uno, no se repiten.
+  const deCursos = cursos.filter((c) => c.tarea)
+  const filas = deCursos.length > 0 ? resumen.filas.filter((f) => !esDeCurso(f)) : resumen.filas
+  if (deCursos.length > 0) renglones.push('', ...deCursos.map((c) => ESTA_SEMANA.cursos.renglon(c.nombre, c.entregaron, c.noEntregaron, c.tarea?.titulo ?? '')))
+  if (filas.length > 0) renglones.push('', ...filas.map(renglonDelAlumno))
   return renglones.join('\n')
 }

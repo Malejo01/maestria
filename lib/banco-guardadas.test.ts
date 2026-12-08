@@ -5,6 +5,14 @@ import { sumarDelBanco } from '@/lib/banco'
 
 const mc = { type: 'multiple_choice', question: '¿Cuál es par?', options: ['3', '8', '5'], correctAnswer: 1, explanation: 'El 8 es par.', topic: 't1', topicName: 'Pares', id: 'q9' }
 
+describe('copiaParaTarea sin la marca del banco (BB1)', () => {
+  it('no se lleva `revisar`', () => {
+    const c = copiaParaTarea({ id: 'x', type: 'true_false', question: 'q', explanation: '', correctAnswer: true, revisar: { motivo: 'verificador_dice_mal' } })
+    expect(c).not.toHaveProperty('revisar')
+    expect(c).not.toHaveProperty('id')
+  })
+})
+
 describe('validarPregunta', () => {
   it('acepta una pregunta válida y le saca el id', () => {
     const q = validarPregunta(mc)!

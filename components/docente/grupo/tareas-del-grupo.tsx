@@ -140,6 +140,12 @@ export function TareasDelGrupo({
   const planillaRef = useRef<HTMLDivElement>(null)
   const sinMovimiento = useReducedMotion()
   const idAbierta = tareaAbierta?.id ?? null
+  // AT6b · «Ver quién» de «Esta semana» llega con `&faltan=<tarea>`: se abre «Quién falta» de esa tarea y la página va hasta ella.
+  const faltanDeEntrada = Number(consulta?.get('faltan') ?? 0)
+  const quienFaltaRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (faltanDeEntrada > 0) quienFaltaRef.current?.scrollIntoView?.({ block: 'center', behavior: sinMovimiento ? 'auto' : 'smooth' })
+  }, [faltanDeEntrada, sinMovimiento, tareas.length])
 
   // AO7: al abrir el panel de una tarea, la página va hasta él (en vivo no puede quedar enterrado).
   useEffect(() => {
@@ -221,14 +227,17 @@ export function TareasDelGrupo({
             </p>
             {esDiagnostico && !cerrada && <p className="nota text-texto-suave">{T.seCierraDesdeDiagnosticos}</p>}
             {/* AO7: con la tarea ya cerrada o vencida no se recuerda lo que ya no se puede hacer. */}
-            <QuienFalta
-              key={`${tarea.id}-${tarea.submittedCount}-${cerrada}`}
-              grupoId={grupoId}
-              tareaId={tarea.id}
-              cantidad={tarea.pendingCount}
-              recordatorio={recordatorioDe(tarea)}
-              cerradaEl={cerrada && tarea.dueAt ? diaYMes(tarea.dueAt) : undefined}
-            />
+            <div ref={faltanDeEntrada === tarea.id ? quienFaltaRef : undefined} className="scroll-mt-24" data-quien-falta-de={tarea.id}>
+              <QuienFalta
+                key={`${tarea.id}-${tarea.submittedCount}-${cerrada}`}
+                grupoId={grupoId}
+                tareaId={tarea.id}
+                cantidad={tarea.pendingCount}
+                recordatorio={recordatorioDe(tarea)}
+                cerradaEl={cerrada && tarea.dueAt ? diaYMes(tarea.dueAt) : undefined}
+                abiertoDeEntrada={faltanDeEntrada === tarea.id}
+              />
+            </div>
             {conEnVivo.has(tarea.id) && tareaAbierta?.id !== tarea.id && <RindiendoAhora grupoId={grupoId} tareaId={tarea.id} alTocar={() => verQuienes(tarea.id)} />}
             <ul className="nota flex flex-col gap-0.5 text-texto-suave">
               <li>{T.promedio(formatScore(tarea.averageScore))}</li>

@@ -267,12 +267,13 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         {teacherSection === 'materias' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => setShowCreateWizard(true)} className="rounded-xl font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
+              <Button onClick={() => setShowCreateWizard(true)} className="h-11 rounded-xl font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
                 <Plus className="w-4 h-4 mr-2" />
                 {MIS_MATERIAS.crearMateria}
               </Button>
               <Button
                 variant={showFilters ? 'default' : 'outline'}
+                className="h-11"
                 onClick={() => setShowFilters((prev) => !prev)}
               >
                 <Filter className="w-4 h-4 mr-2" />
@@ -284,6 +285,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="space-y-3">
                 <Button
                   variant={showOnlyMySubjects ? 'default' : 'outline'}
+                  className="h-11"
                   onClick={() => setShowOnlyMySubjects((prev) => !prev)}
                 >
                   Mostrar solo mis materias
@@ -334,7 +336,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <h1 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Mis materias</h1>
                   <ComoFunciona guia="cargar-el-programa" soloIcono />
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs h-7 text-primary hover:text-primary hover:bg-primary/10">
+                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs h-11 text-texto hover:text-texto hover:bg-primary/10">
                   <Sparkles className="w-3.5 h-3.5 mr-1" />
                   Ayuda para crear
                 </Button>

@@ -3,14 +3,18 @@ import { preguntasAEvitar } from '@/lib/valoraciones-server'
 import { sql } from '@/lib/db'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { guardAiCall } from '@/lib/ai-guard'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { registrarLlamadaDeVerificador, sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { idModeloPara, modeloPara, verificadorApagado } from '@/lib/modelos-ia'
+import { verificarPregunta } from '@/lib/verificar-pregunta'
+import { rehacerVerificada } from '@/lib/rehacer-verificada'
 import { captureRouteFailure } from '@/lib/observability'
+import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { generateQuiz, type QuizRequestParams } from '@/lib/quiz-generation'
 import type { Question, QuestionType } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
-import { PROGRAMA_PENDIENTE } from '@/lib/textos'
+import { PROGRAMA_PENDIENTE, REHACER_PREGUNTA } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
 
@@ -171,22 +175,65 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     markFailed = guard.fail
 
     const usageParts: (AiSdkUsage | undefined)[] = []
-    const result = await generateQuiz(params_, (usage) => usageParts.push(usage), undefined, { alRespaldo: guard.alRespaldo })
+
+    // LS3: la clave nueva pasa por el verificador (uso `verificar_pregunta`, que se anota aparte y no
+    // descuenta del tope del docente). `MAESTRIA_MODELO_VERIFICAR_PREGUNTA=ninguno` lo apaga.
+    let modeloVerificador: ReturnType<typeof modeloPara>['modelo'] | null = null
+    if (!verificadorApagado()) {
+      try {
+        modeloVerificador = modeloPara('verificar_pregunta').modelo
+      } catch (errorDelModelo) {
+        // Sin modelo no se verifica (la pregunta sale como antes), pero queda dicho.
+        modeloVerificador = null
+        captureRouteFailure(errorDelModelo instanceof Error ? errorDelModelo : new Error(String(errorDelModelo)), {
+          endpoint: '/api/teacher/quizzes/[id]/regenerate-question',
+          operation: 'verificador_sin_modelo',
+        })
+      }
+    }
+    const idDelVerificador = modeloVerificador ? idModeloPara('verificar_pregunta') : ''
+    const anotaciones: Promise<void>[] = []
+
+    const resultadoDeRehacer = await rehacerVerificada<Question>({
+      generar: async () => {
+        const r = await generateQuiz(params_, (usage) => usageParts.push(usage), undefined, { alRespaldo: guard.alRespaldo })
+        if (!r.ok || r.questions.length === 0) {
+          return { ok: false as const, mensaje: r.ok ? 'La IA no devolvió ninguna pregunta.' : r.message }
+        }
+        return { ok: true as const, pregunta: r.questions[0] as unknown as Question }
+      },
+      verificar: modeloVerificador
+        ? async (pregunta) => {
+            // Si el verificador lanza, la pregunta sigue como «sin verificar».
+            try {
+              return await verificarPregunta(pregunta, {
+                modelo: modeloVerificador,
+                alUso: ({ ok, usage }) => {
+                  anotaciones.push(registrarLlamadaDeVerificador({ userId: teacher.id, isGuest: false, model: idDelVerificador, ok, usage }))
+                },
+              })
+            } catch {
+              return { estado: 'sin_verificar' as const, motivo: 'el verificador falló' }
+            }
+          }
+        : null,
+    })
+    await Promise.all(anotaciones)
 
     await guard.finish(sumUsage(...usageParts))
 
-    if (!result.ok || result.questions.length === 0) {
-      return NextResponse.json(
-        { question: null, error: result.ok ? 'La IA no devolvió ninguna pregunta.' : result.message },
-        { status: 409 },
-      )
+    if (resultadoDeRehacer.tipo === 'sin_pregunta') {
+      return NextResponse.json({ question: null, error: resultadoDeRehacer.mensaje }, { status: 409 })
+    }
+    if (resultadoDeRehacer.tipo === 'clave_dudosa') {
+      return NextResponse.json({ question: null, error: REHACER_PREGUNTA.claveDudosa }, { status: 409 })
     }
 
     // Se conserva el id de la pregunta vieja a propósito: el cuestionario no se
     // reordena ni se renumera por reemplazar una, y cualquier cosa que apunte a
     // esa posición sigue apuntando a lo mismo.
     const nueva = {
-      ...result.questions[0],
+      ...resultadoDeRehacer.pregunta,
       id: objetivo.id,
       origin: 'ai_regenerada' as const,
       ...(notaDelDocente ? { rejectionNote: notaDelDocente } : {}),
@@ -196,14 +243,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // decidir: si esta ruta escribiera, rechazar la regeneración sería otro
     // pedido a Gemini. El guardado pasa por el PATCH del cuestionario, que es
     // el único camino de escritura.
-    return NextResponse.json({ question: nueva })
+    return NextResponse.json({ question: nueva, ...(resultadoDeRehacer.sinVerificar ? { sinVerificar: true } : {}) })
   } catch (error) {
     if (markFailed) await markFailed()
 
     captureRouteFailure(error instanceof Error ? error : new Error(String(error)), {
       endpoint: '/api/teacher/quizzes/[id]/regenerate-question',
       operation: 'POST',
+      uso: 'generar_cuestionario',
     })
+
+    // BA3: la IA no responde: mensaje claro, con el banco como alternativa.
+    if (esIaNoDisponible(error)) return NextResponse.json({ question: null, ...cuerpoIaNoDisponible({ banco: true }) }, { status: 503 })
 
     return NextResponse.json(
       {

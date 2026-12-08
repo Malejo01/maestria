@@ -1,8 +1,10 @@
 'use client'
 
+import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import { AUTODIDACTA, ENSAYO, RESULTADOS } from '@/lib/textos'
+import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { revanchaPermitida } from '@/lib/revancha'
 import { formatearNumero } from '@/lib/numeros'
 import { DiagnosticoTerminado } from '@/components/alumno/diagnostico-terminado'
@@ -10,6 +12,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
+import { useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAppStore } from '@/lib/store'
@@ -17,7 +20,7 @@ import { LaTeXRenderer } from './latex-renderer'
 import { ExplicacionMarkdown } from './explicacion-markdown'
 import { Home, RotateCcw, TrendingUp, TrendingDown, Sparkles, XCircle, CheckCircle, ChevronDown, ChevronUp, AlertCircle, Lightbulb, History } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import confetti from 'canvas-confetti'
+import papelPicado from 'canvas-confetti'
 import type { Answer } from '@/lib/types'
 import { aprueba, countsAsCorrect, countsAsIncorrect, isGraded, scoreOutOfTen, tallyAnswers } from '@/lib/answer-grading'
 import { QuizModeDialog } from './quiz-mode-dialog'
@@ -49,6 +52,14 @@ export function ResultsScreen() {
   const { answers, questions, config } = currentQuiz
   const [showCorrect, setShowCorrect] = useState(false)
   const [showIncorrect, setShowIncorrect] = useState(false)
+  // AU6c: al expandir «Ver», la lista queda debajo del pliegue: se baja hasta ella (al instante con movimiento reducido).
+  const reducirMovimiento = useReducedMotion()
+  const listaCorrectasRef = useRef<HTMLDivElement | null>(null)
+  const listaIncorrectasRef = useRef<HTMLDivElement | null>(null)
+  useEffect(() => {
+    if (!showCorrect && !showIncorrect) return
+    ;(showIncorrect ? listaIncorrectasRef : listaCorrectasRef).current?.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
+  }, [showCorrect, showIncorrect, reducirMovimiento])
   const [loadingExplanation, setLoadingExplanation] = useState<string | null>(null)
   const [explanations, setExplanations] = useState<Record<string, string>>({})
   const [isRetrying, setIsRetrying] = useState(false)
@@ -170,12 +181,21 @@ export function ResultsScreen() {
   // no dibuje nada. Ver design-reference/sistema/accesibilidad.md, "Movimiento".
   // AD1: en un diagnóstico de un docente no se festeja ni se avisa nada: delataría el resultado. El autodidacta también usa 'al_final' (diagnóstico y simulacro) y conserva su pantalla.
   const esDiagnostico = config?.devolucion === 'al_final' && !config.previewOnly && !config.autodidacta
+  // LS12: el papel picado se dibuja en un lienzo propio DETRÁS del contenido (z-0, sin tocar clics), no en el de la
+  // librería, que va encima de todo y tapaba el subtítulo.
+  const lienzo = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
+    // Con movimiento reducido no se crea nada: ni el lienzo de la librería ni el global.
+    if (reducirMovimiento) return
     if (results.passed && !esDiagnostico) {
       const duration = 3000
       const end = Date.now() + duration
+      let vigente = true
+      let cuadro = 0
+      const confetti = lienzo.current ? papelPicado.create(lienzo.current, { resize: true, useWorker: false, disableForReducedMotion: true }) : papelPicado
 
       const frame = () => {
+        if (!vigente) return
         confetti({
           particleCount: 3,
           angle: 60,
@@ -194,12 +214,17 @@ export function ResultsScreen() {
         })
 
         if (Date.now() < end) {
-          requestAnimationFrame(frame)
+          cuadro = requestAnimationFrame(frame)
         }
       }
       frame()
+      return () => {
+        vigente = false
+        cancelAnimationFrame(cuadro)
+        ;(confetti as { reset?: () => void }).reset?.()
+      }
     }
-  }, [results.passed, esDiagnostico])
+  }, [results.passed, esDiagnostico, reducirMovimiento])
 
   const [selectedModalAnswer, setSelectedModalAnswer] = useState<Answer | null>(null)
   const [selectedModalExplanation, setSelectedModalExplanation] = useState<string>('')
@@ -378,14 +403,14 @@ export function ResultsScreen() {
         badgeText: 'Buen trabajo',
         title: isPrimario ? 'Muy bien hecho' : 'Buen trabajo',
         subtitle: isPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para perfeccionarlo.' : 'Gran avance en la materia.',
-        badgeClass: 'bg-logrado/10 text-logrado dark:text-logrado border border-logrado/30',
+        badgeClass: 'bg-logrado/10 text-texto border border-logrado/30',
       }
     }
     return {
       badgeText: 'Excelente',
       title: isPrimario ? 'Espectacular' : 'Excelente trabajo',
       subtitle: isPrimario ? 'Dominaste este cuestionario por completo.' : 'Rendimiento sobresaliente.',
-      badgeClass: 'bg-accion/10 text-accion dark:text-accion border border-accion/30',
+      badgeClass: 'bg-accion/10 text-texto border border-accion/30',
     }
   }
 
@@ -398,6 +423,7 @@ export function ResultsScreen() {
 
   return (
     <div className="min-h-screen relative bg-superficie-base">
+      <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
       {/* Header */}
       <header className="px-4 py-8 text-center relative z-10 space-y-2">
         <div className={cn(
@@ -416,7 +442,7 @@ export function ResultsScreen() {
 
       {/* Main Content */}
       {/* Con ancho máximo: a 1280 px las tarjetas medían la ventana entera. */}
-      <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(9rem+env(safe-area-inset-bottom))]">
+      <main className="relative z-10 mx-auto w-full max-w-2xl space-y-5 px-4 pb-[calc(var(--alto-barra-de-accion,7rem)+2rem+env(safe-area-inset-bottom))]">
         <EstadoDelGuardado estado={estadoDeGuardado} onReintentar={() => cola?.reintentarTodos()} />
 
         {/* Score Card */}
@@ -487,8 +513,8 @@ export function ResultsScreen() {
           </div>
         </Card>
 
-        {/* X4: "Instalá MaestrIA", una vez, después de la segunda práctica. */}
-        {!config?.previewOnly && !config?.assignmentId && <OfrecerInstalar intento={clientAttemptId} />}
+        {/* AZ3: «Agregala a tu pantalla de inicio», una vez, al terminar el primer cuestionario (tarea o práctica). */}
+        {resultadosOfrecenInstalar(config) && <OfrecerInstalar intento={clientAttemptId} />}
 
         {/* Stats Summary: cada tarjeta es un botón (teclado y lector de pantalla) que despliega su lista. */}
         <div className="grid grid-cols-2 gap-3">
@@ -539,7 +565,7 @@ export function ResultsScreen() {
 
         {/* Correct Answers List */}
         {showCorrect && results.correctAnswers.length > 0 && (
-          <div className="space-y-3 fade-in-50 slide-in-from-top-4">
+          <div ref={listaCorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
             <h2 className="font-bold text-foreground flex items-center gap-2 px-1">
               <CheckCircle className="w-5 h-5 text-logrado" />
               Respuestas Correctas
@@ -555,8 +581,8 @@ export function ResultsScreen() {
                       <p className="text-sm font-medium text-foreground">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Tema: {answer.topicName}
+                      <p className="text-xs text-muted-foreground mt-1" title={answer.topicName}>
+                        Tema: {temaCortoParaAlumno(answer.topicName)}
                       </p>
                     </div>
                   </div>
@@ -573,7 +599,7 @@ export function ResultsScreen() {
 
         {/* Incorrect Answers List */}
         {showIncorrect && results.incorrectAnswers.length > 0 && (
-          <div className="space-y-3 fade-in-50 slide-in-from-top-4">
+          <div ref={listaIncorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
             <h2 className="font-bold text-foreground flex items-center gap-2 px-1">
               <XCircle className="w-5 h-5 text-destructive" />
               Respuestas Incorrectas
@@ -589,8 +615,8 @@ export function ResultsScreen() {
                       <p className="text-sm font-medium text-foreground">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Tema: {answer.topicName}
+                      <p className="text-xs text-muted-foreground mt-1" title={answer.topicName}>
+                        Tema: {temaCortoParaAlumno(answer.topicName)}
                       </p>
                     </div>
                   </div>
@@ -656,7 +682,7 @@ export function ResultsScreen() {
         // P8: es una región con nombre (axe, region): "Practicar otra vez" y su texto no quedan sueltos.
         role="region"
         aria-label={RESULTADOS.acciones}
-        className="fixed bottom-0 left-0 right-0 z-20 border-t-2 border-border bg-card/95 px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        className="fixed bottom-0 left-0 right-0 z-20 border-t-2 border-border bg-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
         <div className="max-w-md mx-auto space-y-2.5">
           {/* E1: del modo autodidacta se vuelve al plan de la materia. */}
@@ -700,13 +726,13 @@ export function ResultsScreen() {
             </Button>
           )}
 
-          <div className="flex gap-2.5">
+          <div className="relative z-10 flex flex-wrap gap-2.5">
             {results.passed && conRevancha && (
               <Button
                 variant="outline"
                 onClick={() => setShowRetryModal(true)}
                 disabled={isRetrying}
-                className="flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-xs sm:text-sm"
+                className="min-w-36 flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-xs sm:text-sm"
               >
                 {isRetrying ? (
                   <>
@@ -728,7 +754,7 @@ export function ResultsScreen() {
                 onClick={handleGoToHistory}
                 // P8: sin hover:text-primary ni dark:bg-transparent, el outline de shadcn
                 // dejaba el texto sin contraste en oscuro (fondo input/30 o accent-foreground).
-                className="flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-primary border-primary/30 text-xs sm:text-sm hover:bg-primary/5 hover:text-primary dark:bg-transparent dark:hover:bg-primary/5"
+                className="min-w-36 flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-texto border-primary/30 text-xs sm:text-sm hover:bg-primary/5 hover:text-texto dark:bg-transparent dark:hover:bg-primary/5"
               >
                 <History className="w-4 h-4" />
                 <span>Historial</span>
@@ -738,7 +764,7 @@ export function ResultsScreen() {
             <Button
               onClick={handleGoHome}
               className={cn(
-                'flex-1 h-13 gap-2 rounded-2xl font-bold text-sm text-texto-sobre-accion',
+                'min-w-36 flex-1 h-13 gap-2 rounded-2xl font-bold text-sm text-texto-sobre-accion',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1).
                 ' bg-[var(--algebra)] hover:bg-[var(--algebra)]',
                 ' hover:scale-[1.02] active:scale-[0.98] transition-all'

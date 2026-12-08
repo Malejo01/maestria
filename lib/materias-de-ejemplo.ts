@@ -30,7 +30,7 @@ export interface MateriaDeEjemplo {
   /** El área de lib/areas.ts con la que se guarda. */
   area: AreaId
   carrera: string
-  nivel: 'Superior'
+  nivel: 'Secundario' | 'Superior'
   grado: string
   unidades: { nombre: string; temas: string[] }[]
   preguntas: PreguntaDeEjemplo[]
@@ -181,6 +181,48 @@ export const MATERIAS_DE_EJEMPLO: Record<AreaDeEjemplo, MateriaDeEjemplo> = {
   },
 }
 
+/**
+ * AT4 · Las variantes de Secundario: la materia de ejemplo coincide con el nivel de la docente. Por ahora
+ * sólo matemática (la de la demo); en las demás áreas se usa la de Superior, la más cercana.
+ */
+export const MATERIAS_DE_EJEMPLO_SECUNDARIO: Partial<Record<AreaDeEjemplo, MateriaDeEjemplo>> = {
+  matematica: {
+    nombre: 'Matemática (ejemplo)',
+    area: 'matematica',
+    carrera: 'Escuela secundaria',
+    nivel: 'Secundario',
+    grado: '3er año',
+    unidades: [
+      { nombre: 'Unidad 1: Números racionales', temas: ['Operaciones con fracciones', 'Proporcionalidad'] },
+      { nombre: 'Unidad 2: Álgebra y geometría', temas: ['Ecuaciones de primer grado', 'Teorema de Pitágoras'] },
+    ],
+    preguntas: [
+      mc('Operaciones con fracciones', '¿Cuánto es 1/2 + 1/4?', ['3/4', '2/6', '1/8', '2/4'], '1/2 = 2/4, y 2/4 + 1/4 = 3/4.'),
+      vf('Operaciones con fracciones', 'Multiplicar por 1/2 es lo mismo que dividir por 2.', true, 'Dividir por 2 es tomar la mitad.'),
+      mc('Proporcionalidad', 'Si 3 cuadernos cuestan $900, ¿cuánto cuestan 5?', ['$1.500', '$1.200', '$1.800', '$1.350'], 'Cada uno cuesta $300; 5 · 300 = 1.500.'),
+      vf('Proporcionalidad', 'Si una receta es para 4 personas y se duplican los ingredientes, alcanza para 8.', true, 'Al duplicar todo, se duplican las porciones.'),
+      mc('Ecuaciones de primer grado', 'Si x + 7 = 12, ¿cuánto vale x?', ['5', '19', '7', '−5'], 'Se resta 7 de los dos lados: x = 5.'),
+      vf('Ecuaciones de primer grado', 'La ecuación 2x = 10 tiene como solución x = 20.', false, 'Se divide por 2: x = 5.'),
+      mc('Teorema de Pitágoras', 'Un triángulo rectángulo tiene catetos de 3 y 4. ¿Cuánto mide la hipotenusa?', ['5', '7', '6', '12'], '3² + 4² = 25, y la raíz de 25 es 5.'),
+      vf('Teorema de Pitágoras', 'El teorema de Pitágoras vale para cualquier triángulo.', false, 'Sólo para los triángulos rectángulos.'),
+    ],
+  },
+}
+
+/** AT4 · El nivel con el que se arma el ejemplo: el primero conocido de la docente (su perfil, o sus materias); sin dato, Secundario. */
+export function nivelParaElEjemplo(...candidatos: unknown[]): 'Secundario' | 'Superior' {
+  for (const c of candidatos) {
+    if (c === 'Superior') return 'Superior'
+    if (c === 'Secundario' || c === 'Primario') return 'Secundario'
+  }
+  return 'Secundario'
+}
+
+/** AT4 · La materia de ejemplo de un área en el nivel de la docente (sin variante de ese nivel, la de Superior). */
+export function materiaDeEjemplo(area: AreaDeEjemplo, nivel: 'Secundario' | 'Superior'): MateriaDeEjemplo {
+  return (nivel === 'Secundario' ? MATERIAS_DE_EJEMPLO_SECUNDARIO[area] : undefined) ?? MATERIAS_DE_EJEMPLO[area]
+}
+
 /** Los alumnos ficticios: nombres inventados, los mismos en todas las materias. */
 export const ALUMNOS_DE_EJEMPLO = [
   { nombre: 'Camila Ríos', nivel: 0.92 },
@@ -216,9 +258,17 @@ export function aciertaEjemplo(alumno: number, pregunta: number, area: AreaDeEje
 }
 
 /** La respuesta que dio (la correcta, o una incorrecta fija). */
-export function respuestaDeEjemplo(p: PreguntaDeEjemplo, acierta: boolean): number | boolean {
+export function respuestaDeEjemplo(p: Pick<PreguntaDeEjemplo, 'type' | 'correctAnswer'>, acierta: boolean): number | boolean {
   if (p.type === 'true_false') return acierta ? p.correctAnswer : !p.correctAnswer
   return acierta ? p.correctAnswer : 1
+}
+
+/**
+ * AT6b · Lo que se fija en `respuestas_reveladas` (057) por cada respuesta del ejemplo: la selección con la forma del alumno
+ * (`{ type, value }`) y si acertó. Es lo que lee «Ver cómo van» para dibujar ✓ y ✗ sin que nadie esté rindiendo.
+ */
+export function reveladaDeEjemplo(p: Pick<PreguntaDeEjemplo, 'type' | 'correctAnswer'>, acierta: boolean): { seleccion: { type: string; value: number | boolean }; isCorrect: boolean } {
+  return { seleccion: { type: p.type, value: respuestaDeEjemplo(p, acierta) }, isCorrect: acierta }
 }
 
 /** El temario con ids, como lo guarda teacher_programs.units. */

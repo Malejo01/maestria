@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { ContadorDelPlan, textoDelContador } from './contador-del-plan'
 import type { ResumenDelPlan } from '@/lib/planes'
+import { estadoEnElAvatar } from '@/lib/distintivo-del-plan'
 
 /** G6: "12 de 15 alumnos · tu plan vence el 15/12", y nada para la exenta. */
 const plan: ResumenDelPlan = {
@@ -119,5 +120,18 @@ describe('AC3 · el contador del gratis según la modalidad', () => {
     expect(lleno({ modalidad: 'particular', alumnos: 2, lugares: { particulares: 2, curso: 0 } })).toBe('si')
     expect(lleno({ modalidad: 'curso', alumnos: 19, lugares: { particulares: 1, curso: 18 } })).toBe('no')
     expect(lleno({ modalidad: 'curso', alumnos: 37, lugares: { particulares: 2, curso: 35 } })).toBe('si')
+  })
+})
+
+describe('AT3 · la barra y el menú cuentan lo mismo', () => {
+  it.each([
+    ['activo', { estado: 'activo' as const, nivel: 3 as ResumenDelPlan['nivel'], cupo: 15, alumnos: 12 }],
+    ['prueba', { estado: 'prueba' as const, nivel: 0 as ResumenDelPlan['nivel'], cupo: 10, alumnos: 6 }],
+  ])('plan %s: el número de alumnos de la barra es el del menú (invitaciones sin usar incluidas)', (_nombre, parcial) => {
+    const resumen = { ...plan, ...parcial }
+    const barra = textoDelContador({ plan: resumen, renovar: null }) ?? ''
+    const menu = estadoEnElAvatar(resumen).cupo?.texto ?? ''
+    expect(menu).toBe(`${resumen.alumnos} de ${resumen.cupo} alumnos`)
+    expect(barra.startsWith(menu)).toBe(true)
   })
 })

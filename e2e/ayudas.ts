@@ -63,9 +63,9 @@ export async function elegirYGenerar(page: Page, cantidad: number, modo: RegExp 
 
 /**
  * AM5: con la revisión abierta, «Listo: guardar» y la acción de después
- * («Asignar a un grupo», «Compartir» o «Probarlo yo»).
+ * (AS5: «Mandar la tarea» o «Probarlo yo»).
  */
-export async function guardarYSeguir(page: Page, despues: 'Asignar a un grupo' | 'Compartir' | 'Probarlo yo') {
+export async function guardarYSeguir(page: Page, despues: 'Mandar la tarea' | 'Probarlo yo') {
   await expect(page.getByRole('heading', { name: /^Revisá tu cuestionario/ })).toBeVisible({ timeout: 120_000 })
   const guardar = page.getByRole('button', { name: 'Listo: guardar' })
   await expect(guardar).toBeEnabled({ timeout: 120_000 })
@@ -190,4 +190,39 @@ export async function desplegarPrimerosPasos(page: Page) {
     return
   }
   if ((await boton.getAttribute('aria-expanded')) === 'false') await boton.click()
+}
+
+/**
+ * AS4 · En el paso del temario de «Crear materia», contesta «¿Tenés tu programa en un archivo?».
+ * Si el asistente ya se abrió con un camino elegido (subir el programa, plan oficial), la pregunta no
+ * aparece y no se hace nada: sirve para los dos modos de abrirlo.
+ */
+export async function contestarPreguntaDelArchivo(dialogo: Locator, respuesta: 'archivo' | 'plan') {
+  const boton = dialogo.getByRole('button', { name: respuesta === 'archivo' ? /^Sí, subirlo/ : 'No, elegir del plan oficial' })
+  if (await boton.isVisible({ timeout: 3_000 }).catch(() => false)) await boton.click()
+}
+
+/**
+ * Después del alta con el rol guardado en localStorage (la entrada de un docente nuevo, desde la portada):
+ * la bienvenida elige sola, guarda rol y modalidad y el panel se ve, pero contra Next 16.5 el JWT de la cookie
+ * queda con `role: null` e `isOnboarded: false` (el `update()` de la sesión no lo refresca en ese camino).
+ * Entonces el primer `page.goto` completo vuelve a mostrar «¿Cómo entrás?» (AC8, AF7, AK4, AE5: ver el informe
+ * de AU4). Acá se espera unos segundos a que la sesión se ponga al día; si no, se hace lo que haría un docente
+ * con la pantalla delante: elegir otra vez «Soy docente» (y cómo da clases) para que el JWT se refresque por
+ * el camino del clic, que sí anda.
+ */
+export async function esperarAltaCompleta(page: Page, modalidad: 'curso' | 'particular' = 'curso') {
+  const alta = async () => ((await (await page.request.get('/api/auth/session')).json()) as { user?: { isOnboarded?: boolean } })?.user?.isOnboarded === true
+  for (let i = 0; i < 4; i++) {
+    if (await alta()) return
+    await page.waitForTimeout(1500)
+  }
+  await page.goto('/')
+  const soyDocente = page.getByRole('button', { name: /Soy docente/ })
+  if (await soyDocente.isVisible({ timeout: 15_000 }).catch(() => false)) await soyDocente.click()
+  const como = page.getByText(modalidad === 'curso' ? 'Doy clases en un curso' : 'Doy clases particulares', { exact: true })
+  if (await como.isVisible({ timeout: 8_000 }).catch(() => false)) await como.click()
+  await expect
+    .poll(alta, { timeout: 30_000, message: 'la sesión no quedó «dado de alta» (isOnboarded) después de elegir el rol' })
+    .toBe(true)
 }

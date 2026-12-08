@@ -81,13 +81,19 @@ export function navDelDocente(modalidad: Modalidad | null | undefined, inicio?: 
   ]
 }
 
+/** «Cómo das clases» (se abre desde el panel). Vive acá, y no en el componente de cliente, para que también la lea el servidor. */
+export const RUTA_COMO_DAS_CLASES = '/teacher?comoDasClases=1'
+
 function esRutaDocente(pathname: string): boolean {
   return pathname === '/teacher' || pathname.startsWith('/teacher/')
 }
 
-/** Las pantallas legales las ve cualquiera y no pertenecen a ningún rol; /cuenta/avisos es del docente pero no es una pantalla de alumno (AI1). */
+/**
+ * Las pantallas legales las ve cualquiera y no pertenecen a ningún rol; /cuenta/avisos es del docente pero no es una pantalla de alumno (AI1).
+ * AT1: lo mismo vale para «Mi cuenta» (/cuenta), la página a la que lleva el menú de la cuenta.
+ */
 function esRutaNeutral(pathname: string): boolean {
-  if (pathname === '/terminos' || pathname === '/privacidad' || pathname === '/cuenta/avisos') return true
+  if (pathname === '/terminos' || pathname === '/privacidad' || pathname === '/cuenta' || pathname === '/cuenta/avisos') return true
   // AG2: la ayuda, las novedades y los precios los usa cualquiera y llevan la barra de quien mira.
   return ['/ayuda', '/novedades', '/precios'].some((ruta) => pathname === ruta || pathname.startsWith(ruta + '/'))
 }
@@ -144,7 +150,7 @@ export function entradaActiva(
   if (contexto === 'docente') {
     if (!esRutaDocente(pathname)) return null
     // W1: el banco y la revisión de una tarea cuelgan de "Tareas".
-    if (pathname === '/teacher/banco' || pathname === '/teacher/importar' || pathname === '/teacher/correcciones' || pathname.startsWith('/teacher/tareas/')) return 'tareas'
+    if (pathname === '/teacher/banco' || pathname.startsWith('/teacher/banco/') || pathname === '/teacher/importar' || pathname === '/teacher/correcciones' || pathname.startsWith('/teacher/tareas/')) return 'tareas'
     // Grupos, fichas y diagnósticos cuelgan de Alumnos/Cursos; con «los dos», los grupos cuelgan de Cursos.
     if (pathname !== '/teacher') return pistas.ambos && pathname.startsWith('/teacher/grupos') ? 'cursos' : 'alumnos'
     const destino = (): string => {
@@ -160,6 +166,7 @@ export function entradaActiva(
   }
 
   if (contexto === 'alumno') {
+    if (pathname === '/aulas/progreso' || pathname.startsWith('/aulas/progreso/')) return 'progreso'
     if (pathname === '/aulas' || pathname.startsWith('/aulas/')) return 'tareas'
     if (pathname === '/practicar' || pathname.startsWith('/practicar/') || pathname === '/autodidacta' || pathname.startsWith('/autodidacta/')) return 'practicar'
     if (pathname === '/history' || pathname === '/tips') return 'progreso'

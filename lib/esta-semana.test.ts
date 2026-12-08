@@ -1,6 +1,20 @@
 import { REPORTE_DOS } from '@/lib/textos'
 import { describe, expect, it } from 'vitest'
-import { partesDelAlumno, renglonDelAlumno, resumenDeLaSemana, temaParaFrase, textoParaCopiar, type AlumnoDeLaSemana } from './esta-semana'
+import {
+  armarCursoDeLaSemana,
+  claseInicial,
+  esDeCurso,
+  esPertenenciaParticular,
+  esSoloParticular,
+  partesDelAlumno,
+  renglonDelAlumno,
+  repartirPorClase,
+  resumenDeLaSemana,
+  temaParaFrase,
+  textoParaCopiar,
+  type AlumnoDeLaSemana,
+  type TareaDelCurso,
+} from './esta-semana'
 
 const alumno = (nombre: string, parcial: Partial<AlumnoDeLaSemana> = {}): AlumnoDeLaSemana => ({
   nombre,
@@ -136,11 +150,142 @@ describe('AK3 · el titular cuenta sólo la práctica propia', () => {
     expect(r.practicaron).toBe(0)
     expect(r.conActividad).toBe(1)
     expect(r.nadie).toBe(false)
-    expect(r.frase).toBe('Nadie practicó por su cuenta esta semana.')
+    // AT2: con una entrega, el titular la dice.
+    expect(r.frase).toBe('1 entregó la tarea; nadie practicó por su cuenta.')
   })
 
   it('con práctica de por medio, «1 de tus 2 alumnos practicó» y la tarea no suma', () => {
     const r = resumenDeLaSemana([alumno('Ana', { intentos: 2, ejercicios: 5 }), alumno('Bruno', { intentos: 1, notaDeTareas: 7 })])
     expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana.')
+  })
+})
+
+describe('AT2 · «Nadie practicó todavía» no se dice cuando hay entregas', () => {
+  it('12 entregaron la tarea y nadie practicó: lo dice así', () => {
+    const entregaron = Array.from({ length: 12 }, (_, i) => alumno(`Alumno ${i}`, { intentos: 1, tareasAsignadas: 1, tareasEntregadas: 1, notaDeTareas: 7 }))
+    const r = resumenDeLaSemana([...entregaron, alumno('Falta Uno')])
+    expect(r.nadie).toBe(false)
+    expect(r.frase).toBe('12 entregaron la tarea; nadie practicó por su cuenta.')
+    expect(r.frase).not.toMatch(/Nadie practicó todavía/)
+  })
+
+  it('una entrega de una tarea anterior a la semana (sin intentos en los 7 días) también cuenta', () => {
+    const r = resumenDeLaSemana([alumno('Ana', { intentos: 0, tareasAsignadas: 2, tareasEntregadas: 1 }), alumno('Beto')])
+    expect(r.nadie).toBe(false)
+    expect(r.filas[0].activo).toBe(true)
+    expect(r.frase).toBe('1 entregó la tarea; nadie practicó por su cuenta.')
+  })
+
+  it('sin entregas ni práctica sigue siendo «Nadie practicó todavía»', () => {
+    const r = resumenDeLaSemana([alumno('Ana'), alumno('Beto')])
+    expect(r.nadie).toBe(true)
+    expect(r.frase).toContain('Nadie practicó todavía')
+  })
+
+  it('con práctica, el titular cuenta a los que practicaron como siempre', () => {
+    const r = resumenDeLaSemana([alumno('Ana', { intentos: 1, ejercicios: 5, correctas: 4, calificadas: 5 }), alumno('Beto', { intentos: 1, tareasEntregadas: 1 })])
+    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana.')
+  })
+})
+
+describe('AT2 · particulares y cursos', () => {
+  const fila = (nombre: string, soloParticular?: boolean) => resumenDeLaSemana([alumno(nombre, { soloParticular })]).filas[0]
+
+  it('esDeCurso: sólo quien entró con el código; sin el dato es particular', () => {
+    expect(esDeCurso({ soloParticular: false })).toBe(true)
+    expect(esDeCurso({ soloParticular: true })).toBe(false)
+    expect(esDeCurso({})).toBe(false)
+  })
+
+  it('con las dos clases hay pestañas; con una sola, no', () => {
+    expect(repartirPorClase([fila('Ana', true), fila('Beto', false)])).toMatchObject({ dosClases: true })
+    expect(repartirPorClase([fila('Ana', true), fila('Cami')]).dosClases).toBe(false)
+    expect(repartirPorClase([fila('Beto', false)]).dosClases).toBe(false)
+    expect(repartirPorClase([])).toEqual({ particulares: [], cursos: [], dosClases: false })
+  })
+
+  const tarea: TareaDelCurso = { id: 7, titulo: 'Fracciones', materia: 'Matemática', temas: ['Fracciones'], codigo: 'ABC234', hasta: null }
+  const datos = { grupoId: 4, nombre: '3.º B', materia: 'Matemática', tarea }
+
+  it('un curso: cuántos entregaron y cuántos no, con los invitados que no entraron entre los «no»', () => {
+    const curso = armarCursoDeLaSemana({
+      ...datos,
+      miembros: [
+        { userId: 'a', nombre: 'Ana' },
+        { userId: 'b', nombre: 'Beto' },
+        { userId: 'c', nombre: 'Cami' },
+      ],
+      entregaron: new Set(['a', 'b']),
+      invitados: [{ nombre: 'Dani' }],
+    })
+    expect(curso).toMatchObject({ entregaron: 2, noEntregaron: 2, faltan: ['Cami', 'Dani'] })
+  })
+
+  it('un intento de alguien que ya no está en el grupo no suma', () => {
+    const curso = armarCursoDeLaSemana({ ...datos, miembros: [{ userId: 'a', nombre: 'Ana' }], entregaron: new Set(['a', 'fantasma']), invitados: [] })
+    expect(curso).toMatchObject({ entregaron: 1, noEntregaron: 0 })
+  })
+
+  it('sin tarea a la vista: no inventa números', () => {
+    const curso = armarCursoDeLaSemana({ ...datos, tarea: null, miembros: [{ userId: 'a', nombre: 'Ana' }], entregaron: new Set(), invitados: [] })
+    expect(curso).toMatchObject({ tarea: null, entregaron: 0, noEntregaron: 0, faltan: [] })
+  })
+
+  it('«Copiar resumen» suma una línea por curso y no repite a sus alumnos', () => {
+    const r = resumenDeLaSemana([alumno('Ana', { soloParticular: true, intentos: 1, ejercicios: 3, correctas: 2, calificadas: 3 }), alumno('Beto', { soloParticular: false })])
+    const curso = armarCursoDeLaSemana({ ...datos, miembros: [{ userId: 'b', nombre: 'Beto' }], entregaron: new Set(), invitados: [] })
+    const texto = textoParaCopiar(r, AHORA, [curso])
+    expect(texto).toContain('3.º B: 0 entregaron y 1 no, de Fracciones.')
+    expect(texto).toContain('Ana practicó 3 ejercicios')
+    expect(texto).not.toContain('Beto:')
+  })
+})
+
+describe('AT6b · la pestaña con la que abre «Esta semana»', () => {
+  const clases = (particulares: number, cursos: number) => ({ particulares: Array(particulares).fill(null), cursos: Array(cursos).fill(null) })
+  it('abre en la que tiene más alumnos', () => {
+    expect(claseInicial(clases(2, 28), 'particular')).toBe('cursos')
+    expect(claseInicial(clases(5, 1), 'curso')).toBe('particulares')
+  })
+  it('con la misma cantidad manda la modalidad', () => {
+    expect(claseInicial(clases(3, 3), 'curso')).toBe('cursos')
+    expect(claseInicial(clases(3, 3), 'particular')).toBe('particulares')
+    expect(claseInicial(clases(3, 3), null)).toBe('particulares')
+  })
+})
+
+describe('AT6b · un alumno particular que entró por su link sigue siendo particular', () => {
+  // `usarInvitacion` borra la invitación al entrar: el alumno ya no tiene `particular: true` en su pertenencia.
+  const entroPorSuLink = { pertenencias: [{ particular: false }] }
+  const sumadoConInvitacion = { pertenencias: [{ particular: true }] }
+
+  it('con modalidad «particular», todos lo son (igual que en el cupo)', () => {
+    expect(esSoloParticular(entroPorSuLink, 'particular')).toBe(true)
+    expect(esPertenenciaParticular({ particular: false }, 'particular')).toBe(true)
+  })
+  it('con «curso» o sin dato, la regla de siempre: el que sumó el docente es particular, el del código es de curso', () => {
+    for (const modalidad of ['curso', null] as const) {
+      expect(esSoloParticular(entroPorSuLink, modalidad)).toBe(false)
+      expect(esSoloParticular(sumadoConInvitacion, modalidad)).toBe(true)
+    }
+  })
+  it('quien todavía no entró es particular; sin pertenencias, no', () => {
+    expect(esSoloParticular({ pendiente: { invitacionId: 1 } }, 'curso')).toBe(true)
+    expect(esSoloParticular({ pertenencias: [] }, 'particular')).toBe(false)
+    expect(esSoloParticular({ pertenencias: [{ particular: true }, { particular: false }] }, 'curso')).toBe(false)
+  })
+})
+
+describe('sinFrasesRepetidas (AY5)', () => {
+  it('el mismo alumno con el mismo examen dos veces sale una; dos materias distintas, dos frases', async () => {
+    const { sinFrasesRepetidas } = await import('./esta-semana')
+    const f = (alumnoClave: string, frase: string) => ({ alumnoClave, frase })
+    const lengua = 'A Ernesto le quedan 2 días para el examen de Lengua.'
+    expect(sinFrasesRepetidas([f('e1', lengua), f('e1', lengua), f('e1', 'A Ernesto le quedan 2 días para el examen de Historia.')]).map((e) => e.frase)).toEqual([lengua, 'A Ernesto le quedan 2 días para el examen de Historia.'])
+  })
+  it('dos Ana distintas con el mismo examen se quedan las dos (no se oculta a una persona)', async () => {
+    const { sinFrasesRepetidas } = await import('./esta-semana')
+    const frase = 'A Ana le quedan 2 días para el examen de Lengua.'
+    expect(sinFrasesRepetidas([{ alumnoClave: 'a1', frase }, { alumnoClave: 'a2', frase }])).toHaveLength(2)
   })
 })

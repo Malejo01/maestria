@@ -12,6 +12,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { parametrosDeLaPractica } from '@/lib/practica-del-grupo'
 import { useAppStore } from '@/lib/store'
 import { RESULTADO_DEL_DIAGNOSTICO as T } from '@/lib/textos'
+import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
 import type { Question, StudentClassroom } from '@/lib/types'
 
@@ -174,7 +175,7 @@ function Grupo({
                 <Icono aria-hidden="true" className="size-3.5" strokeWidth={TRAZO_ICONO} />
                 {marca}
               </span>
-              <span className="cuerpo-s min-w-0 text-texto">{t.nombre}</span>
+              <span className="cuerpo-s min-w-0 text-texto" title={t.nombre}>{temaCortoParaAlumno(t.nombre)}</span>
             </li>
           ))}
         </ul>

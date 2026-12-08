@@ -1,0 +1,760 @@
+{
+  "fecha": "2026-12-07",
+  "simulado": false,
+  "conjunto": "matematica",
+  "costoUsd": 0.390261,
+  "variantes": [
+    {
+      "variante": "sonnet",
+      "pedidos": [
+        {
+          "pedido": "mat-1",
+          "materia": "Matemática",
+          "llegaron": 10,
+          "rehechas": 4,
+          "descartadas": 2,
+          "sinVerificar": 1,
+          "primeraMs": 6119,
+          "totalMs": 30220,
+          "costoUsd": 0.085554,
+          "preguntas": [
+            {
+              "id": "sonnet-mat-1-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con números enteros y negativos",
+                "question": "Resolvé la siguiente operación combinada con números enteros: $-3 - 2 \\cdot (-4) + (-12) : 3$. ¿Cuál es el resultado?",
+                "explanation": "Primero se resuelven multiplicaciones y divisiones, de izquierda a derecha: $2 \\cdot (-4) = -8$ y $(-12) : 3 = -4$. Luego queda $-3 - (-8) + (-4)$, que equivale a $-3 + 8 - 4$. Recordá que restar un negativo es sumar su opuesto.",
+                "type": "numeric",
+                "correctAnswer": 1,
+                "tolerance": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-1-1",
+                "respuesta_del_juez": "-3 + 8 - 4 = 1",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-1-2",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con números enteros y negativos",
+                "question": "Resolvé la siguiente operación combinada con números enteros: $-3 \\cdot (-4) - 2 \\cdot (5 - 9) + (-12) : 3$. Respondé con el valor final.",
+                "explanation": "Primero se resuelve el paréntesis: $5 - 9 = -4$. Luego las multiplicaciones y divisiones de izquierda a derecha: $(-3)(-4) = 12$, $2 \\cdot (-4) = -8$ y $(-12):3 = -4$. Finalmente, $12 - (-8) + (-4) = 12 + 8 - 4 = 16$. Recordá que menos por menos da más, y que restar un negativo equivale a sumar su opuesto.",
+                "type": "numeric",
+                "correctAnswer": 16,
+                "tolerance": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-1-2",
+                "respuesta_del_juez": "12 + 8 - 4 = 16",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-1-3",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con números enteros y negativos",
+                "question": "En la expresión $-2 - 3 \\cdot (-4) + 6 : (-2)$, el resultado es $-7$.",
+                "explanation": "Primero se multiplican y dividen: $3 \\cdot (-4) = -12$ y $6 : (-2) = -3$. Luego, $-2 - (-12) + (-3) = -2 + 12 - 3 = 7$. La afirmación es falsa porque el resultado correcto es $7$, no $-7$; un error común es no respetar la prioridad de las operaciones o perder el signo al restar un negativo.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-1-3",
+                "respuesta_del_juez": "-2 + 12 - 3 = 7, por lo que la afirmación es Falsa",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-1-4",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con números enteros y negativos",
+                "question": "Resolvé la siguiente operación combinada: $-3 - 2 \\cdot (-4) + (-12) : 3 + 5$. ¿Cuál es el resultado?",
+                "explanation": "Primero se resuelven multiplicaciones y divisiones de izquierda a derecha: $2 \\cdot (-4) = -8$ y $(-12):3 = -4$. Luego queda $-3 - (-8) + (-4) + 5$, es decir, $-3 + 8 - 4 + 5 = 6$. Recordá que restar un negativo equivale a sumar su opuesto.",
+                "type": "numeric",
+                "correctAnswer": 6,
+                "tolerance": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-1-4",
+                "respuesta_del_juez": "-3 + 8 - 4 + 5 = 6",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-1-5",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con números enteros y negativos",
+                "question": "Un buzo está a $-18$ metros respecto de la superficie del mar. Sube $7$ metros, luego desciende $11$ metros y finalmente sube $5$ metros. ¿Cuál expresión representa correctamente su posición final y su valor?",
+                "explanation": "Subir es sumar y bajar es restar, por lo que la posición final se calcula con $-18 + 7 - 11 + 5$. Operando de izquierda a derecha: $-11 - 11 = -22$ y $-22 + 5 = -17$. Conviene traducir cada movimiento al signo correspondiente antes de calcular.",
+                "type": "multiple_choice",
+                "options": [
+                  "$-18 + 7 - 11 - 5 = -27$",
+                  "$-18 - 7 + 11 - 5 = -19$",
+                  "$-18 + 7 - 11 + 5 = -17$",
+                  "$-18 + 7 + 11 + 5 = 5$"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": true,
+              "etiqueta": {
+                "id": "sonnet-mat-1-5",
+                "respuesta_del_juez": "C) -18 + 7 - 11 + 5 = -17",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-1-6",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con números enteros y negativos",
+                "question": "Un termómetro marca $-4$ grados a las 6 de la mañana. Durante la mañana la temperatura sube $3$ grados por hora, durante $2$ horas seguidas, y luego baja $5$ grados. ¿Cuál es la temperatura final? Para resolverlo, plantea la expresión $-4 + 2 \\cdot 3 - 5$ y calculá su valor.",
+                "explanation": "Primero se resuelve la multiplicación, porque tiene prioridad sobre la suma y la resta: $2 \\cdot 3 = 6$. Luego queda $-4 + 6 - 5$. Sumando de izquierda a derecha: $-4 + 6 = 2$ y $2 - 5 = -3$. La temperatura final es $-3$ grados. Si hubieras hecho primero la suma $2 + 3$ te habría dado $1$, un error muy común que se evita respetando la jerarquía de las operaciones.",
+                "type": "multiple_choice",
+                "options": [
+                  "$-3$ grados",
+                  "$-11$ grados",
+                  "$1$ grado",
+                  "$3$ grados"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-1-6",
+                "respuesta_del_juez": "A) -3 grados",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-1-7",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con números enteros y negativos",
+                "question": "Resolvé la siguiente operación combinada con números enteros: $5 - 3 \\cdot (-2) + (-16) : 4 - (-6)$. ¿Cuál es el resultado?",
+                "explanation": "Primero resolvés las multiplicaciones y divisiones de izquierda a derecha: $3 \\cdot (-2) = -6$ y $(-16) : 4 = -4$. Luego reemplazás en la expresión: $5 - (-6) + (-4) - (-6)$. Finalmente, restar un negativo equivale a sumar su opuesto: $5 + 6 - 4 + 6 = 13$. Recordá que el signo de la multiplicación y la división se decide por la regla de signos antes de operar.",
+                "type": "numeric",
+                "correctAnswer": 13
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-1-7",
+                "respuesta_del_juez": "5 + 6 - 4 + 6 = 13",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-1-8",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con números enteros y negativos",
+                "question": "Resolvé la siguiente expresión combinada con números enteros: $(-5)^2 - 4 \\cdot (-3) + (-20) : (-4) - 7$. ¿Cuál es el resultado?",
+                "explanation": "Primero resolvés la potencia $(-5)^2 = 25$, luego las multiplicaciones y divisiones de izquierda a derecha: $4 \\cdot (-3) = -12$ y $(-20) : (-4) = 5$. Después sumás y restás en orden: $25 + 12 + 5 - 7 = 35$. Recordá que el signo del producto o cociente de dos negativos es positivo.",
+                "type": "numeric",
+                "correctAnswer": 35,
+                "tolerance": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-1-8",
+                "respuesta_del_juez": "25 + 12 + 5 - 7 = 35",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-1-9",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con números enteros y negativos",
+                "question": "En la expresión $10 - 4 \\cdot (-2) + (-12) : 3$, el resultado es igual a $2$.",
+                "explanation": "Primero se multiplica y divide: $4 \\cdot (-2) = -8$ y $(-12) : 3 = -4$. Luego, $10 - (-8) + (-4) = 10 + 8 - 4 = 14$, por lo que la afirmación es falsa. Conviene verificar cada signo al restar un número negativo.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-1-9",
+                "respuesta_del_juez": "10 + 8 - 4 = 14, la afirmación es Falsa",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-1-10",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con números enteros y negativos",
+                "question": "Un estudiante debe resolver $7 - (-2)^3 + 4 \\cdot (-3) - (-18) : 6$. Al hacerlo, primero calcula la potencia, luego las multiplicaciones y divisiones de izquierda a derecha, y por último las sumas y restas. ¿Cuál es el resultado correcto?",
+                "explanation": "Primero se resuelve la potencia: $(-2)^3 = -8$, y la expresión queda $7 - (-8) + 4 \\cdot (-3) - (-18) : 6$. Luego se calculan $4 \\cdot (-3) = -12$ y $(-18) : 6 = -3$, obteniendo $7 + 8 - 12 + 3 - \\,$ pasando los signos con cuidado: $7 + 8 - 12 - (-3) = 6$. Recordá que el orden de prioridades (potencias, productos y cocientes, y por último sumas y restas) es la clave para no equivocarte.",
+                "type": "multiple_choice",
+                "options": [
+                  "$2$",
+                  "$6$",
+                  "$12$",
+                  "$-10$"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-1-10",
+                "respuesta_del_juez": "7 + 8 - 12 + 3 = 6 (opción B)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": "La explicación llega al resultado correcto pero está mal redactada en el paso final (texto cortado y signos confusos); convendría reescribirla."
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "mat-2",
+          "materia": "Matemática",
+          "llegaron": 10,
+          "rehechas": 2,
+          "descartadas": 2,
+          "sinVerificar": 0,
+          "primeraMs": 7297,
+          "totalMs": 36749,
+          "costoUsd": 0.075576,
+          "preguntas": [
+            {
+              "id": "sonnet-mat-2-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con fracciones",
+                "question": "En la expresión $\\frac{1}{2} + \\frac{2}{3} \\cdot \\frac{3}{4}$, el valor es igual a $\\frac{3}{4}$ porque la suma se resuelve antes que la multiplicación.",
+                "explanation": "La prioridad de las operaciones indica que primero se multiplica y luego se suma: $\\frac{2}{3} \\cdot \\frac{3}{4} = \\frac{1}{2}$, y entonces $\\frac{1}{2} + \\frac{1}{2} = 1$. Por lo tanto, la afirmación es falsa, porque el orden no se puede cambiar según la conveniencia. Recordar la jerarquía de operaciones evita errores muy frecuentes.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-2-1",
+                "respuesta_del_juez": "Falso (el valor es 1, no 3/4; la multiplicación va antes)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-2-2",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con fracciones",
+                "question": "En la expresión $\\frac{2}{3} \\div \\frac{4}{9} + \\frac{1}{6}$, la división debe resolverse antes que la suma, y el resultado es $\\frac{5}{3}$.",
+                "explanation": "Según la jerarquía de las operaciones, la división va antes que la suma: $\\frac{2}{3}\\div\\frac{4}{9}=\\frac{2}{3}\\cdot\\frac{9}{4}=\\frac{3}{2}$. Luego $\\frac{3}{2}+\\frac{1}{6}=\\frac{9}{6}+\\frac{1}{6}=\\frac{10}{6}=\\frac{5}{3}$. Analizar el orden de las operaciones antes de calcular evita muchos errores.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-2-2",
+                "respuesta_del_juez": "Verdadero (3/2+1/6=5/3)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-2-3",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con fracciones",
+                "question": "Una receta necesita $\\frac{2}{3}$ de taza de harina para una porción. Si preparás $\\frac{3}{4}$ de la receta y luego le quitás $\\frac{1}{6}$ de taza de harina a la mezcla, ¿qué expresión representa la cantidad final de harina en tazas?",
+                "explanation": "Tomar $\\frac{3}{4}$ de la receta significa multiplicar la cantidad base por $\\frac{3}{4}$, y luego restar lo que se quita. Como la resta de $\\frac{1}{6}$ no está afectada por $\\frac{3}{4}$, va fuera del producto. Observá qué operación indica cada palabra del enunciado.",
+                "type": "multiple_choice",
+                "options": [
+                  "$\\frac{2}{3} \\cdot \\left(\\frac{3}{4} - \\frac{1}{6}\\right)$",
+                  "$\\frac{2}{3} : \\frac{3}{4} - \\frac{1}{6}$",
+                  "$\\frac{2}{3} + \\frac{3}{4} - \\frac{1}{6}$",
+                  "$\\frac{2}{3} \\cdot \\frac{3}{4} - \\frac{1}{6}$"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-2-3",
+                "respuesta_del_juez": "D) 2/3·3/4 − 1/6",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-2-4",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con fracciones",
+                "question": "Resolvé la siguiente expresión y escribí el resultado como fracción irreducible: $\\frac{3}{4} \\cdot \\left(\\frac{5}{6} - \\frac{1}{3}\\right) + \\frac{7}{8} : \\frac{7}{4}$",
+                "explanation": "Primero resolvés el paréntesis: $\\frac{5}{6} - \\frac{2}{6} = \\frac{3}{6} = \\frac{1}{2}$. Luego multiplicás $\\frac{3}{4} \\cdot \\frac{1}{2} = \\frac{3}{8}$ y dividís $\\frac{7}{8} : \\frac{7}{4} = \\frac{7}{8} \\cdot \\frac{4}{7} = \\frac{1}{2}$. Finalmente sumás $\\frac{3}{8} + \\frac{1}{2} = \\frac{7}{8}$. Recordá respetar la prioridad: paréntesis, después multiplicación y división de izquierda a derecha, y por último la suma.",
+                "type": "numeric",
+                "correctAnswer": 0.875,
+                "fraccion": {
+                  "numerador": 7,
+                  "denominador": 8
+                },
+                "exigeIrreducible": true,
+                "admiteMixto": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-2-4",
+                "respuesta_del_juez": "7/8 = 0.875",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-2-5",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con fracciones",
+                "question": "En una expresión combinada con fracciones, sin paréntesis que indiquen otro orden, primero se resuelven las multiplicaciones y divisiones y después las sumas y restas.",
+                "explanation": "La jerarquía de operaciones se mantiene con fracciones igual que con números enteros. Los paréntesis pueden cambiar el orden, por eso la afirmación aclara la condición. Entender esta regla te va a servir en todos los ejercicios combinados que resuelvas.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-2-5",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-2-6",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con fracciones",
+                "question": "Calculá $\\left(\\frac{3}{4}-\\frac{1}{6}\\right):\\frac{7}{8}\\cdot\\frac{9}{4}$ y expresá el resultado como fracción irreducible.",
+                "explanation": "En el paréntesis, $\\frac{3}{4}-\\frac{1}{6}=\\frac{9}{12}-\\frac{2}{12}=\\frac{7}{12}$. Dividir por $\\frac{7}{8}$ equivale a multiplicar por $\\frac{8}{7}$, y eso da $\\frac{2}{3}$. Al multiplicar por $\\frac{9}{4}$ queda $\\frac{18}{12}=\\frac{3}{2}$, que también puede escribirse como 1 $\\frac{1}{2}$. Verificá siempre que la fracción final esté simplificada.",
+                "type": "numeric",
+                "correctAnswer": 1.5,
+                "fraccion": {
+                  "numerador": 3,
+                  "denominador": 2
+                },
+                "exigeIrreducible": true,
+                "admiteMixto": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-2-6",
+                "respuesta_del_juez": "3/2 = 1.5",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-2-7",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con fracciones",
+                "question": "Resolvé $\\left(\\frac{2}{3}+\\frac{1}{4}\\right)\\cdot\\frac{6}{5}-\\frac{1}{2}$ y expresá el resultado como fracción irreducible.",
+                "explanation": "Primero resolvé el paréntesis: $\\frac{2}{3}+\\frac{1}{4}=\\frac{11}{12}$. Después multiplicá por $\\frac{6}{5}$ y simplificá, lo que da $\\frac{11}{10}$. Al restar $\\frac{1}{2}$ obtenés $\\frac{6}{10}=\\frac{3}{5}$. Recordá que el orden de las operaciones y la simplificación final son clave en este tipo de ejercicios.",
+                "type": "numeric",
+                "correctAnswer": 0.6,
+                "fraccion": {
+                  "numerador": 3,
+                  "denominador": 5
+                },
+                "exigeIrreducible": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-2-7",
+                "respuesta_del_juez": "3/5 = 0.6",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-2-8",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con fracciones",
+                "question": "Al resolver $\\frac{7}{4} - \\frac{1}{2} : \\frac{3}{8}$, la división se realiza antes que la resta y el resultado es $\\frac{17}{12}$.",
+                "explanation": "La división tiene prioridad sobre la resta: $\\frac{1}{2} : \\frac{3}{8} = \\frac{1}{2} \\cdot \\frac{8}{3} = \\frac{4}{3}$. Luego $\\frac{7}{4} - \\frac{4}{3} = \\frac{21}{12} - \\frac{16}{12} = \\frac{5}{12}$. El resultado es $\\frac{5}{12}$, no $\\frac{17}{12}$, así que la afirmación es falsa.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-2-8",
+                "respuesta_del_juez": "Falso (el resultado es 5/12)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-2-9",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con fracciones",
+                "question": "Resolvé $\\frac{5}{8} + \\frac{3}{4} \\cdot \\frac{2}{9}$ y expresá el resultado como fracción irreducible.",
+                "explanation": "Primero se resuelve la multiplicación, porque tiene prioridad sobre la suma: $\\frac{3}{4} \\cdot \\frac{2}{9} = \\frac{6}{36} = \\frac{1}{6}$. Después se suma $\\frac{5}{8} + \\frac{1}{6}$, con denominador común 24: $\\frac{15}{24} + \\frac{4}{24} = \\frac{19}{24}$. Recordá siempre el orden de las operaciones antes de sumar o restar fracciones.",
+                "type": "numeric",
+                "correctAnswer": 0.7916666666666666,
+                "tolerance": 0.001,
+                "fraccion": {
+                  "numerador": 19,
+                  "denominador": 24
+                },
+                "exigeIrreducible": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-2-9",
+                "respuesta_del_juez": "19/24 ≈ 0.791667",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-2-10",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t1",
+                "topicName": "Operaciones combinadas con fracciones",
+                "question": "¿Cuál es el resultado de $\\left(\\frac{1}{2} + \\frac{1}{3}\\right) : \\frac{5}{6} - \\frac{1}{4}$?",
+                "explanation": "Los paréntesis se resuelven primero: $\\frac{1}{2} + \\frac{1}{3} = \\frac{5}{6}$. Luego $\\frac{5}{6} : \\frac{5}{6} = 1$, y finalmente $1 - \\frac{1}{4} = \\frac{3}{4}$. Si alterás el orden de las operaciones, el resultado cambia, por eso conviene identificar primero lo que está entre paréntesis.",
+                "type": "multiple_choice",
+                "options": [
+                  "$\\frac{10}{7}$",
+                  "$\\frac{3}{4}$",
+                  "$\\frac{13}{20}$",
+                  "$\\frac{4}{9}$"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-2-10",
+                "respuesta_del_juez": "B) 3/4",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "mat-3",
+          "materia": "Matemática",
+          "llegaron": 10,
+          "rehechas": 2,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 7217,
+          "totalMs": 28013,
+          "costoUsd": 0.06516599999999999,
+          "preguntas": [
+            {
+              "id": "sonnet-mat-3-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Notación científica: pasajes y operaciones",
+                "question": "Una sonda registra una distancia de $4{,}2 \\cdot 10^{-3}$ metros entre dos células. ¿Cuál de las siguientes expresiones representa esa misma medida en milímetros, escrita en notación científica correcta?",
+                "explanation": "Un metro equivale a 1.000 milímetros, así que al pasar de metros a milímetros el número se multiplica por 10^3. Entonces $4{,}2 \\cdot 10^{-3}$ m = $4{,}2 \\cdot 10^{0}$ mm, es decir, 4,2 mm. Verificá siempre que el exponente cambie en el sentido correcto según la unidad.",
+                "type": "multiple_choice",
+                "options": [
+                  "$0{,}42 \\cdot 10^{-2}$ mm",
+                  "$4{,}2 \\cdot 10^{0}$ mm",
+                  "$4{,}2 \\cdot 10^{3}$ mm",
+                  "$4{,}2 \\cdot 10^{-6}$ mm"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-3-1",
+                "respuesta_del_juez": "B) 4,2 · 10^0 mm (4,2·10^-3 m = 4,2 mm)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-3-2",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Notación científica: pasajes y operaciones",
+                "question": "La masa de un glóbulo rojo humano es de aproximadamente $3{,}5 \\cdot 10^{-11}$ kg... Si una muestra contiene $2 \\cdot 10^{9}$ glóbulos rojos de esa masa, ¿cuál es la masa total de la muestra en kg, expresada en notación científica? Indicá sólo el valor decimal del coeficiente que multiplica a $10^{-2}$ (es decir, si la masa total es $7 \\cdot 10^{-2}$ kg, respondés 7).",
+                "explanation": "Multiplicamos los coeficientes (3,5 · 2 = 7) y sumamos los exponentes (-11 + 9 = -2), obteniendo $7 \\cdot 10^{-2}$ kg. Recordá que al operar con potencias de 10 en la misma base se suman los exponentes, y que después conviene verificar que el coeficiente quede entre 1 y 10.",
+                "type": "numeric",
+                "correctAnswer": 7,
+                "tolerance": 0.001
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-3-2",
+                "respuesta_del_juez": "7 (masa total = 7·10^-2 kg)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-3-3",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Notación científica: pasajes y operaciones",
+                "question": "Para dividir $6{,}4 \\cdot 10^{8}$ entre $1{,}6 \\cdot 10^{-3}$ se obtiene $4 \\cdot 10^{5}$, porque se dividen los coeficientes y se restan los exponentes.",
+                "explanation": "Al dividir, los coeficientes se dividen (6,4 : 1,6 = 4) y los exponentes se restan: 8 - (-3) = 11. El resultado correcto es $4 \\cdot 10^{11}$, no $4 \\cdot 10^{5}$. Restar un exponente negativo equivale a sumar su valor absoluto, un error frecuente que conviene revisar.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-3-3",
+                "respuesta_del_juez": "Falso: el resultado es 4·10^11",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-3-4",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Notación científica: pasajes y operaciones",
+                "question": "Una sonda espacial recorre 1,2 · 10^{4} kilómetros por hora. ¿Cuántos kilómetros recorre en 3,5 · 10^{2} horas? Ingresá el resultado como número decimal en kilómetros, sin notación científica (por ejemplo, 1,2 · 10^3 se ingresa como 1200).",
+                "explanation": "Multiplicá las mantisas (1,2 · 3,5 = 4,2) y sumá los exponentes (4 + 2 = 6), obteniendo 4,2 · 10^6 km. Eso equivale a 4.200.000 km. Expresar el resultado en notación científica ayuda a comparar magnitudes muy grandes sin perder precisión.",
+                "type": "numeric",
+                "correctAnswer": 4200000,
+                "tolerance": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-3-4",
+                "respuesta_del_juez": "4200000 km",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-3-5",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Notación científica: pasajes y operaciones",
+                "question": "Para expresar el número 0,000472 en notación científica se escribe $4{,}72 \\cdot 10^{4}$.",
+                "explanation": "Para pasar 0,000472 a notación científica hay que correr la coma cuatro lugares hacia la derecha, quedando 4,72, y el exponente es -4: el resultado correcto es 4,72 · 10^-4. Como el número original es menor que 1, el exponente debe ser negativo.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-3-5",
+                "respuesta_del_juez": "Falso: es 4,72·10^-4",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-3-6",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Notación científica: pasajes y operaciones",
+                "question": "La masa de un glóbulo rojo humano es de aproximadamente $3{,}5 \\cdot 10^{-11}$ gramos. ¿Cuántos gramos tendrían $2 \\cdot 10^{9}$ glóbulos rojos? Expresá el resultado en notación científica y, en el campo de respuesta, ingresá el valor de la mantisa multiplicada por la potencia de 10 correspondiente, es decir, el número decimal equivalente al total en gramos (escrito como número, por ejemplo 0,00007 se ingresa como 0.00007).",
+                "explanation": "Multiplicá las mantisas (3,5 · 2 = 7) y sumá los exponentes (-11 + 9 = -2), obteniendo 7 · 10^-2 gramos. Ese valor es 0,07 gramos. Recordá que al multiplicar potencias de la misma base se suman los exponentes, y que siempre conviene verificar que la mantisa esté entre 1 y 10.",
+                "type": "numeric",
+                "correctAnswer": 0.07,
+                "tolerance": 0.0001
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-3-6",
+                "respuesta_del_juez": "0,07 gramos",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-3-7",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Notación científica: pasajes y operaciones",
+                "question": "Un laboratorio registra que el diámetro de una bacteria es de $0{,}0000075$ metros. ¿Cuál de las siguientes expresiones representa ese mismo diámetro en notación científica correcta?",
+                "explanation": "Para llegar a 7,5 desde 0,0000075 hay que correr la coma 6 lugares hacia la derecha, por lo que el exponente es -6. La forma $75 \\cdot 10^{-7}$ tiene un coeficiente mayor que 10, así que no está bien escrita, aunque sea igual en valor. Recordá que en notación científica el coeficiente debe estar entre 1 y 10 y que, al correr la coma a la izquierda, el exponente aumenta, y al correr a la derecha, disminuye.",
+                "type": "multiple_choice",
+                "options": [
+                  "$75 \\cdot 10^{-7}$ metros",
+                  "$7{,}5 \\cdot 10^{6}$ metros",
+                  "$7{,}5 \\cdot 10^{-6}$ metros",
+                  "$0{,}75 \\cdot 10^{-5}$ metros"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-3-7",
+                "respuesta_del_juez": "C) 7,5·10^-6 metros",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-3-8",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t1",
+                "topicName": "Notación científica: pasajes y operaciones",
+                "question": "El resultado de $\\frac{8 \\times 10^{6}}{4 \\times 10^{9}}$ expresado en notación científica es $2 \\times 10^{-3}$.",
+                "explanation": "Al dividir potencias de igual base se restan los exponentes: $6 - 9 = -3$, y el cociente de los coeficientes es $8 \\div 4 = 2$. Así se obtiene $2 \\times 10^{-3}$, que ya está en notación científica porque $2$ tiene un solo dígito antes de la potencia de 10.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-3-8",
+                "respuesta_del_juez": "Verdadero: 2·10^-3",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-3-9",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t1",
+                "topicName": "Notación científica: pasajes y operaciones",
+                "question": "Al multiplicar $(2{}4 \\times 10^{5}) \\times (3 \\times 10^{-2})$ y expresar el resultado en notación científica, ¿cuál es la respuesta correcta?",
+                "explanation": "En una multiplicación, se multiplican los coeficientes ($2{}4 \\cdot 3 = 7{}2$) y se suman los exponentes de la potencia de 10 ($5 + (-2) = 3$), no se multiplican. Conviene revisar que el resultado tenga un único dígito antes de la coma, como pide la notación científica.",
+                "type": "multiple_choice",
+                "options": [
+                  "$7{}2 \\times 10^{-10}$",
+                  "$7{}2 \\times 10^{3}$",
+                  "$6{}2 \\times 10^{3}$",
+                  "$7{}2 \\times 10^{-3}$"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-3-9",
+                "respuesta_del_juez": "B) 7,2·10^3 (2,4·3=7,2; 5-2=3)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": "Problema de formato: las comas decimales aparecen como '2{}4' y '7{}2'; debería leerse 2,4 y 7,2."
+              }
+            },
+            {
+              "id": "sonnet-mat-3-10",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t1",
+                "topicName": "Notación científica: pasajes y operaciones",
+                "question": "Calculá $(1{}5 \\cdot 10^{-4}) \\cdot (4 \\cdot 10^{6})$ y escribí el resultado como número decimal, sin notación científica.",
+                "explanation": "Para multiplicar en notación científica, primero se multiplican los coeficientes: $1{}5 \\cdot 4 = 6$. Luego se suman los exponentes: $-4 + 6 = 2$. Así obtenés $6 \\cdot 10^{2}$, que es $600$. Revisá siempre que el coeficiente quede entre 1 y 10; en este caso ya lo está.",
+                "type": "numeric",
+                "correctAnswer": 600
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-3-10",
+                "respuesta_del_juez": "600",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "nota": "Problema de formato: '1{}5' debe leerse 1,5."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

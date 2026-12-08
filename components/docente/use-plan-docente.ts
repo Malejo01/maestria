@@ -4,6 +4,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { OpcionDePago, ResumenDelPlan } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
 
+/** AT6b · Se agregó, quitó o sumó un alumno: el plan (y su contador) se vuelve a leer sin recargar la página. */
+export const EVENTO_PLAN_CAMBIO = 'maestria:plan-cambio'
+
+export function avisarCambioDelPlan(): void {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_PLAN_CAMBIO))
+}
+
 export interface PlanDelPanel {
   plan: ResumenDelPlan
   /** Lo que se le ofrece para renovar o subir de nivel, si hay precios cargados. */
@@ -40,6 +47,11 @@ export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | 
   }, [refrescarCon, vuelta])
 
   const recargar = useCallback(() => setVuelta((n) => n + 1), [])
+
+  useEffect(() => {
+    window.addEventListener(EVENTO_PLAN_CAMBIO, recargar)
+    return () => window.removeEventListener(EVENTO_PLAN_CAMBIO, recargar)
+  }, [recargar])
 
   return { datos, recargar, cargado }
 }

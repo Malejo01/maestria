@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type Browser } from '@playwright/test'
-import { entrarConId, marca, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { entrarConId, marca, simularGeneracion, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos, esperarAltaCompleta } from './ayudas'
 
 /**
  * Tanda AC · AC8 — Lo que suma la tanda AC al recorrido de AA4
@@ -53,6 +53,8 @@ test('AC8 · el docente de curso: su 3.er alumno entra por el link; y «Comparti
   await entrarConId(page, ID)
   await page.goto('/teacher')
   await page.waitForURL(/\/teacher/)
+  await desplegarPrimerosPasos(page) // AS: «Tus primeros pasos» llega plegado
+  await esperarAltaCompleta(page)
   await expect(page.locator('[data-arranque]').first()).toBeVisible({ timeout: 60_000 })
   const plan = (await (await page.request.get('/api/teacher/plan')).json()) as { plan: { modalidad?: string | null } }
   notas.modalidad = String(plan.plan.modalidad)
@@ -96,7 +98,7 @@ test('AC8 · el docente de curso: su 3.er alumno entra por el link; y «Comparti
   // AM5: la revisión es en vivo, antes de guardar; «Compartir» ya abre «Mandar la tarea» sin otra revisión.
   await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 60_000 })
   await page.screenshot({ path: `${DIR}/02-revisa-tu-cuestionario.png` })
-  await guardarYSeguir(page, 'Compartir')
+  await guardarYSeguir(page, 'Mandar la tarea')
   await expect(page.getByRole('dialog', { name: 'Mandar la tarea' })).toBeVisible({ timeout: 30_000 })
   await expect(page.locator('[data-revision-al-compartir]')).toHaveCount(0)
   await page.screenshot({ path: `${DIR}/03-guardada-recien-ahi-mandar.png` })

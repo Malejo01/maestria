@@ -17,6 +17,7 @@ import { z } from 'zod'
 import { auth } from '@/auth'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
+import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
 
 export const runtime = 'nodejs'
@@ -181,6 +182,7 @@ ${text.slice(0, 20000)}`,
       captureAiSchemaFailure(schemaError, {
         endpoint: '/api/curriculum/parse-program',
         fallback: 'heuristic',
+        uso: 'leer_programa',
       })
       // El fallback heurístico no llama al modelo, pero el intento que falló sí
       // se facturó: la fila queda como error y sigue contando.
@@ -222,7 +224,10 @@ ${text.slice(0, 20000)}`,
       endpoint: '/api/curriculum/parse-program',
       status: 500,
       operation: 'parse_program',
+      uso: 'leer_programa',
     })
+    // BA3: la IA no responde (los dos proveedores): un mensaje claro, no un 500.
+    if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       { error: 'Error al procesar el archivo', details: error instanceof Error ? error.message : String(error) },
       { status: 500 }

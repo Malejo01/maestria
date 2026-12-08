@@ -7,6 +7,7 @@
  *
  *   {"tipo":"inicio","total":10}
  *   {"tipo":"pregunta","id":"q-…","indice":0,"pregunta":{…Question}}   ← una por pregunta validada
+ *     (AS0: con `"sinVerificar":true` si el verificador de claves no llegó a responder; sin el campo, está verificada o no se verifica)
  *   {"tipo":"aviso","mensaje":"…"}                                     ← opcional (avisos de tipos, lote caído)
  *   {"tipo":"fin","recibidas":10,"faltan":0}
  *
@@ -37,10 +38,10 @@ export const TIPO_NDJSON = 'application/x-ndjson'
 
 export type EventoDeGeneracion =
   | { tipo: 'inicio'; total: number }
-  | { tipo: 'pregunta'; id: string; indice: number; pregunta: Question }
+  | { tipo: 'pregunta'; id: string; indice: number; pregunta: Question; /** AS0: el verificador de claves no alcanzó a mirarla. */ sinVerificar?: boolean }
   | { tipo: 'aviso'; mensaje: string }
   | { tipo: 'fin'; recibidas: number; faltan: number }
-  | { tipo: 'error'; mensaje: string; status?: number }
+  | { tipo: 'error'; mensaje: string; status?: number; /** BA3: `ia_no_disponible` cuando fallaron los dos proveedores. */ codigo?: string }
 
 /** ¿El pedido quiere streaming? */
 export function pideStream(headers: Pick<Headers, 'get'>): boolean {

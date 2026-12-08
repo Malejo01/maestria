@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CADA_MS, EnVivo, segundosDesde, type DatosEnVivo } from './en-vivo'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { PAGINA_DEL_GRUPO, PISTA } from '@/lib/textos'
 
 /** Tanda AO · AO1. La fila «1 2 3 …» en vivo. Datos ficticios. */
 const T = PAGINA_DEL_GRUPO.tareas.enVivo
@@ -15,6 +15,7 @@ const casilla = (numero: number, extra: Partial<DatosEnVivo['alumnos'][0]['casil
   acierto: null,
   respuesta: null,
   correcta: null,
+  pidioPista: false,
   ...extra,
 })
 const datos: DatosEnVivo = {
@@ -193,6 +194,24 @@ describe('EnVivo (AO7)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(largo)))
     render(<EnVivo grupoId={4} tareaId={9} />)
     expect(await screen.findByText(T.resumenFila(2, 14, 1, 1))).toBeTruthy()
+  })
+
+  it('AS3: la pregunta donde pidió pista lleva la marca accesible y hay una leyenda', async () => {
+    const con = { ...datos, alumnos: [{ ...datos.alumnos[0], casillas: [casilla(1, { estado: 'respondida', acierto: true, pidioPista: true }), casilla(2), casilla(3), casilla(4)] }] }
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(con)))
+    const { container } = render(<EnVivo grupoId={4} tareaId={9} />)
+    expect(await screen.findByRole('button', { name: `${T.casilla.correcta(1)}${PISTA.enVivo.casilla(1)}` })).toBeTruthy()
+    expect(container.querySelectorAll('[data-pidio-pista]').length).toBe(1)
+    expect(screen.getAllByText(PISTA.enVivo.marca).length).toBe(1)
+    expect(container.querySelector('[data-leyenda-pista]')).toBeTruthy()
+  })
+
+  it('AS3: sin pistas no hay marca ni leyenda', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(datos)))
+    const { container } = render(<EnVivo grupoId={4} tareaId={9} />)
+    await screen.findByText('Ana')
+    expect(container.querySelector('[data-pidio-pista]')).toBeNull()
+    expect(container.querySelector('[data-leyenda-pista]')).toBeNull()
   })
 
   it('al tocar un número el docente ve también la correcta', async () => {

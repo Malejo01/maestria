@@ -31,6 +31,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
   const router = useRouter()
 
   const [isGenerating, setIsGenerating] = useState(false)
+  const [cuantas, setCuantas] = useState<number | undefined>(undefined)
 
   const isDocente = session?.user?.role === 'DOCENTE'
 
@@ -113,6 +114,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
   }
 
   const handleStartQuiz = async (selection: CurriculumSelection) => {
+    setCuantas(selection.questionCount)
     setIsGenerating(true)
 
     try {
@@ -152,7 +154,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
   }
 
   if (isGenerating) {
-    return <LoadingScreen />
+    return <LoadingScreen preguntas={cuantas} />
   }
 
   return (

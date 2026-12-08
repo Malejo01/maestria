@@ -1,0 +1,84 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { getTeacherViewer, sqlMock, guard, guardAiCall, leerExamen } = vi.hoisted(() => {
+  const guard = { ok: true as const, finish: vi.fn(), fail: vi.fn(), alRespaldo: undefined }
+  return { getTeacherViewer: vi.fn(), sqlMock: vi.fn(), guard, guardAiCall: vi.fn(), leerExamen: vi.fn() }
+})
+vi.mock('@/lib/auth-session', () => ({ getTeacherViewer }))
+vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+vi.mock('@/lib/ai-guard', () => ({ guardAiCall }))
+vi.mock('@/lib/modelos-ia', () => ({ modeloPara: () => ({ modelo: {} }) }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
+vi.mock('@/lib/extraer-preguntas-server', () => ({ leerExamen, llamadaDeExtraccion: () => vi.fn() }))
+
+import { POST } from './route'
+
+const pedido = (archivo: File | null, materiaId: string | null = '7') => {
+  const f = new FormData()
+  if (archivo) f.set('archivo', archivo)
+  if (materiaId) f.set('materiaId', materiaId)
+  return new Request('http://localhost/x', { method: 'POST', body: f })
+}
+const examen = () => new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])], 'examen.png', { type: 'image/png' })
+const SALIDA = {
+  preguntas: [
+    { tipo: 'multiple_choice', enunciado: '¿2+2?', opciones: ['3', '4'], indiceCorrecta: 1, verdadero: null, numero: null, tolerancia: null, respuestaModelo: null, rubrica: null, explicacion: null, tema: 'Sumas' },
+    { tipo: 'otro', enunciado: 'Uní', opciones: null, indiceCorrecta: null, verdadero: null, numero: null, tolerancia: null, respuestaModelo: null, rubrica: null, explicacion: null, tema: null },
+  ],
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  getTeacherViewer.mockResolvedValue({ id: 'd1', email: 'd@x.test' })
+  sqlMock.mockResolvedValue([{ id: 7, units: [{ name: 'U1', topics: [{ name: 'Sumas' }] }] }])
+  guardAiCall.mockResolvedValue(guard)
+  leerExamen.mockResolvedValue({ ok: true, salida: SALIDA, usage: { inputTokens: 100, outputTokens: 50 } })
+})
+
+describe('POST /api/teacher/banco/examen-viejo/leer (BB1)', () => {
+  it('sólo docentes', async () => {
+    getTeacherViewer.mockResolvedValue(null)
+    expect((await POST(pedido(examen()))).status).toBe(403)
+    expect(guardAiCall).not.toHaveBeenCalled()
+  })
+  it('valida archivo, materia y tipo antes de gastar IA', async () => {
+    expect((await POST(pedido(null))).status).toBe(400)
+    expect((await POST(pedido(examen(), null))).status).toBe(400)
+    expect((await POST(pedido(new File(['x'], 'a.exe', { type: 'application/x-msdownload' })))).status).toBe(415)
+    expect(guardAiCall).not.toHaveBeenCalled()
+  })
+  it('corta antes del cupo lo que pesa de más o no es lo que dice ser', async () => {
+    const falso = new File([new Uint8Array([1, 2, 3, 4])], 'examen.pdf', { type: 'application/pdf' })
+    expect((await POST(pedido(falso))).status).toBe(422)
+    const grande = new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'examen.png', { type: 'image/png' })
+    expect((await POST(pedido(grande))).status).toBe(413)
+    expect(guardAiCall).not.toHaveBeenCalled()
+  })
+  it('la materia tiene que ser del docente', async () => {
+    sqlMock.mockResolvedValue([])
+    expect((await POST(pedido(examen()))).status).toBe(404)
+    expect(guardAiCall).not.toHaveBeenCalled()
+  })
+  it('usa el cupo nuevo, devuelve candidatas con el tema y anota el uso', async () => {
+    const res = await POST(pedido(examen()))
+    expect(res.status).toBe(200)
+    expect(guardAiCall).toHaveBeenCalledWith(expect.objectContaining({ bucket: 'extraccion_examen', uso: 'extraer_preguntas', actor: 'docente' }))
+    const cuerpo = await res.json()
+    expect(cuerpo.candidatas).toHaveLength(1)
+    expect(cuerpo.candidatas[0]).toMatchObject({ tema: 'Sumas', revisar: [] })
+    expect(cuerpo.salteadas).toHaveLength(1)
+    expect(guard.finish).toHaveBeenCalledWith({ inputTokens: 100, outputTokens: 50 })
+  })
+  it('sin cupo, la respuesta del guard (429) y no se lee nada', async () => {
+    guardAiCall.mockResolvedValue({ ok: false, response: Response.json({ error: 'límite' }, { status: 429 }) })
+    expect((await POST(pedido(examen()))).status).toBe(429)
+    expect(leerExamen).not.toHaveBeenCalled()
+  })
+  it('un archivo ilegible o una IA que no responde dejan el intento como fallido', async () => {
+    leerExamen.mockResolvedValue({ ok: false, motivo: 'ilegible' })
+    expect((await POST(pedido(examen()))).status).toBe(422)
+    leerExamen.mockResolvedValue({ ok: false, motivo: 'sin_respuesta' })
+    expect((await POST(pedido(examen()))).status).toBe(502)
+    expect(guard.fail).toHaveBeenCalledTimes(2)
+  })
+})

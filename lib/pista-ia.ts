@@ -5,7 +5,7 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
 import { correctaEnTexto } from '@/lib/tipos-moodle'
-import { esDePuroRecuerdo, limpiarPista, mandaAMaterialQueNoExiste, pistaDeEstrategia, pistaRevelaLaRespuesta } from '@/lib/pista'
+import { esDePuroRecuerdo, LARGO_MAXIMO_PISTA, limpiarPista, mandaAMaterialQueNoExiste, pistaDeEstrategia, pistaRevelaLaRespuesta } from '@/lib/pista'
 import type { Question } from '@/lib/types'
 
 /**
@@ -50,6 +50,24 @@ Rodeos que el juez ya marcó como regalo (no los repitas):
 - Pregunta de qué tipo de texto busca convencer. Mala: «Pensá en qué tipo de texto sostiene una tesis y la defiende con razones.» (la definición de la respuesta, y el alumno sólo la une con la opción).
 Una pista que sirve habla del método (cómo atacar la pregunta), no de qué es la respuesta.
 `
+
+/**
+ * AU6b: una pista que llegó cortada («…sobre ambos miembr») se corta en la
+ * última oración completa. Está cortada si el modelo se quedó sin tokens
+ * (`finishReason === 'length'`) o si `limpiarPista` la recortó por largo y no
+ * termina en un signo de cierre. Sin ninguna oración completa queda como está.
+ */
+export function cerrarEnOracionCompleta(pista: string, finishReason?: string): string {
+  const cortada = finishReason === 'length' || pista.length >= LARGO_MAXIMO_PISTA
+  if (!cortada || /[.?!…]["')»]?$/.test(pista)) return pista
+  const ultimo = Math.max(...['. ', '? ', '! '].map((c) => pista.lastIndexOf(c)))
+  if (ultimo <= 0) return pista
+  const corte = pista.slice(0, ultimo + 1).trim()
+  const antes = pista.slice(0, ultimo)
+  // Un corte muy corto, o que cae en un dígito o una abreviatura («p. ej.», «etc.», «Dra.»), no es una oración completa.
+  if (corte.length < 20 || /\d$/.test(antes) || /(?:^|\s)(?:\p{L}|sr|sra|dr|dra|etc|ej|pág|págs|cap|fig|vs|aprox|núm|eq|ec)$/iu.test(antes)) return pista
+  return corte
+}
 
 export interface MedidaDePista {
   /** Lo que tarda la primera pista, sin chequeo: lo que costaba antes de AM2. */
@@ -146,7 +164,7 @@ export async function pensarPista(params: {
       maxOutputTokens: 800,
       providerOptions: OPCIONES,
       system: `${edu.rolDocente}.
-Le das a un alumno UNA pista para una pregunta que todavía no respondió. La pista orienta: recuerda el concepto que hace falta, sugiere el primer paso o una pregunta guía que obligue a razonar. Una o dos oraciones cortas, en castellano rioplatense con voseo, sin signos de exclamación de apertura y sin emojis ni banderas.
+Le das a un alumno UNA pista para una pregunta que todavía no respondió. La pista orienta: recuerda el concepto que hace falta, sugiere el primer paso o una pregunta guía que obligue a razonar. Máximo 2 oraciones cortas, cada una completa y terminada en punto, en castellano rioplatense con voseo, sin signos de exclamación de apertura y sin emojis ni banderas.
 
 Lo que una pista NO es. Si la pista cumple cualquiera de estas, está mal:
 - Nombra la respuesta, o un sinónimo, una traducción, una etimología o el nombre en otro idioma.
@@ -201,7 +219,7 @@ Escribí la pista.`,
     const primera = await pedir()
     medida.primeraPistaMs = Date.now() - inicio
     usage = primera.usage
-    let pista = limpiarPista(primera.object.pista)
+    let pista = cerrarEnOracionCompleta(limpiarPista(primera.object.pista), primera.finishReason)
     let veredicto = await juzgar(pista)
     if (veredicto === undefined) {
       medida.chequeoFallo = true
@@ -212,7 +230,7 @@ Escribí la pista.`,
     medida.rehizo = true
     const segunda = await pedir(veredicto)
     usage = sumUsage(usage, segunda.usage)
-    pista = limpiarPista(segunda.object.pista)
+    pista = cerrarEnOracionCompleta(limpiarPista(segunda.object.pista), segunda.finishReason)
     veredicto = await juzgar(pista)
     if (veredicto === null) return terminar(pista)
     medida.chequeoFallo = veredicto === undefined

@@ -1,10 +1,10 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Check, X } from 'lucide-react'
+import { Check, Lightbulb, X } from 'lucide-react'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { contarRindiendo, estadoVisible, minutosSinLatido, resumenDeCasillas, type CasillaEnVivo, type FilaEnVivo } from '@/lib/en-vivo'
-import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { PAGINA_DEL_GRUPO, PISTA } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 const T = PAGINA_DEL_GRUPO.tareas.enVivo
@@ -80,6 +80,11 @@ export function useEnVivo(grupoId: number, tareaId: number, cadaMs: number = CAD
 }
 
 function etiquetaDeCasilla(c: CasillaEnVivo): string {
+  const base = etiquetaBase(c)
+  return c.pidioPista ? `${base}${PISTA.enVivo.casilla(c.numero)}` : base
+}
+
+function etiquetaBase(c: CasillaEnVivo): string {
   if (c.estado === 'abierta') return T.casilla.abierta(c.numero)
   if (c.estado === 'sin_responder') return T.casilla.sinResponder(c.numero)
   if (c.acierto === true) return T.casilla.correcta(c.numero)
@@ -113,6 +118,12 @@ function Casilla({ casilla, activa, onTocar }: { casilla: CasillaEnVivo; activa:
       )}
       {estado === 'respondida' && acierto === false && (
         <X aria-hidden="true" strokeWidth={3} className="absolute -right-1 -top-1 size-3.5 rounded-full bg-superficie-tarjeta" />
+      )}
+      {casilla.pidioPista && (
+        <>
+          <Lightbulb aria-hidden="true" strokeWidth={2.5} className="absolute -bottom-1 -right-1 size-4 rounded-full bg-superficie-tarjeta text-texto" data-pidio-pista />
+          <span className="sr-only">{PISTA.enVivo.marca}</span>
+        </>
       )}
     </button>
   )
@@ -151,7 +162,7 @@ function Detalle({ casilla, enunciado, total, onCerrar }: { casilla: CasillaEnVi
   )
 }
 
-function FilaDeAlumno({ fila, datos, ahora }: { fila: FilaEnVivo; datos: DatosEnVivo; ahora: number }) {
+function FilaDeAlumno({ fila, datos, ahora, primera = false }: { fila: FilaEnVivo; datos: DatosEnVivo; ahora: number; /** AT4: la demo señala la fila de preguntas de la primera. */ primera?: boolean }) {
   const [abierta, setAbierta] = useState<number | null>(null)
   const total = datos.preguntas.length
   const casilla = abierta === null ? null : fila.casillas.find((c) => c.numero === abierta) ?? null
@@ -177,7 +188,7 @@ function FilaDeAlumno({ fila, datos, ahora }: { fila: FilaEnVivo; datos: DatosEn
       {resumen && (
         <p className="nota font-semibold text-texto">{T.resumenFila(resumen.respondidas, resumen.total, resumen.correctas, resumen.incorrectas)}</p>
       )}
-      <div className="flex flex-wrap gap-1.5 p-1" role="group" aria-label={T.filaDe(fila.nombre)}>
+      <div className="flex flex-wrap gap-1.5 p-1" role="group" aria-label={T.filaDe(fila.nombre)} data-recorrido={primera ? 'grupo-preguntas' : undefined}>
         {fila.casillas.map((c) => (
           <Casilla key={c.id} casilla={c} activa={abierta === c.numero} onTocar={() => setAbierta(abierta === c.numero ? null : c.numero)} />
         ))}
@@ -227,10 +238,18 @@ export function EnVivo({ grupoId, tareaId }: { grupoId: number; tareaId: number 
           </p>
           {empezaron.length > 0 && (
             <ul className="flex flex-col gap-2">
-              {empezaron.map((fila) => (
-                <FilaDeAlumno key={fila.userId} fila={fila} datos={datos} ahora={ahora} />
+              {empezaron.map((fila, i) => (
+                <FilaDeAlumno key={fila.userId} fila={fila} datos={datos} ahora={ahora} primera={i === 0} />
               ))}
             </ul>
+          )}
+          {empezaron.some((f) => f.casillas.some((c) => c.pidioPista)) && (
+            <p className="nota flex items-center gap-1.5 text-texto-suave" data-leyenda-pista>
+              <Lightbulb aria-hidden="true" strokeWidth={2.5} className="size-4 shrink-0 text-texto" />
+              <span>
+                <span className="font-semibold text-texto">{PISTA.enVivo.leyenda}.</span> {PISTA.enVivo.leyendaDetalle}
+              </span>
+            </p>
           )}
           {falla && <p className="nota text-texto-suave">{T.noActualiza}</p>}
         </>

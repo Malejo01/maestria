@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MisGrupos } from './mis-grupos'
-import { MIS_GRUPOS } from '@/lib/textos'
+import { MIS_GRUPOS, vocabularioDe } from '@/lib/textos'
 
 /**
  * Tanda AF · AF1. «Mis grupos» según la modalidad: el particular ve «Tu link
@@ -12,8 +12,10 @@ import { MIS_GRUPOS } from '@/lib/textos'
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('./grupo/crear-grupo', () => ({ CrearGrupo: () => null }))
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
+  if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))
   vi.unstubAllGlobals()
 })
 
@@ -61,7 +63,7 @@ describe('MisGrupos — según la modalidad (AF1)', () => {
     expect(screen.queryByText(MIS_GRUPOS.vacio.titulo)).toBeNull()
     unmount()
     render(<MisGrupos materias={[]} modalidad="curso" />)
-    expect(await screen.findByText(MIS_GRUPOS.vacio.titulo)).toBeTruthy()
+    expect(await screen.findByText(vocabularioDe('curso')(MIS_GRUPOS.vacio.titulo))).toBeTruthy()
   })
 
   it('con varios grupos hay una tarjeta por cada uno', async () => {

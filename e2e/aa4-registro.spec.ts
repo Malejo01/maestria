@@ -1,6 +1,6 @@
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
-import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { contestarPreguntaDelArchivo, entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir, desplegarPrimerosPasos } from './ayudas'
 
 /**
  * Tanda AA · AA4 — El registro de un docente nuevo, de punta a punta, en
@@ -15,7 +15,7 @@ import { entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, gu
  *
  * Cuenta los clics de cada paso y deja capturas (y el video) en
  * docs/capturas/aa4-registro/. Necesita un docente RECIÉN creado:
- *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging [--fundador]
+ *   npx tsx scripts/seed-staging-docente-nuevo.ts --env=staging --sin-rol [--fundador]
  *   $env:AA4_ID="aa4-docente-…"; $env:AA4_PDF="C:\…\programa.pdf"; npx playwright test e2e/aa4-registro.spec.ts
  * Con `AA4_IA_REAL=1`, la generación del cuestionario usa la IA de verdad
  * (≈ USD 0,002); si no, la simulada. La lectura del PDF es siempre real.
@@ -125,6 +125,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   await cerrarPaso(page, 3, 'entro', `llegó a ${new URL(page.url()).pathname}`)
 
   // ── 4 · El arranque guiado (AB4), sin aviso de prueba (AA1) ────────────
+  await desplegarPrimerosPasos(page) // AS: «Tus primeros pasos» llega plegado
   const arranque = page.locator('[data-arranque="lista"]')
   await expect(arranque).toBeVisible({ timeout: 60_000 })
   await expect(page.getByRole('button', { name: /Empezar los/ })).toHaveCount(0)
@@ -146,6 +147,8 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
     await nombre.fill(`AA4 · Materia ${sello}`)
     await clic(wizard.getByRole('button', { name: 'Continuar' }))
   }
+  // AS4: si el temario arranca con la pregunta del archivo, se contesta «Sí».
+  await contestarPreguntaDelArchivo(wizard, 'archivo')
   await wizard.locator('#program-file').setInputFiles(PDF)
   await clic(wizard.getByRole('button', { name: 'Leer el archivo' }))
   await expect(wizard.getByText(/^Listo: \d+ unidad/)).toBeVisible({ timeout: 90_000 })
@@ -184,8 +187,8 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   await expect(page.getByRole('heading', { name: 'Revisá tu cuestionario (5)' })).toBeVisible({ timeout: 120_000 })
   await expect(page.getByRole('button', { name: 'Editar la pregunta 1' })).toBeVisible()
   await page.screenshot({ path: `${DIR}/06a-revisa-tu-cuestionario.png` })
-  await guardarYSeguir(page, 'Asignar a un grupo')
-  clics += 2 // «Listo: guardar» y «Asignar a un grupo»
+  await guardarYSeguir(page, 'Mandar la tarea')
+  clics += 2 // «Listo: guardar» y «Mandar la tarea»
   await cerrarPaso(page, 6, 'revisa-y-guarda', IA_REAL ? 'IA real' : 'IA simulada')
 
   // ── 7 · El mensaje para WhatsApp e invitar a 2 alumnos ──────────────────

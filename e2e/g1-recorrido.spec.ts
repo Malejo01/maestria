@@ -147,7 +147,7 @@ for (const [i, d] of DOCENTES.entries()) {
     if ((await opcionMultiple.getAttribute('aria-pressed')) === 'true') await opcionMultiple.click()
     await foto(page, `${i + 1}b-tipos-elegidos`)
     await elegirYGenerar(page, 5)
-    await guardarYSeguir(page, 'Compartir')
+    await guardarYSeguir(page, 'Mandar la tarea')
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar.getByText(/5 preguntas/)).toBeVisible({ timeout: 240_000 })
     await foto(page, `${i + 1}c-tarea-generada`)

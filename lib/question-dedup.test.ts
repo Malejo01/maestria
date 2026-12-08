@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeQuestionText, numericSignature } from './question-dedup'
+import { normalizeQuestionText, numericSignature, plantillaDePregunta, plantillasParecidas } from './question-dedup'
 
 describe('normalizeQuestionText', () => {
   it('ignores case, LaTeX and punctuation', () => {
@@ -55,5 +55,41 @@ describe('numericSignature', () => {
 
   it('returns null for a statement with no numbers', () => {
     expect(numericSignature({ ...topic, question: '¿Qué es una potencia?' })).toBeNull()
+  })
+})
+
+describe('AU6b · plantillas parecidas dentro de una generación', () => {
+  const MARCELA = (a: number, b: number, c: number) =>
+    plantillaDePregunta({
+      question: `Marcela piensa un número, lo multiplica por ${a} y al resultado le suma ${b}. Después de hacer la cuenta obtiene ${c}. ¿Qué número pensó Marcela al empezar?`,
+      topic: 'ecuaciones',
+      type: 'multiple_choice',
+      options: [`${a}`, `${b}`, `${c}`, `${a + b}`],
+      explanation: `Se resuelve restando ${b} y dividiendo por ${a}.`,
+    })!
+
+  it('agarra la plantilla real de Marcela con otros números', () => {
+    expect(plantillasParecidas(MARCELA(3, 5, 20), MARCELA(4, 7, 31))).toBe(true)
+  })
+  it('no descarta teoría que cambia un solo término', () => {
+    const f = (t: string) => plantillaDePregunta({ question: `¿Cuál de las siguientes opciones describe mejor ${t}?`, type: 'multiple_choice', options: ['A', 'B'] })
+    expect(f('la fotosíntesis')).toBeNull() // muy corta para ser plantilla
+    expect(f('la mitosis')).toBeNull()
+  })
+  it('no descarta una serie corta de áreas (base 5 cm / base 7 cm)', () => {
+    const f = (n: number) => plantillaDePregunta({ question: `Calculá el área de un rectángulo de base ${n} cm y altura 3 cm.`, type: 'numeric' })
+    expect(f(5)).toBeNull()
+  })
+  it('un enunciado largo de teoría con opciones distintas no cuenta', () => {
+    const f = (t: string, o: string[]) =>
+      plantillaDePregunta({ question: `En el marco de la unidad que estamos trabajando en clase, ¿cuál de las siguientes opciones describe mejor el proceso de ${t} en las células?`, type: 'multiple_choice', options: o })!
+    expect(plantillasParecidas(f('mitosis', ['Se duplica el ADN', 'Se forman gametas']), f('fotosíntesis', ['Se captura luz', 'Se libera oxígeno']))).toBe(false)
+  })
+  it('no junta temas distintos ni aplica a short_answer o true_false', () => {
+    const base = 'Marcela piensa un número, lo multiplica por 3 y al resultado le suma 5. Después de hacer la cuenta obtiene 20. ¿Qué número pensó Marcela al empezar?'
+    const t = (topic: string) => plantillaDePregunta({ question: base, topic, type: 'multiple_choice', options: ['1'] })!
+    expect(plantillasParecidas(t('a'), t('b'))).toBe(false)
+    expect(plantillaDePregunta({ question: base, type: 'short_answer' })).toBeNull()
+    expect(plantillaDePregunta({ question: base, type: 'true_false' })).toBeNull()
   })
 })

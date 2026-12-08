@@ -8,9 +8,13 @@ import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { SubirPrograma } from '@/components/docente/subir-programa'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { aQuienSaludar, armarMensaje, linkDeWhatsApp } from '@/lib/compartir-tarea'
+import { rutaDePestana } from '@/lib/grupo-del-docente'
+import { mensajeRecordatorioAlGrupo } from '@/lib/mensajes-whatsapp'
 import { temaCorto } from '@/lib/alumnos-docente'
-import { partesDelAlumno, textoParaCopiar, type FilaDeLaSemana } from '@/lib/esta-semana'
+import { claseInicial, partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
 import { ESTA_SEMANA as T, MIS_ALUMNOS } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -26,6 +30,7 @@ export function EstaSemana({
   lectura,
   sinExamenes = false,
   sinAgregar = false,
+  modalidad = null,
 }: {
   refrescarCon?: unknown
   /** AG3 · La lectura ya hecha por el inicio del docente: no se vuelve a pedir. */
@@ -34,6 +39,8 @@ export function EstaSemana({
   sinExamenes?: boolean
   /** AQ2 · En «Hoy» el acceso grande «Agregar alumno» ya está arriba: sin segundo botón igual. */
   sinAgregar?: boolean
+  /** AT6b · La modalidad de la docente: desempata qué pestaña abre primero. */
+  modalidad?: 'particular' | 'curso' | null
 }) {
   const propia = useEstaSemana(refrescarCon, !lectura)
   const { datos, fallo, leer } = lectura ?? propia
@@ -42,6 +49,9 @@ export function EstaSemana({
   const [subiendo, setSubiendo] = useState<number | null>(null)
   // AG · En el celular la lista por alumno va plegada: la frase ya resume la semana.
   const [detalleAbierto, setDetalleAbierto] = useState(false)
+  // AT2 · Con alumnos particulares y de curso, la pestaña que se mira.
+  // AT6b · Abre en la que tiene más alumnos; la que elige la docente manda desde entonces.
+  const [claseElegida, setClase] = useState<'particulares' | 'cursos' | null>(null)
   useEffect(() => {
     const abrir = () => setDetalleAbierto(true)
     window.addEventListener(EVENTO_VER_DETALLE_SEMANA, abrir)
@@ -93,6 +103,14 @@ export function EstaSemana({
     )
   }
   const { resumen } = datos
+  // AT2 · Los cursos tienen su fila por curso; los particulares, uno por uno. Con una sola clase, sin pestañas.
+  const cursos = datos.cursos ?? []
+  const clases = repartirPorClase(resumen.filas)
+  const conCursos = cursos.length > 0 && clases.cursos.length > 0
+  const conPestanas = conCursos && clases.particulares.length > 0
+  const clase = claseElegida ?? claseInicial(clases, modalidad)
+  // Con cursos y sin particulares, lo único que se lista son los cursos; si no, los alumnos que no son de curso.
+  const filasDeAlumnos = conCursos ? clases.particulares : resumen.filas
 
   async function copiar(texto: string, que: 'resumen' | 'link') {
     try {
@@ -126,23 +144,28 @@ export function EstaSemana({
           </ul>
         )}
 
-        {resumen.filas.length > 0 && (
-          <button
-            type="button"
-            aria-expanded={detalleAbierto}
-            aria-controls="esta-semana-detalle"
-            onClick={() => setDetalleAbierto((v) => !v)}
-            className="cuerpo-s inline-flex min-h-11 items-center gap-1.5 rounded-sm font-semibold text-accion hover:text-accion-hover sm:hidden"
-          >
-            {detalleAbierto ? T.ocultarDetalle : T.verDetalle(resumen.filas.length)}
-            <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', detalleAbierto && 'rotate-180')} strokeWidth={TRAZO_ICONO} />
-          </button>
+        {conPestanas ? (
+          <Tabs value={clase} onValueChange={(valor) => setClase(valor === 'cursos' ? 'cursos' : 'particulares')}>
+            <TabsList aria-label={T.pestanas.etiqueta} className="h-auto w-full justify-start gap-1 rounded-md border border-borde bg-superficie-suave p-1 sm:w-fit">
+              <TabsTrigger value="particulares" className={ESTILO_PESTANA}>
+                {T.pestanas.particulares(clases.particulares.length)}
+              </TabsTrigger>
+              <TabsTrigger value="cursos" className={ESTILO_PESTANA}>
+                {T.pestanas.cursos(cursos.length)}
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="particulares" className="space-y-3">
+              <DetalleDeAlumnos filas={filasDeAlumnos} abierto={detalleAbierto} alAlternar={() => setDetalleAbierto((v) => !v)} />
+            </TabsContent>
+            <TabsContent value="cursos">
+              <ListaDeCursos cursos={cursos} />
+            </TabsContent>
+          </Tabs>
+        ) : conCursos ? (
+          <ListaDeCursos cursos={cursos} />
+        ) : (
+          <DetalleDeAlumnos filas={filasDeAlumnos} abierto={detalleAbierto} alAlternar={() => setDetalleAbierto((v) => !v)} />
         )}
-        <ul id="esta-semana-detalle" className={cn('divide-y divide-borde rounded-md border border-borde sm:block', !detalleAbierto && 'hidden')}>
-          {resumen.filas.map((fila, i) => (
-            <FilaAlumno key={`${fila.nombre}-${i}`} fila={fila} />
-          ))}
-        </ul>
 
         <div className="flex flex-col gap-2 sm:flex-row">
           {resumen.nadie && resumen.filas.every((f) => f.todaviaNoEntro) ? (
@@ -182,7 +205,7 @@ export function EstaSemana({
               <Link href="/teacher?seccion=tareas">{T.irATareas}</Link>
             </Boton>
           ) : null}
-          <Boton variante={resumen.nadie ? 'secundario' : 'principal'} onClick={() => void copiar(textoParaCopiar(resumen, new Date()), 'resumen')}>
+          <Boton variante={resumen.nadie ? 'secundario' : 'principal'} onClick={() => void copiar(textoParaCopiar(resumen, new Date(), cursos), 'resumen')}>
             <span aria-live="polite">{copiado === 'resumen' ? T.copiado : T.copiar}</span>
           </Boton>
         </div>
@@ -197,6 +220,75 @@ export function EstaSemana({
         />
       </section>
     </Aparecer>
+  )
+}
+
+const ESTILO_PESTANA =
+  'cuerpo-s min-h-11 flex-none rounded-sm px-4 font-semibold data-[state=active]:bg-superficie-tarjeta data-[state=active]:text-texto data-[state=active]:shadow-none'
+
+/** AG · La lista por alumno; en el celular va plegada: la frase ya resume la semana. */
+function DetalleDeAlumnos({ filas, abierto, alAlternar }: { filas: FilaDeLaSemana[]; abierto: boolean; alAlternar: () => void }) {
+  if (filas.length === 0) return null
+  return (
+    <>
+      <button
+        type="button"
+        aria-expanded={abierto}
+        aria-controls="esta-semana-detalle"
+        onClick={alAlternar}
+        className="cuerpo-s inline-flex min-h-11 items-center gap-1.5 rounded-sm font-semibold text-accion hover:text-accion-hover sm:hidden"
+      >
+        {abierto ? T.ocultarDetalle : T.verDetalle(filas.length)}
+        <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', abierto && 'rotate-180')} strokeWidth={TRAZO_ICONO} />
+      </button>
+      <ul id="esta-semana-detalle" className={cn('divide-y divide-borde rounded-md border border-borde sm:block', !abierto && 'hidden')}>
+        {filas.map((fila, i) => (
+          <FilaAlumno key={`${fila.nombre}-${i}`} fila={fila} />
+        ))}
+      </ul>
+    </>
+  )
+}
+
+/** AT2 · Una fila por curso: «3.º B · 12 entregaron · 18 no», con «Ver quién» y «Recordarles». */
+function ListaDeCursos({ cursos }: { cursos: CursoDeLaSemana[] }) {
+  return (
+    <ul aria-label={T.cursos.lista} className="divide-y divide-borde rounded-md border border-borde" data-cursos-semana>
+      {cursos.map((curso) => (
+        <FilaDeCurso key={curso.grupoId} curso={curso} />
+      ))}
+    </ul>
+  )
+}
+
+function FilaDeCurso({ curso }: { curso: CursoDeLaSemana }) {
+  const tarea = curso.tarea
+  const link = typeof window === 'undefined' ? `/aula/${tarea?.codigo ?? ''}` : `${window.location.origin}/aula/${tarea?.codigo ?? ''}`
+  return (
+    <li className="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3" data-fila-curso>
+      <div className="min-w-0">
+        <p className="cuerpo-s break-words font-semibold text-texto">
+          {tarea ? T.cursos.fila(curso.nombre, curso.entregaron, curso.noEntregaron) : T.cursos.sinTarea(curso.nombre)}
+        </p>
+        {tarea && <p className="nota break-words text-texto-suave">{T.cursos.tarea(tarea.titulo)}</p>}
+      </div>
+      {tarea && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Boton asChild variante="secundario">
+            <Link href={rutaDePestana(curso.grupoId, 'tareas', new URLSearchParams({ faltan: String(tarea.id) }))} aria-label={T.cursos.verQuienDe(curso.nombre)}>
+              {T.cursos.verQuien}
+            </Link>
+          </Boton>
+          {curso.noEntregaron > 0 && (
+            <BotonWhatsApp
+              etiqueta={T.cursos.recordarles}
+              para={curso.nombre}
+              mensaje={mensajeRecordatorioAlGrupo({ nombres: curso.faltan, tarea: tarea.titulo, hasta: tarea.hasta ? new Date(tarea.hasta) : null, link })}
+            />
+          )}
+        </div>
+      )}
+    </li>
   )
 }
 

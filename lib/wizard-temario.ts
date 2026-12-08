@@ -34,6 +34,75 @@ export function ordenDePasos(camino: CaminoTemario | null, editando: boolean): P
   return [PASO.nivel, PASO.materia, PASO.temario, PASO.ajustes]
 }
 
+/**
+ * Qué contestó el docente a «¿Tenés tu programa en un archivo?». `null`: todavía
+ * no; `'pregunta'`: volvió a la pregunta a propósito.
+ */
+export type RespuestaArchivo = 'archivo' | 'plan' | 'pregunta' | 'manual' | null
+
+/** Lo que muestra el paso del temario: la pregunta, un camino, o el armado de siempre. */
+export type VistaTemario = 'pregunta' | 'archivo' | 'plan' | 'armado'
+
+/**
+ * AS4: al crear una materia sin camino elegido, el temario arranca con la
+ * pregunta del archivo. Si ya había un camino (subir, plan oficial, a mano), si
+ * se está editando o si se sube el programa de una materia pendiente, se
+ * respeta y se muestra el armado de siempre. Contestada la pregunta, el camino
+ * elegido queda hasta que el docente vuelva a la pregunta, aunque ya haya
+ * unidades (si no, el lector de archivos se desmontaría en pleno proceso).
+ */
+export function vistaDelTemario(entrada: {
+  camino: CaminoTemario | null
+  editando: boolean
+  modoSubirPrograma: boolean
+  respuesta: RespuestaArchivo
+  hayUnidades: boolean
+}): VistaTemario {
+  const { camino, editando, modoSubirPrograma, respuesta, hayUnidades } = entrada
+  if (editando || modoSubirPrograma || camino !== null) return 'armado'
+  if (respuesta === null) return hayUnidades ? 'armado' : 'pregunta'
+  // «O escribir los temas a mano» (AS8b): el armado de siempre, con una unidad en blanco.
+  if (respuesta === 'manual') return 'armado'
+  return respuesta
+}
+
+/**
+ * AS8b · Mientras se ve la pregunta del archivo, el pie no dice «Armá al menos
+ * una unidad…» (todavía no hay nada que armar): dice que hay que elegir.
+ * `sinUnidades` es el texto del bloqueo que se reemplaza.
+ */
+export function bloqueoParaLaVista(
+  vista: VistaTemario,
+  bloqueo: string | null,
+  sinUnidades: string,
+  elegiUnaOpcion: string,
+): string | null {
+  return vista === 'pregunta' && bloqueo === sinUnidades ? elegiUnaOpcion : bloqueo
+}
+
+/**
+ * AS8b · La marca «Propio» sólo informa cuando el temario mezcla temas del plan
+ * oficial con otros; si todo es propio (un archivo, escrito a mano) sería ruido
+ * en cada renglón.
+ */
+export function mostrarInsigniaPropio(units: { topics: { origin?: string }[] }[]): boolean {
+  return units.some((unit) => unit.topics.some((topic) => topic.origin === 'curriculum'))
+}
+
+/**
+ * Lo que falta en «Cómo das la materia». La metodología es opcional (AS4): no
+ * figura acá, un vacío no frena.
+ */
+export function pendienteDeAjustes(entrada: {
+  nivel: Nivel | null
+  carrera: string
+  complejidad: string
+}): 'carrera' | 'complejidad' | null {
+  if (entrada.nivel === 'Superior' && !entrada.carrera.trim()) return 'carrera'
+  if (!entrada.complejidad.trim()) return 'complejidad'
+  return null
+}
+
 /** Se puede ir a un paso si ninguno de los anteriores, en ese orden, tiene algo pendiente. */
 export function puedeLlegarA(
   orden: PasoId[],

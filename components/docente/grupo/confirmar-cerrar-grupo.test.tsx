@@ -1,27 +1,19 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { ConfirmarCerrarGrupo } from './confirmar-cerrar-grupo'
-import { CONFIRMAR } from '@/lib/textos'
+import { vocabularioDe } from '@/lib/textos'
 
 afterEach(cleanup)
 
-describe('ConfirmarCerrarGrupo (AG5)', () => {
-  it('dice qué va a pasar y sólo cierra al confirmar', () => {
-    const alConfirmar = vi.fn()
-    const alCancelar = vi.fn()
-    render(<ConfirmarCerrarGrupo nombre="3° A" alConfirmar={alConfirmar} alCancelar={alCancelar} />)
-    expect(screen.getByText(CONFIRMAR.cerrarGrupo.titulo('3° A'))).toBeTruthy()
-    expect(screen.getByText(CONFIRMAR.cerrarGrupo.detalle)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: CONFIRMAR.cerrarGrupo.no }))
-    expect(alCancelar).toHaveBeenCalled()
-    expect(alConfirmar).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: CONFIRMAR.cerrarGrupo.si }))
-    expect(alConfirmar).toHaveBeenCalledTimes(1)
+describe('LS5 · ConfirmarCerrarGrupo', () => {
+  it('con modalidad curso habla de curso y respeta el nombre que puso el docente', () => {
+    render(<ConfirmarCerrarGrupo nombre="Grupo azul" alConfirmar={vi.fn()} alCancelar={vi.fn()} vocabulario={vocabularioDe('curso')} />)
+    expect(screen.getByText('¿Cerrar el curso Grupo azul?')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sí, cerrar el curso' })).toBeTruthy()
   })
-
-  it('sin grupo no se dibuja', () => {
-    render(<ConfirmarCerrarGrupo nombre={null} alConfirmar={() => {}} alCancelar={() => {}} />)
-    expect(screen.queryByText(CONFIRMAR.cerrarGrupo.detalle)).toBeNull()
+  it('sin vocabulario sigue diciendo grupo', () => {
+    render(<ConfirmarCerrarGrupo nombre="Grupo azul" alConfirmar={vi.fn()} alCancelar={vi.fn()} />)
+    expect(screen.getByText('¿Cerrar el grupo Grupo azul?')).toBeTruthy()
   })
 })

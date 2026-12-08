@@ -9,6 +9,9 @@ import {
   haceCuanto,
   normalizarNombre,
   contarLugares,
+  invitacionesSinUsar,
+  rutaDelListado,
+  lugaresPorGrupo,
   armarQuitados,
   nuncaRespondieron,
   ultimaActividad,
@@ -450,5 +453,51 @@ describe('armarQuitados (J1)', () => {
 
   it('quien sigue activo en otro grupo del docente no está quitado', () => {
     expect(armarQuitados([q('a', 1, hace(1))], new Set(['a']))).toEqual([])
+  })
+})
+
+describe('AT3 — un solo conteo para la barra, el menú y la tarjeta del grupo', () => {
+  const m = (userId: string, nombre: string, grupoId: number) => ({ userId, nombre, grupoId })
+  const i = (id: number, nombre: string, grupoId: number) => ({ id, nombre, grupoId })
+
+  it('invitacionesSinUsar: la que ya entró o fue quitada no espera más', () => {
+    const invitaciones = [i(1, 'Sofía Ramírez', 1), i(2, 'Tomás', 1), i(3, 'Beto', 1)]
+    const pendientes = invitacionesSinUsar([m('a', 'sofia ramirez', 1)], invitaciones, [{ nombre: 'Beto', grupoId: 1 }])
+    expect(pendientes.map((x) => x.id)).toEqual([2])
+  })
+
+  it('lugaresPorGrupo: los invitados cuentan en el grupo, como en el cupo', () => {
+    const miembros = [m('a', 'Ana', 1), m('b', 'Beto', 1), m('c', 'Cami', 2)]
+    const invitaciones = [i(1, 'Beto', 1), i(2, 'Dani', 1), i(3, 'Eva', 2)]
+    const porGrupo = lugaresPorGrupo(miembros, invitaciones)
+    expect(porGrupo.get(1)).toEqual({ entraron: 2, invitados: 1, total: 3 })
+    expect(porGrupo.get(2)).toEqual({ entraron: 1, invitados: 1, total: 2 })
+  })
+
+  it('un grupo con sólo invitaciones también tiene su cuenta', () => {
+    expect(lugaresPorGrupo([], [i(1, 'Eva', 5)]).get(5)).toEqual({ entraron: 0, invitados: 1, total: 1 })
+  })
+
+  it('con cada persona en un solo grupo, la suma de los grupos es el total del cupo', () => {
+    const miembros = [m('a', 'Ana', 1), m('b', 'Beto', 2)]
+    const invitaciones = [i(1, 'Ana', 1), i(2, 'Dani', 1), i(3, 'Eva', 2)]
+    const quitados = [{ nombre: 'Zoe', grupoId: 2 }]
+    const suma = [...lugaresPorGrupo(miembros, invitaciones, quitados).values()].reduce((n, g) => n + g.total, 0)
+    expect(suma).toBe(contarLugares(miembros, invitaciones, quitados))
+  })
+
+  it('una persona en dos grupos: el total la cuenta una vez y cada grupo la suya', () => {
+    const miembros = [m('a', 'Ana', 1), m('a', 'Ana', 2)]
+    const porGrupo = lugaresPorGrupo(miembros, [])
+    expect(porGrupo.get(1)?.total).toBe(1)
+    expect(porGrupo.get(2)?.total).toBe(1)
+    expect(contarLugares(miembros, [])).toBe(1)
+  })
+})
+
+describe('AT3 — «Volver al listado»', () => {
+  it('vuelve a la vista de donde salió', () => {
+    expect(rutaDelListado('alumnos')).toBe('/teacher?seccion=alumnos&vista=alumnos')
+    expect(rutaDelListado('grupos')).toBe('/teacher?seccion=alumnos&vista=grupos')
   })
 })

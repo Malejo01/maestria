@@ -29,6 +29,7 @@ vi.mock('@/lib/planes-server', () => ({ bloqueoParaGenerar }))
 vi.mock('@/lib/fichas-server', () => ({ perfilSinRomper }))
 vi.mock('@/lib/autodidacta-server', () => ({ accesoParaGenerar, registrarUso }))
 
+import { IaNoDisponibleError } from '@/lib/ia-no-disponible-error'
 import { crearLectorDeEventos, TIPO_NDJSON, type EventoDeGeneracion } from '@/lib/stream-generacion'
 import { POST } from './route'
 
@@ -75,9 +76,13 @@ async function leer(response: Response): Promise<EventoDeGeneracion[]> {
   return [...lector.empujar(texto), ...lector.cerrar()]
 }
 
+const VERIFICADOR_ANTES = process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+
 beforeEach(() => {
   vi.clearAllMocks()
   n = 0
+  // AS0: estos tests son de la generación; el verificador de claves se prueba aparte, abajo.
+  process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA = 'ninguno'
   for (const m of ['log', 'warn', 'error'] as const) vi.spyOn(console, m).mockImplementation(() => {})
   getViewer.mockResolvedValue(null)
   bloqueoParaGenerar.mockResolvedValue(null)
@@ -96,6 +101,30 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  if (VERIFICADOR_ANTES === undefined) delete process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+  else process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA = VERIFICADOR_ANTES
+})
+
+describe('AS0 · verificador de claves en la ruta', () => {
+  it('con el verificador prendido y sin respuesta válida: las preguntas salen con sinVerificar y cada llamada queda en ai_usage_log', async () => {
+    delete process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+    const eventos = await leer(await POST(request()))
+    const delStream = eventos.filter((e) => e.tipo === 'pregunta') as Extract<EventoDeGeneracion, { tipo: 'pregunta' }>[]
+    expect(delStream).toHaveLength(8)
+    // El mock devuelve preguntas donde el verificador espera su veredicto: no se pudo verificar, pero nada se bloquea.
+    expect(delStream.every((e) => e.sinVerificar === true)).toBe(true)
+    expect(eventos.at(-1)).toEqual({ tipo: 'fin', recibidas: 8, faltan: 0 })
+    const anotaciones = sqlMock.mock.calls.filter((c) => String((c[0] as string[]).join('?')).includes("'verificar_pregunta'"))
+    expect(anotaciones).toHaveLength(16) // 2 llamadas por pregunta
+    expect(guardFinish).toHaveBeenCalledTimes(1)
+  })
+
+  it('con MAESTRIA_MODELO_VERIFICAR_PREGUNTA=ninguno no se llama al verificador ni se marca nada', async () => {
+    const eventos = await leer(await POST(request()))
+    const delStream = eventos.filter((e) => e.tipo === 'pregunta') as Extract<EventoDeGeneracion, { tipo: 'pregunta' }>[]
+    expect(delStream.some((e) => 'sinVerificar' in e)).toBe(false)
+    expect(generateObject).toHaveBeenCalledTimes(2)
+  })
 })
 
 describe('POST con Accept ndjson', () => {
@@ -219,5 +248,35 @@ describe('POST sin el encabezado', () => {
   it('un Accept de otro tipo tampoco activa el stream', async () => {
     const response = await POST(request({ questionCount: 3 }, 'application/json'))
     expect((await response.json()).questions).toHaveLength(3)
+  })
+})
+
+describe('BA3 · la IA no responde (los dos proveedores caídos)', () => {
+  const caida = () => new IaNoDisponibleError({ uso: 'generar_cuestionario', proveedor: 'google', modelo: 'gemini-3.1-flash-lite', respaldo: 'claude-haiku-5-5', causa: new Error('503') })
+
+  it('el stream cierra con un error 503 con el código y el mensaje con el banco (docente)', async () => {
+    guardAiCall.mockResolvedValue({ ok: true, viewer: { id: 'd1', role: 'DOCENTE', isGuest: false, displayName: 'D', email: 'd@b.c' }, actor: 'docente', finish: guardFinish, fail: guardFail })
+    generateObject.mockRejectedValue(caida())
+    const eventos = await leer(await POST(request()))
+    expect(eventos.at(-1)).toEqual({
+      tipo: 'error',
+      mensaje: 'La IA no responde ahora; probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.',
+      status: 503,
+      codigo: 'ia_no_disponible',
+    })
+    expect(guardFail).toHaveBeenCalledTimes(1)
+  })
+
+  it('al alumno el stream no le ofrece el banco: el banco es del docente', async () => {
+    generateObject.mockRejectedValue(caida())
+    const eventos = await leer(await POST(request()))
+    expect(eventos.at(-1)).toEqual({ tipo: 'error', mensaje: 'La IA no responde ahora; probá en unos minutos.', status: 503, codigo: 'ia_no_disponible' })
+  })
+
+  it('un error que no es de la IA sigue siendo el 502 de siempre', async () => {
+    generateObject.mockRejectedValue(new Error('bug nuestro'))
+    const eventos = await leer(await POST(request()))
+    expect(eventos.at(-1)).toMatchObject({ tipo: 'error', status: 502 })
+    expect((eventos.at(-1) as { codigo?: string }).codigo).toBeUndefined()
   })
 })

@@ -1,4 +1,6 @@
 import { Metadata } from 'next'
+import { CambiarCookies } from '@/components/publico/cambiar-cookies'
+import { PRIVACIDAD_META as META } from '@/lib/textos'
 import { LEGAL_CONTACT_EMAIL, LEGAL_LAST_UPDATED } from '@/lib/legal-config'
 
 export const metadata: Metadata = {
@@ -144,6 +146,16 @@ export default function PrivacidadPage() {
           derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.
         </p>
       </section>
+
+      {process.env.META_PIXEL_ID?.trim() && (
+        <section data-privacidad-meta>
+          <h2>{META.titulo}</h2>
+          {META.parrafos.map((parrafo) => (
+            <p key={parrafo}>{parrafo}</p>
+          ))}
+          <CambiarCookies />
+        </section>
+      )}
     </div>
   )
 }

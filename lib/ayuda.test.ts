@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { GUIAS, ordenarGuias, parsearGuia } from './ayuda'
+import { GUIAS, GUIAS_PARA_BUSCAR, ordenarGuias, parsearGuia } from './ayuda'
 
 const guia = `---
 titulo: Probar
@@ -104,5 +104,16 @@ describe('las guías del repo', () => {
     expect(fuente).not.toMatch(/¡/)
     // Los comentarios <!-- CAPTURA --> son notas de edición: no llegan a la página.
     expect(JSON.stringify(g!.partes)).not.toMatch(/<!--|-->/)
+  })
+})
+
+describe('GUIAS_PARA_BUSCAR (AT1)', () => {
+  it('tiene una entrada por guía, con el título y el resumen de su archivo', () => {
+    expect(GUIAS_PARA_BUSCAR.map((g) => g.slug)).toEqual([...GUIAS])
+    for (const g of GUIAS_PARA_BUSCAR) {
+      const leida = parsearGuia(readFileSync(join(process.cwd(), 'content', 'ayuda', `${g.slug}.md`), 'utf8'), g.slug)!
+      expect(g.titulo).toBe(leida.titulo)
+      expect(g.resumen).toBe(leida.resumen)
+    }
   })
 })

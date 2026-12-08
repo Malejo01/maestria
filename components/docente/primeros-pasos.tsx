@@ -21,10 +21,11 @@ import {
   RUTA_DEL_PASO,
   type MarcasDeLaLista,
   type Paso,
+  textosDelPaso,
 } from '@/lib/onboarding-docente'
 import type { OnboardingDocente } from '@/lib/onboarding-docente-server'
 import { pedirJson } from '@/lib/pedir-json'
-import { iniciarRecorrido } from '@/lib/recorrido'
+import { declararPasosHechos, iniciarRecorrido } from '@/lib/recorrido'
 import { PRIMEROS_PASOS as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -35,6 +36,8 @@ interface Props {
   alMostrar?: (mostrar: 'lista' | 'listo' | null) => void
   /** AN3: cuántos pasos lleva hechos, para el botón plegado del inicio. */
   alContar?: (conteo: { hechos: number; total: number }) => void
+  /** AT6b · Con modalidad particular, «Mandáselo a tu alumno». */
+  modalidad?: 'particular' | 'curso' | null
 }
 
 /**
@@ -46,7 +49,7 @@ interface Props {
  * Se puede cerrar y retomar desde el menú de la cuenta. Al completar los cinco
  * se felicita una vez y desaparece.
  */
-export function PrimerosPasos({ refrescarCon, alMostrar, alContar }: Props) {
+export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = null }: Props) {
   const router = useRouter()
   const [estado, setEstado] = useState<OnboardingDocente | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -115,6 +118,12 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar }: Props) {
     if (queEstaViendo !== undefined) alMostrar?.(queEstaViendo)
   }, [queEstaViendo, alMostrar])
 
+  // AT5: «Mostrame dónde» no vuelve a aparecer si el paso ya está hecho: se avisa al recorrido, que se cierra si lo señalaba.
+  const hechos = estado?.hechos
+  useEffect(() => {
+    if (hechos) declararPasosHechos(PASOS.filter((p) => hechos[p]))
+  }, [hechos])
+
   const hechosAhora = estado?.cantidadHechos
   useEffect(() => {
     if (hechosAhora !== undefined) alContar?.({ hechos: hechosAhora, total: PASOS.length })
@@ -155,7 +164,8 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar }: Props) {
 
   function mostrarDonde(paso: Paso) {
     const ruta = RUTA_DEL_PASO[paso]
-    iniciarRecorrido([pasoDelRecorrido(paso)])
+    // `completaCon`: cuando el paso se completa, este globo se cierra y no vuelve (AT5).
+    iniciarRecorrido([{ ...pasoDelRecorrido(paso, true, modalidad), completaCon: paso }])
     router.push(ruta)
   }
 
@@ -207,16 +217,16 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar }: Props) {
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className={cn('cuerpo font-semibold', hecho ? 'text-texto-suave' : 'text-texto')}>
-                    {T.pasos[paso].titulo}
+                    {textosDelPaso(paso, modalidad).titulo}
                     {/* El estado no puede depender sólo del color ni del ícono. */}
                     <span className="sr-only">: {hecho ? T.hecho : T.pendiente}</span>
                   </p>
-                  {actual && <p className="cuerpo-s mt-1 text-texto-suave">{T.pasos[paso].detalle}</p>}
+                  {actual && <p className="cuerpo-s mt-1 text-texto-suave">{textosDelPaso(paso, modalidad).detalle}</p>}
                   {!hecho && (
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
                       <Boton
                         variante={actual ? 'principal' : 'secundario'}
-                        aria-label={`${T.mostrarDonde}: ${T.pasos[paso].titulo}`}
+                        aria-label={`${T.mostrarDonde}: ${textosDelPaso(paso, modalidad).titulo}`}
                         onClick={() => mostrarDonde(paso)}
                       >
                         {T.mostrarDonde}

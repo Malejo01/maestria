@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { ASSIGNMENT_STATE_LABEL } from '@/lib/classrooms'
@@ -31,7 +32,7 @@ export function TarjetaDeTarea({
 }: {
   assignment: Pick<
     StudentAssignment,
-    'title' | 'questionCount' | 'state' | 'dueAt' | 'opensAt' | 'attemptsUsed' | 'maxAttempts' | 'bestScore' | 'tipo'
+    'title' | 'questionCount' | 'state' | 'dueAt' | 'opensAt' | 'attemptsUsed' | 'maxAttempts' | 'bestScore' | 'tipo' | 'ultimoIntentoId'
   >
   materia: string
   docente: string
@@ -69,6 +70,15 @@ export function TarjetaDeTarea({
             .filter(Boolean)
             .join(' · ')}
         </p>
+        {/* AU6c: repasar el último resultado después de salir. En un diagnóstico, nunca (AO2): el servidor ni manda el id. */}
+        {!esDiagnostico && assignment.ultimoIntentoId && (
+          <Link
+            href={`/history?intento=${encodeURIComponent(assignment.ultimoIntentoId)}`}
+            className="nota mt-1 inline-flex min-h-11 items-center font-semibold text-accion underline underline-offset-2"
+          >
+            {T.verComoMeFue}
+          </Link>
+        )}
         {esDiagnostico && <p className="nota mt-1 text-texto-suave">{T.diagnostico.aviso}</p>}
       </div>
       <Boton

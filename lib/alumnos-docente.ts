@@ -10,18 +10,21 @@
  * lib/alumnos-docente-server.ts.
  *
  * ─── De dónde sale "cómo le va en un tema" ───────────────────────────────────
- * De `quiz_attempts.topics[]`, que son los temas que se eligieron al armar el
- * cuestionario: nombres del temario, estables. NO de `quiz_answers.topic_name`
- * ni de `student_misconceptions.topic_id`, que los escribe la IA pregunta por
- * pregunta (358 valores distintos en 1.680 respuestas, medido en el roadmap), y
- * NO de `topic_mastery`, que sólo escribe cuando el alumno aprueba.
+ * La CLAVE es `quiz_attempts.topics[]`, los temas que se eligieron al armar el
+ * cuestionario: nombres del temario, estables. `quiz_answers.topic_name` lo
+ * escribe la IA pregunta por pregunta (358 valores distintos en 1.680
+ * respuestas), así que sólo sirve para REPARTIR las respuestas entre los temas
+ * del intento (`temasDeIntentos`, AU6a), nunca como clave. Tampoco
+ * `student_misconceptions.topic_id`, ni `topic_mastery` (sólo escribe cuando el
+ * alumno aprueba).
  *
- * El costo: la cuenta es por intento, no por pregunta. Un intento que cubre
- * tres temas le suma sus aciertos a los tres. Con tareas de uno o dos temas,
- * que es lo normal, la lectura es buena; con tareas de diez temas se aplana.
+ * Hasta AU6a la cuenta era por intento: un intento de tres temas con 7 de 10
+ * le sumaba «7 de 10» a los tres y la ficha mentía. Ahora cada tema cuenta sus
+ * respuestas; sólo los intentos viejos sin tema por respuesta usan el total.
  */
 
-import type { OrigenDelTema } from '@/lib/origen-del-tema'
+import { armarOrigen, type OrigenDelTema } from '@/lib/origen-del-tema'
+import { normalizarTema, ubicarRespuesta } from '@/lib/a-reforzar'
 
 /** Los tres estados del chip de tema (design-reference/sistema/componentes/ChipTema). */
 export type EstadoTema = 'dominado' | 'flojo' | 'sin_datos'
@@ -74,6 +77,170 @@ export function armarTemas(filas: { tema: string; correctas: number; calificadas
   return filas
     .map((fila) => ({ ...fila, estado: estadoDeTema(fila.correctas, fila.calificadas) }))
     .sort((a, b) => a.tema.localeCompare(b.tema, 'es'))
+}
+
+/** AU6a · Un intento terminado, con lo necesario para repartir su resultado entre sus temas. */
+export interface IntentoParaTemas {
+  userId: string
+  assignmentId: number | null
+  /** AAAA-MM-DD (hora de Buenos Aires) en que se terminó. */
+  dia: string
+  /** `quiz_attempts.topics`. */
+  temas: string[]
+  /** Del intento entero: sólo respaldo para datos viejos sin tema por respuesta. */
+  correctas: number
+  calificadas: number
+  /** `correcta` null: sin corregir (no cuenta). */
+  respuestas: { topicName: string | null; correcta: boolean | null }[]
+}
+
+/** Lo que devuelve la consulta de intentos con sus respuestas (json_agg `{t, c}`), ya tipado. */
+export function intentoDesdeFila(fila: Record<string, unknown>): IntentoParaTemas {
+  const crudas = typeof fila.respuestas === 'string' ? JSON.parse(fila.respuestas) : fila.respuestas
+  const respuestas = (Array.isArray(crudas) ? crudas : []).map((r: { t?: unknown; c?: unknown }) => ({
+    topicName: typeof r?.t === 'string' ? r.t : null,
+    correcta: typeof r?.c === 'boolean' ? r.c : null,
+  }))
+  return {
+    userId: String(fila.user_id),
+    assignmentId: fila.assignment_id === null || fila.assignment_id === undefined ? null : Number(fila.assignment_id),
+    dia: String(fila.dia ?? '').slice(0, 10),
+    temas: Array.isArray(fila.topics) ? fila.topics.map(String) : [],
+    correctas: Number(fila.correct_answers ?? 0),
+    calificadas: Math.max(0, Number(fila.total_questions ?? 0) - Number(fila.ungraded_answers ?? 0)),
+    respuestas,
+  }
+}
+
+/** Los temas del intento sin repetir: clave normalizada (sin mayúsculas ni tildes) y primer nombre visto. */
+export function temasUnicos(temas: readonly string[]): Map<string, string> {
+  const unicos = new Map<string, string>()
+  for (const t of temas) if (normalizarTema(t) && !unicos.has(normalizarTema(t))) unicos.set(normalizarTema(t), t)
+  return unicos
+}
+
+/** Con menos de esta fracción de las respuestas corregidas ubicadas, el reparto no es confiable. */
+export const FRACCION_MINIMA_UBICADA = 0.5
+
+/** Cuántas respuestas corregidas tiene el intento y cuántas se ubican en uno de sus temas. */
+export function ubicacionDeIntento(intento: IntentoParaTemas): { corregidas: number; ubicadas: number } {
+  const nombres = [...temasUnicos(intento.temas).values()]
+  let corregidas = 0
+  let ubicadas = 0
+  for (const r of intento.respuestas) {
+    if (r.correcta === null) continue
+    corregidas += 1
+    if (ubicarRespuesta(r.topicName, nombres)) ubicadas += 1
+  }
+  return { corregidas, ubicadas }
+}
+
+/**
+ * Reparte las respuestas de UN intento entre sus temas (clave normalizada).
+ * Si se ubican menos de la mitad de las respuestas corregidas (o ninguna), el
+ * reparto sería una muestra sesgada: cada tema recibe el total del intento,
+ * como antes (`respaldo: true`).
+ */
+function repartirIntento(
+  intento: IntentoParaTemas,
+  unicos: Map<string, string>,
+): { reparto: Map<string, { correctas: number; calificadas: number }>; respaldo: boolean } {
+  const nombres = [...unicos.values()]
+  const aportes = new Map<string, { correctas: number; calificadas: number }>()
+  let corregidas = 0
+  let ubicadas = 0
+  for (const r of intento.respuestas) {
+    if (r.correcta === null) continue
+    corregidas += 1
+    const ubicado = ubicarRespuesta(r.topicName, nombres)
+    if (!ubicado) continue
+    ubicadas += 1
+    const clave = normalizarTema(ubicado)
+    const actual = aportes.get(clave) ?? { correctas: 0, calificadas: 0 }
+    actual.calificadas += 1
+    if (r.correcta) actual.correctas += 1
+    aportes.set(clave, actual)
+  }
+  if (ubicadas > 0 && ubicadas >= corregidas * FRACCION_MINIMA_UBICADA) return { reparto: aportes, respaldo: false }
+  return { reparto: new Map([...unicos.keys()].map((clave) => [clave, { correctas: intento.correctas, calificadas: intento.calificadas }])), respaldo: true }
+}
+
+/**
+ * AU6a · Lo del alumno por materia y tema (`/api/quiz/history`): la mejor nota
+ * (0 a 10) que sacó en ese tema con SUS respuestas, cuántos intentos lo
+ * incluyeron y cuándo fue el último. Un tema sin respuestas corregidas en un
+ * intento no se cuenta en ese intento (sin nota no hay tema que mostrar). Con
+ * pocas respuestas ubicables el intento usa el total, como antes.
+ */
+export function dominioPorTema(
+  intentos: readonly (IntentoParaTemas & { materia: string; completadoEl: string })[],
+): { subject: string; topic_id: string; topic_name: string; max_score: number; attempts_count: number; last_attempt_at: string }[] {
+  const acum = new Map<string, { subject: string; tema: string; max: number; n: number; ultimo: string }>()
+  for (const intento of intentos) {
+    const unicos = temasUnicos(intento.temas)
+    const { reparto } = repartirIntento(intento, unicos)
+    for (const [clave, nombre] of unicos) {
+      const aporte = reparto.get(clave)
+      if (!aporte || aporte.calificadas === 0) continue
+      const k = `${intento.materia}|${clave}`
+      const a = acum.get(k) ?? { subject: intento.materia, tema: nombre, max: 0, n: 0, ultimo: '' }
+      a.max = Math.max(a.max, (10 * aporte.correctas) / aporte.calificadas)
+      a.n += 1
+      if (intento.completadoEl > a.ultimo) a.ultimo = intento.completadoEl
+      acum.set(k, a)
+    }
+  }
+  return [...acum.values()]
+    .map((a) => ({ subject: a.subject, topic_id: a.tema, topic_name: a.tema, max_score: a.max, attempts_count: a.n, last_attempt_at: a.ultimo }))
+    .sort((x, y) => x.subject.localeCompare(y.subject, 'es') || x.topic_name.localeCompare(y.topic_name, 'es'))
+}
+
+/**
+ * AU6a · El acierto de cada tema sale de las RESPUESTAS, no del intento entero:
+ * un intento de tres temas con 7 de 10 bien no le da «7 de 10» a cada uno.
+ * Cada respuesta se ubica en un tema del intento con el puente de «A reforzar»
+ * (`ubicarRespuesta`: por nombre con certeza, o el único tema del intento); la
+ * que no se ubica no cuenta. Un intento sin ninguna respuesta ubicable (datos
+ * viejos, sin tema guardado) conserva el cálculo anterior: el total del intento
+ * para cada uno de sus temas. Los temas se juntan sin mirar mayúsculas ni tildes.
+ * El origen (tareas distintas, prácticas, días) cuenta los intentos donde el
+ * tema estuvo elegido, como antes. Devuelve las filas por alumno, para `armarTemas`.
+ */
+export function temasDeIntentos(intentos: readonly IntentoParaTemas[]): Map<string, { tema: string; correctas: number; calificadas: number; origen: OrigenDelTema | null }[]> {
+  type Acum = { tema: string; correctas: number; calificadas: number; tareas: Set<number>; practicas: number; fechas: Set<string> }
+  const porAlumno = new Map<string, Map<string, Acum>>()
+
+  for (const intento of intentos) {
+    const unicos = temasUnicos(intento.temas)
+    if (unicos.size === 0) continue
+
+    const { reparto } = repartirIntento(intento, unicos)
+
+    const delAlumno = porAlumno.get(intento.userId) ?? new Map<string, Acum>()
+    porAlumno.set(intento.userId, delAlumno)
+    for (const [clave, nombre] of unicos) {
+      const acum = delAlumno.get(clave) ?? { tema: nombre, correctas: 0, calificadas: 0, tareas: new Set<number>(), practicas: 0, fechas: new Set<string>() }
+      const aporte = reparto.get(clave) ?? { correctas: 0, calificadas: 0 }
+      acum.correctas += aporte.correctas
+      acum.calificadas += aporte.calificadas
+      if (intento.assignmentId === null) acum.practicas += 1
+      else acum.tareas.add(intento.assignmentId)
+      if (intento.dia) acum.fechas.add(intento.dia)
+      delAlumno.set(clave, acum)
+    }
+  }
+
+  return new Map(
+    [...porAlumno].map(([userId, temas]) => [
+      userId,
+      [...temas.values()].map((a) => ({
+        tema: a.tema,
+        correctas: a.correctas,
+        calificadas: a.calificadas,
+        origen: armarOrigen({ tareas: a.tareas.size, practicas: a.practicas, fechas: [...a.fechas] }),
+      })),
+    ]),
+  )
 }
 
 const proporcion = (tema: TemaDeAlumno) => (tema.calificadas > 0 ? tema.correctas / tema.calificadas : 0)
@@ -286,20 +453,66 @@ export function contarLugares(
   invitaciones: Pick<InvitacionCruda, 'id' | 'nombre' | 'grupoId'>[],
   quitados: Pick<MiembroCrudo, 'nombre' | 'grupoId'>[] = [],
 ): number {
-  const porPersona = new Map<string, Pick<MiembroCrudo, 'nombre' | 'grupoId'>[]>()
-  for (const miembro of miembros) {
-    porPersona.set(miembro.userId, [...(porPersona.get(miembro.userId) ?? []), miembro])
-  }
+  const personas = new Set(miembros.map((m) => m.userId)).size
+  return personas + invitacionesSinUsar(miembros, invitaciones, quitados).length
+}
+
+/**
+ * AT3 · Las invitaciones que todavía esperan a su alumno: ni entró (un miembro
+ * con el mismo nombre en el mismo grupo) ni lo quitaron. Es la regla de
+ * `contarLugares`, dicha una sola vez para la barra, el menú, la tarjeta del
+ * grupo, la página del grupo y «Quién falta».
+ */
+export function invitacionesSinUsar<I extends Pick<InvitacionCruda, 'id' | 'nombre' | 'grupoId'>>(
+  miembros: Pick<MiembroCrudo, 'userId' | 'nombre' | 'grupoId'>[],
+  invitaciones: I[],
+  quitados: Pick<MiembroCrudo, 'nombre' | 'grupoId'>[] = [],
+): I[] {
   const usadas = invitacionesDeQuitados(invitaciones, quitados)
+  const porPersona = new Map<string, Pick<MiembroCrudo, 'nombre' | 'grupoId'>[]>()
+  for (const miembro of miembros) porPersona.set(miembro.userId, [...(porPersona.get(miembro.userId) ?? []), miembro])
   for (const membresias of porPersona.values()) {
     const suya = invitaciones.find((invitacion) =>
-      membresias.some(
-        (m) => m.grupoId === invitacion.grupoId && normalizarNombre(m.nombre) === normalizarNombre(invitacion.nombre),
-      ),
+      membresias.some((m) => m.grupoId === invitacion.grupoId && normalizarNombre(m.nombre) === normalizarNombre(invitacion.nombre)),
     )
     if (suya) usadas.add(suya.id)
   }
-  return porPersona.size + invitaciones.filter((invitacion) => !usadas.has(invitacion.id)).length
+  return invitaciones.filter((invitacion) => !usadas.has(invitacion.id))
+}
+
+export interface LugaresDeUnGrupo {
+  /** Los que ya entraron (miembros activos, cada persona una vez). */
+  entraron: number
+  /** Los invitados que todavía no entraron. */
+  invitados: number
+  /** `entraron + invitados`: lo que dicen la tarjeta y la página del grupo. */
+  total: number
+}
+
+/**
+ * AT3 · Los lugares de cada grupo, con la misma regla que `contarLugares`. Con
+ * cada persona en un solo grupo, la suma de los grupos es el total de
+ * `contarLugares`; con una persona en dos grupos, el total la cuenta una vez y
+ * cada grupo la suya.
+ */
+export function lugaresPorGrupo(
+  miembros: Pick<MiembroCrudo, 'userId' | 'nombre' | 'grupoId'>[],
+  invitaciones: Pick<InvitacionCruda, 'id' | 'nombre' | 'grupoId'>[],
+  quitados: Pick<MiembroCrudo, 'nombre' | 'grupoId'>[] = [],
+): Map<number, LugaresDeUnGrupo> {
+  const grupos = new Set([...miembros.map((m) => m.grupoId), ...invitaciones.map((i) => i.grupoId)])
+  const resultado = new Map<number, LugaresDeUnGrupo>()
+  for (const grupoId of grupos) {
+    const deEste = miembros.filter((m) => m.grupoId === grupoId)
+    const entraron = new Set(deEste.map((m) => m.userId)).size
+    const invitados = invitacionesSinUsar(
+      deEste,
+      invitaciones.filter((i) => i.grupoId === grupoId),
+      quitados.filter((q) => q.grupoId === grupoId),
+    ).length
+    resultado.set(grupoId, { entraron, invitados, total: entraron + invitados })
+  }
+  return resultado
 }
 
 /**
@@ -628,4 +841,13 @@ export function resumir(
     tareasEstaSemana,
     temaMasFlojo: masFlojo ? { tema: masFlojo[0], alumnos: masFlojo[1], deCuantos: conDatos } : null,
   }
+}
+
+/**
+ * AT3 · «Volver al listado» vuelve a la vista de donde se salió (Mis alumnos o
+ * Mis grupos), no a la que toque por defecto: sin `vista` en la URL, un docente
+ * de curso aterrizaba en sus grupos después de agregar un alumno.
+ */
+export function rutaDelListado(vista: 'alumnos' | 'grupos'): string {
+  return `/teacher?seccion=alumnos&vista=${vista}`
 }

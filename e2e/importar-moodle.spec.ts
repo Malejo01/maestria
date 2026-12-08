@@ -11,7 +11,7 @@ test('W3 · importar preguntas de Moodle (XML y GIFT)', async ({ page }, info) =
   test.setTimeout(120_000)
   await entrarComo(page, DOCENTE)
   await page.goto('/teacher/importar')
-  const materia = page.getByRole('combobox', { name: 'Materia' })
+  const materia = page.getByRole('combobox', { name: 'Materia', exact: true })
   await expect(materia.locator('option')).not.toHaveCount(1, { timeout: 30_000 })
   const valor = await materia.locator('option').nth(1).getAttribute('value')
   await materia.selectOption(valor!)

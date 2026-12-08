@@ -154,3 +154,9 @@ export function filtroDesdeTexto(texto: string | null, gruposQueHay: number[], h
   if (grupo && gruposQueHay.includes(Number(grupo[1]))) return { tipo: 'grupo', id: Number(grupo[1]) }
   return { tipo: 'todos' }
 }
+
+/** LS4 · El texto que viene en `?buscar=` (lo deja «Ver los N alumnos» del buscador de la barra), o ''. */
+export function textoDeLaUrl(search: string): string {
+  const valor = new URLSearchParams(search).get('buscar') ?? ''
+  return valor.replace(/\s+/g, ' ').trim().slice(0, 80)
+}

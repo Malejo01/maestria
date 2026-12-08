@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esBorrador, faltantes, puedeCompletar, sePuedeAsignar } from './borrador-docente'
+import { esBorrador, faltantes, principalEsReintentar, puedeCompletar, sePuedeAsignar, situacionDeLaRevision } from './borrador-docente'
 import { tareaDesdeFila } from './tarea-docente'
 
 describe('esBorrador / sePuedeAsignar', () => {
@@ -30,7 +30,9 @@ describe('faltantes / puedeCompletar', () => {
     expect(puedeCompletar('cortado', 10, 10)).toBe(false)
     expect(puedeCompletar('generando', 10, 6)).toBe(false)
     expect(puedeCompletar('listo', 10, 6)).toBe(false)
-    expect(puedeCompletar('error', 10, 6)).toBe(false)
+    expect(puedeCompletar('error', 10, 6)).toBe(true)
+    expect(puedeCompletar('error', 10, 0)).toBe(false)
+    expect(puedeCompletar('cortado', 10, 0)).toBe(false)
   })
 })
 
@@ -44,5 +46,25 @@ describe('tareaDesdeFila y el borrador', () => {
   it('sin la 058 la columna no viene y no es borrador', () => {
     expect(tareaDesdeFila(fila).borrador).toBeUndefined()
     expect(tareaDesdeFila({ ...fila, borrador: null }).borrador).toBeUndefined()
+  })
+})
+
+describe('AS1 · situacionDeLaRevision', () => {
+  it('generando / falló sin preguntas / falló con algunas / listo', () => {
+    expect(situacionDeLaRevision('generando', 10, 0)).toBe('generando')
+    expect(situacionDeLaRevision('generando', 10, 4)).toBe('generando')
+    expect(situacionDeLaRevision('error', 10, 0)).toBe('fallo-sin-preguntas')
+    expect(situacionDeLaRevision('cortado', 10, 0)).toBe('fallo-sin-preguntas')
+    expect(situacionDeLaRevision('error', 10, 6)).toBe('fallo-con-algunas')
+    expect(situacionDeLaRevision('cortado', 10, 6)).toBe('fallo-con-algunas')
+    expect(situacionDeLaRevision('listo', 10, 10)).toBe('listo')
+    expect(situacionDeLaRevision('error', 10, 10)).toBe('listo')
+  })
+
+  it('el principal es «Reintentar» sólo sin preguntas y sin generación en curso', () => {
+    expect(principalEsReintentar('error', 0)).toBe(true)
+    expect(principalEsReintentar('listo', 0)).toBe(true)
+    expect(principalEsReintentar('generando', 0)).toBe(false)
+    expect(principalEsReintentar('error', 2)).toBe(false)
   })
 })

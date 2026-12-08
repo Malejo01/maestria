@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { MODO_PRACTICO, sqlDeStaging } from './ayudas'
-import { borrarTodo, crearDocente, entrarDocente, guardarVideo, idDelInvitado, PREFIJO, simularGeneracionConStream } from './ar1-ayudas'
+import { borrarTodo, crearDocente, entrarDocente, guardarVideo, idDelInvitado, PREFIJO, sinPrimeraVez, simularGeneracionConStream } from './ar1-ayudas'
 
 /**
  * AR1 · Mónica, profe particular, en el celular (390 × 844), de punta a punta con la IA simulada (USD 0):
@@ -62,13 +62,18 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     await expect(globo).toBeVisible({ timeout: 90_000 })
     await expect(globo).toContainText('Esta es una materia')
     let pasos = 1
-    for (let i = 0; i < 10; i++) {
+    const textos = [await globo.innerText()]
+    for (let i = 0; i < 12; i++) {
       const siguiente = globo.getByRole('button', { name: 'Siguiente', exact: true })
       if (!(await siguiente.isVisible({ timeout: 5_000 }).catch(() => false))) break
       await siguiente.click()
       pasos++
       await expect(globo).toContainText(new RegExp(`Paso ${pasos} de \\d+`), { timeout: 30_000 })
+      textos.push(await globo.innerText())
     }
+    // AT4: un paso muestra cómo le fue a cada alumno en cada pregunta (la fila de casillas), y nadie habla de «gastar».
+    expect(textos.some((t) => t.includes('Cada cuadradito es una pregunta')), 'el paso de las preguntas por alumno').toBe(true)
+    expect(textos.some((t) => /gastar/i.test(t))).toBe(false)
     expect(pasos, 'la demo se recorre con «Siguiente» (al menos 3 pasos)').toBeGreaterThanOrEqual(3)
     // El último paso se cierra con «Listo»; el ejemplo no cuenta para el plan y se borra con un clic.
     const listo = globo.getByRole('button', { name: 'Listo', exact: true })
@@ -92,6 +97,8 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     await d.getByRole('button', { name: 'Geografía', exact: true }).click()
     await d.getByRole('textbox', { name: 'Nombre de la materia' }).fill(MATERIA)
     await d.getByRole('button', { name: 'Continuar' }).click()
+    // AS4: antes de elegir temas, la pregunta del archivo.
+    await d.getByRole('button', { name: 'No, elegir del plan oficial' }).click()
     await d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }).click()
     await d.getByRole('button', { name: 'Continuar' }).click()
     await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Clases con mapas y casos reales.')
@@ -123,14 +130,14 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     await page.getByRole('button', { name: new RegExp(`^Generar ${CANTIDAD} preguntas`) }).click()
     await expect(page.getByRole('heading', { name: `Revisá tu cuestionario (${CANTIDAD})` })).toBeVisible({ timeout: 60_000 })
     await page.getByRole('button', { name: 'Listo: guardar' }).click()
-    await expect(page.getByRole('button', { name: 'Compartir' })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('button', { name: 'Mandar la tarea', exact: true })).toBeVisible({ timeout: 60_000 })
 
     // ── 3c · Mandarla por WhatsApp: el link `wa.me` armado y «Copiar el mensaje» ─
-    await page.getByRole('button', { name: 'Asignar a un grupo', exact: true }).click()
+    await page.getByRole('button', { name: 'Mandar la tarea', exact: true }).click()
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-    await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('heading', { name: /^La tarea ya está (en el grupo|para .+)\.$/ })).toBeVisible({ timeout: 60_000 })
     const lista = page.getByRole('dialog')
     const link = await lista.locator('input[readonly]').first().inputValue()
     const codigo = link.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
@@ -152,6 +159,7 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
 
     // ── 4 · El alumno entra en OTRO contexto y responde; Mónica lo ve en vivo ─
     contextoAlumno = await browser.newContext({ viewport: VIEWPORT })
+    await sinPrimeraVez(contextoAlumno)
     const alumno = await contextoAlumno.newPage()
     await alumno.goto(`/aula/${codigo}`)
     // Mónica ya lo anotó con su nombre: toca «Soy …» (no escribe nada).

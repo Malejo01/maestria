@@ -62,7 +62,9 @@ export async function aulasDelAlumno(viewer: Viewer) {
            to_jsonb(a) ->> 'solo_user_id'       AS solo_user_id,
            to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
            COUNT(att.id)::int AS attempts_used,
-           MAX(att.score)     AS best_score
+           MAX(att.score)     AS best_score,
+           -- AU6c: el último intento DE ESTE alumno (el join ya filtra por viewer): «Ver cómo me fue».
+           (ARRAY_AGG(att.id ORDER BY att.completed_at DESC NULLS LAST, att.id DESC) FILTER (WHERE att.id IS NOT NULL))[1] AS ultimo_intento_id
     FROM classroom_assignments a
     JOIN teacher_quizzes q ON q.id = a.teacher_quiz_id
     LEFT JOIN quiz_attempts att
@@ -100,6 +102,8 @@ export async function aulasDelAlumno(viewer: Viewer) {
           attemptsUsed: Number(assignment.attempts_used ?? 0),
           // AK: un diagnóstico no es una nota: el servidor no la manda.
           bestScore: assignment.tipo === 'diagnostico' || assignment.best_score === null ? null : Number(assignment.best_score),
+          // AU6c: un diagnóstico no devuelve cómo le fue al alumno (AO2): sin intento para abrir.
+          ultimoIntentoId: assignment.tipo === 'diagnostico' || assignment.ultimo_intento_id == null ? null : String(assignment.ultimo_intento_id),
           state: assignmentState(window, Number(assignment.attempts_used ?? 0), now, row.status),
         }
       })

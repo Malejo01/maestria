@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { PESTANAS_DEL_GRUPO, rutaDePestana, type PestanaDelGrupo } from '@/lib/grupo-del-docente'
 import { pedirJson } from '@/lib/pedir-json'
-import { CARGANDO, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T } from '@/lib/textos'
+import { CARGANDO, CONTADORES, INFORME_IMPRESO, MIGAS, MIS_GRUPOS, PAGINA_DEL_GRUPO as T, vocabularioDe } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { AvisoDeInvitados } from './aviso-de-invitados'
 import { useDiagnosticosDelGrupo } from './diagnosticos-del-grupo'
@@ -28,6 +28,7 @@ import type { OtroGrupo } from './planilla-del-grupo'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
+import { botonesDelGrupo } from '@/lib/botones-del-grupo'
 
 const cargandoLaPestana = () => (
   <div className="min-h-[24rem]">
@@ -109,12 +110,15 @@ export function PaginaDelGrupo({
     evento.preventDefault()
     masRef.current?.focus()
   }
+  // LS5: los textos del catálogo pasan por el vocabulario al guardarse; los errores del servidor se muestran tal cual.
   const [aviso, setAviso] = useState<string | null>(nuevo ? T.nuevo : null)
 
   const { informe, error, leer: leerInforme } = useInformeDelGrupo(grupo.id)
   // AF1 (AC1): para el docente particular el grupo es «tu link para alumnos», no un curso.
   const { datos: plan, cargado: planCargado } = usePlanDocente()
   const particular = plan?.plan.modalidad === 'particular'
+  // LS5: quien tiene modalidad «curso» ve «curso» donde el resto ve «grupo».
+  const v = vocabularioDe(plan?.plan.modalidad)
   const { datos: diagnosticos, leer: leerDiagnosticos } = useDiagnosticosDelGrupo(grupo.id)
   // AQ2: «Práctica» es una pestaña sólo si hay temas que elegir (sin la 056 o sin temario, no aparece).
   const temasDePractica = useTemasDePractica(grupo.id)
@@ -156,6 +160,8 @@ export function PaginaDelGrupo({
 
   const link = typeof window === 'undefined' ? `/aula/${grupo.codigo}` : `${window.location.origin}/aula/${grupo.codigo}`
   const alumnos = informe?.students ?? []
+  // AT3: los invitados que no entraron cuentan en el contador de la cabecera, como en el cupo.
+  const invitados = informe?.summary?.invitedCount ?? 0
   const tareasDelGrupo = (informe?.assignments ?? []).filter((t) => !t.individual)
   const listaDeDiagnosticos = diagnosticos?.diagnosticos ?? []
 
@@ -181,13 +187,14 @@ export function PaginaDelGrupo({
     })
     setOcupado(false)
     setRegenerando(false)
-    setAviso('error' in respuesta ? respuesta.error : T.codigoNuevo)
+    setAviso('error' in respuesta ? respuesta.error : v(T.codigoNuevo))
     setCopiado(false)
     void leerGrupo()
   }
 
   const cantidades: Record<PestanaDelGrupo, number> = {
-    alumnos: alumnos.length,
+    // AT6b · Mismo número que la cabecera, la barra y la tarjeta: los invitados que no entraron cuentan.
+    alumnos: alumnos.length + invitados,
     tareas: tareasDelGrupo.length,
     temas: informe?.topics.length ?? 0,
     diagnosticos: listaDeDiagnosticos.length,
@@ -247,32 +254,42 @@ export function PaginaDelGrupo({
               <ComoFunciona guia="grupos-y-alumnos" soloIcono />
             </div>
             <p className="nota mt-1 text-texto-suave">
-              {T.codigo(grupo.codigo)} · {T.alumnos(alumnos.length)}
+              {T.codigo(grupo.codigo)} · {T.alumnos(alumnos.length + invitados)}
+              {/* AU6c · Si ninguno entró, la planilla ya dice «Todavía no entró ningún alumno»: no se repite al lado del total. */}
+              {invitados > 0 && alumnos.length > 0 && ` (${CONTADORES.invitadosSinEntrar(invitados)})`}
             </p>
-            {grupo.estado === 'closed' && <p className="nota mt-1 font-semibold text-flojo">{T.cerrado}</p>}
+            {grupo.estado === 'closed' && <p className="nota mt-1 font-semibold text-flojo">{v(T.cerrado)}</p>}
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
-            {diagnosticos?.disponible && diagnosticos.grupo && grupo.estado === 'open' && (
-              <Boton onClick={() => setArmando(true)}>
-                <ClipboardCheck aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                {MIS_GRUPOS.armar}
-              </Boton>
-            )}
-            {grupo.estado === 'open' && (
-              <Boton variante="secundario" onClick={() => setMandando(true)}>
-                <Send aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                {T.mandarTarea}
-              </Boton>
+            {/* AS6: el botón principal según el momento. Sin diagnósticos, «Armar diagnóstico»; con alguno, «Mandar tarea». */}
+            {grupo.estado === 'open' && !diagnosticos && <div aria-hidden="true" className="min-h-11 w-40" />}
+            {botonesDelGrupo({
+              abierto: grupo.estado === 'open',
+              cargado: Boolean(diagnosticos),
+              puedeArmarDiagnostico: Boolean(diagnosticos?.disponible && diagnosticos.grupo),
+              cantidadDeDiagnosticos: listaDeDiagnosticos.length,
+            }).map(({ accion, principal }) =>
+              accion === 'armar' ? (
+                <Boton key="armar" variante={principal ? 'principal' : 'secundario'} onClick={() => setArmando(true)}>
+                  <ClipboardCheck aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                  {MIS_GRUPOS.armar}
+                </Boton>
+              ) : (
+                <Boton key="mandar" variante={principal ? 'principal' : 'secundario'} onClick={() => setMandando(true)}>
+                  <Send aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                  {T.mandarTarea}
+                </Boton>
+              ),
             )}
             {grupo.estado === 'closed' && (
               <Boton variante="secundario" disabled={ocupado} onClick={() => void cambiarEstado('open')}>
-                {T.reabrir}
+                {v(T.reabrir)}
               </Boton>
             )}
             {/* AG: lo de uso poco frecuente va en «Más» para que Armar, Mandar tarea y Copiar link entren en 390 px. */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Boton ref={masRef} variante="icono" aria-label={T.mas} aria-disabled={ocupado || undefined} className="aria-disabled:opacity-60">
+                <Boton ref={masRef} variante="icono" aria-label={v(T.mas)} aria-disabled={ocupado || undefined} className="aria-disabled:opacity-60">
                   <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 </Boton>
               </DropdownMenuTrigger>
@@ -292,7 +309,7 @@ export function PaginaDelGrupo({
                     </DropdownMenuItem>
                     <DropdownMenuItem className={ITEM_DEL_MENU} disabled={ocupado} onSelect={() => setCerrando(true)}>
                       <Lock aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                      {MIS_GRUPOS.cerrar}
+                      {v(MIS_GRUPOS.cerrar)}
                     </DropdownMenuItem>
                   </>
                 )}
@@ -305,7 +322,7 @@ export function PaginaDelGrupo({
 
         {aviso && (
           <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" role="status">
-            {aviso}
+            {aviso === T.nuevo ? v(aviso) : aviso}
           </p>
         )}
         {fila && <AvisoDeInvitados nuevos={fila.new_guests_today} tope={fila.guest_join_limit} />}
@@ -318,7 +335,7 @@ export function PaginaDelGrupo({
         <Desplazable className="-mx-4 px-4 sm:mx-0 sm:px-0" etiqueta={T.resumen.regionAria}>
         <dl className="flex gap-3 sm:grid sm:grid-cols-5">
           {[
-            [String(informe.summary.studentCount), T.resumen.alumnos],
+            [String(informe.summary.studentCount + invitados), T.resumen.alumnos],
             [formatScore(informe.summary.groupAverage), T.resumen.promedio],
             [String(informe.summary.tareasEntregadas ?? 0), T.resumen.resueltos],
             [String(informe.summary.ejerciciosPractica ?? 0), T.resumen.practica],
@@ -364,12 +381,12 @@ export function PaginaDelGrupo({
 
       {error && !informe ? (
         <div className="rounded-lg border border-borde bg-superficie-tarjeta">
-          <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leerInforme} />
+          <CargaFallida que={v(T.queCargamos)} detalle={error} onReintentar={leerInforme} />
         </div>
       ) : !informe ? (
         <div className="min-h-[24rem]">
           <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-            <Cargando /> {T.cargando}
+            <Cargando /> {v(T.cargando)}
           </p>
         </div>
       ) : mostrada === 'alumnos' ? (
@@ -416,6 +433,7 @@ export function PaginaDelGrupo({
 
       <ConfirmarCerrarGrupo
         nombre={cerrando ? grupo.nombre : null}
+        vocabulario={v}
         ocupado={ocupado}
         alCerrarFoco={devolverFoco}
         alCancelar={() => setCerrando(false)}
@@ -455,8 +473,8 @@ export function PaginaDelGrupo({
 
       <Dialog open={regenerando} onOpenChange={setRegenerando}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]" onCloseAutoFocus={devolverFoco}>
-          <DialogTitle className="titulo-m text-texto">{T.regenerarDialogo.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.regenerarDialogo.detalle}</DialogDescription>
+          <DialogTitle className="titulo-m text-texto">{v(T.regenerarDialogo.titulo)}</DialogTitle>
+          <DialogDescription className="cuerpo-s text-texto-suave">{v(T.regenerarDialogo.detalle)}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" onClick={() => setRegenerando(false)}>
               {T.regenerarDialogo.cancelar}

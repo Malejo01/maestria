@@ -49,6 +49,22 @@ describe('AM8 · las aulas del alumno, leídas en el servidor', () => {
     expect(comun).toMatchObject({ tipo: 'tarea', bestScore: 80 })
   })
 
+  it('AU6c · el último intento sale de la fila del propio alumno; en un diagnóstico o sin intentos, null', async () => {
+    vi.mocked(sql)
+      .mockResolvedValueOnce([aula] as never)
+      .mockResolvedValueOnce([
+        tarea({ id: 10, ultimo_intento_id: 77 }),
+        tarea({ id: 11, tipo: 'diagnostico', ultimo_intento_id: 78 }),
+        tarea({ id: 12, attempts_used: 0, best_score: null, ultimo_intento_id: null }),
+      ] as never)
+    const r = await aulasDelAlumno(alumno)
+    const a = (r.classrooms[0] as { assignments: { ultimoIntentoId: string | null }[] }).assignments
+    expect(a.map((x) => x.ultimoIntentoId)).toEqual(['77', null, null])
+    // La consulta cruza los intentos con el viewer: nunca los de otro.
+    const consulta = String((vi.mocked(sql).mock.calls[1][0] as unknown as string[]).join('?'))
+    expect(consulta).toContain('att.user_id =')
+  })
+
   it('devuelve quién mira', async () => {
     vi.mocked(sql).mockResolvedValueOnce([aula] as never).mockResolvedValueOnce([] as never)
     const r = await aulasDelAlumno(alumno)

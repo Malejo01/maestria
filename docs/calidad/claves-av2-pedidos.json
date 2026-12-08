@@ -1,0 +1,12 @@
+{
+  "nota": "AV2 · Set nuevo de 50 preguntas (5 pedidos de 10) que NO se usó para elegir el verificador en AS0: temas distintos de los de docs/calidad/claves-set-2026-12-07.json.",
+  "pedidos": [
+    { "id": "av2-mat-1", "materia": "Matemática", "nivel": "Secundario", "grado": "2", "temas": ["Números racionales: comparación y orden en la recta numérica", "Expresiones decimales finitas y periódicas"], "tipos": ["multiple_choice", "numeric", "true_false"] },
+    { "id": "av2-mat-2", "materia": "Matemática", "nivel": "Secundario", "grado": "3", "temas": ["Ecuaciones lineales con fracciones", "Proporcionalidad directa e inversa"], "tipos": ["multiple_choice", "numeric", "true_false"] },
+    { "id": "av2-mat-3", "materia": "Matemática", "nivel": "Secundario", "grado": "4", "temas": ["Función lineal: pendiente y ordenada al origen", "Sistemas de dos ecuaciones lineales"], "tipos": ["multiple_choice", "numeric", "true_false"] },
+    { "id": "av2-mat-4", "materia": "Matemática", "nivel": "Secundario", "grado": "4", "temas": ["Porcentajes y aumentos o descuentos sucesivos", "Valor absoluto y distancia en la recta"], "tipos": ["multiple_choice", "numeric", "true_false"] },
+    { "id": "av2-geo-1", "materia": "Geografía", "nivel": "Secundario", "grado": "3", "temas": ["Climas y biomas de la Argentina", "Escalas y coordenadas geográficas"], "tipos": ["multiple_choice", "true_false"] }
+  ],
+  "preguntas": [],
+  "etiquetas": {}
+}

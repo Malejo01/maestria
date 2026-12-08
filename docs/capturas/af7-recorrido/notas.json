@@ -2673,7 +2673,7 @@
   ]
  },
  "alumna": {
-  "sello": "30/11 02:01:54",
+  "sello": "07/12 01:14:13",
   "pantallas": [
    {
     "pantalla": "history-lo-que-hice",
@@ -2693,12 +2693,12 @@
        "ejemplos": []
       },
       "rojos": {
-       "cantidad": 6,
+       "cantidad": 10,
        "ejemplos": [
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
-        "span.titulo-m.block.leading-none.text-flojo «3,3»",
+        "span.titulo-m.block.leading-none.text-flojo «2,0»",
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
-        "span.titulo-m.block.leading-none.text-flojo «5,0»",
+        "span.titulo-m.block.leading-none.text-flojo «2,0»",
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»"
        ]
       },
@@ -2714,7 +2714,7 @@
       "sinFocoVisible": {
        "probados": 8,
        "sinIndicador": [
-        "div.flex-1.outline-none.flex.flex-col «181Cuestionarios1A reforzarTod»"
+        "div.flex-1.outline-none.flex.flex-col «243Cuestionarios1A reforzarTod»"
        ]
       }
      },
@@ -2728,12 +2728,12 @@
        "ejemplos": []
       },
       "rojos": {
-       "cantidad": 6,
+       "cantidad": 10,
        "ejemplos": [
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
-        "span.titulo-m.block.leading-none.text-flojo «3,3»",
+        "span.titulo-m.block.leading-none.text-flojo «2,0»",
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
-        "span.titulo-m.block.leading-none.text-flojo «5,0»",
+        "span.titulo-m.block.leading-none.text-flojo «2,0»",
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»"
        ]
       },
@@ -2747,7 +2747,7 @@
        "jakarta"
       ],
       "sinFocoVisible": {
-       "probados": 7,
+       "probados": 8,
        "sinIndicador": []
       }
      }
@@ -2771,12 +2771,12 @@
        "ejemplos": []
       },
       "rojos": {
-       "cantidad": 6,
+       "cantidad": 10,
        "ejemplos": [
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
-        "span.titulo-m.block.leading-none.text-flojo «3,3»",
+        "span.titulo-m.block.leading-none.text-flojo «2,0»",
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
-        "span.titulo-m.block.leading-none.text-flojo «5,0»",
+        "span.titulo-m.block.leading-none.text-flojo «2,0»",
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»"
        ]
       },
@@ -2804,12 +2804,12 @@
        "ejemplos": []
       },
       "rojos": {
-       "cantidad": 6,
+       "cantidad": 10,
        "ejemplos": [
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
-        "span.titulo-m.block.leading-none.text-flojo «3,3»",
+        "span.titulo-m.block.leading-none.text-flojo «2,0»",
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»",
-        "span.titulo-m.block.leading-none.text-flojo «5,0»",
+        "span.titulo-m.block.leading-none.text-flojo «2,0»",
         "span.nota.rounded-sm.px-2.py-0.5 «Desaprobado»"
        ]
       },

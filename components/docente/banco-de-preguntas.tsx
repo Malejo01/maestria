@@ -7,12 +7,14 @@ import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { LaTeXRenderer } from '@/components/latex-renderer'
+import { formulaATexto } from '@/lib/formula-a-texto'
 import { pedirJson } from '@/lib/pedir-json'
 import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
-import { BANCO as T, BANCO_GUARDADAS as G } from '@/lib/textos'
+import { BANCO as T, BANCO_GUARDADAS as G, EXAMEN_VIEJO as EV } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
 interface Facetas {
@@ -67,6 +69,12 @@ function useAncho() {
     () => (typeof window.matchMedia === 'function' ? window.matchMedia('(min-width: 640px)').matches : true),
     () => true,
   )
+}
+
+/** BB1: la marca que deja el paso por el verificador al traer un examen viejo. Editar la pregunta la saca. */
+function marcaDeRevision(pregunta: Record<string, unknown>): 'verificador_dice_mal' | 'sin_verificar' | null {
+  const m = (pregunta.revisar as { motivo?: unknown } | undefined)?.motivo
+  return m === 'verificador_dice_mal' || m === 'sin_verificar' ? m : null
 }
 
 /**
@@ -213,20 +221,27 @@ export function ListaDelBanco({
           const elegida = elegidas?.has(p.clave) ?? false
           const contenido = (
             <>
-              <p className="cuerpo-s text-texto">{String(p.pregunta.question)}</p>
+              <p className="cuerpo-s text-texto">
+                <LaTeXRenderer content={String(p.pregunta.question)} />
+              </p>
               <p className="nota mt-1 text-texto-suave">
                 {ETIQUETA_DE_TIPO[p.tipo] ?? p.tipo} · {p.materia}
                 {p.unidad ? ` · ${p.unidad}` : ''}
                 {p.tema ? ` · ${p.tema}` : ''}
               </p>
               <p className="nota text-texto-suave">{p.guardadaId !== undefined ? G.etiqueta : T.deCuestionario(p.cuestionario)}</p>
+              {marcaDeRevision(p.pregunta) && (
+                <p className="nota mt-1 inline-block rounded-sm border border-borde-fuerte px-1.5 py-0.5 font-semibold text-texto" data-para-revisar>
+                  {marcaDeRevision(p.pregunta) === 'verificador_dice_mal' ? EV.marca.paraRevisar : EV.marca.sinVerificar}
+                </p>
+              )}
             </>
           )
           return (
             <li key={p.clave} className={cn('flex gap-3 rounded-md border bg-superficie-tarjeta p-3', elegida ? 'border-accion' : 'border-borde')} data-pregunta-del-banco={p.clave}>
               {onElegir ? (
                 <label className="flex min-w-0 flex-1 cursor-pointer gap-3">
-                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(String(p.pregunta.question))} />
+                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(formulaATexto(String(p.pregunta.question)))} />
                   <div className="min-w-0">{contenido}</div>
                 </label>
               ) : (
@@ -245,10 +260,10 @@ export function ListaDelBanco({
                     </>
                   ) : (
                     <>
-                      <Boton variante="secundario" aria-label={G.editarAria(String(p.pregunta.question))} onClick={() => setEditando(p)}>
+                      <Boton variante="secundario" aria-label={G.editarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setEditando(p)}>
                         {G.editar}
                       </Boton>
-                      <Boton variante="secundario" aria-label={G.borrarAria(String(p.pregunta.question))} onClick={() => setSacando(p.guardadaId!)}>
+                      <Boton variante="secundario" aria-label={G.borrarAria(formulaATexto(String(p.pregunta.question)))} onClick={() => setSacando(p.guardadaId!)}>
                         {G.borrar}
                       </Boton>
                     </>

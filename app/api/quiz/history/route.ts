@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { debugLog } from '@/lib/utils'
 import type { MejorDeTarea, ReinforceTopic, SubjectModeTotals } from '@/lib/types'
 import { temasAReforzar } from '@/lib/a-reforzar-alumno-server'
+import { dominioPorTema, intentoDesdeFila } from '@/lib/alumnos-docente'
 import { intentoParaElAlumno } from '@/lib/diagnostico-intento'
 
 export const dynamic = 'force-dynamic'
@@ -111,24 +112,28 @@ export async function GET(req: Request) {
     // (que sólo guardaba los aprobados y nunca escribía `mastered_at`; se retira
     // con la migración 059). La mejor nota de cada tema, cuántas veces se rindió
     // y cuándo fue la última. Los diagnósticos no son una nota y no cuentan (AK).
+    // AU6a: la nota de un tema (0 a 10, como `att.score`) sale de las respuestas de
+    // ESE tema; un tema sin respuestas corregidas no figura.
     debugLog('[v0] Fetching topic mastery...')
-    const mastery = await sql`
-      SELECT
-        att.subject,
-        t.tema                     AS topic_id,
-        t.tema                     AS topic_name,
-        MAX(att.score)::float      AS max_score,
-        COUNT(*)::int              AS attempts_count,
-        MAX(att.completed_at)      AS last_attempt_at
+    // AU6a: la nota de cada tema sale de SUS respuestas (dominioPorTema), no del intento entero.
+    const intentosDeTemas = (await sql`
+      SELECT att.id, att.user_id, att.assignment_id, att.subject, att.topics,
+             att.correct_answers, att.total_questions, att.ungraded_answers, att.completed_at,
+             (SELECT COALESCE(json_agg(json_build_object('t', q.topic_name, 'c', q.is_correct)), '[]'::json)
+                FROM quiz_answers q WHERE q.quiz_attempt_id = att.id) AS respuestas
       FROM quiz_attempts att
-      CROSS JOIN LATERAL unnest(att.topics) AS t(tema)
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
         AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
-      GROUP BY att.subject, t.tema
-      ORDER BY att.subject, t.tema
-    `
+    `) as Record<string, unknown>[]
+    const mastery = dominioPorTema(
+      intentosDeTemas.map((f) => ({
+        ...intentoDesdeFila(f),
+        materia: String(f.subject),
+        completadoEl: f.completed_at ? new Date(f.completed_at as string).toISOString() : '',
+      })),
+    )
     debugLog('[v0] Found', mastery.length, 'mastery records')
 
     // Sin LIMIT: son los números que van a las tarjetas de resumen. Ver el

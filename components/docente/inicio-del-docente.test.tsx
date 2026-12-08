@@ -1,13 +1,19 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { abrirAvisos, publicarSinLeer, reiniciarAlmacenDeAvisos, usePedidosDeApertura } from '@/lib/avisos/almacen'
 import { InicioDelDocente } from './inicio-del-docente'
-import { INICIO_DOCENTE as T } from '@/lib/textos'
+import { INICIO_DOCENTE as T, RESUMEN_LUNES as R } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
+// AY1: la tarjeta del lunes depende del día; salvo en su propio test, es un miércoles.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-12-09T15:00:00Z'))
+})
 afterEach(() => {
+  vi.useRealTimers()
   cleanup()
   reiniciarAlmacenDeAvisos()
 })
@@ -94,5 +100,31 @@ describe('InicioDelDocente (AG3)', () => {
     expect(revisar.textContent).toBe(T.sinAprobar.boton)
     expect(revisar.getAttribute('href')).toBe('/teacher?seccion=tareas&revisar=7')
     expect(screen.getByRole('link', { name: T.examen.etiqueta('Bruno') }).textContent).toBe(T.examen.boton)
+  })
+})
+
+describe('la tarjeta del lunes (AY1)', () => {
+  const filas = [
+    { nombre: 'Ana Pérez', alumnoClave: 'alumno-ana', practico: true, activo: true, temaMasFlojo: 'Fracciones: suma', intentos: 1, ejercicios: 5 },
+    { nombre: 'Luis', practico: false, activo: false, intentos: 0, ejercicios: 0 },
+    { nombre: 'Camila', practico: false, activo: false, todaviaNoEntro: true, intentos: 0, ejercicios: 0 },
+  ]
+  const datos = (resumen: unknown, examenesDeLaSemana: unknown[] = []) =>
+    ({ datos: { resumen, examenes: [], examenesDeLaSemana, ultimaTarea: null, programaPendiente: null }, fallo: false, leer: async () => {} }) as never
+
+  it('el lunes muestra el resumen con un solo botón', () => {
+    vi.setSystemTime(new Date('2026-12-07T15:00:00Z'))
+    avisos(0)
+    render(<InicioDelDocente tareas={[]} lectura={datos({ total: 3, filas }, [{ alumnoClave: 'alumno-ana', dias: 3 }])} arranque={null} />)
+    expect(screen.getByText(R.tarjeta.titulo)).toBeTruthy()
+    expect(screen.getByText('Ana: le falta fracciones. Rinde en 3 días.')).toBeTruthy()
+    expect(screen.getByText('Todavía no entraron: Camila.')).toBeTruthy()
+    expect(screen.getAllByRole('link', { name: R.tarjeta.etiqueta })).toHaveLength(1)
+  })
+
+  it('cualquier otro día no aparece', () => {
+    avisos(0)
+    render(<InicioDelDocente tareas={[]} lectura={datos({ total: 3, filas })} arranque={null} />)
+    expect(screen.queryByText(R.tarjeta.titulo)).toBeNull()
   })
 })

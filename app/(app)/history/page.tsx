@@ -1,6 +1,7 @@
 'use client'
 
-import { Suspense, useEffect, useState, useMemo } from 'react'
+import { useReducedMotion } from 'framer-motion'
+import { Suspense, useEffect, useRef, useState, useMemo } from 'react'
 import { useSession } from 'next-auth/react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
@@ -17,6 +18,7 @@ import { DominioPorTema } from '@/components/alumno/progreso/dominio-por-tema'
 import { FiltrosDelHistorial, type FiltroDeModo } from '@/components/alumno/progreso/filtros-del-historial'
 import { ICONO_DE_MATERIA } from '@/components/alumno/progreso/icono-de-materia'
 import { IntentoDelHistorial } from '@/components/alumno/progreso/intento-del-historial'
+import { ProgresoPorTema } from '@/components/alumno/progreso/progreso-por-tema'
 import { ResumenDelProgreso } from '@/components/alumno/progreso/resumen-del-progreso'
 import { formatAttemptAnswerText } from '@/components/alumno/progreso/texto-de-respuesta'
 import type { TemaDominado } from '@/lib/a-reforzar'
@@ -94,7 +96,7 @@ function HistoryPageContent() {
   const [subjectMeta, setSubjectMeta] = useState<Record<string, SubjectMeta | null>>({})
 
   const tabPedida = searchParams.get('tab')
-  const defaultTab = tabPedida === 'reforzar' || tabPedida === 'tips' ? tabPedida : 'historial'
+  const defaultTab = tabPedida === 'reforzar' || tabPedida === 'tips' || tabPedida === 'temas' ? tabPedida : 'historial'
 
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return
@@ -232,6 +234,32 @@ function HistoryPageContent() {
   // AK3: el promedio es de la práctica y la nota es de las tareas: dos tarjetas, nunca un número que las junte.
   const mostrarPromedio = selectedSubjectFilter !== 'all'
 
+  // AU6c · `?intento=<id>` (el link «Ver cómo me fue» de la tarea) abre ese intento. Sólo si está entre los del
+  // propio alumno: `attempts` sale de su historial y el detalle lo vuelve a filtrar por usuario en el servidor.
+  const intentoPedido = searchParams.get('intento')
+  // Se guarda el id ya abierto (no un booleano): otro `?intento=` vuelve a abrir.
+  const intentoAbierto = useRef<string | null>(null)
+  const [paraDesplazar, setParaDesplazar] = useState<string | null>(null)
+  const reducirMovimiento = useReducedMotion()
+  // El nodo puede no estar todavía (la lista crece en el mismo render): se reintenta en los cuadros siguientes y,
+  // si no aparece, no se pierde en silencio: el efecto vuelve a correr con cada cambio de la lista.
+  useEffect(() => {
+    if (!paraDesplazar) return
+    let cuadro = 0
+    let intentos = 0
+    const buscar = () => {
+      const nodo = Array.from(document.querySelectorAll<HTMLElement>('[data-intento]')).find((el) => el.dataset.intento === paraDesplazar)
+      if (nodo) {
+        nodo.scrollIntoView?.({ behavior: reducirMovimiento ? 'auto' : 'smooth', block: 'start' })
+        setParaDesplazar(null)
+        return
+      }
+      if (++intentos < 20) cuadro = requestAnimationFrame(buscar)
+    }
+    buscar()
+    return () => cancelAnimationFrame(cuadro)
+  }, [paraDesplazar, reducirMovimiento, cuantosIntentos, attempts])
+
   const handleExpandAttempt = async (attemptId: string) => {
     if (expandedAttempt === attemptId) {
       setExpandedAttempt(null)
@@ -256,6 +284,18 @@ function HistoryPageContent() {
       setLoadingDetails(null)
     }
   }
+
+  // Va después de `handleExpandAttempt`: el efecto la llama y no puede nombrarla antes de declararla.
+  useEffect(() => {
+    if (!intentoPedido || intentoAbierto.current === intentoPedido || loading) return
+    const lugar = attempts.findIndex((a) => String(a.id) === intentoPedido)
+    if (lugar === -1) return
+    intentoAbierto.current = intentoPedido
+    setCuantosIntentos((n) => Math.max(n, lugar + 1))
+    void handleExpandAttempt(String(attempts[lugar].id))
+    setParaDesplazar(String(attempts[lugar].id))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intentoPedido, attempts, loading])
 
   const handleExplainError = async (answer: AttemptAnswer) => {
     if (answer.question_type === 'short_answer') return
@@ -331,9 +371,14 @@ function HistoryPageContent() {
       <Tabs defaultValue={defaultTab}>
         <TabsList>
           <TabsTrigger value="historial">{MI_PROGRESO.pestanas.historial}</TabsTrigger>
+          <TabsTrigger value="temas">{MI_PROGRESO.pestanas.temas}</TabsTrigger>
           <TabsTrigger value="reforzar">{MI_PROGRESO.pestanas.reforzar(debilesPendientes.length)}</TabsTrigger>
           <TabsTrigger value="tips">{MI_PROGRESO.pestanas.tips}</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="temas" className="pt-4">
+          <ProgresoPorTema />
+        </TabsContent>
 
         <TabsContent value="tips" className="pt-4">
           <TipsDelAlumno />

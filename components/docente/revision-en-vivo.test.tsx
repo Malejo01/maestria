@@ -25,6 +25,7 @@ function crearHook(parcial: Record<string, unknown> = {}) {
     bloqueo: null,
     generar: vi.fn(async () => {}),
     completarFaltantes: vi.fn(async () => {}),
+    reintentar: vi.fn(async () => {}),
     reemplazar: vi.fn(),
     quitar: vi.fn(),
     agregar: vi.fn(),
@@ -82,8 +83,7 @@ function props(extra: Partial<RevisionEnVivoProps> = {}): RevisionEnVivoProps {
     alCambiar: vi.fn(),
     alGuardar: vi.fn(),
     alBloquear: vi.fn(),
-    alAsignar: vi.fn(),
-    alCompartir: vi.fn(),
+    alMandar: vi.fn(),
     alProbar: vi.fn(),
     ...extra,
   }
@@ -192,11 +192,44 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     expect(screen.getByText('Enunciado 3')).toBeTruthy()
   })
 
-  it('cortado: «Completar las que faltan» pide las que faltan', () => {
+  it('cortado: «Pedir las que faltan» pide las que faltan', () => {
     definirHook({ estado: 'cortado', preguntas: [enVivo(1), enVivo(2)] })
     render(<RevisionEnVivo {...props()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Completar las que faltan' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Pedir las/ }))
     expect(hook.current.completarFaltantes).toHaveBeenCalled()
+  })
+
+  it('AS1: sin ninguna pregunta y fallido, el principal es «Reintentar», no se crea borrador y el texto no dice borrador', async () => {
+    definirHook({ estado: 'error', total: 4, preguntas: [], error: 'x' })
+    render(<RevisionEnVivo {...props()} />)
+    await esperar(50)
+    expect(screen.getByRole('alert').textContent).toMatch(/Se cortó la conexión con la IA. Tocá Reintentar/)
+    expect(screen.queryByRole('button', { name: 'Listo: guardar' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(hook.current.reintentar).toHaveBeenCalled()
+    expect(posts()).toHaveLength(0)
+  })
+
+  it('AS1: con algunas y error a mitad, se puede guardar y pedir las que faltan', async () => {
+    definirHook({ estado: 'error', total: 4, preguntas: [enVivo(1), enVivo(2)], error: 'x' })
+    render(<RevisionEnVivo {...props()} />)
+    await esperar(50)
+    expect(screen.getByRole('alert').textContent).toMatch(/faltan 2 preguntas/)
+    expect((screen.getByRole('button', { name: 'Guardar las 2 que llegaron' }) as HTMLButtonElement).disabled).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Pedir las 2 que faltan' }))
+    expect(hook.current.completarFaltantes).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
+  it('AS8: con falla a mitad, «Guardar las 2 que llegaron» guarda un cuestionario de esas 2 (no de 5)', async () => {
+    definirHook({ estado: 'error', total: 5, preguntas: [enVivo(1), enVivo(2)], error: 'x' })
+    render(<RevisionEnVivo {...props()} />)
+    await esperar(50)
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar las 2 que llegaron' }))
+    await waitFor(() => expect(patches().some((p) => (p.cuerpo as { borrador?: boolean }).borrador === false)).toBe(true))
+    const final = patches().find((p) => (p.cuerpo as { borrador?: boolean }).borrador === false)!
+    expect((final.cuerpo as { questions: unknown[] }).questions).toHaveLength(2)
+    expect(JSON.stringify(final.cuerpo)).not.toMatch(/"questionCount":5/)
   })
 
   it('«Listo: guardar» hace PATCH con borrador: false y recién ahí aparecen las acciones de después', async () => {
@@ -205,17 +238,18 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     render(<RevisionEnVivo {...p} />)
     await esperar(50)
     await waitFor(() => expect(posts()).toHaveLength(1))
-    expect(screen.queryByRole('button', { name: 'Asignar a un grupo' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Asignar a un grupo' })).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Mandar la tarea' })).toBeTruthy())
     const cierre = patches().find((l) => l.cuerpo.borrador === false)!
     expect(cierre.url).toBe('/api/teacher/quizzes/77')
     expect(p.alGuardar).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('button', { name: 'Compartir' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Compartir' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Mandar la tarea' }))
 
-    fireEvent.click(screen.getByRole('button', { name: 'Asignar a un grupo' }))
-    expect(p.alAsignar).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea' }))
+    expect(p.alMandar).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Probarlo yo' }))
     expect(p.alProbar).toHaveBeenCalled()
   })
@@ -236,7 +270,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     await esperar(50)
     await waitFor(() => expect(screen.getByText(/Se guardó como cuestionario listo/)).toBeTruthy())
     fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Asignar a un grupo' })).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Mandar la tarea' })).toBeTruthy())
   })
 
   it('retomar un borrador: se abre listo, sin generar, y Rehacer usa la ruta de regenerar con su posición', async () => {
@@ -313,7 +347,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     await esperar(50)
     await waitFor(() => expect(posts()).toHaveLength(1))
     fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Asignar a un grupo' })).toBeTruthy())
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Mandar la tarea' })).toBeTruthy())
     const antes = patches().length
     definirHook({ estado: 'listo', total: 1, preguntas: [{ ...enVivo(1), pregunta: { ...pregunta(1), question: 'Tarde' } as Question }] })
     rerender(<RevisionEnVivo {...props({ ...p, vivo: hook.current as unknown as GeneracionEnVivo })} />)

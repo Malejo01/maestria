@@ -3,12 +3,15 @@ import { sql } from '@/lib/db'
 import { createUniqueJoinCode } from '@/lib/classrooms-server'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { aprueba } from '@/lib/answer-grading'
+import { tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import {
   aciertaEjemplo,
   ALUMNOS_DE_EJEMPLO,
-  MATERIAS_DE_EJEMPLO,
+  materiaDeEjemplo,
+  nivelParaElEjemplo,
   preguntasDeEjemplo,
   respuestaDeEjemplo,
+  reveladaDeEjemplo,
   unidadesDeEjemplo,
   type AreaDeEjemplo,
 } from '@/lib/materias-de-ejemplo'
@@ -82,7 +85,7 @@ async function guardarIntento(params: {
               0, ${nota}, ${aprueba(nota)}, ${grupoId}, ${asignacionId}, 1, ${cuando}::timestamptz - INTERVAL '12 minutes', ${cuando}::timestamptz)
     `,
     ...preguntas.map((p, i) => {
-      const original = { type: p.type, correctAnswer: p.correctAnswer } as Parameters<typeof respuestaDeEjemplo>[0]
+      const original = { type: p.type, correctAnswer: p.correctAnswer }
       const elegida = respuestaDeEjemplo(original, aciertos[i])
       const esMc = p.type === 'multiple_choice'
       return sql`
@@ -98,6 +101,30 @@ async function guardarIntento(params: {
   await sql.transaction(consultas)
 }
 
+/** AT4 · El nivel de la docente: el de su perfil o el de sus materias propias; sin dato, Secundario. */
+async function nivelDeLaDocente(teacherId: string): Promise<'Secundario' | 'Superior'> {
+  // Una consulta por separado: si falta una columna, la otra fuente igual cuenta.
+  let delPerfil: string | null | undefined
+  let delasMaterias: string | null | undefined
+  try {
+    const [usuario] = (await sql`SELECT nivel FROM users WHERE id = ${teacherId} LIMIT 1`) as { nivel: string | null }[]
+    delPerfil = usuario?.nivel
+  } catch {
+    delPerfil = undefined
+  }
+  try {
+    const propias = (await sql`
+      SELECT nivel FROM teacher_programs
+      WHERE user_id = ${teacherId} AND COALESCE(ejemplo, FALSE) = FALSE AND nivel IS NOT NULL
+      ORDER BY id DESC LIMIT 1
+    `) as { nivel: string | null }[]
+    delasMaterias = propias[0]?.nivel
+  } catch {
+    delasMaterias = undefined
+  }
+  return nivelParaElEjemplo(delPerfil, delasMaterias)
+}
+
 /**
  * Crea la materia de ejemplo del área. Si el docente ya tiene una, devuelve
  * ésa (no se acumulan). null sin la 045.
@@ -107,7 +134,7 @@ export async function crearMateriaDeEjemplo(teacherId: string, area: AreaDeEjemp
   const existentes = await ejemplosDelDocente(teacherId)
   if (existentes.length > 0) return existentes[0]
 
-  const m = MATERIAS_DE_EJEMPLO[area]
+  const m = materiaDeEjemplo(area, await nivelDeLaDocente(teacherId))
   const conArea = completarAreaDelPrograma({
     materia: m.nombre,
     carrera: m.carrera,
@@ -165,6 +192,7 @@ export async function crearMateriaDeEjemplo(teacherId: string, area: AreaDeEjemp
     { titulo: `Diagnóstico integral · ${m.nombre}`, tipo: 'diagnostico' as const, haceDias: 7, semilla: 100 },
     { titulo: `Tarea 1 · ${m.nombre}`, tipo: 'tarea' as const, haceDias: 2, semilla: 0 },
   ]
+  const conReveladas = await tieneLa057()
   for (const c of cuestionarios) {
     const [quiz] = (await sql`
       INSERT INTO teacher_quizzes (user_id, teacher_program_id, title, subject_name, mode, status, selected_topics,
@@ -191,6 +219,22 @@ export async function crearMateriaDeEjemplo(teacherId: string, area: AreaDeEjemp
         aciertos: preguntas.map((_, q) => aciertaEjemplo(i, q, area, c.semilla)),
         haceDias: c.haceDias,
       })
+      // AT6b: lo que lee «Ver cómo van» (✓/✗ por pregunta) sale de respuestas_reveladas (057). Sólo en la tarea:
+      // en un diagnóstico no hay corrección. Sin la 057, la demo muestra la planilla y la ficha, como antes.
+      if (c.tipo === 'tarea' && conReveladas) {
+        const aciertos = preguntas.map((_, q) => aciertaEjemplo(i, q, area, c.semilla))
+        await sql.transaction(
+          preguntas.map((p, q) => {
+            const r = reveladaDeEjemplo({ type: p.type, correctAnswer: p.correctAnswer }, aciertos[q])
+            return sql`
+              INSERT INTO respuestas_reveladas (user_id, assignment_id, question_id, intento_clave, seleccion, is_correct, creado_el)
+              VALUES (${a.id}, ${Number(asignacion.id)}, ${p.id}, 1, ${JSON.stringify(r.seleccion)}::jsonb, ${r.isCorrect},
+                      NOW() - make_interval(days => ${c.haceDias}))
+              ON CONFLICT DO NOTHING
+            `
+          }),
+        )
+      }
     }
   }
   return { materiaId, materia: m.nombre, grupoId }

@@ -8,7 +8,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { formatearNumero, respuestaNumerica } from '@/lib/numeros'
 import { esFactorizacion, factorizacionEnLatex, leerProducto, textoDeFactorizacion, type MotivoDeFactorizacion } from '@/lib/factorizacion'
 import { llevaBarra } from '@/lib/notacion-matematica'
-import { TECLADO_MATEMATICO } from '@/lib/textos'
+import { CAMPO_DE_RESPUESTA, TECLADO_MATEMATICO } from '@/lib/textos'
 import dynamic from 'next/dynamic'
 
 /**
@@ -85,11 +85,21 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
   const esFraccion = Boolean(question.fraccion)
   const hasText = raw.trim().length > 0
   // K2: si el valor era el correcto pero la forma no (`6/8` por la irreducible), se le dice por qué.
-  const motivo = submitted && isCorrect === false && parsed !== null ? corregirNumerica(question, parsed, raw).motivo : undefined
+  const motivo = submitted && isCorrect === false && parsed !== null && (value === null || parsed === value) ? corregirNumerica(question, parsed, raw).motivo : undefined
   const noSeEntiende = hasText && parsed === null
   // K1: `1.500` se lee mil quinientos. Se le dice siempre, aunque el número
   // mostrado coincida con lo que escribió: quien quiso decir 1,5 tiene que verlo.
   const usaPuntoDeMiles = !factoriza && parsed !== null && /^\s*[+-]?[1-9]\d{0,2}(?:\.\d{3})+(?:,\d+)?\s*$/.test(raw)
+
+  // LS12: ya corregida, el campo muestra lo que VALIÓ (en una tarea, la primera respuesta que fijó el servidor) y no
+  // lo que se escribió después. Si lo escrito se lee igual, se deja tal cual (`1/2` no se vuelve `0,5`).
+  const campoVisible = submitted && value !== null && parsed !== value ? formatearNumero(value) : raw
+
+  const textoDelCampo = factoriza
+    ? TECLADO_MATEMATICO.factorizacion.placeholder
+    : esFraccion
+      ? CAMPO_DE_RESPUESTA.fraccion
+      : CAMPO_DE_RESPUESTA.numero
 
   return (
     <div className="space-y-3">
@@ -102,20 +112,16 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
         type="text"
         inputMode={conBarra ? 'text' : 'decimal'}
         autoComplete="off"
-        value={raw}
+        value={campoVisible}
         onChange={(event) => {
           const next = event.target.value
           setRaw(next)
           onChange(leer(next, question, factoriza), next)
         }}
         disabled={submitted || disabled}
-        placeholder={
-          factoriza
-            ? TECLADO_MATEMATICO.factorizacion.placeholder
-            : esFraccion
-              ? 'Tu respuesta (una fracción, como 3/4)'
-              : 'Tu respuesta (coma o fracción)'
-        }
+        placeholder={textoDelCampo}
+        // El placeholder no es una etiqueta: el campo se nombra con el mismo texto.
+        aria-label={textoDelCampo}
         aria-invalid={noSeEntiende}
         aria-describedby={noSeEntiende ? 'numeric-input-error' : !hasText && !submitted ? 'numeric-input-ayuda' : undefined}
         className={cn(

@@ -126,17 +126,17 @@ describe('MenuUsuario — link de admin (H4, P1)', () => {
     expect(document.querySelector('a[href^="/admin"]')).toBeNull()
   })
 
+  it('el menú ya no carga la lista de admin: el panel está en el botón de la barra y en «Mi cuenta» (AT1)', async () => {
+    await abrir({ esAdmin: true })
+    expect(document.querySelector('a[href^="/admin"]')).toBeNull()
+    expect(screen.queryByText('Administración')).toBeNull()
+  })
+
   it('tampoco con esAdmin en false explícito', async () => {
     await abrir({ esAdmin: false })
     expect(document.querySelector('a[href^="/admin"]')).toBeNull()
   })
 
-  it('la cuenta de la lista de admin ve un solo link, al panel', async () => {
-    await abrir({ esAdmin: true })
-    expect(screen.getByRole('menuitem', { name: /Panel de administrador/ }).getAttribute('href')).toBe('/admin')
-    // P1: los cuatro links sueltos de antes se reemplazan por el panel.
-    expect(document.querySelectorAll('a[href^="/admin"]')).toHaveLength(1)
-  })
 })
 
 describe('MenuUsuario — qué hay en el menú (AG2)', () => {
@@ -157,28 +157,48 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
     expect(document.querySelectorAll('a[href="/precios"]')).toHaveLength(1)
   })
 
-  it('el docente ve Ayuda, Novedades, «Mails que recibís» y una sola entrada «Ver como alumno»', async () => {
+  it('el docente ve Ayuda y una sola entrada «Ver como alumno»', async () => {
     await abrir({ rol: 'DOCENTE' })
     expect(item('Ayuda')?.getAttribute('href')).toBe('/ayuda')
-    expect(item('Novedades')?.getAttribute('href')).toBe('/novedades')
-    expect(item(/^Mails que recibís/)?.getAttribute('href')).toBe('/cuenta/avisos')
-    expect(item(/^Mails que recibís/)?.textContent).toContain('Elegí cuáles te llegan')
     expect(item(/^Ver como alumno/)?.getAttribute('href')).toBe('/aulas')
     expect(screen.queryByText('Avisos por mail')).toBeNull()
     expect(screen.queryByText('Ver la vista de alumno')).toBeNull()
   })
 
-  it('el cambio real de rol queda como renglón secundario: «Usar mi cuenta como alumno»', async () => {
+  it('AT1 · el menú del docente baja a siete renglones y el resto está en «Mi cuenta»', async () => {
+    window.localStorage.clear()
     await abrir({ rol: 'DOCENTE' })
-    expect(item('Usar mi cuenta como alumno')).toBeTruthy()
-    expect(item('Cambiar mi cuenta a alumno')).toBeNull()
+    const renglones = screen.getAllByRole('menuitem').map((el) => (el.textContent ?? '').trim())
+    // El renglón de arriba (tu nombre) lleva a «Mi cuenta»; «Mi inicio» son tres opciones de un mismo grupo.
+    expect(renglones).toHaveLength(7)
+    expect(renglones[0]).toContain('Irina Ejemplo')
+    expect(item(/^Irina Ejemplo/)?.getAttribute('href')).toBe('/cuenta')
+    expect(renglones.filter((r) => /^(Mi plan|Tus primeros pasos|Ver la demo|Ayuda|Ver como alumno|Cerrar sesión)/.test(r))).toHaveLength(6)
+    expect(screen.getAllByRole('menuitemradio')).toHaveLength(3)
   })
 
-  it('el alumno ve Ayuda, pero no el plan ni las novedades del docente', async () => {
+  it('AT1 · lo que salió del menú: Cómo das clases, Mails que recibís, Novedades, ¿Cómo hago…? y el cambio de rol', async () => {
+    await abrir({ rol: 'DOCENTE' })
+    for (const nombre of [/^Cómo das clases/, /^Mails que recibís/, /^Novedades/, /^¿Cómo hago/, /^Usar mi cuenta como alumno/, /^Cambiar mi cuenta a/]) {
+      expect(item(nombre), String(nombre)).toBeNull()
+    }
+    expect(document.querySelector('a[href="/cuenta/avisos"], a[href="/novedades"]')).toBeNull()
+  })
+
+  it('el cambio real de rol es del alumno en el menú: «Cambiar mi cuenta a docente»; el docente lo tiene en «Mi cuenta»', async () => {
+    await abrir({ rol: 'ALUMNO' })
+    expect(item('Cambiar mi cuenta a docente')).toBeTruthy()
+    cleanup()
+    await abrir({ rol: 'DOCENTE' })
+    expect(item('Usar mi cuenta como alumno')).toBeNull()
+  })
+
+  it('el alumno ve Ayuda, pero no el plan, «Mi cuenta» ni las novedades del docente', async () => {
     await abrir({ rol: 'ALUMNO' })
     expect(item('Ayuda')).toBeTruthy()
     expect(item(/^Mi plan/)).toBeNull()
     expect(item('Novedades')).toBeNull()
+    expect(document.querySelector('a[href="/cuenta"]')).toBeNull()
     expect(item('Cambiar mi cuenta a docente')).toBeTruthy()
   })
 
@@ -186,6 +206,7 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
     await abrir({ rol: 'DOCENTE', vistaPrevia: true })
     expect(item(/^Mi plan/)).toBeNull()
     expect(item('Volver a mi panel')?.getAttribute('href')).toBe('/teacher')
+    expect(item(/^Mi cuenta|^Irina Ejemplo/)?.getAttribute('href')).toBe('/cuenta')
   })
 
   it('el admin no ve «Mi plan» (no tiene plan)', async () => {
