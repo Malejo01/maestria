@@ -4394,7 +4394,6 @@ export const REVISAR_CUESTIONARIO = {
   reintentar: 'Reintentar',
   guardar: 'Listo: guardar',
   guardando: 'Guardando…',
-  guardado: 'Cuestionario guardado',
   despues: {
     mandar: 'Mandar la tarea',
     probar: 'Probarlo yo',
@@ -4491,6 +4490,7 @@ export const BUSCADOR_DE_LA_BARRA = {
     materia: 'Materia',
     accion: 'Mostrame dónde',
     articulo: 'Guía de la ayuda',
+    leerGuia: 'Leer la guía',
   },
   /** La última opción: manda la frase a «¿Cómo hago…?». */
   preguntar: (texto: string) => `Preguntarle a la ayuda: «${texto}»`,

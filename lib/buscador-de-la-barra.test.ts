@@ -12,6 +12,7 @@ import {
   moverActivo,
   palabrasDe,
   puntaje,
+  resultadosDeAyuda,
   type DatosDelBuscador,
 } from '@/lib/buscador-de-la-barra'
 import { ACCIONES } from '@/lib/como-hago'
@@ -45,6 +46,24 @@ const DATOS: DatosDelBuscador = {
   acciones: ACCIONES,
   articulos: [{ slug: 'diagnostico', titulo: 'Armar un diagnóstico', resumen: 'Una evaluación para saber cómo arrancan.' }],
 }
+
+describe('BD12 · una acción y una guía con el mismo título son un solo resultado', () => {
+  const accion = ACCIONES.find((a) => a.titulo === 'Mandarle una tarea a un solo alumno')!
+  const guia = { slug: 'mandar-a-un-alumno', titulo: 'MANDARLE una tarea a un solo alumno', resumen: 'Cómo mandarle una tarea a uno.' }
+
+  it('queda la acción, con la guía como segunda salida, y el artículo repetido no aparece', () => {
+    const r = resultadosDeAyuda(ACCIONES, [guia, { slug: 'otra', titulo: 'Otra guía', resumen: 'tarea a un solo alumno' }], 'solo alumno')
+    expect(r.filter((x) => x.titulo.toLowerCase() === accion.titulo.toLowerCase())).toHaveLength(1)
+    expect(r.find((x) => x.accionId === accion.id)?.guiaHref).toBe('/ayuda/mandar-a-un-alumno')
+    expect(r.some((x) => x.clave === 'articulo-mandar-a-un-alumno')).toBe(false)
+    expect(r.some((x) => x.clave === 'articulo-otra')).toBe(true)
+  })
+
+  it('sin guía del mismo título, la acción no lleva guiaHref', () => {
+    const r = resultadosDeAyuda(ACCIONES, [], 'solo alumno')
+    expect(r.find((x) => x.accionId === accion.id)?.guiaHref).toBeUndefined()
+  })
+})
 
 describe('palabrasDe y puntaje', () => {
   it('sin tildes, sin mayúsculas y sin relleno', () => {

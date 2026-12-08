@@ -95,6 +95,14 @@ export function temaParaFrase(tema: string): string {
   return `${corte.slice(0, Math.max(corte.lastIndexOf(' '), 20)).replace(/[,;\s]+$/, '')}…`
 }
 
+/** BD12 · El tema como lo guardó la docente (con su mayúscula), recortado igual que `temaParaFrase`, para ir entre comillas. */
+export function temaCitado(tema: string): string {
+  const titulo = tema.split(/[:.(]/)[0].trim() || tema.trim()
+  if (titulo.length <= LARGO_EN_FRASE) return titulo
+  const corte = titulo.slice(0, LARGO_EN_FRASE)
+  return `${corte.slice(0, Math.max(corte.lastIndexOf(' '), 20)).replace(/[,;\s]+$/, '')}…`
+}
+
 /** Cierra una oración sin dejar «….»: si ya termina en puntos suspensivos, no suma otro punto. */
 const cerrar = (texto: string) => (texto.endsWith('…') ? texto : `${texto}.`)
 
@@ -248,7 +256,7 @@ export function resumenDeLaSemana(alumnos: readonly AlumnoDeLaSemana[]): Resumen
     frase = total === 1 ? REPORTE_DOS.todaviaNoEntro.uno : REPORTE_DOS.todaviaNoEntro.varios(total)
   }
   const nombrado = nadie ? null : aQuienNombrar(filas)
-  if (nombrado?.temaMasFlojo) frase += ` ${cerrar(`A ${primerNombre(nombrado.nombre)} le falta ${temaParaFrase(nombrado.temaMasFlojo)}`)}`
+  if (nombrado?.temaMasFlojo) frase += ` ${cerrar(`A ${primerNombre(nombrado.nombre)} le cuesta «${temaCitado(nombrado.temaMasFlojo)}»`)}`
   return { filas, total, practicaron, conActividad, frase, nadie }
 }
 

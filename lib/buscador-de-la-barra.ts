@@ -28,6 +28,8 @@ export interface Resultado {
   href: string | null
   /** El `id` del índice de acciones (sólo `accion`). */
   accionId?: string
+  /** BD12 · La guía de la ayuda con el mismo título que esta acción: un solo resultado, con las dos salidas (sólo `accion`). */
+  guiaHref?: string
   /** El texto a mandar a la IA (sólo `preguntar`). */
   pregunta?: string
 }
@@ -181,15 +183,26 @@ export function resultadosDeMaterias(materias: readonly MateriaBuscable[], texto
 /** Acciones del índice (por título, sinónimos y botón) y artículos (por título y resumen). */
 export function resultadosDeAyuda(acciones: readonly AccionDeAyuda[], articulos: readonly ArticuloDeAyuda[], texto: string): Resultado[] {
   const palabras = palabrasDe(texto)
-  const deAcciones = filtrarPorTier(acciones, palabras, (a) => a.titulo, (a) => a.sinonimos, (a) => a.boton).map((a) => ({
-    clave: `accion-${a.id}`,
-    tipo: 'accion' as const,
-    titulo: a.titulo,
-    detalle: T.detalle.accion,
-    href: a.ruta,
-    accionId: a.id,
-  }))
-  const deArticulos = filtrarPorPuntaje(articulos, palabras, (a) => `${a.titulo} ${a.resumen}`).map((a) => ({
+  // BD12 · Una guía con el mismo título que una acción (normalizado) no es otro resultado: es la segunda salida de la acción.
+  const guiaPorTitulo = new Map(articulos.map((g) => [normalizar(g.titulo), g.slug]))
+  const titulosDeAcciones = new Set(acciones.map((a) => normalizar(a.titulo)))
+  const deAcciones = filtrarPorTier(acciones, palabras, (a) => a.titulo, (a) => a.sinonimos, (a) => a.boton).map((a) => {
+    const slug = guiaPorTitulo.get(normalizar(a.titulo))
+    return {
+      clave: `accion-${a.id}`,
+      tipo: 'accion' as const,
+      titulo: a.titulo,
+      detalle: T.detalle.accion,
+      href: a.ruta,
+      accionId: a.id,
+      ...(slug ? { guiaHref: `/ayuda/${slug}` } : {}),
+    }
+  })
+  const deArticulos = filtrarPorPuntaje(
+    articulos.filter((g) => !titulosDeAcciones.has(normalizar(g.titulo))),
+    palabras,
+    (a) => `${a.titulo} ${a.resumen}`,
+  ).map((a) => ({
     clave: `articulo-${a.slug}`,
     tipo: 'articulo' as const,
     titulo: a.titulo,

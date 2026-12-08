@@ -37,7 +37,7 @@ describe('resumenDeLaSemana (AB5)', () => {
 
   it('un alumno que practicó', () => {
     const r = resumenDeLaSemana([alumno('Juan Pérez', { intentos: 2, ejercicios: 12, correctas: 7, calificadas: 12, temaMasFlojo: 'Logaritmos: propiedades' })])
-    expect(r.frase).toBe('Tu alumno practicó esta semana. A Juan le falta logaritmos.')
+    expect(r.frase).toBe('Tu alumno practicó esta semana. A Juan le cuesta «Logaritmos».')
     expect(renglonDelAlumno(r.filas[0])).toBe('Juan practicó 12 ejercicios, 58 % de aciertos. Le falta: logaritmos.')
   })
 
@@ -82,7 +82,7 @@ describe('resumenDeLaSemana (AB5)', () => {
       alumno('Bruno', { temaMasFlojo: 'Fracciones' }),
       alumno('Sofía', { intentos: 2, ejercicios: 10, correctas: 2, calificadas: 10, temaMasFlojo: 'Ecuaciones' }),
     ])
-    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana. A Sofía le falta ecuaciones.')
+    expect(r.frase).toBe('1 de tus 2 alumnos practicó esta semana. A Sofía le cuesta «Ecuaciones».')
   })
 
   it('varios, con alumnos sin intentos: «3 de tus 4» y nombra al de menor porcentaje con un tema flojo', () => {
@@ -93,10 +93,10 @@ describe('resumenDeLaSemana (AB5)', () => {
       alumno('Lucía'),
     ])
     expect(r.practicaron).toBe(3)
-    expect(r.frase).toBe('3 de tus 4 alumnos practicaron esta semana. A Juan le falta logaritmos.')
+    expect(r.frase).toBe('3 de tus 4 alumnos practicaron esta semana. A Juan le cuesta «Logaritmos».')
     expect(textoParaCopiar(r, AHORA).split('\n')).toEqual([
       'Esta semana en MaestrIA (del 20/11 al 27/11)',
-      '3 de tus 4 alumnos practicaron esta semana. A Juan le falta logaritmos.',
+      '3 de tus 4 alumnos practicaron esta semana. A Juan le cuesta «Logaritmos».',
       '',
       'Juan practicó 5 ejercicios, 40 % de aciertos. Le falta: logaritmos.',
       'Ana practicó 20 ejercicios, 90 % de aciertos. Le falta: funciones.',
