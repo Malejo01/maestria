@@ -2,13 +2,13 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, sep } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { getTeacherViewer, leerMiembros, grupoDelDocente } = vi.hoisted(() => ({
+const { getTeacherViewer, nombreDelAlumno, grupoDelDocente } = vi.hoisted(() => ({
   getTeacherViewer: vi.fn(),
-  leerMiembros: vi.fn(),
+  nombreDelAlumno: vi.fn(),
   grupoDelDocente: vi.fn(),
 }))
 vi.mock('@/lib/auth-session', () => ({ getTeacherViewer, getViewer: vi.fn() }))
-vi.mock('@/lib/alumnos-docente-server', () => ({ leerMiembros }))
+vi.mock('@/lib/alumnos-docente-server', () => ({ nombreDelAlumno }))
 vi.mock('@/lib/grupo-del-docente-server', () => ({ grupoDelDocente }))
 vi.mock('@/components/docente/ficha-alumno', () => ({ FichaAlumno: () => null }))
 vi.mock('@/components/docente/grupo/pagina-del-grupo', () => ({ PaginaDelGrupo: () => null }))
@@ -25,16 +25,16 @@ beforeEach(() => vi.clearAllMocks())
 describe('BD11 · títulos de pestaña', () => {
   it('la ficha: el nombre del alumno, solo con sesión de docente dueño', async () => {
     getTeacherViewer.mockResolvedValue({ id: 'd1' })
-    leerMiembros.mockResolvedValue([{ userId: 'u1', nombre: 'Sofía Ramírez' }])
+    nombreDelAlumno.mockResolvedValue('Sofía Ramírez')
     expect(await deFicha({ params: Promise.resolve({ userId: 'u1' }) })).toEqual({ title: 'Sofía Ramírez' })
   })
   it('la ficha: sin docente, alumno ajeno o error de lectura, título genérico', async () => {
     getTeacherViewer.mockResolvedValue(null)
     expect(await deFicha({ params: Promise.resolve({ userId: 'u1' }) })).toEqual({ title: 'Alumno' })
     getTeacherViewer.mockResolvedValue({ id: 'd1' })
-    leerMiembros.mockResolvedValue([{ userId: 'otro', nombre: 'Otra Persona' }])
+    nombreDelAlumno.mockResolvedValue(null)
     expect(await deFicha({ params: Promise.resolve({ userId: 'u1' }) })).toEqual({ title: 'Alumno' })
-    leerMiembros.mockRejectedValue(new Error('x'))
+    nombreDelAlumno.mockRejectedValue(new Error('x'))
     expect(await deFicha({ params: Promise.resolve({ userId: 'u1' }) })).toEqual({ title: 'Alumno' })
   })
   it('el grupo: su nombre si es del docente; genérico si no', async () => {

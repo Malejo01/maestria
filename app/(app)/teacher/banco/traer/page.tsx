@@ -1,8 +1,7 @@
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { TraerDeExamenViejo } from '@/components/docente/traer-de-examen-viejo'
-import { EXAMEN_VIEJO as T } from '@/lib/textos'
-import { TITULOS as TIT } from '@/lib/textos'
+import { EXAMEN_VIEJO as T, TITULOS as TIT } from '@/lib/textos'
 
 export const metadata = { title: TIT.traerAlBanco }
 

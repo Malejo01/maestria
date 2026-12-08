@@ -1,7 +1,6 @@
 import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
 import { ImportarDeMoodle } from '@/components/docente/importar-de-moodle'
-import { IMPORTAR_MOODLE } from '@/lib/textos'
-import { TITULOS as TIT } from '@/lib/textos'
+import { IMPORTAR_MOODLE, TITULOS as TIT } from '@/lib/textos'
 
 export const metadata = { title: TIT.importar }
 

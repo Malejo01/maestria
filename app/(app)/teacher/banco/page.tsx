@@ -2,8 +2,7 @@ import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
 import { ListaDelBanco } from '@/components/docente/banco-de-preguntas'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
-import { BANCO, EXAMEN_VIEJO } from '@/lib/textos'
-import { TITULOS as TIT } from '@/lib/textos'
+import { BANCO, EXAMEN_VIEJO, TITULOS as TIT } from '@/lib/textos'
 
 export const metadata = { title: TIT.banco }
 

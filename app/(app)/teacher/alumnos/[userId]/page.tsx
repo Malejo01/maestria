@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getTeacherViewer } from '@/lib/auth-session'
-import { leerMiembros } from '@/lib/alumnos-docente-server'
+import { nombreDelAlumno } from '@/lib/alumnos-docente-server'
 import { TITULOS } from '@/lib/textos'
 import { tituloConNombre } from '@/lib/titulos'
 import { FichaAlumno } from '@/components/docente/ficha-alumno'
@@ -15,9 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ userId: s
     const { userId } = await params
     const docente = await getTeacherViewer()
     if (!docente) return { title: TITULOS.ficha }
-    const id = decodeURIComponent(userId)
-    const miembro = (await leerMiembros(docente.id)).find((m) => m.userId === id)
-    return { title: tituloConNombre(miembro?.nombre, TITULOS.ficha) }
+    return { title: tituloConNombre(await nombreDelAlumno(docente.id, userId), TITULOS.ficha) }
   } catch {
     return { title: TITULOS.ficha }
   }
