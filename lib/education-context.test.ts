@@ -6,6 +6,7 @@ import {
   ejemplosDeCarrera,
   instruccionDeContexto,
   maxPreguntasConOrientacion,
+  repartirCuotaDeOrientacion,
   esContenidoDeDidactica,
   getEducationContext,
   normalizarNivel,
@@ -521,5 +522,35 @@ describe('BD14 · contexto variado', () => {
     expect(prompt).toContain('COMO MÁXIMO 3')
     expect(prompt).toContain('Tecnicatura Superior en Análisis de Sistemas')
     expect(prompt).not.toContain('MITAD')
+  })
+
+  it('BD14b: la cuota del cuestionario entero se reparte entre los lotes y suma exacto', () => {
+    expect(repartirCuotaDeOrientacion(10, [5, 5])).toEqual([2, 1])
+    expect(repartirCuotaDeOrientacion(10, [3, 3, 4])).toEqual([1, 1, 1])
+    expect(repartirCuotaDeOrientacion(10, [4, 3, 3]).reduce((a, b) => a + b, 0)).toBe(3)
+    expect(repartirCuotaDeOrientacion(20, [4, 4, 4, 4, 4]).reduce((a, b) => a + b, 0)).toBe(6)
+    expect(repartirCuotaDeOrientacion(2, [2])).toEqual([0])
+    expect(repartirCuotaDeOrientacion(0, [3, 3])).toEqual([0, 0])
+    expect(repartirCuotaDeOrientacion(9, [1, 1, 1, 1, 1, 1, 1, 1, 1])).toEqual([1, 1, 1, 0, 0, 0, 0, 0, 0])
+  })
+
+  it('BD14b: ningún lote lleva más cuota que preguntas, y la suma nunca pasa el tercio del total', () => {
+    for (const total of [3, 6, 7, 10, 15, 25, 50]) {
+      for (const tamanios of [[total], [Math.ceil(total / 2), Math.floor(total / 2)], Array(total).fill(1)]) {
+        const cuotas = repartirCuotaDeOrientacion(total, tamanios)
+        expect(cuotas.reduce((a, b) => a + b, 0)).toBe(Math.floor(total / 3))
+        cuotas.forEach((c, i) => expect(c).toBeLessThanOrEqual(tamanios[i]))
+      }
+    }
+  })
+
+  it('BD14b: con cuota de lote la instrucción habla del grupo, no del cuestionario', () => {
+    const t = instruccionDeContexto({ orientacion: 'Técnico en Electrónica', cantidad: 4, cuota: 1, nivel: 'Superior' })
+    expect(t).toContain('En este grupo de 4 preguntas, COMO MÁXIMO 1 se sitúa')
+    expect(instruccionDeContexto({ orientacion: 'Técnico en Electrónica', cantidad: 4, cuota: 0, nivel: 'Superior' })).toContain('En este grupo de 4 preguntas, NINGUNA')
+    // El tercio de 4 sería 1, pero la cuota repartida manda.
+    expect(instruccionDeContexto({ orientacion: 'X', cantidad: 6, cuota: 1, nivel: 'Superior' })).toContain('COMO MÁXIMO 1 ')
+    const prompt = buildEducationSystemPrompt({ nivel: 'Superior', grado: '1er Año', materia: 'Matemática', contextoProfesional: SISTEMAS, cantidad: 4, cuotaOrientacion: 0 })
+    expect(prompt).toContain('NINGUNA se sitúa')
   })
 })

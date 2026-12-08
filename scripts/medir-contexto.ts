@@ -7,7 +7,7 @@
  * que la app (`generateQuiz` en vivo + verificador de claves).
  *
  *   npx tsx --tsconfig <worktree>/tsconfig.json scripts/medir-contexto.ts                          (en seco, IA simulada, no gasta)
- *   npx tsx --tsconfig <worktree>/tsconfig.json scripts/medir-contexto.ts --real --env=staging     (gasta: ~USD 0,5)
+ *   npx tsx --tsconfig <worktree>/tsconfig.json scripts/medir-contexto.ts --real --env=staging     (gasta: ~USD 0,45 los 6 cuestionarios)
  *
  * Opciones: --max-usd=<tope, por defecto 1,5> · --cuestionarios=<por materia, por defecto 3> · --salida=<md>
  *
@@ -109,6 +109,18 @@ export interface CuestionarioMedido {
 }
 
 export const tope = (n: number) => Math.floor(n / 3)
+
+/**
+ * Lo que cuesta un cuestionario de 10 con su verificación y su juez: ~US$0,07 medido (4 cuestionarios = US$0,27 el 8/12).
+ * Se usa para no EMPEZAR uno que el tope no alcanza a cubrir; con datos reales se usa el promedio si es mayor.
+ */
+export const COSTO_ESTIMADO_POR_CUESTIONARIO_USD = 0.08
+
+/** ¿Alcanza el tope para otro cuestionario? Con `--max-usd=0` nunca. */
+export function alcanzaParaOtro(gastado: number, maxUsd: number, yaMedidos: number, costoReal: number): boolean {
+  const porCuestionario = Math.max(COSTO_ESTIMADO_POR_CUESTIONARIO_USD, yaMedidos > 0 ? costoReal / yaMedidos : 0)
+  return gastado + porCuestionario <= maxUsd
+}
 
 export function resumirCuestionario(c: CuestionarioMedido) {
   const n = c.preguntas.length
@@ -251,7 +263,9 @@ async function iaSimulada() {
 
 async function main() {
   const real = process.argv.includes('--real')
-  const maxUsd = Number(arg('max-usd')) || 1.5
+  const maxUsdArg = arg('max-usd')
+  const maxUsd = maxUsdArg === undefined ? 1.5 : Number(maxUsdArg)
+  if (!Number.isFinite(maxUsd) || maxUsd < 0) throw new Error(`--max-usd=${maxUsdArg} no es un número válido.`)
   const porMateria = Math.max(1, Number(arg('cuestionarios')) || 3)
   const salida = resolve(arg('salida') ?? 'docs/calidad/contexto-2026-12-08.md')
   const N = 10
@@ -326,6 +340,11 @@ async function main() {
   for (const pedido of PEDIDOS_DE_CONTEXTO) {
     for (let k = 1; k <= porMateria; k++) {
       if (cortar.signal.aborted) break
+      if (real && !alcanzaParaOtro(gastado, maxUsd, medidos.length, gastado)) {
+        console.log(`Se frena antes de ${pedido.id} #${k}: ${usd(gastado)} gastados y otro cuestionario costaría ~${usd(COSTO_ESTIMADO_POR_CUESTIONARIO_USD)} (tope ${usd(maxUsd)}).`)
+        cortar.abort()
+        break
+      }
       let costo = 0
       let rehechas = 0
       let descartadas = 0

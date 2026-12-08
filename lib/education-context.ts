@@ -653,7 +653,34 @@ const CONTEXTOS_COTIDIANOS: Record<NivelEducativo, string> = {
   Superior: 'el presupuesto del hogar, un alquiler o un préstamo, el transporte y los traslados, la salud y la alimentación, el deporte, los datos de un servicio o una factura, un emprendimiento chico, una receta o una obra en casa',
 }
 
+/**
+ * BD14b · El tope (un tercio) es del cuestionario ENTERO, pero la IA recibe el cuestionario en lotes y no ve el total: si cada
+ * lote recibe «⌊N/3⌋ de N», la suma se pasa (o se subusa). Se reparte la cuota entera entre los lotes en código, de a una por
+ * vez empezando por los lotes más grandes, sin pasar del tamaño de cada uno. La suma da exactamente ⌊total/3⌋ (o menos, si
+ * los lotes no alcanzan a absorberla).
+ */
+export function repartirCuotaDeOrientacion(total: number, tamanios: readonly number[]): number[] {
+  const cuotas = tamanios.map(() => 0)
+  let resto = maxPreguntasConOrientacion(total)
+  const orden = tamanios.map((t, i) => i).sort((a, b) => tamanios[b] - tamanios[a] || a - b)
+  let avanzo = true
+  while (resto > 0 && avanzo) {
+    avanzo = false
+    for (const i of orden) {
+      if (resto <= 0) break
+      if (cuotas[i] < Math.max(0, tamanios[i])) {
+        cuotas[i]++
+        resto--
+        avanzo = true
+      }
+    }
+  }
+  return cuotas
+}
+
 export interface InstruccionDeContexto {
+  /** BD14b: la cuota de ESTE grupo de preguntas (un lote o una reposición), ya repartida con `repartirCuotaDeOrientacion`. Pisa el tercio de `cantidad`. */
+  cuota?: number
   /** La orientación de la materia o la carrera (por ejemplo «Técnico en Electrónica»). Vacía: no hay nada que limitar. */
   orientacion?: string | null
   /** Cuántas preguntas se piden. Sin dato, la regla queda en «un tercio» sin número. */
@@ -668,26 +695,28 @@ export interface InstruccionDeContexto {
  * resto sale de situaciones cotidianas distintas entre sí y de la edad de quien responde.
  * Sin orientación devuelve '' (no hay nada que repartir).
  */
-export function instruccionDeContexto({ orientacion, cantidad, nivel, grado }: InstruccionDeContexto): string {
+export function instruccionDeContexto({ orientacion, cantidad, nivel, grado, cuota }: InstruccionDeContexto): string {
   const o = (orientacion ?? '').trim()
   if (!o) return ''
   const etapa = normalizarNivel(nivel) ?? 'Secundario'
   const edad = etapa === 'Superior' ? 'personas adultas' : `estudiantes de ${grado ? `${grado} de ` : ''}${etapa}`
   const hayCantidad = typeof cantidad === 'number' && Number.isFinite(cantidad) && cantidad >= 1
-  const tope = hayCantidad ? maxPreguntasConOrientacion(cantidad) : null
+  const hayCuota = hayCantidad && typeof cuota === 'number' && Number.isFinite(cuota) && cuota >= 0
+  const tope = hayCuota ? Math.min(Math.floor(cuota as number), cantidad as number) : hayCantidad ? maxPreguntasConOrientacion(cantidad) : null
+  const grupo = hayCuota ? `En este grupo de ${cantidad} ${cantidad === 1 ? 'pregunta' : 'preguntas'}` : `De las ${cantidad} preguntas`
   const limite =
     tope === null
       ? `COMO MÁXIMO UN TERCIO de las preguntas puede situarse en la orientación (${o}).`
       : tope === 0
-        ? `Con ${cantidad} ${cantidad === 1 ? 'pregunta' : 'preguntas'}, NINGUNA se sitúa en la orientación (${o}): todas usan contextos cotidianos.`
-        : `De las ${cantidad} preguntas, COMO MÁXIMO ${tope} ${tope === 1 ? 'se sitúa' : 'se sitúan'} en la orientación (${o}). No es una meta que haya que llenar: menos también está bien.`
+        ? hayCuota ? `${grupo}, NINGUNA se sitúa en la orientación (${o}): todas usan contextos cotidianos.` : `Con ${cantidad} ${cantidad === 1 ? 'pregunta' : 'preguntas'}, NINGUNA se sitúa en la orientación (${o}): todas usan contextos cotidianos.`
+        : `${grupo}, COMO MÁXIMO ${tope} ${tope === 1 ? 'se sitúa' : 'se sitúan'} en la orientación (${o}). No es una meta que haya que llenar: menos también está bien.`
   return `${limite}
 Las demás preguntas usan contextos cotidianos DISTINTOS ENTRE SÍ, adecuados para ${edad} (por ejemplo: ${CONTEXTOS_COTIDIANOS[etapa]}). No repitas el mismo escenario en dos preguntas ni uses la orientación como adorno en todas. Los contextos no se reparten por género, origen ni clase social, y el rigor del tema no cambia con el contexto.`
 }
 
 function buildProfessionalContextSection(
   ctx: ContextoProfesionalCarrera | undefined,
-  { cantidad, nivel, grado }: { cantidad?: number; nivel?: string; grado?: string } = {},
+  { cantidad, nivel, grado, cuota }: { cantidad?: number; nivel?: string; grado?: string; cuota?: number } = {},
 ): string {
   if (!ctx || ctx.unidades.length === 0 || !ctx.carrera.trim()) return ''
   const deLaCarrera = ejemplosDeCarrera(ctx.carrera)
@@ -708,7 +737,7 @@ Los estudiantes cursan ${ctx.carrera}. Esta no es una materia de matemática gen
 ${unidades}
 
 REGLAS DE CONTEXTUALIZACIÓN:
-1. ${instruccionDeContexto({ orientacion: ctx.carrera, cantidad, nivel, grado })}
+1. ${instruccionDeContexto({ orientacion: ctx.carrera, cantidad, nivel, grado, cuota })}
 2. Las preguntas situadas en la orientación son problemas reales del dominio profesional listado arriba${deLaCarrera ? ` (por ejemplo: ${deLaCarrera.ejemplos})` : ''}, con el vocabulario del dominio${deLaCarrera ? ` (${deLaCarrera.vocabulario})` : ''}.
 3. El rigor matemático NO se relaja al contextualizar: el problema se sitúa, la exigencia formal se mantiene.
 4. Una situación REAL cambia lo que hay que hacer: los datos, la unidad o la decisión salen del caso, y sin el caso el problema es otro. Un contexto DECORADO no cuenta: si al sacar la frase del contexto ("que describe el rendimiento de un algoritmo") el ejercicio queda idéntico ("derivá f(x)=3x⁴−5x²+2"), es un ejercicio suelto con adorno. Y el adorno no puede mentir sobre el objeto matemático (no llames "inecuación" a una ecuación f(t)=0, ni "gráfico" a una función que no se muestra).`
@@ -724,6 +753,7 @@ export function buildEducationSystemPrompt({
   contenido,
   area,
   cantidad,
+  cuotaOrientacion,
 }: {
   nivel?: string
   grado?: string
@@ -731,6 +761,8 @@ export function buildEducationSystemPrompt({
   difficulty?: string
   /** BD14: cuántas preguntas se piden (para el tope de las que usan la orientación). */
   cantidad?: number
+  /** BD14b: cuántas de ESTAS preguntas pueden usar la orientación (la cuota del lote). Sin dato, un tercio de `cantidad`. */
+  cuotaOrientacion?: number
   /** O3: unidades y temas que se generan (reconoce una unidad de didáctica). */
   contenido?: { unidades?: readonly string[]; temas?: readonly string[] }
   contextoProfesional?: ContextoProfesionalCarrera
@@ -769,7 +801,7 @@ PÚBLICO OBJETIVO Y EDAD:
 
 DISCIPLINA Y MATERIA:
 ${ctx.estrategiaMateria}
-${buildProfessionalContextSection(contextoProfesional, { cantidad, nivel, grado })}${seccionPerfilAlumnos(perfilAlumnos)}
+${buildProfessionalContextSection(contextoProfesional, { cantidad, nivel, grado, cuota: cuotaOrientacion })}${seccionPerfilAlumnos(perfilAlumnos)}
 
 REGISTRO LINGÜÍSTICO Y FORMATO:
 ${ctx.registroLinguistico}

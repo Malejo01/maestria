@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarInforme, contextosDistintos, resumirCuestionario, tope, usaOrientacionPorPalabras, PEDIDOS_DE_CONTEXTO, type CuestionarioMedido } from './medir-contexto'
+import { alcanzaParaOtro, armarInforme, contextosDistintos, resumirCuestionario, tope, usaOrientacionPorPalabras, PEDIDOS_DE_CONTEXTO, type CuestionarioMedido } from './medir-contexto'
 
 const p = (enunciado: string, usa: boolean, contexto: string, sinVerificar = false) => ({ enunciado, usaJuez: usa, usaPalabras: usa, contexto, sinVerificar })
 
@@ -28,5 +28,13 @@ describe('medir-contexto', () => {
     const md = armarInforme([c], { simulado: false, modelos: { generador: 'g', verificador: 'v', juez: 'j' }, gastoUsd: 0.1, fecha: '2026-12-08', topes: 3 })
     expect(md).toContain('**1 de 3**')
     expect(md).toContain('sí cumple')
+  })
+
+  it('el tope de gasto se mira antes de empezar un cuestionario', () => {
+    expect(alcanzaParaOtro(0, 0, 0, 0)).toBe(false)
+    expect(alcanzaParaOtro(0, 1.5, 0, 0)).toBe(true)
+    expect(alcanzaParaOtro(1.45, 1.5, 6, 1.45)).toBe(false)
+    expect(alcanzaParaOtro(0.2, 0.3, 2, 0.2)).toBe(false)
+    expect(alcanzaParaOtro(0.2, 0.4, 2, 0.2)).toBe(true)
   })
 })
