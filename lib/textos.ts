@@ -235,6 +235,7 @@ export const PANEL_DOCENTE = {
     alumnos: 'Cargando tus alumnos…',
     materias: 'Cargando tus materias…',
     tareas: 'Cargando tus tareas…',
+    hoy: 'Cargando tu inicio…',
   },
 } as const
 

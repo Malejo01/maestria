@@ -2,7 +2,7 @@
 
 import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import type { SeccionDocente } from '@/lib/navegacion'
-import { MIS_ALUMNOS, MIS_TAREAS, PANEL_DOCENTE } from '@/lib/textos'
+import { MIS_ALUMNOS, MIS_TAREAS, NAVEGACION, PANEL_DOCENTE } from '@/lib/textos'
 
 /**
  * Lo que se ve en el panel del docente mientras se leen los datos: la misma
@@ -119,7 +119,22 @@ export function EsqueletoMisTareas() {
 }
 
 /** El panel antes de saber nada: la pestaña la dice la URL, que sí se sabe. */
+/** BD4 · Hoy: la grilla 2 × 2 de los accesos grandes (min-h-14 cada uno), para que al llegar la sesión nada salte. */
+export function EsqueletoHoy() {
+  return (
+    <div className="space-y-4">
+      <h1 className="sr-only">{NAVEGACION.docente.hoy}</h1>
+      <ZonaDeCarga etiqueta={PANEL_DOCENTE.cargando.hoy} className="grid grid-cols-2 gap-3">
+        {[0, 1, 2, 3].map((i) => (
+          <Esqueleto key={i} className="min-h-14 rounded-lg" />
+        ))}
+      </ZonaDeCarga>
+    </div>
+  )
+}
+
 export function EsqueletoPanel({ seccion }: { seccion: SeccionDocente }) {
+  if (seccion === 'hoy') return <EsqueletoHoy />
   if (seccion === 'materias') return <EsqueletoMisMaterias />
   if (seccion === 'tareas') return <EsqueletoMisTareas />
   return <EsqueletoMisAlumnos />

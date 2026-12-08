@@ -52,6 +52,16 @@ describe('InicioDelDocente (AG3)', () => {
     expect(screen.queryByText(T.sinAprobar.texto(1))).toBeNull()
   })
 
+  it('BD4 · hasta saber qué hay reserva el lugar de «Para hoy» sin texto, y lo suelta cuando llegan los datos', () => {
+    avisos(0)
+    const pendiente = { datos: null, fallo: false, leer: async () => {} } as never
+    const { container, rerender } = render(<InicioDelDocente tareas={[]} lectura={pendiente} arranque={null} />)
+    expect(container.querySelector('[data-reserva="para-hoy"]')).toBeTruthy()
+    expect(container.textContent).toBe('')
+    rerender(<InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={null} />)
+    expect(container.querySelector('[data-reserva="para-hoy"]')).toBeNull()
+  })
+
   it('hasta saber qué muestra el arranque no dibuja nada', () => {
     avisos(0)
     const { container } = render(<InicioDelDocente tareas={[]} lectura={lectura({ total: 0, filas: [] })} arranque={undefined} />)
