@@ -32,7 +32,12 @@ async function opcional<T>(operacion: string, leer: () => Promise<T>): Promise<T
   }
 }
 
-/** null si el alumno no es de este docente (la página deja que el componente muestre el error de siempre). */
+/**
+ * null si el alumno no es de este docente (la página deja que el componente muestre el error de siempre).
+ *
+ * Asume que `teacher` ya es un docente verificado (`getTeacherViewer()`, que relee el rol de la base):
+ * no comprueba el rol. Que el alumno sea suyo sí lo comprueba `leerFichaAlumno`, que devuelve null si no.
+ */
 export async function leerFichaInicial(teacher: { id: string; email: string | null }, userId: string): Promise<FichaInicial | null> {
   const ficha = await leerFichaAlumno(teacher.id, userId)
   if (!ficha) return null

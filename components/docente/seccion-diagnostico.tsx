@@ -17,6 +17,7 @@ import { DIAGNOSTICO as T } from '@/lib/textos'
 import type { ProgramUnit } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { sinEmojis } from '@/lib/sin-emojis'
+import { fechaCortaAR } from '@/lib/fecha-ar'
 import { textoPlano } from '@/lib/lectura-docente'
 
 const R = T.resultado
@@ -33,7 +34,7 @@ export interface EstadoDiagnostico {
 /** El color del chip: acertó en verde, falló en naranja, sin respuesta en gris. El estado va escrito igual. */
 const CHIP: Record<EstadoDeTema, EstadoTema> = { acerto: 'dominado', fallo: 'flojo', no_respondio: 'sin_datos' }
 
-const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
+const fechaCorta = fechaCortaAR
 
 /**
  * La sección Diagnóstico de la ficha (J4 + J6): armar el diagnóstico y, cuando

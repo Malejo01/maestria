@@ -23,6 +23,7 @@
  * respuestas; sólo los intentos viejos sin tema por respuesta usan el total.
  */
 
+import { diaEnAR } from '@/lib/fecha-ar'
 import { armarOrigen, type OrigenDelTema } from '@/lib/origen-del-tema'
 import { normalizarTema, ubicarRespuesta } from '@/lib/a-reforzar'
 
@@ -330,8 +331,8 @@ const MS_POR_DIA = 86_400_000
 
 /** Días calendario enteros entre dos momentos. Hoy = 0, ayer = 1. */
 export function diasDesde(fecha: Date, ahora: Date): number {
-  const dia = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
-  return Math.max(0, Math.round((dia(ahora) - dia(fecha)) / MS_POR_DIA))
+  // BD4: el día es el de Argentina, no el de la zona de quien corre esto (el servidor está en UTC).
+  return Math.max(0, Math.round((diaEnAR(ahora) - diaEnAR(fecha)) / MS_POR_DIA))
 }
 
 /** "hoy", "ayer", "hace 6 d", "hace 3 sem", "hace 2 m". Corto: va en una columna de 72 px. */

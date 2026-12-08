@@ -47,6 +47,7 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { Migas } from '@/components/sistema/migas'
 import { migasDeLaFicha } from '@/lib/migas'
+import { fechaCortaAR } from '@/lib/fecha-ar'
 import { useSearchParams } from 'next/navigation'
 
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
@@ -356,7 +357,7 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
                 {ficha.intentos.map((intento) => (
                   <tr key={intento.id} className="border-b border-borde last:border-b-0">
                     <td className="whitespace-nowrap py-3 pr-3 align-top tabular-nums text-texto-suave">
-                      {new Date(intento.completadoEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}
+                      {fechaCortaAR(intento.completadoEl)}
                     </td>
                     <td className="py-3 pr-3 align-top text-texto">
                       {intento.tarea ?? T.planilla.practicaLibre}

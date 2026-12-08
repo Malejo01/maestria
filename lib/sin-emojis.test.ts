@@ -17,6 +17,12 @@ describe('sinEmojis', () => {
     const texto = 'Años: ñandú, x² + 3 → 5 ≈ π; ¿cuánto es 10 %?'
     expect(sinEmojis(texto)).toBe(texto)
   })
+  it('deja las flechas y los signos de matemática que Extended_Pictographic agarraría', () => {
+    expect(sinEmojis('Confunde A ↔ B')).toBe('Confunde A ↔ B')
+    expect(sinEmojis('3 ➗ 4 y 2 ➕ 2 ➖ 1 ✖ 3')).toBe('3 ➗ 4 y 2 ➕ 2 ➖ 1 ✖ 3')
+    expect(sinEmojis('Pasa de x ↗ y, ✔ correcto, © ™')).toBe('Pasa de x ↗ y, ✔ correcto, © ™')
+    expect(sinEmojis('Suma 3 ➕ 4 💡')).toBe('Suma 3 ➕ 4')
+  })
   it('un texto vacío o que no es texto queda vacío', () => {
     expect(sinEmojis('')).toBe('')
     expect(sinEmojis(undefined as unknown as string)).toBe('')
