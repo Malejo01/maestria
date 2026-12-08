@@ -121,3 +121,23 @@ describe('SubjectContent · AM5 parte 2', () => {
     expect(vivo.agregar).not.toHaveBeenCalled()
   })
 })
+
+describe('SubjectContent · BD8', () => {
+  it('docente: el encabezado dice cuántos temas hay elegidos, sin «% completado»', () => {
+    render(<SubjectContent subject={subject} />)
+    expect(screen.getByText('1 tema elegido')).toBeTruthy()
+    expect(screen.queryByText('completado')).toBeNull()
+  })
+
+  it('alumno: conserva el avance', () => {
+    tienda.rol = 'ALUMNO'
+    render(<SubjectContent subject={subject} />)
+    expect(screen.getByText('completado')).toBeTruthy()
+  })
+
+  it('el título de la unidad no lleva punto suelto', () => {
+    const s = { ...subject, units: [{ id: 'u1', name: '· Números racionales', topics: [{ id: 't1', name: 'Tema 1' }] }] } as unknown as Subject
+    render(<SubjectContent subject={s} />)
+    expect(screen.getByText('Unidad 1: Números racionales')).toBeTruthy()
+  })
+})

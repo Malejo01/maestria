@@ -5099,3 +5099,8 @@ export const CAMPO_DE_RESPUESTA = {
   numero: 'Tu respuesta (coma o fracción)',
   corta: { placeholder: 'Escribí tu respuesta…', nombre: 'Escribí tu respuesta' },
 } as const
+
+/** BD8 · Armar: el resumen de lo elegido en el encabezado de la materia (docente). */
+export const ARMAR_TAREA = {
+  temasElegidos: (n: number) => (n === 0 ? 'Elegí al menos un tema' : n === 1 ? '1 tema elegido' : `${n} temas elegidos`),
+}
