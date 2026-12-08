@@ -93,7 +93,7 @@ describe('frases', () => {
       intento({ ejercicios: 8, correctas: 2, calificadas: 8, completadoEl: '2026-11-01' }),
       intento({ ejercicios: 6, correctas: 5, calificadas: 6, completadoEl: '2026-11-08' }),
     ])
-    expect(fraseDeTareas(r.tareas)).toBe('Nota de tareas: 8,0')
+    expect(fraseDeTareas(r.tareas)).toBe('Nota de tareas: 8,0 de 10')
     expect(fraseDePractica(r.practica)).toBe('Práctica: 14 ejercicios, mejora de 58 puntos')
   })
 
@@ -150,7 +150,7 @@ describe('notaDeMejoresIntentos: una sola definición de la nota de tareas', () 
 
 describe('formatearNotaDeTareas', () => {
   it('un decimal y coma, igual en todas las pantallas', () => {
-    expect(formatearNotaDeTareas(1.7)).toBe('1,7')
-    expect(formatearNotaDeTareas(8)).toBe('8,0')
+    expect(formatearNotaDeTareas(1.7)).toBe('1,7 de 10')
+    expect(formatearNotaDeTareas(8)).toBe('8,0 de 10')
   })
 })

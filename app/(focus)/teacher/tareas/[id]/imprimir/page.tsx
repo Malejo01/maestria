@@ -3,6 +3,9 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
 import { versionDelExamen } from '@/lib/examen-ab'
 import { ExamenImpreso } from '@/components/docente/examen-impreso'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.imprimir }
 
 export const dynamic = 'force-dynamic'
 

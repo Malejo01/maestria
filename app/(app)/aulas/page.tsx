@@ -3,6 +3,9 @@ import { MisAulas, type AulasIniciales } from '@/components/alumno/mis-aulas'
 import { getTeacherViewer, getViewer } from '@/lib/auth-session'
 import { aulasDelAlumno } from '@/lib/aulas-del-alumno-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.tareas }
 
 export const dynamic = 'force-dynamic'
 

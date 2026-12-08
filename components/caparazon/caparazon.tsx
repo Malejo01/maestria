@@ -316,8 +316,8 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
     )
   }
   return (
-    // AQ2: en «Hoy» el celular ya trae el acceso grande «Agregar alumno» (AN3): uno solo por pantalla.
-    <Boton asChild className={cn('px-3 sm:px-4', enHoy && 'max-sm:hidden')}>
+    // AQ2 · BD13: en «Hoy» ya está el acceso grande «Agregar alumno» (AN3), en cualquier ancho: uno solo por pantalla.
+    <Boton asChild className={cn('px-3 sm:px-4', enHoy && 'hidden')}>
       <Link href="/teacher?seccion=alumnos&agregar=1" data-recorrido="alumno">{MIS_ALUMNOS.agregarCorto}</Link>
     </Boton>
   )

@@ -360,12 +360,7 @@ export function RevisarCuestionario({
         </Boton>
       )}
 
-      {guardado && (
-        <p role="status" className="cuerpo text-texto">
-          {T.guardado}
-        </p>
-      )}
-
+      {/* BD12: el título ya dice «Tu cuestionario está guardado» y se anuncia por la zona viva de arriba: sin una tercera línea igual. */}
       {
         // En el <body>: un ancestro con `transform` (una animación de entrada) haría que `fixed` se ancle a él y no a la pantalla.
         typeof document !== 'undefined' &&

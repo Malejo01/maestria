@@ -166,6 +166,12 @@ export const ASIGNACIONES_INDIVIDUALES = {
   pendiente: 'Pendiente',
 } as const
 
+/** BD5 · El cartel que se muestra solo si se pasó algo de un invitado a la cuenta. */
+export const TRASPASO_DE_INVITADO = {
+  titulo: 'Progreso recuperado',
+  detalle: 'Lo que practicaste como invitado quedó en tu cuenta.',
+} as const
+
 export const INVITADO = {
   aviso: 'Estás como invitado. Creá tu cuenta para no perder tu progreso.',
   conCuenta: 'Con tu cuenta también vas a poder practicar por tu cuenta y ver cómo te va en cada tema.',
@@ -235,6 +241,7 @@ export const PANEL_DOCENTE = {
     alumnos: 'Cargando tus alumnos…',
     materias: 'Cargando tus materias…',
     tareas: 'Cargando tus tareas…',
+    hoy: 'Cargando tu inicio…',
   },
 } as const
 
@@ -3140,11 +3147,6 @@ export const ACCESOS_GRANDES = {
     detalle: 'Ver la guía',
     ocultar: 'Ocultar la guía',
   },
-  buscador: {
-    cargando: 'Cargando tus alumnos…',
-    fallo: 'No pudimos cargar tus alumnos.',
-    reintentar: 'Reintentar',
-  },
 } as const
 
 /** Ronda V · V2: la materia de ejemplo. */
@@ -4398,7 +4400,6 @@ export const REVISAR_CUESTIONARIO = {
   reintentar: 'Reintentar',
   guardar: 'Listo: guardar',
   guardando: 'Guardando…',
-  guardado: 'Cuestionario guardado',
   despues: {
     mandar: 'Mandar la tarea',
     probar: 'Probarlo yo',
@@ -4495,6 +4496,7 @@ export const BUSCADOR_DE_LA_BARRA = {
     materia: 'Materia',
     accion: 'Mostrame dónde',
     articulo: 'Guía de la ayuda',
+    leerGuia: 'Leer la guía',
   },
   /** La última opción: manda la frase a «¿Cómo hago…?». */
   preguntar: (texto: string) => `Preguntarle a la ayuda: «${texto}»`,
@@ -4869,7 +4871,7 @@ export const AVISOS_SEGUIMIENTO = {
   },
   examen: {
     cuando: { hoy: 'hoy', manana: 'mañana', elDia: (dia: string) => `el ${dia}` },
-    titulo: (nombre: string, cuando: string, tema: string | null) => `${nombre} rinde ${cuando}${tema ? ` y le falta ${tema}` : ''}`,
+    titulo: (nombre: string, cuando: string, tema: string | null) => `${nombre} rinde ${cuando}${tema ? ` y le cuesta «${tema}»` : ''}`,
     detalleConTema: (tema: string) => `Su tema más flojo hoy: ${tema}`,
     detalleSinTema: 'Todavía no hay un tema flojo: mirá su ficha.',
     detalleSinEntrar: 'Todavía no entró: mandale el link.',
@@ -5103,4 +5105,50 @@ export const CAMPO_DE_RESPUESTA = {
 /** BD8 · Armar: el resumen de lo elegido en el encabezado de la materia (docente). */
 export const ARMAR_TAREA = {
   temasElegidos: (n: number) => (n === 0 ? 'Elegí al menos un tema' : contar(n, 'tema elegido', 'temas elegidos')),
+} as const
+
+/** BD10 · La 404 propia: la pantalla a la que llega quien abre una dirección que no existe (o que no es para esa persona). */
+export const NO_ENCONTRADA = {
+  titulo: 'No encontramos esta página',
+  detalle: 'Puede que el enlace esté mal escrito o que la página ya no exista. Volvé al inicio y seguí desde ahí.',
+  irAlInicio: 'Ir al inicio',
+  /** Título de la pestaña del navegador. */
+  tituloPestana: 'Página no encontrada',
+} as const
+
+/**
+ * BD11 · Los títulos de las pestañas del navegador. El `title.template` del
+ * layout raíz les agrega « · MaestrIA», así que acá van sin la marca.
+ * Los nombres de personas NUNCA entran acá: se arman en páginas que exigen sesión de docente (lib/titulos.ts).
+ */
+export const TITULOS = {
+  hoy: 'Hoy',
+  alumnos: 'Mis alumnos',
+  cursos: 'Mis cursos',
+  materias: 'Mis materias',
+  tareas: 'Mis tareas',
+  /** Ficha de un alumno sin nombre disponible. */
+  ficha: 'Alumno',
+  grupo: 'Grupo',
+  invitacion: 'Invitación',
+  progreso: 'Mi progreso',
+  progresoPorTema: 'Mi progreso por tema',
+  practicar: 'Practicar',
+  banco: 'Banco',
+  traerAlBanco: 'Traer al banco',
+  calendario: 'Calendario',
+  importar: 'Importar',
+  correcciones: 'Correcciones',
+  diagnostico: 'Diagnóstico',
+  cargarDiagnostico: 'Cargar un diagnóstico',
+  revisarTarea: 'Revisar una tarea',
+  imprimir: 'Imprimir',
+  consejos: 'Consejos',
+  reporte: 'Tu reporte',
+  autodidacta: 'Me preparo solo para un examen',
+  unirseAUnGrupo: 'Unirte a un grupo',
+  probar: 'Probar sin cuenta',
+  ingresar: 'Ingresar',
+  crearCuenta: 'Crear cuenta',
+  admin: 'Administración',
 } as const
