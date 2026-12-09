@@ -32,7 +32,7 @@ export async function tieneLa064(ahora: number = Date.now()): Promise<boolean> {
     // La tabla y la columna del consentimiento: con la 064 vieja (sin columna) tampoco se marca nada.
     const filas = (await sql`
       SELECT to_regclass('hitos_docente') AS tabla,
-        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'hitos_docente' AND column_name = 'consentimiento_meta') AS columna
+        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'hitos_docente' AND column_name = 'consentimiento_meta') AS columna
     `) as { tabla: string | null; columna: boolean }[]
     confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined && filas[0]?.columna === true
     sinTablaDesde = confirmada ? 0 : ahora
@@ -56,7 +56,7 @@ export async function tieneLa067(ahora: number = Date.now()): Promise<boolean> {
   if (sinColumnaDesde && ahora - sinColumnaDesde < RECORDAR_EL_NO_MS) return false
   try {
     const filas = (await sql`
-      SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'hitos_docente' AND column_name = 'utm_content') AS columna
+      SELECT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'hitos_docente' AND column_name = 'utm_content') AS columna
     `) as { columna: boolean }[]
     confirmada067 = filas[0]?.columna === true
     sinColumnaDesde = confirmada067 ? 0 : ahora
