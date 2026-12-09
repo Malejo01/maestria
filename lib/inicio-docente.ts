@@ -48,8 +48,6 @@ export const MAXIMO_DE_EXAMENES_EN_EL_INICIO = 2
 export const MUCHOS_PARA_NOMBRAR = 8
 
 export function fraseDeLosQueNoPracticaron(nombres: string[], entregaron: string[] = []): string {
-  // AU6c · «Sofía no practicó» junto a «1 entregó la tarea» chocaba: si todos entregaron, la frase dice las dos cosas.
-  if (nombres.length > 0 && nombres.every((n) => entregaron.includes(n))) return fraseConNombres(T.sinPracticar.conTarea, nombres)
   // BF5 · Entregar una tarea es actividad: con mezcla, «no practicó» nombra sólo a quien no hizo nada (los que entregaron van en su propia línea).
   return fraseConNombres(T.sinPracticar, nombres.filter((n) => !entregaron.includes(n)))
 }

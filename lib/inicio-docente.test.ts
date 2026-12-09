@@ -88,15 +88,13 @@ describe('armarInicio', () => {
     }
   })
 
-  it('AU6c · si quien no practicó sí entregó la tarea, la frase no choca con «entregó la tarea»', () => {
-    const texto = (n: string[], e: string[]) => armarInicio({ ...base, alumnosTotal: n.length + 1, sinPracticar: n, sinPracticarQueEntregaron: e }).urgentes[0].texto
-    expect(texto(['Sofía'], ['Sofía'])).toBe('Sofía no practicó por su cuenta esta semana (sí entregó la tarea).')
-    expect(texto(['Ana', 'Luis'], ['Ana', 'Luis'])).toBe('Ana y Luis no practicaron por su cuenta esta semana (sí entregaron la tarea).')
+  it('AU6c · quien no practicó pero sí entregó no figura como «no practicó»', () => {
+    const textos = (n: string[], e: string[]) => armarInicio({ ...base, alumnosTotal: n.length + 1, sinPracticar: n, sinPracticarQueEntregaron: e, entregaron: e }).urgentes.map((u) => u.texto)
+    expect(textos(['Sofía'], ['Sofía'])).toEqual(['Sofía entregó la tarea esta semana.'])
     // BF5 · Si sólo algunos entregaron, «no practicó» nombra sólo a quien no hizo nada.
-    expect(texto(['Ana', 'Luis'], ['Ana'])).toBe('Luis no practicó esta semana.')
-    expect(texto(['Ana'], [])).toBe('Ana no practicó esta semana.')
+    expect(textos(['Ana', 'Luis'], ['Ana'])).toEqual(['Ana entregó la tarea esta semana.', 'Luis no practicó esta semana.'])
+    expect(textos(['Ana'], [])).toEqual(['Ana no practicó esta semana.'])
   })
-
   it('BF5 · «Para hoy» nombra quién entregó y no lo marca como «no practicó»', () => {
     const i = armarInicio({ ...base, alumnosTotal: 3, sinPracticar: ['Ana', 'Luis'], sinPracticarQueEntregaron: ['Ana'], entregaron: ['Ana'] })
     expect(i.urgentes.map((u) => u.texto)).toEqual(['Ana entregó la tarea esta semana.', 'Luis no practicó esta semana.'])

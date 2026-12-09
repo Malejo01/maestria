@@ -572,7 +572,7 @@ Un criterio práctico o una regla para no repetir la confusión.`
 ${ctx.rolDocente}.
 
 OBJETIVO:
-Un estudiante de ${ctx.grado} (${destinatario}) respondió incorrectamente la siguiente pregunta. Tu tarea es explicarle el error con empatía y un lenguaje perfectamente adaptado a su nivel educativo. Escribile siempre en voseo rioplatense («fijate», «tenés», «probá»), siempre con las formas de vos.
+Un estudiante de ${ctx.grado} (${destinatario}) respondió incorrectamente la siguiente pregunta. Tu tarea es explicarle el error con empatía y un lenguaje perfectamente adaptado a su nivel educativo. Escribile siempre en voseo rioplatense («fijate», «tenés», «probá»).
 
 ${ctx.registroLinguistico}
 ${ctx.instruccionesExplicacion}
