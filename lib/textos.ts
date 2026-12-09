@@ -2803,7 +2803,6 @@ export const AUTODIDACTA = {
   esperaLarga: 'Armando tus preguntas: puede tardar hasta medio minuto. No cierres esta pantalla.',
   verPlanCompleto: 'Ver el plan completo',
   verPlanCorto: 'Ver sólo los próximos días',
-  noEvaluados: (n: number) => `El diagnóstico no llegó a ${n} ${n === 1 ? 'tema' : 'temas'}: ${n === 1 ? 'lo ves' : 'los ves'} como "Sin datos" y ${n === 1 ? 'podés practicarlo' : 'podés practicarlos'} desde su unidad.`,
   /** LS22 · Lo que cuenta el aviso de «Sin datos»: los que quedaron fuera del diagnóstico y los de pocas respuestas. */
   sinDatosAviso: (sinEvaluar: number, pocas: number) => {
     const afuera = sinEvaluar > 0 ? `El diagnóstico dejó ${sinEvaluar} ${sinEvaluar === 1 ? 'tema' : 'temas'} sin evaluar.` : ''

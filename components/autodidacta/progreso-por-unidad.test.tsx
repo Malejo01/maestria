@@ -38,13 +38,6 @@ describe('BI2 · ProgresoPorUnidad', () => {
     expect(ds[0].querySelector('summary')?.textContent).toContain('1 de 2 temas en Bien')
     expect(ds[1].querySelector('summary')?.textContent).toContain('1 tema sin datos')
   })
-  it('avisa los temas que el diagnóstico no evaluó, sólo si hay', () => {
-    render(<ProgresoPorUnidad unidades={unidades} estados={estados} sinEvaluar={4} />)
-    expect(screen.getByText('El diagnóstico no llegó a 4 temas: los ves como "Sin datos" y podés practicarlos desde su unidad.')).toBeTruthy()
-    cleanup()
-    render(<ProgresoPorUnidad unidades={unidades} estados={estados} />)
-    expect(screen.queryByText(/no llegó a/)).toBeNull()
-  })
   it('muestra qué cambió, o que sigue igual', () => {
     render(<QueCambio cambios={[{ tema: 'Fracciones', de: 'flojo', a: 'regular', mejoro: true }]} />)
     expect(screen.getByText('Fracciones pasó de Flojo a Regular')).toBeTruthy()

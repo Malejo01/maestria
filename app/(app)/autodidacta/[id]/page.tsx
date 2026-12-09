@@ -15,6 +15,7 @@ import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
+import { CambiarNombre } from '@/components/autodidacta/cambiar-nombre'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { PaseConCodigo } from '@/components/alumno/pase-con-codigo'
 import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
@@ -152,6 +153,8 @@ export default function MateriaAutodidactaPage() {
           // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
           onCambio={() => setVersion((v) => v + 1)}
         />
+        {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
+        <CambiarNombre id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
         <QueCambio cambios={cambios} />
       </header>
