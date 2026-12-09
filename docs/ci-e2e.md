@@ -41,7 +41,7 @@ neonctl connection-string ci-e2e --project-id <PROJECT_ID> --pooled
 
 ### 2. Dejarla lista: marca, migraciones, anonimización
 
-Poné esa connection string en un `.env.staging.local` **temporal** (ese archivo no se commitea) y, desde la raíz del repo:
+**Antes, guardá una copia de tu `.env.staging.local`** (por ejemplo `.env.staging.local.respaldo`): es el mismo archivo que usa `npm run dev:staging` y lo vas a pisar. Poné esa connection string en un `.env.staging.local` **temporal** (ese archivo no se commitea) y, desde la raíz del repo:
 
 ```bash
 # 1) comprobar que dice staging (el ingreso de desarrollo lo exige) — sale de la fila deployment_env
@@ -53,7 +53,7 @@ npx tsx scripts/run-migration-0NN.ts --env=staging
 
 Si staging ya estaba al día y anonimizada, el clon hereda todo y el paso 1 solo reconfirma (es idempotente y se niega a marcar `staging` si queda un email real). Si staging está atrasada en migraciones, hay que correrlas también en `ci-e2e` (y en `staging`). Detalle en [docs/staging.md](staging.md) §2.2 y §3. **No hace falta sembrar datos:** cada spec crea su docente `stg-…@staging.invalid`, sus grupos y sus alumnos, y los borra al terminar.
 
-Después borrá el `.env.staging.local` temporal si lo creaste solo para esto.
+Después devolvé tu `.env.staging.local` de siempre desde la copia (o borrá el temporal si no tenías uno).
 
 ### 3. Cargar el secreto en GitHub
 
@@ -67,7 +67,7 @@ gh secret set DATABASE_URL_STAGING_CI --repo <OWNER>/<REPO>
 
 1. Abrí un PR (o hacé un push a `main`) y entrá a *Actions → CI*.
 2. `e2e-ar1-chequeo` ya no debe mostrar el aviso amarillo «DATABASE_URL_STAGING_CI no está configurado».
-3. `e2e-ar1` deja de estar «skipped» y corre los specs de la lista. Debe mostrar `5 specs` pasando, con la tabla de arriba.
+3. `e2e-ar1` deja de estar «skipped» y corre los specs de la lista. Deben pasar los cinco archivos de la lista (el recuento de tests es mayor: Playwright corre cada uno en móvil y escritorio), con la tabla de arriba.
 4. Si falla, bajá el artefacto `e2e-ar1` (videos `.webm` y trazas de Playwright) de la corrida.
 
 Para ver el aviso de nuevo y comprobar que se saltea: `gh secret delete DATABASE_URL_STAGING_CI`.
