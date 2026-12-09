@@ -90,4 +90,25 @@ describe('BI1 · Practicar a medida', () => {
     empezar()
     expect(onEmpezar).not.toHaveBeenCalled()
   })
+
+  it('con «Todo el programa», destildar una unidad deja las demás; y al tildar todas se tilda «Todo»', () => {
+    const onEmpezar = montar()
+    fireEvent.click(screen.getByLabelText(T.todoElPrograma))
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(false)
+    expect((screen.getByLabelText(/Unidad 2/) as HTMLInputElement).checked).toBe(true)
+    expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(false)
+    empezar()
+    expect(onEmpezar.mock.calls[0][0].map((t: { id: string }) => t.id)).toEqual(['t3'])
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
+    expect((screen.getByLabelText(T.todoElPrograma) as HTMLInputElement).checked).toBe(true)
+  })
+
+  it('el botón deshabilitado apunta a su explicación y la pista se ve junto al aviso', () => {
+    montar({ deshabilitado: true, aviso: <p>Ya usaste lo gratis</p> })
+    const boton = screen.getByRole('button', { name: T.empezar })
+    const ids = (boton.getAttribute('aria-describedby') ?? '').split(' ')
+    expect(ids.some((id) => document.getElementById(id)?.textContent === 'Ya usaste lo gratis')).toBe(true)
+    expect(screen.getByText(T.elegiAlgo)).toBeTruthy()
+  })
 })

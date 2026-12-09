@@ -133,7 +133,7 @@ export default function MateriaAutodidactaPage() {
       </section>
 
       {generando && (
-        <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+        <p id="autodidacta-generando" className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
           <Cargando /> {T.generando}
         </p>
       )}
@@ -191,6 +191,7 @@ export default function MateriaAutodidactaPage() {
 
           {/* BI1: practicar a medida, debajo del plan (que queda como sugerencia). */}
           <PracticarAMedida
+            idEstado="autodidacta-generando"
             unidades={materia.unidades}
             estados={materia.estados}
             deshabilitado={generando || !puedeGenerar(acceso, 'practica')}

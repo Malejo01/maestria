@@ -216,4 +216,22 @@ describe('BI1 · temasParaPracticar', () => {
     const r = temasParaPracticar({ unidades: [u(1, ['Área', 'Otro'])], estados: [e('area', 'reforzar'), e('otro', 'sabido')], cantidad: 1 })
     expect(r.map((t) => t.name)).toEqual(['Área'])
   })
+
+  it('la prioridad es global: con u1 sabida y u2 por reforzar, salen los de reforzar', () => {
+    const r = temasParaPracticar({
+      unidades: [u(1, ['A1', 'A2']), u(2, ['B1', 'B2'])],
+      estados: [e('A1', 'sabido'), e('A2', 'sabido'), e('B1', 'reforzar'), e('B2', 'reforzar')],
+      cantidad: 2,
+    })
+    expect(r.map((t) => t.name)).toEqual(['B1', 'B2'])
+  })
+
+  it('sale por nivel: flojos, sin datos y sabidos, y completa con los sabidos', () => {
+    const r = temasParaPracticar({
+      unidades: [u(1, ['A1', 'A2']), u(2, ['B1', 'B2'])],
+      estados: [e('A1', 'sabido'), e('A2', 'sin_datos'), e('B1', 'reforzar'), e('B2', 'sabido')],
+      cantidad: 4,
+    })
+    expect(r.map((t) => t.name)).toEqual(['B1', 'A2', 'A1', 'B2'])
+  })
 })

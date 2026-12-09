@@ -23,6 +23,7 @@ export function PracticarAMedida({
   alTrabajoPractico,
   deshabilitado = false,
   aviso,
+  idEstado,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly Tema[] }[]
   estados: readonly { tema: string; estado: EstadoDelTema }[]
@@ -32,6 +33,8 @@ export function PracticarAMedida({
   alTrabajoPractico?: (temas: Tema[]) => void
   /** Sin práctica gratis o generando. */
   deshabilitado?: boolean
+  /** Id del texto con `role="status"` de la página mientras genera (el botón lo referencia). */
+  idEstado?: string
   /** Lo que se dice cuando está deshabilitado (el mismo texto del pase). */
   aviso?: ReactNode
 }) {
@@ -42,17 +45,17 @@ export function PracticarAMedida({
   const [tipo, setTipo] = useState<Tipo>('cuestionario')
 
   const aElegir = useMemo(() => (todo ? unidades : unidades.filter((u) => elegidas.has(u.id))), [todo, elegidas, unidades])
+  const idAviso = `${base}-aviso`
   const esTP = tipo === 'trabajo_practico' && Boolean(alTrabajoPractico)
   const hayAlgo = aElegir.length > 0
 
   function alternar(id: string) {
-    setTodo(false)
-    setElegidas((prev) => {
-      const nuevo = new Set(prev)
-      if (nuevo.has(id)) nuevo.delete(id)
-      else nuevo.add(id)
-      return nuevo
-    })
+    // Con «Todo el programa» activo se parte de todas las unidades menos la tocada.
+    const nuevo = new Set(todo ? unidades.map((u) => u.id) : elegidas)
+    if (nuevo.has(id)) nuevo.delete(id)
+    else nuevo.add(id)
+    setElegidas(nuevo)
+    setTodo(unidades.length > 0 && unidades.every((u) => nuevo.has(u.id)))
   }
 
   function empezar() {
@@ -60,7 +63,8 @@ export function PracticarAMedida({
     if (esTP) {
       // Un trabajo práctico toma todos los temas de lo elegido, con los flojos primero.
       const todosLosTemas = aElegir.reduce((n, u) => n + u.topics.length, 0)
-      alTrabajoPractico?.(temasParaPracticar({ unidades: aElegir, estados, cantidad: todosLosTemas }))
+      const unicos = temasParaPracticar({ unidades: aElegir, estados, cantidad: todosLosTemas })
+      alTrabajoPractico?.(unicos.filter((t, i) => unicos.findIndex((x) => x.id === t.id) === i))
       return
     }
     onEmpezar(temasParaPracticar({ unidades: aElegir, estados, cantidad }), cantidad)
@@ -126,9 +130,21 @@ export function PracticarAMedida({
         </fieldset>
       )}
 
-      {deshabilitado && aviso && <div className="cuerpo-s text-texto">{aviso}</div>}
-      {!hayAlgo && !deshabilitado && <p className="nota text-texto-suave">{T.elegiAlgo}</p>}
-      <Boton disabled={deshabilitado || !hayAlgo} onClick={empezar}>
+      {deshabilitado && aviso && (
+        <div id={idAviso} className="cuerpo-s text-texto">
+          {aviso}
+        </div>
+      )}
+      {!hayAlgo && (
+        <p id={`${base}-pista`} className="nota text-texto-suave">
+          {T.elegiAlgo}
+        </p>
+      )}
+      <Boton
+        disabled={deshabilitado || !hayAlgo}
+        aria-describedby={[deshabilitado && aviso ? idAviso : null, deshabilitado && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null].filter(Boolean).join(' ') || undefined}
+        onClick={empezar}
+      >
         {esTP ? T.empezarTP : T.empezar}
       </Boton>
     </section>
