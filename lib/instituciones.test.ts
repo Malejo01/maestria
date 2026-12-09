@@ -123,7 +123,8 @@ describe('el umbral de privacidad', () => {
       [curso(), curso({ id: 2, curso: '5to B', alumnos: 3, alumnosConEntrega: 3, entregas: 7 })],
       [{ tema: 'Funciones', alumnos: 20, respuestas: 80, correctas: 40 }],
     )
-    expect(vista.cursosConPocosAlumnos).toBe(1)
+    // BG2: cuenta los cursos con algún dato oculto (por el umbral o por la supresión complementaria).
+    expect(vista.cursosConPocosAlumnos).toBe(2)
     expect(vista.cursos[1].alumnos).toBeNull()
     expect(vista.temasFlojos).toEqual([{ tema: 'Funciones', alumnos: 20, aciertos: 50 }])
   })

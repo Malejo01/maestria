@@ -2,6 +2,9 @@ import { sql } from '@/lib/db'
 import {
   armarVistaDeCoordinacion,
   idsDeCursosVisibles,
+  estadoDeInvitacion,
+  sePuedeQuitarA,
+  puedeQuitar,
   hashDelToken,
   institucionesActivas,
   nuevoTokenDeInvitacion,
@@ -9,7 +12,9 @@ import {
   venceElDe,
   type CursoCrudo,
   type RolEnInstitucion,
+  type EstadoDeInvitacion,
   type TemaCrudo,
+  type TemaPorCursoCrudo,
   type VistaDeCoordinacion,
 } from '@/lib/instituciones'
 
@@ -218,10 +223,44 @@ export async function vistaDeCoordinacion(userId: string): Promise<VistaDeCoordi
     ORDER BY c.name
   `) as { id: number; curso: string; materia: string; docente: string; alumnos: string | number; tareas: string | number; entregas: string | number; alumnos_con_entrega: string | number }[]
 
-  // Solo los cursos visibles aportan a los temas: ver `idsDeCursosVisibles` (la defensa contra la resta).
-  const idsVisibles = idsDeCursosVisibles(
-    cursos.map((f) => ({ id: Number(f.id), curso: '', materia: '', docente: '', alumnos: Number(f.alumnos), tareas: 0, entregas: 0, alumnosConEntrega: 0 })),
-  )
+  const crudosCursos: CursoCrudo[] = cursos.map((f) => ({
+    id: Number(f.id),
+    curso: f.curso,
+    materia: f.materia,
+    docente: f.docente,
+    alumnos: Number(f.alumnos),
+    tareas: Number(f.tareas),
+    entregas: Number(f.entregas),
+    alumnosConEntrega: Number(f.alumnos_con_entrega),
+  }))
+
+  // BG2 · Temas por curso: solo de los cursos con alumnos suficientes (los demás ni se consultan).
+  const idsConAlumnos = idsDeCursosVisibles(crudosCursos)
+  const temasDeCursos = idsConAlumnos.length === 0 ? [] : (await sql`
+    SELECT c.id AS curso_id,
+           ra.topic_name AS tema,
+           COUNT(DISTINCT q.user_id) AS alumnos,
+           COUNT(*) AS respuestas,
+           COUNT(*) FILTER (WHERE ra.is_correct) AS correctas
+    FROM quiz_attempts q
+    JOIN quiz_answers ra ON ra.quiz_attempt_id = q.id
+    JOIN classrooms c ON c.id = q.classroom_id
+    JOIN miembros_institucion mi ON mi.user_id = c.teacher_id AND mi.institucion_id = ${mia.id}
+    WHERE c.status = 'open' AND c.id = ANY(${idsConAlumnos})
+    GROUP BY c.id, ra.topic_name
+  `) as { curso_id: string | number; tema: string; alumnos: string | number; respuestas: string | number; correctas: string | number }[]
+  const crudosTemasPorCurso: TemaPorCursoCrudo[] = temasDeCursos.map((f) => ({
+    cursoId: Number(f.curso_id),
+    tema: f.tema,
+    alumnos: Number(f.alumnos),
+    respuestas: Number(f.respuestas),
+    correctas: Number(f.correctas),
+  }))
+
+  // Solo los cursos con alumnos suficientes aportan a los temas de la institución: ver
+  // `idsDeCursosVisibles` (la defensa contra la resta). Los que la supresión complementaria oculta
+  // en la grilla tienen 5 alumnos o más, así que su aporte no delata a ningún curso chico.
+  const idsVisibles = idsConAlumnos
   const temas = idsVisibles.length === 0 ? [] : (await sql`
     SELECT ra.topic_name AS tema,
            COUNT(DISTINCT q.user_id) AS alumnos,
@@ -235,21 +274,107 @@ export async function vistaDeCoordinacion(userId: string): Promise<VistaDeCoordi
     GROUP BY ra.topic_name
   `) as { tema: string; alumnos: string | number; respuestas: string | number; correctas: string | number }[]
 
-  const crudosCursos: CursoCrudo[] = cursos.map((f) => ({
-    id: Number(f.id),
-    curso: f.curso,
-    materia: f.materia,
-    docente: f.docente,
-    alumnos: Number(f.alumnos),
-    tareas: Number(f.tareas),
-    entregas: Number(f.entregas),
-    alumnosConEntrega: Number(f.alumnos_con_entrega),
-  }))
   const crudosTemas: TemaCrudo[] = temas.map((f) => ({
     tema: f.tema,
     alumnos: Number(f.alumnos),
     respuestas: Number(f.respuestas),
     correctas: Number(f.correctas),
   }))
-  return armarVistaDeCoordinacion({ id: mia.id, nombre: mia.nombre }, crudosCursos, crudosTemas)
+  return armarVistaDeCoordinacion({ id: mia.id, nombre: mia.nombre }, crudosCursos, crudosTemas, crudosTemasPorCurso)
+}
+
+/**
+ * BG2 · Gestión de la institución: invitaciones pendientes, docentes y quitar. Todo es solo de la
+ * coordinación de ESA institución: se comprueba acá, con la institución de quien llama (nunca una
+ * que venga del pedido). Sin migración nueva: revocar una invitación borra su fila y quitar a un
+ * docente borra su membresía (el trade-off: no queda registro de quién se quitó ni cuándo).
+ */
+export interface InvitacionPendiente {
+  id: number
+  creadaEl: Date
+  venceEl: Date
+  estado: Extract<EstadoDeInvitacion, 'vigente' | 'vencida'>
+}
+
+/** Las invitaciones sin usar (vigentes y vencidas), de la más nueva a la más vieja. Nunca el token ni su hash. */
+export async function invitacionesPendientes(userId: string, ahora: Date = new Date()): Promise<InvitacionPendiente[] | null> {
+  const mia = await miInstitucion(userId)
+  if (!mia || !puedeQuitar(mia.rol)) return null
+  const filas = (await sql`
+    SELECT id, creada_el, vence_el
+    FROM invitaciones_institucion
+    WHERE institucion_id = ${mia.id} AND usada_el IS NULL
+    ORDER BY creada_el DESC
+    LIMIT 50
+  `) as { id: number; creada_el: string | Date; vence_el: string | Date }[]
+  return filas.map((f) => {
+    const venceEl = new Date(f.vence_el)
+    return {
+      id: Number(f.id),
+      creadaEl: new Date(f.creada_el),
+      venceEl,
+      estado: estadoDeInvitacion({ usadaEl: null, venceEl }, ahora) === 'vencida' ? 'vencida' : 'vigente',
+    }
+  })
+}
+
+/** Revoca (borra) una invitación sin usar de la institución de quien llama. false si no existe o es de otra. */
+export async function revocarInvitacion(userId: string, invitacionId: number): Promise<boolean | null> {
+  const mia = await miInstitucion(userId)
+  if (!mia || !puedeQuitar(mia.rol)) return null
+  if (!Number.isInteger(invitacionId) || invitacionId <= 0) return false
+  const filas = (await sql`
+    DELETE FROM invitaciones_institucion
+    WHERE id = ${invitacionId} AND institucion_id = ${mia.id} AND usada_el IS NULL
+    RETURNING id
+  `) as { id: number }[]
+  return filas.length > 0
+}
+
+export interface DocenteDeLaInstitucion {
+  userId: string
+  nombre: string
+  rol: RolEnInstitucion
+  seSumoEl: Date
+}
+
+/** Quiénes integran la institución (docentes, no alumnos). Solo para la coordinación. */
+export async function docentesDeLaInstitucion(userId: string): Promise<DocenteDeLaInstitucion[] | null> {
+  const mia = await miInstitucion(userId)
+  if (!mia || !puedeQuitar(mia.rol)) return null
+  const filas = (await sql`
+    SELECT m.user_id, COALESCE(NULLIF(TRIM(u.name), ''), 'Docente') AS nombre, m.rol, m.se_sumo_el
+    FROM miembros_institucion m
+    JOIN users u ON u.id = m.user_id
+    WHERE m.institucion_id = ${mia.id}
+    ORDER BY m.rol, m.se_sumo_el
+  `) as { user_id: string; nombre: string; rol: RolEnInstitucion; se_sumo_el: string | Date }[]
+  return filas.map((f) => ({ userId: f.user_id, nombre: f.nombre, rol: f.rol, seSumoEl: new Date(f.se_sumo_el) }))
+}
+
+export type ResultadoDeQuitar = 'quitada' | 'no_existe' | 'no_permitido' | null
+
+/**
+ * Quita a una docente de la institución de quien llama. Solo borra la membresía: sus cursos y
+ * alumnos siguen siendo suyos (la institución es solo una vista). No se puede quitar a la
+ * coordinación (ni a una misma). null si quien llama no es coordinación de una institución.
+ */
+export async function quitarDocente(userId: string, docenteId: string): Promise<ResultadoDeQuitar> {
+  const mia = await miInstitucion(userId)
+  if (!mia || !puedeQuitar(mia.rol)) return null
+  if (typeof docenteId !== 'string' || !docenteId) return 'no_existe'
+  const filas = (await sql`
+    SELECT user_id, rol FROM miembros_institucion
+    WHERE institucion_id = ${mia.id} AND user_id = ${docenteId}
+    LIMIT 1
+  `) as { user_id: string; rol: RolEnInstitucion }[]
+  const objetivo = filas[0] ? { userId: filas[0].user_id, rol: filas[0].rol } : null
+  if (!objetivo) return 'no_existe'
+  if (!sePuedeQuitarA({ userId, rol: mia.rol }, objetivo)) return 'no_permitido'
+  const borradas = (await sql`
+    DELETE FROM miembros_institucion
+    WHERE institucion_id = ${mia.id} AND user_id = ${docenteId} AND rol = 'docente'
+    RETURNING user_id
+  `) as { user_id: string }[]
+  return borradas.length > 0 ? 'quitada' : 'no_existe'
 }
