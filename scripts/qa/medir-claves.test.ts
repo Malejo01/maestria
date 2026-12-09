@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HAIKU, OPUS, PEDIDOS, PEDIDOS_OTRAS, SISTEMA_DEL_JUEZ, SISTEMA_DEL_JUEZ_OTRAS, SONNET, VARIANTES, claveMal, conDefecto, exigirModelosAnthropic, hayError, tablaPorMateria, tiposDeErrorDe, fijarModelosDeProduccion, itemParaElJuez, percentil } from './medir-claves'
+import { HAIKU, OPUS, PEDIDOS, PEDIDOS_OTRAS, PEDIDOS_OTRAS_2, SISTEMA_DEL_JUEZ, SISTEMA_DEL_JUEZ_OTRAS, SONNET, VARIANTES, claveMal, conDefecto, exigirModelosAnthropic, hayError, tablaPorMateria, tiposDeErrorDe, fijarModelosDeProduccion, itemParaElJuez, percentil } from './medir-claves'
 
 describe('medir-claves · la guardia', () => {
   it('corta con una generación de Google, con el nombre del que falla', () => {
@@ -78,6 +78,14 @@ describe('medir-claves · set de otras materias (AX1)', () => {
     for (const ps of porMateria.values()) expect(ps.map((p) => p.nivel).sort()).toEqual(['Secundario', 'Superior'])
     expect(new Set(PEDIDOS_OTRAS.map((p) => p.id)).size).toBe(10)
     expect(PEDIDOS_OTRAS.every((p) => p.temas.length > 0)).toBe(true)
+  })
+  it('BE3 · la segunda muestra: misma estructura, ningún tema repetido de la primera', () => {
+    expect(PEDIDOS_OTRAS_2).toHaveLength(10)
+    expect(PEDIDOS_OTRAS_2.map((p) => p.id)).toEqual(PEDIDOS_OTRAS.map((p) => p.id))
+    expect(PEDIDOS_OTRAS_2.map((p) => `${p.materia}/${p.nivel}`)).toEqual(PEDIDOS_OTRAS.map((p) => `${p.materia}/${p.nivel}`))
+    const antes = new Set(PEDIDOS_OTRAS.flatMap((p) => p.temas))
+    for (const p of PEDIDOS_OTRAS_2) for (const t of p.temas) expect(antes.has(t), t).toBe(false)
+    expect(PEDIDOS_OTRAS_2.find((p) => p.id === 'len-s')?.temas.join(' ')).toMatch(/biblioteca/)
   })
   it('no toca los pedidos de AS0 ni su juez', () => {
     expect(PEDIDOS).toHaveLength(10)

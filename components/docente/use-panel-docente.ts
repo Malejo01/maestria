@@ -258,7 +258,7 @@ export function usePanelDocente() {
         }
 
         const normalizedPrograms = (Array.isArray(data.programs) ? data.programs : [])
-          .map((program: any) => normalizeTeacherProgram(program as TeacherProgramApiShape))
+          .map((program: unknown) => normalizeTeacherProgram(program as TeacherProgramApiShape))
 
         setTeacherPrograms(normalizedPrograms)
         // P5: sin filtros, ésta es la cuenta real (la barra la usa para "+ Alumno").
@@ -357,7 +357,7 @@ export function usePanelDocente() {
         if (!isMounted) return
 
         if (savedRes.ok) {
-          const normalizedQuizzes = (Array.isArray(savedData.quizzes) ? savedData.quizzes : []).map((quiz: any) => tareaDesdeFila(quiz as Record<string, unknown>))
+          const normalizedQuizzes = (Array.isArray(savedData.quizzes) ? savedData.quizzes : []).map((quiz: unknown) => tareaDesdeFila(quiz as Record<string, unknown>))
           setTeacherQuizzes(normalizedQuizzes)
         } else {
           setTeacherQuizzes([])

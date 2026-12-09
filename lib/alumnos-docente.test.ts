@@ -502,3 +502,20 @@ describe('AT3 — «Volver al listado»', () => {
     expect(rutaDelListado('grupos')).toBe('/teacher?seccion=alumnos&vista=grupos')
   })
 })
+
+describe('BD15 · agruparErrores', async () => {
+  const { agruparErrores } = await import('./alumnos-docente')
+  const e = (id: number, tema: string, d: string) => ({ id, tema, detectadoEl: d })
+  it('junta tema y texto iguales, con todos los ids y el más reciente', () => {
+    const g = agruparErrores([e(1, 'Textos', '2026-11-20T10:00:00Z'), e(2, 'Textos', '2026-11-25T10:00:00Z'), e(3, 'Verbos', '2026-11-26T10:00:00Z')], () => 'x')
+    expect(g).toHaveLength(2)
+    expect(g[0].veces).toBe(2)
+    expect(g[0].ids).toEqual([1, 2])
+    expect(g[0].item.id).toBe(2)
+    expect(g[1].veces).toBe(1)
+  })
+  it('el mismo tema con texto distinto no se junta', () => {
+    const g = agruparErrores([e(1, 'Textos', '2026-11-20T10:00:00Z'), e(2, 'Textos', '2026-11-21T10:00:00Z')], (i) => String(i.id))
+    expect(g).toHaveLength(2)
+  })
+})
