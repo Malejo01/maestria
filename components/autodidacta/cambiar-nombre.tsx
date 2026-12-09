@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
@@ -44,6 +44,7 @@ export function CambiarNombre({
     }
   }, [abierto])
 
+  const idAyuda = useId()
   const corto = valor.trim().length < 2
 
   async function guardar(e: React.FormEvent) {
@@ -89,7 +90,7 @@ export function CambiarNombre({
             onSubmit={guardar}
             onKeyDown={(e) => {
               // Escape cierra igual que Cancelar (el foco vuelve al botón por el efecto de `abierto`).
-              if (e.key === 'Escape' && !guardando) {
+              if (e.key === 'Escape' && !e.nativeEvent.isComposing && !guardando) {
                 e.stopPropagation()
                 setAbierto(false)
               }
@@ -102,10 +103,10 @@ export function CambiarNombre({
           >
             <label className="block space-y-1">
               <span className="cuerpo-s font-semibold text-texto">{T.nombreDeLaMateria}</span>
-              <input ref={input} type="text" className={CAMPO} value={valor} maxLength={120} onChange={(e) => setValor(e.target.value)} required aria-describedby={corto ? 'nombre-ayuda' : undefined} />
+              <input ref={input} type="text" className={CAMPO} value={valor} maxLength={120} onChange={(e) => setValor(e.target.value)} required aria-describedby={corto ? idAyuda : undefined} />
             </label>
             {corto && (
-              <p id="nombre-ayuda" className="nota text-texto-suave">
+              <p id={idAyuda} className="nota text-texto-suave">
                 {T.nombreMuyCorto}
               </p>
             )}

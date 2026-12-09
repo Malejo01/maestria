@@ -87,7 +87,7 @@ describe('/autodidacta/[id] · LS22: un fallo de generación no vacía la pantal
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(conTope()))
     render(<MateriaAutodidactaPage />)
     const boton = await screen.findByRole('button', { name: 'Hacer el diagnóstico' })
-    boton.focus()
+    // Sin boton.focus(): Safari no enfoca el botón con el clic.
     fireEvent.click(boton)
     await screen.findByRole('alert')
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hacer el diagnóstico' })))

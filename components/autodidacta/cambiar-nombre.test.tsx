@@ -52,7 +52,7 @@ describe('LS24 · CambiarNombre', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar el nombre' }))
     fireEvent.keyDown(screen.getByLabelText('Nombre de la materia'), { key: 'Escape' })
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cambiar el nombre' })))
-    expect(screen.queryByLabelText('Nombre de la materia')).toBeNull()
+    await waitFor(() => expect(screen.queryByLabelText('Nombre de la materia')).toBeNull())
   })
 
   it('con el nombre vacío o de 1 letra explica por qué Guardar está deshabilitado, asociado al campo', () => {

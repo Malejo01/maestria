@@ -95,8 +95,6 @@ export default function MateriaAutodidactaPage() {
 
   async function empezar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number) {
     if (!materia) return
-    const activo = document.activeElement
-    botonApretado.current = activo instanceof HTMLButtonElement ? activo : null
     setEspera(donde)
     setErrorDeGen(null)
     const conAlFinal = tipo !== 'practica'
@@ -147,7 +145,14 @@ export default function MateriaAutodidactaPage() {
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
 
   return (
-    <div className="mx-auto max-w-xl space-y-6 py-6" data-materia-autodidacta={materia.id}>
+    <div
+      className="mx-auto max-w-xl space-y-6 py-6"
+      data-materia-autodidacta={materia.id}
+      // LS28: Safari no da foco al botón con el clic; se guarda el botón apretado desde el evento.
+      onClickCapture={(e) => {
+        botonApretado.current = (e.target as Element).closest('button')
+      }}
+    >
       <Link href="/autodidacta" className="nota inline-flex min-h-11 items-center gap-1 text-texto-suave hover:text-texto">
         <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volver}
       </Link>
@@ -159,15 +164,15 @@ export default function MateriaAutodidactaPage() {
           </p>
         )}
         <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
-        <CambiarFechaDelExamen
-          className="has-[form]:basis-full"
-          materiaId={materia.id}
-          fechaExamen={materia.fechaExamen}
-          // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
-          onCambio={() => setVersion((v) => v + 1)}
-        />
-        {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
-        <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
+          <CambiarFechaDelExamen
+            className="has-[form]:basis-full"
+            materiaId={materia.id}
+            fechaExamen={materia.fechaExamen}
+            // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
+            onCambio={() => setVersion((v) => v + 1)}
+          />
+          {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
+          <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
         </div>
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
         <QueCambio cambios={cambios} />
