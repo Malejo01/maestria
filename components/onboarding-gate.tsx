@@ -28,8 +28,7 @@ export function OnboardingGate({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     resetQuiz()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [resetQuiz])
 
   // AM8: mientras la sesión carga (ya no pasa en (app) ni (focus): la sesión inicial baja del
   // servidor) se dibuja el contenido igual; un caparazón en blanco es peor que un parpadeo.
