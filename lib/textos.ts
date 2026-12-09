@@ -3151,6 +3151,14 @@ export const INICIO_DOCENTE = {
       muchos: (n: number) => `${n} alumnos no practicaron por su cuenta esta semana (sí entregaron la tarea).`,
     },
   },
+  /** BF5 · Quién entregó la tarea esta semana, por nombre. */
+  entregaron: {
+    uno: (a: string) => `${a} entregó la tarea esta semana.`,
+    dos: (a: string, b: string) => `${a} y ${b} entregaron la tarea esta semana.`,
+    varios: (a: string, b: string, mas: number) => `${a}, ${b} y ${mas} más entregaron la tarea esta semana.`,
+    muchos: (n: number) => `${n} alumnos entregaron la tarea esta semana.`,
+    etiqueta: 'Ver quién entregó la tarea esta semana',
+  },
   avisos: {
     texto: (n: number) => (n === 1 ? 'Tenés 1 aviso sin leer en la campanita.' : `Tenés ${n} avisos sin leer en la campanita.`),
     boton: 'Ver avisos',

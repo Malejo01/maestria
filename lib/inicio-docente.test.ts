@@ -92,8 +92,16 @@ describe('armarInicio', () => {
     const texto = (n: string[], e: string[]) => armarInicio({ ...base, alumnosTotal: n.length + 1, sinPracticar: n, sinPracticarQueEntregaron: e }).urgentes[0].texto
     expect(texto(['Sofía'], ['Sofía'])).toBe('Sofía no practicó por su cuenta esta semana (sí entregó la tarea).')
     expect(texto(['Ana', 'Luis'], ['Ana', 'Luis'])).toBe('Ana y Luis no practicaron por su cuenta esta semana (sí entregaron la tarea).')
-    // Si sólo algunos entregaron, no se afirma de todos.
-    expect(texto(['Ana', 'Luis'], ['Ana'])).toBe('Ana y Luis no practicaron esta semana.')
+    // BF5 · Si sólo algunos entregaron, «no practicó» nombra sólo a quien no hizo nada.
+    expect(texto(['Ana', 'Luis'], ['Ana'])).toBe('Luis no practicó esta semana.')
     expect(texto(['Ana'], [])).toBe('Ana no practicó esta semana.')
+  })
+
+  it('BF5 · «Para hoy» nombra quién entregó y no lo marca como «no practicó»', () => {
+    const i = armarInicio({ ...base, alumnosTotal: 3, sinPracticar: ['Ana', 'Luis'], sinPracticarQueEntregaron: ['Ana'], entregaron: ['Ana'] })
+    expect(i.urgentes.map((u) => u.texto)).toEqual(['Ana entregó la tarea esta semana.', 'Luis no practicó esta semana.'])
+    // Si todos los que no practicaron entregaron, queda sólo la línea de quien entregó.
+    const j = armarInicio({ ...base, alumnosTotal: 2, sinPracticar: ['Ana'], sinPracticarQueEntregaron: ['Ana'], entregaron: ['Ana'] })
+    expect(j.urgentes.map((u) => u.texto)).toEqual(['Ana entregó la tarea esta semana.'])
   })
 })

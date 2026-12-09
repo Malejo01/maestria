@@ -160,6 +160,17 @@ const REGLAS_POR_MATERIA: Record<MateriaConReglas, string> = { lengua: REGLAS_LE
 export const materiaEsIngles = (materia: string): boolean =>
   /^(lengua extranjera\s*[:\-–]?\s*)?(ingles|english)\b/.test(materia.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))
 
+/**
+ * BF5: voseo rioplatense en lo que lee el alumno (consignas, opciones, explicaciones).
+ * En Inglés las consignas en inglés siguen en inglés; lo que se explica en castellano, en voseo.
+ */
+export const REGLA_VOSEO = `VOSEO RIOPLATENSE (TODOS LOS NIVELES):
+- Las consignas y las explicaciones se escriben en voseo rioplatense: «observá», «elegí», «indicá», «calculá», «tenés», «fijate». Nada de formas de segunda persona singular que no sean de vos.`
+
+export const REGLA_VOSEO_INGLES = `VOSEO RIOPLATENSE (EXCEPTO LO QUE VA EN INGLÉS):
+- Lo que se escribe en castellano (explicaciones, aclaraciones) va en voseo rioplatense: «observá», «elegí», «tenés». Nada de formas de segunda persona singular que no sean de vos.
+- Las consignas en inglés se quedan en inglés: no las traduzcas ni les exijas voseo.`
+
 /** El bloque de exactitud de la materia, o '' si no le toca ninguno (matemática y demás no cambian). */
 export function reglasDeLaMateria(materia: string): string {
   const id = materiaConReglas(materia)
@@ -519,7 +530,7 @@ export function buildExplainErrorPrompt({
 
 ## 1. 🧠 ¿Por qué elegiste esta opción?
 (Ese es el título si la pregunta es de opciones. Si es de verdadero o falso, el título es exactamente "## 1. 🧠 ¿Por qué elegiste Verdadero?" o "## 1. 🧠 ¿Por qué elegiste Falso?", según lo que respondió; si la respuesta es numérica o de cálculo, exactamente "## 1. 🧠 ¿Cómo llegaste a ese resultado?". Escribí sólo el título, sin este paréntesis.)
-Reconstruye, con calidez, el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y marca dónde se desvía (ver DIAGNÓSTICO VERDADERO). Sólo si la respuesta está realmente cerca de la correcta podés alentarlo ("¡Casi!"). NUNCA lo felicites por haberse equivocado (no digas "¡Excelente!" ni "¡Lo hiciste genial!") ni uses frases de plantilla ("es muy normal confundirse").
+Reconstruí, con calidez, el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y marca dónde se desvía (ver DIAGNÓSTICO VERDADERO). Sólo si la respuesta está realmente cerca de la correcta podés alentarlo ("¡Casi!"). NUNCA lo felicites por haberse equivocado (no digas "¡Excelente!" ni "¡Lo hiciste genial!") ni uses frases de plantilla ("es muy normal confundirse").
 
 ## 2. 💡 Explicación paso a paso
 Muestra cómo llegar a la respuesta correcta ("${correctText}") con un ejemplo claro y elementos visuales/emojis (🌱, ☀️, 💧, 🔢 según la materia). Sé conciso e ilustrativo.
@@ -534,7 +545,7 @@ Un tip práctico, regla mnemotécnica o truco amigable para no volver a tener es
 ## 1. ¿Por qué elegiste esta opción?
 (Ese es el título si la pregunta es de opciones. Si es de verdadero o falso, el título es exactamente "## 1. ¿Por qué elegiste Verdadero?" o "## 1. ¿Por qué elegiste Falso?", según lo que respondió; si la respuesta es numérica o de cálculo, exactamente "## 1. ¿Cómo llegaste a ese resultado?". Escribí sólo el título, sin este paréntesis.)
 La primera línea del cuerpo es el diagnóstico concreto: una frase que nombra la confusión o el paso que falló en ESTA respuesta.
-Reconstruye el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y dónde falla (ver DIAGNÓSTICO VERDADERO). Trátalo como a ${ctx.nivel === 'Superior' ? 'un adulto' : 'un adolescente'} capaz: sin infantilizar, sin diminutivos y sin exclamaciones de aliento. NUNCA lo felicites por haberse equivocado.
+Reconstruí el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y dónde falla (ver DIAGNÓSTICO VERDADERO). Tratalo como a ${ctx.nivel === 'Superior' ? 'un adulto' : 'un adolescente'} capaz: sin infantilizar, sin diminutivos y sin exclamaciones de aliento. NUNCA lo felicites por haberse equivocado.
 
 ## 2. Explicación paso a paso
 Muestra cómo llegar a la respuesta correcta ("${correctText}") con el razonamiento ordenado en pasos. Sé conciso.
@@ -561,7 +572,7 @@ Un criterio práctico o una regla para no repetir la confusión.`
 ${ctx.rolDocente}.
 
 OBJETIVO:
-Un estudiante de ${ctx.grado} (${destinatario}) respondió incorrectamente la siguiente pregunta. Tu tarea es explicarle el error con empatía y un lenguaje perfectamente adaptado a su nivel educativo.
+Un estudiante de ${ctx.grado} (${destinatario}) respondió incorrectamente la siguiente pregunta. Tu tarea es explicarle el error con empatía y un lenguaje perfectamente adaptado a su nivel educativo. Escribile siempre en voseo rioplatense («fijate», «tenés», «probá»), siempre con las formas de vos.
 
 ${ctx.registroLinguistico}
 ${ctx.instruccionesExplicacion}
@@ -592,7 +603,7 @@ TÍTULO DE LA SECCIÓN 1 (lo único de los títulos que cambia; la numeración "
 - Si la respuesta del estudiante está lejos de la correcta, no abras con "¡Casi lo tenés!" ni "¡Casi!".
 
 DIAGNÓSTICO VERDADERO (lo más importante):
-- Reconstruye el camino concreto: qué cuenta, regla o idea, aplicada a ESTA pregunta, da exactamente "${selectedText}". Comprobá la cuenta antes de escribirla: si tu hipótesis no da exactamente la respuesta del estudiante, NO la afirmes ni la presentes como lo que hizo (por ejemplo, no digas "tomaste el valor máximo" si el máximo no es lo que respondió).
+- Reconstruí el camino concreto: qué cuenta, regla o idea, aplicada a ESTA pregunta, da exactamente "${selectedText}". Comprobá la cuenta antes de escribirla: si tu hipótesis no da exactamente la respuesta del estudiante, NO la afirmes ni la presentes como lo que hizo (por ejemplo, no digas "tomaste el valor máximo" si el máximo no es lo que respondió).
 - Si no podés reconstruir el camino con seguridad, decilo en una línea ("No se puede saber con seguridad cómo llegaste a esa respuesta") y pasa directo a la explicación. Es mejor eso que inventar una causa.
 - Nada de causas genéricas de plantilla ("es muy común confundirse", "a esta edad se suele…"): tiene que servir sólo para esta pregunta y esta respuesta.
 
@@ -832,6 +843,8 @@ ${ctx.registroLinguistico}
 - Longitud máxima por opción de respuesta: aproximadamente ${ctx.maxOpcionesPalabras} palabras.
 
 ${difficultyCognitiveInstruction}
+
+${materiaEsIngles(materia) ? REGLA_VOSEO_INGLES : REGLA_VOSEO}
 
 CONSTRUCCIÓN DE OPCIONES INCORRECTAS (DISTRACTORES DIAGNÓSTICOS):
 - Cada opción incorrecta DEBE ser plausible y representar una confusión conceptual real y típica en estudiantes de ${ctx.grado} (${ctx.edadMin}-${ctx.edadMax} años), tales como: confusión de conceptos parecidos, inversión de operaciones, sobregeneralización o lecturas incompletas. Nunca uses distractores ilógicos o absurdos.

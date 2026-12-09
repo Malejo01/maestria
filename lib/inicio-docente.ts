@@ -5,7 +5,7 @@
  */
 import { INICIO_DOCENTE as T } from '@/lib/textos'
 
-export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'avisos'
+export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos'
 
 export interface EntradaDelInicio {
   /** Exámenes de los próximos 14 días (de «Esta semana»), el más cercano primero. */
@@ -19,6 +19,8 @@ export interface EntradaDelInicio {
   sinPracticar: string[]
   /** AU6c · Los de `sinPracticar` que sí entregaron la tarea esta semana: si son todos, la frase lo aclara. */
   sinPracticarQueEntregaron?: string[]
+  /** BF5 · Quiénes entregaron una tarea esta semana, por nombre. */
+  entregaron?: string[]
   avisosSinLeer: number
   /** Lo que el arranque guiado muestra ahora (lib/arranque-docente.ts), o null si no corresponde. */
   arranque: 'lista' | 'listo' | null
@@ -47,7 +49,21 @@ export const MUCHOS_PARA_NOMBRAR = 8
 
 export function fraseDeLosQueNoPracticaron(nombres: string[], entregaron: string[] = []): string {
   // AU6c · «Sofía no practicó» junto a «1 entregó la tarea» chocaba: si todos entregaron, la frase dice las dos cosas.
-  const F = nombres.length > 0 && nombres.every((n) => entregaron.includes(n)) ? T.sinPracticar.conTarea : T.sinPracticar
+  if (nombres.length > 0 && nombres.every((n) => entregaron.includes(n))) return fraseConNombres(T.sinPracticar.conTarea, nombres)
+  // BF5 · Entregar una tarea es actividad: con mezcla, «no practicó» nombra sólo a quien no hizo nada (los que entregaron van en su propia línea).
+  return fraseConNombres(T.sinPracticar, nombres.filter((n) => !entregaron.includes(n)))
+}
+
+export function fraseDeLosQueEntregaron(nombres: string[]): string {
+  const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n.trim()
+  if (nombres.length >= MUCHOS_PARA_NOMBRAR) return T.entregaron.muchos(nombres.length)
+  const [a, b, ...resto] = nombres.map(primerNombre)
+  if (nombres.length === 1) return T.entregaron.uno(a)
+  if (nombres.length === 2) return T.entregaron.dos(a, b)
+  return T.entregaron.varios(a, b, resto.length)
+}
+
+function fraseConNombres(F: { uno: (a: string) => string; dos: (a: string, b: string) => string; varios: (a: string, b: string, mas: number) => string; muchos: (n: number) => string }, nombres: string[]): string {
   if (nombres.length >= MUCHOS_PARA_NOMBRAR) return F.muchos(nombres.length)
   const primerNombre = (n: string) => n.trim().split(/\s+/)[0] || n.trim()
   const [a, b, ...resto] = nombres.map(primerNombre)
@@ -67,7 +83,12 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   if (!conArranque && e.tareasSinAprobar > 0) {
     urgentes.push({ clave: 'sin-aprobar', tipo: 'sinAprobar', texto: T.sinAprobar.texto(e.tareasSinAprobar), boton: T.sinAprobar.boton, etiqueta: T.sinAprobar.etiqueta(e.tareasSinAprobar), href: e.primeraSinAprobar ? `/teacher?seccion=tareas&revisar=${e.primeraSinAprobar}` : '/teacher?seccion=tareas' })
   }
-  if (!conArranque && e.alumnosTotal > 0 && e.sinPracticar.length > 0) {
+  const sinActividad = (e.sinPracticar ?? []).filter((n) => !(e.sinPracticarQueEntregaron ?? []).includes(n))
+  const entregaron = e.entregaron ?? []
+  if (!conArranque && e.alumnosTotal > 0 && entregaron.length > 0) {
+    urgentes.push({ clave: 'entregaron', tipo: 'entregaron', texto: fraseDeLosQueEntregaron(entregaron), boton: T.sinPracticar.boton, etiqueta: T.entregaron.etiqueta, href: '#esta-semana-titulo' })
+  }
+  if (!conArranque && e.alumnosTotal > 0 && e.sinPracticar.length > 0 && (sinActividad.length > 0 || entregaron.length === 0)) {
     urgentes.push({ clave: 'sin-practicar', tipo: 'sinPracticar', texto: fraseDeLosQueNoPracticaron(e.sinPracticar, e.sinPracticarQueEntregaron), boton: T.sinPracticar.boton, etiqueta: T.sinPracticar.etiqueta, href: '#esta-semana-titulo' })
   }
   if (e.avisosSinLeer > 0) {
