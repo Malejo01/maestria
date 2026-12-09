@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HAIKU, OPUS, PEDIDOS, PEDIDOS_OTRAS, PEDIDOS_OTRAS_2, SISTEMA_DEL_JUEZ, SISTEMA_DEL_JUEZ_OTRAS, SONNET, VARIANTES, claveMal, conDefecto, exigirModelosAnthropic, hayError, tablaPorMateria, tiposDeErrorDe, fijarModelosDeProduccion, itemParaElJuez, percentil } from './medir-claves'
+import { HAIKU, OPUS, PEDIDOS, PEDIDOS_OTRAS, PEDIDOS_OTRAS_2, PEDIDOS_BH2, consignaEnTuteo, SISTEMA_DEL_JUEZ, SISTEMA_DEL_JUEZ_OTRAS, SONNET, VARIANTES, claveMal, conDefecto, exigirModelosAnthropic, hayError, tablaPorMateria, tiposDeErrorDe, fijarModelosDeProduccion, itemParaElJuez, percentil } from './medir-claves'
 
 describe('medir-claves · la guardia', () => {
   it('corta con una generación de Google, con el nombre del que falla', () => {
@@ -124,5 +124,21 @@ describe('medir-claves · set de otras materias (AX1)', () => {
   })
   it('la guardia sigue cortando con un modelo que no es de Anthropic', () => {
     expect(() => exigirModelosAnthropic({ MAESTRIA_MODELO_GENERAR_CUESTIONARIO: 'google/gemini-2.5-flash', MAESTRIA_MODELO_VERIFICAR_PREGUNTA: SONNET })).toThrow(/no es un modelo de Anthropic/)
+  })
+})
+
+describe('BH2', () => {
+  it('son 5 pedidos con temas nuevos y uno de práctica del alumno', () => {
+    expect(PEDIDOS_BH2).toHaveLength(5)
+    const antes = new Set([...PEDIDOS, ...PEDIDOS_OTRAS, ...PEDIDOS_OTRAS_2].flatMap((p) => p.temas))
+    for (const p of PEDIDOS_BH2) for (const t of p.temas) expect(antes.has(t), t).toBe(false)
+    expect(PEDIDOS_BH2.filter((p) => p.alumno)).toHaveLength(1)
+  })
+  it('detecta imperativos tuteados y no los voseados', () => {
+    expect(consignaEnTuteo('Observa el gráfico y elige la opción correcta.')).toBe(true)
+    expect(consignaEnTuteo('Lee el texto y responde.')).toBe(true)
+    expect(consignaEnTuteo('Observá el gráfico y elegí la opción correcta.')).toBe(false)
+    expect(consignaEnTuteo('Calculá el área; el resultado se lee en metros.')).toBe(true)
+    expect(consignaEnTuteo('¿Cuál es la capital de Mendoza?')).toBe(false)
   })
 })
