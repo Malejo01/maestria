@@ -258,3 +258,19 @@ export function temasParaPracticar<T extends { id: string; name: string }>(param
   // Sale por nivel (flojos, sin datos, sabidos) y, dentro de cada uno, en el orden del programa.
   return [...elegidos.values()].sort((a, b) => nivelDe(a) - nivelDe(b) || (orden.get(a.id) ?? 0) - (orden.get(b.id) ?? 0))
 }
+
+/**
+ * BI7e: el nombre que se propone para la materia. Si la lectura del programa
+ * trajo un título o nombre de materia, ese; si no, el nombre del archivo sin
+ * extensión, con guiones y guiones bajos como espacios y la primera en mayúscula.
+ */
+export function nombrePropuestoDeMateria(archivo: string, tituloLeido?: string | null): string {
+  const titulo = (tituloLeido ?? '').replace(/\s+/g, ' ').trim()
+  if (titulo) return titulo.slice(0, 120)
+  const base = archivo
+    .replace(/\.(?:pdf|docx?|odt|txt)$/i, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return base ? (base.charAt(0).toLocaleUpperCase('es') + base.slice(1)).slice(0, 120) : ''
+}
