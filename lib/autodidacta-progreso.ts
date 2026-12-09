@@ -146,3 +146,24 @@ export function leerFoto(almacen: Almacen | null, materiaId: number): FotoGuarda
     return null
   }
 }
+
+/**
+ * BI7d · «Lo que tenés que reforzar»: sólo los temas que las barras marcan
+ * Flojo (el mismo estado y los mismos niveles que `ProgresoPorUnidad`). Los
+ * Regular se ven en su barra y se practican desde su unidad.
+ */
+export function temasAReforzar(estados: readonly EstadoConConteo[]): string[] {
+  return estados.filter((e) => nivelDelTema(e) === 'flojo').map((e) => e.tema)
+}
+
+/**
+ * BI7d · Cuántos temas quedaron fuera del diagnóstico (el que recorta a los
+ * primeros `limite`) y siguen sin datos.
+ */
+export function temasSinEvaluar(temas: readonly string[], estados: readonly EstadoConConteo[], limite: number): number {
+  const porTema = new Map(estados.map((e) => [e.tema, e]))
+  return temas.slice(limite).filter((t) => {
+    const e = porTema.get(t)
+    return !e || nivelDelTema(e) === 'sin_datos'
+  }).length
+}

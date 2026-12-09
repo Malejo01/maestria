@@ -5,8 +5,9 @@ import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
+import { LoLeido } from '@/components/autodidacta/lo-leido'
 import { pedirJson } from '@/lib/pedir-json'
-import { diasHastaElExamen } from '@/lib/autodidacta'
+import { diasHastaElExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -131,6 +132,9 @@ interface Leido {
   units: { name: string; topics: { name: string }[] }[]
   area?: string
   areaConfianza?: number
+  /** Si la lectura trae un título o nombre de materia (hoy la ruta no lo manda). */
+  titulo?: string
+  materia?: string
 }
 
 function NuevaMateria() {
@@ -151,7 +155,7 @@ function NuevaMateria() {
       const cuerpo = (await res.json().catch(() => null)) as (Leido & { error?: string }) | null
       if (!res.ok || !cuerpo?.units?.length) throw new Error(cuerpo?.error || T.noSePudoLeer)
       setLeido(cuerpo)
-      if (!nombre) setNombre(archivo.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' '))
+      setNombre((previo) => previo || nombrePropuestoDeMateria(archivo.name, cuerpo.titulo ?? cuerpo.materia))
     } catch (e) {
       setError(textoDelError(e, T.noSePudoLeer))
     } finally {
@@ -198,6 +202,7 @@ function NuevaMateria() {
         </p>
       )}
       {leido && <p className="nota text-logrado">{T.temasLeidos(leido.units.length, temas)}</p>}
+      {leido && <LoLeido unidades={leido.units} />}
       <label className="block space-y-1">
         <span className="cuerpo-s font-semibold text-texto">{T.nombre}</span>
         <input className={CAMPO} value={nombre} maxLength={120} onChange={(e) => setNombre(e.target.value)} required />
