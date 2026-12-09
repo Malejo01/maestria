@@ -869,7 +869,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
                 i === question.correctAnswer && 'bg-logrado/10 font-semibold',
               )}
             >
-              <span className="shrink-0 text-xs text-muted-foreground">
+              <span className="shrink-0 text-xs text-texto">
                 {String.fromCharCode(65 + i)}.
               </span>
               <LaTeXRenderer content={opcion} />
@@ -886,7 +886,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
               key={i}
               className={cn('flex items-start gap-2 rounded-md px-2 py-1', question.correctAnswers.includes(i) && 'bg-logrado/10 font-semibold')}
             >
-              <span className="shrink-0 text-xs text-muted-foreground">{String.fromCharCode(65 + i)}.</span>
+              <span className="shrink-0 text-xs text-texto">{String.fromCharCode(65 + i)}.</span>
               <LaTeXRenderer content={opcion} />
               {question.correctAnswers.includes(i) && <Check className="ml-auto h-4 w-4 shrink-0 text-logrado" />}
             </li>
