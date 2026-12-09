@@ -69,6 +69,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const [listo, setListo] = useState(false)
   const campoNombre = useRef<HTMLInputElement>(null)
   const enviando = useRef(false)
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- el botón se habilita recién al hidratar, a propósito
   useEffect(() => setListo(true), [])
   const [isJoining, setIsJoining] = useState(false)
   // K5: los que el docente sumó por nombre y no entraron todavía.

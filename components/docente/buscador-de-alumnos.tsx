@@ -28,6 +28,7 @@ export function BuscadorDeAlumnos({ alumnos, className }: { alumnos: AlumnoBusca
   // LS4: «Ver los N alumnos» de la barra llega con ?buscar=: el texto ya puesto.
   useEffect(() => {
     const dado = textoDeLaUrl(window.location.search)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la URL solo se lee en el cliente, después de hidratar
     if (dado) setTexto(dado)
   }, [])
 
