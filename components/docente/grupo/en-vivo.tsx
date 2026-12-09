@@ -74,7 +74,7 @@ export function useEnVivo(grupoId: number, tareaId: number, cadaMs: number = CAD
       document.removeEventListener('visibilitychange', alVolver)
       if (timer) clearTimeout(timer)
     }
-  }, [grupoId, tareaId])
+  }, [grupoId, tareaId, cadaMs])
 
   return { datos, falla }
 }

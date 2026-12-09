@@ -263,6 +263,7 @@ export function ProgramFileImport({
       }
 
       // El servidor manda una línea JSON por etapa, a medida que ocurren.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- el resultado de lectura se lee campo por campo; tiparlo obliga a reescribir su consumo
       let data: Record<string, any> | null = null
       lector = response.body.getReader()
       const decodificador = new TextDecoder()

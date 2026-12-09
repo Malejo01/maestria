@@ -199,6 +199,7 @@ function Globo({
   }, [visible, faltante])
 
   // Se mide cada vez que se dibuja: si cambia el alto (otro texto, otro ancho), se reubica antes de pintar.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- sin dependencias a propósito: mide el globo en cada dibujo
   useLayoutEffect(() => {
     const alto = globo.current?.offsetHeight ?? 0
     if (alto > 0 && Math.abs(alto - altoDelGlobo) > 1) setAltoDelGlobo(alto)
