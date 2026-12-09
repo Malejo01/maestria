@@ -19,6 +19,7 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
+import { extraerTextoDePrograma, parserPara } from '@/lib/lectura-programa-server'
 
 export const runtime = 'nodejs'
 
@@ -36,6 +37,8 @@ const parsedSchema = z.object({
   // Ronda T · A2: el área, en la misma llamada.
   area: z.enum(AREA_IDS).nullable().optional(),
   areaConfianza: z.number().min(0).max(1).nullable().optional(),
+  // BI7f: el nombre de la materia como figura en el programa, para proponerlo al crearla.
+  materia: z.string().nullable().optional().catch(null),
 })
 
 // ── Text extraction helpers ───────────────────────────────────────────────────
@@ -77,24 +80,6 @@ function parseHeuristic(text: string): z.infer<typeof parsedSchema> {
   return sanitized.length > 0 ? { units: sanitized } : { units: [{ name: 'Unidad 1', topics: [{ name: 'Temas del programa' }] }] }
 }
 
-async function extractText(file: File, buffer: Buffer, mime: string): Promise<string> {
-  if (mime === 'application/pdf') {
-    const mod = await import('pdf-parse')
-    const fn = (mod as unknown as { default?: (b: Buffer) => Promise<{ text?: string }> }).default
-    if (typeof fn === 'function') return (await fn(buffer))?.text?.trim() ?? ''
-  }
-  if (mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
-    const m = await import('mammoth')
-    return (await m.extractRawText({ buffer })).value.trim()
-  }
-  if (mime === 'application/msword') {
-    const m = await import('word-extractor')
-    const extractor = new m.default()
-    return String((await extractor.extract(buffer)).getBody() ?? '').trim()
-  }
-  return ''
-}
-
 function resolveMime(file: File): string {
   const n = file.name.toLowerCase()
   if (n.endsWith('.pdf')) return 'application/pdf'
@@ -129,33 +114,31 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'El archivo supera el límite de 5 MB' }, { status: 400 })
   }
 
-  // Después de validar tipo y tamaño: rebotar un archivo inválido no debería
-  // gastar cupo. Antes de extraer texto, que en un PDF escaneado significa OCR.
+  // BI7a: el texto se extrae ANTES de abrir el guard. Un archivo que no se puede
+  // leer no gasta IA: no abre fila en ai_usage_log y no cuenta para el tope por
+  // hora de program_upload (antes dejaba a la persona bloqueada ~55 minutos).
+  const buffer = Buffer.from(await file.arrayBuffer())
+  let text = ''
+  try {
+    text = (await extraerTextoDePrograma(buffer, mime)).texto.trim()
+  } catch (parsingError) {
+    captureFileParsingFailure(parsingError, {
+      parser: parserPara(mime),
+      mimeType: mime,
+      sizeBytes: file.size,
+    })
+    // Cae en el 422 de abajo, que ya le dice al alumno qué hacer.
+  }
+
+  if (!text || text.length < 80) {
+    return NextResponse.json({ error: 'No se pudo extraer contenido útil del archivo.' }, { status: 422 })
+  }
+
+  // Después de validar tipo, tamaño y contenido: rebotar un archivo inválido no gasta cupo.
   const guard = await guardAiCall({ bucket: 'program_upload', uso: 'leer_programa' })
   if (!guard.ok) return guard.response
 
   try {
-    const buffer = Buffer.from(await file.arrayBuffer())
-    const text = await extractText(file, buffer, mime).catch((parsingError) => {
-      captureFileParsingFailure(parsingError, {
-        parser:
-          mime === 'application/pdf'
-            ? 'pdf-parse'
-            : mime === 'application/msword'
-              ? 'word-extractor'
-              : 'mammoth',
-        mimeType: mime,
-        sizeBytes: file.size,
-      })
-      // Cae en el 422 de abajo, que ya le dice al alumno qué hacer.
-      return ''
-    })
-
-    if (!text || text.length < 80) {
-      await guard.fail()
-      return NextResponse.json({ error: 'No se pudo extraer contenido útil del archivo.' }, { status: 422 })
-    }
-
     let parsed: z.infer<typeof parsedSchema>
     let method: 'ai' | 'heuristic' = 'ai'
 
@@ -169,7 +152,7 @@ export async function POST(req: Request) {
         prompt: `Extrae las Unidades y sus Temas del siguiente programa de materia.
 Normaliza ejes, bloques o módulos como "Unidad".
 No inventes contenido que no esté en el documento.
-Además: "area" (una de ${AREA_IDS.join(', ')}; por el nombre de la materia y sus contenidos, no por la carrera), "areaConfianza" de 0 a 1, y en cada unidad "caracter": "cuantitativo" (se evalúa con cálculos), "conceptual" (conceptos, casos, análisis) o "mixto".
+Además: "materia" (el nombre de la materia tal como figura en el programa, con sus tildes y mayúsculas; null si no figura), "area" (una de ${AREA_IDS.join(', ')}; por el nombre de la materia y sus contenidos, no por la carrera), "areaConfianza" de 0 a 1, y en cada unidad "caracter": "cuantitativo" (se evalúa con cálculos), "conceptual" (conceptos, casos, análisis) o "mixto".
 
 PROGRAMA:
 ${text.slice(0, 20000)}`,
@@ -191,9 +174,11 @@ ${text.slice(0, 20000)}`,
       method = 'heuristic'
     }
 
+    // BI7f: el nombre leído del programa, si la IA lo encontró; si no, el del archivo.
+    const titulo = method === 'ai' ? (parsed.materia ?? '').replace(/\s+/g, ' ').trim().slice(0, 120) : ''
     // Normalize IDs for frontend use
     const conArea = completarAreaDelPrograma({
-      materia: file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' '),
+      materia: titulo || file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' '),
       perfil:
         method === 'ai' && parsed.area
           ? { area: parsed.area, areaConfianza: parsed.areaConfianza ?? 0.5, areaOrigen: 'ia' as const }
@@ -213,6 +198,7 @@ ${text.slice(0, 20000)}`,
 
     return NextResponse.json({
       units,
+      ...(titulo ? { titulo } : {}),
       area: conArea.perfil.area,
       areaConfianza: conArea.perfil.areaConfianza,
       areaOrigen: conArea.perfil.areaOrigen,
