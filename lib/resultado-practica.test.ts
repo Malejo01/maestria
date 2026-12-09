@@ -4,10 +4,12 @@ import { esPracticaSinNota, resumenDeAciertos } from './resultado-practica'
 describe('BE2 · esPracticaSinNota', () => {
   it('la práctica que arma el alumno no tiene nota', () => {
     expect(esPracticaSinNota({})).toBe(true)
-    expect(esPracticaSinNota({ classroomId: 4 })).toBe(true) // «Temas de tu profe»: práctica del grupo, sin tarea
+    const delGrupo: Parameters<typeof esPracticaSinNota>[0] & { classroomId?: number } = { classroomId: 4 } // «Temas de tu profe»: práctica del grupo, sin tarea (el grupo no cuenta)
+    expect(esPracticaSinNota(delGrupo)).toBe(true)
   })
   it('una tarea sí tiene nota', () => {
-    expect(esPracticaSinNota({ assignmentId: 12, classroomId: 4 })).toBe(false)
+    const tarea: Parameters<typeof esPracticaSinNota>[0] & { classroomId?: number } = { assignmentId: 12, classroomId: 4 }
+    expect(esPracticaSinNota(tarea)).toBe(false)
   })
   it('la práctica extra de una tarea sigue siendo práctica (sin nota)', () => {
     expect(esPracticaSinNota({ practicaExtraId: 3, practicaDeTarea: 12 })).toBe(true)
