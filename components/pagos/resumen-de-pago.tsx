@@ -121,7 +121,17 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
         )}
       </form>
 
-      {resumen?.conCheckout && cobro && (
+      {resumen?.canje && cobro && (
+        <div className="space-y-2" data-canje="">
+          <p className="cuerpo-s font-semibold text-logrado">{T.canje.regalado}</p>
+          <Boton className="w-full" disabled={pagando} onClick={pagar}>
+            {pagando && <Cargando />}
+            {pagando ? T.canje.activando : T.canje.activar}
+          </Boton>
+        </div>
+      )}
+
+      {resumen?.conCheckout && !resumen.canje && cobro && (
         <div className="space-y-2">
           <Boton className="w-full" disabled={pagando || cobro.monto <= 0} onClick={pagar}>
             {pagando && <Cargando />}

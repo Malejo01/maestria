@@ -7,6 +7,15 @@
  * de 10 preguntas) y simulacros cronometrados.
  */
 
+/**
+ * BI4 · El nivel de la materia para generar y repasar. La materia se crea en
+ * «Superior» (adultos), pero si la fila trae otro nivel válido manda ése; con
+ * un valor raro o vacío, «Superior».
+ */
+export function nivelDeLaMateria(nivel: unknown): 'Primario' | 'Secundario' | 'Superior' {
+  return nivel === 'Primario' || nivel === 'Secundario' || nivel === 'Superior' ? nivel : 'Superior'
+}
+
 export type TipoDeResultado = 'diagnostico' | 'practica' | 'simulacro'
 
 export interface ResultadoDeTema {

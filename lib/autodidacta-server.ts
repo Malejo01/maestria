@@ -3,6 +3,7 @@ import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { normalizeUnits } from '@/lib/teacher-programs'
 import {
   accesoALaMateria,
+  nivelDeLaMateria,
   estadoPorTema,
   paseAlCambiarLaFecha,
   paseHastaPara,
@@ -112,6 +113,8 @@ export interface MateriaConPlan {
   fechaExamen: string | null
   unidades: ProgramUnit[]
   area: string | null
+  /** BI4: el nivel de la materia (hoy siempre «Superior»); para generar y repasar. */
+  nivel: 'Primario' | 'Secundario' | 'Superior'
   hizoDiagnostico: boolean
   practicas: number
   estados: ReturnType<typeof estadoPorTema>
@@ -125,7 +128,7 @@ export interface MateriaConPlan {
 /** La materia personal del alumno, con lo que ya sabe, lo que tiene que reforzar y el plan. null si no es suya. */
 export async function leerMateriaPersonal(userId: string, id: number, ahora = new Date()): Promise<MateriaConPlan | null> {
   const [f] = (await sql`
-    SELECT id, subject_name, fecha_examen, units, pedagogy_profile, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
+    SELECT id, subject_name, fecha_examen, units, pedagogy_profile, nivel, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
     FROM teacher_programs
     WHERE id = ${id} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
   `) as Record<string, unknown>[]
@@ -144,6 +147,7 @@ export async function leerMateriaPersonal(userId: string, id: number, ahora = ne
     fechaExamen,
     unidades,
     area: ((f.pedagogy_profile ?? {}) as { area?: string }).area ?? null,
+    nivel: nivelDeLaMateria(f.nivel),
     hizoDiagnostico: resultados.some((r) => r.tipo === 'diagnostico'),
     practicas: resultados.filter((r) => r.tipo === 'practica').length,
     estados,

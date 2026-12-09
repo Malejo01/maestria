@@ -1,8 +1,8 @@
 import { sql } from '@/lib/db'
 import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { marcarHitoDespues } from '@/lib/hitos-server'
-import { MOTIVO_DEL_RECHAZO, validarCodigo, type ResultadoDelCodigo } from '@/lib/codigos-descuento'
-import { buscarCodigo, registrarUso } from '@/lib/codigos-descuento-server'
+import { MOTIVO_DEL_RECHAZO, validarCodigo, type CodigoDeDescuento, type ResultadoDelCodigo } from '@/lib/codigos-descuento'
+import { buscarCodigo, liberarUso, registrarUso, reservarUso } from '@/lib/codigos-descuento-server'
 import { acreditarPlan, marcarFundadora } from '@/lib/planes-server'
 import { acreditarPase } from '@/lib/autodidacta-server'
 import { linkDePago, type NivelPlan } from '@/lib/planes'
@@ -30,6 +30,8 @@ export interface ResumenDelPago {
   conCheckout: boolean
   /** La válvula: el link fijo y, con código, WhatsApp a Mauro. */
   manual: { link: string | null; whatsapp: string | null } | null
+  /** BI4: el código cubre todo el pase: se activa sin Mercado Pago. */
+  canje: boolean
 }
 
 /** El cobro con el nombre de la materia del pase, para que se lea en Mercado Pago. */
@@ -72,7 +74,8 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
       : resultado.ok
         ? { texto: resultado.codigo.codigo, ok: true as const, porcentaje: resultado.porcentaje }
         : { texto: textoDelCodigo.trim().toUpperCase(), ok: false as const, motivo: MOTIVO_DEL_RECHAZO[resultado.motivo] }
-  const manual = conCheckout
+  const canje = Boolean(cobro && cobro.monto <= 0 && resultado?.ok && pedido.plan === 'pase_alumno' && resultado.codigo.id > 0) && (await hayTablaDePagos())
+  const manual = conCheckout || canje
     ? null
     : {
         link: pedido.plan === 'particular' ? linkDePago(pedido.forma, pedido.cantidad as NivelPlan) : null,
@@ -81,7 +84,7 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
             ? linkDeWhatsApp(T.mensajeWhatsApp(cobro?.descripcion ?? '', codigo?.ok ? codigo.texto : null))
             : null,
       }
-  return { cobro, codigo, conCheckout, manual }
+  return { cobro, codigo, conCheckout, manual, canje }
 }
 
 /**
@@ -97,14 +100,20 @@ export async function iniciarCheckout(params: {
   pedir?: Pedir
   /** E2: el nombre de la materia del pase. */
   materia?: string | null
-}): Promise<{ ok: true; url: string; pagoId: number } | { ok: false; error: string }> {
+}): Promise<{ ok: true; url: string; pagoId: number; canje?: boolean } | { ok: false; error: string }> {
   const token = process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()
-  if (!token) return { ok: false, error: T.sinCheckout }
+  // BI4: el canje (monto 0) no pasa por Mercado Pago, así que no necesita el token; el resto sí.
+  if (!token && !params.textoDelCodigo.trim()) return { ok: false, error: T.sinCheckout }
   const resultado = await validar(params.userId, params.pedido, params.textoDelCodigo)
   if (resultado && !resultado.ok) return { ok: false, error: MOTIVO_DEL_RECHAZO[resultado.motivo] }
   const cobro = conMateria(armarCobro(params.pedido, resultado), params.materia)
   if (!cobro) return { ok: false, error: T.sinPrecio }
-  if (cobro.monto <= 0) return { ok: false, error: T.montoCero }
+  if (cobro.monto <= 0) {
+    // BI4: un código del 100 % para el pase del alumno se canjea sin Mercado Pago.
+    if (resultado?.ok && cobro.pedido.plan === 'pase_alumno' && resultado.codigo.id > 0) return canjearPase(params.userId, cobro, resultado.codigo)
+    return { ok: false, error: T.montoCero }
+  }
+  if (!token) return { ok: false, error: T.sinCheckout }
 
   const [fila] = (await sql`
     INSERT INTO pagos (user_id, plan, forma, cantidad, monto_lista, monto, codigo_id, codigo, detalle)
@@ -128,6 +137,41 @@ export async function iniciarCheckout(params: {
   await sql`UPDATE pagos SET mp_preference_id = ${preferencia.id}, actualizado_el = NOW() WHERE id = ${pagoId}`
   const url = esDePrueba(token) && preferencia.sandboxInitPoint ? preferencia.sandboxInitPoint : preferencia.initPoint
   return { ok: true, url, pagoId }
+}
+
+/**
+ * BI4 · El canje: el cobro dio $0 con un código válido para el pase del
+ * alumno. No hay Mercado Pago: se reserva el uso del código (atómico con el
+ * tope, `reservarUso`), se deja la fila en `pagos` ya aprobada con
+ * `detalle.canje` y se acredita con la MISMA función que usa el webhook al
+ * aprobar un pago (`acreditarDesdePago`: pase hasta el examen + 7 y uso del
+ * código). Si algo falla después de reservar, el uso se devuelve.
+ */
+async function canjearPase(userId: string, cobro: Cobro, codigo: CodigoDeDescuento): Promise<{ ok: true; url: string; pagoId: number; canje: true } | { ok: false; error: string }> {
+  // Sin la tabla de pagos no hay dónde dejar el rastro: queda como antes (escribirle a Mauro).
+  if (!(await hayTablaDePagos())) return { ok: false, error: T.montoCero }
+  const reserva = await reservarUso(codigo.id, userId)
+  if (reserva === 'agotado') return { ok: false, error: MOTIVO_DEL_RECHAZO.agotado }
+  try {
+    const [fila] = (await sql`
+      INSERT INTO pagos (user_id, plan, forma, cantidad, monto_lista, monto, codigo_id, codigo, estado, acreditado_el, detalle)
+      VALUES (${userId}, ${cobro.pedido.plan}, ${cobro.pedido.forma}, ${cobro.pedido.cantidad}, ${cobro.montoLista}, 0,
+              ${codigo.id}, ${codigo.codigo}, 'aprobado', NOW(),
+              ${JSON.stringify({ descripcion: cobro.descripcion, dias: cobro.dias, fundadora: false, canje: true, ...(cobro.pedido.materia ? { materia: cobro.pedido.materia } : {}) })})
+      RETURNING id, user_id, plan, forma, cantidad, monto, codigo_id, detalle
+    `) as Record<string, unknown>[]
+    await acreditarDesdePago(fila)
+    return { ok: true, url: `/autodidacta/${cobro.pedido.materia}`, pagoId: Number(fila.id), canje: true }
+  } catch (error) {
+    if (reserva === 'nuevo') {
+      try {
+        await liberarUso(codigo.id, userId)
+      } catch {
+        /* lo importante es el error original */
+      }
+    }
+    throw error
+  }
 }
 
 export type ResultadoDeLaNotificacion = 'acreditado' | 'ya_estaba' | 'rechazado' | 'pendiente' | 'desconocido'
