@@ -3,6 +3,7 @@
 import { Cargando } from '@/components/sistema/cargando'
 import { pedirJson } from '@/lib/pedir-json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useUltimo } from '@/hooks/use-ultimo'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 import { Check } from 'lucide-react'
@@ -378,13 +379,13 @@ export function TeacherSubjectWizard({
     setPedagogy((prev) => (prev.areaOrigen === 'manual' ? prev : { ...prev, ...sugerida }))
   }, [])
 
+  // `grado` se lee por ref y no es dependencia a propósito: si el docente lo borra, no se lo volvemos a poner.
+  const gradoRef = useUltimo(grado)
   useEffect(() => {
-    if (!sugerido || grado || nivel !== sugerido.nivel || isLoadingGrades) return
+    if (!sugerido || gradoRef.current || nivel !== sugerido.nivel || isLoadingGrades) return
     const elegido = gradoAPrecargar(sugerido.grado, grades)
     if (elegido) setGrado(elegido)
-    // `grado` se omite a propósito: si el docente lo borra, no se lo volvemos a poner.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sugerido, nivel, grades, isLoadingGrades])
+  }, [sugerido, nivel, grades, isLoadingGrades, gradoRef])
 
   // When the curriculum offers exactly the subject the teacher named, browse it
   // by default so step 3 opens with topics already on screen. Es un cálculo, no

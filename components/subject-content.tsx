@@ -40,6 +40,8 @@ interface SubjectContentProps {
    * roster. Free practice outside an aula leaves it undefined.
    */
   classroomId?: number
+  /** BD15 · Cómo se nombra la materia en el encabezado (con nivel y año si el nombre se repite). Sin él, el nombre. */
+  etiqueta?: string
 }
 
 const MIN_QUESTION_COUNT = 5
@@ -83,7 +85,7 @@ const colorConfig = {
   }
 }
 
-export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
+export function SubjectContent({ subject, classroomId, etiqueta }: SubjectContentProps) {
   const { selectedTopics, toggleTopic, setActiveView, startQuiz, getUsedQuestionIds, addTeacherQuiz, updateTeacherQuiz, userProfile, currentQuiz } = useAppStore()
   const [isLoading, setIsLoading] = useState(false)
   const [showModeDialog, setShowModeDialog] = useState(false)
@@ -540,13 +542,13 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
   }
 
   return (
-    <div className="space-y-5 pb-44 md:pb-28 fade-in-50 slide-in-from-bottom-4 duration-300">
+    <div className="space-y-5 pb-56 md:pb-28 fade-in-50 slide-in-from-bottom-4 duration-300">
       {/* Subject Header Card */}
       <Card className={cn('overflow-hidden border-2', colors.borderLight)}>
         <div className={cn('p-4 text-texto-sobre-accion', colors.gradient)}>
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold">{subject.name}</h2>
+              <h3 className="text-xl font-bold">{etiqueta ?? subject.name}</h3>
               <p className="text-texto-sobre-accion/80 text-sm">{contar(subject.units.length, 'unidad', 'unidades')}</p>
             </div>
             {!rolConocido ? (
@@ -720,7 +722,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
                                     'w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left',
                                     'border-2',
                                     isSelected
-                                      ? 'bg-logrado border-foreground '
+                                      ? 'bg-logrado-fondo border-logrado '
                                       : 'bg-superficie-tarjeta border-border hover:border-muted-foreground/50 hover:bg-muted/30'
                                   )}
                                 >
@@ -734,7 +736,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
                                   </div>
                                   <span className={cn(
                                     'flex-1 font-medium text-sm',
-                                    isSelected ? 'text-foreground font-semibold' : 'text-muted-foreground'
+                                    isSelected ? 'text-texto font-semibold' : 'text-muted-foreground'
                                   )}>
                                     <span title={topic.name}>{temaCortoParaAlumno(topic.name)}</span>
                                   </span>
@@ -768,7 +770,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       {/* Floating Sticky Generar Cuestionario Bar. O13: en el celular va ENCIMA
           de la barra inferior de navegación (que lo tapaba entero): se corre lo
           que mide esa barra, la misma variable que usa el botón de reportar. */}
-      <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-background/80 border-t-2 border-border/80 z-30 transition-all md:bottom-0">
+      <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-superficie-base border-t-2 border-borde z-30 transition-all md:bottom-0">
         <div className="max-w-4xl mx-auto space-y-2">
           <Button
             onClick={() => setShowModeDialog(true)}

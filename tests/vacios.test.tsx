@@ -31,8 +31,11 @@ vi.mock('@/components/docente/editor-preparacion', () => ({ EditorPreparacion: (
 vi.mock('@/components/docente/compartir-informe', () => ({ CompartirInforme: () => null }))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
 
-afterEach(() => {
+afterEach(async () => {
   cleanup()
+  // El FocusScope de Radix despacha un evento en un setTimeout(0) al desmontarse: se deja correr con el
+  // jsdom todavía vivo (si cae al terminar el archivo, vitest lo cuenta como error no manejado y el CI falla).
+  await new Promise((r) => setTimeout(r, 0))
   vi.unstubAllGlobals()
 })
 

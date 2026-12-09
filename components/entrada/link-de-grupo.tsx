@@ -75,8 +75,10 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const [pendientes, setPendientes] = useState<{ id: number; nombre: string }[]>(vistaDelServidor?.pendientes ?? [])
   const [esOtraPersona, setEsOtraPersona] = useState(false)
 
+  // `inicial` no cambia en la vida del componente: la página lo lee una vez en el servidor.
+  const llegoDelServidor = Boolean(inicial)
   useEffect(() => {
-    if (!codigoValido || inicial) return
+    if (!codigoValido || llegoDelServidor) return
 
     let isMounted = true
 
@@ -102,9 +104,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     return () => {
       isMounted = false
     }
-    // `inicial` no cambia en la vida del componente: la página lo lee una vez en el servidor.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, codigoValido])
+  }, [code, codigoValido, llegoDelServidor])
 
   const join = async (displayName?: string, invitacionId?: number) => {
     setIsJoining(true)

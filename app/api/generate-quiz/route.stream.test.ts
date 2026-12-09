@@ -106,8 +106,10 @@ afterEach(() => {
 })
 
 describe('AS0 · verificador de claves en la ruta', () => {
-  it('con el verificador prendido y sin respuesta válida: las preguntas salen con sinVerificar y cada llamada queda en ai_usage_log', async () => {
+  it('con el verificador prendido y sin respuesta válida (docente): las preguntas salen con sinVerificar y cada llamada queda en ai_usage_log', async () => {
     delete process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+    // BE1: al docente la pregunta sale marcada; al alumno nunca (route.verificador-alumno.test.ts).
+    guardAiCall.mockResolvedValue({ ok: true, viewer: { id: 'd1', role: 'DOCENTE', isGuest: false, displayName: 'D', email: 'd@b.c' }, actor: 'docente', finish: guardFinish, fail: guardFail })
     const eventos = await leer(await POST(request()))
     const delStream = eventos.filter((e) => e.tipo === 'pregunta') as Extract<EventoDeGeneracion, { tipo: 'pregunta' }>[]
     expect(delStream).toHaveLength(8)
