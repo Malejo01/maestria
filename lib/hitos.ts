@@ -86,9 +86,11 @@ export interface DatosDeRegistro {
   utmSource: string | null
   utmMedium: string | null
   utmCampaign: string | null
+  /** BF3 (migración 067). */
+  utmContent: string | null
 }
 
-export const SIN_DATOS_DE_REGISTRO: DatosDeRegistro = { canal: null, ref: null, utmSource: null, utmMedium: null, utmCampaign: null }
+export const SIN_DATOS_DE_REGISTRO: DatosDeRegistro = { canal: null, ref: null, utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null }
 
 /** De la cookie de origen a lo que va en la fila (el anuncio `AD-…` viaja en `ref`, como en `users.origen_ref`). */
 export function datosDeRegistroDeLaCookie(o: {
@@ -98,6 +100,7 @@ export function datosDeRegistroDeLaCookie(o: {
   utmSource?: string
   utmMedium?: string
   utmCampaign?: string
+  utmContent?: string
 } | null): DatosDeRegistro {
   if (!o) return SIN_DATOS_DE_REGISTRO
   return {
@@ -106,5 +109,6 @@ export function datosDeRegistroDeLaCookie(o: {
     utmSource: o.utmSource ?? null,
     utmMedium: o.utmMedium ?? null,
     utmCampaign: o.utmCampaign ?? null,
+    utmContent: o.utmContent ?? null,
   }
 }
