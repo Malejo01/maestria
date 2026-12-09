@@ -137,4 +137,12 @@ describe('la tarjeta del lunes (AY1)', () => {
     render(<InicioDelDocente tareas={[]} lectura={datos({ total: 3, filas })} arranque={null} />)
     expect(screen.queryByText(R.tarjeta.titulo)).toBeNull()
   })
+
+  it('LS5 · con alguien rindiendo, la primera fila lleva «Ver en vivo» a su tarea', () => {
+    avisos(0)
+    const l = { datos: { resumen: { total: 1, filas: [fila('Ana', true)] }, examenes: [], ultimaTarea: null, programaPendiente: null, rindiendoAhora: { alumnos: 1, href: '/teacher/grupos/4?pesta%C3%B1a=tareas&tarea=9' } }, fallo: false, leer: async () => {} } as never
+    render(<InicioDelDocente tareas={[]} lectura={l} arranque={null} />)
+    expect(screen.getByText(T.rindiendo.texto(1))).toBeTruthy()
+    expect(screen.getByRole('link', { name: T.rindiendo.etiqueta(1) }).getAttribute('href')).toBe('/teacher/grupos/4?pesta%C3%B1a=tareas&tarea=9')
+  })
 })

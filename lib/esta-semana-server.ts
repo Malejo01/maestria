@@ -9,6 +9,8 @@ import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
 import { AGREGAR_ALUMNO } from '@/lib/textos'
 import { invitadosSinEntrarPorGrupo, leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
+import { leerRindiendoAhora } from '@/lib/rindiendo-ahora-server'
+import type { RindiendoAhora } from '@/lib/rindiendo-ahora'
 import { leerModalidad } from '@/lib/modalidad-server'
 import type { Modalidad } from '@/lib/modalidad'
 import {
@@ -41,6 +43,8 @@ export interface EstaSemana {
   /** AE4: los exámenes de los próximos 14 días, el más cercano primero («A Juan le quedan 9 días para la mesa de Física»). */
   /** AY1: TODOS los exámenes de los próximos 14 días (sin el recorte de `examenes`), por clave estable del alumno: lo usa el resumen del lunes. */
   examenesDeLaSemana?: { alumnoClave: string; dias: number }[]
+  /** LS5: alumnos rindiendo ahora en cualquier grupo, para «Hoy». Ausente o null: nadie (o un servidor viejo). */
+  rindiendoAhora?: RindiendoAhora | null
   examenes: { clave: string; frase: string; dias: number; /** El primer nombre del alumno (para el nombre accesible del botón). */ nombre?: string }[]
 }
 
@@ -229,9 +233,12 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
 
   const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad)
 
+  const rindiendoAhora = await leerRindiendoAhora(teacherId)
+
   return {
     resumen,
     ultimaTarea,
+    rindiendoAhora,
     programaPendiente,
     examenes,
     examenesDeLaSemana: todosLosExamenes.filter((e) => Number.isFinite(e.dias)).map((e) => ({ alumnoClave: e.alumnoClave, dias: e.dias })),
