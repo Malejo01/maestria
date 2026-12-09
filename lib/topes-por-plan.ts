@@ -195,10 +195,13 @@ export interface Percentiles {
   p99: number
 }
 
+/**
+ * Sin sumas (llamadas, USD totales): son aditivas y dejarían despejar por resta un grupo suprimido
+ * (total − los visibles). Sólo cuenta de docentes y percentiles, que no se suman.
+ */
 export interface EstadisticaDeGrupo {
-  docentes: number
-  llamadas: number
-  usdTotal: number
+  /** null: oculto por supresión complementaria (ver `informeAgregado`). */
+  docentes: number | null
   /** Por docente y por día (sólo días con consumo). */
   porDia: Percentiles
   /** Por docente y por semana (lunes a domingo). */
@@ -211,18 +214,14 @@ export function estadisticaDeGrupo(filas: readonly FilaDeConsumo[]): Estadistica
   const dias = new Map<string, number>()
   const semanas = new Map<string, number>()
   const docentes = new Set<string>()
-  let llamadas = 0
-  let usdTotal = 0
   for (const f of filas) {
     docentes.add(f.docente)
-    llamadas += f.llamadas
-    usdTotal += f.usd
     const kd = `${f.docente}|${f.dia}`
     dias.set(kd, (dias.get(kd) ?? 0) + f.usd)
     const ks = `${f.docente}|${lunesDe(f.dia)}`
     semanas.set(ks, (semanas.get(ks) ?? 0) + f.usd)
   }
-  return { docentes: docentes.size, llamadas, usdTotal, porDia: pcts([...dias.values()]), porSemana: pcts([...semanas.values()]) }
+  return { docentes: docentes.size, porDia: pcts([...dias.values()]), porSemana: pcts([...semanas.values()]) }
 }
 
 export const OTROS = 'otros'
@@ -261,15 +260,25 @@ export interface InformeAgregado {
   porPlan: { grupos: Record<string, EstadisticaDeGrupo>; suprimidos: number }
 }
 
-/** Sólo agregados: ningún id sale de acá. Menos de `minimo` docentes en total: no hay total. */
+/**
+ * Sólo agregados: ningún id sale de acá. Menos de `minimo` docentes en total: no hay total.
+ *
+ * Supresión complementaria: el plan parte a los docentes (cada uno está en un solo plan), así que si
+ * un grupo de plan se suprime, la cantidad total de docentes menos la de los planes visibles lo
+ * despejaría. En ese caso tampoco se muestra la cantidad total (ni en `docentesActivos` ni en `total`).
+ * Los percentiles no se suman, así que el total puede quedar con ellos.
+ */
 export function informeAgregado(filas: readonly FilaDeConsumo[], ventanaDias: number, minimo = MINIMO_DE_DOCENTES): InformeAgregado {
   const n = new Set(filas.map((f) => f.docente)).size
+  const porPlan = agruparConMinimo(filas, (f) => grupoDePlan(f.plan), minimo)
+  const ocultarCantidad = porPlan.suprimidos > 0
+  const total = n >= minimo ? estadisticaDeGrupo(filas) : null
   return {
     ventanaDias,
-    docentesActivos: n >= minimo ? n : null,
-    total: n >= minimo ? estadisticaDeGrupo(filas) : null,
+    docentesActivos: n >= minimo && !ocultarCantidad ? n : null,
+    total: total && ocultarCantidad ? { ...total, docentes: null } : total,
     porUso: agruparConMinimo(filas, (f) => f.uso, minimo),
-    porPlan: agruparConMinimo(filas, (f) => grupoDePlan(f.plan), minimo),
+    porPlan,
   }
 }
 

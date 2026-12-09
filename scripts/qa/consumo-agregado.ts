@@ -34,7 +34,7 @@ async function run() {
     console.log(JSON.stringify(salida, null, 2))
     return
   }
-  console.log(`entorno: ${target.environment} · ventana: ${dias} días · docentes activos: ${informe.docentesActivos ?? 'menos de 5 (suprimido)'}`)
+  console.log(`entorno: ${target.environment} · ventana: ${dias} días · docentes activos: ${informe.docentesActivos ?? 'oculto (menos de 5, o despejable por resta)'}`)
   imprimir('TOTAL', informe.total ? { todos: informe.total } : {})
   imprimir('POR PLAN', informe.porPlan.grupos, informe.porPlan.suprimidos)
   imprimir('POR USO', informe.porUso.grupos, informe.porUso.suprimidos)
@@ -47,7 +47,7 @@ const usd = (n: number) => n.toFixed(4)
 function imprimir(titulo: string, grupos: Record<string, EstadisticaDeGrupo>, suprimidos = 0) {
   console.log(`\n${titulo} (USD por docente; ${OTROS} = grupos de menos de 5 docentes juntos)`)
   const filas = Object.entries(grupos).map(([grupo, g]) => ({
-    grupo, docentes: g.docentes, llamadas: g.llamadas, usd_total: usd(g.usdTotal),
+    grupo, docentes: g.docentes ?? 'oculto',
     dia_p50: usd(g.porDia.p50), dia_p90: usd(g.porDia.p90), dia_p99: usd(g.porDia.p99),
     sem_p50: usd(g.porSemana.p50), sem_p90: usd(g.porSemana.p90), sem_p99: usd(g.porSemana.p99),
   }))

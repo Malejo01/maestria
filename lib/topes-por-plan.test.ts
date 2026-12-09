@@ -91,3 +91,19 @@ describe('esSoloLectura', () => {
       expect(esSoloLectura(q), q).toBe(false)
   })
 })
+
+describe('BG1 · supresión complementaria', () => {
+  it('sin sumas: ningún grupo trae llamadas ni USD totales', () => {
+    const filas = Array.from({ length: 6 }, (_, i) => ({ docente: `d${i}`, plan: '0', uso: 'generar_cuestionario', dia: '2026-12-01', usd: 0.1, llamadas: 2 }))
+    const inf = informeAgregado(filas, 28)
+    expect(JSON.stringify(inf)).not.toMatch(/llamadas|usdTotal/)
+  })
+  it('si un plan se suprime, la cantidad total tampoco se muestra (no se despeja por resta)', () => {
+    const gratis = Array.from({ length: 6 }, (_, i) => ({ docente: `g${i}`, plan: '0', uso: 'u', dia: '2026-12-01', usd: 0.1, llamadas: 1 }))
+    const pago = Array.from({ length: 2 }, (_, i) => ({ docente: `p${i}`, plan: '2', uso: 'u', dia: '2026-12-01', usd: 0.5, llamadas: 1 }))
+    const inf = informeAgregado([...gratis, ...pago], 28)
+    expect(inf.porPlan.suprimidos).toBe(1)
+    expect(inf.docentesActivos).toBeNull()
+    expect(inf.total?.docentes).toBeNull()
+  })
+})
