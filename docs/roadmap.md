@@ -1,10 +1,28 @@
 # MaestrIA — Roadmap
 
-Documento vivo. Última actualización: **7 de diciembre de 2026** (loop del 7/12, AS → AV y después «Lo que sigue» y las etapas AW → BC: arriba; el loop del 5/12 y la lista del 30/11 siguen debajo).
+Documento vivo. Última actualización: **10 de diciembre de 2026** (loop del 8/12, BD → BH: arriba; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
 
-## 👉 Lo que deja el loop del 7/12 (AS → AV, LS, AW → BC) — leer primero
+## 👉 Lo que deja el loop del 8/12 (BD → BH) — leer primero
 
-Todo el loop va en **una sola PR `loop2/integracion` → `main` ([#307](https://github.com/Malejo01/maestria/pull/307)), sin mergear**. Sale de `main`, que ya tiene el loop del 5/12 y las migraciones hasta la 062 en producción. El informe general tiene las migraciones 063 → 066, las variables, el gasto (Claude ≈ US$ 11,3 de 35; Gemini 0), las decisiones y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-07.md](informes/loop-2026-12-07.md). Informes por tanda: [AS](informes/tanda-as-2026-12-07.md) · [AT](informes/tanda-at-2026-12-07.md) · [AU](informes/tanda-au-2026-12-07.md) · [AW](informes/tanda-aw-2026-12-07.md) · [AX](informes/tanda-ax-2026-12-07.md) · [AY](informes/tanda-ay-2026-12-07.md) · [AZ](informes/tanda-az-2026-12-07.md) · [BA](informes/tanda-ba-2026-12-07.md) · [BB](informes/tanda-bb-2026-12-07.md) · [BC](informes/tanda-bc-2026-12-07.md).
+Todo el loop va en **una sola PR `loop3/integracion` → `main`, sin mergear**. Sale de `main` (a452158: el loop del 7/12 ya está mergeado y las migraciones hasta la 066 en producción). El informe general tiene la migración 067, las variables, el gasto (Claude ≈ US$ 4,5 de 20; Gemini 0), las decisiones y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-08.md](informes/loop-2026-12-08.md). Informes por tanda: [BD](informes/tanda-bd-2026-12-08.md) · [BE](informes/tanda-be-2026-12-08.md) · [BF](informes/tanda-bf-2026-12-08.md) · [BG](informes/tanda-bg-2026-12-08.md).
+
+1. **Mauro · Revisar y mergear la PR** con la migración **067** (`utm_content`, aditiva y con válvula). No hay variables obligatorias: lo nuevo que gasta o expone datos está apagado.
+2. **Hecho:**
+   - **BD** · La revisión del 7/12: «Lo que detectó MaestrIA» sin markdown, la nota siempre «de 10», sin saltos de layout en la ficha y en «Hoy» (CLS < 0,1), 404 propia, títulos de pestaña, materias con nivel y año, «Hoy» unificado, contexto variado en las preguntas.
+   - **BE** · El verificador también en la práctica del alumno (solo preguntas verificadas; primera p90 7,8 s), «Practicar por tu cuenta» arriba, práctica sin nota y sin rojo, una sola «Mi progreso» (`/history`), reglas de Inglés, sin `any` ni dependencias de efectos faltantes, staging sin materias «E2E».
+   - **BF** · `/profes` lista para anunciar (sin videollamada, tarjetas para compartir, LCP en celular < 0,4 s), `utm_content` de punta a punta, kit de anuncios, el primer día de Carla recorrido con IA real (sin bloqueantes), voseo en lo generado.
+   - **BG** · Topes por plan en observación (`/admin`, nunca bloquea), instituciones corte 2 apagado (agregados por curso con supresión complementaria, revocar, quitar), e2e de las personas en el CI.
+   - **BH** · Medición final: **0 de 49 claves mal**, 4,1 % con algún defecto, sin tuteo, orientación en 20 % de las preguntas; Carla en los e2e del CI.
+3. **Mauro · Decisiones abiertas:**
+   - El verificador de la práctica del alumno: Sonnet (×17 de costo) o Haiku (×4, el doble de falsos «mal»).
+   - Instituciones con pocos cursos (3 de 12 celdas visibles): rangos, sin totales o solo sumas; y las 15 preguntas del diseño.
+   - Las decisiones «para revisar» del informe general.
+4. **Mauro · [BLOQUEADO]:** e2e en el CI (`DATABASE_URL_STAGING_CI`); alta real con Google desde un anuncio (el loop solo entra por `/sign-in/dev`); Mercado Pago sandbox (AU3).
+5. **Equipo · Lo que sigue (UX y deuda):** ver «Lo que sigue» al pie del informe general (lo que dejaron los recorridos de ux-ui de BE, BF2 y BG que no entró).
+
+## Lo que dejó el loop del 7/12 (AS → AV, LS, AW → BC)
+
+Todo el loop fue en **una sola PR `loop2/integracion` → `main` ([#307](https://github.com/Malejo01/maestria/pull/307))**, ya mergeada. Sale de `main`, que ya tiene el loop del 5/12 y las migraciones hasta la 062 en producción. El informe general tiene las migraciones 063 → 066, las variables, el gasto (Claude ≈ US$ 11,3 de 35; Gemini 0), las decisiones y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-07.md](informes/loop-2026-12-07.md). Informes por tanda: [AS](informes/tanda-as-2026-12-07.md) · [AT](informes/tanda-at-2026-12-07.md) · [AU](informes/tanda-au-2026-12-07.md) · [AW](informes/tanda-aw-2026-12-07.md) · [AX](informes/tanda-ax-2026-12-07.md) · [AY](informes/tanda-ay-2026-12-07.md) · [AZ](informes/tanda-az-2026-12-07.md) · [BA](informes/tanda-ba-2026-12-07.md) · [BB](informes/tanda-bb-2026-12-07.md) · [BC](informes/tanda-bc-2026-12-07.md).
 
 1. **Mauro · Revisar y mergear la PR** con las migraciones **063 → 066 en orden** y las variables del verificador. Todo lo de las etapas AW → BC queda **apagado** detrás de variables: se prende de a una, después de aprobar los textos de cada informe.
 2. **Hecho en AS → AV y LS:**
