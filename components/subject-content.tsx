@@ -135,6 +135,8 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
     0
   )
   const esDocente = userProfile?.role === 'DOCENTE'
+  // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
+  const rolConocido = Boolean(userProfile?.role)
   const progressPercentage = totalTopics > 0 ? (completedTopics / totalTopics) * 100 : 0
 
   const exampleAppearanceMap: Record<string, { iconName: SubjectIconName; colorName: SubjectColorName }> = {
@@ -332,7 +334,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
 
     setShowModeDialog(false)
 
-    if (userProfile?.role === 'DOCENTE') {
+    if (esDocente) {
       empezarRevision(mode, parsedQuestionCount)
       return
     }
@@ -471,7 +473,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
     })
   }
 
-  const dialogosDelDocente = userProfile?.role === 'DOCENTE' && (
+  const dialogosDelDocente = esDocente && (
     <>
       <DialogoDeLimite bloqueo={bloqueoPlan} onCerrar={() => setBloqueoPlan(null)} />
       <ShareQuizDialog
@@ -547,7 +549,9 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
               <h2 className="text-xl font-bold">{subject.name}</h2>
               <p className="text-texto-sobre-accion/80 text-sm">{contar(subject.units.length, 'unidad', 'unidades')}</p>
             </div>
-            {esDocente ? (
+            {!rolConocido ? (
+              <div className="min-h-[3.25rem]" aria-hidden="true" />
+            ) : esDocente ? (
               <div className="text-right">
                 <div className="text-lg font-bold">{ARMAR_TAREA.temasElegidos(selectedTopics.length)}</div>
               </div>
@@ -558,7 +562,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
               </div>
             )}
           </div>
-          {!esDocente && (
+          {rolConocido && !esDocente && (
             <Progress
               value={progressPercentage}
               className="h-2.5 mt-3 bg-superficie-tarjeta/30 [&>div]:bg-superficie-tarjeta"
@@ -568,7 +572,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       </Card>
 
       {/* Selected count */}
-      {!esDocente && selectedTopics.length > 0 && (
+      {rolConocido && !esDocente && selectedTopics.length > 0 && (
         <div className="text-center">
           <span className="inline-flex items-center gap-2 px-4 py-2 bg-logrado-fondo text-logrado rounded-full text-sm font-semibold border-2 border-logrado">
             <Check className="w-4 h-4" />
@@ -750,7 +754,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
       </div>
 
       {/* W1 · BD8: sumar preguntas del banco (sólo el docente, con su materia), en el flujo de la página y no flotando sobre la lista. */}
-      {userProfile?.role === 'DOCENTE' && subject.source === 'teacher' && subject.programId && selectedTopics.length > 0 && (
+      {esDocente && subject.source === 'teacher' && subject.programId && selectedTopics.length > 0 && (
         <div className="max-w-4xl mx-auto">
           <ElegirDelBanco
             materiaId={Number(subject.programId)}
@@ -795,7 +799,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         open={showModeDialog}
         onOpenChange={setShowModeDialog}
         onSelectMode={handleStartQuiz}
-        rol={userProfile?.role === 'DOCENTE' ? 'docente' : 'alumno'}
+        rol={esDocente ? 'docente' : 'alumno'}
         area={areaDeLaMateria}
         isLoading={isLoading}
         title="Generar cuestionario"
@@ -808,7 +812,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         minQuestionCount={MIN_QUESTION_COUNT}
         maxQuestionCount={MAX_QUESTION_COUNT}
         showQuestionTypeSelector
-        conMasTipos={userProfile?.role === 'DOCENTE'}
+        conMasTipos={esDocente}
         questionTypes={selectedQuestionTypes}
         onQuestionTypesChange={(tipos) => {
           setTocoLosTipos(true)

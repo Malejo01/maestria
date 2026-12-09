@@ -141,3 +141,12 @@ describe('SubjectContent · BD8', () => {
     expect(screen.getByText('Unidad 1: Números racionales')).toBeTruthy()
   })
 })
+
+describe('SubjectContent · BD8, perfil sin cargar', () => {
+  it('sin rol todavía no muestra ni el avance del alumno ni el resumen del docente', () => {
+    tienda.rol = undefined as unknown as 'DOCENTE'
+    render(<SubjectContent subject={subject} />)
+    expect(screen.queryByText('completado')).toBeNull()
+    expect(screen.queryByText('1 tema elegido')).toBeNull()
+  })
+})
