@@ -2806,6 +2806,7 @@ export const AUTODIDACTA = {
   noEvaluados: (n: number) => `El diagnóstico no llegó a ${n} ${n === 1 ? 'tema' : 'temas'}: ${n === 1 ? 'lo ves' : 'los ves'} como "Sin datos" y ${n === 1 ? 'podés practicarlo' : 'podés practicarlos'} desde su unidad.`,
   noSePudo: 'No se pudo armar el cuestionario. Probá de nuevo.',
   volverAMiPlan: 'Volver a mi plan',
+  verMiPlan: 'Ver mi plan',
   guardado: 'Tu plan se actualizó con este resultado.',
   /** E2: el pase por materia. */
   materiaAjena: 'Esa materia no es tuya.',
