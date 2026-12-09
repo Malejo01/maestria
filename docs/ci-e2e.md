@@ -9,9 +9,9 @@ El job `e2e-ar1` de [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) co
 | Martín | `e2e/ar1-martin.spec.ts` | 1280 px |
 | Valen (invitado) | `e2e/az-primera-vez.spec.ts`, `e2e/az-progreso.spec.ts` | 390 px |
 | Sofi (alumna con cuenta) | los mismos dos de AZ | 390 px |
-| Carla | se suma en BH1 | — |
+| Carla | `e2e/bf2-carla.spec.ts` (sin `BF2_IA_REAL`: todo simulado, incluido el PDF de `qa-fixtures/bf2`) | 390 px |
 
-**La lista vive en un solo lugar:** `env.E2E_PERSONAS` del job `e2e-ar1`. Para sumar a Carla se agrega su archivo ahí, nada más.
+**La lista vive en un solo lugar:** `env.E2E_PERSONAS` del job `e2e-ar1`. Carla (BH1) ya está en la lista.
 
 Los jobs conservan los nombres `e2e-ar1-chequeo` y `e2e-ar1` a propósito: si hay una branch protection que exige esos chequeos por nombre, renombrarlos la dejaría esperando para siempre. Mauro puede mirar *Settings → Branches*; si nada los exige, se pueden renombrar en un cambio aparte.
 
@@ -67,7 +67,7 @@ gh secret set DATABASE_URL_STAGING_CI --repo <OWNER>/<REPO>
 
 1. Abrí un PR (o hacé un push a `main`) y entrá a *Actions → CI*.
 2. `e2e-ar1-chequeo` ya no debe mostrar el aviso amarillo «DATABASE_URL_STAGING_CI no está configurado».
-3. `e2e-ar1` deja de estar «skipped» y corre los specs de la lista. Deben pasar los cinco archivos de la lista (el recuento de tests es mayor: Playwright corre cada uno en móvil y escritorio), con la tabla de arriba.
+3. `e2e-ar1` deja de estar «skipped» y corre los specs de la lista. Deben pasar los seis archivos de la lista (el recuento de tests es mayor: Playwright corre cada uno en móvil y escritorio), con la tabla de arriba.
 4. Si falla, bajá el artefacto `e2e-ar1` (videos `.webm` y trazas de Playwright) de la corrida.
 
 Para ver el aviso de nuevo y comprobar que se saltea: `gh secret delete DATABASE_URL_STAGING_CI`.

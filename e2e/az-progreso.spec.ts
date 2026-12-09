@@ -76,7 +76,8 @@ test('invitado: «Mi progreso» lleva a su progreso por tema y practica con la I
   await page.goto('/aulas')
   await saltearPrimeraVez(page)
   await page.getByRole('link', { name: 'Mi progreso' }).first().click()
-  await page.waitForURL(/\/aulas\/progreso/)
+  // BE2: «Mi progreso» ya es una sola pantalla, `/history` (`/aulas/progreso` redirige con 308).
+  await page.waitForURL(/\/history/)
   await expect(page.getByRole('heading', { name: 'Mi progreso', level: 1 })).toBeVisible()
   await verLosTres(page)
   await sinViolacionesGraves(page, '/history')

@@ -109,8 +109,8 @@ jobs:
   # un modelo, costo cero. Los specs escriben datos ficticios («E2E AR1», «E2E AZ»,
   # `@staging.invalid`) que borran al terminar.
   #
-  # LA LISTA DE SPECS VIVE EN UN SOLO LUGAR: `env.E2E_PERSONAS` del job `e2e-ar1`. Para sumar
-  # a Carla (BH1) se agrega su archivo ahí y nada más. Pasos para Mauro: docs/ci-e2e.md.
+  # LA LISTA DE SPECS VIVE EN UN SOLO LUGAR: `env.E2E_PERSONAS` del job `e2e-ar1`. Carla (BH1)
+  # ya está en esa lista. Pasos para Mauro: docs/ci-e2e.md.
   #
   # NOMBRES: los jobs siguen llamándose `e2e-ar1-chequeo` y `e2e-ar1` (aunque ya no sean solo
   # AR1) porque no se puede ver desde acá si alguna branch protection exige esos chequeos
@@ -161,13 +161,15 @@ jobs:
     env:
       # La lista de las personas, en un solo lugar (separada por espacios).
       #   Mónica, Laura, Martín: AR1 · Valen (invitado) y Sofi (alumna con cuenta): AZ.
-      #   Carla: se suma en BH1 (e2e/bh1-carla.spec.ts).
+      #   Carla: BF2/BH1. Sin `BF2_IA_REAL` toda la IA es simulada (lectura del PDF de
+      #   qa-fixtures/bf2, generación y pista): USD 0. Con `BF2_IA_REAL=1` gastaría; NO se pone acá.
       E2E_PERSONAS: >-
         e2e/ar1-monica.spec.ts
         e2e/ar1-laura.spec.ts
         e2e/ar1-martin.spec.ts
         e2e/az-primera-vez.spec.ts
         e2e/az-progreso.spec.ts
+        e2e/bf2-carla.spec.ts
 
     steps:
       - name: Checkout repository
@@ -210,5 +212,6 @@ jobs:
           name: e2e-ar1
           path: |
             docs/capturas/ar1/*.webm
+            docs/capturas/bf2/*.webm
             test-results/
           if-no-files-found: ignore
