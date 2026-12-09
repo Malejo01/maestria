@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { AUTODIDACTA as T, AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
@@ -10,6 +11,8 @@ const ROTULO: Record<NivelDeTema, string> = {
   flojo: 'bg-flojo-fondo text-flojo',
   sin_datos: 'border border-borde bg-superficie-tarjeta text-texto-suave',
 }
+/** LS23 · cuántos temas a reforzar se ven sin desplegar. */
+const TEMAS_A_REFORZAR_VISIBLES = 3
 const RELLENO: Record<NivelDeTema, string> = { bien: 'bg-logrado', regular: 'bg-accion', flojo: 'bg-flojo', sin_datos: 'bg-borde' }
 
 function textoDelCambio(c: CambioDeTema): string {
@@ -74,15 +77,18 @@ export function ProgresoPorUnidad({
         )}
       </div>
       {grupos.map((u) => (
-        <div key={u.id} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-3" data-unidad={u.id}>
-          <div>
-            <h3 className="cuerpo-s font-bold text-texto">{u.nombre}</h3>
-            <p className="nota text-texto-suave">
-              {P.resumen(u.resumen.bien, u.resumen.total)}
-              {u.resumen.sinDatos > 0 ? ` · ${P.resumenSinDatos(u.resumen.sinDatos)}` : ''}
-            </p>
-          </div>
-          <ul className="space-y-3">
+        <details key={u.id} className="group rounded-lg border border-borde bg-superficie-tarjeta p-3" data-unidad={u.id}>
+          <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2">
+            <span className="min-w-0">
+              <span className="cuerpo-s block break-words font-bold text-texto">{u.nombre}</span>
+              <span className="nota block text-texto-suave">
+                {P.resumen(u.resumen.bien, u.resumen.total)}
+                {u.resumen.sinDatos > 0 ? ` · ${P.resumenSinDatos(u.resumen.sinDatos)}` : ''}
+              </span>
+            </span>
+            <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-texto motion-safe:transition-transform group-open:rotate-180" />
+          </summary>
+          <ul className="mt-2 space-y-3">
             {u.temas.map((t) => (
               <li key={t.tema} className="space-y-1" data-tema={t.tema} data-nivel={t.nivel}>
                 <div className="flex items-start justify-between gap-2">
@@ -96,7 +102,7 @@ export function ProgresoPorUnidad({
               </li>
             ))}
           </ul>
-        </div>
+        </details>
       ))}
     </section>
   )
@@ -118,19 +124,35 @@ export function TemasAReforzar({
   temaEnEspera?: string | null
 }) {
   if (temas.length === 0) return <p className="cuerpo-s text-texto-suave">{P.ningunoFlojo}</p>
+  const visibles = temas.slice(0, TEMAS_A_REFORZAR_VISIBLES)
+  const resto = temas.slice(TEMAS_A_REFORZAR_VISIBLES)
+  // Si el tema apretado quedó en el resto, el desplegable arranca abierto para que se vea la espera.
+  const restoAbierto = temaEnEspera !== null && resto.includes(temaEnEspera)
+  const fila = (tema: string) => (
+    <li key={tema} className="flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+      <p className="min-w-0 break-words sm:flex-1">{tema}</p>
+      <Boton variante="secundario" className="px-3 py-1.5" disabled={ocupado || !puedePracticar} aria-label={P.practicarTemaDe(tema)} onClick={() => onPracticar(tema)}>
+        {P.practicarTema}
+      </Boton>
+      {temaEnEspera === tema && (
+        <div className="w-full">
+          <EsperaDePreguntas />
+        </div>
+      )}
+    </li>
+  )
   return (
     <>
-      <ul className="cuerpo-s space-y-2 text-texto">
-        {temas.map((tema) => (
-          <li key={tema} className="space-y-1">
-            <p className="break-words">{tema}</p>
-            <Boton variante="secundario" disabled={ocupado || !puedePracticar} aria-label={P.practicarTemaDe(tema)} onClick={() => onPracticar(tema)}>
-              {P.practicarTema}
-            </Boton>
-            {temaEnEspera === tema && <EsperaDePreguntas />}
-          </li>
-        ))}
-      </ul>
+      <ul className="cuerpo-s space-y-2 text-texto">{visibles.map(fila)}</ul>
+      {resto.length > 0 && (
+        <details className="group" open={restoAbierto || undefined} data-otros-temas="">
+          <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold text-texto">
+            {P.verOtrosTemas(resto.length)}
+            <ChevronDown aria-hidden="true" className="size-5 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
+          </summary>
+          <ul className="cuerpo-s mt-1 space-y-2 text-texto">{resto.map(fila)}</ul>
+        </details>
+      )}
       {!puedePracticar && <p className="nota text-texto-suave">{P.sinPracticaGratis}</p>}
     </>
   )

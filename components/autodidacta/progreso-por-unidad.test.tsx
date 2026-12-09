@@ -27,6 +27,17 @@ describe('BI2 · ProgresoPorUnidad', () => {
     expect(screen.queryByText(/%/)).toBeNull()
     expect(screen.queryByText(/Qué cambió/)).toBeNull()
   })
+  it('LS23: las unidades arrancan cerradas, con su resumen y un ícono que indica que se abren', () => {
+    const { container } = render(<ProgresoPorUnidad unidades={unidades} estados={estados} />)
+    const ds = container.querySelectorAll<HTMLDetailsElement>('details[data-unidad]')
+    expect(ds).toHaveLength(2)
+    ds.forEach((d) => {
+      expect(d.open).toBe(false)
+      expect(d.querySelector('summary svg')).toBeTruthy()
+    })
+    expect(ds[0].querySelector('summary')?.textContent).toContain('1 de 2 temas en Bien')
+    expect(ds[1].querySelector('summary')?.textContent).toContain('1 tema sin datos')
+  })
   it('avisa los temas que el diagnóstico no evaluó, sólo si hay', () => {
     render(<ProgresoPorUnidad unidades={unidades} estados={estados} sinEvaluar={4} />)
     expect(screen.getByText('El diagnóstico no llegó a 4 temas: los ves como "Sin datos" y podés practicarlos desde su unidad.')).toBeTruthy()
@@ -66,6 +77,20 @@ describe('BI2 · «Practicar este tema»', () => {
     expect(botones).toHaveLength(2)
     fireEvent.click(screen.getByRole('button', { name: 'Practicar este tema: Decimales' }))
     expect(onPracticar).toHaveBeenCalledWith('Decimales')
+  })
+  it('LS23: con más de 3 temas, los 3 primeros se ven y el resto va plegado', () => {
+    const temas = ['A', 'B', 'C', 'D', 'E']
+    const { container } = render(<TemasAReforzar temas={temas} puedePracticar ocupado={false} onPracticar={() => {}} />)
+    const d = container.querySelector('details[data-otros-temas]') as HTMLDetailsElement
+    expect(d.open).toBe(false)
+    expect(d.querySelector('summary')?.textContent).toBe('Ver los otros 2 temas')
+    expect(d.querySelectorAll('button')).toHaveLength(2)
+    expect(container.querySelectorAll('ul')[0].querySelectorAll('button')).toHaveLength(3)
+    expect(screen.getByRole('button', { name: 'Practicar este tema: E' })).toBeTruthy()
+  })
+  it('LS23: con 3 temas o menos no hay desplegable', () => {
+    const { container } = render(<TemasAReforzar temas={['A', 'B', 'C']} puedePracticar ocupado={false} onPracticar={() => {}} />)
+    expect(container.querySelector('details')).toBeNull()
   })
   it('sin temas Flojo no dice «Sin datos»', () => {
     render(<TemasAReforzar temas={[]} puedePracticar ocupado={false} onPracticar={() => {}} />)

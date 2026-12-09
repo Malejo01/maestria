@@ -5391,6 +5391,8 @@ export const AUTODIDACTA_PROGRESO = {
   niveles: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
   ningunoFlojo: 'Ningún tema en Flojo por ahora. Seguí practicando desde tu unidad.',
   practicarTema: 'Practicar este tema',
+  /** LS23 · el resto de los temas a reforzar, plegado. */
+  verOtrosTemas: (n: number) => (n === 1 ? 'Ver el otro tema' : `Ver los otros ${n} temas`),
   practicarTemaDe: (tema: string) => `Practicar este tema: ${tema}`,
   sinPracticaGratis: 'Ya usaste las prácticas gratis. Con el pase seguís practicando.',
   /** Cuántas respuestas faltan para saber cómo va un tema. */
