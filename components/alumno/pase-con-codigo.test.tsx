@@ -57,6 +57,15 @@ describe('PaseConCodigo · BI4', () => {
     expect(screen.getByRole('link', { name: 'Sacar el pase' })).toBeTruthy()
   })
 
+  it('BI7b · un 100 % que el servidor no puede canjear no dice «te cubre el 100 %»', async () => {
+    window.sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 100 }, false))
+    render(<PaseConCodigo materiaId={57} textoDelPase="Sacar el pase" />)
+    await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    expect(screen.queryByText(/te cubre el 100/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Sacar el pase' })).toBeTruthy()
+  })
+
   it('si el canje falla, muestra el motivo del servidor', async () => {
     window.sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
     pedirJson.mockResolvedValueOnce(resumen({ ok: true, texto: 'INST-27', porcentaje: 100 }, true))

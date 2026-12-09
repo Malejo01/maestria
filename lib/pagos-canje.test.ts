@@ -157,6 +157,77 @@ describe('iniciarCheckout · canje', () => {
   })
 })
 
+describe('BI7b · sin precio cargado', () => {
+  beforeEach(() => {
+    vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '')
+  })
+  it('código del 100 %: el resumen ofrece el canje con monto 0', async () => {
+    const r = await resumenDelPago('agus', PEDIDO, 'INSTITUTO-27', 'Didáctica')
+    expect(r.canje).toBe(true)
+    expect(r.cobro?.monto).toBe(0)
+    expect(r.codigo).toMatchObject({ ok: true, porcentaje: 100 })
+  })
+  it('código del 100 %: canjearPase acredita y deja la fila en monto 0', async () => {
+    const r = await pedir('INSTITUTO-27')
+    expect(r).toEqual({ ok: true, url: '/autodidacta/57', pagoId: 77, canje: true })
+    expect(reservarUso).toHaveBeenCalledWith(9, 'agus')
+    expect(inserciones[0].v.slice(0, 5)).toEqual(['agus', 'pase_alumno', 'pase', 1, 0])
+    expect(inserciones[0].q).toMatch(/,\s*0,\s*\?,\s*\?,\s*'pendiente'/)
+    expect(acreditarPase).toHaveBeenCalledWith('agus', 57)
+  })
+  it('código del 50 %: sin canje, como hoy (sin cobro)', async () => {
+    buscarCodigo.mockResolvedValue({ codigo: { ...CODIGO, porcentaje: 50 }, primerUsoDeLaPersona: null })
+    const r = await resumenDelPago('agus', PEDIDO, 'INSTITUTO-27', 'Didáctica')
+    expect(r.canje).toBe(false)
+    expect(r.cobro).toBeNull()
+    expect(await pedir('INSTITUTO-27')).toEqual({ ok: false, error: 'Ese plan todavía no tiene precio cargado.' })
+    expect(reservarUso).not.toHaveBeenCalled()
+  })
+  it('código del 100 % no vigente: no canjea ni dice que cubre', async () => {
+    buscarCodigo.mockResolvedValue({ codigo: { ...CODIGO, activo: false }, primerUsoDeLaPersona: null })
+    const r = await resumenDelPago('agus', PEDIDO, 'INSTITUTO-27', 'Didáctica')
+    expect(r.canje).toBe(false)
+    expect(r.codigo).toMatchObject({ ok: false })
+  })
+})
+
+describe('BI7b · sin precio, lo que no canjea', () => {
+  beforeEach(() => {
+    vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '')
+  })
+  const casos: [string, Record<string, unknown>][] = [
+    ['vencido', { venceEl: new Date('2020-01-01') }],
+    ['agotado', { usosMaximos: 1, usosHechos: 1 }],
+    ['de otro destino', { aplica: 'particular', forma: 'mensual' }],
+  ]
+  for (const [nombre, extra] of casos) {
+    it(`código del 100 % ${nombre}: no canjea`, async () => {
+      buscarCodigo.mockResolvedValue({ codigo: { ...CODIGO, ...extra }, primerUsoDeLaPersona: null })
+      const r = await resumenDelPago('agus', PEDIDO, 'INSTITUTO-27', 'Didáctica')
+      expect(r.canje).toBe(false)
+      expect(r.codigo).toMatchObject({ ok: false })
+      expect(await pedir('INSTITUTO-27')).toMatchObject({ ok: false })
+      expect(reservarUso).not.toHaveBeenCalled()
+      expect(acreditarPase).not.toHaveBeenCalled()
+    })
+  }
+  it('el 100 % sin canje deja el cobro en null (precio a confirmar)', async () => {
+    const r = await resumenDelPago('agus', PEDIDO, 'INSTITUTO-27', 'Didáctica')
+    expect(r.canje).toBe(true)
+    sqlMock.mockRejectedValue({ code: '42P01' })
+    const sin = await resumenDelPago('agus', PEDIDO, 'INSTITUTO-27', 'Didáctica')
+    expect(sin.canje).toBe(false)
+    expect(sin.cobro).toBeNull()
+  })
+  it('código del 100 % sobre el plan particular sin precio: sigue dando sinPrecio', async () => {
+    vi.stubEnv('MAESTRIA_PRECIO_PARTICULAR_BASICO', '')
+    buscarCodigo.mockResolvedValue({ codigo: { ...CODIGO, aplica: 'particular', forma: 'mensual' }, primerUsoDeLaPersona: null })
+    const r = await iniciarCheckout({ userId: 'agus', email: null, pedido: { plan: 'particular', forma: 'mensual', cantidad: 1 } as never, textoDelCodigo: 'X', urlBase: 'http://localhost:3000' })
+    expect(r).toEqual({ ok: false, error: 'Ese plan todavía no tiene precio cargado.' })
+    expect(reservarUso).not.toHaveBeenCalled()
+  })
+})
+
 describe('resumenDelPago · canje', () => {
   it('con un 100 % para el pase avisa que se canjea (y no ofrece el pago manual)', async () => {
     const r = await resumenDelPago('agus', PEDIDO, 'INSTITUTO-27', 'Didáctica')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
+import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -242,5 +242,22 @@ describe('BI1 · temasParaPracticar', () => {
       cantidad: 4,
     })
     expect(r.map((t) => t.name)).toEqual(['B1', 'A2', 'A1', 'B2'])
+  })
+})
+
+describe('BI7e · nombrePropuestoDeMateria', () => {
+  it('usa el título leído si viene', () => {
+    expect(nombrePropuestoDeMateria('programa.pdf', '  Didáctica de la Matemática ')).toBe('Didáctica de la Matemática')
+  })
+  it('si no, usa el archivo sin extensión, con espacios y mayúscula inicial', () => {
+    expect(nombrePropuestoDeMateria('didactica_de-la matematica.pdf')).toBe('Didactica de la matematica')
+    expect(nombrePropuestoDeMateria('algebra.docx', '')).toBe('Algebra')
+    expect(nombrePropuestoDeMateria('.pdf')).toBe('')
+  })
+  it('no corta puntos del medio, respeta tildes y no pasa de 120', () => {
+    expect(nombrePropuestoDeMateria('Programa 2.0.pdf')).toBe('Programa 2.0')
+    expect(nombrePropuestoDeMateria('álgebra lineal.docx')).toBe('Álgebra lineal')
+    expect(nombrePropuestoDeMateria('x.pdf', '   ')).toBe('X')
+    expect(nombrePropuestoDeMateria('x.pdf', 'a'.repeat(200))).toHaveLength(120)
   })
 })
