@@ -82,6 +82,7 @@ export async function GET(req: Request) {
     const degreeFilter = searchParams.get('degree')?.trim().toLowerCase() || ''
     const createdAfter = searchParams.get('createdAfter')?.trim() || ''
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
     const filteredPrograms = programs.filter((program: Record<string, any>) => {
       const pedagogyProfile = (program.pedagogy_profile || {}) as PedagogyProfile
       const matchesName = nameFilter.length === 0 || String(program.subject_name || '').toLowerCase().includes(nameFilter)

@@ -2,8 +2,9 @@
  * Tanda AM · AM0: esfuerzo de Claude por uso. Proveedores simulados (cero llamadas reales).
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+type ParamsRecibidos = { providerOptions: Record<string, Record<string, unknown>> }
 
-const recibidos: Array<{ provider: string; modelId: string; params: any }> = []
+const recibidos: Array<{ provider: string; modelId: string; params: ParamsRecibidos }> = []
 let googleFalla = false
 let sonnetFalla = false
 
@@ -13,7 +14,7 @@ function falso(provider: string, modelId: string) {
     provider,
     modelId,
     supportedUrls: {},
-    doGenerate: async (params: any) => {
+    doGenerate: async (params: ParamsRecibidos) => {
       recibidos.push({ provider, modelId, params })
       if (provider === 'google' && googleFalla) throw Object.assign(new Error('boom'), { statusCode: 503 })
       if (modelId === 'claude-sonnet-5-5' && sonnetFalla) throw Object.assign(new Error('boom'), { statusCode: 503 })

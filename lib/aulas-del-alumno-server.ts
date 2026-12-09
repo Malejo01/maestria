@@ -35,7 +35,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
     JOIN users t ON t.id = c.teacher_id
     WHERE m.user_id = ${viewer.id} AND m.status = 'active'
     ORDER BY m.joined_at DESC
-  `) as Record<string, any>[]
+  `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
 
   if (classroomRows.length === 0) {
     return { classrooms: [] }
@@ -72,7 +72,7 @@ export async function aulasDelAlumno(viewer: Viewer) {
     WHERE a.classroom_id = ANY(${classroomIds})
     GROUP BY a.id, q.title, q.mode, q.question_count
     ORDER BY a.created_at DESC
-  `) as Record<string, any>[]
+  `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
   // AD3a: las tareas para varios traen su lista (sin la 052 no cambia nada).
   const assignmentRows = await conDestinatarios(assignmentRowsSinLista)
 
