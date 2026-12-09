@@ -292,7 +292,11 @@ export async function cambiarFechaDeExamen(
 /** LS24 · El nombre que se guarda: sin espacios de más; null si queda de menos de 2 o de más de 120 caracteres. */
 export function nombreDeMateriaValido(valor: unknown): string | null {
   if (typeof valor !== 'string') return null
-  const limpio = valor.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\s+/g, ' ').trim()
+  const limpio = valor
+    .replace(/\s+/g, ' ') // saltos y tabs pasan a espacio antes de sacar los demás caracteres de control
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .replace(/ {2,}/g, ' ')
+    .trim()
   return limpio.length >= 2 && limpio.length <= 120 ? limpio : null
 }
 

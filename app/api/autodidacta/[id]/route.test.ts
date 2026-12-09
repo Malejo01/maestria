@@ -114,6 +114,9 @@ describe('PATCH /api/autodidacta/[id] con nombre (LS24)', () => {
     const res = await PATCH(pedirNombre('Ál\u200Bgebra\u202E \u0007II\u2066'), conId('7'))
     expect(await res.json()).toEqual({ nombre: 'Álgebra II' })
     expect((await PATCH(pedirNombre('\u200B\u200B a\u0000'), conId('7'))).status).toBe(400)
+
+    const conSalto = await PATCH(pedirNombre('Análisis\nMatemático\tI'), conId('7'))
+    expect(await conSalto.json()).toEqual({ nombre: 'Análisis Matemático I' })
   })
 
   it('otro dueño: 404; invitado: 401', async () => {
