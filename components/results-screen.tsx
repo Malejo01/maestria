@@ -476,7 +476,7 @@ export function ResultsScreen() {
               recuadro, no a un cuarto del ancho de la tarjeta. */}
           {sinNota ? (
             <p className="titulo-l text-texto" data-resultado-practica>
-              {resumenDeAciertos(results.correct, results.graded)}
+              {resumenDeAciertos(results.correct, results.graded) || RESULTADOS.practica.enRevision}
             </p>
           ) : (
           <div className="relative mx-auto w-fit">
@@ -568,17 +568,19 @@ export function ResultsScreen() {
             onClick={() => { setShowIncorrect(!showIncorrect); setShowCorrect(false) }}
             className={cn(
               'cursor-pointer rounded-lg border p-4 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
-              showIncorrect ? 'border-flojo bg-flojo-fondo' : 'border-borde bg-superficie-tarjeta hover:border-flojo'
+              showIncorrect
+                ? (sinNota ? 'border-accion bg-accion-tenue' : 'border-flojo bg-flojo-fondo')
+                : (sinNota ? 'border-borde bg-superficie-tarjeta hover:border-accion' : 'border-borde bg-superficie-tarjeta hover:border-flojo')
             )}
           >
             <span className="flex flex-col items-center">
-              <span className="mb-2 flex size-12 items-center justify-center rounded-md bg-flojo">
+              <span className={cn('mb-2 flex size-12 items-center justify-center rounded-md', sinNota ? 'bg-accion' : 'bg-flojo')}>
                 <XCircle aria-hidden="true" className="size-6 text-texto-sobre-accion" />
               </span>
-              <span className="titulo-l text-flojo">{results.incorrectAnswers.length}</span>
+              <span className={cn('titulo-l', sinNota ? 'text-texto' : 'text-flojo')}>{results.incorrectAnswers.length}</span>
               {/* P8: gris suave sobre el tinte de error no llegaba a 4,5:1. */}
               <span className="nota mt-1 font-bold uppercase tracking-wide text-texto">Incorrectas</span>
-              <span className="mt-2 flex items-center gap-1 text-flojo">
+              <span className={cn('mt-2 flex items-center gap-1', sinNota ? 'text-accion' : 'text-flojo')}>
                 <span className="nota font-semibold">Ver</span>
                 {showIncorrect ? <ChevronUp aria-hidden="true" className="size-4" /> : <ChevronDown aria-hidden="true" className="size-4" />}
               </span>
@@ -733,7 +735,7 @@ export function ResultsScreen() {
             <Button
               onClick={() => handleRetry('practico')}
               disabled={isRetrying}
-              className="w-full h-auto min-h-13 whitespace-normal py-2 rounded-2xl bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold text-sm gap-2 active:scale-95 transition-all"
+              className={cn('w-full h-auto min-h-13 whitespace-normal py-2 rounded-2xl text-texto-sobre-accion font-bold text-sm gap-2 active:scale-95 transition-all', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo')}
             >
               {isRetrying ? (
                 <>

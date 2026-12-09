@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { ProgresoPorTema } from '@/components/alumno/progreso/progreso-por-tema'
 import { Boton } from '@/components/sistema/boton'
 import { getViewer } from '@/lib/auth-session'
+import { callbackDeHistory } from '@/lib/callback-history'
 import { PROGRESO_POR_TEMA as T } from '@/lib/textos'
 import HistorialCliente from './historial-cliente'
 
@@ -15,9 +16,9 @@ export const dynamic = 'force-dynamic'
  * cookie. Sin identidad, al ingreso (la ruta es pública para el middleware
  * justamente para que el invitado llegue).
  */
-export default async function MiProgresoPage() {
+export default async function MiProgresoPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
   const viewer = await getViewer()
-  if (!viewer) redirect('/sign-in?callbackUrl=/history')
+  if (!viewer) redirect(`/sign-in?callbackUrl=${encodeURIComponent(callbackDeHistory((await searchParams) ?? {}))}`)
   if (!viewer.isGuest) return <HistorialCliente />
   return (
     <div className="flex flex-col gap-4">

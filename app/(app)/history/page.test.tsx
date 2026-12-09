@@ -16,7 +16,13 @@ describe('BE2 · /history, la única «Mi progreso»', () => {
   it('sin identidad va al ingreso y vuelve acá', async () => {
     getViewer.mockResolvedValue(null)
     await expect(Pagina()).rejects.toThrow('NEXT_REDIRECT')
-    expect(redirect).toHaveBeenCalledWith('/sign-in?callbackUrl=/history')
+    expect(redirect).toHaveBeenCalledWith('/sign-in?callbackUrl=%2Fhistory')
+  })
+
+  it('sin identidad conserva la query al volver', async () => {
+    getViewer.mockResolvedValue(null)
+    await expect(Pagina({ searchParams: Promise.resolve({ tab: 'reforzar' }) })).rejects.toThrow('NEXT_REDIRECT')
+    expect(redirect).toHaveBeenCalledWith('/sign-in?callbackUrl=%2Fhistory%3Ftab%3Dreforzar')
   })
 
   it('con cuenta dibuja el historial completo', async () => {

@@ -2190,6 +2190,8 @@ export const RESULTADOS = {
   /** BE2 · El resultado de una práctica sin nota: lo que se cuenta, sin porcentaje ni «/10», sin rojo. */
   practica: {
     insignia: 'Práctica terminada',
+    /** Si nada se pudo corregir todavía (respuestas largas), en vez de un «0 de 0». */
+    enRevision: 'Tus respuestas van a revisión',
     bien: (correctas: number, corregidas: number) => `${correctas} de ${corregidas} bien`,
     titulo: (esPrimario: boolean, buenaRacha: boolean) =>
       buenaRacha ? (esPrimario ? 'Muy bien hecho' : 'Buen trabajo') : esPrimario ? 'Seguís aprendiendo' : 'Seguí practicando',

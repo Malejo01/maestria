@@ -97,3 +97,13 @@ describe('ResultsScreen — BE2 · la práctica sin nota no muestra porcentaje n
     expect(document.querySelector('[data-resultado-practica]')).toBeNull()
   })
 })
+
+describe('ResultsScreen — BE2 · sin rojo en nada de la práctica sin nota', () => {
+  it('ni la tarjeta «Incorrectas» ni la revancha usan «flojo»', () => {
+    mostrar(base)
+    expect(screen.queryByText(/Tomar revancha/)).not.toBeNull()
+    expect(document.querySelector('main')?.innerHTML).not.toMatch(/flojo/)
+    expect(document.querySelector('header')?.innerHTML).not.toMatch(/flojo/)
+    expect(document.body.innerHTML).not.toMatch(/bg-flojo|text-flojo|border-flojo/)
+  })
+})
