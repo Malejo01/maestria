@@ -40,7 +40,11 @@ export function BotonWhatsApp({
     const espera = setTimeout(() => setEstado('nada'), 3000)
     return () => clearTimeout(espera)
   }, [estado])
-  useEffect(() => setEstado('nada'), [mensaje])
+  const [mensajeVisto, setMensajeVisto] = useState(mensaje)
+  if (mensajeVisto !== mensaje) {
+    setMensajeVisto(mensaje)
+    setEstado('nada')
+  }
   const nombre = para ? T.de(etiqueta, para) : etiqueta
 
   async function copiar() {

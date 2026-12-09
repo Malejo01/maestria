@@ -136,9 +136,11 @@ export function usePanelDocente() {
   const vistaDeLaUrl: 'alumnos' | 'grupos' | null = parametros.get('vista') === 'grupos' ? 'grupos' : parametros.get('vista') === 'alumnos' ? 'alumnos' : null
   // `?crear=grupo` abre el diálogo de «+ Grupo» (la acción de la barra del docente de curso).
   const crearGrupoDesdeLaUrl = parametros.get('crear') === 'grupo'
-  useEffect(() => {
+  const [agregarVisto, setAgregarVisto] = useState(false)
+  if (agregarVisto !== agregarDesdeLaUrl) {
+    setAgregarVisto(agregarDesdeLaUrl)
     if (agregarDesdeLaUrl) setAgregarAlumno(true)
-  }, [agregarDesdeLaUrl])
+  }
   // P5: "Primero creá una materia" de la barra abre el asistente de materia.
   const crearMateriaDesdeLaUrl = parametros.get('crear') === 'materia'
   /** La pestaña que marca la barra. Se sabe desde el primer render: sale de la URL. */
@@ -384,13 +386,13 @@ export function usePanelDocente() {
     }
   }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, teacherPrograms, setTeacherQuizzes])
 
-  useEffect(() => {
-    if (quizSubjectFilter === 'all' || !quizSubjectFilter.startsWith('teacher-')) return
+  // Un filtro que apunta a una materia que ya no está vuelve a «todas»: se corrige en render, sin efecto.
+  if (quizSubjectFilter !== 'all' && quizSubjectFilter.startsWith('teacher-')) {
     const teacherProgramId = Number(quizSubjectFilter.replace('teacher-', ''))
     if (!teacherPrograms.some((program) => program.id === teacherProgramId)) {
       setQuizSubjectFilter('all')
     }
-  }, [quizSubjectFilter, teacherPrograms])
+  }
 
   const handleSubjectChange = (subjectId: string | null) => {
     setActiveSubject(subjectId)

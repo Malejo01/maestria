@@ -119,6 +119,7 @@ export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}
   const [falloDelMenu, setFalloDelMenu] = useState(false)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente, después de hidratar
     setDescartada(leer(CLAVE_OFERTA) === 'no')
   }, [estado])
 
@@ -197,6 +198,7 @@ export function AccionesDeLaDemo() {
   const aMedias = useDemoEnCurso()
   const [iniciada, setIniciada] = useState(false)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente, después de hidratar
     setIniciada(leer(CLAVE_DEMO) === 'iniciada')
   }, [])
   if (!iniciada || aMedias) return null

@@ -65,6 +65,7 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
   const [error, setError] = useState<string | null>(null)
   const [ahora, setAhora] = useState<Date | null>(inicial ? new Date(inicial.ahora) : null)
   const [origen, setOrigen] = useState('')
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- window.location solo existe en el cliente, después de hidratar
   useEffect(() => setOrigen(window.location.origin), [])
   const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
   // J2: la ficha por secciones. null mientras se lee; si la 027 no corrió

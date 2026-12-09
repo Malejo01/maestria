@@ -80,6 +80,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
   const [perfilGuardado, setPerfilGuardado] = useState<PerfilDeInicio | null>(null)
   const [perfilLeido, setPerfilLeido] = useState(false)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo se lee en el cliente, después de hidratar
     setPerfilGuardado(leerPerfilGuardado())
     setPerfilLeido(true)
   }, [])
@@ -96,6 +97,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
   useEffect(() => {
     try {
       const guardado = window.localStorage.getItem(CLAVE_PRIMEROS_PASOS_ABIERTOS)
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo se lee en el cliente, después de hidratar
       if (guardado === '1' || guardado === '0') setEleccionDePasos(guardado === '1')
     } catch {
       /* sin storage: vale el valor por defecto */

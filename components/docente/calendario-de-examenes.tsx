@@ -213,6 +213,7 @@ export function CalendarioDeExamenes() {
   const [perfilLeido, setPerfilLeido] = useState(false)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage y matchMedia solo existen en el cliente; leerlos en render rompe la hidratación
     setPerfil(leerPerfilGuardado())
     setPerfilLeido(true)
     // A 390 la lista; con lugar, el mes.

@@ -61,6 +61,7 @@ function Guia({ segundosDeEspera }: { segundosDeEspera: number }) {
       setPasosHechos(pasosHechosDelRecorrido())
     }
     leer()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente, después de hidratar
     setMontado(true)
     window.addEventListener(EVENTO_RECORRIDO, leer)
     return () => window.removeEventListener(EVENTO_RECORRIDO, leer)
