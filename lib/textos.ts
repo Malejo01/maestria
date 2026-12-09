@@ -2235,7 +2235,7 @@ export const MI_PROGRESO = {
   cuestionarios: 'Cuestionarios',
   ultimos: 'Lo último que hiciste',
   modos: { all: 'Todos', teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
-  filtroModo: 'Tipo de preguntas',
+  filtroModo: 'Tipo de ejercicio',
   // AF4: la disposición nueva de «Lo que hice».
   sinSesion: { titulo: 'Iniciá sesión', detalle: 'Iniciá sesión para ver tu historial de prácticas.', boton: 'Iniciar sesión' },
   queCargamos: 'tu historial',
