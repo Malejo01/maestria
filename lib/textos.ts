@@ -760,6 +760,8 @@ export const FICHA_ALUMNO = {
     /** AR0 · Cuando el error no trae enunciado propio («Error en la práctica»), se dice con el tema. */
     sinEnunciado: (tema: string) => `Se equivocó en ${tema}.`,
     noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
+    /** BD15 · Filas iguales juntas. */
+    veces: (n: number) => `${n} veces`,
   },
   planilla: {
     titulo: 'Lo que hizo',
@@ -2187,6 +2189,19 @@ export const RACHA = {
 
 /** O4: lo que quedaba suelto en la pantalla de resultados. */
 export const RESULTADOS = {
+  /** BE2 · El resultado de una práctica sin nota: lo que se cuenta, sin porcentaje ni «/10», sin rojo. */
+  practica: {
+    insignia: 'Práctica terminada',
+    /** Si nada se pudo corregir todavía (respuestas largas), en vez de un «0 de 0». */
+    enRevision: 'Tus respuestas van a revisión',
+    bien: (correctas: number, corregidas: number) => `${correctas} de ${corregidas} bien`,
+    titulo: (esPrimario: boolean, buenaRacha: boolean) =>
+      buenaRacha ? (esPrimario ? 'Muy bien hecho' : 'Buen trabajo') : esPrimario ? 'Seguís aprendiendo' : 'Seguí practicando',
+    subtitulo: (esPrimario: boolean, buenaRacha: boolean) =>
+      buenaRacha
+        ? esPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para seguir mejorando.' : 'Mirá los detalles para afianzar lo que ya sabés.'
+        : esPrimario ? 'Cada error te enseña algo. Mirá las pistas de abajo y probá de nuevo.' : 'Repasá lo que te costó y volvé a intentarlo: así se aprende.',
+  },
   /** P8: la barra de abajo de los resultados, como región con nombre. */
   acciones: 'Qué hacer ahora',
   explicarError: 'Explicame el error',
@@ -3292,13 +3307,11 @@ export const PROFES = {
   titulo: (cupoGratis: number) => `Empezá gratis con ${cupoGratis} alumnos.`,
   bajada: 'Nada le llega a tu alumno sin tu OK.',
   puntos: [
-    'Subís el programa (o te lo cargo yo en una videollamada de 15 minutos) y MaestrIA arma la práctica por tema.',
+    'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
     'Revisás cada pregunta y la aprobás en un clic. Si se traba, el alumno recibe una pista, nunca la respuesta.',
-    'Cada lunes ves quién practicó y qué tema le falta a cada uno.',
+    'Cada lunes ves en MaestrIA quién practicó y qué tema le falta a cada uno.',
   ],
   empezar: (cupoGratis: number) => `Empezar gratis con ${cupoGratis} alumnos`,
-  cargamelo: 'Prefiero que me lo cargues vos',
-  mensajeCargamelo: 'Hola Mauro, quiero que me ayudes a cargar mi programa en MaestrIA',
   verPrecios: 'Ver precios',
   /** El ancla, chica y abajo. Con el precio del bloque si está cargado; sin la variable, sin número. */
   ancla: (monto: string | null, cupoGratis: number, alumnosPorBloque: number) =>
@@ -3343,7 +3356,23 @@ export const PROFES = {
       alt: 'El seguimiento en vivo de una tarea en MaestrIA: la lista de alumnos con su avance y las respuestas a medida que llegan.',
     },
   },
-  descripcion: 'Empezá gratis con 2 alumnos. Subís tu programa, MaestrIA arma la práctica y nada le llega a tu alumno sin tu OK. Cada lunes ves quién practicó y qué le falta.',
+  descripcion: 'Empezá gratis con 2 alumnos. Subís tu programa, MaestrIA arma la práctica y nada le llega a tu alumno sin tu OK. Cada lunes ves en MaestrIA quién practicó y qué le falta.',
+} as const
+
+/**
+ * BF1 · Lo que dice la imagen para compartir (1200 × 630) de cada ruta pública:
+ * una línea de marca, un titular y una bajada. Todo ficticio: ninguna captura.
+ */
+export const COMPARTIR = {
+  lema: 'Tareas y práctica para cualquier materia',
+  profes: {
+    titular: (cupoGratis: number) => `Empezá gratis con ${cupoGratis} alumnos`,
+    bajada: 'Subís tu programa, MaestrIA arma la práctica y nada le llega a tu alumno sin tu OK.',
+  },
+  precios: {
+    titular: 'Precios de MaestrIA',
+    bajada: 'Empezás gratis y pagás por bloques de alumnos.',
+  },
 } as const
 
 /** Ronda V · V6: el centro de ayuda. */
@@ -4481,7 +4510,7 @@ export const BUSCADOR_DE_LA_BARRA = {
   etiqueta: 'Buscar alumnos, tareas, materias y ayuda',
   /** El botón de la lupa en el celular. */
   abrir: 'Buscar',
-  titulo: 'Buscar',
+  titulo: '¿Qué querés hacer?',
   detalleDelDialogo: 'Escribí el nombre de un alumno, de una tarea o lo que querés hacer.',
   cerrar: 'Cerrar',
   borrar: 'Borrar lo escrito',
@@ -5104,6 +5133,8 @@ export const CAMPO_DE_RESPUESTA = {
 
 /** BD8 · Armar: el resumen de lo elegido en el encabezado de la materia (docente). */
 export const ARMAR_TAREA = {
+  /** BD15 · El paso de temas no repite el nombre de la materia: ya está en el encabezado de abajo. */
+  pasoTemas: 'Armar el cuestionario',
   temasElegidos: (n: number) => (n === 0 ? 'Elegí al menos un tema' : contar(n, 'tema elegido', 'temas elegidos')),
 } as const
 
@@ -5114,6 +5145,15 @@ export const NO_ENCONTRADA = {
   irAlInicio: 'Ir al inicio',
   /** Título de la pestaña del navegador. */
   tituloPestana: 'Página no encontrada',
+} as const
+
+/** BD15 · La pestaña del grupo que se está mirando, en el título del navegador («Lengua · Tareas · MaestrIA»). */
+export const TITULOS_PESTANAS_DEL_GRUPO = {
+  alumnos: 'Alumnos',
+  tareas: 'Tareas',
+  temas: 'Temas',
+  diagnosticos: 'Diagnósticos',
+  practica: 'Práctica',
 } as const
 
 /**
@@ -5151,4 +5191,22 @@ export const TITULOS = {
   ingresar: 'Ingresar',
   crearCuenta: 'Crear cuenta',
   admin: 'Administración',
+} as const
+
+/** BF3 · El filtro de /admin/embudo por campaña y por anuncio (UTM). */
+export const EMBUDO_FILTRO = {
+  titulo: 'Filtrar por campaña y anuncio',
+  detalle: 'Muestra sólo a los docentes que llegaron con esa campaña (utm_campaign) y ese anuncio (utm_content). Los datos de «Criterio de verificación» y de «Anuncios de Meta» no se filtran.',
+  campana: 'Campaña',
+  anuncio: 'Anuncio',
+  todas: 'Todas',
+  todos: 'Todos',
+  aplicar: 'Filtrar',
+  quitar: 'Quitar el filtro',
+  activo: (campana: string | null, anuncio: string | null) =>
+    `Mostrando sólo ${[campana ? `la campaña «${campana}»` : null, anuncio ? `el anuncio «${anuncio}»` : null].filter(Boolean).join(' y ')}.`,
+  sinLa064: 'Todavía no hay hitos guardados (falta la migración 064): no se puede filtrar.',
+  sinLa067: 'Falta la migración 067: por ahora sólo se filtra por campaña, no por anuncio.',
+  sinCampanas: 'Todavía no se registró nadie con una campaña.',
+  sinResultados: 'Nadie que se haya registrado con ese filtro.',
 } as const

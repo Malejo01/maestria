@@ -27,5 +27,9 @@ test('V5 · la portada para los tres públicos', async ({ page }) => {
   expect(await (await page.request.get('/sitemap.xml')).text()).toContain('<loc>')
   const og = await page.request.get('/opengraph-image')
   expect(og.headers()['content-type']).toContain('image/png')
+  // BF1: las tarjetas de /, /profes y /precios, sin pasar por el ingreso.
+  for (const ruta of ['/twitter-image', '/profes/opengraph-image', '/profes/twitter-image', '/precios/opengraph-image', '/precios/twitter-image']) {
+    expect((await page.request.get(ruta)).headers()['content-type']).toContain('image/png')
+  }
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /sabiendo qué le falta/)
 })

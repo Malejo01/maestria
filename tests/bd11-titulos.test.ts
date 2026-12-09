@@ -39,9 +39,12 @@ describe('BD11 · títulos de pestaña', () => {
   })
   it('el grupo: su nombre si es del docente; genérico si no', async () => {
     grupoDelDocente.mockResolvedValue({ name: '3.º B' })
-    expect(await deGrupo({ params: Promise.resolve({ id: '5' }) })).toEqual({ title: '3.º B' })
+    const sin = Promise.resolve({})
+    expect(await deGrupo({ params: Promise.resolve({ id: '5' }), searchParams: sin })).toEqual({ title: '3.º B · Alumnos' })
+    // BD15: con la pestaña elegida.
+    expect(await deGrupo({ params: Promise.resolve({ id: '5' }), searchParams: Promise.resolve({ 'pestaña': 'tareas' }) })).toEqual({ title: '3.º B · Tareas' })
     grupoDelDocente.mockResolvedValue(null)
-    expect(await deGrupo({ params: Promise.resolve({ id: '6' }) })).toEqual({ title: 'Grupo' })
+    expect(await deGrupo({ params: Promise.resolve({ id: '6' }), searchParams: sin })).toEqual({ title: 'Grupo' })
   })
   it('el panel: según la sección', async () => {
     expect(await dePanel({ searchParams: Promise.resolve({}) })).toEqual({ title: 'Hoy' })
@@ -74,10 +77,10 @@ describe('BD11 · las páginas públicas no llevan nombres de personas en el tí
     }
   })
 
-  it('los títulos que exigen docente dueño son solo la ficha y el grupo', () => {
+  it('los títulos que exigen docente dueño son solo la ficha, el grupo y la revisión de la tarea (BD15)', () => {
     const conNombre = paginas('app/(app)').filter((r) => /generateMetadata/.test(readFileSync(r, 'utf8')))
     expect(conNombre.sort()).toEqual(
-      ['app/(app)/teacher/alumnos/[userId]/page.tsx', 'app/(app)/teacher/grupos/[id]/page.tsx', 'app/(app)/teacher/page.tsx'].sort(),
+      ['app/(app)/teacher/alumnos/[userId]/page.tsx', 'app/(app)/teacher/grupos/[id]/page.tsx', 'app/(app)/teacher/page.tsx', 'app/(app)/teacher/tareas/[id]/revisar/page.tsx'].sort(),
     )
   })
 })

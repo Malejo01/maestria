@@ -69,8 +69,7 @@ export function QuizOverlay() {
         })
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeView, currentQuiz, statsUpdatedForQuizId])
+  }, [activeView, currentQuiz, statsUpdatedForQuizId, updateStreak, updateSubjectAverage, addWeakPoint, removeWeakPoint])
 
   if (activeView !== 'loading' && activeView !== 'quiz' && activeView !== 'results') return null
 

@@ -5,7 +5,8 @@
  * de una página que exige sesión de docente dueño (la ficha, el grupo). Las
  * públicas (/aula, /informe, /probar, la ayuda…) usan un título estático.
  */
-import { TITULOS } from '@/lib/textos'
+import { TITULOS, TITULOS_PESTANAS_DEL_GRUPO } from '@/lib/textos'
+import type { PestanaDelGrupo } from '@/lib/grupo-del-docente'
 
 /** El nombre si hay uno usable; si no, el título genérico. */
 export function tituloConNombre(nombre: string | null | undefined, generico: string): string {
@@ -19,4 +20,9 @@ export function tituloDelPanel(seccion: string | null | undefined, vista?: strin
   if (seccion === 'materias') return TITULOS.materias
   if (seccion === 'tareas') return TITULOS.tareas
   return TITULOS.hoy
+}
+
+/** BD15 · «Lengua · Tareas»: el grupo y la pestaña que se mira (la marca la agrega el template del layout). */
+export function tituloDelGrupo(nombre: string | null | undefined, pestana: PestanaDelGrupo): string {
+  return `${tituloConNombre(nombre, TITULOS.grupo)} · ${TITULOS_PESTANAS_DEL_GRUPO[pestana]}`
 }

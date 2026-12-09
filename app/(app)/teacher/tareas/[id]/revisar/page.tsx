@@ -1,8 +1,18 @@
+import type { Metadata } from 'next'
 import { RevisarTarea } from '@/components/docente/revisar-tarea'
 import { destinoDeVuelta } from '@/lib/tarea-docente'
 import { TITULOS as TIT } from '@/lib/textos'
+import { tituloConNombre } from '@/lib/titulos'
+import { tituloDeTareaDelDocente } from '@/lib/titulo-de-tarea-server'
 
-export const metadata = { title: TIT.revisarTarea }
+/** BD15 · El nombre de la tarea en la pestaña, solo si es del docente que mira; si no, el genérico. */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  try {
+    return { title: tituloConNombre(await tituloDeTareaDelDocente((await params).id), TIT.revisarTarea) }
+  } catch {
+    return { title: TIT.revisarTarea }
+  }
+}
 
 /**
  * L1: revisar y editar una tarea fuera de *Mis tareas* (desde la ficha o desde

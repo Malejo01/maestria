@@ -40,10 +40,10 @@ describe('quién no genera hitos', () => {
 describe('los datos del registro', () => {
   it('de una cookie nueva con UTM', () => {
     const o = leerCookieDeOrigen('meta|AD-PRUEBA|2026-12-07|meta|cpc|ad-prueba')
-    expect(datosDeRegistroDeLaCookie(o)).toEqual({ canal: 'meta', ref: 'AD-PRUEBA', utmSource: 'meta', utmMedium: 'cpc', utmCampaign: 'ad-prueba' })
+    expect(datosDeRegistroDeLaCookie(o)).toEqual({ canal: 'meta', ref: 'AD-PRUEBA', utmSource: 'meta', utmMedium: 'cpc', utmCampaign: 'ad-prueba', utmContent: null })
   })
   it('de una cookie vieja, sin UTM', () => {
-    expect(datosDeRegistroDeLaCookie(leerCookieDeOrigen('wa|MAURO|2026-11-23'))).toEqual({ canal: 'wa', ref: 'MAURO', utmSource: null, utmMedium: null, utmCampaign: null })
+    expect(datosDeRegistroDeLaCookie(leerCookieDeOrigen('wa|MAURO|2026-11-23'))).toEqual({ canal: 'wa', ref: 'MAURO', utmSource: null, utmMedium: null, utmCampaign: null, utmContent: null })
   })
   it('sin cookie, todo vacío', () => {
     expect(datosDeRegistroDeLaCookie(null).canal).toBeNull()

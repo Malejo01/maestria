@@ -50,7 +50,8 @@ const mayuscula = (t: string) => (t ? t[0].toUpperCase() + t.slice(1) : t)
 
 export function lecturaDelError({ tema, tipo }: { tema: string; tipo: string | null | undefined }): string {
   const limpio = textoPlano(sinEmojis(String(tipo ?? ''))).replace(/[.\s]+$/, '')
-  if (!limpio || SIN_DATO.test(limpio) || SEGUNDA_PERSONA.test(limpio)) return FICHA_ALUMNO.errores.sinEnunciado(tema)
+  // Una pregunta («¿…?») es una pista para el alumno, aunque no use el voseo.
+  if (!limpio || SIN_DATO.test(limpio) || SEGUNDA_PERSONA.test(limpio) || /[¿?]/.test(limpio)) return FICHA_ALUMNO.errores.sinEnunciado(tema)
   const esEtiqueta = limpio.length <= LARGO_DE_ETIQUETA && !/[.:;!?]/.test(limpio)
   return esEtiqueta ? `${mayuscula(limpio)} en ${tema}.` : `${mayuscula(limpio)}.`
 }

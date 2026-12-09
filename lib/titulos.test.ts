@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { tituloConNombre, tituloDelPanel } from './titulos'
+import { tituloConNombre, tituloDelGrupo, tituloDelPanel } from './titulos'
 import { TITULOS } from './textos'
 
 describe('BD11 · títulos', () => {
@@ -17,5 +17,13 @@ describe('BD11 · títulos', () => {
   })
   it('los títulos no repiten la marca (la agrega el template)', () => {
     for (const t of Object.values(TITULOS)) expect(t).not.toMatch(/MaestrIA$/)
+  })
+})
+
+describe('BD15 · título del grupo', () => {
+  it('el grupo y la pestaña', () => {
+    expect(tituloDelGrupo('Lengua', 'tareas')).toBe('Lengua · Tareas')
+    expect(tituloDelGrupo(' Lengua ', 'alumnos')).toBe('Lengua · Alumnos')
+    expect(tituloDelGrupo(null, 'temas')).toBe('Grupo · Temas')
   })
 })
