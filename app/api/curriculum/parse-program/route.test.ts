@@ -54,4 +54,27 @@ describe('POST /api/curriculum/parse-program (BI7a)', () => {
     expect(prompt).toContain('sistema de numeración decimal')
     expect(finish).toHaveBeenCalled()
   })
+
+  it('BI7f · devuelve el nombre de la materia que leyó la IA; sin nombre, no manda titulo', async () => {
+    const docx = readFileSync(join(FIXTURES, 'didactica-de-la-matematica.docx'))
+    generar.mockResolvedValueOnce({
+      object: { materia: '  Didáctica de la Matemática ', units: [{ name: 'Unidad 1', topics: [{ name: 'Valor posicional' }] }] },
+      usage: { inputTokens: 10, outputTokens: 5 },
+    } as never)
+    const conNombre = await (await POST(pedido(docx, 'didactica.docx', MIME_DOCX))).json()
+    expect(conNombre.titulo).toBe('Didáctica de la Matemática')
+    generar.mockResolvedValueOnce({
+      object: { materia: null, units: [{ name: 'Unidad 1', topics: [{ name: 'Valor posicional' }] }] },
+      usage: { inputTokens: 10, outputTokens: 5 },
+    } as never)
+    const sinNombre = await (await POST(pedido(docx, 'didactica.docx', MIME_DOCX))).json()
+    expect(sinNombre.titulo).toBeUndefined()
+    generar.mockResolvedValueOnce({
+      object: { materia: 'M'.repeat(300), units: [{ name: 'Unidad 1', topics: [{ name: 'Valor posicional' }] }] },
+      usage: { inputTokens: 10, outputTokens: 5 },
+    } as never)
+    const largo = await (await POST(pedido(docx, 'didactica.docx', MIME_DOCX))).json()
+    expect(largo.extractionMethod).toBe('ai')
+    expect(largo.titulo).toHaveLength(120)
+  })
 })
