@@ -43,13 +43,13 @@ Si necesitás un comando en vez de la pantalla, no hay uno: se crea sólo desde 
 https://<dominio>/preparar?codigo=INSTITUTO-2027
 ```
 
-Hoy el dominio es `https://maestria-edu.vercel.app` (o el que tenga `NEXT_PUBLIC_SITE_URL` en Vercel). Sin código también sirve: `https://<dominio>/preparar`.
+`<dominio>` es el que tenga `NEXT_PUBLIC_SITE_URL` en Vercel. Sin código también sirve: `https://<dominio>/preparar`.
 
 Lo que ve el alumno desde el celular: una página corta que explica qué es → «Entrá con Google» → la declaración de mayor de 18 → «Subí el programa de tu materia». Cuando abre su materia, en la parte del pase dice **«Tu instituto te regala el pase de esta materia»** y un botón **«Activar mi pase»**. Con ese toque se acredita.
 
 ## Cosas que conviene saber
 
-- **El tope es de personas.** Quien ya usó el código lo puede usar de nuevo para **otra** materia suya sin gastar otro uso (así funcionan todos los códigos). Si no querés eso, poné un tope justo y desactivá el código cuando termine la temporada.
+- **El tope es de personas y cada persona puede canjear un pase con el código.** Si lo toca de nuevo para la misma materia no pasa nada (no se acredita dos veces); para otra materia ve «Ya usaste este código para otra materia. Con el pase seguís en esta.». Los códigos de menos del 100 % no tienen esta regla.
 - **Dos canjes a la vez no pasan del tope**: el uso se reserva dentro de una transacción con candado sobre el código.
 - **Un código de menos del 100 %** (por ejemplo 50) sigue yendo a Mercado Pago por la diferencia; el alumno ve «Tu código te cubre el 50 % del pase».
 - **Si el código vence o se agota**, el alumno ve el motivo («Ese código venció.», «Ese código ya se usó todas las veces que se podía.») y puede pagar el pase normal.

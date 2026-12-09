@@ -68,13 +68,18 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
   const resultado = await validar(userId, pedido, textoDelCodigo)
   const cobro = conMateria(armarCobro(pedido, resultado), materia)
   const conCheckout = Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()) && (await hayTablaDePagos())
-  const codigo =
+  let codigo: ResumenDelPago['codigo'] =
     resultado === null
       ? null
       : resultado.ok
         ? { texto: resultado.codigo.codigo, ok: true as const, porcentaje: resultado.porcentaje }
         : { texto: textoDelCodigo.trim().toUpperCase(), ok: false as const, motivo: MOTIVO_DEL_RECHAZO[resultado.motivo] }
-  const canje = Boolean(cobro && cobro.monto <= 0 && resultado?.ok && pedido.plan === 'pase_alumno' && resultado.codigo.id > 0) && (await hayTablaDePagos())
+  let canje = Boolean(cobro && cobro.monto <= 0 && resultado?.ok && pedido.plan === 'pase_alumno' && resultado.codigo.id > 0) && (await hayTablaDePagos())
+  // Un canje por persona y por código: si ya lo usó en OTRA materia, no se ofrece.
+  if (canje && resultado?.ok && (await canjesAnteriores(userId, resultado.codigo.id)).some((c) => c.materia !== pedido.materia)) {
+    canje = false
+    codigo = { texto: resultado.codigo.codigo, ok: false, motivo: T.canje.otraMateria }
+  }
   const manual = conCheckout || canje
     ? null
     : {
@@ -142,32 +147,61 @@ export async function iniciarCheckout(params: {
 /**
  * BI4 · El canje: el cobro dio $0 con un código válido para el pase del
  * alumno. No hay Mercado Pago: se reserva el uso del código (atómico con el
- * tope, `reservarUso`), se deja la fila en `pagos` ya aprobada con
+ * tope, `reservarUso`), se deja la fila en `pagos` pendiente y recién aprobada tras acreditar, con
  * `detalle.canje` y se acredita con la MISMA función que usa el webhook al
  * aprobar un pago (`acreditarDesdePago`: pase hasta el examen + 7 y uso del
  * código). Si algo falla después de reservar, el uso se devuelve.
  */
+/** BI4: los canjes ya aprobados de esta persona con este código (una por materia). */
+async function canjesAnteriores(userId: string, codigoId: number): Promise<{ pagoId: number; materia: number | null }[]> {
+  const filas = (await sql`
+    SELECT id, detalle ->> 'materia' AS materia FROM pagos
+    WHERE user_id = ${userId} AND codigo_id = ${codigoId} AND plan = 'pase_alumno' AND estado = 'aprobado' AND detalle ->> 'canje' = 'true'
+    ORDER BY id
+  `) as { id: number; materia: string | null }[]
+  return filas.map((f) => ({ pagoId: Number(f.id), materia: f.materia ? Number(f.materia) : null }))
+}
+
 async function canjearPase(userId: string, cobro: Cobro, codigo: CodigoDeDescuento): Promise<{ ok: true; url: string; pagoId: number; canje: true } | { ok: false; error: string }> {
   // Sin la tabla de pagos no hay dónde dejar el rastro: queda como antes (escribirle a Mauro).
   if (!(await hayTablaDePagos())) return { ok: false, error: T.montoCero }
   const reserva = await reservarUso(codigo.id, userId)
   if (reserva === 'agotado') return { ok: false, error: MOTIVO_DEL_RECHAZO.agotado }
+  const url = `/autodidacta/${cobro.pedido.materia}`
+  if (reserva === 'ya_estaba') {
+    // Un canje por persona y por código: el mismo pedido es idempotente (no vuelve a acreditar); otra materia, no.
+    const anteriores = await canjesAnteriores(userId, codigo.id)
+    const mismo = anteriores.find((c) => c.materia === cobro.pedido.materia)
+    if (mismo) return { ok: true, url, pagoId: mismo.pagoId, canje: true }
+    if (anteriores.length > 0) return { ok: false, error: T.canje.otraMateria }
+  }
+  let pagoId: number | null = null
   try {
     const [fila] = (await sql`
-      INSERT INTO pagos (user_id, plan, forma, cantidad, monto_lista, monto, codigo_id, codigo, estado, acreditado_el, detalle)
+      INSERT INTO pagos (user_id, plan, forma, cantidad, monto_lista, monto, codigo_id, codigo, estado, detalle)
       VALUES (${userId}, ${cobro.pedido.plan}, ${cobro.pedido.forma}, ${cobro.pedido.cantidad}, ${cobro.montoLista}, 0,
-              ${codigo.id}, ${codigo.codigo}, 'aprobado', NOW(),
+              ${codigo.id}, ${codigo.codigo}, 'pendiente',
               ${JSON.stringify({ descripcion: cobro.descripcion, dias: cobro.dias, fundadora: false, canje: true, ...(cobro.pedido.materia ? { materia: cobro.pedido.materia } : {}) })})
       RETURNING id, user_id, plan, forma, cantidad, monto, codigo_id, detalle
     `) as Record<string, unknown>[]
+    pagoId = Number(fila.id)
     await acreditarDesdePago(fila)
-    return { ok: true, url: `/autodidacta/${cobro.pedido.materia}`, pagoId: Number(fila.id), canje: true }
+    await sql`UPDATE pagos SET estado = 'aprobado', acreditado_el = NOW(), actualizado_el = NOW() WHERE id = ${pagoId}`
+    return { ok: true, url, pagoId, canje: true }
   } catch (error) {
+    // Nada de pagos huérfanos: la fila queda cancelada y el uso nuevo se devuelve.
+    if (pagoId !== null) {
+      try {
+        await sql`UPDATE pagos SET estado = 'cancelado', actualizado_el = NOW() WHERE id = ${pagoId}`
+      } catch {
+        /* lo importante es el error original */
+      }
+    }
     if (reserva === 'nuevo') {
       try {
         await liberarUso(codigo.id, userId)
       } catch {
-        /* lo importante es el error original */
+        /* idem */
       }
     }
     throw error

@@ -2982,7 +2982,7 @@ export const PAGAR = {
     `Hola, quiero pagar ${plan || 'un plan'} de MaestrIA${codigo ? ` con el código ${codigo}` : ''}.`,
   noSePudo: 'No pudimos armar el pago. Probá de nuevo en un rato.',
   /** BI4: el código cubre todo el pase, sin pasar por Mercado Pago. */
-  canje: { regalado: 'Tu código cubre todo el pase: no hay nada que pagar.', activar: 'Activar mi pase', activando: 'Activando…' },
+  canje: { regalado: 'Tu código cubre todo el pase: no hay nada que pagar.', activar: 'Activar mi pase', activando: 'Activando…', otraMateria: 'Ya usaste este código para otra materia. Con el pase seguís en esta.' },
   // /precios/gracias
   gracias: {
     aprobado: 'Listo, tu pago se acreditó',

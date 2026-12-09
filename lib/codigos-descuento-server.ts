@@ -142,7 +142,7 @@ export async function reservarUso(codigoId: number, userId: string): Promise<Res
     sql`
       INSERT INTO codigos_descuento_usos (codigo_id, user_id)
       SELECT c.id, ${userId} FROM codigos_descuento c
-      WHERE c.id = ${codigoId}
+      WHERE c.id = ${codigoId} AND c.activo AND (c.vence_el IS NULL OR c.vence_el > NOW())
         AND ((SELECT COUNT(*) FROM codigos_descuento_usos u WHERE u.codigo_id = c.id) < c.usos_maximos
              OR EXISTS (SELECT 1 FROM codigos_descuento_usos u WHERE u.codigo_id = c.id AND u.user_id = ${userId}))
       ON CONFLICT (codigo_id, user_id) DO NOTHING

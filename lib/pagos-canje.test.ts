@@ -27,9 +27,13 @@ const pedir = (codigo: string, extra: Record<string, unknown> = {}) =>
   iniciarCheckout({ userId: 'agus', email: null, pedido: PEDIDO, textoDelCodigo: codigo, urlBase: 'http://localhost:3000', materia: 'Didáctica', ...extra })
 
 let inserciones: { q: string; v: unknown[] }[]
+let actualizaciones: string[]
+let previos: { id: number; materia: string }[]
 beforeEach(() => {
   vi.clearAllMocks()
   inserciones = []
+  actualizaciones = []
+  previos = []
   vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '6000')
   vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', 'TEST-token-simulado')
   buscarCodigo.mockResolvedValue({ codigo: CODIGO, primerUsoDeLaPersona: null })
@@ -41,6 +45,8 @@ beforeEach(() => {
       inserciones.push({ q, v })
       return [{ id: 77, user_id: 'agus', plan: 'pase_alumno', forma: 'pase', cantidad: 1, monto: 0, codigo_id: 9, detalle: { canje: true, materia: 57 } }]
     }
+    if (q.includes('UPDATE pagos')) actualizaciones.push(q)
+    if (q.includes("detalle ->> 'canje'")) return previos
     return []
   })
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id: 'pref-1', init_point: 'https://mp/real' }))))
@@ -57,10 +63,12 @@ describe('iniciarCheckout · canje', () => {
     expect(fetch).not.toHaveBeenCalled()
     expect(reservarUso).toHaveBeenCalledWith(9, 'agus')
     expect(inserciones).toHaveLength(1)
-    expect(inserciones[0].q).toMatch(/'aprobado'/)
+    expect(inserciones[0].q).toMatch(/'pendiente'/)
+    // Recién después de acreditar, la fila pasa a aprobada.
+    expect(actualizaciones.some((q) => /estado = 'aprobado'/.test(q))).toBe(true)
     // user, plan, forma, cantidad, monto_lista, (monto = 0 literal), codigo_id, codigo
     expect(inserciones[0].v.slice(0, 5)).toEqual(['agus', 'pase_alumno', 'pase', 1, 6000])
-    expect(inserciones[0].q).toMatch(/,\s*0,\s*\?,\s*\?,\s*'aprobado'/)
+    expect(inserciones[0].q).toMatch(/,\s*0,\s*\?,\s*\?,\s*'pendiente'/)
     expect(JSON.parse(String(inserciones[0].v[7]))).toMatchObject({ canje: true, materia: 57 })
     // La misma acreditación que el webhook: el pase de esa materia y el uso del código.
     expect(acreditarPase).toHaveBeenCalledWith('agus', 57)
@@ -117,6 +125,30 @@ describe('iniciarCheckout · canje', () => {
     expect(liberarUso).toHaveBeenCalledWith(9, 'agus')
   })
 
+  it('si acreditar falla: la fila queda cancelada (no huérfana) y se libera el uso', async () => {
+    acreditarPase.mockRejectedValue(new Error('base caída'))
+    await expect(pedir('INSTITUTO-27')).rejects.toThrow()
+    expect(actualizaciones.some((q) => /estado = 'cancelado'/.test(q))).toBe(true)
+    expect(actualizaciones.some((q) => /estado = 'aprobado'/.test(q))).toBe(false)
+    expect(liberarUso).toHaveBeenCalledWith(9, 'agus')
+  })
+
+  it('segundo canje de la misma materia: idempotente, no vuelve a acreditar', async () => {
+    reservarUso.mockResolvedValue('ya_estaba')
+    previos = [{ id: 70, materia: '57' }]
+    expect(await pedir('INSTITUTO-27')).toEqual({ ok: true, url: '/autodidacta/57', pagoId: 70, canje: true })
+    expect(acreditarPase).not.toHaveBeenCalled()
+    expect(inserciones).toHaveLength(0)
+  })
+
+  it('canje de OTRA materia con el mismo código: rechazado', async () => {
+    reservarUso.mockResolvedValue('ya_estaba')
+    previos = [{ id: 70, materia: '12' }]
+    expect(await pedir('INSTITUTO-27')).toEqual({ ok: false, error: 'Ya usaste este código para otra materia. Con el pase seguís en esta.' })
+    expect(acreditarPase).not.toHaveBeenCalled()
+    expect(inserciones).toHaveLength(0)
+  })
+
   it('si la persona ya había usado el código, el fallo no le saca ese uso', async () => {
     reservarUso.mockResolvedValue('ya_estaba')
     acreditarPase.mockRejectedValue(new Error('base caída'))
@@ -131,6 +163,12 @@ describe('resumenDelPago · canje', () => {
     expect(r.canje).toBe(true)
     expect(r.cobro?.monto).toBe(0)
     expect(r.manual).toBeNull()
+  })
+  it('si ya canjeó el código en otra materia, el resumen no ofrece el canje y lo muestra como no aplicable', async () => {
+    previos = [{ id: 70, materia: '12' }]
+    const r = await resumenDelPago('agus', PEDIDO, 'INSTITUTO-27', 'Didáctica')
+    expect(r.canje).toBe(false)
+    expect(r.codigo).toMatchObject({ ok: false, motivo: 'Ya usaste este código para otra materia. Con el pase seguís en esta.' })
   })
   it('con menos del 100 % no hay canje', async () => {
     buscarCodigo.mockResolvedValue({ codigo: { ...CODIGO, porcentaje: 50 }, primerUsoDeLaPersona: null })
