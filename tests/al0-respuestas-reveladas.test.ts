@@ -94,7 +94,6 @@ vi.mock('@/lib/a-reforzar-server', () => ({ resolverPorAciertos: vi.fn(async () 
 vi.mock('@/lib/tipos-moodle-server', () => ({ laBaseAceptaElTipo: vi.fn(async () => true) }))
 vi.mock('@/app/api/quiz/grade-short-answer/route', () => ({ POST: (req: Request) => m.ia(req) }))
 
-import { GET as abrirTarea } from '@/app/api/student/assignments/[id]/route'
 import { POST as corregir } from '@/app/api/student/assignments/[id]/corregir/route'
 import { POST as guardarResultado } from '@/app/api/quiz/save-result/route'
 
@@ -132,7 +131,6 @@ beforeEach(() => {
   olvidarLa057()
 })
 
-const abrir = () => abrirTarea(new Request('http://x'), { params: Promise.resolve({ id: '12' }) })
 const corregirUna = (cuerpo: unknown) =>
   corregir(
     new Request('http://x/api/student/assignments/12/corregir', {
@@ -144,9 +142,6 @@ const corregirUna = (cuerpo: unknown) =>
   )
 
 const q = (id: string) => preguntasDeEjemplo.find((p) => p.id === id)!
-
-const PROHIBIDO = ['LA EXPLICACION SECRETA', 'NOTA DEL DOCENTE', 'RESPUESTA-ACEPTADA', 'FORMULA-SECRETA', '777.5', '4242.5', '"correctAnswer', '"correctAnswers', 'tolerance', 'rejectionNote']
-
 
 const mcMal = { type: 'multiple_choice', value: 0 }
 const mcBien = { type: 'multiple_choice', value: 2 }
