@@ -2852,6 +2852,12 @@ export const AUTODIDACTA = {
   cancelar: 'Cancelar',
   fechaInvalida: 'Elegí una fecha de hoy en adelante.',
   fechaCambiada: 'Listo, cambiamos la fecha del examen.',
+  cambiarNombre: 'Cambiar el nombre',
+  nombreDeLaMateria: 'Nombre de la materia',
+  nombreInvalido: 'El nombre tiene que tener entre 2 y 120 caracteres.',
+  guardarNombre: 'Guardar',
+  guardandoNombre: 'Guardando…',
+  nombreCambiado: 'Listo, cambiamos el nombre.',
   paseCorrido: (hasta: string) => `Tu pase se corrió con la fecha: ahora vale hasta el ${hasta}.`,
   paseYaCorrido: (hasta: string) => `El pase ya se corrió una vez con la fecha del examen: sigue hasta el ${hasta}.`,
   paseNoAcorta: (hasta: string) => `Tu pase sigue hasta el ${hasta}: nunca se acorta.`,
@@ -5405,6 +5411,8 @@ export const AUTODIDACTA_PROGRESO = {
   niveles: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
   ningunoFlojo: 'Ningún tema en Flojo por ahora. Seguí practicando desde tu unidad.',
   practicarTema: 'Practicar este tema',
+  /** LS23 · el resto de los temas a reforzar, plegado. */
+  verOtrosTemas: (n: number) => (n === 1 ? 'Ver el otro tema' : `Ver los otros ${n} temas`),
   practicarTemaDe: (tema: string) => `Practicar este tema: ${tema}`,
   sinPracticaGratis: 'Ya usaste las prácticas gratis. Con el pase seguís practicando.',
   /** Cuántas respuestas faltan para saber cómo va un tema. */

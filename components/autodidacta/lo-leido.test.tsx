@@ -15,5 +15,6 @@ describe('BI7e · LoLeido', () => {
     expect(screen.getByText('Unidad 2')).toBeTruthy()
     expect(screen.getByText('Fracciones')).toBeTruthy()
     expect(container.querySelector('details')?.hasAttribute('open')).toBe(false)
+    expect(container.querySelector('summary svg')?.getAttribute('aria-hidden')).toBe('true')
   })
 })

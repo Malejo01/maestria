@@ -1,3 +1,4 @@
+import { ChevronDown } from 'lucide-react'
 import { AUTODIDACTA as T } from '@/lib/textos'
 
 interface Props {
@@ -7,8 +8,11 @@ interface Props {
 /** BI7e: lo que se leyó del programa, para revisarlo antes de crear la materia. */
 export function LoLeido({ unidades }: Props) {
   return (
-    <details className="rounded-md border border-borde bg-superficie-tarjeta p-3">
-      <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center font-semibold text-texto">{T.verLoLeido}</summary>
+    <details className="group rounded-md border border-borde bg-superficie-tarjeta p-3">
+      <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold text-texto">
+        {T.verLoLeido}
+        <ChevronDown aria-hidden="true" className="size-5 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
+      </summary>
       <p className="nota mt-2 text-texto-suave">{T.verLoLeidoAyuda}</p>
       <ul className="mt-2 space-y-3">
         {unidades.map((u, i) => (
