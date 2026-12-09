@@ -107,13 +107,13 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     setIsLoading(false)
   }, [])
 
+  // `inicial` no cambia en la vida del componente (la página lo lee una vez en el servidor): alcanza con una primitiva.
+  const conInicialDeCuenta = Boolean(inicial && !inicial.viewer?.isGuest)
   useEffect(() => {
     // El invitado necesita además su contador de prácticas: para él se lee todo como siempre.
-    if (inicial && !inicial.viewer?.isGuest) return
+    if (conInicialDeCuenta) return
     load()
-    // `inicial` no cambia en la vida del componente: la página lo lee una vez en el servidor.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [load])
+  }, [load, conInicialDeCuenta])
 
 
   /**
