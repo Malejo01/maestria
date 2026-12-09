@@ -61,7 +61,7 @@ export function TemasPorUnidad({
               <ul id={panel} className="grid gap-2 px-3 pb-3 sm:grid-cols-2">
                 {unidad.topics.map((tema) => (
                   <li key={tema.id}>
-                    <PracticarTema classroom={classroom} tema={{ id: tema.id, name: tema.name }} bloqueado={bloqueado} alCambiar={alCambiar} />
+                    <PracticarTema classroom={classroom} tema={{ id: tema.id, name: tema.name }} soloTema bloqueado={bloqueado} alCambiar={alCambiar} />
                   </li>
                 ))}
               </ul>

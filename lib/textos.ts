@@ -2156,7 +2156,7 @@ export const MIS_TAREAS_ALUMNO = {
     variosTemas: 'Elegir varios temas',
     cerrarVariosTemas: 'Cerrar',
     temasDeTuProfe: 'Temas de tu profe',
-    temasDeTuProfeDetalle: 'Un clic y practicás ese tema, sin nota.',
+    temasDeTuProfeDetalle: 'Elegí un tema para practicar. Un clic y empezás, sin nota.',
     porTuCuenta: 'Practicar por tu cuenta',
     /** LS9 · El atajo de arriba: una línea que baja a «Practicar por tu cuenta». */
     irAPorTuCuenta: 'Ir a practicar por tu cuenta',
