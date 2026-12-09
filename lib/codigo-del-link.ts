@@ -43,6 +43,27 @@ export function codigoGuardado(almacen: Almacen | null | undefined): string | nu
 /** Cuánto dura el código guardado en el navegador (otra pestaña, otro día): 7 días. */
 export const VIGENCIA_DEL_CODIGO_MS = 7 * 24 * 60 * 60 * 1000
 
+/** La marca «viene de preparar» dura 2 horas: lo que tarda el alta, no más. */
+export const VIGENCIA_DE_LA_MARCA_MS = 2 * 60 * 60 * 1000
+
+/** localStorage, o null si el navegador no lo deja tocar (SecurityError, modo privado, servidor). */
+export function almacenLocal(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage
+  } catch {
+    return null
+  }
+}
+
+/** sessionStorage, o null si no está disponible. */
+export function almacenSesion(): Storage | null {
+  try {
+    return typeof window === 'undefined' ? null : window.sessionStorage
+  } catch {
+    return null
+  }
+}
+
 type AlmacenCompleto = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 /** Lo guarda también en el almacenamiento duradero (localStorage), con vencimiento. */
@@ -98,7 +119,7 @@ export const CLAVE_VIENE_DE_PREPARAR = 'maestria:viene-de-preparar'
 
 export function recordarVieneDePreparar(almacen: Almacen | null | undefined, ahora: number = Date.now()): void {
   try {
-    almacen?.setItem(CLAVE_VIENE_DE_PREPARAR, String(ahora + VIGENCIA_DEL_CODIGO_MS))
+    almacen?.setItem(CLAVE_VIENE_DE_PREPARAR, String(ahora + VIGENCIA_DE_LA_MARCA_MS))
   } catch {
     /* sin almacenamiento: se ve la bienvenida de siempre */
   }

@@ -16,6 +16,7 @@ import {
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
 import { IngresoConEmail } from '@/components/entrada/ingreso-con-email'
+import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { esRolElegido, guardarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { guardarModalidadElegida, normalizarModalidad } from '@/lib/modalidad'
 import { safeCallbackUrl } from '@/lib/safe-callback-url'
@@ -90,6 +91,8 @@ function Ingreso({
     // El rol tiene que sobrevivir a la ida y vuelta a Google: la bienvenida lo
     // lee al volver y no pregunta de nuevo. Ver lib/rol-elegido.ts.
     if (rol) guardarRolElegido(rol)
+    // Quien entra por acá no viene de /preparar: la marca de otro alumno no le toca.
+    olvidarVieneDePreparar(almacenLocal())
     void signIn('google', { callbackUrl })
   }
 

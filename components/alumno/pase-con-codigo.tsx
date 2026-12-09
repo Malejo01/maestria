@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
-import { leerCodigo, olvidarCodigo } from '@/lib/codigo-del-link'
+import { almacenLocal, almacenSesion, leerCodigo, olvidarCodigo } from '@/lib/codigo-del-link'
 import { pedirJson } from '@/lib/pedir-json'
 import type { ResumenDelPago } from '@/lib/pagos-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
@@ -24,7 +24,7 @@ export function PaseConCodigo({ materiaId, textoDelPase }: { materiaId: number; 
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    setCodigo(typeof window === 'undefined' ? null : leerCodigo(window.sessionStorage, window.localStorage))
+    setCodigo(leerCodigo(almacenSesion(), almacenLocal()))
   }, [])
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export function PaseConCodigo({ materiaId, textoDelPase }: { materiaId: number; 
       setActivando(false)
       return
     }
-    olvidarCodigo(window.sessionStorage, window.localStorage)
+    olvidarCodigo(almacenSesion(), almacenLocal())
     window.location.assign(res.data.url)
   }
 

@@ -1,11 +1,11 @@
 'use client'
 
-import { useState, type MouseEvent } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import Link from 'next/link'
 import { signIn } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
-import { recordarCodigo, recordarVieneDePreparar } from '@/lib/codigo-del-link'
+import { almacenLocal, almacenSesion, recordarCodigo, recordarVieneDePreparar } from '@/lib/codigo-del-link'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { INGRESO, PREPARAR as T } from '@/lib/textos'
 
@@ -19,18 +19,21 @@ import { INGRESO, PREPARAR as T } from '@/lib/textos'
 export function EntrarConGoogle({ codigo, hrefDeRespaldo, vuelta }: { codigo: string | null; hrefDeRespaldo: string; vuelta: string }) {
   const [abriendo, setAbriendo] = useState(false)
 
+  // Al volver atrás desde Google la página sale del bfcache con el estado de «abriendo»: se destraba.
+  useEffect(() => {
+    const alMostrar = () => setAbriendo(false)
+    window.addEventListener('pageshow', alMostrar)
+    return () => window.removeEventListener('pageshow', alMostrar)
+  }, [])
+
   function entrar(evento: MouseEvent) {
     evento.preventDefault()
     if (abriendo) return
     setAbriendo(true)
     guardarRolElegido('alumno')
-    try {
-      recordarVieneDePreparar(localStorage)
-      recordarCodigo(sessionStorage, localStorage, codigo)
-    } catch {
-      /* sin almacenamiento: el código igual viaja en el callbackUrl */
-    }
-    void signIn('google', { callbackUrl: vuelta })
+    recordarVieneDePreparar(almacenLocal())
+    recordarCodigo(almacenSesion(), almacenLocal(), codigo)
+    signIn('google', { callbackUrl: vuelta }).catch(() => setAbriendo(false))
   }
 
   return (

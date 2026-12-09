@@ -15,6 +15,8 @@ import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { JOIN_CODE_LENGTH, isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import {
+  almacenLocal,
+  almacenSesion,
   bienvenidaDelAlumno,
   leerCodigo,
   destinoDelPrograma,
@@ -78,7 +80,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
 
         olvidarRolElegido()
         olvidarModalidadElegida()
-        olvidarVieneDePreparar(localStorage)
+        olvidarVieneDePreparar(almacenLocal())
         // Refresca el JWT: rol e isOnboarded viajan cacheados ahí.
         await actualizarSesion()
         if (despues) {
@@ -89,7 +91,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         onComplete?.()
       } catch {
         setError(BIENVENIDA.noSeGuardo)
-        setPaso(rol === 'alumno' ? (vieneDePreparar(localStorage) ? 'alumno-preparar' : 'alumno-3') : 'rol')
+        setPaso(rol === 'alumno' ? (vieneDePreparar(almacenLocal()) ? 'alumno-preparar' : 'alumno-3') : 'rol')
       }
     },
     [actualizarSesion, onComplete, router],
@@ -104,7 +106,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         else setPaso('modalidad')
       } else {
         // BI7c: quien viene de /preparar no tiene profe ni grupo: una sola pantalla.
-        const viene = bienvenidaDelAlumno(vieneDePreparar(localStorage)) === 'preparar'
+        const viene = bienvenidaDelAlumno(vieneDePreparar(almacenLocal())) === 'preparar'
         setPaso(viene ? 'alumno-preparar' : 'alumno-1')
       }
     },
@@ -215,7 +217,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         <Aparecer key="alumno-preparar">
           <TituloEntrada>{PREPARAR.bienvenida.titulo}</TituloEntrada>
           <BajadaEntrada className="cuerpo-s">{PREPARAR.bienvenida.detalle}</BajadaEntrada>
-          <Boton ancho onClick={() => guardar('alumno', destinoDelPrograma(leerCodigo(sessionStorage, localStorage)))}>
+          <Boton ancho onClick={() => guardar('alumno', destinoDelPrograma(leerCodigo(almacenSesion(), almacenLocal())))}>
             {PREPARAR.bienvenida.boton}
           </Boton>
           {error && (

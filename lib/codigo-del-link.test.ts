@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { bienvenidaDelAlumno, CLAVE_DEL_CODIGO, CLAVE_VIENE_DE_PREPARAR, VIGENCIA_DEL_CODIGO_MS, guardarCodigoConVencimiento, leerCodigo, olvidarCodigo, olvidarVieneDePreparar, recordarCodigo, recordarVieneDePreparar, vieneDePreparar, codigoDelLink, codigoGuardado, destinoDelPrograma, guardarCodigo, linkDeEntrada } from './codigo-del-link'
+import { describe, expect, it, vi } from 'vitest'
+import { bienvenidaDelAlumno, CLAVE_DEL_CODIGO, CLAVE_VIENE_DE_PREPARAR, VIGENCIA_DEL_CODIGO_MS, VIGENCIA_DE_LA_MARCA_MS, almacenLocal, guardarCodigoConVencimiento, leerCodigo, olvidarCodigo, olvidarVieneDePreparar, recordarCodigo, recordarVieneDePreparar, vieneDePreparar, codigoDelLink, codigoGuardado, destinoDelPrograma, guardarCodigo, linkDeEntrada } from './codigo-del-link'
 
 const almacenFalso = () => {
   const datos = new Map<string, string>()
@@ -96,12 +96,25 @@ describe('BI7c · quién viene de /preparar y qué bienvenida le toca', () => {
     expect(vieneDePreparar(d, 5)).toBe(false)
     recordarVieneDePreparar(d, 5)
     expect(vieneDePreparar(d, 6)).toBe(true)
-    expect(vieneDePreparar(d, 5 + VIGENCIA_DEL_CODIGO_MS)).toBe(false)
+    expect(vieneDePreparar(d, 5 + VIGENCIA_DE_LA_MARCA_MS - 1)).toBe(true)
+    expect(vieneDePreparar(d, 5 + VIGENCIA_DE_LA_MARCA_MS)).toBe(false)
     olvidarVieneDePreparar(d)
     expect(d.datos.has(CLAVE_VIENE_DE_PREPARAR)).toBe(false)
   })
   it('elige una sola pantalla para quien viene de /preparar y las tres para el resto', () => {
     expect(bienvenidaDelAlumno(true)).toBe('preparar')
     expect(bienvenidaDelAlumno(false)).toBe('completa')
+  })
+})
+
+describe('BI7c · almacenamiento que tira SecurityError', () => {
+  it('devuelve null en vez de tirar', () => {
+    vi.stubGlobal('window', {
+      get localStorage(): Storage {
+        throw new Error('SecurityError')
+      },
+    })
+    expect(almacenLocal()).toBeNull()
+    vi.unstubAllGlobals()
   })
 })
