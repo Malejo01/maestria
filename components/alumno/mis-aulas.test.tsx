@@ -53,3 +53,12 @@ describe('MisAulas · cartel de progreso recuperado (BD5)', () => {
     expect(llamadasAlClaim).toBe(1)
   })
 })
+
+describe('LS10 · la bajada de «Practicar sin nota»', () => {
+  it('es la misma que en /practicar', async () => {
+    const aula = { id: 3, status: 'open', subjectName: 'Matemática', teacherProgramId: 7, units: [], programaPendiente: false, assignments: [] }
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ classrooms: [aula], viewer: { isGuest: false, displayName: 'Sofía de Prueba' } }) })))
+    const { findByText } = render(<MisAulas inicial={{ classrooms: [aula] as never, viewer: { isGuest: false, displayName: 'Sofía de Prueba' } }} />)
+    expect(await findByText('Elegí un tema para practicar. Un clic y empezás, sin nota.')).toBeTruthy()
+  })
+})
