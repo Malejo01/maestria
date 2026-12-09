@@ -5102,6 +5102,11 @@ export const CAMPO_DE_RESPUESTA = {
   corta: { placeholder: 'Escribí tu respuesta…', nombre: 'Escribí tu respuesta' },
 } as const
 
+/** BD8 · Armar: el resumen de lo elegido en el encabezado de la materia (docente). */
+export const ARMAR_TAREA = {
+  temasElegidos: (n: number) => (n === 0 ? 'Elegí al menos un tema' : n === 1 ? '1 tema elegido' : `${n} temas elegidos`),
+}
+
 /** BD10 · La 404 propia: la pantalla a la que llega quien abre una dirección que no existe (o que no es para esa persona). */
 export const NO_ENCONTRADA = {
   titulo: 'No encontramos esta página',
