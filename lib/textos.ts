@@ -2189,6 +2189,19 @@ export const RACHA = {
 
 /** O4: lo que quedaba suelto en la pantalla de resultados. */
 export const RESULTADOS = {
+  /** BE2 · El resultado de una práctica sin nota: lo que se cuenta, sin porcentaje ni «/10», sin rojo. */
+  practica: {
+    insignia: 'Práctica terminada',
+    /** Si nada se pudo corregir todavía (respuestas largas), en vez de un «0 de 0». */
+    enRevision: 'Tus respuestas van a revisión',
+    bien: (correctas: number, corregidas: number) => `${correctas} de ${corregidas} bien`,
+    titulo: (esPrimario: boolean, buenaRacha: boolean) =>
+      buenaRacha ? (esPrimario ? 'Muy bien hecho' : 'Buen trabajo') : esPrimario ? 'Seguís aprendiendo' : 'Seguí practicando',
+    subtitulo: (esPrimario: boolean, buenaRacha: boolean) =>
+      buenaRacha
+        ? esPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para seguir mejorando.' : 'Mirá los detalles para afianzar lo que ya sabés.'
+        : esPrimario ? 'Cada error te enseña algo. Mirá las pistas de abajo y probá de nuevo.' : 'Repasá lo que te costó y volvé a intentarlo: así se aprende.',
+  },
   /** P8: la barra de abajo de los resultados, como región con nombre. */
   acciones: 'Qué hacer ahora',
   explicarError: 'Explicame el error',

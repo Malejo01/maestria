@@ -1,0 +1,2838 @@
+{
+  "fecha": "2026-12-09",
+  "simulado": false,
+  "conjunto": "otras",
+  "costoUsd": 1.520603,
+  "variantes": [
+    {
+      "variante": "sonnet",
+      "pedidos": [
+        {
+          "pedido": "len-s",
+          "materia": "Lengua",
+          "llegaron": 9,
+          "rehechas": 4,
+          "descartadas": 3,
+          "sinVerificar": 0,
+          "primeraMs": 11392,
+          "totalMs": 31550,
+          "costoUsd": 0.08382300000000001,
+          "preguntas": [
+            {
+              "id": "sonnet-len-s-1",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «La biblioteca del pueblo de San Telmo del Sur abre de martes a sábado, de 9 a 17. Fue fundada en 1952 por un grupo de vecinos que juntó 400 libros. Hoy tiene más de 6.000 y presta cada ejemplar por 15 días, renovables una vez. Quien no devuelve un libro a tiempo no puede retirar otro hasta entregarlo. Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.»",
+                "question": "Según el texto: «Fue fundada en 1952 por un grupo de vecinos que juntó 400 libros. Hoy tiene más de 6.000». Esta afirmación es verdadera: la biblioteca nació con 400 libros y hoy supera los 6.000 ejemplares, lo que muestra su crecimiento.",
+                "explanation": "El texto afirma que la biblioteca fue fundada con 400 libros reunidos por vecinos y que hoy tiene más de 6.000. La afirmación reproduce ambos datos sin agregar información externa, por eso es verdadera. Para juzgar una afirmación, compará cada dato con la cita textual y no te dejes llevar por interpretaciones que el texto no hace.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-1",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": true,
+                "nota": "Trivial: el enunciado incluye la cita y la afirmación la repite textualmente; demasiado fácil para 1.º de secundaria."
+              }
+            },
+            {
+              "id": "sonnet-len-s-2",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «La biblioteca del pueblo de San Telmo del Sur abre de martes a sábado, de 9 a 17. Fue fundada en 1952 por un grupo de vecinos que juntó 400 libros. Hoy tiene más de 6.000 y presta cada ejemplar por 15 días, renovables una vez. Quien no devuelve un libro a tiempo no puede retirar otro hasta entregarlo. Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.»",
+                "question": "Afirmación: «De acuerdo con el texto, la biblioteca abre todos los días de la semana en el horario de 9 a 17.»",
+                "explanation": "El texto indica que la biblioteca abre de martes a sábado, de 9 a 17, por lo que no abre los domingos ni los lunes. La afirmación es falsa porque generaliza un horario que el texto limita a determinados días.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-2",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Prácticamente idéntica al ítem 8 (duplicada)."
+              }
+            },
+            {
+              "id": "sonnet-len-s-3",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «La biblioteca del pueblo de San Telmo del Sur abre de martes a sábado, de 9 a 17. Fue fundada en 1952 por un grupo de vecinos que juntó 400 libros. Hoy tiene más de 6.000 y presta cada ejemplar por 15 días, renovables una vez. Quien no devuelve un libro a tiempo no puede retirar otro hasta entregarlo. Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.»",
+                "question": "Según el texto: «Hoy tiene más de 6.000 y presta cada ejemplar por 15 días, renovables una vez.» ¿Qué expresa la frase «más de 6.000»?",
+                "explanation": "La locución «más de 6.000» indica una cantidad mayor que 6.000, sin precisar el número exacto de libros. Las demás opciones confunden la cantidad de ejemplares con cifras de préstamos o de socios, que el texto no menciona.",
+                "type": "multiple_choice",
+                "options": [
+                  "Que la biblioteca tiene una cantidad superior a 6.000 libros.",
+                  "Que la biblioteca tiene 6.000 socios registrados.",
+                  "Que la biblioteca ha prestado 6.000 libros en total.",
+                  "Que la cantidad exacta de libros es 6.000, sin excepción."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-3",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-4",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «La biblioteca del pueblo de San Telmo del Sur abre de martes a sábado, de 9 a 17. Fue fundada en 1952 por un grupo de vecinos que juntó 400 libros. Hoy tiene más de 6.000 y presta cada ejemplar por 15 días, renovables una vez. Quien no devuelve un libro a tiempo no puede retirar otro hasta entregarlo. Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.»",
+                "question": "Según el texto: «Quien no devuelve un libro a tiempo no puede retirar otro hasta entregarlo.» ¿Cuál es la consecuencia directa de no devolver un libro en término?",
+                "explanation": "El texto establece que, si no se devuelve un libro a tiempo, la persona no puede retirar otro hasta entregarlo: la consecuencia es una restricción temporal, que termina al devolver el ejemplar. Las otras opciones agregan sanciones o condiciones que el texto no menciona, como multas o una prohibición definitiva.",
+                "type": "multiple_choice",
+                "options": [
+                  "Solo puede retirar libros los sábados, cuando lee la voluntaria.",
+                  "Pierde el derecho a retirar libros de la biblioteca de manera definitiva.",
+                  "Debe pagar una multa equivalente al valor del libro no devuelto.",
+                  "No puede retirar otro libro hasta entregar el que tiene pendiente."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-4",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-5",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «La biblioteca del pueblo de San Telmo del Sur abre de martes a sábado, de 9 a 17. Fue fundada en 1952 por un grupo de vecinos que juntó 400 libros. Hoy tiene más de 6.000 y presta cada ejemplar por 15 días, renovables una vez. Quien no devuelve un libro a tiempo no puede retirar otro hasta entregarlo. Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.»",
+                "question": "Afirmación: «Según el texto, un lector puede conservar un mismo ejemplar prestado durante 30 días, ya que el préstamo es de 15 días renovable una vez.»",
+                "explanation": "El texto dice que cada ejemplar se presta por 15 días, renovables una vez: al renovar, el lector puede tenerlo 15 + 15 = 30 días. La afirmación es verdadera porque se apoya en la cantidad de días y en la renovación que el texto indica expresamente.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-5",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Duplicada con el ítem 7."
+              }
+            },
+            {
+              "id": "sonnet-len-s-6",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «La biblioteca del pueblo de San Telmo del Sur abre de martes a sábado, de 9 a 17. Fue fundada en 1952 por un grupo de vecinos que juntó 400 libros. Hoy tiene más de 6.000 y presta cada ejemplar por 15 días, renovables una vez. Quien no devuelve un libro a tiempo no puede retirar otro hasta entregarlo. Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.»",
+                "question": "Según el texto: «Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.» ¿Qué actividad se realiza los sábados y a qué público está dirigida?",
+                "explanation": "El texto dice: «los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años». La actividad es la lectura en voz alta de cuentos por una voluntaria, y el público son chicos de 5 a 8 años. Las otras opciones invierten los roles o cambian el público, algo que el texto no dice.",
+                "type": "multiple_choice",
+                "options": [
+                  "La biblioteca presta cuentos en voz alta a chicos de 9 a 17 años.",
+                  "Una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.",
+                  "Los chicos de 5 a 8 años leen cuentos en voz alta ante la voluntaria.",
+                  "Una voluntaria presta libros a adultos mayores de 5 a 8 años de edad."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-6",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": true,
+                "nota": "La opción correcta reproduce literalmente la cita del enunciado: demasiado fácil y solapada con el ítem 9."
+              }
+            },
+            {
+              "id": "sonnet-len-s-7",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «La biblioteca del pueblo de San Telmo del Sur abre de martes a sábado, de 9 a 17. Fue fundada en 1952 por un grupo de vecinos que juntó 400 libros. Hoy tiene más de 6.000 y presta cada ejemplar por 15 días, renovables una vez. Quien no devuelve un libro a tiempo no puede retirar otro hasta entregarlo. Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.»",
+                "question": "Según el texto, un lector puede conservar un mismo ejemplar prestado durante 30 días, ya que el préstamo es de 15 días renovable una vez.",
+                "explanation": "El texto indica que cada ejemplar se presta «por 15 días, renovables una vez», es decir, 15 días más una renovación de otros 15, lo que suma 30 días. La afirmación es verdadera porque se apoya en el dato literal del texto. Al calcular plazos, conviene sumar el período inicial y cada renovación indicada.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-7",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Repetición del ítem 5."
+              }
+            },
+            {
+              "id": "sonnet-len-s-8",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «La biblioteca del pueblo de San Telmo del Sur abre de martes a sábado, de 9 a 17. Fue fundada en 1952 por un grupo de vecinos que juntó 400 libros. Hoy tiene más de 6.000 y presta cada ejemplar por 15 días, renovables una vez. Quien no devuelve un libro a tiempo no puede retirar otro hasta entregarlo. Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.»",
+                "question": "Según el texto, la biblioteca abre todos los días de la semana, de 9 a 17, incluido el domingo.",
+                "explanation": "El texto afirma que la biblioteca «abre de martes a sábado, de 9 a 17», por lo que el domingo no figura entre los días de atención. La afirmación contradice el dato explícito del primer enunciado. Leer con atención los días y los horarios evita confundir una frase general con lo que el texto precisa.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-8",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Repetición del ítem 2."
+              }
+            },
+            {
+              "id": "sonnet-len-s-9",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): «La biblioteca del pueblo de San Telmo del Sur abre de martes a sábado, de 9 a 17. Fue fundada en 1952 por un grupo de vecinos que juntó 400 libros. Hoy tiene más de 6.000 y presta cada ejemplar por 15 días, renovables una vez. Quien no devuelve un libro a tiempo no puede retirar otro hasta entregarlo. Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.»",
+                "question": "Según el texto: «Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.» ¿Qué rasgo del público de esa actividad se indica?",
+                "explanation": "El texto dice que la voluntaria lee cuentos «para chicos de 5 a 8 años», por lo tanto ese es el público indicado. Las demás opciones mezclan datos de otras partes del texto con personas que no aparecen en esa actividad. Para responder, conviene localizar en el texto la frase exacta que describe a los destinatarios.",
+                "type": "multiple_choice",
+                "options": [
+                  "Que son voluntarios que reciben una renovación del préstamo.",
+                  "Que son lectores que devuelven los libros con retraso.",
+                  "Que son vecinos que juntaron los primeros libros.",
+                  "Que son niños de entre 5 y 8 años."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-9",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Distractores muy débiles; se solapa con el ítem 6."
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "len-i",
+          "materia": "Lengua",
+          "llegaron": 10,
+          "rehechas": 2,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 4589,
+          "totalMs": 26864,
+          "costoUsd": 0.08040300000000002,
+          "preguntas": [
+            {
+              "id": "sonnet-len-i-1",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Tipos de oraciones según la actitud del hablante y modos verbales",
+                "question": "En la oración \"Quizás lleguemos después de medianoche\", la actitud del hablante es de duda, y por eso se clasifica como dubitativa.",
+                "explanation": "El adverbio \"quizás\" expresa incertidumbre por parte del hablante, lo que caracteriza a la oración dubitativa. Esta clasificación se establece según la actitud del emisor frente a lo que enuncia, no según la forma del verbo. La afirmación es verdadera porque la duda es el rasgo modal central del enunciado.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-1",
+                "respuesta_del_juez": "Verdadero: 'quizás' marca duda, oración dubitativa.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-i-2",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Tipos de oraciones según la actitud del hablante y modos verbales",
+                "question": "En el enunciado \"Ojalá llegue a tiempo el tren\", ¿qué tipo de oración predomina según la actitud del hablante y qué modo verbal aparece en el verbo \"llegue\"?",
+                "explanation": "La expresión \"Ojalá\" introduce un deseo del hablante, por lo que la oración es desiderativa. El verbo \"llegue\" aparece en modo subjuntivo, que es el modo habitual en las oraciones desiderativas introducidas por esa partícula. La clasificación se apoya en la actitud del hablante y en la morfología verbal, dos criterios complementarios.",
+                "type": "multiple_choice",
+                "options": [
+                  "Exclamativa con verbo en modo indicativo",
+                  "Enunciativa con verbo en modo condicional",
+                  "Dubitativa con verbo en modo imperativo",
+                  "Desiderativa con verbo en modo subjuntivo"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-2",
+                "respuesta_del_juez": "D) Desiderativa con verbo en modo subjuntivo",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Ítem prácticamente idéntico al 3, 5 y 7 (misma estructura con 'ojalá')."
+              }
+            },
+            {
+              "id": "sonnet-len-i-3",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Tipos de oraciones según la actitud del hablante y modos verbales",
+                "question": "En el enunciado \"Ojalá llegue a tiempo la encomienda\", ¿qué actitud del hablante expresa la oración y qué modo verbal predomina?",
+                "explanation": "La oración expresa el deseo del hablante mediante la fórmula «ojalá», por lo que su actitud es desiderativa. El verbo «llegue» está en presente de subjuntivo, modo que en español acompaña a las expresiones de deseo. La distinción entre actitudes y modos debe considerarse de manera independiente: la actitud se define por la intención comunicativa, mientras que el modo se define por la morfología verbal.",
+                "type": "multiple_choice",
+                "options": [
+                  "Actitud asertiva; condicional",
+                  "Actitud exhortativa; imperativo",
+                  "Actitud interrogativa; indicativo",
+                  "Actitud desiderativa; subjuntivo"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-3",
+                "respuesta_del_juez": "D) Actitud desiderativa; subjuntivo",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Duplica el ítem 2 cambiando solo el sujeto."
+              }
+            },
+            {
+              "id": "sonnet-len-i-4",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Tipos de oraciones según la actitud del hablante y modos verbales",
+                "question": "Lea el siguiente fragmento de un texto escrito para este cuestionario: \"Vecina, si no le molesta, deje la llave bajo el felpudo; no suba más tarde.\" ¿Qué afirmación describe correctamente la oración \"no suba más tarde\"?",
+                "explanation": "La oración «no suba más tarde» expresa una orden o ruego dirigido a un interlocutor, por lo que su actitud es exhortativa; al estar negada, se trata de una exhortativa negativa. Como en la prohibición se emplea el presente de subjuntivo en lugar del imperativo, el verbo «suba» aparece en esa forma. Así, el análisis combina la actitud del hablante con el modo verbal empleado.",
+                "type": "multiple_choice",
+                "options": [
+                  "Es asertiva negativa, y el verbo está en presente de indicativo",
+                  "Es interrogativa indirecta, y el verbo está en futuro de indicativo",
+                  "Es desiderativa, y el verbo está en imperfecto de subjuntivo",
+                  "Es exhortativa negativa, y el verbo está en presente de subjuntivo"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-4",
+                "respuesta_del_juez": "D) Exhortativa negativa, presente de subjuntivo",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-i-5",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t1",
+                "topicName": "Tipos de oraciones según la actitud del hablante y modos verbales",
+                "question": "En la oración \"Ojalá llueva mañana para regar el huerto\", el verbo está en modo subjuntivo y la oración expresa un deseo del hablante, por lo que se clasifica como desiderativa.",
+                "explanation": "El verbo «llueva» es una forma de presente de subjuntivo, modo que se emplea para expresar deseo, duda o hecho no asegurado. La actitud del hablante es de deseo, marcada por el adverbio «ojalá», lo que corresponde a la oración desiderativa. Por tanto, la afirmación es verdadera, pues coinciden modo verbal y actitud comunicativa.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-5",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Repite el contenido de los ítems 2, 3 y 7."
+              }
+            },
+            {
+              "id": "sonnet-len-i-6",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Uso de la coma, el punto y coma y los dos puntos",
+                "question": "Observá la oración escrita en un informe: \"El proyecto contempló tres etapas: diagnóstico, diseño y evaluación; cada una tuvo un responsable distinto.\" ¿Qué función cumplen, respectivamente, los dos puntos y el punto y coma?",
+                "explanation": "Los dos puntos anteceden la enumeración «diagnóstico, diseño y evaluación», que desarrolla lo anunciado por «tres etapas». El punto y coma une dos oraciones independientes («El proyecto contempló…» y «cada una tuvo un responsable distinto») cuando están estrechamente relacionadas. Así, cada signo cumple una función distinta y no intercambiable.",
+                "type": "multiple_choice",
+                "options": [
+                  "Los dos puntos separan oraciones independientes; el punto y coma introduce la enumeración de etapas",
+                  "Los dos puntos cierran la oración; el punto y coma introduce una aclaración sobre el responsable",
+                  "Los dos puntos y el punto y coma cumplen la misma función de separar elementos de una serie",
+                  "Los dos puntos introducen la enumeración de etapas; el punto y coma separa dos oraciones independientes de sentido completo"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-6",
+                "respuesta_del_juez": "D) Dos puntos: enumeración; punto y coma: separa oraciones independientes",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-i-7",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Tipos de oraciones según la actitud del hablante y modos verbales",
+                "question": "Lea la oración escrita en una nota de un vecino: \"Ojalá los vecinos del tercer piso dejen de hacer obras los sábados.\" La oración expresa un deseo del hablante y el verbo \"dejen\" está en modo subjuntivo. Esta afirmación es verdadera.",
+                "explanation": "La oración \"Ojalá los vecinos del tercer piso dejen de hacer obras los sábados\" pertenece al grupo de las oraciones desiderativas, porque la actitud del hablante es la de expresar un deseo. La interjección \"ojalá\" introduce el deseo y el verbo \"dejen\" aparece en presente de subjuntivo, modo que se emplea en este tipo de construcciones. Por lo tanto, la afirmación es verdadera.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-7",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Cuarto ítem seguido sobre 'ojalá' + subjuntivo: redundancia temática."
+              }
+            },
+            {
+              "id": "sonnet-len-i-8",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Uso de la coma, el punto y coma y los dos puntos",
+                "question": "Lea el siguiente fragmento de un texto escrito para este curso: \"La cátedra revisó tres propuestas: la de Ana, la de Luis y la de Marta; la comisión aprobó la primera sin modificaciones.\" ¿Qué función cumple el punto y coma en la oración?",
+                "explanation": "El punto y coma separa dos oraciones independientes estrechamente vinculadas por el sentido: «La cátedra revisó tres propuestas: la de Ana, la de Luis y la de Marta» y «la comisión aprobó la primera sin modificaciones». Los dos puntos anuncian la enumeración, y el punto y coma marca la separación entre ambas oraciones, de modo que la respuesta correcta es la segunda opción.",
+                "type": "multiple_choice",
+                "options": [
+                  "Introduce la enumeración de los elementos que forman la cátedra.",
+                  "Separa dos oraciones independientes relacionadas en significado, cuando la segunda no está encabezada por conjunción copulativa.",
+                  "Separa los nombres de las personas dentro de la enumeración, reemplazando a la coma.",
+                  "Indica una pausa final que cierra el enunciado y lo convierte en una oración completa."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-8",
+                "respuesta_del_juez": "B) Separa dos oraciones independientes relacionadas en significado",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-i-9",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t2",
+                "topicName": "Uso de la coma, el punto y coma y los dos puntos",
+                "question": "En la oración \"El informe incluye tres anexos: el presupuesto, el cronograma y el listado de participantes; los dos primeros fueron aprobados en la reunión de marzo\", el punto y coma separa dos oraciones independientes de sentido completo, cuya relación es de continuidad temática.",
+                "explanation": "El punto y coma se emplea para separar dos oraciones independientes que mantienen estrecha relación de sentido, como en el texto citado, donde la segunda proposición completa la información sobre los anexos. Los dos puntos, en cambio, introducen la enumeración de los anexos. Por tanto, la afirmación es verdadera según las normas de la RAE.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-9",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-i-10",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Tipos de oraciones según la actitud del hablante y modos verbales",
+                "question": "Lea el siguiente fragmento de un texto escrito para este curso: \"Si el vecino no retira el contenedor, tendremos que llamar a la municipalidad.\" ¿Qué modo verbal presenta el verbo \"retira\" en la prótasis y por qué?",
+                "explanation": "En la oración condicional, el verbo \"retira\" aparece en presente de indicativo, porque la prótasis introducida por \"si\" presenta una acción posible y real en el presente, no una hipótesis contraria a la realidad. El subjuntivo, en cambio, se reserva para casos como \"Si retirara el contenedor...\" en oraciones de condición irreal. Ello permite distinguir el modo según la relación lógica entre las proposiciones.",
+                "type": "multiple_choice",
+                "options": [
+                  "Condicional, porque el verbo expresa una acción posterior a un momento de referencia en el pasado.",
+                  "Subjuntivo, porque la condición se presenta como hipotética o eventual dentro de una oración condicional con \"si\".",
+                  "Imperativo, porque la prótasis introducida por \"si\" expresa una orden dirigida al oyente.",
+                  "Indicativo, porque la condición se presenta como un hecho real y posible de acuerdo con el marco de la oración."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-i-10",
+                "respuesta_del_juez": "D) Indicativo, porque la condición se presenta como real y posible",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "his-s",
+          "materia": "Historia",
+          "llegaron": 10,
+          "rehechas": 0,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 8191,
+          "totalMs": 15286,
+          "costoUsd": 0.06925100000000001,
+          "preguntas": [
+            {
+              "id": "sonnet-his-s-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "La Revolución Industrial: cambios técnicos y sociales",
+                "question": "Un texto de ejemplo plantea: \"En una hilandería de la ciudad, los telares mecánicos reemplazaron a los tejedores que trabajaban en sus casas. Muchas familias pasaron a depender del salario que se pagaba en la fábrica, con jornadas largas y sin descanso fijo.\" ¿Qué cambio social describe mejor este caso?",
+                "explanation": "El texto muestra a familias que dejan el trabajo a domicilio y dependen de un salario en la fábrica, lo que caracteriza a la clase obrera industrial. Pensá siempre qué pierde y qué gana cada grupo social cuando cambia la forma de producir. Las otras opciones contradicen la dinámica de la fábrica.",
+                "type": "multiple_choice",
+                "options": [
+                  "La desaparición de la propiedad privada de los medios de producción en el campo",
+                  "El fin del comercio entre ciudades, que reemplazó la producción por el trueque local",
+                  "El surgimiento de la clase obrera, que vende su fuerza de trabajo a cambio de un salario",
+                  "La expansión de los gremios artesanales como forma de proteger el trabajo a domicilio"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-1",
+                "respuesta_del_juez": "C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-2",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "La Revolución Industrial: cambios técnicos y sociales",
+                "question": "Un texto de ejemplo describe: \"Ante el aumento de la producción de tejidos, un industrial decidió bajar el salario por pieza terminada para vender más barato. Los trabajadores, en cambio, sostuvieron que esa medida los obligaba a extender la jornada para sobrevivir.\" ¿Qué relación causa-efecto se observa en este caso?",
+                "explanation": "En el texto, la baja del pago por pieza es la causa y la extensión de la jornada es la consecuencia que sufren los obreros para mantener sus ingresos. Para no confundir causa y efecto, preguntate qué hecho aparece primero y cuál es la respuesta a él. Las otras opciones invierten el orden o mezclan los hechos.",
+                "type": "multiple_choice",
+                "options": [
+                  "La reducción del pago por pieza produjo como efecto que los obreros alargaran su jornada laboral",
+                  "El descanso dominical de los trabajadores fue la causa del aumento de la producción textil",
+                  "La venta más barata de los tejidos eliminó la necesidad de producir más piezas por obrero",
+                  "La jornada laboral extendida fue la causa de que el industrial bajara los precios de venta"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-2",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-3",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "La Revolución Industrial: cambios técnicos y sociales",
+                "question": "La máquina de vapor, al ser aplicada al transporte ferroviario, permitió reducir de manera notable el tiempo y el costo del traslado de mercancías por tierra.",
+                "explanation": "El ferrocarril utilizó la máquina de vapor como fuente de movimiento, lo que aceleró el transporte de carga y personas por tierra. Este es un ejemplo clave de cómo un cambio técnico modifica la economía y el espacio geográfico. Conviene preguntarse qué otras consecuencias tuvo esta innovación para las ciudades.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-3",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-4",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "La Revolución Industrial: cambios técnicos y sociales",
+                "question": "Un texto de ejemplo plantea: \"En una hilandería inglesa de fines del siglo XVIII, las familias que antes hilaban en sus casas por encargo pasaron a trabajar en un edificio con máquinas accionadas por una rueda de agua, con horarios fijos y bajo la supervisión de un capataz.\" ¿Qué proceso de cambio describe mejor este fragmento?",
+                "explanation": "El fragmento muestra la introducción de máquinas movidas por agua y la concentración del trabajo en fábricas, lo que cambió tanto la técnica productiva como la organización del tiempo y de la vida de las familias. Para analizar un proceso histórico conviene identificar qué cambió en la técnica y qué cambió en las relaciones sociales. Las otras opciones corresponden a procesos que no aparecen en el texto.",
+                "type": "multiple_choice",
+                "options": [
+                  "Una transformación técnica que modificó la producción y, a la vez, la organización del trabajo y la vida familiar",
+                  "Una expansión del comercio de esclavos hacia las colonias americanas para abastecer a las hilanderías",
+                  "Un cambio exclusivamente agrícola que reemplazó el cultivo de cereales por la ganadería de exportación",
+                  "Una reforma política que otorgó el derecho al voto a los trabajadores de las ciudades"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-4",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Muy similar a las preguntas 1 y 6 (repetición de contenido)."
+              }
+            },
+            {
+              "id": "sonnet-his-s-5",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "La Guerra Fría: bloques y conflictos",
+                "question": "Durante la Guerra Fría, la Unión Soviética y Estados Unidos se enfrentaron militarmente de forma directa en la Guerra de Corea.",
+                "explanation": "En la Guerra de Corea, Estados Unidos y la Unión Soviética no combatieron entre sí de manera directa: las tropas estadounidenses participaron como parte de una coalición de la ONU, y la URSS apoyó con armamento y asesoramiento al norte, sin enviar tropas propias. El conflicto fue un enfrentamiento indirecto entre bloques. Distinguir la participación directa de la indirecta es clave para analizar este período.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-5",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Matiz: pilotos soviéticos sí combatieron encubiertamente en Corea, aunque la respuesta escolar estándar es 'Falso'."
+              }
+            },
+            {
+              "id": "sonnet-his-s-6",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t1",
+                "topicName": "La Revolución Industrial: cambios técnicos y sociales",
+                "question": "Un texto de ejemplo describe: \"En una ciudad textil, las familias dejaron el trabajo en sus talleres rurales para ocuparse en grandes edificios con máquinas que funcionaban con vapor, y los horarios pasaron a depender del silbato de la fábrica.\" ¿Qué cambio social y técnico se muestra en este fragmento?",
+                "explanation": "El fragmento muestra la transición desde la producción artesanal en talleres hacia la fábrica, con máquinas a vapor, trabajo asalariado y horarios regulados por la jornada industrial. Para resolverlo, compará qué cambió en el lugar de trabajo y en la forma de organizar el tiempo. Ese criterio te permite identificar otros procesos de transformación.",
+                "type": "multiple_choice",
+                "options": [
+                  "Reemplazo de la energía hidráulica por la eólica en los molinos",
+                  "Expansión de la agricultura de subsistencia con herramientas de hierro",
+                  "Fin del comercio internacional entre ciudades europeas",
+                  "Paso del trabajo artesanal doméstico al trabajo asalariado en fábricas mecanizadas"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-6",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-7",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "La Guerra Fría: bloques y conflictos",
+                "question": "Un texto de ejemplo plantea: \"Dos potencias que no se enfrentan con sus ejércitos en el mismo territorio, pero se disputan la influencia sobre países de distintas regiones, mantienen una rivalidad que se libra por medio de alianzas, apoyos económicos y conflictos regionales.\" ¿Qué concepto describe mejor esta situación dentro de la Guerra Fría?",
+                "explanation": "La Guerra Fría fue una rivalidad entre el bloque capitalista, liderado por Estados Unidos, y el bloque socialista, liderado por la Unión Soviética, que se expresó mediante alianzas, ayuda económica y conflictos regionales sin enfrentamiento militar directo entre ambas superpotencias. Para identificarla, conviene fijarse en que la disputa es indirecta y se libra en terceros países. Esa lógica te servirá para analizar otros casos del período.",
+                "type": "multiple_choice",
+                "options": [
+                  "Descolonización impulsada por la unificación de Europa occidental",
+                  "Competencia indirecta entre bloques liderados por Estados Unidos y la Unión Soviética",
+                  "Coexistencia pacífica entre bloques, sin disputa de influencia",
+                  "Guerra total entre potencias con enfrentamiento directo de tropas"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-7",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-8",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t2",
+                "topicName": "La Guerra Fría: bloques y conflictos",
+                "question": "Durante la Guerra Fría, Estados Unidos y la Unión Soviética se enfrentaron de manera directa en una guerra total en Europa.",
+                "explanation": "El conflicto entre ambas potencias se desarrolló sobre todo mediante rivalidad política, carrera armamentista y guerras de terceros países, sin un enfrentamiento militar directo en Europa. Para juzgar esta afirmación conviene distinguir entre enfrentamiento directo e indirecto. Recordá que la tensión existió, pero no se tradujo en una guerra abierta entre ambas en ese continente.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-8",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Casi idéntica en concepto a la pregunta 5."
+              }
+            },
+            {
+              "id": "sonnet-his-s-9",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "La Revolución Industrial: cambios técnicos y sociales",
+                "question": "En las ciudades industriales del siglo XIX, el crecimiento urbano acelerado llevó a la aparición de barrios obreros con viviendas precarias y hacinamiento.",
+                "explanation": "La llegada masiva de población rural a las ciudades para trabajar en las fábricas produjo un crecimiento urbano rápido, que no fue acompañado por viviendas adecuadas. Así surgieron barrios obreros con hacinamiento y malas condiciones sanitarias. Pensar en la relación entre migración, trabajo y vivienda te ayudará a explicar otros procesos urbanos.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-9",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-10",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t2",
+                "topicName": "La Guerra Fría: bloques y conflictos",
+                "question": "Un texto de ejemplo plantea: \"Un país de Asia, dividido tras una guerra, quedó con un gobierno aliado a una de las potencias del bloque occidental y otro gobierno aliado al bloque oriental, y ambos se enfrentaron durante años.\" ¿Qué rasgo de la Guerra Fría explica mejor esta situación?",
+                "explanation": "Durante la Guerra Fría, las potencias de cada bloque apoyaron a bandos enfrentados en conflictos regionales, por lo que la rivalidad global se expresó en guerras locales. Para analizar esta situación, identificá quiénes apoyaban a cada bando y por qué. Las demás opciones describen procesos o hechos que no corresponden a ese período ni a esa dinámica.",
+                "type": "multiple_choice",
+                "options": [
+                  "La disolución de los imperios coloniales europeos tras la Primera Guerra Mundial en territorios asiáticos",
+                  "La unificación económica de los países asiáticos bajo un mismo mercado común impulsado por Estados Unidos",
+                  "La extensión de la rivalidad entre bloques hacia conflictos regionales en los que cada potencia apoyaba a un bando",
+                  "La firma de un tratado de paz entre las potencias que puso fin a todas las disputas territoriales del continente"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-10",
+                "respuesta_del_juez": "C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "his-i",
+          "materia": "Historia",
+          "llegaron": 10,
+          "rehechas": 2,
+          "descartadas": 1,
+          "sinVerificar": 0,
+          "primeraMs": 5991,
+          "totalMs": 23673,
+          "costoUsd": 0.085464,
+          "preguntas": [
+            {
+              "id": "sonnet-his-i-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t2",
+                "topicName": "El primer peronismo (1946-1955): políticas sociales y económicas",
+                "question": "Durante el primer peronismo, la creación del Instituto Argentino de Promoción del Intercambio (IAPI) tuvo como función intermediar el comercio exterior de granos para orientar excedentes hacia la industrialización.",
+                "explanation": "El IAPI, creado en 1946, concentró la comercialización externa de granos y carnes, y utilizó la diferencia entre precios internos y externos para financiar la industrialización y las políticas sociales. La afirmación es verdadera porque describe con precisión su función económica central dentro del modelo de intervención estatal del período.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-1",
+                "respuesta_del_juez": "Verdadero: el IAPI (1946) monopolizó el comercio exterior de granos y transfirió excedentes a la industria.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Correcta; contenido casi idéntico al del ítem 8."
+              }
+            },
+            {
+              "id": "sonnet-his-i-2",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Las invasiones inglesas y la Revolución de Mayo",
+                "question": "En el contexto de la Revolución de Mayo de 1810, la crisis de la monarquía española tras la invasión napoleónica a la Península Ibérica fue un factor que debilitó la legitimidad del virrey en Buenos Aires.",
+                "explanation": "La ocupación francesa de la Península en 1808 provocó la crisis de la autoridad monárquica española y la formación de juntas en España. Esa vacancia de poder impulsó en el Río de la Plata el debate sobre la legitimidad del virreinato, que culminó en la Revolución de Mayo. Se trata de una causa externa que se articula con las tensiones locales.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-2",
+                "respuesta_del_juez": "Verdadero: la crisis de 1808 deslegitimó la autoridad virreinal.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-i-3",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "El primer peronismo (1946-1955): políticas sociales y económicas",
+                "question": "Un texto de ejemplo plantea que, durante un gobierno que impulsa la redistribución del ingreso mediante aumentos salariales y control estatal de la producción exportable, el Estado fija precios de compra a los productores agropecuarios por debajo de los del mercado internacional. ¿Qué mecanismo económico describe mejor esa política?",
+                "explanation": "La clave es el intervencionismo estatal sobre el comercio exterior: el Instituto Argentino para la Promoción del Intercambio (IAPI) compraba la producción a precios fijados por el Estado y la vendía en el mercado internacional, transfiriendo excedente hacia la industria y el consumo interno. Las alternativas describen políticas contrarias a este modelo (apertura, devaluación competitiva o privatización) y por eso no corresponden al caso.",
+                "type": "multiple_choice",
+                "options": [
+                  "Una privatización de los organismos de comercio exterior para atraer inversión extranjera directa",
+                  "Una apertura comercial que elimina los aranceles a las importaciones de bienes de consumo",
+                  "Una devaluación competitiva destinada a aumentar el precio interno de los granos exportados",
+                  "Un intervencionismo estatal que traslada excedente del sector agropecuario hacia la industria y el consumo interno"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-3",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Correcta, aunque repite el contenido del ítem 9 casi textualmente."
+              }
+            },
+            {
+              "id": "sonnet-his-i-4",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t1",
+                "topicName": "Las invasiones inglesas y la Revolución de Mayo",
+                "question": "Un texto de ejemplo describe a un grupo de vecinos de Buenos Aires que, tras la derrota de las fuerzas británicas en 1807, organiza milicias urbanas integradas por criollos y peninsulares, y elige a sus propios jefes. ¿Qué proceso previo a 1810 se manifiesta en ese hecho?",
+                "explanation": "La defensa de Buenos Aires frente a las invasiones de 1806 y 1807 fue organizada por milicias de vecinos, lo que fortaleció su protagonismo político y militar. Esa experiencia es un antecedente directo de la participación que culminó en el Cabildo abierto de mayo de 1810. Las otras opciones contradicen lo que muestra el caso.",
+                "type": "multiple_choice",
+                "options": [
+                  "El fortalecimiento de la participación de los vecinos en la defensa y en la toma de decisiones locales",
+                  "La disolución de las milicias por orden de la Corona tras las invasiones",
+                  "La independencia formal declarada por el Cabildo frente a la Corona española",
+                  "La consolidación de un poder centralizado en manos del virrey, sin participación de los cuerpos urbanos"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-4",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Imprecisión cronológica menor: las milicias con elección de jefes se organizaron en 1806 (tras la Reconquista), no después de la derrota británica de 1807."
+              }
+            },
+            {
+              "id": "sonnet-his-i-5",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "El primer peronismo (1946-1955): políticas sociales y económicas",
+                "question": "En el primer peronismo, la ampliación de derechos laborales y de la seguridad social fue acompañada por una expansión del consumo popular, y ese proceso se sostuvo sin tensiones de balanza de pagos hasta 1955.",
+                "explanation": "La afirmación es falsa porque incluye dos juicios: la expansión del consumo sí fue una consecuencia de las políticas sociales, pero hacia comienzos de la década de 1950 aparecieron fuertes restricciones externas, con caída de las reservas y de la producción agropecuaria, que obligaron a revisar el modelo. Por eso no puede afirmarse que el proceso se sostuviera sin tensiones hasta 1955.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-5",
+                "respuesta_del_juez": "Falso: hubo fuertes tensiones de balanza de pagos desde 1949-1952.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-i-6",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Las invasiones inglesas y la Revolución de Mayo",
+                "question": "Un texto de ejemplo plantea lo siguiente: \"Tras la reconquista de Buenos Aires por las fuerzas criollas en 1806, el Cabildo y los vecinos principales sostuvieron que la defensa de la ciudad les otorgaba un derecho a decidir sobre el gobierno, aun cuando el virrey seguía en funciones.\" ¿Qué categoría histórica permite explicar mejor la reivindicación de los vecinos que describe el texto?",
+                "explanation": "La reivindicación de los vecinos se explica por la noción de soberanía retrovertida en los cabildos: ante la acefalía o debilidad de la autoridad real, la soberanía retornaba a los pueblos, que podían ejercerla a través de sus corporaciones. Las invasiones inglesas reforzaron este argumento al mostrar que la defensa era obra de los vecinos y no del aparato virreinal. Por eso la opción correcta es la que vincula la reivindicación con la idea de retroversión de la soberanía.",
+                "type": "multiple_choice",
+                "options": [
+                  "Librecambio comercial impulsado por Gran Bretaña, que desplazó a los comerciantes monopolistas del puerto.",
+                  "Centralización administrativa borbónica, que fortaleció el poder del virrey frente a los cuerpos locales.",
+                  "Soberanía retrovertida al pueblo, que legitima el protagonismo político de los vecinos ante la ausencia de autoridad real.",
+                  "Federalismo provincial consolidado después de 1820, que delegó el gobierno en los caudillos del interior."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-6",
+                "respuesta_del_juez": "C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Leve anacronismo: en 1806 el rey no estaba ausente; la retroversión de la soberanía se formula plenamente en 1808-1810. Además duplica el ítem 7."
+              }
+            },
+            {
+              "id": "sonnet-his-i-7",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Las invasiones inglesas y la Revolución de Mayo",
+                "question": "Un texto de ejemplo describe que, tras la crisis de 1808, en Buenos Aires se discutió si la autoridad del virrey debía transferirse al cabildo en nombre de los pueblos, ante la falta de un rey legítimo. ¿Qué concepto político permite explicar mejor esa discusión?",
+                "explanation": "La discusión sobre la autoridad ante la acefalía de la monarquía se apoya en la doctrina de la soberanía retrovertida al pueblo, que sostenía que, faltando el rey, la soberanía regresaba a los pueblos. El centralismo borbónico, el liberalismo económico y el federalismo rosista pertenecen a otros procesos y no explican la situación planteada.",
+                "type": "multiple_choice",
+                "options": [
+                  "Liberalismo económico ilustrado",
+                  "Federalismo rosista",
+                  "Soberanía retrovertida al pueblo",
+                  "Centralismo borbónico"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-7",
+                "respuesta_del_juez": "C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Correcta; redundante respecto del ítem 6."
+              }
+            },
+            {
+              "id": "sonnet-his-i-8",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t2",
+                "topicName": "El primer peronismo (1946-1955): políticas sociales y económicas",
+                "question": "En el primer peronismo, el Instituto Argentino de Promoción del Intercambio (IAPI) fue un organismo estatal que intervino en la comercialización de granos para financiar la industrialización.",
+                "explanation": "El IAPI fue creado en 1946 como organismo estatal que intermediaba el comercio exterior de granos, y sus excedentes financiaban la industrialización y el sostenimiento de políticas redistributivas. Esta función lo distingue de los mecanismos de mercado propios de la etapa agroexportadora.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-8",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Repite el ítem 1."
+              }
+            },
+            {
+              "id": "sonnet-his-i-9",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t2",
+                "topicName": "El primer peronismo (1946-1955): políticas sociales y económicas",
+                "question": "Un texto de ejemplo plantea lo siguiente: \"Durante el primer gobierno peronista, el Estado fijó precios de compra a los productores agropecuarios por debajo de los precios internacionales, y con la diferencia obtenida financió obras públicas y la expansión de la industria.\" ¿Qué mecanismo económico describe mejor esta política?",
+                "explanation": "La política descripta combina la intervención estatal en la comercialización exportable con la fijación de precios internos inferiores a los internacionales. Esa diferencia funciona como una transferencia de recursos desde el sector agropecuario hacia la industrialización y las políticas sociales. Reconocer este mecanismo permite distinguir la intervención estatal del peronismo de la lógica librecambista previa.",
+                "type": "multiple_choice",
+                "options": [
+                  "Un control de cambios que liberó el tipo de cambio para atraer capitales extranjeros",
+                  "Una transferencia de ingresos desde el sector agropecuario hacia la industria y el consumo interno a través de organismos estatales de comercialización",
+                  "Un subsidio directo de los terratenientes a los obreros industriales para equilibrar el comercio exterior",
+                  "Una privatización de los frigoríficos para reducir el gasto público en salarios"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-9",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Correcta; casi idéntica al ítem 3."
+              }
+            },
+            {
+              "id": "sonnet-his-i-10",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Las invasiones inglesas y la Revolución de Mayo",
+                "question": "Las invasiones inglesas de 1806 y 1807 contribuyeron a que los vecinos de Buenos Aires adquirieran experiencia en la defensa y en la organización militar urbana.",
+                "explanation": "Las milicias urbanas que se organizaron para resistir a las fuerzas británicas dieron a los vecinos experiencia militar y cohesión como cuerpo político. Esa experiencia es uno de los antecedentes que la historiografía señala para comprender el protagonismo criollo en la Revolución de Mayo. La afirmación es verdadera porque describe un efecto directo de la defensa de la ciudad.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-i-10",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Afirmación muy evidente para el nivel, pero correcta."
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "bio-s",
+          "materia": "Biología",
+          "llegaron": 10,
+          "rehechas": 1,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 7405,
+          "totalMs": 21423,
+          "costoUsd": 0.077506,
+          "preguntas": [
+            {
+              "id": "sonnet-bio-s-1",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "El sistema digestivo humano",
+                "question": "Un estudiante come un pan blanco y, mientras lo mastica lentamente, nota que adquiere un sabor dulce. Esto ocurre porque en la boca comienza a actuar una enzima sobre el almidón del pan. ¿Cuál es la explicación más adecuada?",
+                "explanation": "La saliva contiene amilasa, una enzima que inicia la digestión del almidón transformándolo en azúcares más sencillos. Por eso el sabor dulce aparece mientras masticás. Recordá que las enzimas actúan sobre un tipo de nutriente en particular: la amilasa trabaja con los hidratos de carbono complejos.",
+                "type": "multiple_choice",
+                "options": [
+                  "La saliva disuelve el almidón en glucosa directamente, sin intervención de enzimas.",
+                  "La lipasa salival descompone el almidón en ácidos grasos que tienen sabor dulce.",
+                  "La amilasa salival transforma parte del almidón en azúcares más simples, como la maltosa.",
+                  "El estómago produce el sabor dulce al convertir las proteínas del pan en almidón."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-1",
+                "respuesta_del_juez": "C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-2",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "El sistema digestivo humano",
+                "question": "En el estómago, el ácido clorhídrico ayuda a activar la pepsina y contribuye a la digestión de las proteínas.",
+                "explanation": "El jugo gástrico contiene ácido clorhídrico, que crea un medio muy ácido y activa la pepsina, una enzima que inicia la digestión de las proteínas. Por eso la acción del estómago es clave para preparar el alimento antes del intestino delgado.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-2",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-3",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "El sistema digestivo humano",
+                "question": "Una persona tiene una alteración que impide que el jugo pancreático llegue al intestino delgado. Al consumir una comida rica en grasas, ¿qué consecuencia es la más probable sobre la digestión de esos lípidos?",
+                "explanation": "El páncreas aporta al intestino delgado enzimas, entre ellas la lipasa pancreática, que descomponen los lípidos. Sin ese aporte, la digestión de las grasas se ve muy afectada. Es importante distinguir qué órgano produce cada enzima y dónde actúa.",
+                "type": "multiple_choice",
+                "options": [
+                  "Las grasas se transforman en aminoácidos en el intestino grueso, sin pasar por el intestino delgado.",
+                  "Las grasas no se digieren bien en el intestino delgado, porque faltan enzimas como la lipasa pancreática.",
+                  "Las grasas se digieren más rápido porque el estómago compensa la falta de jugo pancreático.",
+                  "Las grasas se absorben completas en la boca, ya que la saliva contiene suficiente enzima para ellas."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-3",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-4",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Ecosistemas: cadenas y redes tróficas, y flujo de energía",
+                "question": "En un bosque se observa que las hojas de un árbol son comidas por orugas, las orugas por pájaros insectívoros y los pájaros por un halcón. Un grupo de estudiantes propone que, si se eliminan todos los pájaros, la cantidad de orugas aumentaría y, al mismo tiempo, los árboles recibirían más energía. ¿Cuál es la afirmación más adecuada para evaluar esta propuesta?",
+                "explanation": "Los productores captan energía solar independientemente de quién los consuma, así que su captación no aumenta por eliminar consumidores. Además, al crecer las orugas, estas consumirían más hojas, lo que sí afecta a los árboles por otra vía. Analizar cada efecto por separado te ayuda a evitar conclusiones apresuradas.",
+                "type": "multiple_choice",
+                "options": [
+                  "La propuesta es parcialmente correcta: aumentan las orugas, pero los árboles no reciben más energía, porque la energía que fijan no depende de los consumidores.",
+                  "La propuesta es incorrecta, porque los árboles dependen de los pájaros para reciclar la materia del suelo.",
+                  "La propuesta es correcta: la energía de los árboles aumenta porque las orugas dejan de gastarla al alimentarse.",
+                  "La propuesta es correcta: al eliminar a los pájaros, la energía de las hojas se transfiere directamente al halcón."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-4",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-5",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Ecosistemas: cadenas y redes tróficas, y flujo de energía",
+                "question": "En una red trófica en la que un mismo consumidor se alimenta de dos presas diferentes, la desaparición de una de esas presas siempre provoca que el consumidor se extinga.",
+                "explanation": "Una red trófica tiene más de un camino de alimentación, así que el consumidor puede sobrevivir alimentándose de la otra presa, aunque quizás con menos abundancia. Por eso las redes son más estables que una cadena lineal. Pensar en las alternativas de alimento te permite anticipar mejor los efectos de un cambio en el ecosistema.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-5",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-6",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Ecosistemas: cadenas y redes tróficas, y flujo de energía",
+                "question": "En un ecosistema, la energía se transfiere de un nivel trófico al siguiente y una parte se pierde como calor en cada transferencia, por lo que el flujo de energía no puede reciclarse como sí ocurre con la materia.",
+                "explanation": "La energía que ingresa a un nivel trófico no pasa completa al siguiente: una parte se usa en procesos vitales y se libera como calor. Por eso el flujo de energía es unidireccional, mientras que los nutrientes y el carbono sí circulan y se reciclan. Comparar ambos procesos te ayuda a entender por qué los ecosistemas necesitan un aporte constante de energía solar.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-6",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-7",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Ecosistemas: cadenas y redes tróficas, y flujo de energía",
+                "question": "Si en una red trófica desaparece una especie de consumidor que tiene varias presas alternativas, las poblaciones de los demás seres vivos de la red no se ven afectadas.",
+                "explanation": "Las especies de una red trófica están conectadas, y la desaparición de una de ellas puede modificar las poblaciones de sus presas y de sus depredadores. Aunque existan presas alternativas, el cambio puede propagarse por la red de forma indirecta. Analizar estas conexiones permite prever efectos que no se ven a simple vista.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-7",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-s-8",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Ecosistemas: cadenas y redes tróficas, y flujo de energía",
+                "question": "En un bosque, un hongo descomponedor y un escarabajo que se alimenta de hojas muertas viven de los restos de vegetales. Un investigador afirma que ambos ocupan el mismo lugar en la red trófica porque los dos obtienen energía de materia orgánica muerta. ¿Qué afirmación resulta más adecuada para evaluar esa idea?",
+                "explanation": "Los descomponedores, como los hongos, degradan la materia orgánica muerta y devuelven nutrientes al suelo, mientras que los consumidores se alimentan de otros seres vivos o de sus restos. Aunque ambos usen restos vegetales, su función en el ecosistema es diferente. Reconocer el papel que cumple cada ser vivo es clave para interpretar una red trófica.",
+                "type": "multiple_choice",
+                "options": [
+                  "Ambos son productores, porque transforman la materia orgánica muerta en nutrientes que el bosque aprovecha.",
+                  "Los hongos son descomponedores que reciclan nutrientes, mientras que el escarabajo es un consumidor que incorpora energía de los restos vegetales; cumplen papeles distintos en el ecosistema.",
+                  "Ambos son consumidores primarios, porque se alimentan directamente de vegetales.",
+                  "No hay diferencia entre ambos, porque los descomponedores y los consumidores pertenecen al mismo nivel trófico."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-8",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "El escarabajo detritívoro suele clasificarse también como descomponedor/detritívoro, matiz discutible pero B sigue siendo la mejor."
+              }
+            },
+            {
+              "id": "sonnet-bio-s-9",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Ecosistemas: cadenas y redes tróficas, y flujo de energía",
+                "question": "En un lago se midió la energía que fluye entre niveles tróficos. Los productores (algas) captan 10.000 unidades de energía. Los zooplancteres que se alimentan de algas incorporan 1.000 unidades, y los peces que comen zooplancteres incorporan 80 unidades. Si en el lago se elimina por completo la población de zooplancteres, ¿qué ocurre con la energía que llega a los peces?",
+                "explanation": "En una cadena trófica la energía pasa de un nivel a otro, y sólo una parte de la que ingresa a un nivel queda disponible para el siguiente. Si desaparece el zooplancton, el camino que llevaba energía a los peces se corta, porque la energía no se transfiere por otra vía. Pensar en el flujo como un camino de un solo sentido te ayuda a razonar estos casos.",
+                "type": "multiple_choice",
+                "options": [
+                  "Los peces reciben toda la energía de las algas de forma directa, porque el flujo energético no depende de los consumidores intermedios.",
+                  "Los peces reciben más energía, porque las algas quedan libres para ser consumidas directamente por ellos.",
+                  "Los peces reciben la misma energía, porque la energía se recicla de un nivel trófico a otro.",
+                  "Los peces dejan de recibir la energía que antes obtenían del zooplancton, y la energía que pasa por las algas no llega a ellos por ese camino."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-9",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "El término 'zooplancteres' es poco habitual; mejor 'zooplancton'."
+              }
+            },
+            {
+              "id": "sonnet-bio-s-10",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Ecosistemas: cadenas y redes tróficas, y flujo de energía",
+                "question": "En un pastizal se estudia una red trófica: el pasto es consumido por saltamontes y por conejos; los saltamontes son comidos por sapos, y los sapos y los conejos son presas de un zorro. Un equipo de investigación retira todos los sapos del pastizal. ¿Cuál es la predicción más adecuada sobre la energía que antes pasaba por los sapos?",
+                "explanation": "Los sapos ocupan un nivel de consumidor secundario en una cadena donde la energía se transfiere de un nivel al siguiente con pérdidas. Al desaparecer, la energía que pasaba por ellos no se pierde del sistema: el zorro, que también come conejos, puede depender más de esa presa, y la energía disponible se redistribuye por otras vías de la red. Recordá que en la red la energía sigue caminos alternativos, y que solo una parte de la energía de cada nivel se transfiere al siguiente.",
+                "type": "multiple_choice",
+                "options": [
+                  "La energía que pasaba por los sapos se redistribuye hacia otros caminos de la red, como el consumo de conejos por parte del zorro.",
+                  "La energía deja de ingresar al ecosistema, porque los sapos eran el único camino por el que la energía llegaba al zorro.",
+                  "La energía se transfiere completa a los saltamontes, que quedan con toda la energía que antes obtenían los sapos.",
+                  "La energía se reutiliza de inmediato por los productores, que aumentan su fijación de energía solar."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-s-10",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "bio-i",
+          "materia": "Biología",
+          "llegaron": 10,
+          "rehechas": 1,
+          "descartadas": 1,
+          "sinVerificar": 0,
+          "primeraMs": 8076,
+          "totalMs": 25903,
+          "costoUsd": 0.09115299999999998,
+          "preguntas": [
+            {
+              "id": "sonnet-bio-i-1",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Estructura y funciones de la célula eucariota",
+                "question": "En una célula hepática sometida a un tratamiento que incrementa notablemente la síntesis de fármacos liposolubles, se observa una proliferación marcada de un sistema de membranas tubulares lisas, sin ribosomas adheridos, y un aumento de la actividad enzimática citocrómica. ¿Qué compartimento celular es el más probablemente implicado en esta respuesta?",
+                "explanation": "Los sistemas tubulares lisos sin ribosomas corresponden al retículo endoplasmático liso, que participa en el metabolismo de lípidos y en la detoxificación de fármacos liposolubles mediante enzimas del citocromo P450. El retículo rugoso se distingue por tener ribosomas adheridos y se orienta a la síntesis de proteínas. La mitocondria y el núcleo no son el compartimento responsable de esta respuesta.",
+                "type": "multiple_choice",
+                "options": [
+                  "Mitocondria",
+                  "Retículo endoplasmático liso",
+                  "Retículo endoplasmático rugoso",
+                  "Núcleo"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-1",
+                "respuesta_del_juez": "B) Retículo endoplasmático liso (REL con citocromo P450, detoxificación)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-2",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Estructura y funciones de la célula eucariota",
+                "question": "En una célula eucariota, las proteínas destinadas a la secreción al medio extracelular se sintetizan en ribosomas libres del citosol y no atraviesan el retículo endoplasmático ni el aparato de Golgi.",
+                "explanation": "Las proteínas de secreción se sintetizan en ribosomas adheridos al retículo endoplasmático rugoso, ingresan a su luz, se modifican en el aparato de Golgi y son empaquetadas en vesículas de secreción. Los ribosomas libres producen proteínas que permanecen en el citosol o que se dirigen a otros destinos intracelulares. La afirmación es falsa.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-2",
+                "respuesta_del_juez": "Falso: las proteínas de secreción se sintetizan en ribosomas del RER y pasan por Golgi",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-3",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Estructura y funciones de la célula eucariota",
+                "question": "Las células eucariotas vegetales poseen pared celular de celulosa, mientras que las células eucariotas animales carecen de ella y se delimitan únicamente por la membrana plasmática.",
+                "explanation": "La pared celular de las células vegetales está compuesta principalmente por celulosa, y las células animales no presentan pared celular, quedando delimitadas por la membrana plasmática. Esta diferencia estructural es un criterio clásico para distinguir ambos tipos celulares dentro de los eucariotas. La afirmación es verdadera.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-3",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-4",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Replicación, transcripción y traducción del ADN",
+                "question": "En una célula eucariota, la traducción de un ARN mensajero maduro ocurre en el citoplasma, mientras que la transcripción de los genes se produce en el núcleo.",
+                "explanation": "En eucariotas, la transcripción tiene lugar en el núcleo, donde la ARN polimerasa sintetiza el ARN a partir de la cadena molde del ADN. Tras su maduración, el ARN mensajero es exportado al citoplasma, donde los ribosomas lo traducen a proteínas. La separación espacial de ambos procesos es una característica distintiva de la expresión génica eucariota.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-4",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-5",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Replicación, transcripción y traducción del ADN",
+                "question": "Un investigador bloquea experimentalmente la actividad de la ARN polimerasa en una célula eucariota, de modo que no se sintetiza ARN mensajero, pero la maquinaria de replicación del ADN permanece activa. ¿Cuál de las siguientes consecuencias es la esperable en este caso?",
+                "explanation": "La replicación del ADN y la transcripción son procesos independientes catalizados por enzimas distintas (ADN polimerasa y ARN polimerasa). Al inhibirse la ARN polimerasa, se interrumpe la síntesis de ARN mensajero, y sin él no puede haber traducción de los genes afectados, mientras que la replicación continúa. Por eso la célula sigue duplicando su ADN pero no expresa esa información en proteínas.",
+                "type": "multiple_choice",
+                "options": [
+                  "La célula no duplica su ADN, aunque sí transcribe el ARN mensajero a partir de los genes ya presentes.",
+                  "La célula sintetiza proteínas normalmente, porque la traducción no requiere ARN mensajero recién sintetizado.",
+                  "La célula sintetiza ARN mensajero, pero las proteínas se ensamblan sin ribosomas funcionales.",
+                  "La célula duplica su ADN, pero no puede sintetizar las proteínas que dependen de la información transcrita a partir de los genes."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-5",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-6",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Estructura y funciones de la célula eucariota",
+                "question": "Un investigador aísla células de un tejido y, mediante fraccionamiento celular por centrifugación diferencial, obtiene una fracción enriquecida en vesículas delimitadas por una única membrana, con enzimas hidrolíticas activas a pH ácido. Al analizar su contenido, observa que las enzimas degradan macromoléculas captadas por endocitosis. ¿Qué organelo corresponde a esta fracción?",
+                "explanation": "Las enzimas hidrolíticas activas a pH ácido, contenidas en vesículas de membrana simple y dedicadas a la digestión de material endocitado, son característica del lisosoma. El peroxisoma contiene sobre todo enzimas oxidativas, como la catalasa, mientras que el retículo liso y el Golgi no cumplen función hidrolítica primaria. Por eso la fracción identificada corresponde al lisosoma.",
+                "type": "multiple_choice",
+                "options": [
+                  "Retículo endoplasmático liso",
+                  "Peroxisoma",
+                  "Aparato de Golgi",
+                  "Lisosoma"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-6",
+                "respuesta_del_juez": "D) Lisosoma",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-7",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Replicación, transcripción y traducción del ADN",
+                "question": "Una mutación puntual cambia un único nucleótido en la región codificante de un gen, de modo que el codón original UUU (fenilalanina) pasa a ser UAU. ¿Cuál es el efecto más probable sobre la proteína resultante?",
+                "explanation": "El código genético es degenerado, pero no redundante para este cambio: UAU codifica tirosina, no fenilalanina. Una sustitución puntual que cambia un codón por otro de distinto aminoácido produce un reemplazo de aminoácido (mutación missense) sin modificar la longitud del polipéptido. Solo los codones UAA, UAG y UGA actúan como señales de parada.",
+                "type": "multiple_choice",
+                "options": [
+                  "Se produce una terminación prematura de la traducción, porque UAU es un codón de parada.",
+                  "Se añade un aminoácido adicional, porque la mutación introduce un nuevo codón en la secuencia.",
+                  "Se incorpora fenilalanina igualmente, porque ambos codones pertenecen al mismo aminoácido.",
+                  "Se incorpora tirosina en lugar de fenilalanina en esa posición, sin alterar la longitud de la cadena polipeptídica."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-7",
+                "respuesta_del_juez": "D) Se incorpora tirosina (mutación de sentido erróneo)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La frase 'degenerado, pero no redundante' de la explicación es confusa, ya que degeneración y redundancia del código son sinónimos."
+              }
+            },
+            {
+              "id": "sonnet-bio-i-8",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Estructura y funciones de la célula eucariota",
+                "question": "Al observar al microscopio electrónico una célula muscular estriada, que requiere un gran aporte continuo de ATP, se encuentra una proporción de mitocondrias considerablemente mayor que en una célula epitelial de bajo consumo energético. ¿Qué característica estructural mitocondrial explica mejor la mayor capacidad de producción de ATP por respiración celular?",
+                "explanation": "La cadena de transporte de electrones y la ATP sintasa se localizan en la membrana mitocondrial interna. Sus crestas amplían la superficie disponible, lo que permite mayor producción de ATP por fosforilación oxidativa. Así se explica la relación entre la demanda energética del tejido y la abundancia de mitocondrias.",
+                "type": "multiple_choice",
+                "options": [
+                  "La presencia de una membrana interna plegada en crestas, que aumenta la superficie donde se ubica la cadena de transporte de electrones.",
+                  "La presencia de una membrana externa lisa que facilita el intercambio de glucosa con el citosol.",
+                  "La presencia de un ADN circular en la matriz, que almacena la energía química en forma de glucógeno.",
+                  "La presencia de ribosomas 70S en la matriz, que sintetizan directamente el ATP a partir de ADP."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-8",
+                "respuesta_del_juez": "A) Membrana interna plegada en crestas",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-9",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Estructura y funciones de la célula eucariota",
+                "question": "En una célula eucariota, la envoltura nuclear separa físicamente la transcripción de la traducción, de modo que el ARN mensajero maduro debe atravesar los poros nucleares para llegar al citoplasma donde se traduce.",
+                "explanation": "La envoltura nuclear es una doble membrana perforada por poros que regula el intercambio de macromoléculas. En eucariotas, la transcripción ocurre en el núcleo y la traducción en el citoplasma, de modo que el ARN mensajero maduro debe exportarse a través de los poros nucleares. Esta compartimentalización es una característica distintiva de la célula eucariota.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-9",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-bio-i-10",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Estructura y funciones de la célula eucariota",
+                "question": "En un cultivo de células animales se inhibe experimentalmente el funcionamiento del aparato de Golgi. Al cabo de unas horas, se observa acumulación de proteínas en el retículo endoplasmático rugoso y una notable disminución de la secreción de glicoproteínas al medio extracelular. ¿Cuál es la interpretación más coherente de este resultado?",
+                "explanation": "El aparato de Golgi recibe las proteínas sintetizadas en el retículo endoplasmático rugoso y las modifica (por ejemplo, glicosilándolas), las clasifica y las dirige a su destino. Si su función se inhibe, las proteínas se acumulan en el retículo y se reduce la secreción, lo que confirma su papel en la vía secretora.",
+                "type": "multiple_choice",
+                "options": [
+                  "El aparato de Golgi procesa, modifica y clasifica las proteínas que llegan desde el retículo endoplasmático rugoso, y su inhibición detiene su tránsito hacia la vía secretora.",
+                  "El retículo endoplasmático rugoso degrada las proteínas mal plegadas, por lo que la acumulación observada indica un aumento de su actividad degradativa.",
+                  "El aparato de Golgi sintetiza las proteínas a partir de aminoácidos libres, y su inhibición impide la traducción en los ribosomas libres.",
+                  "La secreción de glicoproteínas depende directamente de la mitocondria, que aporta la energía para exportar las proteínas fuera de la célula."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-bio-i-10",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "fis-s",
+          "materia": "Física",
+          "llegaron": 10,
+          "rehechas": 1,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 6538,
+          "totalMs": 17561,
+          "costoUsd": 0.06400199999999999,
+          "preguntas": [
+            {
+              "id": "sonnet-fis-s-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Calor y temperatura: calorimetría y cambios de estado",
+                "question": "Un cubo de hielo de 50 g a 0 °C se coloca en un vaso con agua. ¿Cuál es la cantidad de calor que el hielo necesita absorber para fundirse por completo a 0 °C, si el calor latente de fusión del hielo es 80 cal/g?",
+                "explanation": "Durante el cambio de estado la temperatura permanece constante, y el calor involucrado es $Q = m \\cdot L_f = 50 \\text{ g} \\cdot 80 \\text{ cal/g} = 4000$ cal. Es importante distinguir entre el calor sensible, que cambia la temperatura, y el calor latente, que cambia el estado sin modificarla.",
+                "type": "multiple_choice",
+                "options": [
+                  "1600 cal",
+                  "80 cal",
+                  "4000 cal",
+                  "400 cal"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-1",
+                "respuesta_del_juez": "Q = 50 g × 80 cal/g = 4000 cal (opción C)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-2",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Calor y temperatura: calorimetría y cambios de estado",
+                "question": "Se mezclan 400 g de agua a 80 °C con 200 g de agua a 20 °C, en un recipiente bien aislado. Suponiendo que el calor específico del agua es 1 cal/(g·°C) y que no hay pérdidas hacia el entorno, ¿cuál es la temperatura final de equilibrio, en °C?",
+                "explanation": "El calor cedido por el agua caliente es igual al calor absorbido por el agua fría: $m_1 c (T_1 - T_e) = m_2 c (T_e - T_2)$. Reemplazando: $400(80 - T_e) = 200(T_e - 20)$, es decir, $32000 - 400T_e = 200T_e - 4000$, por lo que $600T_e = 36000$ y $T_e = 60$ °C. Conviene recordar que en una mezcla térmica aislada el calor perdido por uno es exactamente el ganado por el otro.",
+                "type": "numeric",
+                "correctAnswer": 60,
+                "tolerance": 0.01
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-2",
+                "respuesta_del_juez": "400(80−Te)=200(Te−20) → Te = 60 °C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-3",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Electricidad: ley de Ohm y circuitos en serie y en paralelo",
+                "question": "Dos resistores, uno de $6\\,\\Omega$ y otro de $3\\,\\Omega$, se conectan en serie a una fuente. ¿Cuál es la afirmación correcta sobre la resistencia equivalente y la corriente que circula por cada resistor?",
+                "explanation": "En serie, las resistencias se suman: $R_{eq} = 6\\,\\Omega + 3\\,\\Omega = 9\\,\\Omega$. La corriente es la misma en todos los elementos de una misma rama en serie, porque no hay caminos alternativos por donde pueda bifurcarse. La diferencia de potencial se reparte entre los resistores, no la corriente.",
+                "type": "multiple_choice",
+                "options": [
+                  "La resistencia equivalente es $4{,}5\\,\\Omega$ y la misma corriente atraviesa ambos resistores.",
+                  "La resistencia equivalente es $9\\,\\Omega$ y la misma corriente atraviesa ambos resistores.",
+                  "La resistencia equivalente es $2\\,\\Omega$ y la corriente es mayor en el resistor de $3\\,\\Omega$.",
+                  "La resistencia equivalente es $9\\,\\Omega$ y la corriente es mayor en el resistor de $6\\,\\Omega$."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-3",
+                "respuesta_del_juez": "Req = 9 Ω y misma corriente en ambos (B)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-4",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t2",
+                "topicName": "Electricidad: ley de Ohm y circuitos en serie y en paralelo",
+                "question": "En un circuito en paralelo con dos resistencias iguales, la resistencia equivalente es igual a la mitad de una de ellas.",
+                "explanation": "Para resistencias en paralelo, $\\frac{1}{R_{eq}} = \\frac{1}{R_1} + \\frac{1}{R_2}$. Si $R_1 = R_2 = R$, entonces $R_{eq} = \\frac{R}{2}$. Es una buena práctica verificar que la resistencia equivalente en paralelo siempre es menor que la menor de las resistencias individuales.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-4",
+                "respuesta_del_juez": "Verdadero: Req = R/2",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-5",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Electricidad: ley de Ohm y circuitos en serie y en paralelo",
+                "question": "Un circuito tiene dos resistores de $R_1 = 12\\,\\Omega$ y $R_2 = 8\\,\\Omega$ conectados en paralelo, alimentados por una batería que entrega una tensión de $24\\,\\text{V}$ entre sus extremos. ¿Cuál es la intensidad de corriente total que entrega la batería, en amperes?",
+                "explanation": "En paralelo, la tensión es la misma en ambas ramas (24 V). La resistencia equivalente cumple $\\frac{1}{R_{eq}} = \\frac{1}{12} + \\frac{1}{8} = \\frac{5}{24}$, así que $R_{eq} = 4{,}8\\,\\Omega$. Luego, por la ley de Ohm, $I = \\frac{V}{R_{eq}} = \\frac{24}{4{,}8} = 5\\,\\text{A}$. Podés verificarlo sumando las corrientes de cada rama: $2\\,\\text{A} + 3\\,\\text{A} = 5\\,\\text{A}$.",
+                "type": "numeric",
+                "correctAnswer": 5,
+                "tolerance": 0.01
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-5",
+                "respuesta_del_juez": "Req = 4,8 Ω; I = 24/4,8 = 5 A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-6",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Electricidad: ley de Ohm y circuitos en serie y en paralelo",
+                "question": "En un circuito en paralelo, al agregar una nueva rama con resistor, la resistencia equivalente total aumenta.",
+                "explanation": "Al agregar una rama en paralelo se crea un nuevo camino para la corriente, por lo que la resistencia equivalente total disminuye, nunca aumenta. Por ejemplo, dos resistores iguales de 10 Ω en paralelo equivalen a 5 Ω, menos que uno solo. Por eso el enunciado es falso.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-6",
+                "respuesta_del_juez": "Falso: la Req disminuye",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-7",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Calor y temperatura: calorimetría y cambios de estado",
+                "question": "Para fundir completamente un bloque de hielo de 250 g que está a 0 °C se necesitan 80 cal por cada gramo. ¿Qué cantidad de calor, en kcal, se debe entregar al bloque para fundirlo por completo sin que cambie su temperatura?",
+                "explanation": "En un cambio de estado la temperatura se mantiene constante y el calor absorbido es Q = m·L. Con L = 80 cal/g y m = 250 g resulta Q = 20000 cal, es decir 20 kcal. Es fundamental pasar las unidades de calorías a kilocalorías antes de dar el resultado final.",
+                "type": "numeric",
+                "correctAnswer": 20,
+                "tolerance": 0.01
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-7",
+                "respuesta_del_juez": "250 × 80 = 20000 cal = 20 kcal",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-8",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Calor y temperatura: calorimetría y cambios de estado",
+                "question": "Si un cuerpo de masa m cede una cantidad de calor Q y sufre sólo un cambio de temperatura, su temperatura disminuye en una cantidad proporcional a Q e inversamente proporcional a m y a su calor específico.",
+                "explanation": "Según Q = m·c·ΔT, la variación de temperatura es ΔT = Q/(m·c), en valor absoluto. Como la masa y el calor específico están en el denominador, a igual calor cedido un cuerpo más masivo se enfría menos. La relación vale mientras no haya cambio de estado.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-8",
+                "respuesta_del_juez": "Verdadero: ΔT = Q/(m·c)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-9",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Calor y temperatura: calorimetría y cambios de estado",
+                "question": "Se calienta de forma continua una sustancia pura sólida, y su temperatura sube, luego se mantiene constante mientras se funde y después vuelve a subir. Durante el tramo en que la temperatura permanece constante, ¿qué ocurre con la energía que se le entrega?",
+                "explanation": "Durante la fusión la energía que ingresa se invierte en vencer las fuerzas que mantienen unidas a las partículas, no en aumentar su agitación térmica. Por eso la temperatura se mantiene constante hasta que todo el sólido pasa a líquido. Esta idea permite explicar por qué un cambio de estado requiere calor sin variar la temperatura.",
+                "type": "multiple_choice",
+                "options": [
+                  "Se almacena como masa adicional en la sustancia, sin modificar su estado físico.",
+                  "Se emplea en romper las uniones entre partículas, lo que cambia el estado de la sustancia.",
+                  "Se usa para aumentar la energía cinética de las partículas y elevar la temperatura.",
+                  "Se pierde en forma de calor hacia el ambiente, por eso la temperatura no sube."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-9",
+                "respuesta_del_juez": "B: la energía rompe uniones entre partículas",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-s-10",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t2",
+                "topicName": "Electricidad: ley de Ohm y circuitos en serie y en paralelo",
+                "question": "En un circuito con tres resistores en serie, $R_1 = 2\\,\\Omega$, $R_2 = 4\\,\\Omega$ y $R_3 = 6\\,\\Omega$, se aplica una diferencia de potencial de $36\\,\\text{V}$ entre los extremos del conjunto. ¿Cuál es la caída de tensión en el resistor $R_2$, en volts?",
+                "explanation": "En un circuito en serie la resistencia equivalente es la suma de las resistencias: $R_{eq} = 2 + 4 + 6 = 12\\,\\Omega$. La corriente común es $I = \\frac{36}{12} = 3\\,\\text{A}$. La caída de tensión en $R_2$ es $V_2 = I \\cdot R_2 = 3 \\cdot 4 = 12\\,\\text{V}$, que es la opción correcta. Recordá que en serie la corriente es la misma en todos los resistores y la tensión se reparte en proporción a cada resistencia.",
+                "type": "multiple_choice",
+                "options": [
+                  "18 V",
+                  "6 V",
+                  "12 V",
+                  "24 V"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-s-10",
+                "respuesta_del_juez": "I = 36/12 = 3 A; V2 = 12 V (C)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "fis-i",
+          "materia": "Física",
+          "llegaron": 10,
+          "rehechas": 2,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 6756,
+          "totalMs": 13096,
+          "costoUsd": 0.071422,
+          "preguntas": [
+            {
+              "id": "sonnet-fis-i-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Cinemática: tiro oblicuo y movimiento circular",
+                "question": "Un proyectil se lanza desde el suelo con una velocidad inicial de módulo 40 m/s y ángulo de 30° sobre la horizontal. Se desprecia la resistencia del aire y g = 10 m/s². ¿Cuál es el módulo de la velocidad del proyectil, en m/s, en el instante en que alcanza su altura máxima? Tomá cos 30° ≈ 0,866.",
+                "explanation": "En el tiro oblicuo sin resistencia del aire, la componente horizontal de la velocidad se conserva, mientras que la componente vertical se anula en el punto más alto. Por lo tanto, en ese instante la velocidad es puramente horizontal: v = v₀ cos 30° = 40 · 0,866 ≈ 34,64 m/s. Es un resultado que relaciona la independencia de los movimientos horizontal y vertical.",
+                "type": "numeric",
+                "correctAnswer": 34.64,
+                "tolerance": 0.05
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-1",
+                "respuesta_del_juez": "v = v₀cos30° = 40·0,866 = 34,64 m/s",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-2",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Cinemática: tiro oblicuo y movimiento circular",
+                "question": "En un tiro oblicuo sin resistencia del aire, la aceleración del proyectil tiene componente horizontal nula y componente vertical igual a g dirigida hacia abajo durante todo el vuelo.",
+                "explanation": "Sin resistencia del aire, la única fuerza es el peso, vertical y dirigida hacia abajo. Por la segunda ley de Newton la aceleración es constante, a = g, con componente horizontal nula y vertical igual a g hacia abajo durante todo el movimiento, incluido el punto más alto.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-2",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-3",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Dinámica de la partícula: impulso y cantidad de movimiento",
+                "question": "Una pelota de tenis de masa $m = 0{,}060\\ \\text{kg}$ llega horizontalmente a una raqueta con velocidad $v_i = 25\\ \\text{m/s}$ hacia la derecha y sale con velocidad $v_f = 30\\ \\text{m/s}$ hacia la izquierda, en contacto durante $\\Delta t = 0{,}004\\ \\text{s}$. Calculá la magnitud de la fuerza media que la raqueta ejerce sobre la pelota, en newton.",
+                "explanation": "Por el teorema del impulso, $\\vec{I} = \\Delta\\vec{p} = m(\\vec{v}_f - \\vec{v}_i)$. Tomando el sentido hacia la izquierda como positivo, $\\Delta p = 0{,}060 \\cdot (30 + 25) = 3{,}3\\ \\text{kg·m/s}$. Luego $F_{\\text{med}} = \\Delta p / \\Delta t = 3{,}3 / 0{,}004 = 825\\ \\text{N}$.",
+                "type": "numeric",
+                "correctAnswer": 825,
+                "tolerance": 0.5
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-3",
+                "respuesta_del_juez": "F = 0,060·55/0,004 = 825 N",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-4",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Dinámica de la partícula: impulso y cantidad de movimiento",
+                "question": "Dos carritos de masas $m_1 = 2\\ \\text{kg}$ y $m_2 = 3\\ \\text{kg}$ se mueven sobre una pista horizontal sin rozamiento con velocidades $v_1 = 4\\ \\text{m/s}$ y $v_2 = -2\\ \\text{m/s}$ respectivamente, y quedan unidos tras chocar de forma perfectamente inelástica. ¿Cuál es la cantidad de movimiento total del sistema después del choque, en kg·m/s?",
+                "explanation": "Como la pista no tiene rozamiento y no hay fuerzas externas horizontales netas, la cantidad de movimiento total se conserva: $p_{\\text{total}} = m_1 v_1 + m_2 v_2 = 2 \\cdot 4 + 3 \\cdot (-2) = 2\\ \\text{kg·m/s}$. Ese es el valor de la cantidad de movimiento del sistema unido inmediatamente después del choque.",
+                "type": "multiple_choice",
+                "options": [
+                  "14 kg·m/s",
+                  "2 kg·m/s",
+                  "-2 kg·m/s",
+                  "0,4 kg·m/s"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-4",
+                "respuesta_del_juez": "p = 8 − 6 = 2 kg·m/s (B)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-5",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Dinámica de la partícula: impulso y cantidad de movimiento",
+                "question": "En un choque perfectamente inelástico entre dos partículas aisladas, la cantidad de movimiento total del sistema se conserva, pero la energía cinética total del sistema disminuye.",
+                "explanation": "En un sistema aislado la cantidad de movimiento total se conserva en cualquier choque, pues la suma de impulsos internos es nula por la tercera ley de Newton. En un choque perfectamente inelástico parte de la energía cinética se transforma en otras formas de energía, por lo que la afirmación es verdadera.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-5",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-6",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Cinemática: tiro oblicuo y movimiento circular",
+                "question": "Una partícula describe una circunferencia de radio 0,5 m con rapidez constante de 3 m/s. ¿Cuál es el módulo de su aceleración centrípeta, en m/s²?",
+                "explanation": "En un movimiento circular uniforme la aceleración centrípeta tiene módulo a_c = v²/R, dirigida hacia el centro. Con v = 3 m/s y R = 0,5 m resulta a_c = 9/0,5 = 18 m/s². El error habitual de usar v/R o v·R conduce a valores distintos.",
+                "type": "multiple_choice",
+                "options": [
+                  "9",
+                  "18",
+                  "6",
+                  "12"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-6",
+                "respuesta_del_juez": "a_c = 9/0,5 = 18 m/s² (B)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-7",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t2",
+                "topicName": "Dinámica de la partícula: impulso y cantidad de movimiento",
+                "question": "Una partícula que describe un movimiento circular uniforme tiene cantidad de movimiento constante en módulo, pero su vector cantidad de movimiento cambia continuamente de dirección.",
+                "explanation": "La cantidad de movimiento es $\\vec{p} = m\\vec{v}$. En el movimiento circular uniforme la rapidez y la masa son constantes, así que el módulo de $\\vec{p}$ no varía, pero la velocidad es tangente a la trayectoria y su dirección cambia continuamente. Por eso el vector $\\vec{p}$ no es constante, aunque su módulo sí lo sea.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-7",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-8",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Cinemática: tiro oblicuo y movimiento circular",
+                "question": "Una partícula describe una circunferencia de radio $r = 0{,}50\\ \\text{m}$ con rapidez constante, dando una vuelta completa cada $0{,}80\\ \\text{s}$. Calculá el módulo de su aceleración centrípeta, en $\\text{m/s}^2$, tomando $\\pi^2 \\approx 9{,}87$.",
+                "explanation": "El período es $T = 0{,}80\\ \\text{s}$, así que $\\omega = 2\\pi/T$ y $a_c = \\omega^2 r = \\dfrac{4\\pi^2 r}{T^2}$. Reemplazando: $a_c = \\dfrac{4 \\cdot 9{,}87 \\cdot 0{,}50}{0{,}64} \\approx 30{,}8\\ \\text{m/s}^2$. La aceleración apunta hacia el centro de la trayectoria.",
+                "type": "numeric",
+                "correctAnswer": 30.8,
+                "tolerance": 0.5
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-8",
+                "respuesta_del_juez": "a_c = 4π²r/T² = 19,74/0,64 ≈ 30,8 m/s²",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-9",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Cinemática: tiro oblicuo y movimiento circular",
+                "question": "Una partícula describe una circunferencia de radio $r = 2{,}0\\ \\text{m}$ con movimiento circular uniforme, y da una vuelta completa cada $4{,}0\\ \\text{s}$. ¿Cuál es el módulo de su velocidad tangencial, en $\\text{m/s}$? Tomá $\\pi \\approx 3{,}14$.",
+                "explanation": "En un movimiento circular uniforme, el módulo de la velocidad tangencial es $v = \\frac{2\\pi r}{T}$, donde $T$ es el período. Con $r = 2{,}0\\ \\text{m}$ y $T = 4{,}0\\ \\text{s}$, se obtiene $v = \\frac{2 \\cdot 3{,}14 \\cdot 2{,}0}{4{,}0}\\ \\text{m/s} = 3{,}14\\ \\text{m/s}$. El resultado es coherente con recorrer una longitud de $12{,}56\\ \\text{m}$ en $4{,}0\\ \\text{s}$.",
+                "type": "numeric",
+                "correctAnswer": 3.14,
+                "tolerance": 0.01
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-9",
+                "respuesta_del_juez": "v = 2πr/T = 12,56/4 = 3,14 m/s",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-fis-i-10",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Cinemática: tiro oblicuo y movimiento circular",
+                "question": "Un proyectil se lanza desde el suelo con una velocidad inicial de módulo $30\\ \\text{m/s}$ que forma un ángulo de $60^\\circ$ con la horizontal. Se desprecia la resistencia del aire y se toma $g = 10\\ \\text{m/s}^2$. ¿Cuál es el alcance horizontal del proyectil, en metros? Usá $\\sin 60^\\circ \\approx 0{,}866$ y $\\cos 60^\\circ = 0{,}5$.",
+                "explanation": "El alcance horizontal se obtiene de $A = \\frac{v_0^2 \\sin 2\\theta}{g}$, válida para lanzamiento y llegada a la misma altura sin resistencia del aire. Con $\\sin 2\\theta = \\sin 120^\\circ = \\sin 60^\\circ \\approx 0{,}866$, resulta $A = \\frac{30^2 \\cdot 0{,}866}{10} = \\frac{900 \\cdot 0{,}866}{10} = 77{,}94\\ \\text{m}$, es decir, aproximadamente $78\\ \\text{m}$.",
+                "type": "multiple_choice",
+                "options": [
+                  "77,9 m",
+                  "155,9 m",
+                  "25,98 m",
+                  "38,97 m"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-fis-i-10",
+                "respuesta_del_juez": "A = 900·0,866/10 = 77,94 ≈ 77,9 m (A)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "ing-s",
+          "materia": "Inglés",
+          "llegaron": 10,
+          "rehechas": 4,
+          "descartadas": 1,
+          "sinVerificar": 0,
+          "primeraMs": 7426,
+          "totalMs": 18679,
+          "costoUsd": 0.081881,
+          "preguntas": [
+            {
+              "id": "sonnet-ing-s-1",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Comparatives and superlatives",
+                "question": "Lee el texto escrito por el docente: \"Our new bike is faster than the old one, but the red scooter is the fastest of all the vehicles in our garage.\" ¿Qué forma completa correctamente la idea de que el patinete es el más rápido de todos los vehículos del garaje?",
+                "explanation": "Con adjetivos cortos como fast, el superlativo se forma con -est y se usa the + superlativo + of/in para comparar con un grupo. La opción 'faster than all' usa el comparativo, que compara solo dos elementos, y 'more fast' o 'most fast' duplican la marca de grado, algo que no se hace con adjetivos de una sílaba.",
+                "type": "multiple_choice",
+                "options": [
+                  "the scooter is faster than all",
+                  "the scooter is more fast of all",
+                  "the scooter is most fast of all",
+                  "the scooter is the fastest of all"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-1",
+                "respuesta_del_juez": "D) the scooter is the fastest of all",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": true,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La explicación afirma que 'more fast'/'most fast' 'duplican la marca de grado', lo cual es inexacto: simplemente son formas perifrásticas incorrectas para un adjetivo monosílabo."
+              }
+            },
+            {
+              "id": "sonnet-ing-s-2",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Past continuous vs. past simple",
+                "question": "Completá la oración: \"While Lucía (1) _____ her bike home, the rain suddenly (2) _____ .\"",
+                "explanation": "La acción larga en progreso ('ride') va en past continuous (was riding) y la acción puntual que la interrumpe va en past simple (started). Con 'while' se usa la forma continua para la acción de fondo. Las otras opciones fallan porque usan past simple en la acción de fondo, o present simple, o past continuous para el evento puntual sin contraste claro.",
+                "type": "multiple_choice",
+                "options": [
+                  "rides / started",
+                  "was riding / started",
+                  "was riding / was starting",
+                  "rode / was starting"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-2",
+                "respuesta_del_juez": "B) was riding / started",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-3",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Past continuous vs. past simple",
+                "question": "Leé el texto: \"At 7:30 last Monday, Tomás was eating breakfast when his brother broke the glass. He was still cleaning the floor at 8:00.\" ¿Qué opción describe mejor la situación?",
+                "explanation": "La acción larga 'was eating' estaba en curso cuando ocurrió la acción puntual 'broke', por eso la opción correcta indica que el vaso se rompió mientras Tomás desayunaba. Las incorrectas invierten quién hace qué, afirman que la comida ya había terminado o cambian el orden de las acciones.",
+                "type": "multiple_choice",
+                "options": [
+                  "Tomás started cleaning the floor after breaking the glass.",
+                  "The glass broke while Tomás was eating breakfast.",
+                  "Tomás finished eating before the glass broke.",
+                  "His brother was eating breakfast when Tomás broke the glass."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-3",
+                "respuesta_del_juez": "B) The glass broke while Tomás was eating breakfast.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-4",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Past continuous vs. past simple",
+                "question": "En la oración \"When the bell rang, the students were writing their essays\", la forma 'were writing' expresa una acción que ya estaba en curso cuando ocurrió otra acción.",
+                "explanation": "El past continuous (were writing) describe una acción en desarrollo en un momento pasado, mientras que el past simple (rang) marca el evento puntual que la interrumpe. Por eso la afirmación es verdadera. Para practicar, observá qué acción es la larga y cuál es la corta en cada oración.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-4",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-5",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Past continuous vs. past simple",
+                "question": "Lee la oración: \"While Lucas was cooking dinner, the phone rang.\" ¿Qué función cumple cada tiempo verbal?",
+                "explanation": "El past continuous (was cooking) presenta una acción en desarrollo en un momento pasado, mientras que el past simple (rang) marca la acción puntual que la interrumpe. Las otras opciones invierten los roles o confunden el uso del past simple con acciones simultáneas o habituales.",
+                "type": "multiple_choice",
+                "options": [
+                  "\"was cooking\" y \"rang\" describen acciones habituales que se repetían en el pasado.",
+                  "Ambos verbos describen acciones terminadas y puntuales que ocurrieron al mismo tiempo.",
+                  "\"was cooking\" describe la acción puntual que interrumpe; \"rang\" describe una acción en progreso de fondo.",
+                  "\"was cooking\" describe una acción en progreso en el pasado; \"rang\" describe la acción puntual que la interrumpe."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-5",
+                "respuesta_del_juez": "D) \"was cooking\" acción en progreso; \"rang\" acción puntual que interrumpe",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-6",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Past continuous vs. past simple",
+                "question": "En la oración \"At 9 p.m. yesterday, my sister was studying when the power went out.\", el past continuous indica la acción que estaba en curso cuando ocurrió otra acción expresada en past simple.",
+                "explanation": "La expresión \"was studying\" indica una acción en progreso en el pasado, y \"the power went out\" es la acción puntual que la interrumpe. Esta es la lógica básica del contraste: el past continuous da el fondo y el past simple, el hecho que irrumpe.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-6",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-7",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Past continuous vs. past simple",
+                "question": "En la oración \"When the phone rang, Ana was taking a shower\", la forma 'was taking' expresa una acción que se completó antes de que sonara el teléfono.",
+                "explanation": "El past continuous (was taking) describe una acción en curso en un momento pasado, y el past simple (rang) marca la acción que la interrumpe. Aquí la ducha ya estaba en curso cuando sonó el teléfono, así que no se completó antes. Para decidir, buscá la acción larga (past continuous) y la acción puntual que irrumpe (past simple).",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-7",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-s-8",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Comparatives and superlatives",
+                "question": "En la oración \"Sam is the tallest student in the class, but his brother is taller than him\", la forma 'tallest' es un superlativo que compara a Sam con todo el grupo, mientras que 'taller' es un comparativo que compara solo a dos personas.",
+                "explanation": "Con adjetivos cortos como tall, el comparativo se forma con -er (taller) y se usa para comparar dos elementos, mientras que el superlativo con -est (tallest) se usa para señalar el primero o el más extremo dentro de un grupo. Por eso 'tallest' se refiere a todo el curso y 'taller' a la comparación entre dos hermanos. Recordá esta diferencia: dos elementos, comparativo; tres o más, superlativo.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-8",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La oración de ejemplo es lógicamente contradictoria si el hermano pertenece a la clase, lo que puede confundir."
+              }
+            },
+            {
+              "id": "sonnet-ing-s-9",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Comparatives and superlatives",
+                "question": "Lee el texto escrito por el docente: \"Maria ran 3 kilometers, Ana ran 5 kilometers and Clara ran 4 kilometers during the charity race.\" ¿Qué oración describe correctamente la distancia recorrida por las tres chicas?",
+                "explanation": "Con adjetivos cortos como far se forma el superlativo añadiendo -est y precedido de the: farthest. Como se comparan tres corredoras, la forma correcta es the farthest of the three girls, porque Ana tiene la mayor distancia (5 km). Las opciones con the far y the most far son errores de forma, y more far no es una construcción válida con far.",
+                "type": "multiple_choice",
+                "options": [
+                  "Ana ran more far than the three girls.",
+                  "Ana ran the most far of the three girls.",
+                  "Ana ran the far of the three girls.",
+                  "Ana ran the farthest of the three girls."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-9",
+                "respuesta_del_juez": "D) Ana ran the farthest of the three girls.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": true,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La explicación dice que 'far' forma el superlativo 'añadiendo -est', cuando en realidad es irregular (far → farther/further, farthest/furthest)."
+              }
+            },
+            {
+              "id": "sonnet-ing-s-10",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Past continuous vs. past simple",
+                "question": "Lee el texto: \"Yesterday at 6 p.m., Julia was doing her homework when the doorbell rang. Her friend Marco was waiting outside.\" ¿Qué opción explica correctamente el uso de los tiempos verbales?",
+                "explanation": "Cuando una acción larga (past continuous, was doing) es interrumpida por una acción puntual (past simple, rang), la acción en curso va en past continuous y la interrupción en past simple. Las otras opciones invierten los roles o confunden el uso de past continuous con acciones terminadas. Tené en cuenta que 'was waiting' también describe una acción en curso en ese momento.",
+                "type": "multiple_choice",
+                "options": [
+                  "'was doing' y 'rang' indican dos acciones puntuales que terminaron una después de la otra sin relación entre ellas.",
+                  "'was doing' y 'was waiting' expresan acciones terminadas, por lo que ambas se usan en past simple en el texto.",
+                  "'was doing' indica la acción en curso que fue interrumpida por la acción puntual 'rang', expresada en past simple.",
+                  "'rang' indica la acción en curso y 'was doing' la acción puntual que la interrumpió en el momento exacto."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-s-10",
+                "respuesta_del_juez": "C) 'was doing' acción en curso interrumpida por 'rang' en past simple",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Muy similar a la pregunta 5 (contenido repetido)."
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "ing-i",
+          "materia": "Inglés",
+          "llegaron": 10,
+          "rehechas": 3,
+          "descartadas": 2,
+          "sinVerificar": 0,
+          "primeraMs": 5180,
+          "totalMs": 29710,
+          "costoUsd": 0.08827300000000002,
+          "preguntas": [
+            {
+              "id": "sonnet-ing-i-1",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Second and third conditional",
+                "question": "Lea la oración: \"If the museum had opened earlier, we would have seen the new exhibition.\" ¿Qué indica la estructura de la oración sobre la situación?",
+                "explanation": "La estructura third conditional (if + past perfect, would have + participio) describe una condición contraria a los hechos pasados: el museo no abrió temprano y, por ello, no vimos la exposición. La opción correcta reconoce esa irrealidad en el pasado. Las demás confunden el first conditional, el zero conditional o el second conditional, que se refieren a otros marcos temporales y de probabilidad.",
+                "type": "multiple_choice",
+                "options": [
+                  "Una condición probable en el futuro, con consecuencia posible si el museo abre temprano",
+                  "Una situación habitual en el presente, en la que abrir temprano siempre permite ver la exposición",
+                  "Una condición hipotética en el presente, con consecuencia irreal que se aplica a un hecho futuro",
+                  "Una condición hipotética en el pasado que no se cumplió, con consecuencia también pasada e irreal"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-1",
+                "respuesta_del_juez": "D) Condición hipotética pasada no cumplida, con consecuencia pasada irreal (third conditional).",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-2",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Second and third conditional",
+                "question": "En la oración \"If I were you, I would ask the supervisor for a longer deadline\", la forma \"were\" se usa porque el second conditional exige el pasado simple del verbo to be para todas las personas.",
+                "explanation": "En el second conditional, la prótasis expresa una situación hipotética presente o futura y se construye con el pasado simple. Con el verbo to be, la forma tradicional en contextos hipotéticos es were para todas las personas, incluida la primera y la tercera del singular. Por eso la afirmación es verdadera.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-2",
+                "respuesta_del_juez": "Verdadero (con reparos: 'were' es subjuntivo, y 'was' se admite en registro informal).",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": true,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "El enunciado afirma que el second conditional 'exige' were para todas las personas: 'were' es subjuntivo, no pasado simple, y 'was' es aceptable informalmente; la propia explicación lo matiza como 'forma tradicional'."
+              }
+            },
+            {
+              "id": "sonnet-ing-i-3",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Second and third conditional",
+                "question": "Read the text: \"Had the lighthouse keeper noticed the fog earlier, the fishing boat would not have run aground.\" Which conditional structure does the sentence use, and what does it express about the past?",
+                "explanation": "La estructura «Had + sujeto + participio» equivale a una condicional de tercer tipo (if + past perfect, would have + participio), que describe una situación pasada irreal. Como el farero no notó la niebla a tiempo, el barco sí encalló. Las otras opciones confunden el tiempo de referencia o el tipo de condicional.",
+                "type": "multiple_choice",
+                "options": [
+                  "Second conditional: the keeper is noticing the fog now, and the boat is still at risk",
+                  "Third conditional: the situation in the past was unreal, and the keeper did not notice the fog in time",
+                  "Third conditional: the keeper will notice the fog later, so the boat may still avoid the rocks",
+                  "Second conditional: the boat would run aground if the keeper ever missed the fog in the future"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-3",
+                "respuesta_del_juez": "B) Third conditional invertido; el farero no notó la niebla a tiempo.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-4",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t2",
+                "topicName": "Reported speech: statements and questions",
+                "question": "A marine biologist said, \"The tide turned an hour ago, so we have to leave the reef now.\" Which option is the correct reported version of her statement?",
+                "explanation": "En el estilo indirecto, el pasado simple («turned») pasa a past perfect («had turned»), «ago» pasa a «before», «now» pasa a «then» y «have to» pasa a «had to». Las opciones incorrectas conservan el tiempo directo, usan el presente perfecto o no adaptan los marcadores temporales.",
+                "type": "multiple_choice",
+                "options": [
+                  "The biologist said that the tide had turned an hour before, so they had to leave the reef then.",
+                  "The biologist said that the tide has turned an hour before, so they must leave the reef then.",
+                  "The biologist said that the tide turned an hour ago, so we have to leave the reef now.",
+                  "The biologist said that the tide had turned an hour ago, so they had to leave the reef now."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-4",
+                "respuesta_del_juez": "A)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-5",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Second and third conditional",
+                "question": "In the sentence \"If the museum were open on Mondays, Clara would visit it after work,\" the verb form \"were\" is correct because the conditional refers to an unreal or hypothetical present situation, so it corresponds to a second conditional.",
+                "explanation": "La oración usa una condicional de segundo tipo: if + past simple (were) para una situación presente irreal o improbable, y would + infinitivo en la cláusula principal. Con «were» se mantiene la forma subjuntiva o de irrealidad, válida para todos los sujetos en este uso.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-5",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-6",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Reported speech: statements and questions",
+                "question": "Un alumno escribe en su diario: \"I have finished the report, but I will send it tomorrow.\" Al día siguiente, su profesora le pregunta qué había dicho. ¿Cuál es la forma correcta de reportar la frase en estilo indirecto?",
+                "explanation": "En estilo indirecto, el present perfect pasa a past perfect y will pasa a would, y en la narración de un hecho pasado los marcadores deícticos cambian (tomorrow pasa a the next day). La opción correcta aplica estos tres cambios de forma coherente. Las otras variantes conservan el tiempo original o el deíctico sin adaptar, errores típicos al reportar.",
+                "type": "multiple_choice",
+                "options": [
+                  "He said that he has finished the report, but he will send it the next day.",
+                  "He said that he had finished the report, but he would send it the next day.",
+                  "He said that he had finished the report, but he will send it tomorrow.",
+                  "He said he finished the report, but he sends it the next day."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-6",
+                "respuesta_del_juez": "B)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-7",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Second and third conditional",
+                "question": "En la oración \"If the team had prepared better, they would have won the match\", la estructura corresponde a una tercera condicional que expresa una situación hipotética en el pasado que no ocurrió.",
+                "explanation": "La tercera condicional (if + past perfect, would have + participio) se usa para hipotetizar sobre el pasado, en situaciones que no sucedieron. La oración describe que el equipo no se preparó mejor y, por lo tanto, no ganó, lo que confirma la afirmación.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-7",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-8",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Second and third conditional",
+                "question": "En la oración \"If I had more time, I would learn to play the piano\", la cláusula con if expresa una situación hipotética en el presente y el verbo \"had\" está en pasado simple sin indicar tiempo pasado real.",
+                "explanation": "La segunda condicional (if + pasado simple, would + infinitivo) describe situaciones irreales o improbables en el presente o futuro. El pasado simple en la cláusula if es una marca de irrealidad, no de tiempo pasado, de modo que la afirmación es verdadera.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-8",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-9",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Reported speech: statements and questions",
+                "question": "Una compañera le preguntó a su profesor: \"Did you grade the essays last night?\" Al reportar la pregunta en estilo indirecto, ¿cuál es la opción correcta?",
+                "explanation": "En preguntas de sí o no, el estilo indirecto usa if o whether seguido del orden afirmativo sujeto-verbo, y el pasado simple pasa a pasado perfecto. Además, last night se convierte en the night before. Las demás opciones conservan el orden interrogativo, mantienen el pasado simple sin cambio o invierten mal el auxiliar.",
+                "type": "multiple_choice",
+                "options": [
+                  "She asked the teacher whether had he graded the essays the night before.",
+                  "She asked the teacher if he graded the essays last night.",
+                  "She asked the teacher did he grade the essays the night before.",
+                  "She asked the teacher if he had graded the essays the night before."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-9",
+                "respuesta_del_juez": "D)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-ing-i-10",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Reported speech: statements and questions",
+                "question": "A flight attendant announced: \"The plane will land in twenty minutes, so please fasten your seatbelts now.\" Which option is the correct reported version of the announcement?",
+                "explanation": "En estilo indirecto, el verbo introductorio en pasado (announced) exige el retroceso temporal: will pasa a would, y las expresiones de tiempo y lugar cambian (now pasa a then). La orden en imperativo se reporta con 'asked to + infinitivo', sin 'please' en discurso directo. La opción con 'will' mantiene un tiempo que no corresponde tras un verbo en pasado; la que conserva 'please now' no transforma la orden; y la que omite 'in' y usa el pasado simple del verbo principal cambia el sentido de la instrucción.",
+                "type": "multiple_choice",
+                "options": [
+                  "The attendant announced that the plane would land twenty minutes, so passengers fastened their seatbelts now.",
+                  "The attendant announced that the plane would land in twenty minutes, so please fasten your seatbelts then.",
+                  "The attendant announced that the plane will land in twenty minutes, so passengers were asked to fasten their seatbelts then.",
+                  "The attendant announced that the plane would land in twenty minutes, so passengers were asked to fasten their seatbelts then."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-ing-i-10",
+                "respuesta_del_juez": "D)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": true,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La explicación incluye una frase confusa y errónea ('sin please en discurso directo') y describe mal el distractor A, aunque la clave es correcta."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
