@@ -28,9 +28,13 @@ beforeEach(() => {
   escrituras.length = 0
   fila.actual = { pase_hasta: '2026-12-17', pase_corrido_el: null, con_043: true }
   sqlMock.mockReset()
-  sqlMock.mockImplementation(async (partes: TemplateStringsArray) => {
+  sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
     const q = partes.join('?')
     if (q.includes('SELECT to_jsonb(teacher_programs)')) return fila.actual ? [fila.actual] : []
+    if (q.includes('UPDATE teacher_programs') && q.includes('subject_name')) {
+      escrituras.push(q.replace(/\s+/g, ' '))
+      return fila.actual ? [{ subject_name: valores[0] }] : []
+    }
     if (q.includes('UPDATE teacher_programs')) {
       escrituras.push(q.replace(/\s+/g, ' '))
       return q.includes('RETURNING id') ? [{ id: 7 }] : []
@@ -81,5 +85,35 @@ describe('PATCH /api/autodidacta/[id] (U2)', () => {
     expect((await PATCH(pedir('2026-12-20'), conId('7'))).status).toBe(404)
     viewer.actual = { id: 'g', isGuest: true }
     expect((await PATCH(pedir('2026-12-20'), conId('7'))).status).toBe(401)
+  })
+})
+
+describe('PATCH /api/autodidacta/[id] con nombre (LS24)', () => {
+  const pedirNombre = (nombre: unknown) =>
+    new Request('http://localhost:3000/api/autodidacta/7', { method: 'PATCH', body: JSON.stringify({ nombre }) })
+
+  it('guarda un nombre válido, con espacios colapsados, y no toca la fecha ni el pase', async () => {
+    const res = await PATCH(pedirNombre('  Didáctica   de la matemática '), conId('7'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ nombre: 'Didáctica de la matemática' })
+    expect(escrituras).toHaveLength(1)
+    expect(escrituras[0]).toContain('subject_name')
+    expect(escrituras[0]).not.toContain('fecha_examen')
+    expect(escrituras[0]).not.toContain('pase_')
+  })
+
+  it('rechaza un nombre muy corto, muy largo o que no es texto', async () => {
+    expect((await PATCH(pedirNombre(' a '), conId('7'))).status).toBe(400)
+    expect((await PATCH(pedirNombre('x'.repeat(121)), conId('7'))).status).toBe(400)
+    expect((await PATCH(pedirNombre(42), conId('7'))).status).toBe(400)
+    expect((await PATCH(pedirNombre('x'.repeat(120)), conId('7'))).status).toBe(200)
+    expect(escrituras).toHaveLength(1)
+  })
+
+  it('otro dueño: 404; invitado: 401', async () => {
+    fila.actual = null
+    expect((await PATCH(pedirNombre('Álgebra'), conId('7'))).status).toBe(404)
+    viewer.actual = { id: 'g', isGuest: true }
+    expect((await PATCH(pedirNombre('Álgebra'), conId('7'))).status).toBe(401)
   })
 })

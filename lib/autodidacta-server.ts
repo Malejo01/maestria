@@ -289,6 +289,23 @@ export async function cambiarFechaDeExamen(
   return { fechaExamen: fechaNueva, pase: paseHasta && paseVigente(paseHasta, ahora) ? paseHasta.slice(0, 10) : null, resultado }
 }
 
+/** LS24 · El nombre que se guarda: sin espacios de más; null si queda de menos de 2 o de más de 120 caracteres. */
+export function nombreDeMateriaValido(valor: unknown): string | null {
+  if (typeof valor !== 'string') return null
+  const limpio = valor.replace(/\s+/g, ' ').trim()
+  return limpio.length >= 2 && limpio.length <= 120 ? limpio : null
+}
+
+/** LS24 · Cambia sólo el nombre de la materia personal (no toca la fecha ni el pase). null si no es de esa persona. */
+export async function cambiarNombreDeMateria(userId: string, programId: number, nombre: string): Promise<{ nombre: string } | null> {
+  const filas = (await sql`
+    UPDATE teacher_programs SET subject_name = ${nombre}, updated_at = NOW()
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+    RETURNING subject_name
+  `) as Record<string, unknown>[]
+  return filas.length > 0 ? { nombre: String(filas[0].subject_name) } : null
+}
+
 /** Guarda el resultado de un diagnóstico, una práctica o un simulacro. false si la materia no es suya. */
 export async function guardarResultado(
   userId: string,
