@@ -113,7 +113,6 @@ export function ItemVerLaDemo({ className }: { className?: string }) {
  */
 export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}) {
   const estado = useMateriaDeEjemplo()
-  const router = useRouter()
   const reducido = useReducedMotion()
   const { arrancar, creando, error } = useDemo()
   const [descartada, setDescartada] = useState(true)

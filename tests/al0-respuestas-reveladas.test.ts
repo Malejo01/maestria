@@ -1,9 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { preguntasDeEjemplo } from '@/lib/pregunta-alumno.ejemplos'
-import { preguntaParaElAlumno } from '@/lib/pregunta-alumno'
 import { olvidarLa057, tieneLa057 } from '@/lib/respuestas-reveladas-server'
-import { firmarVeredicto } from '@/lib/veredicto-corta'
-import type { Question } from '@/lib/types'
 
 /**
  * AL0 · Las respuestas correctas no viajan al alumno antes de responder.

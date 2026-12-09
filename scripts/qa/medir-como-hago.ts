@@ -17,7 +17,7 @@
  * precio de Haiku 5.5 (USD 0,10 entrada / 0,50 salida por millón) y corta antes de pasar USD 0,50.
  * Claves: del entorno o de .env.staging.local (sólo las de Claude; nunca se imprimen). No escribe en ninguna base.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { ACCIONES, articulosDeAyuda, type ArticuloDeAyuda } from '../../lib/como-hago'
