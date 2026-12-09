@@ -14,13 +14,20 @@ import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { JOIN_CODE_LENGTH, isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
+import {
+  bienvenidaDelAlumno,
+  leerCodigo,
+  destinoDelPrograma,
+  olvidarVieneDePreparar,
+  vieneDePreparar,
+} from '@/lib/codigo-del-link'
 import { aUserRole, leerRolElegido, olvidarRolElegido, type RolElegido } from '@/lib/rol-elegido'
-import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A } from '@/lib/textos'
+import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A, PREPARAR } from '@/lib/textos'
 import { leerModalidadElegida, olvidarModalidadElegida, type Modalidad } from '@/lib/modalidad'
 import { TarjetasDeModalidad } from '@/components/docente/como-das-clases'
 
 /** `rol`: falta elegirlo. `modalidad`: el docente elige cómo da clases (AC1). `alumno-N`: las tres pantallas del alumno. */
-type Paso = 'leyendo' | 'rol' | 'modalidad' | 'alumno-1' | 'alumno-2' | 'alumno-3' | 'guardando'
+type Paso = 'leyendo' | 'rol' | 'modalidad' | 'alumno-1' | 'alumno-2' | 'alumno-3' | 'alumno-preparar' | 'guardando'
 
 const PASOS_ALUMNO = 3
 
@@ -71,6 +78,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
 
         olvidarRolElegido()
         olvidarModalidadElegida()
+        olvidarVieneDePreparar(localStorage)
         // Refresca el JWT: rol e isOnboarded viajan cacheados ahí.
         await actualizarSesion()
         if (despues) {
@@ -81,7 +89,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         onComplete?.()
       } catch {
         setError(BIENVENIDA.noSeGuardo)
-        setPaso(rol === 'alumno' ? 'alumno-3' : 'rol')
+        setPaso(rol === 'alumno' ? (vieneDePreparar(localStorage) ? 'alumno-preparar' : 'alumno-3') : 'rol')
       }
     },
     [actualizarSesion, onComplete, router],
@@ -94,7 +102,11 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         const modalidad = leerModalidadElegida()
         if (modalidad) void guardar(rol, undefined, modalidad)
         else setPaso('modalidad')
-      } else setPaso('alumno-1')
+      } else {
+        // BI7c: quien viene de /preparar no tiene profe ni grupo: una sola pantalla.
+        const viene = bienvenidaDelAlumno(vieneDePreparar(localStorage)) === 'preparar'
+        setPaso(viene ? 'alumno-preparar' : 'alumno-1')
+      }
     },
     [guardar],
   )
@@ -191,6 +203,21 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
           <TituloEntrada>{MODALIDAD.pregunta}</TituloEntrada>
           <BajadaEntrada className="cuerpo-s">{MODALIDAD.preguntaDetalle}</BajadaEntrada>
           <TarjetasDeModalidad elegida={null} onElegir={(m) => void guardar('docente', undefined, m)} />
+          {error && (
+            <p className="nota mt-3 text-flojo" role="alert">
+              {error}
+            </p>
+          )}
+        </Aparecer>
+      )}
+
+      {paso === 'alumno-preparar' && (
+        <Aparecer key="alumno-preparar">
+          <TituloEntrada>{PREPARAR.bienvenida.titulo}</TituloEntrada>
+          <BajadaEntrada className="cuerpo-s">{PREPARAR.bienvenida.detalle}</BajadaEntrada>
+          <Boton ancho onClick={() => guardar('alumno', destinoDelPrograma(leerCodigo(sessionStorage, localStorage)))}>
+            {PREPARAR.bienvenida.boton}
+          </Boton>
           {error && (
             <p className="nota mt-3 text-flojo" role="alert">
               {error}

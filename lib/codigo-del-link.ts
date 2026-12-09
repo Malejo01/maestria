@@ -40,6 +40,92 @@ export function codigoGuardado(almacen: Almacen | null | undefined): string | nu
   }
 }
 
+/** Cuánto dura el código guardado en el navegador (otra pestaña, otro día): 7 días. */
+export const VIGENCIA_DEL_CODIGO_MS = 7 * 24 * 60 * 60 * 1000
+
+type AlmacenCompleto = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+/** Lo guarda también en el almacenamiento duradero (localStorage), con vencimiento. */
+export function guardarCodigoConVencimiento(almacen: Almacen | null | undefined, valor: unknown, ahora: number = Date.now()): string | null {
+  const codigo = codigoDelLink(valor)
+  if (!codigo || !almacen) return null
+  try {
+    almacen.setItem(CLAVE_DEL_CODIGO, JSON.stringify({ codigo, vence: ahora + VIGENCIA_DEL_CODIGO_MS }))
+  } catch {
+    /* sin almacenamiento duradero: queda el de la pestaña */
+  }
+  return codigo
+}
+
+/** Lee el guardado duradero; vencido, roto o con forma rara vale null. */
+export function codigoDuradero(almacen: Almacen | null | undefined, ahora: number = Date.now()): string | null {
+  try {
+    const crudo = almacen?.getItem(CLAVE_DEL_CODIGO)
+    if (!crudo) return null
+    const dato = JSON.parse(crudo) as { codigo?: unknown; vence?: unknown }
+    if (typeof dato.vence !== 'number' || dato.vence <= ahora) return null
+    return codigoDelLink(dato.codigo)
+  } catch {
+    return null
+  }
+}
+
+/** Guarda en la pestaña y en el almacenamiento duradero. */
+export function recordarCodigo(sesion: Almacen | null | undefined, duradero: Almacen | null | undefined, valor: unknown, ahora: number = Date.now()): string | null {
+  const codigo = guardarCodigo(sesion, valor)
+  guardarCodigoConVencimiento(duradero, valor, ahora)
+  return codigo
+}
+
+/** Primero la pestaña; si no está, el duradero (si no venció). */
+export function leerCodigo(sesion: Almacen | null | undefined, duradero: Almacen | null | undefined, ahora: number = Date.now()): string | null {
+  return codigoGuardado(sesion) ?? codigoDuradero(duradero, ahora)
+}
+
+/** Se borra de los dos lugares al canjearlo. */
+export function olvidarCodigo(sesion: Partial<AlmacenCompleto> | null | undefined, duradero: Partial<AlmacenCompleto> | null | undefined): void {
+  for (const a of [sesion, duradero]) {
+    try {
+      a?.removeItem?.(CLAVE_DEL_CODIGO)
+    } catch {
+      /* nada que borrar */
+    }
+  }
+}
+
+/** Quien entra desde /preparar viene «a preparar un examen»: se recuerda hasta que termine el alta. */
+export const CLAVE_VIENE_DE_PREPARAR = 'maestria:viene-de-preparar'
+
+export function recordarVieneDePreparar(almacen: Almacen | null | undefined, ahora: number = Date.now()): void {
+  try {
+    almacen?.setItem(CLAVE_VIENE_DE_PREPARAR, String(ahora + VIGENCIA_DEL_CODIGO_MS))
+  } catch {
+    /* sin almacenamiento: se ve la bienvenida de siempre */
+  }
+}
+
+export function vieneDePreparar(almacen: Almacen | null | undefined, ahora: number = Date.now()): boolean {
+  try {
+    const vence = Number(almacen?.getItem(CLAVE_VIENE_DE_PREPARAR))
+    return Number.isFinite(vence) && vence > ahora
+  } catch {
+    return false
+  }
+}
+
+export function olvidarVieneDePreparar(almacen: Partial<AlmacenCompleto> | null | undefined): void {
+  try {
+    almacen?.removeItem?.(CLAVE_VIENE_DE_PREPARAR)
+  } catch {
+    /* nada */
+  }
+}
+
+/** Qué bienvenida le toca a un alumno: la de siempre (3 pantallas) o la única de quien viene a preparar un examen. */
+export function bienvenidaDelAlumno(viene: boolean): 'preparar' | 'completa' {
+  return viene ? 'preparar' : 'completa'
+}
+
 /** A dónde va la persona después de entrar: el paso del programa, con el código si lo hay. */
 export function destinoDelPrograma(codigo: string | null): string {
   return codigo ? `/autodidacta?codigo=${encodeURIComponent(codigo)}` : '/autodidacta'
