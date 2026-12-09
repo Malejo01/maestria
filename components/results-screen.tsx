@@ -295,7 +295,9 @@ export function ResultsScreen() {
   }, [explanations, config, esDiagnostico])
 
   // Decisión 1 de la tanda P: sin Revancha en lo que tiene nota (lib/revancha.ts).
-  const conRevancha = revanchaPermitida(config)
+  // LS18: el diagnóstico del modo autodidacta no es para rehacerlo: sin revancha y con un solo botón («Ver mi plan»).
+  const esDiagnosticoAutodidacta = config?.autodidacta?.tipo === 'diagnostico'
+  const conRevancha = revanchaPermitida(config) && !esDiagnosticoAutodidacta
 
   // E1: el modo autodidacta guarda el resultado tema por tema (una sola vez)
   // para el plan hasta el examen. Lo que no se pudo corregir no cuenta.
@@ -723,7 +725,7 @@ export function ResultsScreen() {
                   window.location.assign(destino)
                 }}
               >
-                {AUTODIDACTA.volverAMiPlan}
+                {esDiagnosticoAutodidacta ? AUTODIDACTA.verMiPlan : AUTODIDACTA.volverAMiPlan}
               </a>
             </Button>
           )}
@@ -751,6 +753,7 @@ export function ResultsScreen() {
             </Button>
           )}
 
+          {!esDiagnosticoAutodidacta && (
           <div className="relative z-10 flex flex-wrap gap-2.5">
             {results.passed && conRevancha && (
               <Button
@@ -799,6 +802,7 @@ export function ResultsScreen() {
               <span>Continuar</span>
             </Button>
           </div>
+          )}
         </div>
       </div>
 
