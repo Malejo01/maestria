@@ -3,7 +3,7 @@
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { tiposSugeridosDelArea } from '@/lib/areas'
 import { inferirArea } from '@/lib/inferir-area'
 import { useSession } from 'next-auth/react'
@@ -87,6 +87,13 @@ interface CurriculumSelectorProps {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
+/**
+ * `carrera` viaja como query param sólo cuando tiene valor. Ausente, la API
+ * filtra por `carrera IS NULL`, que es lo correcto para Primario y Secundario
+ * y lo que evita que una materia de una tecnicatura aparezca en 4to año.
+ */
+const carreraParam = (c: string) => (c ? `&carrera=${encodeURIComponent(c)}` : '')
+
 export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initialGrado }: CurriculumSelectorProps) {
   const { data: session } = useSession()
   const isDocente = session?.user?.role === 'DOCENTE'
@@ -169,14 +176,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
 
   // ─── Data fetching ──────────────────────────────────────────────────────────
 
-  /**
-   * `carrera` viaja como query param sólo cuando tiene valor. Ausente, la API
-   * filtra por `carrera IS NULL`, que es lo correcto para Primario y Secundario
-   * y lo que evita que una materia de una tecnicatura aparezca en 4to año.
-   */
-  const carreraParam = (c: string) => (c ? `&carrera=${encodeURIComponent(c)}` : '')
-
-  const fetchCareers = async (n: Nivel) => {
+  const fetchCareers = useCallback(async (n: Nivel) => {
     setLoadingData(true)
     setLoadError(null)
     try {
@@ -195,7 +195,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
     } finally {
       setLoadingData(false)
     }
-  }
+  }, [])
 
   const fetchGrades = async (n: Nivel, c = '') => {
     setLoadingData(true)
@@ -215,7 +215,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
     }
   }
 
-  const fetchSubjects = async (n: Nivel, g: string, c = '') => {
+  const fetchSubjects = useCallback(async (n: Nivel, g: string, c = '') => {
     setLoadingData(true)
     setLoadError(null)
     try {
@@ -231,7 +231,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
     } finally {
       setLoadingData(false)
     }
-  }
+  }, [])
 
   /**
    * Distingue "la materia no tiene temas cargados" de "la consulta falló".
@@ -266,7 +266,11 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
   // for the saved nivel/grado immediately instead of waiting for a click.
   // El alumno de Superior arranca en la carrera (ver `isSuperiorPreseed`), así
   // que lo que se precarga ahí es la lista de carreras, no la de materias.
+  const precargado = useRef(false)
   useEffect(() => {
+    // Una sola vez por montaje: es la visita que ya trae nivel/grado, no un efecto que siga a las props.
+    if (precargado.current) return
+    precargado.current = true
     if (hasPreseed) {
       fetchSubjects(initialNivel!, initialGrado!)
       return
@@ -278,8 +282,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         if (list.length === 0) setStep('superior-form')
       })
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [hasPreseed, isSuperiorPreseed, initialNivel, initialGrado, fetchSubjects, fetchCareers])
 
   // ─── Step handlers ──────────────────────────────────────────────────────────
 
