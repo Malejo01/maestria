@@ -2772,6 +2772,8 @@ export const AUTODIDACTA = {
   leyendo: 'Leyendo el programa…',
   temasLeidos: (unidades: number, temas: number) => `Leímos ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} y ${temas} temas.`,
   noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
+  verLoLeido: 'Ver lo que leímos',
+  verLoLeidoAyuda: 'Revisá que estén todas tus unidades antes de seguir.',
   crear: 'Crear mi materia',
   creando: 'Creando…',
   examenEl: (fecha: string) => `Examen el ${fecha}`,
