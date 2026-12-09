@@ -1,0 +1,136 @@
+'use client'
+
+import { useId, useMemo, useState, type ReactNode } from 'react'
+import { Boton } from '@/components/sistema/boton'
+import { Opcion } from '@/components/sistema/opcion'
+import { CANTIDADES_DE_PRACTICA, temasParaPracticar, type EstadoDelTema } from '@/lib/autodidacta'
+import { AUTODIDACTA } from '@/lib/textos'
+
+const T = AUTODIDACTA.practicar
+
+type Tema = { id: string; name: string }
+type Tipo = 'cuestionario' | 'trabajo_practico'
+
+/**
+ * Ronda BI · BI1 — El bloque «Practicar»: una unidad, varias o todo el programa;
+ * 5, 10 o 20 preguntas; cuestionario o (si la pantalla lo ofrece) trabajo
+ * práctico. Los temas salen de `temasParaPracticar`, con los flojos primero.
+ */
+export function PracticarAMedida({
+  unidades,
+  estados,
+  onEmpezar,
+  alTrabajoPractico,
+  deshabilitado = false,
+  aviso,
+}: {
+  unidades: readonly { id: string; name: string; topics: readonly Tema[] }[]
+  estados: readonly { tema: string; estado: EstadoDelTema }[]
+  /** Pide un cuestionario de práctica. */
+  onEmpezar: (temas: Tema[], cantidad: number) => void
+  /** BI3: si no viene, la opción «Trabajo práctico» no se muestra. */
+  alTrabajoPractico?: (temas: Tema[]) => void
+  /** Sin práctica gratis o generando. */
+  deshabilitado?: boolean
+  /** Lo que se dice cuando está deshabilitado (el mismo texto del pase). */
+  aviso?: ReactNode
+}) {
+  const base = useId()
+  const [todo, setTodo] = useState(false)
+  const [elegidas, setElegidas] = useState<ReadonlySet<string>>(new Set())
+  const [cantidad, setCantidad] = useState<number>(10)
+  const [tipo, setTipo] = useState<Tipo>('cuestionario')
+
+  const aElegir = useMemo(() => (todo ? unidades : unidades.filter((u) => elegidas.has(u.id))), [todo, elegidas, unidades])
+  const esTP = tipo === 'trabajo_practico' && Boolean(alTrabajoPractico)
+  const hayAlgo = aElegir.length > 0
+
+  function alternar(id: string) {
+    setTodo(false)
+    setElegidas((prev) => {
+      const nuevo = new Set(prev)
+      if (nuevo.has(id)) nuevo.delete(id)
+      else nuevo.add(id)
+      return nuevo
+    })
+  }
+
+  function empezar() {
+    if (!hayAlgo) return
+    if (esTP) {
+      // Un trabajo práctico toma todos los temas de lo elegido, con los flojos primero.
+      const todosLosTemas = aElegir.reduce((n, u) => n + u.topics.length, 0)
+      alTrabajoPractico?.(temasParaPracticar({ unidades: aElegir, estados, cantidad: todosLosTemas }))
+      return
+    }
+    onEmpezar(temasParaPracticar({ unidades: aElegir, estados, cantidad }), cantidad)
+  }
+
+  return (
+    <section className="space-y-4 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby={`${base}-t`} data-practicar-a-medida>
+      <div className="space-y-1">
+        <h2 id={`${base}-t`} className="titulo-m text-texto">
+          {T.titulo}
+        </h2>
+        <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
+      </div>
+
+      <fieldset className="space-y-1">
+        <legend className="etiqueta mb-1 text-texto-suave">{T.queLegend}</legend>
+        <label className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
+          <input
+            type="checkbox"
+            className="size-5 shrink-0 accent-[var(--accion)]"
+            checked={todo}
+            onChange={(e) => {
+              setTodo(e.target.checked)
+              if (e.target.checked) setElegidas(new Set())
+            }}
+          />
+          <span className="font-semibold">{T.todoElPrograma}</span>
+        </label>
+        {unidades.map((u, i) => (
+          <label key={u.id} className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
+            <input type="checkbox" className="size-5 shrink-0 accent-[var(--accion)]" checked={todo || elegidas.has(u.id)} onChange={() => alternar(u.id)} />
+            <span className="min-w-0">
+              {T.unidad(i + 1, u.name)} <span className="nota text-texto-suave">({T.temasDeLaUnidad(u.topics.length)})</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+
+      {alTrabajoPractico && (
+        <fieldset className="space-y-2">
+          <legend className="etiqueta mb-1 text-texto-suave">{T.tipoLegend}</legend>
+          <div className="flex flex-wrap gap-2">
+            <Opcion activa={tipo === 'cuestionario'} onClick={() => setTipo('cuestionario')}>
+              {T.cuestionario}
+            </Opcion>
+            <Opcion activa={tipo === 'trabajo_practico'} onClick={() => setTipo('trabajo_practico')}>
+              {T.trabajoPractico}
+            </Opcion>
+          </div>
+        </fieldset>
+      )}
+
+      {!esTP && (
+        <fieldset className="space-y-2">
+          <legend className="etiqueta mb-1 text-texto-suave">{T.cuantasLegend}</legend>
+          <div className="flex flex-wrap gap-2">
+            {CANTIDADES_DE_PRACTICA.map((n) => (
+              <Opcion key={n} activa={cantidad === n} onClick={() => setCantidad(n)}>
+                {T.cuantas(n)}
+              </Opcion>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {deshabilitado && aviso && <div className="cuerpo-s text-texto">{aviso}</div>}
+      {!hayAlgo && !deshabilitado && <p className="nota text-texto-suave">{T.elegiAlgo}</p>}
+      <Boton disabled={deshabilitado || !hayAlgo} onClick={empezar}>
+        {esTP ? T.empezarTP : T.empezar}
+      </Boton>
+    </section>
+  )
+}

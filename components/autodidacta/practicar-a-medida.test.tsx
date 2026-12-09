@@ -1,0 +1,93 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { PracticarAMedida } from './practicar-a-medida'
+import { AUTODIDACTA } from '@/lib/textos'
+
+const T = AUTODIDACTA.practicar
+afterEach(cleanup)
+
+const unidades = [
+  { id: 'u1', name: 'Números', topics: [{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Decimales' }] },
+  { id: 'u2', name: 'Geometría', topics: [{ id: 't3', name: 'Ángulos' }] },
+]
+const estados = [{ tema: 'Fracciones', estado: 'reforzar' as const }]
+
+function montar(extra: Partial<Parameters<typeof PracticarAMedida>[0]> = {}) {
+  const onEmpezar = vi.fn()
+  render(<PracticarAMedida unidades={unidades} estados={estados} onEmpezar={onEmpezar} {...extra} />)
+  return onEmpezar
+}
+const empezar = () => fireEvent.click(screen.getByRole('button', { name: T.empezar }))
+
+describe('BI1 · Practicar a medida', () => {
+  it('lista las unidades numeradas y «Todo el programa»', () => {
+    montar()
+    expect(screen.getByLabelText(/Unidad 1 · Números/)).toBeTruthy()
+    expect(screen.getByLabelText(/Unidad 2 · Geometría/)).toBeTruthy()
+    expect(screen.getByLabelText(T.todoElPrograma)).toBeTruthy()
+  })
+
+  it('sin elegir nada, no se puede empezar', () => {
+    const onEmpezar = montar()
+    expect((screen.getByRole('button', { name: T.empezar }) as HTMLButtonElement).disabled).toBe(true)
+    empezar()
+    expect(onEmpezar).not.toHaveBeenCalled()
+  })
+
+  it('una unidad: pide sus temas y la cantidad por defecto', () => {
+    const onEmpezar = montar()
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    empezar()
+    expect(onEmpezar).toHaveBeenCalledWith([{ id: 't3', name: 'Ángulos' }], 10)
+  })
+
+  it('varias unidades: pide los temas de todas', () => {
+    const onEmpezar = montar()
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
+    fireEvent.click(screen.getByLabelText(/Unidad 2/))
+    empezar()
+    expect(onEmpezar.mock.calls[0][0].map((t: { id: string }) => t.id)).toEqual(['t1', 't2', 't3'])
+  })
+
+  it('«Todo el programa» tilda todas y pide todo', () => {
+    const onEmpezar = montar()
+    fireEvent.click(screen.getByLabelText(T.todoElPrograma))
+    expect((screen.getByLabelText(/Unidad 1/) as HTMLInputElement).checked).toBe(true)
+    empezar()
+    expect(onEmpezar.mock.calls[0][0]).toHaveLength(3)
+  })
+
+  it('la cantidad elegida llega, y con menos preguntas que temas se eligen los flojos', () => {
+    const onEmpezar = montar()
+    fireEvent.click(screen.getByLabelText(T.todoElPrograma))
+    fireEvent.click(screen.getByRole('button', { name: T.cuantas(5) }))
+    empezar()
+    expect(onEmpezar.mock.calls[0][1]).toBe(5)
+    expect(screen.getByRole('button', { name: T.cuantas(5) }).getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it('sin la prop, no se muestra «Trabajo práctico»', () => {
+    montar()
+    expect(screen.queryByRole('button', { name: T.trabajoPractico })).toBeNull()
+  })
+
+  it('con la prop, se muestra y lleva los temas elegidos al trabajo práctico', () => {
+    const alTP = vi.fn()
+    const onEmpezar = montar({ alTrabajoPractico: alTP })
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
+    fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
+    fireEvent.click(screen.getByRole('button', { name: T.empezarTP }))
+    expect(onEmpezar).not.toHaveBeenCalled()
+    expect(alTP).toHaveBeenCalledWith([{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Decimales' }])
+  })
+
+  it('deshabilitado: no empieza y muestra el aviso del pase', () => {
+    const onEmpezar = montar({ deshabilitado: true, aviso: <p>Ya usaste lo gratis</p> })
+    fireEvent.click(screen.getByLabelText(T.todoElPrograma))
+    expect((screen.getByRole('button', { name: T.empezar }) as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Ya usaste lo gratis')).toBeTruthy()
+    empezar()
+    expect(onEmpezar).not.toHaveBeenCalled()
+  })
+})

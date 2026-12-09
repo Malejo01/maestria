@@ -201,3 +201,51 @@ export function puedeGenerar(acceso: Acceso, tipo: TipoDeResultado): boolean {
   const q = acceso.quedan[tipo]
   return q === null || q > 0
 }
+
+/** Ronda BI · BI1 — Cuántas preguntas se pueden pedir en una práctica a medida. */
+export const CANTIDADES_DE_PRACTICA = [5, 10, 20] as const
+
+const PRIORIDAD_DEL_ESTADO: Record<EstadoDelTema, number> = { reforzar: 0, sin_datos: 1, sabido: 2 }
+
+/**
+ * Los temas a pedir para una práctica a medida. Las preguntas se reparten parejo
+ * entre las unidades elegidas (de a un tema por unidad y vuelta), y dentro de
+ * cada unidad van primero los flojos, después los sin datos y al final los
+ * sabidos. Con más temas que preguntas, elige; con menos, devuelve todos una
+ * sola vez: la generación reparte las preguntas entre los temas que recibe
+ * (`repartirTemas`), así que el reparto parejo lo hace ella.
+ */
+export function temasParaPracticar<T extends { id: string; name: string }>(params: {
+  unidades: readonly { topics: readonly T[] }[]
+  estados: readonly { tema: string; estado: EstadoDelTema }[]
+  cantidad: number
+}): T[] {
+  const cantidad = Math.max(0, Math.floor(params.cantidad))
+  const estadoDe = new Map(params.estados.map((e) => [normal(e.tema), e.estado]))
+  const orden = new Map<string, number>()
+  const colas = params.unidades.map((u) =>
+    u.topics
+      .map((t, i) => ({ t, i, p: PRIORIDAD_DEL_ESTADO[estadoDe.get(normal(t.name)) ?? 'sin_datos'] }))
+      .sort((a, b) => a.p - b.p || a.i - b.i)
+      .map((x) => x.t),
+  )
+  params.unidades.forEach((u) => u.topics.forEach((t) => orden.has(t.id) || orden.set(t.id, orden.size)))
+
+  const elegidos = new Map<string, T>()
+  const sig = colas.map(() => 0)
+  let hubo = true
+  while (elegidos.size < cantidad && hubo) {
+    hubo = false
+    colas.forEach((cola, i) => {
+      if (elegidos.size >= cantidad) return
+      // Salta lo ya elegido (un mismo tema en dos unidades no se pide dos veces).
+      while (sig[i] < cola.length && elegidos.has(cola[sig[i]].id)) sig[i]++
+      if (sig[i] < cola.length) {
+        elegidos.set(cola[sig[i]].id, cola[sig[i]])
+        sig[i]++
+        hubo = true
+      }
+    })
+  }
+  return [...elegidos.values()].sort((a, b) => (orden.get(a.id) ?? 0) - (orden.get(b.id) ?? 0))
+}
