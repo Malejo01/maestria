@@ -130,8 +130,9 @@ describe('normalizarNombre', () => {
 
 describe('haceCuanto', () => {
   it('usa el día calendario, no las 24 horas', () => {
-    expect(haceCuanto(new Date(2026, 10, 14, 23, 50), AHORA)).toBe('ayer')
-    expect(haceCuanto(new Date(2026, 10, 15, 0, 5), AHORA)).toBe('hoy')
+    // BD4: el día calendario es el de Argentina (lib/fecha-ar.ts), sea cual sea la zona de la máquina.
+    expect(haceCuanto(new Date('2026-11-14T23:50:00-03:00'), AHORA)).toBe('ayer')
+    expect(haceCuanto(new Date('2026-11-15T00:05:00-03:00'), AHORA)).toBe('hoy')
   })
 
   it('días, semanas y meses, siempre corto', () => {
