@@ -2154,13 +2154,13 @@ export const MIS_TAREAS_ALUMNO = {
     tareas: 'Tareas',
     tareasDetalle: 'Lo que te mandó tu profe, con fecha e intentos.',
     practicar: 'Practicar sin nota',
-    practicarDetalle: 'Temas que abrió tu profe. Entrá cuando quieras: cada vez hay preguntas nuevas y no cuenta para tu nota.',
+    /** LS10 · La misma bajada en /aulas y en /practicar. */
+    practicarDetalle: 'Elegí un tema para practicar. Un clic y empezás, sin nota.',
     practicarTema: (tema: string) => `Practicar ${tema}`,
     cantidadDeTemas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
     variosTemas: 'Elegir varios temas',
     cerrarVariosTemas: 'Cerrar',
     temasDeTuProfe: 'Temas de tu profe',
-    temasDeTuProfeDetalle: 'Elegí un tema para practicar. Un clic y empezás, sin nota.',
     porTuCuenta: 'Practicar por tu cuenta',
     /** LS9 · El atajo de arriba: una línea que baja a «Practicar por tu cuenta». */
     irAPorTuCuenta: 'Ir a practicar por tu cuenta',
@@ -3033,9 +3033,11 @@ export const AREA_DE_LA_MATERIA = {
   nosParece: (queMateria: string, accion: string) => `Nos parece que ${queMateria.charAt(0).toLowerCase()}${queMateria.slice(1)}: las preguntas de práctica van a ${accion}.`,
   esUnaMateriaDe: (area: string) => `Es una materia de ${area}`,
   esUnaMateriaDeOtroTipo: 'Es una materia de otro tipo',
-  cambiar: 'Cambiar',
-  cambiarArea: 'Cambiar el área de la materia',
-  elegirArea: 'Área de la materia',
+  cambiar: 'Cambiar de materia',
+  cambiarArea: 'Cambiar el tipo de materia',
+  elegirArea: '¿De qué tipo es esta materia?',
+  /** LS12 · La complejidad de la ficha, legible; la clave es el valor guardado sin tildes ni género. */
+  complejidad: { basic: 'Básica', intermedi: 'Intermedia', avanzad: 'Avanzada', alt: 'Avanzada', baj: 'Básica', medi: 'Intermedia' },
   caracter: { cuantitativo: 'Con cálculos', conceptual: 'Conceptual', mixto: 'Mixta' },
   caracterAyuda: {
     cuantitativo: 'Se evalúa con cálculos y problemas',
@@ -5193,7 +5195,7 @@ export const PRIMERA_VEZ = {
   titulo: 'Primeros pasos',
   paso: (n: number, total: number) => `Paso ${n} de ${total}`,
   pasos: [
-    { titulo: 'Esto es MaestrIA', texto: 'Acá hacés las tareas que te manda tu profe. También podés practicar solo. Cada pregunta te dice si está bien.' },
+    { titulo: 'Esto es MaestrIA', texto: 'Acá hacés las tareas que te manda tu profe. También podés practicar solo. Cada pregunta te dice si está bien.', textoInvitado: 'Acá hacés las tareas que te manda tu profe. También podés practicar los temas de tu profe. Cada pregunta te dice si está bien.' },
     { titulo: 'Tus tareas están en «Mis tareas»', texto: 'Es la primera pantalla. Ahí aparece lo que tenés para hacer y hasta cuándo.' },
     { titulo: 'Si no sabés, pedí una pista', texto: 'En las tareas, si no sabés, tocá «Pedir una pista». Te ayuda a pensar, no te da la respuesta.' },
   ],

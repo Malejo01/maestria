@@ -112,3 +112,12 @@ describe('BE6 · aviso mientras se arma y atajo', () => {
     expect(alIr).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('LS10 · la bajada del bloque de práctica sin nota', () => {
+  it('en /practicar dice lo mismo que en /aulas, desde una sola clave', async () => {
+    conGrupos([grupo({ unidadesDePractica: unidades })])
+    render(<TemasDeTuProfe />)
+    expect(await screen.findByText('Elegí un tema para practicar. Un clic y empezás, sin nota.')).toBeTruthy()
+    expect(T.practicarDetalle).toBe('Elegí un tema para practicar. Un clic y empezás, sin nota.')
+  })
+})

@@ -59,6 +59,15 @@ export function tarjetaDeModo(area: AreaId, modo: 'teorico' | 'practico' | 'mixt
   return { titulo: etiqueta, detalle }
 }
 
+/** LS12 · «basico» → «Básica», «Intermedio» → «Intermedia»; lo que no reconoce, lo deja como está. */
+export function etiquetaDeComplejidad(valor: string | null | undefined): string {
+  const limpio = (valor ?? '').trim()
+  if (!limpio) return ''
+  const raiz = limpio.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[oa]$/, '')
+  const mapa: Record<string, string> = T.complejidad
+  return mapa[raiz] ?? limpio
+}
+
 /** "Con cálculos" / "Conceptual" / "Mixta". */
 export function etiquetaDeCaracter(caracter: Caracter): string {
   return T.caracter[caracter]

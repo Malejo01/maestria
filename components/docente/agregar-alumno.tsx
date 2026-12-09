@@ -166,13 +166,16 @@ export function AgregarAlumno({
   function elegirMateria(valor: string) {
     limpiarError('materia')
     if (valor === '') return setEleccion(null)
-    if (valor === 'nueva') return setEleccion('nueva')
-    const materia = lista.find((m) => m.id === Number(valor))
-    setEleccion(Number(valor))
-    if (materia?.nivel) {
-      setNivel(materia.nivel)
-      setGrado(materia.grado)
+    if (valor === 'nueva') {
+      // Nivel y año arrancan vacíos: no se heredan de la materia anterior.
+      setNivel(null)
+      setGrado(null)
+      limpiarError('nivel')
+      limpiarError('grado')
+      return setEleccion('nueva')
     }
+    // Con una materia existente, nivel y año salen de ella (nivelMostrado).
+    setEleccion(Number(valor))
   }
 
   /** Plegar con un error adentro lo limpia: el botón nunca queda trabado y `aria-expanded` dice lo que se ve. */
@@ -562,7 +565,7 @@ export function AgregarAlumno({
                 </p>
               )}
 
-              <div className="sticky bottom-0 bg-background pb-1 pt-3">
+              <div className="sticky bottom-0 -mx-6 -mb-6 border-t border-borde bg-superficie-tarjeta px-6 pb-6 pt-3">
                 <Boton type="submit" ancho disabled={enviando}>
                   {enviando && <Cargando />}
                   {enviando ? T.agregando : T.boton}
@@ -593,7 +596,7 @@ function Chip({ id, activo, onClick, children }: { id: string; activo: boolean; 
       type="button"
       aria-pressed={activo}
       onClick={onClick}
-      className={`cuerpo-s min-h-11 rounded-md border px-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${
+      className={`cuerpo-s min-h-11 min-w-0 rounded-md border px-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 ${
         activo
           ? 'border-accion bg-accion-tenue text-texto'
           : 'border-borde-fuerte bg-superficie-tarjeta text-texto hover:border-texto'

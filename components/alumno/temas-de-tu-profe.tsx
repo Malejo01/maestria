@@ -68,7 +68,7 @@ export function TemasDeTuProfe({ alResolver, inicial, alIrAPorTuCuenta }: { alRe
         <h2 id="temas-de-tu-profe" className="titulo-m text-texto">
           {T.temasDeTuProfe}
         </h2>
-        <p className="cuerpo-s text-texto-suave">{T.temasDeTuProfeDetalle}</p>
+        <p className="cuerpo-s text-texto-suave">{T.practicarDetalle}</p>
       </div>
       {/* BE6: mientras se arma, un aviso arriba de la lista (la etiqueta del botón sola no se veía). */}
       <AvisoDeArmado preguntas={armando ? PREGUNTAS_POR_TEMA : undefined} />

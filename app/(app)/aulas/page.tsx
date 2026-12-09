@@ -19,19 +19,23 @@ export const dynamic = 'force-dynamic'
 export default async function MisAulasPage() {
   let inicial: AulasIniciales | undefined
   let primeraVezDe: string | null = null
+  let esInvitado = false
   try {
     const viewer = await getViewer()
     if (viewer) inicial = await aulasDelAlumno(viewer)
     // AZ1: un docente en vista previa de alumno no ve la guía; su rol no cambia.
     // El rol sale de la base (no del JWT, que lo guarda en caché).
-    if (viewer && !(await getTeacherViewer())) primeraVezDe = viewer.id
+    if (viewer && !(await getTeacherViewer())) {
+      primeraVezDe = viewer.id
+      esInvitado = viewer.isGuest
+    }
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/aulas', operation: 'lectura-inicial' })
   }
   return (
     <>
       <MisAulas inicial={inicial} />
-      {primeraVezDe && <PrimeraVez usuarioId={primeraVezDe} />}
+      {primeraVezDe && <PrimeraVez usuarioId={primeraVezDe} invitado={esInvitado} />}
     </>
   )
 }
