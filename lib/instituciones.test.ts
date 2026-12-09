@@ -160,10 +160,4 @@ describe('la resta: no se puede deducir un curso oculto', () => {
     // El curso oculto no manda sus temas; la lista queda vacía en vez de mostrar «3 alumnos».
     expect(temasFlojosParaMostrar([])).toEqual([])
   })
-
-  it('el aviso de cursos con pocos alumnos no dice cuántos cuando es uno solo', () => {
-    expect(INSTITUCION.coordinacion.pocosAlumnosDetalle(1)).not.toMatch(/\d+ curso/)
-    expect(INSTITUCION.coordinacion.pocosAlumnosDetalle(1)).toContain('cursos con pocos alumnos')
-    expect(INSTITUCION.coordinacion.pocosAlumnosDetalle(3)).toContain('3 cursos')
-  })
 })

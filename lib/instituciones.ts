@@ -231,6 +231,16 @@ export function sumaDeVisibles(valores: (number | null)[]): number | null {
   return visibles.length === 0 ? null : visibles.reduce((a, b) => a + b, 0)
 }
 
+/**
+ * BG4 · Cuántas de las celdas de datos (alumnos, entregas, temas flojos) de la tabla están
+ * ocultas. Solo cuenta: no dice cuáles ni por qué, para no delatar al curso chico.
+ */
+export function resumenDeOcultos(cursos: CursoVisible[]): { ocultos: number; total: number; masDeLaMitad: boolean } {
+  const total = cursos.length * 3
+  const ocultos = cursos.reduce((n, c) => n + [c.alumnos, c.entregas, c.temasFlojos].filter((v) => v === null).length, 0)
+  return { ocultos, total, masDeLaMitad: total > 0 && ocultos * 2 > total }
+}
+
 export function armarVistaDeCoordinacion(
   institucion: { id: number; nombre: string },
   cursos: CursoCrudo[],

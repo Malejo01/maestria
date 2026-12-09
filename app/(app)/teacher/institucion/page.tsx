@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { GestionDeLaInstitucion } from '@/components/institucion/gestion-de-la-institucion'
+import { TablaDeCursos } from '@/components/institucion/tabla-de-cursos'
 import { InvitarDocente } from '@/components/institucion/invitar-docente'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { getTeacherViewer } from '@/lib/auth-session'
@@ -38,7 +39,7 @@ export default async function InstitucionPage() {
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{c.titulo(vista.institucion.nombre)}</h1>
         <p className="cuerpo-s text-texto-suave">{c.detalle}</p>
-        <p className="nota text-texto-suave">{c.soloLectura} {c.umbral}</p>
+        <p className="nota text-texto-suave">{c.soloLectura}</p>
       </header>
 
       <section aria-labelledby="coordinacion-cursos" className="space-y-3">
@@ -46,52 +47,8 @@ export default async function InstitucionPage() {
         {vista.cursos.length === 0 ? (
           <EstadoVacio titulo={c.cursosVacio.titulo} detalle={c.cursosVacio.detalle} nivel="h3" />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-borde bg-superficie-tarjeta">
-            <table className="cuerpo-s w-full text-left">
-              <thead>
-                <tr className="border-b border-borde text-texto-suave">
-                  {Object.values(c.columnasAgregadas).map((nombre) => (
-                    <th key={nombre} scope="col" className="px-4 py-3 font-semibold">{nombre}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-borde">
-                {vista.cursos.map((curso) => (
-                  <tr key={curso.id} data-curso={curso.id}>
-                    <th scope="row" className="px-4 py-3 font-semibold text-texto">{curso.curso}</th>
-                    <td className="px-4 py-3 text-texto">{curso.materia}</td>
-                    <td className="px-4 py-3 text-texto">{curso.docente}</td>
-                    <td className="px-4 py-3 text-texto">{curso.alumnos ?? <span className="text-texto-suave">{c.oculto}</span>}</td>
-                    <td className="px-4 py-3 text-texto">{curso.entregas ?? <span className="text-texto-suave">{c.oculto}</span>}</td>
-                    <td className="px-4 py-3 text-texto">
-                      {curso.temasFlojos ? (
-                        <>
-                          {c.temasFlojosDelCurso(curso.temasFlojos.cantidad)}
-                          {curso.temasFlojos.nombres.length > 0 && (
-                            <span className="nota block text-texto-suave">{curso.temasFlojos.nombres.map((t) => t.tema).join(', ')}</span>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-texto-suave">{c.oculto}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-              {(vista.totales.alumnos !== null || vista.totales.entregas !== null) && (
-                <tfoot>
-                  <tr className="border-t border-borde text-texto-suave">
-                    <th scope="row" colSpan={3} className="px-4 py-3 font-semibold">{c.totalVisible}</th>
-                    <td className="px-4 py-3">{vista.totales.alumnos ?? ''}</td>
-                    <td className="px-4 py-3">{vista.totales.entregas ?? ''}</td>
-                    <td className="px-4 py-3" />
-                  </tr>
-                </tfoot>
-              )}
-            </table>
-          </div>
+          <TablaDeCursos vista={vista} />
         )}
-        {vista.cursosConPocosAlumnos > 0 && <p className="nota text-texto-suave">{c.ocultosDetalle}</p>}
       </section>
 
       <section aria-labelledby="coordinacion-temas" className="space-y-3">
