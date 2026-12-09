@@ -1,6 +1,7 @@
 /**
  * Decisión 1 de la tanda P (confirmada por Mauro el 22/11, ronda T · A4): la
- * Revancha aparece SÓLO en la práctica libre y en el modo autodidacta. En todo
+ * Revancha aparece SÓLO en la práctica libre y en el modo autodidacta (salvo
+ * su diagnóstico, LS18: ahí el resultado sólo lleva «Ver mi plan»). En todo
  * lo que tiene nota —tareas, diagnósticos (que son tareas), simulacros que
  * cuentan— no aparece: ahí queda sólo "Practicar otra vez" (P4), que no toca
  * la nota. Tampoco en una práctica extra de una tarea ni en la vista previa
