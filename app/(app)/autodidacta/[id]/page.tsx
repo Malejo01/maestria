@@ -20,6 +20,7 @@ import { PaseConCodigo } from '@/components/alumno/pase-con-codigo'
 import { ProgresoPorUnidad, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
 import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
+import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe
@@ -36,6 +37,8 @@ export default function MateriaAutodidactaPage() {
   const [version, setVersion] = useState(0)
   // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una).
   const [cambios, setCambios] = useState<CambioDeTema[] | null>(null)
+  // BI3: los temas del trabajo práctico en curso (null si no hay uno abierto).
+  const [trabajo, setTrabajo] = useState<string[] | null>(null)
 
   useEffect(() => {
     let vigente = true
@@ -56,6 +59,18 @@ export default function MateriaAutodidactaPage() {
 
   if (error) return <p className="cuerpo-s text-flojo">{error}</p>
   if (!materia) return <Cargando />
+
+  if (trabajo)
+    return (
+      <TrabajoPractico
+        materia={{ id: materia.id, nombre: materia.nombre }}
+        temas={trabajo}
+        alTerminar={() => {
+          setTrabajo(null)
+          setVersion((v) => v + 1)
+        }}
+      />
+    )
 
   const todos = materia.unidades.flatMap((u) => u.topics.map((t) => ({ id: t.id, name: t.name })))
   const hoy = materia.plan[0]
@@ -220,6 +235,10 @@ export default function MateriaAutodidactaPage() {
               )
             }
             onEmpezar={(temas, cantidad) => empezar('practica', temas, cantidad)}
+            alTrabajoPractico={(temas) => {
+              setTrabajo(temas.map((t) => t.name))
+              window.scrollTo({ top: 0 })
+            }}
           />
         </>
       )}
