@@ -506,7 +506,7 @@ export async function POST(req: Request) {
   const viewer = await getViewer()
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
-  if (!userId) {
+  if (!viewer || !userId) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
 
@@ -517,7 +517,7 @@ export async function POST(req: Request) {
     }
 
     // Plan vencido: modo solo lectura (lib/planes.ts).
-    const bloqueo = await bloqueoParaGenerar(userId, viewer?.email ?? null)
+    const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
     const formData = await req.formData()
