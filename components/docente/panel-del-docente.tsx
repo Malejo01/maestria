@@ -24,6 +24,7 @@ import { AccesosGrandes } from '@/components/docente/accesos-grandes'
 import { ACCESOS_GRANDES, CALENDARIO_DE_EXAMENES } from '@/lib/textos'
 import { leerPerfilGuardado, perfilEfectivo, vistaPorDefecto, type PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { rutaDelListado } from '@/lib/alumnos-docente'
+import { primerosPasosAbiertosPorDefecto } from '@/lib/onboarding-docente'
 
 // AL3: lo que está bajo el pliegue o en otra sección se baja aparte, sin pasar la página a servidor.
 const Recomendar = dynamic(() => import('@/components/docente/recomendar').then((x) => x.Recomendar), { ssr: false })
@@ -85,18 +86,24 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
   const vista: 'alumnos' | 'grupos' =
     vistaDeLaUrl ?? (agregarDesdeLaUrl ? 'alumnos' : vistaPorDefecto(perfilEfectivo(modalidad, perfilGuardado), modalidad))
   // AN3: «Tus primeros pasos» plegada o abierta; se recuerda en este navegador para no replegarla en cada visita.
-  const [primerosPasosAbiertos, setPrimerosPasosAbiertos] = useState(false)
-  const [conteoDePasos, setConteoDePasos] = useState<{ hechos: number; total: number } | null>(null)
+  // BF5 · Sin elección guardada, arranca desplegada mientras haya pasos sin hacer y no haya mandado ninguna tarea.
+  const [eleccionDePasos, setEleccionDePasos] = useState<boolean | null>(null)
+  const [conteoDePasos, setConteoDePasos] = useState<{ hechos: number; total: number; mandada: boolean } | null>(null)
+  const primerosPasosAbiertos = conteoDePasos
+    ? primerosPasosAbiertosPorDefecto({ hechos: conteoDePasos.hechos, total: conteoDePasos.total, tareasMandadas: conteoDePasos.mandada ? 1 : 0 }, eleccionDePasos)
+    : eleccionDePasos === true
+  const reservaDePasos = arranqueMostrado === 'lista' && conteoDePasos === null && eleccionDePasos === null
   useEffect(() => {
     try {
-      setPrimerosPasosAbiertos(window.localStorage.getItem(CLAVE_PRIMEROS_PASOS_ABIERTOS) === '1')
+      const guardado = window.localStorage.getItem(CLAVE_PRIMEROS_PASOS_ABIERTOS)
+      if (guardado === '1' || guardado === '0') setEleccionDePasos(guardado === '1')
     } catch {
-      /* sin storage: plegada */
+      /* sin storage: vale el valor por defecto */
     }
   }, [])
   function alternarPrimerosPasos() {
     const abierto = !primerosPasosAbiertos
-    setPrimerosPasosAbiertos(abierto)
+    setEleccionDePasos(abierto)
     try {
       window.localStorage.setItem(CLAVE_PRIMEROS_PASOS_ABIERTOS, abierto ? '1' : '0')
     } catch {
@@ -173,7 +180,12 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
             </button>
           )}
           {/* Sigue montada aunque esté plegada: es la que avisa qué mostrar y se relee sola. */}
-          <div id="primeros-pasos-plegable" hidden={arranqueMostrado === 'lista' && !primerosPasosAbiertos}>
+          <div
+            id="primeros-pasos-plegable"
+            // BF5 · Mientras llega el conteo (y sin elección guardada) se reserva el alto de la lista desplegada: no corre lo de abajo.
+            className={reservaDePasos ? 'min-h-72' : undefined}
+            hidden={arranqueMostrado === 'lista' && !primerosPasosAbiertos && !reservaDePasos}
+          >
             {/* AM7: «Tus primeros pasos», una sola lista que se tilda sola. */}
             <PrimerosPasos
               refrescarCon={`${teacherPrograms.length}-${teacherQuizzes.length}-${teacherSection}-${version}`}

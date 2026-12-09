@@ -3143,13 +3143,14 @@ export const INICIO_DOCENTE = {
     muchos: (n: number) => `${n} alumnos no practicaron por su cuenta esta semana.`,
     boton: 'Ver quién',
     etiqueta: 'Ver quién no practicó esta semana',
-    /** AU6c · Si todos los que no practicaron por su cuenta sí entregaron la tarea, lo dice (no choca con «entregó la tarea»). */
-    conTarea: {
-      uno: (a: string) => `${a} no practicó por su cuenta esta semana (sí entregó la tarea).`,
-      dos: (a: string, b: string) => `${a} y ${b} no practicaron por su cuenta esta semana (sí entregaron la tarea).`,
-      varios: (a: string, b: string, mas: number) => `${a}, ${b} y ${mas} más no practicaron por su cuenta esta semana (sí entregaron la tarea).`,
-      muchos: (n: number) => `${n} alumnos no practicaron por su cuenta esta semana (sí entregaron la tarea).`,
-    },
+  },
+  /** BF5 · Quién entregó la tarea esta semana, por nombre. */
+  entregaron: {
+    uno: (a: string) => `${a} entregó la tarea esta semana.`,
+    dos: (a: string, b: string) => `${a} y ${b} entregaron la tarea esta semana.`,
+    varios: (a: string, b: string, mas: number) => `${a}, ${b} y ${mas} más entregaron la tarea esta semana.`,
+    muchos: (n: number) => `${n} alumnos entregaron la tarea esta semana.`,
+    etiqueta: 'Ver quién entregó la tarea esta semana',
   },
   avisos: {
     texto: (n: number) => (n === 1 ? 'Tenés 1 aviso sin leer en la campanita.' : `Tenés ${n} avisos sin leer en la campanita.`),
