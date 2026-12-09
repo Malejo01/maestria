@@ -88,3 +88,31 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
     await waitFor(() => expect(screen.queryByRole('link', { name: /por tu cuenta/ })).toBeNull())
   })
 })
+
+describe('BE6 · aviso mientras se arma y atajo', () => {
+  it('al tocar un tema aparece el aviso con role=status y aria-live, y los otros botones quedan deshabilitados', async () => {
+    conGrupos([grupo({ unidadesDePractica: unidades })])
+    render(<TemasDeTuProfe />)
+    await screen.findByRole('heading', { name: T.temasDeTuProfe })
+    expect(document.querySelector('[data-armando-aviso]')).toBeNull()
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    fireEvent.click(screen.getByRole('button', { name: T.practicarTema('Suma') }))
+    const aviso = await waitFor(() => {
+      const el = document.querySelector('[data-armando-aviso]')
+      expect(el).not.toBeNull()
+      return el!
+    })
+    expect(aviso.getAttribute('role')).toBe('status')
+    expect(aviso.getAttribute('aria-live')).toBe('polite')
+    expect(aviso.textContent).toBe(T.armandoAviso(5))
+    expect((screen.getByRole('button', { name: T.armando }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('el atajo avisa a quien lo usa (para ocultar «Volver a Mis tareas»)', async () => {
+    conGrupos([grupo({ unidadesDePractica: unidades })])
+    const alIr = vi.fn()
+    render(<TemasDeTuProfe alIrAPorTuCuenta={alIr} />)
+    fireEvent.click(await screen.findByRole('link', { name: /Ir a practicar por tu cuenta/ }))
+    expect(alIr).toHaveBeenCalledTimes(1)
+  })
+})

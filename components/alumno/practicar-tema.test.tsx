@@ -8,7 +8,7 @@ vi.mock('@/lib/store', () => ({
 }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 
-import { PracticarTema } from './practicar-tema'
+import { PracticarTema, PREGUNTAS_POR_TEMA } from './practicar-tema'
 import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
 import type { StudentClassroom } from '@/lib/types'
 
@@ -85,5 +85,40 @@ describe('AK2 · un solo cuestionario por vez', () => {
     fireEvent.click(screen.getByRole('button'))
     await waitFor(() => expect(alCambiar).toHaveBeenLastCalledWith(false))
     expect(alCambiar.mock.calls[0]).toEqual([true])
+  })
+})
+
+describe('BE6 · avisos de la práctica de un tema', () => {
+  it('con menos preguntas que las pedidas, avisa cuántas llegaron', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ questions: [pregunta, pregunta] }), { status: 200 })))
+    render(<PracticarTema classroom={grupo} tema={tema} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => expect(startQuiz).toHaveBeenCalledTimes(1))
+    expect(toast.mock.calls[0][0].title).toBe(T.llegaronMenos(2, PREGUNTAS_POR_TEMA))
+  })
+
+  it('con todas las pedidas, no avisa', async () => {
+    const todas = Array.from({ length: PREGUNTAS_POR_TEMA }, () => pregunta)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ questions: todas }), { status: 200 })))
+    render(<PracticarTema classroom={grupo} tema={tema} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => expect(startQuiz).toHaveBeenCalledTimes(1))
+    expect(toast).not.toHaveBeenCalled()
+  })
+
+  it('si no llega ninguna, dice que no pudo armar preguntas buenas', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ questions: [] }), { status: 200 })))
+    render(<PracticarTema classroom={grupo} tema={tema} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => expect(toast).toHaveBeenCalled())
+    expect(toast.mock.calls[0][0].description).toBe(T.ningunaBuena)
+    expect(startQuiz).not.toHaveBeenCalled()
+  })
+
+  it('el botón que arma lleva el borde de acción', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    render(<PracticarTema classroom={grupo} tema={tema} />)
+    fireEvent.click(screen.getByRole('button'))
+    await waitFor(() => expect(screen.getByRole('button').className).toContain('border-accion'))
   })
 })

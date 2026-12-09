@@ -19,3 +19,11 @@ export function diaEnAR(fecha: Date): number {
   const [anio, mes, dia] = PARTES.format(fecha).split('-').map(Number)
   return Date.UTC(anio, mes - 1, dia)
 }
+
+const FECHA_HORA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_AR, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+/** BE6 · «7 dic · 14:18»: fecha corta y hora de 24 h, en hora de Argentina. */
+export function fechaHoraCortaAR(fecha: Date | string): string {
+  const p = Object.fromEntries(FECHA_HORA.formatToParts(new Date(fecha)).map((x) => [x.type, x.value]))
+  return `${p.day} ${String(p.month).replace('.', '')} · ${p.hour}:${p.minute}`
+}

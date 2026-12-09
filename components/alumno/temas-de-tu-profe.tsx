@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Boton } from '@/components/sistema/boton'
+import { PREGUNTAS_POR_TEMA } from '@/components/alumno/practicar-tema'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
@@ -16,7 +17,7 @@ const T = MIS_TAREAS_ALUMNO.secciones
  * (un clic practica un tema abierto, sin nota) y debajo queda el flujo libre.
  * Sin grupo, o sin sesión, no se dibuja nada y /practicar queda como estaba.
  */
-export function TemasDeTuProfe({ alResolver, inicial }: { alResolver?: () => void; inicial?: StudentClassroom[] } = {}) {
+export function TemasDeTuProfe({ alResolver, inicial, alIrAPorTuCuenta }: { alResolver?: () => void; inicial?: StudentClassroom[]; alIrAPorTuCuenta?: () => void } = {}) {
   const [armando, setArmando] = useState(false)
   const resolver = useRef(alResolver)
   useEffect(() => {
@@ -48,6 +49,7 @@ export function TemasDeTuProfe({ alResolver, inicial }: { alResolver?: () => voi
   // LS9 · El atajo baja a «Practicar por tu cuenta» y le pasa el foco: de ahí el siguiente Tab cae en la configuración.
   const irAPorTuCuenta = (evento: MouseEvent) => {
     evento.preventDefault()
+    alIrAPorTuCuenta?.()
     porTuCuenta.current?.focus()
     // Sin `behavior: 'smooth'`: si algún día se usa, tiene que ir condicionado con `useReducedMotion()`.
     porTuCuenta.current?.scrollIntoView?.({ block: 'start' })
@@ -67,6 +69,12 @@ export function TemasDeTuProfe({ alResolver, inicial }: { alResolver?: () => voi
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.temasDeTuProfeDetalle}</p>
       </div>
+      {/* BE6: mientras se arma, un aviso fijo y visible sin bajar (la etiqueta del botón sola no se veía). */}
+      {armando && (
+        <p role="status" aria-live="polite" className="cuerpo-s sticky top-2 z-10 rounded-md border border-accion bg-accion-tenue p-3 text-texto" data-armando-aviso="">
+          {T.armandoAviso(PREGUNTAS_POR_TEMA)}
+        </p>
+      )}
       {abiertos.map((grupo) => {
         const temas = (grupo.unidadesDePractica ?? grupo.units ?? []).flatMap((u) => u.topics)
         return (
