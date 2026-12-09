@@ -40,13 +40,16 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
   const [etapa, setEtapa] = useState<Etapa>('armando')
   const [consignas, setConsignas] = useState<Consigna[]>([])
   const [textos, setTextos] = useState<Record<string, string>>({})
+  const [firmadas, setFirmadas] = useState<{ firma: string; emitidoEn: number } | null>(null)
   const [correcciones, setCorrecciones] = useState<CorreccionDeConsigna[]>([])
   const [error, setError] = useState<string | null>(null)
   // Abrir el trabajo gasta una práctica: una sola vez, aunque React monte dos veces.
   const pedido = useRef(false)
+  const encabezado = useRef<HTMLHeadingElement>(null)
+  const aviso = useRef<HTMLParagraphElement>(null)
 
   const url = `/api/autodidacta/${materia.id}/trabajo-practico`
-  const post = (cuerpo: object) => pedirJson<{ consignas?: Consigna[]; correcciones?: CorreccionDeConsigna[] }>(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
+  const post = (cuerpo: object) => pedirJson<{ consignas?: Consigna[]; firma?: string; emitidoEn?: number; correcciones?: CorreccionDeConsigna[] }>(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
 
   useEffect(() => {
     if (pedido.current) return
@@ -58,17 +61,26 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
         return
       }
       setConsignas(res.data.consignas)
+      setFirmadas({ firma: String(res.data.firma ?? ''), emitidoEn: Number(res.data.emitidoEn ?? 0) })
       setEtapa('respondiendo')
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // El foco acompaña el cambio de pantalla: a la devolución, o al error si falló.
+  useEffect(() => {
+    if (etapa === 'devolucion') encabezado.current?.focus()
+  }, [etapa])
+  useEffect(() => {
+    if (error) aviso.current?.focus()
+  }, [error])
 
   const sinEscribir = consignas.filter((c) => (textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA).length
 
   async function entregar() {
     setError(null)
     setEtapa('corrigiendo')
-    const res = await post({ accion: 'corregir', consignas, respuestas: consignas.map((c) => ({ consignaId: c.id, texto: textos[c.id] ?? '' })) })
+    const res = await post({ accion: 'corregir', consignas, respuestas: consignas.map((c) => ({ consignaId: c.id, texto: textos[c.id] ?? '' })), ...firmadas })
     if ('error' in res || !res.data.correcciones) {
       // Las respuestas se conservan: puede reintentar.
       setError('error' in res ? res.error : T.noSePudoCorregir)
@@ -90,7 +102,7 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
   if (etapa === 'error') {
     return (
       <div className="space-y-3">
-        <p role="alert" className="cuerpo text-texto">{error ?? T.noSePudoArmar}</p>
+        <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo text-texto">{error ?? T.noSePudoArmar}</p>
         <Boton variante="secundario" onClick={alTerminar}>{T.volver}</Boton>
       </div>
     )
@@ -100,8 +112,9 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
     return (
       <section className="space-y-4" aria-labelledby="tp-devolucion">
         <div>
-          <h2 id="tp-devolucion" className="titulo-m text-texto">{T.devolucionTitulo}</h2>
+          <h2 id="tp-devolucion" ref={encabezado} tabIndex={-1} className="titulo-m text-texto">{T.devolucionTitulo}</h2>
           <p className="nota text-texto-suave">{T.devolucionDetalle}</p>
+          <p role="status" className="nota text-texto-suave">{T.guardado}</p>
         </div>
         {consignas.map((c, i) => {
           const d = correcciones.find((x) => x.consignaId === c.id)
@@ -117,7 +130,6 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
             </article>
           )
         })}
-        <p role="status" className="nota text-texto-suave">{T.guardado}</p>
         <Boton onClick={alTerminar}>{T.volver}</Boton>
       </section>
     )
@@ -134,10 +146,10 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
         <div key={c.id} className="space-y-2">
           <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
           <p className="cuerpo text-texto">{c.enunciado}</p>
-          <EssayInput question={comoPregunta(c)} value={textos[c.id] ?? ''} submitted={false} disabled={corrigiendo} onChange={(v) => setTextos((t) => ({ ...t, [c.id]: v }))} />
+          <EssayInput question={comoPregunta(c)} value={textos[c.id] ?? ''} submitted={false} disabled={corrigiendo} etiqueta={`${T.consigna(i + 1, consignas.length)}: ${T.tuRespuesta}`} onChange={(v) => setTextos((t) => ({ ...t, [c.id]: v }))} />
         </div>
       ))}
-      {error && <p role="alert" className="cuerpo-s text-texto">{error}</p>}
+      {error && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo-s text-texto">{error}</p>}
       {corrigiendo ? (
         <p role="status" className="cuerpo flex items-center gap-2 text-texto">
           <Cargando /> {T.corrigiendo}

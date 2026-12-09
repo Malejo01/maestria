@@ -194,3 +194,22 @@ export function porTemaDelTP(correcciones: readonly Pick<CorreccionDeConsigna, '
   }
   return [...suma.values()]
 }
+
+/** Cuánto vale una consigna firmada para corregir. */
+export const VIGENCIA_DE_LA_FIRMA_MS = 24 * 60 * 60 * 1000
+
+/** Lo que se firma: JSON canónico (claves en orden fijo) de quién, qué materia, las consignas y cuándo. */
+export function contenidoFirmado(userId: string, programId: number, consignas: readonly Consigna[], emitidoEn: number): string {
+  return JSON.stringify({
+    userId,
+    programId,
+    consignas: consignas.map((c) => ({ id: c.id, tema: c.tema, tipo: c.tipo, enunciado: c.enunciado, guia: c.guia, criterios: c.criterios })),
+    emitidoEn,
+  })
+}
+
+export const vigente = (emitidoEn: unknown, ahora = Date.now()): boolean =>
+  typeof emitidoEn === 'number' && Number.isFinite(emitidoEn) && emitidoEn <= ahora + 60_000 && ahora - emitidoEn < VIGENCIA_DE_LA_FIRMA_MS
+
+/** Los triples de comillas del alumno o de la consigna no pueden cerrar el bloque del prompt. */
+export const sinTripleComilla = (t: string): string => t.replace(/"{3,}/g, '“”')

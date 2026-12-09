@@ -10,9 +10,9 @@
  *   - el costo por trabajo práctico: armar las consignas (una llamada, uso `rubrica_ensayo`) más corregirlas.
  *
  *   npx tsx scripts/qa/medir-trabajo-practico.ts                              (en seco: sólo revisa el set)
- *   npx tsx scripts/qa/medir-trabajo-practico.ts --real --max-usd=1.5 [--env=staging] [--salida=<md>]
+ *   npx tsx scripts/qa/medir-trabajo-practico.ts --real --max-usd=1.5 [--salida=<md>]
  *
- * No necesita la base. Los modelos se fijan en el proceso: `ensayo` y `rubrica_ensayo` = Haiku 5.5 (como
+ * No necesita ni toca la base (no lleva `--env`); las claves de IA salen del entorno o de `.env.staging.local` del directorio donde corras. Los modelos se fijan en el proceso: `ensayo` y `rubrica_ensayo` = Haiku 5.5 (como
  * producción, sin respaldo); `--modelo=<proveedor/modelo>` los cambia. El juez es Opus (`evaluar_calidad`).
  * Corta antes de la primera llamada si algún modelo no es de Anthropic. `--max-usd` corta al pasarse.
  */

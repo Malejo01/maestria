@@ -24,7 +24,7 @@ afterEach(() => {
 function simular(corregir: () => Response | Promise<Response> = () => Response.json({ correcciones, porTema: [] })) {
   const f = vi.fn(async (_url: string, init?: RequestInit) => {
     const { accion } = JSON.parse(String(init?.body))
-    return accion === 'generar' ? Response.json({ consignas }) : corregir()
+    return accion === 'generar' ? Response.json({ consignas, firma: 'f1', emitidoEn: 123 }) : corregir()
   })
   vi.stubGlobal('fetch', f)
   return f
@@ -37,6 +37,7 @@ describe('BI3 · TrabajoPractico', () => {
     expect(screen.getByRole('status').textContent).toContain(T.armando)
     await screen.findAllByRole('textbox')
     expect(screen.getAllByRole('textbox')).toHaveLength(2)
+    expect(new Set(screen.getAllByRole('textbox').map((t) => t.getAttribute('aria-label'))).size).toBe(2)
     expect(f).toHaveBeenCalledTimes(1)
     expect(JSON.parse(String((f.mock.calls[0] as unknown as [string, RequestInit])[1].body))).toEqual({ accion: 'generar', temas: ['Fracciones', 'Proporcionalidad'] })
   })
@@ -62,7 +63,8 @@ describe('BI3 · TrabajoPractico', () => {
     fireEvent.click(screen.getByRole('button', { name: T.entregar }))
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain(T.corrigiendo))
     soltar()
-    await screen.findByText(T.devolucionTitulo)
+    const h = await screen.findByText(T.devolucionTitulo)
+    expect(document.activeElement).toBe(h)
     expect(screen.getByText(T.nivelDe('Logrado'))).toBeTruthy()
     expect(screen.getByText(T.nivelDe('Inicial'))).toBeTruthy()
     expect(screen.getByText('Definiste bien.')).toBeTruthy()
@@ -79,7 +81,8 @@ describe('BI3 · TrabajoPractico', () => {
     const campos = await screen.findAllByRole('textbox')
     campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
     fireEvent.click(screen.getByRole('button', { name: T.entregar }))
-    await screen.findByRole('alert')
+    const alerta = await screen.findByRole('alert')
+    expect(document.activeElement).toBe(alerta)
     expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe(largo)
     expect((screen.getByRole('button', { name: T.entregar }) as HTMLButtonElement).disabled).toBe(false)
   })

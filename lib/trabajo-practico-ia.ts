@@ -10,6 +10,7 @@ import {
   aNivelTP,
   consignasValidas,
   correccionesValidas,
+  sinTripleComilla,
   temasParaLasConsignas,
   type Consigna,
   type CorreccionDeConsigna,
@@ -107,12 +108,12 @@ ${p.consignas
   .map((c, i) => {
     const r = p.respuestas.find((x) => x.consignaId === c.id)?.texto ?? ''
     return `--- CONSIGNA ${i + 1} (tema: ${c.tema}; tipo: ${c.tipo}) ---
-${c.enunciado}
-Guía de una respuesta completa: ${c.guia || '(sin guía)'}
+${sinTripleComilla(c.enunciado)}
+Guía de una respuesta completa: ${sinTripleComilla(c.guia) || '(sin guía)'}
 Criterios: ${c.criterios.map((x) => `«${x}»`).join('; ')}
 RESPUESTA DEL ALUMNO:
 """
-${r}
+${sinTripleComilla(r)}
 """`
   })
   .join('\n\n')}`,

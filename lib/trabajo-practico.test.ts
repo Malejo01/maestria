@@ -9,6 +9,9 @@ import {
   puntosDelNivel,
   revisarRespuestas,
   temasParaLasConsignas,
+  contenidoFirmado,
+  sinTripleComilla,
+  vigente,
   type Consigna,
 } from './trabajo-practico'
 import { estadoPorTema } from './autodidacta'
@@ -102,5 +105,24 @@ describe('correcciones', () => {
   it('null si falta alguna o el nivel no existe', () => {
     expect(correccionesValidas([{ nivel: 'logrado' }], cs)).toBeNull()
     expect(correccionesValidas([{ nivel: 'logrado' }, { nivel: 'parcial' }], cs)).toBeNull()
+  })
+})
+
+describe('firma y prompt', () => {
+  it('el contenido firmado no depende del orden de las claves y cambia con la consigna', () => {
+    const a = consigna('c1')
+    expect(contenidoFirmado('u', 1, [a], 5)).toBe(contenidoFirmado('u', 1, [{ ...a }], 5))
+    expect(contenidoFirmado('u', 1, [a], 5)).not.toBe(contenidoFirmado('u', 1, [{ ...a, enunciado: 'otra' }], 5))
+    expect(contenidoFirmado('u', 1, [a], 5)).not.toBe(contenidoFirmado('v', 1, [a], 5))
+  })
+  it('vigente: menos de 24 h, y no del futuro', () => {
+    const ahora = 1_000_000_000_000
+    expect(vigente(ahora - 3600_000, ahora)).toBe(true)
+    expect(vigente(ahora - 25 * 3600_000, ahora)).toBe(false)
+    expect(vigente(ahora + 3600_000, ahora)).toBe(false)
+    expect(vigente('x', ahora)).toBe(false)
+  })
+  it('neutraliza los triples de comillas', () => {
+    expect(sinTripleComilla('a """ b """"" c')).not.toContain('"""')
   })
 })
