@@ -5303,3 +5303,24 @@ export const EMBUDO_FILTRO = {
   sinCampanas: 'Todavía no se registró nadie con una campaña.',
   sinResultados: 'Nadie que se haya registrado con ese filtro.',
 } as const
+
+/** BI2 · El progreso de la materia que preparás solo: por unidad y por tema, sin nota. */
+export const AUTODIDACTA_PROGRESO = {
+  titulo: 'Cómo vas en cada unidad',
+  detalle: 'Mirá en qué temas ya estás firme y en cuáles conviene practicar. No lleva nota.',
+  niveles: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
+  practicarTema: 'Practicar este tema',
+  practicarTemaDe: (tema: string) => `Practicar este tema: ${tema}`,
+  sinPracticaGratis: 'Ya usaste las prácticas gratis. Con el pase seguís practicando.',
+  /** Cuántas respuestas faltan para saber cómo va un tema. */
+  faltan: (n: number) => (n === 1 ? 'Te falta 1 respuesta para saber cómo vas' : `Te faltan ${n} respuestas para saber cómo vas`),
+  /** El resumen de una unidad. */
+  resumen: (bien: number, total: number) => (total === 0 ? 'Sin temas' : `${bien} de ${total} ${total === 1 ? 'tema' : 'temas'} en Bien`),
+  resumenSinDatos: (n: number) => (n === 1 ? '1 tema sin datos' : `${n} temas sin datos`),
+  /** «Qué cambió» al volver de una práctica. */
+  queCambioTitulo: 'Qué cambió con tu práctica',
+  cambioSube: (tema: string, de: string, a: string) => `${tema} pasó de ${de} a ${a}`,
+  cambioBaja: (tema: string, de: string, a: string) => `${tema} bajó de ${de} a ${a}. Con otra práctica lo recuperás.`,
+  cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
+  sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
+} as const
