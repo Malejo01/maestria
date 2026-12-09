@@ -155,7 +155,7 @@ function NuevaMateria() {
       const cuerpo = (await res.json().catch(() => null)) as (Leido & { error?: string }) | null
       if (!res.ok || !cuerpo?.units?.length) throw new Error(cuerpo?.error || T.noSePudoLeer)
       setLeido(cuerpo)
-      if (!nombre) setNombre(nombrePropuestoDeMateria(archivo.name, cuerpo.titulo ?? cuerpo.materia))
+      setNombre((previo) => previo || nombrePropuestoDeMateria(archivo.name, cuerpo.titulo ?? cuerpo.materia))
     } catch (e) {
       setError(textoDelError(e, T.noSePudoLeer))
     } finally {

@@ -266,11 +266,11 @@ export function temasParaPracticar<T extends { id: string; name: string }>(param
  */
 export function nombrePropuestoDeMateria(archivo: string, tituloLeido?: string | null): string {
   const titulo = (tituloLeido ?? '').replace(/\s+/g, ' ').trim()
-  if (titulo) return titulo
+  if (titulo) return titulo.slice(0, 120)
   const base = archivo
-    .replace(/\.[a-z0-9]+$/i, '')
+    .replace(/\.(?:pdf|docx?|odt|txt)$/i, '')
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-  return base ? base.charAt(0).toUpperCase() + base.slice(1) : ''
+  return base ? (base.charAt(0).toLocaleUpperCase('es') + base.slice(1)).slice(0, 120) : ''
 }
