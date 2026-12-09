@@ -166,7 +166,6 @@ export function entradaActiva(
   }
 
   if (contexto === 'alumno') {
-    if (pathname === '/aulas/progreso' || pathname.startsWith('/aulas/progreso/')) return 'progreso'
     if (pathname === '/aulas' || pathname.startsWith('/aulas/')) return 'tareas'
     if (pathname === '/practicar' || pathname.startsWith('/practicar/') || pathname === '/autodidacta' || pathname.startsWith('/autodidacta/')) return 'practicar'
     if (pathname === '/history' || pathname === '/tips') return 'progreso'
