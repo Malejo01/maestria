@@ -37,6 +37,8 @@ const parsedSchema = z.object({
   // Ronda T · A2: el área, en la misma llamada.
   area: z.enum(AREA_IDS).nullable().optional(),
   areaConfianza: z.number().min(0).max(1).nullable().optional(),
+  // BI7f: el nombre de la materia como figura en el programa, para proponerlo al crearla.
+  materia: z.string().max(200).nullable().optional(),
 })
 
 // ── Text extraction helpers ───────────────────────────────────────────────────
@@ -150,7 +152,7 @@ export async function POST(req: Request) {
         prompt: `Extrae las Unidades y sus Temas del siguiente programa de materia.
 Normaliza ejes, bloques o módulos como "Unidad".
 No inventes contenido que no esté en el documento.
-Además: "area" (una de ${AREA_IDS.join(', ')}; por el nombre de la materia y sus contenidos, no por la carrera), "areaConfianza" de 0 a 1, y en cada unidad "caracter": "cuantitativo" (se evalúa con cálculos), "conceptual" (conceptos, casos, análisis) o "mixto".
+Además: "materia" (el nombre de la materia tal como figura en el programa, con sus tildes y mayúsculas; null si no figura), "area" (una de ${AREA_IDS.join(', ')}; por el nombre de la materia y sus contenidos, no por la carrera), "areaConfianza" de 0 a 1, y en cada unidad "caracter": "cuantitativo" (se evalúa con cálculos), "conceptual" (conceptos, casos, análisis) o "mixto".
 
 PROGRAMA:
 ${text.slice(0, 20000)}`,
@@ -172,9 +174,11 @@ ${text.slice(0, 20000)}`,
       method = 'heuristic'
     }
 
+    // BI7f: el nombre leído del programa, si la IA lo encontró; si no, el del archivo.
+    const titulo = method === 'ai' ? (parsed.materia ?? '').replace(/\s+/g, ' ').trim().slice(0, 120) : ''
     // Normalize IDs for frontend use
     const conArea = completarAreaDelPrograma({
-      materia: file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' '),
+      materia: titulo || file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' '),
       perfil:
         method === 'ai' && parsed.area
           ? { area: parsed.area, areaConfianza: parsed.areaConfianza ?? 0.5, areaOrigen: 'ia' as const }
@@ -194,6 +198,7 @@ ${text.slice(0, 20000)}`,
 
     return NextResponse.json({
       units,
+      ...(titulo ? { titulo } : {}),
       area: conArea.perfil.area,
       areaConfianza: conArea.perfil.areaConfianza,
       areaOrigen: conArea.perfil.areaOrigen,
