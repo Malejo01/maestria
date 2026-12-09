@@ -103,3 +103,23 @@ describe('armarInicio', () => {
     expect(j.urgentes.map((u) => u.texto)).toEqual(['Ana entregó la tarea esta semana.'])
   })
 })
+
+describe('LS5 · alumnos rindiendo ahora', () => {
+  const rindiendoAhora = { alumnos: 1, href: '/teacher/grupos/4?pesta%C3%B1a=tareas&tarea=9' }
+
+  it('va primero, con «Ver en vivo» y el enlace a la vista en vivo', () => {
+    const r = armarInicio({ ...base, rindiendoAhora, tareasSinAprobar: 1, avisosSinLeer: 1 })
+    expect(r.urgentes[0]).toMatchObject({ tipo: 'rindiendo', texto: '1 alumno rindiendo ahora.', boton: 'Ver en vivo', href: rindiendoAhora.href })
+    expect(r.urgentes.map((u) => u.tipo)).toEqual(['rindiendo', 'sinAprobar', 'avisos'])
+  })
+
+  it('en plural, y aparece también con el arranque a la vista', () => {
+    const r = armarInicio({ ...base, rindiendoAhora: { ...rindiendoAhora, alumnos: 3 }, arranque: 'lista' })
+    expect(r.urgentes.map((u) => u.texto)).toEqual(['3 alumnos rindiendo ahora.'])
+  })
+
+  it('sin nadie rindiendo no agrega nada', () => {
+    expect(tipos({ rindiendoAhora: null })).toEqual([])
+    expect(tipos({ rindiendoAhora: { alumnos: 0, href: '/x' } })).toEqual([])
+  })
+})
