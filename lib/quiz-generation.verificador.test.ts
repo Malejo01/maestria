@@ -257,3 +257,50 @@ describe('BE1 · soloVerificadas (la práctica del alumno)', () => {
     expect(r.preguntas.map((p) => p.pregunta.question)).toEqual(['Describí el concepto alfaalfa'])
   })
 })
+
+describe('BE1 · plazo global y corte del cliente (alumno)', () => {
+  const okLlamar: Llamar = async ({ tarea }) => (tarea === 'resolver' ? { objeto: { respuesta: 'B', justificacion: 'x' } } : { objeto: { sostiene: true, motivo: 'x' } })
+  const sinLaPrimera: Llamar = async (pedido) => {
+    if (enunciadoDe(pedido.prompt) === 'alfaalfa') throw new Error('falla')
+    return okLlamar(pedido)
+  }
+
+  it('pasado el plazo global no se piden reposiciones: se entrega lo verificado (menos preguntas)', async () => {
+    const r = recolector()
+    const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar: sinLaPrimera, soloVerificadas: true, plazoGlobalMs: -1 } })
+    expect(res.ok).toBe(true)
+    expect(r.preguntas).toHaveLength(3)
+    expect(generateObject).toHaveBeenCalledTimes(1)
+    expect(r.preguntas.some((p) => p.sinVerificar)).toBe(false)
+  })
+
+  it('con plazo global vencido y todo sin verificar: entrega las retenidas, sin marca', async () => {
+    const r = recolector()
+    const llamar: Llamar = () => new Promise(() => {})
+    await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar, timeoutMs: 20, soloVerificadas: true, plazoGlobalMs: -1 } })
+    expect(r.preguntas.length).toBeGreaterThan(0)
+    expect(r.preguntas.some((p) => p.sinVerificar)).toBe(false)
+  })
+
+  it('una clave «mal» con el plazo vencido no se rehace: se descarta', async () => {
+    const r = recolector()
+    const mala: Llamar = async (pedido) => {
+      if (enunciadoDe(pedido.prompt) === 'alfaalfa') return pedido.tarea === 'resolver' ? { objeto: { respuesta: 'A', justificacion: 'x' } } : { objeto: { sostiene: true, motivo: 'x' } }
+      return okLlamar(pedido)
+    }
+    await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar: mala, soloVerificadas: true, plazoGlobalMs: -1 } })
+    expect(generateObject).toHaveBeenCalledTimes(1) // ni rehecha ni reposición
+    expect(r.preguntas).toHaveLength(3)
+  })
+
+  it('si el cliente corta durante la verificación no se piden más lotes ni reposiciones', async () => {
+    const r = recolector()
+    const corte = new AbortController()
+    const llamar: Llamar = async (pedido) => {
+      corte.abort()
+      return sinLaPrimera(pedido)
+    }
+    await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, signal: corte.signal, verificador: { llamar, soloVerificadas: true } })
+    expect(generateObject).toHaveBeenCalledTimes(1)
+  })
+})

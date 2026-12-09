@@ -17,7 +17,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { CODIGO_IA_NO_DISPONIBLE, cuerpoIaNoDisponible, esIaNoDisponible } from '@/lib/ia-no-disponible'
 import { IA_NO_DISPONIBLE } from '@/lib/textos'
 import { registrarLlamadaDeVerificador, sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
-import { idModeloPara, verificadorApagado } from '@/lib/modelos-ia'
+import { idModeloPara, modeloPara, verificadorApagado } from '@/lib/modelos-ia'
 import { generateQuiz, resolveQuizRequest } from '@/lib/quiz-generation'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
   // P4: la práctica extra de una tarea. La configuración NO sale del cuerpo:
   // se lee de la tarea en el servidor, y la IA se le cobra al docente.
   const practicaExtraId = Number((body as { practicaExtraId?: unknown } | null)?.practicaExtraId)
-  if (Number.isInteger(practicaExtraId) && practicaExtraId > 0) return generarPracticaExtra(practicaExtraId)
+  if (Number.isInteger(practicaExtraId) && practicaExtraId > 0) return generarPracticaExtra(practicaExtraId, req.signal)
 
   const resolved = resolveQuizRequest(body)
 
@@ -184,15 +184,15 @@ export async function POST(req: Request) {
   // BE1: al alumno (y al invitado) la práctica le llega con las claves verificadas, igual que las tareas.
   const anotacionesDelVerificador: Promise<void>[] = []
   try {
+    // Las filas del verificador se esperan siempre, también si generateQuiz lanza (finally).
     const result = await generateQuiz(
       params,
       collectUsage,
       observar,
       verificaParaElAlumno(guard.viewer)
-        ? { alRespaldo: guard.alRespaldo, ...conVerificadorDelAlumno(guard.viewer, anotacionesDelVerificador) }
+        ? { alRespaldo: guard.alRespaldo, signal: req.signal, ...conVerificadorDelAlumno(guard.viewer, anotacionesDelVerificador) }
         : { alRespaldo: guard.alRespaldo },
-    )
-    await Promise.allSettled(anotacionesDelVerificador)
+    ).finally(() => Promise.allSettled(anotacionesDelVerificador))
     await guard.anotarGeneracion?.(cuentas)
 
     if (!result.ok) {
@@ -297,7 +297,7 @@ function respuestaEnVivo(ctx: {
           signal: corte.signal,
           verificador: {
             // BE1: el alumno nunca ve una pregunta «sin verificar»: se reemplaza o se descarta.
-            ...(guard.viewer?.role !== 'DOCENTE' ? { soloVerificadas: true } : {}),
+            ...(verificaParaElAlumno(guard.viewer) ? { soloVerificadas: true } : {}),
             alUso: ({ ok, usage }) => {
               anotaciones.push(registrarLlamadaDeVerificador({ userId: guard.viewer.id, isGuest: guard.viewer.isGuest, model: modeloDelVerificador, ok, usage }))
             },
@@ -370,7 +370,7 @@ function respuestaEnVivo(ctx: {
  * /api/student/practica-extra). Sólo para quien la reservó; los parámetros
  * salen de la tarea; el límite de IA es el del docente de la tarea.
  */
-async function generarPracticaExtra(practicaExtraId: number) {
+async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSignal) {
   const viewer = await getViewer()
   if (!viewer) return Response.json({ questions: [], error: 'unauthenticated' }, { status: 401 })
   const practica = await paramsDePracticaExtra(viewer.id, practicaExtraId)
@@ -397,8 +397,7 @@ async function generarPracticaExtra(practicaExtraId: number) {
       descarte: () => {
         cuentas.descartadas++
       },
-    }, { alRespaldo: guard.alRespaldo, ...(verificadorApagado() ? {} : conVerificadorDelAlumno(viewer, anotacionesDelVerificador)) })
-    await Promise.allSettled(anotacionesDelVerificador)
+    }, { alRespaldo: guard.alRespaldo, ...(verificaParaElAlumno(viewer) ? { signal, ...conVerificadorDelAlumno(viewer, anotacionesDelVerificador) } : {}) }).finally(() => Promise.allSettled(anotacionesDelVerificador))
     await guard.anotarGeneracion?.(cuentas)
     await guard.finish(sumUsage(...usageParts))
     if (!result.ok) return Response.json({ questions: [], error: result.message }, { status: 409 })
@@ -416,7 +415,14 @@ async function generarPracticaExtra(practicaExtraId: number) {
 
 /** BE1: ¿esta práctica pasa por el verificador de claves con el criterio del alumno? Todo el que no es docente. */
 function verificaParaElAlumno(viewer: { role?: string | null } | undefined): boolean {
-  return !!viewer && viewer.role !== 'DOCENTE' && !verificadorApagado()
+  if (!viewer || viewer.role === 'DOCENTE' || verificadorApagado()) return false
+  // Si el modelo del verificador no se puede armar, el camino secuencial de siempre: nunca el paralelo sin verificar.
+  try {
+    modeloPara('verificar_pregunta')
+    return true
+  } catch {
+    return false
+  }
 }
 
 /**

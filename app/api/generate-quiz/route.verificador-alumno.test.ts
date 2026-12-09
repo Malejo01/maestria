@@ -174,3 +174,27 @@ describe('BE1 · stream del alumno', () => {
     expect(eventos.at(-1)?.tipo).toBe('fin')
   })
 })
+
+describe('BE1 · corte del cliente, errores y válvula', () => {
+  it('si el cliente ya cortó, no se pide ningún lote', async () => {
+    simular('ok')
+    const corte = new AbortController()
+    corte.abort()
+    const req = new Request('http://localhost/api/generate-quiz', {
+      method: 'POST',
+      signal: corte.signal,
+      body: JSON.stringify({ subject: 'Matemática', topics: [{ id: 't1', name: 'Álgebra' }], mode: 'practico', questionCount: 4, nivel: 'Secundario', grado: '4to Año', questionTypes: ['multiple_choice'] }),
+    })
+    await POST(req)
+    expect(generateObject).not.toHaveBeenCalled()
+  })
+
+  it('si generateQuiz lanza: 502, una sola fila cerrada como fallida y ningún finish', async () => {
+    generateObject.mockRejectedValue(new Error('rota'))
+    const res = await POST(request())
+    expect(res.status).toBe(502)
+    expect(guardFail).toHaveBeenCalledTimes(1)
+    expect(guardFinish).not.toHaveBeenCalled()
+  })
+
+})

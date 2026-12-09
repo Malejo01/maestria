@@ -1250,6 +1250,8 @@ export interface GeneracionEnParalelo {
  */
 /** AS0: lo que se espera a la pregunta rehecha antes de descartar la dudosa. */
 const PLAZO_DE_REHECHA_MS = 15_000
+/** BE1: lo máximo que se espera, en total, a que el alumno tenga sus preguntas verificadas (el peor caso queda ~30 s). */
+const PLAZO_GLOBAL_ALUMNO_MS = 25_000
 
 export interface VerificadorDeClaves {
   /** SÓLO para medir: otro modelo. Sin esto, `modeloPara('verificar_pregunta')`. */
@@ -1264,6 +1266,8 @@ export interface VerificadorDeClaves {
    * las retenidas, sin marca: una práctica vacía es peor que una con la clave sin confirmar.
    */
   soloVerificadas?: boolean
+  /** BE1: con `soloVerificadas`, pasado este plazo desde que arranca la generación no se piden más reposiciones ni rehechas: se entrega lo verificado (por defecto 25 s). */
+  plazoGlobalMs?: number
   /** Para probar sin red. */
   llamar?: Llamar
   /** Una vez por llamada del verificador: la ruta la anota en `ai_usage_log` con el uso `verificar_pregunta`. */
@@ -1848,6 +1852,9 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     }
 
     const cortado = () => opciones?.signal?.aborted === true
+    // BE1: tope de latencia del alumno: vencido, no se piden más reposiciones ni rehechas.
+    const limiteDelAlumno = verif?.soloVerificadas ? Date.now() + (verif.plazoGlobalMs ?? PLAZO_GLOBAL_ALUMNO_MS) : Infinity
+    const sinTiempo = () => Date.now() > limiteDelAlumno
 
     /** Los lugares que no se usaron vuelven a quedar libres, haya salido bien o mal el lote. */
     const correrLote = async (lote: Lote): Promise<void> => {
@@ -1864,7 +1871,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
      * mismos filtros. `null` si no salió nada que sirva.
      */
     const rehacer = async (lote: Lote, mala: any, baseTanda: Parameters<typeof pedirTanda>[0]): Promise<any | null> => {
-      if (cortado()) return null
+      if (cortado() || sinTiempo()) return null
       const delTema = lote.temas.filter((t) => t.id === mala.topic || normalizeQuestionText(t.name) === normalizeQuestionText(String(mala.topicName ?? '')))
       // La rehecha tiene plazo propio: el cierre del stream la espera. Vencida, se descarta (`clave_dudosa`).
       const plazo = new AbortController()
@@ -2054,7 +2061,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     if (todas.length === 0 && fallos === primeros.length && fallos > 0) throw ultimoError
 
     // Lo que faltó (descartadas, lotes caídos, un tipo que no salió): hasta dos tandas más.
-    for (let ronda = 0; ronda < 2 && todas.length < questionCount && !cortado(); ronda++) {
+    for (let ronda = 0; ronda < 2 && todas.length < questionCount && !cortado() && !sinTiempo(); ronda++) {
       const antes = todas.length
       const tiposPorParte = new Map<Parte, QuestionType[]>()
       for (const tipo of tiposFaltantes(garantizar, todas)) {

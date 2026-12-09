@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * P4 · /api/generate-quiz con `practicaExtraId`: los parámetros salen de la
@@ -103,6 +103,33 @@ describe('P4 · generar una práctica extra', () => {
     expect(res.status).toBe(404)
     expect(guardAiCall).not.toHaveBeenCalled()
     expect(generateObject).not.toHaveBeenCalled()
+  })
+})
+
+describe('BE1 · la práctica extra y el verificador', () => {
+  const ANTES = process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+  afterEach(() => {
+    if (ANTES === undefined) delete process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+    else process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA = ANTES
+  })
+  const llamadasDelVerificador = () => sqlMock.mock.calls.filter((c) => String((c[0] as string[]).join('?')).includes("'verificar_pregunta'"))
+
+  it('con el verificador prendido, cada llamada se anota al alumno (no al docente)', async () => {
+    delete process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+    generateObject.mockResolvedValue({ object: { questions: [pregunta('Uno nuevo', 1), pregunta('Otro nuevo', 2)] }, usage: {} })
+    await POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ practicaExtraId: 31 }) }))
+    const filas = llamadasDelVerificador()
+    expect(filas.length).toBeGreaterThan(0)
+    expect(filas[0].slice(1, 3)).toEqual(['guest_ana', true])
+  })
+
+  it('la válvula (ninguno): camino de siempre, sin verificador', async () => {
+    process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA = 'ninguno'
+    generateObject.mockResolvedValue({ object: { questions: [pregunta('Uno nuevo', 1), pregunta('Otro nuevo', 2)] }, usage: {} })
+    const res = await POST(new Request('http://x', { method: 'POST', body: JSON.stringify({ practicaExtraId: 31 }) }))
+    expect(res.status).toBe(200)
+    expect(generateObject).toHaveBeenCalledTimes(1)
+    expect(llamadasDelVerificador()).toHaveLength(0)
   })
 })
 
