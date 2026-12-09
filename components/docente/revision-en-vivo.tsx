@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useUltimo } from '@/hooks/use-ultimo'
 import { ArrowLeft } from 'lucide-react'
 import { RevisarCuestionario } from '@/components/docente/revisar-cuestionario'
 import { Boton } from '@/components/sistema/boton'
@@ -152,12 +153,13 @@ export function RevisionEnVivo({
 
   // Un 402 del plan: se cierra la pantalla y se muestra el muro.
   const bloqueoLeido = vivo.estado === 'error' && vivo.bloqueo ? leerBloqueo(vivo.bloqueo) : null
+  const alBloquearRef = useUltimo(alBloquear)
+  const alCerrarRef = useUltimo(alCerrar)
   useEffect(() => {
     if (!bloqueoLeido) return
-    alBloquear(bloqueoLeido)
-    alCerrar()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bloqueoLeido])
+    alBloquearRef.current(bloqueoLeido)
+    alCerrarRef.current()
+  }, [bloqueoLeido, alBloquearRef, alCerrarRef])
 
   // ─── El borrador en la base ───────────────────────────────────────────────
   const idRef = useRef<number | null>(fuente.tipo === 'borrador' ? fuente.quiz.id : null)
@@ -272,21 +274,24 @@ export function RevisionEnVivo({
 
   // Con lo que hay en pantalla (los borrados pendientes todavía cuentan): el borrado se guarda recién al vencer el plazo de «Deshacer».
   const firma = firmaDeLasPreguntas(preguntas)
+  // `crear` y `programar` cambian de identidad con `fuente` y `resolverMateria`: si fueran dependencias, el efecto correría
+  // en cada render y reiniciaría el debounce. Se leen por ref, y el efecto sigue corriendo sólo cuando cambia la firma.
+  const crearRef = useUltimo(crear)
+  const programarRef = useUltimo(programar)
+  const esGenerar = fuente.tipo === 'generar'
   useEffect(() => {
     // Lo que cambie después de guardar también se persiste.
     if (efectivas().length === 0) return
     if (idRef.current === null) {
-      if (!creandoRef.current && !falloRef.current && fuente.tipo === 'generar') {
-        creandoRef.current = crear().finally(() => {
+      if (!creandoRef.current && !falloRef.current && esGenerar) {
+        creandoRef.current = crearRef.current().finally(() => {
           creandoRef.current = null
         })
       }
       return
     }
-    programar()
-    // Sólo cuando cambian las preguntas.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firma])
+    programarRef.current()
+  }, [firma, efectivas, esGenerar, crearRef, programarRef])
 
   // Al esconder la pestaña o salir, lo pendiente se manda ya.
   useEffect(() => {

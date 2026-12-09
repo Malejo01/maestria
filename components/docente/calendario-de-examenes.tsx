@@ -239,7 +239,10 @@ export function CalendarioDeExamenes() {
       : { nombre: NAVEGACION.docente.alumnos, href: '/teacher?seccion=alumnos&vista=alumnos' }
   const hoy = hoyArgentino()
   // El memo depende del día: una pestaña abierta de un día para otro recalcula los días que faltan.
-  const eventos = useMemo(() => (alumnos ? armarEventos(alumnos, new Date()) : null), [alumnos, hoy]) // eslint-disable-line react-hooks/exhaustive-deps
+  const eventos = useMemo(() => {
+    void hoy // no se lee: es la clave del día, para que recalcule al cambiar de fecha
+    return alumnos ? armarEventos(alumnos, new Date()) : null
+  }, [alumnos, hoy])
 
   const cargando = !alumnos && !error || !cargado || !perfilLeido
   const lista = eventos ? (grupo === 'alumnos' ? eventos.porAlumno : eventos.porCurso) : []
