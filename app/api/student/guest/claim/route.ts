@@ -27,6 +27,7 @@ export const dynamic = 'force-dynamic'
  * auditable) and its cookie cleared, which retires that identity for good.
  */
 export async function POST() {
+  // auth() directo a propósito: necesita la sesión real (no la de invitado) para reclamar los datos del invitado.
   const session = await auth()
   const userId = session?.user?.id ?? null
 

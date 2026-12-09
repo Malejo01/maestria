@@ -1,4 +1,4 @@
-import { auth } from '@/auth'
+import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { resolveSubjectMetaBatch } from '@/lib/subjects'
 import { captureRouteFailure } from '@/lib/observability'
@@ -6,8 +6,8 @@ import { captureRouteFailure } from '@/lib/observability'
 const MAX_NAMES = 20
 
 export async function GET(req: Request) {
-  const session = await auth()
-  if (!session?.user?.id) {
+  const viewer = await getViewer()
+  if (!viewer || viewer.isGuest) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
 

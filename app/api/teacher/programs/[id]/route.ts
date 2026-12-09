@@ -1,4 +1,4 @@
-﻿import { auth } from '@/auth'
+﻿import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
@@ -63,8 +63,8 @@ async function conAreaGuardada(program: Record<string, unknown>, userId: string)
 }
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
@@ -97,8 +97,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
@@ -229,8 +229,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 }
 
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })

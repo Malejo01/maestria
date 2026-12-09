@@ -1,5 +1,5 @@
 import { sql } from '@/lib/db'
-import { auth } from '@/auth'
+import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { debugLog } from '@/lib/utils'
 import type { MejorDeTarea, ReinforceTopic, SubjectModeTotals } from '@/lib/types'
@@ -50,8 +50,8 @@ export async function GET(req: Request) {
   try {
     debugLog('[v0] History API called')
     
-    const session = await auth()
-    const userId = session?.user?.id ?? null
+    const viewer = await getViewer()
+    const userId = viewer && !viewer.isGuest ? viewer.id : null
     
     if (!userId) {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })

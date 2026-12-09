@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
-import { auth } from '@/auth'
+import { getViewer } from '@/lib/auth-session'
 
 export async function GET() {
   try {
-    const session = await auth()
-    const userId = session?.user?.id ?? null
+    const viewer = await getViewer()
+    const userId = viewer && !viewer.isGuest ? viewer.id : null
 
     if (!userId) {
       return NextResponse.json({ tips: [] })
@@ -37,8 +37,8 @@ export async function GET() {
 
 export async function POST(req: Request) {
   try {
-    const session = await auth()
-    const userId = session?.user?.id ?? null
+    const viewer = await getViewer()
+    const userId = viewer && !viewer.isGuest ? viewer.id : null
 
     const body = await req.json()
     const { subject, topicId, topicName, misconceptionType, tip } = body
