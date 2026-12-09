@@ -1955,6 +1955,8 @@ export const PAGINA_DEL_GRUPO = {
       titulo: 'En vivo',
       bajada: 'Se actualiza solo cada 10 segundos. Tocá un número para ver la pregunta y lo que respondió.',
       cargando: 'Mirando…',
+      /** LS13 · Se llegó con `?tarea=` desde «Ver en vivo»: se busca al alumno que está rindiendo. */
+      buscandoAlumno: 'Buscando al alumno que está rindiendo…',
       noActualiza: 'No pudimos actualizar. Lo seguimos intentando.',
       nadie: 'Ahora no hay nadie rindiendo. Cuando alguien empiece, lo vas a ver acá sin recargar.',
       /** AO7 · Su último latido es viejo: ya no cuenta como rindiendo. */

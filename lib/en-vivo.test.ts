@@ -227,3 +227,19 @@ describe('AO7 · «rindiendo» que envejece', () => {
     expect(resumenDeCasillas([c('respondida', true), c('respondida', false), c('respondida', null), c('sin_responder', null)])).toEqual({ respondidas: 3, total: 4, correctas: 1, incorrectas: 1 })
   })
 })
+
+import { abiertaVigente as abiertaVigenteLS13 } from '@/lib/en-vivo'
+describe('LS13 · abiertaVigente', () => {
+  const ahora = Date.parse('2026-12-09T12:00:00Z')
+  const hace = (ms: number) => new Date(ahora - ms).toISOString()
+  it('latido viejo (más de 2 min) → sin «hace X»', () => {
+    expect(abiertaVigenteLS13({ abierta: { numero: 4, desde: hace(60_000) }, ultimaActividad: hace(3 * 60_000) }, ahora)).toBe(false)
+  })
+  it('abierta desde hace 58 h → no vigente', () => {
+    expect(abiertaVigenteLS13({ abierta: { numero: 4, desde: hace(58 * 3_600_000) }, ultimaActividad: hace(10_000) }, ahora)).toBe(false)
+  })
+  it('latido fresco y abierta reciente → vigente; sin abierta → no', () => {
+    expect(abiertaVigenteLS13({ abierta: { numero: 4, desde: hace(60_000) }, ultimaActividad: hace(10_000) }, ahora)).toBe(true)
+    expect(abiertaVigenteLS13({ abierta: null, ultimaActividad: hace(10_000) }, ahora)).toBe(false)
+  })
+})
