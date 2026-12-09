@@ -6,7 +6,7 @@ import { generateObject } from 'ai'
 import { sql } from '@/lib/db'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
-import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
+import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import {

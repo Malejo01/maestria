@@ -16,7 +16,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import * as textos from '@/lib/textos'
 
 const RAIZ = process.cwd()

@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { entrarConId, marca, MODO_PRACTICO, preguntasSimuladas, responderUna, sqlDeStaging } from './ayudas'
+import { entrarConId, marca, MODO_PRACTICO, preguntasSimuladas, sqlDeStaging } from './ayudas'
 
 /**
  * AM11 · La primera profe, de punta a punta en el celular (390 px).

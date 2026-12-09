@@ -40,7 +40,7 @@ describe.skipIf(!PEDIDO)('P3 · avisos del alumno contra staging', () => {
   let sql: Sql
   let avisosDelAlumno: typeof import('@/lib/avisos-alumno-server').avisosDelAlumno
   const creados = { quizzes: [] as number[], asignaciones: [] as number[], diagnosticos: [] as number[], reportes: [] as number[] }
-  let ids = { grupal: 0, deB: 0, diag: 0, ajena: 0, reporte: 0, tema: 0 }
+  const ids = { grupal: 0, deB: 0, diag: 0, ajena: 0, reporte: 0, tema: 0 }
 
   beforeAll(async () => {
     process.env.DATABASE_URL = urlDeStaging()

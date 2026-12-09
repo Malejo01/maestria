@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, waitFor } from '@testing-library/react'
 import { useSession } from 'next-auth/react'
 
 /** AG2 · La tarjeta «Me preparo solo para un examen» de /practicar: sólo para un alumno con cuenta y con la migración 040. */

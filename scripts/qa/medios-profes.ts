@@ -16,7 +16,7 @@
  */
 // @ts-nocheck — script de QA con Playwright y SQL dinámicos; se corre con tsx, no entra en el build.
 import { createRequire } from 'node:module'
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { mkdirSync, rmSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import { resolveDbTarget } from '../lib/db-target'

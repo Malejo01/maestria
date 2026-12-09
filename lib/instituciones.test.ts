@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { INSTITUCION } from '@/lib/textos'
 import {
   armarVistaDeCoordinacion,
   cursoParaMostrar,
