@@ -1,5 +1,5 @@
 ﻿import { sql } from '@/lib/db'
-import { auth } from '@/auth'
+import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { intentoParaElAlumno } from '@/lib/diagnostico-intento'
 import { assignmentState, canStartAssignment } from '@/lib/classrooms'
@@ -10,8 +10,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await auth()
-    const userId = session?.user?.id ?? null
+    const viewer = await getViewer()
+    const userId = viewer && !viewer.isGuest ? viewer.id : null
     
     if (!userId) {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })

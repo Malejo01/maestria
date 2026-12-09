@@ -14,7 +14,7 @@ import { AREA_IDS, CARACTERES } from '@/lib/areas'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { granularizarUnidades } from '@/lib/temas-granulares'
 import { z } from 'zod'
-import { auth } from '@/auth'
+import { getViewer } from '@/lib/auth-session'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
@@ -91,8 +91,8 @@ function resolveMime(file: File): string {
 // ── Route handler ─────────────────────────────────────────────────────────────
 
 export async function POST(req: Request) {
-  const session = await auth()
-  if (!session?.user?.id) {
+  const viewer = await getViewer()
+  if (!viewer || viewer.isGuest) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
 

@@ -1,4 +1,4 @@
-import { auth } from '@/auth'
+import { getViewer } from '@/lib/auth-session'
 import { after, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { MODALIDADES } from '@/lib/modalidad'
@@ -11,8 +11,8 @@ import { enviarEventoDeHito } from '@/lib/meta-capi-hitos'
 import { enviarBienvenida1, rolYAltaDe } from '@/lib/mails-bienvenida-server'
 
 export async function GET() {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
@@ -64,8 +64,8 @@ const patchSchema = z
   })
 
 export async function PATCH(req: Request) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
