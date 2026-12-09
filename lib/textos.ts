@@ -1367,6 +1367,8 @@ export const TAMANO_DE_TAREA = (preguntas: number, minutos: number) =>
 /** L3: la barra de símbolos debajo de una respuesta escrita. */
 export const TECLADO_MATEMATICO = {
   etiqueta: 'Símbolos matemáticos',
+  /** LS17 · En una respuesta sin cuentas la barra queda detrás de este botón. */
+  mostrar: 'Insertar símbolos matemáticos',
   vistaPrevia: 'Se ve así:',
   nombres: {
     producto: 'Por (producto)',
