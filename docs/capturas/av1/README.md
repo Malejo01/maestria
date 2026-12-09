@@ -16,4 +16,4 @@ e2e contra staging con la IA simulada (USD 0), sobre `tanda-au/integracion` (Nex
     $env:E2E_VIDEOS="docs/capturas/av1"; $env:AS1_DOCENTE_ID="<aa4-docente-… de scripts/seed-staging-docente-nuevo.ts>"
     npx playwright test e2e/ar1-monica.spec.ts e2e/ar1-laura.spec.ts e2e/ar1-martin.spec.ts e2e/as1-reintentar.spec.ts e2e/as2-elegir-alumnos.spec.ts e2e/as4-temario.spec.ts
 
-En el CI corren en el job `e2e-ar1` (`.github/workflows/ci.yml`) cuando exista el secreto `DATABASE_URL_STAGING_CI` ([BLOQUEADO], de Mauro).
+En el CI corren en el job `e2e-ar1` (pasos en docs/ci-e2e.md) (`.github/workflows/ci.yml`) cuando exista el secreto `DATABASE_URL_STAGING_CI` ([BLOQUEADO], de Mauro).

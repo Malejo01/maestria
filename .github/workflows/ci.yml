@@ -102,12 +102,20 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL_READONLY }}
         run: npx tsx scripts/check-schema-drift.ts
 
-  # ─── e2e de las tres personas (AR1) ─────────────────────────────────────────
+  # ─── e2e de las personas (AR1 + AZ + BG3) ───────────────────────────────────
   #
-  # Mónica (390 px), Laura y Martín (1280 px), de punta a punta con la IA SIMULADA
-  # en el navegador (`page.route`): ninguna llamada a un modelo, costo cero.
-  # Los specs son e2e/ar1-monica.spec.ts, e2e/ar1-laura.spec.ts y e2e/ar1-martin.spec.ts
-  # y escriben datos ficticios («E2E AR1», `@staging.invalid`) que borran al terminar.
+  # Mónica (390 px), Laura y Martín (1280 px), Valen (invitado) y Sofi (alumna con cuenta),
+  # de punta a punta con la IA SIMULADA en el navegador (`page.route`): ninguna llamada a
+  # un modelo, costo cero. Los specs escriben datos ficticios («E2E AR1», «E2E AZ»,
+  # `@staging.invalid`) que borran al terminar.
+  #
+  # LA LISTA DE SPECS VIVE EN UN SOLO LUGAR: `env.E2E_PERSONAS` del job `e2e-ar1`. Para sumar
+  # a Carla (BH1) se agrega su archivo ahí y nada más. Pasos para Mauro: docs/ci-e2e.md.
+  #
+  # NOMBRES: los jobs siguen llamándose `e2e-ar1-chequeo` y `e2e-ar1` (aunque ya no sean solo
+  # AR1) porque no se puede ver desde acá si alguna branch protection exige esos chequeos
+  # por nombre; renombrarlos los dejaría «pendientes» para siempre. Renombrar es un cambio
+  # aparte, después de mirar Settings → Branches.
   #
   # Necesitan una BASE DE STAGING (el ingreso de desarrollo `/sign-in/dev` sólo existe
   # con `next dev`, DEV_LOGIN=1 y una base cuya fila `deployment_env` diga `staging`).
@@ -125,9 +133,9 @@ jobs:
   #   1. escribe `.env.staging.local` con la base del secreto, `DEV_LOGIN=1` y un
   #      `AUTH_SECRET` descartable generado en el momento (nada de producción);
   #   2. `playwright.config.ts` levanta solo `npm run dev:staging` (webServer);
-  #   3. corre los tres specs de a uno (workers: 1, comparten base y servidor);
+  #   3. corre los specs de la lista de a uno (workers: 1, comparten base y servidor);
   #   4. sube videos y trazas como artefactos.
-  # La base debe tener las migraciones al día (hasta la 062) y estar marcada `staging`.
+  # La base debe tener las migraciones al día (hasta la 066) y estar marcada `staging`.
   e2e-ar1-chequeo:
     runs-on: ubuntu-latest
     outputs:
@@ -140,7 +148,7 @@ jobs:
         run: |
           if [ -z "$DATABASE_URL_STAGING_CI" ]; then
             echo "presente=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::DATABASE_URL_STAGING_CI no está configurado — los e2e de las tres personas (AR1) no corrieron. Ver docs/tandas/tanda-ar-2026-12-06.md"
+            echo "::warning::DATABASE_URL_STAGING_CI no está configurado — los e2e de las personas no corrieron (el job se saltea, no falla). Ver docs/ci-e2e.md"
           else
             echo "presente=true" >> "$GITHUB_OUTPUT"
           fi
@@ -149,7 +157,17 @@ jobs:
     runs-on: ubuntu-latest
     needs: [test-and-build, e2e-ar1-chequeo]
     if: needs.e2e-ar1-chequeo.outputs.presente == 'true'
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      # La lista de las personas, en un solo lugar (separada por espacios).
+      #   Mónica, Laura, Martín: AR1 · Valen (invitado) y Sofi (alumna con cuenta): AZ.
+      #   Carla: se suma en BH1 (e2e/bh1-carla.spec.ts).
+      E2E_PERSONAS: >-
+        e2e/ar1-monica.spec.ts
+        e2e/ar1-laura.spec.ts
+        e2e/ar1-martin.spec.ts
+        e2e/az-primera-vez.spec.ts
+        e2e/az-progreso.spec.ts
 
     steps:
       - name: Checkout repository
@@ -181,8 +199,9 @@ jobs:
             printf 'DEV_LOGIN=1\n'
           } > .env.staging.local
 
-      - name: e2e de las tres personas (IA simulada)
-        run: npx playwright test e2e/ar1-monica.spec.ts e2e/ar1-laura.spec.ts e2e/ar1-martin.spec.ts
+      - name: e2e de las personas (IA simulada)
+        # Sin comillas a propósito: la lista se separa por espacios en un argumento por spec.
+        run: npx playwright test $E2E_PERSONAS
 
       - name: Subir videos y trazas
         if: always()
