@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diaEnAR, fechaCortaAR } from './fecha-ar'
+import { diaEnAR, fechaCortaAR, fechaHoraCortaAR } from './fecha-ar'
 import { diasDesde, haceCuanto } from './alumnos-docente'
 
 // Datos ficticios. 23:30 en Argentina (UTC-3) del 7/12 es 02:30 UTC del 8/12.
@@ -18,5 +18,16 @@ describe('BD4 · fechas en hora de Argentina', () => {
     const ahora = new Date('2026-12-08T13:00:00.000Z') // 10:00 AR del 8/12
     expect(diasDesde(new Date(INTENTO), ahora)).toBe(1)
     expect(haceCuanto(new Date(INTENTO), ahora)).toBe('ayer')
+  })
+})
+
+describe('BE6 · fecha y hora cortas', () => {
+  it('«7 dic · 23:30» en hora de Argentina, 24 h', () => {
+    expect(fechaHoraCortaAR(INTENTO)).toBe('7 dic · 23:30')
+    expect(fechaHoraCortaAR('2026-12-07T17:18:00.000Z')).toBe('7 dic · 14:18')
+  })
+  it('con una fecha inválida devuelve vacío', () => {
+    expect(fechaHoraCortaAR('no es fecha')).toBe('')
+    expect(fechaHoraCortaAR('')).toBe('')
   })
 })

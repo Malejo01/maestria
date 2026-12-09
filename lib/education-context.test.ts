@@ -412,11 +412,11 @@ describe('AX3 · reglas de exactitud por materia', () => {
   it('un área de Lengua sigue recibiendo su bloque aunque venga el perfil del área', () => {
     expect(buildEducationSystemPrompt({ nivel: 'Superior', grado: '1', materia: 'Lengua', area: 'lengua' as never })).toContain('REGLAS DE EXACTITUD EN LENGUA')
   })
-  it('matemática y el resto no cambian: mismo prompt que antes de AX3 (Inglés cambió en BE3)', () => {
+  it('matemática y el resto no cambian: mismo prompt que antes de AX3 (Inglés cambió en BE3; BF5 sumó la regla de voseo a todos)', () => {
     const hash = (t: string) => createHash('sha256').update(t).digest('hex').slice(0, 16)
-    expect(hash(prompt('Matemática'))).toBe('ee978141bf0864bc')
-    expect(hash(prompt('Análisis Matemático I', 'Superior', '1'))).toBe('920e7f8889deec61')
-    expect(hash(prompt('Geografía'))).toBe('016ca60f1c00a386')
+    expect(hash(prompt('Matemática'))).toBe('31721eb0e8597939')
+    expect(hash(prompt('Análisis Matemático I', 'Superior', '1'))).toBe('507fcfbac3f9ea18')
+    expect(hash(prompt('Geografía'))).toBe('371aa66d3760913e')
     expect(hash(prompt('Inglés'))).not.toBe('17eb7dbc6a5cf23a')
     expect(reglasDeLaMateria('Matemática')).toBe('')
   })
@@ -581,5 +581,22 @@ describe('BE3 · materiaEsIngles no atrapa de más', () => {
   it('es Inglés solo si el nombre empieza por la lengua', () => {
     for (const m of ['Inglés', 'INGLES', 'English', 'Inglés técnico', 'Lengua Extranjera: Inglés', 'Lengua extranjera - Inglés']) expect(materiaEsIngles(m)).toBe(true)
     for (const m of ['Historia del Imperio Inglés', 'Literatura Inglesa', 'Matemática en inglés', 'Francés', 'Lengua Extranjera', 'Englishman']) expect(materiaEsIngles(m)).toBe(false)
+  })
+})
+
+describe('BF5 · voseo en lo que lee el alumno', () => {
+  const p = (nivel: string, grado: string, materia: string) => buildEducationSystemPrompt({ nivel, grado, materia })
+  it('la regla de voseo está en Primario, Secundario y Superior', () => {
+    for (const [n, g] of [['Primario', '4'], ['Secundario', '3'], ['Superior', '1']]) {
+      const t = p(n, g, 'Matemática')
+      expect(t, n).toContain('VOSEO RIOPLATENSE')
+      expect(t, n).toMatch(/observá/)
+      expect(t, n).toMatch(/formas de vos|segunda persona singular/)
+    }
+  })
+  it('con Inglés las consignas en inglés no exigen voseo', () => {
+    const t = p('Secundario', '3', 'Inglés')
+    expect(t).toContain('Las consignas en inglés se quedan en inglés')
+    expect(t).not.toContain('TODOS LOS NIVELES')
   })
 })

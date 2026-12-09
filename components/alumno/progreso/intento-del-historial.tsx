@@ -76,7 +76,7 @@ export function IntentoDelHistorial({
                 {aprobado ? MI_PROGRESO.aprobado : MI_PROGRESO.desaprobado}
               </span>
             </span>
-            <span className="nota flex items-center gap-1 text-texto-suave">
+            <span className="nota flex items-center gap-1 whitespace-nowrap text-texto-suave">
               <Calendar aria-hidden="true" className="size-3" strokeWidth={TRAZO_ICONO} />
               {fecha}
             </span>

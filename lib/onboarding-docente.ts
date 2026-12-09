@@ -132,6 +132,15 @@ export function calcularOnboarding(datos: DatosOnboarding): EstadoOnboarding {
   }
 }
 
+/**
+ * BF5 · ¿«Tus primeros pasos» arranca desplegada? Sí mientras falten pasos y la docente todavía no mandó
+ * ninguna tarea: la recién registrada no la ve plegada. Si ya eligió (la marca del navegador), manda su elección.
+ */
+export function primerosPasosAbiertosPorDefecto(datos: { hechos: number; total: number; tareasMandadas: number }, eleccion: boolean | null = null): boolean {
+  if (eleccion !== null) return eleccion
+  return datos.hechos < datos.total && datos.tareasMandadas < 1
+}
+
 /** Cuenta los temas de un `teacher_programs.units` sin confiar en su forma: es JSONB escrito por varias versiones. */
 export function contarTemas(units: unknown): number {
   if (!Array.isArray(units)) return 0
