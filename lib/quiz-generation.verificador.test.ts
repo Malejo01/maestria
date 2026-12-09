@@ -211,3 +211,49 @@ describe('generateQuiz en vivo con verificador de claves', () => {
     expect(maximo).toBeGreaterThan(2)
   })
 })
+
+describe('BE1 · soloVerificadas (la práctica del alumno)', () => {
+  it('el verificador no responde a tiempo con todas: salen igual (antes que una práctica vacía) y sin marca', async () => {
+    const r = recolector()
+    const llamar: Llamar = () => new Promise(() => {}) // nunca contesta
+    const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar, timeoutMs: 20, soloVerificadas: true } })
+    expect(res.ok).toBe(true)
+    expect(r.preguntas.length).toBeGreaterThan(0)
+    expect(r.preguntas.some((p) => p.sinVerificar)).toBe(false)
+  })
+
+  it('el verificador falla con todas: tampoco queda vacía ni marcada', async () => {
+    const r = recolector()
+    const llamar: Llamar = async () => {
+      throw new Error('falla')
+    }
+    const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar, soloVerificadas: true } })
+    expect(res.ok).toBe(true)
+    expect(r.preguntas.length).toBeGreaterThan(0)
+    expect(r.preguntas.some((p) => p.sinVerificar)).toBe(false)
+  })
+
+  it('falla sólo con una: esa no sale, la reposición pide otra y las cuatro que salen están verificadas', async () => {
+    const r = recolector()
+    const ok: Llamar = async ({ tarea }) => (tarea === 'resolver' ? { objeto: { respuesta: 'B', justificacion: 'x' } } : { objeto: { sostiene: true, motivo: 'x' } })
+    const llamar: Llamar = async (pedido) => {
+      if (enunciadoDe(pedido.prompt) === 'alfaalfa') throw new Error('falla')
+      return ok(pedido)
+    }
+    const res = await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar, soloVerificadas: true } })
+    expect(res.ok && res.faltan).toBe(0)
+    expect(r.preguntas).toHaveLength(4)
+    expect(r.preguntas.map((p) => p.pregunta.question)).not.toContain('Describí el concepto alfaalfa')
+    expect(r.preguntas.some((p) => p.sinVerificar)).toBe(false)
+  })
+
+  it('con una verificada y el resto sin responder: sale menos, no se rellena con las dudosas', async () => {
+    const r = recolector()
+    const llamar: Llamar = async ({ tarea, prompt }) => {
+      if (enunciadoDe(prompt) !== 'alfaalfa' && enunciadoDe(prompt) !== '') throw new Error('falla')
+      return tarea === 'resolver' ? { objeto: { respuesta: 'B', justificacion: 'x' } } : { objeto: { sostiene: true, motivo: 'x' } }
+    }
+    await generateQuiz(params(), undefined, undefined, { enVivo: r.enVivo, verificador: { llamar, soloVerificadas: true } })
+    expect(r.preguntas.map((p) => p.pregunta.question)).toEqual(['Describí el concepto alfaalfa'])
+  })
+})

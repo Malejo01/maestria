@@ -17,7 +17,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { CODIGO_IA_NO_DISPONIBLE, cuerpoIaNoDisponible, esIaNoDisponible } from '@/lib/ia-no-disponible'
 import { IA_NO_DISPONIBLE } from '@/lib/textos'
 import { registrarLlamadaDeVerificador, sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
-import { idModeloPara } from '@/lib/modelos-ia'
+import { idModeloPara, verificadorApagado } from '@/lib/modelos-ia'
 import { generateQuiz, resolveQuizRequest } from '@/lib/quiz-generation'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { perfilSinRomper } from '@/lib/fichas-server'
@@ -181,8 +181,18 @@ export async function POST(req: Request) {
     return respuestaEnVivo({ params, guard, collectUsage, observar, usageParts, cuentas, autodidacta, signal: req.signal })
   }
 
+  // BE1: al alumno (y al invitado) la práctica le llega con las claves verificadas, igual que las tareas.
+  const anotacionesDelVerificador: Promise<void>[] = []
   try {
-    const result = await generateQuiz(params, collectUsage, observar, { alRespaldo: guard.alRespaldo })
+    const result = await generateQuiz(
+      params,
+      collectUsage,
+      observar,
+      verificaParaElAlumno(guard.viewer)
+        ? { alRespaldo: guard.alRespaldo, ...conVerificadorDelAlumno(guard.viewer, anotacionesDelVerificador) }
+        : { alRespaldo: guard.alRespaldo },
+    )
+    await Promise.allSettled(anotacionesDelVerificador)
     await guard.anotarGeneracion?.(cuentas)
 
     if (!result.ok) {
@@ -286,6 +296,8 @@ function respuestaEnVivo(ctx: {
           alRespaldo: guard.alRespaldo,
           signal: corte.signal,
           verificador: {
+            // BE1: el alumno nunca ve una pregunta «sin verificar»: se reemplaza o se descarta.
+            ...(guard.viewer?.role !== 'DOCENTE' ? { soloVerificadas: true } : {}),
             alUso: ({ ok, usage }) => {
               anotaciones.push(registrarLlamadaDeVerificador({ userId: guard.viewer.id, isGuest: guard.viewer.isGuest, model: modeloDelVerificador, ok, usage }))
             },
@@ -374,6 +386,9 @@ async function generarPracticaExtra(practicaExtraId: number) {
   if (!guard.ok) return guard.response
   const usageParts: (AiSdkUsage | undefined)[] = []
   const cuentas = { crudas: 0, descartadas: 0 }
+  // BE1: la práctica extra también sale con las claves verificadas. La IA se le cobra al docente, pero la
+  // llamada del verificador se anota a quien practica (el alumno), como en el resto de la práctica.
+  const anotacionesDelVerificador: Promise<void>[] = []
   try {
     const result = await generateQuiz(params, (usage) => usageParts.push(usage), {
       tanda: (ps) => {
@@ -382,7 +397,8 @@ async function generarPracticaExtra(practicaExtraId: number) {
       descarte: () => {
         cuentas.descartadas++
       },
-    }, { alRespaldo: guard.alRespaldo })
+    }, { alRespaldo: guard.alRespaldo, ...(verificadorApagado() ? {} : conVerificadorDelAlumno(viewer, anotacionesDelVerificador)) })
+    await Promise.allSettled(anotacionesDelVerificador)
     await guard.anotarGeneracion?.(cuentas)
     await guard.finish(sumUsage(...usageParts))
     if (!result.ok) return Response.json({ questions: [], error: result.message }, { status: 409 })
@@ -395,5 +411,31 @@ async function generarPracticaExtra(practicaExtraId: number) {
       { questions: [], error: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.' },
       { status: 502 },
     )
+  }
+}
+
+/** BE1: ¿esta práctica pasa por el verificador de claves con el criterio del alumno? Todo el que no es docente. */
+function verificaParaElAlumno(viewer: { role?: string | null } | undefined): boolean {
+  return !!viewer && viewer.role !== 'DOCENTE' && !verificadorApagado()
+}
+
+/**
+ * BE1 · Las opciones de `generateQuiz` para la respuesta JSON del alumno: la generación en paralelo (que es la que
+ * verifica) sin emitir nada hacia afuera, el verificador con `soloVerificadas` (nunca sale una pregunta marcada)
+ * y cada llamada del verificador anotada en `ai_usage_log` con quien la hace.
+ */
+function conVerificadorDelAlumno(
+  viewer: { id: string; isGuest: boolean },
+  anotaciones: Promise<void>[],
+): Pick<NonNullable<Parameters<typeof generateQuiz>[3]>, 'enVivo' | 'verificador'> {
+  const model = idModeloPara('verificar_pregunta')
+  return {
+    enVivo: { alPregunta: () => {} },
+    verificador: {
+      soloVerificadas: true,
+      alUso: ({ ok, usage }) => {
+        anotaciones.push(registrarLlamadaDeVerificador({ userId: viewer.id, isGuest: viewer.isGuest, model, ok, usage }))
+      },
+    },
   }
 }

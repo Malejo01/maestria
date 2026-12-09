@@ -1258,6 +1258,12 @@ export interface VerificadorDeClaves {
   timeoutMs?: number
   /** Plazo de la pregunta rehecha (por defecto 15 s). */
   plazoDeRehechaMs?: number
+  /**
+   * BE1 · Para el alumno: nunca sale una pregunta «sin verificar». La que el verificador no alcanzó a mirar
+   * se retiene (no ocupa lugar, así la reposición pide otra). Sólo si al final no salió NINGUNA se entregan
+   * las retenidas, sin marca: una práctica vacía es peor que una con la clave sin confirmar.
+   */
+  soloVerificadas?: boolean
   /** Para probar sin red. */
   llamar?: Llamar
   /** Una vez por llamada del verificador: la ruta la anota en `ai_usage_log` con el uso `verificar_pregunta`. */
@@ -1757,6 +1763,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
 
     // AS0: las preguntas que salen sin que el verificador alcanzara a mirarlas.
     const sinVerificar = new WeakSet<object>()
+    /** BE1: las que el verificador no miró y el alumno no ve (salvo que no quede otra). */
+    const retenidas: { parte: Parte; q: any }[] = []
     const verif = opciones?.verificador
     let modeloVerificador: LanguageModel | undefined = verif?.modelo
     const hayVerificador = (() => {
@@ -1923,7 +1931,13 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           return
         }
       }
-      if (veredicto.estado === 'sin_verificar') sinVerificar.add(actual)
+      if (veredicto.estado === 'sin_verificar') {
+        if (verif?.soloVerificadas) {
+          retenidas.push({ parte, q: actual })
+          return
+        }
+        sinVerificar.add(actual)
+      }
       const emision = aceptar(parte, actual, lote)
       if (emision) await emision
     }
@@ -2076,6 +2090,14 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         const faltan = tiposFaltantes(garantizar, todas)
         const i = parte.reserva.findIndex((q) => faltan.includes(q.type))
         await emitir(parte, parte.reserva.splice(i >= 0 ? i : 0, 1)[0])
+      }
+    }
+
+    // BE1: nada verificado salió. Antes que una práctica vacía, se entregan las retenidas (sin marca para el alumno).
+    if (todas.length === 0) {
+      for (const { parte, q } of retenidas) {
+        if (parte.emitidas.length >= parte.total || lugaresLibres(parte).length === 0) continue
+        await emitir(parte, q)
       }
     }
 
