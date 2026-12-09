@@ -244,3 +244,15 @@ describe('BI1 · temasParaPracticar', () => {
     expect(r.map((t) => t.name)).toEqual(['B1', 'A2', 'A1', 'B2'])
   })
 })
+
+import { nombrePropuestoDeMateria } from './autodidacta'
+describe('BI7e · nombrePropuestoDeMateria', () => {
+  it('usa el título leído si viene', () => {
+    expect(nombrePropuestoDeMateria('programa.pdf', '  Didáctica de la Matemática ')).toBe('Didáctica de la Matemática')
+  })
+  it('si no, usa el archivo sin extensión, con espacios y mayúscula inicial', () => {
+    expect(nombrePropuestoDeMateria('didactica_de-la matematica.pdf')).toBe('Didactica de la matematica')
+    expect(nombrePropuestoDeMateria('algebra.docx', '')).toBe('Algebra')
+    expect(nombrePropuestoDeMateria('.pdf')).toBe('')
+  })
+})
