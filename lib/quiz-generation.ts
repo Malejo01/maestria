@@ -25,7 +25,7 @@ import { esIaNoDisponibleTipado } from '@/lib/ia-no-disponible-error'
 import { anclarTema } from '@/lib/a-reforzar'
 import { seccionEvitar, type PreguntaAEvitar } from '@/lib/valoraciones'
 import { z } from 'zod'
-import { buildEducationSystemPrompt, type ContextoProfesionalCarrera } from '@/lib/education-context'
+import { buildEducationSystemPrompt, maxPreguntasConOrientacion, repartirCuotaDeOrientacion, type ContextoProfesionalCarrera } from '@/lib/education-context'
 import type { PerfilAlumnos } from '@/lib/perfil-alumnos'
 import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import type { AiSdkUsage } from '@/lib/ai-usage'
@@ -571,6 +571,7 @@ async function generateQuizBatchWithFallback({
   modeDescription,
   topicsText,
   questionCount,
+  cuotaOrientacion,
   previousNote,
   pedagogyNote,
   specialistRole,
@@ -596,6 +597,8 @@ async function generateQuizBatchWithFallback({
   modeDescription: string
   topicsText: string
   questionCount: number
+  /** BD14b: cuántas de estas preguntas pueden usar la orientación (la cuota de este lote; el tope es del cuestionario entero). */
+  cuotaOrientacion?: number
   previousNote: string
   pedagogyNote: string
   specialistRole: string
@@ -639,6 +642,8 @@ async function generateQuizBatchWithFallback({
     perfilAlumnos,
     contenido,
     area,
+    cantidad: questionCount,
+    cuotaOrientacion,
   })
 
   const systemPrompt = `${educationPrompt}
@@ -1294,7 +1299,7 @@ export async function generateQuiz(
   onUsage?: (usage: AiSdkUsage | undefined) => void,
   observar?: ObservadorDeGeneracion,
   /** Ronda Y · Y4: SÓLO para medir otro modelo. La app nunca lo pasa: el modelo por defecto no cambia. */
-  opciones?: { modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AS0: verificar las claves antes de emitir (sólo en vivo). */ verificador?: VerificadorDeClaves; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal },
+  opciones?: { /** BD14: SÓLO para medir (scripts/medir-contexto.ts): la orientación de la carrera sin pasar por `curriculum`. */ contextoProfesional?: ContextoProfesionalCarrera; modelo?: LanguageModel; alRespaldo?: AlRespaldo; enVivo?: GeneracionEnParalelo; /** AS0: verificar las claves antes de emitir (sólo en vivo). */ verificador?: VerificadorDeClaves; /** AM1: si el cliente corta, no se piden más lotes ni reintentos. */ signal?: AbortSignal },
 ): Promise<GenerateQuizResult> {
   const {
     subject,
@@ -1349,7 +1354,7 @@ export async function generateQuiz(
 
   // Lo que declara el programa de cátedra: contexto profesional (migración 022)
   // y mezcla sugerida de tipos de pregunta (migración 023).
-  const { contextoProfesional, questionMix: suggestedMix } = await loadCurriculumPedagogy({
+  const { contextoProfesional, questionMix: suggestedMix } = opciones?.contextoProfesional ? { contextoProfesional: opciones.contextoProfesional, questionMix: undefined } : await loadCurriculumPedagogy({
     nivel,
     grado,
     materia: subject,
@@ -1645,6 +1650,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           modeDescription: descripcionDelModo(areaCtx, faltan.some((t) => TIPOS_CON_CALCULO.includes(t)) ? 'practico' : modoDeLaTanda),
           topicsText,
           questionCount: faltan.length,
+          cuotaOrientacion: 0, // BD14b: una reposición de tipos no suma preguntas con la orientación
           previousNote: buildPreviousNote(),
           pedagogyNote,
           specialistRole,
@@ -1828,6 +1834,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       lugares: number[]
       numero: number
       de: number
+      /** BD14b: cuántas preguntas de este lote pueden usar la orientación (el tope es del cuestionario entero). */
+      cuota?: number
       reintento?: boolean
     }
 
@@ -1865,6 +1873,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
             ...baseTanda,
             abortSignal: plazo.signal,
             questionCount: 1,
+            cuotaOrientacion: 0, // BD14b: sin saber si la rehecha reemplaza a una con orientación, la conservadora: ninguna
             questionTypes: [mala.type],
             questionMix: undefined,
             topicsText: (delTema.length > 0 ? delTema : lote.temas).map((t) => `- ${t.name}`).join('\n'),
@@ -1935,6 +1944,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         modeDescription: parte.modeDescription,
         topicsText: lote.temas.map((t) => `- ${t.name}`).join('\n'),
         questionCount: lote.cantidad,
+        cuotaOrientacion: lote.cuota ?? 0,
         previousNote: buildPreviousNote() + pista,
         pedagogyNote,
         specialistRole,
@@ -1988,14 +1998,15 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       if (invalidas > 0) {
         // Se reintenta sólo lo que no validó, una vez, sobre los mismos lugares que le quedaban.
         if (lote.reintento) sinValidar += invalidas
-        else if (!cortado()) await correrLote({ ...lote, cantidad: invalidas, garantizados: [], reintento: true })
+        else if (!cortado()) await correrLote({ ...lote, cantidad: invalidas, cuota: 0, garantizados: [], reintento: true })
       }
     }
 
     /** Parte la necesidad de cada parte en lotes de 3–4 y reparte los temas entre ellos. */
-    const armarLotes = (necesidad: (p: Parte) => number, temasEnOrden: { id: string; name: string }[]): Lote[] => {
+    const armarLotes = (necesidad: (p: Parte) => number, temasEnOrden: { id: string; name: string }[], totalConCuota = 0): Lote[] => {
       const planes = partes.flatMap((parte) => repartirEnLotes(Math.max(0, necesidad(parte))).map((cantidad) => ({ parte, cantidad })))
       const reparto = repartirTemas(temasEnOrden, planes.length)
+      const cuotas = repartirCuotaDeOrientacion(totalConCuota, planes.map((pl) => pl.cantidad))
       const lotes: Lote[] = planes.map((pl, i) => ({
         ...pl,
         tipos: pl.parte.tipos,
@@ -2005,6 +2016,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         lugares: [],
         numero: i + 1,
         de: planes.length,
+        cuota: cuotas[i],
       }))
       for (const parte of partes) {
         const libres = lugaresLibres(parte)
@@ -2023,7 +2035,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       return lotes
     }
 
-    const primeros = armarLotes((p) => p.total, topics ?? [])
+    const primeros = armarLotes((p) => p.total, topics ?? [], questionCount)
     await Promise.all(primeros.map(correrLote))
     if (todas.length === 0 && fallos === primeros.length && fallos > 0) throw ultimoError
 
@@ -2096,6 +2108,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     const practicoCount = Math.floor(questionCount / 2)
     const teorico = juntarConTope(teoricoCount, teoricoQuestionTypes)
     const practico = juntarConTope(practicoCount, finalQuestionTypes)
+    // BD14b: el tope es del cuestionario entero; cada mitad lleva su parte de la cuota.
+    const cuotasMixto = repartirCuotaDeOrientacion(questionCount, [teoricoCount, practicoCount])
     const teoricoCollected = teorico.juntadas
     const practicoCollected = practico.juntadas
 
@@ -2107,6 +2121,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           modeDescription: descripcionDelModo(areaCtx, 'teorico'),
           topicsText,
           questionCount: teoricoCount,
+          cuotaOrientacion: cuotasMixto[0],
           previousNote: buildPreviousNote(),
           pedagogyNote,
           specialistRole,
@@ -2139,6 +2154,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           modeDescription: descripcionDelModo(areaCtx, 'practico'),
           topicsText,
           questionCount: practicoCount,
+          cuotaOrientacion: cuotasMixto[1],
           // Rebuilt here on purpose: by now it also lists the teórico half,
           // so the práctico batch can no longer restate the same exercise.
           previousNote: buildPreviousNote(),
@@ -2194,6 +2210,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       modeDescription,
       topicsText,
       questionCount,
+      cuotaOrientacion: maxPreguntasConOrientacion(questionCount),
       // Rebuilt on every attempt so retry #2 knows what attempt #1 produced.
       previousNote: buildPreviousNote(),
       pedagogyNote,
