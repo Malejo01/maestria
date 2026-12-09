@@ -245,7 +245,7 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
 function Franja({ children, etiqueta }: { children: ReactNode; etiqueta: string }) {
   return (
     <section aria-label={etiqueta} className="border-b border-accion-tenue-borde bg-accion-tenue">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-2 px-4 py-2 sm:flex-row sm:items-center sm:gap-3 sm:px-6 sm:py-3 lg:px-8">
         {children}
       </div>
     </section>
