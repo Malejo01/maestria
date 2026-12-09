@@ -37,7 +37,10 @@ beforeEach(() => {
   startQuiz.mockReset()
   repasarHoy.mockReset()
 })
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 describe('/autodidacta/[id] · BI4: el nivel real de la materia', () => {
   it('genera con el nivel de la materia, no con «Superior» fijo', async () => {

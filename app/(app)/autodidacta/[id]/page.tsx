@@ -99,8 +99,8 @@ export default function MateriaAutodidactaPage() {
       autodidacta: { programId: materia.id, tipo },
       ...(minutos ? { limiteMinutos: minutos } : {}),
     }
-    const res = await pedirGeneracion({
-      body: JSON.stringify({
+    const res = await pedirGeneracion(
+      JSON.stringify({
         subject: materia.nombre,
         subjectUnits: materia.unidades,
         topics: temas,
@@ -111,7 +111,7 @@ export default function MateriaAutodidactaPage() {
         // E2: lo gratis y el pase se cuentan por tipo, en el servidor.
         autodidactaTipo: tipo,
       }),
-    })
+    )
     setEspera(null)
     if ('error' in res || !res.data.questions?.length) {
       setErrorDeGen({ donde, texto: 'error' in res ? res.error : T.noSePudo })
@@ -301,9 +301,9 @@ export default function MateriaAutodidactaPage() {
 }
 
 /** LS22: igual que `pedirJson`, pero se queda con el estado y con lo que dice el tope (429) para poder explicarlo. */
-async function pedirGeneracion(init: { body: string }): Promise<{ data: { questions: Question[] } } | { error: string }> {
+async function pedirGeneracion(body: string): Promise<{ data: { questions: Question[] } } | { error: string }> {
   try {
-    const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: init.body })
+    const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
     const cuerpo = (await res.json().catch(() => ({}))) as Record<string, unknown>
     if (res.ok) return { data: cuerpo as { questions: Question[] } }
     const mensaje = typeof cuerpo.details === 'string' && cuerpo.details ? cuerpo.details : typeof cuerpo.error === 'string' && cuerpo.error ? cuerpo.error : T.noSePudo
@@ -315,7 +315,7 @@ async function pedirGeneracion(init: { body: string }): Promise<{ data: { questi
         retryAfterSeconds: typeof cuerpo.retryAfterSeconds === 'number' ? cuerpo.retryAfterSeconds : undefined,
       }).texto,
     }
-  } catch (e) {
-    return { error: e instanceof Error ? e.message : T.noSePudo }
+  } catch {
+    return { error: T.noSePudo }
   }
 }
