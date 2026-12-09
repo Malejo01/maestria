@@ -56,19 +56,22 @@ export function ErroresDelAlumno({
     const clave = grupo.item.id
     setMarcando(clave)
     setError(null)
-    for (const id of grupo.ids) {
-      const respuesta = await pedirJson(`/api/teacher/classrooms/${grupoId}/students/${encodeURIComponent(userId)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ misconceptionId: id, superado }),
-      })
-      if ('error' in respuesta) {
-        setMarcando(null)
-        setError(T.noSePudo)
-        return
-      }
-    }
+    const resultados = await Promise.allSettled(
+      grupo.ids.map((id) =>
+        pedirJson(`/api/teacher/classrooms/${grupoId}/students/${encodeURIComponent(userId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ misconceptionId: id, superado }),
+        }),
+      ),
+    )
     setMarcando(null)
+    // Con que haya entrado uno, el estado se marca; si fallaron todos, se avisa.
+    const entro = resultados.some((r) => r.status === 'fulfilled' && !('error' in r.value))
+    if (!entro) {
+      setError(T.noSePudo)
+      return
+    }
     setSuperados((actuales) => {
       const nuevos = new Set(actuales)
       if (superado) nuevos.add(clave)

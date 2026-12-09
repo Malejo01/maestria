@@ -548,7 +548,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         <div className={cn('p-4 text-texto-sobre-accion', colors.gradient)}>
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold">{etiqueta ?? subject.name}</h2>
+              <h3 className="text-xl font-bold">{etiqueta ?? subject.name}</h3>
               <p className="text-texto-sobre-accion/80 text-sm">{contar(subject.units.length, 'unidad', 'unidades')}</p>
             </div>
             {!rolConocido ? (

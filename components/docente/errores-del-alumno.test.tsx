@@ -46,6 +46,32 @@ describe('AQ4 · «Ya lo superó» en la ficha', () => {
   })
 })
 
+describe('BD15 · grupo de filas duplicadas', () => {
+  const duplicados = [
+    { id: 7, tema: 'Fracciones', diagnostico: 'Suma numeradores', detectadoEl: '2026-12-01T10:00:00Z' },
+    { id: 8, tema: 'Fracciones', diagnostico: 'Suma numeradores', detectadoEl: '2026-12-02T10:00:00Z' },
+  ]
+  it('si un PATCH falla y el otro entra, marca el estado igual', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ error: 'x' }), { status: 500 }))
+    vi.stubGlobal('fetch', fetchMock)
+    render(<ErroresDelAlumno errores={duplicados} userId="alu-1" grupoId={3} ahora={ahora} />)
+    await userEvent.click(screen.getByRole('button', { name: /Ya lo superó: Fracciones/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /Todavía se repite: Fracciones/ })).toBeTruthy())
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+  it('si fallan todos, muestra el error', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
+    render(<ErroresDelAlumno errores={duplicados} userId="alu-1" grupoId={3} ahora={ahora} />)
+    await userEvent.click(screen.getByRole('button', { name: /Ya lo superó: Fracciones/ }))
+    expect(await screen.findByRole('alert')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Todavía se repite/ })).toBeNull()
+  })
+})
+
 describe('AR0 · el enunciado del error', () => {
   it('el genérico «Error en la práctica» se dice con el tema', () => {
     expect(enunciadoCorto({ tema: 'Fracciones', diagnostico: 'Error en la práctica' })).toBe('Se equivocó en Fracciones.')

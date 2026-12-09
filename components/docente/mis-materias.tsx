@@ -146,7 +146,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           data-recorrido={ejemplos?.ejemplos?.some((e) => e.materiaId === program.id) ? 'materia' : undefined}
           className="absolute inset-0 z-0 cursor-pointer rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
           {...(alClic === 'elegir' ? { 'aria-pressed': isSelected } : { 'aria-haspopup': 'dialog' as const })}
-          aria-label={alClic === 'elegir' ? MIS_MATERIAS.elegir(etiquetaDe(program)) : MIS_MATERIAS.verDetalle(program.subjectName)}
+          aria-label={alClic === 'elegir' ? MIS_MATERIAS.elegir(etiquetaDe(program)) : MIS_MATERIAS.verDetalle(etiquetaDe(program))}
           aria-describedby={sinPrograma ? idExplicacion : undefined}
           onClick={(event) => {
             event.stopPropagation()

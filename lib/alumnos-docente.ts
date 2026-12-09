@@ -869,7 +869,10 @@ export interface GrupoDeErrores<T extends ErrorAgrupable> {
   veces: number
 }
 
-/** BD15 · Los errores con el mismo tema y el mismo texto se juntan en una fila («· 2 veces»). Conserva el orden de la primera aparición. */
+/**
+ * BD15 · Los errores con el mismo tema y el mismo texto se juntan en una fila («· 2 veces»). Conserva el orden de la primera aparición.
+ * Ojo: se compara el texto ya truncado (`textoDe`), así que dos errores que empiezan igual y se cortan en el mismo punto se juntan. Es a propósito.
+ */
 export function agruparErrores<T extends ErrorAgrupable>(items: T[], textoDe: (item: T) => string): GrupoDeErrores<T>[] {
   const grupos = new Map<string, GrupoDeErrores<T>>()
   for (const item of items) {
