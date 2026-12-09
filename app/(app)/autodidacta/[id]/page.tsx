@@ -16,6 +16,7 @@ import type { Question, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
+import { PaseConCodigo } from '@/components/alumno/pase-con-codigo'
 import { ProgresoPorUnidad, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
 import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
@@ -86,7 +87,7 @@ export default function MateriaAutodidactaPage() {
       topics: temas,
       mode: tipo === 'practica' ? 'practico' : 'mixto',
       questionCount: cantidad,
-      nivel: 'Superior',
+      nivel: materia.nivel,
       ...(conAlFinal ? { devolucion: 'al_final' as const } : {}),
       autodidacta: { programId: materia.id, tipo },
       ...(minutos ? { limiteMinutos: minutos } : {}),
@@ -100,7 +101,7 @@ export default function MateriaAutodidactaPage() {
         topics: temas,
         mode: config.mode,
         questionCount: cantidad,
-        nivel: 'Superior',
+        nivel: materia.nivel,
         teacherProgramId: materia.id,
         // E2: lo gratis y el pase se cuentan por tipo, en el servidor.
         autodidactaTipo: tipo,
@@ -118,7 +119,6 @@ export default function MateriaAutodidactaPage() {
   }
 
   const { acceso } = materia
-  const linkDelPase = `/precios/pagar?plan=pase_alumno&forma=pase&cantidad=1&materia=${materia.id}`
   const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : T.sacarPaseSinPrecio
   const sabidos = materia.estados.filter((e) => e.estado === 'sabido')
   const flojos = materia.estados.filter((e) => e.estado === 'reforzar')
@@ -151,9 +151,7 @@ export default function MateriaAutodidactaPage() {
         ) : (
           <>
             <p className="cuerpo-s text-texto">{T.gratis(acceso.quedan.practica ?? 0)}</p>
-            <Boton asChild variante="secundario">
-              <Link href={linkDelPase}>{textoDelPase}</Link>
-            </Boton>
+            <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />
           </>
         )}
       </section>
@@ -165,7 +163,7 @@ export default function MateriaAutodidactaPage() {
       )}
 
       {/* X2: el repaso espaciado de esta materia. */}
-      {materia.hizoDiagnostico && !generando && <RepasarHoy materia={materia.nombre} nivel="Superior" />}
+      {materia.hizoDiagnostico && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} />}
 
       {!materia.hizoDiagnostico ? (
         <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
@@ -232,9 +230,7 @@ export default function MateriaAutodidactaPage() {
               !puedeGenerar(acceso, 'practica') && (
                 <div className="space-y-2">
                   <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
-                  <Boton asChild variante="secundario">
-                    <Link href={linkDelPase}>{textoDelPase}</Link>
-                  </Boton>
+                  <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />
                 </div>
               )
             }

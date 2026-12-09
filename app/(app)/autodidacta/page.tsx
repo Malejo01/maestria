@@ -10,6 +10,7 @@ import { diasHastaElExamen } from '@/lib/autodidacta'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { guardarCodigo } from '@/lib/codigo-del-link'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -23,6 +24,11 @@ export default function AutodidactaPage() {
   const [estado, setEstado] = useState<EstadoAutodidacta | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vuelta, setVuelta] = useState(0)
+
+  // BI4: el código del link de /preparar queda en esta pestaña hasta que se vea el pase de la materia.
+  useEffect(() => {
+    guardarCodigo(window.sessionStorage, new URLSearchParams(window.location.search).get('codigo'))
+  }, [])
 
   useEffect(() => {
     let vigente = true
