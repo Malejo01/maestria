@@ -2124,6 +2124,12 @@ export const MIS_TAREAS_ALUMNO = {
     detalle: 'Pedile el código a tu profe y escribilo acá abajo. Cuando te mande una tarea, la vas a ver en esta pantalla.',
     accion: 'Escribir el código',
   },
+  /** LS25 · Sin grupo pero con materias para un examen: el aviso va arriba del vacío. */
+  conMaterias: {
+    titulo: 'Tus materias para el examen están en Mis materias',
+    detalle: 'Ahí tenés el plan y la práctica de cada una. Esta pantalla es para las tareas de un profe.',
+    accion: 'Ir a Mis materias',
+  },
   sinTareas: {
     titulo: 'Tu profe todavía no te mandó ninguna tarea',
     detalle: 'Cuando te mande una, aparece acá con la fecha. Mientras tanto podés practicar el temario de tu grupo.',

@@ -62,3 +62,18 @@ describe('LS10 · la bajada de «Practicar sin nota»', () => {
     expect(await findByText('Elegí un tema para practicar. Un clic y empezás, sin nota.')).toBeTruthy()
   })
 })
+
+describe('LS25 · sin grupo pero con materias del modo examen', () => {
+  const viewer = { isGuest: false, displayName: 'Agus de Prueba' }
+  it('con materias: el aviso lleva a /autodidacta y el vacío sigue debajo', async () => {
+    const { findByText, container } = render(<MisAulas inicial={{ classrooms: [], viewer, tieneMaterias: true }} />)
+    expect(await findByText('Tus materias para el examen están en Mis materias')).toBeTruthy()
+    expect(container.querySelector('a[href="/autodidacta"]')).toBeTruthy()
+    expect(await findByText('Todavía no estás en ningún grupo')).toBeTruthy()
+  })
+  it('sin materias: todo como siempre, sin aviso', async () => {
+    const { findByText, queryByText } = render(<MisAulas inicial={{ classrooms: [], viewer, tieneMaterias: false }} />)
+    expect(await findByText('Todavía no estás en ningún grupo')).toBeTruthy()
+    expect(queryByText('Tus materias para el examen están en Mis materias')).toBeNull()
+  })
+})
