@@ -117,6 +117,8 @@ export interface MateriaConPlan {
   nivel: 'Primario' | 'Secundario' | 'Superior'
   hizoDiagnostico: boolean
   practicas: number
+  /** BI2: cuántos resultados tiene la materia (para saber si hubo uno nuevo). */
+  resultados: number
   estados: ReturnType<typeof estadoPorTema>
   plan: ReturnType<typeof planHastaElExamen>
   /** E2: lo gratis que queda, o el pase vigente. */
@@ -149,6 +151,7 @@ export async function leerMateriaPersonal(userId: string, id: number, ahora = ne
     area: ((f.pedagogy_profile ?? {}) as { area?: string }).area ?? null,
     nivel: nivelDeLaMateria(f.nivel),
     hizoDiagnostico: resultados.some((r) => r.tipo === 'diagnostico'),
+    resultados: resultados.length,
     practicas: resultados.filter((r) => r.tipo === 'practica').length,
     estados,
     plan: fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen }) : [],

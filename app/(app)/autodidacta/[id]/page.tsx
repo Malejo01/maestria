@@ -17,6 +17,9 @@ import { AUTODIDACTA as T } from '@/lib/textos'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { PaseConCodigo } from '@/components/alumno/pase-con-codigo'
+import { ProgresoPorUnidad, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
+import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, type CambioDeTema } from '@/lib/autodidacta-progreso'
+import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe
@@ -31,13 +34,20 @@ export default function MateriaAutodidactaPage() {
   const [error, setError] = useState<string | null>(null)
   const [generando, setGenerando] = useState(false)
   const [version, setVersion] = useState(0)
+  // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una).
+  const [cambios, setCambios] = useState<CambioDeTema[] | null>(null)
 
   useEffect(() => {
     let vigente = true
     void pedirJson<MateriaConPlan>(`/api/autodidacta/${id}`).then((res) => {
       if (!vigente) return
       if ('error' in res) setError(res.error)
-      else setMateria(res.data)
+      else {
+        setMateria(res.data)
+        const antes = leerFoto(window.sessionStorage, res.data.id)
+        // Sólo hay mensaje si hay un resultado nuevo; si no, la foto ya se borró al leerla.
+        setCambios(cambiosDeLaPractica(antes, fotoDeNiveles(res.data.estados), res.data.resultados))
+      }
     })
     return () => {
       vigente = false
@@ -87,6 +97,8 @@ export default function MateriaAutodidactaPage() {
       setError('error' in res ? res.error : T.noSePudo)
       return
     }
+    // BI2: la foto del estado de antes, recién ahora que hay preguntas, para decir qué cambió al volver.
+    if (tipo !== 'diagnostico') guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados })
     startQuiz(config, res.data.questions)
     setActiveView('quiz')
   }
@@ -130,7 +142,7 @@ export default function MateriaAutodidactaPage() {
       </section>
 
       {generando && (
-        <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+        <p id="autodidacta-generando" className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
           <Cargando /> {T.generando}
         </p>
       )}
@@ -155,9 +167,16 @@ export default function MateriaAutodidactaPage() {
             </div>
             <div className="space-y-1 rounded-lg border border-borde bg-flojo-fondo p-4">
               <h2 className="etiqueta text-flojo">{T.loQueReforzar}</h2>
-              <ul className="cuerpo-s space-y-0.5 text-texto">{flojos.length ? flojos.map((e) => <li key={e.tema}>{e.tema}</li>) : <li className="text-texto-suave">{T.sinDatos}</li>}</ul>
+              <TemasAReforzar
+                temas={flojos.map((e) => e.tema)}
+                puedePracticar={puedeGenerar(acceso, 'practica')}
+                ocupado={generando}
+                onPracticar={(tema) => empezar('practica', todos.filter((t) => t.name === tema), 5)}
+              />
             </div>
           </section>
+
+          <ProgresoPorUnidad unidades={materia.unidades} estados={materia.estados} cambios={cambios} />
 
           {materia.plan.length > 0 && (
             <section className="space-y-2" aria-labelledby="plan">
@@ -185,6 +204,23 @@ export default function MateriaAutodidactaPage() {
               </ol>
             </section>
           )}
+
+          {/* BI1: practicar a medida, debajo del plan (que queda como sugerencia). */}
+          <PracticarAMedida
+            idEstado="autodidacta-generando"
+            unidades={materia.unidades}
+            estados={materia.estados}
+            deshabilitado={generando || !puedeGenerar(acceso, 'practica')}
+            aviso={
+              !puedeGenerar(acceso, 'practica') && (
+                <div className="space-y-2">
+                  <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
+                  <PaseConCodigo materiaId={materia.id} textoDelPase={textoDelPase} />
+                </div>
+              )
+            }
+            onEmpezar={(temas, cantidad) => empezar('practica', temas, cantidad)}
+          />
         </>
       )}
 

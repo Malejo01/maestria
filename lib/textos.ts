@@ -2831,6 +2831,23 @@ export const AUTODIDACTA = {
   paseYaCorrido: (hasta: string) => `El pase ya se corrió una vez con la fecha del examen: sigue hasta el ${hasta}.`,
   paseNoAcorta: (hasta: string) => `Tu pase sigue hasta el ${hasta}: nunca se acorta.`,
   avisoDelPase: 'Si tenés el pase, se corre con la fecha nueva una sola vez y nunca se acorta.',
+  /** BI1: practicar a medida, eligiendo unidades, cantidad y tipo. */
+  practicar: {
+    titulo: 'Practicá lo que quieras',
+    detalle: 'Elegí qué unidades repasar, cuántas preguntas querés y de qué tipo. Empezamos por los temas que más te cuestan.',
+    queLegend: 'Qué querés practicar',
+    todoElPrograma: 'Todo el programa',
+    unidad: (n: number, nombre: string) => `Unidad ${n} · ${nombre}`,
+    temasDeLaUnidad: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
+    cuantasLegend: 'Cuántas preguntas',
+    cuantas: (n: number) => `${n} preguntas`,
+    tipoLegend: 'De qué tipo',
+    cuestionario: 'Cuestionario',
+    trabajoPractico: 'Trabajo práctico',
+    elegiAlgo: 'Elegí al menos una unidad.',
+    empezar: 'Empezar',
+    empezarTP: 'Empezar el trabajo práctico',
+  },
 } as const
 
 /** BI4 · /preparar: la página que abre quien recibe el link de su instituto o de su profe. Para adultos, corta. */
@@ -5311,4 +5328,25 @@ export const EMBUDO_FILTRO = {
   sinLa067: 'Falta la migración 067: por ahora sólo se filtra por campaña, no por anuncio.',
   sinCampanas: 'Todavía no se registró nadie con una campaña.',
   sinResultados: 'Nadie que se haya registrado con ese filtro.',
+} as const
+
+/** BI2 · El progreso de la materia que preparás solo: por unidad y por tema, sin nota. */
+export const AUTODIDACTA_PROGRESO = {
+  titulo: 'Cómo vas en cada unidad',
+  detalle: 'Mirá en qué temas ya estás firme y en cuáles conviene practicar. No lleva nota.',
+  niveles: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
+  practicarTema: 'Practicar este tema',
+  practicarTemaDe: (tema: string) => `Practicar este tema: ${tema}`,
+  sinPracticaGratis: 'Ya usaste las prácticas gratis. Con el pase seguís practicando.',
+  /** Cuántas respuestas faltan para saber cómo va un tema. */
+  faltan: (n: number) => (n === 1 ? 'Te falta 1 respuesta para saber cómo vas' : `Te faltan ${n} respuestas para saber cómo vas`),
+  /** El resumen de una unidad. */
+  resumen: (bien: number, total: number) => (total === 0 ? 'Sin temas' : `${bien} de ${total} ${total === 1 ? 'tema' : 'temas'} en Bien`),
+  resumenSinDatos: (n: number) => (n === 1 ? '1 tema sin datos' : `${n} temas sin datos`),
+  /** «Qué cambió» al volver de una práctica. */
+  queCambioTitulo: 'Qué cambió con tu práctica',
+  cambioSube: (tema: string, de: string, a: string) => `${tema} pasó de ${de} a ${a}`,
+  cambioBaja: (tema: string, de: string, a: string) => `${tema} bajó de ${de} a ${a}. Con otra práctica lo recuperás.`,
+  cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
+  sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
 } as const
