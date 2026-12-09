@@ -17,6 +17,7 @@ import {
   REGLAS_INGLES,
   REGLAS_LENGUA,
   materiaConRevisionDeContenido,
+  materiaEsIngles,
   reglasDeLaMateria,
   resolverNivelYGrado,
   type ContextoProfesionalCarrera,
@@ -573,5 +574,12 @@ describe('BD14 · contexto variado', () => {
     expect(instruccionDeContexto({ orientacion: 'X', cantidad: 6, cuota: 1, nivel: 'Superior' })).toContain('COMO MÁXIMO 1 ')
     const prompt = buildEducationSystemPrompt({ nivel: 'Superior', grado: '1er Año', materia: 'Matemática', contextoProfesional: SISTEMAS, cantidad: 4, cuotaOrientacion: 0 })
     expect(prompt).toContain('NINGUNA se sitúa')
+  })
+})
+
+describe('BE3 · materiaEsIngles no atrapa de más', () => {
+  it('es Inglés solo si el nombre empieza por la lengua', () => {
+    for (const m of ['Inglés', 'INGLES', 'English', 'Inglés técnico', 'Lengua Extranjera: Inglés', 'Lengua extranjera - Inglés']) expect(materiaEsIngles(m)).toBe(true)
+    for (const m of ['Historia del Imperio Inglés', 'Literatura Inglesa', 'Matemática en inglés', 'Francés', 'Lengua Extranjera', 'Englishman']) expect(materiaEsIngles(m)).toBe(false)
   })
 })

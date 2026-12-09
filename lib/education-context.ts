@@ -123,9 +123,10 @@ ${EXPLICACION_FINAL}`
  */
 export const REGLAS_INGLES = `REGLAS DE EXACTITUD EN INGLÉS:
 - En gramática, UNA sola opción es correcta en el contexto dado: los distractores tienen que ser inequívocamente incorrectos para esa oración (error de forma, de tiempo o de concordancia), no variantes también aceptables. Antes de escribir la clave, probá cada distractor dentro de la oración: si alguno también suena natural, cambialo.
-- Cuidado con los ítems donde dos formas valen (no los uses): británico/americano (colour/color, have got/have, learnt/learned, in/on the weekend), contracciones frente a forma completa (isn't/is not), «will» frente a «going to» donde el contexto no obliga a una, ni tiempos que admiten dos lecturas (present perfect o past simple sin un marcador de tiempo que decida).
+- Cuidado con los ítems donde dos formas valen (no los uses): británico/americano (colour/color, have got/have, learnt/learned, in/on the weekend), contracciones frente a forma completa (isn't/is not), «will» frente a «going to» donde el contexto no obliga a una, ni uses tiempos que admiten dos lecturas (present perfect o past simple sin un marcador de tiempo que decida).
 - Si el ítem depende de un tiempo verbal, incluí en la oración el marcador que lo obliga (yesterday, since 2019, already, every day, if + presente) y que sólo encaje con la clave.
 - En verdadero/falso sobre gramática, la afirmación se refiere a UN solo punto verificable de una oración dada; si la oración admite dos análisis (ej.: una palabra con dos funciones posibles), elegí otra oración.
+- La explicación sólo afirma reglas exactas: nombrá las formas irregulares como irregulares (far → farther/farthest, good → better/best), no digas que una forma «se exige» si hay otra aceptada (were/was en «If I were you») y describí cada distractor por lo que es.
 - Las oraciones en inglés tienen que ser naturales y correctas, salvo el error que el ítem pide detectar; la consigna y la explicación van en castellano. La explicación nombra la regla que decide y por qué los otros distractores no valen.
 ${EXPLICACION_FINAL}`
 
@@ -151,9 +152,13 @@ export const materiaConRevisionDeContenido = (materia: string): boolean => mater
 
 const REGLAS_POR_MATERIA: Record<MateriaConReglas, string> = { lengua: REGLAS_LENGUA, historia: REGLAS_HISTORIA, biologia: REGLAS_BIOLOGIA, fisica: REGLAS_FISICA }
 
-/** ¿Es Inglés? («Inglés», «English», «Lengua Extranjera: Inglés»). Otras lenguas extranjeras no: las reglas son del inglés. */
+/**
+ * ¿Es Inglés? («Inglés», «Inglés técnico», «English», «Lengua Extranjera: Inglés»). Otras lenguas extranjeras no:
+ * las reglas son del inglés. El nombre tiene que EMPEZAR por la lengua: «Historia del Imperio Inglés» o
+ * «Matemática en inglés» no son la materia Inglés.
+ */
 export const materiaEsIngles = (materia: string): boolean =>
-  /ingles|english/.test(materia.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))
+  /^(lengua extranjera\s*[:\-–]?\s*)?(ingles|english)\b/.test(materia.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))
 
 /** El bloque de exactitud de la materia, o '' si no le toca ninguno (matemática y demás no cambian). */
 export function reglasDeLaMateria(materia: string): string {
