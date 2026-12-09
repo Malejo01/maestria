@@ -54,6 +54,8 @@ function classroomToSubject(classroom: StudentClassroom): Subject {
 export interface AulasIniciales {
   classrooms: StudentClassroom[]
   viewer?: { isGuest: boolean; displayName: string } | null
+  /** LS25 · Sin ningún grupo, si tiene materias personales (modo examen). Solo lo lee la página en ese caso. */
+  tieneMaterias?: boolean
 }
 
 export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
@@ -334,6 +336,17 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             <h2 className="titulo-m text-texto">{T.secciones.tareas}</h2>
             <p className="cuerpo-s text-texto-suave">{T.secciones.tareasDetalle}</p>
           </div>
+          {classrooms.length === 0 && inicial?.tieneMaterias && (
+            <div className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-aviso-materias="">
+              <p className="cuerpo font-bold text-texto">{T.conMaterias.titulo}</p>
+              <p className="cuerpo-s text-texto-suave">{T.conMaterias.detalle}</p>
+              <div>
+                <Boton asChild variante="secundario">
+                  <Link href="/autodidacta">{T.conMaterias.accion}</Link>
+                </Boton>
+              </div>
+            </div>
+          )}
           {tareas.length === 0 ? (
             <EstadoVacio
               nivel="h3"
