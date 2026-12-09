@@ -201,3 +201,51 @@ export function puedeGenerar(acceso: Acceso, tipo: TipoDeResultado): boolean {
   const q = acceso.quedan[tipo]
   return q === null || q > 0
 }
+
+/** Ronda BI · BI1 — Cuántas preguntas se pueden pedir en una práctica a medida. */
+export const CANTIDADES_DE_PRACTICA = [5, 10, 20] as const
+
+const PRIORIDAD_DEL_ESTADO: Record<EstadoDelTema, number> = { reforzar: 0, sin_datos: 1, sabido: 2 }
+
+/**
+ * Los temas a pedir para una práctica a medida. La prioridad es global y por niveles: primero
+ * todos los flojos (`reforzar`), después los `sin_datos` y al final los sabidos,
+ * hasta completar la cantidad. Dentro de cada nivel, el reparto es parejo entre
+ * las unidades elegidas (de a un tema por unidad y vuelta). La salida va por
+ * nivel y, dentro de cada uno, en el orden del programa. Con más temas que preguntas, elige; con menos, devuelve todos una
+ * sola vez: la generación reparte las preguntas entre los temas que recibe
+ * (`repartirTemas`), así que el reparto parejo lo hace ella.
+ */
+export function temasParaPracticar<T extends { id: string; name: string }>(params: {
+  unidades: readonly { topics: readonly T[] }[]
+  estados: readonly { tema: string; estado: EstadoDelTema }[]
+  cantidad: number
+}): T[] {
+  const cantidad = Math.max(0, Math.floor(params.cantidad))
+  const estadoDe = new Map(params.estados.map((e) => [normal(e.tema), e.estado]))
+  const orden = new Map<string, number>()
+  params.unidades.forEach((u) => u.topics.forEach((t) => orden.has(t.id) || orden.set(t.id, orden.size)))
+  const nivelDe = (t: T) => PRIORIDAD_DEL_ESTADO[estadoDe.get(normal(t.name)) ?? 'sin_datos']
+
+  const elegidos = new Map<string, T>()
+  for (const nivel of [0, 1, 2]) {
+    const colas = params.unidades.map((u) => u.topics.filter((t) => nivelDe(t) === nivel))
+    const sig = colas.map(() => 0)
+    let hubo = true
+    while (elegidos.size < cantidad && hubo) {
+      hubo = false
+      colas.forEach((cola, i) => {
+        if (elegidos.size >= cantidad) return
+        // Salta lo ya elegido (un mismo tema en dos unidades no se pide dos veces).
+        while (sig[i] < cola.length && elegidos.has(cola[sig[i]].id)) sig[i]++
+        if (sig[i] < cola.length) {
+          elegidos.set(cola[sig[i]].id, cola[sig[i]])
+          sig[i]++
+          hubo = true
+        }
+      })
+    }
+  }
+  // Sale por nivel (flojos, sin datos, sabidos) y, dentro de cada uno, en el orden del programa.
+  return [...elegidos.values()].sort((a, b) => nivelDe(a) - nivelDe(b) || (orden.get(a.id) ?? 0) - (orden.get(b.id) ?? 0))
+}

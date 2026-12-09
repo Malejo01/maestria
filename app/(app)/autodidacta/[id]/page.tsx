@@ -16,6 +16,7 @@ import type { Question, QuizConfig } from '@/lib/types'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
+import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe
@@ -132,7 +133,7 @@ export default function MateriaAutodidactaPage() {
       </section>
 
       {generando && (
-        <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+        <p id="autodidacta-generando" className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
           <Cargando /> {T.generando}
         </p>
       )}
@@ -187,6 +188,25 @@ export default function MateriaAutodidactaPage() {
               </ol>
             </section>
           )}
+
+          {/* BI1: practicar a medida, debajo del plan (que queda como sugerencia). */}
+          <PracticarAMedida
+            idEstado="autodidacta-generando"
+            unidades={materia.unidades}
+            estados={materia.estados}
+            deshabilitado={generando || !puedeGenerar(acceso, 'practica')}
+            aviso={
+              !puedeGenerar(acceso, 'practica') && (
+                <div className="space-y-2">
+                  <p>{T.gratis(acceso.quedan.practica ?? 0)}</p>
+                  <Boton asChild variante="secundario">
+                    <Link href={linkDelPase}>{textoDelPase}</Link>
+                  </Boton>
+                </div>
+              )
+            }
+            onEmpezar={(temas, cantidad) => empezar('practica', temas, cantidad)}
+          />
         </>
       )}
 

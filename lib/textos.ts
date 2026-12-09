@@ -2820,6 +2820,23 @@ export const AUTODIDACTA = {
   paseYaCorrido: (hasta: string) => `El pase ya se corrió una vez con la fecha del examen: sigue hasta el ${hasta}.`,
   paseNoAcorta: (hasta: string) => `Tu pase sigue hasta el ${hasta}: nunca se acorta.`,
   avisoDelPase: 'Si tenés el pase, se corre con la fecha nueva una sola vez y nunca se acorta.',
+  /** BI1: practicar a medida, eligiendo unidades, cantidad y tipo. */
+  practicar: {
+    titulo: 'Practicá lo que quieras',
+    detalle: 'Elegí qué unidades repasar, cuántas preguntas querés y de qué tipo. Empezamos por los temas que más te cuestan.',
+    queLegend: 'Qué querés practicar',
+    todoElPrograma: 'Todo el programa',
+    unidad: (n: number, nombre: string) => `Unidad ${n} · ${nombre}`,
+    temasDeLaUnidad: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
+    cuantasLegend: 'Cuántas preguntas',
+    cuantas: (n: number) => `${n} preguntas`,
+    tipoLegend: 'De qué tipo',
+    cuestionario: 'Cuestionario',
+    trabajoPractico: 'Trabajo práctico',
+    elegiAlgo: 'Elegí al menos una unidad.',
+    empezar: 'Empezar',
+    empezarTP: 'Empezar el trabajo práctico',
+  },
 } as const
 
 /** Tanda BI · BI3: el trabajo práctico (consignas de desarrollo con devolución, sin nota). */
