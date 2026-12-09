@@ -37,7 +37,10 @@ export function PaseConCodigo({ materiaId, textoDelPase }: { materiaId: number; 
     }).then((res) => {
       if (!vigente || 'error' in res) return
       const c = res.data.codigo
-      if (c?.ok) setCubre({ porcentaje: c.porcentaje, canje: res.data.canje })
+      // BI7b: cubre a un servidor viejo (sin el arreglo) que aún devuelva un 100 % sin canje.
+      // Un 100 % que el servidor no puede canjear no se anuncia como «cubre todo».
+      if (c?.ok && c.porcentaje >= 100 && !res.data.canje) setCubre(null)
+      else if (c?.ok) setCubre({ porcentaje: c.porcentaje, canje: res.data.canje })
       else if (c) setCubre({ motivo: c.motivo })
     })
     return () => {
