@@ -3,7 +3,8 @@
 import { useId, useMemo, useState, type ReactNode } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Opcion } from '@/components/sistema/opcion'
-import { CANTIDADES_DE_PRACTICA, temasParaPracticar, type EstadoDelTema } from '@/lib/autodidacta'
+import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
+import { CANTIDADES_DE_PRACTICA, rotuloDeUnidad, temasParaPracticar, type EstadoDelTema } from '@/lib/autodidacta'
 import { AUTODIDACTA } from '@/lib/textos'
 
 const T = AUTODIDACTA.practicar
@@ -24,6 +25,7 @@ export function PracticarAMedida({
   deshabilitado = false,
   aviso,
   idEstado,
+  esperando = false,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly Tema[] }[]
   estados: readonly { tema: string; estado: EstadoDelTema }[]
@@ -35,6 +37,8 @@ export function PracticarAMedida({
   deshabilitado?: boolean
   /** Id del texto con `role="status"` de la página mientras genera (el botón lo referencia). */
   idEstado?: string
+  /** BI7d: este bloque pidió las preguntas; la espera sale debajo del botón. */
+  esperando?: boolean
   /** Lo que se dice cuando está deshabilitado (el mismo texto del pase). */
   aviso?: ReactNode
 }) {
@@ -97,7 +101,7 @@ export function PracticarAMedida({
           <label key={u.id} className="cuerpo-s flex min-h-11 items-center gap-3 text-texto">
             <input type="checkbox" className="size-5 shrink-0 accent-[var(--accion)]" checked={todo || elegidas.has(u.id)} onChange={() => alternar(u.id)} />
             <span className="min-w-0">
-              {T.unidad(i + 1, u.name)} <span className="nota text-texto-suave">({T.temasDeLaUnidad(u.topics.length)})</span>
+              {rotuloDeUnidad(i + 1, u.name)} <span className="nota text-texto-suave">({T.temasDeLaUnidad(u.topics.length)})</span>
             </span>
           </label>
         ))}
@@ -142,11 +146,12 @@ export function PracticarAMedida({
       )}
       <Boton
         disabled={deshabilitado || !hayAlgo}
-        aria-describedby={[deshabilitado && aviso ? idAviso : null, deshabilitado && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null].filter(Boolean).join(' ') || undefined}
+        aria-describedby={[deshabilitado && aviso ? idAviso : null, esperando && !aviso ? idEstado : null, !hayAlgo ? `${base}-pista` : null].filter(Boolean).join(' ') || undefined}
         onClick={empezar}
       >
         {esTP ? T.empezarTP : T.empezar}
       </Boton>
+      {esperando && <EsperaDePreguntas id={idEstado} />}
     </section>
   )
 }

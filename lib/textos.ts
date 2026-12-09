@@ -2793,7 +2793,11 @@ export const AUTODIDACTA = {
   simulacroDetalle: 'Cronometrado, sin ver si acertás hasta el final. Generado sólo desde tu programa.',
   nuncaReales: 'Nunca usamos preguntas de exámenes reales.',
   empezarSimulacro: (preguntas: number, minutos: number) => `${preguntas} preguntas en ${minutos} minutos`,
-  generando: 'Armando las preguntas…',
+  /** BI7d: la espera de las preguntas dice cuánto tarda, junto al botón apretado. */
+  esperaLarga: 'Armando tus preguntas: puede tardar hasta medio minuto. No cierres esta pantalla.',
+  verPlanCompleto: 'Ver el plan completo',
+  verPlanCorto: 'Ver sólo los próximos días',
+  noEvaluados: (n: number) => `El diagnóstico no llegó a ${n} ${n === 1 ? 'tema' : 'temas'}: ${n === 1 ? 'lo ves' : 'los ves'} como "Sin datos" y ${n === 1 ? 'podés practicarlo' : 'podés practicarlos'} desde su unidad.`,
   noSePudo: 'No se pudo armar el cuestionario. Probá de nuevo.',
   volverAMiPlan: 'Volver a mi plan',
   guardado: 'Tu plan se actualizó con este resultado.',

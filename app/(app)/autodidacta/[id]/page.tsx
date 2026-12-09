@@ -9,7 +9,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
-import { PREGUNTAS_POR_DIA, SIMULACROS, diasHastaElExamen, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
+import { PREGUNTAS_POR_DIA, SIMULACROS, TEMAS_DEL_DIAGNOSTICO, diasHastaElExamen, filasDelPlan, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
 import { formatearPesos } from '@/lib/planes'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
@@ -17,8 +17,9 @@ import { AUTODIDACTA as T } from '@/lib/textos'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { PaseConCodigo } from '@/components/alumno/pase-con-codigo'
-import { ProgresoPorUnidad, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
-import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, type CambioDeTema } from '@/lib/autodidacta-progreso'
+import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
+import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
+import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 
@@ -33,7 +34,10 @@ export default function MateriaAutodidactaPage() {
   const { startQuiz, setActiveView } = useAppStore()
   const [materia, setMateria] = useState<MateriaConPlan | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [generando, setGenerando] = useState(false)
+  // BI7d: qué botón pidió las preguntas (la espera sale debajo de ése); null si no se está armando nada.
+  const [espera, setEspera] = useState<string | null>(null)
+  const generando = espera !== null
+  const [planCompleto, setPlanCompleto] = useState(false)
   const [version, setVersion] = useState(0)
   // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una).
   const [cambios, setCambios] = useState<CambioDeTema[] | null>(null)
@@ -76,9 +80,9 @@ export default function MateriaAutodidactaPage() {
   const hoy = materia.plan[0]
   const dias = materia.fechaExamen ? diasHastaElExamen(new Date(), materia.fechaExamen) : null
 
-  async function empezar(tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number) {
+  async function empezar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number) {
     if (!materia) return
-    setGenerando(true)
+    setEspera(donde)
     setError(null)
     const conAlFinal = tipo !== 'practica'
     const config: QuizConfig = {
@@ -107,7 +111,7 @@ export default function MateriaAutodidactaPage() {
         autodidactaTipo: tipo,
       }),
     })
-    setGenerando(false)
+    setEspera(null)
     if ('error' in res || !res.data.questions?.length) {
       setError('error' in res ? res.error : T.noSePudo)
       return
@@ -121,7 +125,9 @@ export default function MateriaAutodidactaPage() {
   const { acceso } = materia
   const textoDelPase = materia.precioPase ? T.sacarPase(formatearPesos(materia.precioPase)) : T.sacarPaseSinPrecio
   const sabidos = materia.estados.filter((e) => e.estado === 'sabido')
-  const flojos = materia.estados.filter((e) => e.estado === 'reforzar')
+  const flojos = temasAReforzar(materia.estados)
+  const sinEvaluar = temasSinEvaluar(todos.map((t) => t.name), materia.estados, TEMAS_DEL_DIAGNOSTICO)
+  const { visibles: filasDelResto, ocultas } = filasDelPlan(materia.plan.slice(1), { completo: planCompleto })
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
 
   return (
@@ -142,6 +148,8 @@ export default function MateriaAutodidactaPage() {
           // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
           onCambio={() => setVersion((v) => v + 1)}
         />
+        {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
+        <QueCambio cambios={cambios} />
       </header>
 
       {/* E2: el pase por materia, o lo gratis que queda. */}
@@ -156,12 +164,6 @@ export default function MateriaAutodidactaPage() {
         )}
       </section>
 
-      {generando && (
-        <p id="autodidacta-generando" className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
-          <Cargando /> {T.generando}
-        </p>
-      )}
-
       {/* X2: el repaso espaciado de esta materia. */}
       {materia.hizoDiagnostico && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} />}
 
@@ -169,60 +171,34 @@ export default function MateriaAutodidactaPage() {
         <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 className="titulo-m text-texto">{T.diagnostico}</h2>
           <p className="cuerpo-s text-texto-suave">{T.diagnosticoDetalle}</p>
-          <Boton disabled={generando || !puedeGenerar(acceso, 'diagnostico')} onClick={() => empezar('diagnostico', todos.slice(0, 20), preguntasDelDiagnostico(todos.length))}>
+          <Boton disabled={generando || !puedeGenerar(acceso, 'diagnostico')} onClick={() => empezar('diagnostico', 'diagnostico', todos.slice(0, TEMAS_DEL_DIAGNOSTICO), preguntasDelDiagnostico(todos.length))}>
             {T.hacerDiagnostico}
           </Boton>
+          {espera === 'diagnostico' && <EsperaDePreguntas id="autodidacta-generando" />}
         </section>
       ) : (
         <>
           <section className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1 rounded-lg border border-borde bg-logrado-fondo p-4">
               <h2 className="etiqueta text-logrado">{T.loQueSabes}</h2>
-              <ul className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema}>{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
+              <ul className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
             </div>
             <div className="space-y-1 rounded-lg border border-borde bg-flojo-fondo p-4">
               <h2 className="etiqueta text-flojo">{T.loQueReforzar}</h2>
               <TemasAReforzar
-                temas={flojos.map((e) => e.tema)}
+                temas={flojos}
+                temaEnEspera={espera?.startsWith('tema:') ? espera.slice(5) : null}
                 puedePracticar={puedeGenerar(acceso, 'practica')}
                 ocupado={generando}
-                onPracticar={(tema) => empezar('practica', todos.filter((t) => t.name === tema), 5)}
+                onPracticar={(tema) => empezar(`tema:${tema}`, 'practica', todos.filter((t) => t.name === tema), 5)}
               />
             </div>
           </section>
 
-          <ProgresoPorUnidad unidades={materia.unidades} estados={materia.estados} cambios={cambios} />
-
-          {materia.plan.length > 0 && (
-            <section className="space-y-2" aria-labelledby="plan">
-              <h2 id="plan" className="titulo-m text-texto">
-                {T.plan}
-              </h2>
-              {hoy && (
-                <div className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
-                  <p className="etiqueta text-accion">{T.hoy}</p>
-                  <p className="cuerpo-s text-texto">{hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
-                  {!hoy.simulacro && (
-                    <Boton disabled={generando || temasDeHoy.length === 0 || !puedeGenerar(acceso, 'practica')} onClick={() => empezar('practica', temasDeHoy, PREGUNTAS_POR_DIA)}>
-                      {T.practicaDeHoy}
-                    </Boton>
-                  )}
-                </div>
-              )}
-              <ol className="space-y-1">
-                {materia.plan.slice(1).map((d) => (
-                  <li key={d.fecha} className="nota flex gap-3 text-texto-suave">
-                    <span className="tabular-nums">{new Date(`${d.fecha}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric' })}</span>
-                    <span className="text-texto">{d.simulacro ? T.diaDeSimulacro : d.temas.join(' · ')}</span>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )}
-
-          {/* BI1: practicar a medida, debajo del plan (que queda como sugerencia). */}
+          {/* BI1: practicar a medida, arriba del plan (que queda como sugerencia). */}
           <PracticarAMedida
             idEstado="autodidacta-generando"
+            esperando={espera === 'medida'}
             unidades={materia.unidades}
             estados={materia.estados}
             deshabilitado={generando || !puedeGenerar(acceso, 'practica')}
@@ -234,7 +210,7 @@ export default function MateriaAutodidactaPage() {
                 </div>
               )
             }
-            onEmpezar={(temas, cantidad) => empezar('practica', temas, cantidad)}
+            onEmpezar={(temas, cantidad) => empezar('medida', 'practica', temas, cantidad)}
             alTrabajoPractico={(temas) => {
               // BI2: también el TP deja una foto, así al volver se ve «Qué cambió» (sólo si se guardó un resultado nuevo).
               guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados })
@@ -254,12 +230,54 @@ export default function MateriaAutodidactaPage() {
         {!puedeGenerar(acceso, 'simulacro') && <p className="cuerpo-s text-texto-suave">{T.conPaseSimulacros}</p>}
         <div className="flex flex-wrap gap-2">
           {SIMULACROS.map((s) => (
-            <Boton key={s.preguntas} variante="secundario" disabled={generando || !puedeGenerar(acceso, 'simulacro')} onClick={() => empezar('simulacro', todos, s.preguntas, s.minutos)}>
+            <Boton key={s.preguntas} variante="secundario" disabled={generando || !puedeGenerar(acceso, 'simulacro')} onClick={() => empezar('simulacro', 'simulacro', todos, s.preguntas, s.minutos)}>
               {T.empezarSimulacro(s.preguntas, s.minutos)}
             </Boton>
           ))}
         </div>
+        {espera === 'simulacro' && <EsperaDePreguntas id="autodidacta-generando" />}
       </section>
+
+
+      {materia.hizoDiagnostico && (
+        <>
+          {materia.plan.length > 0 && (
+            <section className="space-y-2" aria-labelledby="plan">
+              <h2 id="plan" className="titulo-m text-texto">
+                {T.plan}
+              </h2>
+              {hoy && (
+                <div className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
+                  <p className="etiqueta text-accion">{T.hoy}</p>
+                  <p className="cuerpo-s text-texto">{hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
+                  {!hoy.simulacro && (
+                    <Boton disabled={generando || temasDeHoy.length === 0 || !puedeGenerar(acceso, 'practica')} onClick={() => empezar('hoy', 'practica', temasDeHoy, PREGUNTAS_POR_DIA)}>
+                      {T.practicaDeHoy}
+                    </Boton>
+                  )}
+                  {espera === 'hoy' && <EsperaDePreguntas id="autodidacta-generando" />}
+                </div>
+              )}
+              <ol id="plan-filas" className="space-y-1">
+                {filasDelResto.map((d) => (
+                  <li key={d.fecha} className="nota flex gap-3 text-texto-suave">
+                    <span className="tabular-nums">{new Date(`${d.fecha}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric' })}</span>
+                    <span className="min-w-0 break-words text-texto">{d.simulacro ? T.diaDeSimulacro : d.temas.join(' · ')}</span>
+                  </li>
+                ))}
+              </ol>
+              {(ocultas > 0 || planCompleto) && materia.plan.length > 8 && (
+                <Boton variante="secundario" aria-expanded={planCompleto} aria-controls="plan-filas" onClick={() => setPlanCompleto((v) => !v)}>
+                  {planCompleto ? T.verPlanCorto : T.verPlanCompleto}
+                </Boton>
+              )}
+            </section>
+          )}
+
+
+          <ProgresoPorUnidad unidades={materia.unidades} estados={materia.estados} sinEvaluar={sinEvaluar} />
+        </>
+      )}
 
       {error && (
         <p role="alert" className="cuerpo-s text-flojo">
