@@ -1,3 +1,5 @@
+import { notFound } from 'next/navigation'
+import { idPositivoDeRuta } from '@/lib/id-valido'
 import { ImprimirDiagnostico } from '@/components/docente/diagnostico-impreso'
 import { TITULOS as TIT } from '@/lib/textos'
 
@@ -11,7 +13,9 @@ export default async function Pagina({
   params: Promise<{ quizId: string }>
   searchParams: Promise<{ alumno?: string; invitacion?: string; grupo?: string }>
 }) {
-  const { quizId } = await params
+  const { quizId: crudo } = await params
+  const quizId = idPositivoDeRuta(crudo)
+  if (quizId === null) notFound()
   const { alumno, invitacion, grupo } = await searchParams
   // L4: `grupo=…` imprime la hoja para todo el grupo, sin nombre.
   const consulta = alumno
@@ -19,5 +23,5 @@ export default async function Pagina({
     : grupo
       ? `grupo=${Number(grupo)}`
       : `invitacion=${Number(invitacion)}`
-  return <ImprimirDiagnostico quizId={Number(quizId)} consulta={consulta} />
+  return <ImprimirDiagnostico quizId={quizId} consulta={consulta} />
 }

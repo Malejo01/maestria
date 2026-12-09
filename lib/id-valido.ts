@@ -2,5 +2,5 @@
 export function idPositivoDeRuta(valor: string): number | null {
   if (!/^\d+$/.test(valor)) return null
   const n = Number(valor)
-  return Number.isInteger(n) && n > 0 ? n : null
+  return Number.isSafeInteger(n) && n > 0 ? n : null
 }

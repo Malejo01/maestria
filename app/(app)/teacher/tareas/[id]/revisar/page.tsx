@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { idPositivoDeRuta } from '@/lib/id-valido'
 import { RevisarTarea } from '@/components/docente/revisar-tarea'
 import { destinoDeVuelta } from '@/lib/tarea-docente'
 import { TITULOS as TIT } from '@/lib/textos'
@@ -28,5 +30,7 @@ export default async function RevisarTareaPage({
 }) {
   const { id } = await params
   const { volver } = await searchParams
-  return <RevisarTarea quizId={Number(id)} volver={destinoDeVuelta(volver)} />
+  const quizId = idPositivoDeRuta(id)
+  if (quizId === null) notFound()
+  return <RevisarTarea quizId={quizId} volver={destinoDeVuelta(volver)} />
 }

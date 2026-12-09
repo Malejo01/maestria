@@ -7,6 +7,6 @@ describe('idPositivoDeRuta', () => {
     expect(idPositivoDeRuta('1204')).toBe(1204)
   })
   it('rechaza lo que no es un entero positivo', () => {
-    for (const v of ['abc', '', '0', '-3', '1.5', '1e3', ' 4', '12abc']) expect(idPositivoDeRuta(v)).toBeNull()
+    for (const v of ['abc', '', '0', '-3', '1.5', '1e3', ' 4', '12abc', '9'.repeat(20)]) expect(idPositivoDeRuta(v)).toBeNull()
   })
 })
