@@ -39,7 +39,6 @@ interface StudentTip {
   id: number
   topicName: string
   misconceptionType: string
-  tip: string
   resolved: boolean
 }
 

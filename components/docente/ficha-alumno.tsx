@@ -4,7 +4,7 @@ import { etiquetaPorId } from '@/lib/etiqueta-materia'
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Lightbulb, UserMinus } from 'lucide-react'
@@ -38,6 +38,7 @@ import {
   type TemaDeAlumno,
 } from '@/lib/alumnos-docente'
 import type { FichaAlumno as Ficha } from '@/lib/alumnos-docente-server'
+import type { FichaInicial } from '@/lib/ficha-inicial-server'
 import { formatearNotaDeTareas, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { CHIP_TEMA, DOS_POBLACIONES, REPORTE_DOS, FICHA_ALUMNO as T, MIGAS, MIS_ALUMNOS, ERRORES } from '@/lib/textos'
@@ -46,6 +47,7 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { Migas } from '@/components/sistema/migas'
 import { migasDeLaFicha } from '@/lib/migas'
+import { fechaCortaAR } from '@/lib/fecha-ar'
 import { useSearchParams } from 'next/navigation'
 
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
@@ -57,18 +59,23 @@ const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6
  * repiten y la planilla de sus prácticas. Arriba, la acción principal: mandarle una tarea guardada
  * o armarle una nueva, con su materia ya elegida.
  */
-export function FichaAlumno({ userId }: { userId: string }) {
-  const [ficha, setFicha] = useState<Ficha | null>(null)
+export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: FichaInicial }) {
+  // BD4: con `inicial` (la página lo lee en el servidor) la ficha está completa desde el primer pintado.
+  const [ficha, setFicha] = useState<Ficha | null>(inicial?.ficha ?? null)
   const [error, setError] = useState<string | null>(null)
-  const [ahora, setAhora] = useState<Date | null>(null)
+  const [ahora, setAhora] = useState<Date | null>(inicial ? new Date(inicial.ahora) : null)
+  const [origen, setOrigen] = useState('')
+  useEffect(() => setOrigen(window.location.origin), [])
   const [confirmandoQuitar, setConfirmandoQuitar] = useState(false)
   // J2: la ficha por secciones. null mientras se lee; si la 027 no corrió
   // (`disponible: false`) o la lectura falla, queda el campo único de siempre.
-  const [pedagogica, setPedagogica] = useState<FichaLeida | null>(null)
+  const [pedagogica, setPedagogica] = useState<FichaLeida | null>(inicial?.pedagogica ?? null)
   // AE3: la materia sin programa cuyo temario se está subiendo.
   const [subiendo, setSubiendo] = useState<number | null>(null)
   // AE4: qué prepara y para cuándo (migración 051). Sin ella queda el campo de texto de siempre.
-  const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(null)
+  const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(
+    inicial ? { hayLa051: inicial.hayLa051, grupos: inicial.grupos as PreparacionDeGrupo[] } : null,
+  )
   const router = useRouter()
 
   const leer = useCallback(async () => {
@@ -85,7 +92,9 @@ export function FichaAlumno({ userId }: { userId: string }) {
     }
   }, [userId])
 
+  const traidaDelServidor = useRef(Boolean(inicial))
   useEffect(() => {
+    if (traidaDelServidor.current) return
     void leer()
   }, [leer])
 
@@ -95,13 +104,18 @@ export function FichaAlumno({ userId }: { userId: string }) {
   // Con `key={versionFicha}` se remontaba enseguida con la ficha vieja, y como el
   // formulario guarda su propio estado, la nueva ya no entraba: "Qué le cuesta"
   // seguía sin los temas recién marcados y un "Guardar" los pisaba.
-  const [lecturaFicha, setLecturaFicha] = useState(0)
+  const [lecturaFicha, setLecturaFicha] = useState(inicial?.pedagogica ? 1 : 0)
 
   // AE4: el editor de «Qué prepara» espera a saber si hay ficha pedagógica (su fecha vieja
   // es el respaldo) para dibujarse una sola vez y no perder lo que se tipea.
-  const [pedagogicaLeida, setPedagogicaLeida] = useState(false)
+  const [pedagogicaLeida, setPedagogicaLeida] = useState(Boolean(inicial?.pedagogica))
+  const pedagogicaDelServidor = useRef(Boolean(inicial?.pedagogica))
 
   useEffect(() => {
+    if (pedagogicaDelServidor.current) {
+      pedagogicaDelServidor.current = false
+      return
+    }
     let vigente = true
     fetch(`/api/teacher/fichas?alumno=${encodeURIComponent(userId)}`)
       .then((res) => (res.ok ? res.json() : null))
@@ -188,6 +202,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
             <MandarAUnAlumno
               destino={{ userId: ficha.userId }}
               nombre={ficha.nombre}
+              inicial={inicial?.mandar}
               tareasHechas={ficha.intentos.filter((i) => i.deTarea && !i.diagnostico && i.tareaId !== null).map((i) => i.tareaId as number)}
               armarHref={`/teacher?seccion=tareas&armar=1${materiaId ? `&materia=${materiaId}` : ''}`}
             />
@@ -200,7 +215,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
                   nombre: ficha.nombre,
                   tarea: ficha.tareaPendiente.tarea,
                   hasta: ficha.tareaPendiente.hasta ? new Date(ficha.tareaPendiente.hasta) : null,
-                  link: `${window.location.origin}/aula/${ficha.tareaPendiente.codigo}`,
+                  link: `${origen}/aula/${ficha.tareaPendiente.codigo}`,
                 })}
               />
             )}
@@ -275,7 +290,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
         alSubir={() => setVersionFicha((v) => v + 1)}
       />
 
-      <SeccionDiagnostico destino={{ alumno: ficha.userId }} nombre={ficha.nombre} alMarcarTemas={() => setVersionFicha((v) => v + 1)} />
+      <SeccionDiagnostico inicial={inicial?.diagnostico} destino={{ alumno: ficha.userId }} nombre={ficha.nombre} alMarcarTemas={() => setVersionFicha((v) => v + 1)} />
 
       {/* AN4 · Sin ninguna actividad, una sola explicación y un solo paso en vez de tres secciones vacías. */}
       {ficha.temas.length === 0 && ficha.errores.length === 0 && ficha.intentos.length === 0 ? (
@@ -342,7 +357,7 @@ export function FichaAlumno({ userId }: { userId: string }) {
                 {ficha.intentos.map((intento) => (
                   <tr key={intento.id} className="border-b border-borde last:border-b-0">
                     <td className="whitespace-nowrap py-3 pr-3 align-top tabular-nums text-texto-suave">
-                      {new Date(intento.completadoEl).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })}
+                      {fechaCortaAR(intento.completadoEl)}
                     </td>
                     <td className="py-3 pr-3 align-top text-texto">
                       {intento.tarea ?? T.planilla.practicaLibre}

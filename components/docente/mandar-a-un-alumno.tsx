@@ -48,21 +48,25 @@ export function MandarAUnAlumno({
   nombre,
   armarHref,
   tareasHechas = [],
+  inicial,
 }: {
   destino: DestinoDeLaTarea
   nombre: string
   armarHref?: string
   /** AS8b · Los ids de las tareas guardadas que el alumno ya hizo (los sabe la ficha): se marcan «Ya la hizo». */
   tareasHechas?: readonly number[]
+  /** BD4 · Lo que la ficha ya leyó en el servidor: los botones están desde el primer pintado y no corren a los demás. */
+  inicial?: { disponible: boolean; permitido: boolean; grupos: GrupoDelAlumno[]; tareas: TareaGuardada[] }
 }) {
   const contenido = useRef<HTMLDivElement>(null)
   const [abierto, setAbierto] = useState(false)
-  const [estado, setEstado] = useState<'cargando' | 'error' | 'listo'>('cargando')
-  const [disponible, setDisponible] = useState<boolean | null>(null)
-  const [permitido, setPermitido] = useState(true)
-  const [grupos, setGrupos] = useState<GrupoDelAlumno[]>([])
-  const [tareas, setTareas] = useState<TareaGuardada[]>([])
-  const [grupoId, setGrupoId] = useState<number | null>(null)
+  const [estado, setEstado] = useState<'cargando' | 'error' | 'listo'>(inicial ? 'listo' : 'cargando')
+  const [disponible, setDisponible] = useState<boolean | null>(inicial ? inicial.disponible : null)
+  const [permitido, setPermitido] = useState(inicial ? inicial.permitido : true)
+  const [grupos, setGrupos] = useState<GrupoDelAlumno[]>(inicial?.grupos ?? [])
+  const [tareas, setTareas] = useState<TareaGuardada[]>(inicial?.tareas ?? [])
+  const [grupoId, setGrupoId] = useState<number | null>(inicial?.grupos[0]?.classroomId ?? null)
+  const delServidor = useRef(Boolean(inicial))
   const [tareaId, setTareaId] = useState<number | null>(null)
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -72,6 +76,7 @@ export function MandarAUnAlumno({
 
   // Se sabe si hay 052 desde el principio, para no mostrar un botón que no va a andar.
   useEffect(() => {
+    if (delServidor.current) return
     let vigente = true
     fetch(`/api/teacher/mandar-a-alumno?${consulta}`)
       .then((res) => (res.ok ? res.json() : null))
@@ -94,6 +99,8 @@ export function MandarAUnAlumno({
 
   useEffect(() => {
     if (!puedeMandar) return
+    // La primera lectura de las tareas ya vino con la página; al abrir el diálogo se vuelven a leer.
+    if (delServidor.current && !abierto) return
     let vigente = true
     if (abierto) {
       setHecho(false)

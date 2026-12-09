@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { sql } from '@/lib/db'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
@@ -51,8 +52,8 @@ const NIVELES: readonly string[] = ['Primario', 'Secundario', 'Superior']
 
 type Fila = Record<string, unknown>
 
-/** `grupoId` (AT3) acota la lectura a un solo grupo, en SQL. */
-export async function leerMiembros(teacherId: string, grupoId: number | null = null): Promise<MiembroCrudo[]> {
+/** BD4: con `cache`, una carga de la ficha que lo pide varias veces lo lee una sola vez. `grupoId` (AT3) acota la lectura a un solo grupo, en SQL. */
+export const leerMiembros = cache(async function leerMiembros(teacherId: string, grupoId: number | null = null): Promise<MiembroCrudo[]> {
   const filas = (await sql`
     SELECT m.user_id, m.display_name, m.contexto, m.joined_at,
            c.id AS grupo_id, c.name AS grupo_nombre,
@@ -83,7 +84,7 @@ export async function leerMiembros(teacherId: string, grupoId: number | null = n
     seSumoEl: new Date(fila.joined_at as string).toISOString(),
     ejemplo: fila.ejemplo === true,
   }))
-}
+})
 
 /**
  * BD11 · El nombre de un alumno para el título de la pestaña: una consulta mínima

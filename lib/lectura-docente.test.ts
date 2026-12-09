@@ -11,6 +11,24 @@ describe('textoPlano', () => {
   })
 })
 
+describe('textoPlano · no rompe la matemática', () => {
+  it('un asterisco de multiplicación y los signos al inicio quedan', () => {
+    expect(textoPlano('Calcula 3*4 y 2 * 5')).toBe('Calcula 3*4 y 2 * 5')
+    expect(textoPlano('- 3x + 2')).toBe('- 3x + 2')
+    expect(textoPlano('> 5 es mayor')).toBe('> 5 es mayor')
+    expect(textoPlano('*cursiva* y **negrita** y __otra__')).toBe('cursiva y negrita y otra')
+  })
+})
+
+describe('lecturaDelError · segunda persona', () => {
+  it.each([
+    'Piensa en el denominador', 'Recuerda pasar de término', 'Revisa los signos', 'Intenta de nuevo', 'Fíjate en el signo',
+    'Recordalo siempre', 'Revisalo con calma', 'Fijate en el exponente', 'Pensalo de nuevo',
+  ])('«%s» no se muestra a la docente', (tipo) => {
+    expect(lecturaDelError({ tema: 'Álgebra', tipo })).toBe('Se equivocó en Álgebra.')
+  })
+})
+
 describe('lecturaDelError · lo que lee la docente', () => {
   it('una etiqueta corta se arma con el tema, en tercera persona', () => {
     expect(lecturaDelError({ tema: 'Fracciones', tipo: 'Confusión conceptual' })).toBe('Confusión conceptual en Fracciones.')

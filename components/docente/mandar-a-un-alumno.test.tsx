@@ -162,3 +162,21 @@ describe('MandarAUnAlumno (AS2)', () => {
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
   })
 })
+
+describe('BD4 · con lo leído en el servidor, los botones están desde el primer pintado', () => {
+  it('«Mandarle una tarea» y «Armarle una tarea nueva» están en el primer render, sin pedir nada', () => {
+    const inicial = { disponible: true, permitido: true, grupos: [GRUPO_A], tareas: TAREAS }
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" inicial={inicial} />)
+    expect(screen.getByRole('button', { name: T.ficha.boton })).toBeTruthy()
+    expect(screen.getByRole('link', { name: T.ficha.armarNueva })).toBeTruthy()
+    expect(llamadas).toHaveLength(0)
+  })
+
+  it('sin tareas guardadas la principal es armar y mandar no aparece, también sin pedir nada', () => {
+    const inicial = { disponible: true, permitido: true, grupos: [GRUPO_A], tareas: [] }
+    render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" inicial={inicial} />)
+    expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
+    expect(screen.getByRole('link', { name: T.ficha.armarNueva })).toBeTruthy()
+    expect(llamadas).toHaveLength(0)
+  })
+})

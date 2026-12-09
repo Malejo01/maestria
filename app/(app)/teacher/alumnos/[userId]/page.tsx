@@ -4,6 +4,10 @@ import { nombreDelAlumno } from '@/lib/alumnos-docente-server'
 import { TITULOS } from '@/lib/textos'
 import { tituloConNombre } from '@/lib/titulos'
 import { FichaAlumno } from '@/components/docente/ficha-alumno'
+import { leerFichaInicial } from '@/lib/ficha-inicial-server'
+import { captureRouteFailure } from '@/lib/observability'
+
+export const dynamic = 'force-dynamic'
 
 /**
  * BD11 · «Sofía Ramírez» en la pestaña, solo si quien mira es el docente dueño
@@ -21,8 +25,21 @@ export async function generateMetadata({ params }: { params: Promise<{ userId: s
   }
 }
 
-/** La ficha de un alumno. El proxy ya deja pasar sólo a docentes en /teacher/*. */
+/**
+ * La ficha de un alumno. El proxy ya deja pasar sólo a docentes en /teacher/*.
+ *
+ * BD4: la ficha, los botones de acción y el diagnóstico se leen acá, en el servidor, y
+ * llegan en el primer pintado. Si algo falla, el componente los pide como antes.
+ */
 export default async function FichaAlumnoPage({ params }: { params: Promise<{ userId: string }> }) {
-  const { userId } = await params
-  return <FichaAlumno userId={decodeURIComponent(userId)} />
+  const { userId: crudo } = await params
+  const userId = decodeURIComponent(crudo)
+  let inicial = null
+  try {
+    const docente = await getTeacherViewer()
+    if (docente) inicial = await leerFichaInicial({ id: docente.id, email: docente.email }, userId)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher/alumnos/[userId]', operation: 'inicial' })
+  }
+  return <FichaAlumno userId={userId} inicial={inicial ?? undefined} />
 }

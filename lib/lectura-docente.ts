@@ -16,14 +16,31 @@ const LARGO_DE_ETIQUETA = 40
 const SIN_DATO = /^(ejemplo|error en la práctica|sin datos?|n\/?a)$/i
 
 /** Formas de hablarle al alumno (voseo y tuteo): si aparecen, el texto no es para la docente. */
-const SEGUNDA_PERSONA = /(?<![\p{L}])(vos|tu|tus|te|ti|preguntate|pensá|pensalo|fijate|recordá|acordate|probá|revisá|intentá|tenés|sumás|restás|podés|sabés|querés|hacés|ves|mirá)(?![\p{L}])/iu
+const SEGUNDA_PERSONA = new RegExp(
+  String.raw`(?<![\p{L}])(?:` +
+    [
+      'vos|tu|tus|te|ti|preguntate|acordate|tenés|sumás|restás|podés|sabés|querés|hacés|ves',
+      // Voseo: «pensá», «recordá», y con enclítico, «recordalo», «revisalo», «fijate».
+      '(?:record|revis|pens|prob|intent|mir|fij)á(?:lo|la|los|las|te|me)?',
+      '(?:record|revis|pens|prob|intent|mir|fij)[aá]?(?:lo|la|los|las|te|me)',
+      // Tuteo: «piensa», «recuerda», «revisa», «intenta», «fíjate».
+      'piensa|recuerda|revisa|intenta|f[ií]jate',
+    ].join('|') +
+    String.raw`)(?![\p{L}])`,
+  'iu',
+)
 
-/** Las marcas de markdown fuera: queda el texto corrido. */
+/** Las marcas de markdown fuera: queda el texto corrido. Lo que es matemática («3*4», «- 3x», «> 5») no se toca. */
 export function textoPlano(texto: string): string {
   return texto
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/^[ \t]*(?:#{1,6}|[-*+•>])[ \t]+/gm, '')
-    .replace(/(\*\*|__|\*|`)/g, '')
+    // Un marcador de lista o de título sólo si le sigue un espacio y una letra.
+    .replace(/^[ \t]*(?:#{1,6}|[-*+•>])[ \t]+(?=\p{L})/gmu, '')
+    // Énfasis sólo si va pegado al texto: «**x**», «__x__», «*x*».
+    .replace(/\*\*(?=\S)([^\n]+?)(?<=\S)\*\*/g, '$1')
+    .replace(/__(?=\S)([^\n]+?)(?<=\S)__/g, '$1')
+    .replace(/(?<![\p{L}\d*])\*(?=\S)([^*\n]+?)(?<=\S)\*(?![\p{L}\d*])/gu, '$1')
+    .replace(/`([^`\n]+)`/g, '$1')
     .replace(/(?<![\p{L}\d])_([^_\n]+)_(?![\p{L}\d])/gu, '$1')
     .replace(/\s+/g, ' ')
     .trim()
