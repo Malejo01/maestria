@@ -56,8 +56,15 @@ describe('L3 · la vista previa', () => {
 })
 
 describe('L3 · cuándo aparece la barra', () => {
-  it('en respuesta corta, siempre', () => {
-    expect(llevaBarra({ type: 'short_answer' })).toBe(true)
+  it('LS17 · en respuesta corta, si tiene cuentas', () => {
+    expect(llevaBarra({ type: 'short_answer', question: '¿Cuánto es 3/4 + 1/2?' })).toBe(true)
+    expect(llevaBarra({ type: 'short_answer', question: 'Escribí la fórmula del área', topicName: 'Geometría: áreas' })).toBe(true)
+    expect(llevaBarra({ type: 'short_answer', question: 'Factorizá la expresión', acceptedAnswers: ['2^2·3'] })).toBe(true)
+  })
+
+  it('LS17 · en respuesta corta sin cuentas, no (queda detrás de un botón)', () => {
+    expect(llevaBarra({ type: 'short_answer', question: '¿Qué autor propuso los estadios del desarrollo cognitivo?', topicName: 'Psicología del desarrollo', acceptedAnswers: ['Piaget'] })).toBe(false)
+    expect(llevaBarra({ type: 'short_answer', question: '¿Cómo se llama el enfoque que parte de situaciones problemáticas?', topicName: 'Enfoques de enseñanza', acceptedAnswers: ['resolución de problemas'] })).toBe(false)
   })
 
   it('en una numérica con forma o con fracción', () => {
