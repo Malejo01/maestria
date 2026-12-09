@@ -105,10 +105,10 @@ export function cuerpoParaAgregarAlBorrador(
   })
 }
 
-const NOMBRE_DEL_MODO: Record<Modo, string> = { teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' }
-
-export function tituloDelCuestionario(materia: string, modo: Modo, fecha: string): string {
-  return `${materia} - ${NOMBRE_DEL_MODO[modo]} - ${fecha}`
+/** LS15 · «Matemática · tarea del 6/12»: corto, sin el modo ni el año. Acepta la fecha completa («6/12/2026») y la acorta. */
+export function tituloDelCuestionario(materia: string, _modo: Modo, fecha: string): string {
+  const diaYMes = fecha.split('/').slice(0, 2).join('/')
+  return `${materia} · tarea del ${diaYMes}`
 }
 
 /** El POST que crea el borrador al llegar la primera pregunta. */

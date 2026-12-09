@@ -25,3 +25,18 @@ describe('LS4 · filtro de materias', () => {
     expect(screen.getByRole('button', { name: 'A' })).toBeTruthy()
   })
 })
+
+describe('LS15 · rótulos siempre visibles', () => {
+  it('con pocas materias, «Materia» y «Tipo de ejercicio» son texto visible y nombran su grupo', () => {
+    mostrar(['A', 'B'])
+    for (const rotulo of [MI_PROGRESO.filtros.materia, MI_PROGRESO.filtroModo]) {
+      expect(screen.getByText(rotulo)).toBeTruthy()
+      expect(screen.getByRole('group', { name: rotulo })).toBeTruthy()
+    }
+    expect(MI_PROGRESO.filtroModo).toBe('Tipo de ejercicio')
+  })
+  it('con desplegable, «Tipo de ejercicio» sigue rotulado', () => {
+    mostrar(['A', 'B', 'C', 'D', 'E'])
+    expect(screen.getByRole('group', { name: MI_PROGRESO.filtroModo })).toBeTruthy()
+  })
+})

@@ -28,6 +28,8 @@ export function FiltrosDelHistorial({
   alElegirModo: (modo: FiltroDeModo) => void
 }) {
   const idSelect = useId()
+  const idMateria = useId()
+  const idModo = useId()
   return (
     <section aria-label={MI_PROGRESO.filtros.titulo} className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
       {/* LS4 · Con 5 materias o más la fila de botones es una pared: pasa a un desplegable con etiqueta visible. */}
@@ -43,20 +45,26 @@ export function FiltrosDelHistorial({
           </select>
         </div>
       ) : (
-        <div role="group" aria-label={MI_PROGRESO.filtros.materia} className="flex flex-wrap gap-2">
-          {materias.map((m) => (
-            <Opcion key={m} activa={materia === m} onClick={() => alElegirMateria(m)}>
-              {m === 'all' ? MI_PROGRESO.filtros.todasLasMaterias : m}
+        <div role="group" aria-labelledby={idMateria} className="flex flex-col gap-2">
+          <p id={idMateria} className="cuerpo-s font-semibold text-texto">{MI_PROGRESO.filtros.materia}</p>
+          <div className="flex flex-wrap gap-2">
+            {materias.map((m) => (
+              <Opcion key={m} activa={materia === m} onClick={() => alElegirMateria(m)}>
+                {m === 'all' ? MI_PROGRESO.filtros.todasLasMaterias : m}
+              </Opcion>
+            ))}
+          </div>
+        </div>
+      )}
+      <div role="group" aria-labelledby={idModo} className="flex flex-col gap-2">
+        <p id={idModo} className="cuerpo-s font-semibold text-texto">{MI_PROGRESO.filtroModo}</p>
+        <div className="flex flex-wrap gap-2">
+          {MODOS.map((m) => (
+            <Opcion key={m} activa={modo === m} onClick={() => alElegirModo(m)}>
+              {MI_PROGRESO.modos[m]}
             </Opcion>
           ))}
         </div>
-      )}
-      <div role="group" aria-label={MI_PROGRESO.filtroModo} className="flex flex-wrap gap-2">
-        {MODOS.map((m) => (
-          <Opcion key={m} activa={modo === m} onClick={() => alElegirModo(m)}>
-            {MI_PROGRESO.modos[m]}
-          </Opcion>
-        ))}
       </div>
     </section>
   )
