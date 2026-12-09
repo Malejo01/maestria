@@ -194,7 +194,7 @@ export function PlanillaDeTarea({
                       )}
                     </th>
                     <td className={cn(C.celda, 'tabular-nums')}>{alumno.intentos}</td>
-                    <td className={cn(C.celda, 'font-semibold tabular-nums')}>{formatScore(alumno.mejor)}</td>
+                    <td className={cn(C.celda, 'font-semibold tabular-nums')}>{formatScore(alumno.mejor, false)}</td>
                     <td className={cn(C.celda, 'whitespace-nowrap text-texto-suave')}>{formatDateTime(alumno.ultimo)}</td>
                   </tr>
                 ))}

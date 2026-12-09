@@ -1,13 +1,13 @@
 'use client'
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, ClipboardCheck, Copy, Lock, MoreHorizontal, Printer, RefreshCw, Send } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
-import { formatScore } from '@/components/classroom-report-parts'
+import { NotaConEscala } from '@/components/nota-con-escala'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -334,13 +334,13 @@ export function PaginaDelGrupo({
       {informe?.summary && (
         <Desplazable className="-mx-4 px-4 sm:mx-0 sm:px-0" etiqueta={T.resumen.regionAria}>
         <dl className="flex gap-3 sm:grid sm:grid-cols-5">
-          {[
+          {([
             [String(informe.summary.studentCount + invitados), T.resumen.alumnos],
-            [formatScore(informe.summary.groupAverage), T.resumen.promedio],
+            [informe.summary.groupAverage === null ? '—' : <NotaConEscala nota={informe.summary.groupAverage} />, T.resumen.promedio],
             [String(informe.summary.tareasEntregadas ?? 0), T.resumen.resueltos],
             [String(informe.summary.ejerciciosPractica ?? 0), T.resumen.practica],
             [String(informe.summary.inactiveCount), T.resumen.sinActividad],
-          ].map(([valor, etiqueta], i) => (
+          ] as [ReactNode, string][]).map(([valor, etiqueta], i) => (
             <div
               key={etiqueta}
               className={cn(

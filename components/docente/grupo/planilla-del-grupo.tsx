@@ -261,9 +261,9 @@ export function PlanillaDelGrupo({
                     </th>
                     <td className={cn(C.celda, 'tabular-nums')}>{alumno.tareasHechas ?? 0}</td>
                     <td className={cn(C.celda, 'font-semibold tabular-nums')} title={alumno.averageScore === null ? T.sinTareas : undefined}>
-                      {formatScore(alumno.averageScore)}
+                      {formatScore(alumno.averageScore, false)}
                     </td>
-                    <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>{formatScore(alumno.bestScore)}</td>
+                    <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>{formatScore(alumno.bestScore, false)}</td>
                     <td className={cn(C.celda, 'tabular-nums text-texto-suave')}>
                       {(alumno.ejerciciosPractica ?? 0) > 0 ? T.ejercicios(alumno.ejerciciosPractica ?? 0) : '—'}
                     </td>

@@ -56,3 +56,15 @@ describe('AR0 · el enunciado del error', () => {
     expect(corto.endsWith('…')).toBe(true)
   })
 })
+
+describe('BD1 · lo que lee la docente', () => {
+  it('no queda markdown crudo ni emoji, y no se le habla en segunda persona', () => {
+    const delAlumno = [{ id: 9, tema: 'Verbos', diagnostico: '**Confunde** el tiempo verbal cuando la oración tiene "mañana" 💡', detectadoEl: '2026-12-01T10:00:00Z' }]
+    const { container } = render(<ErroresDelAlumno errores={delAlumno} userId="alu-1" grupoId={3} ahora={ahora} />)
+    const texto = container.textContent ?? ''
+    expect(texto).not.toContain('**')
+    expect(texto).not.toMatch(/\p{Extended_Pictographic}/u)
+    expect(texto).toContain('Confunde el tiempo verbal')
+    expect(texto).not.toMatch(/(?<![\p{L}])(preguntate|vos|tu|tus)(?![\p{L}])/iu)
+  })
+})
