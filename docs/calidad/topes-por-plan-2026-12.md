@@ -8,19 +8,22 @@ Estado: **en observación**. Nada bloquea a nadie. Los topes son provisorios has
 - Un grupo con menos de 5 docentes se junta en «otros»; si «otros» sigue con menos de 5, se suprime.
 - Observación: `MAESTRIA_TOPES_POR_PLAN=observar` (o `1`) en Vercel. Sin definir no hace nada. Prendida, `/admin` muestra la tarjeta «Topes por plan (observación)» con cuántos docentes pasarían cada tope en 7 y 28 días, por plan y uso. Se calcula a demanda sobre `ai_usage_log`; no hay migración ni escritura en cada llamada.
 
-## Consumo real (a completar por el lead, USD por docente)
+## Consumo real (producción, 9/12/2026)
 
-| Grupo | Docentes | Día p50 | Día p90 | Día p99 | Semana p50 | Semana p90 | Semana p99 |
-|---|---|---|---|---|---|---|---|
-| Todos | | | | | | | |
-| Gratis (plan 0) | | | | | | | |
-| Pago (planes 1 a 5) | | | | | | | |
+Lectura corrida el 9/12/2026 con `npx tsx scripts/qa/consumo-agregado.ts --dias=28` contra producción. Fue de solo lectura, en una transacción READ ONLY, y devolvió solo agregados.
 
-Por uso (`endpoint`):
+**Resultado: en las últimas 4 semanas hubo menos de 5 docentes activos con consumo de IA.** Por la regla de privacidad del script, el total, los grupos por plan y los grupos por uso quedaron **suprimidos**. No hay percentiles que publicar.
 
-| Uso | Docentes | Día p50 | Día p90 | Día p99 | Semana p90 | Semana p99 |
-|---|---|---|---|---|---|---|
-| | | | | | | |
+```
+entorno: production · ventana: 28 días · docentes activos: menos de 5 (suprimido)
+porPlan: 1 grupo suprimido · porUso: 1 grupo suprimido
+```
+
+Qué significa:
+- Con menos de 5 docentes, cualquier percentil describiría a una persona. Por eso no se calcula, ni siquiera para este informe.
+- Los topes de abajo **siguen provisorios**. No salen de producción: salen del costo medido en staging en las mediciones de calidad. Un cuestionario de 10 con verificador cuesta ≈ US$ 0,06 a 0,09; una práctica del alumno de 10, ≈ US$ 0,06 (BE1).
+- El tope gratis de US$ 0,25 por día equivale a unos 3 o 4 cuestionarios de 10 por día. El pago, de US$ 1 por día, a unos 12 o 15.
+- **Volver a correr** la lectura cuando haya al menos 5 docentes activos en 28 días (la semana después de la prueba de anuncios), y ajustar `TOPES_PROVISORIOS` con el criterio de abajo.
 
 ## Topes propuestos (provisorios, en `lib/topes-por-plan.ts`)
 
