@@ -192,10 +192,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   // AL0: la corrección la hace el servidor (sin la respuesta correcta en el navegador).
   const enServidor = Boolean(config?.correccionEnServidor) && !isPreviewMode && Boolean(config?.assignmentId)
   // AO1: su docente ve en vivo qué pregunta tiene abierta (este componente se monta de nuevo con cada pregunta).
+  const latidoEnviado = useRef(false)
   useEffect(() => {
+    if (latidoEnviado.current) return
+    latidoEnviado.current = true
     if (enServidor) enviarLatido(config?.assignmentId, preguntaDelAlumno.id, 'abre')
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- una vez por pregunta abierta
-  }, [])
+  }, [enServidor, config?.assignmentId, preguntaDelAlumno.id])
   const progress = isPreviewMode
     ? ((currentIndex + 1) / questions.length) * 100
     : ((currentIndex + (answerState.submitted ? 1 : 0)) / questions.length) * 100
@@ -779,7 +781,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
     // L2: el Dialog del sistema, no el confirm() nativo.
     setConfirmandoSalida(true)
-  }, [isPreviewMode, requestOrRunAction])
+  }, [isPreviewMode, requestOrRunAction, setActiveView])
 
   // L2: atajos de teclado, sólo en escritorio (puntero fino, 768 px o más).
   const esEscritorio = useEsEscritorio()

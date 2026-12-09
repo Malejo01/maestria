@@ -108,8 +108,12 @@ function request(body: Record<string, unknown> = {}) {
   })
 }
 
+const VERIFICADOR_ANTES = process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+
 beforeEach(() => {
   vi.clearAllMocks()
+  // BE1: estos tests caracterizan la generación; la práctica del alumno con verificador se prueba en route.verificador-alumno.test.ts.
+  process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA = 'ninguno'
   vi.spyOn(console, 'log').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -129,6 +133,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  if (VERIFICADOR_ANTES === undefined) delete process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA
+  else process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA = VERIFICADOR_ANTES
 })
 
 describe('POST — validación del body', () => {

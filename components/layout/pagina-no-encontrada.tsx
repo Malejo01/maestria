@@ -13,7 +13,7 @@ export function PaginaNoEncontrada({ inicio }: { inicio: string }) {
       <div className="flex max-w-md flex-col items-start gap-4">
         <Isotipo size={40} decorativo />
         <h1 className="titulo-l text-texto">{NO_ENCONTRADA.titulo}</h1>
-        <p className="cuerpo text-texto-suave">{NO_ENCONTRADA.detalle}</p>
+        <p className="cuerpo font-normal text-texto-suave">{NO_ENCONTRADA.detalle}</p>
         <Boton asChild>
           <Link href={inicio}>{NO_ENCONTRADA.irAlInicio}</Link>
         </Boton>

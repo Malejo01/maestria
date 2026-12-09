@@ -138,8 +138,10 @@ describe('entradaActiva', () => {
     expect(entradaActiva('alumno', '/tips', null)).toBe('progreso')
   })
 
-  it('/aulas/progreso marca «Mi progreso», no «Mis tareas» (AZ7)', () => {
-    expect(entradaActiva('alumno', '/aulas/progreso', null)).toBe('progreso')
+  it('«Mi progreso» es una sola pantalla (BE2): la barra apunta a /history y /aulas sigue siendo «Mis tareas»', () => {
+    const progreso = resolverCaparazon(alumno, '/aulas').entradas.find((e) => e.id === 'progreso')
+    expect(progreso?.href).toBe('/history')
+    expect(entradaActiva('alumno', progreso!.href, null)).toBe('progreso')
     expect(entradaActiva('alumno', '/aulas', null)).toBe('tareas')
     expect(entradaActiva('alumno', '/aulas/12', null)).toBe('tareas')
   })
