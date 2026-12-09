@@ -1,0 +1,153 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { Boton } from '@/components/sistema/boton'
+import { Cargando } from '@/components/sistema/cargando'
+import { EssayInput } from '@/components/quiz-answer-inputs/essay-input'
+import { pedirJson } from '@/lib/pedir-json'
+import { TRABAJO_PRACTICO as T } from '@/lib/textos'
+import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna } from '@/lib/trabajo-practico'
+import type { EssayQuestion } from '@/lib/types'
+
+/**
+ * Tanda BI · BI3 — El trabajo práctico de una materia personal.
+ *
+ * Arma las consignas al abrirse (eso cuenta como una práctica del pase), muestra un campo por
+ * consigna, corrige al entregar y devuelve, por consigna, qué estuvo bien, qué faltó, una
+ * sugerencia y el nivel. Sin nota. Al terminar llama a `alTerminar`: la página relee el progreso.
+ *
+ * Lo monta quien elige «Trabajo práctico» (BI1): `<TrabajoPractico materia={{id, nombre}} temas={[...]} alTerminar={...} />`.
+ */
+export interface TrabajoPracticoProps {
+  materia: { id: number; nombre?: string }
+  temas: string[]
+  alTerminar: () => void
+}
+
+type Etapa = 'armando' | 'respondiendo' | 'corrigiendo' | 'devolucion' | 'error'
+
+const comoPregunta = (c: Consigna): EssayQuestion => ({
+  id: c.id,
+  type: 'essay',
+  topic: c.tema,
+  topicName: c.tema,
+  question: c.enunciado,
+  explanation: '',
+  rubrica: c.criterios.map((criterio) => ({ criterio })),
+})
+
+export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoProps) {
+  const [etapa, setEtapa] = useState<Etapa>('armando')
+  const [consignas, setConsignas] = useState<Consigna[]>([])
+  const [textos, setTextos] = useState<Record<string, string>>({})
+  const [correcciones, setCorrecciones] = useState<CorreccionDeConsigna[]>([])
+  const [error, setError] = useState<string | null>(null)
+  // Abrir el trabajo gasta una práctica: una sola vez, aunque React monte dos veces.
+  const pedido = useRef(false)
+
+  const url = `/api/autodidacta/${materia.id}/trabajo-practico`
+  const post = (cuerpo: object) => pedirJson<{ consignas?: Consigna[]; correcciones?: CorreccionDeConsigna[] }>(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
+
+  useEffect(() => {
+    if (pedido.current) return
+    pedido.current = true
+    void post({ accion: 'generar', temas }).then((res) => {
+      if ('error' in res || !res.data.consignas) {
+        setError('error' in res ? res.error : T.noSePudoArmar)
+        setEtapa('error')
+        return
+      }
+      setConsignas(res.data.consignas)
+      setEtapa('respondiendo')
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const sinEscribir = consignas.filter((c) => (textos[c.id] ?? '').trim().length < MINIMO_RESPUESTA).length
+
+  async function entregar() {
+    setError(null)
+    setEtapa('corrigiendo')
+    const res = await post({ accion: 'corregir', consignas, respuestas: consignas.map((c) => ({ consignaId: c.id, texto: textos[c.id] ?? '' })) })
+    if ('error' in res || !res.data.correcciones) {
+      // Las respuestas se conservan: puede reintentar.
+      setError('error' in res ? res.error : T.noSePudoCorregir)
+      setEtapa('respondiendo')
+      return
+    }
+    setCorrecciones(res.data.correcciones)
+    setEtapa('devolucion')
+  }
+
+  if (etapa === 'armando') {
+    return (
+      <p role="status" className="cuerpo flex items-center gap-2 text-texto">
+        <Cargando /> {T.armando}
+      </p>
+    )
+  }
+
+  if (etapa === 'error') {
+    return (
+      <div className="space-y-3">
+        <p role="alert" className="cuerpo text-texto">{error ?? T.noSePudoArmar}</p>
+        <Boton variante="secundario" onClick={alTerminar}>{T.volver}</Boton>
+      </div>
+    )
+  }
+
+  if (etapa === 'devolucion') {
+    return (
+      <section className="space-y-4" aria-labelledby="tp-devolucion">
+        <div>
+          <h2 id="tp-devolucion" className="titulo-m text-texto">{T.devolucionTitulo}</h2>
+          <p className="nota text-texto-suave">{T.devolucionDetalle}</p>
+        </div>
+        {consignas.map((c, i) => {
+          const d = correcciones.find((x) => x.consignaId === c.id)
+          if (!d) return null
+          return (
+            <article key={c.id} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-consigna={c.id}>
+              <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
+              <p className="cuerpo text-texto">{c.enunciado}</p>
+              <p className="cuerpo-s font-bold text-texto">{T.nivelDe(T.nivel[d.nivel])}</p>
+              {d.bien && <p className="cuerpo-s text-texto"><strong>{T.bien}. </strong>{d.bien}</p>}
+              {d.falto && <p className="cuerpo-s text-texto"><strong>{T.falto}. </strong>{d.falto}</p>}
+              {d.sugerencia && <p className="cuerpo-s text-texto"><strong>{T.sugerencia}. </strong>{d.sugerencia}</p>}
+            </article>
+          )
+        })}
+        <p role="status" className="nota text-texto-suave">{T.guardado}</p>
+        <Boton onClick={alTerminar}>{T.volver}</Boton>
+      </section>
+    )
+  }
+
+  const corrigiendo = etapa === 'corrigiendo'
+  return (
+    <section className="space-y-4" aria-labelledby="tp-titulo">
+      <div>
+        <h2 id="tp-titulo" className="titulo-m text-texto">{T.titulo}</h2>
+        <p className="nota text-texto-suave">{T.intro(consignas.length)}</p>
+      </div>
+      {consignas.map((c, i) => (
+        <div key={c.id} className="space-y-2">
+          <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
+          <p className="cuerpo text-texto">{c.enunciado}</p>
+          <EssayInput question={comoPregunta(c)} value={textos[c.id] ?? ''} submitted={false} disabled={corrigiendo} onChange={(v) => setTextos((t) => ({ ...t, [c.id]: v }))} />
+        </div>
+      ))}
+      {error && <p role="alert" className="cuerpo-s text-texto">{error}</p>}
+      {corrigiendo ? (
+        <p role="status" className="cuerpo flex items-center gap-2 text-texto">
+          <Cargando /> {T.corrigiendo}
+        </p>
+      ) : (
+        <div className="space-y-2">
+          <Boton onClick={() => void entregar()} disabled={sinEscribir > 0}>{T.entregar}</Boton>
+          {sinEscribir > 0 && <p className="nota text-texto-suave">{T.faltaEscribir(sinEscribir)}</p>}
+        </div>
+      )}
+    </section>
+  )
+}

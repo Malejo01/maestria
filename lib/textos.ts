@@ -2822,6 +2822,36 @@ export const AUTODIDACTA = {
   avisoDelPase: 'Si tenés el pase, se corre con la fecha nueva una sola vez y nunca se acorta.',
 } as const
 
+/** Tanda BI · BI3: el trabajo práctico (consignas de desarrollo con devolución, sin nota). */
+export const TRABAJO_PRACTICO = {
+  opcion: 'Trabajo práctico',
+  opcionDetalle: 'Consignas para desarrollar con tus palabras. Te decimos qué estuvo bien, qué faltó y qué hacer.',
+  armando: 'Armando las consignas…',
+  titulo: 'Trabajo práctico',
+  intro: (n: number) => (n === 1 ? 'Una consigna para desarrollar.' : `${n} consignas para desarrollar. Respondé cada una con tus palabras: no hay nota, hay una devolución para que sepas qué reforzar.`),
+  consigna: (n: number, total: number) => `Consigna ${n} de ${total}`,
+  tema: (tema: string) => `Tema: ${tema}`,
+  loQueSeMira: 'Lo que se va a mirar:',
+  entregar: 'Entregar para corregir',
+  corrigiendo: 'Corrigiendo tu trabajo… puede tardar un momento.',
+  faltaEscribir: (n: number) => (n === 1 ? 'Te falta escribir 1 respuesta.' : `Te faltan escribir ${n} respuestas.`),
+  respuestaCorta: 'Una de tus respuestas es muy corta: desarrollala un poco más.',
+  respuestaLarga: 'Una de tus respuestas es demasiado larga: acortala.',
+  faltanRespuestas: 'Falta responder alguna consigna.',
+  noSePudoArmar: 'No se pudieron armar las consignas. Probá de nuevo.',
+  noSePudoCorregir: 'No se pudo corregir tu trabajo. Tus respuestas siguen acá: probá de nuevo.',
+  devolucionTitulo: 'La devolución de tu trabajo',
+  devolucionDetalle: 'No hay nota: cada consigna tiene un nivel y una devolución para que sepas qué reforzar.',
+  nivel: { logrado: 'Logrado', en_proceso: 'En proceso', inicial: 'Inicial' },
+  nivelDe: (nivel: string) => `Nivel: ${nivel}`,
+  bien: 'Qué estuvo bien',
+  falto: 'Qué faltó',
+  sugerencia: 'Para mejorar',
+  volver: 'Volver a mi materia',
+  guardado: 'Tu progreso en estos temas se actualizó.',
+  cuentaComoPractica: 'Este trabajo cuenta como una práctica de la materia.',
+} as const
+
 /** Ronda T · E1: el simulacro cronometrado. */
 export const SIMULACRO = {
   tiempoRestante: (tiempo: string) => `Tiempo restante: ${tiempo}`,
