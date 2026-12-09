@@ -17,6 +17,7 @@ import {
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
+import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { ENTRADA, GRUPO } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
@@ -158,6 +159,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   function entrarConGoogle() {
     // Llegó por una invitación: es alumno, y la bienvenida no se lo pregunta.
     guardarRolElegido('alumno')
+    olvidarVieneDePreparar(almacenLocal())
     void signIn('google', { callbackUrl: `/aula/${code}` })
   }
 

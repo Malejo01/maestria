@@ -1,7 +1,7 @@
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { Logo } from '@/components/sistema/logo'
-import { Boton } from '@/components/sistema/boton'
+import { LegalNotice } from '@/components/legal-notice'
+import { EntrarConGoogle } from './entrar-con-google'
 import { getViewer } from '@/lib/auth-session'
 import { codigoDelLink, destinoDelPrograma, linkDeEntrada } from '@/lib/codigo-del-link'
 import { PREPARAR as T } from '@/lib/textos'
@@ -41,9 +41,12 @@ export default async function PrepararPage({ searchParams }: { searchParams: Pro
           {T.conCodigo(codigo)}
         </p>
       )}
-      <Boton asChild className="w-full">
-        <Link href={linkDeEntrada(codigo)}>{T.entrar}</Link>
-      </Boton>
+      <EntrarConGoogle
+        codigo={codigo}
+        hrefDeRespaldo={linkDeEntrada(codigo)}
+        vuelta={codigo ? `/preparar?codigo=${encodeURIComponent(codigo)}` : '/preparar'}
+      />
+      <LegalNotice action="ingresar" />
     </div>
   )
 }

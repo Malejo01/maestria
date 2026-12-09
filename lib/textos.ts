@@ -2867,6 +2867,12 @@ export const PREPARAR = {
   mayores: 'Es para mayores de 18 años.',
   entrar: 'Entrá con Google',
   conCodigo: (codigo: string) => `Tenés el código ${codigo}: se aplica solo cuando subas tu materia.`,
+  /** BI7c: la única pantalla de bienvenida de quien entra desde acá (sin profe ni grupo). */
+  bienvenida: {
+    titulo: 'Preparate para tu examen',
+    detalle: 'Subí el programa de tu materia y practicá hasta el día del examen.',
+    boton: 'Seguir',
+  },
 } as const
 
 /** Tanda BI · BI3: el trabajo práctico (consignas de desarrollo con devolución, sin nota). */
