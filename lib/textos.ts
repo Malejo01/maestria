@@ -4859,6 +4859,12 @@ export const INSTITUCION = {
     // Con uno solo no se dice cuántos: «1 curso» ya apunta a uno en particular.
     pocosAlumnosDetalle: (n: number) =>
       n <= 1 ? 'Hay cursos con pocos alumnos (menos de 5): no se muestran sus números ni suman a los totales.' : `Hay ${n} cursos con pocos alumnos (menos de 5): no se muestran sus números ni suman a los totales.`,
+    // BG2 · Sin números: «2 cursos» ya diría cuántos son los chicos.
+    ocultosDetalle: 'Algunos datos están ocultos por privacidad: cuando un curso tiene menos de 5 alumnos, se ocultan también otros datos de la misma fila o columna para que no se puedan deducir restando.',
+    oculto: 'Oculto por privacidad',
+    columnasAgregadas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
+    temasFlojosDelCurso: (cantidad: number) => (cantidad === 0 ? 'Ninguno' : cantidad === 1 ? '1 tema' : `${cantidad} temas`),
+    totalVisible: 'Total de lo que se muestra',
     temasTitulo: 'Temas que más cuestan en toda la institución',
     temasDetalle: 'Del tema con menos aciertos al que más. Solo temas con al menos 5 alumnos, y solo de los cursos que se muestran.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
@@ -4876,6 +4882,37 @@ export const INSTITUCION = {
     vence: (fecha: string) => `Vence el ${fecha}.`,
     error: 'No pudimos generar el link. Probá de nuevo en un rato.',
     tope: 'Ya hay 20 invitaciones sin usar. Esperá a que se usen o venzan para generar otra.',
+  },
+  /** BG2 · Gestión de la coordinación: invitaciones pendientes y docentes. */
+  gestion: {
+    pendientes: {
+      titulo: 'Invitaciones sin usar',
+      detalle: 'No se muestra el link (se vio una sola vez al generarlo). Si alguien ya no tiene que sumarse, revocá su invitación.',
+      vacio: 'No hay invitaciones sin usar.',
+      creada: (fecha: string) => `Creada el ${fecha}`,
+      vence: (fecha: string) => `vence el ${fecha}`,
+      vigente: 'Vigente',
+      vencida: 'Vencida',
+      revocar: 'Revocar',
+      revocando: 'Revocando…',
+      error: 'No pudimos revocarla. Probá de nuevo en un rato.',
+    },
+    docentes: {
+      titulo: 'Docentes de la institución',
+      detalle: 'Si quitás a un docente, conserva sus cursos y sus alumnos: deja de aparecer acá y de sumar a los totales.',
+      coordinacion: 'Coordinación',
+      quitar: 'Quitar',
+      quitarA: (nombre: string) => `Quitar a ${nombre}`,
+      noSePuede: 'No se puede quitar a la coordinación.',
+      error: 'No pudimos quitarlo. Probá de nuevo en un rato.',
+    },
+    confirmar: {
+      titulo: (nombre: string) => `¿Quitar a ${nombre} de la institución?`,
+      detalle: 'Sigue teniendo sus cursos y sus alumnos: no se borra nada de lo suyo. Deja de aparecer en esta pantalla y de sumar a los totales, y ya no puede ver la página de la institución. Para volver, necesita una invitación nueva.',
+      cancelar: 'Cancelar',
+      confirmar: 'Sí, quitar',
+      quitando: 'Quitando…',
+    },
   },
   unirse: {
     titulo: (nombre: string) => `Te invitaron a ${nombre}`,
