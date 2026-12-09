@@ -14,6 +14,7 @@
  *      Mandar la tarea -> los alumnos responden -> seguimiento en vivo (en-vivo.webp)  ->  reel.mp4 + reel-poster.webp
  *   6. borra TODO lo que creó (siempre, también si algo falla). `--limpiar` sólo borra restos (`stg-au1-*`).
  */
+// eslint-disable-next-line @typescript-eslint/ban-ts-comment -- script de QA fuera del build; el nocheck cubre todo el archivo y no tiene equivalente con expect-error
 // @ts-nocheck — script de QA con Playwright y SQL dinámicos; se corre con tsx, no entra en el build.
 import { createRequire } from 'node:module'
 import { mkdirSync, rmSync, statSync } from 'node:fs'

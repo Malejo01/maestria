@@ -70,6 +70,21 @@ export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta
   }
 }
 
+/** LS25 · ¿Tiene alguna materia personal activa? Un EXISTS barato, para el vacío de /aulas. Sin la migración, false. */
+export async function tieneMateriasPersonales(userId: string): Promise<boolean> {
+  try {
+    const [fila] = (await sql`
+      SELECT EXISTS (
+        SELECT 1 FROM teacher_programs WHERE user_id = ${userId} AND personal = TRUE AND status = 'active'
+      ) AS tiene
+    `) as { tiene: boolean }[]
+    return Boolean(fila?.tiene)
+  } catch (error) {
+    if (faltaLaMigracion(error)) return false
+    throw error
+  }
+}
+
 /** La declaración obligatoria de que es mayor de 18, con su fecha (una sola vez). */
 export async function declararMayorDeEdad(userId: string): Promise<void> {
   await sql`UPDATE users SET mayor_de_18_el = COALESCE(mayor_de_18_el, NOW()) WHERE id = ${userId}`
