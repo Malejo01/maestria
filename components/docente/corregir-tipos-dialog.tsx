@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useUltimo } from '@/hooks/use-ultimo'
 import { ArrowDown } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { LaTeXRenderer } from '@/components/latex-renderer'
@@ -46,6 +47,11 @@ export function CorregirTiposDialog({
   const [aplicando, setAplicando] = useState(false)
   const [vuelta, setVuelta] = useState(0)
 
+  // Las preguntas y los avisos se leen al abrir (o al pedir otra vuelta): si cambian con el diálogo abierto, no se vuelve a pedir.
+  const preguntasRef = useUltimo(preguntas)
+  const onOpenChangeRef = useUltimo(onOpenChange)
+  const alBloquearRef = useUltimo(alBloquear)
+
   useEffect(() => {
     if (!abierto) return
     let vigente = true
@@ -54,14 +60,14 @@ export function CorregirTiposDialog({
         const res = await fetch(`/api/teacher/quizzes/${quizId}/corregir-tipos`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ questions: preguntas }),
+          body: JSON.stringify({ questions: preguntasRef.current }),
         })
         const data = await res.json().catch(() => ({}))
         if (!vigente) return
         const bloqueo = res.status === 402 ? leerBloqueo(data) : null
         if (bloqueo) {
-          onOpenChange(false)
-          alBloquear?.(bloqueo)
+          onOpenChangeRef.current(false)
+          alBloquearRef.current?.(bloqueo)
           return
         }
         if (!res.ok || !Array.isArray(data?.propuestas)) {
@@ -79,9 +85,7 @@ export function CorregirTiposDialog({
     return () => {
       vigente = false
     }
-    // Las preguntas se leen al abrir: si cambian con el diálogo abierto, no se vuelve a pedir.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [abierto, quizId, vuelta])
+  }, [abierto, quizId, vuelta, preguntasRef, onOpenChangeRef, alBloquearRef])
 
   function cerrar(abrir: boolean) {
     if (aplicando) return
