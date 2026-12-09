@@ -12,7 +12,7 @@ import { PRIMERA_VEZ as T } from '@/lib/textos'
  * «Saltear» está siempre; al saltear, terminar o cerrar con Escape no vuelve
  * (`localStorage`, una clave por usuario). Radix maneja el foco y Escape.
  */
-export function PrimeraVez({ usuarioId }: { usuarioId: string }) {
+export function PrimeraVez({ usuarioId, invitado = false }: { usuarioId: string; invitado?: boolean }) {
   const [abierto, setAbierto] = useState(false)
   const [indice, setIndice] = useState(0)
   const sinMovimiento = useReducedMotion()
@@ -29,6 +29,8 @@ export function PrimeraVez({ usuarioId }: { usuarioId: string }) {
   }
 
   const paso = T.pasos[indice]
+  // LS10: el invitado no puede practicar solo (pide cuenta): se le promete lo que sí tiene.
+  const textoDelPaso = invitado && 'textoInvitado' in paso ? paso.textoInvitado : paso.texto
   const ultimo = indice === T.pasos.length - 1
 
   return (
@@ -48,7 +50,7 @@ export function PrimeraVez({ usuarioId }: { usuarioId: string }) {
             className="flex flex-col gap-2"
           >
             <h2 className="titulo-m text-texto">{paso.titulo}</h2>
-            <DialogDescription className="cuerpo text-texto-suave">{paso.texto}</DialogDescription>
+            <DialogDescription className="cuerpo text-texto-suave">{textoDelPaso}</DialogDescription>
           </motion.div>
         </AnimatePresence>
         <div className="flex flex-wrap items-center justify-between gap-2">

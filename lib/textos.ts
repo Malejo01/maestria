@@ -2152,13 +2152,13 @@ export const MIS_TAREAS_ALUMNO = {
     tareas: 'Tareas',
     tareasDetalle: 'Lo que te mandó tu profe, con fecha e intentos.',
     practicar: 'Practicar sin nota',
-    practicarDetalle: 'Temas que abrió tu profe. Entrá cuando quieras: cada vez hay preguntas nuevas y no cuenta para tu nota.',
+    /** LS10 · La misma bajada en /aulas y en /practicar. */
+    practicarDetalle: 'Elegí un tema para practicar. Un clic y empezás, sin nota.',
     practicarTema: (tema: string) => `Practicar ${tema}`,
     cantidadDeTemas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
     variosTemas: 'Elegir varios temas',
     cerrarVariosTemas: 'Cerrar',
     temasDeTuProfe: 'Temas de tu profe',
-    temasDeTuProfeDetalle: 'Elegí un tema para practicar. Un clic y empezás, sin nota.',
     porTuCuenta: 'Practicar por tu cuenta',
     /** LS9 · El atajo de arriba: una línea que baja a «Practicar por tu cuenta». */
     irAPorTuCuenta: 'Ir a practicar por tu cuenta',
@@ -5191,7 +5191,7 @@ export const PRIMERA_VEZ = {
   titulo: 'Primeros pasos',
   paso: (n: number, total: number) => `Paso ${n} de ${total}`,
   pasos: [
-    { titulo: 'Esto es MaestrIA', texto: 'Acá hacés las tareas que te manda tu profe. También podés practicar solo. Cada pregunta te dice si está bien.' },
+    { titulo: 'Esto es MaestrIA', texto: 'Acá hacés las tareas que te manda tu profe. También podés practicar solo. Cada pregunta te dice si está bien.', textoInvitado: 'Acá hacés las tareas que te manda tu profe. También podés practicar los temas de tu profe. Cada pregunta te dice si está bien.' },
     { titulo: 'Tus tareas están en «Mis tareas»', texto: 'Es la primera pantalla. Ahí aparece lo que tenés para hacer y hasta cuándo.' },
     { titulo: 'Si no sabés, pedí una pista', texto: 'En las tareas, si no sabés, tocá «Pedir una pista». Te ayuda a pensar, no te da la respuesta.' },
   ],
