@@ -24,6 +24,8 @@ const FECHA_HORA = new Intl.DateTimeFormat('es-AR', { timeZone: ZONA_AR, day: 'n
 
 /** BE6 · «7 dic · 14:18»: fecha corta y hora de 24 h, en hora de Argentina. */
 export function fechaHoraCortaAR(fecha: Date | string): string {
-  const p = Object.fromEntries(FECHA_HORA.formatToParts(new Date(fecha)).map((x) => [x.type, x.value]))
+  const fecha_ = new Date(fecha)
+  if (Number.isNaN(fecha_.getTime())) return ''
+  const p = Object.fromEntries(FECHA_HORA.formatToParts(fecha_).map((x) => [x.type, x.value]))
   return `${p.day} ${String(p.month).replace('.', '')} · ${p.hour}:${p.minute}`
 }

@@ -26,4 +26,8 @@ describe('BE6 · fecha y hora cortas', () => {
     expect(fechaHoraCortaAR(INTENTO)).toBe('7 dic · 23:30')
     expect(fechaHoraCortaAR('2026-12-07T17:18:00.000Z')).toBe('7 dic · 14:18')
   })
+  it('con una fecha inválida devuelve vacío', () => {
+    expect(fechaHoraCortaAR('no es fecha')).toBe('')
+    expect(fechaHoraCortaAR('')).toBe('')
+  })
 })

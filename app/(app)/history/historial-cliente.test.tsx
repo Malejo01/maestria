@@ -93,6 +93,7 @@ beforeEach(() => {
   simularRed()
 })
 afterEach(() => {
+  parametros.actuales = ''
   cleanup()
   vi.unstubAllGlobals()
 })
@@ -365,10 +366,12 @@ describe('/history — «Dominio por tema» (AF4)', () => {
   })
 
   it('sin temas con nota, la sección no se dibuja', async () => {
+    parametros.actuales = ''
     simularRed({ ...HISTORIAL, mastery: [] })
     await dibujar()
-    await screen.findByRole('tab', { name: MI_PROGRESO.pestanas.temas })
-    await new Promise((r) => setTimeout(r, 50))
+    // Con la carga lista (aparecen los filtros) se pasa a «Por tema»: ahí tampoco hay sección sin temas con nota.
+    await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    await userEvent.click(screen.getByRole('tab', { name: MI_PROGRESO.pestanas.temas }))
     expect(screen.queryByRole('heading', { name: MI_PROGRESO.dominio })).toBeNull()
   })
 })
@@ -504,8 +507,26 @@ describe('/history — «Lo que hice» no repite «Dominio por tema» (BE6)', ()
   it('en la pestaña por defecto no se dibuja', async () => {
     simularRed({ ...HISTORIAL, mastery: [{ subject: 'Álgebra de Prueba', topic_id: 'a1', topic_name: 'Ecuaciones', max_score: 9, attempts_count: 2, last_attempt_at: '2026-11-20T15:00:00.000Z' }] })
     await dibujar()
-    await screen.findByRole('tab', { name: MI_PROGRESO.pestanas.temas })
-    await new Promise((r) => setTimeout(r, 50))
+    await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
     expect(screen.queryByRole('heading', { name: MI_PROGRESO.dominio })).toBeNull()
+  })
+})
+
+describe('/history — filtro de materia visible en «Por tema» (BE6)', () => {
+  it('con un filtro activo, «Por tema» muestra el chip y un botón para quitarlo', async () => {
+    simularRed({ ...HISTORIAL, mastery: [] })
+    await dibujar()
+    const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    await userEvent.click(within(filtros).getByRole('button', { name: 'Historia de Prueba' }))
+    await userEvent.click(screen.getByRole('tab', { name: MI_PROGRESO.pestanas.temas }))
+    expect(screen.getByText(MI_PROGRESO.filtroActivo('Historia de Prueba'))).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: MI_PROGRESO.quitarFiltro }))
+    expect(screen.queryByText(MI_PROGRESO.filtroActivo('Historia de Prueba'))).toBeNull()
+  })
+  it('sin filtro no hay chip', async () => {
+    parametros.actuales = 'tab=temas'
+    simularRed({ ...HISTORIAL, mastery: [] })
+    await dibujar()
+    expect(document.querySelector('[data-filtro-activo]')).toBeNull()
   })
 })

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { PREGUNTAS_POR_TEMA } from '@/components/alumno/practicar-tema'
+import { AvisoDeArmado } from '@/components/alumno/aviso-de-armado'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
@@ -69,12 +70,8 @@ export function TemasDeTuProfe({ alResolver, inicial, alIrAPorTuCuenta }: { alRe
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.temasDeTuProfeDetalle}</p>
       </div>
-      {/* BE6: mientras se arma, un aviso fijo y visible sin bajar (la etiqueta del botón sola no se veía). */}
-      {armando && (
-        <p role="status" aria-live="polite" className="cuerpo-s sticky top-2 z-10 rounded-md border border-accion bg-accion-tenue p-3 text-texto" data-armando-aviso="">
-          {T.armandoAviso(PREGUNTAS_POR_TEMA)}
-        </p>
-      )}
+      {/* BE6: mientras se arma, un aviso arriba de la lista (la etiqueta del botón sola no se veía). */}
+      <AvisoDeArmado preguntas={armando ? PREGUNTAS_POR_TEMA : undefined} />
       {abiertos.map((grupo) => {
         const temas = (grupo.unidadesDePractica ?? grupo.units ?? []).flatMap((u) => u.topics)
         return (

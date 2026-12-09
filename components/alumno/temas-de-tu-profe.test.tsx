@@ -94,17 +94,13 @@ describe('BE6 · aviso mientras se arma y atajo', () => {
     conGrupos([grupo({ unidadesDePractica: unidades })])
     render(<TemasDeTuProfe />)
     await screen.findByRole('heading', { name: T.temasDeTuProfe })
-    expect(document.querySelector('[data-armando-aviso]')).toBeNull()
+    // La región de estado está siempre montada, pero vacía mientras no se arma nada.
+    expect(document.querySelector('[data-armando-aviso]')?.textContent).toBe('')
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
     fireEvent.click(screen.getByRole('button', { name: T.practicarTema('Suma') }))
-    const aviso = await waitFor(() => {
-      const el = document.querySelector('[data-armando-aviso]')
-      expect(el).not.toBeNull()
-      return el!
-    })
+    const aviso = document.querySelector('[data-armando-aviso]')!
+    await waitFor(() => expect(aviso.textContent).toBe(T.armandoAviso(5)))
     expect(aviso.getAttribute('role')).toBe('status')
-    expect(aviso.getAttribute('aria-live')).toBe('polite')
-    expect(aviso.textContent).toBe(T.armandoAviso(5))
     expect((screen.getByRole('button', { name: T.armando }) as HTMLButtonElement).disabled).toBe(true)
   })
 

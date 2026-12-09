@@ -123,5 +123,8 @@ describe('ResultsScreen — BE6 · la lista de errores de una práctica sin nota
     mostrar({ ...base, assignmentId: 12, classroomId: 4 })
     fireEvent.click(screen.getByRole('button', { name: /Incorrectas/ }))
     expect(screen.getByText(RESULTADOS.tituloIncorrectas)).toBeTruthy()
+    // Con nota, la lista sigue con el tratamiento de «error» (destructive).
+    const lista = screen.getByText(RESULTADOS.tituloIncorrectas).closest('div')!
+    expect(lista.innerHTML).toMatch(/border-destructive/)
   })
 })

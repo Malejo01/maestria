@@ -376,6 +376,14 @@ function HistoryPageContent() {
         <TabsContent value="temas" className="pt-4">
           <ProgresoPorTema />
           {/* BE6: «Dominio por tema» vive sólo en esta pestaña; en «Lo que hice» repetía lo mismo. */}
+          {!loading && !historyError && selectedSubjectFilter !== 'all' && (
+            <p className="cuerpo-s flex flex-wrap items-center gap-2 text-texto" data-filtro-activo="">
+              <span className="rounded-sm border border-borde bg-superficie-tarjeta px-2 py-1 font-semibold">{MI_PROGRESO.filtroActivo(selectedSubjectFilter)}</span>
+              <Boton variante="secundario" onClick={() => setSelectedSubjectFilter('all')}>
+                {MI_PROGRESO.quitarFiltro}
+              </Boton>
+            </p>
+          )}
           {!loading && !historyError && <DominioPorTema temas={mastery} iconoDe={iconoDeLaMateria} materia={selectedSubjectFilter} />}
         </TabsContent>
 
