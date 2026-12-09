@@ -5016,6 +5016,18 @@ export const PRIVACIDAD_META = {
   ],
 } as const
 
+/** BG1 · Topes de IA por plan, en observación: se calcula quién los pasaría y no se bloquea a nadie. */
+export const TOPES_POR_PLAN = {
+  titulo: 'Topes por plan (observación)',
+  detalle: 'Cuántos docentes pasarían cada tope propuesto. Sólo se mide: no se bloquea a nadie. Los números de los topes son provisorios.',
+  vacio: 'Todavía no hay consumo en este período.',
+  ventanas: { dias7: 'Últimos 7 días', dias28: 'Últimos 28 días' },
+  columnas: { plan: 'Plan', uso: 'Uso', activos: 'Docentes activos', pasarian: 'Pasarían el tope' },
+  plan: { gratis: 'Gratis', pago: 'Pago' } as Record<string, string>,
+  usoTotal: 'Todos los usos',
+  noSePudo: 'No se pudo calcular.',
+} as const
+
 /** BA1 y BA2 · El gasto de IA: la alerta diaria por mail al admin y los cuadros de /admin. */
 export const GASTO_IA = {
   mail: {
