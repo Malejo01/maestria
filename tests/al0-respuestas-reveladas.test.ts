@@ -143,8 +143,6 @@ const corregirUna = (cuerpo: unknown) =>
 
 const q = (id: string) => preguntasDeEjemplo.find((p) => p.id === id)!
 
-
-
 const mcMal = { type: 'multiple_choice', value: 0 }
 const mcBien = { type: 'multiple_choice', value: 2 }
 const pedirMc = (seleccion: unknown) => corregirUna({ questionId: 'mc', seleccion })
