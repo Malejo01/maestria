@@ -39,6 +39,18 @@ function conMateria(cobro: Cobro | null, materia: string | null | undefined): Co
   return cobro && materia ? { ...cobro, descripcion: `${cobro.descripcion} · ${materia.slice(0, 60)}` } : cobro
 }
 
+/**
+ * BI7b · El cobro del pedido. Si falta el precio del pase del alumno pero el
+ * código lo cubre entero, el canje no necesita precio (el monto es 0 igual):
+ * se arma el cobro con lista 0. Con menos del 100 %, sin precio no hay cobro.
+ */
+function cobroDelPedido(pedido: PedidoDePago, resultado: ResultadoDelCodigo | null): Cobro | null {
+  const cobro = armarCobro(pedido, resultado)
+  if (cobro || pedido.plan !== 'pase_alumno' || !resultado?.ok || resultado.porcentaje < 100) return cobro
+  const conLista = armarCobro(pedido, resultado, { ...process.env, MAESTRIA_PRECIO_PASE_ALUMNO: '1' })
+  return conLista ? { ...conLista, montoLista: 0, monto: 0 } : null
+}
+
 async function validar(userId: string, pedido: PedidoDePago, texto: string): Promise<ResultadoDelCodigo | null> {
   if (!texto.trim()) return null
   // V3: el código de referido de otro docente vale como uno de C1 (10 % en el primer pago).
@@ -66,7 +78,7 @@ async function hayTablaDePagos(): Promise<boolean> {
 /** Lo que se muestra antes de pagar: lista, código, total y cómo se paga. */
 export async function resumenDelPago(userId: string, pedido: PedidoDePago, textoDelCodigo: string, materia?: string | null): Promise<ResumenDelPago> {
   const resultado = await validar(userId, pedido, textoDelCodigo)
-  const cobro = conMateria(armarCobro(pedido, resultado), materia)
+  const cobro = conMateria(cobroDelPedido(pedido, resultado), materia)
   const conCheckout = Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()) && (await hayTablaDePagos())
   let codigo: ResumenDelPago['codigo'] =
     resultado === null
@@ -79,6 +91,10 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
   if (canje && resultado?.ok && (await canjesAnteriores(userId, resultado.codigo.id)).some((c) => c.materia !== pedido.materia)) {
     canje = false
     codigo = { texto: resultado.codigo.codigo, ok: false, motivo: T.canje.otraMateria }
+  }
+  // BI7b: un código del 100 % para el pase que no se puede canjear no puede decir que «cubre todo».
+  if (!canje && pedido.plan === 'pase_alumno' && resultado?.ok && resultado.porcentaje >= 100 && codigo?.ok) {
+    codigo = { texto: resultado.codigo.codigo, ok: false, motivo: T.canje.noSePuedeCanjear }
   }
   const manual = conCheckout || canje
     ? null
@@ -111,7 +127,7 @@ export async function iniciarCheckout(params: {
   if (!token && !params.textoDelCodigo.trim()) return { ok: false, error: T.sinCheckout }
   const resultado = await validar(params.userId, params.pedido, params.textoDelCodigo)
   if (resultado && !resultado.ok) return { ok: false, error: MOTIVO_DEL_RECHAZO[resultado.motivo] }
-  const cobro = conMateria(armarCobro(params.pedido, resultado), params.materia)
+  const cobro = conMateria(cobroDelPedido(params.pedido, resultado), params.materia)
   if (!cobro) return { ok: false, error: T.sinPrecio }
   if (cobro.monto <= 0) {
     // BI4: un código del 100 % para el pase del alumno se canjea sin Mercado Pago.
