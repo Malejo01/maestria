@@ -77,7 +77,7 @@ type Fila = Record<string, unknown>
  * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan, ni los intentos de un diagnóstico (AG: no es práctica). Sólo lee.
  */
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
-  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno] = await Promise.all([
+  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno, rindiendoAhora] = await Promise.all([
     leerMisAlumnos(teacherId),
     leerMiembros(teacherId),
     leerModalidad(teacherId),
@@ -142,6 +142,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
       GROUP BY m.user_id
     ` as unknown as Promise<Fila[]>).catch(() => [] as Fila[]),
+    // LS5: en paralelo con las demás; si falla, null (la función ya lo atrapa).
+    leerRindiendoAhora(teacherId),
   ])
 
   const deEjemplo = new Set(miembros.filter((m) => m.ejemplo).map((m) => m.userId))
@@ -232,8 +234,6 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   const examenes = sinFrasesRepetidas(todosLosExamenes).slice(0, MAXIMO_DE_EXAMENES)
 
   const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad)
-
-  const rindiendoAhora = await leerRindiendoAhora(teacherId)
 
   return {
     resumen,

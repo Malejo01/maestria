@@ -20,6 +20,7 @@ export async function leerRindiendoAhora(teacherId: string): Promise<RindiendoAh
       WHERE c.teacher_id = ${teacherId} AND c.status = 'open'
         AND COALESCE((to_jsonb(c) ->> 'ejemplo')::boolean, false) = false
         AND p.user_id <> ${teacherId}
+        AND EXISTS (SELECT 1 FROM classroom_members m WHERE m.classroom_id = a.classroom_id AND m.user_id = p.user_id AND m.status = 'active')
         AND p.actualizada_el >= NOW() - make_interval(mins => ${MINUTOS_SIN_LATIDO})
         AND p.intento_clave = (SELECT COUNT(*) + 1 FROM quiz_attempts qa WHERE qa.user_id = p.user_id AND qa.assignment_id = p.assignment_id)
       GROUP BY p.user_id, a.classroom_id, p.assignment_id
