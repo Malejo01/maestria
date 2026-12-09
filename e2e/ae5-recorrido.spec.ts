@@ -30,7 +30,7 @@ const ID = process.env.AE5_ID ?? ''
 const PDF = process.env.AE5_PDF ?? 'C:\\Programacion\\Math Malejo\\pruebas-programas\\05-milagro-myd1-2024.pdf'
 const IA_REAL = process.env.AE5_IA_REAL === '1'
 const DIR = process.env.AE5_DIR ?? 'docs/capturas/ae5-recorrido'
-const sello = marca()
+marca()
 
 test.describe.configure({ mode: 'serial' })
 test.skip(!ID, 'Falta AE5_ID (un docente particular recién creado en staging, sin materias)')

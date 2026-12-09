@@ -83,7 +83,7 @@ test('1 · /profes con UTM de Meta deja la cookie de origen con canal y campaña
   await page.screenshot({ path: `${DIR}/01-profes.png` })
 })
 
-test('2 · el docente nuevo: materia, alumno y tarea marcan sus hitos, una sola vez', async ({ page, browser }) => {
+test('2 · el docente nuevo: materia, alumno y tarea marcan sus hitos, una sola vez', async ({ page }) => {
   test.setTimeout(300_000)
   const sql = await sqlDeStaging()
 
