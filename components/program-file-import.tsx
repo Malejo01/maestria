@@ -1,7 +1,7 @@
 'use client'
 
 import { Cargando } from '@/components/sistema/cargando'
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { LECTURA_DE_ARCHIVO as T, SUBIR_PROGRAMA } from '@/lib/textos'
@@ -53,6 +53,14 @@ interface ProgramFileImportProps {
    */
   alternativas?: { escribirlo: () => void; planOficial: () => void }
   disabled?: boolean
+  /**
+   * LS8 · Ticket (contador): cuando sube y es mayor al último atendido, abre el selector de
+   * archivos. Lo emite quien viene de un toque que ya dijo «subir un archivo» («Sí, subirlo»).
+   * Leer el archivo (el gasto de IA) sigue siendo un botón aparte.
+   */
+  abrirSelector?: number
+  /** Avisa qué ticket se atendió, para que quien lo emite no lo reofrezca si este componente se vuelve a montar. */
+  alAbrirSelector?: (ticket: number) => void
 }
 
 function sanitizeSuggestedUnits(input: unknown): ProgramUnit[] {
@@ -95,9 +103,22 @@ export function ProgramFileImport({
   onAreaSugerida,
   alternativas,
   disabled = false,
+  abrirSelector = 0,
+  alAbrirSelector,
 }: ProgramFileImportProps) {
   const { toast } = useToast()
   const sinMovimiento = useReducedMotion()
+  const selector = useRef<HTMLInputElement>(null)
+  // LS8 · El último ticket ya atendido: volver a montar (Atrás y Siguiente) o el doble efecto de StrictMode no reabren el selector.
+  const ticketAtendido = useRef(0)
+
+  useEffect(() => {
+    if (abrirSelector <= ticketAtendido.current) return
+    ticketAtendido.current = abrirSelector
+    if (!disabled) selector.current?.click()
+    // El asistente se entera para no volver a ofrecer el mismo ticket si este componente se desmonta y vuelve.
+    alAbrirSelector?.(abrirSelector)
+  }, [abrirSelector, disabled, alAbrirSelector])
 
   const [file, setFile] = useState<File | null>(null)
   const [sourceMeta, setSourceMeta] = useState<ProgramSourceMeta | null>(null)
@@ -400,6 +421,7 @@ export function ProgramFileImport({
             el input queda accesible pero fuera de la vista, y el botón es su label. */}
         <div className="flex flex-wrap items-center gap-3">
           <input
+            ref={selector}
             id="program-file"
             className="peer sr-only"
             type="file"
