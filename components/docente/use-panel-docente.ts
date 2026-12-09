@@ -1,5 +1,6 @@
 'use client'
 
+import { filtroVigente } from '@/lib/filtro-de-cuestionarios'
 import { puedeExportarAMoodle } from '@/lib/puede-exportar'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
 import { PLANES_GRATIS as PLAN_TEXTOS } from '@/lib/textos'
@@ -387,12 +388,8 @@ export function usePanelDocente() {
   }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, teacherPrograms, setTeacherQuizzes])
 
   // Un filtro que apunta a una materia que ya no está vuelve a «todas»: se corrige en render, sin efecto.
-  if (quizSubjectFilter !== 'all' && quizSubjectFilter.startsWith('teacher-')) {
-    const teacherProgramId = Number(quizSubjectFilter.replace('teacher-', ''))
-    if (!teacherPrograms.some((program) => program.id === teacherProgramId)) {
-      setQuizSubjectFilter('all')
-    }
-  }
+  const filtroCorregido = filtroVigente(quizSubjectFilter, teacherPrograms.map((program) => program.id))
+  if (filtroCorregido !== quizSubjectFilter) setQuizSubjectFilter(filtroCorregido)
 
   const handleSubjectChange = (subjectId: string | null) => {
     setActiveSubject(subjectId)
