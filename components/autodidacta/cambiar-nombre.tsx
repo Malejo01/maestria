@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
@@ -17,10 +17,12 @@ export function CambiarNombre({
   id,
   nombre,
   alCambiar,
+  className = '',
 }: {
   id: number
   nombre: string
   alCambiar: (nombre: string) => void
+  className?: string
 }) {
   const reducir = useReducedMotion()
   const [abierto, setAbierto] = useState(false)
@@ -42,6 +44,9 @@ export function CambiarNombre({
     }
   }, [abierto])
 
+  const idAyuda = useId()
+  const corto = valor.trim().length < 2
+
   async function guardar(e: React.FormEvent) {
     e.preventDefault()
     setGuardando(true)
@@ -62,7 +67,7 @@ export function CambiarNombre({
   }
 
   return (
-    <div className="space-y-2">
+    <div className={`space-y-2 ${className}`}>
       {!abierto && (
         <button
           ref={boton}
@@ -83,6 +88,13 @@ export function CambiarNombre({
           <motion.form
             key="form"
             onSubmit={guardar}
+            onKeyDown={(e) => {
+              // Escape cierra igual que Cancelar (el foco vuelve al botón por el efecto de `abierto`).
+              if (e.key === 'Escape' && !e.nativeEvent.isComposing && !guardando) {
+                e.stopPropagation()
+                setAbierto(false)
+              }
+            }}
             className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4"
             initial={reducir ? false : { opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
@@ -91,10 +103,15 @@ export function CambiarNombre({
           >
             <label className="block space-y-1">
               <span className="cuerpo-s font-semibold text-texto">{T.nombreDeLaMateria}</span>
-              <input ref={input} type="text" className={CAMPO} value={valor} maxLength={120} onChange={(e) => setValor(e.target.value)} required />
+              <input ref={input} type="text" className={CAMPO} value={valor} maxLength={120} onChange={(e) => setValor(e.target.value)} required aria-describedby={corto ? idAyuda : undefined} />
             </label>
+            {corto && (
+              <p id={idAyuda} className="nota text-texto-suave">
+                {T.nombreMuyCorto}
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
-              <Boton type="submit" disabled={valor.trim().length < 2 || guardando}>
+              <Boton type="submit" disabled={corto || guardando}>
                 {guardando ? T.guardandoNombre : T.guardarNombre}
               </Boton>
               <Boton type="button" variante="secundario" onClick={() => setAbierto(false)}>

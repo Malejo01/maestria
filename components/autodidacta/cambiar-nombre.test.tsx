@@ -46,4 +46,26 @@ describe('LS24 · CambiarNombre', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cambiar el nombre' })))
   })
+
+  it('Escape cierra el formulario y devuelve el foco al botón', async () => {
+    render(<CambiarNombre id={7} nombre="didactica" alCambiar={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar el nombre' }))
+    fireEvent.keyDown(screen.getByLabelText('Nombre de la materia'), { key: 'Escape' })
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cambiar el nombre' })))
+    await waitFor(() => expect(screen.queryByLabelText('Nombre de la materia')).toBeNull())
+  })
+
+  it('con el nombre vacío o de 1 letra explica por qué Guardar está deshabilitado, asociado al campo', () => {
+    render(<CambiarNombre id={7} nombre="didactica" alCambiar={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar el nombre' }))
+    const campo = screen.getByLabelText('Nombre de la materia')
+    expect(screen.queryByText('Escribí un nombre de al menos 2 letras.')).toBeNull()
+    expect(campo.getAttribute('aria-describedby')).toBeNull()
+    fireEvent.change(campo, { target: { value: ' a ' } })
+    const ayuda = screen.getByText('Escribí un nombre de al menos 2 letras.')
+    expect(ayuda.className).toContain('text-texto-suave')
+    expect(ayuda.getAttribute('role')).toBeNull()
+    expect(campo.getAttribute('aria-describedby')).toBe(ayuda.id)
+    expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(true)
+  })
 })

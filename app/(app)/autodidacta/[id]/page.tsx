@@ -1,6 +1,6 @@
 'use client'
 
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
@@ -47,6 +47,15 @@ export default function MateriaAutodidactaPage() {
   const [cambios, setCambios] = useState<CambioDeTema[] | null>(null)
   // BI3: los temas del trabajo práctico en curso (null si no hay uno abierto).
   const [trabajo, setTrabajo] = useState<string[] | null>(null)
+  // LS28: el botón que pidió las preguntas; si el pedido falla, el foco vuelve ahí (el botón se deshabilita mientras pide).
+  const botonApretado = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    if (!errorDeGen) return
+    const b = botonApretado.current
+    botonApretado.current = null
+    if (b?.isConnected) b.focus()
+  }, [errorDeGen])
 
   useEffect(() => {
     let vigente = true
@@ -136,7 +145,14 @@ export default function MateriaAutodidactaPage() {
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
 
   return (
-    <div className="mx-auto max-w-xl space-y-6 py-6" data-materia-autodidacta={materia.id}>
+    <div
+      className="mx-auto max-w-xl space-y-6 py-6"
+      data-materia-autodidacta={materia.id}
+      // LS28: Safari no da foco al botón con el clic; se guarda el botón apretado desde el evento.
+      onClickCapture={(e) => {
+        botonApretado.current = (e.target as Element).closest('button')
+      }}
+    >
       <Link href="/autodidacta" className="nota inline-flex min-h-11 items-center gap-1 text-texto-suave hover:text-texto">
         <ArrowLeft className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> {T.volver}
       </Link>
@@ -147,14 +163,17 @@ export default function MateriaAutodidactaPage() {
             {T.examenEl(new Date(`${materia.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))} · {T.faltan(Math.max(0, dias))}
           </p>
         )}
-        <CambiarFechaDelExamen
-          materiaId={materia.id}
-          fechaExamen={materia.fechaExamen}
-          // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
-          onCambio={() => setVersion((v) => v + 1)}
-        />
-        {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
-        <CambiarNombre id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
+          <CambiarFechaDelExamen
+            className="has-[form]:basis-full"
+            materiaId={materia.id}
+            fechaExamen={materia.fechaExamen}
+            // U2: el plan hasta el examen cambia con la fecha: se vuelve a leer.
+            onCambio={() => setVersion((v) => v + 1)}
+          />
+          {/* LS24: el nombre se puede corregir (por ejemplo, si quedó sin tildes). */}
+          <CambiarNombre className="has-[form]:basis-full" id={materia.id} nombre={materia.nombre} alCambiar={() => setVersion((v) => v + 1)} />
+        </div>
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
         <QueCambio cambios={cambios} />
       </header>
@@ -186,7 +205,7 @@ export default function MateriaAutodidactaPage() {
         </section>
       ) : (
         <>
-          <section className="grid items-start gap-3 sm:grid-cols-2">
+          <section className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_2fr]">
             <div className="space-y-1 rounded-lg border border-borde bg-logrado-fondo p-4">
               <h2 className="etiqueta text-logrado">{T.loQueSabes}</h2>
               <ul className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>

@@ -82,6 +82,17 @@ describe('/autodidacta/[id] · LS22: un fallo de generación no vacía la pantal
     expect(screen.getByRole('button', { name: 'Hacer el diagnóstico' })).toBeTruthy()
   })
 
+  it('después del error el foco vuelve al botón que se apretó', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(conTope()))
+    render(<MateriaAutodidactaPage />)
+    const boton = await screen.findByRole('button', { name: 'Hacer el diagnóstico' })
+    // Sin boton.focus(): Safari no enfoca el botón con el clic.
+    fireEvent.click(boton)
+    await screen.findByRole('alert')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hacer el diagnóstico' })))
+  })
+
   it('«no cargó la materia» sí reemplaza la página', async () => {
     pedirJson.mockResolvedValueOnce({ error: 'HTTP 500' })
     render(<MateriaAutodidactaPage />)

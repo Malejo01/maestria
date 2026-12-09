@@ -29,10 +29,12 @@ export function CambiarFechaDelExamen({
   materiaId,
   fechaExamen,
   onCambio,
+  className = '',
 }: {
   materiaId: number
   fechaExamen: string | null
   onCambio: (fechaExamen: string, pase: string | null) => void
+  className?: string
 }) {
   const reducir = useReducedMotion()
   const [abierto, setAbierto] = useState(false)
@@ -61,7 +63,7 @@ export function CambiarFechaDelExamen({
   }
 
   return (
-    <div className="space-y-2">
+    <div className={`space-y-2 ${className}`}>
       {!abierto && (
         <button
           type="button"
