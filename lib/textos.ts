@@ -677,6 +677,8 @@ export const AGREGAR_ALUMNO = {
     },
   },
   fecha: { etiqueta: 'Para cuándo', ayuda: 'El día del examen, si lo sabe. Opcional.' },
+  masDatos: 'Más datos (opcional)',
+  masDatosCompletados: (n: number) => `Más datos (${n} ${n === 1 ? 'completado' : 'completados'})`,
   boton: 'Agregar alumno',
   agregando: 'Agregando…',
   fallo: 'No pudimos agregarlo. Probá de nuevo.',
@@ -3024,8 +3026,11 @@ export const PLANES_GRATIS = {
 
 /** Ronda T · A3: el área de la materia y el carácter de cada unidad. */
 export const AREA_DE_LA_MATERIA = {
-  renglon: (area: string, practicas: string) => `Área: ${area} · las preguntas prácticas van a ser ${practicas}`,
-  nosParece: (area: string, practicas: string) => `Nos parece que es ${area} · las preguntas prácticas van a ser ${practicas}`,
+  /** LS6 · Sin «área» ni «prácticas»: `queMateria` es «Es una materia de Lengua…», `accion` sigue a «van a». */
+  renglon: (queMateria: string, accion: string) => `${queMateria}: las preguntas de práctica van a ${accion}.`,
+  nosParece: (queMateria: string, accion: string) => `Nos parece que ${queMateria.charAt(0).toLowerCase()}${queMateria.slice(1)}: las preguntas de práctica van a ${accion}.`,
+  esUnaMateriaDe: (area: string) => `Es una materia de ${area}`,
+  esUnaMateriaDeOtroTipo: 'Es una materia de otro tipo',
   cambiar: 'Cambiar',
   cambiarArea: 'Cambiar el área de la materia',
   elegirArea: 'Área de la materia',

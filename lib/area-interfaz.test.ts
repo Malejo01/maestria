@@ -1,19 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { etiquetaDeCaracter, queSonLasPracticas, renglonDeArea } from './area-interfaz'
+import { ACCION_DE_LAS_PRACTICAS, etiquetaDeCaracter, queSonLasPracticas, renglonDeArea } from './area-interfaz'
+import { AREA_IDS, PERFILES } from './areas'
 
 describe('el renglón del área', () => {
   it('Antropología: análisis de casos', () => {
     expect(renglonDeArea('sociales', 0.9)).toBe(
-      'Área: Ciencias sociales y humanidades · las preguntas prácticas van a ser análisis de casos',
+      'Es una materia de Ciencias sociales y humanidades: las preguntas de práctica van a plantear casos para analizar.',
     )
   })
 
   it('con confianza baja: "Nos parece que es…"', () => {
-    expect(renglonDeArea('administracion', 0.45)).toMatch(/^Nos parece que es Administración, marketing y gestión/)
+    expect(renglonDeArea('administracion', 0.45)).toMatch(/^Nos parece que es una materia de Administración, marketing y gestión: las preguntas de práctica van a /)
   })
 
   it('lo que eligió el docente nunca dice "Nos parece"', () => {
-    expect(renglonDeArea('artes', 0.2, 'manual')).toMatch(/^Área: Artes/)
+    expect(renglonDeArea('artes', 0.2, 'manual')).toMatch(/^Es una materia de Artes, diseño y comunicación visual: /)
   })
 
   it('matemática sigue diciendo ejercicios', () => {
@@ -22,6 +23,31 @@ describe('el renglón del área', () => {
 
   it('el chip de cada unidad', () => {
     expect(['cuantitativo', 'conceptual', 'mixto'].map((c) => etiquetaDeCaracter(c as never))).toEqual(['Con cálculos', 'Conceptual', 'Mixta'])
+  })
+})
+
+describe('el renglón sin jerga (LS6)', () => {
+  it('Lengua: leer un texto y usar la lengua', () => {
+    expect(renglonDeArea('lengua', 0.9)).toBe(
+      'Es una materia de Lengua, literatura e idiomas: las preguntas de práctica van a pedir leer un texto y usar la lengua.',
+    )
+  })
+
+  it('«Otra» no dice «materia de Otra»', () => {
+    expect(renglonDeArea('otra', 0.9)).toMatch(/^Es una materia de otro tipo: /)
+  })
+
+  it('cada área se lee bien después de «van a», sin «área», «práctica(s)» pegada ni «ejercicios»', () => {
+    for (const id of AREA_IDS) {
+      const r = renglonDeArea(id, 0.9)
+      expect(r, id).toMatch(/van a (ser|pedir|plantear) /)
+      expect(r, id).not.toMatch(/[Áá]rea|Ejercicios|·/)
+      expect(ACCION_DE_LAS_PRACTICAS[id].trim().length, id).toBeGreaterThan(8)
+    }
+  })
+
+  it('la etiqueta que va al prompt y al selector no se tocó', () => {
+    expect(PERFILES.lengua.modos.practico.etiqueta).toBe('Ejercicios: textos y uso')
   })
 })
 
