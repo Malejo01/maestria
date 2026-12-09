@@ -1,3 +1,6 @@
+'use client'
+
+import { useEffect, useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
@@ -123,11 +126,15 @@ export function TemasAReforzar({
   /** BI7d: el tema cuyo botón se apretó; la espera sale debajo. */
   temaEnEspera?: string | null
 }) {
-  if (temas.length === 0) return <p className="cuerpo-s text-texto-suave">{P.ningunoFlojo}</p>
   const visibles = temas.slice(0, TEMAS_A_REFORZAR_VISIBLES)
   const resto = temas.slice(TEMAS_A_REFORZAR_VISIBLES)
   // Si el tema apretado quedó en el resto, el desplegable arranca abierto para que se vea la espera.
   const restoAbierto = temaEnEspera !== null && resto.includes(temaEnEspera)
+  // Se abre una sola vez y nunca se cierra solo: si la persona lo abrió a mano, se queda así.
+  const otrosRef = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    if (restoAbierto && otrosRef.current) otrosRef.current.open = true
+  }, [restoAbierto])
   const fila = (tema: string) => (
     <li key={tema} className="flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
       <p className="min-w-0 break-words sm:flex-1">{tema}</p>
@@ -141,11 +148,12 @@ export function TemasAReforzar({
       )}
     </li>
   )
+  if (temas.length === 0) return <p className="cuerpo-s text-texto-suave">{P.ningunoFlojo}</p>
   return (
     <>
       <ul className="cuerpo-s space-y-2 text-texto">{visibles.map(fila)}</ul>
       {resto.length > 0 && (
-        <details className="group" open={restoAbierto || undefined} data-otros-temas="">
+        <details ref={otrosRef} className="group" data-otros-temas="">
           <summary className="cuerpo-s flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold text-texto">
             {P.verOtrosTemas(resto.length)}
             <ChevronDown aria-hidden="true" className="size-5 shrink-0 motion-safe:transition-transform group-open:rotate-180" />

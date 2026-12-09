@@ -88,6 +88,14 @@ describe('BI2 · «Practicar este tema»', () => {
     expect(container.querySelectorAll('ul')[0].querySelectorAll('button')).toHaveLength(3)
     expect(screen.getByRole('button', { name: 'Practicar este tema: E' })).toBeTruthy()
   })
+  it('LS23: el tema en espera dentro del resto abre el desplegable, y sigue abierto cuando la espera termina', () => {
+    const temas = ['A', 'B', 'C', 'D', 'E']
+    const { container, rerender } = render(<TemasAReforzar temas={temas} puedePracticar ocupado onPracticar={() => {}} temaEnEspera="E" />)
+    const d = () => container.querySelector('details[data-otros-temas]') as HTMLDetailsElement
+    expect(d().open).toBe(true)
+    rerender(<TemasAReforzar temas={temas} puedePracticar ocupado={false} onPracticar={() => {}} temaEnEspera={null} />)
+    expect(d().open).toBe(true)
+  })
   it('LS23: con 3 temas o menos no hay desplegable', () => {
     const { container } = render(<TemasAReforzar temas={['A', 'B', 'C']} puedePracticar ocupado={false} onPracticar={() => {}} />)
     expect(container.querySelector('details')).toBeNull()
