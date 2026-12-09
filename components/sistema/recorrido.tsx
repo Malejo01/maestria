@@ -203,6 +203,16 @@ function Globo({
     if (alto > 0 && Math.abs(alto - altoDelGlobo) > 1) setAltoDelGlobo(alto)
   })
 
+  // LS8 · En el último paso, tocar el botón señalado ya es hacer lo que el globo pedía: se cierra solo,
+  // sin pasar antes por «Listo». (Con un paso siguiente, «Siguiente» sigue siendo el que avanza.)
+  const esElUltimo = siguiente === null
+  useEffect(() => {
+    if (!elemento || !esElUltimo) return
+    const alTocar = () => cerrarRecorrido()
+    elemento.addEventListener('click', alTocar)
+    return () => elemento.removeEventListener('click', alTocar)
+  }, [elemento, esElUltimo])
+
   // Escape cierra aunque el foco ya no esté en el globo.
   useEffect(() => {
     const alTeclear = (evento: KeyboardEvent) => {

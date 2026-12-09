@@ -116,6 +116,26 @@ describe('Recorrido (AM7)', () => {
     expect(empujar).not.toHaveBeenCalled()
   })
 
+  it('LS8 · en el último paso, tocar el botón señalado cierra el recorrido sin pasar por «Listo»', async () => {
+    const objetivo = boton('alumno')
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([PASO]))
+    await screen.findByRole('dialog', { name: T.etiquetaDelGlobo })
+    fireEvent.click(objetivo)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(leerRecorrido(almacenDeSesion())).toBeNull()
+  })
+
+  it('LS8 · con un paso siguiente, tocar el botón señalado no avanza: sigue «Siguiente»', async () => {
+    const objetivo = boton('alumno')
+    render(<Recorrido />)
+    act(() => void iniciarRecorrido([PASO, { ...PASO, objetivo: 'otro', texto: 'Segundo paso.' }]))
+    await screen.findByRole('dialog', { name: T.etiquetaDelGlobo })
+    fireEvent.click(objetivo)
+    expect(leerRecorrido(almacenDeSesion())?.indice).toBe(0)
+    expect(screen.getByRole('button', { name: T.siguiente })).toBeTruthy()
+  })
+
   it('AN2b · «Siguiente» lleva a la pantalla del paso que sigue, para que el globo aparezca allá', async () => {
     empujar.mockClear()
     boton('alumno')

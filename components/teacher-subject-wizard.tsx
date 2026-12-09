@@ -847,7 +847,15 @@ export function TeacherSubjectWizard({
                     )}
                     <div className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
                       <p className="cuerpo-s text-texto-suave">{SUBIR_PROGRAMA.explicacion}</p>
-                      {importador}
+                      {/* LS8: «Sí, subirlo» ya dijo que sube un archivo: el selector se abre solo. */}
+                      <ProgramFileImport
+                        onUnitsSuggested={mergeSuggestedUnits}
+                        onSourceMetaChange={setSourceMeta}
+                        onNivelSugerido={recibirSugerencia}
+                        onAreaSugerida={recibirArea}
+                        alternativas={{ escribirlo: escribirloYo, planOficial: irAlPlanOficial }}
+                        abrirSelector
+                      />
                     </div>
                   </div>
                 </EnfocarAlMontar>

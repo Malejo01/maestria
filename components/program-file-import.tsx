@@ -1,7 +1,7 @@
 'use client'
 
 import { Cargando } from '@/components/sistema/cargando'
-import { useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { LECTURA_DE_ARCHIVO as T, SUBIR_PROGRAMA, ERRORES } from '@/lib/textos'
@@ -53,6 +53,12 @@ interface ProgramFileImportProps {
    */
   alternativas?: { escribirlo: () => void; planOficial: () => void }
   disabled?: boolean
+  /**
+   * LS8 · Abre el selector de archivos al montarse. Es para cuando quien lo muestra viene de
+   * un toque que ya dijo «subir un archivo» («Sí, subirlo»): el selector sigue a ese toque
+   * sin pedir otro. Leer el archivo (el gasto de IA) sigue siendo un botón aparte.
+   */
+  abrirSelector?: boolean
 }
 
 function sanitizeSuggestedUnits(input: unknown): ProgramUnit[] {
@@ -95,9 +101,17 @@ export function ProgramFileImport({
   onAreaSugerida,
   alternativas,
   disabled = false,
+  abrirSelector = false,
 }: ProgramFileImportProps) {
   const { toast } = useToast()
   const sinMovimiento = useReducedMotion()
+  const selector = useRef<HTMLInputElement>(null)
+
+  // LS8 · Una sola vez, al aparecer: el toque que trajo hasta acá todavía vale como gesto del usuario.
+  useEffect(() => {
+    if (abrirSelector && !disabled) selector.current?.click()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const [file, setFile] = useState<File | null>(null)
   const [sourceMeta, setSourceMeta] = useState<ProgramSourceMeta | null>(null)
@@ -400,6 +414,7 @@ export function ProgramFileImport({
             el input queda accesible pero fuera de la vista, y el botón es su label. */}
         <div className="flex flex-wrap items-center gap-3">
           <input
+            ref={selector}
             id="program-file"
             className="peer sr-only"
             type="file"
