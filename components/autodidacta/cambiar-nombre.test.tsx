@@ -28,4 +28,22 @@ describe('LS24 · CambiarNombre', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toBe('Listo, cambiamos el nombre.'))
     expect(alCambiar).toHaveBeenCalledWith('Didáctica de la matemática')
   })
+
+  it('muestra el error en role="alert" y no cierra el formulario', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'No se pudo cambiar el nombre' }), { status: 400, headers: { 'Content-Type': 'application/json' } })))
+    render(<CambiarNombre id={7} nombre="didactica" alCambiar={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar el nombre' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('No se pudo cambiar el nombre'))
+    expect(screen.getByLabelText('Nombre de la materia')).toBeTruthy()
+  })
+
+  it('el foco va al campo al abrir y vuelve al botón al cancelar', async () => {
+    render(<CambiarNombre id={7} nombre="didactica" alCambiar={() => {}} />)
+    expect(screen.getByRole('status').textContent).toBe('')
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar el nombre' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Nombre de la materia'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cambiar el nombre' })))
+  })
 })

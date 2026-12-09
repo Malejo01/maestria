@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
@@ -28,6 +28,19 @@ export function CambiarNombre({
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const input = useRef<HTMLInputElement>(null)
+  const boton = useRef<HTMLButtonElement>(null)
+  const yaAbrio = useRef(false)
+
+  // Foco: al abrir va al campo; al cerrar vuelve al botón (cuando se vuelve a montar).
+  useEffect(() => {
+    if (abierto) {
+      yaAbrio.current = true
+      input.current?.focus()
+    } else if (yaAbrio.current) {
+      boton.current?.focus()
+    }
+  }, [abierto])
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault()
@@ -52,6 +65,7 @@ export function CambiarNombre({
     <div className="space-y-2">
       {!abierto && (
         <button
+          ref={boton}
           type="button"
           className="nota min-h-11 text-accion underline underline-offset-2 hover:text-accion-hover"
           onClick={() => {
@@ -77,11 +91,11 @@ export function CambiarNombre({
           >
             <label className="block space-y-1">
               <span className="cuerpo-s font-semibold text-texto">{T.nombreDeLaMateria}</span>
-              <input type="text" className={CAMPO} value={valor} maxLength={120} onChange={(e) => setValor(e.target.value)} required />
+              <input ref={input} type="text" className={CAMPO} value={valor} maxLength={120} onChange={(e) => setValor(e.target.value)} required />
             </label>
             <div className="flex flex-wrap gap-2">
               <Boton type="submit" disabled={valor.trim().length < 2 || guardando}>
-                {guardando ? T.guardandoFecha : T.guardarFecha}
+                {guardando ? T.guardandoNombre : T.guardarNombre}
               </Boton>
               <Boton type="button" variante="secundario" onClick={() => setAbierto(false)}>
                 {T.cancelar}
@@ -95,11 +109,9 @@ export function CambiarNombre({
           </motion.form>
         )}
       </AnimatePresence>
-      {mensaje && (
-        <p role="status" className="cuerpo-s text-texto">
-          {mensaje}
-        </p>
-      )}
+      <p role="status" aria-live="polite" className="cuerpo-s text-texto">
+        {mensaje}
+      </p>
     </div>
   )
 }

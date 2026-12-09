@@ -2841,6 +2841,8 @@ export const AUTODIDACTA = {
   cambiarNombre: 'Cambiar el nombre',
   nombreDeLaMateria: 'Nombre de la materia',
   nombreInvalido: 'El nombre tiene que tener entre 2 y 120 caracteres.',
+  guardarNombre: 'Guardar',
+  guardandoNombre: 'Guardando…',
   nombreCambiado: 'Listo, cambiamos el nombre.',
   paseCorrido: (hasta: string) => `Tu pase se corrió con la fecha: ahora vale hasta el ${hasta}.`,
   paseYaCorrido: (hasta: string) => `El pase ya se corrió una vez con la fecha del examen: sigue hasta el ${hasta}.`,

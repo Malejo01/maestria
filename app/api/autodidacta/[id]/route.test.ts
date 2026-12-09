@@ -110,6 +110,12 @@ describe('PATCH /api/autodidacta/[id] con nombre (LS24)', () => {
     expect(escrituras).toHaveLength(1)
   })
 
+  it('saca los caracteres de control, de ancho cero y bidi', async () => {
+    const res = await PATCH(pedirNombre('Ál\u200Bgebra\u202E \u0007II\u2066'), conId('7'))
+    expect(await res.json()).toEqual({ nombre: 'Álgebra II' })
+    expect((await PATCH(pedirNombre('\u200B\u200B a\u0000'), conId('7'))).status).toBe(400)
+  })
+
   it('otro dueño: 404; invitado: 401', async () => {
     fila.actual = null
     expect((await PATCH(pedirNombre('Álgebra'), conId('7'))).status).toBe(404)
