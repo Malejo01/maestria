@@ -78,7 +78,7 @@ async function hayTablaDePagos(): Promise<boolean> {
 /** Lo que se muestra antes de pagar: lista, código, total y cómo se paga. */
 export async function resumenDelPago(userId: string, pedido: PedidoDePago, textoDelCodigo: string, materia?: string | null): Promise<ResumenDelPago> {
   const resultado = await validar(userId, pedido, textoDelCodigo)
-  const cobro = conMateria(cobroDelPedido(pedido, resultado), materia)
+  let cobro = conMateria(cobroDelPedido(pedido, resultado), materia)
   const conCheckout = Boolean(process.env.MERCADOPAGO_ACCESS_TOKEN?.trim()) && (await hayTablaDePagos())
   let codigo: ResumenDelPago['codigo'] =
     resultado === null
@@ -96,6 +96,8 @@ export async function resumenDelPago(userId: string, pedido: PedidoDePago, texto
   if (!canje && pedido.plan === 'pase_alumno' && resultado?.ok && resultado.porcentaje >= 100 && codigo?.ok) {
     codigo = { texto: resultado.codigo.codigo, ok: false, motivo: T.canje.noSePuedeCanjear }
   }
+  // BI7b: la lista inventada (sin precio) solo sirve para canjear; si no se canjea, es «precio a confirmar».
+  if (!canje && cobro && cobro.montoLista === 0) cobro = null
   const manual = conCheckout || canje
     ? null
     : {
