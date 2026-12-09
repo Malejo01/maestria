@@ -677,6 +677,8 @@ export const AGREGAR_ALUMNO = {
     },
   },
   fecha: { etiqueta: 'Para cuándo', ayuda: 'El día del examen, si lo sabe. Opcional.' },
+  masDatos: 'Más datos (opcional)',
+  masDatosCompletados: (n: number) => `Más datos (${n} ${n === 1 ? 'completado' : 'completados'})`,
   boton: 'Agregar alumno',
   agregando: 'Agregando…',
   fallo: 'No pudimos agregarlo. Probá de nuevo.',
@@ -2156,7 +2158,7 @@ export const MIS_TAREAS_ALUMNO = {
     variosTemas: 'Elegir varios temas',
     cerrarVariosTemas: 'Cerrar',
     temasDeTuProfe: 'Temas de tu profe',
-    temasDeTuProfeDetalle: 'Un clic y practicás ese tema, sin nota.',
+    temasDeTuProfeDetalle: 'Elegí un tema para practicar. Un clic y empezás, sin nota.',
     porTuCuenta: 'Practicar por tu cuenta',
     /** LS9 · El atajo de arriba: una línea que baja a «Practicar por tu cuenta». */
     irAPorTuCuenta: 'Ir a practicar por tu cuenta',
@@ -3024,8 +3026,11 @@ export const PLANES_GRATIS = {
 
 /** Ronda T · A3: el área de la materia y el carácter de cada unidad. */
 export const AREA_DE_LA_MATERIA = {
-  renglon: (area: string, practicas: string) => `Área: ${area} · las preguntas prácticas van a ser ${practicas}`,
-  nosParece: (area: string, practicas: string) => `Nos parece que es ${area} · las preguntas prácticas van a ser ${practicas}`,
+  /** LS6 · Sin «área» ni «prácticas»: `queMateria` es «Es una materia de Lengua…», `accion` sigue a «van a». */
+  renglon: (queMateria: string, accion: string) => `${queMateria}: las preguntas de práctica van a ${accion}.`,
+  nosParece: (queMateria: string, accion: string) => `Nos parece que ${queMateria.charAt(0).toLowerCase()}${queMateria.slice(1)}: las preguntas de práctica van a ${accion}.`,
+  esUnaMateriaDe: (area: string) => `Es una materia de ${area}`,
+  esUnaMateriaDeOtroTipo: 'Es una materia de otro tipo',
   cambiar: 'Cambiar',
   cambiarArea: 'Cambiar el área de la materia',
   elegirArea: 'Área de la materia',
@@ -3151,6 +3156,12 @@ export const INICIO_DOCENTE = {
     varios: (a: string, b: string, mas: number) => `${a}, ${b} y ${mas} más entregaron la tarea esta semana.`,
     muchos: (n: number) => `${n} alumnos entregaron la tarea esta semana.`,
     etiqueta: 'Ver quién entregó la tarea esta semana',
+  },
+  /** LS5 · Alguien está rindiendo ahora: la línea de arriba de «Para hoy». */
+  rindiendo: {
+    texto: (n: number) => (n === 1 ? '1 alumno rindiendo ahora.' : `${n} alumnos rindiendo ahora.`),
+    boton: 'Ver en vivo',
+    etiqueta: (n: number) => (n === 1 ? 'Ver en vivo al alumno que está rindiendo' : `Ver en vivo a los ${n} alumnos que están rindiendo`),
   },
   avisos: {
     texto: (n: number) => (n === 1 ? 'Tenés 1 aviso sin leer en la campanita.' : `Tenés ${n} avisos sin leer en la campanita.`),

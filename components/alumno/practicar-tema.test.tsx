@@ -29,6 +29,12 @@ describe('AK2 · «Practicar [tema]»', () => {
     expect(screen.getByRole('button', { name: T.practicarTema(tema.name) })).toBeTruthy()
   })
 
+  it('LS4 · con soloTema el botón muestra el tema pero su nombre accesible sigue diciendo «Practicar»', () => {
+    render(<PracticarTema classroom={grupo} tema={tema} soloTema />)
+    const boton = screen.getByRole('button', { name: T.practicarTema(tema.name) })
+    expect(boton.textContent).toBe(tema.name)
+  })
+
   it('un clic genera una vez, marca el origen y empieza la práctica del grupo (sin tarea)', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ questions: [pregunta, pregunta] }), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
