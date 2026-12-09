@@ -69,5 +69,12 @@ describe('POST /api/curriculum/parse-program (BI7a)', () => {
     } as never)
     const sinNombre = await (await POST(pedido(docx, 'didactica.docx', MIME_DOCX))).json()
     expect(sinNombre.titulo).toBeUndefined()
+    generar.mockResolvedValueOnce({
+      object: { materia: 'M'.repeat(300), units: [{ name: 'Unidad 1', topics: [{ name: 'Valor posicional' }] }] },
+      usage: { inputTokens: 10, outputTokens: 5 },
+    } as never)
+    const largo = await (await POST(pedido(docx, 'didactica.docx', MIME_DOCX))).json()
+    expect(largo.extractionMethod).toBe('ai')
+    expect(largo.titulo).toHaveLength(120)
   })
 })

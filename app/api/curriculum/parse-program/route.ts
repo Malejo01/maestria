@@ -38,7 +38,7 @@ const parsedSchema = z.object({
   area: z.enum(AREA_IDS).nullable().optional(),
   areaConfianza: z.number().min(0).max(1).nullable().optional(),
   // BI7f: el nombre de la materia como figura en el programa, para proponerlo al crearla.
-  materia: z.string().max(200).nullable().optional(),
+  materia: z.string().nullable().optional().catch(null),
 })
 
 // ── Text extraction helpers ───────────────────────────────────────────────────
