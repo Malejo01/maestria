@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
+import { nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -159,6 +159,15 @@ describe('fechaDeExamenValida (U2)', () => {
     expect(fechaDeExamenValida('23/12/2026', hoy)).toBe(false)
     expect(fechaDeExamenValida('2029-01-01', hoy)).toBe(false)
     expect(fechaDeExamenValida(null, hoy)).toBe(false)
+  })
+})
+
+describe('nivelDeLaMateria (BI4)', () => {
+  it('usa el nivel real de la materia y, sin uno válido, Superior', () => {
+    expect(nivelDeLaMateria('Secundario')).toBe('Secundario')
+    expect(nivelDeLaMateria('Primario')).toBe('Primario')
+    expect(nivelDeLaMateria('Superior')).toBe('Superior')
+    for (const raro of [null, undefined, '', 'universitario', 3]) expect(nivelDeLaMateria(raro)).toBe('Superior')
   })
 })
 

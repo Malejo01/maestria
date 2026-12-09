@@ -2805,6 +2805,17 @@ export const AUTODIDACTA = {
       ? 'Ya usaste las dos prácticas gratis de esta materia.'
       : `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}. Con el pase, el plan completo y los simulacros hasta el examen.`,
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
+  /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
+  paseExplicado: 'El pase habilita todo hasta tu examen: el plan completo y los simulacros.',
+  /** BI4 · El código del instituto en el pase de la materia. */
+  codigoDelInstituto: {
+    regalado: 'Tu instituto te regala el pase de esta materia.',
+    activar: 'Activar mi pase',
+    activando: 'Activando…',
+    cubre: (porcentaje: number) => `Tu código te cubre el ${porcentaje} % del pase.`,
+    verPago: 'Ver el pago con mi código',
+    noSePudo: 'No pudimos activar el pase. Probá de nuevo en un rato.',
+  },
   sacarPase: (precio: string) => `Sacar el pase (${precio})`,
   sacarPaseSinPrecio: 'Sacar el pase',
   conPaseSimulacros: 'Los simulacros vienen con el pase.',
@@ -2837,6 +2848,19 @@ export const AUTODIDACTA = {
     empezar: 'Empezar',
     empezarTP: 'Empezar el trabajo práctico',
   },
+} as const
+
+/** BI4 · /preparar: la página que abre quien recibe el link de su instituto o de su profe. Para adultos, corta. */
+export const PREPARAR = {
+  titulo: 'Preparate para tu examen',
+  lineas: [
+    'Subís el programa de tu materia y la fecha del examen.',
+    'Practicás con preguntas armadas sólo con esos temas: una unidad, varias o todo el programa.',
+    'Ves en qué temas estás bien y cuáles te falta reforzar, hasta el día del examen.',
+  ],
+  mayores: 'Es para mayores de 18 años.',
+  entrar: 'Entrá con Google',
+  conCodigo: (codigo: string) => `Tenés el código ${codigo}: se aplica solo cuando subas tu materia.`,
 } as const
 
 /** Tanda BI · BI3: el trabajo práctico (consignas de desarrollo con devolución, sin nota). */
@@ -3009,6 +3033,8 @@ export const PAGAR = {
   mensajeWhatsApp: (plan: string, codigo: string | null) =>
     `Hola, quiero pagar ${plan || 'un plan'} de MaestrIA${codigo ? ` con el código ${codigo}` : ''}.`,
   noSePudo: 'No pudimos armar el pago. Probá de nuevo en un rato.',
+  /** BI4: el código cubre todo el pase, sin pasar por Mercado Pago. */
+  canje: { regalado: 'Tu código cubre todo el pase: no hay nada que pagar.', activar: 'Activar mi pase', activando: 'Activando…', otraMateria: 'Ya usaste este código para otra materia. Con el pase seguís en esta.' },
   // /precios/gracias
   gracias: {
     aprobado: 'Listo, tu pago se acreditó',

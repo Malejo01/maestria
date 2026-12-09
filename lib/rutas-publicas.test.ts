@@ -13,6 +13,12 @@ describe('esRutaPublica', () => {
     }
   })
 
+  it('BI4: /preparar (con o sin código) se ve sin cuenta', () => {
+    expect(esRutaPublica('/preparar')).toBe(true)
+    expect(esRutaPublica('/preparar/')).toBe(true)
+    expect(esRutaPublica('/prepararme')).toBe(false)
+  })
+
   it('el panel, el admin y la API del docente piden sesión', () => {
     for (const ruta of ['/teacher', '/admin/planes', '/api/teacher/plan', '/preciosos']) {
       expect(esRutaPublica(ruta)).toBe(false)
