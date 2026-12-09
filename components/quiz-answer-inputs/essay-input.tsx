@@ -10,6 +10,8 @@ interface EssayInputProps {
   submitted: boolean
   onChange: (value: string) => void
   disabled?: boolean
+  /** Nombre accesible del campo cuando hay varios en pantalla (por defecto «Tu respuesta»). */
+  etiqueta?: string
 }
 
 /**
@@ -17,7 +19,7 @@ interface EssayInputProps {
  * que la va a corregir el docente (así el alumno sabe qué se espera). Nunca se
  * marca bien o mal acá: queda "En corrección".
  */
-export function EssayInput({ question, value, submitted, onChange, disabled = false }: EssayInputProps) {
+export function EssayInput({ question, value, submitted, onChange, disabled = false, etiqueta }: EssayInputProps) {
   const palabras = value.trim() ? value.trim().split(/\s+/).length : 0
   return (
     <div className="space-y-3" data-ensayo>
@@ -36,7 +38,7 @@ export function EssayInput({ question, value, submitted, onChange, disabled = fa
         onChange={(event) => onChange(event.target.value.slice(0, LARGO_MAXIMO_RESPUESTA))}
         disabled={submitted || disabled}
         placeholder={ENSAYO.placeholder}
-        aria-label={ENSAYO.tuRespuesta}
+        aria-label={etiqueta ?? ENSAYO.tuRespuesta}
         rows={9}
         maxLength={LARGO_MAXIMO_RESPUESTA}
         className="cuerpo w-full resize-y rounded-lg border-2 border-borde-fuerte bg-superficie-tarjeta p-4 text-texto focus:border-accion focus:outline-none"
