@@ -24,6 +24,7 @@ import { guardarRolElegido } from '@/lib/rol-elegido'
 import { CUENTA, INVITADO, MIS_ALUMNOS, MIS_GRUPOS, NAVEGACION, vocabularioDe } from '@/lib/textos'
 import type { QuienEntro } from '@/lib/quien-entro'
 import { cn } from '@/lib/utils'
+import { RESERVA_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { useAppStore } from '@/lib/store'
 import { accionDeLaBarraDocente } from '@/lib/primer-uso-docente'
 
@@ -159,12 +160,7 @@ function Marco({
         id="contenido"
         tabIndex={-1}
         // AT5: el pie fijo de una pantalla (`--alto-barra-de-accion`, hooks/use-barra-de-accion.ts) suma su alto medido al relleno: en 1280 × 600 ya no tapa el final del contenido.
-        className={cn(
-          'flex-1 outline-none',
-          tieneBarraInferior
-            ? 'pb-[calc(7rem+var(--alto-barra-de-accion,0px))] md:pb-[calc(5rem+var(--alto-barra-de-accion,0px))]'
-            : 'pb-[calc(5rem+var(--alto-barra-de-accion,0px))]',
-        )}
+        className={cn('flex-1 outline-none', RESERVA_DEL_REPORTE.celular, RESERVA_DEL_REPORTE.escritorio)}
       >
         {/* AQ2: el final de cada pantalla queda libre del botón flotante «¿Algo no anduvo?» (círculo de 48 px abajo a la derecha). */}
         <PageContainer>
@@ -320,8 +316,8 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
     )
   }
   return (
-    // AQ2: en «Hoy» el celular ya trae el acceso grande «Agregar alumno» (AN3): uno solo por pantalla.
-    <Boton asChild className={cn('px-3 sm:px-4', enHoy && 'max-sm:hidden')}>
+    // AQ2 · BD13: en «Hoy» ya está el acceso grande «Agregar alumno» (AN3), en cualquier ancho: uno solo por pantalla.
+    <Boton asChild className={cn('px-3 sm:px-4', enHoy && 'hidden')}>
       <Link href="/teacher?seccion=alumnos&agregar=1" data-recorrido="alumno">{MIS_ALUMNOS.agregarCorto}</Link>
     </Boton>
   )

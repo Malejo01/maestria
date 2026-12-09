@@ -1,10 +1,27 @@
+import { cache } from 'react'
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { TITULOS } from '@/lib/textos'
+import { tituloConNombre } from '@/lib/titulos'
 import { PaginaDelGrupo } from '@/components/docente/grupo/pagina-del-grupo'
 import { grupoDelDocente } from '@/lib/grupo-del-docente-server'
 import { pestanaDeLaUrl } from '@/lib/grupo-del-docente'
 import { etiquetaDeMateriaDe } from '@/lib/etiqueta-materia-server'
 
 export const dynamic = 'force-dynamic'
+
+/** La carga del grupo se comparte entre el título y la página: una sola consulta por pedido. */
+const cargarGrupo = cache((id: string) => grupoDelDocente(id))
+
+/** BD11 · El nombre del grupo en la pestaña, solo si es del docente que mira (el mismo control que la página). */
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  try {
+    const grupo = await cargarGrupo((await params).id)
+    return { title: tituloConNombre(grupo?.name, TITULOS.grupo) }
+  } catch {
+    return { title: TITULOS.grupo }
+  }
+}
 
 /**
  * M3: todo un grupo en una página — alumnos, tareas, temas y diagnósticos —,
@@ -20,7 +37,7 @@ export default async function GrupoPage({
 }) {
   const { id } = await params
   const consulta = await searchParams
-  const grupo = await grupoDelDocente(id)
+  const grupo = await cargarGrupo(id)
   if (!grupo) notFound()
   // La misma etiqueta que en Mis grupos (H6): "Matemática · 3.º Sec.".
   const materia = await etiquetaDeMateriaDe(grupo.teacher_id, Number(grupo.teacher_program_id), grupo.subject_name).catch(

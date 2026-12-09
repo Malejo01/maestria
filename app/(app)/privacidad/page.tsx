@@ -4,7 +4,7 @@ import { PRIVACIDAD_META as META } from '@/lib/textos'
 import { LEGAL_CONTACT_EMAIL, LEGAL_LAST_UPDATED } from '@/lib/legal-config'
 
 export const metadata: Metadata = {
-  title: 'Política de Privacidad | MaestrIA',
+  title: 'Política de privacidad',
   description: 'Política de tratamiento de datos personales de MaestrIA, conforme a la Ley 25.326 de la República Argentina.',
 }
 

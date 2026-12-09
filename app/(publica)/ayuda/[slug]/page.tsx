@@ -18,7 +18,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params
   const guia = esGuia(slug) ? await leerGuia(slug) : null
-  return guia ? { title: `${guia.titulo} · Ayuda · MaestrIA`, description: guia.resumen } : { title: 'Ayuda · MaestrIA' }
+  return guia ? { title: `${guia.titulo} · Ayuda`, description: guia.resumen } : { title: 'Ayuda' }
 }
 
 export default async function GuiaPage({ params }: { params: Promise<{ slug: string }> }) {

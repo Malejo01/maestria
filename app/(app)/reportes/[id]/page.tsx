@@ -4,7 +4,9 @@ import { ArrowLeft } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { getViewer } from '@/lib/auth-session'
 import { reportePropio } from '@/lib/reportes-server'
-import { REPORTE_PROPIO as T } from '@/lib/textos'
+import { REPORTE_PROPIO as T, TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.reporte }
 
 /**
  * P3 · Un reporte propio: lo que la persona reportó y, si ya se resolvió, el

@@ -46,7 +46,7 @@ const descripcion = () => {
 export function generateMetadata(): Metadata {
   const description = `${T.frase} ${descripcion()}`
   return {
-    title: 'Precios | MaestrIA',
+    title: 'Precios',
     description,
     openGraph: { title: 'Precios de MaestrIA', description },
   }

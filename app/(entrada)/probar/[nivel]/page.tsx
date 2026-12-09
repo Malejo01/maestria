@@ -1,6 +1,9 @@
 import { notFound } from 'next/navigation'
 import { CuestionarioDeMuestra } from '@/components/muestra/cuestionario-de-muestra'
 import { NIVELES_DE_MUESTRA, nivelDeSegmento, segmentoDeNivel } from '@/lib/muestra'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.probar }
 
 export function generateStaticParams() {
   return NIVELES_DE_MUESTRA.map((nivel) => ({ nivel: segmentoDeNivel(nivel) }))

@@ -2,10 +2,12 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import { emailDeUsuario, puedeImprimirYMoodle } from '@/lib/planes-server'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
-import { PLANES_GRATIS } from '@/lib/textos'
+import { PLANES_GRATIS, TITULOS as TIT } from '@/lib/textos'
 import { InformeParaImprimir } from '@/components/docente/grupo/informe-para-imprimir'
 import { grupoDelDocente } from '@/lib/grupo-del-docente-server'
 import { etiquetaDeMateriaDe } from '@/lib/etiqueta-materia-server'
+
+export const metadata = { title: TIT.imprimir }
 
 export const dynamic = 'force-dynamic'
 

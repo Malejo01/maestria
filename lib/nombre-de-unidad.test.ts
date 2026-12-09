@@ -129,3 +129,20 @@ describe('sinPrefijoDeUnidad (AA4)', () => {
     expect(sinPrefijoDeUnidad('Unidades de medida')).toBe('Unidades de medida')
   })
 })
+
+import { tituloDeUnidad } from './nombre-de-unidad'
+
+describe('BD8 · tituloDeUnidad (sin punto suelto)', () => {
+  it('nombre normal', () => expect(tituloDeUnidad(2, 'Funciones')).toBe('Unidad 2: Funciones'))
+  it('con «Unidad N:» de adelante', () => expect(tituloDeUnidad(1, 'Unidad 1: Sistema de numeración')).toBe('Unidad 1: Sistema de numeración'))
+  it('separador suelto adelante', () => {
+    expect(tituloDeUnidad(3, '· Números racionales')).toBe('Unidad 3: Números racionales')
+    expect(tituloDeUnidad(3, ': Números racionales')).toBe('Unidad 3: Números racionales')
+  })
+  it('nombre que ya termina en «:» o vacío', () => {
+    expect(tituloDeUnidad(4, 'Unidad 4:')).toBe('Unidad 4')
+    expect(tituloDeUnidad(4, 'Unidad 4: ·')).toBe('Unidad 4')
+    expect(tituloDeUnidad(4, 'Potencias:')).toBe('Unidad 4: Potencias')
+    expect(tituloDeUnidad(5, '')).toBe('Unidad 5')
+  })
+})
