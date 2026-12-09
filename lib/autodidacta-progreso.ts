@@ -105,6 +105,18 @@ export function queCambio(antes: FotoDeNiveles | null, despues: FotoDeNiveles): 
   return cambios
 }
 
+/** Lo que se guarda al empezar una práctica: los niveles y cuántos resultados tenía la materia. */
+export interface FotoGuardada {
+  niveles: FotoDeNiveles
+  resultados: number
+}
+
+/** Qué cambió al volver; null si no hay un resultado nuevo (práctica que no se hizo o no se terminó). */
+export function cambiosDeLaPractica(foto: FotoGuardada | null, despues: FotoDeNiveles, resultadosAhora: number): CambioDeTema[] | null {
+  if (!foto || resultadosAhora <= foto.resultados) return null
+  return queCambio(foto.niveles, despues)
+}
+
 interface Almacen {
   getItem(k: string): string | null
   setItem(k: string, v: string): void
@@ -113,7 +125,7 @@ interface Almacen {
 
 const clave = (materiaId: number) => `maestria-autodidacta-foto-${materiaId}`
 
-export function guardarFoto(almacen: Almacen | null, materiaId: number, foto: FotoDeNiveles): void {
+export function guardarFoto(almacen: Almacen | null, materiaId: number, foto: FotoGuardada): void {
   try {
     almacen?.setItem(clave(materiaId), JSON.stringify(foto))
   } catch {
@@ -122,14 +134,14 @@ export function guardarFoto(almacen: Almacen | null, materiaId: number, foto: Fo
 }
 
 /** Lee la foto y la borra: se compara una sola vez, al volver. */
-export function leerFoto(almacen: Almacen | null, materiaId: number): FotoDeNiveles | null {
+export function leerFoto(almacen: Almacen | null, materiaId: number): FotoGuardada | null {
   if (!almacen) return null
   try {
     const crudo = almacen.getItem(clave(materiaId))
     almacen.removeItem(clave(materiaId))
     if (!crudo) return null
-    const foto = JSON.parse(crudo)
-    return foto && typeof foto === 'object' && !Array.isArray(foto) ? (foto as FotoDeNiveles) : null
+    const f = JSON.parse(crudo)
+    return f && typeof f.niveles === 'object' && f.niveles && typeof f.resultados === 'number' ? (f as FotoGuardada) : null
   } catch {
     return null
   }

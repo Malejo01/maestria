@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   RESPUESTAS_PARA_TENER_DATO,
+  cambiosDeLaPractica,
   fotoDeNiveles,
   guardarFoto,
   leerFoto,
@@ -91,10 +94,11 @@ describe('BI2 · foto en sessionStorage', () => {
     const m = new Map<string, string>()
     return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) }
   }
+  const foto = { niveles: { x: 'bien' as const }, resultados: 3 }
   it('guarda, lee y borra al leer', () => {
     const a = almacen()
-    guardarFoto(a, 7, { x: 'bien' })
-    expect(leerFoto(a, 7)).toEqual({ x: 'bien' })
+    guardarFoto(a, 7, foto)
+    expect(leerFoto(a, 7)).toEqual(foto)
     expect(leerFoto(a, 7)).toBeNull()
   })
   it('sin almacén o con basura, null', () => {
@@ -102,5 +106,29 @@ describe('BI2 · foto en sessionStorage', () => {
     const a = almacen()
     a.setItem('maestria-autodidacta-foto-7', '{no es json')
     expect(leerFoto(a, 7)).toBeNull()
+    a.setItem('maestria-autodidacta-foto-7', JSON.stringify({ x: 'bien' }))
+    expect(leerFoto(a, 7)).toBeNull()
+  })
+})
+
+describe('BI2 · el mensaje sólo si hubo una práctica nueva', () => {
+  const antes = { niveles: fotoDeNiveles([e('Fracciones', 'reforzar', 0, 2)]), resultados: 4 }
+  const despues = fotoDeNiveles([e('Fracciones', 'reforzar', 2, 4)])
+  it('práctica completa (un resultado más): cambios', () => {
+    expect(cambiosDeLaPractica(antes, despues, 5)).toEqual([{ tema: 'Fracciones', de: 'flojo', a: 'regular', mejoro: true }])
+  })
+  it('práctica completa sin cambios de nivel: lista vacía', () => {
+    expect(cambiosDeLaPractica(antes, antes.niveles, 5)).toEqual([])
+  })
+  it('práctica abandonada (mismos resultados) o sin foto: nada', () => {
+    expect(cambiosDeLaPractica(antes, despues, 4)).toBeNull()
+    expect(cambiosDeLaPractica(null, despues, 5)).toBeNull()
+  })
+})
+
+describe('BI2 · la práctica autodidacta llega a «Mi progreso»', () => {
+  it('results-screen guarda el intento con el nombre de la materia como subject', () => {
+    const fuente = readFileSync(resolve(__dirname, '../components/results-screen.tsx'), 'utf8')
+    expect(fuente).toMatch(/cola\.encolar\(clientAttemptId, \{\s*subject: config\.subjectName,/)
   })
 })

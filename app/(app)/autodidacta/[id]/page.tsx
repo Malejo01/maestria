@@ -17,7 +17,7 @@ import { AUTODIDACTA as T } from '@/lib/textos'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { ProgresoPorUnidad, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
-import { fotoDeNiveles, guardarFoto, leerFoto, queCambio, type CambioDeTema } from '@/lib/autodidacta-progreso'
+import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, type CambioDeTema } from '@/lib/autodidacta-progreso'
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe
@@ -43,7 +43,8 @@ export default function MateriaAutodidactaPage() {
       else {
         setMateria(res.data)
         const antes = leerFoto(window.sessionStorage, res.data.id)
-        if (antes) setCambios(queCambio(antes, fotoDeNiveles(res.data.estados)))
+        // Sólo hay mensaje si hay un resultado nuevo; si no, la foto ya se borró al leerla.
+        setCambios(cambiosDeLaPractica(antes, fotoDeNiveles(res.data.estados), res.data.resultados))
       }
     })
     return () => {
@@ -62,8 +63,6 @@ export default function MateriaAutodidactaPage() {
     if (!materia) return
     setGenerando(true)
     setError(null)
-    // BI2: la foto del estado de antes, para decir qué cambió al volver.
-    if (tipo !== 'diagnostico') guardarFoto(window.sessionStorage, materia.id, fotoDeNiveles(materia.estados))
     const conAlFinal = tipo !== 'practica'
     const config: QuizConfig = {
       subject: `autodidacta-${materia.id}`,
@@ -96,6 +95,8 @@ export default function MateriaAutodidactaPage() {
       setError('error' in res ? res.error : T.noSePudo)
       return
     }
+    // BI2: la foto del estado de antes, recién ahora que hay preguntas, para decir qué cambió al volver.
+    if (tipo !== 'diagnostico') guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados })
     startQuiz(config, res.data.questions)
     setActiveView('quiz')
   }

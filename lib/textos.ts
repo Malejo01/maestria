@@ -5302,6 +5302,8 @@ export const AUTODIDACTA_PROGRESO = {
   resumenSinDatos: (n: number) => (n === 1 ? '1 tema sin datos' : `${n} temas sin datos`),
   /** «Qué cambió» al volver de una práctica. */
   queCambioTitulo: 'Qué cambió con tu práctica',
-  cambio: (tema: string, de: string, a: string) => (de === 'Sin datos' ? `Ya sabemos cómo vas en ${tema}: ${a}` : `${tema} pasó de ${de} a ${a}`),
+  cambioSube: (tema: string, de: string, a: string) => `${tema} pasó de ${de} a ${a}`,
+  cambioBaja: (tema: string, de: string, a: string) => `${tema} bajó de ${de} a ${a}. Con otra práctica lo recuperás.`,
+  cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
   sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
 } as const

@@ -33,6 +33,15 @@ describe('BI2 · ProgresoPorUnidad', () => {
     cleanup()
     render(<ProgresoPorUnidad unidades={unidades} estados={estados} cambios={[]} />)
     expect(screen.getByText(/siguen igual/)).toBeTruthy()
+    cleanup()
+    render(<ProgresoPorUnidad unidades={unidades} estados={estados} cambios={[{ tema: 'Decimales', de: 'bien', a: 'regular', mejoro: false }, { tema: 'Geometría', de: 'sin_datos', a: 'flojo', mejoro: false }]} />)
+    expect(screen.getByText('Decimales bajó de Bien a Regular. Con otra práctica lo recuperás.')).toBeTruthy()
+    expect(screen.getByText('Ya sabemos cómo vas en Geometría: Flojo')).toBeTruthy()
+  })
+  it('la región de aviso está siempre montada, vacía sin cambios', () => {
+    render(<ProgresoPorUnidad unidades={unidades} estados={estados} cambios={null} />)
+    const r = screen.getByRole('status')
+    expect(r.textContent).toBe('')
   })
 })
 

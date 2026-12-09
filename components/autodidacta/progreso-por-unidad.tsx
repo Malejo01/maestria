@@ -11,6 +11,11 @@ const ROTULO: Record<NivelDeTema, string> = {
 }
 const RELLENO: Record<NivelDeTema, string> = { bien: 'bg-logrado', regular: 'bg-accion', flojo: 'bg-flojo', sin_datos: 'bg-borde' }
 
+function textoDelCambio(c: CambioDeTema): string {
+  if (c.de === 'sin_datos') return P.cambioConDatos(c.tema, P.niveles[c.a])
+  return c.mejoro ? P.cambioSube(c.tema, P.niveles[c.de], P.niveles[c.a]) : P.cambioBaja(c.tema, P.niveles[c.de], P.niveles[c.a])
+}
+
 /**
  * BI2 · Cómo va el alumno en cada unidad y en cada tema de su materia: una
  * barra y un rótulo (Bien / Regular / Flojo / Sin datos), sin nota. Arriba, lo
@@ -36,20 +41,23 @@ export function ProgresoPorUnidad({
         </h2>
         <p className="cuerpo-s text-texto-suave">{P.detalle}</p>
       </div>
-      {cambios && (
-        <div role="status" className="space-y-1 rounded-lg border-2 border-accion bg-accion-tenue p-3" data-que-cambio="">
-          <p className="etiqueta text-accion">{P.queCambioTitulo}</p>
-          {cambios.length === 0 ? (
-            <p className="cuerpo-s text-texto">{P.sinCambios}</p>
-          ) : (
-            <ul className="cuerpo-s space-y-0.5 text-texto">
-              {cambios.map((c) => (
-                <li key={c.tema}>{P.cambio(c.tema, P.niveles[c.de], P.niveles[c.a])}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
+      {/* Siempre montado: un aviso que aparece en una región ya presente se anuncia. */}
+      <div role="status" className={cn(cambios && 'space-y-1 rounded-lg border-2 border-accion bg-accion-tenue p-3')} data-que-cambio="">
+        {cambios && (
+          <>
+            <p className="etiqueta text-accion">{P.queCambioTitulo}</p>
+            {cambios.length === 0 ? (
+              <p className="cuerpo-s text-texto">{P.sinCambios}</p>
+            ) : (
+              <ul className="cuerpo-s space-y-0.5 text-texto">
+                {cambios.map((c) => (
+                  <li key={c.tema}>{textoDelCambio(c)}</li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </div>
       {grupos.map((u) => (
         <div key={u.id} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-3" data-unidad={u.id}>
           <div>
