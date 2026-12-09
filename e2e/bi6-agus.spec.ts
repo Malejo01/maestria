@@ -346,7 +346,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     const practicar = page.locator('[data-practicar-a-medida]')
     await practicar.scrollIntoViewIfNeeded()
     await expect(practicar.getByRole('heading', { name: AUTODIDACTA.practicar.titulo })).toBeVisible()
-    await practicar.getByRole('checkbox', { name: /^Unidad 2 · / }).check()
+    await practicar.getByRole('checkbox', { name: /^Unidad 2\b/ }).check()
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuantas(5), exact: true }).click()
     await expect(practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuestionario, exact: true })).toHaveAttribute('aria-pressed', 'true')
     await practicar.getByRole('button', { name: AUTODIDACTA.practicar.empezar, exact: true }).click()
@@ -365,7 +365,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     const bloque = page.locator('[data-practicar-a-medida]')
     await bloque.scrollIntoViewIfNeeded()
     // La Unidad 2 quedó tildada de antes (la pantalla se recargó: arranca limpia); se elige sólo la 1.
-    await bloque.getByRole('checkbox', { name: /^Unidad 1 · / }).check()
+    await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
     await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
     await expect(bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP })).toBeVisible()
     await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()

@@ -6,6 +6,7 @@
  * (los temas flojos repartidos en los días que quedan, con una práctica diaria
  * de 10 preguntas) y simulacros cronometrados.
  */
+import { AUTODIDACTA } from '@/lib/textos'
 
 /**
  * BI4 · El nivel de la materia para generar y repasar. La materia se crea en
@@ -257,6 +258,31 @@ export function temasParaPracticar<T extends { id: string; name: string }>(param
   }
   // Sale por nivel (flojos, sin datos, sabidos) y, dentro de cada uno, en el orden del programa.
   return [...elegidos.values()].sort((a, b) => nivelDe(a) - nivelDe(b) || (orden.get(a.id) ?? 0) - (orden.get(b.id) ?? 0))
+}
+
+/** BI7d · Los temas que evalúa el diagnóstico: los primeros 20 del programa (el resto se practica desde su unidad). */
+export const TEMAS_DEL_DIAGNOSTICO = 20
+
+/** BI7d · Cuántos días próximos muestra el plan antes de «Ver el plan completo». */
+export const DIAS_VISIBLES_DEL_PLAN = 7
+
+/**
+ * BI7d · Qué filas del plan (sin la de hoy, que va aparte) se ven plegadas: los
+ * próximos `dias` días y, además, todas las de simulacro (el cierre del plan).
+ * Con `completo`, todas. `ocultas` es cuántas quedan sin mostrar.
+ */
+export function filasDelPlan<T extends { simulacro: boolean }>(resto: readonly T[], opciones: { completo?: boolean; dias?: number } = {}): { visibles: T[]; ocultas: number } {
+  if (opciones.completo) return { visibles: [...resto], ocultas: 0 }
+  const dias = opciones.dias ?? DIAS_VISIBLES_DEL_PLAN
+  const visibles = resto.filter((d, i) => i < dias || d.simulacro)
+  return { visibles, ocultas: resto.length - visibles.length }
+}
+
+const EMPIEZA_CON_UNIDAD = /^\s*unidad\s+(\d+|[ivxlc]+)\b/i
+
+/** BI7d · «Unidad 2 · Geometría»; si el nombre ya empieza con «Unidad N», no se repite el rótulo. */
+export function rotuloDeUnidad(n: number, nombre: string): string {
+  return EMPIEZA_CON_UNIDAD.test(nombre) ? nombre.trim() : AUTODIDACTA.practicar.unidad(n, nombre)
 }
 
 /**
