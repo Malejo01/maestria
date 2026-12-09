@@ -296,7 +296,7 @@ function armar(spec: Especificacion, env: Env, uso: UsoIA): LanguageModel {
     spec.via === 'anthropic'
       ? createAnthropic({ apiKey: env.ANTHROPIC_API_KEY })(spec.modelo)
       : createGateway({ apiKey: env.AI_GATEWAY_API_KEY })(`anthropic/${spec.modelo}`)
-  return envolver(base as LanguageModelV3Like, { quitarMuestreo: true, esfuerzo: opcionesDeEsfuerzo(esfuerzoPara(uso, env)) }) as unknown as LanguageModel
+  return envolver(base as unknown as LanguageModelV3Like, { quitarMuestreo: true, esfuerzo: opcionesDeEsfuerzo(esfuerzoPara(uso, env)) }) as unknown as LanguageModel
 }
 
 // Forma mínima del modelo v3 que necesitamos envolver; evita depender del tipo exacto.
@@ -305,8 +305,21 @@ interface LanguageModelV3Like {
   provider: string
   modelId: string
   supportedUrls: unknown
-  doGenerate: (params: any) => PromiseLike<any>
-  doStream: (params: any) => PromiseLike<any>
+  doGenerate: (params: ParamsDeLlamada) => PromiseLike<ResultadoDeLlamada>
+  doStream: (params: ParamsDeLlamada) => PromiseLike<ResultadoDeLlamada>
+}
+
+/** Lo único que miramos de los parámetros; el resto pasa tal cual. */
+interface ParamsDeLlamada {
+  abortSignal?: AbortSignal
+  providerOptions?: Record<string, Record<string, unknown> | undefined>
+  [clave: string]: unknown
+}
+
+/** Lo único que miramos del resultado (el uso de tokens); el resto pasa tal cual. */
+interface ResultadoDeLlamada {
+  usage?: { inputTokens?: unknown; outputTokens?: unknown }
+  [clave: string]: unknown
 }
 
 interface OpcionesEnvoltorio {
@@ -316,7 +329,7 @@ interface OpcionesEnvoltorio {
   respaldo?: { modelo: LanguageModelV3Like; de: string; a: string; alRespaldo?: AlRespaldo; uso?: string; proveedor?: string }
 }
 
-const sinMuestreo = (params: any) => ({ ...params, temperature: undefined, topP: undefined, topK: undefined })
+const sinMuestreo = (params: ParamsDeLlamada): ParamsDeLlamada => ({ ...params, temperature: undefined, topP: undefined, topK: undefined })
 
 /**
  * Modelo que delega en `base`, quitando el muestreo si hace falta y pasando al
@@ -329,16 +342,16 @@ const sinMuestreo = (params: any) => ({ ...params, temperature: undefined, topP:
  * mockean a medias).
  */
 function envolver(base: LanguageModelV3Like, op: OpcionesEnvoltorio): LanguageModelV3Like {
-  const conEsfuerzo = (p: any) => {
+  const conEsfuerzo = (p: ParamsDeLlamada): ParamsDeLlamada => {
     if (!op.esfuerzo) return p
     const otras = p?.providerOptions ?? {}
     return { ...p, providerOptions: { ...otras, anthropic: { ...op.esfuerzo, ...(otras.anthropic ?? {}) } } }
   }
-  const ajustar = (p: any) => conEsfuerzo(op.quitarMuestreo ? sinMuestreo(p) : p)
+  const ajustar = (p: ParamsDeLlamada) => conEsfuerzo(op.quitarMuestreo ? sinMuestreo(p) : p)
 
   let enRespaldo = false
 
-  const usarRespaldo = async (metodo: 'doGenerate' | 'doStream', params: any, info: InfoRespaldo | null) => {
+  const usarRespaldo = async (metodo: 'doGenerate' | 'doStream', params: ParamsDeLlamada, info: InfoRespaldo | null) => {
     const { modelo, alRespaldo } = op.respaldo!
     let alTerminar: AlTerminarRespaldo | void = undefined
     if (info && alRespaldo) {
@@ -373,7 +386,7 @@ function envolver(base: LanguageModelV3Like, op: OpcionesEnvoltorio): LanguageMo
     }
   }
 
-  const conRespaldo = async (metodo: 'doGenerate' | 'doStream', params: any) => {
+  const conRespaldo = async (metodo: 'doGenerate' | 'doStream', params: ParamsDeLlamada) => {
     if (enRespaldo && op.respaldo) return usarRespaldo(metodo, params, null)
     try {
       return await base[metodo](ajustar(params))
@@ -393,8 +406,8 @@ function envolver(base: LanguageModelV3Like, op: OpcionesEnvoltorio): LanguageMo
     get supportedUrls() {
       return base.supportedUrls
     },
-    doGenerate: (params: any) => conRespaldo('doGenerate', params),
-    doStream: (params: any) => conRespaldo('doStream', params),
+    doGenerate: (params: ParamsDeLlamada) => conRespaldo('doGenerate', params),
+    doStream: (params: ParamsDeLlamada) => conRespaldo('doStream', params),
   }
 }
 

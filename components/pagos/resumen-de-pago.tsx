@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState, type FormEvent } from 'react'
+import { useUltimo } from '@/hooks/use-ultimo'
 import { ExternalLink } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
@@ -28,12 +29,13 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
 
   // El pedido es un objeto nuevo en cada render del padre: la clave lo fija.
   const clave = `${pedido.plan}|${pedido.forma}|${pedido.cantidad}`
+  const pedidoRef = useUltimo(pedido)
   useEffect(() => {
     let vigente = true
     void pedirJson<ResumenDelPago>('/api/pagos/resumen', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...pedido, codigo: aplicado }),
+      body: JSON.stringify({ ...pedidoRef.current, codigo: aplicado }),
     }).then((res) => {
       if (!vigente) return
       if ('error' in res) {
@@ -46,8 +48,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
     return () => {
       vigente = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clave, aplicado])
+  }, [clave, aplicado, pedidoRef])
 
   function aplicar(evento: FormEvent) {
     evento.preventDefault()

@@ -85,8 +85,8 @@ export async function POST(req: Request) {
     `
 
     return NextResponse.json({ tip: rows[0] })
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[POST /api/user/tips] Error:', error)
-    return NextResponse.json({ error: error?.message || 'Error al guardar apunte' }, { status: 500 })
+    return NextResponse.json({ error: (error instanceof Error && error.message) || 'Error al guardar apunte' }, { status: 500 })
   }
 }

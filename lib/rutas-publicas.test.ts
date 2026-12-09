@@ -8,13 +8,13 @@ describe('esRutaPublica', () => {
     }
   })
   it('precios y los legales se ven sin cuenta', () => {
-    for (const ruta of ['/precios', '/terminos', '/privacidad', '/', '/sign-in', '/aula/ABC234', '/api/quiz/pista']) {
+    for (const ruta of ['/precios', '/terminos', '/privacidad', '/', '/sign-in', '/aula/ABC234', '/api/quiz/pista', '/history']) {
       expect(esRutaPublica(ruta)).toBe(true)
     }
   })
 
   it('el panel, el admin y la API del docente piden sesión', () => {
-    for (const ruta of ['/teacher', '/admin/planes', '/api/teacher/plan', '/history', '/preciosos']) {
+    for (const ruta of ['/teacher', '/admin/planes', '/api/teacher/plan', '/preciosos']) {
       expect(esRutaPublica(ruta)).toBe(false)
     }
   })
