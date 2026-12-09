@@ -1250,6 +1250,8 @@ export interface GeneracionEnParalelo {
  */
 /** AS0: lo que se espera a la pregunta rehecha antes de descartar la dudosa. */
 const PLAZO_DE_REHECHA_MS = 15_000
+/** BE1: lo máximo que se espera, en total, a que el alumno tenga sus preguntas verificadas (el peor caso queda ~30 s). */
+const PLAZO_GLOBAL_ALUMNO_MS = 25_000
 
 export interface VerificadorDeClaves {
   /** SÓLO para medir: otro modelo. Sin esto, `modeloPara('verificar_pregunta')`. */
@@ -1258,6 +1260,14 @@ export interface VerificadorDeClaves {
   timeoutMs?: number
   /** Plazo de la pregunta rehecha (por defecto 15 s). */
   plazoDeRehechaMs?: number
+  /**
+   * BE1 · Para el alumno: nunca sale una pregunta «sin verificar». La que el verificador no alcanzó a mirar
+   * se retiene (no ocupa lugar, así la reposición pide otra). Sólo si al final no salió NINGUNA se entregan
+   * las retenidas, sin marca: una práctica vacía es peor que una con la clave sin confirmar.
+   */
+  soloVerificadas?: boolean
+  /** BE1: con `soloVerificadas`, pasado este plazo desde que arranca la generación no se piden más reposiciones ni rehechas: se entrega lo verificado (por defecto 25 s). */
+  plazoGlobalMs?: number
   /** Para probar sin red. */
   llamar?: Llamar
   /** Una vez por llamada del verificador: la ruta la anota en `ai_usage_log` con el uso `verificar_pregunta`. */
@@ -1757,6 +1767,8 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
 
     // AS0: las preguntas que salen sin que el verificador alcanzara a mirarlas.
     const sinVerificar = new WeakSet<object>()
+    /** BE1: las que el verificador no miró y el alumno no ve (salvo que no quede otra). */
+    const retenidas: { parte: Parte; q: any }[] = []
     const verif = opciones?.verificador
     let modeloVerificador: LanguageModel | undefined = verif?.modelo
     const hayVerificador = (() => {
@@ -1840,6 +1852,9 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     }
 
     const cortado = () => opciones?.signal?.aborted === true
+    // BE1: tope de latencia del alumno: vencido, no se piden más reposiciones ni rehechas.
+    const limiteDelAlumno = verif?.soloVerificadas ? Date.now() + (verif.plazoGlobalMs ?? PLAZO_GLOBAL_ALUMNO_MS) : Infinity
+    const sinTiempo = () => Date.now() > limiteDelAlumno
 
     /** Los lugares que no se usaron vuelven a quedar libres, haya salido bien o mal el lote. */
     const correrLote = async (lote: Lote): Promise<void> => {
@@ -1856,7 +1871,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
      * mismos filtros. `null` si no salió nada que sirva.
      */
     const rehacer = async (lote: Lote, mala: any, baseTanda: Parameters<typeof pedirTanda>[0]): Promise<any | null> => {
-      if (cortado()) return null
+      if (cortado() || sinTiempo()) return null
       const delTema = lote.temas.filter((t) => t.id === mala.topic || normalizeQuestionText(t.name) === normalizeQuestionText(String(mala.topicName ?? '')))
       // La rehecha tiene plazo propio: el cierre del stream la espera. Vencida, se descarta (`clave_dudosa`).
       const plazo = new AbortController()
@@ -1923,7 +1938,13 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
           return
         }
       }
-      if (veredicto.estado === 'sin_verificar') sinVerificar.add(actual)
+      if (veredicto.estado === 'sin_verificar') {
+        if (verif?.soloVerificadas) {
+          retenidas.push({ parte, q: actual })
+          return
+        }
+        sinVerificar.add(actual)
+      }
       const emision = aceptar(parte, actual, lote)
       if (emision) await emision
     }
@@ -2040,7 +2061,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     if (todas.length === 0 && fallos === primeros.length && fallos > 0) throw ultimoError
 
     // Lo que faltó (descartadas, lotes caídos, un tipo que no salió): hasta dos tandas más.
-    for (let ronda = 0; ronda < 2 && todas.length < questionCount && !cortado(); ronda++) {
+    for (let ronda = 0; ronda < 2 && todas.length < questionCount && !cortado() && !sinTiempo(); ronda++) {
       const antes = todas.length
       const tiposPorParte = new Map<Parte, QuestionType[]>()
       for (const tipo of tiposFaltantes(garantizar, todas)) {
@@ -2076,6 +2097,14 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         const faltan = tiposFaltantes(garantizar, todas)
         const i = parte.reserva.findIndex((q) => faltan.includes(q.type))
         await emitir(parte, parte.reserva.splice(i >= 0 ? i : 0, 1)[0])
+      }
+    }
+
+    // BE1: nada verificado salió. Antes que una práctica vacía, se entregan las retenidas (sin marca para el alumno).
+    if (todas.length === 0) {
+      for (const { parte, q } of retenidas) {
+        if (parte.emitidas.length >= parte.total || lugaresLibres(parte).length === 0) continue
+        await emitir(parte, q)
       }
     }
 
