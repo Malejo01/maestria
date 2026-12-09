@@ -408,6 +408,8 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
 
     // ── 7 · «Practicar este tema» en un tema flojo ──────────────────────────
     const practicarTema = page.getByRole('button', { name: AUTODIDACTA_PROGRESO.practicarTemaDe(flojoU1) })
+    // LS23: los temas a reforzar de más de 3 van plegados; si éste está ahí, se abre el desplegable.
+    if (!(await practicarTema.isVisible())) await page.locator('[data-otros-temas] summary').click()
     await practicarTema.scrollIntoViewIfNeeded()
     await expect(practicarTema).toBeEnabled()
     await practicarTema.click()
