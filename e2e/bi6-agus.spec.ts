@@ -195,17 +195,8 @@ async function simularTodo(page: Page, unidades: Unidad[]): Promise<Simulaciones
   return sim
 }
 
-/**
- * axe (WCAG 2.1 A y AA y buenas prácticas): cero violaciones serias o críticas. Hay DOS excepciones conocidas, que son bugs
- * de la app y no del test (contraste de `text-texto-suave` sobre una tarjeta de color, por debajo de 4,5:1):
- *   1. «El pase habilita todo hasta tu examen…»: components/alumno/pase-con-codigo.tsx:70, sobre `bg-superficie-suave`.
- *   2. «Todavía sin datos» en «Lo que ya sabés»: app/(app)/autodidacta/[id]/page.tsx:181, sobre `bg-logrado-fondo`.
- * Se anotan en el informe del test; cuando se arreglen, quitar la excepción.
- */
-const BUGS_DE_CONTRASTE = [
-  { html: 'El pase habilita todo hasta tu examen', donde: 'components/alumno/pase-con-codigo.tsx:70' },
-  { html: 'Todavía sin datos', donde: 'app/(app)/autodidacta/[id]/page.tsx:181' },
-]
+/** axe (WCAG 2.1 A y AA y buenas prácticas): cero violaciones serias o críticas. Las dos de contraste que encontró este spec ya están arregladas. */
+const BUGS_DE_CONTRASTE: { html: string; donde: string }[] = []
 
 async function sinViolacionesGraves(page: Page, etiqueta: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).exclude('nextjs-portal').analyze()
@@ -412,6 +403,8 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     void temaEnProceso
     await expect(page.locator(`[data-tema="${temaLogrado}"]`)).toHaveAttribute('data-nivel', /bien|regular/, { timeout: 30_000 })
     await expect(page.locator(`[data-tema="${flojoU1}"]`)).toHaveAttribute('data-nivel', 'flojo')
+    // Y al volver del TP también se ve «Qué cambió con tu práctica».
+    await expect(page.locator('[data-que-cambio]').getByText(AUTODIDACTA_PROGRESO.queCambioTitulo)).toBeVisible({ timeout: 30_000 })
 
     // ── 7 · «Practicar este tema» en un tema flojo ──────────────────────────
     const practicarTema = page.getByRole('button', { name: AUTODIDACTA_PROGRESO.practicarTemaDe(flojoU1) })
