@@ -2,7 +2,7 @@ import { cache } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { TITULOS } from '@/lib/textos'
-import { tituloConNombre } from '@/lib/titulos'
+import { tituloDelGrupo } from '@/lib/titulos'
 import { PaginaDelGrupo } from '@/components/docente/grupo/pagina-del-grupo'
 import { grupoDelDocente } from '@/lib/grupo-del-docente-server'
 import { pestanaDeLaUrl } from '@/lib/grupo-del-docente'
@@ -14,10 +14,18 @@ export const dynamic = 'force-dynamic'
 const cargarGrupo = cache((id: string) => grupoDelDocente(id))
 
 /** BD11 · El nombre del grupo en la pestaña, solo si es del docente que mira (el mismo control que la página). */
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): Promise<Metadata> {
   try {
     const grupo = await cargarGrupo((await params).id)
-    return { title: tituloConNombre(grupo?.name, TITULOS.grupo) }
+    const consulta = await searchParams
+    // BD15: con la pestaña elegida («Lengua · Tareas»); un grupo ajeno o ausente da el genérico, sin nombre.
+    return { title: grupo ? tituloDelGrupo(grupo.name, pestanaDeLaUrl(consulta['pestaña'] ?? consulta.pestana)) : TITULOS.grupo }
   } catch {
     return { title: TITULOS.grupo }
   }

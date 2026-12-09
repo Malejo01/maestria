@@ -47,6 +47,10 @@ describe('lecturaDelError · lo que lee la docente', () => {
     expect(r).toBe('Se equivocó en Fracciones.')
     expect(r).not.toMatch(SEGUNDA_PERSONA)
   })
+  it('una pregunta (pista para el alumno, aun sin voseo) no se muestra', () => {
+    expect(lecturaDelError({ tema: 'Verbos', tipo: '**¿la acción ya pasó, está pasando o va a pasar?**' })).toBe('Se equivocó en Verbos.')
+    expect(lecturaDelError({ tema: 'Verbos', tipo: 'Antes de elegir, preguntate: **¿la acción ya pasó?** Si la oración dice "mañana"…' })).toBe('Se equivocó en Verbos.')
+  })
   it('nunca queda markdown, emoji ni segunda persona', () => {
     for (const tipo of ['', 'ejemplo', 'Cálculo', '**Error** de signo 😅', 'Tenés que revisar los signos']) {
       const r = lecturaDelError({ tema: 'Ecuaciones', tipo })
