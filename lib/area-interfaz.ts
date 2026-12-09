@@ -14,12 +14,38 @@ export function queSonLasPracticas(area: AreaId | null | undefined): string {
   return corte >= 0 ? etiqueta.slice(corte + 1).trim() : etiqueta
 }
 
-/** El renglón del área. Con confianza baja, "Nos parece que es…". */
+/**
+ * LS6 · Lo que van a pedir las preguntas de práctica, dicho para la docente y
+ * en infinitivo (sigue a «van a»). Sólo es de interfaz: NO viene de
+ * `modos.practico.etiqueta` de areas.ts ni va al prompt de la IA.
+ */
+export const ACCION_DE_LAS_PRACTICAS: Record<AreaId, string> = {
+  matematica: 'ser problemas para resolver',
+  estadistica: 'pedir calcular e interpretar datos',
+  fisica: 'ser problemas con magnitudes y unidades',
+  quimica: 'pedir hacer cálculos y usar fórmulas',
+  biologia: 'plantear casos y experimentos para analizar',
+  informatica: 'pedir leer código y predecir qué hace',
+  contabilidad: 'pedir hacer asientos y cálculos',
+  economia: 'plantear casos, gráficos y cálculos simples',
+  administracion: 'plantear casos de empresas para analizar',
+  salud: 'plantear casos clínicos y de cuidado para analizar',
+  psicologia: 'plantear casos para analizar',
+  sociales: 'plantear casos para analizar',
+  educacion: 'plantear situaciones de aula para analizar',
+  derecho: 'plantear casos para resolver',
+  lengua: 'pedir leer un texto y usar la lengua',
+  artes: 'pedir analizar decisiones de diseño o de una obra',
+  otra: 'pedir aplicar lo aprendido a situaciones concretas',
+}
+
+/** El renglón de la materia, sin jerga. Con confianza baja, "Nos parece que…". */
 export function renglonDeArea(area: AreaId | null | undefined, confianza: number | null | undefined, origen?: string | null): string {
-  const nombre = perfilDeArea(area).nombre
-  const practicas = queSonLasPracticas(area)
+  const perfil = perfilDeArea(area)
+  const queMateria = perfil.id === 'otra' ? T.esUnaMateriaDeOtroTipo : T.esUnaMateriaDe(perfil.nombre)
+  const accion = ACCION_DE_LAS_PRACTICAS[perfil.id]
   const dudosa = origen !== 'manual' && typeof confianza === 'number' && confianza < CONFIANZA_BAJA
-  return dudosa ? T.nosParece(nombre, practicas) : T.renglon(nombre, practicas)
+  return dudosa ? T.nosParece(queMateria, accion) : T.renglon(queMateria, accion)
 }
 
 /**

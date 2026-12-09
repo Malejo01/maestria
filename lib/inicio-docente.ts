@@ -5,7 +5,7 @@
  */
 import { INICIO_DOCENTE as T } from '@/lib/textos'
 
-export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos'
+export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo'
 
 export interface EntradaDelInicio {
   /** Exámenes de los próximos 14 días (de «Esta semana»), el más cercano primero. */
@@ -21,6 +21,8 @@ export interface EntradaDelInicio {
   sinPracticarQueEntregaron?: string[]
   /** BF5 · Quiénes entregaron una tarea esta semana, por nombre. */
   entregaron?: string[]
+  /** LS5 · Alumnos rindiendo ahora (al cargar) y la vista en vivo a la que lleva. */
+  rindiendoAhora?: { alumnos: number; href: string } | null
   avisosSinLeer: number
   /** Lo que el arranque guiado muestra ahora (lib/arranque-docente.ts), o null si no corresponde. */
   arranque: 'lista' | 'listo' | null
@@ -74,6 +76,11 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   // Mientras el arranque guía (lista), él ya pide la tarea y que practiquen: no se repite.
   const conArranque = e.arranque === 'lista'
   const urgentes: Urgente[] = []
+
+  // LS5 · Quien rinde ahora va primero, también con el arranque a la vista.
+  if (e.rindiendoAhora && e.rindiendoAhora.alumnos > 0) {
+    urgentes.push({ clave: 'rindiendo', tipo: 'rindiendo', texto: T.rindiendo.texto(e.rindiendoAhora.alumnos), boton: T.rindiendo.boton, etiqueta: T.rindiendo.etiqueta(e.rindiendoAhora.alumnos), href: e.rindiendoAhora.href })
+  }
 
   for (const examen of [...e.examenes].sort((a, b) => a.dias - b.dias).slice(0, MAXIMO_DE_EXAMENES_EN_EL_INICIO)) {
     urgentes.push({ clave: `examen-${examen.clave}`, tipo: 'examen', texto: examen.frase, boton: T.examen.boton, etiqueta: examen.nombre ? T.examen.etiqueta(examen.nombre) : T.examen.boton, href: '/teacher?seccion=tareas&armar=1' })

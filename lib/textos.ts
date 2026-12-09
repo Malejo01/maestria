@@ -677,6 +677,8 @@ export const AGREGAR_ALUMNO = {
     },
   },
   fecha: { etiqueta: 'Para cuándo', ayuda: 'El día del examen, si lo sabe. Opcional.' },
+  masDatos: 'Más datos (opcional)',
+  masDatosCompletados: (n: number) => `Más datos (${n} ${n === 1 ? 'completado' : 'completados'})`,
   boton: 'Agregar alumno',
   agregando: 'Agregando…',
   fallo: 'No pudimos agregarlo. Probá de nuevo.',
@@ -2156,7 +2158,7 @@ export const MIS_TAREAS_ALUMNO = {
     variosTemas: 'Elegir varios temas',
     cerrarVariosTemas: 'Cerrar',
     temasDeTuProfe: 'Temas de tu profe',
-    temasDeTuProfeDetalle: 'Un clic y practicás ese tema, sin nota.',
+    temasDeTuProfeDetalle: 'Elegí un tema para practicar. Un clic y empezás, sin nota.',
     porTuCuenta: 'Practicar por tu cuenta',
     /** LS9 · El atajo de arriba: una línea que baja a «Practicar por tu cuenta». */
     irAPorTuCuenta: 'Ir a practicar por tu cuenta',
@@ -3024,8 +3026,11 @@ export const PLANES_GRATIS = {
 
 /** Ronda T · A3: el área de la materia y el carácter de cada unidad. */
 export const AREA_DE_LA_MATERIA = {
-  renglon: (area: string, practicas: string) => `Área: ${area} · las preguntas prácticas van a ser ${practicas}`,
-  nosParece: (area: string, practicas: string) => `Nos parece que es ${area} · las preguntas prácticas van a ser ${practicas}`,
+  /** LS6 · Sin «área» ni «prácticas»: `queMateria` es «Es una materia de Lengua…», `accion` sigue a «van a». */
+  renglon: (queMateria: string, accion: string) => `${queMateria}: las preguntas de práctica van a ${accion}.`,
+  nosParece: (queMateria: string, accion: string) => `Nos parece que ${queMateria.charAt(0).toLowerCase()}${queMateria.slice(1)}: las preguntas de práctica van a ${accion}.`,
+  esUnaMateriaDe: (area: string) => `Es una materia de ${area}`,
+  esUnaMateriaDeOtroTipo: 'Es una materia de otro tipo',
   cambiar: 'Cambiar',
   cambiarArea: 'Cambiar el área de la materia',
   elegirArea: 'Área de la materia',
@@ -3151,6 +3156,12 @@ export const INICIO_DOCENTE = {
     varios: (a: string, b: string, mas: number) => `${a}, ${b} y ${mas} más entregaron la tarea esta semana.`,
     muchos: (n: number) => `${n} alumnos entregaron la tarea esta semana.`,
     etiqueta: 'Ver quién entregó la tarea esta semana',
+  },
+  /** LS5 · Alguien está rindiendo ahora: la línea de arriba de «Para hoy». */
+  rindiendo: {
+    texto: (n: number) => (n === 1 ? '1 alumno rindiendo ahora.' : `${n} alumnos rindiendo ahora.`),
+    boton: 'Ver en vivo',
+    etiqueta: (n: number) => (n === 1 ? 'Ver en vivo al alumno que está rindiendo' : `Ver en vivo a los ${n} alumnos que están rindiendo`),
   },
   avisos: {
     texto: (n: number) => (n === 1 ? 'Tenés 1 aviso sin leer en la campanita.' : `Tenés ${n} avisos sin leer en la campanita.`),
@@ -4851,25 +4862,27 @@ export const INSTITUCION = {
   coordinacion: {
     titulo: (nombre: string) => `Coordinación de ${nombre}`,
     detalle: 'Los cursos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
-    soloLectura: 'Esta pantalla es solo de lectura.',
-    cursosTitulo: 'Cursos',
+    // BG4 · Una sola explicación de la privacidad (antes eran dos notas).
+    soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de menos de 5 alumnos no se muestra.',
+    cursosTitulo: 'Cursos de la institución',
     cursosVacio: { titulo: 'Todavía no hay cursos', detalle: 'Cuando los docentes que invites creen sus cursos, van a aparecer acá.' },
     columnas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos', tareas: 'Tareas', entregas: 'Entregas' },
     pocosAlumnos: 'Pocos alumnos para mostrar',
-    // Con uno solo no se dice cuántos: «1 curso» ya apunta a uno en particular.
-    pocosAlumnosDetalle: (n: number) =>
-      n <= 1 ? 'Hay cursos con pocos alumnos (menos de 5): no se muestran sus números ni suman a los totales.' : `Hay ${n} cursos con pocos alumnos (menos de 5): no se muestran sus números ni suman a los totales.`,
-    // BG2 · Sin números: «2 cursos» ya diría cuántos son los chicos.
-    ocultosDetalle: 'Algunos datos están ocultos por privacidad: cuando un curso tiene menos de 5 alumnos, se ocultan también otros datos de la misma fila o columna para que no se puedan deducir restando.',
-    oculto: 'Oculto por privacidad',
+    oculto: 'Oculto',
+    ocultoAccesible: 'Oculto por privacidad',
+    sinTotal: '—',
+    // BG4 · Solo cuántos: no cuáles ni por qué, para no delatar al curso chico.
+    ocultosConteo: (ocultos: number, total: number) => `${ocultos} de ${total} datos ocultos`,
+    porQueOcultos: { titulo: '¿Por qué hay datos ocultos?', detalle: 'Un curso con menos de 5 alumnos no se muestra. Para que nadie lo calcule restando, se oculta también otro dato de su fila o columna.' },
+    casiTodoOculto: 'Casi todo está oculto: un curso con menos de 5 alumnos hace que se oculten otros datos. Los temas de toda la institución, más abajo, sí cuentan los cursos con 5 alumnos o más.',
+    irATemas: 'Ver los temas de toda la institución',
     columnasAgregadas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
     temasFlojosDelCurso: (cantidad: number) => (cantidad === 0 ? 'Ninguno' : cantidad === 1 ? '1 tema' : `${cantidad} temas`),
-    totalVisible: 'Total de lo que se muestra',
+    totalVisible: 'Suma de las celdas visibles (no es el total de la institución)',
     temasTitulo: 'Temas que más cuestan en toda la institución',
-    temasDetalle: 'Del tema con menos aciertos al que más. Solo temas con al menos 5 alumnos, y solo de los cursos que se muestran.',
+    temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los cursos de 5 alumnos o más, aunque su celda esté oculta arriba, y por eso no coincide con la tabla. Solo temas con al menos 5 alumnos.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
     aciertos: (porcentaje: number, alumnos: number) => `${porcentaje} % de aciertos, ${alumnos} alumnos`,
-    umbral: 'Por privacidad, lo que viene de menos de 5 alumnos no se muestra.',
   },
   invitar: {
     titulo: 'Invitar a un docente',
@@ -4887,7 +4900,8 @@ export const INSTITUCION = {
   gestion: {
     pendientes: {
       titulo: 'Invitaciones sin usar',
-      detalle: 'No se muestra el link (se vio una sola vez al generarlo). Si alguien ya no tiene que sumarse, revocá su invitación.',
+      detalle: 'No se muestra el link (se vio una sola vez al generarlo).',
+      revocarAviso: 'Si alguien ya no tiene que sumarse, revocá su invitación.',
       vacio: 'No hay invitaciones sin usar.',
       creada: (fecha: string) => `Creada el ${fecha}`,
       vence: (fecha: string) => `vence el ${fecha}`,

@@ -1,0 +1,88 @@
+import { EyeOff } from 'lucide-react'
+import { resumenDeOcultos, type VistaDeCoordinacion } from '@/lib/instituciones'
+import { INSTITUCION as T } from '@/lib/textos'
+
+const c = T.coordinacion
+
+function Oculto() {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap text-texto-suave">
+      <EyeOff size={14} aria-hidden="true" />
+      <span aria-hidden="true">{c.oculto}</span>
+      <span className="sr-only">{c.ocultoAccesible}</span>
+    </span>
+  )
+}
+
+/** BG4 · La tabla de cursos de la coordinación, sin base de datos: solo recibe la vista ya armada. */
+export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cursos' | 'totales'> }) {
+  const resumen = resumenDeOcultos(vista.cursos)
+  return (
+    <>
+      {resumen.ocultos > 0 && (
+        <div className="space-y-2">
+          <p className="cuerpo-s text-texto-suave" data-ocultos-conteo>{c.ocultosConteo(resumen.ocultos, resumen.total)}</p>
+          {resumen.masDeLaMitad && (
+            <p className="cuerpo-s text-texto" data-casi-todo-oculto>
+              {c.casiTodoOculto}{' '}
+              <a href="#coordinacion-temas" className="font-semibold text-accion underline-offset-2 hover:underline">{c.irATemas}</a>
+            </p>
+          )}
+          <details className="nota text-texto-suave">
+            <summary className="min-h-11 cursor-pointer py-2 font-semibold text-texto">{c.porQueOcultos.titulo}</summary>
+            <p>{c.porQueOcultos.detalle}</p>
+          </details>
+        </div>
+      )}
+      <div className="overflow-x-auto rounded-lg border border-borde bg-superficie-tarjeta">
+        <table className="cuerpo-s w-full text-left">
+          <thead>
+            <tr className="border-b border-borde text-texto-suave">
+              {Object.entries(c.columnasAgregadas).map(([clave, nombre]) => (
+                <th key={nombre} scope="col" className={`px-4 py-3 font-semibold${clave === 'materia' || clave === 'docente' ? ' hidden sm:table-cell' : ''}`}>{nombre}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-borde">
+            {vista.cursos.map((curso) => (
+              <tr key={curso.id} data-curso={curso.id}>
+                <th scope="row" className="px-4 py-3 font-semibold text-texto">
+                  {curso.curso}
+                  {/* A 390 px la columna Docente no se anuncia: el subtítulo es solo visual. */}
+                  <span aria-hidden="true" className="nota block font-normal text-texto-suave sm:hidden">{curso.docente}</span>
+                </th>
+                <td className="hidden px-4 py-3 text-texto sm:table-cell">{curso.materia}</td>
+                <td className="hidden px-4 py-3 text-texto sm:table-cell">{curso.docente}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-texto">{curso.alumnos ?? <Oculto />}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-texto">{curso.entregas ?? <Oculto />}</td>
+                <td className="px-4 py-3 text-texto">
+                  {curso.temasFlojos ? (
+                    <>
+                      {c.temasFlojosDelCurso(curso.temasFlojos.cantidad)}
+                      {curso.temasFlojos.nombres.length > 0 && (
+                        <span className="nota block text-texto-suave">{curso.temasFlojos.nombres.map((t) => t.tema).join(', ')}</span>
+                      )}
+                    </>
+                  ) : (
+                    <Oculto />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          {(vista.totales.alumnos !== null || vista.totales.entregas !== null) && (
+            <tfoot>
+              <tr className="border-t border-borde text-texto-suave">
+                <th scope="row" className="px-4 py-3 font-semibold text-texto-suave sm:hidden">{c.totalVisible}</th>
+                <th scope="row" colSpan={3} className="hidden px-4 py-3 font-semibold text-texto-suave sm:table-cell">{c.totalVisible}</th>
+                <td className="whitespace-nowrap px-4 py-3 text-texto-suave">{vista.totales.alumnos ?? ''}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-texto-suave">{vista.totales.entregas ?? ''}</td>
+                <td aria-hidden="true" className="px-4 py-3 text-texto-suave">{c.sinTotal}</td>
+              </tr>
+            </tfoot>
+          )}
+        </table>
+      </div>
+    </>
+  )
+}

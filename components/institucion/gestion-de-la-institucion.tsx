@@ -40,6 +40,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
   // El último nombre: el título no se vacía mientras el diálogo se cierra con su animación.
   const [ultimoNombre, setUltimoNombre] = useState('')
   const tituloDeDocentes = useRef<HTMLHeadingElement>(null)
+  const botonCancelar = useRef<HTMLButtonElement>(null)
 
   async function revocar(id: number) {
     setOcupado(`inv-${id}`)
@@ -89,7 +90,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
     <>
       <section aria-labelledby="gestion-pendientes" className="space-y-3" data-invitaciones-pendientes>
         <h2 id="gestion-pendientes" className="titulo-m text-texto">{g.pendientes.titulo}</h2>
-        <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle}</p>
+        <p className="cuerpo-s text-texto-suave">{g.pendientes.detalle}{invitaciones.length > 0 && ` ${g.pendientes.revocarAviso}`}</p>
         {invitaciones.length === 0 ? (
           <p className="cuerpo-s text-texto-suave">{g.pendientes.vacio}</p>
         ) : (
@@ -133,6 +134,11 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
       <AlertDialog open={porQuitar !== null} onOpenChange={(abierto) => !abierto && ocupado === null && setPorQuitar(null)}>
         <AlertDialogContent
           className="rounded-lg border-borde"
+          onOpenAutoFocus={(evento) => {
+            // El foco inicial va en «Cancelar»: lo seguro, no lo irreversible.
+            evento.preventDefault()
+            botonCancelar.current?.focus()
+          }}
           onCloseAutoFocus={(evento) => {
             // El botón que abrió el diálogo puede ya no existir (la docente se quitó): el foco vuelve al título de la sección.
             evento.preventDefault()
@@ -147,8 +153,8 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
             <p role="alert" className="nota text-flojo">{fallo === 'coordinacion' ? g.docentes.noSePuede : g.docentes.error}</p>
           )}
           <AlertDialogFooter>
-            <Boton variante="secundario" disabled={ocupado !== null} onClick={() => setPorQuitar(null)}>{g.confirmar.cancelar}</Boton>
-            <Boton disabled={ocupado !== null} onClick={quitar}>
+            <Boton ref={botonCancelar} variante="secundario" disabled={ocupado !== null} onClick={() => setPorQuitar(null)}>{g.confirmar.cancelar}</Boton>
+            <Boton variante="secundario" className="border-flojo text-flojo hover:border-flojo hover:text-flojo" disabled={ocupado !== null} onClick={quitar}>
               {ocupado !== null && <Cargando />}
               {ocupado !== null ? g.confirmar.quitando : g.confirmar.confirmar}
             </Boton>
