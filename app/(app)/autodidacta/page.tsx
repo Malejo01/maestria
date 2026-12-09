@@ -44,7 +44,12 @@ export default function AutodidactaPage() {
   }, [vuelta])
 
   if (error) return <p className="cuerpo-s text-flojo">{error}</p>
-  if (!estado) return <Cargando />
+  if (!estado)
+    return (
+      <p role="status" className="cuerpo-s flex items-center gap-2 text-texto-suave">
+        <Cargando /> {T.armandoTuEspacio}
+      </p>
+    )
 
   return (
     <div className="mx-auto max-w-xl space-y-6 py-6">

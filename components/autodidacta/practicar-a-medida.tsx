@@ -4,6 +4,7 @@ import { useId, useMemo, useState, type ReactNode } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { Opcion } from '@/components/sistema/opcion'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
+import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
 import { CANTIDADES_DE_PRACTICA, rotuloDeUnidad, temasParaPracticar, type EstadoDelTema } from '@/lib/autodidacta'
 import { AUTODIDACTA } from '@/lib/textos'
 
@@ -26,6 +27,7 @@ export function PracticarAMedida({
   aviso,
   idEstado,
   esperando = false,
+  error = null,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly Tema[] }[]
   estados: readonly { tema: string; estado: EstadoDelTema }[]
@@ -39,6 +41,8 @@ export function PracticarAMedida({
   idEstado?: string
   /** BI7d: este bloque pidió las preguntas; la espera sale debajo del botón. */
   esperando?: boolean
+  /** LS22: la generación que pidió este bloque falló; el aviso sale debajo del botón. */
+  error?: string | null
   /** Lo que se dice cuando está deshabilitado (el mismo texto del pase). */
   aviso?: ReactNode
 }) {
@@ -152,6 +156,7 @@ export function PracticarAMedida({
         {esTP ? T.empezarTP : T.empezar}
       </Boton>
       {esperando && <EsperaDePreguntas id={idEstado} />}
+      {error && !esperando && <ErrorDeGeneracion texto={error} />}
     </section>
   )
 }

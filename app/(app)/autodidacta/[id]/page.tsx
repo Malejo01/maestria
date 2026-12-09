@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
@@ -9,7 +9,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
-import { PREGUNTAS_POR_DIA, SIMULACROS, TEMAS_DEL_DIAGNOSTICO, diasHastaElExamen, filasDelPlan, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
+import { PREGUNTAS_POR_DIA, SIMULACROS, TEMAS_DEL_DIAGNOSTICO, diasHastaElExamen, errorDeGeneracion, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
 import { formatearPesos } from '@/lib/planes'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
@@ -17,9 +17,10 @@ import { AUTODIDACTA as T } from '@/lib/textos'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { PaseConCodigo } from '@/components/alumno/pase-con-codigo'
+import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autodidacta/progreso-por-unidad'
-import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
+import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 
@@ -33,7 +34,9 @@ export default function MateriaAutodidactaPage() {
   const { id } = useParams<{ id: string }>()
   const { startQuiz, setActiveView } = useAppStore()
   const [materia, setMateria] = useState<MateriaConPlan | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  // LS22: «no cargó la materia» (reemplaza la página) y «falló la generación» (sale junto al botón apretado) son cosas distintas.
+  const [errorDeCarga, setErrorDeCarga] = useState<string | null>(null)
+  const [errorDeGen, setErrorDeGen] = useState<{ donde: string; texto: string } | null>(null)
   // BI7d: qué botón pidió las preguntas (la espera sale debajo de ése); null si no se está armando nada.
   const [espera, setEspera] = useState<string | null>(null)
   const generando = espera !== null
@@ -48,7 +51,7 @@ export default function MateriaAutodidactaPage() {
     let vigente = true
     void pedirJson<MateriaConPlan>(`/api/autodidacta/${id}`).then((res) => {
       if (!vigente) return
-      if ('error' in res) setError(res.error)
+      if ('error' in res) setErrorDeCarga(res.error)
       else {
         setMateria(res.data)
         const antes = leerFoto(window.sessionStorage, res.data.id)
@@ -61,7 +64,7 @@ export default function MateriaAutodidactaPage() {
     }
   }, [id, version])
 
-  if (error) return <p className="cuerpo-s text-flojo">{error}</p>
+  if (errorDeCarga) return <p className="cuerpo-s text-flojo">{errorDeCarga}</p>
   if (!materia) return <Cargando />
 
   if (trabajo)
@@ -83,7 +86,7 @@ export default function MateriaAutodidactaPage() {
   async function empezar(donde: string, tipo: 'diagnostico' | 'practica' | 'simulacro', temas: { id: string; name: string }[], cantidad: number, minutos?: number) {
     if (!materia) return
     setEspera(donde)
-    setError(null)
+    setErrorDeGen(null)
     const conAlFinal = tipo !== 'practica'
     const config: QuizConfig = {
       subject: `autodidacta-${materia.id}`,
@@ -96,9 +99,7 @@ export default function MateriaAutodidactaPage() {
       autodidacta: { programId: materia.id, tipo },
       ...(minutos ? { limiteMinutos: minutos } : {}),
     }
-    const res = await pedirJson<{ questions: Question[] }>('/api/generate-quiz', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+    const res = await pedirGeneracion({
       body: JSON.stringify({
         subject: materia.nombre,
         subjectUnits: materia.unidades,
@@ -113,7 +114,7 @@ export default function MateriaAutodidactaPage() {
     })
     setEspera(null)
     if ('error' in res || !res.data.questions?.length) {
-      setError('error' in res ? res.error : T.noSePudo)
+      setErrorDeGen({ donde, texto: 'error' in res ? res.error : T.noSePudo })
       return
     }
     // BI2: la foto del estado de antes, recién ahora que hay preguntas, para decir qué cambió al volver.
@@ -129,6 +130,8 @@ export default function MateriaAutodidactaPage() {
   const sinEvaluar = temasSinEvaluar(todos.map((t) => t.name), materia.estados, TEMAS_DEL_DIAGNOSTICO)
   const ocultas = filasDelPlan(materia.plan.slice(1)).ocultas
   const { visibles: filasDelResto } = filasDelPlan(materia.plan.slice(1), { completo: planCompleto })
+  const separador = indiceDelSeparadorDelPlan(filasDelResto, planCompleto ? 0 : ocultas)
+  const pocasRespuestas = temasConPocasRespuestas(todos.map((t) => t.name), materia.estados, TEMAS_DEL_DIAGNOSTICO)
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
 
   return (
@@ -176,10 +179,11 @@ export default function MateriaAutodidactaPage() {
             {T.hacerDiagnostico}
           </Boton>
           {espera === 'diagnostico' && <EsperaDePreguntas id="autodidacta-generando" />}
+          {errorDeGen?.donde === 'diagnostico' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
         </section>
       ) : (
         <>
-          <section className="grid gap-3 sm:grid-cols-2">
+          <section className="grid items-start gap-3 sm:grid-cols-2">
             <div className="space-y-1 rounded-lg border border-borde bg-logrado-fondo p-4">
               <h2 className="etiqueta text-logrado">{T.loQueSabes}</h2>
               <ul className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
@@ -193,6 +197,7 @@ export default function MateriaAutodidactaPage() {
                 ocupado={generando}
                 onPracticar={(tema) => empezar(`tema:${tema}`, 'practica', todos.filter((t) => t.name === tema), 5)}
               />
+              {errorDeGen?.donde.startsWith('tema:') && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
             </div>
           </section>
 
@@ -200,6 +205,7 @@ export default function MateriaAutodidactaPage() {
           <PracticarAMedida
             idEstado="autodidacta-generando"
             esperando={espera === 'medida'}
+            error={errorDeGen?.donde === 'medida' ? errorDeGen.texto : null}
             unidades={materia.unidades}
             estados={materia.estados}
             deshabilitado={generando || !puedeGenerar(acceso, 'practica')}
@@ -237,6 +243,7 @@ export default function MateriaAutodidactaPage() {
           ))}
         </div>
         {espera === 'simulacro' && <EsperaDePreguntas id="autodidacta-generando" />}
+        {errorDeGen?.donde === 'simulacro' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
       </section>
 
 
@@ -257,14 +264,18 @@ export default function MateriaAutodidactaPage() {
                     </Boton>
                   )}
                   {espera === 'hoy' && <EsperaDePreguntas id="autodidacta-generando" />}
+                  {errorDeGen?.donde === 'hoy' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
                 </div>
               )}
               <ol id="plan-filas" className="space-y-1">
-                {filasDelResto.map((d) => (
-                  <li key={d.fecha} className="nota flex gap-3 text-texto-suave">
-                    <span className="tabular-nums">{new Date(`${d.fecha}T12:00:00`).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'numeric' })}</span>
-                    <span className="min-w-0 break-words text-texto">{d.simulacro ? T.diaDeSimulacro : d.temas.join(' · ')}</span>
-                  </li>
+                {filasDelResto.map((d, i) => (
+                  <Fragment key={d.fecha}>
+                    {i === separador && <li className="nota pt-2 font-semibold text-texto">{T.separadorDelPlan}</li>}
+                    <li className="nota grid grid-cols-[5.5rem_1fr] gap-x-3 text-texto-suave">
+                      <span className="whitespace-nowrap tabular-nums">{fechaDeFilaDelPlan(d.fecha)}</span>
+                      <span className="min-w-0 break-words text-texto">{d.simulacro ? T.diaDeSimulacro : d.temas.join(' · ')}</span>
+                    </li>
+                  </Fragment>
                 ))}
               </ol>
               {ocultas > 0 && (
@@ -276,15 +287,35 @@ export default function MateriaAutodidactaPage() {
           )}
 
 
-          <ProgresoPorUnidad unidades={materia.unidades} estados={materia.estados} sinEvaluar={sinEvaluar} />
+          {(sinEvaluar > 0 || pocasRespuestas > 0) && (
+            <p className="cuerpo-s text-texto" data-sin-evaluar="">
+              {T.sinDatosAviso(sinEvaluar, pocasRespuestas)}
+            </p>
+          )}
+          <ProgresoPorUnidad unidades={materia.unidades} estados={materia.estados} />
         </>
       )}
 
-      {error && (
-        <p role="alert" ref={(el) => el?.scrollIntoView?.({ block: 'nearest' })} className="cuerpo-s text-flojo">
-          {error}
-        </p>
-      )}
     </div>
   )
+}
+
+/** LS22: igual que `pedirJson`, pero se queda con el estado y con lo que dice el tope (429) para poder explicarlo. */
+async function pedirGeneracion(init: { body: string }): Promise<{ data: { questions: Question[] } } | { error: string }> {
+  try {
+    const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: init.body })
+    const cuerpo = (await res.json().catch(() => ({}))) as Record<string, unknown>
+    if (res.ok) return { data: cuerpo as { questions: Question[] } }
+    const mensaje = typeof cuerpo.details === 'string' && cuerpo.details ? cuerpo.details : typeof cuerpo.error === 'string' && cuerpo.error ? cuerpo.error : T.noSePudo
+    return {
+      error: errorDeGeneracion({
+        status: res.status,
+        mensaje,
+        rateLimited: cuerpo.rateLimited === true,
+        retryAfterSeconds: typeof cuerpo.retryAfterSeconds === 'number' ? cuerpo.retryAfterSeconds : undefined,
+      }).texto,
+    }
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : T.noSePudo }
+  }
 }

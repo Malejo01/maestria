@@ -42,11 +42,12 @@ afterEach(cleanup)
 describe('/autodidacta/[id] · BI4: el nivel real de la materia', () => {
   it('genera con el nivel de la materia, no con «Superior» fijo', async () => {
     pedirJson.mockResolvedValueOnce({ data: materia('Secundario') })
-    pedirJson.mockResolvedValueOnce({ data: { questions: [{ id: 1 }] } })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
+    vi.stubGlobal('fetch', fetchMock)
     render(<MateriaAutodidactaPage />)
     fireEvent.click(await screen.findByRole('button', { name: 'Hacer el diagnóstico' }))
     await waitFor(() => expect(startQuiz).toHaveBeenCalled())
-    expect(JSON.parse(String(pedirJson.mock.calls[1][1].body)).nivel).toBe('Secundario')
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).nivel).toBe('Secundario')
     expect(startQuiz.mock.calls[0][0].nivel).toBe('Secundario')
   })
 
@@ -61,5 +62,27 @@ describe('/autodidacta/[id] · BI4: el nivel real de la materia', () => {
     pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
     render(<MateriaAutodidactaPage />)
     expect(await screen.findByTestId('pase')).toBeTruthy()
+  })
+})
+
+describe('/autodidacta/[id] · LS22: un fallo de generación no vacía la pantalla', () => {
+  const conTope = () => ({ ok: false, status: 429, json: async () => ({ error: 'Llegaste al límite de 30 usos de IA por ahora.', rateLimited: true, retryAfterSeconds: 7200 }) })
+
+  it('con el tope agotado la página sigue y el aviso sale junto al botón', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(conTope()))
+    render(<MateriaAutodidactaPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Hacer el diagnóstico' }))
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.textContent).toContain('Por hoy ya armaste todas las prácticas que se pueden. Podés volver en 2 horas')
+    expect(screen.getByRole('heading', { name: 'Didáctica de la Matemática' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Hacer el diagnóstico' })).toBeTruthy()
+  })
+
+  it('«no cargó la materia» sí reemplaza la página', async () => {
+    pedirJson.mockResolvedValueOnce({ error: 'HTTP 500' })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText('HTTP 500')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Didáctica de la Matemática' })).toBeNull()
   })
 })
