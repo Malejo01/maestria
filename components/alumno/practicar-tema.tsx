@@ -30,7 +30,10 @@ export function PracticarTema({
   alEmpezar,
   bloqueado = false,
   alCambiar,
+  soloTema = false,
 }: {
+  /** LS4 · El encabezado de la lista ya dice «Elegí un tema para practicar»: el botón muestra solo el tema y el nombre accesible sigue siendo «Practicar <tema>». */
+  soloTema?: boolean
   classroom: StudentClassroom
   tema: { id: string; name: string }
   alEmpezar?: () => void
@@ -113,9 +116,9 @@ export function PracticarTema({
   }
 
   return (
-    <Boton variante="secundario" className={cn('w-full justify-start whitespace-normal text-left', armando && 'border-accion')} disabled={armando || bloqueado} data-practicar-tema="" title={tema.name} onClick={() => void practicar()}>
+    <Boton variante="secundario" className={cn('w-full justify-start whitespace-normal text-left', armando && 'border-accion')} disabled={armando || bloqueado} data-practicar-tema="" title={tema.name} aria-label={soloTema && !armando ? T.practicarTema(temaCortoParaAlumno(tema.name)) : undefined} onClick={() => void practicar()}>
       {armando && <Cargando />}
-      {armando ? T.armando : T.practicarTema(temaCortoParaAlumno(tema.name))}
+      {armando ? T.armando : soloTema ? temaCortoParaAlumno(tema.name) : T.practicarTema(temaCortoParaAlumno(tema.name))}
     </Boton>
   )
 }
