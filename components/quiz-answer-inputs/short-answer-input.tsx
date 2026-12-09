@@ -48,7 +48,7 @@ export function ShortAnswerInput({ question, value, submitted, onChange, isCorre
       ) : (
         !submitted &&
         !disabled && (
-          <button type="button" className="min-h-11 text-sm font-medium text-texto-secundario underline underline-offset-4 hover:text-texto" onClick={() => setAbierta(true)}>
+          <button type="button" className="min-h-11 text-sm font-medium text-texto-suave underline underline-offset-4 hover:text-texto" onClick={() => setAbierta(true)}>
             {TECLADO_MATEMATICO.mostrar}
           </button>
         )

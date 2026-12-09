@@ -62,6 +62,11 @@ describe('L3 · cuándo aparece la barra', () => {
     expect(llevaBarra({ type: 'short_answer', question: 'Factorizá la expresión', acceptedAnswers: ['2^2·3'] })).toBe(true)
   })
 
+  it('LS17 · bordes aceptados: un año activa la barra (de más, no de menos); las numéricas no cambian', () => {
+    expect(llevaBarra({ type: 'short_answer', question: '¿En qué año se declaró la independencia?', acceptedAnswers: ['1816'] })).toBe(true)
+    expect(llevaBarra({ type: 'numeric', topicName: 'Suma y resta de enteros', acceptedAnswers: ['3'] })).toBe(false)
+  })
+
   it('LS17 · en respuesta corta sin cuentas, no (queda detrás de un botón)', () => {
     expect(llevaBarra({ type: 'short_answer', question: '¿Qué autor propuso los estadios del desarrollo cognitivo?', topicName: 'Psicología del desarrollo', acceptedAnswers: ['Piaget'] })).toBe(false)
     expect(llevaBarra({ type: 'short_answer', question: '¿Cómo se llama el enfoque que parte de situaciones problemáticas?', topicName: 'Enfoques de enseñanza', acceptedAnswers: ['resolución de problemas'] })).toBe(false)
