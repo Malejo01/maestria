@@ -2,7 +2,7 @@
 
 import { useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useReducedMotion } from 'framer-motion'
-import { Check, Copy } from 'lucide-react'
+import { Check, ChevronDown, Copy } from 'lucide-react'
 import { Cargando } from '@/components/sistema/cargando'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Boton } from '@/components/sistema/boton'
@@ -42,8 +42,9 @@ const CAMPO =
 const ETIQUETA = 'nota mb-2 block font-semibold text-texto-suave'
 
 /**
- * Agregar a un alumno: su nombre, nivel y año, la materia, qué prepara y para
- * cuándo.
+ * Agregar a un alumno: alcanza con su nombre y la materia. Qué prepara y para
+ * cuándo van plegados en «Más datos (opcional)»; nivel y año sólo se piden para
+ * una materia nueva (con una existente salen de ella).
  *
  * El docente NO crea un grupo. Elige la materia (o «Otra materia», que la deja
  * creada sin programa) y el grupo aparece detrás (POST /api/teacher/alumnos lo
@@ -88,9 +89,14 @@ export function AgregarAlumno({
   const [eleccion, setEleccion] = useState<'nueva' | number | null | undefined>(undefined)
   const reducirMovimiento = useReducedMotion()
   const [nombreNueva, setNombreNueva] = useState('')
+  const [masDatos, setMasDatos] = useState(false)
   const [preparacion, setPreparacion] = useState<Preparacion>(PREPARACION_VACIA)
   const [errores, setErrores] = useState<Partial<Record<CampoDelAlta, string>>>({})
   const fechaPasada = Boolean(preparacion.fecha) && diasHasta(preparacion.fecha as string) < 0 && !errores.fecha
+  // LS2: lo opcional va plegado; si un error cae ahí adentro, se abre solo.
+  const masDatosAbierto = masDatos || Boolean(errores.preparacion || errores.fecha)
+  // Plegado también se envía lo cargado: el botón avisa cuántos datos hay.
+  const completados = (preparacion.tipo ? 1 : 0) + (preparacion.fecha ? 1 : 0)
   const [enviando, setEnviando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [listo, setListo] = useState<{
@@ -112,10 +118,7 @@ export function AgregarAlumno({
   // Con una materia existente, nivel y año salen de ella.
   const nivelMostrado = existente?.nivel ?? nivel
   const gradoMostrado = existente?.nivel ? existente.grado : grado
-  const ordenadas = ordenarMaterias(lista, nivelMostrado, gradoMostrado)
-  const coinciden =
-    nivelMostrado && gradoMostrado ? ordenadas.filter((m) => m.nivel === nivelMostrado && m.grado === gradoMostrado) : []
-  const otras = ordenadas.filter((m) => !coinciden.includes(m))
+  const ordenadas = ordenarMaterias(lista, null, null)
 
   function cerrar(siguiente: boolean) {
     // Con el pedido en vuelo no se cierra: al reabrir quedaría el «listo» de otro alumno.
@@ -127,6 +130,7 @@ export function AgregarAlumno({
       setGrado(null)
       setEleccion(undefined)
       setNombreNueva('')
+      setMasDatos(false)
       setPreparacion(PREPARACION_VACIA)
       setErrores({})
       setError(null)
@@ -171,6 +175,15 @@ export function AgregarAlumno({
     }
   }
 
+  /** Plegar con un error adentro lo limpia: el botón nunca queda trabado y `aria-expanded` dice lo que se ve. */
+  function alternarMasDatos() {
+    if (masDatosAbierto) {
+      limpiarError('preparacion')
+      limpiarError('fecha')
+    }
+    setMasDatos(!masDatosAbierto)
+  }
+
   /** Foco y desplazamiento al primer campo con error, en el orden del formulario. */
   function irAlPrimerError(e: Partial<Record<CampoDelAlta, string>>) {
     const destino: Record<CampoDelAlta, string> = {
@@ -181,7 +194,7 @@ export function AgregarAlumno({
       preparacion: `${id}-otro`,
       fecha: `${id}-fecha`,
     }
-    const primero = (['nombre', 'nivel', 'grado', 'materia', 'preparacion', 'fecha'] as const).find((c) => e[c])
+    const primero = (['nombre', 'materia', 'nivel', 'grado', 'preparacion', 'fecha'] as const).find((c) => e[c])
     if (!primero) return
     requestAnimationFrame(() => {
       const campo = document.getElementById(destino[primero])
@@ -370,44 +383,6 @@ export function AgregarAlumno({
                 <ErrorDeCampo id={`${id}-nombre-error`} texto={errores.nombre} />
               </div>
 
-              <div role="group" aria-labelledby={`${id}-nivel`} aria-describedby={errores.nivel ? `${id}-nivel-error` : undefined}>
-                <span id={`${id}-nivel`} className={ETIQUETA}>
-                  {T.nivel.etiqueta}
-                </span>
-                <div className="grid grid-cols-3 gap-2">
-                  {NIVELES_DE_MATERIA.map((opcion, i) => (
-                    <Chip key={opcion} id={`${id}-nivel-${i}`} activo={nivelMostrado === opcion} onClick={() => elegirNivel(opcion)}>
-                      {opcion}
-                    </Chip>
-                  ))}
-                </div>
-                <ErrorDeCampo id={`${id}-nivel-error`} texto={errores.nivel} />
-              </div>
-
-              <div>
-                <label htmlFor={`${id}-grado`} className={ETIQUETA}>
-                  {T.grado.etiqueta}
-                </label>
-                <select
-                  id={`${id}-grado`}
-                  value={gradoMostrado ?? ''}
-                  disabled={!nivelMostrado}
-                  onChange={(evento) => elegirGrado(evento.target.value)}
-                  aria-invalid={Boolean(errores.grado)}
-                  aria-describedby={errores.grado ? `${id}-grado-error` : undefined}
-                  className={CAMPO}
-                >
-                  <option value="">{T.grado.elegir}</option>
-                  {nivelMostrado &&
-                    GRADOS_POR_NIVEL[nivelMostrado].map((opcion) => (
-                      <option key={opcion} value={opcion}>
-                        {etiquetaDeGrado(opcion)}
-                      </option>
-                    ))}
-                </select>
-                <ErrorDeCampo id={`${id}-grado-error`} texto={errores.grado} />
-              </div>
-
               <div>
                 <label htmlFor={`${id}-materia`} className={ETIQUETA}>
                   {T.materia.etiqueta}
@@ -421,16 +396,7 @@ export function AgregarAlumno({
                   className={CAMPO}
                 >
                   {materiaElegida === null && <option value="">{T.materia.elegir}</option>}
-                  {coinciden.length > 0 ? (
-                    <>
-                      <optgroup label={T.materia.grupoCoincide(etiquetaDeGrado(gradoMostrado ?? ''), nivelMostrado ?? '')}>
-                        {coinciden.map(opcionDeMateria)}
-                      </optgroup>
-                      {otras.length > 0 && <optgroup label={T.materia.grupoOtras}>{otras.map(opcionDeMateria)}</optgroup>}
-                    </>
-                  ) : (
-                    ordenadas.map(opcionDeMateria)
-                  )}
+                  {ordenadas.map(opcionDeMateria)}
                   {hayLa051 && <option value="nueva">{T.materia.otra}</option>}
                 </select>
                 {!esNueva && <ErrorDeCampo id={`${id}-materia-error`} texto={errores.materia} />}
@@ -462,78 +428,132 @@ export function AgregarAlumno({
                 </div>
               )}
 
-              {hayLa051 && (
+              {esNueva && (
                 <>
+                  <div role="group" aria-labelledby={`${id}-nivel`} aria-describedby={errores.nivel ? `${id}-nivel-error` : undefined}>
+                    <span id={`${id}-nivel`} className={ETIQUETA}>
+                      {T.nivel.etiqueta}
+                    </span>
+                    <div className="grid grid-cols-3 gap-2">
+                      {NIVELES_DE_MATERIA.map((opcion, i) => (
+                        <Chip key={opcion} id={`${id}-nivel-${i}`} activo={nivelMostrado === opcion} onClick={() => elegirNivel(opcion)}>
+                          {opcion}
+                        </Chip>
+                      ))}
+                    </div>
+                    <ErrorDeCampo id={`${id}-nivel-error`} texto={errores.nivel} />
+                  </div>
+
                   <div>
-                    <label htmlFor={`${id}-prepara`} className={ETIQUETA}>
-                      {T.preparacion.etiqueta}
+                    <label htmlFor={`${id}-grado`} className={ETIQUETA}>
+                      {T.grado.etiqueta}
                     </label>
                     <select
-                      id={`${id}-prepara`}
-                      value={preparacion.tipo ?? ''}
-                      onChange={(evento) => {
-                        limpiarError('preparacion')
-                        setPreparacion({ ...preparacion, tipo: (evento.target.value || null) as TipoDePreparacion | null })
-                      }}
+                      id={`${id}-grado`}
+                      value={gradoMostrado ?? ''}
+                      disabled={!nivelMostrado}
+                      onChange={(evento) => elegirGrado(evento.target.value)}
+                      aria-invalid={Boolean(errores.grado)}
+                      aria-describedby={errores.grado ? `${id}-grado-error` : undefined}
                       className={CAMPO}
                     >
-                      <option value="">{T.preparacion.elegir}</option>
-                      {PREPARACIONES.map((opcion) => (
-                        <option key={opcion} value={opcion}>
-                          {T.preparacion.opciones[opcion]}
-                        </option>
-                      ))}
+                      <option value="">{T.grado.elegir}</option>
+                      {nivelMostrado &&
+                        GRADOS_POR_NIVEL[nivelMostrado].map((opcion) => (
+                          <option key={opcion} value={opcion}>
+                            {etiquetaDeGrado(opcion)}
+                          </option>
+                        ))}
                     </select>
-                  </div>
-
-                  {preparacion.tipo === 'otro' && (
-                    <div>
-                      <label htmlFor={`${id}-otro`} className={ETIQUETA}>
-                        {T.preparacion.otro.etiqueta}
-                      </label>
-                      <input
-                        id={`${id}-otro`}
-                        value={preparacion.otro}
-                        onChange={(evento) => {
-                          limpiarError('preparacion')
-                          setPreparacion({ ...preparacion, otro: evento.target.value })
-                        }}
-                        placeholder={T.preparacion.otro.ejemplo}
-                        autoComplete="off"
-                        maxLength={LARGO_MAXIMO_OTRO}
-                        aria-invalid={Boolean(errores.preparacion)}
-                        aria-describedby={errores.preparacion ? `${id}-otro-error` : undefined}
-                        className={CAMPO}
-                      />
-                      <ErrorDeCampo id={`${id}-otro-error`} texto={errores.preparacion} />
-                    </div>
-                  )}
-
-                  <div>
-                    <label htmlFor={`${id}-fecha`} className={ETIQUETA}>
-                      {T.fecha.etiqueta}
-                    </label>
-                    <input
-                      id={`${id}-fecha`}
-                      type="date"
-                      value={preparacion.fecha ?? ''}
-                      onChange={(evento) => {
-                        limpiarError('fecha')
-                        setPreparacion({ ...preparacion, fecha: evento.target.value || null })
-                      }}
-                      aria-invalid={Boolean(errores.fecha)}
-                      aria-describedby={`${id}-fecha-ayuda${errores.fecha ? ` ${id}-fecha-error` : ''}${fechaPasada ? ` ${id}-fecha-aviso` : ''}`}
-                      className={CAMPO}
-                    />
-                    <p id={`${id}-fecha-ayuda`} className="nota mt-2 text-texto-suave">
-                      {T.fecha.ayuda}
-                    </p>
-                    <ErrorDeCampo id={`${id}-fecha-error`} texto={errores.fecha} />
-                    {fechaPasada && (
-                      <p id={`${id}-fecha-aviso`} className="nota mt-2 text-texto">{FICHA_PREPARACION.avisos.fechaPasada}</p>
-                    )}
+                    <ErrorDeCampo id={`${id}-grado-error`} texto={errores.grado} />
                   </div>
                 </>
+              )}
+
+              {hayLa051 && (
+                <div className="flex flex-col gap-4">
+                  <button
+                    type="button"
+                    aria-expanded={masDatosAbierto}
+                    aria-controls={`${id}-mas-datos`}
+                    onClick={alternarMasDatos}
+                    className="cuerpo-s flex min-h-11 items-center gap-2 self-start font-semibold text-texto underline underline-offset-4"
+                  >
+                    <ChevronDown aria-hidden="true" strokeWidth={TRAZO_ICONO} className={`size-5 ${masDatosAbierto ? 'rotate-180' : ''}`} />
+                    {completados > 0 ? T.masDatosCompletados(completados) : T.masDatos}
+                  </button>
+                  <div id={`${id}-mas-datos`} hidden={!masDatosAbierto} className="flex flex-col gap-4">
+                    <div>
+                      <label htmlFor={`${id}-prepara`} className={ETIQUETA}>
+                        {T.preparacion.etiqueta}
+                      </label>
+                      <select
+                        id={`${id}-prepara`}
+                        value={preparacion.tipo ?? ''}
+                        onChange={(evento) => {
+                          limpiarError('preparacion')
+                          setPreparacion({ ...preparacion, tipo: (evento.target.value || null) as TipoDePreparacion | null })
+                        }}
+                        className={CAMPO}
+                      >
+                        <option value="">{T.preparacion.elegir}</option>
+                        {PREPARACIONES.map((opcion) => (
+                          <option key={opcion} value={opcion}>
+                            {T.preparacion.opciones[opcion]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {preparacion.tipo === 'otro' && (
+                      <div>
+                        <label htmlFor={`${id}-otro`} className={ETIQUETA}>
+                          {T.preparacion.otro.etiqueta}
+                        </label>
+                        <input
+                          id={`${id}-otro`}
+                          value={preparacion.otro}
+                          onChange={(evento) => {
+                            limpiarError('preparacion')
+                            setPreparacion({ ...preparacion, otro: evento.target.value })
+                          }}
+                          placeholder={T.preparacion.otro.ejemplo}
+                          autoComplete="off"
+                          maxLength={LARGO_MAXIMO_OTRO}
+                          aria-invalid={Boolean(errores.preparacion)}
+                          aria-describedby={errores.preparacion ? `${id}-otro-error` : undefined}
+                          className={CAMPO}
+                        />
+                        <ErrorDeCampo id={`${id}-otro-error`} texto={errores.preparacion} />
+                      </div>
+                    )}
+
+                    <div>
+                      <label htmlFor={`${id}-fecha`} className={ETIQUETA}>
+                        {T.fecha.etiqueta}
+                      </label>
+                      <input
+                        id={`${id}-fecha`}
+                        type="date"
+                        value={preparacion.fecha ?? ''}
+                        onChange={(evento) => {
+                          limpiarError('fecha')
+                          setPreparacion({ ...preparacion, fecha: evento.target.value || null })
+                        }}
+                        aria-invalid={Boolean(errores.fecha)}
+                        aria-describedby={`${id}-fecha-ayuda${errores.fecha ? ` ${id}-fecha-error` : ''}${fechaPasada ? ` ${id}-fecha-aviso` : ''}`}
+                        className={CAMPO}
+                      />
+                      <p id={`${id}-fecha-ayuda`} className="nota mt-2 text-texto-suave">
+                        {T.fecha.ayuda}
+                      </p>
+                      <ErrorDeCampo id={`${id}-fecha-error`} texto={errores.fecha} />
+                      {fechaPasada && (
+                        <p id={`${id}-fecha-aviso`} className="nota mt-2 text-texto">{FICHA_PREPARACION.avisos.fechaPasada}</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
               )}
 
               {error && (
