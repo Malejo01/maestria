@@ -3031,9 +3031,11 @@ export const AREA_DE_LA_MATERIA = {
   nosParece: (queMateria: string, accion: string) => `Nos parece que ${queMateria.charAt(0).toLowerCase()}${queMateria.slice(1)}: las preguntas de práctica van a ${accion}.`,
   esUnaMateriaDe: (area: string) => `Es una materia de ${area}`,
   esUnaMateriaDeOtroTipo: 'Es una materia de otro tipo',
-  cambiar: 'Cambiar',
-  cambiarArea: 'Cambiar el área de la materia',
-  elegirArea: 'Área de la materia',
+  cambiar: 'Cambiar de materia',
+  cambiarArea: 'Cambiar el tipo de materia',
+  elegirArea: '¿De qué tipo es esta materia?',
+  /** LS12 · La complejidad de la ficha, legible; la clave es el valor guardado sin tildes ni género. */
+  complejidad: { basic: 'Básica', intermedi: 'Intermedia', avanzad: 'Avanzada', alt: 'Avanzada', baj: 'Básica', medi: 'Intermedia' },
   caracter: { cuantitativo: 'Con cálculos', conceptual: 'Conceptual', mixto: 'Mixta' },
   caracterAyuda: {
     cuantitativo: 'Se evalúa con cálculos y problemas',
