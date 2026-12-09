@@ -1,0 +1,43 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 7 0 R >> >> >>
+endobj
+4 0 obj
+<< /Length 1330 >>
+stream
+BT /F1 12 Tf 18 TL 50 780 Td (Escuela Ficticia N${c.charCodeAt(0).toString(8).padStart(3, '0')} 0 ${c.charCodeAt(0).toString(8).padStart(3, '0')} Programa de Lengua y Literatura) Tj T* (2.${c.charCodeAt(0).toString(8).padStart(3, '0')} a${c.charCodeAt(0).toString(8).padStart(3, '0')}o de Educaci${c.charCodeAt(0).toString(8).padStart(3, '0')}n Secundaria ${c.charCodeAt(0).toString(8).padStart(3, '0')} Ciclo lectivo de ejemplo) Tj T* () Tj T* (Unidad 1: La narraci${c.charCodeAt(0).toString(8).padStart(3, '0')}n) Tj T* (  - El cuento: estructura (marco, conflicto y resoluci${c.charCodeAt(0).toString(8).padStart(3, '0')}n)) Tj T* (  - El narrador: primera y tercera persona) Tj T* (  - Los verbos del relato: pret${c.charCodeAt(0).toString(8).padStart(3, '0')}rito perfecto simple e imperfecto) Tj T* (  - Los conectores temporales y causales) Tj T* () Tj T* (Unidad 2: Los textos expositivos) Tj T* (  - La exposici${c.charCodeAt(0).toString(8).padStart(3, '0')}n: tema, subtemas e ideas principales) Tj T* (  - El resumen y el cuadro sin${c.charCodeAt(0).toString(8).padStart(3, '0')}ptico) Tj T* (  - Las definiciones, los ejemplos y las comparaciones) Tj T* (  - Las palabras: sin${c.charCodeAt(0).toString(8).padStart(3, '0')}nimos, ant${c.charCodeAt(0).toString(8).padStart(3, '0')}nimos y familias de palabras) Tj T* ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 6 0 R /Resources << /Font << /F1 7 0 R >> >> >>
+endobj
+6 0 obj
+<< /Length 1202 >>
+stream
+BT /F1 12 Tf 18 TL 50 780 Td (Unidad 3: Gram${c.charCodeAt(0).toString(8).padStart(3, '0')}tica y ortograf${c.charCodeAt(0).toString(8).padStart(3, '0')}a) Tj T* (  - La oraci${c.charCodeAt(0).toString(8).padStart(3, '0')}n: sujeto y predicado) Tj T* (  - Las clases de palabras: sustantivo, adjetivo y verbo) Tj T* (  - La acentuaci${c.charCodeAt(0).toString(8).padStart(3, '0')}n: agudas, graves y esdr${c.charCodeAt(0).toString(8).padStart(3, '0')}julas) Tj T* (  - El uso de la coma y del punto) Tj T* () Tj T* (Unidad 4: Literatura y poes${c.charCodeAt(0).toString(8).padStart(3, '0')}a) Tj T* (  - El texto l${c.charCodeAt(0).toString(8).padStart(3, '0')}rico: verso, estrofa y rima) Tj T* (  - Las figuras ret${c.charCodeAt(0).toString(8).padStart(3, '0')}ricas: comparaci${c.charCodeAt(0).toString(8).padStart(3, '0')}n y met${c.charCodeAt(0).toString(8).padStart(3, '0')}fora) Tj T* (  - La leyenda y el mito: textos de la tradici${c.charCodeAt(0).toString(8).padStart(3, '0')}n oral) Tj T* (  - La lectura de una novela breve de aventuras) Tj T* () Tj T* (Evaluaci${c.charCodeAt(0).toString(8).padStart(3, '0')}n: pruebas escritas por unidad, trabajos de lectura y carpeta completa.) Tj T* ET
+endstream
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000001629 00000 n 
+0000001755 00000 n 
+0000003009 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+3106
+%%EOF
