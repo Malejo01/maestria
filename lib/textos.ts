@@ -3319,13 +3319,11 @@ export const PROFES = {
   titulo: (cupoGratis: number) => `Empezá gratis con ${cupoGratis} alumnos.`,
   bajada: 'Nada le llega a tu alumno sin tu OK.',
   puntos: [
-    'Subís el programa (o te lo cargo yo en una videollamada de 15 minutos) y MaestrIA arma la práctica por tema.',
+    'Subís tu programa en PDF, Word o una foto desde tu cuenta, y MaestrIA arma la práctica por tema.',
     'Revisás cada pregunta y la aprobás en un clic. Si se traba, el alumno recibe una pista, nunca la respuesta.',
-    'Cada lunes ves quién practicó y qué tema le falta a cada uno.',
+    'Cada lunes ves en MaestrIA quién practicó y qué tema le falta a cada uno.',
   ],
   empezar: (cupoGratis: number) => `Empezar gratis con ${cupoGratis} alumnos`,
-  cargamelo: 'Prefiero que me lo cargues vos',
-  mensajeCargamelo: 'Hola Mauro, quiero que me ayudes a cargar mi programa en MaestrIA',
   verPrecios: 'Ver precios',
   /** El ancla, chica y abajo. Con el precio del bloque si está cargado; sin la variable, sin número. */
   ancla: (monto: string | null, cupoGratis: number, alumnosPorBloque: number) =>
@@ -3370,7 +3368,23 @@ export const PROFES = {
       alt: 'El seguimiento en vivo de una tarea en MaestrIA: la lista de alumnos con su avance y las respuestas a medida que llegan.',
     },
   },
-  descripcion: 'Empezá gratis con 2 alumnos. Subís tu programa, MaestrIA arma la práctica y nada le llega a tu alumno sin tu OK. Cada lunes ves quién practicó y qué le falta.',
+  descripcion: 'Empezá gratis con 2 alumnos. Subís tu programa, MaestrIA arma la práctica y nada le llega a tu alumno sin tu OK. Cada lunes ves en MaestrIA quién practicó y qué le falta.',
+} as const
+
+/**
+ * BF1 · Lo que dice la imagen para compartir (1200 × 630) de cada ruta pública:
+ * una línea de marca, un titular y una bajada. Todo ficticio: ninguna captura.
+ */
+export const COMPARTIR = {
+  lema: 'Tareas y práctica para cualquier materia',
+  profes: {
+    titular: (cupoGratis: number) => `Empezá gratis con ${cupoGratis} alumnos`,
+    bajada: 'Subís tu programa, MaestrIA arma la práctica y nada le llega a tu alumno sin tu OK.',
+  },
+  precios: {
+    titular: 'Precios de MaestrIA',
+    bajada: 'Empezás gratis y pagás por bloques de alumnos.',
+  },
 } as const
 
 /** Ronda V · V6: el centro de ayuda. */

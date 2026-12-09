@@ -48,7 +48,10 @@ export function generateMetadata(): Metadata {
   return {
     title: 'Precios',
     description,
-    openGraph: { title: 'Precios de MaestrIA', description },
+    alternates: { canonical: '/precios' },
+    // BF1: la imagen de 1200 × 630 sale de opengraph-image.tsx y twitter-image.tsx de esta carpeta.
+    openGraph: { type: 'website', locale: 'es_AR', siteName: 'MaestrIA', url: '/precios', title: 'Precios de MaestrIA', description },
+    twitter: { card: 'summary_large_image', title: 'Precios de MaestrIA', description },
   }
 }
 
