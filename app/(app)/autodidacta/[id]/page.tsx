@@ -127,7 +127,8 @@ export default function MateriaAutodidactaPage() {
   const sabidos = materia.estados.filter((e) => e.estado === 'sabido')
   const flojos = temasAReforzar(materia.estados)
   const sinEvaluar = temasSinEvaluar(todos.map((t) => t.name), materia.estados, TEMAS_DEL_DIAGNOSTICO)
-  const { visibles: filasDelResto, ocultas } = filasDelPlan(materia.plan.slice(1), { completo: planCompleto })
+  const ocultas = filasDelPlan(materia.plan.slice(1)).ocultas
+  const { visibles: filasDelResto } = filasDelPlan(materia.plan.slice(1), { completo: planCompleto })
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
 
   return (
@@ -266,7 +267,7 @@ export default function MateriaAutodidactaPage() {
                   </li>
                 ))}
               </ol>
-              {(ocultas > 0 || planCompleto) && materia.plan.length > 8 && (
+              {ocultas > 0 && (
                 <Boton variante="secundario" aria-expanded={planCompleto} aria-controls="plan-filas" onClick={() => setPlanCompleto((v) => !v)}>
                   {planCompleto ? T.verPlanCorto : T.verPlanCompleto}
                 </Boton>
@@ -280,7 +281,7 @@ export default function MateriaAutodidactaPage() {
       )}
 
       {error && (
-        <p role="alert" className="cuerpo-s text-flojo">
+        <p role="alert" ref={(el) => el?.scrollIntoView?.({ block: 'nearest' })} className="cuerpo-s text-flojo">
           {error}
         </p>
       )}

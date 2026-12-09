@@ -67,6 +67,11 @@ describe('BI2 · «Practicar este tema»', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Practicar este tema: Decimales' }))
     expect(onPracticar).toHaveBeenCalledWith('Decimales')
   })
+  it('sin temas Flojo no dice «Sin datos»', () => {
+    render(<TemasAReforzar temas={[]} puedePracticar ocupado={false} onPracticar={() => {}} />)
+    expect(screen.getByText('Ningún tema en Flojo por ahora. Seguí practicando desde tu unidad.')).toBeTruthy()
+    expect(screen.queryByText(/Todavía sin datos/)).toBeNull()
+  })
   it('sin práctica gratis o armando, se deshabilita', () => {
     render(<TemasAReforzar temas={['Fracciones']} puedePracticar={false} ocupado={false} onPracticar={() => {}} />)
     expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true)

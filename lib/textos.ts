@@ -5374,6 +5374,7 @@ export const AUTODIDACTA_PROGRESO = {
   titulo: 'Cómo vas en cada unidad',
   detalle: 'Mirá en qué temas ya estás firme y en cuáles conviene practicar. No lleva nota.',
   niveles: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
+  ningunoFlojo: 'Ningún tema en Flojo por ahora. Seguí practicando desde tu unidad.',
   practicarTema: 'Practicar este tema',
   practicarTemaDe: (tema: string) => `Practicar este tema: ${tema}`,
   sinPracticaGratis: 'Ya usaste las prácticas gratis. Con el pase seguís practicando.',

@@ -117,7 +117,7 @@ export function TemasAReforzar({
   /** BI7d: el tema cuyo botón se apretó; la espera sale debajo. */
   temaEnEspera?: string | null
 }) {
-  if (temas.length === 0) return <p className="cuerpo-s text-texto-suave">{T.sinDatos}</p>
+  if (temas.length === 0) return <p className="cuerpo-s text-texto-suave">{P.ningunoFlojo}</p>
   return (
     <>
       <ul className="cuerpo-s space-y-2 text-texto">
