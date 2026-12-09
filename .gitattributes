@@ -1,0 +1,2 @@
+# BF2: los PDF de fixtures se guardan byte a byte (los offsets internos del PDF no admiten conversión de fin de línea)
+qa-fixtures/bf2/*.pdf binary

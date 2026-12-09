@@ -37,6 +37,8 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
 
   // AL3 (CLS): «Temas de tu profe» entra tarde y empujaba todo lo de abajo. Hasta
   // saber si hay grupos (y quién mira) se reserva el lugar y no se dibuja el resto.
+  // BE6: quien llegó con el atajo «Ir a practicar por tu cuenta» no necesita el «Volver a Mis tareas» de ahí.
+  const [desdeAtajo, setDesdeAtajo] = useState(false)
   const [temasListos, setTemasListos] = useState(Boolean(inicial))
   const necesitaTemas = Boolean(session?.user) && !isDocente
   const listo = status !== 'loading' && (!necesitaTemas || temasListos)
@@ -164,7 +166,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
           <ComoFunciona guia="practicar-y-mi-progreso" />
         </div>
       )}
-      {necesitaTemas && <TemasDeTuProfe alResolver={() => setTemasListos(true)} inicial={inicial?.classrooms} />}
+      {necesitaTemas && <TemasDeTuProfe alResolver={() => setTemasListos(true)} inicial={inicial?.classrooms} alIrAPorTuCuenta={() => setDesdeAtajo(true)} />}
       {!listo && (
         <div className="min-h-[70vh]">
           <p role="status" className="cuerpo-s px-4 pt-4 text-center text-texto-suave">
@@ -176,7 +178,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
         <>
           <CurriculumSelector
             onStartQuiz={handleStartQuiz}
-            onCancel={() => router.push(isDocente ? '/teacher' : '/')}
+            onCancel={desdeAtajo ? undefined : () => router.push(isDocente ? '/teacher' : '/')}
             initialNivel={!isDocente ? (session?.user?.nivel as Nivel | null) : null}
             initialGrado={!isDocente ? session?.user?.grado : null}
           />
