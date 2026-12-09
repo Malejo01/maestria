@@ -178,7 +178,7 @@ export default function MateriaAutodidactaPage() {
           <section className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1 rounded-lg border border-borde bg-logrado-fondo p-4">
               <h2 className="etiqueta text-logrado">{T.loQueSabes}</h2>
-              <ul className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema}>{e.tema}</li>) : <li className="text-texto-suave">{T.sinDatos}</li>}</ul>
+              <ul className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema}>{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
             </div>
             <div className="space-y-1 rounded-lg border border-borde bg-flojo-fondo p-4">
               <h2 className="etiqueta text-flojo">{T.loQueReforzar}</h2>
@@ -236,6 +236,8 @@ export default function MateriaAutodidactaPage() {
             }
             onEmpezar={(temas, cantidad) => empezar('practica', temas, cantidad)}
             alTrabajoPractico={(temas) => {
+              // BI2: también el TP deja una foto, así al volver se ve «Qué cambió» (sólo si se guardó un resultado nuevo).
+              guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados })
               setTrabajo(temas.map((t) => t.name))
               window.scrollTo({ top: 0 })
             }}

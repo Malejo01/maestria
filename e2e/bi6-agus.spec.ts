@@ -1,0 +1,438 @@
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+import { entrarConId, marca, sqlDeStaging } from './ayudas'
+import AxeBuilder from '@axe-core/playwright'
+import { AUTODIDACTA, AUTODIDACTA_PROGRESO, PREPARAR, TRABAJO_PRACTICO } from '../lib/textos'
+
+/**
+ * BI6 · El recorrido de Agus, de punta a punta, en el celular (390 × 844), con TODA la IA simulada (USD 0).
+ *
+ * Agus tiene 20 años, cursa 2.º año de un profesorado de primaria y rinde «Didáctica de la Matemática».
+ * Nunca usó MaestrIA: entra con un link que le pasó su profe.
+ *
+ *   1. /preparar?codigo=…  (sin sesión): la página corta, «Entrá con Google» con el código en la vuelta
+ *   2. entrada: con cuenta, /preparar la manda a /autodidacta con el código; declara que es mayor de 18
+ *   3. sube el programa (qa-fixtures/programas-terciario/didactica-de-la-matematica.pdf; la lectura, simulada)
+ *   4. la materia con su pase: «Tu instituto te regala el pase de esta materia» y «Activar mi pase»
+ *   5. diagnóstico y «Practicá lo que quieras»: la Unidad 2, 5 preguntas, cuestionario
+ *   6. trabajo práctico de la Unidad 1: armar, responder, entregar, devolución por niveles y sin nota
+ *   7. «Practicar este tema» en un tema flojo: 5 preguntas de ese tema y «Flojo» → «Regular»
+ *
+ * SIMULADO con `page.route` (las respuestas son ficticias):
+ *   - `/api/curriculum/parse-program`        la lectura del programa (las 4 unidades y sus temas, tomados del .md del fixture)
+ *   - `/api/generate-quiz`                   preguntas ficticias de los temas pedidos
+ *   - `POST /api/autodidacta/<id>/trabajo-practico`  `generar` (consignas + firma ficticia) y `corregir` (devolución con niveles)
+ *   - `/api/pagos/resumen` y `/api/pagos/checkout`   un código que cubre el 100 %: el e2e no depende de un código en staging
+ *
+ * GUARDA DE GASTO: una ruta de IA que no tenga su simulación NO llega al servidor (se aborta) y el test falla.
+ *
+ * LÍMITES: (a) `/api/autodidacta/<id>/trabajo-practico` está simulada, así que el servidor no corre `guardarResultado`
+ * ni `registrarUso`: el spec guarda el resultado del TP por `/api/autodidacta/<id>/resultados` (la misma función)
+ * para que el progreso por tema se mueva como lo movería la ruta real. (b) Ídem `registrarUso` de `generate-quiz`: la
+ * cuenta de «2 prácticas gratis» no corre acá (la cubren autodidacta-pase.spec y los tests de la ruta). (c) El ingreso con
+ * Google no se prueba: se entra por `/sign-in/dev` con un alumno nuevo.
+ *
+ * Datos: un alumno `stg-bi6-agus-<sufijo>` y su materia «E2E · Didáctica de la Matemática <fecha>», que se borran al final.
+ *
+ *   npx playwright test e2e/bi6-agus.spec.ts --reporter=line
+ */
+const VIEWPORT = { width: 390, height: 844 }
+const SUFIJO = Date.now().toString(36)
+const AGUS_ID = `stg-bi6-agus-${SUFIJO}`
+const MATERIA = `E2E · Didáctica de la Matemática ${marca()}`
+const CODIGO = 'INSTITUTO-BI6'
+const PDF = 'qa-fixtures/programas-terciario/didactica-de-la-matematica.pdf'
+const MD = 'qa-fixtures/programas-terciario/didactica-de-la-matematica.md'
+
+test.use({ viewport: VIEWPORT, locale: 'es-AR' })
+
+/** Las rutas con un modelo detrás. Si se pide una sin simular, se aborta y el test falla. */
+const RUTAS_DE_IA = [
+  '**/api/generate-quiz',
+  '**/api/curriculum/parse-program',
+  '**/api/autodidacta/*/trabajo-practico',
+  '**/api/quiz/pista',
+  '**/api/quiz/grade-short-answer',
+  '**/api/quiz/revancha',
+  '**/api/explain-error',
+  '**/api/ayuda/como-hago',
+  '**/api/teacher/**',
+]
+
+interface Unidad {
+  name: string
+  topics: { name: string }[]
+}
+
+/** Las unidades y temas del programa ficticio, leídas del .md que dio origen al PDF (así la simulación nunca se desvía del fixture). */
+function unidadesDelFixture(): Unidad[] {
+  const unidades: Unidad[] = []
+  let actual: Unidad | null = null
+  let enContenidos = false
+  for (const linea of readFileSync(MD, 'utf8').split(/\r?\n/)) {
+    if (/^## /.test(linea)) enContenidos = /^## Contenidos/.test(linea)
+    if (!enContenidos) continue
+    const u = linea.match(/^### (Unidad \d+: .+)$/)
+    if (u) {
+      actual = { name: u[1].trim(), topics: [] }
+      unidades.push(actual)
+    } else if (/^Bibliograf/i.test(linea)) actual = null
+    else if (actual && /^- /.test(linea)) actual.topics.push({ name: linea.slice(2).trim() })
+  }
+  return unidades
+}
+
+/** Las preguntas ficticias de los temas pedidos: la correcta es siempre «Respuesta correcta» (se elige por su texto, sin depender del orden). */
+function preguntasDeLosTemas(temas: { id: string; name: string }[], cantidad: number) {
+  return Array.from({ length: cantidad }, (_, i) => {
+    const t = temas[i % temas.length]
+    return {
+      id: `bi6-${i + 1}`,
+      type: 'multiple_choice',
+      topic: t.id,
+      topicName: t.name,
+      question: `Pregunta ${i + 1}: sobre «${t.name}». ¿Cuál es la respuesta correcta?`,
+      options: ['Respuesta correcta', 'Respuesta errada uno', 'Respuesta errada dos', 'Respuesta errada tres'],
+      correctAnswer: 0,
+      explanation: 'Es la respuesta correcta.',
+    }
+  })
+}
+
+const CONSIGNAS_FICTICIAS = (temas: string[]) =>
+  temas.map((tema, i) => ({
+    id: `c${i + 1}`,
+    tema,
+    tipo: (['explicar', 'justificar', 'caso'] as const)[i],
+    enunciado: `Consigna ficticia ${i + 1}: explicá con tus palabras «${tema}» y dá un ejemplo de aula.`,
+    guia: 'Guía ficticia: debería nombrar el concepto y dar un ejemplo.',
+    criterios: ['Nombra el concepto con precisión', 'Da un ejemplo de aula'],
+  }))
+
+interface Simulaciones {
+  /** Pedidos de `/api/generate-quiz` (cuerpo). */
+  generaciones: { topics: { id: string; name: string }[]; questionCount: number; autodidactaTipo?: string }[]
+  tp: { generar: number; corregir: number }
+  checkout: { plan?: string; materia?: number; codigo?: string }[]
+  /** Pedidos a una ruta de IA que NO estaba simulada (deben ser 0). */
+  sinSimular: string[]
+  /** Pedidos a `/api/autodidacta/<id>/trabajo-practico` mientras no hay materia. */
+  materiaId: number
+}
+
+/** Registra la guarda y todas las simulaciones en la página. Lo último registrado gana: la guarda va primero. */
+async function simularTodo(page: Page, unidades: Unidad[]): Promise<Simulaciones> {
+  const sim: Simulaciones = { generaciones: [], tp: { generar: 0, corregir: 0 }, checkout: [], sinSimular: [], materiaId: 0 }
+
+  // La guarda: lo que no tenga simulación propia cae acá, se anota y NO llega al servidor.
+  for (const patron of RUTAS_DE_IA) {
+    await page.route(patron, async (ruta) => {
+      sim.sinSimular.push(`${ruta.request().method()} ${new URL(ruta.request().url()).pathname}`)
+      await ruta.abort('blockedbyclient')
+    })
+  }
+
+  await page.route('**/api/curriculum/parse-program', (ruta) =>
+    ruta.fulfill({ json: { units: unidades, area: 'matematica', areaConfianza: 0.9, extractionMethod: 'ai' } }),
+  )
+
+  await page.route('**/api/generate-quiz', async (ruta) => {
+    const pedido = ruta.request().postDataJSON() as { topics?: { id: string; name: string }[]; questionCount?: number; autodidactaTipo?: string }
+    const topics = pedido.topics ?? []
+    const cantidad = Number(pedido.questionCount) || 5
+    sim.generaciones.push({ topics, questionCount: cantidad, autodidactaTipo: pedido.autodidactaTipo })
+    await ruta.fulfill({ json: { questions: preguntasDeLosTemas(topics.length ? topics : [{ id: 'x', name: 'Tema' }], cantidad) } })
+  })
+
+  await page.route('**/api/autodidacta/*/trabajo-practico', async (ruta) => {
+    const pedido = ruta.request().postDataJSON() as { accion?: string; temas?: string[]; consignas?: { id: string; tema: string }[]; respuestas?: { consignaId: string; texto: string }[]; firma?: string; emitidoEn?: number }
+    if (ruta.request().method() !== 'POST') return ruta.abort('blockedbyclient')
+    if (pedido.accion === 'generar') {
+      sim.tp.generar++
+      // Tres consignas, sobre los tres primeros temas pedidos (en el orden de «los flojos primero»).
+      const temas = (pedido.temas ?? []).slice(0, 3)
+      await ruta.fulfill({ json: { consignas: CONSIGNAS_FICTICIAS(temas), firma: 'firma-ficticia-bi6', emitidoEn: Date.now() } })
+      return
+    }
+    if (pedido.accion === 'corregir') {
+      sim.tp.corregir++
+      // Lo mínimo que el servidor real exigiría: la firma, las consignas y una respuesta por consigna.
+      if (pedido.firma !== 'firma-ficticia-bi6' || typeof pedido.emitidoEn !== 'number' || (pedido.respuestas ?? []).length !== pedido.consignas?.length) {
+        await ruta.fulfill({ status: 400, json: { error: TRABAJO_PRACTICO.pedidoInvalido } })
+        return
+      }
+      const niveles = ['inicial', 'logrado', 'en_proceso'] as const
+      const correcciones = pedido.consignas!.map((c, i) => ({
+        consignaId: c.id,
+        tema: c.tema,
+        nivel: niveles[i],
+        bien: `Bien ficticio ${i + 1}: nombraste el concepto.`,
+        falto: `Faltó ficticio ${i + 1}: un ejemplo de aula.`,
+        sugerencia: `Sugerencia ficticia ${i + 1}: sumá un ejemplo.`,
+      }))
+      // Lo que haría el servidor real al corregir: guardar el resultado con el peso del TP (Logrado 2/2, En proceso 1/2, Inicial 0/2).
+      const puntos = { logrado: 2, en_proceso: 1, inicial: 0 } as const
+      const porTema = correcciones.map((c) => ({ tema: c.tema, correctas: puntos[c.nivel], total: 2 }))
+      const guardado = await page.request.post(`/api/autodidacta/${sim.materiaId}/resultados`, { data: { tipo: 'practica', porTema, nota: null } })
+      if (!guardado.ok()) {
+        await ruta.fulfill({ status: 500, json: { error: 'no se pudo guardar el resultado del TP en el spec' } })
+        return
+      }
+      await ruta.fulfill({ json: { correcciones, porTema } })
+      return
+    }
+    await ruta.fulfill({ status: 400, json: { error: TRABAJO_PRACTICO.pedidoInvalido } })
+  })
+
+  // El código del instituto cubre el 100 % del pase: se activa sin Mercado Pago.
+  await page.route('**/api/pagos/resumen', (ruta) =>
+    ruta.fulfill({ json: { cobro: null, codigo: { texto: CODIGO, ok: true, porcentaje: 100 }, conCheckout: false, manual: null, canje: true } }),
+  )
+  await page.route('**/api/pagos/checkout', async (ruta) => {
+    sim.checkout.push(ruta.request().postDataJSON() as { plan?: string; materia?: number; codigo?: string })
+    await ruta.fulfill({ json: { url: `/autodidacta/${sim.materiaId}?pase=bi6`, pago: 0, canje: true } })
+  })
+  return sim
+}
+
+/** axe (WCAG 2.1 A y AA y buenas prácticas): cero violaciones serias o críticas. Las dos de contraste que encontró este spec ya están arregladas. */
+const BUGS_DE_CONTRASTE: { html: string; donde: string }[] = []
+
+async function sinViolacionesGraves(page: Page, etiqueta: string) {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).exclude('nextjs-portal').analyze()
+  const graves = violations.filter((v) => ['critical', 'serious'].includes(String(v.impact)))
+  const detalle = (v: (typeof violations)[number]) => `${v.impact} · ${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} → ${n.html.slice(0, 120)}`).slice(0, 4).join(' | ')}`
+  const nuevas: string[] = []
+  for (const v of graves) {
+    const propios = v.nodes.filter((n) => !(v.id === 'color-contrast' && BUGS_DE_CONTRASTE.some((b) => n.html.includes(b.html))))
+    for (const n of v.nodes) {
+      const conocido = v.id === 'color-contrast' && BUGS_DE_CONTRASTE.find((b) => n.html.includes(b.html))
+      if (conocido) test.info().annotations.push({ type: 'bug de la app', description: `${etiqueta}: contraste insuficiente (${conocido.donde})` })
+    }
+    if (propios.length) nuevas.push(detalle({ ...v, nodes: propios }))
+  }
+  expect(nuevas, `${etiqueta} a ${page.viewportSize()?.width} px: violaciones serias o críticas`).toEqual([])
+}
+
+/** La pregunta que está en pantalla (distinta de la anterior) y su tema. */
+async function preguntaNueva(page: Page, anterior: string): Promise<{ texto: string; tema: string }> {
+  const lugar = page.getByText(/Pregunta \d+: sobre «/).first()
+  await expect.poll(async () => (await lugar.innerText().catch(() => '')) !== anterior, { timeout: 20_000, message: 'la pregunta siguiente no apareció' }).toBe(true)
+  const texto = await lugar.innerText()
+  return { texto, tema: texto.match(/«([^»]+)»/)?.[1] ?? '' }
+}
+
+/** Con devolución al final (diagnóstico, simulacro): elige y pasa. `acertar` decide por tema. */
+async function responderAlFinal(page: Page, cuantas: number, acertar: (tema: string) => boolean) {
+  let anterior = ''
+  for (let i = 0; i < cuantas; i++) {
+    const { texto, tema } = await preguntaNueva(page, anterior)
+    anterior = texto
+    await page.getByRole('radio', { name: acertar(tema) ? /Respuesta correcta/ : /Respuesta errada uno/ }).click()
+    await page.getByRole('button', { name: i === cuantas - 1 ? 'Terminar' : 'Siguiente', exact: true }).click()
+  }
+}
+
+/** Con devolución en cada pregunta (práctica): elige, verifica y sigue. */
+async function responderConDevolucion(page: Page, cuantas: number, acertar: (tema: string) => boolean) {
+  let anterior = ''
+  for (let i = 0; i < cuantas; i++) {
+    const { texto, tema } = await preguntaNueva(page, anterior)
+    anterior = texto
+    await page.getByRole('radio', { name: acertar(tema) ? /Respuesta correcta/ : /Respuesta errada uno/ }).click()
+    await page.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click()
+    await page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ }).click({ timeout: 10_000 })
+  }
+}
+
+test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y «Practicar este tema» (IA simulada)', async ({ browser }) => {
+  test.setTimeout(300_000)
+  const sql = await sqlDeStaging()
+  const unidades = unidadesDelFixture()
+  expect(unidades.length, 'el fixture tiene 4 unidades').toBe(4)
+  const todosLosTemas = unidades.flatMap((u) => u.topics.map((t) => t.name))
+  expect(todosLosTemas.length).toBeGreaterThanOrEqual(16)
+
+  // Agus: una alumna nueva con cuenta (rol ALUMNO ya elegido), sin materias y sin la declaración de mayor de 18.
+  await sql`
+    INSERT INTO users (id, email, name, role, is_onboarded, created_at, updated_at)
+    VALUES (${AGUS_ID}, ${`${AGUS_ID}@staging.invalid`}, 'Agus Prueba BI6', 'ALUMNO', true, NOW(), NOW())
+  `
+  const contexto = await browser.newContext({ baseURL: process.env.E2E_BASE ?? 'http://localhost:3000', viewport: VIEWPORT, locale: 'es-AR', timezoneId: 'America/Argentina/Buenos_Aires' })
+  const page = await contexto.newPage()
+  const medidas: Record<string, number | string> = {}
+  const t0 = Date.now()
+
+  try {
+    const sim = await simularTodo(page, unidades)
+
+    // ── 1 · El link con código, sin sesión ──────────────────────────────────
+    await page.goto(`/preparar?codigo=${CODIGO}`)
+    await expect(page.getByRole('heading', { level: 1, name: PREPARAR.titulo })).toBeVisible()
+    for (const linea of PREPARAR.lineas) await expect(page.getByText(linea)).toBeVisible()
+    await expect(page.getByText(PREPARAR.mayores)).toBeVisible()
+    await expect(page.getByText(PREPARAR.conCodigo(CODIGO))).toBeVisible()
+    const entrar = page.getByRole('link', { name: PREPARAR.entrar })
+    await expect(entrar).toBeVisible()
+    const caja = await entrar.boundingBox()
+    expect(caja && caja.y + caja.height, '«Entrá con Google» se ve sin scroll').toBeLessThanOrEqual(VIEWPORT.height)
+    const href = decodeURIComponent((await entrar.getAttribute('href')) ?? '')
+    expect(href).toContain('/sign-in?rol=alumno')
+    expect(href).toContain(`/preparar?codigo=${CODIGO}`)
+    await sinViolacionesGraves(page, 'página del link (/preparar)')
+
+    // ── 2 · La entrada: con cuenta (por /sign-in/dev, sin Google), el link la lleva al programa ─
+    await entrarConId(page, AGUS_ID)
+    await page.goto(`/preparar?codigo=${CODIGO}`)
+    await page.waitForURL(/\/autodidacta\?codigo=INSTITUTO-BI6/, { timeout: 60_000 })
+    await expect(page.getByRole('heading', { name: AUTODIDACTA.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
+    const declaracion = page.getByRole('checkbox', { name: AUTODIDACTA.mayor.declaracion })
+    await expect(declaracion, 'Agus es nueva: tiene que declarar que es mayor de 18').toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('button', { name: AUTODIDACTA.mayor.seguir })).toBeDisabled()
+    await declaracion.check()
+    await page.getByRole('button', { name: AUTODIDACTA.mayor.seguir }).click()
+    expect(await page.evaluate(() => sessionStorage.getItem('maestria:codigo-del-link')), 'el código queda en la pestaña').toBe(CODIGO)
+
+    // ── 3 · Sube el programa (PDF ficticio; la lectura, simulada) ───────────
+    await expect(page.getByText(AUTODIDACTA.programa)).toBeVisible({ timeout: 30_000 })
+    await page.locator('input[type="file"]').setInputFiles(PDF)
+    await expect(page.getByText(AUTODIDACTA.temasLeidos(unidades.length, todosLosTemas.length))).toBeVisible({ timeout: 30_000 })
+    await page.getByLabel(AUTODIDACTA.nombre).fill(MATERIA)
+    await page.getByLabel(AUTODIDACTA.fechaExamen).fill(new Date(Date.now() + 25 * 86_400_000).toISOString().slice(0, 10))
+    await page.getByRole('button', { name: AUTODIDACTA.crear }).click()
+
+    // ── 4 · La materia, con su pase ─────────────────────────────────────────
+    await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 30_000 })
+    const materiaId = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
+    expect(materiaId).toBeGreaterThan(0)
+    sim.materiaId = materiaId
+    const regalo = page.getByText(AUTODIDACTA.codigoDelInstituto.regalado)
+    await expect(regalo).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('[data-codigo-del-link="regalo"]')).toBeVisible()
+    await expect(page.getByText(AUTODIDACTA.paseExplicado)).toBeVisible()
+    await sinViolacionesGraves(page, 'la materia con el pase del instituto')
+    await page.getByRole('button', { name: AUTODIDACTA.codigoDelInstituto.activar }).click()
+    await page.waitForURL(/pase=bi6/, { timeout: 30_000 })
+    expect(sim.checkout, 'un solo pedido de activación, con el código del link').toHaveLength(1)
+    expect(sim.checkout[0]).toMatchObject({ plan: 'pase_alumno', materia: materiaId, codigo: CODIGO })
+    // El webhook / el canje real dejarían el pase vigente; el spec lo anota como lo haría el servidor.
+    await sql`UPDATE teacher_programs SET pase_hasta = CURRENT_DATE + 40 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
+    await page.reload()
+    await expect(page.getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
+
+    // ── 5 · Diagnóstico (para tener qué practicar) y «Practicá lo que quieras» ─
+    // El diagnóstico es de una pregunta por tema, entre 5 y 20 (y sólo de los 20 primeros temas).
+    const preguntasDelDiagnostico = Math.min(20, Math.max(5, todosLosTemas.length))
+    const tDiag = Date.now()
+    await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
+    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+    await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
+    medidas.segundosHastaLaPrimeraPregunta = Math.round((Date.now() - tDiag) / 100) / 10
+    expect(sim.generaciones[0]).toMatchObject({ autodidactaTipo: 'diagnostico', questionCount: preguntasDelDiagnostico })
+    // Agus falla el primer tema de la Unidad 1 y el primero de la Unidad 2: ésos quedan flojos, el resto «sin datos».
+    const flojoU1 = unidades[0].topics[0].name
+    const flojoU2 = unidades[1].topics[0].name
+    await responderAlFinal(page, preguntasDelDiagnostico, (tema) => tema !== flojoU1 && tema !== flojoU2)
+    await page.getByRole('link', { name: AUTODIDACTA.volverAMiPlan }).click()
+
+    await expect(page.getByRole('heading', { name: AUTODIDACTA_PROGRESO.titulo })).toBeVisible({ timeout: 30_000 })
+    const flojos = page.getByRole('heading', { name: AUTODIDACTA.loQueReforzar }).locator('..')
+    await expect(flojos.getByText(flojoU1)).toBeVisible()
+    await expect(flojos.getByText(flojoU2)).toBeVisible()
+    await expect(page.locator(`[data-tema="${flojoU1}"]`)).toHaveAttribute('data-nivel', 'flojo')
+    await sinViolacionesGraves(page, 'la materia con el progreso por unidad')
+
+    // «Practicá lo que quieras»: la Unidad 2, 5 preguntas, cuestionario.
+    const practicar = page.locator('[data-practicar-a-medida]')
+    await practicar.scrollIntoViewIfNeeded()
+    await expect(practicar.getByRole('heading', { name: AUTODIDACTA.practicar.titulo })).toBeVisible()
+    await practicar.getByRole('checkbox', { name: /^Unidad 2 · / }).check()
+    await practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuantas(5), exact: true }).click()
+    await expect(practicar.getByRole('button', { name: AUTODIDACTA.practicar.cuestionario, exact: true })).toHaveAttribute('aria-pressed', 'true')
+    await practicar.getByRole('button', { name: AUTODIDACTA.practicar.empezar, exact: true }).click()
+    await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
+    const deLaUnidad2 = new Set(unidades[1].topics.map((t) => t.name))
+    const practica = sim.generaciones.at(-1)!
+    expect(practica.questionCount).toBe(5)
+    expect(practica.autodidactaTipo).toBe('practica')
+    expect(practica.topics.every((t) => deLaUnidad2.has(t.name)), 'los 5 temas son de la Unidad 2').toBe(true)
+    expect(practica.topics[0].name, 'el flojo va primero').toBe(flojoU2)
+    await responderConDevolucion(page, 5, () => true)
+    await page.getByRole('link', { name: AUTODIDACTA.volverAMiPlan }).click()
+    await expect(page.locator('[data-que-cambio]').getByText(AUTODIDACTA_PROGRESO.queCambioTitulo)).toBeVisible({ timeout: 30_000 })
+
+    // ── 6 · Trabajo práctico de la Unidad 1 ─────────────────────────────────
+    const bloque = page.locator('[data-practicar-a-medida]')
+    await bloque.scrollIntoViewIfNeeded()
+    // La Unidad 2 quedó tildada de antes (la pantalla se recargó: arranca limpia); se elige sólo la 1.
+    await bloque.getByRole('checkbox', { name: /^Unidad 1 · / }).check()
+    await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
+    await expect(bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP })).toBeVisible()
+    await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
+    await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 2 })).toBeVisible({ timeout: 30_000 })
+    expect(sim.tp.generar, 'las consignas se arman una sola vez').toBe(1)
+    await expect(page.getByText(TRABAJO_PRACTICO.intro(3))).toBeVisible()
+    // El flojo de la Unidad 1 va primero entre los temas pedidos.
+    const consigna1 = page.getByText(/^Consigna 1 de 3 · /)
+    await expect(consigna1).toContainText(flojoU1)
+    const entregar = page.getByRole('button', { name: TRABAJO_PRACTICO.entregar })
+    await expect(entregar, 'sin escribir no se puede entregar').toBeDisabled()
+    await expect(page.getByText(TRABAJO_PRACTICO.faltaEscribir(3))).toBeVisible()
+    for (let i = 1; i <= 3; i++) {
+      await page.getByRole('textbox', { name: new RegExp(`^Consigna ${i} de 3`) }).fill(`Respuesta ficticia ${i}: el número se usa para contar, ordenar y medir en situaciones de aula.`)
+    }
+    await expect(entregar).toBeEnabled()
+    await entregar.click()
+    await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.devolucionTitulo })).toBeVisible({ timeout: 30_000 })
+    expect(sim.tp.corregir).toBe(1)
+    const devolucion = page.locator('section[aria-labelledby="tp-devolucion"]')
+    await expect(devolucion.getByText(TRABAJO_PRACTICO.nivelDe(TRABAJO_PRACTICO.nivel.inicial))).toBeVisible()
+    await expect(devolucion.getByText(TRABAJO_PRACTICO.nivelDe(TRABAJO_PRACTICO.nivel.logrado))).toBeVisible()
+    await expect(devolucion.getByText(TRABAJO_PRACTICO.nivelDe(TRABAJO_PRACTICO.nivel.en_proceso))).toBeVisible()
+    await expect(devolucion.getByText(TRABAJO_PRACTICO.bien, { exact: false }).first()).toBeVisible()
+    await expect(devolucion.getByText(TRABAJO_PRACTICO.falto, { exact: false }).first()).toBeVisible()
+    await expect(devolucion.getByText(TRABAJO_PRACTICO.sugerencia, { exact: false }).first()).toBeVisible()
+    // Sin nota numérica.
+    const textoDeLaDevolucion = await devolucion.innerText()
+    expect(textoDeLaDevolucion, 'la devolución no lleva nota').not.toMatch(/\bnota\s*:?\s*\d|\b\d+(?:[.,]\d+)?\s*\/\s*10\b|\b\d+\s*puntos?\b/i)
+    await sinViolacionesGraves(page, 'la devolución del trabajo práctico')
+    await page.getByRole('button', { name: TRABAJO_PRACTICO.volver }).click()
+
+    // El TP movió el progreso: el Logrado quedó «Bien»; el Inicial, «Flojo».
+    const [, temaLogrado, temaEnProceso] = unidades[0].topics.map((t) => t.name)
+    void temaEnProceso
+    await expect(page.locator(`[data-tema="${temaLogrado}"]`)).toHaveAttribute('data-nivel', /bien|regular/, { timeout: 30_000 })
+    await expect(page.locator(`[data-tema="${flojoU1}"]`)).toHaveAttribute('data-nivel', 'flojo')
+    // Y al volver del TP también se ve «Qué cambió con tu práctica».
+    await expect(page.locator('[data-que-cambio]').getByText(AUTODIDACTA_PROGRESO.queCambioTitulo)).toBeVisible({ timeout: 30_000 })
+
+    // ── 7 · «Practicar este tema» en un tema flojo ──────────────────────────
+    const practicarTema = page.getByRole('button', { name: AUTODIDACTA_PROGRESO.practicarTemaDe(flojoU1) })
+    await practicarTema.scrollIntoViewIfNeeded()
+    await expect(practicarTema).toBeEnabled()
+    await practicarTema.click()
+    await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
+    const deUnTema = sim.generaciones.at(-1)!
+    expect(deUnTema.questionCount, '5 preguntas').toBe(5)
+    expect(deUnTema.topics.map((t) => t.name), 'sólo de ese tema').toEqual([flojoU1])
+    expect(deUnTema.autodidactaTipo).toBe('practica')
+    await responderConDevolucion(page, 5, () => true)
+    await page.getByRole('link', { name: AUTODIDACTA.volverAMiPlan }).click()
+    const queCambio = page.locator('[data-que-cambio]')
+    await expect(queCambio.getByText(AUTODIDACTA_PROGRESO.queCambioTitulo)).toBeVisible({ timeout: 30_000 })
+    await expect(queCambio.getByText(AUTODIDACTA_PROGRESO.cambioSube(flojoU1, AUTODIDACTA_PROGRESO.niveles.flojo, AUTODIDACTA_PROGRESO.niveles.regular))).toBeVisible()
+    await expect(page.locator(`[data-tema="${flojoU1}"]`)).toHaveAttribute('data-nivel', 'regular')
+
+    // ── La guarda: ninguna ruta de IA se salió de lo simulado ───────────────
+    expect(sim.sinSimular, 'rutas de IA llamadas SIN simular (habrían gastado)').toEqual([])
+    medidas.segundosTotales = Math.round((Date.now() - t0) / 100) / 10
+    medidas.llamadasGenerateQuiz = sim.generaciones.length
+    console.log(`[BI6] ${JSON.stringify(medidas)}`)
+  } finally {
+    await contexto.close().catch(() => {})
+    await sql`DELETE FROM autodidacta_resultados WHERE user_id = ${AGUS_ID}`.catch(() => {})
+    await sql`DELETE FROM autodidacta_usos WHERE user_id = ${AGUS_ID}`.catch(() => {})
+    await sql`DELETE FROM teacher_programs WHERE user_id = ${AGUS_ID}`.catch(() => {})
+    await sql`DELETE FROM users WHERE id = ${AGUS_ID}`.catch(() => {})
+  }
+})

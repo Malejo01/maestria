@@ -67,7 +67,7 @@ export function PaseConCodigo({ materiaId, textoDelPase }: { materiaId: number; 
 
   return (
     <div className="space-y-2" data-codigo-del-link={codigo && cubre && 'porcentaje' in cubre ? (cubre.canje ? 'regalo' : 'descuento') : undefined}>
-      <p className="nota text-texto-suave">{T.paseExplicado}</p>
+      <p className="nota text-texto">{T.paseExplicado}</p>
       {cubre && 'porcentaje' in cubre && cubre.canje ? (
         <>
           <p className="cuerpo-s font-semibold text-logrado">{C.regalado}</p>

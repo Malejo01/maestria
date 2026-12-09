@@ -162,12 +162,14 @@ jobs:
       # La lista de las personas, en un solo lugar (separada por espacios).
       #   Mónica, Laura, Martín: AR1 · Valen (invitado) y Sofi (alumna con cuenta): AZ.
       #   Carla: se suma en BH1 (e2e/bh1-carla.spec.ts).
+      #   Agus (BI6, 390 px, el modo «Me preparo solo para un examen»): IA y pagos simulados, con guarda de gasto.
       E2E_PERSONAS: >-
         e2e/ar1-monica.spec.ts
         e2e/ar1-laura.spec.ts
         e2e/ar1-martin.spec.ts
         e2e/az-primera-vez.spec.ts
         e2e/az-progreso.spec.ts
+        e2e/bi6-agus.spec.ts
 
     steps:
       - name: Checkout repository
