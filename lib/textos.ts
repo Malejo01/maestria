@@ -760,6 +760,8 @@ export const FICHA_ALUMNO = {
     /** AR0 · Cuando el error no trae enunciado propio («Error en la práctica»), se dice con el tema. */
     sinEnunciado: (tema: string) => `Se equivocó en ${tema}.`,
     noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
+    /** BD15 · Filas iguales juntas. */
+    veces: (n: number) => `${n} veces`,
   },
   planilla: {
     titulo: 'Lo que hizo',
@@ -4481,7 +4483,7 @@ export const BUSCADOR_DE_LA_BARRA = {
   etiqueta: 'Buscar alumnos, tareas, materias y ayuda',
   /** El botón de la lupa en el celular. */
   abrir: 'Buscar',
-  titulo: 'Buscar',
+  titulo: '¿Qué querés hacer?',
   detalleDelDialogo: 'Escribí el nombre de un alumno, de una tarea o lo que querés hacer.',
   cerrar: 'Cerrar',
   borrar: 'Borrar lo escrito',
@@ -5104,6 +5106,8 @@ export const CAMPO_DE_RESPUESTA = {
 
 /** BD8 · Armar: el resumen de lo elegido en el encabezado de la materia (docente). */
 export const ARMAR_TAREA = {
+  /** BD15 · El paso de temas no repite el nombre de la materia: ya está en el encabezado de abajo. */
+  pasoTemas: 'Armar el cuestionario',
   temasElegidos: (n: number) => (n === 0 ? 'Elegí al menos un tema' : contar(n, 'tema elegido', 'temas elegidos')),
 } as const
 
@@ -5114,6 +5118,15 @@ export const NO_ENCONTRADA = {
   irAlInicio: 'Ir al inicio',
   /** Título de la pestaña del navegador. */
   tituloPestana: 'Página no encontrada',
+} as const
+
+/** BD15 · La pestaña del grupo que se está mirando, en el título del navegador («Lengua · Tareas · MaestrIA»). */
+export const TITULOS_PESTANAS_DEL_GRUPO = {
+  alumnos: 'Alumnos',
+  tareas: 'Tareas',
+  temas: 'Temas',
+  diagnosticos: 'Diagnósticos',
+  practica: 'Práctica',
 } as const
 
 /**

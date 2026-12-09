@@ -852,3 +852,36 @@ export function resumir(
 export function rutaDelListado(vista: 'alumnos' | 'grupos'): string {
   return `/teacher?seccion=alumnos&vista=${vista}`
 }
+
+// ─── Errores repetidos ────────────────────────────────────────────────────────
+
+export interface ErrorAgrupable {
+  id: number
+  tema: string
+  detectadoEl: string
+}
+
+export interface GrupoDeErrores<T extends ErrorAgrupable> {
+  /** El más reciente del grupo: de él salen el texto y la fecha. */
+  item: T
+  /** Todos los `id` del grupo, para marcarlos juntos. */
+  ids: number[]
+  veces: number
+}
+
+/** BD15 · Los errores con el mismo tema y el mismo texto se juntan en una fila («· 2 veces»). Conserva el orden de la primera aparición. */
+export function agruparErrores<T extends ErrorAgrupable>(items: T[], textoDe: (item: T) => string): GrupoDeErrores<T>[] {
+  const grupos = new Map<string, GrupoDeErrores<T>>()
+  for (const item of items) {
+    const clave = `${item.tema}\u0000${textoDe(item)}`
+    const actual = grupos.get(clave)
+    if (!actual) {
+      grupos.set(clave, { item, ids: [item.id], veces: 1 })
+      continue
+    }
+    actual.ids.push(item.id)
+    actual.veces += 1
+    if (new Date(item.detectadoEl).getTime() > new Date(actual.item.detectadoEl).getTime()) actual.item = item
+  }
+  return [...grupos.values()]
+}

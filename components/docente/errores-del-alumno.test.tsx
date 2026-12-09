@@ -68,3 +68,19 @@ describe('BD1 · lo que lee la docente', () => {
     expect(texto).not.toMatch(/(?<![\p{L}])(preguntate|vos|tu|tus)(?![\p{L}])/iu)
   })
 })
+
+describe('BD15 · filas idénticas', () => {
+  it('dos errores iguales son una fila con «2 veces» y un solo botón que marca los dos', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const iguales = [
+      { id: 1, tema: 'Textos', diagnostico: 'Se equivocó en Textos.', detectadoEl: '2026-11-20T10:00:00Z' },
+      { id: 2, tema: 'Textos', diagnostico: 'Se equivocó en Textos.', detectadoEl: '2026-11-21T10:00:00Z' },
+    ]
+    const { container } = render(<ErroresDelAlumno errores={iguales} userId="alu-1" grupoId={3} ahora={ahora} />)
+    expect(container.querySelectorAll('[data-error-del-alumno]')).toHaveLength(1)
+    expect(container.textContent).toContain('2 veces')
+    await userEvent.click(screen.getByRole('button', { name: /Ya lo superó: Textos/ }))
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+  })
+})
