@@ -241,10 +241,14 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
 
     // ── 3 · «Tus primeros pasos» ────────────────────────────────────────────
     abrirPaso(3, 'primeros-pasos')
-    const plegado = page.getByRole('button', { name: /Tus primeros pasos/ })
-    if (await plegado.isVisible({ timeout: 20_000 }).catch(() => false)) {
-      duda('«Tus primeros pasos» llega plegada: la docente nueva tiene que tocarla para ver qué hacer primero.')
-      await clic(plegado, 'Tus primeros pasos')
+    // BF5: la docente nueva la ve DESPLEGADA sin tocar nada. Si llegara plegada es una regresión: se anota y se despliega.
+    // Sólo se toca si está plegada (`aria-expanded="false"`): tocarla desplegada la plegaría.
+    const conmutador = page.getByRole('button', { name: /Tus primeros pasos/ })
+    await expect(conmutador).toBeVisible({ timeout: 20_000 })
+    await expect(conmutador).toHaveAttribute('aria-expanded', /true|false/)
+    if ((await conmutador.getAttribute('aria-expanded')) === 'false') {
+      duda('«Tus primeros pasos» llega plegada (BF5 la quiere desplegada para la docente nueva): hay que tocarla para ver qué hacer primero.')
+      await clic(conmutador, 'Tus primeros pasos')
     }
     const lista = page.locator('[data-arranque="lista"]')
     await expect(lista).toBeVisible({ timeout: 60_000 })
@@ -459,8 +463,10 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     await expect(pa.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 60_000 })
     await pa.screenshot({ path: `${DIR}/08c-alumno-termino.png` })
     await page.goto('/teacher')
-    // «Hoy» cuenta lo hecho (no nombra al alumno: para eso hay un «Ver quién»).
-    await expect(page.locator('main')).toContainText(/1 entregó/, { timeout: 60_000 })
+    // BF5: «Hoy» nombra a quien entregó («<nombre> entregó la tarea esta semana.»; usa el primer nombre) y a quien no practicó.
+    const primerNombre = ALUMNOS[0].split(' ')[0]
+    await expect(page.locator('main')).toContainText(`${primerNombre} entregó la tarea esta semana.`, { timeout: 60_000 })
+    await expect(page.getByRole('button', { name: 'Ver quién entregó la tarea esta semana' }).or(page.getByRole('link', { name: 'Ver quién entregó la tarea esta semana' })).first()).toBeVisible()
     const hoy = (await page.locator('main').innerText()).replace(/\s+/g, ' ')
     nota(`«Hoy» con la tarea hecha: «${hoy.slice(0, 500)}»`)
     await page.screenshot({ path: `${DIR}/08d-hoy-con-la-tarea-hecha.png` })
