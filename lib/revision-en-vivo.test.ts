@@ -78,8 +78,9 @@ describe('el borrador', () => {
     expect(leerBorradorCreado({})).toBeNull()
   })
 
-  it('el título dice el modo', () => {
-    expect(tituloDelCuestionario('Física', 'mixto', '1/12/2026')).toBe('Física - Teoría y ejercicios - 1/12/2026')
+  it('LS15 · el título es «Materia · tarea del día/mes»', () => {
+    expect(tituloDelCuestionario('Física', 'mixto', '1/12/2026')).toBe('Física · tarea del 1/12')
+    expect(tituloDelCuestionario('Matemática', 'teorico', '6/12')).toBe('Matemática · tarea del 6/12')
   })
 })
 
