@@ -4,6 +4,7 @@ import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import { AUTODIDACTA, ENSAYO, RESULTADOS } from '@/lib/textos'
+import { esPracticaSinNota, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { revanchaPermitida } from '@/lib/revancha'
 import { formatearNumero } from '@/lib/numeros'
@@ -386,9 +387,19 @@ export function ResultsScreen() {
   }
 
   const isPrimario = config?.nivel === 'Primario'
+  // BE2: la práctica sin nota no muestra porcentaje ni «x/10» ni rojo; sólo «7 de 10 bien».
+  const sinNota = esPracticaSinNota(config)
 
   // Header emotional feedback helper
   const getEmotionalHeader = () => {
+    if (sinNota) {
+      return {
+        badgeText: RESULTADOS.practica.insignia,
+        title: RESULTADOS.practica.titulo(isPrimario, results.passed),
+        subtitle: RESULTADOS.practica.subtitulo(isPrimario, results.passed),
+        badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte',
+      }
+    }
     if (!aprueba(results.score)) {
       return {
         badgeText: 'A seguir practicando',
@@ -448,9 +459,11 @@ export function ResultsScreen() {
         {/* Score Card */}
         <Card className={cn(
           'p-6 text-center border-2 overflow-hidden relative rounded-3xl',
-          results.passed 
-            ? 'border-logrado/30 bg-logrado-fondo' 
-            : 'border-flojo bg-flojo-fondo '
+          sinNota
+            ? 'border-borde bg-superficie-tarjeta'
+            : results.passed 
+              ? 'border-logrado/30 bg-logrado-fondo' 
+              : 'border-flojo bg-flojo-fondo '
         )}>
           {results.passed && (
             <>
@@ -461,6 +474,11 @@ export function ResultsScreen() {
           
           {/* `w-fit`: la insignia de tendencia se ancla a la esquina del
               recuadro, no a un cuarto del ancho de la tarjeta. */}
+          {sinNota ? (
+            <p className="titulo-l text-texto" data-resultado-practica>
+              {resumenDeAciertos(results.correct, results.graded)}
+            </p>
+          ) : (
           <div className="relative mx-auto w-fit">
             {/* Ancho mínimo y no fijo: "10.00/10" a 48 px no entra en 144 px y
                 pisaba el "/10". El recuadro crece con la nota. */}
@@ -495,15 +513,20 @@ export function ResultsScreen() {
               )}
             </div>
           </div>
+          )}
 
           <div className="mt-5 space-y-1">
-            <p className="text-xl font-bold text-foreground">
-              {results.correct} de {results.total} correctas
-            </p>
-            {/* O17: sobre el fondo de "flojo" el gris apagado no llegaba al contraste AA. */}
-            <p className="text-sm text-texto font-medium">
-              {Math.round(results.percentage)}% de aciertos
-            </p>
+            {!sinNota && (
+              <>
+                <p className="text-xl font-bold text-foreground">
+                  {results.correct} de {results.total} correctas
+                </p>
+                {/* O17: sobre el fondo de "flojo" el gris apagado no llegaba al contraste AA. */}
+                <p className="text-sm text-texto font-medium">
+                  {Math.round(results.percentage)}% de aciertos
+                </p>
+              </>
+            )}
             {/* W5: las respuestas largas las corrige el docente; no cuentan hasta entonces. */}
             {results.ungradedAnswers.some((a) => a.type === 'essay') && (
               <p className="text-sm text-texto" data-en-correccion-resultados>

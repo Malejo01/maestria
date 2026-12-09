@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest'
+import { esPracticaSinNota, resumenDeAciertos } from './resultado-practica'
+
+describe('BE2 · esPracticaSinNota', () => {
+  it('la práctica que arma el alumno no tiene nota', () => {
+    expect(esPracticaSinNota({})).toBe(true)
+    expect(esPracticaSinNota({ classroomId: 4 })).toBe(true) // «Temas de tu profe»: práctica del grupo, sin tarea
+  })
+  it('una tarea sí tiene nota', () => {
+    expect(esPracticaSinNota({ assignmentId: 12, classroomId: 4 })).toBe(false)
+  })
+  it('la práctica extra de una tarea sigue siendo práctica (sin nota)', () => {
+    expect(esPracticaSinNota({ practicaExtraId: 3, practicaDeTarea: 12 })).toBe(true)
+  })
+  it('el modo autodidacta sigue mostrando su nota', () => {
+    expect(esPracticaSinNota({ autodidacta: { programId: 7, tipo: 'simulacro' } })).toBe(false)
+  })
+  it('sin config, se trata como tarea: ante la duda no se esconde una nota', () => {
+    expect(esPracticaSinNota(null)).toBe(false)
+  })
+})
+
+describe('BE2 · resumenDeAciertos', () => {
+  it('dice «7 de 10 bien», sin porcentaje ni nota', () => {
+    const t = resumenDeAciertos(7, 10)
+    expect(t).toBe('7 de 10 bien')
+    expect(t).not.toMatch(/%|\/10/)
+  })
+  it('con una sola', () => {
+    expect(resumenDeAciertos(1, 1)).toBe('1 de 1 bien')
+  })
+  it('sin nada corregido no inventa un cero', () => {
+    expect(resumenDeAciertos(0, 0)).toBe('')
+  })
+})

@@ -19,6 +19,7 @@ export const RUTAS_PUBLICAS = [
   '/api/explain-error',   // Explicación del error tras responder mal
   '/aula',                // Join-by-code page
   '/aulas',               // "Mis aulas"
+  '/history',             // BE2: «Mi progreso»; el invitado entra sin cuenta (la página resuelve quién mira y manda al ingreso a quien no es nadie)
   '/api/classrooms',      // Join endpoint
   '/api/student',         // Student-side aula endpoints
   '/api/quiz/save-result',      // Guests submit attempts too

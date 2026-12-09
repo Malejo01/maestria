@@ -1,0 +1,23 @@
+import { RESULTADOS } from '@/lib/textos'
+import type { QuizConfig } from '@/lib/types'
+
+/**
+ * BE2 · La práctica que arma el alumno (libre, «Temas de tu profe», una revancha,
+ * «Practicar» desde Mi progreso, la práctica extra de una tarea) no lleva nota:
+ * no se muestra un porcentaje ni un «x/10», ni en rojo ni en ningún color. Sólo una
+ * tarea (`assignmentId`) tiene nota. Sin `config` se trata como tarea: ante la duda
+ * no se esconde una nota que sí existe.
+ */
+export function esPracticaSinNota(config: Pick<QuizConfig, 'assignmentId' | 'practicaExtraId' | 'practicaDeTarea' | 'classroomId' | 'autodidacta'> | null | undefined): boolean {
+  if (!config) return false
+  // El modo autodidacta (diagnóstico, simulacro) muestra su nota a propósito (AD1): no cambia.
+  if (config.autodidacta) return false
+  if (config.practicaExtraId || config.practicaDeTarea) return true
+  return !config.assignmentId
+}
+
+/** «7 de 10 bien»: lo que se cuenta, sin convertirlo en nota. Vacío si no se corrigió nada. */
+export function resumenDeAciertos(correctas: number, corregidas: number): string {
+  if (corregidas <= 0) return ''
+  return RESULTADOS.practica.bien(correctas, corregidas)
+}
