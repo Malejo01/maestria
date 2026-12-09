@@ -14,6 +14,7 @@ import {
   REGLAS_BIOLOGIA,
   REGLAS_FISICA,
   REGLAS_HISTORIA,
+  REGLAS_INGLES,
   REGLAS_LENGUA,
   materiaConRevisionDeContenido,
   reglasDeLaMateria,
@@ -410,16 +411,16 @@ describe('AX3 · reglas de exactitud por materia', () => {
   it('un área de Lengua sigue recibiendo su bloque aunque venga el perfil del área', () => {
     expect(buildEducationSystemPrompt({ nivel: 'Superior', grado: '1', materia: 'Lengua', area: 'lengua' as never })).toContain('REGLAS DE EXACTITUD EN LENGUA')
   })
-  it('matemática, inglés y el resto no cambian: mismo prompt que antes de AX3', () => {
+  it('matemática y el resto no cambian: mismo prompt que antes de AX3 (Inglés cambió en BE3)', () => {
     const hash = (t: string) => createHash('sha256').update(t).digest('hex').slice(0, 16)
     expect(hash(prompt('Matemática'))).toBe('ee978141bf0864bc')
     expect(hash(prompt('Análisis Matemático I', 'Superior', '1'))).toBe('920e7f8889deec61')
     expect(hash(prompt('Geografía'))).toBe('016ca60f1c00a386')
-    expect(hash(prompt('Inglés'))).toBe('17eb7dbc6a5cf23a')
+    expect(hash(prompt('Inglés'))).not.toBe('17eb7dbc6a5cf23a')
     expect(reglasDeLaMateria('Matemática')).toBe('')
   })
   it('los bloques están en voseo', () => {
-    for (const t of [REGLAS_LENGUA, REGLAS_HISTORIA, REGLAS_BIOLOGIA, REGLAS_FISICA]) {
+    for (const t of [REGLAS_LENGUA, REGLAS_HISTORIA, REGLAS_BIOLOGIA, REGLAS_FISICA, REGLAS_INGLES]) {
       expect(t).not.toMatch(/(?<![\p{L}])(tú|puedes|tienes|fíjate|debes|usa|elige|evita|escribe|separa|ubica)(?![\p{L}])/iu)
       expect(t).toMatch(/\b(usá|elegí|preguntá|escribí|estés|dudás|resolvé|revisá|cuidado)\b/i)
     }
@@ -450,11 +451,31 @@ describe('AX3 · qué materias llevan reglas y revisión de contenido', () => {
       expect(materiaConRevisionDeContenido(m), m).toBe(true)
     }
   })
-  it('Educación Física, Lengua Extranjera, Inglés, Ciencias Sociales, Matemática y similares no', () => {
+  it('Educación Física, Lengua Extranjera, Inglés, Ciencias Sociales, Matemática y similares no llevan revisión de contenido; las reglas, sólo Inglés', () => {
     for (const m of ['Educación Física', 'EDUCACION FISICA', 'Lengua Extranjera: Inglés', 'Inglés', 'English', 'Ciencias Sociales', 'Ciencias Naturales', 'Matemática', 'Matemática y su Didáctica', 'Geografía', 'Química']) {
-      expect(reglasDeLaMateria(m), m).toBe('')
+      if (/ingl|english/i.test(m)) expect(reglasDeLaMateria(m), m).toBe(REGLAS_INGLES)
+      else expect(reglasDeLaMateria(m), m).toBe('')
       expect(materiaConRevisionDeContenido(m), m).toBe(false)
     }
+  })
+})
+
+describe('BE3 · reglas de Inglés', () => {
+  const p = (materia: string) => buildEducationSystemPrompt({ nivel: 'Secundario', grado: '3', materia, difficulty: 'avanzado' })
+  it('Inglés recibe su bloque, con la regla de una sola correcta y las variantes aceptables', () => {
+    for (const m of ['Inglés', 'English', 'Lengua Extranjera: Inglés', 'INGLES']) expect(p(m), m).toContain('REGLAS DE EXACTITUD EN INGLÉS')
+    expect(p('Inglés')).toMatch(/UNA sola opción es correcta/)
+    expect(p('Inglés')).toMatch(/británico\/americano/)
+    expect(p('Inglés')).toMatch(/marcador/)
+    expect(p('Inglés')).toMatch(/versión FINAL/)
+  })
+  it('las otras materias no reciben el bloque de Inglés y siguen con el suyo', () => {
+    for (const m of ['Matemática', 'Geografía', 'Química', 'Educación Física', 'Lengua', 'Historia', 'Biología', 'Física']) expect(p(m), m).not.toContain('REGLAS DE EXACTITUD EN INGLÉS')
+    expect(p('Lengua')).toContain('REGLAS DE EXACTITUD EN LENGUA')
+  })
+  it('otras lenguas extranjeras no llevan reglas de inglés', () => {
+    expect(reglasDeLaMateria('Francés')).toBe('')
+    expect(reglasDeLaMateria('Lengua Extranjera')).toBe('')
   })
 })
 

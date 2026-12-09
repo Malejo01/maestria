@@ -78,7 +78,7 @@ ${reglas ? `${reglas}
 // ── Tanda AX · AX3: reglas por materia, sólo donde la medición falló ─────────
 // La medición de otras materias (docs/calidad/otras-materias-2026-12-07.md) mostró que el error dominante no es la
 // clave sino el contenido falso en el enunciado o la explicación. Cada bloque cubre un tipo de error visto.
-// Matemática, Inglés y el resto no reciben nada (su prompt no cambia).
+// Matemática y el resto no reciben nada (su prompt no cambia). BE3 sumó Inglés (sólo reglas; ver abajo).
 
 /** La explicación es la versión final: sin dudas en voz alta ni correcciones (medición AX3: salían como borrador). */
 const EXPLICACION_FINAL = `- La explicación es la versión FINAL: la redactás después de resolver, sin dudas, sin «pensemos» ni «mejor dicho» y sin corregirse a mitad de camino. Si te equivocaste, rehacé la pregunta; no dejes la autocorrección en el texto.`
@@ -115,6 +115,20 @@ export const REGLAS_FISICA = `REGLAS DE EXACTITUD EN FÍSICA:
 - La explicación no agrega datos extra que no hagan falta para justificar la clave.
 ${EXPLICACION_FINAL}`
 
+/**
+ * BE3: Inglés. En AX3c fue la materia con «más de una correcta» en dos muestras (distractor que en el contexto también
+ * sirve, p. ej. «whose»: sujeto o posesivo). Las reglas atacan eso. Inglés NO entra en la revisión de contenido del
+ * verificador (`materiaConRevisionDeContenido`): sumaría una llamada más de coherencia por pregunta sin una medición
+ * que muestre beneficio; la segunda muestra mide primero el efecto de las reglas solas.
+ */
+export const REGLAS_INGLES = `REGLAS DE EXACTITUD EN INGLÉS:
+- En gramática, UNA sola opción es correcta en el contexto dado: los distractores tienen que ser inequívocamente incorrectos para esa oración (error de forma, de tiempo o de concordancia), no variantes también aceptables. Antes de escribir la clave, probá cada distractor dentro de la oración: si alguno también suena natural, cambialo.
+- Cuidado con los ítems donde dos formas valen (no los uses): británico/americano (colour/color, have got/have, learnt/learned, in/on the weekend), contracciones frente a forma completa (isn't/is not), «will» frente a «going to» donde el contexto no obliga a una, ni tiempos que admiten dos lecturas (present perfect o past simple sin un marcador de tiempo que decida).
+- Si el ítem depende de un tiempo verbal, incluí en la oración el marcador que lo obliga (yesterday, since 2019, already, every day, if + presente) y que sólo encaje con la clave.
+- En verdadero/falso sobre gramática, la afirmación se refiere a UN solo punto verificable de una oración dada; si la oración admite dos análisis (ej.: una palabra con dos funciones posibles), elegí otra oración.
+- Las oraciones en inglés tienen que ser naturales y correctas, salvo el error que el ítem pide detectar; la consigna y la explicación van en castellano. La explicación nombra la regla que decide y por qué los otros distractores no valen.
+${EXPLICACION_FINAL}`
+
 type MateriaConReglas = 'lengua' | 'historia' | 'biologia' | 'fisica'
 
 /**
@@ -137,10 +151,15 @@ export const materiaConRevisionDeContenido = (materia: string): boolean => mater
 
 const REGLAS_POR_MATERIA: Record<MateriaConReglas, string> = { lengua: REGLAS_LENGUA, historia: REGLAS_HISTORIA, biologia: REGLAS_BIOLOGIA, fisica: REGLAS_FISICA }
 
-/** El bloque de exactitud de la materia, o '' si no le toca ninguno (matemática, inglés y demás no cambian). */
+/** ¿Es Inglés? («Inglés», «English», «Lengua Extranjera: Inglés»). Otras lenguas extranjeras no: las reglas son del inglés. */
+export const materiaEsIngles = (materia: string): boolean =>
+  /ingles|english/.test(materia.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))
+
+/** El bloque de exactitud de la materia, o '' si no le toca ninguno (matemática y demás no cambian). */
 export function reglasDeLaMateria(materia: string): string {
   const id = materiaConReglas(materia)
-  return id ? REGLAS_POR_MATERIA[id] : ''
+  if (id) return REGLAS_POR_MATERIA[id]
+  return materiaEsIngles(materia) ? REGLAS_INGLES : ''
 }
 
 /**
