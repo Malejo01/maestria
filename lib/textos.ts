@@ -4861,6 +4861,7 @@ export const INSTITUCION = {
       coordinacion: 'Coordinación',
       quitar: 'Quitar',
       quitarA: (nombre: string) => `Quitar a ${nombre}`,
+      noSePuede: 'No se puede quitar a la coordinación.',
       error: 'No pudimos quitarlo. Probá de nuevo en un rato.',
     },
     confirmar: {

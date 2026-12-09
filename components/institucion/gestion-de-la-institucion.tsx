@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
@@ -35,14 +35,22 @@ export interface DocenteVista {
 export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitaciones: InvitacionPendienteVista[]; docentes: DocenteVista[] }) {
   const router = useRouter()
   const [ocupado, setOcupado] = useState<string | null>(null)
-  const [fallo, setFallo] = useState<'revocar' | 'quitar' | null>(null)
+  const [fallo, setFallo] = useState<'revocar' | 'quitar' | 'coordinacion' | null>(null)
   const [porQuitar, setPorQuitar] = useState<DocenteVista | null>(null)
+  // El último nombre: el título no se vacía mientras el diálogo se cierra con su animación.
+  const [ultimoNombre, setUltimoNombre] = useState('')
+  const tituloDeDocentes = useRef<HTMLHeadingElement>(null)
 
   async function revocar(id: number) {
     setOcupado(`inv-${id}`)
     setFallo(null)
     try {
       const res = await fetch(`/api/teacher/institucion/invitaciones/${id}`, { method: 'DELETE' })
+      if (res.status === 404) {
+        // Ya no existe (la revocó otra persona o se usó): se recarga la lista.
+        router.refresh()
+        return
+      }
       if (!res.ok) throw new Error(String(res.status))
       router.refresh()
     } catch {
@@ -59,6 +67,13 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
     setFallo(null)
     try {
       const res = await fetch(`/api/teacher/institucion/docentes/${encodeURIComponent(docente.userId)}`, { method: 'DELETE' })
+      if (res.status === 404 || res.status === 409) {
+        // La lista quedó vieja (ya la quitaron, o es coordinación): se muestra el motivo y se recarga.
+        setFallo(res.status === 409 ? 'coordinacion' : null)
+        if (res.status === 404) setPorQuitar(null)
+        router.refresh()
+        return
+      }
       if (!res.ok) throw new Error(String(res.status))
       setPorQuitar(null)
       router.refresh()
@@ -96,7 +111,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
       </section>
 
       <section aria-labelledby="gestion-docentes" className="space-y-3" data-docentes-de-la-institucion>
-        <h2 id="gestion-docentes" className="titulo-m text-texto">{g.docentes.titulo}</h2>
+        <h2 id="gestion-docentes" ref={tituloDeDocentes} tabIndex={-1} className="titulo-m text-texto outline-none">{g.docentes.titulo}</h2>
         <p className="cuerpo-s text-texto-suave">{g.docentes.detalle}</p>
         <ul className="divide-y divide-borde overflow-hidden rounded-lg border border-borde bg-superficie-tarjeta">
           {docentes.map((d) => (
@@ -106,7 +121,7 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
                 {d.esCoordinacion && <span className="nota ml-2 font-normal text-texto-suave">{g.docentes.coordinacion}</span>}
               </span>
               {!d.esCoordinacion && (
-                <Boton variante="secundario" aria-label={g.docentes.quitarA(d.nombre)} disabled={ocupado !== null} onClick={() => { setFallo(null); setPorQuitar(d) }}>
+                <Boton variante="secundario" aria-label={g.docentes.quitarA(d.nombre)} disabled={ocupado !== null} onClick={() => { setFallo(null); setUltimoNombre(d.nombre); setPorQuitar(d) }}>
                   {g.docentes.quitar}
                 </Boton>
               )}
@@ -116,12 +131,21 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
       </section>
 
       <AlertDialog open={porQuitar !== null} onOpenChange={(abierto) => !abierto && ocupado === null && setPorQuitar(null)}>
-        <AlertDialogContent className="rounded-lg border-borde">
+        <AlertDialogContent
+          className="rounded-lg border-borde"
+          onCloseAutoFocus={(evento) => {
+            // El botón que abrió el diálogo puede ya no existir (la docente se quitó): el foco vuelve al título de la sección.
+            evento.preventDefault()
+            tituloDeDocentes.current?.focus()
+          }}
+        >
           <AlertDialogHeader>
-            <AlertDialogTitle className="titulo-m text-texto">{porQuitar ? g.confirmar.titulo(porQuitar.nombre) : ''}</AlertDialogTitle>
+            <AlertDialogTitle className="titulo-m text-texto">{g.confirmar.titulo(porQuitar?.nombre ?? ultimoNombre)}</AlertDialogTitle>
             <AlertDialogDescription className="cuerpo-s text-texto-suave">{g.confirmar.detalle}</AlertDialogDescription>
           </AlertDialogHeader>
-          {fallo === 'quitar' && <p role="alert" className="nota text-flojo">{g.docentes.error}</p>}
+          {(fallo === 'quitar' || fallo === 'coordinacion') && (
+            <p role="alert" className="nota text-flojo">{fallo === 'coordinacion' ? g.docentes.noSePuede : g.docentes.error}</p>
+          )}
           <AlertDialogFooter>
             <Boton variante="secundario" disabled={ocupado !== null} onClick={() => setPorQuitar(null)}>{g.confirmar.cancelar}</Boton>
             <Boton disabled={ocupado !== null} onClick={quitar}>

@@ -20,7 +20,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   try {
     const resultado = await quitarDocente(teacher.id, id)
     if (resultado === null || resultado === 'no_existe') return new NextResponse(null, { status: 404 })
-    if (resultado === 'no_permitido') return NextResponse.json({ error: INSTITUCION.gestion.docentes.error }, { status: 409 })
+    if (resultado === 'no_permitido') return NextResponse.json({ error: INSTITUCION.gestion.docentes.noSePuede }, { status: 409 })
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/institucion/docentes/[id]', operation: 'quitar' })
