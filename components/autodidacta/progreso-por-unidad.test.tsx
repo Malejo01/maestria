@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from './progreso-por-unidad'
+
+afterEach(cleanup)
+
+const unidades = [
+  { id: 'u1', name: 'Unidad 1', topics: [{ name: 'Fracciones' }, { name: 'Decimales' }] },
+  { id: 'u2', name: 'Unidad 2', topics: [{ name: 'Geometría' }] },
+]
+const estados = [
+  { tema: 'Fracciones', estado: 'reforzar' as const, correctas: 0, total: 2 },
+  { tema: 'Decimales', estado: 'sabido' as const, correctas: 3, total: 3 },
+  { tema: 'Geometría', estado: 'sin_datos' as const, correctas: 0, total: 1 },
+]
+
+describe('BI2 · ProgresoPorUnidad', () => {
+  it('agrupa por unidad con resumen, rótulos sin nota y cuántas faltan', () => {
+    render(<ProgresoPorUnidad unidades={unidades} estados={estados} />)
+    expect(screen.getByText('Unidad 1')).toBeTruthy()
+    expect(screen.getByText('1 de 2 temas en Bien')).toBeTruthy()
+    expect(screen.getByText('Flojo')).toBeTruthy()
+    expect(screen.getByText('Bien')).toBeTruthy()
+    expect(screen.getByText('Sin datos')).toBeTruthy()
+    expect(screen.getByText('Te falta 1 respuesta para saber cómo vas')).toBeTruthy()
+    expect(screen.queryByText(/%/)).toBeNull()
+    expect(screen.queryByText(/Qué cambió/)).toBeNull()
+  })
+  it('avisa los temas que el diagnóstico no evaluó, sólo si hay', () => {
+    render(<ProgresoPorUnidad unidades={unidades} estados={estados} sinEvaluar={4} />)
+    expect(screen.getByText('El diagnóstico no llegó a 4 temas: los ves como "Sin datos" y podés practicarlos desde su unidad.')).toBeTruthy()
+    cleanup()
+    render(<ProgresoPorUnidad unidades={unidades} estados={estados} />)
+    expect(screen.queryByText(/no llegó a/)).toBeNull()
+  })
+  it('muestra qué cambió, o que sigue igual', () => {
+    render(<QueCambio cambios={[{ tema: 'Fracciones', de: 'flojo', a: 'regular', mejoro: true }]} />)
+    expect(screen.getByText('Fracciones pasó de Flojo a Regular')).toBeTruthy()
+    cleanup()
+    render(<QueCambio cambios={[]} />)
+    expect(screen.getByText(/siguen igual/)).toBeTruthy()
+    cleanup()
+    render(<QueCambio cambios={[{ tema: 'Decimales', de: 'bien', a: 'regular', mejoro: false }, { tema: 'Geometría', de: 'sin_datos', a: 'flojo', mejoro: false }]} />)
+    expect(screen.getByText('Decimales bajó de Bien a Regular. Con otra práctica lo recuperás.')).toBeTruthy()
+    expect(screen.getByText('Ya sabemos cómo vas en Geometría: Flojo')).toBeTruthy()
+  })
+  it('la región de aviso está siempre montada, vacía sin cambios', () => {
+    render(<QueCambio cambios={null} />)
+    const r = screen.getByRole('status')
+    expect(r.textContent).toBe('')
+  })
+})
+
+describe('BI2 · «Practicar este tema»', () => {
+  it('BI7d: la espera sale debajo del botón del tema apretado', () => {
+    render(<TemasAReforzar temas={['Fracciones', 'Decimales']} puedePracticar ocupado onPracticar={() => {}} temaEnEspera="Decimales" />)
+    const estado = screen.getByRole('status')
+    expect(estado.textContent).toContain('Armando tus preguntas: puede tardar hasta medio minuto. No cierres esta pantalla.')
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+  it('cada tema a reforzar tiene su botón y practica ese tema', () => {
+    const onPracticar = vi.fn()
+    render(<TemasAReforzar temas={['Fracciones', 'Decimales']} puedePracticar ocupado={false} onPracticar={onPracticar} />)
+    const botones = screen.getAllByRole('button', { name: /Practicar este tema/ })
+    expect(botones).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Practicar este tema: Decimales' }))
+    expect(onPracticar).toHaveBeenCalledWith('Decimales')
+  })
+  it('sin temas Flojo no dice «Sin datos»', () => {
+    render(<TemasAReforzar temas={[]} puedePracticar ocupado={false} onPracticar={() => {}} />)
+    expect(screen.getByText('Ningún tema en Flojo por ahora. Seguí practicando desde tu unidad.')).toBeTruthy()
+    expect(screen.queryByText(/Todavía sin datos/)).toBeNull()
+  })
+  it('sin práctica gratis o armando, se deshabilita', () => {
+    render(<TemasAReforzar temas={['Fracciones']} puedePracticar={false} ocupado={false} onPracticar={() => {}} />)
+    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true)
+    cleanup()
+    render(<TemasAReforzar temas={['Fracciones']} puedePracticar ocupado onPracticar={() => {}} />)
+    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true)
+  })
+})

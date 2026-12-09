@@ -6,6 +6,16 @@
  * (los temas flojos repartidos en los días que quedan, con una práctica diaria
  * de 10 preguntas) y simulacros cronometrados.
  */
+import { AUTODIDACTA } from '@/lib/textos'
+
+/**
+ * BI4 · El nivel de la materia para generar y repasar. La materia se crea en
+ * «Superior» (adultos), pero si la fila trae otro nivel válido manda ése; con
+ * un valor raro o vacío, «Superior».
+ */
+export function nivelDeLaMateria(nivel: unknown): 'Primario' | 'Secundario' | 'Superior' {
+  return nivel === 'Primario' || nivel === 'Secundario' || nivel === 'Superior' ? nivel : 'Superior'
+}
 
 export type TipoDeResultado = 'diagnostico' | 'practica' | 'simulacro'
 
@@ -200,4 +210,93 @@ export function accesoALaMateria(params: { paseHasta: string | null | undefined;
 export function puedeGenerar(acceso: Acceso, tipo: TipoDeResultado): boolean {
   const q = acceso.quedan[tipo]
   return q === null || q > 0
+}
+
+/** Ronda BI · BI1 — Cuántas preguntas se pueden pedir en una práctica a medida. */
+export const CANTIDADES_DE_PRACTICA = [5, 10, 20] as const
+
+const PRIORIDAD_DEL_ESTADO: Record<EstadoDelTema, number> = { reforzar: 0, sin_datos: 1, sabido: 2 }
+
+/**
+ * Los temas a pedir para una práctica a medida. La prioridad es global y por niveles: primero
+ * todos los flojos (`reforzar`), después los `sin_datos` y al final los sabidos,
+ * hasta completar la cantidad. Dentro de cada nivel, el reparto es parejo entre
+ * las unidades elegidas (de a un tema por unidad y vuelta). La salida va por
+ * nivel y, dentro de cada uno, en el orden del programa. Con más temas que preguntas, elige; con menos, devuelve todos una
+ * sola vez: la generación reparte las preguntas entre los temas que recibe
+ * (`repartirTemas`), así que el reparto parejo lo hace ella.
+ */
+export function temasParaPracticar<T extends { id: string; name: string }>(params: {
+  unidades: readonly { topics: readonly T[] }[]
+  estados: readonly { tema: string; estado: EstadoDelTema }[]
+  cantidad: number
+}): T[] {
+  const cantidad = Math.max(0, Math.floor(params.cantidad))
+  const estadoDe = new Map(params.estados.map((e) => [normal(e.tema), e.estado]))
+  const orden = new Map<string, number>()
+  params.unidades.forEach((u) => u.topics.forEach((t) => orden.has(t.id) || orden.set(t.id, orden.size)))
+  const nivelDe = (t: T) => PRIORIDAD_DEL_ESTADO[estadoDe.get(normal(t.name)) ?? 'sin_datos']
+
+  const elegidos = new Map<string, T>()
+  for (const nivel of [0, 1, 2]) {
+    const colas = params.unidades.map((u) => u.topics.filter((t) => nivelDe(t) === nivel))
+    const sig = colas.map(() => 0)
+    let hubo = true
+    while (elegidos.size < cantidad && hubo) {
+      hubo = false
+      colas.forEach((cola, i) => {
+        if (elegidos.size >= cantidad) return
+        // Salta lo ya elegido (un mismo tema en dos unidades no se pide dos veces).
+        while (sig[i] < cola.length && elegidos.has(cola[sig[i]].id)) sig[i]++
+        if (sig[i] < cola.length) {
+          elegidos.set(cola[sig[i]].id, cola[sig[i]])
+          sig[i]++
+          hubo = true
+        }
+      })
+    }
+  }
+  // Sale por nivel (flojos, sin datos, sabidos) y, dentro de cada uno, en el orden del programa.
+  return [...elegidos.values()].sort((a, b) => nivelDe(a) - nivelDe(b) || (orden.get(a.id) ?? 0) - (orden.get(b.id) ?? 0))
+}
+
+/** BI7d · Los temas que evalúa el diagnóstico: los primeros 20 del programa (el resto se practica desde su unidad). */
+export const TEMAS_DEL_DIAGNOSTICO = 20
+
+/** BI7d · Cuántos días próximos muestra el plan antes de «Ver el plan completo». */
+export const DIAS_VISIBLES_DEL_PLAN = 7
+
+/**
+ * BI7d · Qué filas del plan (sin la de hoy, que va aparte) se ven plegadas: los
+ * próximos `dias` días y, además, todas las de simulacro (el cierre del plan).
+ * Con `completo`, todas. `ocultas` es cuántas quedan sin mostrar.
+ */
+export function filasDelPlan<T extends { simulacro: boolean }>(resto: readonly T[], opciones: { completo?: boolean; dias?: number } = {}): { visibles: T[]; ocultas: number } {
+  if (opciones.completo) return { visibles: [...resto], ocultas: 0 }
+  const dias = opciones.dias ?? DIAS_VISIBLES_DEL_PLAN
+  const visibles = resto.filter((d, i) => i < dias || d.simulacro)
+  return { visibles, ocultas: resto.length - visibles.length }
+}
+
+const EMPIEZA_CON_UNIDAD = /^\s*unidad\s+(\d+|[ivxlc]+)\b/i
+
+/** BI7d · «Unidad 2 · Geometría»; si el nombre ya empieza con «Unidad N», no se repite el rótulo. */
+export function rotuloDeUnidad(n: number, nombre: string): string {
+  return EMPIEZA_CON_UNIDAD.test(nombre) ? nombre.trim() : AUTODIDACTA.practicar.unidad(n, nombre)
+}
+
+/**
+ * BI7e: el nombre que se propone para la materia. Si la lectura del programa
+ * trajo un título o nombre de materia, ese; si no, el nombre del archivo sin
+ * extensión, con guiones y guiones bajos como espacios y la primera en mayúscula.
+ */
+export function nombrePropuestoDeMateria(archivo: string, tituloLeido?: string | null): string {
+  const titulo = (tituloLeido ?? '').replace(/\s+/g, ' ').trim()
+  if (titulo) return titulo.slice(0, 120)
+  const base = archivo
+    .replace(/\.(?:pdf|docx?|odt|txt)$/i, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  return base ? (base.charAt(0).toLocaleUpperCase('es') + base.slice(1)).slice(0, 120) : ''
 }

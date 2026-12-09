@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       materia: pagador.materia,
     })
     if (!resultado.ok) return NextResponse.json({ error: resultado.error }, { status: 409 })
-    return NextResponse.json({ url: resultado.url, pago: resultado.pagoId })
+    return NextResponse.json({ url: resultado.url, pago: resultado.pagoId, ...(resultado.canje ? { canje: true } : {}) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/pagos/checkout', operation: 'POST' })
     return NextResponse.json({ error: T.noSePudo }, { status: 502 })

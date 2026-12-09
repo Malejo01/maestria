@@ -2774,6 +2774,8 @@ export const AUTODIDACTA = {
   leyendo: 'Leyendo el programa…',
   temasLeidos: (unidades: number, temas: number) => `Leímos ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} y ${temas} temas.`,
   noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
+  verLoLeido: 'Ver lo que leímos',
+  verLoLeidoAyuda: 'Revisá que estén todas tus unidades antes de seguir.',
   crear: 'Crear mi materia',
   creando: 'Creando…',
   examenEl: (fecha: string) => `Examen el ${fecha}`,
@@ -2795,7 +2797,11 @@ export const AUTODIDACTA = {
   simulacroDetalle: 'Cronometrado, sin ver si acertás hasta el final. Generado sólo desde tu programa.',
   nuncaReales: 'Nunca usamos preguntas de exámenes reales.',
   empezarSimulacro: (preguntas: number, minutos: number) => `${preguntas} preguntas en ${minutos} minutos`,
-  generando: 'Armando las preguntas…',
+  /** BI7d: la espera de las preguntas dice cuánto tarda, junto al botón apretado. */
+  esperaLarga: 'Armando tus preguntas: puede tardar hasta medio minuto. No cierres esta pantalla.',
+  verPlanCompleto: 'Ver el plan completo',
+  verPlanCorto: 'Ver sólo los próximos días',
+  noEvaluados: (n: number) => `El diagnóstico no llegó a ${n} ${n === 1 ? 'tema' : 'temas'}: ${n === 1 ? 'lo ves' : 'los ves'} como "Sin datos" y ${n === 1 ? 'podés practicarlo' : 'podés practicarlos'} desde su unidad.`,
   noSePudo: 'No se pudo armar el cuestionario. Probá de nuevo.',
   volverAMiPlan: 'Volver a mi plan',
   guardado: 'Tu plan se actualizó con este resultado.',
@@ -2805,8 +2811,19 @@ export const AUTODIDACTA = {
   gratis: (practicas: number) =>
     practicas === 0
       ? 'Ya usaste las dos prácticas gratis de esta materia.'
-      : `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}. Con el pase, el plan completo y los simulacros hasta el examen.`,
+      : `Gratis: el diagnóstico y ${practicas === 1 ? '1 práctica más' : `${practicas} prácticas`}.`,
   conPase: (hasta: string) => `Tenés el pase de esta materia hasta el ${hasta}.`,
+  /** BI4 · La primera vez que aparece la palabra «pase», qué es. */
+  paseExplicado: 'El pase habilita todo hasta tu examen: el plan completo y los simulacros.',
+  /** BI4 · El código del instituto en el pase de la materia. */
+  codigoDelInstituto: {
+    regalado: 'Tu instituto te regala el pase de esta materia.',
+    activar: 'Activar mi pase',
+    activando: 'Activando…',
+    cubre: (porcentaje: number) => `Tu código te cubre el ${porcentaje} % del pase.`,
+    verPago: 'Ver el pago con mi código',
+    noSePudo: 'No pudimos activar el pase. Probá de nuevo en un rato.',
+  },
   sacarPase: (precio: string) => `Sacar el pase (${precio})`,
   sacarPaseSinPrecio: 'Sacar el pase',
   conPaseSimulacros: 'Los simulacros vienen con el pase.',
@@ -2822,6 +2839,77 @@ export const AUTODIDACTA = {
   paseYaCorrido: (hasta: string) => `El pase ya se corrió una vez con la fecha del examen: sigue hasta el ${hasta}.`,
   paseNoAcorta: (hasta: string) => `Tu pase sigue hasta el ${hasta}: nunca se acorta.`,
   avisoDelPase: 'Si tenés el pase, se corre con la fecha nueva una sola vez y nunca se acorta.',
+  /** BI1: practicar a medida, eligiendo unidades, cantidad y tipo. */
+  practicar: {
+    titulo: 'Practicá lo que quieras',
+    detalle: 'Elegí qué unidades repasar, cuántas preguntas querés y de qué tipo. Empezamos por los temas que más te cuestan.',
+    queLegend: 'Qué querés practicar',
+    todoElPrograma: 'Todo el programa',
+    unidad: (n: number, nombre: string) => `Unidad ${n} · ${nombre}`,
+    temasDeLaUnidad: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
+    cuantasLegend: 'Cuántas preguntas',
+    cuantas: (n: number) => `${n} preguntas`,
+    tipoLegend: 'De qué tipo',
+    cuestionario: 'Cuestionario',
+    trabajoPractico: 'Trabajo práctico',
+    elegiAlgo: 'Elegí al menos una unidad.',
+    empezar: 'Empezar',
+    empezarTP: 'Empezar el trabajo práctico',
+  },
+} as const
+
+/** BI4 · /preparar: la página que abre quien recibe el link de su instituto o de su profe. Para adultos, corta. */
+export const PREPARAR = {
+  titulo: 'Preparate para tu examen',
+  lineas: [
+    'Subís el programa de tu materia y la fecha del examen.',
+    'Practicás con preguntas armadas sólo con esos temas: una unidad, varias o todo el programa.',
+    'Ves en qué temas estás bien y cuáles te falta reforzar, hasta el día del examen.',
+  ],
+  mayores: 'Es para mayores de 18 años.',
+  entrar: 'Entrá con Google',
+  conCodigo: (codigo: string) => `Tenés el código ${codigo}: se aplica solo cuando subas tu materia.`,
+  /** BI7c: la única pantalla de bienvenida de quien entra desde acá (sin profe ni grupo). */
+  bienvenida: {
+    titulo: 'Preparate para tu examen',
+    detalle: 'Subí el programa de tu materia y practicá hasta el día del examen.',
+    boton: 'Seguir',
+  },
+} as const
+
+/** Tanda BI · BI3: el trabajo práctico (consignas de desarrollo con devolución, sin nota). */
+export const TRABAJO_PRACTICO = {
+  opcion: 'Trabajo práctico',
+  opcionDetalle: 'Consignas para desarrollar con tus palabras. Te decimos qué estuvo bien, qué faltó y qué hacer.',
+  armando: 'Armando las consignas…',
+  titulo: 'Trabajo práctico',
+  intro: (n: number) => (n === 1 ? 'Una consigna para desarrollar.' : `${n} consignas para desarrollar. Respondé cada una con tus palabras: no hay nota, hay una devolución para que sepas qué reforzar.`),
+  consigna: (n: number, total: number) => `Consigna ${n} de ${total}`,
+  tema: (tema: string) => `Tema: ${tema}`,
+  loQueSeMira: 'Lo que se va a mirar:',
+  entregar: 'Entregar para corregir',
+  corrigiendo: 'Corrigiendo tu trabajo… puede tardar un momento.',
+  faltaEscribir: (n: number) => (n === 1 ? 'Te falta 1 respuesta por escribir' : `Te faltan ${n} respuestas por escribir`),
+  respuestaCorta: 'Una de tus respuestas es muy corta: desarrollala un poco más.',
+  respuestaLarga: 'Una de tus respuestas es demasiado larga: acortala.',
+  tuRespuesta: 'tu respuesta',
+  pedidoInvalido: 'No pudimos procesar el pedido. Probá de nuevo.',
+  necesitasEntrar: 'Necesitás entrar con tu cuenta.',
+  consignasInvalidas: 'Estas consignas no son válidas. Armá un trabajo práctico nuevo.',
+  consignasVencidas: 'Pasó más de un día desde que armaste este trabajo. Armá uno nuevo.',
+  faltanRespuestas: 'Falta responder alguna consigna.',
+  noSePudoArmar: 'No se pudieron armar las consignas. Probá de nuevo.',
+  noSePudoCorregir: 'No se pudo corregir tu trabajo. Tus respuestas siguen acá: probá de nuevo.',
+  devolucionTitulo: 'La devolución de tu trabajo',
+  devolucionDetalle: 'No hay nota: cada consigna tiene un nivel y una devolución para que sepas qué reforzar.',
+  nivel: { logrado: 'Logrado', en_proceso: 'En proceso', inicial: 'Inicial' },
+  nivelDe: (nivel: string) => `Nivel: ${nivel}`,
+  bien: 'Qué estuvo bien',
+  falto: 'Qué faltó',
+  sugerencia: 'Para mejorar',
+  volver: 'Volver a mi materia',
+  guardado: 'Tu progreso en estos temas se actualizó.',
+  cuentaComoPractica: 'Este trabajo cuenta como una práctica de la materia.',
 } as const
 
 /** Ronda T · E1: el simulacro cronometrado. */
@@ -2959,6 +3047,8 @@ export const PAGAR = {
   mensajeWhatsApp: (plan: string, codigo: string | null) =>
     `Hola, quiero pagar ${plan || 'un plan'} de MaestrIA${codigo ? ` con el código ${codigo}` : ''}.`,
   noSePudo: 'No pudimos armar el pago. Probá de nuevo en un rato.',
+  /** BI4: el código cubre todo el pase, sin pasar por Mercado Pago. */
+  canje: { regalado: 'Tu código cubre todo el pase: no hay nada que pagar.', activar: 'Activar mi pase', activando: 'Activando…', otraMateria: 'Ya usaste este código para otra materia. Con el pase seguís en esta.', noSePuedeCanjear: 'Por ahora no podemos activar el pase con este código. Escribinos y lo resolvemos.' },
   // /precios/gracias
   gracias: {
     aprobado: 'Listo, tu pago se acreditó',
@@ -5289,4 +5379,26 @@ export const EMBUDO_FILTRO = {
   sinLa067: 'Falta la migración 067: por ahora sólo se filtra por campaña, no por anuncio.',
   sinCampanas: 'Todavía no se registró nadie con una campaña.',
   sinResultados: 'Nadie que se haya registrado con ese filtro.',
+} as const
+
+/** BI2 · El progreso de la materia que preparás solo: por unidad y por tema, sin nota. */
+export const AUTODIDACTA_PROGRESO = {
+  titulo: 'Cómo vas en cada unidad',
+  detalle: 'Mirá en qué temas ya estás firme y en cuáles conviene practicar. No lleva nota.',
+  niveles: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
+  ningunoFlojo: 'Ningún tema en Flojo por ahora. Seguí practicando desde tu unidad.',
+  practicarTema: 'Practicar este tema',
+  practicarTemaDe: (tema: string) => `Practicar este tema: ${tema}`,
+  sinPracticaGratis: 'Ya usaste las prácticas gratis. Con el pase seguís practicando.',
+  /** Cuántas respuestas faltan para saber cómo va un tema. */
+  faltan: (n: number) => (n === 1 ? 'Te falta 1 respuesta para saber cómo vas' : `Te faltan ${n} respuestas para saber cómo vas`),
+  /** El resumen de una unidad. */
+  resumen: (bien: number, total: number) => (total === 0 ? 'Sin temas' : `${bien} de ${total} ${total === 1 ? 'tema' : 'temas'} en Bien`),
+  resumenSinDatos: (n: number) => (n === 1 ? '1 tema sin datos' : `${n} temas sin datos`),
+  /** «Qué cambió» al volver de una práctica. */
+  queCambioTitulo: 'Qué cambió con tu práctica',
+  cambioSube: (tema: string, de: string, a: string) => `${tema} pasó de ${de} a ${a}`,
+  cambioBaja: (tema: string, de: string, a: string) => `${tema} bajó de ${de} a ${a}. Con otra práctica lo recuperás.`,
+  cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
+  sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
 } as const

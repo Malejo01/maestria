@@ -18,6 +18,8 @@ beforeEach(() => {
 })
 afterEach(() => {
   cleanup()
+  localStorage.clear()
+  sessionStorage.clear()
   vi.unstubAllGlobals()
 })
 
@@ -53,5 +55,20 @@ describe('Bienvenida · AQ4, el foco en las pantallas del alumno', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Todavía no tengo código' }))
     const titulo3 = await screen.findByRole('heading', { level: 1, name: /Mis tareas/ })
     await waitFor(() => expect(document.activeElement).toBe(titulo3))
+  })
+})
+
+describe('Bienvenida · BI7c, quien viene de /preparar', () => {
+  it('ve UNA pantalla, y «Seguir» guarda el rol y va al programa con el código', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+    sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    render(<Bienvenida />)
+    expect(await screen.findByRole('heading', { name: 'Preparate para tu examen' })).toBeTruthy()
+    expect(screen.queryByText(/tu profe/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    await waitFor(() => expect(cuerpos).toContainEqual({ role: 'ALUMNO' }))
+    expect(localStorage.getItem('maestria:viene-de-preparar')).toBeNull()
+    sessionStorage.clear()
   })
 })

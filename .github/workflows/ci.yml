@@ -163,6 +163,7 @@ jobs:
       #   Mónica, Laura, Martín: AR1 · Valen (invitado) y Sofi (alumna con cuenta): AZ.
       #   Carla: BF2/BH1. Sin `BF2_IA_REAL` toda la IA es simulada (lectura del PDF de
       #   qa-fixtures/bf2, generación y pista): USD 0. Con `BF2_IA_REAL=1` gastaría; NO se pone acá.
+      #   Agus (BI6, 390 px, el modo «Me preparo solo para un examen»): IA y pagos simulados, con guarda de gasto.
       E2E_PERSONAS: >-
         e2e/ar1-monica.spec.ts
         e2e/ar1-laura.spec.ts
@@ -170,6 +171,7 @@ jobs:
         e2e/az-primera-vez.spec.ts
         e2e/az-progreso.spec.ts
         e2e/bf2-carla.spec.ts
+        e2e/bi6-agus.spec.ts
 
     steps:
       - name: Checkout repository
