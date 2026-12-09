@@ -2,6 +2,7 @@
 
 import { useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
+import { etiquetaDeComplejidad } from '@/lib/area-interfaz'
 import { SubjectContent } from '@/components/subject-content'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -489,7 +490,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <div className="grid sm:grid-cols-3 gap-3 text-sm">
                   <div className="rounded-xl border p-3">
                     <p className="text-xs text-muted-foreground">Complejidad</p>
-                    <p className="font-semibold">{activeTeacherProgram.pedagogyProfile.complexity || 'No especificado'}</p>
+                    <p className="font-semibold">{etiquetaDeComplejidad(activeTeacherProgram.pedagogyProfile.complexity) || 'No especificado'}</p>
                   </div>
                   <div className="rounded-xl border p-3">
                     <p className="text-xs text-muted-foreground">Enfoque</p>

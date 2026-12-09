@@ -36,8 +36,9 @@ export function AreaDeLaMateria({
   deshabilitado?: boolean
 }) {
   return (
-    <div className="flex min-w-0 items-start gap-2" data-area={area}>
-      <p className="cuerpo-s min-w-0 flex-1 break-words pt-3 text-texto-suave">{renglonDeArea(area, confianza, origen)}</p>
+    <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:gap-2" data-area={area}>
+      <p className="cuerpo-s min-w-0 break-words text-texto-suave sm:flex-1 sm:pt-3">{renglonDeArea(area, confianza, origen)}</p>
+      <div className="flex items-center gap-2 sm:contents">
       <DropdownMenu>
         <DropdownMenuTrigger asChild disabled={deshabilitado}>
           <Button type="button" variant="ghost" size="sm" className="min-h-11 shrink-0 px-2 text-accion" aria-label={T.cambiarArea}>
@@ -45,7 +46,7 @@ export function AreaDeLaMateria({
             <ChevronDown className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="max-h-[60vh] overflow-y-auto">
+        <DropdownMenuContent align="start" side="bottom" avoidCollisions className="max-h-[60vh] overflow-y-auto">
           <DropdownMenuLabel>{T.elegirArea}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuRadioGroup value={area} onValueChange={(valor) => esAreaId(valor) && valor !== area && onCambiar(valor)}>
@@ -58,6 +59,7 @@ export function AreaDeLaMateria({
         </DropdownMenuContent>
       </DropdownMenu>
       <ComoFunciona guia="el-area-de-la-materia" soloIcono className="shrink-0" />
+      </div>
     </div>
   )
 }

@@ -1,6 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { ACCION_DE_LAS_PRACTICAS, etiquetaDeCaracter, queSonLasPracticas, renglonDeArea } from './area-interfaz'
+import { ACCION_DE_LAS_PRACTICAS, etiquetaDeCaracter, etiquetaDeComplejidad, queSonLasPracticas, renglonDeArea } from './area-interfaz'
 import { AREA_IDS, PERFILES } from './areas'
+import { AREA_DE_LA_MATERIA } from './textos'
+
+describe('LS12 · textos del renglón y complejidad legible', () => {
+  it('fija los textos del botón y del menú', () => {
+    expect(AREA_DE_LA_MATERIA.cambiar).toBe('Cambiar de materia')
+    expect(AREA_DE_LA_MATERIA.cambiarArea).toBe('Cambiar el tipo de materia')
+    expect(AREA_DE_LA_MATERIA.elegirArea).toBe('¿De qué tipo es esta materia?')
+  })
+
+  it('la complejidad se muestra legible', () => {
+    expect(etiquetaDeComplejidad('basico')).toBe('Básica')
+    expect(etiquetaDeComplejidad('Intermedio')).toBe('Intermedia')
+    expect(etiquetaDeComplejidad('intermedia')).toBe('Intermedia')
+    expect(etiquetaDeComplejidad('avanzado')).toBe('Avanzada')
+    expect(etiquetaDeComplejidad('alta')).toBe('Avanzada')
+    expect(etiquetaDeComplejidad('otra cosa')).toBe('otra cosa')
+    expect(etiquetaDeComplejidad('')).toBe('')
+  })
+})
 
 describe('el renglón del área', () => {
   it('Antropología: análisis de casos', () => {
