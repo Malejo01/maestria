@@ -128,9 +128,9 @@ export function TemasAReforzar({
     if (restoAbierto && otrosRef.current) otrosRef.current.open = true
   }, [restoAbierto])
   const fila = (tema: string) => (
-    <li key={tema} className="flex flex-col items-start gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
-      <p className="min-w-0 break-words sm:flex-1">{tema}</p>
-      <Boton variante="secundario" className="px-3 py-1.5" disabled={ocupado || !puedePracticar} aria-label={P.practicarTemaDe(tema)} onClick={() => onPracticar(tema)}>
+    <li key={tema} className="flex flex-col items-start gap-1 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-3">
+      <p className="min-w-0 flex-1 break-words">{tema}</p>
+      <Boton variante="secundario" className="shrink-0 px-3 py-1.5" disabled={ocupado || !puedePracticar} aria-label={P.practicarTemaDe(tema)} onClick={() => onPracticar(tema)}>
         {P.practicarTema}
       </Boton>
       {temaEnEspera === tema && (

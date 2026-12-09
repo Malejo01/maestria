@@ -2853,6 +2853,7 @@ export const AUTODIDACTA = {
   fechaCambiada: 'Listo, cambiamos la fecha del examen.',
   cambiarNombre: 'Cambiar el nombre',
   nombreDeLaMateria: 'Nombre de la materia',
+  nombreMuyCorto: 'Escribí un nombre de al menos 2 letras.',
   nombreInvalido: 'El nombre tiene que tener entre 2 y 120 caracteres.',
   guardarNombre: 'Guardar',
   guardandoNombre: 'Guardando…',
