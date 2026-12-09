@@ -14,12 +14,13 @@ import { cn } from '@/lib/utils'
 import { GastoDeIA } from '@/components/admin/gasto-ia'
 import { gastoPorDia } from '@/lib/gasto-ia-server'
 import { diaArgentino } from '@/lib/autodidacta'
-import { docentesConHitos, gastosCargados, gastosListados } from '@/lib/embudo-hitos-server'
+import { docentesConHitos, gastosCargados, gastosListados, idsDelFiltro, opcionesDelFiltro, type OpcionesDelFiltro } from '@/lib/embudo-hitos-server'
+import { filtrarPorIds, filtroDeLaUrl, hayFiltro, type FiltroDelEmbudo } from '@/lib/embudo-filtro'
 import { canalDeCohorte, cohortesPorSemanaYCanal, formatearConversion, formatearPesos, semanaCorta, type FilaDeCohorte, type GastoListado } from '@/lib/embudo-hitos'
 import { HITOS } from '@/lib/hitos'
 import { lunesDe } from '@/lib/aviso-semanal'
 import { CargarGasto } from '@/components/admin/gasto-anuncios'
-import { EMBUDO_HITOS as H } from '@/lib/textos'
+import { EMBUDO_HITOS as H, EMBUDO_FILTRO as F } from '@/lib/textos'
 
 /**
  * O12: /admin/embudo (FASE 2, activación). En qué paso del camino de un
@@ -42,11 +43,17 @@ function Fila({ d }: { d: DocenteEnElEmbudo }) {
   )
 }
 
-export default async function EmbudoAdminPage() {
+export default async function EmbudoAdminPage({ searchParams = Promise.resolve({}) }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
   const admin = await getAdminViewer()
   if (!admin) notFound()
+  // BF3: el filtro por campaña y anuncio (UTM) viaja por la URL.
+  const filtro = filtroDeLaUrl(await searchParams)
+  const [idsFiltrados, opciones] = await Promise.all([
+    idsDelFiltro(filtro).catch(() => null),
+    opcionesDelFiltro().catch(() => ({ campanas: null, anuncios: null }) as OpcionesDelFiltro),
+  ])
 
-  const [docentes, personas, paraElCriterio, mails, hitos, gastos, listado, gasto] = await Promise.all([
+  const [todosLosDocentes, todasLasPersonas, paraElCriterio, mails, todosLosHitos, gastos, listado, gasto] = await Promise.all([
     embudoDeDocentes(),
     personasConOrigen().catch(() => []),
     // AA2: si la consulta falla, las dos secciones nuevas no aparecen; el resto del embudo sí.
@@ -63,6 +70,9 @@ export default async function EmbudoAdminPage() {
     // BA1: si la consulta falla, el cuadro no aparece; el resto sí.
     gastoPorDia().catch(() => null),
   ])
+  const docentes = filtrarPorIds(todosLosDocentes, (d) => d.id, idsFiltrados)
+  const personas = filtrarPorIds(todasLasPersonas, (p) => (p as { id?: string }).id, idsFiltrados)
+  const hitos = todosLosHitos && idsFiltrados ? filtrarPorIds(todosLosHitos, (h) => h.id, idsFiltrados) : todosLosHitos
   // V1: por canal, con el paso del embudo de cada docente (la conversión).
   const indice = new Map(docentes.map((d) => [d.id, d.indice]))
   const porCanal = resumenPorCanal(personas.map((p) => ({ ...p, pasoDelEmbudo: indice.get((p as { id?: string }).id ?? '') })))
@@ -78,8 +88,10 @@ export default async function EmbudoAdminPage() {
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
       </header>
 
+      <FiltroDelEmbudoForm filtro={filtro} opciones={opciones} aplicado={idsFiltrados !== null} />
+
       {docentes.length === 0 ? (
-        <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
+        <p className="cuerpo-s text-texto-suave">{idsFiltrados !== null ? F.sinResultados : T.vacio}</p>
       ) : (
         <>
           <ol className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
@@ -155,6 +167,47 @@ export default async function EmbudoAdminPage() {
       {mails !== undefined && <MailsDelEmbudo resumen={mails} />}
       {gasto !== null && <GastoDeIA filas={gasto} hoy={diaArgentino(new Date())} />}
     </main>
+  )
+}
+
+/** BF3: el filtro por campaña y anuncio. Un formulario GET: sin JavaScript, y el link se comparte. */
+function FiltroDelEmbudoForm({ filtro, opciones, aplicado }: { filtro: FiltroDelEmbudo; opciones: OpcionesDelFiltro; aplicado: boolean }) {
+  const campanas = opciones.campanas === null ? null : [...new Set([...opciones.campanas, ...(filtro.campana ? [filtro.campana] : [])])]
+  const anuncios = opciones.anuncios === null ? null : [...new Set([...opciones.anuncios, ...(filtro.anuncio ? [filtro.anuncio] : [])])]
+  return (
+    <section aria-labelledby="embudo-filtro" className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-filtro>
+      <h2 id="embudo-filtro" className="cuerpo font-bold text-texto">{F.titulo}</h2>
+      {campanas === null ? (
+        <p className="cuerpo-s text-texto-suave">{F.sinLa064}</p>
+      ) : (
+        <>
+          <p className="nota text-texto-suave">{F.detalle}</p>
+          <form method="get" className="flex flex-wrap items-end gap-3">
+            <label className="flex flex-col gap-1">
+              <span className="nota text-texto-suave">{F.campana}</span>
+              <select name="campana" defaultValue={filtro.campana ?? ''} className="cuerpo-s rounded-md border border-borde bg-superficie-base px-2 py-2 text-texto">
+                <option value="">{F.todas}</option>
+                {campanas.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+            {anuncios !== null && (
+              <label className="flex flex-col gap-1">
+                <span className="nota text-texto-suave">{F.anuncio}</span>
+                <select name="anuncio" defaultValue={filtro.anuncio ?? ''} className="cuerpo-s rounded-md border border-borde bg-superficie-base px-2 py-2 text-texto">
+                  <option value="">{F.todos}</option>
+                  {anuncios.map((a) => <option key={a} value={a}>{a}</option>)}
+                </select>
+              </label>
+            )}
+            <button type="submit" className="cuerpo-s min-h-11 rounded-md bg-accion px-4 font-semibold text-texto-sobre-accion">{F.aplicar}</button>
+            {hayFiltro(filtro) && <a href="/admin/embudo" className="cuerpo-s min-h-11 content-center text-texto underline">{F.quitar}</a>}
+          </form>
+          {anuncios === null && <p className="nota text-texto-suave">{F.sinLa067}</p>}
+          {campanas.length === 0 && <p className="nota text-texto-suave">{F.sinCampanas}</p>}
+          {aplicado && <p className="nota font-semibold text-texto" data-filtro-activo>{F.activo(filtro.campana, anuncios === null ? null : filtro.anuncio)}</p>}
+        </>
+      )}
+    </section>
   )
 }
 

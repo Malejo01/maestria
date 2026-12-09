@@ -5152,3 +5152,21 @@ export const TITULOS = {
   crearCuenta: 'Crear cuenta',
   admin: 'Administración',
 } as const
+
+/** BF3 · El filtro de /admin/embudo por campaña y por anuncio (UTM). */
+export const EMBUDO_FILTRO = {
+  titulo: 'Filtrar por campaña y anuncio',
+  detalle: 'Muestra sólo a los docentes que llegaron con esa campaña (utm_campaign) y ese anuncio (utm_content). Los datos de «Criterio de verificación» y de «Anuncios de Meta» no se filtran.',
+  campana: 'Campaña',
+  anuncio: 'Anuncio',
+  todas: 'Todas',
+  todos: 'Todos',
+  aplicar: 'Filtrar',
+  quitar: 'Quitar el filtro',
+  activo: (campana: string | null, anuncio: string | null) =>
+    `Mostrando sólo ${[campana ? `la campaña «${campana}»` : null, anuncio ? `el anuncio «${anuncio}»` : null].filter(Boolean).join(' y ')}.`,
+  sinLa064: 'Todavía no hay hitos guardados (falta la migración 064): no se puede filtrar.',
+  sinLa067: 'Falta la migración 067: por ahora sólo se filtra por campaña, no por anuncio.',
+  sinCampanas: 'Todavía no se registró nadie con una campaña.',
+  sinResultados: 'Nadie que se haya registrado con ese filtro.',
+} as const
