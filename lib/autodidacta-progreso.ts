@@ -167,3 +167,16 @@ export function temasSinEvaluar(temas: readonly string[], estados: readonly Esta
     return !e || nivelDelTema(e) === 'sin_datos'
   }).length
 }
+
+/**
+ * LS22 · Cuántos de los temas que el diagnóstico sí recorrió (los primeros
+ * `limite`) siguen «Sin datos» porque tienen pocas respuestas
+ * (menos de `RESPUESTAS_PARA_TENER_DATO`). Es la otra mitad de `temasSinEvaluar`.
+ */
+export function temasConPocasRespuestas(temas: readonly string[], estados: readonly EstadoConConteo[], limite: number): number {
+  const porTema = new Map(estados.map((e) => [e.tema, e]))
+  return temas.slice(0, limite).filter((t) => {
+    const e = porTema.get(t)
+    return !e || nivelDelTema(e) === 'sin_datos'
+  }).length
+}

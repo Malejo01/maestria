@@ -2803,7 +2803,20 @@ export const AUTODIDACTA = {
   esperaLarga: 'Armando tus preguntas: puede tardar hasta medio minuto. No cierres esta pantalla.',
   verPlanCompleto: 'Ver el plan completo',
   verPlanCorto: 'Ver sólo los próximos días',
-  noEvaluados: (n: number) => `El diagnóstico no llegó a ${n} ${n === 1 ? 'tema' : 'temas'}: ${n === 1 ? 'lo ves' : 'los ves'} como "Sin datos" y ${n === 1 ? 'podés practicarlo' : 'podés practicarlos'} desde su unidad.`,
+  /** LS22 · Lo que cuenta el aviso de «Sin datos»: los que quedaron fuera del diagnóstico y los de pocas respuestas. */
+  sinDatosAviso: (sinEvaluar: number, pocas: number) => {
+    const afuera = sinEvaluar > 0 ? `El diagnóstico dejó ${sinEvaluar} ${sinEvaluar === 1 ? 'tema' : 'temas'} sin evaluar.` : ''
+    const cola = `${pocas === 1 ? 'tiene' : 'tienen'} pocas respuestas: ${pocas === 1 ? 'practicalo' : 'practicalos'} para saber cómo vas.`
+    const pocasTxt = pocas > 0 ? (sinEvaluar > 0 ? (pocas === 1 ? `Otro ${cola}` : `Otros ${pocas} ${cola}`) : `${pocas} ${pocas === 1 ? 'tema' : 'temas'} ${cola}`) : ''
+    return [afuera, pocasTxt].filter(Boolean).join(' ')
+  },
+  /** LS22 · El tope de uso de la IA al armar una práctica: nada de pantalla vacía. */
+  topeDeIA: {
+    conEspera: (cuando: string) => `Por hoy ya armaste todas las prácticas que se pueden. Podés volver ${cuando}; mientras, repasá lo que ya tenés abajo.`,
+    sinEspera: 'Por hoy ya armaste todas las prácticas que se pueden. Podés volver a intentar más tarde; mientras, repasá lo que ya tenés abajo.',
+  },
+  armandoTuEspacio: 'Armando tu espacio…',
+  separadorDelPlan: 'Más cerca del examen',
   noSePudo: 'No se pudo armar el cuestionario. Probá de nuevo.',
   volverAMiPlan: 'Volver a mi plan',
   verMiPlan: 'Ver mi plan',
@@ -2861,7 +2874,7 @@ export const AUTODIDACTA = {
     tipoLegend: 'De qué tipo',
     cuestionario: 'Cuestionario',
     trabajoPractico: 'Trabajo práctico',
-    elegiAlgo: 'Elegí al menos una unidad.',
+    elegiAlgo: 'Marcá una o más unidades para empezar.',
     empezar: 'Empezar',
     empezarTP: 'Empezar el trabajo práctico',
   },

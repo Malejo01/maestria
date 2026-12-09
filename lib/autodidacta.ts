@@ -7,6 +7,7 @@
  * de 10 preguntas) y simulacros cronometrados.
  */
 import { AUTODIDACTA } from '@/lib/textos'
+import { humanizeRetryAfter } from '@/lib/ai-rate-limit'
 
 /**
  * BI4 · El nivel de la materia para generar y repasar. La materia se crea en
@@ -299,4 +300,32 @@ export function nombrePropuestoDeMateria(archivo: string, tituloLeido?: string |
     .replace(/\s+/g, ' ')
     .trim()
   return base ? (base.charAt(0).toLocaleUpperCase('es') + base.slice(1)).slice(0, 120) : ''
+}
+
+/** LS22 · La fecha de una fila del plan en corto y sin cortes: «jue 10/12». */
+export function fechaDeFilaDelPlan(fecha: string): string {
+  const d = new Date(`${fecha}T12:00:00`)
+  const dia = d.toLocaleDateString('es-AR', { weekday: 'short' }).replace(/\.$/, '')
+  return `${dia} ${d.getDate()}/${d.getMonth() + 1}`
+}
+
+/**
+ * LS22 · Dónde va el renglón «Más cerca del examen» en el plan plegado: el
+ * índice de la primera fila de la tanda de simulacros del final, o -1 si no
+ * va (plan completo, nada oculto, o sin simulacros al final).
+ */
+export function indiceDelSeparadorDelPlan(visibles: readonly { simulacro: boolean }[], ocultas: number): number {
+  if (ocultas <= 0) return -1
+  let i = visibles.length
+  while (i > 0 && visibles[i - 1].simulacro) i--
+  return i < visibles.length && i > 0 ? i : -1
+}
+
+/** LS22 · Qué le decimos a quien apretó un botón y la generación falló. */
+export function errorDeGeneracion(r: { status?: number; mensaje: string; rateLimited?: boolean; retryAfterSeconds?: number }): { tipo: 'tope' | 'otro'; texto: string } {
+  if (r.status === 429 && r.rateLimited) {
+    const seg = r.retryAfterSeconds
+    return { tipo: 'tope', texto: typeof seg === 'number' && seg > 0 ? AUTODIDACTA.topeDeIA.conEspera(humanizeRetryAfter(seg)) : AUTODIDACTA.topeDeIA.sinEspera }
+  }
+  return { tipo: 'otro', texto: r.mensaje }
 }

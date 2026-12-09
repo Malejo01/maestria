@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
-import { AUTODIDACTA as T, AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
+import { AUTODIDACTA_PROGRESO as P } from '@/lib/textos'
 import { progresoPorUnidad, type CambioDeTema, type EstadoConConteo, type NivelDeTema } from '@/lib/autodidacta-progreso'
 import { cn } from '@/lib/utils'
 
@@ -58,12 +58,9 @@ export function QueCambio({ cambios }: { cambios: CambioDeTema[] | null }) {
 export function ProgresoPorUnidad({
   unidades,
   estados,
-  sinEvaluar = 0,
 }: {
   unidades: readonly { id: string; name: string; topics: readonly { name: string }[] }[]
   estados: readonly EstadoConConteo[]
-  /** BI7d: temas que el diagnóstico no alcanzó a evaluar. */
-  sinEvaluar?: number
 }) {
   const grupos = progresoPorUnidad(unidades, estados)
   return (
@@ -73,11 +70,6 @@ export function ProgresoPorUnidad({
           {P.titulo}
         </h2>
         <p className="cuerpo-s text-texto-suave">{P.detalle}</p>
-        {sinEvaluar > 0 && (
-          <p className="cuerpo-s mt-1 text-texto" data-sin-evaluar="">
-            {T.noEvaluados(sinEvaluar)}
-          </p>
-        )}
       </div>
       {grupos.map((u) => (
         <details key={u.id} className="group rounded-lg border border-borde bg-superficie-tarjeta p-3" data-unidad={u.id}>
