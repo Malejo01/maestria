@@ -8,7 +8,8 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { CargaFallida } from '@/components/carga-fallida'
 import { useToast } from '@/hooks/use-toast'
 import { pedirJson } from '@/lib/pedir-json'
-import { PracticarTema } from '@/components/alumno/practicar-tema'
+import { PracticarTema, PREGUNTAS_POR_TEMA } from '@/components/alumno/practicar-tema'
+import { AvisoDeArmado } from '@/components/alumno/aviso-de-armado'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { grupoParaPracticar, type EstadoParaElAlumno, type TemaDelProgreso, type TopeDelInvitado } from '@/lib/progreso-del-alumno'
 import type { StudentClassroom } from '@/lib/types'
@@ -88,6 +89,8 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
 
 function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgreso[]; grupos: StudentClassroom[]; invitado: boolean; tope: TopeDelInvitado | null }) {
   const [armando, setArmando] = useState<string | null>(null)
+  // BE6: cuántas preguntas arma el tema que está armando (para el aviso).
+  const [cuantas, setCuantas] = useState(PREGUNTAS_POR_TEMA)
   const [todos, setTodos] = useState(false)
   const encabezado = useRef<HTMLHeadingElement>(null)
   const visibles = todos ? temas : temas.slice(0, TEMAS_A_LA_VISTA_DEL_ALUMNO)
@@ -99,6 +102,7 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
         </h2>
         <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
       </div>
+      <AvisoDeArmado preguntas={armando !== null ? cuantas : undefined} />
       <ul id="lista-de-temas" className="flex flex-col gap-3">
         {visibles.map((t) => {
           const clave = `${t.materia}|${t.tema}`
@@ -118,9 +122,12 @@ function ListaDeTemas({ temas, grupos, invitado, tope }: { temas: TemaDelProgres
               {t.origen && <p className="nota text-texto-suave">{T.origen(t.origen.tareas, t.origen.practicas)}</p>}
               {t.estado !== 'bien' && (() => {
                 const bloqueado = armando !== null && armando !== clave
-                const alCambiar = (a: boolean) => setArmando(a ? clave : null)
                 // Si el tema es del temario de un grupo, se practica con su nivel, grado y temario.
                 const delGrupo = grupoParaPracticar(t.tema, grupos, invitado ? (tope ?? { quedan: 0, apagados: [] }) : null)
+                const alCambiar = (a: boolean) => {
+                  setArmando(a ? clave : null)
+                  if (a) setCuantas(delGrupo ? PREGUNTAS_POR_TEMA : 3)
+                }
                 if (delGrupo) {
                   return <PracticarTema classroom={delGrupo.grupo} tema={delGrupo.tema} bloqueado={bloqueado} alCambiar={alCambiar} />
                 }

@@ -2163,6 +2163,12 @@ export const MIS_TAREAS_ALUMNO = {
     sinTemas: 'Tu profe todavía no abrió temas para practicar. Mientras tanto podés practicar por tu cuenta.',
     porMiCuenta: 'Practicar por mi cuenta',
     armando: 'Armando tus preguntas…',
+    /** BE6 · Aviso fijo mientras se arma la práctica de un tema. */
+    armandoAviso: (n: number) => `Armando tus ${n} preguntas y revisando que las respuestas estén bien. Tarda unos segundos.`,
+    /** BE6 · Llegaron menos preguntas que las pedidas. */
+    llegaronMenos: (n: number, pedidas: number) => `Te armamos ${n} preguntas de ${pedidas}: las demás no pasaron la revisión.`,
+    /** BE6 · No llegó ninguna. */
+    ningunaBuena: 'No pudimos armar preguntas buenas para este tema. Probá con otro o de nuevo en un rato.',
     noSePudo: 'No pudimos armar la práctica',
     noSePudoDetalle: 'Probá de nuevo en un rato.',
   },
@@ -2202,6 +2208,9 @@ export const RESULTADOS = {
         ? esPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para seguir mejorando.' : 'Mirá los detalles para afianzar lo que ya sabés.'
         : esPrimario ? 'Cada error te enseña algo. Mirá las pistas de abajo y probá de nuevo.' : 'Repasá lo que te costó y volvé a intentarlo: así se aprende.',
   },
+  /** BE6 · Título de la lista de errores: con nota, «Respuestas incorrectas»; en una práctica sin nota, «Para repasar» (sin rojo). */
+  tituloIncorrectas: 'Respuestas incorrectas',
+  tituloParaRepasar: 'Para repasar',
   /** P8: la barra de abajo de los resultados, como región con nombre. */
   acciones: 'Qué hacer ahora',
   explicarError: 'Explicame el error',
@@ -2232,6 +2241,9 @@ export const MI_PROGRESO = {
   },
   resumen: { etiqueta: 'Resumen', promedio: 'Promedio de práctica', notaDeTareas: 'Nota de tareas', aReforzar: 'Errores que se repiten' },
   filtros: { titulo: 'Filtrar', materia: 'Materia', todasLasMaterias: 'Todas las materias' },
+  /** BE6 · En «Por tema»: el filtro de materia que quedó elegido en «Lo que hice». */
+  filtroActivo: (materia: string) => `Materia: ${materia}`,
+  quitarFiltro: 'Quitar filtro',
   sinIntentos: 'Todavía no hiciste ningún cuestionario.',
   /** AG4 · Para qué sirve esta pantalla, debajo de «Todavía no hiciste…». */
   vacio: { detalle: 'Acá queda lo que vas resolviendo, con tu nota en cada cuestionario, para que veas cómo avanzás y qué te conviene reforzar. Empezá por uno y aparece enseguida.' },
@@ -3131,13 +3143,14 @@ export const INICIO_DOCENTE = {
     muchos: (n: number) => `${n} alumnos no practicaron por su cuenta esta semana.`,
     boton: 'Ver quién',
     etiqueta: 'Ver quién no practicó esta semana',
-    /** AU6c · Si todos los que no practicaron por su cuenta sí entregaron la tarea, lo dice (no choca con «entregó la tarea»). */
-    conTarea: {
-      uno: (a: string) => `${a} no practicó por su cuenta esta semana (sí entregó la tarea).`,
-      dos: (a: string, b: string) => `${a} y ${b} no practicaron por su cuenta esta semana (sí entregaron la tarea).`,
-      varios: (a: string, b: string, mas: number) => `${a}, ${b} y ${mas} más no practicaron por su cuenta esta semana (sí entregaron la tarea).`,
-      muchos: (n: number) => `${n} alumnos no practicaron por su cuenta esta semana (sí entregaron la tarea).`,
-    },
+  },
+  /** BF5 · Quién entregó la tarea esta semana, por nombre. */
+  entregaron: {
+    uno: (a: string) => `${a} entregó la tarea esta semana.`,
+    dos: (a: string, b: string) => `${a} y ${b} entregaron la tarea esta semana.`,
+    varios: (a: string, b: string, mas: number) => `${a}, ${b} y ${mas} más entregaron la tarea esta semana.`,
+    muchos: (n: number) => `${n} alumnos entregaron la tarea esta semana.`,
+    etiqueta: 'Ver quién entregó la tarea esta semana',
   },
   avisos: {
     texto: (n: number) => (n === 1 ? 'Tenés 1 aviso sin leer en la campanita.' : `Tenés ${n} avisos sin leer en la campanita.`),

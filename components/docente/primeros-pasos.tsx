@@ -35,7 +35,7 @@ interface Props {
   /** Avisa qué muestra la lista ahora (el inicio no repite lo que ella ya pide). */
   alMostrar?: (mostrar: 'lista' | 'listo' | null) => void
   /** AN3: cuántos pasos lleva hechos, para el botón plegado del inicio. */
-  alContar?: (conteo: { hechos: number; total: number }) => void
+  alContar?: (conteo: { hechos: number; total: number; mandada: boolean }) => void
   /** AT6b · Con modalidad particular, «Mandáselo a tu alumno». */
   modalidad?: 'particular' | 'curso' | null
 }
@@ -125,9 +125,10 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   }, [hechos])
 
   const hechosAhora = estado?.cantidadHechos
+  const mandadaAhora = estado?.hechos.asignar
   useEffect(() => {
-    if (hechosAhora !== undefined) alContar?.({ hechos: hechosAhora, total: PASOS.length })
-  }, [hechosAhora, alContar])
+    if (hechosAhora !== undefined) alContar?.({ hechos: hechosAhora, total: PASOS.length, mandada: mandadaAhora === true })
+  }, [hechosAhora, mandadaAhora, alContar])
 
   if (error && !estado) return <CargaFallida que={T.queCargamos} detalle={error} onReintentar={leer} />
   if (!estado) return null

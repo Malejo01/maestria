@@ -93,6 +93,7 @@ beforeEach(() => {
   simularRed()
 })
 afterEach(() => {
+  parametros.actuales = ''
   cleanup()
   vi.unstubAllGlobals()
 })
@@ -309,6 +310,10 @@ describe('/history — «Ver más» (AF4)', () => {
 })
 
 describe('/history — «Dominio por tema» (AF4)', () => {
+  // BE6: sólo vive en la pestaña «Por tema».
+  beforeEach(() => {
+    parametros.actuales = 'tab=temas'
+  })
   const tema = (subject: string, id: string, nombre: string, max: number, intentos = 2) => ({
     subject,
     topic_id: id,
@@ -361,14 +366,18 @@ describe('/history — «Dominio por tema» (AF4)', () => {
   })
 
   it('sin temas con nota, la sección no se dibuja', async () => {
+    parametros.actuales = ''
     simularRed({ ...HISTORIAL, mastery: [] })
     await dibujar()
+    // Con la carga lista (aparecen los filtros) se pasa a «Por tema»: ahí tampoco hay sección sin temas con nota.
     await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    await userEvent.click(screen.getByRole('tab', { name: MI_PROGRESO.pestanas.temas }))
     expect(screen.queryByRole('heading', { name: MI_PROGRESO.dominio })).toBeNull()
   })
 })
 
 describe('/history — «Dominio por tema» sigue el filtro de materia (AF4)', () => {
+  const irAPorTema = () => userEvent.click(screen.getByRole('tab', { name: MI_PROGRESO.pestanas.temas }))
   const tema = (subject: string, id: string, nombre: string, max: number) => ({
     subject,
     topic_id: id,
@@ -386,6 +395,7 @@ describe('/history — «Dominio por tema» sigue el filtro de materia (AF4)', (
   const nombreHistoria = MI_PROGRESO.temasDeLaMateria('Historia de Prueba', 1)
 
   it('sin filtro muestra todas las materias', async () => {
+    parametros.actuales = 'tab=temas'
     simularRed({ ...HISTORIAL, mastery: MASTERY })
     await dibujar()
     expect(await screen.findByRole('button', { name: nombreAlgebra })).toBeTruthy()
@@ -397,6 +407,7 @@ describe('/history — «Dominio por tema» sigue el filtro de materia (AF4)', (
     await dibujar()
     const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
     await userEvent.click(within(filtros).getByRole('button', { name: 'Historia de Prueba' }))
+    await irAPorTema()
     const historia = await screen.findByRole('button', { name: nombreHistoria })
     expect(screen.queryByRole('button', { name: nombreAlgebra })).toBeNull()
     expect(historia.getAttribute('aria-expanded')).toBe('true')
@@ -404,6 +415,7 @@ describe('/history — «Dominio por tema» sigue el filtro de materia (AF4)', (
   })
 
   it('el botón muestra la cantidad de temas como nota', async () => {
+    parametros.actuales = 'tab=temas'
     simularRed({ ...HISTORIAL, mastery: MASTERY })
     await dibujar()
     const boton = await screen.findByRole('button', { name: nombreAlgebra })
@@ -420,6 +432,7 @@ describe('/history — «Dominio por tema» sigue el filtro de materia (AF4)', (
     await dibujar()
     const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
     await userEvent.click(within(filtros).getByRole('button', { name: 'Lengua de Prueba' }))
+    await irAPorTema()
     expect(await screen.findByText(MI_PROGRESO.sinTemasEnLaMateria('Lengua de Prueba'))).toBeTruthy()
     expect(screen.queryByRole('button', { name: nombreAlgebra })).toBeNull()
     expect(screen.queryByRole('button', { name: nombreHistoria })).toBeNull()
@@ -431,8 +444,11 @@ describe('/history — «Dominio por tema» sigue el filtro de materia (AF4)', (
     await dibujar()
     const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
     await userEvent.click(within(filtros).getByRole('button', { name: 'Historia de Prueba' }))
+    await irAPorTema()
     expect(screen.queryByRole('button', { name: nombreAlgebra })).toBeNull()
-    await userEvent.click(within(filtros).getByRole('button', { name: MI_PROGRESO.filtros.todasLasMaterias }))
+    await userEvent.click(screen.getByRole('tab', { name: MI_PROGRESO.pestanas.historial }))
+    await userEvent.click(within(await screen.findByLabelText(MI_PROGRESO.filtros.titulo)).getByRole('button', { name: MI_PROGRESO.filtros.todasLasMaterias }))
+    await irAPorTema()
     expect(await screen.findByRole('button', { name: nombreAlgebra })).toBeTruthy()
   })
 })
@@ -484,5 +500,33 @@ describe('BD2 · pestañas de Mi progreso', () => {
     expect(elegidas()).toHaveLength(1)
     expect(elegidas()[0].textContent).toBe(MI_PROGRESO.pestanas.tips)
     vi.unstubAllGlobals()
+  })
+})
+
+describe('/history — «Lo que hice» no repite «Dominio por tema» (BE6)', () => {
+  it('en la pestaña por defecto no se dibuja', async () => {
+    simularRed({ ...HISTORIAL, mastery: [{ subject: 'Álgebra de Prueba', topic_id: 'a1', topic_name: 'Ecuaciones', max_score: 9, attempts_count: 2, last_attempt_at: '2026-11-20T15:00:00.000Z' }] })
+    await dibujar()
+    await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    expect(screen.queryByRole('heading', { name: MI_PROGRESO.dominio })).toBeNull()
+  })
+})
+
+describe('/history — filtro de materia visible en «Por tema» (BE6)', () => {
+  it('con un filtro activo, «Por tema» muestra el chip y un botón para quitarlo', async () => {
+    simularRed({ ...HISTORIAL, mastery: [] })
+    await dibujar()
+    const filtros = await screen.findByLabelText(MI_PROGRESO.filtros.titulo)
+    await userEvent.click(within(filtros).getByRole('button', { name: 'Historia de Prueba' }))
+    await userEvent.click(screen.getByRole('tab', { name: MI_PROGRESO.pestanas.temas }))
+    expect(screen.getByText(MI_PROGRESO.filtroActivo('Historia de Prueba'))).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: MI_PROGRESO.quitarFiltro }))
+    expect(screen.queryByText(MI_PROGRESO.filtroActivo('Historia de Prueba'))).toBeNull()
+  })
+  it('sin filtro no hay chip', async () => {
+    parametros.actuales = 'tab=temas'
+    simularRed({ ...HISTORIAL, mastery: [] })
+    await dibujar()
+    expect(document.querySelector('[data-filtro-activo]')).toBeNull()
   })
 })

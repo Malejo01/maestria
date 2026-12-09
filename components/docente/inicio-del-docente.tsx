@@ -42,6 +42,7 @@ export function InicioDelDocente({
         alumnosTotal: datos?.resumen.total ?? 0,
         sinPracticar: (datos?.resumen.filas ?? []).filter((f) => !f.practico).map((f) => f.nombre),
         sinPracticarQueEntregaron: (datos?.resumen.filas ?? []).filter((f) => !f.practico && ((f.tareasEntregadas ?? 0) > 0 || typeof f.notaDeTareas === 'number')).map((f) => f.nombre),
+        entregaron: (datos?.resumen.filas ?? []).filter((f) => (f.tareasEntregadas ?? 0) > 0 || typeof f.notaDeTareas === 'number').map((f) => f.nombre),
         avisosSinLeer,
         arranque: arranque ?? null,
       }),
