@@ -519,6 +519,22 @@ describe('TeacherSubjectWizard — la pregunta del archivo (AS4)', () => {
     abrir.mockRestore()
   })
 
+  it('LS8 · «Sí, subirlo» → Atrás → Continuar no vuelve a abrir el selector', async () => {
+    simularPlanOficial()
+    const abrir = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    montar()
+    await llegarALaPregunta()
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.si }))
+    await screen.findByText(SUBIR_PROGRAMA.explicacion)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.atras }))
+    await screen.findByLabelText('Nombre de la materia')
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    await screen.findByText(SUBIR_PROGRAMA.explicacion)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    abrir.mockRestore()
+  })
+
   it('«O escribir los temas a mano» arma una unidad en blanco y se puede volver a la pregunta', async () => {
     simularPlanOficial()
     montar()

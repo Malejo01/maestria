@@ -277,6 +277,9 @@ export function TeacherSubjectWizard({
   const [showCustomSection, setShowCustomSection] = useState(false)
   // AS4: qué contestó el docente a «¿Tenés tu programa en un archivo?».
   const [respuestaArchivo, setRespuestaArchivo] = useState<RespuestaArchivo>(null)
+  // LS8: ticket del selector de archivos. Sube sólo en «Sí, subirlo»; el lector avisa cuál atendió.
+  const [selectorPedido, setSelectorPedido] = useState(0)
+  const [selectorAtendido, setSelectorAtendido] = useState(0)
   // Si el docente tocó una materia en el plan oficial de este paso (la lista queda a la vista para cambiarla).
   const [eligioMateriaEnPlan, setEligioMateriaEnPlan] = useState(false)
 
@@ -716,6 +719,7 @@ export function TeacherSubjectWizard({
   const currentBlocker = bloqueoParaLaVista(vistaTemario, stepBlockers[step], B.sinUnidades, B.elegiUnaOpcion)
   const hayPlanOficial = isLoadingSubjects || curriculumSubjects.length > 0
   const responderSi = () => {
+    setSelectorPedido((n) => n + 1)
     setShowFileImport(false)
     setRespuestaArchivo('archivo')
   }
@@ -738,15 +742,18 @@ export function TeacherSubjectWizard({
   }
 
   // El mismo lector de archivos sirve en el modo «subir el programa» y en «temas personalizados».
-  const importador = (
+  const importadorCon = (ticket: number) => (
     <ProgramFileImport
       onUnitsSuggested={mergeSuggestedUnits}
       onSourceMetaChange={setSourceMeta}
       onNivelSugerido={recibirSugerencia}
       onAreaSugerida={recibirArea}
       alternativas={{ escribirlo: escribirloYo, planOficial: irAlPlanOficial }}
+      abrirSelector={ticket}
+      alAbrirSelector={setSelectorAtendido}
     />
   )
+  const importador = importadorCon(0)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -847,15 +854,8 @@ export function TeacherSubjectWizard({
                     )}
                     <div className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
                       <p className="cuerpo-s text-texto-suave">{SUBIR_PROGRAMA.explicacion}</p>
-                      {/* LS8: «Sí, subirlo» ya dijo que sube un archivo: el selector se abre solo. */}
-                      <ProgramFileImport
-                        onUnitsSuggested={mergeSuggestedUnits}
-                        onSourceMetaChange={setSourceMeta}
-                        onNivelSugerido={recibirSugerencia}
-                        onAreaSugerida={recibirArea}
-                        alternativas={{ escribirlo: escribirloYo, planOficial: irAlPlanOficial }}
-                        abrirSelector
-                      />
+                      {/* LS8: «Sí, subirlo» ya dijo que sube un archivo: el selector se abre solo, una vez por pedido. */}
+                      {importadorCon(selectorPedido > selectorAtendido ? selectorPedido : 0)}
                     </div>
                   </div>
                 </EnfocarAlMontar>

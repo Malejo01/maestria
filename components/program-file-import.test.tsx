@@ -49,8 +49,13 @@ describe('ProgramFileImport — selector (LS8)', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     const abrir = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
-    render(<ProgramFileImport onUnitsSuggested={vi.fn()} abrirSelector />)
+    const { rerender } = render(<ProgramFileImport onUnitsSuggested={vi.fn()} abrirSelector={1} />)
     expect(abrir).toHaveBeenCalledTimes(1)
+    // El mismo ticket no vuelve a abrir; uno nuevo sí.
+    rerender(<ProgramFileImport onUnitsSuggested={vi.fn()} abrirSelector={1} />)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    rerender(<ProgramFileImport onUnitsSuggested={vi.fn()} abrirSelector={2} />)
+    expect(abrir).toHaveBeenCalledTimes(2)
     expect((abrir.mock.instances[0] as HTMLInputElement).id).toBe('program-file')
     // Leer (el gasto de IA) sigue siendo un toque aparte.
     expect((screen.getByRole('button', { name: 'Leer el archivo' }) as HTMLButtonElement).disabled).toBe(true)
