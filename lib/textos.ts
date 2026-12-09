@@ -2163,6 +2163,12 @@ export const MIS_TAREAS_ALUMNO = {
     sinTemas: 'Tu profe todavía no abrió temas para practicar. Mientras tanto podés practicar por tu cuenta.',
     porMiCuenta: 'Practicar por mi cuenta',
     armando: 'Armando tus preguntas…',
+    /** BE6 · Aviso fijo mientras se arma la práctica de un tema. */
+    armandoAviso: (n: number) => `Armando tus ${n} preguntas y revisando que las respuestas estén bien. Tarda unos segundos.`,
+    /** BE6 · Llegaron menos preguntas que las pedidas. */
+    llegaronMenos: (n: number, pedidas: number) => `Te armamos ${n} preguntas de ${pedidas}: las demás no pasaron la revisión.`,
+    /** BE6 · No llegó ninguna. */
+    ningunaBuena: 'No pudimos armar preguntas buenas para este tema. Probá con otro o de nuevo en un rato.',
     noSePudo: 'No pudimos armar la práctica',
     noSePudoDetalle: 'Probá de nuevo en un rato.',
   },
@@ -2202,6 +2208,9 @@ export const RESULTADOS = {
         ? esPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para seguir mejorando.' : 'Mirá los detalles para afianzar lo que ya sabés.'
         : esPrimario ? 'Cada error te enseña algo. Mirá las pistas de abajo y probá de nuevo.' : 'Repasá lo que te costó y volvé a intentarlo: así se aprende.',
   },
+  /** BE6 · Título de la lista de errores: con nota, «Respuestas incorrectas»; en una práctica sin nota, «Para repasar» (sin rojo). */
+  tituloIncorrectas: 'Respuestas incorrectas',
+  tituloParaRepasar: 'Para repasar',
   /** P8: la barra de abajo de los resultados, como región con nombre. */
   acciones: 'Qué hacer ahora',
   explicarError: 'Explicame el error',
@@ -2232,6 +2241,9 @@ export const MI_PROGRESO = {
   },
   resumen: { etiqueta: 'Resumen', promedio: 'Promedio de práctica', notaDeTareas: 'Nota de tareas', aReforzar: 'Errores que se repiten' },
   filtros: { titulo: 'Filtrar', materia: 'Materia', todasLasMaterias: 'Todas las materias' },
+  /** BE6 · En «Por tema»: el filtro de materia que quedó elegido en «Lo que hice». */
+  filtroActivo: (materia: string) => `Materia: ${materia}`,
+  quitarFiltro: 'Quitar filtro',
   sinIntentos: 'Todavía no hiciste ningún cuestionario.',
   /** AG4 · Para qué sirve esta pantalla, debajo de «Todavía no hiciste…». */
   vacio: { detalle: 'Acá queda lo que vas resolviendo, con tu nota en cada cuestionario, para que veas cómo avanzás y qué te conviene reforzar. Empezá por uno y aparece enseguida.' },

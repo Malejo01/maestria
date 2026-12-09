@@ -14,6 +14,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CargaFallida } from '@/components/carga-fallida'
 import { DetalleDelIntento } from '@/components/alumno/progreso/detalle-del-intento'
+import { fechaHoraCortaAR } from '@/lib/fecha-ar'
 import { DominioPorTema } from '@/components/alumno/progreso/dominio-por-tema'
 import { FiltrosDelHistorial, type FiltroDeModo } from '@/components/alumno/progreso/filtros-del-historial'
 import { ICONO_DE_MATERIA } from '@/components/alumno/progreso/icono-de-materia'
@@ -330,16 +331,7 @@ function HistoryPageContent() {
     }
   }
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr)
-    return date.toLocaleDateString('es-AR', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
+  const formatDate = fechaHoraCortaAR
 
   if (!isLoaded) {
     return (
@@ -383,6 +375,16 @@ function HistoryPageContent() {
 
         <TabsContent value="temas" className="pt-4">
           <ProgresoPorTema />
+          {/* BE6: «Dominio por tema» vive sólo en esta pestaña; en «Lo que hice» repetía lo mismo. */}
+          {!loading && !historyError && selectedSubjectFilter !== 'all' && (
+            <p className="cuerpo-s flex flex-wrap items-center gap-2 text-texto" data-filtro-activo="">
+              <span className="rounded-sm border border-borde bg-superficie-tarjeta px-2 py-1 font-semibold">{MI_PROGRESO.filtroActivo(selectedSubjectFilter)}</span>
+              <Boton variante="secundario" onClick={() => setSelectedSubjectFilter('all')}>
+                {MI_PROGRESO.quitarFiltro}
+              </Boton>
+            </p>
+          )}
+          {!loading && !historyError && <DominioPorTema temas={mastery} iconoDe={iconoDeLaMateria} materia={selectedSubjectFilter} />}
         </TabsContent>
 
         <TabsContent value="tips" className="pt-4">
@@ -495,8 +497,6 @@ function HistoryPageContent() {
                   </div>
                 )}
               </section>
-
-              <DominioPorTema temas={mastery} iconoDe={iconoDeLaMateria} materia={selectedSubjectFilter} />
             </>
           )}
         </TabsContent>
