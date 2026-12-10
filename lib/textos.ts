@@ -36,9 +36,6 @@ export const VOCABULARIO = {
 
 export const MARCA = {
   nombre: 'MaestrIA',
-  /** Qué es, en una frase que entiende alguien que nunca la usó. */
-  queEs:
-    'El docente arma el temario y manda tareas. MaestrIA le muestra a cada alumno en qué se equivoca antes de darle la respuesta.',
 } as const
 
 export const NAVEGACION = {
@@ -459,7 +456,6 @@ export const ESTA_SEMANA = {
   reenviar: 'Copiar el link para WhatsApp',
   abrirWhatsApp: 'Abrir WhatsApp',
   irATareas: 'Ir a Tareas',
-  queCargamos: 'la semana de tus alumnos',
 } as const
 
 /** AN0 · Encontrar a un alumno: filtros de la lista y buscador por nombre. */
@@ -1653,7 +1649,6 @@ export const VALORACIONES = {
   titulo: 'Valoraciones de los docentes',
   detalle: 'Pulgares abajo por motivo, en toda la app. MaestrIA las tiene en cuenta en esa materia como «Evitá esto».',
   arribaTotal: (n: number) => (n === 1 ? '1 pulgar arriba' : `${n} pulgares arriba`),
-  sinDatos: 'Todavía no hay valoraciones.',
 } as const
 
 /** O9: el informe del grupo para imprimir. */
@@ -2111,7 +2106,6 @@ export const MODALIDAD = {
   },
   /** BJ1: tercera tarjeta del alta. Se guarda como `curso` (2 particulares + 1 curso, la regla B1). */
   lasDos: { titulo: 'Las dos', detalle: 'Algunos alumnos particulares y también un curso.' },
-  menu: 'Cómo das clases',
   menuDetalle: { particular: 'Clases particulares', curso: 'En un curso', sinDato: 'Sin elegir' },
   dialogo: {
     titulo: 'Cómo das clases',
@@ -2125,7 +2119,6 @@ export const MODALIDAD = {
     seGuardaEnEsteDispositivo: 'La vista de alumnos y cursos juntos se guarda en este dispositivo.',
     confirmar: 'Guardar',
     cancelar: 'Cancelar',
-    guardado: 'Listo, quedó guardado.',
     noSeGuardo: 'No se pudo guardar. Probá de nuevo.',
   },
   crearCursoDeshabilitado: 'Los cursos son para clases en una escuela o instituto. ¿Das clases en un curso? Cambialo en',
@@ -2258,7 +2251,6 @@ export const MIS_TAREAS_ALUMNO = {
 
 /** O4: la racha. AO4: ya no se muestra; sólo lo usa lib/racha.ts, que queda (docs/deuda-tecnica.md). */
 export const RACHA = {
-  titulo: 'Racha',
   sinRacha: 'Cuando apruebes un cuestionario, empieza tu racha.',
   conRacha: (n: number) => (n === 1 ? 'Aprobaste 1 cuestionario seguido.' : `Aprobaste ${n} cuestionarios seguidos.`),
 } as const
@@ -2562,9 +2554,6 @@ export const PRECIOS = {
   bajada: (cupoGratis: number) =>
     `Gratis con ${cupoGratis} alumnos particulares y 1 curso, para siempre. ¿Más alumnos? Elegí un plan.`,
   empezar: 'Empezar gratis',
-  /** H5: lo que no se paga va arriba, aparte de la tabla. */
-  sinPagar: 'Sin pagar',
-  gratisTitulo: 'Gratis',
   planes: 'Planes',
   plan: 'Plan',
   columnaAlumnos: 'Alumnos',
@@ -2584,7 +2573,6 @@ export const PRECIOS = {
     'Precios en pesos argentinos.',
   ],
   // ─── Ronda T · B3: dos caminos ──────────────────────────────────────────────
-  comoDasClases: '¿Cómo das clases?',
   caminos: {
     particular: { titulo: 'Clases particulares', detalle: 'Seguís a cada alumno: su ficha, su diagnóstico, sus tareas.' },
     aula: { titulo: 'Cursos en un instituto o escuela', detalle: 'Seguís al curso: tareas y diagnósticos para todos.' },
@@ -2693,7 +2681,6 @@ export const MIS_MATERIAS = {
   vacio: {
     titulo: 'Todavía no cargaste ninguna materia',
     detalle: 'Una materia es tu temario: las preguntas salen sólo de sus temas. Subí el archivo que ya tenés o escribilo, y en unos minutos podés armar tu primera tarea.',
-    corto: 'Todavía no cargaste materias propias.',
     crear: 'Crear materia',
   },
   elegir: (materia: string) => `Elegir ${materia}`,
@@ -2725,7 +2712,6 @@ export const CUESTIONARIO_ACCESIBLE = {
 export const ADMIN = {
   boton: 'Admin',
   botonEtiqueta: 'Panel de administrador',
-  menu: 'Panel de administrador',
   titulo: 'Panel de administrador',
   detalle: 'Lo de hoy y cada sección con su número. Sólo lo ves vos.',
   navEtiqueta: 'Secciones de administración',
@@ -2758,7 +2744,6 @@ export const ADMIN = {
       `${prueba} en prueba · ${vencen} vencen esta semana · ${vencidos} ${vencidos === 1 ? 'vencido' : 'vencidos'}`,
     docentes: (n: number) => (n === 1 ? '1 docente' : `${n} docentes`),
     salud: (alertas: number) => (alertas === 0 ? 'Todo en orden' : alertas === 1 ? '1 cosa para mirar' : `${alertas} cosas para mirar`),
-    abrir: 'Abrir',
   },
   docentes: {
     titulo: 'Docentes',
@@ -2827,7 +2812,6 @@ export const SEPARAR_EN_TEMAS = {
   guardar: 'Guardar',
   guardando: 'Guardando…',
   cancelar: 'Cancelar',
-  listo: 'Listo, quedó separado.',
   pedazosInvalidos: 'Tienen que quedar al menos 2 temas, sin repetir.',
   noSePudo: 'No se pudo separar. Probá de nuevo.',
 } as const
@@ -3159,7 +3143,6 @@ export const EXPORTAR_MOODLE = {
   xmlDetalle: 'Recomendado: lleva todos los tipos de pregunta.',
   gift: 'GIFT (.txt)',
   giftDetalle: 'El formato de siempre. No lleva ordenar ni arrastrar, y los gráficos van descriptos en texto.',
-  listo: 'Exportación lista',
   noSePudo: 'No se pudo exportar',
 } as const
 
@@ -3479,7 +3462,6 @@ export const MATERIA_DE_EJEMPLO = {
   borrando: 'Borrando…',
   confirmar: '¿Borrar la materia de ejemplo? Se borran la materia, el grupo, los alumnos ficticios y sus respuestas. Lo tuyo no se toca.',
   cancelar: 'Cancelar',
-  etiqueta: 'Ejemplo',
 } as const
 
 /** Ronda V · V3: los referidos. */
@@ -3697,7 +3679,6 @@ export const BANCO = {
   /** BM2k · Con `banco=1`, debajo del encabezado de Armar. */
   armarConBanco: '¿Querés usar preguntas de tu banco?',
   filtrosTitulo: 'Filtros',
-  abrir: 'Banco de preguntas',
   buscar: 'Buscar en el texto',
   todas: 'Todas',
   filtros: { materia: 'Materia', unidad: 'Unidad', tema: 'Tema', tipo: 'Tipo', valoracion: 'Valoración' },
@@ -3793,7 +3774,6 @@ export const IMPORTAR_MOODLE = {
   } as Record<string, string>,
   /** El archivo es más grande que lo que se lee en el navegador (5 MB). */
   archivoGrande: 'El archivo pesa más de 5 MB. Exportá menos preguntas por vez o dividilo en partes.',
-  abrir: 'Importar de Moodle',
   titulo: 'Importar preguntas de Moodle',
   detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Elegí si va directo a tu banco de preguntas o a un cuestionario nuevo.',
   materia: 'Materia',
@@ -4665,7 +4645,6 @@ export const BORRADOR = {
   noSePuede: 'Este cuestionario todavía es un borrador. Revisalo y tocá «Listo: guardar» antes de asignarlo, compartirlo o duplicarlo.',
   noSePudoAbrir: 'No pudimos abrir el borrador. Probá de nuevo.',
   noSePudoSaber: 'No pudimos comprobar si el cuestionario está listo. Probá de nuevo en unos instantes.',
-  noSePudoGuardar: 'No se pudo dejar el cuestionario listo. Probá de nuevo.',
 } as const
 
 export const REVISAR_CUESTIONARIO = {
@@ -4793,7 +4772,6 @@ export const AVISOS_EN_VIVO = {
 export const COMO_HAGO = {
   /** El ítem del menú de la cuenta y el título del buscador. */
   menu: '¿Cómo hago…?',
-  menuDetalle: 'Preguntale a MaestrIA dónde está algo',
   titulo: '¿Cómo hago…?',
   detalle: 'Escribí lo que querés hacer, con tus palabras, y te mostramos dónde está.',
   etiqueta: 'Tu pregunta',
@@ -4907,7 +4885,6 @@ export const DEMO = {
     detalle: 'Los datos de ejemplo siguen ahí por si querés volver a mirarlos. Cuando quieras, empezá con tu materia.',
     conTuMateria: 'Ahora con tu materia',
     borrar: 'Borrar los datos de ejemplo',
-    borrando: 'Borrando…',
   },
   pasos: {
     materia: 'Esta es una materia. Guarda el temario: la lista de temas que das. Las preguntas salen sólo de esos temas.',
@@ -5107,7 +5084,6 @@ export const MANDAR_A_ALUMNOS = {
     tarea: 'Qué tarea',
     cargando: 'Buscando sus grupos y tus tareas…',
     noSeLeyo: 'No pudimos leer tus tareas. Probá de nuevo.',
-    sinGrupo: 'Este alumno no está en ningún grupo abierto, así que todavía no hay dónde mandarle la tarea.',
     sinTareas: 'Todavía no tenés ninguna tarea de esta materia. Armá una y después la mandás.',
     armarNueva: 'Armarle una tarea nueva',
     armarNuevaAyuda: 'Te llevamos a armar una tarea de esta materia.',
@@ -5428,7 +5404,6 @@ export const TOPES_POR_PLAN = {
   columnas: { plan: 'Plan', uso: 'Uso', activos: 'Docentes activos', pasarian: 'Pasarían el tope' },
   plan: { gratis: 'Gratis', pago: 'Pago' } as Record<string, string>,
   usoTotal: 'Todos los usos',
-  noSePudo: 'No se pudo calcular.',
 } as const
 
 /** BA1 y BA2 · El gasto de IA: la alerta diaria por mail al admin y los cuadros de /admin. */
