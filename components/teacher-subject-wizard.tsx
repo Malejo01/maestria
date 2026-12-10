@@ -224,7 +224,8 @@ function armarArranque(programToEdit: TeacherProgram | null, initialPath: Exclud
   return {
     adoptadas,
     nivel: programToEdit?.nivel ?? null,
-    grado: programToEdit ? (programToEdit.grado ?? '') : null,
+    // Sin año guardado (materias de antes de la 014) queda en null, para que el año leído del archivo se pueda precargar.
+    grado: programToEdit?.grado || null,
     subjectName: programToEdit?.subjectName ?? '',
     iconName: programToEdit?.iconName ?? ('book-open' as SubjectIconName),
     colorName: programToEdit?.colorName ?? ('teal' as SubjectColorName),
