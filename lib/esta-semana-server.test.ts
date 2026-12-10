@@ -348,11 +348,11 @@ describe('leerEstaSemana (BM2a) · respuestas largas para corregir', () => {
   const conEnsayos = (n: number) =>
     sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
       const texto = strings.join('?')
-      if (texto.includes('correcciones_ensayo')) return Array.from({ length: n }, (_, i) => ({ respuesta_id: i + 1, question_index: 0, answer_payload: {}, questions: [], created_at: '2026-12-10T10:00:00Z', alumno: 'A', grupo: 'G', title: 'T' }))
+      if (texto.includes('correcciones_ensayo')) return [{ n }]
       return []
     }) as never)
 
-  it('cuenta las mismas que lista «Corregir respuestas» (misma consulta)', async () => {
+  it('cuenta con COUNT(*) los mismos pendientes que lista «Corregir respuestas»', async () => {
     leerMisAlumnos.mockResolvedValue(listado([], []))
     conEnsayos(3)
     expect((await leerEstaSemana('docente')).paraCorregir).toBe(3)
