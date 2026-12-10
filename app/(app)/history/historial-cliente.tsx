@@ -310,6 +310,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
     const lugar = attempts.findIndex((a) => String(a.id) === intentoPedido)
     if (lugar === -1) return
     intentoAbierto.current = intentoPedido
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- abre el intento que pide la URL recién cuando los datos llegan (efecto de sincronización con datos que se cargan async); no hay evento del usuario al que atarlo
     setCuantosIntentos((n) => Math.max(n, lugar + 1))
     void abrirIntentoPedido(String(attempts[lugar].id))
     setParaDesplazar(String(attempts[lugar].id))

@@ -146,6 +146,7 @@ export function ListaDelBanco({
   // BM2c: una unidad o un tema que llegó por la URL y no está entre las opciones se limpia.
   useEffect(() => {
     if (!datos || cargando) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- `f` es la clave del pedido y las facetas llegan de ese mismo pedido: derivarlo en el render mandaría al servidor un filtro distinto del que se muestra y armaría un ciclo pedido → facetas → filtro.
     setF((x) => filtrosDentroDeLasFacetas(x, datos.facetas))
   }, [datos, cargando])
   const ancho = useAncho()
