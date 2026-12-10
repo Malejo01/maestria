@@ -2,11 +2,11 @@
 
 import { useCallback, useState } from 'react'
 import Link from 'next/link'
+import dynamic from 'next/dynamic'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { CargaFallida } from '@/components/carga-fallida'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
-import { SubirPrograma } from '@/components/docente/subir-programa'
 import { EditorPreparacion } from '@/components/docente/editor-preparacion'
 import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
@@ -25,6 +25,9 @@ import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-in
  * (y en J4, el diagnóstico) antes de mandarle el link. Cuando el alumno entra
  * con ese link y con el mismo nombre, la ficha pasa a ser suya.
  */
+// LS99: «Subir programa» trae el asistente de materia entero y se abre con un clic: no viaja con la ficha.
+const SubirPrograma = dynamic(() => import('@/components/docente/subir-programa').then((m) => m.SubirPrograma), { ssr: false })
+
 export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
   const [datos, setDatos] = useState<FichaLeida | null>(null)
   const [nombre, setNombre] = useState('')
