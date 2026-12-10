@@ -28,7 +28,7 @@ const fechaLarga = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateStr
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' })
 
-const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
+const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })
 
 /**
  * Ronda V · V4 — "Compartir informe" en la ficha: los próximos pasos, el link

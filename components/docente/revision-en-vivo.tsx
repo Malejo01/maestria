@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { ArrowLeft } from 'lucide-react'
 import { RevisarCuestionario } from '@/components/docente/revisar-cuestionario'
@@ -102,13 +102,19 @@ export function RevisionEnVivo({
 }: RevisionEnVivoProps) {
   const { toast } = useToast()
   const esVivo = fuente.tipo === 'generar' && fuente.cuerpo !== null
-  // BM2k: el nombre sugerido se fija al abrir, con las tareas que el cliente ya tiene (sin consulta nueva): así el borrador
-  // que se crea enseguida no cuenta como «ya existe» y no cambia el nombre.
-  const [nombreInicial] = useState(() =>
-    fuente.tipo === 'generar'
-      ? nombreSugeridoDeLaTarea(fuente.materia, fuente.topics.map((t) => t.name), new Date().toLocaleDateString('es-AR'), useAppStore.getState().teacherQuizzes.map((q) => q.title))
-      : '',
+  // BM2k: el nombre sugerido sale de las tareas que el cliente ya tiene (sin consulta nueva). Si la página se recargó en Armar y la
+  // lista llega después, el sugerido se recalcula cuando llega («(2)» incluido). El propio borrador no cuenta como repetido.
+  const tareasDelCliente = useAppStore((s) => s.teacherQuizzes)
+  const [borradorId, setBorradorId] = useState<number | null>(null)
+  const [hoy] = useState(() => new Date().toLocaleDateString('es-AR'))
+  const nombreSugerido = useMemo(
+    () =>
+      fuente.tipo === 'generar'
+        ? nombreSugeridoDeLaTarea(fuente.materia, fuente.topics.map((t) => t.name), hoy, tareasDelCliente.filter((q) => q.id !== borradorId).map((q) => q.title))
+        : '',
+    [fuente, hoy, tareasDelCliente, borradorId],
   )
+  const nombreSugeridoRef = useUltimo(nombreSugerido)
 
   // Lo que no se genera (un borrador que se retoma, o todo del banco) vive acá.
   const [local, setLocal] = useState<PreguntaEnVivo[]>(() =>
@@ -245,7 +251,7 @@ export function RevisionEnVivo({
       const cuerpo = JSON.stringify(
           cuerpoDelBorrador({
             teacherProgramId,
-            titulo: nombreInicial,
+            titulo: nombreSugeridoRef.current,
             materia: fuente.materia,
             mode: fuente.mode,
             topics: fuente.topics,
@@ -268,6 +274,7 @@ export function RevisionEnVivo({
         return
       }
       idRef.current = creado.id
+      setBorradorId(creado.id)
       ultimaFirma.current = firmaDeLasPreguntas(lista)
       guardadasRef.current = lista
       if (!creado.esBorrador) setSinBorrador(true)
@@ -280,7 +287,7 @@ export function RevisionEnVivo({
       falloRef.current = true
       setFalloElBorrador(true)
     }
-  }, [efectivas, fuente, programar, resolverMateria])
+  }, [efectivas, fuente, nombreSugeridoRef, programar, resolverMateria])
 
   // Con lo que hay en pantalla (los borrados pendientes todavía cuentan): el borrado se guarda recién al vencer el plazo de «Deshacer».
   const firma = firmaDeLasPreguntas(preguntas)
@@ -500,7 +507,6 @@ export function RevisionEnVivo({
   }
 
   // BM2k: un solo nombre sugerido (subtítulo, borrador y campo de nombre), el mismo todo el rato.
-  const nombreSugerido = nombreInicial
   const titulo = fuente.tipo === 'borrador' ? fuente.quiz.title : nombreDeLaTarea.trim() || nombreSugerido
 
   const avisos = [
