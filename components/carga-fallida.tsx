@@ -1,6 +1,9 @@
 'use client'
 
 import { AlertTriangle } from 'lucide-react'
+import { Boton } from '@/components/sistema/boton'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { CARGA_FALLIDA as T } from '@/lib/textos'
 
 /**
  * Estado de error de una carga de datos.
@@ -25,17 +28,14 @@ export function CargaFallida({
   onReintentar: () => void
 }) {
   return (
-    <div className="text-center py-12 space-y-3">
-      <AlertTriangle className="w-6 h-6 text-destructive mx-auto" />
-      <p className="text-sm font-semibold text-foreground">No pudimos cargar {que}.</p>
-      <p className="text-muted-foreground text-xs max-w-sm mx-auto">
-        No es que no haya nada cargado: falló la consulta. Probá de nuevo en unos instantes; si
-        sigue igual, avisá con este detalle.
-      </p>
-      <p className="text-[11px] font-mono text-muted-foreground break-words px-4">{detalle}</p>
-      <button onClick={onReintentar} className="text-sm font-semibold text-primary hover:underline">
-        Reintentar
-      </button>
+    <div className="space-y-3 py-12 text-center">
+      <AlertTriangle className="mx-auto size-6 text-flojo" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+      <p className="cuerpo-s font-semibold text-texto">{T.titulo(que)}</p>
+      <p className="nota mx-auto max-w-sm text-texto-suave">{T.detalle}</p>
+      <p className="nota break-words px-4 text-texto-suave">{detalle}</p>
+      <Boton variante="secundario" onClick={onReintentar}>
+        {T.reintentar}
+      </Boton>
     </div>
   )
 }

@@ -192,7 +192,6 @@ export const CUENTA = {
   cerrarSesion: 'Cerrar sesión',
   /** AI1: el ítem del menú que lleva a /cuenta/avisos. */
   avisos: 'Mails que recibís',
-  avisosDetalle: 'Elegí cuáles te llegan',
   /** AG2: el plan, en un solo lugar del menú. */
   miPlan: 'Mi plan',
   miPlanVer: 'Ver planes y precios',
@@ -1428,7 +1427,6 @@ export const TECLADO_MATEMATICO = {
   factorizacion: {
     placeholder: 'Tu respuesta (como 2^2·3·5)',
     ayuda: 'Escribí el producto de primos: · o x entre los factores y ^ para las potencias, por ejemplo 2^2·3·5.',
-    leimos: 'Leímos:',
   },
   editor: {
     factorizacion: 'Se responde como producto de primos (por ejemplo 2^2·3·5), no con el número',
@@ -2251,9 +2249,7 @@ export const MIS_TAREAS_ALUMNO = {
     teInvito: (docente: string) => `Te invitó ${docente}`,
     cerrado: 'Tu profe cerró este grupo.',
     practicar: 'Practicar este temario',
-    cerrarPractica: 'Cerrar la práctica',
     practicaDetalle: 'Elegí los temas y MaestrIA te arma preguntas con el temario de tu profe.',
-    practicaConCuenta: 'Con tu cuenta también vas a poder practicar este temario por tu cuenta.',
     queVe: (docente: string) =>
       `${docente} ve tu nombre, cómo te fue en lo que hacés en este grupo y los temas que te cuestan. Lo que practicás por tu cuenta es sólo tuyo.`,
   },
@@ -2573,8 +2569,6 @@ export const PRECIOS = {
   /** H5: lo que no se paga va arriba, aparte de la tabla. */
   sinPagar: 'Sin pagar',
   gratisTitulo: 'Gratis',
-  gratisDetalle: (cupo: number) => `Hasta ${cupo} alumnos, para siempre.`,
-  gratisTope: (cuestionarios: number) => `Hasta ${cuestionarios} cuestionarios por mes.`,
   planes: 'Planes',
   plan: 'Plan',
   columnaAlumnos: 'Alumnos',
@@ -2599,11 +2593,7 @@ export const PRECIOS = {
     particular: { titulo: 'Clases particulares', detalle: 'Seguís a cada alumno: su ficha, su diagnóstico, sus tareas.' },
     aula: { titulo: 'Cursos en un instituto o escuela', detalle: 'Seguís al curso: tareas y diagnósticos para todos.' },
   },
-  elegiUnCamino: 'Elegí cómo das clases y te mostramos los planes que te sirven.',
   tuPlan: 'Tu plan',
-  gratisCaminoDetalle: (particulares: number, porCurso: number) =>
-    `Hasta ${particulares} alumnos particulares y 1 curso de hasta ${porCurso}, para siempre.`,
-  gratisSinExtras: 'Sin informe para imprimir ni exportación a Moodle.',
   paseTemporada: 'Pase temporada de mesas',
   paseTemporadaDetalle: 'Los 90 días antes de las mesas, pagados de una vez.',
   porAlumnoPorMes: (monto: string) => `Son ${monto} por alumno por mes.`,
@@ -3056,13 +3046,11 @@ export const TRABAJO_PRACTICO = {
   /** BK2: el fragmento de un comentario lo escribe la IA para el ejercicio: no es una cita real. */
   fragmentoInventado: 'El fragmento lo escribimos para este ejercicio: no es una cita de un autor ni de un documento real.',
   opcion: 'Trabajo práctico',
-  opcionDetalle: 'Consignas para desarrollar con tus palabras. Te decimos qué estuvo bien, qué faltó y qué hacer.',
   armando: 'Armando las consignas…',
   titulo: 'Trabajo práctico',
   intro: (n: number) => (n === 1 ? 'Una consigna para desarrollar.' : `${n} consignas para desarrollar. Respondé cada una con tus palabras: no hay nota, hay una devolución para que sepas qué reforzar.`),
   consigna: (n: number, total: number) => `Consigna ${n} de ${total}`,
   tema: (tema: string) => `Tema: ${tema}`,
-  loQueSeMira: 'Lo que se va a mirar:',
   entregar: 'Entregar para corregir',
   corrigiendo: 'Corrigiendo tu trabajo… puede tardar un momento.',
   faltaEscribir: (n: number) => (n === 1 ? 'Te falta 1 respuesta por escribir' : `Te faltan ${n} respuestas por escribir`),
@@ -3093,7 +3081,6 @@ export const TRABAJO_PRACTICO = {
   sugerencia: 'Para mejorar',
   volver: 'Volver a mi materia',
   guardado: 'Tu progreso en estos temas se actualizó.',
-  cuentaComoPractica: 'Este trabajo cuenta como una práctica de la materia.',
 } as const
 
 /** Ronda T · E1: el simulacro cronometrado. */
@@ -3177,7 +3164,6 @@ export const EXPORTAR_MOODLE = {
   gift: 'GIFT (.txt)',
   giftDetalle: 'El formato de siempre. No lleva ordenar ni arrastrar, y los gráficos van descriptos en texto.',
   listo: 'Exportación lista',
-  seDescargo: (archivo: string) => `Se descargó ${archivo}`,
   noSePudo: 'No se pudo exportar',
 } as const
 
@@ -3353,7 +3339,6 @@ export const DISTINTIVO_DEL_PLAN = {
   elegirUnPlan: 'Elegir un plan',
   renovar: 'Renovar',
   pasateAUnPlan: 'Pasate a un plan',
-  cupoEtiqueta: 'Cupo del plan',
 } as const
 
 /**
@@ -3703,7 +3688,6 @@ export const AYUDA = {
   detalle: 'Guías cortas para usar MaestrIA. Las capturas son de una materia de ejemplo: los alumnos son ficticios.',
   volver: 'Todas las guías',
   comoFunciona: '¿Cómo funciona esto?',
-  noEncontrada: 'Esa guía no existe.',
   otras: 'Otras guías',
 } as const
 
@@ -3783,7 +3767,6 @@ export const BANCO_GUARDADAS = {
   cancelar: 'Cancelar',
   editada: 'Cambios guardados en tu banco.',
   noSePudoEditar: 'No se pudieron guardar los cambios.',
-  sinGuardadasDetalle: 'Todavía no guardaste ninguna. Tocá «Guardar en mi banco» en una pregunta cuando la revisás.',
 } as const
 
 /** Ronda W · W2: duplicar una tarea y mandarla a otro grupo. */
@@ -3835,7 +3818,6 @@ export const IMPORTAR_MOODLE = {
   verBanco: 'Ver el banco',
   vacio: 'El archivo no tiene preguntas que se puedan importar.',
   noSePudo: 'No se pudo guardar. Probá de nuevo.',
-  otroArchivo: 'Elegir otro archivo',
   /** BB2 · Importar directo al banco. */
   destino: {
     titulo: 'Adónde van',
@@ -3971,7 +3953,6 @@ export const EXAMEN_IMPRESO = {
   variasCorrectas: 'Puede haber más de una correcta.',
   hojaDocente: 'Respuestas · para el docente',
   noEntregar: 'No se entrega a los alumnos.',
-  noEncontrada: 'Esa tarea no existe o no es tuya.',
 } as const
 
 /** AP2: la tarea guardada, impresa en una sola versión, con la clave aparte. */
@@ -4745,8 +4726,6 @@ export const REVISAR_CUESTIONARIO = {
   agregar: '+ Agregar otra pregunta',
   completarFaltantes: 'Pedir las que faltan',
   cortado: (cuantas: number, total: number) => `Se cortó la generación: llegaron ${cuantas} de ${total}.`,
-  /** AS1: no llegó ninguna pregunta. No dice «borrador»: no se guardó nada. */
-  errorSinPreguntas: 'Se cortó la conexión con la IA. Probá de nuevo.',
   /** AS8: la tarjeta cuando no llegó ninguna (reemplaza al título de la revisión). */
   sinPreguntas: {
     titulo: 'No pudimos armar las preguntas',
@@ -4835,7 +4814,6 @@ export const COMO_HAGO = {
   preguntaVacia: 'Escribí qué querés hacer.',
   preguntaLarga: (max: number) => `Escribí una pregunta más corta (hasta ${max} letras).`,
   soloDocentes: 'El buscador de ayuda es para docentes.',
-  paraEscribir: 'Hasta 300 letras',
 } as const
 
 /** AT1 · «¿Qué querés hacer?»: el buscador de la barra del docente. */
@@ -4932,7 +4910,6 @@ export const DEMO = {
     conTuMateria: 'Ahora con tu materia',
     borrar: 'Borrar los datos de ejemplo',
     borrando: 'Borrando…',
-    noSePudoBorrar: 'No pudimos borrar el ejemplo. Probá de nuevo.',
   },
   pasos: {
     materia: 'Esta es una materia. Guarda el temario: la lista de temas que das. Las preguntas salen sólo de esos temas.',
@@ -5051,6 +5028,13 @@ export const IMPORTAR_ALUMNOS = {
     leer: 'No se pudo leer el grupo',
     crear: 'No se pudo importar la lista',
   },
+} as const
+
+/** LS89 · El estado de error de una carga de datos (components/carga-fallida.tsx): se ve distinto del estado vacío. */
+export const CARGA_FALLIDA = {
+  titulo: (que: string) => `No pudimos cargar ${que}.`,
+  detalle: 'No es que no haya nada cargado: falló la consulta. Probá de nuevo en unos instantes; si sigue igual, avisá con este detalle.',
+  reintentar: 'Reintentar',
 } as const
 
 /** AR0 · `/practicar` visto por un docente: es la vista de alumno y no guarda nada. */
@@ -5465,10 +5449,8 @@ export const GASTO_IA = {
   panel: {
     titulo: 'Gasto de IA por día',
     detalle: 'Los últimos 14 días (día de Argentina), con lo que costó cada llamada según nuestras tarifas. Es una estimación: la factura real de los proveedores manda.',
-    sinLaTabla: 'Todavía no hay datos de gasto.',
     columnas: { dia: 'Día', total: 'Total', docentes: 'Docentes que usaron IA', porDocente: 'Por docente activo', alumnos: 'Alumnos e invitados', llamadas: 'Llamadas' },
     umbral: (usd: string) => `Alerta a partir de ${usd} por día.`,
-    porUsoTitulo: 'Hoy, por uso',
   },
   tope: {
     titulo: 'Docentes que pasaron el tope diario',
