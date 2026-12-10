@@ -230,7 +230,7 @@ WHERE u.role = 'DOCENTE' AND COALESCE(u.is_guest, false) = false AND COALESCE((t
   {
     id: 'history-intentos',
     pantalla: '/history',
-    fuente: 'app/api/quiz/history/route.ts (los 20 últimos intentos del alumno)',
+    fuente: 'app/api/quiz/history/route.ts (los 20 últimos intentos del alumno; se piden 21 para saber si hay más; primera página, sin cursor)',
     params: ['alumno'],
     sql: `SELECT att.id, att.subject, att.mode, att.topics, att.total_questions, att.correct_answers, att.incorrect_answers, att.score, att.passed, att.completed_at,
   (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
@@ -239,8 +239,25 @@ FROM quiz_attempts att
 LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
 LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
 WHERE att.user_id = $1
-ORDER BY att.completed_at DESC
-LIMIT 20`,
+  AND (NULL::timestamptz IS NULL OR (COALESCE(date_trunc('milliseconds', att.completed_at), 'epoch'::timestamptz), att.id) < (NULL::timestamptz, NULL::int))
+ORDER BY COALESCE(date_trunc('milliseconds', att.completed_at), 'epoch'::timestamptz) DESC, att.id DESC
+LIMIT 21`,
+  },
+  {
+    id: 'history-intentos-pagina',
+    pantalla: '/history',
+    fuente: 'app/api/quiz/history/route.ts (LS58: la página siguiente, con `?antesDe=<fecha>|<id>`)',
+    params: ['alumno'],
+    sql: `SELECT att.id, att.subject, att.mode, att.topics, att.total_questions, att.correct_answers, att.incorrect_answers, att.score, att.passed, att.completed_at,
+  (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
+  ${ES_AUTODIDACTA} AS es_autodidacta
+FROM quiz_attempts att
+LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
+LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
+WHERE att.user_id = $1
+  AND ('2026-01-01T00:00:00.000Z'::timestamptz IS NULL OR (COALESCE(date_trunc('milliseconds', att.completed_at), 'epoch'::timestamptz), att.id) < ('2026-01-01T00:00:00.000Z'::timestamptz, 1))
+ORDER BY COALESCE(date_trunc('milliseconds', att.completed_at), 'epoch'::timestamptz) DESC, att.id DESC
+LIMIT 21`,
   },
   {
     id: 'history-dominio',

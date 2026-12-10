@@ -87,8 +87,10 @@ function conElIntento(lista: QuizAttempt[], intento: QuizAttempt): QuizAttempt[]
 /** LS58 · El cursor de la página siguiente: fecha e id del último intento que trajo el servidor (`null` si no se puede armar). */
 function cursorDe(intentos: QuizAttempt[]): string | null {
   const ultimo = intentos[intentos.length - 1]
-  if (!ultimo || !ultimo.completed_at) return null
-  return `${new Date(ultimo.completed_at).toISOString()}|${ultimo.id}`
+  if (!ultimo) return null
+  // Un intento sin fecha ordena como la época (lo mismo que hace la ruta): el cursor lleva ese mismo valor.
+  const cuando = ultimo.completed_at ? new Date(ultimo.completed_at).toISOString() : new Date(0).toISOString()
+  return `${cuando}|${ultimo.id}`
 }
 
 function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
@@ -105,6 +107,15 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const [fallaAnteriores, setFallaAnteriores] = useState(false)
   // El primer intento recién llegado: cuando se dibuja, recibe el foco (el botón que se apretó desaparece o baja).
   const enfocarIntento = useRef<string | null>(null)
+  // Cuenta las veces que el historial se leyó de nuevo y, al desmontar, también: una página de «anteriores» que salió antes
+  // y vuelve después de eso ya no vale (ni la lista ni el cursor son los de ahora).
+  const generacion = useRef(0)
+  useEffect(() => {
+    const ref = generacion
+    return () => {
+      ref.current += 1
+    }
+  }, [])
   const [mastery, setMastery] = useState<TopicMastery[]>([])
   // Agregados de las tarjetas: vienen del servidor sobre TODOS los intentos,
   // no de `attempts`, que son las 20 más recientes. Ver `SubjectModeTotals`
@@ -181,6 +192,9 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
         const recibidos = (res.data.attempts || []).map(conIdTexto)
         setAttempts(intentoTraido.current ? conElIntento(recibidos, intentoTraido.current) : recibidos)
         setCursorAnteriores(res.data.hayMas ? cursorDe(recibidos) : null)
+        // Una relectura invalida la página de «anteriores» que estuviera en vuelo, y libera el botón.
+        generacion.current += 1
+        setBuscandoAnteriores(false)
         setMastery(res.data.mastery || [])
         setTotals(res.data.totals || [])
         setPracticasPersonales(res.data.practicasPersonales || [])
@@ -399,17 +413,25 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
     if (!cursorAnteriores || buscandoAnteriores) return
     setBuscandoAnteriores(true)
     setFallaAnteriores(false)
+    const mia = generacion.current
     const res = await pedirJson<{ attempts?: QuizAttempt[]; hayMas?: boolean }>(`/api/quiz/history?antesDe=${encodeURIComponent(cursorAnteriores)}`)
+    // Se relevó el historial (o se salió de la pantalla) mientras tanto: esta página es de antes, no se toca nada.
+    if (mia !== generacion.current) return
     setBuscandoAnteriores(false)
     if ('error' in res) {
       setFallaAnteriores(true)
       return
     }
     const nuevos = (res.data.attempts || []).map(conIdTexto)
-    const yaEstaban = new Set(attempts.map((a) => String(a.id)))
-    enfocarIntento.current = nuevos.find((a) => !yaEstaban.has(String(a.id)))?.id ?? null
-    setAttempts((prev) => nuevos.reduce(conElIntento, prev))
-    setCuantosIntentos((n) => n + nuevos.length)
+    setAttempts((prev) => {
+      // Lo que ya estaba (la página anterior repetida, lo traído aparte) no cuenta como nuevo ni se duplica.
+      const yaEstaban = new Set(prev.map((a) => String(a.id)))
+      enfocarIntento.current = nuevos.find((a) => !yaEstaban.has(String(a.id)))?.id ?? null
+      return nuevos.reduce(conElIntento, prev)
+    })
+    // Todo lo cargado queda a la vista (el botón sólo se ofrece cuando ya se veía todo lo anterior): sin cuenta que pueda
+    // descuadrarse por los repetidos. Al cambiar un filtro vuelve a 10, como siempre.
+    setCuantosIntentos(Number.POSITIVE_INFINITY)
     setCursorAnteriores(res.data.hayMas ? cursorDe(nuevos) : null)
   }
   useEffect(() => {

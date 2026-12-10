@@ -113,4 +113,21 @@ describe('GET /api/quiz/history · paginado (LS58)', () => {
     viewer.actual = { id: 'g1', isGuest: true }
     expect((await pedir()).status).toBe(401)
   })
+
+  it('un intento sin fecha cuenta como la época: ordena al final y el cursor puede nombrarlo', async () => {
+    await pedir(`?antesDe=${encodeURIComponent('1970-01-01T00:00:00.000Z|9')}`)
+    const { texto, valores } = consultaDeIntentos()
+    // Misma expresión en el orden y en la comparación del cursor (milisegundos, época si es NULL), con el id como desempate.
+    const expresion = "COALESCE(date_trunc('milliseconds', att.completed_at), 'epoch'::timestamptz)"
+    expect(texto).toContain(`ORDER BY ${expresion} DESC, att.id DESC`)
+    expect(texto).toContain(`(${expresion}, att.id) < (`)
+    expect(valores).toEqual(['sofia', '1970-01-01T00:00:00.000Z', '1970-01-01T00:00:00.000Z', 9])
+  })
+
+  it('una página cuyas filas tienen la fecha nula igual se devuelve (no desaparece ni rompe)', async () => {
+    filas.actual = [...rows(19), { ...intento(30), completed_at: null }, { ...intento(31), completed_at: null }]
+    const cuerpo = await (await pedir()).json()
+    expect(cuerpo.attempts).toHaveLength(20)
+    expect(cuerpo.hayMas).toBe(true)
+  })
 })

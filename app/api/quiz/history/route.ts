@@ -92,7 +92,8 @@ export async function GET(req: Request) {
     const modeFilter = searchParams.get('mode')?.trim() || ''
     const createdAfterFilter = searchParams.get('createdAfter')?.trim() || ''
 
-    // LS58: (el cursor viaja en milisegundos, como lo serializa JSON: por eso se compara truncado.)
+    // LS58: el cursor viaja en milisegundos (como lo serializa JSON): por eso se ordena y se compara truncado a milisegundos. Un
+    // intento sin fecha (la columna admite NULL) cuenta como la época: queda al final, y el cursor lo puede nombrar.
     // LS58: `?antesDe=<completed_at ISO>|<id>` trae los 20 anteriores a ese intento (sólo la lista, sin los agregados).
     const cursor = leerCursor(searchParams.get('antesDe'))
 
@@ -121,8 +122,8 @@ export async function GET(req: Request) {
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
-        AND (${cursor?.cuando ?? null}::timestamptz IS NULL OR (date_trunc('milliseconds', att.completed_at), att.id) < (${cursor?.cuando ?? null}::timestamptz, ${cursor?.id ?? null}::int))
-      ORDER BY att.completed_at DESC, att.id DESC
+        AND (${cursor?.cuando ?? null}::timestamptz IS NULL OR (COALESCE(date_trunc('milliseconds', att.completed_at), 'epoch'::timestamptz), att.id) < (${cursor?.cuando ?? null}::timestamptz, ${cursor?.id ?? null}::int))
+      ORDER BY COALESCE(date_trunc('milliseconds', att.completed_at), 'epoch'::timestamptz) DESC, att.id DESC
       LIMIT 21
     `) as AttemptRow[]
     // LS58: la página son 20; el 21.º sólo dice que hay más. `hayMas` se calcula antes de los filtros de abajo.

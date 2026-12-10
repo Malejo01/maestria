@@ -689,6 +689,65 @@ describe('/history — LS58 · «Ver intentos anteriores»', () => {
     expect(boton()).toBeTruthy()
   })
 
+  it('si el último intento de la página no tiene fecha, el cursor lo nombra con la época (el botón no desaparece)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      llamadas.push(url)
+      if (url.startsWith('/api/quiz/history?antesDe=')) return new Response(JSON.stringify({ attempts: [], hayMas: false }))
+      if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify({ ...HISTORIAL, hayMas: true, attempts: [al('p1', 20), { ...al('sf', 1), completed_at: null }] }))
+      return new Response('{}')
+    }))
+    llamadas = []
+    await dibujar()
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    expect(llamadas.find((l) => l.includes('antesDe='))).toBe(`/api/quiz/history?antesDe=${encodeURIComponent('1970-01-01T00:00:00.000Z|sf')}`)
+  })
+
+  it('una relectura del historial con la página de «anteriores» en vuelo: esa página ya no vale y el botón sigue sirviendo', async () => {
+    let soltar: (r: Response) => void = () => {}
+    const enVuelo = new Promise<Response>((resolver) => { soltar = resolver })
+    let historiales = 0
+    llamadas = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      llamadas.push(url)
+      if (url.startsWith('/api/quiz/history?antesDe=')) return llamadas.filter((l) => l.includes('antesDe=')).length === 1 ? enVuelo : new Response(JSON.stringify(pagina2))
+      if (url.startsWith('/api/quiz/history')) {
+        historiales += 1
+        return new Response(JSON.stringify(pagina1))
+      }
+      if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+      return new Response('{}')
+    }))
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    expect(await screen.findByRole('button', { name: MI_PROGRESO.buscandoAnteriores })).toBeTruthy()
+
+    // El historial se relee (la sesión se refresca) mientras la página sigue en vuelo.
+    sesion.status = 'loading'
+    rerender(<HistoryPage />)
+    sesion.status = 'authenticated'
+    rerender(<HistoryPage />)
+    await waitFor(() => expect(historiales).toBe(2))
+    // El botón se libera (no queda «Buscando…» colgado) y la página vieja, al volver, no entra.
+    const boton = await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores })
+    soltar(new Response(JSON.stringify({ attempts: [al('viejisimo', 5)], hayMas: false })))
+    await new Promise((r) => setTimeout(r, 100))
+    expect(botonesDeIntentos().some((b) => b.getAttribute('data-intento') === 'viejisimo')).toBe(false)
+    expect(botonesDeIntentos()).toHaveLength(2)
+
+    // Y con el cursor de ahora, otra pasada trae lo que corresponde.
+    await userEvent.click(boton)
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(4))
+  })
+
+  it('el foco y la cuenta: lo repetido entre páginas no cuenta como nuevo; el primero nuevo recibe el foco', async () => {
+    simular(() => new Response(JSON.stringify({ attempts: [al('p2', 19), al('p3', 18)], hayMas: false })))
+    await dibujar()
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(3))
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-intento')).toBe('p3'))
+  })
+
   it('el intento traído aparte (?intento=) no se duplica si la página siguiente lo trae', async () => {
     parametros.actuales = 'intento=p3'
     simular(() => new Response(JSON.stringify(pagina2)))
