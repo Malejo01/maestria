@@ -204,6 +204,18 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
     })
     await enAmbosAnchos(page, '/teacher?seccion=materias&crear=materia', 'Asistente de «Crear materia»')
 
+    // ── BM3b: los menús desplegables, abiertos (un menú modal oculta la barra con foco adentro: aria-hidden-focus) ──
+    const abrirMenu = (nombre: RegExp | string) => async (p: Page) => {
+      const boton = p.getByRole('button', { name: nombre }).first()
+      if (!(await boton.isVisible({ timeout: 10_000 }).catch(() => false))) return // p. ej. el de 390 px no existe a 1280
+      await boton.click()
+      await expect(p.getByRole('menu')).toBeVisible()
+    }
+    await enAmbosAnchos(page, '/teacher?seccion=materias', 'Materias · menú «Cambiar el tipo de materia» abierto', abrirMenu('Cambiar el tipo de materia'))
+    await enAmbosAnchos(page, `/teacher/grupos/${grupoId}`, 'Un grupo · menú «Más acciones del grupo» abierto', abrirMenu(/Más acciones del grupo/))
+    await enAmbosAnchos(page, '/teacher/diagnostico', 'Diagnóstico · menú «Qué hacer con…» abierto', abrirMenu(/^Qué hacer con/))
+    await enAmbosAnchos(page, `/teacher/grupos/${grupoId}?pestaña=practica`, 'Un grupo · Diagnósticos · menú «Qué hacer con…» abierto', abrirMenu(/^Qué hacer con/))
+
     // ── Imprimir ─────────────────────────────────────────────────────────────
     await enAmbosAnchos(page, `/teacher/tareas/${quizId}/imprimir`, 'Imprimir una tarea')
     await enAmbosAnchos(page, `/teacher/tareas/${quizId}/imprimir-una`, 'Imprimir una tarea (una por alumno)')
