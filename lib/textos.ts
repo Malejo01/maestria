@@ -183,17 +183,12 @@ export const INVITADO = {
 
 export const CUENTA = {
   abrirMenu: 'Abrir el menú de tu cuenta',
-  /** H4: sólo para la lista de admin. */
-  admin: { titulo: 'Administración' },
   estasComo: { DOCENTE: 'Estás como docente', ALUMNO: 'Estás como alumno' },
   cerrarSesion: 'Cerrar sesión',
-  /** AI1: el ítem del menú que lleva a /cuenta/avisos. */
-  avisos: 'Mails que recibís',
   /** AG2: el plan, en un solo lugar del menú. */
   miPlan: 'Mi plan',
   miPlanVer: 'Ver planes y precios',
   ayuda: 'Ayuda',
-  novedades: 'Novedades',
   /** Docente: mirar la app como la ve un alumno, sin dejar de ser docente. */
   verComoAlumno: 'Ver como alumno',
   verComoAlumnoDetalle: 'Se abre en otra pestaña',
@@ -386,7 +381,6 @@ export const ORIGEN_DEL_TEMA = {
   boton: (estado: string) => `${estado}: de dónde sale`,
   titulo: 'De dónde sale este estado',
   nota: 'Cuenta tareas y práctica juntas. Una tarea se cuenta una vez aunque la haya repetido; cada práctica, una por vez que practicó.',
-  fecha: (iso: string) => diaCorto(iso),
   fechas: (lista: string[]) => `Fechas: ${lista.map(diaCorto).join(', ')}`,
   rango: (primera: string, ultima: string) => `Del ${diaCorto(primera)} al ${diaCorto(ultima)}`,
   sinFechas: 'Sin fechas registradas.',
@@ -527,7 +521,6 @@ export const MIS_ALUMNOS = {
   todaviaNoEntro: 'Todavía no entró',
   verLink: 'Ver su link',
   quitar: (nombre: string) => `Quitar a ${nombre} del listado`,
-  ultimaVez: 'Última práctica',
   /** O17: va como texto oculto delante del nombre, para que lo que se lee esté en el nombre accesible. */
   verFichaDe: 'Ver la ficha de',
   sugerencia: {
@@ -557,12 +550,6 @@ export const MIS_ALUMNOS = {
     notaDeTareas: 'Nota de tareas',
     flojo: 'Tema más flojo',
     sinDato: 'Sin datos',
-  },
-  grupos: {
-    titulo: 'Mis cursos',
-    detalle: 'Códigos, tareas mandadas y seguimiento por grupo.',
-    mostrar: 'Ver mis grupos',
-    ocultar: 'Ocultar mis grupos',
   },
   /** J1: quitar alumnos sin borrar su historia. */
   quitarAlumno: {
@@ -707,7 +694,6 @@ export const MIGAS = {
 } as const
 
 export const FICHA_ALUMNO = {
-  volver: 'Volver a Alumnos',
   queCargamos: 'la ficha',
   /** AR0 · El formulario de la ficha, plegado debajo de lo que más se mira. */
   completarLaFicha: 'Completar la ficha',
@@ -1283,7 +1269,6 @@ export const MIS_TAREAS = {
   },
   preguntas: (n: number) => (n === 1 ? '1 pregunta' : `${n} preguntas`),
   modo: { teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
-  mandar: 'Mandar a mi grupo',
   /** BM2b: la tarjeta de la tarea según la modalidad y cuántos alumnos tiene (`null` = todavía no se sabe). */
   mandarSegun: (modalidad: 'particular' | 'curso' | null, alumnos: number) =>
     modalidad === null ? 'Mandar la tarea' : modalidad === 'curso' ? 'Mandar a mi curso' : alumnos === 1 ? 'Mandar a mi alumno' : alumnos > 1 ? 'Mandar a mis alumnos' : 'Mandar la tarea',
@@ -1351,8 +1336,6 @@ export const REVISA_Y_APROBA = {
     titulo: 'Antes de mandarla, revisala',
     detalle: 'Nada le llega a tu alumno sin tu OK. Revisá las preguntas y aprobalas; después la mandás.',
   },
-  /** AC2: en *Mis tareas*, una tarea que salió de «Compartir» sin revisar. */
-  sinAprobar: 'Sin aprobar',
   revisarParaMandar: 'Revisá y aprobá para mandar',
   editadas: (n: number) => (n === 1 ? '1 editada' : `${n} editadas`),
 } as const
@@ -1468,7 +1451,6 @@ export const CONTADORES = {
 
 /** L4: la pestaña Mis grupos, al lado de Mis alumnos. */
 export const MIS_GRUPOS = {
-  pestanas: { etiqueta: 'Ver', alumnos: 'Mis alumnos', grupos: 'Mis cursos' },
   cargando: 'Buscando tus grupos…',
   queCargamos: 'tus grupos',
   /** AG2 · La acción de la barra del docente de curso. */
@@ -1597,8 +1579,6 @@ export const REPORTAR = {
 export const BUZON = {
   titulo: 'Reportes',
   detalle: 'Lo que reportan docentes y alumnos desde el botón de reportar. Se leen a mano.',
-  volver: 'Volver al panel',
-  menu: 'Reportes',
   menuNuevos: (n: number) => (n === 1 ? '1 nuevo' : `${n} nuevos`),
   filtros: { etiqueta: 'Estado', todos: 'Todos', nuevo: 'Nuevos', visto: 'Vistos', resuelto: 'Resueltos' },
   estado: { nuevo: 'Nuevo', visto: 'Visto', resuelto: 'Resuelto' },
@@ -1815,7 +1795,6 @@ export const REPORTES_DEL_GRUPO = {
 
 /** M3: la página de un grupo (`/teacher/grupos/[id]`). */
 export const PAGINA_DEL_GRUPO = {
-  volver: 'Mis cursos',
   /** AG · El menú de lo que se usa poco: informe, regenerar el código y cerrar el grupo. */
   mas: 'Más acciones del grupo',
   cargando: 'Buscando el seguimiento del grupo…',
@@ -2108,7 +2087,6 @@ export const MODALIDAD = {
   },
   /** BJ1: tercera tarjeta del alta. Se guarda como `curso` (2 particulares + 1 curso, la regla B1). */
   lasDos: { titulo: 'Las dos', detalle: 'Algunos alumnos particulares y también un curso.' },
-  menuDetalle: { particular: 'Clases particulares', curso: 'En un curso' },
   dialogo: {
     titulo: 'Cómo das clases',
     detalle: 'Esto cambia cómo cuentan los alumnos en tu plan gratis.',
@@ -2556,10 +2534,6 @@ function nombreDeNivel(nivel: number): string {
 export const PRECIOS = {
   titulo: 'Precios',
   frase: 'Pagás una clase por cada cinco alumnos que seguís.',
-  /** AA1: sin prueba. El gratis es para siempre; para más alumnos, un plan. */
-  bajada: (cupoGratis: number) =>
-    `Gratis con ${cupoGratis} alumnos particulares y 1 curso, para siempre. ¿Más alumnos? Elegí un plan.`,
-  empezar: 'Empezar gratis',
   planes: 'Planes',
   plan: 'Plan',
   columnaAlumnos: 'Alumnos',
@@ -2578,11 +2552,6 @@ export const PRECIOS = {
     `Si tu plan vence no se borra nada. Con ${cupoGratis} alumnos o menos seguís gratis; con más, seguís viendo todo y tus alumnos siguen respondiendo las tareas que ya les mandaste.`,
     'Precios en pesos argentinos.',
   ],
-  // ─── Ronda T · B3: dos caminos ──────────────────────────────────────────────
-  caminos: {
-    particular: { titulo: 'Clases particulares' },
-    aula: { titulo: 'Cursos en un instituto o escuela' },
-  },
   tuPlan: 'Tu plan',
   paseTemporada: 'Pase temporada de mesas',
   paseTemporadaDetalle: 'Los 90 días antes de las mesas, pagados de una vez.',
@@ -2631,10 +2600,8 @@ export const GUARDADO_DEL_RESULTADO = {
 
 /** O12: el embudo del docente (sólo admin). */
 export const EMBUDO = {
-  menu: 'Embudo de docentes',
   titulo: 'Embudo de docentes',
   detalle: 'En qué paso está cada docente y desde cuándo. Sale de las tablas de la app. Los trabados más de 3 días en un paso van arriba, con su email, para contactarlos.',
-  volver: 'Volver a la app',
   pasos: {
     registro: 'Se registró',
     materia: 'Creó una materia',
@@ -2649,7 +2616,6 @@ export const EMBUDO = {
   enPaso: (paso: string, dias: number) => `${paso} · ${dias === 0 ? 'hoy' : dias === 1 ? 'hace 1 día' : `hace ${dias} días`}`,
   terminado: 'Llegó a 5 alumnos activos',
   sinNombre: 'Sin nombre',
-  columnas: { docente: 'Docente', paso: 'Paso', desde: 'Desde' },
   vacio: 'Todavía no hay docentes.',
   /** AI5 · Medición de los mails. */
   mails: {
@@ -3031,7 +2997,6 @@ export const TRABAJO_PRACTICO = {
   },
   /** BK2: el fragmento de un comentario lo escribe la IA para el ejercicio: no es una cita real. */
   fragmentoInventado: 'El fragmento lo escribimos para este ejercicio: no es una cita de un autor ni de un documento real.',
-  opcion: 'Trabajo práctico',
   armando: 'Armando las consignas…',
   titulo: 'Trabajo práctico',
   intro: (n: number) => (n === 1 ? 'Una consigna para desarrollar.' : `${n} consignas para desarrollar. Respondé cada una con tus palabras: no hay nota, hay una devolución para que sepas qué reforzar.`),
@@ -3149,7 +3114,6 @@ export const EXPORTAR_MOODLE = {
   xmlDetalle: 'Recomendado: lleva todos los tipos de pregunta.',
   gift: 'GIFT (.txt)',
   giftDetalle: 'El formato de siempre. No lleva ordenar ni arrastrar, y los gráficos van descriptos en texto.',
-  noSePudo: 'No se pudo exportar',
 } as const
 
 /** Ronda T · C2: pagar desde la app (Mercado Pago Checkout Pro). */
@@ -3179,7 +3143,6 @@ export const AVISOS_GUARDADOS = {
 
 export const PAGAR = {
   titulo: 'Pagar',
-  resumen: 'Resumen',
   plan: 'Plan',
   precioDeLista: 'Precio',
   descuento: (porcentaje: number) => `Descuento (${porcentaje} %)`,
@@ -3520,7 +3483,6 @@ ${link}`,
   noVisto: 'todavía no lo abrieron',
   revocar: 'Revocar',
   noSePudo: 'No se pudo armar el link. Probá de nuevo.',
-  cerrar: 'Cerrar',
   /** BM2b: cerrar el diálogo con el link a la vista sin haberlo copiado ni mandado (no se vuelve a ver). */
   confirmarCierre: {
     pregunta: 'Todavía no copiaste el link. Si cerrás, vas a tener que armar otro.',
@@ -3610,7 +3572,6 @@ export const PROFES = {
       ? `¿Más de ${cupoGratis} alumnos? ${monto} por mes, para ${alumnosPorBloque}. Menos que una clase.`
       : `¿Más de ${cupoGratis} alumnos? Menos que una clase por mes, para ${alumnosPorBloque}.`,
   video: 'Mirá cómo funciona',
-  captura: 'La ficha de un alumno en MaestrIA: lo que domina y lo que tiene que reforzar',
   datosDeEjemplo: 'Alumnos ficticios, de una materia de ejemplo.',
   videoDetalle: '30 segundos: generar, revisar, mandar y ver en vivo.',
   /** AU1: la tarjeta de ejemplo armada en código (sin la X ni «sin verificar» de la captura vieja). */
@@ -3702,7 +3663,6 @@ export const BANCO = {
   },
   deCuestionario: (titulo: string) => `De «${titulo}»`,
   cargando: 'Cargando el banco…',
-  sumar: 'Sumar del banco',
   sumarCon: (n: number) => (n === 0 ? 'Sumar del banco' : n === 1 ? 'Del banco: 1 pregunta' : `Del banco: ${n} preguntas`),
   elegirTitulo: 'Elegí preguntas del banco',
   elegirDetalle: 'Las que elijas van en la tarea tal cual; MaestrIA arma las que faltan para llegar a la cantidad, sin repetir.',
@@ -4139,7 +4099,6 @@ export const NOVEDADES = {
   detalle: 'Lo nuevo de la app, contado corto.',
   vacio: 'Todavía no hay novedades.',
   volver: 'Todas las novedades',
-  leer: 'Leer',
   para: { todos: 'Para todos', docentes: 'Para docentes', alumnos: 'Para alumnos' },
   aviso: (titulo: string) => `Novedades de MaestrIA: ${titulo}`,
 } as const
@@ -4182,7 +4141,6 @@ export const PROGRAMA_PENDIENTE = {
 /** AE4 · El editor «Qué prepara · Para cuándo» de la ficha (reusa AGREGAR_ALUMNO.preparacion y .fecha). */
 export const FICHA_PREPARACION = {
   titulo: 'Qué prepara y para cuándo',
-  guardar: 'Guardar',
   guardando: 'Guardando…',
   guardado: 'Guardado',
   fallo: 'No se pudo guardar. Probá de nuevo.',
@@ -4784,7 +4742,6 @@ export const COMO_HAGO = {
   placeholder: 'Ej.: cómo mando una tarea',
   preguntar: 'Preguntar',
   preguntando: 'Buscando…',
-  cerrar: 'Cerrar',
   mostrarDonde: 'Mostrame dónde',
   verGuia: 'Leer la guía',
   /** La respuesta cuando la IA no sabe, o contestó algo que no está en el índice. */
@@ -4809,7 +4766,6 @@ export const BUSCADOR_DE_LA_BARRA = {
   cerrar: 'Cerrar',
   borrar: 'Borrar lo escrito',
   lista: 'Resultados de la búsqueda',
-  atajo: 'Tecla / para buscar',
   grupos: { alumnos: 'Alumnos', tareas: 'Tareas', materias: 'Materias', ayuda: 'Ayuda', paginas: 'Páginas' },
   detalle: {
     pagina: 'Página',

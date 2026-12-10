@@ -25,14 +25,25 @@ Todo va en **una sola PR `loop4/integracion` → `main`, [#480](https://github.c
      - «Qué cambió con tu práctica».
    - **LS21–LS73** · UX y deuda, por tema (el detalle ítem por ítem está en la [tanda LS](tandas/tanda-ls-2026-12-10.md) y en el informe general):
      - historial: «Ver cómo me fue» abre el intento aunque sea viejo, el historial se pagina («Ver intentos anteriores») y el id numérico del servidor se normaliza a texto en el cliente (LS31, LS58, LS59);
-     - lecturas viejas: una escritura vacía las lecturas en vuelo y el panel docente deja de leer dos veces (LS44, LS61, LS64); `/aulas` espera el traspaso del invitado antes de decir «sin grupo» (LS69, en curso);
+     - lecturas viejas: una escritura vacía las lecturas en vuelo y el panel docente deja de leer dos veces (LS44, LS61, LS64); `/aulas` espera el traspaso del invitado antes de decir «sin grupo» (LS69);
      - tarea vencida: «Se cerró el …» con año si es de otro, sin intentos ni botón apagado (LS47);
-     - 44 px y foco: salir del cuestionario, la campana, las pestañas y el aviso legal a 44 px, y el foco vuelve a donde estaba (LS33, LS38, LS46, LS72, esta última en verificación);
+     - 44 px y foco: salir del cuestionario, la campana, las pestañas y el aviso legal a 44 px, y el foco vuelve a donde estaba (LS33, LS38, LS46, LS72);
      - la campana abierta se llama «Avisos» (LS60) y los avisos del invitado recién llegado no cuentan lo anterior como «sin leer» (LS45);
-     - e2e: alumno, invitado y docente (LS40, LS48, LS56, LS63) y los textos de los specs al día, también según la modalidad (LS62, LS62b, LS67); los recorridos solo con teclado están en curso (LS70, LS73);
-     - demo guiada: espera lo que carga antes de decir «No vemos ese botón» (LS66, en curso);
+     - e2e: alumno, invitado y docente (LS40, LS48, LS56, LS63) y los textos de los specs al día, también según la modalidad (LS62, LS62b, LS67); los recorridos solo con teclado del alumno y del docente (LS70, LS73);
+     - demo guiada: espera lo que carga antes de decir «No vemos ese botón» (LS66);
      - README con «Lecturas y escrituras en el cliente» (LS71), lint en 0 avisos (LS57) y limpieza de staging (LS51);
-     - **en curso:** la regresión e2e completa (LS26), el contraste de la demo en «Hoy» (LS50), el axe del alumno (LS53) y la regresión final de las personas (LS55).
+     - contraste: 20 textos suaves sobre superficie suave pasan a `text-texto` y las 38 pantallas de BM3 quedan en 0 violaciones (LS50); axe del alumno en 9 estados, 0 serias o críticas (LS53);
+     - **en curso:** la regresión final de las personas (LS55) y la regresión e2e final de 58 specs (LS88).
+   - **LS74–LS103** · lo que hizo el loop desde el roadmap anterior (el detalle está en el [informe general](informes/loop-2026-12-10.md) y en la [tanda LS](tandas/tanda-ls-2026-12-10.md)):
+     - lecturas y sesión vencida: cada fallo de lectura se ve como fallo y no como dato (diagnóstico del docente con «Reintentar», LS95); con la sesión vencida las lecturas no suman un segundo aviso a la franja (LS95b, LS95c); fórmulas que no cargan quedan en texto sin `aria-busy` trabado (LS78, LS78b); avisos «Copiado» que se limpian al desmontar (LS82); el banco no queda «no disponible» por un fallo pasajero (LS81); la bienvenida, `/practicar` y el historial se auditaron y no afirman nada falso al fallar (LS91);
+     - peso de las rutas: `/aulas` baja de 1735 a 1430 KB de JS (−305 KB, LS87), el panel en vivo ya no trae `node:crypto` (LS94) y la ficha del alumno del docente baja 86 KB (LS99, PR #556 abierta);
+     - sistema de diseño: `CargaFallida` pasa al sistema (LS89); unos 40 archivos dejan las clases de shadcn por tokens (LS93, LS96, LS96b, LS96c, LS100c, LS100d) y la lista del trinquete quedó vacía (LS100, LS100b);
+     - guardias de fuente nuevas, con su tabla en el README (LS101): diálogos con título y descripción (LS86), ningún componente de cliente alcanza el servidor (LS87, LS94), clases viejas de shadcn prohibidas (LS100) y el test de caracteres de control con segunda lectura (LS77);
+     - textos: 49 claves de `lib/textos.ts` sin uso borradas (LS85, LS85b, LS85c) y 30 más con nombre compartido (LS85d, PR #560 abierta); 16 exports muertos (LS80);
+     - recorrido de ux-ui de lo de hoy: 8 hallazgos; dos arreglos chicos hechos (botón de la demo en 390 y «Tus primeros pasos», LS103) y el resto para Mauro (LS84);
+     - e2e y tests: 36 esperas fijas clasificadas (LS79), historial paginado 4/4 (LS58b), recorridos con teclado (LS70, LS73) y timeout propio para el import en frío de `run-agents.qa` (LS106, PR #561 abierta);
+     - cerrados sin código: pantallas que pintan vacío antes de una escritura (LS75), `refetchOnWindowFocus` (LS52) y botones sin `type` (LS97);
+     - **en curso o abiertas:** grupo no encontrado con h1 (LS90, #544), recorrido con teclado de lo público y del invitado (LS92) y capturas de los cambios visuales (LS102).
 3. **Mauro · Decisiones abiertas:** las de «Pendientes y bloqueados» del informe general:
    - pista (BJ2 y BN2);
    - modo examen para menores;
@@ -42,7 +53,12 @@ Todo va en **una sola PR `loop4/integracion` → `main`, [#480](https://github.c
    - CSP a bloqueo;
    - `refetchOnWindowFocus` del `SessionProvider` (LS52): apagarlo ahorra una lectura al volver a la pestaña, pero se pierde la que detecta sesión vencida o cambio de rol;
    - `/api/student/classrooms` sin sesión (LS61): hoy responde 200 con lista vacía; la propuesta es 401 con «Tu sesión venció»;
-   - los textos nuevos de LS47 («Se cerró el …», «la hiciste N veces») y de LS58 («Ver intentos anteriores»).
+   - los textos nuevos de LS47 («Se cerró el …», «la hiciste N veces») y de LS58 («Ver intentos anteriores»);
+   - cambios visuales de LS89, LS93 y LS96: «Reintentar» de `CargaFallida` pasa de enlace a botón de 44 px en 17 pantallas; leyenda de tips 11 → 12,5 px y tema 16 → 15 px; chips de puntos débiles de 10 a 11 px en negrita; revisar en `docs/capturas/ls102/` cuando estén;
+   - `text-[15px]` en 14 campos de texto no pasa a `cuerpo` (LS96c): `.cuerpo` pesa 700 y pondría en negrita lo que escribe la persona; la salida sería un token de 15 px regular;
+   - lecturas que ocultan algo sin avisar si fallan: `mandar-a-un-alumno` y `ficha-alumno` (LS95); cinco pantallas que con la sesión vencida repiten «Tu sesión venció» en su cartel (LS95c); la bienvenida, que muestra el paso del código si falla la lectura de grupos (LS91);
+   - hallazgos de ux-ui que cambian orden o diseño (LS84): la demo guiada queda a unos 700 px de «Tus primeros pasos» en 390 para un docente sin materias; con la X el foco vuelve a la X; en 390 Esc no abre «¿Salís?»; el encabezado de la tabla de `/precios` tiene poca jerarquía;
+   - lo que quedó sin tocar por riesgo: las 7 claves de `VOCABULARIO` (LS85d) y 11 exports dudosos (LS80), el filtro de materia con «Ver intentos anteriores» (LS58), la barra del alumno que dice «Mis tareas» un instante (LS75) y `program-file-import`, que no aborta al desmontarse (LS82).
 4. **Equipo · Lo que sigue:** ver la [tanda LS](tandas/tanda-ls-2026-12-10.md).
 
 ## Lo que deja el loop del 8/12 (BD → BH, BI y «Lo que sigue»)
@@ -1284,6 +1300,15 @@ Sin ORM · Cold starts de Neon · Corepack (inerte hoy)
 
 - **Los tests de caracterización van antes del refactor, no después.**
 - **PITR de Neon: 6 horas** (plan Free). El dump diario es la única red más allá del mismo día.
+- **`.cuerpo` pesa 700 y tiene interlineado de 23 px.** Sirve para texto de lectura, no para campos de texto: pondría en negrita lo que escribe la persona (LS96c). Los tamaños de letra no se pasan a tokens si el cambio es de más de 1 px.
+- **Las clases de shadcn están prohibidas fuera de `components/ui/`** (`tests/clases-viejas.test.ts`, LS100). En la app van `text-texto`, `text-texto-suave`, `text-flojo`, `bg-superficie-base` y `bg-flojo`; sobre un fondo de estado o `superficie-suave`, aunque lo ponga el contenedor, el texto suave no llega a AA y va `text-texto` (LS50, LS96b). Si el trinquete tiene una lista de excepciones, solo puede achicarse.
+- **Un test que recorre el repo es una guardia de fuente.** Están listados con lo que exigen y cómo se arreglan en el README («Guardias de fuente», LS101); antes de crear otra, mirar esa tabla.
+- **Un componente de cliente no alcanza el servidor por una cadena de imports** (base, SDK de IA, lectura de archivos, `node:*`, `next/headers`): `tests/cliente-sin-servidor.test.ts` (LS87, LS94). Lo compartido va en un módulo sin servidor o se carga con `next/dynamic`.
+- **Un error de lectura no es un estado vacío** (LS95): `pedirJson` más `CargaFallida` con «Reintentar» si lo que se muestra al fallar afirma algo («no hay…»); si solo esconde algo opcional, se deja y se anota.
+- **Los tests con un `import()` en frío del SDK de IA necesitan su propio plazo** (LS106): `run-agents.qa` tarda unos 18 s en la primera importación y pasaba los 15 s globales; se le dio 60 s a ese `describe`, y no una espera fija.
+- **Un worktree puede quedar en HEAD desprendido por un checkout ajeno:** `git push origin <rama>` no sube los commits nuevos sin avisar. Antes de verificar, `git status -sb` en cada worktree y comparar la punta de `origin/<rama>` (el 10/12 la #549 quedó un rato sin pushear).
+- **En los e2e, `getByRole('alert')` siempre con nombre o texto:** en dev el anunciador de rutas de Next también tiene `role=alert` (LS58b, LS79). Y una espera fija solo si no hay señal (esperar que algo NO pase, una animación de captura); el resto con `expect`, `waitForResponse` o `expect.poll`.
+- **`sin-caracteres-de-control` lista también lo no versionado:** un archivo a medio escribir por otro proceso puede dar un falso positivo; confirma con una segunda lectura (LS77).
 
 ---
 
