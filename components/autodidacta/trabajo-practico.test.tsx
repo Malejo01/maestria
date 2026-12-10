@@ -82,7 +82,8 @@ describe('BI3 · TrabajoPractico', () => {
     campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
     fireEvent.click(screen.getByRole('button', { name: T.entregar }))
     const alerta = await screen.findByRole('alert')
-    expect(document.activeElement).toBe(alerta)
+    // El foco se mueve en un efecto posterior al render: con la máquina cargada no es instantáneo.
+    await waitFor(() => expect(document.activeElement).toBe(alerta))
     expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe(largo)
     expect((screen.getByRole('button', { name: T.entregar }) as HTMLButtonElement).disabled).toBe(false)
   })
@@ -93,5 +94,14 @@ describe('BI3 · TrabajoPractico', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Ya usaste lo gratis')
     fireEvent.click(screen.getByRole('button', { name: T.volver }))
     expect(alTerminar).toHaveBeenCalled()
+  })
+})
+
+describe('BK6 · TrabajoPractico con la sesión vencida', () => {
+  it('si venció al armar las consignas, no pinta un segundo alerta y deja volver', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'sesion_vencida' }, { status: 401 })))
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    expect(await screen.findByRole('button', { name: T.volver })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 })

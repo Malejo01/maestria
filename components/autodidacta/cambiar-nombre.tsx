@@ -5,6 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
 import { AUTODIDACTA as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -58,7 +59,7 @@ export function CambiarNombre({
     })
     setGuardando(false)
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       return
     }
     setMensaje(T.nombreCambiado)

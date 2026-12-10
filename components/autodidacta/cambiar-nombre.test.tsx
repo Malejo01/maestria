@@ -69,3 +69,17 @@ describe('LS24 · CambiarNombre', () => {
     expect((screen.getByRole('button', { name: 'Guardar' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })
+
+describe('BK6 · CambiarNombre con la sesión vencida', () => {
+  it('no pinta un segundo alerta: lo dice la franja global', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'sesion_vencida' }), { status: 401, headers: { 'Content-Type': 'application/json' } })))
+    const avisos = vi.fn()
+    window.addEventListener('maestria:sesion-vencida', avisos)
+    render(<CambiarNombre id={7} nombre="didactica" alCambiar={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Cambiar el nombre' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(avisos).toHaveBeenCalled())
+    expect(screen.queryByRole('alert')).toBeNull()
+    window.removeEventListener('maestria:sesion-vencida', avisos)
+  })
+})

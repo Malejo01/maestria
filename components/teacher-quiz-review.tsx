@@ -52,6 +52,7 @@ import { GuardarEnMiBanco } from '@/components/docente/guardar-en-mi-banco'
 import { pedirJson } from '@/lib/pedir-json'
 import type { Motivo, Valoracion } from '@/lib/valoraciones'
 import { alternarAprobada, aprobarTodas, claveDePregunta, contarRevisadas, necesitaRevision, textoDelContador } from '@/lib/revisa-y-aproba'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /**
  * Revisión y edición de un cuestionario guardado, pregunta por pregunta.
@@ -168,7 +169,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
         body: JSON.stringify({ indice, valor, motivo }),
       })
       if ('error' in r) {
-        toast({ variant: 'destructive', title: VALORACIONES.noSeGuardo, description: r.error })
+        if (errorParaMostrar(r) !== null) toast({ variant: 'destructive', title: VALORACIONES.noSeGuardo, description: r.error })
         return false
       }
       setValoraciones((prev) => new Map(prev).set(indice, { indice, valor, motivo }))

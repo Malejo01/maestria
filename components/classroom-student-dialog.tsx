@@ -13,6 +13,7 @@ import { Card } from '@/components/ui/card'
 import { BadgeCheck, Lightbulb, Target } from 'lucide-react'
 import { lecturaDelError } from '@/lib/lectura-docente'
 import { AccuracyBar, formatDateTime, formatScore } from '@/components/classroom-report-parts'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 interface StudentAttempt {
   /** P4: salió de "Practicar otra vez" de una tarea. */
@@ -75,7 +76,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
     })
     setMarcando(null)
     if ('error' in respuesta) {
-      setError(respuesta.error)
+      setError(errorParaMostrar(respuesta))
       return
     }
     setTips((prev) => prev.map((t) => (t.id === tip.id ? { ...t, resolved: superado } : t)))
