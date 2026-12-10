@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, useReducedMotion } from 'framer-motion'
 import { PlayCircle } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -162,13 +163,23 @@ export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}
         <h2 className="titulo-s text-texto">{T.oferta.titulo}</h2>
         <p className="cuerpo-s max-w-prose text-texto-suave">{T.oferta.detalle}</p>
         <div className="flex flex-wrap gap-2">
-          <Boton disabled={creando} onClick={() => void arrancar()}>
+          {/* LS103: el texto de «armando» es largo (parte la línea en 390 px) y deshabilitado no baja la opacidad: se lee con el estilo tenue del sistema. */}
+          <Boton
+            disabled={creando}
+            aria-busy={creando}
+            onClick={() => void arrancar()}
+            className={cn(
+              'h-auto whitespace-normal text-left',
+              creando && 'border border-accion-tenue-borde bg-accion-tenue text-texto hover:bg-accion-tenue disabled:opacity-100',
+            )}
+          >
             {creando ? <Cargando /> : null}
             {creando ? T.oferta.armando : T.oferta.ver}
           </Boton>
           <Boton
             variante="secundario"
             disabled={creando}
+            className="disabled:opacity-100 disabled:text-texto-suave"
             onClick={() => {
               guardar(CLAVE_OFERTA, 'no')
               setDescartada(true)
