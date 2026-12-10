@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
@@ -110,21 +111,20 @@ export function ListaDelBanco({
     return q.toString()
   }, [f, fijos])
 
-  useEffect(() => {
-    let vigente = true
-    setCargando(true)
-    const t = setTimeout(() => {
-      void pedirJson<RespuestaDelBanco>(`/api/teacher/banco?${consulta}`).then((res) => {
-        if (!vigente) return
-        setCargando(false)
-        if (!('error' in res)) setDatos(res.data)
-      })
-    }, 250)
-    return () => {
-      vigente = false
-      clearTimeout(t)
-    }
-  }, [consulta, recarga])
+  // LS8: con una espera de 250 ms para no pedir en cada tecla; si en el medio cambia la consulta, la respuesta vieja se descarta.
+  const cargar = useCallback(
+    async ({ vigente }: Required<Vigencia>) => {
+      setCargando(true)
+      await new Promise((resolver) => setTimeout(resolver, 250))
+      if (!vigente()) return
+      const res = await pedirJson<RespuestaDelBanco>(`/api/teacher/banco?${consulta}`)
+      if (!vigente()) return
+      setCargando(false)
+      if (!('error' in res)) setDatos(res.data)
+    },
+    [consulta],
+  )
+  useCargaInicial(cargar, { repetirCon: recarga })
 
   async function sacar(id: number) {
     const r = await pedirJson(`/api/teacher/banco/guardadas/${id}`, { method: 'DELETE' })

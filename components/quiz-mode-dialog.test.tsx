@@ -147,3 +147,24 @@ describe('AM4 · el diálogo de modo y cantidad', () => {
     expect(screen.getByRole('radiogroup', { name: 'Enfoque del cuestionario' })).toBeTruthy()
   })
 })
+
+describe('LS9 · cada apertura arranca limpia', () => {
+  function ConApertura() {
+    const [open, setOpen] = useState(true)
+    return (
+      <>
+        <button type="button" onClick={() => setOpen((v) => !v)}>alternar</button>
+        <QuizModeDialog open={open} onOpenChange={setOpen} rol="docente" onSelectMode={() => {}} />
+      </>
+    )
+  }
+  it('lo marcado en una apertura no se ve en la siguiente', async () => {
+    render(<ConApertura />)
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    expect(screen.getAllByRole('radio')[0].getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(screen.getByText('alternar'))
+    await new Promise<void>((r) => setTimeout(r, 50))
+    fireEvent.click(screen.getByText('alternar'))
+    for (const r of await screen.findAllByRole('radio')) expect(r.getAttribute('aria-checked')).toBe('false')
+  })
+})

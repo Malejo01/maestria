@@ -25,6 +25,7 @@ export function PaseConCodigo({ materiaId, textoDelPase }: { materiaId: number; 
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente, después de hidratar
     setCodigo(leerCodigo(almacenSesion(), almacenLocal()))
   }, [])
 

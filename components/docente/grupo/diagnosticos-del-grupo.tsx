@@ -1,7 +1,7 @@
 'use client'
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ChevronRight, Lock } from 'lucide-react'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
 import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
@@ -20,6 +20,7 @@ import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { DiagnosticoDelGrupo } from '@/lib/diagnostico-grupo-server'
 import type { ProgramUnit } from '@/lib/types'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 const T = MIS_GRUPOS.seguimiento
 const A = T.alumnos
@@ -36,13 +37,12 @@ export interface DatosDeDiagnosticos {
 /** L4: los diagnósticos y prácticas del grupo, y lo que hace falta para armar otro. */
 export function useDiagnosticosDelGrupo(grupoId: number) {
   const [datos, setDatos] = useState<DatosDeDiagnosticos | null>(null)
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<DatosDeDiagnosticos>(`/api/teacher/grupos/${grupoId}/diagnosticos`)
+    if (!sigueVigente(v)) return
     setDatos('error' in respuesta ? { disponible: false } : respuesta.data)
   }, [grupoId])
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
   return { datos, leer }
 }
 

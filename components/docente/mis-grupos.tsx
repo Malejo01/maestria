@@ -1,7 +1,7 @@
 'use client'
 
 import type { Modalidad } from '@/lib/modalidad'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { CrearGrupo } from '@/components/docente/grupo/crear-grupo'
@@ -21,6 +21,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
 import type { TeacherProgram } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /** Una fila de GET /api/teacher/classrooms. */
@@ -72,8 +73,9 @@ export function MisGrupos({
   const [texto, setTexto] = useState('')
   const [programaId, setProgramaId] = useState<number | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<{ classrooms: GrupoDelDocente[] }>('/api/teacher/classrooms')
+    if (!sigueVigente(v)) return
     if ('error' in respuesta) setError(respuesta.error)
     else {
       setError(null)
@@ -81,9 +83,7 @@ export function MisGrupos({
     }
   }, [])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   const todas = materias.map(materiaDePrograma)
   const etiqueta = (g: GrupoDelDocente) => {

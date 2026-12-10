@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Send, Undo2 } from 'lucide-react'
 import { AprobarPractica } from '@/components/docente/reparto/aprobar-practica'
 import { Boton } from '@/components/sistema/boton'
@@ -17,6 +17,7 @@ import {
 } from '@/lib/reparto-practica'
 import type { RepartoGuardado } from '@/lib/reparto-practica-server'
 import { REPARTO } from '@/lib/textos'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = REPARTO
@@ -53,14 +54,13 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     // Siempre del servidor: lo que se ve después de generar, aprobar o deshacer no puede ser lo de antes.
     const respuesta = await pedirJson<Vista>(`/api/teacher/grupos/${grupoId}/reparto?diagnosticoId=${diagnosticoId}`, { cache: 'no-store' })
+    if (!sigueVigente(v)) return
     setVista('error' in respuesta ? { disponible: false } : respuesta.data)
   }, [grupoId, diagnosticoId])
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   const propuesta = vista?.propuesta ? sinLosExcluidos(vista.propuesta, excluidos) : null
 

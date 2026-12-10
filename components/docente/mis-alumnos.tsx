@@ -38,6 +38,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 type Vista = 'lista' | 'planilla'
 type Orden = 'reciente' | 'examen'
@@ -89,8 +90,9 @@ export function MisAlumnos({
   // J1: a quién se está por quitar (uno, o el lote de los que nunca respondieron).
   const [aQuitar, setAQuitar] = useState<{ quienes: AQuitar[]; lote: boolean } | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const res = await pedirJson<Datos>('/api/teacher/alumnos')
+    if (!sigueVigente(v)) return
     if ('error' in res) {
       setError(res.error)
       return
@@ -101,9 +103,7 @@ export function MisAlumnos({
     setAhora(new Date())
   }, [])
 
-  useEffect(() => {
-    void leer()
-  }, [leer, refrescarCon])
+  useCargaInicial(leer, { repetirCon: refrescarCon })
 
   /** Después de agregar, quitar o volver a sumar: la lista y el plan del panel. */
   const releerTrasCambio = useCallback(async () => {

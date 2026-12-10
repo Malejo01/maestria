@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import Link from 'next/link'
 import { Send } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -98,34 +99,30 @@ export function MandarAUnAlumno({
 
   const puedeMandar = Boolean(disponible) && permitido && grupos.length > 0
 
-  useEffect(() => {
-    if (!puedeMandar) return
-    // La primera lectura de las tareas ya vino con la página; al abrir el diálogo se vuelven a leer.
-    if (delServidor.current && !abierto) return
-    let vigente = true
-    if (abierto) {
-      setHecho(false)
-      setError(null)
-      setTareaId(null)
-    }
-    fetchCompartido('/api/teacher/quizzes')
-      .then(async (res) => {
+  // LS8: la lista de tareas se lee al poder mandar y cada vez que se abre el diálogo.
+  const leerTareas = useCallback(
+    async ({ vigente }: Required<Vigencia>) => {
+      // La primera lectura de las tareas ya vino con la página; al abrir el diálogo se vuelven a leer.
+      if (delServidor.current && !abierto) return
+      if (abierto) {
+        setHecho(false)
+        setError(null)
+        setTareaId(null)
+      }
+      try {
+        const res = await fetchCompartido('/api/teacher/quizzes')
         const datos = await res.json().catch(() => null)
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
-        return (datos?.quizzes ?? []) as TareaGuardada[]
-      })
-      .then((filas) => {
-        if (!vigente) return
-        setTareas(filas)
+        if (!vigente()) return
+        setTareas((datos?.quizzes ?? []) as TareaGuardada[])
         setEstado('listo')
-      })
-      .catch(() => {
-        if (vigente) setEstado('error')
-      })
-    return () => {
-      vigente = false
-    }
-  }, [abierto, puedeMandar])
+      } catch {
+        if (vigente()) setEstado('error')
+      }
+    },
+    [abierto],
+  )
+  useCargaInicial(leerTareas, { activo: puedeMandar })
 
   const grupo = useMemo(() => grupos.find((g) => g.classroomId === grupoId) ?? null, [grupos, grupoId])
   const mandables = useMemo(() => (grupo ? tareasMandables(tareas, grupo.materiaId) : []), [tareas, grupo])

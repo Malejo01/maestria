@@ -121,6 +121,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     if (arranco.current) return
     arranco.current = true
     const elegido = leerRolElegido()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- el rol elegido vive en localStorage, que el servidor no ve; se lee una vez al montar
     if (elegido) elegirRol(elegido)
     else setPaso('rol')
   }, [elegirRol])

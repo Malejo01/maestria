@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CargaFallida } from '@/components/carga-fallida'
 import { Cargando } from '@/components/sistema/cargando'
@@ -9,6 +9,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { rutaDeRevision, tareaDesdeFila } from '@/lib/tarea-docente'
 import { REVISAR_TAREA as T } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 /**
  * L1: la revisión de una tarea en su propia pantalla, para llegar desde la
@@ -22,16 +23,15 @@ export function RevisarTarea({ quizId, volver }: { quizId: number; volver: strin
   const [tarea, setTarea] = useState<TeacherQuiz | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     setError(null)
     const respuesta = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${quizId}`)
+    if (!sigueVigente(v)) return
     if ('error' in respuesta) setError(respuesta.error)
     else setTarea(tareaDesdeFila(respuesta.data.quiz))
   }, [quizId])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   if (error) {
     return (

@@ -30,6 +30,7 @@ import {
   textoDelBoton,
   type ModoDeCuestionario,
 } from '@/lib/modo-y-cantidad'
+import { useAperturas } from '@/lib/use-aperturas'
 
 interface QuizModeDialogProps {
   open: boolean
@@ -91,7 +92,7 @@ const modeCards = [
   },
 ]
 
-export function QuizModeDialog({
+function QuizModeDialogConEstado({
   open,
   onOpenChange,
   onSelectMode,
@@ -114,7 +115,8 @@ export function QuizModeDialog({
   conMasTipos = false,
   area,
 }: QuizModeDialogProps) {
-  const [modo, setModo] = useState<ModoDeCuestionario | null>(null)
+  // Al abrir: el docente sin nada marcado; el alumno con el último modo que usó (cada apertura monta esto de cero: ver `QuizModeDialog`).
+  const [modo, setModo] = useState<ModoDeCuestionario | null>(() => (rol === 'alumno' ? leerUltimoModo() : null))
   const opcionesRef = useRef<Record<string, HTMLButtonElement | null>>({})
   const inputRef = useRef<HTMLInputElement | null>(null)
   const sinMovimiento = useReducedMotion()
@@ -138,13 +140,6 @@ export function QuizModeDialog({
     [],
   )
 
-  // Al abrir: el docente sin nada marcado; el alumno con el último modo que usó.
-  useEffect(() => {
-    if (!open) return
-    setModo(rol === 'alumno' ? leerUltimoModo() : null)
-    setCantidadTocada(false)
-    setFormatosAbiertos(false)
-  }, [open, rol])
 
   const tarjetas = area
     ? modeCards.map((card) => {
@@ -442,4 +437,13 @@ export function QuizModeDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+/**
+ * LS9 · Cada apertura monta el contenido con estado de cero (modo, cantidad tocada, formatos), sin un efecto que lo reinicie.
+ * El `Dialog` queda adentro y sigue montado al cerrarse, así que la animación de cierre y el foco de vuelta no cambian.
+ */
+export function QuizModeDialog(props: QuizModeDialogProps) {
+  const aperturas = useAperturas(props.open)
+  return <QuizModeDialogConEstado key={aperturas} {...props} />
 }

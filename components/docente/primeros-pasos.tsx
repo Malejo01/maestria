@@ -28,6 +28,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { declararPasosHechos, iniciarRecorrido } from '@/lib/recorrido'
 import { PRIMEROS_PASOS as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 interface Props {
   /** Cambia cuando el docente creó o borró algo: se relee. */
@@ -59,8 +60,9 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   const [felicitando, setFelicitando] = useState(false)
   const [recienCerrada, setRecienCerrada] = useState(false)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const res = await pedirJson<{ onboarding: OnboardingDocente }>('/api/teacher/onboarding')
+    if (!sigueVigente(v)) return
     if ('error' in res) {
       setError(res.error)
       return
@@ -69,9 +71,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
     setEstado(res.data.onboarding)
   }, [])
 
-  useEffect(() => {
-    void leer()
-  }, [leer, refrescarCon])
+  useCargaInicial(leer, { repetirCon: refrescarCon })
 
   // El último paso se completa en OTRO dispositivo (el del alumno): al volver a esta pestaña se relee.
   useEffect(() => {

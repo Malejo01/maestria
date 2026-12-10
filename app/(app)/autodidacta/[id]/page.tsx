@@ -79,6 +79,7 @@ export default function MateriaAutodidactaPage() {
   useEffect(() => {
     // La primera vez, con la materia del servidor, no se vuelve a pedir: solo se lee «qué cambió» (sessionStorage, del navegador).
     if (usoElInicial && inicial) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente; es el arranque, no una carga
       setUsoElInicial(false)
       const antes = leerFoto(window.sessionStorage, inicial.id)
       setCambios(cambiosDeLaPractica(antes, fotoDeNiveles(inicial.estados), inicial.resultados))

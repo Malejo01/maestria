@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { pedirJson } from '@/lib/pedir-json'
 import { PRACTICA_SIN_CUENTA } from '@/lib/textos'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 const T = PRACTICA_SIN_CUENTA.docente
 
@@ -17,15 +18,14 @@ export function PracticaDeInvitados({ grupoId }: { grupoId: number }) {
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<{ disponible: boolean; activa: boolean }>(`/api/teacher/classrooms/${grupoId}/practica-invitados`)
+    if (!sigueVigente(v)) return
     if ('error' in respuesta) return setEstado({ disponible: false, activa: true })
     setEstado(respuesta.data)
   }, [grupoId])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   async function cambiar(activa: boolean) {
     setGuardando(true)

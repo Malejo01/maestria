@@ -9,6 +9,7 @@ import { linkDeWhatsApp } from '@/lib/compartir-tarea'
 import { pedirJson } from '@/lib/pedir-json'
 import { LARGO_MAXIMO_PROXIMOS_PASOS, nombreCorto, primerasPalabras } from '@/lib/informe-familia'
 import { CONFIRMAR, INFORME_FAMILIA as T } from '@/lib/textos'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 interface LinkActivo {
   id: number
@@ -69,17 +70,15 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
     setPorRevocar(null)
   }
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const res = await pedirJson<{ disponible: boolean; links: LinkActivo[]; examen?: ExamenDelInforme | null }>(url)
-    if ('error' in res) return
+    if ('error' in res || !sigueVigente(v)) return
     setDisponible(res.data.disponible)
     setActivos(res.data.links)
     setExamen(res.data.examen ?? null)
   }, [url])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   if (!disponible) return null
   // El link más nuevo de la lista (por fecha de creación), para marcarlo.

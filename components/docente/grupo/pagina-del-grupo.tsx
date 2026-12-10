@@ -29,6 +29,7 @@ import { ReportesDelGrupo } from './reportes-del-grupo'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
 import { botonesDelGrupo } from '@/lib/botones-del-grupo'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const cargandoLaPestana = () => (
@@ -127,9 +128,9 @@ export function PaginaDelGrupo({
   // Un link a «Práctica» de un grupo que no la tiene (sin la 056 o sin temario) cae en Alumnos.
   const mostrada: PestanaDelGrupo = pestana === 'practica' && temasDePractica.estado && !hayPractica ? 'alumnos' : pestana
 
-  const leerGrupo = useCallback(async () => {
+  const leerGrupo = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<{ classrooms: FilaDeGrupo[] }>('/api/teacher/classrooms')
-    if ('error' in respuesta) return
+    if ('error' in respuesta || !sigueVigente(v)) return
     const todos = respuesta.data.classrooms ?? []
     const este = todos.find((g) => Number(g.id) === grupo.id) ?? null
     setFila(este)
@@ -149,9 +150,7 @@ export function PaginaDelGrupo({
     }
   }, [mostrada, informe])
 
-  useEffect(() => {
-    void leerGrupo()
-  }, [leerGrupo])
+  useCargaInicial(leerGrupo)
 
   const releerTodo = useCallback(() => {
     void leerInforme()

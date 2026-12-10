@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
 import { ShareQuizDialog } from './share-quiz-dialog'
 import type { TeacherQuiz } from '@/lib/types'
 
@@ -198,5 +199,41 @@ describe('ShareQuizDialog · AS8', () => {
     expect(await screen.findByText(/Va para tu curso de M\./)).toBeTruthy()
     // BM2j: ni «grupo» en lo que sigue del diálogo.
     expect(screen.queryByText(/grupo/i)).toBeNull()
+  })
+})
+
+/** LS9 · Cada apertura arranca limpia y prepara el grupo UNA vez. */
+describe('ShareQuizDialog · LS9', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  function ConApertura({ llamadas }: { llamadas: string[] }) {
+    const [open, setOpen] = useState(true)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        llamadas.push(`${init?.method ?? 'GET'} ${url}`)
+        const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        return json({ ok: true })
+      }),
+    )
+    return (
+      <>
+        <button type="button" onClick={() => setOpen((v) => !v)}>alternar</button>
+        <ShareQuizDialog open={open} onOpenChange={setOpen} onExportMoodle={() => {}} quiz={tarea('saved')} />
+      </>
+    )
+  }
+  it('el POST del grupo sale una sola vez por apertura, y al reabrir vuelve a prepararse, una vez más', async () => {
+    const llamadas: string[] = []
+    render(<ConApertura llamadas={llamadas} />)
+    await screen.findByRole('button', { name: 'Mandar la tarea' })
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false))
+    expect(llamadas.filter((l) => l.startsWith('POST /api/teacher/onboarding/grupo'))).toHaveLength(1)
+    fireEvent.click(screen.getByText('alternar'))
+    await new Promise<void>((r) => setTimeout(r, 50))
+    fireEvent.click(screen.getByText('alternar'))
+    await screen.findByRole('button', { name: 'Mandar la tarea' })
+    await waitFor(() => expect(llamadas.filter((l) => l.startsWith('POST /api/teacher/onboarding/grupo'))).toHaveLength(2))
   })
 })

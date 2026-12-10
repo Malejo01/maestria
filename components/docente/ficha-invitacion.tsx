@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -18,6 +18,7 @@ import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { Migas } from '@/components/sistema/migas'
 import { migasDeLaFicha } from '@/lib/migas'
 import { useSearchParams } from 'next/navigation'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 /**
  * J2: la ficha de alguien que todavía no entró. Así el docente arma la ficha
@@ -39,21 +40,24 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
   // AE4: qué prepara y para cuándo (migración 051). Sin ella no se muestra el editor.
   const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     // «No existe» (404: la invitación se usó porque el alumno entró) no es lo mismo que «falló la consulta».
     let respuesta: Response
     try {
       respuesta = await fetch(url)
     } catch (causa) {
+      if (!sigueVigente(v)) return
       setError(textoDelError(causa, ERRORES.generico))
       return
     }
+    if (!sigueVigente(v)) return
     if (respuesta.status === 404) {
       setYaEntro(true)
       setError(null)
       return
     }
     const cuerpo = await respuesta.json().catch(() => ({}) as Record<string, unknown>)
+    if (!sigueVigente(v)) return
     if (!respuesta.ok) {
       const detalle = [cuerpo?.details, cuerpo?.error].find((t): t is string => typeof t === 'string' && t.length > 0)
       setError(detalle ?? `HTTP ${respuesta.status}`)
@@ -68,15 +72,14 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
     try {
       const res = await fetch(urlPreparacion)
       const lectura = res.ok ? await res.json() : null
+      if (!sigueVigente(v)) return
       setPreparacion(lectura ? { hayLa051: Boolean(lectura.hayLa051), grupos: Array.isArray(lectura.grupos) ? lectura.grupos : [] } : null)
     } catch {
-      setPreparacion(null)
+      if (sigueVigente(v)) setPreparacion(null)
     }
   }, [url, urlPreparacion])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   // AG2: miga «Alumnos > Nombre», o «Grupos > Grupo > Nombre» si se llegó desde un grupo (`?volver=`).
   const parametros = useSearchParams()
