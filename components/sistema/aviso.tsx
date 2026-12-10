@@ -6,7 +6,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 /**
  * Aviso del sistema: una franja bajo la barra, en el flujo de la página (no
  * flota ni tapa nada), con una acción a la derecha. Entra y sale con un
- * fundido corto; con movimiento reducido, aparece sin animar.
+ * fundido corto. La urgente queda pegada bajo la barra (que mide 60 u 68 px como mínimo) para verse aunque la persona esté abajo; con movimiento reducido, aparece sin animar.
  */
 export function Aviso({
   visible,
@@ -34,7 +34,7 @@ export function Aviso({
           animate={{ opacity: 1, y: 0 }}
           exit={sinMovimiento ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6 }}
           transition={{ duration: sinMovimiento ? 0 : 0.2 }}
-          className="border-b border-accion-tenue-borde bg-accion-tenue"
+          className={`border-b border-accion-tenue-borde bg-accion-tenue ${urgente ? 'sticky top-[60px] z-20 md:top-[68px]' : ''}`}
         >
           <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-start sm:px-6 lg:px-8">
             <div className="min-w-0 flex-1">{children}</div>

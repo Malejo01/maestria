@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { RotateCcw } from 'lucide-react'
+import { BookOpenCheck } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
@@ -70,9 +70,9 @@ export function RepasarHoy({ materia, nivel, alResolver }: { materia?: string; n
         </h2>
         <p className="cuerpo-s text-texto">{T.detalle(preguntas.length)}</p>
       </div>
-      {/* Secundario: la acción principal de la pantalla es la tarea que toca. */}
+      {/* Secundario: la acción principal de la pantalla es la tarea que toca. BJ9: el ícono ya no es una flecha circular (parecía «cargando»). */}
       <Boton variante="secundario" onClick={empezar} className="shrink-0">
-        <RotateCcw className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+        <BookOpenCheck className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         {T.empezar}
       </Boton>
     </motion.section>

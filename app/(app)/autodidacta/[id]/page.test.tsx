@@ -122,6 +122,20 @@ describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá
     expect(medida.compareDocumentPosition(plan as Element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('BJ9: «Para hoy» es un h2 justo debajo del encabezado, antes del pase y de los temas, con la práctica de hoy adentro', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const titulo = await screen.findByRole('heading', { level: 2, name: 'Para hoy' })
+    const seccion = titulo.closest('section') as HTMLElement
+    expect(seccion.querySelector('[data-practica-de-hoy]')).toBeTruthy()
+    const encabezado = container.querySelector('header') as HTMLElement
+    expect(encabezado.compareDocumentPosition(seccion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const reforzar = screen.getByRole('heading', { name: 'Lo que tenés que reforzar' })
+    expect(seccion.compareDocumentPosition(reforzar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const pase = container.querySelector('[data-pase]') as HTMLElement
+    expect(seccion.compareDocumentPosition(pase) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('si falla la generación de «Práctica de hoy», el foco vuelve a ese botón', async () => {
     pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: 'x' }) }))
