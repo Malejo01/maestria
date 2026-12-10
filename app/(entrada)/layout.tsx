@@ -1,3 +1,4 @@
+import { SessionProvider } from 'next-auth/react'
 import { BotonModo } from '@/components/sistema/boton-modo'
 import { EnlacesLegales } from '@/components/legal-notice'
 
@@ -9,15 +10,18 @@ import { EnlacesLegales } from '@/components/legal-notice'
  * legales al pie.
  */
 export default function EntradaLayout({ children }: { children: React.ReactNode }) {
+  // LS41: la entrada no sabe la sesión en el servidor (hay pantallas estáticas, como sin-conexion): la lee el navegador, una vez.
   return (
-    <div className="flex min-h-dvh flex-col bg-superficie-base print:bg-white has-[[data-aviso-legal]]:[&>footer]:hidden">
-      <div className="flex justify-end px-4 pt-4 print:hidden">
-        <BotonModo />
+    <SessionProvider>
+      <div className="flex min-h-dvh flex-col bg-superficie-base print:bg-white has-[[data-aviso-legal]]:[&>footer]:hidden">
+        <div className="flex justify-end px-4 pt-4 print:hidden">
+          <BotonModo />
+        </div>
+        <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-6">{children}</main>
+        <footer className="flex justify-center pb-4 pl-4 pr-20 print:hidden">
+          <EnlacesLegales />
+        </footer>
       </div>
-      <main className="flex flex-1 flex-col items-center justify-center gap-6 px-4 py-6">{children}</main>
-      <footer className="flex justify-center pb-4 pl-4 pr-20 print:hidden">
-        <EnlacesLegales />
-      </footer>
-    </div>
+    </SessionProvider>
   )
 }

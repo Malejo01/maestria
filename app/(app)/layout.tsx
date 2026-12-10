@@ -37,7 +37,7 @@ export default async function AppShellLayout({ children }: { children: React.Rea
   return (
     <SessionProvider session={session}>
       <AppGuards>
-        {esAlumnoConCuenta && !contextoAlumno && <SincronizaContexto />}
+        {esAlumnoConCuenta && !contextoAlumno && <SincronizaContexto userId={viewer.id} />}
         <Caparazon quien={quienEntroDe(viewer, modalidad, inicio, contextoAlumno)}>
           {/* BJ5: «Tu sesión venció», cuando una API responde 401 sesion_vencida. */}
           <AvisoSesionVencida esInvitado={!!viewer?.isGuest} />
