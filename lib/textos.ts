@@ -4887,6 +4887,10 @@ export const IMPORTAR_ALUMNOS = {
         : `Tu plan tiene lugar para ${libres} más: entran los primeros ${entran} de ${total}. Los demás no se crean.`,
     faltan: (total: number, faltan: number) => `Para sumar los ${total} te faltan ${faltan} ${faltan === 1 ? 'lugar' : 'lugares'}.`,
     ver: 'Ver cómo sumar más lugares',
+    /** LS1 · Frena el tope del curso, no el del plan. */
+    cursoLleno: (n: number) => `Este curso llegó a ${n} alumnos, el máximo del plan Aula.`,
+    /** LS1 · Al curso todavía le queda lugar, pero menos que a la lista. */
+    cursoQuedan: (tope: number, libres: number) => `Un curso del plan Aula admite hasta ${tope} alumnos: a este le ${libres === 1 ? 'queda 1 lugar' : `quedan ${libres} lugares`}.`,
   },
   sinNombres: 'Todavía no hay nombres para importar.',
   confirmar: (n: number) => (n === 0 ? 'No hay nadie para importar' : n === 1 ? 'Importar 1 alumno' : `Importar ${n} alumnos`),

@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { borrarInvitaciones, crearInvitaciones, leerGrupoParaImportar } from '@/lib/importar-alumnos-server'
-import { TOPE_POR_PEDIDO, normalizarNombreImportado, planearImportacion, lugarEnElCurso } from '@/lib/importar-alumnos'
+import { TOPE_POR_PEDIDO, normalizarNombreImportado, planearImportacion, lugarEnElCurso, ocupadosPorNombre, quienFrena } from '@/lib/importar-alumnos'
 import { lugaresParaImportar } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
 import { IMPORTAR_ALUMNOS as T } from '@/lib/textos'
@@ -34,10 +34,20 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   try {
     const grupo = await leerGrupoParaImportar(teacher.id, grupoId)
     if (!grupo) return NextResponse.json({ error: T.errores.noEsTuyo }, { status: 404 })
-    const { libres: libresDelPlan, limite, porCurso } = await lugaresParaImportar(teacher.id, teacher.email)
+    const lugares = await lugaresParaImportar(teacher.id, teacher.email, grupo.id)
     // LS1: además del cupo del plan, el curso tiene su propio tope (Aula).
-    const libres = menorLugar(libresDelPlan, lugarEnElCurso(porCurso ?? null, grupo.existentes))
-    return NextResponse.json({ grupo: { id: grupo.id, nombre: grupo.nombre }, existentes: grupo.existentes, libres, limite })
+    const enElCurso = lugarEnElCurso(lugares.porCurso ?? null, lugares.ocupadosEnElCurso ?? ocupadosPorNombre(grupo.existentes))
+    const libres = menorLugar(lugares.libres, enElCurso)
+    const frena = quienFrena(lugares.libres, enElCurso)
+    return NextResponse.json({
+      grupo: { id: grupo.id, nombre: grupo.nombre },
+      existentes: grupo.existentes,
+      libres,
+      // Si frena el curso, el muro del plan no corresponde.
+      limite: frena === 'curso' ? null : lugares.limite,
+      frena,
+      topeCurso: frena === 'curso' ? (lugares.porCurso ?? null) : null,
+    })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/importar', operation: 'GET' })
     return NextResponse.json({ error: T.errores.leer, details: error instanceof Error ? error.message : String(error) }, { status: 500 })
@@ -71,15 +81,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const grupo = await leerGrupoParaImportar(teacher.id, grupoId)
     if (!grupo) return NextResponse.json({ error: T.errores.noEsTuyo }, { status: 404 })
 
-    const lugares = await lugaresParaImportar(teacher.id, teacher.email)
-    const enElCurso = lugarEnElCurso(lugares.porCurso ?? null, grupo.existentes)
+    const lugares = await lugaresParaImportar(teacher.id, teacher.email, grupo.id)
+    const enElCurso = lugarEnElCurso(lugares.porCurso ?? null, lugares.ocupadosEnElCurso ?? ocupadosPorNombre(grupo.existentes))
     const libres = menorLugar(lugares.libres, enElCurso)
+    const frena = quienFrena(lugares.libres, enElCurso)
     // Si el que frena es el curso (y no el plan), el muro del plan no corresponde: el docente tiene cupo en otros cursos.
-    const frenaElCurso = enElCurso !== null && (lugares.libres === null || enElCurso < lugares.libres)
-    const limite = frenaElCurso ? null : lugares.limite
+    const limite = frena === 'curso' ? null : lugares.limite
+    const topeCurso = frena === 'curso' ? (lugares.porCurso ?? null) : null
     const plan = planearImportacion(nombres, grupo.existentes, libres)
     if (plan.crear.length === 0 && plan.saltados.some((s) => s.motivo === 'sin_cupo') && limite) {
-      return NextResponse.json({ ...limite, saltados: plan.saltados }, { status: 402 })
+      return NextResponse.json({ ...limite, saltados: plan.saltados, frena }, { status: 402 })
     }
 
     const ids = await crearInvitaciones(grupo.id, plan.crear)
@@ -90,7 +101,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     // que contamos y que insertamos. Recontamos con lo ya insertado; si nos pasamos,
     // deshacemos los últimos de los que acabamos de crear.
     if (ids.length > 0 && lugares.libres !== null) {
-      const despues = await lugaresParaImportar(teacher.id, teacher.email)
+      const despues = await lugaresParaImportar(teacher.id, teacher.email, grupo.id)
       const exceso = despues.holgura != null && despues.holgura < 0 ? Math.min(-despues.holgura, ids.length) : 0
       if (exceso > 0) {
         await borrarInvitaciones(grupo.id, ids.slice(-exceso))
@@ -101,10 +112,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     const huboSinCupo = saltados.some((s) => s.motivo === 'sin_cupo')
     if (creados === 0 && huboSinCupo && limite) {
-      return NextResponse.json({ ...limite, saltados }, { status: 402 })
+      return NextResponse.json({ ...limite, saltados, frena }, { status: 402 })
     }
     if (creados > 0) marcarHitoDespues(teacher.id, 'primer_alumno', { deGrupo: grupo.id }) // AW1
-    return NextResponse.json({ creados, saltados, limite: huboSinCupo ? limite : null })
+    return NextResponse.json({ creados, saltados, limite: huboSinCupo ? limite : null, frena: huboSinCupo ? frena : null, topeCurso: huboSinCupo ? topeCurso : null })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/importar', operation: 'POST' })
     return NextResponse.json({ error: T.errores.crear, details: error instanceof Error ? error.message : String(error) }, { status: 500 })

@@ -194,13 +194,21 @@ export function planearImportacion(
   }
 }
 
+/** Cuántas personas hay en el curso contando por nombre: quien es miembro y además tiene su invitación ocupa un solo lugar. */
+export const ocupadosPorNombre = (existentes: string[]): number => new Set(existentes.map(normalizarNombre)).size
+
 /**
  * LS1 · Cuántos alumnos más entran a ESTE curso si el plan fija un tope por curso (el Aula: 35 por curso;
  * el número viene de `alumnosMaximosPorCurso`, acá no se decide). `null` = el plan no fija tope por curso.
- * Cuenta personas, no filas: quien es miembro y además tiene su invitación ocupa un solo lugar.
+ * `ocupados` sale de la regla del cupo (lugaresPorGrupo): los que entraron y las invitaciones sin usar de ESTE curso.
  */
-export function lugarEnElCurso(porCurso: number | null, existentes: string[]): number | null {
+export function lugarEnElCurso(porCurso: number | null, ocupados: number): number | null {
   if (porCurso === null) return null
-  const ocupados = new Set(existentes.map(normalizarNombre)).size
   return Math.max(0, porCurso - ocupados)
+}
+
+/** Qué tope frena: el del curso (si deja menos lugar que el plan), el del plan, o ninguno. */
+export function quienFrena(libresDelPlan: number | null, libresDelCurso: number | null): 'curso' | 'plan' | null {
+  if (libresDelCurso !== null && (libresDelPlan === null || libresDelCurso < libresDelPlan)) return 'curso'
+  return libresDelPlan !== null ? 'plan' : null
 }

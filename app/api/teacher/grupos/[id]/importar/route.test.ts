@@ -101,6 +101,18 @@ describe('LS1 · tope por curso (Aula)', () => {
     expect(cuerpo.saltados.map((s: { motivo: string }) => s.motivo)).toEqual(['sin_cupo', 'sin_cupo'])
     // El que frena es el curso: no se muestra el muro del plan.
     expect(cuerpo.limite).toBeNull()
+    expect(cuerpo.frena).toBe('curso')
+    expect(cuerpo.topeCurso).toBe(35)
+  })
+
+  it('el recuento del curso sale de la regla del cupo, no de los nombres que se ven', async () => {
+    // En la lista hay 34 nombres, pero la regla cuenta 35 (p. ej. invitaciones de otro alumno): el curso está lleno.
+    m.leerGrupoParaImportar.mockResolvedValue(grupoCon(34))
+    m.lugaresParaImportar.mockResolvedValue({ libres: 100, limite: muro, porCurso: 35, ocupadosEnElCurso: 35 })
+    const cuerpo = await (await post({ nombres: ['Ana Nueva'] })).json()
+    expect(cuerpo.creados).toBe(0)
+    expect(cuerpo.frena).toBe('curso')
+    expect(m.lugaresParaImportar).toHaveBeenCalledWith(expect.anything(), expect.anything(), 5)
   })
 
   it('curso lleno: no crea nada y responde 200 con todos saltados (no el muro del plan)', async () => {
@@ -115,7 +127,9 @@ describe('LS1 · tope por curso (Aula)', () => {
   it('si el plan tiene menos lugar que el curso, manda el plan (muro incluido)', async () => {
     m.leerGrupoParaImportar.mockResolvedValue(grupoCon(5))
     m.lugaresParaImportar.mockResolvedValue({ libres: 0, limite: muro, porCurso: 35 })
-    expect((await post({ nombres: ['Ana Nueva'] })).status).toBe(402)
+    const r = await post({ nombres: ['Ana Nueva'] })
+    expect(r.status).toBe(402)
+    expect((await r.json()).frena).toBe('plan')
   })
 
   it('sin tope por curso (otros planes) no cambia nada', async () => {
@@ -128,7 +142,10 @@ describe('LS1 · tope por curso (Aula)', () => {
     m.leerGrupoParaImportar.mockResolvedValue(grupoCon(30))
     m.lugaresParaImportar.mockResolvedValue({ libres: 100, limite: muro, porCurso: 35 })
     const r = await GET(new Request('http://localhost/x'), ctx())
-    expect((await r.json()).libres).toBe(5)
+    const c = await r.json()
+    expect(c.libres).toBe(5)
+    expect(c.frena).toBe('curso')
+    expect(c.limite).toBeNull()
   })
 })
 

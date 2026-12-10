@@ -5,7 +5,7 @@ import {
   esArchivoDeExcel,
   leerLista,
   normalizarNombreImportado,
-  planearImportacion, lugarEnElCurso,
+  planearImportacion, lugarEnElCurso, ocupadosPorNombre, quienFrena,
 } from './importar-alumnos'
 
 describe('normalizarNombreImportado', () => {
@@ -113,18 +113,32 @@ describe('AP5 · filas de puros separadores', () => {
 })
 
 describe('lugarEnElCurso (LS1: el tope por curso al importar)', () => {
-  const treintaYCuatro = Array.from({ length: 34 }, (_, i) => `Alumno ${i}`)
   it('sin tope por curso (otros planes), no limita', () => {
-    expect(lugarEnElCurso(null, treintaYCuatro)).toBeNull()
+    expect(lugarEnElCurso(null, 34)).toBeNull()
   })
   it('queda lo que falta para llegar al tope del curso', () => {
-    expect(lugarEnElCurso(35, treintaYCuatro)).toBe(1)
-    expect(lugarEnElCurso(35, [])).toBe(35)
+    expect(lugarEnElCurso(35, 34)).toBe(1)
+    expect(lugarEnElCurso(35, 0)).toBe(35)
   })
   it('un curso lleno o pasado no tiene lugar (nunca negativo)', () => {
-    expect(lugarEnElCurso(35, Array.from({ length: 40 }, (_, i) => `A ${i}`))).toBe(0)
+    expect(lugarEnElCurso(35, 40)).toBe(0)
   })
-  it('el mismo nombre como miembro y como invitación cuenta una vez', () => {
-    expect(lugarEnElCurso(35, ['Ana Gómez', 'ana gomez', 'Beto'])).toBe(33)
+  it('por nombre, el mismo alumno como miembro y como invitación cuenta una vez', () => {
+    expect(ocupadosPorNombre(['Ana Gómez', 'ana gomez', 'Beto'])).toBe(2)
+  })
+})
+
+describe('quienFrena (LS1)', () => {
+  it('el curso, si deja menos lugar que el plan', () => {
+    expect(quienFrena(100, 1)).toBe('curso')
+    expect(quienFrena(null, 0)).toBe('curso')
+  })
+  it('el plan, si deja igual o menos lugar', () => {
+    expect(quienFrena(0, 35)).toBe('plan')
+    expect(quienFrena(5, 5)).toBe('plan')
+    expect(quienFrena(5, null)).toBe('plan')
+  })
+  it('ninguno si no hay topes', () => {
+    expect(quienFrena(null, null)).toBeNull()
   })
 })

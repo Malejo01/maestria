@@ -4,7 +4,7 @@ import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { contarAlumnosDelDocente } from '@/lib/alumnos-docente-server'
 import { normalizarNombre } from '@/lib/alumnos-docente'
 import { captureRouteFailure } from '@/lib/observability'
-import { lugaresDelDocente } from '@/lib/alumnos-docente-server'
+import { lugaresDelDocente, lugaresPorGrupoDelDocente } from '@/lib/alumnos-docente-server'
 import { normalizarModalidad, usaCursos } from '@/lib/modalidad'
 import { avisarMuroAlDocente } from '@/lib/avisos-guardados-server'
 import {
@@ -633,7 +633,9 @@ async function grupoTieneLugarParaInterno(params: {
 export async function lugaresParaImportar(
   teacherId: string,
   email: string | null,
-): Promise<{ libres: number | null; limite: CuerpoDeBloqueo | null; holgura?: number | null; porCurso?: number | null }> {
+  /** LS1: el curso al que se importa, para contar sus lugares con la regla del cupo. */
+  grupoId?: number,
+): Promise<{ libres: number | null; limite: CuerpoDeBloqueo | null; holgura?: number | null; porCurso?: number | null; ocupadosEnElCurso?: number }> {
   const { datos } = await leerPlan(teacherId, email, new Date(), { contarSiempre: true })
   const estado = estadoDelPlan(datos)
   if (estado === 'exento') return { libres: null, limite: null }
@@ -646,5 +648,7 @@ export async function lugaresParaImportar(
   // `holgura` es la cuenta sin piso: negativa si ya se pasó del cupo (carrera entre dos altas).
   // LS1: en el Aula activo el cupo es «cursos × 35»: además cada curso tiene su propio tope (el mismo número de siempre).
   const porCurso = tipoDePlan(datos.tipo) === 'aula' && estado === 'activo' ? alumnosMaximosPorCurso() : null
-  return { libres: Math.max(0, cupo - ocupados), limite: cuerpoDeBloqueo(resumen, 'sin_cupo'), holgura: cupo - ocupados, porCurso }
+  // Los lugares del curso, con la misma regla del cupo: los que entraron + las invitaciones sin usar, sin los quitados ni los de otros cursos.
+  const ocupadosEnElCurso = porCurso !== null && grupoId ? ((await lugaresPorGrupoDelDocente(teacherId)).get(grupoId)?.total ?? 0) : undefined
+  return { libres: Math.max(0, cupo - ocupados), limite: cuerpoDeBloqueo(resumen, 'sin_cupo'), holgura: cupo - ocupados, porCurso, ocupadosEnElCurso }
 }

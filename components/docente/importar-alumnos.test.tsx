@@ -62,6 +62,14 @@ describe('ImportarAlumnos', () => {
     expect(screen.getByRole('button', { name: 'Importar 1 alumno' })).toBeTruthy()
   })
 
+  it('si frena el tope del curso, lo dice con su número y sin el muro del plan', async () => {
+    lectura = { existentes: [], libres: 0, limite: null, frena: 'curso', topeCurso: 35 }
+    await abrir()
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana\nBeto' } })
+    await screen.findByText('Este curso llegó a 35 alumnos, el máximo del plan Aula.')
+    expect(screen.queryByRole('button', { name: 'Ver cómo sumar más lugares' })).toBeNull()
+  })
+
   it('un archivo de Excel da el texto de «Guardalo como CSV»', async () => {
     await abrir()
     const entrada = document.querySelector('input[type="file"]') as HTMLInputElement

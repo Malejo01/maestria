@@ -20,6 +20,9 @@ interface LecturaDelGrupo {
   existentes: string[]
   libres: number | null
   limite: CuerpoDeBloqueo | null
+  /** LS1: qué tope frena, y el número si es el del curso. */
+  frena?: 'curso' | 'plan' | null
+  topeCurso?: number | null
 }
 
 interface Resultado {
@@ -82,7 +85,7 @@ export function ImportarAlumnos({
         return
       }
       setError(null)
-      setLectura({ existentes: r.data.existentes ?? [], libres: r.data.libres ?? null, limite: r.data.limite ?? null })
+      setLectura({ existentes: r.data.existentes ?? [], libres: r.data.libres ?? null, limite: r.data.limite ?? null, frena: r.data.frena ?? null, topeCurso: r.data.topeCurso ?? null })
     })
     return () => {
       vigente = false
@@ -279,7 +282,11 @@ export function ImportarAlumnos({
                       {excedeElCupo && lectura.libres !== null && (
                         <div className="rounded-lg border border-accion-tenue-borde bg-accion-tenue p-3" role="alert" data-cupo>
                           <p className="cuerpo-s text-texto">
-                            {T.cupo.aviso(vista.entran.length, vista.entran.length + vista.sinCupo.length, lectura.libres)}
+                            {lectura.frena === 'curso' && lectura.topeCurso
+                              ? lectura.libres === 0
+                                ? T.cupo.cursoLleno(lectura.topeCurso)
+                                : T.cupo.cursoQuedan(lectura.topeCurso, lectura.libres)
+                              : T.cupo.aviso(vista.entran.length, vista.entran.length + vista.sinCupo.length, lectura.libres)}
                           </p>
                           <p className="cuerpo-s mt-1 text-texto">
                             {T.cupo.faltan(vista.entran.length + vista.sinCupo.length, vista.sinCupo.length)}
