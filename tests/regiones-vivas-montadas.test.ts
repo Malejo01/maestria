@@ -18,7 +18,8 @@
  *
  * Qué NO mira (límites, a propósito): una región anidada en otro elemento condicional (`{c && <div><p role="status">…`),
  * porque ahí no se sabe si el texto cambia con la región ya montada (un «Copiar»/«Copiado» sí se anuncia); `role="alert"`
- * (se anuncia al insertarse); `aria-live="off"`; y una región dibujada por otro componente.
+ * (se anuncia al insertarse); `aria-live="off"`; y una región dibujada por otro componente. Tampoco ve las regiones que cuelgan de
+ * un `||`, un `??` o un `.map(...)`, ni sigue una etiqueta guardada en una variable.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
@@ -30,7 +31,14 @@ export type RegionSuelta = { linea: number; patron: '&&' | '?:' | 'return' | 'oc
 function atributosDe(n: ts.Node): ts.NodeArray<ts.JsxAttributeLike> | null {
   if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) return n.attributes.properties
   if (ts.isJsxElement(n)) return n.openingElement.attributes.properties
-  if (ts.isJsxSelfClosingElement(n)) return n.attributes.properties
+  return null
+}
+
+/** El valor de un atributo cuando es un texto fijo: `"status"` o `{'status'}`. */
+function textoFijo(v: ts.JsxAttribute['initializer']): string | null {
+  if (!v) return null
+  if (ts.isStringLiteral(v)) return v.text
+  if (ts.isJsxExpression(v) && v.expression && (ts.isStringLiteral(v.expression) || ts.isNoSubstitutionTemplateLiteral(v.expression))) return v.expression.text
   return null
 }
 
@@ -41,7 +49,7 @@ function esRegion(n: ts.Node): boolean {
   return props.some((a) => {
     if (!ts.isJsxAttribute(a)) return false
     const nombre = a.name.getText()
-    const valor = a.initializer && ts.isStringLiteral(a.initializer) ? a.initializer.text : null
+    const valor = textoFijo(a.initializer)
     return (nombre === 'role' && valor === 'status') || (nombre === 'aria-live' && valor !== 'off')
   })
 }
@@ -52,17 +60,27 @@ function esRegion(n: ts.Node): boolean {
  */
 const OCULTA = /(^|[\s"'`:])hidden(?=[\s"'`}>/=]|$)/
 
+/** Solo mira el `className` (y el atributo `hidden`): un `aria-label="… hidden"` no es una región oculta. */
+function seOcultaASiMisma(apertura: ts.JsxOpeningElement | ts.JsxSelfClosingElement): boolean {
+  return apertura.attributes.properties.some((a) => {
+    if (!ts.isJsxAttribute(a)) return false
+    const nombre = a.name.getText()
+    if (nombre === 'hidden') return !a.initializer || !/^\{\s*false\s*\}$/.test(a.initializer.getText())
+    return (nombre === 'className' || nombre === 'class') && !!a.initializer && OCULTA.test(a.initializer.getText())
+  })
+}
+
 /** Las regiones que nacen con su texto, en el código de un archivo. */
 export function regionesMontadasConSuTexto(fuente: string): RegionSuelta[] {
   const sf = ts.createSourceFile('a.tsx', fuente, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const halladas: RegionSuelta[] = []
   const visitar = (n: ts.Node) => {
     const apertura = ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
-    if (apertura && esRegion(apertura) && OCULTA.test(apertura.attributes.getText())) {
+    if (apertura && esRegion(apertura) && seOcultaASiMisma(apertura)) {
       halladas.push({
         linea: sf.getLineAndCharacterOfPosition(apertura.getStart()).line + 1,
         patron: 'oculta',
-        etiqueta: apertura.getText().replace(/\s+/g, ' ').slice(0, 90),
+        etiqueta: apertura.getText().replace(/\s+/g, ' '),
       })
     } else if (apertura && esRegion(apertura) && !/empty:sr-only/.test(apertura.getText())) {
       let hijo: ts.Node = n
@@ -84,7 +102,7 @@ export function regionesMontadasConSuTexto(fuente: string): RegionSuelta[] {
         halladas.push({
           linea: sf.getLineAndCharacterOfPosition(apertura.getStart()).line + 1,
           patron,
-          etiqueta: apertura.getText().replace(/\s+/g, ' ').slice(0, 90),
+          etiqueta: apertura.getText().replace(/\s+/g, ' '),
         })
       }
     }
@@ -160,6 +178,12 @@ describe('el detector de regiones vivas que nacen con su texto', () => {
     expect(a('return <div role="status"><span className="hidden">{x}</span></div>')).toEqual([])
   })
 
+  it('detecta `role={\'status\'}` y un `hidden` que solo está en el className', () => {
+    expect(a('return <div>{cond && <p role={\'status\'}>x</p>}</div>')).toHaveLength(1)
+    expect(a('return <p role="status" aria-label="texto hidden" className="nota">{x}</p>')).toEqual([])
+    expect(a('return <p role="status" hidden={false}>{x}</p>')).toEqual([])
+  })
+
   it('un role="status" escrito en un comentario o en un string no es una etiqueta', () => {
     expect(a('// {cond && <p role="status">x</p>}\nconst s = \'<p role="status">\'\nreturn <div />')).toEqual([])
   })
@@ -171,48 +195,82 @@ describe('el detector de regiones vivas que nacen con su texto', () => {
 })
 
 /**
- * Los sitios que hoy no cumplen y por qué. La lista es [archivo, cuántos sitios, motivo]; el test exige que la cuenta de
- * cada archivo coincida: un sitio nuevo falla, y uno arreglado también (hay que sacar su entrada).
+ * Contrasta lo hallado con la lista de excepciones de un archivo. Cada excepción es un fragmento de la etiqueta (`ancla`) y
+ * cubre UN sitio cuya etiqueta lo contiene: si se arregla uno y aparece otro distinto en el mismo archivo, el nuevo salta
+ * aunque la cuenta no cambie. Devuelve los sitios sin excepción y las excepciones que ya no cubren nada.
+ */
+export function contrastar(halladas: RegionSuelta[], anclas: string[]): { nuevas: RegionSuelta[]; sobrantes: string[] } {
+  const libres = [...anclas]
+  const nuevas: RegionSuelta[] = []
+  for (const h of halladas) {
+    const i = libres.findIndex((ancla) => h.etiqueta.includes(ancla))
+    if (i >= 0) libres.splice(i, 1)
+    else nuevas.push(h)
+  }
+  return { nuevas, sobrantes: libres }
+}
+
+describe('el contraste con la lista de excepciones', () => {
+  const sitio = (etiqueta: string): RegionSuelta => ({ linea: 1, patron: '&&', etiqueta })
+  it('un sitio nuevo salta aunque la cuenta del archivo coincida', () => {
+    const r = contrastar([sitio('<p role="status" data-b>')], ['data-a'])
+    expect(r.nuevas.map((n) => n.etiqueta)).toEqual(['<p role="status" data-b>'])
+    expect(r.sobrantes).toEqual(['data-a'])
+  })
+  it('lo que sigue igual no salta, y cada excepción cubre un solo sitio', () => {
+    expect(contrastar([sitio('<p role="status" data-a>')], ['data-a'])).toEqual({ nuevas: [], sobrantes: [] })
+    const dos = contrastar([sitio('<p role="status" data-a>'), sitio('<p role="status" data-a>')], ['data-a'])
+    expect(dos.nuevas).toHaveLength(1)
+  })
+})
+
+/**
+ * Los sitios que hoy no cumplen y por qué: [archivo, ancla, motivo], uno por sitio. El `ancla` es un fragmento de la etiqueta
+ * (un `data-…` o el `className`). Un sitio sin excepción falla, y una excepción que ya no cubre nada también (hay que sacarla).
+ * Límite: dos regiones con la misma etiqueta en un archivo no se distinguen entre sí.
  */
 const CARGANDO = 'Cargando… con spinner (LS116 los dio por no importantes)'
 const A_LA_VISTA = 'Texto fijo que ya está a la vista al cargar la pantalla o que cambia junto con lo que se ve (LS124a: no hay un cambio que anunciar)'
 const VISTA_PREVIA = 'Vista previa de lo que la persona escribe: anunciarla en cada tecla sería ruido (LS124b)'
 const CUENTA_DEL_PASO = 'La cuenta del paso (unidades y temas) ya está a la vista al entrar y se anuncia cuando cambia (LS124b)'
 
-const EXCEPCIONES: ReadonlyArray<readonly [archivo: string, sitios: number, motivo: string]> = [
-  ['app/(app)/autodidacta/page.tsx', 1, CARGANDO],
-  ['app/(app)/autodidacta/page.tsx', 1, A_LA_VISTA],
-  ['app/(app)/cuenta/avisos/page.tsx', 2, A_LA_VISTA],
-  ['app/(publica)/preparar/page.tsx', 1, A_LA_VISTA],
-  ['components/admin/buzon-de-reportes.tsx', 1, CARGANDO],
-  ['components/alumno/mis-aulas.tsx', 2, A_LA_VISTA],
-  ['components/alumno/progreso/detalle-del-intento.tsx', 1, CARGANDO],
-  ['components/alumno/progreso/progreso-por-tema.tsx', 1, CARGANDO],
-  ['components/alumno/tips-del-alumno.tsx', 1, CARGANDO],
-  ['components/autodidacta/trabajo-practico.tsx', 1, CARGANDO],
-  ['components/docente/calendario-de-examenes.tsx', 1, CARGANDO],
-  ['components/docente/corregir-tipos-dialog.tsx', 1, CARGANDO],
-  ['components/docente/elegir-alumnos.tsx', 1, CARGANDO],
-  ['components/docente/grupo/diagnosticos-del-grupo.tsx', 1, CARGANDO],
-  ['components/docente/grupo/informe-para-imprimir.tsx', 1, CARGANDO],
-  ['components/docente/grupo/mandar-tarea-al-grupo.tsx', 1, CARGANDO],
-  ['components/docente/grupo/planilla-de-tarea.tsx', 1, CARGANDO],
-  ['components/docente/grupo/quien-falta.tsx', 1, CARGANDO],
-  ['components/docente/grupo/traer-alumnos.tsx', 1, CARGANDO],
-  ['components/docente/importar-alumnos.tsx', 1, CARGANDO],
-  ['components/docente/mandar-a-un-alumno.tsx', 1, CARGANDO],
-  ['components/docente/mis-grupos.tsx', 1, CARGANDO],
-  ['components/docente/panel-del-docente.tsx', 1, CARGANDO],
-  ['components/docente/revisar-tarea.tsx', 1, CARGANDO],
-  ['components/entrada/bienvenida.tsx', 2, CARGANDO],
-  ['components/entrada/link-de-grupo.tsx', 1, CARGANDO],
-  ['components/quiz-answer-inputs/barra-matematica.tsx', 1, VISTA_PREVIA],
-  ['components/quiz-engine.tsx', 1, CARGANDO],
-  ['components/share-quiz-dialog.tsx', 1, CARGANDO],
-  ['components/sistema/campanita.tsx', 1, CARGANDO],
-  ['components/teacher-subject-wizard.tsx', 1, CUENTA_DEL_PASO],
-  ['components/temario/paso-nivel.tsx', 1, CARGANDO],
-  ['components/temario/seccion-plan-oficial.tsx', 1, CARGANDO],
+const EXCEPCIONES: ReadonlyArray<readonly [archivo: string, ancla: string, motivo: string]> = [
+  ['app/(app)/autodidacta/page.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['app/(app)/autodidacta/page.tsx', 'className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-3 text-texto"', A_LA_VISTA],
+  ['app/(app)/cuenta/avisos/page.tsx', 'data-avisos-no-disponible', A_LA_VISTA],
+  ['app/(app)/cuenta/avisos/page.tsx', 'data-avisos-apagados', A_LA_VISTA],
+  ['app/(publica)/preparar/page.tsx', 'className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-3 text-texto"', A_LA_VISTA],
+  ['components/admin/buzon-de-reportes.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/alumno/mis-aulas.tsx', 'data-tope-invitado', A_LA_VISTA],
+  ['components/alumno/mis-aulas.tsx', 'className="mt-3 border-t border-borde pt-3"', A_LA_VISTA],
+  ['components/alumno/progreso/detalle-del-intento.tsx', 'className="cuerpo-s flex items-center justify-center gap-2 py-4 text-texto-suave"', CARGANDO],
+  ['components/alumno/progreso/progreso-por-tema.tsx', 'className="flex items-center gap-2 py-8 text-texto-suave"', CARGANDO],
+  ['components/alumno/tips-del-alumno.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/autodidacta/trabajo-practico.tsx', 'data-aviso-armando', CARGANDO],
+  ['components/docente/calendario-de-examenes.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/corregir-tipos-dialog.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/elegir-alumnos.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/grupo/diagnosticos-del-grupo.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/grupo/informe-para-imprimir.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/grupo/mandar-tarea-al-grupo.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/grupo/planilla-de-tarea.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/grupo/quien-falta.tsx', 'className="nota flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/grupo/traer-alumnos.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/importar-alumnos.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/mandar-a-un-alumno.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/mis-grupos.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/panel-del-docente.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/docente/revisar-tarea.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/entrada/bienvenida.tsx', '<p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">', CARGANDO],
+  ['components/entrada/bienvenida.tsx', '<p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">', CARGANDO],
+  ['components/entrada/link-de-grupo.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/quiz-answer-inputs/barra-matematica.tsx', 'className="nota flex flex-wrap items-baseline justify-center gap-2 text-texto-suave"', VISTA_PREVIA],
+  ['components/quiz-engine.tsx', 'className="flex min-h-[50vh] items-center justify-center"', CARGANDO],
+  ['components/share-quiz-dialog.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/sistema/campanita.tsx', 'className="cuerpo-s flex items-center gap-2 px-4 py-3 text-texto-suave"', CARGANDO],
+  ['components/teacher-subject-wizard.tsx', 'data-tu-temario', CUENTA_DEL_PASO],
+  ['components/temario/paso-nivel.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
+  ['components/temario/seccion-plan-oficial.tsx', 'className="cuerpo-s flex items-center gap-2 text-texto-suave"', CARGANDO],
 ]
 
 function archivosTsx(carpeta: string, salida: string[] = []): string[] {
@@ -237,8 +295,11 @@ describe('LS123 · regiones vivas que nacen con su texto', () => {
     const halladas = regionesMontadasConSuTexto(readFileSync(join(RAIZ, ruta), 'utf8'))
     if (halladas.length > 0) porArchivo.set(ruta, halladas)
   }
-  const permitidos = new Map<string, number>()
-  for (const [archivo, sitios] of EXCEPCIONES) permitidos.set(archivo, (permitidos.get(archivo) ?? 0) + sitios)
+  const contraste = new Map<string, ReturnType<typeof contrastar>>()
+  for (const [ruta, halladas] of porArchivo) {
+    contraste.set(ruta, contrastar(halladas, EXCEPCIONES.filter(([archivo]) => archivo === ruta).map(([, ancla]) => ancla)))
+  }
+  const sinHallazgos = EXCEPCIONES.filter(([archivo]) => !porArchivo.has(archivo))
 
   it('se están leyendo los archivos (no pasa en vacío)', () => {
     expect(archivos.length).toBeGreaterThan(100)
@@ -246,9 +307,7 @@ describe('LS123 · regiones vivas que nacen con su texto', () => {
   })
 
   it('ninguna región viva nueva nace junto con su texto', () => {
-    const nuevas = [...porArchivo]
-      .filter(([archivo, halladas]) => halladas.length > (permitidos.get(archivo) ?? 0))
-      .flatMap(([archivo, halladas]) => halladas.map((r) => `${archivo}:${r.linea}  ${r.patron}  ${r.etiqueta}`))
+    const nuevas = [...contraste].flatMap(([archivo, c]) => c.nuevas.map((r) => `${archivo}:${r.linea}  ${r.patron}  ${r.etiqueta.slice(0, 120)}`))
     expect(
       nuevas,
       'Una región `role="status"` o `aria-live` que se monta con su texto no se anuncia. Dejá un contenedor siempre montado (con `empty:sr-only` si no tiene que ocupar lugar) y metele el texto adentro, o usá <Anuncio>:\n' + nuevas.join('\n'),
@@ -256,10 +315,11 @@ describe('LS123 · regiones vivas que nacen con su texto', () => {
   })
 
   it('la lista de excepciones no tiene entradas viejas: lo arreglado se saca', () => {
-    const viejas = [...permitidos]
-      .filter(([archivo, sitios]) => (porArchivo.get(archivo)?.length ?? 0) < sitios)
-      .map(([archivo, sitios]) => `${archivo}: la lista permite ${sitios} y hay ${porArchivo.get(archivo)?.length ?? 0}`)
-    expect(viejas, 'Se arregló algo: sacalo de EXCEPCIONES (o bajá la cuenta):\n' + viejas.join('\n')).toEqual([])
+    const viejas = [
+      ...[...contraste].flatMap(([archivo, c]) => c.sobrantes.map((ancla) => `${archivo}: ${ancla}`)),
+      ...sinHallazgos.map(([archivo, ancla]) => `${archivo}: ${ancla}`),
+    ]
+    expect(viejas, 'Se arregló algo: sacalo de EXCEPCIONES:\n' + viejas.join('\n')).toEqual([])
   })
 
   it('todo archivo de la lista existe', () => {
