@@ -2802,6 +2802,8 @@ export const AUTODIDACTA = {
   creando: 'Creando…',
   examenEl: (fecha: string) => `Examen el ${fecha}`,
   faltan: (dias: number) => (dias === 0 ? 'El examen es hoy' : dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`),
+  /** BK5c · Con la fecha ya pasada no se dice «hoy»: se dice cuándo fue. */
+  examenFue: (fecha: string) => `El examen fue el ${fecha}`,
   temas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
   abrir: 'Abrir',
   volver: 'Mis materias',
@@ -2811,6 +2813,8 @@ export const AUTODIDACTA = {
   loQueSabes: 'Lo que ya sabés',
   loQueReforzar: 'Lo que tenés que reforzar',
   sinDatos: 'Todavía sin datos',
+  /** BK5c · Después del diagnóstico, con una pregunta por tema ninguno llega a «Bien»: se explica. */
+  sinBienAun: 'Con una pregunta por tema todavía no podemos decir «Bien». Con un par de prácticas lo vas a ver.',
   plan: 'Tu plan hasta el examen',
   hoy: 'Hoy',
   paraHoy: 'Para hoy',
@@ -2836,6 +2840,8 @@ export const AUTODIDACTA = {
     conEspera: (cuando: string) => `Por hoy ya armaste todas las prácticas que se pueden. Podés volver ${cuando}; mientras, repasá lo que ya tenés abajo.`,
     sinEspera: 'Por hoy ya armaste todas las prácticas que se pueden. Podés volver a intentar más tarde; mientras, repasá lo que ya tenés abajo.',
   },
+  /** BK5c · Con todas las materias aprobadas (archivadas) y ninguna activa. */
+  aprobadasMasAbajo: 'Tus materias aprobadas están más abajo.',
   armandoTuEspacio: 'Armando tu espacio…',
   separadorDelPlan: 'Más cerca del examen',
   noSePudo: 'No se pudo armar el cuestionario. Probá de nuevo.',
@@ -2873,6 +2879,8 @@ export const AUTODIDACTA = {
     repasarLoFlojo: 'Repasar lo flojo',
     sinPase: 'El simulacro viene con el pase. Mientras, practicá lo flojo.',
     simulacroCorto: (temas: string) => `Simulacro corto · ${temas}`,
+    /** BK5c · El aviso y «Para hoy» eran la misma idea: una sola tarjeta, con los temas del día. */
+    temasDeHoy: (temas: string) => `Temas de hoy: ${temas}`,
   },
   /** BK3 · Después de la fecha del examen. */
   comoTeFue: {

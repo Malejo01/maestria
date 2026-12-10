@@ -69,7 +69,8 @@ export default function AutodidactaPage() {
     )
 
   return (
-    <div className="mx-auto max-w-xl space-y-6 py-6">
+    // BK5c: padding de abajo para que «Crear mi materia» no quede tapado por la barra de navegación.
+    <div className="mx-auto max-w-xl space-y-6 pb-28 pt-6 sm:pb-6">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.entradaDetalle}</p>
@@ -89,14 +90,28 @@ export default function AutodidactaPage() {
             <h2 id="mis-materias" className="titulo-m text-texto">
               {T.misMaterias}
             </h2>
-            {estado.materias.length === 0 ? (
+            {estado.materias.length === 0 && estado.archivadas?.length > 0 ? (
+              // BK5c: ya aprobó todas: no se dice «todavía no subiste ninguna».
+              <p className="cuerpo-s text-texto-suave">{T.aprobadasMasAbajo}</p>
+            ) : estado.materias.length === 0 ? (
               <EstadoVacio
                 nivel="h3"
                 titulo={T.ninguna}
                 detalle={T.vacio.detalle}
                 accion={
                   <Boton asChild>
-                    <a href="#nueva-materia">{T.vacio.ir}</a>
+                    <a
+                      href="#nueva-materia"
+                      // BK5c: un solo camino: el botón lleva al formulario de abajo y le da el foco.
+                      onClick={(e) => {
+                        e.preventDefault()
+                        const titulo = document.getElementById('nueva-materia')
+                        titulo?.scrollIntoView({ block: 'start' })
+                        titulo?.closest('form')?.querySelector('input')?.focus()
+                      }}
+                    >
+                      {T.vacio.ir}
+                    </a>
                   </Boton>
                 }
               />
@@ -112,7 +127,11 @@ export default function AutodidactaPage() {
                         <span className="cuerpo block font-semibold text-texto">{m.nombre}</span>
                         <span className="nota text-texto-suave">
                           {T.temas(m.temas)}
-                          {m.fechaExamen ? ` · ${T.faltan(Math.max(0, diasHastaElExamen(new Date(), m.fechaExamen)))}` : ''}
+                          {m.fechaExamen
+                            ? diasHastaElExamen(new Date(), m.fechaExamen) < 0
+                              ? ` · ${T.examenFue(new Date(`${m.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))}`
+                              : ` · ${T.faltan(diasHastaElExamen(new Date(), m.fechaExamen))}`
+                            : ''}
                         </span>
                       </span>
                       <span className="cuerpo-s font-semibold text-accion">{T.abrir}</span>
