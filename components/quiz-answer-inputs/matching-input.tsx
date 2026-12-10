@@ -53,7 +53,7 @@ export function MatchingInput({
             >
               <div className="flex items-start gap-2 text-base font-semibold text-texto">
                 {bien && <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />}
-                {mal && <X aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-destructive" strokeWidth={TRAZO_ICONO} />}
+                {mal && <X aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
                 <LaTeXRenderer content={par.left} className="min-w-0 break-words" />
               </div>
               <select

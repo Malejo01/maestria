@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Question } from '@/lib/types'
 import { base, preguntasDeEjemplo } from '@/lib/pregunta-alumno.ejemplos'
 import { preguntaParaElAlumno } from '@/lib/pregunta-alumno'
-import { BYTES_MAXIMOS_RESPUESTA, armarFilas, estadoVisible, minutosSinLatido, resumenDeCasillas, textoDeLaCorrecta, seleccionAcotada, numerarPreguntas, ordenDelAlumno, textoDeLaRespuesta, type ProgresoDeFila, type ReveladaDeFila } from './en-vivo'
+import { BYTES_MAXIMOS_RESPUESTA, estadoVisible, minutosSinLatido, resumenDeCasillas, seleccionAcotada, numerarPreguntas, ordenDelAlumno, type ProgresoDeFila, type ReveladaDeFila } from './en-vivo'
+import { armarFilas, textoDeLaCorrecta, textoDeLaRespuesta } from './en-vivo-filas'
 
 /** AO1 · el armado de la fila «1 2 3 …». Datos ficticios. */
 const mc = (id: string, enunciado: string): Question => ({ ...base, id, type: 'multiple_choice', question: enunciado, options: ['A', 'B', 'C'], correctAnswer: 1 })
