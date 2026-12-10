@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import { useRefrescarSesion } from '@/hooks/use-refrescar-sesion'
-import { Anuncio } from '@/components/sistema/anuncio'
 import { ElegirRol } from '@/components/entrada/elegir-rol'
 import {
   BajadaEntrada,
@@ -181,7 +180,6 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
     </button>
   )
 
-  const textoDelCodigo = codigoIncompleto ? A.grupo.incompleto(JOIN_CODE_LENGTH) : ''
   return (
     <TarjetaEntrada>
       <div ref={cuerpo}>
@@ -291,12 +289,9 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
                   aria-describedby={codigoIncompleto ? `${idCodigo}-error` : undefined}
                   className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave placeholder:opacity-70"
                 />
-                <Anuncio texto={textoDelCodigo} />
-                {textoDelCodigo && (
-                  <p id={`${idCodigo}-error`} aria-hidden="true" className="nota -mt-1 mb-3 text-flojo">
-                    {textoDelCodigo}
-                  </p>
-                )}
+                <p id={`${idCodigo}-error`} role="status" className="nota -mt-1 mb-3 text-flojo empty:sr-only">
+                  {codigoIncompleto ? A.grupo.incompleto(JOIN_CODE_LENGTH) : ''}
+                </p>
                 {/* Con un código escrito, entrar es lo principal; sin código, seguir. */}
                 <Boton type="submit" ancho variante={codigo ? 'principal' : 'secundario'}>
                   {A.grupo.entrar}

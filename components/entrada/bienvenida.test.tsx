@@ -103,11 +103,11 @@ describe('Bienvenida · LS122 · «el código está incompleto» se anuncia en u
     render(<Bienvenida />)
     await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
     const campo = await screen.findByRole('textbox')
-    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    const region = document.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
     expect(region.textContent).toBe('')
     await userEvent.type(campo, 'AB{Enter}')
     await waitFor(() => expect(region.textContent).toBe(ONBOARDING_ALUMNO.grupo.incompleto(JOIN_CODE_LENGTH)))
-    expect(document.querySelector('[data-anuncio]')).toBe(region)
+    expect(document.querySelector('[role="status"]')).toBe(region)
   })
 })

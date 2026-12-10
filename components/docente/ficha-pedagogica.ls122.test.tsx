@@ -14,17 +14,17 @@ describe('LS122 · FichaPedagogica: el estado del guardado se anuncia en una reg
   it('la región viva existe antes del texto y el texto entra en el mismo nodo', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ok: true }), { status: 200 })))
     const { container } = render(<FichaPedagogica url="/api/teacher/fichas?alumno=u1" nombreInicial="Ana" inicial={FICHA_VACIA} materias={[]} />)
-    const region = container.querySelector('[data-anuncio]') as HTMLElement
+    const region = container.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
     expect(region.textContent).toBe('')
     fireEvent.click(screen.getByRole('button', { name: T.guardar }))
     await waitFor(() => expect(region.textContent).toBe(T.guardado))
-    expect(container.querySelector('[data-anuncio]')).toBe(region)
+    expect(container.querySelector('[role="status"]')).toBe(region)
   })
 
   it('sin nombre: el aviso entra en la misma región', () => {
     const { container } = render(<FichaPedagogica url="/x" nombreInicial="" inicial={FICHA_VACIA} materias={[]} />)
-    const region = container.querySelector('[data-anuncio]') as HTMLElement
+    const region = container.querySelector('[role="status"]') as HTMLElement
     fireEvent.click(screen.getByRole('button', { name: T.guardar }))
     expect(region.textContent).toBe(T.sinNombre)
   })

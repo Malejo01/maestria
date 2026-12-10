@@ -131,11 +131,11 @@ describe('SeccionDiagnostico · LS122 · «marcados» se anuncia en una región 
     )
     render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
     fireEvent.click(await screen.findByRole('button', { name: DIAGNOSTICO.resultado.marcar(1) }))
-    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    const region = document.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
     expect(region.textContent).toBe('')
     fireEvent.click(await screen.findByRole('button', { name: DIAGNOSTICO.resultado.marcarConfirmar }))
     await waitFor(() => expect(region.textContent).toBe(DIAGNOSTICO.resultado.marcados))
-    expect(document.querySelector('[data-anuncio]')).toBe(region)
+    expect(document.querySelector('[role="status"]')).toBe(region)
   })
 })

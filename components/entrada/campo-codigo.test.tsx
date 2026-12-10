@@ -12,12 +12,12 @@ afterEach(cleanup)
 describe('LS122 · CampoCodigo: «el código está incompleto» se anuncia en una región que ya estaba', () => {
   it('la región viva existe antes del texto y el texto entra en el mismo nodo', () => {
     const { container } = render(<CampoCodigo />)
-    const region = container.querySelector('[data-anuncio]') as HTMLElement
+    const region = container.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
     expect(region.textContent).toBe('')
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'AB' } })
     fireEvent.submit(container.querySelector('form')!)
-    expect(container.querySelector('[data-anuncio]')).toBe(region)
+    expect(container.querySelector('[role="status"]')).toBe(region)
     expect(region.textContent).toBe(ENTRADA.codigo.incompleto(JOIN_CODE_LENGTH))
   })
 })

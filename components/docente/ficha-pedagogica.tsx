@@ -1,7 +1,6 @@
 'use client'
 
 import { useId, useState, type FormEvent, type ReactNode } from 'react'
-import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
 import { esMenor, LARGO, type DatosFicha, type MateriaConTemas } from '@/lib/fichas'
@@ -99,7 +98,6 @@ export function FichaPedagogica({
     )
   }
 
-  const textoDelEstado = estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : estado === 'sin_nombre' ? T.sinNombre : ''
   return (
     <form onSubmit={guardar} noValidate className="flex flex-col gap-3" aria-labelledby={`${id}-titulo`}>
       <div className={TARJETA}>
@@ -256,12 +254,12 @@ export function FichaPedagogica({
           {estado === 'guardando' && <Cargando />}
           {estado === 'guardando' ? T.guardando : T.guardar}
         </Boton>
-        <Anuncio texto={textoDelEstado} />
-        {textoDelEstado && (
-          <p aria-hidden="true" className={cn('nota', estado === 'fallo' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}>
-            {textoDelEstado}
-          </p>
-        )}
+        <p
+          role="status"
+          className={cn('nota empty:sr-only', estado === 'fallo' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}
+        >
+          {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : estado === 'sin_nombre' ? T.sinNombre : ''}
+        </p>
       </div>
       <p className="nota text-texto-suave">{T.privacidad}</p>
     </form>

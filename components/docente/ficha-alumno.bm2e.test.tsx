@@ -66,12 +66,12 @@ describe('LS122 · «Guardado» del contexto se anuncia en una región que ya es
   it('la región viva existe antes del texto y el texto entra en el mismo nodo', async () => {
     render(<FichaAlumno userId="alu-1" inicial={{ ...inicial, pedagogica: { disponible: false, materias: [] } } as unknown as FichaInicial} />)
     const campo = screen.getByLabelText(FICHA_ALUMNO.contexto.etiqueta)
-    const region = campo.closest('form')!.querySelector('[data-anuncio]') as HTMLElement
+    const region = campo.closest('form')!.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
     expect(region.textContent).toBe('')
     fireEvent.change(campo, { target: { value: 'Análisis I' } })
     fireEvent.click(screen.getByRole('button', { name: FICHA_ALUMNO.contexto.guardar }))
     await waitFor(() => expect(region.textContent).toBe(FICHA_ALUMNO.contexto.guardado))
-    expect(campo.closest('form')!.querySelector('[data-anuncio]')).toBe(region)
+    expect(campo.closest('form')!.querySelector('[role="status"]')).toBe(region)
   })
 })
