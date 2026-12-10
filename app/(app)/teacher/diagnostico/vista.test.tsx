@@ -58,4 +58,30 @@ describe('/teacher/diagnostico · LS76 · lecturas', () => {
     render(<DiagnosticoDelDiezDeAgosto />)
     await waitFor(() => expect(screen.getByText(/Se rompió el reporte/)).toBeTruthy())
   })
+
+  it('si el pedido nuevo falla, no queda el reporte viejo junto al error; «Reintentar» lo vuelve a pedir', async () => {
+    let falla = true
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url.startsWith('/api/teacher/programs')) return json(PROGRAMAS)
+      if (!url.includes('programa=3')) return json(reporte('mapa'))
+      return falla ? json({ error: 'Se rompió el reporte' }, 500) : json(reporte('algebra'))
+    }))
+    render(<DiagnosticoDelDiezDeAgosto />)
+    await screen.findByText('reporte mapa')
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: '3' } })
+    await screen.findByText(/Se rompió el reporte/)
+    expect(screen.queryByText('reporte mapa')).toBeNull()
+    // El estado de error es el del sistema (con «Reintentar»), no el gris de «Sin datos.».
+    expect(screen.queryByText('Sin datos.')).toBeNull()
+    falla = false
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await screen.findByText('reporte algebra')
+    expect(screen.queryByText(/Se rompió el reporte/)).toBeNull()
+  })
+
+  it('sin reporte y sin error dice «Sin datos.»', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.startsWith('/api/teacher/programs') ? json(PROGRAMAS) : json({ report: null }))))
+    render(<DiagnosticoDelDiezDeAgosto />)
+    expect(await screen.findByText('Sin datos.')).toBeTruthy()
+  })
 })
