@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { ArchivoDelPrograma } from './archivo-del-programa'
 import { ACEPTA_PROGRAMA, PESO_MAXIMO_BYTES, avisoDePesoDelPrograma } from '@/lib/lectura-programa'
 import { AUTODIDACTA, LECTURA_DE_PROGRAMA } from '@/lib/textos'
@@ -42,6 +42,47 @@ describe('ArchivoDelPrograma (BK1)', () => {
   })
 })
 
+describe('ArchivoDelPrograma (LS34) · el botón en castellano', () => {
+  it('el botón dice «Elegir el programa», abre el selector y el input queda oculto', () => {
+    const { container } = render(<ArchivoDelPrograma onElegido={() => {}} onAviso={() => {}} />)
+    const entrada = container.querySelector('input')!
+    expect(entrada.className).toContain('sr-only')
+    expect(screen.getByLabelText(AUTODIDACTA.elegirPrograma)).toBe(entrada)
+    const alAbrir = vi.fn((e: Event) => e.preventDefault())
+    entrada.addEventListener('click', alAbrir)
+    fireEvent.click(screen.getByText(AUTODIDACTA.elegirPrograma))
+    expect(alAbrir).toHaveBeenCalled()
+  })
+
+  it('sin archivo dice «Todavía no elegiste ningún archivo»; con uno, su nombre', () => {
+    const { container } = render(<ArchivoDelPrograma onElegido={() => {}} onAviso={() => {}} />)
+    expect(screen.getByText('Todavía no elegiste ningún archivo')).toBeTruthy()
+    elegir(container.querySelector('input')!, new File(['x'], 'programa-historia.pdf', { type: 'application/pdf' }))
+    expect(screen.getByText('programa-historia.pdf')).toBeTruthy()
+    expect(screen.queryByText('Todavía no elegiste ningún archivo')).toBeNull()
+  })
+
+  it('un archivo que pasa el tope no queda como elegido', () => {
+    const { container } = render(<ArchivoDelPrograma onElegido={() => {}} onAviso={() => {}} />)
+    const grande = new File(['x'], 'enorme.pdf', { type: 'application/pdf' })
+    Object.defineProperty(grande, 'size', { value: PESO_MAXIMO_BYTES + 1 })
+    elegir(container.querySelector('input')!, grande)
+    expect(screen.queryByText('enorme.pdf')).toBeNull()
+    expect(screen.getByText('Todavía no elegiste ningún archivo')).toBeTruthy()
+  })
+
+  it('tiene hover y se apaga mientras se lee o se crea la materia', () => {
+    const { container } = render(<ArchivoDelPrograma onElegido={() => {}} onAviso={() => {}} deshabilitado describedBy="titulo" />)
+    const entrada = container.querySelector('input')!
+    expect(entrada.disabled).toBe(true)
+    expect(entrada.getAttribute('aria-describedby')).toContain('titulo')
+    const etiqueta = screen.getByText(AUTODIDACTA.elegirPrograma)
+    expect(etiqueta.className).toContain('hover:border-texto')
+    expect(etiqueta.className).toContain('peer-disabled:opacity-50')
+    expect(etiqueta.className).toContain('peer-focus-visible:ring-2')
+  })
+})
+
 describe('BK1 · lo que ofrece la subida', () => {
   it('el tope de 5 MB: justo en el tope entra, un byte más avisa', () => {
     expect(avisoDePesoDelPrograma(PESO_MAXIMO_BYTES)).toBeNull()
@@ -52,5 +93,18 @@ describe('BK1 · lo que ofrece la subida', () => {
     expect(LECTURA_DE_PROGRAMA.etiquetaSuperior).toContain('JPG, PNG o WEBP')
     expect(LECTURA_DE_PROGRAMA.botonSuperior).toContain('imagen')
     expect(ACEPTA_PROGRAMA).toContain('image/webp')
+  })
+})
+
+describe('ArchivoDelPrograma (LS34b) · el nombre se anuncia', () => {
+  it('el nombre del archivo está en una región aria-live="polite" que describe al input', () => {
+    const { container } = render(<ArchivoDelPrograma onElegido={() => {}} onAviso={() => {}} />)
+    const entrada = container.querySelector('input')!
+    const region = screen.getByText(AUTODIDACTA.sinArchivo)
+    expect(region.getAttribute('aria-live')).toBe('polite')
+    expect(entrada.getAttribute('aria-describedby')).toContain(region.id)
+    elegir(entrada, new File(['x'], 'programa-historia.pdf', { type: 'application/pdf' }))
+    // La misma región cambia de texto: es lo que el lector de pantalla anuncia.
+    expect(screen.getByText('programa-historia.pdf')).toBe(region)
   })
 })

@@ -16,6 +16,7 @@ import {
   TituloEntrada,
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
+import { CampoCodigo } from '@/components/entrada/campo-codigo'
 import { cn } from '@/lib/utils'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
@@ -63,6 +64,9 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const [error, setError] = useState<string | null>(
     !codigoValido ? GRUPO.codigoInvalido : inicial && !inicial.ok ? inicial.error : null,
   )
+  // LS35b · La pista «revisá el código» se decide por la causa, no por el texto del error: un código de largo incorrecto
+  // o un 404 del servidor. Un grupo cerrado (403) o una falla (500) no son «mal escrito».
+  const [revisarCodigo, setRevisarCodigo] = useState(!codigoValido || (inicial !== undefined && !inicial.ok && inicial.status === 404))
   const [isLoading, setIsLoading] = useState(codigoValido && !inicial)
   const [guestName, setGuestName] = useState('')
   const [errorNombre, setErrorNombre] = useState(false)
@@ -86,10 +90,11 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     let isMounted = true
 
     fetch(`/api/classrooms/join?code=${encodeURIComponent(code)}`)
-      .then(async (res) => ({ ok: res.ok, data: await res.json() }))
-      .then(({ ok, data }) => {
+      .then(async (res) => ({ ok: res.ok, status: res.status, data: await res.json() }))
+      .then(({ ok, status, data }) => {
         if (!isMounted) return
         if (!ok) {
+          setRevisarCodigo(status === 404)
           setError(data?.error || GRUPO.noEncontrado)
           return
         }
@@ -185,6 +190,13 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
           <p className="cuerpo-s mb-4 text-texto" role="alert">
             {error}
           </p>
+          {/* LS35: un código mal escrito no es un callejón: se dice qué revisar y se puede escribir otro acá mismo. */}
+          {revisarCodigo && (
+            <p className="nota mb-4 text-texto-suave">{GRUPO.queRevisar}</p>
+          )}
+          <div className="mb-4">
+            <CampoCodigo />
+          </div>
           <Boton variante="secundario" asChild>
             <Link href="/">{GRUPO.volverAlInicio}</Link>
           </Boton>
@@ -278,7 +290,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
             </p>
           )}
 
-          <LegalNotice action="entrar al grupo" className="mt-3" />
+          <LegalNotice action="entrar al grupo" className="mt-4" />
         </>
       )}
     </TarjetaEntrada>

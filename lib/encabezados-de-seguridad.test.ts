@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { destinoDeSentry, encabezadosDeSeguridad, politicaDeContenido } from './encabezados-de-seguridad.mjs'
+
+// LS42: next.config.mjs importa `@sentry/nextjs` (casi 17 s en cargar con la máquina ocupada). Acá no se prueba Sentry:
+// `withSentryConfig` devuelve la configuración tal cual, y lo que se mira son los encabezados que declara.
+vi.mock('@sentry/nextjs', () => ({ withSentryConfig: (config: unknown) => config }))
 
 const DSN = 'https://abc123@o42.ingest.us.sentry.io/777'
 const valor = (env: Record<string, string | undefined>, key: string) => encabezadosDeSeguridad(env).find((h: { key: string }) => h.key === key)?.value as string

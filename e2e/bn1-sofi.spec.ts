@@ -178,10 +178,10 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     await expect(page.getByRole('heading', { name: MI_PROGRESO.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
     await expect(page.getByText(RESULTADOS.practica.bien(3, 5)), 'la práctica de la materia propia, con su «N de M bien»').toBeVisible({ timeout: 30_000 })
     sinNota(await page.locator('main').innerText(), 'Mi progreso')
-    // BK7: sus prácticas se cuentan aparte, como «Prácticas hechas», y no entran en «Con nota».
+    // BK7: sus prácticas se cuentan aparte, como «Prácticas hechas», y no entran en «Intentos con nota».
     const resumen = page.getByRole('term').filter({ hasText: MI_PROGRESO.practicasHechas })
     await expect(resumen, 'el resumen dice «Prácticas hechas»').toBeVisible({ timeout: 30_000 })
-    await expect(page.getByRole('term').filter({ hasText: MI_PROGRESO.cuestionarios }), 'sin nada con nota, no hay «Con nota»').toHaveCount(0)
+    await expect(page.getByRole('term').filter({ hasText: MI_PROGRESO.cuestionarios }), 'sin nada con nota, no hay «Intentos con nota»').toHaveCount(0)
 
     expect(sim.sinSimular, 'rutas de IA llamadas SIN simular (habrían gastado)').toEqual([])
   } finally {

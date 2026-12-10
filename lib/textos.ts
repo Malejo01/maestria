@@ -149,6 +149,7 @@ export const GRUPO = {
   yaTengoCuenta: 'Ya tengo cuenta: entrar con Google',
   codigoInvalido: 'Ese código no parece correcto. Tiene que tener 6 caracteres.',
   noEncontrado: 'No encontramos ningún grupo con ese código.',
+  queRevisar: 'Fijate que el código esté bien escrito o pedile el link de nuevo a tu profe.',
   sinConexion: 'No pudimos conectarnos. Probá de nuevo en un momento.',
   noPudimosSumarte: 'No pudimos sumarte al grupo. Probá de nuevo.',
   volverAlInicio: 'Volver al inicio',
@@ -2209,6 +2210,9 @@ export const MIS_TAREAS_ALUMNO = {
         : `Te ${maximo - hechos === 1 ? 'queda' : 'quedan'} ${maximo - hechos} de ${maximo} ${maximo === 1 ? 'intento' : 'intentos'}`
       : hechos === 0 ? 'sin empezar' : `la hiciste ${hechos} ${hechos === 1 ? 'vez' : 'veces'}`,
   mejorNota: (nota: string) => `Tu mejor nota: ${nota}`,
+  /** LS47 · Una tarea vencida ya no admite intentos: no dice «te queda…», dice cuándo se cerró y, si la hizo, cuántas veces. */
+  seCerro: (fecha: string) => `Se cerró el ${fecha}`,
+  hechaAntesDeCerrar: (veces: number) => `la hiciste ${veces} ${veces === 1 ? 'vez' : 'veces'}`,
   /** AU6c · Abre el último intento en «Mi progreso». */
   verComoMeFue: 'Ver cómo me fue',
   /** AK2: /aulas en dos secciones. */
@@ -2307,8 +2311,8 @@ export const MI_PROGRESO = {
     temas: 'Por tema',
   },
   // O4: lo que hace el alumno son cuestionarios (tareas y prácticas), no "evaluaciones".
-  cuestionarios: 'Con nota',
-  /** BK7 · Los intentos de «Me preparo solo» no llevan nota ni entran en «Con nota»: se cuentan aparte. */
+  cuestionarios: 'Intentos con nota',
+  /** BK7 · Los intentos de «Me preparo solo» no llevan nota ni entran en «Intentos con nota»: se cuentan aparte. */
   practicasHechas: 'Prácticas hechas',
   ultimos: 'Lo último que hiciste',
   modos: { all: 'Todos', teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
@@ -2854,6 +2858,9 @@ export const AUTODIDACTA = {
   nombre: 'Nombre de la materia',
   fechaExamen: 'Fecha del examen',
   programa: 'Programa de la materia (PDF, Word o imagen JPG, PNG o WEBP)',
+  /** LS34 · El botón propio: el selector nativo del navegador sale en inglés. */
+  elegirPrograma: 'Elegir el programa',
+  sinArchivo: 'Todavía no elegiste ningún archivo',
   leyendo: 'Leyendo el programa…',
   temasLeidos: (unidades: number, temas: number) => `Leímos ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} y ${temas} temas.`,
   noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
