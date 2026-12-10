@@ -7,7 +7,7 @@ import { MisAulas } from './mis-aulas'
 const consulta = vi.hoisted(() => ({ actual: '' }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: null }) }))
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(consulta.actual) }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(consulta.actual), useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }))
 vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
 
 beforeEach(() => {
