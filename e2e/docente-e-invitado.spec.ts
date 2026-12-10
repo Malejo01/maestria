@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { saltearPrimeraVez } from './az-ayudas'
 import { DOCENTE, entrarComo, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
@@ -33,7 +34,7 @@ async function crearMateria(page: Page) {
   // AS4: antes de elegir temas, la pregunta del archivo.
   await d.getByRole('button', { name: 'No, elegir del plan oficial' }).click()
   await d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ }).click()
-  await expect(d.getByText('1 unidad · 3 temas')).toBeVisible()
+  await expect(d.getByText('1 unidad · 3 temas', { exact: true })).toBeVisible()
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Prueba automática: clases con mapas y casos.')
   await d.getByRole('button', { name: 'Crear materia' }).click()
@@ -73,7 +74,7 @@ async function crearYMandarTarea(page: Page) {
   const elegirGrupo = mandar.getByRole('button', { name: new RegExp(GRUPO) })
   if (await elegirGrupo.isVisible({ timeout: 5000 }).catch(() => false)) await elegirGrupo.click()
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible()
+  await expect(page.getByText(/La tarea ya está en el (grupo|curso)\./)).toBeVisible()
   const link = await page.getByRole('dialog').getByText(/\/aula\/[A-Z0-9]+/).first().textContent()
   codigo = link?.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
   expect(codigo, 'el link del grupo').toMatch(/^[A-Z0-9]{4,}$/)
@@ -94,6 +95,8 @@ test('2 · un invitado entra por código y hace la tarea', async ({ browser }) =
   await page.getByRole('textbox').first().fill(`E2E · Invitado ${sello}`)
   await page.getByRole('button', { name: /Entrar/ }).first().click()
   await page.waitForURL(/\/aulas/)
+  // AZ1: la primera vez del alumno es un recorrido modal (el resto de la página queda aria-hidden): se saltea.
+  await saltearPrimeraVez(page)
   invitadoId = ((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id
 
   // P3: la campanita del invitado avisa la tarea que le mandó el docente, y

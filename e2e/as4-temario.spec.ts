@@ -58,7 +58,7 @@ test('AS4 · la pregunta del archivo, el plan oficial sin chips de materias y la
     // AS8b: los ejes arrancan plegados, con el título y «(N temas)».
     await expect(d.getByRole('button', { name: /^Dimensión Ambiental.*\(3 temas\)/ })).toHaveAttribute('aria-expanded', 'false')
     await crearUnidad.click()
-    await expect(d.getByText('1 unidad · 3 temas')).toBeVisible()
+    await expect(d.getByText('1 unidad · 3 temas', { exact: true })).toBeVisible()
     await d.getByRole('button', { name: 'Continuar' }).click()
 
     // Último paso: la metodología es opcional, se deja vacía.
