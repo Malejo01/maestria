@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import HistoryPage from './historial-cliente'
 import { MI_PROGRESO } from '@/lib/textos'
+import { useAppStore } from '@/lib/store'
 
 /**
  * Tanda AF · AF4. «Mi progreso» (/history) con la disposición nueva: el
@@ -541,5 +543,32 @@ describe('LS33 · áreas táctiles de las pestañas', () => {
       expect(p.className).toContain('min-h-11')
       expect(p.className).not.toContain('min-h-9')
     }
+  })
+})
+
+describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode', () => {
+  it('manda lo del navegador a la base una sola vez', async () => {
+    const antes = useAppStore.getState().userProgress
+    useAppStore.setState({
+      userProgress: { ...antes, weakPoints: [{ topic: 't1', topicName: 'Ecuaciones', subject: 'Álgebra', count: 1 }] },
+    })
+    const pedidos: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') pedidos.push(url)
+        if (url.startsWith('/api/student/a-reforzar')) return new Response(JSON.stringify({ migrados: 1 }), { status: 200 })
+        return new Response(JSON.stringify({ attempts: [], mastery: [], totals: [] }), { status: 200 })
+      }),
+    )
+    render(
+      <StrictMode>
+        <HistoryPage />
+      </StrictMode>,
+    )
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await waitFor(() => expect(useAppStore.getState().userProgress.weakPoints).toHaveLength(0))
+    expect(pedidos.filter((u) => u.startsWith('/api/student/a-reforzar'))).toHaveLength(1)
+    useAppStore.setState({ userProgress: antes })
   })
 })
