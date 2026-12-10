@@ -143,7 +143,7 @@ test('2 · el docente nuevo: materia, alumno y tarea marcan sus hitos, una sola 
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await expect(mandar).toBeVisible({ timeout: 30_000 })
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
   await page.screenshot({ path: `${DIR}/02-tarea-mandada.png` })
   await expect.poll(async () => (await hitosDe(DOCENTE_ID)).map((h) => h.hito), { timeout: 30_000 }).toContain('primera_tarea')
 

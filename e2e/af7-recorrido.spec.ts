@@ -330,7 +330,7 @@ for (const { perfil, id, modalidad } of PASADAS) {
       await expect(mandar).toBeVisible({ timeout: 30_000 })
       await pantalla(page, perfil, notas, 'tareas-mandar')
       await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-      await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+      await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
       const link = await page.getByRole('dialog').getByRole('textbox').first().inputValue()
       const codigo = link.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
       expect(codigo).toMatch(/^[A-Z0-9]{4,}$/)
