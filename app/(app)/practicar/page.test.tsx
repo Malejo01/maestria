@@ -81,3 +81,22 @@ describe('/practicar · tarjeta de autodidacta', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('/practicar · LS3 · aviso de vista previa del docente', () => {
+  const aviso = () => document.querySelector('[data-practicar-docente]')
+
+  it('un docente lo ve arriba, con el texto de PRACTICAR_DOCENTE, antes del selector', () => {
+    conSesion({ role: 'DOCENTE' })
+    render(<PracticarPage />)
+    expect(aviso()?.textContent).toBe('Estás viendo la vista de alumno. Lo que practiques acá no se guarda y no cuenta para nadie.')
+    const selector = document.querySelector('[data-selector]')!
+    expect(aviso()!.compareDocumentPosition(selector) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('un alumno no lo ve', () => {
+    conSesion({ role: 'ALUMNO' })
+    render(<PracticarCliente inicial={{ classrooms: [], autodidactaDisponible: false }} />)
+    expect(aviso()).toBeNull()
+  })
+})
+

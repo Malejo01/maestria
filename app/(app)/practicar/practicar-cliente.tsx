@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { AUTODIDACTA, CARGANDO, TIPOS_PEDIDOS, ERRORES } from '@/lib/textos'
+import { AUTODIDACTA, CARGANDO, TIPOS_PEDIDOS, ERRORES, PRACTICAR_DOCENTE } from '@/lib/textos'
 import { avisosVigentes, frasesDeAvisos, leerAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { useRouter } from 'next/navigation'
@@ -176,6 +176,12 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
       )}
       {listo && (
         <>
+          {/* LS3: el docente practica en vista previa y no se guarda; el aviso va arriba en todos los pasos (antes sólo en el primero). */}
+          {isDocente && (
+            <p role="note" className="mx-auto mt-4 max-w-3xl rounded-md border border-borde bg-superficie-suave p-3 text-sm text-texto" data-practicar-docente>
+              {PRACTICAR_DOCENTE.aviso}
+            </p>
+          )}
           <CurriculumSelector
             onStartQuiz={handleStartQuiz}
             onCancel={desdeAtajo ? undefined : () => router.push(isDocente ? '/teacher' : '/')}

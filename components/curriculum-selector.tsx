@@ -534,11 +534,6 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         {/* ── STEP: Nivel ─────────────────────────────────────────────────── */}
         {step === 'nivel' && (
           <div>
-            {isDocente && (
-              <p role="note" className="mb-4 rounded-md border border-borde bg-superficie-suave p-3 text-sm text-texto" data-practicar-docente>
-                {PRACTICAR_DOCENTE.aviso}
-              </p>
-            )}
             <h1 className="text-2xl font-bold text-foreground mb-1">¿Qué nivel querés trabajar?</h1>
             <p className="text-muted-foreground text-sm mb-8">Seleccioná el nivel educativo para comenzar.</p>
 
