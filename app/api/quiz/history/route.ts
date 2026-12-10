@@ -33,6 +33,8 @@ interface AttemptRow {
   completed_at: Date | null
   /** AK: el intento es de un diagnóstico; al alumno no se le manda cómo le fue. */
   es_diagnostico: boolean
+  /** BJ7: el intento es de una materia de «Me preparo solo»; al alumno no se le manda nota. */
+  es_autodidacta: boolean
 }
 
 /**
@@ -88,7 +90,11 @@ export async function GET(req: Request) {
         att.score,
         att.passed,
         att.completed_at,
-        (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico
+        (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
+        -- BJ7: el intento no guarda a qué materia personal pertenece: se deduce por el nombre, y sólo si no es de una tarea ni de un grupo
+        -- (así una tarea que se llame igual conserva su nota). Límite conocido: si el alumno renombra la materia (LS24), sus intentos
+        -- viejos dejan de coincidir y vuelven a mostrar nota; lo robusto sería una columna en quiz_attempts (migración, pendiente).
+        EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) AS es_autodidacta
       FROM quiz_attempts att
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
@@ -126,6 +132,7 @@ export async function GET(req: Request) {
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
         AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject)
     `) as Record<string, unknown>[]
     const mastery = dominioPorTema(
       intentosDeTemas.map((f) => ({
@@ -152,6 +159,7 @@ export async function GET(req: Request) {
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
         AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
+        AND NOT EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject)
       GROUP BY att.subject, att.mode, (att.assignment_id IS NOT NULL)
       ORDER BY att.subject, att.mode, "deTarea"
     `) as SubjectModeTotals[]
