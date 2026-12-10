@@ -19,6 +19,7 @@ export const RUTAS_PUBLICAS = [
   '/api/explain-error',   // Explicación del error tras responder mal
   '/aula',                // Join-by-code page
   '/aulas',               // "Mis aulas"
+  '/history',             // BE2: «Mi progreso»; el invitado entra sin cuenta (la página resuelve quién mira y manda al ingreso a quien no es nadie)
   '/api/classrooms',      // Join endpoint
   '/api/student',         // Student-side aula endpoints
   '/api/quiz/save-result',      // Guests submit attempts too
@@ -34,6 +35,8 @@ export const RUTAS_PUBLICAS = [
   '/sitemap.xml',         // V5: para los buscadores
   '/robots.txt',
   '/opengraph-image',     // V5: la imagen para compartir el link
+  '/twitter-image',       // BF1: la tarjeta de Twitter de la portada
+  '/preparar',            // BI4: el link que el instituto le pasa al alumno (sin cuenta muestra la entrada; con cuenta lo manda al programa)
   '/probar',              // AG8: «Probá cómo es», el cuestionario de muestra sin cuenta (fijo, sin IA)
   '/ayuda',               // V6: el centro de ayuda (sirve antes de registrarse)
   '/sin-conexion',        // X4: la página que muestra el service worker sin internet

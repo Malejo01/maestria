@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
 import { ArmarDiagnostico } from '@/components/docente/armar-diagnostico'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
@@ -16,6 +16,9 @@ import type { EstadoTema } from '@/lib/alumnos-docente'
 import { DIAGNOSTICO as T } from '@/lib/textos'
 import type { ProgramUnit } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { sinEmojis } from '@/lib/sin-emojis'
+import { fechaCortaAR } from '@/lib/fecha-ar'
+import { textoPlano } from '@/lib/lectura-docente'
 
 const R = T.resultado
 
@@ -31,7 +34,7 @@ export interface EstadoDiagnostico {
 /** El color del chip: acertó en verde, falló en naranja, sin respuesta en gris. El estado va escrito igual. */
 const CHIP: Record<EstadoDeTema, EstadoTema> = { acerto: 'dominado', fallo: 'flojo', no_respondio: 'sin_datos' }
 
-const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
+const fechaCorta = fechaCortaAR
 
 /**
  * La sección Diagnóstico de la ficha (J4 + J6): armar el diagnóstico y, cuando
@@ -42,15 +45,18 @@ export function SeccionDiagnostico({
   destino,
   nombre = null,
   alMarcarTemas,
+  inicial,
 }: {
   destino: { alumno: string } | { invitacion: number }
   /** L1: para el "Listo. … asignados a {nombre}". */
   nombre?: string | null
   /** Para que la ficha vuelva a leer "Qué le cuesta" después de marcar. */
   alMarcarTemas?: () => void
+  /** BD4 · Lo que la página ya leyó en el servidor: la sección está desde el primer pintado. */
+  inicial?: EstadoDiagnostico
 }) {
   const consulta = 'alumno' in destino ? `alumno=${encodeURIComponent(destino.alumno)}` : `invitacion=${destino.invitacion}`
-  const [estado, setEstado] = useState<EstadoDiagnostico | null>(null)
+  const [estado, setEstado] = useState<EstadoDiagnostico | null>(inicial ?? null)
   const [armando, setArmando] = useState(false)
 
   const leer = useCallback(async () => {
@@ -62,7 +68,9 @@ export function SeccionDiagnostico({
     }
   }, [consulta])
 
+  const traido = useRef(Boolean(inicial))
   useEffect(() => {
+    if (traido.current) return
     void leer()
   }, [leer])
 
@@ -219,7 +227,7 @@ function Resultado({
                   </div>
                   {t.error && (
                     <p className="nota mt-1 border-l-2 border-flojo pl-2 text-texto-suave">
-                      <span className="font-semibold">{R.errorDetectado}</span> {t.error}
+                      <span className="font-semibold">{R.errorDetectado}</span> {textoPlano(sinEmojis(t.error))}
                     </p>
                   )}
                 </li>

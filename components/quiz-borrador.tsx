@@ -61,13 +61,12 @@ export function useBorradorParaRetomar(): Borrador | null {
   // Se lee del almacén al arrancar el cuestionario (cambia `startedAt`) o
   // cuando se sabe quién mira; no en cada render.
   const revision = useMemo(() => {
+    void startedAt // sólo marca un arranque nuevo del mismo cuestionario: no se lee, pero tiene que volver a evaluar
     if (!viewerId || !id || esPractica(id)) return null
     const guardado = cargarBorrador(almacenDelNavegador(), viewerId, id)
     if (!guardado) return null
     const evaluacion = evaluarBorrador(guardado, { ahora: new Date(), preguntasActuales: questions })
     return evaluacion.valido ? { borrador: guardado, descartar: false } : { borrador: null, descartar: true }
-    // `startedAt` marca un arranque nuevo del mismo cuestionario.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewerId, id, startedAt, questions])
 
   // Uno que ya no sirve (viejo, preguntas editadas, tarea vencida) se borra.

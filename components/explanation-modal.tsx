@@ -3,7 +3,7 @@
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   Dialog,
@@ -200,12 +200,14 @@ export function ExplanationModal({
   // Auto-start revancha if the modal was opened directly in that mode. El
   // estado ya arranca en 'loading' por inicializador, así que acá sólo falta
   // disparar el pedido — una vez, al montar.
+  const yaArranco = useRef(false)
   useEffect(() => {
+    if (yaArranco.current) return
+    yaArranco.current = true
     if (initialMode === 'revancha' && allowRevancha) {
       requestRevancha()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [initialMode, allowRevancha, requestRevancha])
 
   const handleVerifyRevancha = () => {
     if (!revanchaQuestion || selectedOpt === null) return

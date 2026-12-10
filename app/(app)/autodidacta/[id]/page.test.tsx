@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+const { pedirJson, startQuiz, repasarHoy } = vi.hoisted(() => ({ pedirJson: vi.fn(), startQuiz: vi.fn(), repasarHoy: vi.fn() }))
+vi.mock('next/navigation', () => ({ useParams: () => ({ id: '57' }) }))
+vi.mock('@/lib/pedir-json', () => ({ pedirJson }))
+vi.mock('@/lib/store', () => ({ useAppStore: () => ({ startQuiz, setActiveView: vi.fn() }) }))
+vi.mock('@/components/alumno/repasar-hoy', () => ({
+  RepasarHoy: (props: { nivel?: string }) => {
+    repasarHoy(props)
+    return null
+  },
+}))
+vi.mock('@/components/alumno/cambiar-fecha-del-examen', () => ({ CambiarFechaDelExamen: () => null }))
+vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: () => <div data-testid="pase" /> }))
+
+import MateriaAutodidactaPage from './page'
+
+const materia = (nivel: string) => ({
+  id: 57,
+  nombre: 'Didáctica de la Matemática',
+  fechaExamen: null,
+  unidades: [{ name: 'Unidad 1', topics: [{ id: 't1', name: 'Fracciones' }] }],
+  area: null,
+  nivel,
+  hizoDiagnostico: false,
+  practicas: 0,
+  estados: [],
+  plan: [],
+  acceso: { pase: null, quedan: { diagnostico: 2, practica: 2, simulacro: 0 } },
+  precioPase: 6000,
+})
+
+beforeEach(() => {
+  pedirJson.mockReset()
+  startQuiz.mockReset()
+  repasarHoy.mockReset()
+})
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('/autodidacta/[id] · BI4: el nivel real de la materia', () => {
+  it('genera con el nivel de la materia, no con «Superior» fijo', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Secundario') })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Hacer el diagnóstico' }))
+    await waitFor(() => expect(startQuiz).toHaveBeenCalled())
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1].body)).nivel).toBe('Secundario')
+    expect(startQuiz.mock.calls[0][0].nivel).toBe('Secundario')
+  })
+
+  it('«Repasar hoy» recibe el nivel de la materia', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Primario'), hizoDiagnostico: true } })
+    render(<MateriaAutodidactaPage />)
+    await waitFor(() => expect(repasarHoy).toHaveBeenCalled())
+    expect(repasarHoy.mock.calls[0][0].nivel).toBe('Primario')
+  })
+
+  it('en el pase se usa el bloque del pase con código', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByTestId('pase')).toBeTruthy()
+  })
+})
+
+describe('/autodidacta/[id] · LS22: un fallo de generación no vacía la pantalla', () => {
+  const conTope = () => ({ ok: false, status: 429, json: async () => ({ error: 'Llegaste al límite de 30 usos de IA por ahora.', rateLimited: true, retryAfterSeconds: 7200 }) })
+
+  it('con el tope agotado la página sigue y el aviso sale junto al botón', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(conTope()))
+    render(<MateriaAutodidactaPage />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Hacer el diagnóstico' }))
+    const alerta = await screen.findByRole('alert')
+    expect(alerta.textContent).toContain('Por hoy ya armaste todas las prácticas que se pueden. Podés volver en 2 horas')
+    expect(screen.getByRole('heading', { name: 'Didáctica de la Matemática' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Hacer el diagnóstico' })).toBeTruthy()
+  })
+
+  it('después del error el foco vuelve al botón que se apretó', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(conTope()))
+    render(<MateriaAutodidactaPage />)
+    const boton = await screen.findByRole('button', { name: 'Hacer el diagnóstico' })
+    // Sin boton.focus(): Safari no enfoca el botón con el clic.
+    fireEvent.click(boton)
+    await screen.findByRole('alert')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Hacer el diagnóstico' })))
+  })
+
+  it('«no cargó la materia» sí reemplaza la página', async () => {
+    pedirJson.mockResolvedValueOnce({ error: 'HTTP 500' })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText('HTTP 500')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Didáctica de la Matemática' })).toBeNull()
+  })
+})

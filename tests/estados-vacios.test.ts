@@ -141,7 +141,7 @@ const CON_ESTADO_VACIO: { nombre: string; archivo: string; minimo: number; local
   { nombre: 'Grupo · temas', archivo: 'components/docente/grupo/temas-del-grupo.tsx', minimo: 1 },
   // `vacio` es una constante local de la página que elige el texto de lib/textos.ts según el caso.
   { nombre: 'Alumno · Mis tareas (aulas)', archivo: 'components/alumno/mis-aulas.tsx', minimo: 1, locales: ['vacio'] },
-  { nombre: 'Alumno · Mi progreso (historial)', archivo: 'app/(app)/history/page.tsx', minimo: 1 },
+  { nombre: 'Alumno · Mi progreso (historial)', archivo: 'app/(app)/history/historial-cliente.tsx', minimo: 1 },
   { nombre: 'Alumno · Tips', archivo: 'components/tips-chest.tsx', minimo: 1 },
   { nombre: 'Autodidacta · Mis materias', archivo: 'app/(app)/autodidacta/page.tsx', minimo: 1 },
 ]

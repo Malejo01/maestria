@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { cn } from '@/lib/utils'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { useToast } from '@/hooks/use-toast'
@@ -8,14 +9,14 @@ import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
 import { parametrosDeLaPractica } from '@/lib/practica-del-grupo'
 import { useAppStore } from '@/lib/store'
 import { MIS_TAREAS_ALUMNO } from '@/lib/textos'
-import { temaCortoParaAlumno } from '@/lib/tema-corto'
+import { LARGO_TEMA_EN_BOTON, temaCortoParaAlumno } from '@/lib/tema-corto'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
 import type { Question, StudentClassroom } from '@/lib/types'
 
 const T = MIS_TAREAS_ALUMNO.secciones
 
 /** Cuántas preguntas trae la práctica de un tema: una sola generación, también para el invitado (tope de 3 por día). */
-const PREGUNTAS_POR_TEMA = 5
+export const PREGUNTAS_POR_TEMA = 5
 
 /**
  * AK2 · «Practicar [tema]»: un clic arma un cuestionario nuevo de ese tema del
@@ -29,7 +30,10 @@ export function PracticarTema({
   alEmpezar,
   bloqueado = false,
   alCambiar,
+  soloTema = false,
 }: {
+  /** LS4 · El encabezado de la lista ya dice «Elegí un tema para practicar»: el botón muestra solo el tema y el nombre accesible sigue siendo «Practicar <tema>». */
+  soloTema?: boolean
   classroom: StudentClassroom
   tema: { id: string; name: string }
   alEmpezar?: () => void
@@ -79,9 +83,13 @@ export function PracticarTema({
       const datos = (await respuesta.json().catch(() => null)) as { questions?: Question[]; error?: string } | null
       const preguntas = Array.isArray(datos?.questions) ? datos.questions : []
       if (!respuesta.ok || preguntas.length === 0) {
-        toast({ title: T.noSePudo, description: corte ?? (respuesta.status === 403 && datos?.error ? datos.error : T.noSePudoDetalle) })
+        // BE6: si el servidor contestó bien pero ninguna pregunta pasó la revisión, se dice por qué.
+        const sinBuenas = respuesta.ok && preguntas.length === 0
+        toast({ title: T.noSePudo, description: corte ?? (respuesta.status === 403 && datos?.error ? datos.error : sinBuenas ? T.ningunaBuena : T.noSePudoDetalle) })
         return
       }
+      // BE6: llegaron menos preguntas que las pedidas.
+      if (preguntas.length < PREGUNTAS_POR_TEMA) toast({ title: T.llegaronMenos(preguntas.length, PREGUNTAS_POR_TEMA) })
       alEmpezar?.()
       startQuiz(
         {
@@ -108,9 +116,9 @@ export function PracticarTema({
   }
 
   return (
-    <Boton variante="secundario" className="w-full justify-start whitespace-normal text-left" disabled={armando || bloqueado} data-practicar-tema="" title={tema.name} onClick={() => void practicar()}>
+    <Boton variante="secundario" className={cn('w-full justify-start whitespace-normal text-left', armando && 'border-accion')} disabled={armando || bloqueado} data-practicar-tema="" title={tema.name} aria-label={soloTema && !armando ? T.practicarTema(temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON)) : undefined} onClick={() => void practicar()}>
       {armando && <Cargando />}
-      {armando ? T.armando : T.practicarTema(temaCortoParaAlumno(tema.name))}
+      {armando ? T.armando : soloTema ? temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON) : T.practicarTema(temaCortoParaAlumno(tema.name, LARGO_TEMA_EN_BOTON))}
     </Boton>
   )
 }

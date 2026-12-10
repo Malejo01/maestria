@@ -1,8 +1,10 @@
 'use client'
 
 import { useSearchParams } from 'next/navigation'
+import { useUltimo } from '@/hooks/use-ultimo'
 import { caminoAlMandar, necesitaRevision } from '@/lib/revisa-y-aproba'
 import { REVISA_Y_APROBA } from '@/lib/textos'
+import { notaConEscala } from '@/lib/nota'
 import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { pedirJson } from '@/lib/pedir-json'
@@ -105,23 +107,25 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
   // AC2: `?revisar=<id>` (desde el diálogo de mandar o desde «Compartir») abre su revisión.
   const parametros = useSearchParams()
   const revisarId = Number(parametros?.get('revisar') ?? '')
+  // Sólo corre cuando llega un `?revisar=` nuevo: la lista y el setter se leen en ese momento.
+  const tareasRef = useUltimo(teacherQuizzes)
+  const revisarRef = useUltimo(setRevisandoQuiz)
   useEffect(() => {
     if (!revisarId) return
-    const tarea = teacherQuizzes.find((q) => q.id === revisarId)
+    const tarea = tareasRef.current.find((q) => q.id === revisarId)
     if (tarea) {
-      setRevisandoQuiz(tarea)
+      revisarRef.current(tarea)
       return
     }
     // Recién guardada (todavía no está en la lista del panel): se pide.
     let vigente = true
     void pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${revisarId}`).then((res) => {
-      if (vigente && !('error' in res)) setRevisandoQuiz(tareaDesdeFila(res.data.quiz))
+      if (vigente && !('error' in res)) revisarRef.current(tareaDesdeFila(res.data.quiz))
     })
     return () => {
       vigente = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [revisarId])
+  }, [revisarId, tareasRef, revisarRef])
 
   /** AM5: el borrador que se retoma con «Seguir revisando». */
   const [retomando, setRetomando] = useState<TeacherQuiz | null>(null)
@@ -407,7 +411,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                     <li key={String(attempt.id)} className="rounded-lg border border-borde p-4">
                       <p className="cuerpo text-texto">{String(attempt.subject)}</p>
                       <p className="nota text-texto-suave">
-                        {T.nota(String(attempt.score))} ·{' '}
+                        {notaConEscala(attempt.score as number | string) ? `${T.nota(notaConEscala(attempt.score as number | string))} · ` : ''}
                         {new Date(String(attempt.completed_at)).toLocaleDateString('es-AR')}
                       </p>
                     </li>

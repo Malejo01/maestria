@@ -5,7 +5,7 @@ import { alumnaConCuenta, BASE, crearGrupoConTarea, hacerLaTarea, HAY_STAGING, i
 /**
  * AZ5 · Mi progreso por tema (AZ2), de punta a punta, a 390 px y con axe:
  *   - un invitado hace una tarea simulada (8 bien en un tema, 6 bien en otro, 6 mal en el tercero) y en
- *     `/aulas/progreso` ve «Bien», «Regular» y «A reforzar» sin nota ni porcentaje, de dónde sale
+ *     `/history` ve «Bien», «Regular» y «A reforzar» sin nota ni porcentaje, de dónde sale
  *     (tareas o práctica) y «Practicar …», que arranca una práctica con la IA simulada;
  *   - una alumna con cuenta ve lo mismo en «Mi progreso» → «Por tema» (`/history?tab=temas`);
  *   - una alumna que todavía no hizo nada ve el estado vacío.
@@ -76,10 +76,11 @@ test('invitado: «Mi progreso» lleva a su progreso por tema y practica con la I
   await page.goto('/aulas')
   await saltearPrimeraVez(page)
   await page.getByRole('link', { name: 'Mi progreso' }).first().click()
-  await page.waitForURL(/\/aulas\/progreso/)
+  // BE2: «Mi progreso» ya es una sola pantalla, `/history` (`/aulas/progreso` redirige con 308).
+  await page.waitForURL(/\/history/)
   await expect(page.getByRole('heading', { name: 'Mi progreso', level: 1 })).toBeVisible()
   await verLosTres(page)
-  await sinViolacionesGraves(page, '/aulas/progreso')
+  await sinViolacionesGraves(page, '/history')
 
   // «Practicar …» arma una práctica del tema (generación simulada) y la empieza.
   await page.getByRole('listitem').filter({ hasText: TEMAS.flojo }).getByRole('button', { name: /^Practicar/ }).click()

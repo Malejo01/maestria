@@ -1,4 +1,4 @@
-import { auth } from '@/auth'
+import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
@@ -6,7 +6,7 @@ import { generateObject } from 'ai'
 import { sql } from '@/lib/db'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
-import { cuerpoIaNoDisponible, esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
+import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import {
@@ -381,10 +381,10 @@ async function requireTeacher(userId: string) {
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
-  if (!userId) {
+  if (!viewer || !userId) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
 
@@ -395,7 +395,7 @@ export async function POST(req: Request) {
     }
 
     // Plan vencido: modo solo lectura (lib/planes.ts).
-    const bloqueo = await bloqueoParaGenerar(userId, session?.user?.email ?? null)
+    const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
     const body = await req.json()

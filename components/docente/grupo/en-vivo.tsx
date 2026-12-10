@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Check, Lightbulb, X } from 'lucide-react'
 import { Aparecer } from '@/components/sistema/aparecer'
-import { contarRindiendo, estadoVisible, minutosSinLatido, resumenDeCasillas, type CasillaEnVivo, type FilaEnVivo } from '@/lib/en-vivo'
+import { abiertaVigente, contarRindiendo, estadoVisible, minutosSinLatido, resumenDeCasillas, type CasillaEnVivo, type FilaEnVivo } from '@/lib/en-vivo'
 import { PAGINA_DEL_GRUPO, PISTA } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -74,7 +74,7 @@ export function useEnVivo(grupoId: number, tareaId: number, cadaMs: number = CAD
       document.removeEventListener('visibilitychange', alVolver)
       if (timer) clearTimeout(timer)
     }
-  }, [grupoId, tareaId])
+  }, [grupoId, tareaId, cadaMs])
 
   return { datos, falla }
 }
@@ -173,8 +173,8 @@ function FilaDeAlumno({ fila, datos, ahora, primera = false }: { fila: FilaEnViv
   const resumen = total > 10 ? resumenDeCasillas(fila.casillas) : null
   if (visible === 'dejo_de_responder') linea = T.dejoDeResponder(minutosSinLatido(fila.ultimaActividad, ahora) ?? 0)
   else if (fila.estado === 'termino' || fila.estado === 'a_medias') linea = fila.ultimaActividad ? T.ultima(T.hace(segundosDesde(fila.ultimaActividad, ahora))) : ''
-  else if (fila.abierta) linea = T.abierta(fila.abierta.numero, total, T.hace(segundosDesde(fila.abierta.desde, ahora)))
-  else linea = datos.conProgreso ? T.sinAbierta : T.sinLatido
+  else if (fila.abierta && abiertaVigente(fila, ahora)) linea = T.abierta(fila.abierta.numero, total, T.hace(segundosDesde(fila.abierta.desde, ahora)))
+  else linea = fila.abierta ? '' : datos.conProgreso ? T.sinAbierta : T.sinLatido
 
   return (
     <li className="flex flex-col gap-2 rounded-md border border-borde p-3">
@@ -204,7 +204,7 @@ function FilaDeAlumno({ fila, datos, ahora, primera = false }: { fila: FilaEnViv
  * «1 2 3 …» con la numeración que ve el alumno, qué respondió, ✓/✗ (en tareas)
  * y qué pregunta tiene abierta y hace cuánto. Sólo la ve el docente del grupo.
  */
-export function EnVivo({ grupoId, tareaId }: { grupoId: number; tareaId: number }) {
+export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: number; tareaId: number; /** LS13 · Se llegó con `?tarea=`: hasta el primer dato, se dice que se busca al alumno. */ buscandoAlumno?: boolean }) {
   const { datos, falla } = useEnVivo(grupoId, tareaId)
   const [ahora, setAhora] = useState(() => Date.now())
   const tic = useCallback(() => setAhora(Date.now()), [])
@@ -229,7 +229,7 @@ export function EnVivo({ grupoId, tareaId }: { grupoId: number; tareaId: number 
       </div>
       {!datos ? (
         <p className="nota text-texto-suave" role="status">
-          {falla ? T.noActualiza : T.cargando}
+          {falla ? T.noActualiza : buscandoAlumno ? T.buscandoAlumno : T.cargando}
         </p>
       ) : (
         <>

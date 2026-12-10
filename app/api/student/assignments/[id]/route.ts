@@ -58,7 +58,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = ${viewer.id} AND m.status = 'active'
       WHERE a.id = ${assignmentId}
       LIMIT 1
-    `) as Record<string, any>[]
+    `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
 
     if (rows.length === 0) {
       return NextResponse.json({ error: 'No encontramos ese cuestionario en tus aulas.' }, { status: 404 })

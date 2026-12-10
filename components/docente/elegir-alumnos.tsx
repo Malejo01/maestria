@@ -41,6 +41,7 @@ const OPCION =
 /**
  * AS2 · «A quién» en «Mandar la tarea»: todo el grupo (por defecto) o algunos
  * alumnos. Sin la migración 052 no dibuja nada y el diálogo manda como siempre.
+ * El llamador lo monta con `key={grupoId}`: al cambiar de grupo arranca de cero.
  */
 export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio: (quien: QuienRecibe) => void }) {
   const id = useId()
@@ -58,11 +59,6 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
 
   useEffect(() => {
     let vigente = true
-    setLeida('cargando')
-    setModo('grupo')
-    setElegidos(new Set())
-    setTexto('')
-    setAlumnos([])
     fetch(`/api/teacher/classrooms/${grupoId}/destinatarios`)
       .then(async (res) => {
         const datos = await res.json().catch(() => null)
@@ -129,8 +125,9 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
       <legend className="nota mb-2 block font-semibold text-texto-suave">{T.quien.leyenda}</legend>
 
       <div className="flex flex-wrap gap-2">
-        <label className={OPCION}>
+        <label htmlFor={`${id}-quien-grupo`} className={OPCION}>
           <input
+            id={`${id}-quien-grupo`}
             type="radio"
             name={`${id}-quien`}
             checked={todo}
@@ -139,8 +136,9 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
           />
           {T.quien.todoElGrupo}
         </label>
-        <label className={`${OPCION} ${leida === 'ok' && permitido ? '' : 'opacity-70'}`}>
+        <label htmlFor={`${id}-quien-alumnos`} className={`${OPCION} ${leida === 'ok' && permitido ? '' : 'opacity-70'}`}>
           <input
+            id={`${id}-quien-alumnos`}
             type="radio"
             name={`${id}-quien`}
             checked={!todo}

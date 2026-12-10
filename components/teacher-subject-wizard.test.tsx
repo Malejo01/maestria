@@ -504,6 +504,37 @@ describe('TeacherSubjectWizard — la pregunta del archivo (AS4)', () => {
     expect(await screen.findByRole('button', { name: /^Movimiento/ })).toBeTruthy()
   })
 
+  it('LS8 · «Sí, subirlo» abre el selector de archivos sin otro toque; el plan oficial no', async () => {
+    simularPlanOficial()
+    const abrir = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    montar()
+    await llegarALaPregunta()
+    expect(abrir).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.si }))
+    await screen.findByText(SUBIR_PROGRAMA.explicacion)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    expect((abrir.mock.instances[0] as HTMLInputElement).id).toBe('program-file')
+    // «Leer el archivo» sigue siendo explícito.
+    expect((screen.getByRole('button', { name: 'Leer el archivo' }) as HTMLButtonElement).disabled).toBe(true)
+    abrir.mockRestore()
+  })
+
+  it('LS8 · «Sí, subirlo» → Atrás → Continuar no vuelve a abrir el selector', async () => {
+    simularPlanOficial()
+    const abrir = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    montar()
+    await llegarALaPregunta()
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.pregunta.si }))
+    await screen.findByText(SUBIR_PROGRAMA.explicacion)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.atras }))
+    await screen.findByLabelText('Nombre de la materia')
+    fireEvent.click(screen.getByRole('button', { name: WIZARD_TEMARIO.continuar }))
+    await screen.findByText(SUBIR_PROGRAMA.explicacion)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    abrir.mockRestore()
+  })
+
   it('«O escribir los temas a mano» arma una unidad en blanco y se puede volver a la pregunta', async () => {
     simularPlanOficial()
     montar()

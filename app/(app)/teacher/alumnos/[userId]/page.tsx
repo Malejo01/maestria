@@ -1,7 +1,45 @@
+import type { Metadata } from 'next'
+import { getTeacherViewer } from '@/lib/auth-session'
+import { nombreDelAlumno } from '@/lib/alumnos-docente-server'
+import { TITULOS } from '@/lib/textos'
+import { tituloConNombre } from '@/lib/titulos'
 import { FichaAlumno } from '@/components/docente/ficha-alumno'
+import { leerFichaInicial } from '@/lib/ficha-inicial-server'
+import { captureRouteFailure } from '@/lib/observability'
 
-/** La ficha de un alumno. El proxy ya deja pasar sólo a docentes en /teacher/*. */
+export const dynamic = 'force-dynamic'
+
+/**
+ * BD11 · «Sofía Ramírez» en la pestaña, solo si quien mira es el docente dueño
+ * (el alumno está en alguno de sus grupos): la misma regla que la API de la ficha.
+ * Cualquier otro caso, o un fallo de lectura, da el título genérico.
+ */
+export async function generateMetadata({ params }: { params: Promise<{ userId: string }> }): Promise<Metadata> {
+  try {
+    const { userId } = await params
+    const docente = await getTeacherViewer()
+    if (!docente) return { title: TITULOS.ficha }
+    return { title: tituloConNombre(await nombreDelAlumno(docente.id, userId), TITULOS.ficha) }
+  } catch {
+    return { title: TITULOS.ficha }
+  }
+}
+
+/**
+ * La ficha de un alumno. El proxy ya deja pasar sólo a docentes en /teacher/*.
+ *
+ * BD4: la ficha, los botones de acción y el diagnóstico se leen acá, en el servidor, y
+ * llegan en el primer pintado. Si algo falla, el componente los pide como antes.
+ */
 export default async function FichaAlumnoPage({ params }: { params: Promise<{ userId: string }> }) {
-  const { userId } = await params
-  return <FichaAlumno userId={decodeURIComponent(userId)} />
+  const { userId: crudo } = await params
+  const userId = decodeURIComponent(crudo)
+  let inicial = null
+  try {
+    const docente = await getTeacherViewer()
+    if (docente) inicial = await leerFichaInicial({ id: docente.id, email: docente.email }, userId)
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/teacher/alumnos/[userId]', operation: 'inicial' })
+  }
+  return <FichaAlumno userId={userId} inicial={inicial ?? undefined} />
 }

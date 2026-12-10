@@ -2,6 +2,7 @@
 
 import { useMateriaDeEjemplo } from '@/components/docente/materia-de-ejemplo'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
+import { etiquetaDeComplejidad } from '@/lib/area-interfaz'
 import { SubjectContent } from '@/components/subject-content'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -17,7 +18,7 @@ import { SUBJECT_ICON_COMPONENTS } from '@/lib/subject-icons'
 import type { TeacherProgram } from '@/lib/types'
 import { ASSESSMENT_STYLE_LABELS, type PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoTarjetasDeMateria } from '@/components/docente/esqueletos'
-import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA } from '@/lib/textos'
+import { contar, MIS_MATERIAS, AREA_DE_LA_MATERIA, ARMAR_TAREA } from '@/lib/textos'
 import { AreaDeLaMateria, ChipDeCaracter } from '@/components/docente/area-de-la-materia'
 import { SepararTema } from '@/components/docente/separar-tema'
 import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
@@ -27,6 +28,7 @@ import { caracterDeLaUnidad } from '@/lib/area-del-programa'
 import { useRef, useState } from 'react'
 import { SubirPrograma } from '@/components/docente/subir-programa'
 import { esMateriaPendiente } from '@/lib/materia-pendiente'
+import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
 
 /**
  * "Mis materias": el listado de materias del docente, el armado de una tarea
@@ -113,6 +115,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
    * mean jumping to a separate section and picking the materia all over again,
    * so the action now lives on the materia itself.
    */
+  // BD15: dos materias con el mismo nombre se distinguen por nivel y año (helper de BD7) en el título, el aria-label y el encabezado.
+  const materiasConNivel = teacherPrograms.map(materiaDePrograma)
+  const etiquetaDe = (program: TeacherProgram) => etiquetaDeMateria(materiaDePrograma(program), materiasConNivel)
+
   const renderTeacherProgramCard = (
     program: TeacherProgram,
     { showCreateQuizAction = false, alClic = 'detalle' }: { showCreateQuizAction?: boolean; alClic?: 'detalle' | 'elegir' } = {},
@@ -141,7 +147,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           data-recorrido={ejemplos?.ejemplos?.some((e) => e.materiaId === program.id) ? 'materia' : undefined}
           className="absolute inset-0 z-0 cursor-pointer rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco"
           {...(alClic === 'elegir' ? { 'aria-pressed': isSelected } : { 'aria-haspopup': 'dialog' as const })}
-          aria-label={alClic === 'elegir' ? MIS_MATERIAS.elegir(program.subjectName) : MIS_MATERIAS.verDetalle(program.subjectName)}
+          aria-label={alClic === 'elegir' ? MIS_MATERIAS.elegir(etiquetaDe(program)) : MIS_MATERIAS.verDetalle(etiquetaDe(program))}
           aria-describedby={sinPrograma ? idExplicacion : undefined}
           onClick={(event) => {
             event.stopPropagation()
@@ -190,7 +196,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             <Icon className="w-5 h-5" />
           </div>
           <p className="font-semibold leading-snug whitespace-normal break-words text-sm sm:text-[15px] w-full px-1">
-            {program.subjectName}
+            {alClic === 'elegir' ? etiquetaDe(program) : program.subjectName}
           </p>
           {needsLevelData ? (
             <button
@@ -395,7 +401,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="text-lg font-bold truncate">Cuestionario de {selectedSubject.name}</h2>
+                    <h2 className="text-lg font-bold truncate">{ARMAR_TAREA.pasoTemas}</h2>
                     <p className="text-sm text-muted-foreground">Elegí los temas que va a cubrir.</p>
                   </div>
                   <Button
@@ -415,7 +421,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     )}
                   </div>
                 ) : (
-                  <SubjectContent subject={selectedSubject} />
+                  <SubjectContent subject={selectedSubject} etiqueta={activeTeacherProgram ? etiquetaDe(activeTeacherProgram) : undefined} />
                 )}
               </div>
             )}
@@ -484,7 +490,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <div className="grid sm:grid-cols-3 gap-3 text-sm">
                   <div className="rounded-xl border p-3">
                     <p className="text-xs text-muted-foreground">Complejidad</p>
-                    <p className="font-semibold">{activeTeacherProgram.pedagogyProfile.complexity || 'No especificado'}</p>
+                    <p className="font-semibold">{etiquetaDeComplejidad(activeTeacherProgram.pedagogyProfile.complexity) || 'No especificado'}</p>
                   </div>
                   <div className="rounded-xl border p-3">
                     <p className="text-xs text-muted-foreground">Enfoque</p>

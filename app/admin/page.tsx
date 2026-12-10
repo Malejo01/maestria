@@ -12,6 +12,8 @@ import { alertasActuales } from '@/lib/salud-server'
 import { DocentesSobreElTope } from '@/components/admin/docentes-sobre-el-tope'
 import { docentesQuePasaronElTope, topeDeObservacion } from '@/lib/gasto-ia'
 import { gastoPorDocentePorDia } from '@/lib/gasto-ia-server'
+import { TopesPorPlan } from '@/components/admin/topes-por-plan'
+import { leerTopesObservados } from '@/lib/topes-por-plan-server'
 
 /**
  * P1 · /admin: la portada del panel. Arriba, cuatro números del día; abajo,
@@ -38,11 +40,13 @@ export default async function AdminPage() {
   if (!admin) notFound()
 
   const tope = topeDeObservacion()
-  const [{ hoy, tarjetas }, alertas, gastoDocentes] = await Promise.all([
+  const [{ hoy, tarjetas }, alertas, gastoDocentes, topesObservados] = await Promise.all([
     leerPortada(),
     alertasActuales().catch(() => null),
     // BA2: si la consulta falla, la lista no aparece.
     gastoPorDocentePorDia(tope).catch(() => null),
+    // BG1: sin MAESTRIA_TOPES_POR_PLAN devuelve null sin consultar; si falla, la tarjeta no aparece.
+    leerTopesObservados().catch(() => null),
   ])
 
   const dato: Record<Exclude<SeccionAdmin, 'inicio'>, string> = {
@@ -97,6 +101,8 @@ export default async function AdminPage() {
       </ul>
 
       {gastoDocentes !== null && <DocentesSobreElTope filas={docentesQuePasaronElTope(gastoDocentes, tope)} tope={tope} />}
+
+      {topesObservados !== null && <TopesPorPlan datos={topesObservados} />}
 
       {/* V1: los links de difusión, uno por canal. */}
       <LinksPorCanal base={urlDelSitio()} />

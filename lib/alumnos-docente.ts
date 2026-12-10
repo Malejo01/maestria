@@ -23,6 +23,7 @@
  * respuestas; sólo los intentos viejos sin tema por respuesta usan el total.
  */
 
+import { diaEnAR } from '@/lib/fecha-ar'
 import { armarOrigen, type OrigenDelTema } from '@/lib/origen-del-tema'
 import { normalizarTema, ubicarRespuesta } from '@/lib/a-reforzar'
 
@@ -330,8 +331,8 @@ const MS_POR_DIA = 86_400_000
 
 /** Días calendario enteros entre dos momentos. Hoy = 0, ayer = 1. */
 export function diasDesde(fecha: Date, ahora: Date): number {
-  const dia = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
-  return Math.max(0, Math.round((dia(ahora) - dia(fecha)) / MS_POR_DIA))
+  // BD4: el día es el de Argentina, no el de la zona de quien corre esto (el servidor está en UTC).
+  return Math.max(0, Math.round((diaEnAR(ahora) - diaEnAR(fecha)) / MS_POR_DIA))
 }
 
 /** "hoy", "ayer", "hace 6 d", "hace 3 sem", "hace 2 m". Corto: va en una columna de 72 px. */
@@ -850,4 +851,40 @@ export function resumir(
  */
 export function rutaDelListado(vista: 'alumnos' | 'grupos'): string {
   return `/teacher?seccion=alumnos&vista=${vista}`
+}
+
+// ─── Errores repetidos ────────────────────────────────────────────────────────
+
+export interface ErrorAgrupable {
+  id: number
+  tema: string
+  detectadoEl: string
+}
+
+export interface GrupoDeErrores<T extends ErrorAgrupable> {
+  /** El más reciente del grupo: de él salen el texto y la fecha. */
+  item: T
+  /** Todos los `id` del grupo, para marcarlos juntos. */
+  ids: number[]
+  veces: number
+}
+
+/**
+ * BD15 · Los errores con el mismo tema y el mismo texto se juntan en una fila («· 2 veces»). Conserva el orden de la primera aparición.
+ * Ojo: se compara el texto ya truncado (`textoDe`), así que dos errores que empiezan igual y se cortan en el mismo punto se juntan. Es a propósito.
+ */
+export function agruparErrores<T extends ErrorAgrupable>(items: T[], textoDe: (item: T) => string): GrupoDeErrores<T>[] {
+  const grupos = new Map<string, GrupoDeErrores<T>>()
+  for (const item of items) {
+    const clave = `${item.tema}\u0000${textoDe(item)}`
+    const actual = grupos.get(clave)
+    if (!actual) {
+      grupos.set(clave, { item, ids: [item.id], veces: 1 })
+      continue
+    }
+    actual.ids.push(item.id)
+    actual.veces += 1
+    if (new Date(item.detectadoEl).getTime() > new Date(actual.item.detectadoEl).getTime()) actual.item = item
+  }
+  return [...grupos.values()]
 }

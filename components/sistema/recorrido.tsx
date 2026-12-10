@@ -61,6 +61,7 @@ function Guia({ segundosDeEspera }: { segundosDeEspera: number }) {
       setPasosHechos(pasosHechosDelRecorrido())
     }
     leer()
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente, después de hidratar
     setMontado(true)
     window.addEventListener(EVENTO_RECORRIDO, leer)
     return () => window.removeEventListener(EVENTO_RECORRIDO, leer)
@@ -198,10 +199,21 @@ function Globo({
   }, [visible, faltante])
 
   // Se mide cada vez que se dibuja: si cambia el alto (otro texto, otro ancho), se reubica antes de pintar.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- sin dependencias a propósito: mide el globo en cada dibujo
   useLayoutEffect(() => {
     const alto = globo.current?.offsetHeight ?? 0
     if (alto > 0 && Math.abs(alto - altoDelGlobo) > 1) setAltoDelGlobo(alto)
   })
+
+  // LS8 · En el último paso, tocar el botón señalado ya es hacer lo que el globo pedía: se cierra solo,
+  // sin pasar antes por «Listo». (Con un paso siguiente, «Siguiente» sigue siendo el que avanza.)
+  const esElUltimo = siguiente === null
+  useEffect(() => {
+    if (!elemento || !esElUltimo) return
+    const alTocar = () => cerrarRecorrido()
+    elemento.addEventListener('click', alTocar)
+    return () => elemento.removeEventListener('click', alTocar)
+  }, [elemento, esElUltimo])
 
   // Escape cierra aunque el foco ya no esté en el globo.
   useEffect(() => {

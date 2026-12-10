@@ -9,6 +9,8 @@ import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
 import { AGREGAR_ALUMNO } from '@/lib/textos'
 import { invitadosSinEntrarPorGrupo, leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
+import { leerRindiendoAhora } from '@/lib/rindiendo-ahora-server'
+import type { RindiendoAhora } from '@/lib/rindiendo-ahora'
 import { leerModalidad } from '@/lib/modalidad-server'
 import type { Modalidad } from '@/lib/modalidad'
 import {
@@ -41,6 +43,8 @@ export interface EstaSemana {
   /** AE4: los exámenes de los próximos 14 días, el más cercano primero («A Juan le quedan 9 días para la mesa de Física»). */
   /** AY1: TODOS los exámenes de los próximos 14 días (sin el recorte de `examenes`), por clave estable del alumno: lo usa el resumen del lunes. */
   examenesDeLaSemana?: { alumnoClave: string; dias: number }[]
+  /** LS5: alumnos rindiendo ahora en cualquier grupo, para «Hoy». Ausente o null: nadie (o un servidor viejo). */
+  rindiendoAhora?: RindiendoAhora | null
   examenes: { clave: string; frase: string; dias: number; /** El primer nombre del alumno (para el nombre accesible del botón). */ nombre?: string }[]
 }
 
@@ -73,7 +77,7 @@ type Fila = Record<string, unknown>
  * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan, ni los intentos de un diagnóstico (AG: no es práctica). Sólo lee.
  */
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
-  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno] = await Promise.all([
+  const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno, rindiendoAhora] = await Promise.all([
     leerMisAlumnos(teacherId),
     leerMiembros(teacherId),
     leerModalidad(teacherId),
@@ -138,6 +142,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
         AND (a.due_at IS NULL OR a.due_at >= NOW() - make_interval(days => ${DIAS_DE_LA_SEMANA}))
       GROUP BY m.user_id
     ` as unknown as Promise<Fila[]>).catch(() => [] as Fila[]),
+    // LS5: en paralelo con las demás; si falla, null (la función ya lo atrapa).
+    leerRindiendoAhora(teacherId),
   ])
 
   const deEjemplo = new Set(miembros.filter((m) => m.ejemplo).map((m) => m.userId))
@@ -232,6 +238,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
   return {
     resumen,
     ultimaTarea,
+    rindiendoAhora,
     programaPendiente,
     examenes,
     examenesDeLaSemana: todosLosExamenes.filter((e) => Number.isFinite(e.dias)).map((e) => ({ alumnoClave: e.alumnoClave, dias: e.dias })),

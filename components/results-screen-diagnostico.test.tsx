@@ -162,10 +162,23 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     expect(screen.queryByRole('button', { name: DIAGNOSTICO_TERMINADO.volver })).toBeNull()
   })
 
-  it('muestra «volver a mi plan», que lleva al plan de SU materia', () => {
-    mostrar(autodidacta('diagnostico'))
+  it('LS18: el diagnóstico tiene un solo botón, «Ver mi plan», que lleva al plan de SU materia', () => {
+    mostrar(autodidacta('diagnostico'), mal)
+    const enlace = screen.getByRole('link', { name: AUTODIDACTA.verMiPlan })
+    expect(enlace.getAttribute('href')).toBe('/autodidacta/7')
+    const barra = document.querySelector('[data-quiz-action-bar]') as HTMLElement
+    expect(barra.querySelectorAll('a, button')).toHaveLength(1)
+    expect(screen.queryByText(/revancha/i)).toBeNull()
+    expect(screen.queryByText('Continuar')).toBeNull()
+    expect(screen.queryByText('Historial')).toBeNull()
+  })
+
+  it('LS18: una práctica del mismo modo conserva «Volver a mi plan» y la revancha', () => {
+    mostrar(autodidacta('practica'), mal)
     const enlace = screen.getByRole('link', { name: AUTODIDACTA.volverAMiPlan })
     expect(enlace.getAttribute('href')).toBe('/autodidacta/7')
+    expect(screen.getByText(/revancha/i)).toBeTruthy()
+    expect(screen.getByText('Continuar')).toBeTruthy()
   })
 
   it('muestra la nota (el porcentaje y los aciertos), que el diagnóstico de un docente esconde', () => {

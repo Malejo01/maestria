@@ -113,13 +113,13 @@ export function ItemVerLaDemo({ className }: { className?: string }) {
  */
 export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}) {
   const estado = useMateriaDeEjemplo()
-  const router = useRouter()
   const reducido = useReducedMotion()
   const { arrancar, creando, error } = useDemo()
   const [descartada, setDescartada] = useState(true)
   const [falloDelMenu, setFalloDelMenu] = useState(false)
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente, después de hidratar, y se vuelve a leer cuando cambia el estado de la materia de ejemplo
     setDescartada(leer(CLAVE_OFERTA) === 'no')
   }, [estado])
 
@@ -198,6 +198,7 @@ export function AccionesDeLaDemo() {
   const aMedias = useDemoEnCurso()
   const [iniciada, setIniciada] = useState(false)
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente, después de hidratar
     setIniciada(leer(CLAVE_DEMO) === 'iniciada')
   }, [])
   if (!iniciada || aMedias) return null

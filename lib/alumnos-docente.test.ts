@@ -130,8 +130,9 @@ describe('normalizarNombre', () => {
 
 describe('haceCuanto', () => {
   it('usa el día calendario, no las 24 horas', () => {
-    expect(haceCuanto(new Date(2026, 10, 14, 23, 50), AHORA)).toBe('ayer')
-    expect(haceCuanto(new Date(2026, 10, 15, 0, 5), AHORA)).toBe('hoy')
+    // BD4: el día calendario es el de Argentina (lib/fecha-ar.ts), sea cual sea la zona de la máquina.
+    expect(haceCuanto(new Date('2026-11-14T23:50:00-03:00'), AHORA)).toBe('ayer')
+    expect(haceCuanto(new Date('2026-11-15T00:05:00-03:00'), AHORA)).toBe('hoy')
   })
 
   it('días, semanas y meses, siempre corto', () => {
@@ -499,5 +500,22 @@ describe('AT3 — «Volver al listado»', () => {
   it('vuelve a la vista de donde salió', () => {
     expect(rutaDelListado('alumnos')).toBe('/teacher?seccion=alumnos&vista=alumnos')
     expect(rutaDelListado('grupos')).toBe('/teacher?seccion=alumnos&vista=grupos')
+  })
+})
+
+describe('BD15 · agruparErrores', async () => {
+  const { agruparErrores } = await import('./alumnos-docente')
+  const e = (id: number, tema: string, d: string) => ({ id, tema, detectadoEl: d })
+  it('junta tema y texto iguales, con todos los ids y el más reciente', () => {
+    const g = agruparErrores([e(1, 'Textos', '2026-11-20T10:00:00Z'), e(2, 'Textos', '2026-11-25T10:00:00Z'), e(3, 'Verbos', '2026-11-26T10:00:00Z')], () => 'x')
+    expect(g).toHaveLength(2)
+    expect(g[0].veces).toBe(2)
+    expect(g[0].ids).toEqual([1, 2])
+    expect(g[0].item.id).toBe(2)
+    expect(g[1].veces).toBe(1)
+  })
+  it('el mismo tema con texto distinto no se junta', () => {
+    const g = agruparErrores([e(1, 'Textos', '2026-11-20T10:00:00Z'), e(2, 'Textos', '2026-11-21T10:00:00Z')], (i) => String(i.id))
+    expect(g).toHaveLength(2)
   })
 })

@@ -6,7 +6,7 @@ import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { ASSIGNMENT_STATE_LABEL } from '@/lib/classrooms'
 import { tamanoDeTarea } from '@/lib/diagnostico'
-import { formatearNumero } from '@/lib/numeros'
+import { notaConEscala } from '@/lib/nota'
 import { MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
 import type { StudentAssignment } from '@/lib/types'
 
@@ -65,7 +65,7 @@ export function TarjetaDeTarea({
             disponible ? null : ASSIGNMENT_STATE_LABEL[assignment.state],
             assignment.opensAt && assignment.state === 'programada' ? T.desde(formatDate(assignment.opensAt)) : null,
             T.intentos(assignment.attemptsUsed, assignment.maxAttempts),
-            assignment.bestScore !== null && !esDiagnostico ? T.mejorNota(formatearNumero(Number(assignment.bestScore), { decimales: 1 })) : null,
+            assignment.bestScore !== null && !esDiagnostico ? T.mejorNota(notaConEscala(assignment.bestScore)) : null,
           ]
             .filter(Boolean)
             .join(' · ')}

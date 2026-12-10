@@ -34,7 +34,7 @@ type FilaDeIntento = {
   assignment_title: string | null
 }
 type FilaDeTema = { topic_name: string; total: number; correct: number }
-type FilaDeConsejo = { id: number; topic_name: string; misconception_type: string; tip: string; resolved: boolean; created_at: unknown }
+type FilaDeConsejo = { id: number; topic_name: string; misconception_type: string; resolved: boolean; created_at: unknown }
 
 export async function GET(
   _req: Request,
@@ -104,7 +104,7 @@ export async function GET(
       // Tips the AI wrote for this student, limited to the aula's subject so
       // the teacher sees the reasoning behind the errors in *their* materia.
       sql`
-        SELECT id, topic_name, misconception_type, tip, resolved, created_at
+        SELECT id, topic_name, misconception_type, resolved, created_at
         FROM student_misconceptions
         WHERE user_id = ${studentId} AND subject = ${classroom.subject_name}
           -- P7: los temas que vinieron del navegador no traen tip: van en "A reforzar", no acá.
@@ -158,7 +158,6 @@ export async function GET(
         id: Number(row.id),
         topicName: String(row.topic_name),
         misconceptionType: String(row.misconception_type),
-        tip: String(row.tip),
         resolved: Boolean(row.resolved),
         createdAt: row.created_at,
       })),

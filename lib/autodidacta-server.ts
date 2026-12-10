@@ -3,6 +3,7 @@ import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { normalizeUnits } from '@/lib/teacher-programs'
 import {
   accesoALaMateria,
+  nivelDeLaMateria,
   estadoPorTema,
   paseAlCambiarLaFecha,
   paseHastaPara,
@@ -69,6 +70,21 @@ export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta
   }
 }
 
+/** LS25 · ¿Tiene alguna materia personal activa? Un EXISTS barato, para el vacío de /aulas. Sin la migración, false. */
+export async function tieneMateriasPersonales(userId: string): Promise<boolean> {
+  try {
+    const [fila] = (await sql`
+      SELECT EXISTS (
+        SELECT 1 FROM teacher_programs WHERE user_id = ${userId} AND personal = TRUE AND status = 'active'
+      ) AS tiene
+    `) as { tiene: boolean }[]
+    return Boolean(fila?.tiene)
+  } catch (error) {
+    if (faltaLaMigracion(error)) return false
+    throw error
+  }
+}
+
 /** La declaración obligatoria de que es mayor de 18, con su fecha (una sola vez). */
 export async function declararMayorDeEdad(userId: string): Promise<void> {
   await sql`UPDATE users SET mayor_de_18_el = COALESCE(mayor_de_18_el, NOW()) WHERE id = ${userId}`
@@ -112,8 +128,12 @@ export interface MateriaConPlan {
   fechaExamen: string | null
   unidades: ProgramUnit[]
   area: string | null
+  /** BI4: el nivel de la materia (hoy siempre «Superior»); para generar y repasar. */
+  nivel: 'Primario' | 'Secundario' | 'Superior'
   hizoDiagnostico: boolean
   practicas: number
+  /** BI2: cuántos resultados tiene la materia (para saber si hubo uno nuevo). */
+  resultados: number
   estados: ReturnType<typeof estadoPorTema>
   plan: ReturnType<typeof planHastaElExamen>
   /** E2: lo gratis que queda, o el pase vigente. */
@@ -125,7 +145,7 @@ export interface MateriaConPlan {
 /** La materia personal del alumno, con lo que ya sabe, lo que tiene que reforzar y el plan. null si no es suya. */
 export async function leerMateriaPersonal(userId: string, id: number, ahora = new Date()): Promise<MateriaConPlan | null> {
   const [f] = (await sql`
-    SELECT id, subject_name, fecha_examen, units, pedagogy_profile, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
+    SELECT id, subject_name, fecha_examen, units, pedagogy_profile, nivel, to_jsonb(teacher_programs) ->> 'pase_hasta' AS pase_hasta
     FROM teacher_programs
     WHERE id = ${id} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
   `) as Record<string, unknown>[]
@@ -144,7 +164,9 @@ export async function leerMateriaPersonal(userId: string, id: number, ahora = ne
     fechaExamen,
     unidades,
     area: ((f.pedagogy_profile ?? {}) as { area?: string }).area ?? null,
+    nivel: nivelDeLaMateria(f.nivel),
     hizoDiagnostico: resultados.some((r) => r.tipo === 'diagnostico'),
+    resultados: resultados.length,
     practicas: resultados.filter((r) => r.tipo === 'practica').length,
     estados,
     plan: fechaExamen ? planHastaElExamen({ temas: estados, hoy: ahora, fechaExamen }) : [],
@@ -280,6 +302,27 @@ export async function cambiarFechaDeExamen(
   // Sin la 043 no se corre (lo conservador): se informa como ya corrido.
   const resultado: CorrimientoDelPase = calculo.resultado === 'corrido' ? 'ya-corrido' : calculo.resultado
   return { fechaExamen: fechaNueva, pase: paseHasta && paseVigente(paseHasta, ahora) ? paseHasta.slice(0, 10) : null, resultado }
+}
+
+/** LS24 · El nombre que se guarda: sin espacios de más; null si queda de menos de 2 o de más de 120 caracteres. */
+export function nombreDeMateriaValido(valor: unknown): string | null {
+  if (typeof valor !== 'string') return null
+  const limpio = valor
+    .replace(/\s+/g, ' ') // saltos y tabs pasan a espacio antes de sacar los demás caracteres de control
+    .replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+  return limpio.length >= 2 && limpio.length <= 120 ? limpio : null
+}
+
+/** LS24 · Cambia sólo el nombre de la materia personal (no toca la fecha ni el pase). null si no es de esa persona. */
+export async function cambiarNombreDeMateria(userId: string, programId: number, nombre: string): Promise<{ nombre: string } | null> {
+  const filas = (await sql`
+    UPDATE teacher_programs SET subject_name = ${nombre}, updated_at = NOW()
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = 'active'
+    RETURNING subject_name
+  `) as Record<string, unknown>[]
+  return filas.length > 0 ? { nombre: String(filas[0].subject_name) } : null
 }
 
 /** Guarda el resultado de un diagnóstico, una práctica o un simulacro. false si la materia no es suya. */

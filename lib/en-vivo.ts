@@ -234,6 +234,17 @@ export function estadoVisible(fila: Pick<FilaEnVivo, 'estado' | 'ultimaActividad
   return min !== null && ahora - new Date(fila.ultimaActividad as string).getTime() > MINUTOS_SIN_LATIDO * 60_000 ? 'dejo_de_responder' : 'rindiendo'
 }
 
+/**
+ * LS13 · ¿Vale la pena decir «Tiene abierta la pregunta N, hace X»? No si el
+ * último latido es viejo (más de MINUTOS_SIN_LATIDO) ni si la pregunta quedó
+ * abierta hace más que el «a medias»: un «hace 58 h» no es de quien rinde ahora.
+ */
+export function abiertaVigente(fila: Pick<FilaEnVivo, 'abierta' | 'ultimaActividad'>, ahora: number): boolean {
+  if (!fila.abierta) return false
+  if (fila.ultimaActividad && ahora - new Date(fila.ultimaActividad).getTime() > MINUTOS_SIN_LATIDO * 60_000) return false
+  return ahora - new Date(fila.abierta.desde).getTime() <= MINUTOS_PARA_DEJAR_A_MEDIAS * 60_000
+}
+
 /** AO7 · Cuántos están rindiendo de verdad ahora (sin los que dejaron de responder). */
 export function contarRindiendo(filas: readonly Pick<FilaEnVivo, 'estado' | 'ultimaActividad'>[], ahora: number): number {
   return filas.filter((f) => estadoVisible(f, ahora) === 'rindiendo').length

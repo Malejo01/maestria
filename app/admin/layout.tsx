@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { notFound } from 'next/navigation'
 import { NavAdmin } from '@/components/admin/nav-admin'
 import { getAdminViewer } from '@/lib/auth-session'
+import { TITULOS } from '@/lib/textos'
 
 /**
  * P1 · El marco de todo /admin/*: barra lateral en escritorio, pestañas arriba
@@ -13,6 +14,9 @@ import { getAdminViewer } from '@/lib/auth-session'
  * página no existe.
  */
 export const dynamic = 'force-dynamic'
+
+/** BD11 · Todo /admin lleva «Administración» en la pestaña. */
+export const metadata = { title: TITULOS.admin }
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const admin = await getAdminViewer()

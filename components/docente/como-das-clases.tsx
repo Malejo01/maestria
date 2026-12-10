@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Boton } from '@/components/sistema/boton'
@@ -58,12 +58,15 @@ export function ComoDasClases({ actual, alGuardar }: { actual: Modalidad | null;
   const [guardando, setGuardando] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  useEffect(() => {
+  // Al abrir (o si cambia el plan estando abierto) se parte de lo vigente: se compara en render, sin efecto.
+  const [visto, setVisto] = useState({ abierto, actual })
+  if (visto.abierto !== abierto || visto.actual !== actual) {
+    setVisto({ abierto, actual })
     if (abierto) {
       setElegida(actual)
       setError(null)
     }
-  }, [abierto, actual])
+  }
 
   const cerrar = () => router.replace('/teacher')
 

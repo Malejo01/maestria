@@ -1,4 +1,5 @@
-import { formatearNumero } from '@/lib/numeros'
+import type { ReactNode } from 'react'
+import { NotaConEscala } from '@/components/nota-con-escala'
 import { MI_PROGRESO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 
@@ -22,13 +23,13 @@ export function ResumenDelProgreso({
   materia: string
   aReforzar: number
 }) {
-  const filas: { valor: string; etiqueta: string; detalle?: string }[] = [
+  const filas: { valor: ReactNode; etiqueta: string; detalle?: string }[] = [
     { valor: String(total), etiqueta: MI_PROGRESO.cuestionarios },
     ...(notaDeTareas !== null
-      ? [{ valor: formatearNumero(notaDeTareas, { decimales: 1 }), etiqueta: MI_PROGRESO.resumen.notaDeTareas, detalle: materia === 'all' ? undefined : materia }]
+      ? [{ valor: <NotaConEscala nota={notaDeTareas} />, etiqueta: MI_PROGRESO.resumen.notaDeTareas, detalle: materia === 'all' ? undefined : materia }]
       : []),
     ...(promedio !== null
-      ? [{ valor: formatearNumero(promedio, { decimales: 1 }), etiqueta: MI_PROGRESO.resumen.promedio, detalle: materia }]
+      ? [{ valor: <NotaConEscala nota={promedio} />, etiqueta: MI_PROGRESO.resumen.promedio, detalle: materia }]
       : []),
     { valor: String(aReforzar), etiqueta: MI_PROGRESO.resumen.aReforzar },
   ]

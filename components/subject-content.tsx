@@ -2,10 +2,10 @@
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { contar, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO } from '@/lib/textos'
+import { contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO } from '@/lib/textos'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
-import { sinPrefijoDeUnidad } from '@/lib/nombre-de-unidad'
+import { tituloDeUnidad } from '@/lib/nombre-de-unidad'
 import { useRef, useState } from 'react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { parametrosDeLaPractica } from '@/lib/practica-del-grupo'
@@ -40,6 +40,8 @@ interface SubjectContentProps {
    * roster. Free practice outside an aula leaves it undefined.
    */
   classroomId?: number
+  /** BD15 · Cómo se nombra la materia en el encabezado (con nivel y año si el nombre se repite). Sin él, el nombre. */
+  etiqueta?: string
 }
 
 const MIN_QUESTION_COUNT = 5
@@ -83,7 +85,7 @@ const colorConfig = {
   }
 }
 
-export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
+export function SubjectContent({ subject, classroomId, etiqueta }: SubjectContentProps) {
   const { selectedTopics, toggleTopic, setActiveView, startQuiz, getUsedQuestionIds, addTeacherQuiz, updateTeacherQuiz, userProfile, currentQuiz } = useAppStore()
   const [isLoading, setIsLoading] = useState(false)
   const [showModeDialog, setShowModeDialog] = useState(false)
@@ -134,6 +136,9 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
     (acc, unit) => acc + unit.topics.filter(t => t.completed).length, 
     0
   )
+  const esDocente = userProfile?.role === 'DOCENTE'
+  // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
+  const rolConocido = Boolean(userProfile?.role)
   const progressPercentage = totalTopics > 0 ? (completedTopics / totalTopics) * 100 : 0
 
   const exampleAppearanceMap: Record<string, { iconName: SubjectIconName; colorName: SubjectColorName }> = {
@@ -331,7 +336,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
 
     setShowModeDialog(false)
 
-    if (userProfile?.role === 'DOCENTE') {
+    if (esDocente) {
       empezarRevision(mode, parsedQuestionCount)
       return
     }
@@ -470,7 +475,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
     })
   }
 
-  const dialogosDelDocente = userProfile?.role === 'DOCENTE' && (
+  const dialogosDelDocente = esDocente && (
     <>
       <DialogoDeLimite bloqueo={bloqueoPlan} onCerrar={() => setBloqueoPlan(null)} />
       <ShareQuizDialog
@@ -537,29 +542,39 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
   }
 
   return (
-    <div className="space-y-5 pb-44 md:pb-28 fade-in-50 slide-in-from-bottom-4 duration-300">
+    <div className="space-y-5 pb-56 md:pb-28 fade-in-50 slide-in-from-bottom-4 duration-300">
       {/* Subject Header Card */}
       <Card className={cn('overflow-hidden border-2', colors.borderLight)}>
         <div className={cn('p-4 text-texto-sobre-accion', colors.gradient)}>
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-bold">{subject.name}</h2>
+              <h3 className="text-xl font-bold">{etiqueta ?? subject.name}</h3>
               <p className="text-texto-sobre-accion/80 text-sm">{contar(subject.units.length, 'unidad', 'unidades')}</p>
             </div>
-            <div className="text-right">
-              <div className="text-3xl font-black">{Math.round(progressPercentage)}%</div>
-              <div className="text-texto-sobre-accion/80 text-xs">completado</div>
-            </div>
+            {!rolConocido ? (
+              <div className="min-h-[3.25rem]" aria-hidden="true" />
+            ) : esDocente ? (
+              <div className="text-right">
+                <div className="text-lg font-bold">{ARMAR_TAREA.temasElegidos(selectedTopics.length)}</div>
+              </div>
+            ) : (
+              <div className="text-right">
+                <div className="text-3xl font-black">{Math.round(progressPercentage)}%</div>
+                <div className="text-texto-sobre-accion/80 text-xs">completado</div>
+              </div>
+            )}
           </div>
-          <Progress 
-            value={progressPercentage} 
-            className="h-2.5 mt-3 bg-superficie-tarjeta/30 [&>div]:bg-superficie-tarjeta"
-          />
+          {rolConocido && !esDocente && (
+            <Progress
+              value={progressPercentage}
+              className="h-2.5 mt-3 bg-superficie-tarjeta/30 [&>div]:bg-superficie-tarjeta"
+            />
+          )}
         </div>
       </Card>
 
       {/* Selected count */}
-      {selectedTopics.length > 0 && (
+      {rolConocido && !esDocente && selectedTopics.length > 0 && (
         <div className="text-center">
           <span className="inline-flex items-center gap-2 px-4 py-2 bg-logrado-fondo text-logrado rounded-full text-sm font-semibold border-2 border-logrado">
             <Check className="w-4 h-4" />
@@ -619,7 +634,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
                     {unitIndex + 1}
                   </div>
                   <h3 className="font-bold text-foreground text-base">
-                    Unidad {unitIndex + 1}: {sinPrefijoDeUnidad(unit.name)}
+                    {tituloDeUnidad(unitIndex + 1, unit.name)}
                   </h3>
                 </button>
                 <button
@@ -707,7 +722,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
                                     'w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left',
                                     'border-2',
                                     isSelected
-                                      ? 'bg-logrado border-foreground '
+                                      ? 'bg-logrado-fondo border-logrado '
                                       : 'bg-superficie-tarjeta border-border hover:border-muted-foreground/50 hover:bg-muted/30'
                                   )}
                                 >
@@ -721,7 +736,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
                                   </div>
                                   <span className={cn(
                                     'flex-1 font-medium text-sm',
-                                    isSelected ? 'text-foreground font-semibold' : 'text-muted-foreground'
+                                    isSelected ? 'text-texto font-semibold' : 'text-muted-foreground'
                                   )}>
                                     <span title={topic.name}>{temaCortoParaAlumno(topic.name)}</span>
                                   </span>
@@ -740,20 +755,23 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         })}
       </div>
 
+      {/* W1 · BD8: sumar preguntas del banco (sólo el docente, con su materia), en el flujo de la página y no flotando sobre la lista. */}
+      {esDocente && subject.source === 'teacher' && subject.programId && selectedTopics.length > 0 && (
+        <div className="max-w-4xl mx-auto">
+          <ElegirDelBanco
+            materiaId={Number(subject.programId)}
+            temas={selectedTopics.map((t) => t.name)}
+            elegidas={bancoElegidas}
+            onCambiar={setBancoElegidas}
+          />
+        </div>
+      )}
+
       {/* Floating Sticky Generar Cuestionario Bar. O13: en el celular va ENCIMA
           de la barra inferior de navegación (que lo tapaba entero): se corre lo
           que mide esa barra, la misma variable que usa el botón de reportar. */}
-      <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-background/80 border-t-2 border-border/80 z-30 transition-all md:bottom-0">
+      <div ref={refDeLaBarra} className="fixed bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] left-0 right-0 p-4 bg-superficie-base border-t-2 border-borde z-30 transition-all md:bottom-0">
         <div className="max-w-4xl mx-auto space-y-2">
-          {/* W1: sumar preguntas del banco (sólo el docente, con su materia). */}
-          {userProfile?.role === 'DOCENTE' && subject.source === 'teacher' && subject.programId && selectedTopics.length > 0 && (
-            <ElegirDelBanco
-              materiaId={Number(subject.programId)}
-              temas={selectedTopics.map((t) => t.name)}
-              elegidas={bancoElegidas}
-              onCambiar={setBancoElegidas}
-            />
-          )}
           <Button
             onClick={() => setShowModeDialog(true)}
             data-recorrido="cuestionario"
@@ -783,7 +801,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         open={showModeDialog}
         onOpenChange={setShowModeDialog}
         onSelectMode={handleStartQuiz}
-        rol={userProfile?.role === 'DOCENTE' ? 'docente' : 'alumno'}
+        rol={esDocente ? 'docente' : 'alumno'}
         area={areaDeLaMateria}
         isLoading={isLoading}
         title="Generar cuestionario"
@@ -796,7 +814,7 @@ export function SubjectContent({ subject, classroomId }: SubjectContentProps) {
         minQuestionCount={MIN_QUESTION_COUNT}
         maxQuestionCount={MAX_QUESTION_COUNT}
         showQuestionTypeSelector
-        conMasTipos={userProfile?.role === 'DOCENTE'}
+        conMasTipos={esDocente}
         questionTypes={selectedQuestionTypes}
         onQuestionTypesChange={(tipos) => {
           setTocoLosTipos(true)

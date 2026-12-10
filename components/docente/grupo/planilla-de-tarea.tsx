@@ -134,7 +134,7 @@ export function PlanillaDeTarea({
         </Boton>
       </div>
       {/* AO1: lo que rinde cada alumno ahora mismo. */}
-      <EnVivo grupoId={grupoId} tareaId={tareaId} />
+      <EnVivo grupoId={grupoId} tareaId={tareaId} buscandoAlumno />
       {alumnos.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.vacio}</p>
       ) : (
@@ -194,7 +194,7 @@ export function PlanillaDeTarea({
                       )}
                     </th>
                     <td className={cn(C.celda, 'tabular-nums')}>{alumno.intentos}</td>
-                    <td className={cn(C.celda, 'font-semibold tabular-nums')}>{formatScore(alumno.mejor)}</td>
+                    <td className={cn(C.celda, 'font-semibold tabular-nums')}>{formatScore(alumno.mejor, false)}</td>
                     <td className={cn(C.celda, 'whitespace-nowrap text-texto-suave')}>{formatDateTime(alumno.ultimo)}</td>
                   </tr>
                 ))}

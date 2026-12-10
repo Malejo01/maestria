@@ -145,9 +145,11 @@ export async function entrarConId(page: Page, userId: string) {
  * el navegador). Se niega si la base no está marcada staging.
  */
 export async function sqlDeStaging() {
-  const { readFileSync } = await import('node:fs')
+  const { readFileSync, existsSync } = await import('node:fs')
   const { neon } = await import('@neondatabase/serverless')
-  const url = readFileSync('.env.staging.local', 'utf8').match(/^DATABASE_URL=(.*)$/m)?.[1]?.replace(/^["']|["']$/g, '')
+  // En un worktree (.claude/worktrees/<n>) no hay .env*: se lee el de la carpeta principal, sin copiarlo.
+  const archivo = ['.env.staging.local', '../../../.env.staging.local'].find((a) => existsSync(a)) ?? '.env.staging.local'
+  const url = readFileSync(archivo, 'utf8').match(/^DATABASE_URL=(.*)$/m)?.[1]?.replace(/^["']|["']$/g, '')
   if (!url) throw new Error('Falta DATABASE_URL en .env.staging.local')
   const sql = neon(url)
   const [env] = (await sql`SELECT environment FROM deployment_env LIMIT 1`) as { environment: string }[]

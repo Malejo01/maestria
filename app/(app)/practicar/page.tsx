@@ -3,6 +3,9 @@ import { getViewer } from '@/lib/auth-session'
 import { aulasDelAlumno } from '@/lib/aulas-del-alumno-server'
 import { leerAutodidacta } from '@/lib/autodidacta-server'
 import { captureRouteFailure } from '@/lib/observability'
+import { TITULOS as TIT } from '@/lib/textos'
+
+export const metadata = { title: TIT.practicar }
 
 export const dynamic = 'force-dynamic'
 

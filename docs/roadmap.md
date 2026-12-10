@@ -1,10 +1,33 @@
 # MaestrIA — Roadmap
 
-Documento vivo. Última actualización: **7 de diciembre de 2026** (loop del 7/12, AS → AV y después «Lo que sigue» y las etapas AW → BC: arriba; el loop del 5/12 y la lista del 30/11 siguen debajo).
+Documento vivo. Última actualización: **10 de diciembre de 2026** (loop del 8/12, BD → BH: arriba; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
 
-## 👉 Lo que deja el loop del 7/12 (AS → AV, LS, AW → BC) — leer primero
+## 👉 Lo que deja el loop del 8/12 (BD → BH, BI y «Lo que sigue») — leer primero
 
-Todo el loop va en **una sola PR `loop2/integracion` → `main` ([#307](https://github.com/Malejo01/maestria/pull/307)), sin mergear**. Sale de `main`, que ya tiene el loop del 5/12 y las migraciones hasta la 062 en producción. El informe general tiene las migraciones 063 → 066, las variables, el gasto (Claude ≈ US$ 11,3 de 35; Gemini 0), las decisiones y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-07.md](informes/loop-2026-12-07.md). Informes por tanda: [AS](informes/tanda-as-2026-12-07.md) · [AT](informes/tanda-at-2026-12-07.md) · [AU](informes/tanda-au-2026-12-07.md) · [AW](informes/tanda-aw-2026-12-07.md) · [AX](informes/tanda-ax-2026-12-07.md) · [AY](informes/tanda-ay-2026-12-07.md) · [AZ](informes/tanda-az-2026-12-07.md) · [BA](informes/tanda-ba-2026-12-07.md) · [BB](informes/tanda-bb-2026-12-07.md) · [BC](informes/tanda-bc-2026-12-07.md).
+Todo el loop va en **una sola PR `loop3/integracion` → `main`, sin mergear**. Sale de `main` (a452158: el loop del 7/12 ya está mergeado y las migraciones hasta la 066 en producción). El informe general tiene la migración 067, las variables, el gasto (Claude ≈ US$ 5,4 de 20; Gemini 0), las decisiones y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-08.md](informes/loop-2026-12-08.md). Informes por tanda: [BD](informes/tanda-bd-2026-12-08.md) · [BE](informes/tanda-be-2026-12-08.md) · [BF](informes/tanda-bf-2026-12-08.md) · [BG](informes/tanda-bg-2026-12-08.md) · [BI](informes/tanda-bi-2026-12-09.md). Recorridos ux-ui del modo examen: [BI5](informes/bi5-recorrido-2026-12-09.md) · [BI8](informes/bi8-recorrido-2026-12-09.md) · [LS27](informes/ls27-recorrido-2026-12-09.md).
+
+1. **Mauro · Revisar y mergear la PR** con la migración **067** (`utm_content`, aditiva y con válvula). No hay variables obligatorias: lo nuevo que gasta o expone datos está apagado.
+2. **Hecho:**
+   - **BD** · La revisión del 7/12: «Lo que detectó MaestrIA» sin markdown, la nota siempre «de 10», sin saltos de layout en la ficha y en «Hoy» (CLS < 0,1), 404 propia, títulos de pestaña, materias con nivel y año, «Hoy» unificado, contexto variado en las preguntas.
+   - **BE** · El verificador también en la práctica del alumno (solo preguntas verificadas; primera p90 7,8 s), «Practicar por tu cuenta» arriba, práctica sin nota y sin rojo, una sola «Mi progreso» (`/history`), reglas de Inglés, sin `any` ni dependencias de efectos faltantes, staging sin materias «E2E».
+   - **BF** · `/profes` lista para anunciar (sin videollamada, tarjetas para compartir, LCP en celular < 0,4 s), `utm_content` de punta a punta, kit de anuncios, el primer día de Carla recorrido con IA real (sin bloqueantes), voseo en lo generado.
+   - **BG** · Topes por plan en observación (`/admin`, nunca bloquea), instituciones corte 2 apagado (agregados por curso con supresión complementaria, revocar, quitar), e2e de las personas en el CI.
+   - **BH** · Medición final: **0 de 49 claves mal**, 4,1 % con algún defecto, sin tuteo, orientación en 20 % de las preguntas; Carla en los e2e del CI.
+   - **BI** · Un profesorado prepara sus exámenes solo: link `/preparar?codigo=…` con Google directo y una bienvenida de una pantalla; programa en PDF o DOCX con el nombre real de la materia; código del 100 % canjeado sin Mercado Pago; «Practicá lo que quieras» por unidad, con trabajo práctico corregido por rúbrica sin nota (90 % de acuerdo con Opus); progreso por unidad, «Practicar este tema» y «Qué cambió».
+   - **Lo que sigue (LS8–LS32):** la página de la materia del modo examen (un 429 ya no la vacía, plegada de 5.813 a 3.450 px a 390, plan en grilla, cambiar el nombre, foco tras un error); barra matemática solo si hay cuentas; resultado del diagnóstico con un solo botón; diez rutas de `auth()` a `getViewer()`; «Mis tareas» lleva a «Mis materias» a quien se prepara solo; «Agregar alumno» más simple; lint de 121 a 43 avisos (los `set-state-in-effect` que quedan son cargas de datos y relojes); contraste AA en «Revisar tarea» e ids de ruta inválidos que dan 404. Un recorrido de regresión sin IA (LS31) no encontró regresiones.
+3. **Mauro · Decisiones abiertas:**
+   - El verificador de la práctica del alumno: Sonnet (×17 de costo) o Haiku (×4, el doble de falsos «mal»).
+   - Instituciones con pocos cursos (3 de 12 celdas visibles): rangos, sin totales o solo sumas; y las 15 preguntas del diseño.
+   - BI: el precio del pase (`MAESTRIA_PRECIO_PASE_ALUMNO`), crear el código del instituto en `/admin/codigos`, los textos de `/preparar`, y el tope de IA que deja a una alumna sin practicar hasta el día siguiente ([informe de BI](informes/tanda-bi-2026-12-09.md)).
+   - Si la pestaña «Mis tareas» de la barra cambia para quien no tiene grupo (LS25: cookie de contexto o una consulta por navegación).
+   - Si las rutas `/api/*` sin sesión responden 401 en JSON en vez del 307 al login de `proxy.ts` (LS31).
+   - Las decisiones «para revisar» del informe general.
+4. **Mauro · [BLOQUEADO]:** GitHub Actions sin cupo desde el 9/12 (*Settings → Billing & plans*): mientras tanto, cada PR se verificó en local. e2e en el CI (`DATABASE_URL_STAGING_CI`); alta real con Google desde un anuncio (el loop solo entra por `/sign-in/dev`); Mercado Pago sandbox (AU3).
+5. **Equipo · Lo que sigue (UX y deuda):** ver «Lo que sigue» en el informe general. Quedan: el orden de Tab de «Práctica de hoy» en la página de la materia (LS27, hallazgo 7), los `set-state-in-effect` que son cargas de datos, y la pista genérica en V/F (LS7, toca AM2 y hay que medir).
+
+## Lo que dejó el loop del 7/12 (AS → AV, LS, AW → BC)
+
+Todo el loop fue en **una sola PR `loop2/integracion` → `main` ([#307](https://github.com/Malejo01/maestria/pull/307))**, ya mergeada. Sale de `main`, que ya tiene el loop del 5/12 y las migraciones hasta la 062 en producción. El informe general tiene las migraciones 063 → 066, las variables, el gasto (Claude ≈ US$ 11,3 de 35; Gemini 0), las decisiones y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-07.md](informes/loop-2026-12-07.md). Informes por tanda: [AS](informes/tanda-as-2026-12-07.md) · [AT](informes/tanda-at-2026-12-07.md) · [AU](informes/tanda-au-2026-12-07.md) · [AW](informes/tanda-aw-2026-12-07.md) · [AX](informes/tanda-ax-2026-12-07.md) · [AY](informes/tanda-ay-2026-12-07.md) · [AZ](informes/tanda-az-2026-12-07.md) · [BA](informes/tanda-ba-2026-12-07.md) · [BB](informes/tanda-bb-2026-12-07.md) · [BC](informes/tanda-bc-2026-12-07.md).
 
 1. **Mauro · Revisar y mergear la PR** con las migraciones **063 → 066 en orden** y las variables del verificador. Todo lo de las etapas AW → BC queda **apagado** detrás de variables: se prende de a una, después de aprobar los textos de cada informe.
 2. **Hecho en AS → AV y LS:**
@@ -30,12 +53,7 @@ Todo el loop va en **una sola PR `loop2/integracion` → `main` ([#307](https://
    - Mercado Pago sandbox (AU3).
    - e2e en el CI (`DATABASE_URL_STAGING_CI`).
    - `ADMIN_EMAILS` y `MAESTRIA_INSTITUCIONES` en `.env.staging.local`, para probar el admin y la coordinación en staging.
-6. **Equipo · Lo que sigue (UX y deuda):**
-   - Del recorrido de AZ4: «Practicar por tu cuenta» más arriba en `/practicar`, un tono sin porcentaje en la práctica sin nota, unificar las dos pantallas «Mi progreso».
-   - Validar en el servidor la materia al importar al banco.
-   - Segunda muestra de AX3c.
-   - Reglas para Inglés.
-   - Limpiar los datos de e2e acumulados en staging (la alumna Sofía tiene 29 materias «E2E · …»).
+6. **Equipo · Lo que sigue (UX y deuda):** ~~«Practicar por tu cuenta» arriba, práctica sin porcentaje, una sola «Mi progreso»~~ (BE2) · ~~validar la materia al importar al banco~~ (ya lo exige `app/api/teacher/banco/importar`) · ~~reglas para Inglés~~ (BE) · ~~limpiar los e2e de staging~~ (BE5; el 9/12 la limpieza en seco da 0) · queda la segunda muestra de AX3c.
 
 ## Lo que dejó el loop del 5/12 (AM → AR)
 

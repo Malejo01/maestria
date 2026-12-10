@@ -78,7 +78,7 @@ ${reglas ? `${reglas}
 // ── Tanda AX · AX3: reglas por materia, sólo donde la medición falló ─────────
 // La medición de otras materias (docs/calidad/otras-materias-2026-12-07.md) mostró que el error dominante no es la
 // clave sino el contenido falso en el enunciado o la explicación. Cada bloque cubre un tipo de error visto.
-// Matemática, Inglés y el resto no reciben nada (su prompt no cambia).
+// Matemática y el resto no reciben nada (su prompt no cambia). BE3 sumó Inglés (sólo reglas; ver abajo).
 
 /** La explicación es la versión final: sin dudas en voz alta ni correcciones (medición AX3: salían como borrador). */
 const EXPLICACION_FINAL = `- La explicación es la versión FINAL: la redactás después de resolver, sin dudas, sin «pensemos» ni «mejor dicho» y sin corregirse a mitad de camino. Si te equivocaste, rehacé la pregunta; no dejes la autocorrección en el texto.`
@@ -115,6 +115,21 @@ export const REGLAS_FISICA = `REGLAS DE EXACTITUD EN FÍSICA:
 - La explicación no agrega datos extra que no hagan falta para justificar la clave.
 ${EXPLICACION_FINAL}`
 
+/**
+ * BE3: Inglés. En AX3c fue la materia con «más de una correcta» en dos muestras (distractor que en el contexto también
+ * sirve, p. ej. «whose»: sujeto o posesivo). Las reglas atacan eso. Inglés NO entra en la revisión de contenido del
+ * verificador (`materiaConRevisionDeContenido`): sumaría una llamada más de coherencia por pregunta sin una medición
+ * que muestre beneficio; la segunda muestra mide primero el efecto de las reglas solas.
+ */
+export const REGLAS_INGLES = `REGLAS DE EXACTITUD EN INGLÉS:
+- En gramática, UNA sola opción es correcta en el contexto dado: los distractores tienen que ser inequívocamente incorrectos para esa oración (error de forma, de tiempo o de concordancia), no variantes también aceptables. Antes de escribir la clave, probá cada distractor dentro de la oración: si alguno también suena natural, cambialo.
+- Cuidado con los ítems donde dos formas valen (no los uses): británico/americano (colour/color, have got/have, learnt/learned, in/on the weekend), contracciones frente a forma completa (isn't/is not), «will» frente a «going to» donde el contexto no obliga a una, ni uses tiempos que admiten dos lecturas (present perfect o past simple sin un marcador de tiempo que decida).
+- Si el ítem depende de un tiempo verbal, incluí en la oración el marcador que lo obliga (yesterday, since 2019, already, every day, if + presente) y que sólo encaje con la clave.
+- En verdadero/falso sobre gramática, la afirmación se refiere a UN solo punto verificable de una oración dada; si la oración admite dos análisis (ej.: una palabra con dos funciones posibles), elegí otra oración.
+- La explicación sólo afirma reglas exactas: nombrá las formas irregulares como irregulares (far → farther/farthest, good → better/best), no digas que una forma «se exige» si hay otra aceptada (were/was en «If I were you») y describí cada distractor por lo que es.
+- Las oraciones en inglés tienen que ser naturales y correctas, salvo el error que el ítem pide detectar; la consigna y la explicación van en castellano. La explicación nombra la regla que decide y por qué los otros distractores no valen.
+${EXPLICACION_FINAL}`
+
 type MateriaConReglas = 'lengua' | 'historia' | 'biologia' | 'fisica'
 
 /**
@@ -137,10 +152,30 @@ export const materiaConRevisionDeContenido = (materia: string): boolean => mater
 
 const REGLAS_POR_MATERIA: Record<MateriaConReglas, string> = { lengua: REGLAS_LENGUA, historia: REGLAS_HISTORIA, biologia: REGLAS_BIOLOGIA, fisica: REGLAS_FISICA }
 
-/** El bloque de exactitud de la materia, o '' si no le toca ninguno (matemática, inglés y demás no cambian). */
+/**
+ * ¿Es Inglés? («Inglés», «Inglés técnico», «English», «Lengua Extranjera: Inglés»). Otras lenguas extranjeras no:
+ * las reglas son del inglés. El nombre tiene que EMPEZAR por la lengua: «Historia del Imperio Inglés» o
+ * «Matemática en inglés» no son la materia Inglés.
+ */
+export const materiaEsIngles = (materia: string): boolean =>
+  /^(lengua extranjera\s*[:\-–]?\s*)?(ingles|english)\b/.test(materia.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''))
+
+/**
+ * BF5: voseo rioplatense en lo que lee el alumno (consignas, opciones, explicaciones).
+ * En Inglés las consignas en inglés siguen en inglés; lo que se explica en castellano, en voseo.
+ */
+export const REGLA_VOSEO = `VOSEO RIOPLATENSE (TODOS LOS NIVELES):
+- Las consignas y las explicaciones se escriben en voseo rioplatense: «observá», «elegí», «indicá», «calculá», «tenés», «fijate». Nada de formas de segunda persona singular que no sean de vos.`
+
+export const REGLA_VOSEO_INGLES = `VOSEO RIOPLATENSE (EXCEPTO LO QUE VA EN INGLÉS):
+- Lo que se escribe en castellano (explicaciones, aclaraciones) va en voseo rioplatense: «observá», «elegí», «tenés». Nada de formas de segunda persona singular que no sean de vos.
+- Las consignas en inglés se quedan en inglés: no las traduzcas ni les exijas voseo.`
+
+/** El bloque de exactitud de la materia, o '' si no le toca ninguno (matemática y demás no cambian). */
 export function reglasDeLaMateria(materia: string): string {
   const id = materiaConReglas(materia)
-  return id ? REGLAS_POR_MATERIA[id] : ''
+  if (id) return REGLAS_POR_MATERIA[id]
+  return materiaEsIngles(materia) ? REGLAS_INGLES : ''
 }
 
 /**
@@ -495,7 +530,7 @@ export function buildExplainErrorPrompt({
 
 ## 1. 🧠 ¿Por qué elegiste esta opción?
 (Ese es el título si la pregunta es de opciones. Si es de verdadero o falso, el título es exactamente "## 1. 🧠 ¿Por qué elegiste Verdadero?" o "## 1. 🧠 ¿Por qué elegiste Falso?", según lo que respondió; si la respuesta es numérica o de cálculo, exactamente "## 1. 🧠 ¿Cómo llegaste a ese resultado?". Escribí sólo el título, sin este paréntesis.)
-Reconstruye, con calidez, el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y marca dónde se desvía (ver DIAGNÓSTICO VERDADERO). Sólo si la respuesta está realmente cerca de la correcta podés alentarlo ("¡Casi!"). NUNCA lo felicites por haberse equivocado (no digas "¡Excelente!" ni "¡Lo hiciste genial!") ni uses frases de plantilla ("es muy normal confundirse").
+Reconstruí, con calidez, el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y marca dónde se desvía (ver DIAGNÓSTICO VERDADERO). Sólo si la respuesta está realmente cerca de la correcta podés alentarlo ("¡Casi!"). NUNCA lo felicites por haberse equivocado (no digas "¡Excelente!" ni "¡Lo hiciste genial!") ni uses frases de plantilla ("es muy normal confundirse").
 
 ## 2. 💡 Explicación paso a paso
 Muestra cómo llegar a la respuesta correcta ("${correctText}") con un ejemplo claro y elementos visuales/emojis (🌱, ☀️, 💧, 🔢 según la materia). Sé conciso e ilustrativo.
@@ -510,7 +545,7 @@ Un tip práctico, regla mnemotécnica o truco amigable para no volver a tener es
 ## 1. ¿Por qué elegiste esta opción?
 (Ese es el título si la pregunta es de opciones. Si es de verdadero o falso, el título es exactamente "## 1. ¿Por qué elegiste Verdadero?" o "## 1. ¿Por qué elegiste Falso?", según lo que respondió; si la respuesta es numérica o de cálculo, exactamente "## 1. ¿Cómo llegaste a ese resultado?". Escribí sólo el título, sin este paréntesis.)
 La primera línea del cuerpo es el diagnóstico concreto: una frase que nombra la confusión o el paso que falló en ESTA respuesta.
-Reconstruye el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y dónde falla (ver DIAGNÓSTICO VERDADERO). Trátalo como a ${ctx.nivel === 'Superior' ? 'un adulto' : 'un adolescente'} capaz: sin infantilizar, sin diminutivos y sin exclamaciones de aliento. NUNCA lo felicites por haberse equivocado.
+Reconstruí el camino concreto que lleva de la pregunta a lo que respondió el estudiante ("${selectedText}") y dónde falla (ver DIAGNÓSTICO VERDADERO). Tratalo como a ${ctx.nivel === 'Superior' ? 'un adulto' : 'un adolescente'} capaz: sin infantilizar, sin diminutivos y sin exclamaciones de aliento. NUNCA lo felicites por haberse equivocado.
 
 ## 2. Explicación paso a paso
 Muestra cómo llegar a la respuesta correcta ("${correctText}") con el razonamiento ordenado en pasos. Sé conciso.
@@ -537,7 +572,7 @@ Un criterio práctico o una regla para no repetir la confusión.`
 ${ctx.rolDocente}.
 
 OBJETIVO:
-Un estudiante de ${ctx.grado} (${destinatario}) respondió incorrectamente la siguiente pregunta. Tu tarea es explicarle el error con empatía y un lenguaje perfectamente adaptado a su nivel educativo.
+Un estudiante de ${ctx.grado} (${destinatario}) respondió incorrectamente la siguiente pregunta. Tu tarea es explicarle el error con empatía y un lenguaje perfectamente adaptado a su nivel educativo. Escribile siempre en voseo rioplatense («fijate», «tenés», «probá»).
 
 ${ctx.registroLinguistico}
 ${ctx.instruccionesExplicacion}
@@ -568,7 +603,7 @@ TÍTULO DE LA SECCIÓN 1 (lo único de los títulos que cambia; la numeración "
 - Si la respuesta del estudiante está lejos de la correcta, no abras con "¡Casi lo tenés!" ni "¡Casi!".
 
 DIAGNÓSTICO VERDADERO (lo más importante):
-- Reconstruye el camino concreto: qué cuenta, regla o idea, aplicada a ESTA pregunta, da exactamente "${selectedText}". Comprobá la cuenta antes de escribirla: si tu hipótesis no da exactamente la respuesta del estudiante, NO la afirmes ni la presentes como lo que hizo (por ejemplo, no digas "tomaste el valor máximo" si el máximo no es lo que respondió).
+- Reconstruí el camino concreto: qué cuenta, regla o idea, aplicada a ESTA pregunta, da exactamente "${selectedText}". Comprobá la cuenta antes de escribirla: si tu hipótesis no da exactamente la respuesta del estudiante, NO la afirmes ni la presentes como lo que hizo (por ejemplo, no digas "tomaste el valor máximo" si el máximo no es lo que respondió).
 - Si no podés reconstruir el camino con seguridad, decilo en una línea ("No se puede saber con seguridad cómo llegaste a esa respuesta") y pasa directo a la explicación. Es mejor eso que inventar una causa.
 - Nada de causas genéricas de plantilla ("es muy común confundirse", "a esta edad se suele…"): tiene que servir sólo para esta pregunta y esta respuesta.
 
@@ -636,7 +671,88 @@ export function ejemplosDeCarrera(carrera: string | null | undefined): { ejemplo
   return null
 }
 
-function buildProfessionalContextSection(ctx: ContextoProfesionalCarrera | undefined): string {
+/**
+ * BD14 · Cuántas preguntas como máximo pueden situarse en la orientación de la materia o la carrera.
+ * Un tercio, redondeado hacia abajo: con 10 preguntas son 3; con 3, 1; con 1 o 2, ninguna (1 de 2 ya es la mitad).
+ * Lo calcula el código y no la IA: «un tercio» a ojo se vuelve «casi todas» en cuanto el programa insiste.
+ */
+export function maxPreguntasConOrientacion(cantidad: number): number {
+  if (!Number.isFinite(cantidad) || cantidad < 1) return 0
+  return Math.floor(cantidad / 3)
+}
+
+/** Contextos cotidianos por etapa, para que «variado» no sea una palabra vacía. Sin estereotipos de género ni de clase. */
+const CONTEXTOS_COTIDIANOS: Record<NivelEducativo, string> = {
+  Primario: 'el recreo y el aula, la panadería o el kiosco del barrio, un cumpleaños, la plaza, las mascotas, los juegos de mesa, una receta para hacer en familia, el viaje en colectivo a la escuela, un partido en el patio',
+  Secundario: 'el deporte y los torneos del colegio, la música y los recitales, un viaje de egresados, ahorrar para algo, las compras y los descuentos, el celular y sus datos, los videojuegos, una receta, el transporte, una huerta o un proyecto del colegio',
+  Superior: 'el presupuesto del hogar, un alquiler o un préstamo, el transporte y los traslados, la salud y la alimentación, el deporte, los datos de un servicio o una factura, un emprendimiento chico, una receta o una obra en casa',
+}
+
+/**
+ * BD14b · El tope (un tercio) es del cuestionario ENTERO, pero la IA recibe el cuestionario en lotes y no ve el total: si cada
+ * lote recibe «⌊N/3⌋ de N», la suma se pasa (o se subusa). Se reparte la cuota entera entre los lotes en código, de a una por
+ * vez empezando por los lotes más grandes, sin pasar del tamaño de cada uno. La suma da exactamente ⌊total/3⌋ (o menos, si
+ * los lotes no alcanzan a absorberla).
+ */
+export function repartirCuotaDeOrientacion(total: number, tamanios: readonly number[]): number[] {
+  const cuotas = tamanios.map(() => 0)
+  let resto = maxPreguntasConOrientacion(total)
+  const orden = tamanios.map((t, i) => i).sort((a, b) => tamanios[b] - tamanios[a] || a - b)
+  let avanzo = true
+  while (resto > 0 && avanzo) {
+    avanzo = false
+    for (const i of orden) {
+      if (resto <= 0) break
+      if (cuotas[i] < Math.max(0, tamanios[i])) {
+        cuotas[i]++
+        resto--
+        avanzo = true
+      }
+    }
+  }
+  return cuotas
+}
+
+export interface InstruccionDeContexto {
+  /** BD14b: la cuota de ESTE grupo de preguntas (un lote o una reposición), ya repartida con `repartirCuotaDeOrientacion`. Pisa el tercio de `cantidad`. */
+  cuota?: number
+  /** La orientación de la materia o la carrera (por ejemplo «Técnico en Electrónica»). Vacía: no hay nada que limitar. */
+  orientacion?: string | null
+  /** Cuántas preguntas se piden. Sin dato, la regla queda en «un tercio» sin número. */
+  cantidad?: number
+  nivel?: string | null
+  grado?: string | null
+}
+
+/**
+ * BD14 · La regla de contexto del prompt de generación. Antes la orientación pedía «al menos la mitad» de las preguntas
+ * y el resultado era un cuestionario donde todo pasaba en el mismo taller. Ahora: como máximo un tercio la usa, y el
+ * resto sale de situaciones cotidianas distintas entre sí y de la edad de quien responde.
+ * Sin orientación devuelve '' (no hay nada que repartir).
+ */
+export function instruccionDeContexto({ orientacion, cantidad, nivel, grado, cuota }: InstruccionDeContexto): string {
+  const o = (orientacion ?? '').trim()
+  if (!o) return ''
+  const etapa = normalizarNivel(nivel) ?? 'Secundario'
+  const edad = etapa === 'Superior' ? 'personas adultas' : `estudiantes de ${grado ? `${grado} de ` : ''}${etapa}`
+  const hayCantidad = typeof cantidad === 'number' && Number.isFinite(cantidad) && cantidad >= 1
+  const hayCuota = hayCantidad && typeof cuota === 'number' && Number.isFinite(cuota) && cuota >= 0
+  const tope = hayCuota ? Math.min(Math.floor(cuota as number), cantidad as number) : hayCantidad ? maxPreguntasConOrientacion(cantidad) : null
+  const grupo = hayCuota ? `En este grupo de ${cantidad} ${cantidad === 1 ? 'pregunta' : 'preguntas'}` : `De las ${cantidad} preguntas`
+  const limite =
+    tope === null
+      ? `COMO MÁXIMO UN TERCIO de las preguntas puede situarse en la orientación (${o}).`
+      : tope === 0
+        ? hayCuota ? `${grupo}, NINGUNA se sitúa en la orientación (${o}): todas usan contextos cotidianos.` : `Con ${cantidad} ${cantidad === 1 ? 'pregunta' : 'preguntas'}, NINGUNA se sitúa en la orientación (${o}): todas usan contextos cotidianos.`
+        : `${grupo}, COMO MÁXIMO ${tope} ${tope === 1 ? 'se sitúa' : 'se sitúan'} en la orientación (${o}). No es una meta que haya que llenar: menos también está bien.`
+  return `${limite}
+Las demás preguntas usan contextos cotidianos DISTINTOS ENTRE SÍ, adecuados para ${edad} (por ejemplo: ${CONTEXTOS_COTIDIANOS[etapa]}). No repitas el mismo escenario en dos preguntas ni uses la orientación como adorno en todas. Los contextos no se reparten por género, origen ni clase social, y el rigor del tema no cambia con el contexto.`
+}
+
+function buildProfessionalContextSection(
+  ctx: ContextoProfesionalCarrera | undefined,
+  { cantidad, nivel, grado, cuota }: { cantidad?: number; nivel?: string; grado?: string; cuota?: number } = {},
+): string {
   if (!ctx || ctx.unidades.length === 0 || !ctx.carrera.trim()) return ''
   const deLaCarrera = ejemplosDeCarrera(ctx.carrera)
 
@@ -656,11 +772,10 @@ Los estudiantes cursan ${ctx.carrera}. Esta no es una materia de matemática gen
 ${unidades}
 
 REGLAS DE CONTEXTUALIZACIÓN:
-1. Al menos la MITAD de las preguntas deben estar situadas en un problema real del dominio profesional listado arriba${deLaCarrera ? ` (por ejemplo: ${deLaCarrera.ejemplos})` : ''}.
-2. Usá el vocabulario del dominio${deLaCarrera ? ` (${deLaCarrera.vocabulario})` : ''} en los enunciados situados.
+1. ${instruccionDeContexto({ orientacion: ctx.carrera, cantidad, nivel, grado, cuota })}
+2. Las preguntas situadas en la orientación son problemas reales del dominio profesional listado arriba${deLaCarrera ? ` (por ejemplo: ${deLaCarrera.ejemplos})` : ''}, con el vocabulario del dominio${deLaCarrera ? ` (${deLaCarrera.vocabulario})` : ''}.
 3. El rigor matemático NO se relaja al contextualizar: el problema se sitúa, la exigencia formal se mantiene.
-4. Evitá el ejercicio descontextualizado ("resolvé la siguiente ecuación", "hallá el dominio de f(x)") cuando el tema admite una situación profesional. Reservalo sólo para lo puramente instrumental.
-5. Una situación profesional REAL cambia lo que hay que hacer: los datos, la unidad o la decisión salen del caso, y sin el caso el problema es otro. Un contexto DECORADO no cuenta: si al sacar la frase del dominio ("que describe el rendimiento de un algoritmo") el ejercicio queda idéntico ("derivá f(x)=3x⁴−5x²+2"), es un ejercicio suelto con adorno. Y el adorno no puede mentir sobre el objeto matemático (no llames "inecuación" a una ecuación f(t)=0, ni "gráfico" a una función que no se muestra).`
+4. Una situación REAL cambia lo que hay que hacer: los datos, la unidad o la decisión salen del caso, y sin el caso el problema es otro. Un contexto DECORADO no cuenta: si al sacar la frase del contexto ("que describe el rendimiento de un algoritmo") el ejercicio queda idéntico ("derivá f(x)=3x⁴−5x²+2"), es un ejercicio suelto con adorno. Y el adorno no puede mentir sobre el objeto matemático (no llames "inecuación" a una ecuación f(t)=0, ni "gráfico" a una función que no se muestra).`
 }
 
 export function buildEducationSystemPrompt({
@@ -672,11 +787,17 @@ export function buildEducationSystemPrompt({
   perfilAlumnos,
   contenido,
   area,
+  cantidad,
+  cuotaOrientacion,
 }: {
   nivel?: string
   grado?: string
   materia: string
   difficulty?: string
+  /** BD14: cuántas preguntas se piden (para el tope de las que usan la orientación). */
+  cantidad?: number
+  /** BD14b: cuántas de ESTAS preguntas pueden usar la orientación (la cuota del lote). Sin dato, un tercio de `cantidad`. */
+  cuotaOrientacion?: number
   /** O3: unidades y temas que se generan (reconoce una unidad de didáctica). */
   contenido?: { unidades?: readonly string[]; temas?: readonly string[] }
   contextoProfesional?: ContextoProfesionalCarrera
@@ -715,13 +836,15 @@ PÚBLICO OBJETIVO Y EDAD:
 
 DISCIPLINA Y MATERIA:
 ${ctx.estrategiaMateria}
-${buildProfessionalContextSection(contextoProfesional)}${seccionPerfilAlumnos(perfilAlumnos)}
+${buildProfessionalContextSection(contextoProfesional, { cantidad, nivel, grado, cuota: cuotaOrientacion })}${seccionPerfilAlumnos(perfilAlumnos)}
 
 REGISTRO LINGÜÍSTICO Y FORMATO:
 ${ctx.registroLinguistico}
 - Longitud máxima por opción de respuesta: aproximadamente ${ctx.maxOpcionesPalabras} palabras.
 
 ${difficultyCognitiveInstruction}
+
+${materiaEsIngles(materia) ? REGLA_VOSEO_INGLES : REGLA_VOSEO}
 
 CONSTRUCCIÓN DE OPCIONES INCORRECTAS (DISTRACTORES DIAGNÓSTICOS):
 - Cada opción incorrecta DEBE ser plausible y representar una confusión conceptual real y típica en estudiantes de ${ctx.grado} (${ctx.edadMin}-${ctx.edadMax} años), tales como: confusión de conceptos parecidos, inversión de operaciones, sobregeneralización o lecturas incompletas. Nunca uses distractores ilógicos o absurdos.

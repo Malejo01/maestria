@@ -1,4 +1,4 @@
-import { auth } from '@/auth'
+import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
@@ -28,7 +28,7 @@ import {
 } from '@/lib/lectura-programa-server'
 import { REGLAS_DE_TEMAS, REGLA_PARA_ESCANEOS, granularizarUnidades, temasPorDividir } from '@/lib/temas-granulares'
 import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
-import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
+import { sumUsage } from '@/lib/ai-usage'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
 
 export const runtime = 'nodejs'
@@ -503,10 +503,10 @@ ${clippedText}`,
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
-  if (!userId) {
+  if (!viewer || !userId) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
 
@@ -517,7 +517,7 @@ export async function POST(req: Request) {
     }
 
     // Plan vencido: modo solo lectura (lib/planes.ts).
-    const bloqueo = await bloqueoParaGenerar(userId, session?.user?.email ?? null)
+    const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
     const formData = await req.formData()

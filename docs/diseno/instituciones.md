@@ -93,3 +93,20 @@ Lo que **no** hay, a propósito: notas individuales, ranking de alumnos, ranking
 13. **¿Mail de invitación?** Hoy el link se copia y se manda por donde quiera la coordinación. ¿Querés que la app lo mande (pasaría por la puerta única de mails y su baja)?
 14. **¿La coordinación recibe un resumen por mail** (como el del lunes del docente) o solo mira la página?
 15. **Nombre para la gente:** el código dice «institución»; para una escuela secundaria y un instituto terciario suena distinto. ¿«Escuela», «Institución» o depende del tipo?
+
+## Corte 2 (BG2): supuestos tomados
+
+Mauro no contestó las 15 preguntas. El corte 2 asume lo más restrictivo para poder dejarlo listo y apagado (`MAESTRIA_INSTITUCIONES=1`, sin ella 404 y nada en la interfaz). **Mauro los confirma o los cambia.**
+
+1. **Hay alumnos menores** (pregunta 4). La coordinación ve solo agregados por curso: alumnos activos, entregas y temas flojos. Nunca nombres, mails, ids, respuestas ni notas de un alumno.
+2. **Umbral de 5** (pregunta 8) por celda: alumnos con menos de 5, entregas con menos de 5 alumnos que entregaron, y temas flojos de un curso con menos de 5 alumnos quedan ocultos.
+3. **Supresión complementaria** (pregunta 9, temas por curso): la grilla es cursos por tres medidas (alumnos, entregas, temas flojos). Si una fila o columna queda con exactamente una celda oculta, se oculta otra de esa línea (la de menor valor positivo; un 0 se adivina), y se repite hasta que ninguna línea tenga una sola oculta. Así no se despeja por resta ni con el total. Ejemplo: tres cursos con 30, 12 y 3 alumnos; el de 3 se oculta por el umbral y, como solo, se despejaría con el total (45 - 30 - 12), también se oculta el de 12. Costo: un curso chico arrastra a otros; en una institución con pocos cursos puede quedar casi todo oculto. Es lo conservador.
+4. **Totales**: el total que se muestra es la suma de lo visible, nunca el real. Los temas de toda la institución siguen calculándose solo con los cursos de 5 alumnos o más. Un curso de 5 o más que la supresión oculta en la grilla sí entra en esos temas (no delata a ningún curso chico).
+5. **Temas flojos por curso**: un tema es flojo con menos de 60 % de aciertos y al menos 5 alumnos distintos; se muestran la cantidad y hasta 3 nombres. El 60 % es un supuesto (`PORCENTAJE_DE_TEMA_FLOJO`).
+6. **Invitaciones**: siguen venciendo a los 7 días y siendo de un solo uso. La coordinación ve las sin usar (vigentes y vencidas): fecha de creación, vencimiento y estado, nunca el token ni su hash. Puede **revocarlas**.
+7. **Revocar = borrar la fila** de la invitación. No hace falta migración. Trade-off: no queda registro de qué se revocó ni cuándo; si Mauro quiere auditoría hace falta una columna `revocada_el` (migración 068).
+8. **Quitar a una docente**: solo la coordinación de esa institución, y con confirmación. Se borra únicamente su fila en `miembros_institucion`: conserva sus cursos y alumnos (la institución es solo una vista), deja de aparecer en los agregados (las consultas se unen a la membresía) y deja de ver la página de la institución (404). Para volver necesita una invitación nueva. Mismo trade-off de auditoría que el punto 7.
+9. **A la coordinación no se la quita** (ni a sí misma ni a otra coordinación): cambiar de coordinación sigue siendo a mano (pregunta 12, a medias).
+10. **Un docente, una institución** (pregunta 10) y **todos los cursos abiertos entran** (pregunta 5): sin cambios respecto del corte 1.
+11. **Sin migración 068**: se resolvió sin tocar la base. El número 068 queda libre.
+12. **Canal temporal residual (sin resolver):** la supresión complementaria se calcula con los datos de cada momento. Un curso de 5 alumnos o más que alterna entre visible y oculto (porque cambian los demás cursos, o entra y sale de la supresión) deja ver su valor al comparar dos días: el valor aparece un día y el total o los vecinos cambian al siguiente. No se resuelve en este corte (haría falta fijar qué se oculta, o publicar en periodos). Se acepta porque los datos son conteos de cursos de 5 alumnos o más, no personas.

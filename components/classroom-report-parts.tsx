@@ -1,6 +1,6 @@
 'use client'
 
-import { formatearNumero } from '@/lib/numeros'
+import { notaConEscala, notaSola } from '@/lib/nota'
 
 /**
  * Small shared pieces of the seguimiento panel, kept in one place so the aula
@@ -12,10 +12,12 @@ export function formatDateTime(value: string | null | undefined): string {
   return new Date(value).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
 }
 
-export function formatScore(value: number | string | null | undefined): string {
+/** La nota con su escala; `conEscala = false` para celdas de tabla cuyo encabezado ya dice «(de 10)». */
+export function formatScore(value: number | string | null | undefined, conEscala = true): string {
   if (value === null || value === undefined) return '—'
   const parsed = Number(value)
-  return Number.isFinite(parsed) ? formatearNumero(parsed, { decimales: 1 }) : '—'
+  if (!Number.isFinite(parsed)) return '—'
+  return conEscala ? notaConEscala(parsed) : notaSola(parsed)
 }
 
 export function formatPercent(value: number | null | undefined): string {

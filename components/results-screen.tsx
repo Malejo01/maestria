@@ -4,6 +4,7 @@ import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import { AUTODIDACTA, ENSAYO, RESULTADOS } from '@/lib/textos'
+import { esPracticaSinNota, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { revanchaPermitida } from '@/lib/revancha'
 import { formatearNumero } from '@/lib/numeros'
@@ -294,7 +295,9 @@ export function ResultsScreen() {
   }, [explanations, config, esDiagnostico])
 
   // Decisión 1 de la tanda P: sin Revancha en lo que tiene nota (lib/revancha.ts).
-  const conRevancha = revanchaPermitida(config)
+  // LS18: el diagnóstico del modo autodidacta no es para rehacerlo: sin revancha y con un solo botón («Ver mi plan»).
+  const esDiagnosticoAutodidacta = config?.autodidacta?.tipo === 'diagnostico'
+  const conRevancha = revanchaPermitida(config) && !esDiagnosticoAutodidacta
 
   // E1: el modo autodidacta guarda el resultado tema por tema (una sola vez)
   // para el plan hasta el examen. Lo que no se pudo corregir no cuenta.
@@ -386,9 +389,19 @@ export function ResultsScreen() {
   }
 
   const isPrimario = config?.nivel === 'Primario'
+  // BE2: la práctica sin nota no muestra porcentaje ni «x/10» ni rojo; sólo «7 de 10 bien».
+  const sinNota = esPracticaSinNota(config)
 
   // Header emotional feedback helper
   const getEmotionalHeader = () => {
+    if (sinNota) {
+      return {
+        badgeText: RESULTADOS.practica.insignia,
+        title: RESULTADOS.practica.titulo(isPrimario, results.passed),
+        subtitle: RESULTADOS.practica.subtitulo(isPrimario, results.passed),
+        badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte',
+      }
+    }
     if (!aprueba(results.score)) {
       return {
         badgeText: 'A seguir practicando',
@@ -448,9 +461,11 @@ export function ResultsScreen() {
         {/* Score Card */}
         <Card className={cn(
           'p-6 text-center border-2 overflow-hidden relative rounded-3xl',
-          results.passed 
-            ? 'border-logrado/30 bg-logrado-fondo' 
-            : 'border-flojo bg-flojo-fondo '
+          sinNota
+            ? 'border-borde bg-superficie-tarjeta'
+            : results.passed 
+              ? 'border-logrado/30 bg-logrado-fondo' 
+              : 'border-flojo bg-flojo-fondo '
         )}>
           {results.passed && (
             <>
@@ -461,6 +476,11 @@ export function ResultsScreen() {
           
           {/* `w-fit`: la insignia de tendencia se ancla a la esquina del
               recuadro, no a un cuarto del ancho de la tarjeta. */}
+          {sinNota ? (
+            <p className="titulo-l text-texto" data-resultado-practica>
+              {resumenDeAciertos(results.correct, results.graded) || RESULTADOS.practica.enRevision}
+            </p>
+          ) : (
           <div className="relative mx-auto w-fit">
             {/* Ancho mínimo y no fijo: "10.00/10" a 48 px no entra en 144 px y
                 pisaba el "/10". El recuadro crece con la nota. */}
@@ -495,15 +515,20 @@ export function ResultsScreen() {
               )}
             </div>
           </div>
+          )}
 
           <div className="mt-5 space-y-1">
-            <p className="text-xl font-bold text-foreground">
-              {results.correct} de {results.total} correctas
-            </p>
-            {/* O17: sobre el fondo de "flojo" el gris apagado no llegaba al contraste AA. */}
-            <p className="text-sm text-texto font-medium">
-              {Math.round(results.percentage)}% de aciertos
-            </p>
+            {!sinNota && (
+              <>
+                <p className="text-xl font-bold text-foreground">
+                  {results.correct} de {results.total} correctas
+                </p>
+                {/* O17: sobre el fondo de "flojo" el gris apagado no llegaba al contraste AA. */}
+                <p className="text-sm text-texto font-medium">
+                  {Math.round(results.percentage)}% de aciertos
+                </p>
+              </>
+            )}
             {/* W5: las respuestas largas las corrige el docente; no cuentan hasta entonces. */}
             {results.ungradedAnswers.some((a) => a.type === 'essay') && (
               <p className="text-sm text-texto" data-en-correccion-resultados>
@@ -545,17 +570,19 @@ export function ResultsScreen() {
             onClick={() => { setShowIncorrect(!showIncorrect); setShowCorrect(false) }}
             className={cn(
               'cursor-pointer rounded-lg border p-4 text-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foco',
-              showIncorrect ? 'border-flojo bg-flojo-fondo' : 'border-borde bg-superficie-tarjeta hover:border-flojo'
+              showIncorrect
+                ? (sinNota ? 'border-accion bg-accion-tenue' : 'border-flojo bg-flojo-fondo')
+                : (sinNota ? 'border-borde bg-superficie-tarjeta hover:border-accion' : 'border-borde bg-superficie-tarjeta hover:border-flojo')
             )}
           >
             <span className="flex flex-col items-center">
-              <span className="mb-2 flex size-12 items-center justify-center rounded-md bg-flojo">
+              <span className={cn('mb-2 flex size-12 items-center justify-center rounded-md', sinNota ? 'bg-accion' : 'bg-flojo')}>
                 <XCircle aria-hidden="true" className="size-6 text-texto-sobre-accion" />
               </span>
-              <span className="titulo-l text-flojo">{results.incorrectAnswers.length}</span>
+              <span className={cn('titulo-l', sinNota ? 'text-texto' : 'text-flojo')}>{results.incorrectAnswers.length}</span>
               {/* P8: gris suave sobre el tinte de error no llegaba a 4,5:1. */}
               <span className="nota mt-1 font-bold uppercase tracking-wide text-texto">Incorrectas</span>
-              <span className="mt-2 flex items-center gap-1 text-flojo">
+              <span className={cn('mt-2 flex items-center gap-1', sinNota ? 'text-accion' : 'text-flojo')}>
                 <span className="nota font-semibold">Ver</span>
                 {showIncorrect ? <ChevronUp aria-hidden="true" className="size-4" /> : <ChevronDown aria-hidden="true" className="size-4" />}
               </span>
@@ -601,14 +628,14 @@ export function ResultsScreen() {
         {showIncorrect && results.incorrectAnswers.length > 0 && (
           <div ref={listaIncorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
             <h2 className="font-bold text-foreground flex items-center gap-2 px-1">
-              <XCircle className="w-5 h-5 text-destructive" />
-              Respuestas Incorrectas
+              <XCircle className={cn('w-5 h-5', sinNota ? 'text-accion' : 'text-destructive')} />
+              {sinNota ? RESULTADOS.tituloParaRepasar : RESULTADOS.tituloIncorrectas}
             </h2>
             {results.incorrectAnswers.map((answer, i) => (
-              <Card key={answer.questionId} className="p-4 border-2 border-destructive/30 bg-destructive/5">
+              <Card key={answer.questionId} className={cn('p-4 border-2', sinNota ? 'border-borde bg-accion-tenue' : 'border-destructive/30 bg-destructive/5')}>
                 <div className="space-y-3">
                   <div className="flex items-start gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-destructive text-texto-sobre-accion text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className={cn('w-6 h-6 rounded-lg', sinNota ? 'bg-accion' : 'bg-destructive', 'text-texto-sobre-accion text-xs font-bold flex items-center justify-center shrink-0')}>
                       {i + 1}
                     </span>
                     <div className="flex-1">
@@ -622,8 +649,8 @@ export function ResultsScreen() {
                   </div>
                   
                   <div className="ml-8 space-y-2">
-                    <div className="p-2 bg-destructive/10 rounded-lg border border-destructive/20">
-                      <p className="text-sm text-destructive font-semibold">
+                    <div className={cn('p-2 rounded-lg border', sinNota ? 'bg-accion-tenue text-texto border-borde' : 'bg-destructive/10 border-destructive/20')}>
+                      <p className={cn('text-sm font-semibold', sinNota ? 'text-texto' : 'text-destructive')}>
                         Tu respuesta: <LaTeXRenderer content={answerRecapLine(answer, 'selected')} />
                       </p>
                     </div>
@@ -698,7 +725,7 @@ export function ResultsScreen() {
                   window.location.assign(destino)
                 }}
               >
-                {AUTODIDACTA.volverAMiPlan}
+                {esDiagnosticoAutodidacta ? AUTODIDACTA.verMiPlan : AUTODIDACTA.volverAMiPlan}
               </a>
             </Button>
           )}
@@ -710,7 +737,7 @@ export function ResultsScreen() {
             <Button
               onClick={() => handleRetry('practico')}
               disabled={isRetrying}
-              className="w-full h-auto min-h-13 whitespace-normal py-2 rounded-2xl bg-flojo hover:bg-flojo text-texto-sobre-accion font-bold text-sm gap-2 active:scale-95 transition-all"
+              className={cn('w-full h-auto min-h-13 whitespace-normal py-2 rounded-2xl text-texto-sobre-accion font-bold text-sm gap-2 active:scale-95 transition-all', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90')}
             >
               {isRetrying ? (
                 <>
@@ -726,6 +753,7 @@ export function ResultsScreen() {
             </Button>
           )}
 
+          {!esDiagnosticoAutodidacta && (
           <div className="relative z-10 flex flex-wrap gap-2.5">
             {results.passed && conRevancha && (
               <Button
@@ -774,6 +802,7 @@ export function ResultsScreen() {
               <span>Continuar</span>
             </Button>
           </div>
+          )}
         </div>
       </div>
 

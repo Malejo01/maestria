@@ -129,6 +129,7 @@ export function MisAlumnos({
   const [guardado, setGuardado] = useState<string | null>(null)
   useEffect(() => {
     try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- localStorage solo se lee en el cliente, después de hidratar
       setGuardado(window.localStorage.getItem(CLAVE_DE_FILTRO))
     } catch {
       /* sin storage: queda en «Todos» */

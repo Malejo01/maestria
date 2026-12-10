@@ -17,6 +17,7 @@ import { destinatarioDisponible } from '@/lib/destinatario-server'
 import { diagnosticoEsDe } from '@/lib/destinatario'
 import type { Destino } from '@/lib/fichas-server'
 import type { ModoDiagnostico } from '@/lib/diagnostico'
+import { lecturaDelError } from '@/lib/lectura-docente'
 
 /**
  * El resultado del diagnóstico de UN alumno (J6). Junta, por cuestionario, lo
@@ -141,7 +142,8 @@ export async function leerResultados(
   const unidadDeTema = (temaId: string) => grupo.unidades.find((u) => u.topics.some((t) => t.id === temaId))?.id ?? null
   const errorDe = (nombre: string) => {
     const fila = errores.find((e) => String(e.topic_name).trim().toLowerCase() === nombre.trim().toLowerCase())
-    return fila ? String(fila.tip || fila.misconception_type) : null
+    // BD1: `tip` es una pista para el alumno; a la docente se le arma una lectura con la etiqueta y el tema.
+    return fila ? lecturaDelError({ tema: nombre, tipo: String(fila.misconception_type ?? '') }) : null
   }
 
   return diagnosticos.map((d) => {

@@ -7,7 +7,7 @@
  *  AY2 · A las 48 h de una invitación sin usar: «Lucía todavía no entró», con
  *        «Mandarle el link» (WhatsApp con el mensaje armado; no se le escribe al alumno).
  *  AY3 · 7 y 2 días antes de la fecha de examen de un alumno: «Juan rinde el
- *        viernes y le falta X», con el tema más flojo de su ficha.
+ *        viernes y le cuesta «X», con el tema más flojo de su ficha.
  */
 import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { temaCorto } from '@/lib/alumnos-docente'

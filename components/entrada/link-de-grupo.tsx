@@ -17,6 +17,7 @@ import {
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
+import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { ENTRADA, GRUPO } from '@/lib/textos'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
@@ -69,14 +70,17 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   const [listo, setListo] = useState(false)
   const campoNombre = useRef<HTMLInputElement>(null)
   const enviando = useRef(false)
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- el botón se habilita recién al hidratar, a propósito
   useEffect(() => setListo(true), [])
   const [isJoining, setIsJoining] = useState(false)
   // K5: los que el docente sumó por nombre y no entraron todavía.
   const [pendientes, setPendientes] = useState<{ id: number; nombre: string }[]>(vistaDelServidor?.pendientes ?? [])
   const [esOtraPersona, setEsOtraPersona] = useState(false)
 
+  // `inicial` no cambia en la vida del componente: la página lo lee una vez en el servidor.
+  const llegoDelServidor = Boolean(inicial)
   useEffect(() => {
-    if (!codigoValido || inicial) return
+    if (!codigoValido || llegoDelServidor) return
 
     let isMounted = true
 
@@ -102,9 +106,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     return () => {
       isMounted = false
     }
-    // `inicial` no cambia en la vida del componente: la página lo lee una vez en el servidor.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [code, codigoValido])
+  }, [code, codigoValido, llegoDelServidor])
 
   const join = async (displayName?: string, invitacionId?: number) => {
     setIsJoining(true)
@@ -158,6 +160,7 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
   function entrarConGoogle() {
     // Llegó por una invitación: es alumno, y la bienvenida no se lo pregunta.
     guardarRolElegido('alumno')
+    olvidarVieneDePreparar(almacenLocal())
     void signIn('google', { callbackUrl: `/aula/${code}` })
   }
 

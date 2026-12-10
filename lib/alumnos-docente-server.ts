@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import { sql } from '@/lib/db'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
@@ -9,6 +10,7 @@ import type { MateriaDelDocente } from '@/lib/agregar-alumno'
 import type { Nivel } from '@/lib/types'
 import type { AlumnoParaExamen } from '@/lib/avisos-ay'
 import { pistasDelAlumno } from '@/lib/pistas-en-tareas-server'
+import { lecturaDelError } from '@/lib/lectura-docente'
 import { faltaLa027, leerResumenDeFichas } from '@/lib/fichas-server'
 import {
   armarFilas,
@@ -50,8 +52,8 @@ const NIVELES: readonly string[] = ['Primario', 'Secundario', 'Superior']
 
 type Fila = Record<string, unknown>
 
-/** `grupoId` (AT3) acota la lectura a un solo grupo, en SQL. */
-export async function leerMiembros(teacherId: string, grupoId: number | null = null): Promise<MiembroCrudo[]> {
+/** BD4: con `cache`, una carga de la ficha que lo pide varias veces lo lee una sola vez. `grupoId` (AT3) acota la lectura a un solo grupo, en SQL. */
+export const leerMiembros = cache(async function leerMiembros(teacherId: string, grupoId: number | null = null): Promise<MiembroCrudo[]> {
   const filas = (await sql`
     SELECT m.user_id, m.display_name, m.contexto, m.joined_at,
            c.id AS grupo_id, c.name AS grupo_nombre,
@@ -82,6 +84,26 @@ export async function leerMiembros(teacherId: string, grupoId: number | null = n
     seSumoEl: new Date(fila.joined_at as string).toISOString(),
     ejemplo: fila.ejemplo === true,
   }))
+})
+
+/**
+ * BD11 · El nombre de un alumno para el título de la pestaña: una consulta mínima
+ * con el mismo control de dueño que `leerMiembros` (grupo abierto del docente, membresía activa).
+ */
+export async function nombreDelAlumno(teacherId: string, userId: string): Promise<string | null> {
+  const filas = (await sql`
+    SELECT m.display_name
+    FROM classroom_members m
+    JOIN classrooms c ON c.id = m.classroom_id
+    WHERE c.teacher_id = ${teacherId}
+      AND c.status = 'open'
+      AND m.status = 'active'
+      AND m.user_id = ${userId}
+      AND m.user_id <> ${teacherId}
+    ORDER BY m.joined_at ASC, m.id ASC
+    LIMIT 1
+  `) as Fila[]
+  return filas[0] ? String(filas[0].display_name) : null
 }
 
 /** V2: los alumnos ficticios de un grupo de ejemplo no ocupan lugar en el plan. */
@@ -645,7 +667,7 @@ export interface ErrorRecurrente {
   /** `student_misconceptions.id`: lo que el docente usa para marcarlo «Ya lo superó». */
   id: number
   tema: string
-  /** El diagnóstico que escribió la IA: habla del razonamiento, no de la nota. */
+  /** BD1 · La lectura para la docente (`lecturaDelError`): habla del razonamiento, en tercera persona. */
   diagnostico: string
   detectadoEl: string
 }
@@ -831,7 +853,8 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     errores: errorFilas.map((error) => ({
       id: Number(error.id),
       tema: String(error.topic_name),
-      diagnostico: String(error.tip || error.misconception_type),
+      // BD1: la pista del alumno (`tip`) no es para la docente; se lee la etiqueta de la confusión, en tercera persona.
+      diagnostico: lecturaDelError({ tema: String(error.topic_name), tipo: String(error.misconception_type ?? '') }),
       detectadoEl: new Date(error.created_at as string).toISOString(),
     })),
   }

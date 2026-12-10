@@ -16,7 +16,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join } from 'node:path'
 import * as textos from '@/lib/textos'
 
 const RAIZ = process.cwd()
@@ -324,6 +324,8 @@ const PROMPTS_AL_ALUMNO = [
   'app/api/quiz/revancha/route.ts',
   'app/api/explain-error/route.ts',
   'app/api/quiz/grade-short-answer/route.ts',
+  // BI3: consignas y corrección del trabajo práctico autodidacta (pide voseo con REGLA_VOSEO).
+  'lib/trabajo-practico-ia.ts',
 ]
 
 /** Prompts de IA para el docente (se revisa que no tuteen). */

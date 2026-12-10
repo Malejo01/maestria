@@ -1,0 +1,156 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { AgregarAlumno } from './agregar-alumno'
+
+Element.prototype.scrollIntoView = vi.fn()
+
+afterEach(async () => {
+  cleanup()
+  vi.unstubAllGlobals()
+  await new Promise<void>((resolver) => setTimeout(resolver, 0))
+})
+
+const EN_UN_MES = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
+const MATERIAS = [{ id: 7, nombre: 'Análisis I', nivel: 'Superior', grado: '1° año' }]
+const DOS = [...MATERIAS, { id: 9, nombre: 'Álgebra', nivel: 'Superior', grado: '1° año' }]
+
+const pinta = (props: Partial<Parameters<typeof AgregarAlumno>[0]> = {}) =>
+  render(<AgregarAlumno abierto onCambiar={vi.fn()} materias={MATERIAS} alAgregar={vi.fn()} hayLa051 {...props} />)
+
+const falso = () => {
+  const f = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ grupo: { codigo: 'ABC123' }, materiaId: 31 }) })
+  vi.stubGlobal('fetch', f)
+  return f
+}
+const cuerpoDe = (f: ReturnType<typeof vi.fn>) => JSON.parse(f.mock.calls[0][1].body)
+const escribirNombre = (v = 'Sofía Ramírez') => fireEvent.change(screen.getByLabelText('Nombre y apellido'), { target: { value: v } })
+const enviar = () => fireEvent.click(screen.getByRole('button', { name: 'Agregar alumno' }))
+const botonMas = () => screen.getByRole('button', { name: /Más datos/ })
+const contenedor = () => document.getElementById(botonMas().getAttribute('aria-controls') as string) as HTMLElement
+
+describe('Agregar alumno (LS2)', () => {
+  it('lo opcional está plegado y el botón apunta a un contenedor que existe', () => {
+    pinta()
+    expect(screen.getByLabelText('Nombre y apellido')).toBeTruthy()
+    expect(screen.queryByLabelText('Año')).toBeNull()
+    expect(screen.queryByText('Nivel')).toBeNull()
+    expect(botonMas().textContent).toBe('Más datos (opcional)')
+    expect(botonMas().getAttribute('aria-expanded')).toBe('false')
+    expect(contenedor().hidden).toBe(true)
+    fireEvent.click(botonMas())
+    expect(botonMas().getAttribute('aria-expanded')).toBe('true')
+    expect(contenedor().hidden).toBe(false)
+  })
+
+  it('con una sola materia, alcanza con el nombre para enviar', async () => {
+    const f = falso()
+    const alAgregar = vi.fn()
+    pinta({ alAgregar })
+    escribirNombre()
+    enviar()
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1))
+    const cuerpo = cuerpoDe(f)
+    expect(cuerpo.nombre).toBe('Sofía Ramírez')
+    expect(cuerpo.materia).toEqual({ tipo: 'existente', id: 7 })
+    expect(cuerpo.preparacion).toBeUndefined()
+    await waitFor(() => expect(alAgregar).toHaveBeenCalled())
+  })
+
+  it('con varias materias: hay que elegir una, y se envía su id', async () => {
+    const f = falso()
+    pinta({ materias: DOS })
+    escribirNombre()
+    enviar()
+    expect(await screen.findByText('Elegí la materia.')).toBeTruthy()
+    expect(f).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText('Materia'), { target: { value: '9' } })
+    enviar()
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1))
+    expect(cuerpoDe(f).materia).toEqual({ tipo: 'existente', id: 9 })
+  })
+
+  it('materia nueva: pide nombre, nivel y año, y los envía', async () => {
+    const f = falso()
+    pinta({ materias: [] })
+    expect(screen.getByLabelText('Año')).toBeTruthy()
+    escribirNombre()
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Física' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Secundario' }))
+    fireEvent.change(screen.getByLabelText('Año'), { target: { value: (screen.getByLabelText('Año') as HTMLSelectElement).options[3].value } })
+    enviar()
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1))
+    const cuerpo = cuerpoDe(f)
+    expect(cuerpo.nivel).toBe('Secundario')
+    expect(cuerpo.grado).toBeTruthy()
+    expect(cuerpo.materia).toEqual({ tipo: 'nueva', nombre: 'Física' })
+  })
+
+  it('con preparación: se despliega, se completa y se envía; plegado muestra cuántos datos hay', async () => {
+    const f = falso()
+    pinta()
+    escribirNombre()
+    fireEvent.click(botonMas())
+    fireEvent.change(screen.getByLabelText('Qué prepara'), { target: { value: 'mesa' } })
+    fireEvent.change(screen.getByLabelText('Para cuándo'), { target: { value: EN_UN_MES } })
+    fireEvent.click(botonMas())
+    expect(botonMas().textContent).toBe('Más datos (2 completados)')
+    enviar()
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1))
+    expect(cuerpoDe(f).preparacion).toMatchObject({ tipo: 'mesa', fecha: EN_UN_MES })
+  })
+
+  it('sin la 051: no hay «Más datos» y no se envía preparación', async () => {
+    const f = falso()
+    pinta({ hayLa051: false })
+    expect(screen.queryByRole('button', { name: /Más datos/ })).toBeNull()
+    escribirNombre()
+    enviar()
+    await waitFor(() => expect(f).toHaveBeenCalledTimes(1))
+    expect(cuerpoDe(f).preparacion).toBeUndefined()
+  })
+
+  it('un error de fecha abre «Más datos» solo; plegar lo limpia y el botón no queda trabado', async () => {
+    pinta()
+    escribirNombre()
+    fireEvent.click(botonMas())
+    fireEvent.change(screen.getByLabelText('Para cuándo'), { target: { value: '1990-01-01' } })
+    fireEvent.click(botonMas())
+    expect(contenedor().hidden).toBe(true)
+    enviar()
+    expect(await screen.findByText(/fecha/i, { selector: '[role="alert"]' })).toBeTruthy()
+    expect(botonMas().getAttribute('aria-expanded')).toBe('true')
+    expect(contenedor().hidden).toBe(false)
+    fireEvent.click(botonMas())
+    expect(botonMas().getAttribute('aria-expanded')).toBe('false')
+    expect(contenedor().hidden).toBe(true)
+  })
+
+  it('se reinicia al cerrar y volver a abrir', () => {
+    const onCambiar = vi.fn()
+    const props = { onCambiar, materias: MATERIAS, alAgregar: vi.fn(), hayLa051: true }
+    const { rerender } = render(<AgregarAlumno abierto {...props} />)
+    fireEvent.click(botonMas())
+    expect(botonMas().getAttribute('aria-expanded')).toBe('true')
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    expect(onCambiar).toHaveBeenCalledWith(false)
+    rerender(<AgregarAlumno abierto={false} {...props} />)
+    rerender(<AgregarAlumno abierto {...props} />)
+    expect(botonMas().getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('«Otra materia» arranca con nivel y año vacíos y los exige', async () => {
+    const f = falso()
+    pinta({ materias: DOS })
+    fireEvent.change(screen.getByLabelText('Materia'), { target: { value: '9' } })
+    fireEvent.change(screen.getByLabelText('Materia'), { target: { value: 'nueva' } })
+    expect(screen.getByRole('button', { name: 'Superior' }).getAttribute('aria-pressed')).toBe('false')
+    expect((screen.getByLabelText('Año') as HTMLSelectElement).value).toBe('')
+    escribirNombre()
+    fireEvent.change(screen.getByLabelText('Nombre de la materia'), { target: { value: 'Física' } })
+    enviar()
+    const alertas = await screen.findAllByRole('alert')
+    expect(alertas.length).toBeGreaterThanOrEqual(2)
+    expect(f).not.toHaveBeenCalled()
+  })
+})

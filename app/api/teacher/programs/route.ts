@@ -1,4 +1,4 @@
-﻿import { auth } from '@/auth'
+﻿import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
@@ -30,8 +30,8 @@ async function requireTeacher(userId: string) {
 }
 
 export async function GET(req: Request) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
@@ -82,6 +82,7 @@ export async function GET(req: Request) {
     const degreeFilter = searchParams.get('degree')?.trim().toLowerCase() || ''
     const createdAfter = searchParams.get('createdAfter')?.trim() || ''
 
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- la fila SQL llega sin tipo y se lee campo por campo; tiparla obliga a reescribir su consumo
     const filteredPrograms = programs.filter((program: Record<string, any>) => {
       const pedagogyProfile = (program.pedagogy_profile || {}) as PedagogyProfile
       const matchesName = nameFilter.length === 0 || String(program.subject_name || '').toLowerCase().includes(nameFilter)
@@ -121,10 +122,10 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const session = await auth()
-  const userId = session?.user?.id ?? null
+  const viewer = await getViewer()
+  const userId = viewer && !viewer.isGuest ? viewer.id : null
 
-  if (!userId) {
+  if (!viewer || !userId) {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
 
@@ -135,7 +136,7 @@ export async function POST(req: Request) {
     }
 
     // Plan vencido: modo solo lectura (lib/planes.ts).
-    const bloqueo = await bloqueoParaGenerar(userId, session?.user?.email ?? null)
+    const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
     const body = await req.json()

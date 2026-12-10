@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import { BadgeCheck, Lightbulb, Target } from 'lucide-react'
+import { lecturaDelError } from '@/lib/lectura-docente'
 import { AccuracyBar, formatDateTime, formatScore } from '@/components/classroom-report-parts'
 
 interface StudentAttempt {
@@ -38,7 +39,6 @@ interface StudentTip {
   id: number
   topicName: string
   misconceptionType: string
-  tip: string
   resolved: boolean
 }
 
@@ -236,10 +236,10 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                     <li key={tip.id ?? index} className="text-sm border-l-2 pl-3 py-0.5">
                       <p className="font-medium">
                         {tip.topicName}
-                        <span className="text-xs text-muted-foreground font-normal"> · {tip.misconceptionType}</span>
                         {tip.resolved && <span className="text-xs font-semibold text-logrado"> · {A_REFORZAR.superado}</span>}
                       </p>
-                      <p className="text-muted-foreground leading-snug">{tip.tip}</p>
+                      {/* BD1: la pista del alumno (`tip`) no se le muestra a la docente: se lee la etiqueta de la confusión, en tercera persona. */}
+                      <p className="text-muted-foreground leading-snug">{lecturaDelError({ tema: tip.topicName, tipo: tip.misconceptionType })}</p>
                       {typeof tip.id === 'number' && (
                         <Boton
                           variante="secundario"

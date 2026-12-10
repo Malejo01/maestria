@@ -182,6 +182,24 @@ describe('EnVivo (AO7)', () => {
     expect(screen.getByText('Mirando…')).toBeTruthy()
   })
 
+  it('LS13 · llegando con ?tarea= dice que busca al alumno, como role=status, hasta el primer dato', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)))
+    render(<EnVivo grupoId={4} tareaId={9} buscandoAlumno />)
+    expect(screen.getByRole('status').textContent).toBe(T.buscandoAlumno)
+  })
+
+  it('LS13 · una pregunta abierta hace muchas horas no se dice «hace 58 h»', async () => {
+    const vieja: DatosEnVivo = {
+      ...datos,
+      alumnos: [{ ...datos.alumnos[0], ultimaActividad: new Date(Date.now() - 20_000).toISOString(), abierta: { numero: 3, desde: new Date(Date.now() - 58 * 3_600_000).toISOString() } }, datos.alumnos[1]],
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => respuestaOk(vieja)))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    expect(await screen.findByText('Ana')).toBeTruthy()
+    expect(screen.queryByText(/Tiene abierta/)).toBeNull()
+    expect(screen.queryByText(/hace 58 h/)).toBeNull()
+  })
+
   it('con más de 10 preguntas resume arriba de los números', async () => {
     const q = Array.from({ length: 14 }, (_, i) => i + 1)
     const largo: DatosEnVivo = {

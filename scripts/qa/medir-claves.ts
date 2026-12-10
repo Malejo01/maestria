@@ -27,6 +27,11 @@
  *   npx tsx scripts/qa/medir-claves.ts --fase=set --set-de=otras --real --env=staging --max-usd=3
  *   npx tsx scripts/qa/medir-claves.ts --fase=variantes --set-de=otras --variantes=sonnet --real --env=staging --max-usd=4
  *
+ * Tanda BE · BE3: `--set-de=otras2` usa PEDIDOS_OTRAS_2 (temas nuevos, misma estructura), guarda por defecto en
+ * docs/calidad/otras-materias-set-2026-12-08.json y escribe docs/calidad/otras-materias-2026-12-08.md.
+ * `--sin-base` en la fase variantes no exige el set sin verificador (se salta la fase `set`, que costó US$0,76 en AX3c).
+ *   npx tsx scripts/qa/medir-claves.ts --fase=variantes --set-de=otras2 --variantes=sonnet --sin-base --real --env=staging --max-usd=1.8
+ *
  * Guardia: corta ANTES de la primera llamada si la generación, el verificador, el respaldo o el juez no son de
  * Anthropic (el loop tiene Gemini en USD 0). `--max-usd` corta al pasarse (cuenta con `estimateCostUsd`, que no
  * ve el pensamiento: dejá margen). Sin `--real` no llama a nadie ni toca la base.
@@ -99,6 +104,8 @@ export interface Pedido {
   grado: string
   temas: string[]
   tipos: ('multiple_choice' | 'true_false' | 'numeric')[]
+  /** BH2: el pedido reproduce la práctica de un alumno (verificador con `soloVerificadas`, como `/api/generate-quiz` para quien no es DOCENTE). */
+  alumno?: boolean
 }
 
 const MAT = { materia: 'Matemática', nivel: 'Secundario', grado: '3', tipos: ['multiple_choice', 'numeric', 'true_false'] as Pedido['tipos'] }
@@ -137,6 +144,49 @@ export const PEDIDOS_OTRAS: Pedido[] = [
   { id: 'ing-s', materia: 'Inglés', nivel: 'Secundario', grado: '3', temas: ['Present perfect vs. past simple', 'First conditional y zero conditional'], tipos: TF_MC },
   { id: 'ing-i', materia: 'Inglés', nivel: 'Superior', grado: '1', temas: ['Passive voice en present simple y past simple', 'Relative clauses: who, which, that, whose'], tipos: TF_MC },
 ]
+
+const TEXTO_FARO =
+  'Comprensión lectora del siguiente texto (todas las preguntas deben poder responderse sólo con lo que dice el texto, sin datos de afuera): ' +
+  '«La biblioteca del pueblo de San Telmo del Sur abre de martes a sábado, de 9 a 17. Fue fundada en 1952 por un grupo de vecinos que juntó 400 libros. ' +
+  'Hoy tiene más de 6.000 y presta cada ejemplar por 15 días, renovables una vez. Quien no devuelve un libro a tiempo no puede retirar otro hasta entregarlo. ' +
+  'Los sábados, además, una voluntaria lee cuentos en voz alta para chicos de 5 a 8 años.»'
+
+/**
+ * BE3: la segunda muestra de AX3c, con temas y pedidos DISTINTOS a los de PEDIDOS_OTRAS (mismo esquema: 5 materias × 2
+ * pedidos de 10, uno de secundario y uno de Superior primer año). Textos y datos ficticios.
+ */
+export const PEDIDOS_OTRAS_2: Pedido[] = [
+  { id: 'len-s', materia: 'Lengua', nivel: 'Secundario', grado: '1', temas: [TEXTO_FARO], tipos: TF_MC },
+  { id: 'len-i', materia: 'Lengua', nivel: 'Superior', grado: '1', temas: ['Tipos de oraciones según la actitud del hablante y modos verbales', 'Uso de la coma, el punto y coma y los dos puntos'], tipos: TF_MC },
+  { id: 'his-s', materia: 'Historia', nivel: 'Secundario', grado: '2', temas: ['La Revolución Industrial: cambios técnicos y sociales', 'La Guerra Fría: bloques y conflictos'], tipos: TF_MC },
+  { id: 'his-i', materia: 'Historia', nivel: 'Superior', grado: '1', temas: ['Las invasiones inglesas y la Revolución de Mayo', 'El primer peronismo (1946-1955): políticas sociales y económicas'], tipos: TF_MC },
+  { id: 'bio-s', materia: 'Biología', nivel: 'Secundario', grado: '2', temas: ['Ecosistemas: cadenas y redes tróficas, y flujo de energía', 'El sistema digestivo humano'], tipos: TF_MC },
+  { id: 'bio-i', materia: 'Biología', nivel: 'Superior', grado: '1', temas: ['Estructura y funciones de la célula eucariota', 'Replicación, transcripción y traducción del ADN'], tipos: TF_MC },
+  { id: 'fis-s', materia: 'Física', nivel: 'Secundario', grado: '5', temas: ['Calor y temperatura: calorimetría y cambios de estado', 'Electricidad: ley de Ohm y circuitos en serie y en paralelo'], tipos: ['multiple_choice', 'numeric', 'true_false'] },
+  { id: 'fis-i', materia: 'Física', nivel: 'Superior', grado: '1', temas: ['Cinemática: tiro oblicuo y movimiento circular', 'Dinámica de la partícula: impulso y cantidad de movimiento'], tipos: ['multiple_choice', 'numeric', 'true_false'] },
+  { id: 'ing-s', materia: 'Inglés', nivel: 'Secundario', grado: '2', temas: ['Past continuous vs. past simple', 'Comparatives and superlatives'], tipos: TF_MC },
+  { id: 'ing-i', materia: 'Inglés', nivel: 'Superior', grado: '1', temas: ['Second and third conditional', 'Reported speech: statements and questions'], tipos: TF_MC },
+]
+
+/**
+ * BH2: 5 pedidos de 10 con temas nuevos (ninguno está en los sets anteriores). El último reproduce la práctica del alumno:
+ * `verificador.soloVerificadas`, igual que BE1 en app/api/generate-quiz/route.ts.
+ */
+export const PEDIDOS_BH2: Pedido[] = [
+  { id: 'mat-s', materia: 'Matemática', nivel: 'Secundario', grado: '2', temas: ['Sistemas de ecuaciones lineales con dos incógnitas', 'Funciones lineales: pendiente y ordenada al origen'], tipos: ['multiple_choice', 'numeric', 'true_false'] },
+  { id: 'len-s', materia: 'Lengua', nivel: 'Secundario', grado: '3', temas: ['El narrador y el punto de vista en el cuento', 'Figuras retóricas: metáfora, comparación e hipérbole'], tipos: TF_MC },
+  { id: 'his-s', materia: 'Historia', nivel: 'Secundario', grado: '5', temas: ['La Revolución Rusa de 1917', 'La última dictadura militar argentina y el regreso de la democracia'], tipos: TF_MC },
+  { id: 'bio-i', materia: 'Biología', nivel: 'Superior', grado: '1', temas: ['Sistema nervioso y endocrino: neuronas, sinapsis y hormonas', 'Evolución y selección natural'], tipos: TF_MC },
+  { id: 'alu-g', materia: 'Geografía', nivel: 'Secundario', grado: '2', temas: ['Los climas de la Argentina y sus regiones', 'Población: natalidad, mortalidad y migraciones'], tipos: TF_MC, alumno: true },
+]
+
+// ─── Tuteo (BF5) ─────────────────────────────────────────────────────────────
+
+/** Imperativos tuteados frecuentes de las consignas, sin tilde final (el voseo lleva tilde: «observá»). */
+export const REGEX_TUTEO = /(?<![\p{L}])(observa|elige|indica|calcula|lee|completa|responde|selecciona)(?![\p{L}])/iu
+
+/** ¿La consigna está en tuteo? Heurística determinista, sólo para castellano (en Inglés la consigna y el contenido se mezclan). */
+export const consignaEnTuteo = (enunciado: string): boolean => REGEX_TUTEO.test(enunciado)
 
 // ─── El juez ─────────────────────────────────────────────────────────────────
 
@@ -320,8 +370,14 @@ interface Contexto {
   maxUsd: number
   esfuerzoJuez: 'bajo' | 'medio'
   timeoutMs: number
-  /** `--set-de=otras`: pedidos, juez y salida del set de otras materias. */
+  /** `--set-de=otras` u `otras2`: pedidos, juez y salida del set de otras materias. */
   otras: boolean
+  /** `--set-de=otras2` (BE3): los pedidos nuevos de PEDIDOS_OTRAS_2. */
+  otras2: boolean
+  /** `--set-de=bh2`: PEDIDOS_BH2 (con juez ampliado y salida de `otras`). */
+  bh2: boolean
+  /** `--sin-base`: no exige el set sin verificador (se omite la línea de base; ahorra su costo). */
+  sinBase: boolean
   gastado: number
   cortar: AbortController
   ia: Awaited<ReturnType<typeof iaSimulada>> | null
@@ -336,9 +392,12 @@ async function main() {
   const claves = (arg('variantes') ?? 'haiku,sonnet,haiku-medio').split(',').map((v) => v.trim()).filter(Boolean)
   for (const v of claves) if (!VARIANTES[v]) throw new Error(`Variante desconocida «${v}». Válidas: ${Object.keys(VARIANTES).join(', ')}.`)
   const setDe = arg('set-de') ?? 'matematica'
-  if (setDe !== 'otras' && setDe !== 'matematica') throw new Error(`--set-de=${setDe} no existe. Válidos: otras, matematica.`)
-  const otras = setDe === 'otras'
-  const archivoSet = resolve(arg('set') ?? (otras ? 'docs/calidad/otras-materias-set-2026-12-07.json' : 'docs/calidad/claves-set-2026-12-07.json'))
+  if (setDe !== 'otras' && setDe !== 'otras2' && setDe !== 'bh2' && setDe !== 'matematica') throw new Error(`--set-de=${setDe} no existe. Válidos: otras, otras2, bh2, matematica.`)
+  const otras2 = setDe === 'otras2'
+  const bh2 = setDe === 'bh2'
+  const otras = setDe === 'otras' || otras2 || bh2
+  const sinBase = process.argv.includes('--sin-base')
+  const archivoSet = resolve(arg('set') ?? (bh2 ? 'docs/calidad/final-bh2-set-2026-12-09.json' : otras2 ? 'docs/calidad/otras-materias-set-2026-12-08.json' : otras ? 'docs/calidad/otras-materias-set-2026-12-07.json' : 'docs/calidad/claves-set-2026-12-07.json'))
 
   if (real) {
     if (!process.argv.includes('--env=staging')) throw new Error('Lo real sólo corre contra staging: agregá --env=staging.')
@@ -357,14 +416,14 @@ async function main() {
     }
   }
 
-  const ctx: Contexto = { real, maxUsd, esfuerzoJuez, timeoutMs: Number(arg('timeout-ms')) || (await import('../../lib/verificar-pregunta')).PLAZO_DE_VERIFICACION_MS, otras, gastado: 0, cortar: new AbortController(), ia: real ? null : await iaSimulada() }
+  const ctx: Contexto = { real, maxUsd, esfuerzoJuez, timeoutMs: Number(arg('timeout-ms')) || (await import('../../lib/verificar-pregunta')).PLAZO_DE_VERIFICACION_MS, otras, otras2, bh2, sinBase, gastado: 0, cortar: new AbortController(), ia: real ? null : await iaSimulada() }
   console.log(real ? `REAL · fase ${fase} · tope ${usd(maxUsd)}` : `EN SECO (IA simulada) · fase ${fase}`)
   if (fase === 'set') await faseSet(ctx, archivoSet)
-  else await faseVariantes(ctx, claves, archivoSet, resolve(arg('salida') ?? (otras ? 'docs/calidad/otras-materias-2026-12-07.md' : 'docs/calidad/claves-2026-12-07.md')), Number(arg('pedidos')) || pedidosDe(ctx).length)
+  else await faseVariantes(ctx, claves, archivoSet, resolve(arg('salida') ?? (bh2 ? 'docs/calidad/final-bh2-2026-12-09.md' : otras2 ? 'docs/calidad/otras-materias-2026-12-08.md' : otras ? 'docs/calidad/otras-materias-2026-12-07.md' : 'docs/calidad/claves-2026-12-07.md')), Number(arg('pedidos')) || pedidosDe(ctx).length)
 }
 
 /** Los pedidos del set elegido. */
-const pedidosDe = (ctx: Pick<Contexto, 'otras'>) => (ctx.otras ? PEDIDOS_OTRAS : PEDIDOS)
+const pedidosDe = (ctx: Pick<Contexto, 'otras' | 'otras2' | 'bh2'>) => (ctx.bh2 ? PEDIDOS_BH2 : ctx.otras2 ? PEDIDOS_OTRAS_2 : ctx.otras ? PEDIDOS_OTRAS : PEDIDOS)
 
 /** Suma al gasto; al pasarse del tope, corta la corrida (las llamadas en vuelo se cancelan). */
 function gastar(ctx: Contexto, costo: number) {
@@ -536,7 +595,7 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
   /** En otras materias, «defecto» es cualquiera de los seis; en AS0, los tres de siempre. */
   const defectoDe = ctx.otras ? hayError : conDefecto
   const base = existsSync(archivoSet) ? (JSON.parse(readFileSync(archivoSet, 'utf8')) as { pedidos: Pedido[]; preguntas: { id: string; pedido: string }[]; etiquetas: Record<string, EtiquetaAmpliada> }) : null
-  if (!base && ctx.real) throw new Error(`No existe el set (${archivoSet}): corré antes --fase=set.`)
+  if (!base && ctx.real && !ctx.sinBase) throw new Error(`No existe el set (${archivoSet}): corré antes --fase=set o agregá --sin-base.`)
   const pedidos = (base?.pedidos ?? pedidosDe(ctx)).slice(0, cuantos)
   const lineaBase = base
     ? (() => {
@@ -586,6 +645,7 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
               },
             },
             verificador: {
+              ...(pedido.alumno ? { soloVerificadas: true } : {}),
               ...(ctx.ia ? { llamar: ctx.ia.llamar as never } : {}),
               timeoutMs: ctx.timeoutMs,
               alUso: ({ usage }) => costoDe(ids.verificador, usage?.inputTokens ?? 0, usage?.outputTokens ?? 0),
@@ -646,9 +706,17 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
     ? [...porVariante].map(([clave, ms]) => `### ${VARIANTES[clave].etiqueta}\n\n${tablaPorMateria(ms.flatMap((m) => m.etiquetas.map((etiqueta) => ({ materia: m.materia, etiqueta }))))}`).join('\n\n')
     : ''
   const malas = [...porVariante].flatMap(([clave, ms]) => ms.flatMap((m) => m.malas.map((x) => `- ${VARIANTES[clave].etiqueta} · ${m.pedido}${x.sinVerificar ? ' · sin verificar' : ''}: «${x.enunciado}» — ${x.nota || 'sin nota'}`)))
+  // BH2: % de consignas en tuteo (BF5), sólo sobre las preguntas en castellano (se excluye Inglés).
+  const tuteo = ctx.bh2
+    ? [...porVariante].map(([clave, ms]) => {
+        const qs = ms.filter((m) => m.materia !== 'Inglés').flatMap((m) => m.detalle.map((d) => ({ pedido: m.pedido, q: d.pregunta })))
+        const tuteadas = qs.filter((x) => consignaEnTuteo(String(x.q.question)))
+        return [`- ${VARIANTES[clave].etiqueta}: ${tuteadas.length} de ${qs.length} consignas en tuteo (${pct(tuteadas.length, qs.length)}). Meta: 0 %.`, ...tuteadas.map((x) => `  - ${x.pedido}: «${String(x.q.question).slice(0, 140)}»`)].join('\n')
+      }).join('\n')
+    : ''
   const sinJuzgar = [...porVariante.values()].flat().reduce((s, m) => s + m.sinJuzgar, 0)
   const texto = [
-    ctx.otras ? '# Calidad en otras materias con el verificador prendido (tanda AX)' : '# Medición del verificador de claves (AS0)',
+    ctx.bh2 ? '# Medición final de claves y de contexto sobre un set nuevo (tanda BH2)' : ctx.otras ? '# Calidad en otras materias con el verificador prendido (tanda AX)' : '# Medición del verificador de claves (AS0)',
     '',
     `${ctx.real ? 'Modelos reales (generación Haiku 5.5 con esfuerzo bajo, sin respaldo; juez Opus), contra staging.' : '**EN SECO**: IA simulada, sólo prueba el script; no sirve para decidir.'} Gasto estimado: ${usd(ctx.gastado)} (tope ${usd(ctx.maxUsd)}). Juez con esfuerzo ${ctx.esfuerzoJuez}. Plazo del verificador: ${seg(ctx.timeoutMs)} la llamada a ciegas y ${seg(plazoDeCoherenciaMs(ctx.timeoutMs, false))} la coherencia (${seg(plazoDeCoherenciaMs(ctx.timeoutMs, true))} en Lengua, Historia, Biología y Física, donde también revisa el contenido).`,
     '',
@@ -656,7 +724,8 @@ async function faseVariantes(ctx: Contexto, claves: string[], archivoSet: string
     '',
     tabla,
     '',
-    ...(ctx.otras ? ['## Por materia y por tipo de error', '', '«Con algún error» = cualquiera de los seis tipos en true (una pregunta puede sumar en varios). Meta de la tanda AX: menos de 2 % en cada materia.', '', porMateria, ''] : []),
+    ...(ctx.otras ? ['## Por materia y por tipo de error', '', '«Con algún error» = cualquiera de los seis tipos en true (una pregunta puede sumar en varios). Meta: menos de 2 %.', '', porMateria, ''] : []),
+    ...(ctx.bh2 ? ['## Consignas en tuteo (BF5)', '', 'Heurística determinista: imperativo tuteado frecuente (observa, elige, indica, calcula, lee, completa, responde, selecciona) sin tilde final, sobre el enunciado de cada pregunta que llegó. No hay preguntas en inglés en este set.', '', tuteo, '', '## Pedido de práctica del alumno', '', 'El pedido `alu-g` se corre con `verificador.soloVerificadas` (como BE1 para quien no es DOCENTE): sin preguntas «sin verificar» (la columna debe dar 0 en ese pedido).', ''] : []),
     sinJuzgar > 0 ? `${sinJuzgar} preguntas no se pudieron juzgar (no cuentan en los porcentajes).\n` : '',
     ctx.otras ? '## Preguntas con error que llegaron igual' : '## Claves mal que llegaron igual',
     '',

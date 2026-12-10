@@ -44,6 +44,42 @@ function progreso(lineas: object[], queda = false): Response {
   return new Response(cuerpo, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } })
 }
 
+describe('ProgramFileImport — selector (LS8)', () => {
+  it('con abrirSelector abre el selector de archivos al aparecer, y no lee nada solo', () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const abrir = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    const { rerender } = render(<ProgramFileImport onUnitsSuggested={vi.fn()} abrirSelector={1} />)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    // El mismo ticket no vuelve a abrir; uno nuevo sí.
+    rerender(<ProgramFileImport onUnitsSuggested={vi.fn()} abrirSelector={1} />)
+    expect(abrir).toHaveBeenCalledTimes(1)
+    rerender(<ProgramFileImport onUnitsSuggested={vi.fn()} abrirSelector={2} />)
+    expect(abrir).toHaveBeenCalledTimes(2)
+    expect((abrir.mock.instances[0] as HTMLInputElement).id).toBe('program-file')
+    // Leer (el gasto de IA) sigue siendo un toque aparte.
+    expect((screen.getByRole('button', { name: 'Leer el archivo' }) as HTMLButtonElement).disabled).toBe(true)
+    expect(fetchMock).not.toHaveBeenCalled()
+    abrir.mockRestore()
+  })
+
+  it('sin abrirSelector no abre nada', () => {
+    const abrir = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(() => {})
+    render(<ProgramFileImport onUnitsSuggested={vi.fn()} />)
+    expect(abrir).not.toHaveBeenCalled()
+    abrir.mockRestore()
+  })
+
+  it('elegir el archivo no dispara la lectura: hace falta «Leer el archivo»', () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    montar()
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    expect((screen.getByRole('button', { name: 'Leer el archivo' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
 describe('ProgramFileImport — fallas con salida (I4)', () => {
   it('más de 5 MB: dice cuánto pesa, qué hacer, y no sube nada', () => {
     const fetchMock = vi.fn()

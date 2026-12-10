@@ -42,6 +42,8 @@ export function InicioDelDocente({
         alumnosTotal: datos?.resumen.total ?? 0,
         sinPracticar: (datos?.resumen.filas ?? []).filter((f) => !f.practico).map((f) => f.nombre),
         sinPracticarQueEntregaron: (datos?.resumen.filas ?? []).filter((f) => !f.practico && ((f.tareasEntregadas ?? 0) > 0 || typeof f.notaDeTareas === 'number')).map((f) => f.nombre),
+        entregaron: (datos?.resumen.filas ?? []).filter((f) => (f.tareasEntregadas ?? 0) > 0 || typeof f.notaDeTareas === 'number').map((f) => f.nombre),
+        rindiendoAhora: datos?.rindiendoAhora ?? null,
         avisosSinLeer,
         arranque: arranque ?? null,
       }),
@@ -51,7 +53,9 @@ export function InicioDelDocente({
   // AY1 · Los lunes (en Argentina), el resumen de la semana, con lo mismo que el mail y un solo botón.
   const resumenLunes = useMemo(() => (datos && esLunesEnArgentina(new Date()) ? armarResumenDelLunes(datos) : null), [datos])
 
-  if (arranque === undefined || (inicio.urgentes.length === 0 && !resumenLunes)) return null
+  // BD4 · Mientras no se sabe qué hay, se reserva el alto de «Para hoy»: lo que llega después no empuja lo de abajo.
+  if (arranque === undefined || (!datos && !lectura.fallo)) return <div aria-hidden="true" data-reserva="para-hoy" className="min-h-40" />
+  if (inicio.urgentes.length === 0 && !resumenLunes) return null
 
   return (
     <>

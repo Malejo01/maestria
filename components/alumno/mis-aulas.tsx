@@ -9,8 +9,9 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { ERRORES, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
+import { ERRORES, TRASPASO_DE_INVITADO as T_TRASPASO, MIS_TAREAS_ALUMNO as T, PRACTICA_SIN_CUENTA, PROGRAMA_PENDIENTE, PROGRESO_POR_TEMA } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
+import { huboTraspasoReal } from '@/lib/traspaso-invitado'
 import { textoDeTope } from '@/lib/practica-invitado'
 import { mensajeSinTareas, vistaDelAulaParaAlumno } from '@/lib/aula-pendiente'
 import { SubjectContent } from '@/components/subject-content'
@@ -21,6 +22,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
 import { pedirJson } from '@/lib/pedir-json'
+import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { ResultadoDelDiagnostico } from '@/components/alumno/resultado-del-diagnostico'
 import { PracticaExtra } from '@/components/alumno/practica-extra'
@@ -52,6 +54,8 @@ function classroomToSubject(classroom: StudentClassroom): Subject {
 export interface AulasIniciales {
   classrooms: StudentClassroom[]
   viewer?: { isGuest: boolean; displayName: string } | null
+  /** LS25 · Sin ningún grupo, si tiene materias personales (modo examen). Solo lo lee la página en ese caso. */
+  tieneMaterias?: boolean
 }
 
 export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
@@ -105,13 +109,13 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     setIsLoading(false)
   }, [])
 
+  // `inicial` no cambia en la vida del componente (la página lo lee una vez en el servidor): alcanza con una primitiva.
+  const conInicialDeCuenta = Boolean(inicial && !inicial.viewer?.isGuest)
   useEffect(() => {
     // El invitado necesita además su contador de prácticas: para él se lee todo como siempre.
-    if (inicial && !inicial.viewer?.isGuest) return
+    if (conInicialDeCuenta) return
     load()
-    // `inicial` no cambia en la vida del componente: la página lo lee una vez en el servidor.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [load])
+  }, [load, conInicialDeCuenta])
 
 
   /**
@@ -153,11 +157,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     fetch('/api/student/guest/claim', { method: 'POST' })
       .then((res) => res.json())
       .then((data) => {
-        if (!data?.claimed) return
-        toast({
-          title: 'Progreso recuperado',
-          description: 'Lo que practicaste como invitado quedó en tu cuenta.',
-        })
+        if (!huboTraspasoReal(data)) return
+        toast({ title: T_TRASPASO.titulo, description: T_TRASPASO.detalle })
         load()
       })
       .catch(() => {
@@ -266,6 +267,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const nombresDeTareas = etiquetasDeTareas(tareas.map(({ assignment }) => ({ titulo: assignment.title, creada: assignment.createdAt, preguntas: assignment.questionCount })))
   const primeraDisponible = tareas.find(({ assignment }) => assignment.state === 'disponible')?.assignment.id ?? null
   const esInvitado = Boolean(viewer?.isGuest)
+  // BE2: dos grupos con la misma materia se distinguen («Matemática · 3.º Sec.»).
+  const nombresDeGrupos = new Map(opcionesDeMaterias(classrooms.map((g) => ({ id: g.id, subjectName: g.subjectName, nivel: g.nivel, grado: g.grado }))).map((o) => [o.id, o.nombre]))
+  const nombreDe = (g: StudentClassroom) => nombresDeGrupos.get(Number(g.id)) ?? g.subjectName
   const tieneCuenta = status === 'authenticated'
   // AL3 (CLS): el repaso de hoy entra tarde entre las tareas y lo de abajo. Se
   // espera a saber si hay (pedido en paralelo) y mientras tanto se reserva el lugar.
@@ -303,7 +307,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       {esInvitado && !isLoading && !loadError && classrooms.length > 0 && (
         <div>
           <Boton asChild variante="secundario">
-            <Link href="/aulas/progreso">{PROGRESO_POR_TEMA.pantalla.ver}</Link>
+            <Link href="/history">{PROGRESO_POR_TEMA.pantalla.ver}</Link>
           </Boton>
         </div>
       )}
@@ -332,6 +336,17 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
             <h2 className="titulo-m text-texto">{T.secciones.tareas}</h2>
             <p className="cuerpo-s text-texto-suave">{T.secciones.tareasDetalle}</p>
           </div>
+          {classrooms.length === 0 && inicial?.tieneMaterias && (
+            <div className="flex flex-col gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-aviso-materias="">
+              <p className="cuerpo font-bold text-texto">{T.conMaterias.titulo}</p>
+              <p className="cuerpo-s text-texto-suave">{T.conMaterias.detalle}</p>
+              <div>
+                <Boton asChild variante="secundario">
+                  <Link href="/autodidacta">{T.conMaterias.accion}</Link>
+                </Boton>
+              </div>
+            </div>
+          )}
           {tareas.length === 0 ? (
             <EstadoVacio
               nivel="h3"
@@ -361,7 +376,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
                 <TarjetaDeTarea
                   key={assignment.id}
                   assignment={{ ...assignment, title: nombresDeTareas[i] }}
-                  materia={classroom.subjectName}
+                  materia={nombreDe(classroom)}
                   docente={classroom.teacherName}
                   principal={assignment.id === primeraDisponible}
                   abriendo={startingAssignmentId === assignment.id}
@@ -423,7 +438,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               const sinCupo = esInvitado && practicaInvitado?.quedan === 0
               return (
                 <li key={classroom.id} className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-practica-grupo={classroom.id}>
-                  <h3 className="cuerpo text-texto">{classroom.subjectName}</h3>
+                  <h3 className="cuerpo text-texto">{nombreDe(classroom)}</h3>
                   <p className="nota text-texto-suave">{T.grupos.teInvito(classroom.teacherName)}</p>
                   {classroom.status === 'closed' && <p className="nota mt-1 text-texto-suave">{T.grupos.cerrado}</p>}
 
