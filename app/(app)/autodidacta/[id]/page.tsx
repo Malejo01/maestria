@@ -24,6 +24,7 @@ import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autod
 import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
+import { tipoDeTrabajoSugerido, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe
@@ -47,6 +48,7 @@ export default function MateriaAutodidactaPage() {
   const [cambios, setCambios] = useState<CambioDeTema[] | null>(null)
   // BI3: los temas del trabajo práctico en curso (null si no hay uno abierto).
   const [trabajo, setTrabajo] = useState<string[] | null>(null)
+  const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>('variado')
   // LS28: el botón que pidió las preguntas; si el pedido falla, el foco vuelve ahí (el botón se deshabilita mientras pide).
   const botonApretado = useRef<HTMLElement | null>(null)
 
@@ -82,6 +84,7 @@ export default function MateriaAutodidactaPage() {
       <TrabajoPractico
         materia={{ id: materia.id, nombre: materia.nombre }}
         temas={trabajo}
+        tipoDeTrabajo={tipoDeTrabajo}
         alTerminar={() => {
           setTrabajo(null)
           setVersion((v) => v + 1)
@@ -260,9 +263,11 @@ export default function MateriaAutodidactaPage() {
               )
             }
             onEmpezar={(temas, cantidad) => empezar('medida', 'practica', temas, cantidad)}
-            alTrabajoPractico={(temas) => {
+            tipoSugerido={tipoDeTrabajoSugerido(materia.area)}
+            alTrabajoPractico={(temas, tipo) => {
               // BI2: también el TP deja una foto, así al volver se ve «Qué cambió» (sólo si se guardó un resultado nuevo).
               guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados })
+              setTipoDeTrabajo(tipo)
               setTrabajo(temas.map((t) => t.name))
               window.scrollTo({ top: 0 })
             }}

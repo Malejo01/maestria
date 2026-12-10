@@ -8,7 +8,7 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
 import { generarConsignas, corregirRespuestas } from '@/lib/trabajo-practico-ia'
 import { firmar, verificar } from '@/lib/firma'
-import { consignasDelPedido, contenidoFirmado, limpiarTemas, porTemaDelTP, revisarRespuestas, vigente } from '@/lib/trabajo-practico'
+import { TIPOS_DE_TRABAJO, consignasDelPedido, contenidoFirmado, limpiarTemas, porTemaDelTP, tipoDeTrabajoDelPedido, revisarRespuestas, vigente } from '@/lib/trabajo-practico'
 import { AUTODIDACTA, TRABAJO_PRACTICO as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -22,7 +22,7 @@ export const maxDuration = 120
  * Sólo el dueño de la materia; la IA va al tope `autodidacta` del alumno, como el cuestionario.
  */
 const esquema = z.discriminatedUnion('accion', [
-  z.object({ accion: z.literal('generar'), temas: z.array(z.string()).min(1).max(60) }),
+  z.object({ accion: z.literal('generar'), temas: z.array(z.string()).min(1).max(60), tipoDeTrabajo: z.enum(TIPOS_DE_TRABAJO).optional() }),
   z.object({ accion: z.literal('corregir'), consignas: z.array(z.unknown()).min(2).max(4), respuestas: z.array(z.unknown()).max(4), firma: z.string().max(200), emitidoEn: z.number() }),
 ])
 
@@ -51,7 +51,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       const usos: (AiSdkUsage | undefined)[] = []
       let cerrado = false
       try {
-        const consignas = await generarConsignas({ materia: materia.nombre, area: materia.area, temas, onUsage: (u) => usos.push(u), alRespaldo: guard.alRespaldo })
+        const consignas = await generarConsignas({ materia: materia.nombre, area: materia.area, temas, tipoDeTrabajo: tipoDeTrabajoDelPedido(pedido.tipoDeTrabajo), onUsage: (u) => usos.push(u), alRespaldo: guard.alRespaldo })
         await guard.finish(sumUsage(...usos))
         cerrado = true
         if (!consignas) return NextResponse.json({ error: T.noSePudoArmar }, { status: 409 })
