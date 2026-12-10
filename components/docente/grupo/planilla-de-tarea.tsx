@@ -5,6 +5,7 @@ import { BadgeCheck, Download } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { formatDateTime, formatScore } from '@/components/classroom-report-parts'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
+import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -33,6 +34,8 @@ export interface AlumnoEnTarea {
   mejor: number | null
   promedio: number | null
   ultimo: string | null
+  /** BM2b: los aciertos del mejor intento (null si no hay ninguno calificado). */
+  aciertos?: { correctas: number; total: number } | null
 }
 
 type FilaDeTarea = FilaDePlanilla & { alumno: AlumnoEnTarea }
@@ -76,6 +79,7 @@ export function PlanillaDeTarea({
   cerrada?: boolean
 }) {
   const [alumnos, setAlumnos] = useState<AlumnoEnTarea[] | null>(null)
+  const [materia, setMateria] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { estado, cambiar } = useEstadoDePlanilla('t-')
 
@@ -84,12 +88,13 @@ export function PlanillaDeTarea({
 
   useEffect(() => {
     let vigente = true
-    void pedirJson<{ alumnos: AlumnoEnTarea[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
+    void pedirJson<{ alumnos: AlumnoEnTarea[]; tarea?: { materia?: string | null } }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) setError(respuesta.error)
       else {
         setError(null)
         setAlumnos(respuesta.data.alumnos ?? [])
+        setMateria(respuesta.data.tarea?.materia ?? null)
       }
     })
     return () => {
@@ -184,10 +189,10 @@ export function PlanillaDeTarea({
                               <BotonWhatsApp etiqueta={W.recordarle} para={alumno.nombre} mensaje={mensajeRecordatorio({ nombre: alumno.nombre, ...mensaje })} />
                             )
                           ) : (
-                            <BotonWhatsApp
+                            <ContarComoLeFue
                               etiqueta={W.contarComoLeFue}
                               para={alumno.nombre}
-                              mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: [] })}
+                              mensaje={mensajeComoLeFue({ nombre: alumno.nombre, tarea: mensaje.tarea, mejor: alumno.mejor, reforzar: [], materia: materia ?? mensaje.tarea, aciertos: alumno.aciertos ?? null })}
                             />
                           )}
                         </span>
