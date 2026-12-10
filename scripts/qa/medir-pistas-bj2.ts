@@ -209,6 +209,8 @@ export async function medir(opciones: Opciones): Promise<ResultadoDeLaMedicion> 
     try {
       pista = await pensarPista({
         question: caso.q, materia: caso.materia, nivel: 'Secundario',
+        // Como en producción (variable puesta): todo por el camino nuevo. En real ya la fijó arriba.
+        env: real ? process.env : { MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'simulado' },
         onUsage: (u) => { entrada += u?.inputTokens ?? 0; salida += u?.outputTokens ?? 0 },
         // `onUsage` ya sumó todo al precio del modelo de la pista: acá queda la diferencia de precio del chequeo.
         onUsageChequeo: (u, id) => {

@@ -78,7 +78,16 @@ export async function POST(req: Request) {
   let general = false
   // Los chequeos que corrieron con el verificador de claves se anotan aparte (`verificar_pregunta`, a su modelo y sin
   // descontar del tope), como en las demás rutas; `guard.finish` anota sólo lo de la pista.
+  // Sólo los chequeos terminados: los abortados por el tope no se anotan. También se anotan si `pensarPista` lanza
+  // (ya se pagaron), una sola vez.
   const apartados: { usage?: AiSdkUsage; modeloId: string }[] = []
+  let anotados = false
+  const anotarApartados = async () => {
+    if (anotados || !quien) return
+    anotados = true
+    const id = quien
+    await Promise.all(apartados.map((a) => registrarLlamadaDeVerificador({ userId: id.id, isGuest: id.isGuest, model: a.modeloId, ok: true, usage: a.usage })))
+  }
   try {
     const pista = await pensarPista({
       question: pregunta, nivel: body?.nivel, grado: body?.grado, materia: body?.materia,
@@ -87,16 +96,18 @@ export async function POST(req: Request) {
     })
     const resto = (campo: 'inputTokens' | 'outputTokens') => Math.max(0, (usage?.[campo] ?? 0) - apartados.reduce((n, a) => n + (a.usage?.[campo] ?? 0), 0))
     await guard.finish(usage && apartados.length ? { inputTokens: resto('inputTokens'), outputTokens: resto('outputTokens'), totalTokens: resto('inputTokens') + resto('outputTokens') } : usage)
-    if (quien) {
-      const id = quien
-      await Promise.all(apartados.map((a) => registrarLlamadaDeVerificador({ userId: id.id, isGuest: id.isGuest, model: a.modeloId, ok: true, usage: a.usage })))
-    }
+    await anotarApartados()
     if (!pista) {
       await devolverElCupo()
       return Response.json({ error: 'Para esta pregunta no hay una pista que no regale la respuesta.' }, { status: 422 })
     }
     return Response.json({ pista, general })
   } catch (error) {
+    try {
+      await anotarApartados()
+    } catch {
+      // Anotar es contabilidad: si falla, no tapa el error de fondo.
+    }
     await guard.fail()
     await devolverElCupo()
     captureAiSchemaFailure(error, { endpoint: '/api/quiz/pista', fallback: 'none', nivel: body?.nivel, uso: 'pista' })

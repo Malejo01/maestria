@@ -2,21 +2,25 @@ import { generateObject } from 'ai'
 import { z } from 'zod'
 import { getEducationContext } from '@/lib/education-context'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
-import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
+import { modeloPara, verificadorApagado, type AlRespaldo } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
 import { correctaEnTexto } from '@/lib/tipos-moodle'
-import { LARGO_MAXIMO_PISTA, limpiarPista, mandaAMaterialQueNoExiste, pistaDeEstrategia, pistaRevelaLaRespuesta } from '@/lib/pista'
+import { LARGO_MAXIMO_PISTA, esDePuroRecuerdo, limpiarPista, mandaAMaterialQueNoExiste, pistaDeEstrategia, pistaRevelaLaRespuesta } from '@/lib/pista'
 import type { Question } from '@/lib/types'
 
 /**
  * Ronda X · X1 — Pensar la pista con la IA. La usan la ruta y los scripts de scripts/qa.
  *
  * AM2: la pista llega entera (no se muestra en streaming) porque se chequea antes.
- *  1. BJ2: TODAS las preguntas (también V/F y puro recuerdo) van a la IA con enunciado, opciones y tipo. La pista
- *     es específica de la pregunta: orienta al primer paso concreto sin decir la respuesta.
- *  2. Lo pensado pasa por el chequeo local (`pistaRevelaLaRespuesta`) y por el de Haiku
- *     (`{ regala, motivo }`, tope de 3 s). Si regala se rehace UNA vez, pasándole el motivo.
- *  3. Si vuelve a regalar, o el chequeo falla o tarda más de 3 s, va la pista de estrategia
+ *  1. BJ2: con chequeo fuerte (`MAESTRIA_MODELO_VERIFICAR_PREGUNTA` con valor y no apagada, `usoDelChequeo`) TODAS las
+ *     preguntas (también V/F y puro recuerdo) van a la IA con enunciado, opciones y tipo: la pista es específica de la
+ *     pregunta y orienta al primer paso concreto sin decir la respuesta. SIN chequeo fuerte, V/F y puro recuerdo
+ *     (`esDePuroRecuerdo`) vuelven a la estrategia fija sin IA de antes de BJ2 (con el chequeo de `pista` regalaba ~25 %);
+ *     el resto de los tipos sigue por el camino nuevo.
+ *  2. Lo pensado pasa por el chequeo local (`pistaRevelaLaRespuesta`) y por el del modelo
+ *     (`{ regala, motivo }`, tope `TOPE_CHEQUEO_MS` = 4 s). Si regala se rehace UNA vez, pasándole el motivo, salvo que
+ *     entre pista y chequeo ya hayan pasado más de `TOPE_TOTAL_MS` (6 s): ahí va directo la de respaldo.
+ *  3. Si vuelve a regalar, o el chequeo falla o tarda más del tope, va la pista de estrategia
  *     determinística (sin IA, `pistaDeEstrategia`) y `onMedida` avisa `deterministica: true`: es el ÚNICO caso
  *     en que la interfaz dice «Pista general». El chequeo nunca bloquea.
  */
@@ -27,6 +31,8 @@ const esquemaChequeo = z.object({ regala: z.boolean(), motivo: z.string() })
 export const MARCA_REINTENTO = 'La pista anterior no servía'
 /** Lo que espera el chequeo antes de rendirse y mostrar la pista de estrategia. */
 export const TOPE_CHEQUEO_MS = 4000
+/** BJ2: si entre la pista y su chequeo ya pasó esto, no se rehace: va directo la pista de respaldo. */
+export const TOPE_TOTAL_MS = 6000
 const OPCIONES = { google: { thinkingConfig: { thinkingBudget: 0 } } }
 
 const OPCIONES_CHEQUEO = { ...OPCIONES, anthropic: { thinking: { type: 'disabled' as const } } }
@@ -119,7 +125,7 @@ export interface MedidaDePista {
 export type UsoDelChequeo = 'verificar_pregunta' | 'pista'
 export function usoDelChequeo(env: Record<string, string | undefined> = process.env): UsoDelChequeo {
   const v = env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA?.trim().toLowerCase()
-  return v && !['ninguno', 'ninguna', 'off', 'no'].includes(v) ? 'verificar_pregunta' : 'pista'
+  return v && !verificadorApagado(env) ? 'verificar_pregunta' : 'pista'
 }
 
 /** El chequeo: ¿esta pista regala la respuesta? Nunca bloquea: ante cualquier falla, `null`. */
@@ -204,6 +210,10 @@ export async function pensarPista(params: {
   alRespaldo?: AlRespaldo
   /** Para los tests: cuánto espera el chequeo (por defecto `TOPE_CHEQUEO_MS`). */
   topeChequeoMs?: number
+  /** Para los tests: tope de pista + chequeo antes de no rehacer (por defecto `TOPE_TOTAL_MS`). */
+  topeTotalMs?: number
+  /** Para los tests: el entorno que decide si hay chequeo fuerte (por defecto `process.env`). */
+  env?: Record<string, string | undefined>
   /** Para scripts/qa/medir-pistas-am2.ts: tiempos y qué camino tomó. */
   onMedida?: (m: MedidaDePista) => void
 }): Promise<string | null> {
@@ -257,6 +267,7 @@ Escribí la pista.`,
   let usage: AiSdkUsage | undefined
   try {
     const topeMs = params.topeChequeoMs ?? TOPE_CHEQUEO_MS
+    const topeTotalMs = params.topeTotalMs ?? TOPE_TOTAL_MS
     const deEstrategiaSinIa = () => pistaDeEstrategia(q)
     /** Por qué no sirve, o `null` si sirve (o si el chequeo no llegó: `undefined`). */
     const juzgar = async (pista: string): Promise<string | null | undefined> => {
@@ -281,6 +292,11 @@ Escribí la pista.`,
       return pista
     }
 
+    // Sin chequeo fuerte, V/F y puro recuerdo vuelven a la estrategia fija, sin IA (lo que no podía regalar).
+    if (usoDelChequeo(params.env ?? process.env) !== 'verificar_pregunta' && esDePuroRecuerdo(q)) {
+      return terminar(deEstrategiaSinIa(), true)
+    }
+
     const primera = await pedir()
     medida.primeraPistaMs = Date.now() - inicio
     usage = primera.usage
@@ -291,6 +307,8 @@ Escribí la pista.`,
       return terminar(deEstrategiaSinIa(), true)
     }
     if (veredicto === null) return terminar(pista)
+    // Ya se gastó demasiado tiempo entre pista y chequeo: no se rehace.
+    if (Date.now() - inicio > topeTotalMs) return terminar(deEstrategiaSinIa(), true)
 
     medida.rehizo = true
     const segunda = await pedir(veredicto)

@@ -184,6 +184,15 @@ describe('BJ2: el costo del chequeo en la ruta', () => {
     expect(m.finish).toHaveBeenCalledWith({ inputTokens: 700, outputTokens: 160, totalTokens: 860 })
   })
 
+  it('si pensarPista lanza después de pagar un chequeo, ese chequeo se anota una sola vez', async () => {
+    m.pensarPista.mockImplementation(async (p: { onUsageChequeo: (u: unknown, id: string, uso: string) => void }) => {
+      p.onUsageChequeo({ inputTokens: 300, outputTokens: 40 }, 'claude-sonnet-5-5', 'verificar_pregunta')
+      throw new Error('cayó')
+    })
+    expect((await pedir({})).status).toBe(500)
+    expect(m.registrarVerificador).toHaveBeenCalledTimes(1)
+  })
+
   it('sin chequeo del verificador, la pista se anota entera como antes', async () => {
     m.pensarPista.mockImplementation(async (p: { onUsage: (u: unknown) => void }) => (p.onUsage({ inputTokens: 5, outputTokens: 2 }), 'Una pista'))
     await pedir({})
