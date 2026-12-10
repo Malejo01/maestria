@@ -3301,6 +3301,12 @@ export const DISTINTIVO_DEL_PLAN = {
  * Ronda U · U1 — Los tipos pedidos que no salieron, con el porqué. El nombre
  * del tipo va en minúscula dentro de la frase ("de tipo calculada").
  */
+/** BL3 · Los topes de escrituras (429) que pone el proxy. El texto llega al cliente por `pedirJson` (campo `error`). */
+export const TOPES = {
+  vasMuyRapido: 'Vas muy rápido: probá de nuevo en un rato.',
+  codigos: 'Se probaron muchos códigos desde esta conexión. Probá de nuevo en un rato.',
+} as const
+
 export const TIPOS_PEDIDOS = {
   titulo: 'No salieron todos los tipos que pediste',
   sinCalculos: (tipo: string) => `No armamos preguntas de tipo ${tipo.toLowerCase()} porque esta unidad no tiene cálculos.`,
