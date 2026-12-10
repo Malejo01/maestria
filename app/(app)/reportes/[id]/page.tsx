@@ -47,7 +47,7 @@ export default async function ReportePropioPage({ params }: { params: Promise<{ 
         <section className="space-y-2 rounded-lg border border-borde bg-logrado-fondo p-4">
           <h2 className="etiqueta text-logrado">{reporte.respuesta ? T.mensajeDe(reporte.respondidoPor) : T.resueltoEl(fecha(reporte.resueltoEl))}</h2>
           <p className="cuerpo whitespace-pre-wrap break-words text-texto">{reporte.respuesta ?? T.sinMensaje}</p>
-          {reporte.respuesta && <p className="nota text-texto-suave">{T.resueltoEl(fecha(reporte.resueltoEl))}</p>}
+          {reporte.respuesta && <p className="nota text-texto">{T.resueltoEl(fecha(reporte.resueltoEl))}</p>}
         </section>
       ) : (
         <p className="cuerpo-s text-texto-suave">{T.pendiente}</p>
