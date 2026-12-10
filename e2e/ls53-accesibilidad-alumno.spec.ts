@@ -55,8 +55,18 @@ async function enAmbosAnchos(page: Page, ruta: string, pantalla: string, prepara
     await page.waitForLoadState('networkidle', { timeout: 20_000 }).catch(() => {})
     await saltearPrimeraVez(page)
     if (preparar) await preparar(page)
-    // Un fundido de entrada a mitad de camino da contraste falso.
-    await page.waitForTimeout(600)
+    // Un fundido de entrada a mitad de camino da contraste falso: sin movimiento (la app respeta `prefers-reduced-motion`)
+    // y sin ninguna animación finita todavía corriendo.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() =>
+            document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity),
+          ),
+        { message: 'la pantalla sigue animándose', timeout: 10_000 },
+      )
+      .toBe(true)
     await auditar(page, pantalla)
   }
 }
@@ -78,12 +88,16 @@ test('LS53 · las pantallas del alumno que cambiaron, a 390 y a 1280 px', async 
   const alumnos: string[] = []
 
   try {
+    // Los ids se fijan ANTES de crear: si un paso falla a mitad, `limpiar` igual borra lo que ya se creó (borrar lo que no
+    // existe no hace nada). Son los mismos que arman `crearGrupoConTarea` y `alumnaConCuenta` en `az-ayudas.ts`.
+    docenteId = `stg-az-docente-${sufijo}`
+    alumnos.push(`stg-az-alumna-${'Lucía'.toLowerCase().replace(/\W+/g, '')}-${sufijo}`)
     const grupo = await crearGrupoConTarea(browser, sql, sufijo)
-    docenteId = grupo.docenteId
     contextos.push(grupo.docente)
     const alumna = await alumnaConCuenta(browser, sql, sufijo, 'Lucía', grupo.codigo)
     contextos.push(alumna.contexto)
-    alumnos.push(alumna.id)
+    expect(alumna.id).toBe(alumnos[0])
+    expect(grupo.docenteId).toBe(docenteId)
     const page = await alumna.contexto.newPage()
 
     // Un intento hecho en la tarea (5 de 10): que «Lo que hice» y «Por tema» tengan algo que mostrar.
