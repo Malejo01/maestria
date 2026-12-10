@@ -288,7 +288,7 @@ export function PaginaDelGrupo({
               </Boton>
             )}
             {/* AG: lo de uso poco frecuente va en «Más» para que Armar, Mandar tarea y Copiar link entren en 390 px. */}
-            <DropdownMenu>
+            <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
                 <Boton ref={masRef} variante="icono" aria-label={v(T.mas)} aria-disabled={ocupado || undefined} className="aria-disabled:opacity-60">
                   <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />

@@ -111,7 +111,7 @@ export function AccionesDeCuestionario({
       </span>
 
       <span className="sm:hidden">
-        <DropdownMenu>
+        <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Boton variante="icono" aria-label={T.menu(titulo)} disabled={abriendo !== null}>
               {abriendo ? <Cargando /> : <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
