@@ -1,4 +1,4 @@
-import { avisarSesionVencida, CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
+import { avisarSesionVencida, CODIGO_SESION_VENCIDA, esElMismoFetch } from '@/lib/sesion-vencida'
 import { SESION_VENCIDA } from '@/lib/textos'
 
 /**
@@ -74,7 +74,7 @@ export function fetchCompartido(url: string): Promise<Response> {
   // Se comparte lo que sigue viajando (sin haberse colgado) o, si la URL lo permite, lo que acaba de volver; y sólo con el mismo `fetch`.
   const vigente =
     actual &&
-    actual.con === fetch &&
+    esElMismoFetch(actual.con, fetch) &&
     Date.now() - actual.desde < (actual.resuelta ? guardar : VIGENCIA_MS)
   let entrada = vigente ? actual : undefined
   if (!entrada) {
