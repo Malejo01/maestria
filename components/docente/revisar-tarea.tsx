@@ -6,6 +6,7 @@ import { CargaFallida } from '@/components/carga-fallida'
 import { Cargando } from '@/components/sistema/cargando'
 import { TeacherQuizReview } from '@/components/teacher-quiz-review'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { rutaDeRevision, tareaDesdeFila } from '@/lib/tarea-docente'
 import { REVISAR_TAREA as T } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
@@ -27,7 +28,7 @@ export function RevisarTarea({ quizId, volver }: { quizId: number; volver: strin
     setError(null)
     const respuesta = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${quizId}`)
     if (!sigueVigente(v)) return
-    if ('error' in respuesta) setError(respuesta.error)
+    if ('error' in respuesta) setError(errorParaMostrar(respuesta))
     else setTarea(tareaDesdeFila(respuesta.data.quiz))
   }, [quizId])
 

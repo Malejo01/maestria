@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MisGrupos } from './mis-grupos'
 import { MIS_GRUPOS, vocabularioDe } from '@/lib/textos'
 import { olvidarLecturas } from '@/lib/pedir-json'
+import { EVENTO_SESION_VENCIDA } from '@/lib/sesion-vencida'
 
 /**
  * Tanda AF · AF1. «Mis grupos» según la modalidad: el particular ve «Tu link
@@ -126,9 +127,16 @@ describe('MisGrupos · LS95b · sesión vencida', () => {
   it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
     olvidarLecturas()
     responder(401, { error: 'sesion_vencida' })
+    const avisada = new Promise<void>((resolver) => window.addEventListener(EVENTO_SESION_VENCIDA, () => resolver(), { once: true }))
     render(<MisGrupos materias={[]} />)
-    await new Promise((r) => setTimeout(r, 30))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    // El aviso global sale justo antes de que la lectura devuelva el error: se espera a que salga y se deja asentar el render.
+    await avisada
+    await act(async () => {})
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
     expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
+    expect(screen.getByRole('status')).toBeTruthy()
+    expect(screen.queryByText(MIS_GRUPOS.vacio.titulo)).toBeNull()
+    expect(screen.queryByText(/Todavía no tenés/)).toBeNull()
   })
 })

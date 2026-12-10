@@ -8,6 +8,7 @@ import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { CargaFallida } from '@/components/carga-fallida'
 import { useToast } from '@/hooks/use-toast'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { PracticarTema, PREGUNTAS_POR_TEMA } from '@/components/alumno/practicar-tema'
 import { AvisoDeArmado } from '@/components/alumno/aviso-de-armado'
 import { aiCutoffMessage } from '@/lib/ai-cutoff-message'
@@ -45,7 +46,7 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
     void (async () => {
       const res = await pedirJson<{ temas?: TemaDelProgreso[] }>('/api/student/progreso')
       if (!vigente) return
-      if ('error' in res) return setError(res.error)
+      if ('error' in res) return setError(errorParaMostrar(res))
       // Los grupos y el tope son para «Practicar esto»; si fallan, la lista se ve igual y sólo falta ese botón.
       const [aulas, practica] = await Promise.all([
         pedirJson<{ classrooms?: StudentClassroom[] }>('/api/student/classrooms'),
