@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useEffect, useState } from 'react'
 import type { TeacherQuiz } from '@/lib/types'
 
@@ -23,6 +23,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   cleanup()
+  // Se vacía la cola de lo que quedó en vuelo antes de soltar el fetch.
   await new Promise<void>((r) => setTimeout(r, 0))
   vi.unstubAllGlobals()
 })
@@ -47,10 +48,10 @@ describe('LS9 · cerrar con quiz=null en el mismo render no remonta el diálogo'
     render(<Padre />)
     expect(montajes.n).toBe(1)
     fireEvent.click(screen.getByText('cerrar'))
+    // Se deja pasar un rato: comprueba que NO se remonta.
     await new Promise<void>((r) => setTimeout(r, 30))
     expect(montajes.n).toBe(1)
     fireEvent.click(screen.getByText('abrir'))
-    await new Promise<void>((r) => setTimeout(r, 30))
-    expect(montajes.n).toBe(2)
+    await waitFor(() => expect(montajes.n).toBe(2))
   })
 })

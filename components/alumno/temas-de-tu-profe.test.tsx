@@ -24,6 +24,7 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
   it('sin grupo no dibuja nada (/practicar queda como hoy)', async () => {
     conGrupos([])
     const { container } = render(<TemasDeTuProfe />)
+    // Se deja pasar un rato: comprueba que NO se dibuja nada.
     await new Promise((r) => setTimeout(r, 20))
     expect(container.innerHTML).toBe('')
   })
@@ -39,6 +40,7 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
   it('un grupo cerrado no se ofrece', async () => {
     conGrupos([grupo({ status: 'closed' })])
     const { container } = render(<TemasDeTuProfe />)
+    // Se deja pasar un rato: comprueba que NO se dibuja nada.
     await new Promise((r) => setTimeout(r, 20))
     expect(container.innerHTML).toBe('')
   })
@@ -64,7 +66,7 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
     const ultimo = vi.fn()
     const { rerender } = render(<TemasDeTuProfe alResolver={primero} />)
     rerender(<TemasDeTuProfe alResolver={ultimo} />)
-    await new Promise((r) => setTimeout(r, 20))
+    await waitFor(() => expect(ultimo).toHaveBeenCalledTimes(1))
     expect(primero).not.toHaveBeenCalled()
     expect(ultimo).toHaveBeenCalledTimes(1)
   })

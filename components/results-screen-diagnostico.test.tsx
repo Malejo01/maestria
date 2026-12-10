@@ -300,6 +300,7 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     )
     mostrar(autodidacta('practica'), bien)
     await waitFor(() => expect(orden).toContain('POST'))
+    // Se deja pasar un rato: comprueba que NO se lee la materia todavía.
     await new Promise((r) => setTimeout(r, 30))
     // Mientras el resultado no se guardó, la materia no se lee.
     expect(orden).not.toContain('GET')

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { QuizModeDialog } from './quiz-mode-dialog'
 import { CLAVE_ULTIMO_MODO } from '@/lib/modo-y-cantidad'
@@ -163,7 +163,7 @@ describe('LS9 · cada apertura arranca limpia', () => {
     fireEvent.click(screen.getAllByRole('radio')[0])
     expect(screen.getAllByRole('radio')[0].getAttribute('aria-checked')).toBe('true')
     fireEvent.click(screen.getByText('alternar'))
-    await new Promise<void>((r) => setTimeout(r, 50))
+    await waitFor(() => expect(screen.queryAllByRole('radio')).toHaveLength(0))
     fireEvent.click(screen.getByText('alternar'))
     for (const r of await screen.findAllByRole('radio')) expect(r.getAttribute('aria-checked')).toBe('false')
   })

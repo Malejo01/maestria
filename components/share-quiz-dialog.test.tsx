@@ -244,7 +244,7 @@ describe('ShareQuizDialog · LS9', () => {
     await waitFor(() => expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false))
     expect(llamadas.filter((l) => l.startsWith('POST /api/teacher/onboarding/grupo'))).toHaveLength(1)
     fireEvent.click(screen.getByText('alternar'))
-    await new Promise<void>((r) => setTimeout(r, 50))
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mandar la tarea' })).toBeNull())
     fireEvent.click(screen.getByText('alternar'))
     await screen.findByRole('button', { name: 'Mandar la tarea' })
     await waitFor(() => expect(llamadas.filter((l) => l.startsWith('POST /api/teacher/onboarding/grupo'))).toHaveLength(2))
