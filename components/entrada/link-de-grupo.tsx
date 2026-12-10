@@ -187,9 +187,10 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
       {!isLoading && !preview && (
         <>
-          <p className="cuerpo-s mb-4 text-texto" role="alert">
-            {error}
-          </p>
+          {/* LS90: el mensaje visible es el título de la página (un h1); el rol de alerta va en el contenedor, porque con `role="alert"` el h1 dejaría de ser un encabezado. */}
+          <div role="alert">
+            <h1 className="cuerpo-s mb-4 text-texto">{error || GRUPO.noEncontrado}</h1>
+          </div>
           {/* LS35: un código mal escrito no es un callejón: se dice qué revisar y se puede escribir otro acá mismo. */}
           {revisarCodigo && (
             <p className="nota mb-4 text-texto-suave">{GRUPO.queRevisar}</p>

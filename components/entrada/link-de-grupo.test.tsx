@@ -165,3 +165,36 @@ describe('LinkDeGrupo · LS33 · aviso legal', () => {
     expect(screen.queryByText(/Fijate que el código esté bien escrito/)).toBeNull()
   })
 })
+
+describe('LinkDeGrupo · LS90 · un solo h1 en cada estado', () => {
+  const h1 = () => screen.getAllByRole('heading', { level: 1 })
+
+  it('grupo no encontrado: el mensaje visible es el h1 y sigue avisando como alerta', () => {
+    render(<LinkDeGrupo codigo="ZZZ999" inicial={{ ok: false, status: 404, error: 'No encontramos ningún grupo con ese código.' } as ResultadoVistaDelGrupo} />)
+    expect(h1()).toHaveLength(1)
+    expect(h1()[0].textContent).toBe('No encontramos ningún grupo con ese código.')
+    expect(screen.getByRole('alert').textContent).toContain('No encontramos ningún grupo con ese código.')
+  })
+
+  it('grupo cerrado (otro error): también un solo h1', () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={{ ok: false, status: 403, error: 'Ese grupo está cerrado por el docente.' } as ResultadoVistaDelGrupo} />)
+    expect(h1()).toHaveLength(1)
+    expect(h1()[0].textContent).toBe('Ese grupo está cerrado por el docente.')
+  })
+
+  it('vista previa para unirse: el h1 es la materia, uno solo', () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    expect(h1()).toHaveLength(1)
+    expect(h1()[0].textContent).toBe('Matemática')
+  })
+
+  it('vista previa con «¿Sos alguno de estos?»: sigue habiendo un solo h1 (lo otro es h2)', () => {
+    const conPendientes = {
+      ok: true,
+      vista: { classroom: { id: 1, name: '4.º A', subject_name: 'Matemática', nivel: null, grado: null, teacher_name: 'Profe' }, viewer: null, pendientes: [{ id: 'p1', nombre: 'Ana' }] },
+    } as unknown as ResultadoVistaDelGrupo
+    render(<LinkDeGrupo codigo="ABC234" inicial={conPendientes} />)
+    expect(h1()).toHaveLength(1)
+    expect(h1()[0].textContent).toBe('Matemática')
+  })
+})
