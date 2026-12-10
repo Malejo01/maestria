@@ -9,7 +9,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
-import { PREGUNTAS_POR_DIA, SIMULACROS, SIMULACRO_CORTO, TEMAS_DEL_DIAGNOSTICO, diasHastaElExamen, examenYaPaso, errorDeGeneracion, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
+import { PREGUNTAS_POR_DIA, SIMULACROS, avisoDeLaSemanaDelFinal, SIMULACRO_CORTO, TEMAS_DEL_DIAGNOSTICO, diasHastaElExamen, examenYaPaso, errorDeGeneracion, fechaDeFilaDelPlan, filasDelPlan, indiceDelSeparadorDelPlan, preguntasDelDiagnostico, puedeGenerar } from '@/lib/autodidacta'
 import { formatearPesos } from '@/lib/planes'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
@@ -188,6 +188,9 @@ export default function MateriaAutodidactaPage() {
   const separador = indiceDelSeparadorDelPlan(filasDelResto, planCompleto ? 0 : ocultas)
   const pocasRespuestas = temasConPocasRespuestas(todos.map((t) => t.name), materia.estados, TEMAS_DEL_DIAGNOSTICO)
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
+  // BK5c: en los días finales el aviso de arriba ya es «hoy, simulacro» con su botón: «Para hoy» no repite la tarjeta.
+  // Solo con el simulacro disponible (con el pase): sin él, el aviso no tiene el botón del simulacro y «Para hoy» sigue.
+  const juntoAlAviso = Boolean(hoy?.simulacro && hoy.corto && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && puedeGenerar(materia.acceso, 'simulacro'))
 
   return (
     <div
@@ -205,7 +208,9 @@ export default function MateriaAutodidactaPage() {
         <h1 className="titulo-l text-texto">{materia.nombre}</h1>
         {materia.fechaExamen && dias !== null && (
           <p className="cuerpo-s text-texto-suave">
-            {T.examenEl(new Date(`${materia.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))} · {T.faltan(Math.max(0, dias))}
+            {dias < 0
+              ? T.examenFue(new Date(`${materia.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))
+              : `${T.examenEl(new Date(`${materia.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))} · ${T.faltan(dias)}`}
           </p>
         )}
         <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
@@ -235,13 +240,14 @@ export default function MateriaAutodidactaPage() {
         hayFlojos={flojos.length > 0}
         onSimulacro={() => empezar('final', 'simulacro', todos, SIMULACRO_CORTO.preguntas, SIMULACRO_CORTO.minutos)}
         onRepasarLoFlojo={() => empezar('final', 'practica', todos.filter((t) => flojos.includes(t.name)), PREGUNTAS_POR_DIA)}
+        temasDeHoy={juntoAlAviso ? hoy?.temas : undefined}
       />
       {espera === 'final' && <EsperaDePreguntas id="autodidacta-generando" />}
       {errorDeGen?.donde === 'final' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
       {/* BJ9: «Para hoy», justo debajo de la fecha del examen y antes de los temas; el DOM sigue al orden visual. Junta el
           repaso espaciado (X2) y la práctica de hoy (BJ4). */}
-      {materia.hizoDiagnostico && !hoy && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} />}
-      {materia.hizoDiagnostico && hoy && (
+      {materia.hizoDiagnostico && (!hoy || juntoAlAviso) && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} />}
+      {materia.hizoDiagnostico && hoy && !juntoAlAviso && (
         <section className="space-y-3" aria-labelledby="para-hoy" data-para-hoy="">
           <h2 id="para-hoy" className="titulo-m text-texto">
             {T.paraHoy}
@@ -285,10 +291,17 @@ export default function MateriaAutodidactaPage() {
         </section>
       ) : (
         <>
+          {/* BK5c: lo que explica los «Todavía sin datos» va ANTES de la lista, no al final de la página. */}
+          {(sinEvaluar > 0 || pocasRespuestas > 0) && (
+            <p className="cuerpo-s text-texto" data-sin-evaluar="">
+              {T.sinDatosAviso(sinEvaluar, pocasRespuestas)}
+            </p>
+          )}
           <section className="grid items-start gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_2fr]">
             <div className="space-y-1 rounded-lg border border-borde bg-logrado-fondo p-4">
               <h2 className="etiqueta text-logrado">{T.loQueSabes}</h2>
               <ul className="cuerpo-s space-y-0.5 text-texto">{sabidos.length ? sabidos.map((e) => <li key={e.tema} className="break-words">{e.tema}</li>) : <li className="text-texto">{T.sinDatos}</li>}</ul>
+              {sabidos.length === 0 && materia.resultados > 0 && <p className="nota text-texto-suave" data-sin-bien-aun="">{T.sinBienAun}</p>}
             </div>
             <div className="space-y-1 rounded-lg border border-borde bg-flojo-fondo p-4">
               <h2 className="etiqueta text-flojo">{T.loQueReforzar}</h2>
@@ -377,12 +390,6 @@ export default function MateriaAutodidactaPage() {
             </section>
           )}
 
-
-          {(sinEvaluar > 0 || pocasRespuestas > 0) && (
-            <p className="cuerpo-s text-texto" data-sin-evaluar="">
-              {T.sinDatosAviso(sinEvaluar, pocasRespuestas)}
-            </p>
-          )}
           <ProgresoPorUnidad unidades={materia.unidades} estados={materia.estados} />
         </>
       )}

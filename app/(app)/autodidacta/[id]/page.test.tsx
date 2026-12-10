@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const { pedirJson, startQuiz, repasarHoy } = vi.hoisted(() => ({ pedirJson: vi.fn(), startQuiz: vi.fn(), repasarHoy: vi.fn() }))
-vi.mock('next/navigation', () => ({ useParams: () => ({ id: '57' }) }))
+vi.mock('next/navigation', () => ({ useParams: () => ({ id: '57' }), useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/lib/pedir-json', () => ({ pedirJson }))
 vi.mock('@/lib/store', () => ({ useAppStore: () => ({ startQuiz, setActiveView: vi.fn() }) }))
 vi.mock('@/components/alumno/repasar-hoy', () => ({
@@ -236,5 +236,70 @@ describe('/autodidacta/[id] · BK4: avisos cuando el pedido no se puede cumplir'
     render(<MateriaAutodidactaPage />)
     await screen.findByRole('heading', { name: 'Didáctica de la Matemática' })
     await waitFor(() => expect(ir).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('/autodidacta/[id] · BK5c: después del diagnóstico', () => {
+  const dias = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
+  const conDiagnostico = () => ({ ...materia('Superior'), hizoDiagnostico: true, resultados: 1, estados: [], plan: [] })
+
+  it('el aviso de temas sin datos va ANTES de «Lo que ya sabés», y se explica por qué no hay «Bien»', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const aviso = await waitFor(() => {
+      const el = container.querySelector('[data-sin-evaluar]')
+      if (!el) throw new Error('sin aviso')
+      return el
+    })
+    const sabes = screen.getByRole('heading', { name: 'Lo que ya sabés' })
+    expect(aviso.compareDocumentPosition(sabes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText(/Con una pregunta por tema todavía no podemos decir «Bien»/)).toBeTruthy()
+  })
+
+  it('sin intentos no se dice eso del «Bien»', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...conDiagnostico(), resultados: 0 } })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Lo que ya sabés' })
+    expect(screen.queryByText(/todavía no podemos decir «Bien»/)).toBeNull()
+  })
+
+  it('con la fecha ya pasada dice cuándo fue, no «El examen es hoy»', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...conDiagnostico(), fechaExamen: '2020-03-04' } })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText(/El examen fue el 4\/3\/2020/)).toBeTruthy()
+    expect(screen.queryByText(/El examen es hoy/)).toBeNull()
+  })
+
+  it('en los días finales el aviso y «Para hoy» son una sola tarjeta, con el botón del simulacro', async () => {
+    const hoy = dias(0)
+    pedirJson.mockResolvedValueOnce({
+      data: {
+        ...conDiagnostico(),
+        fechaExamen: dias(3),
+        acceso: { pase: dias(30), quedan: { diagnostico: 0, practica: 0, simulacro: 1 } },
+        plan: [{ fecha: hoy, temas: ['Fracciones'], simulacro: true, corto: true }],
+      },
+    })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('button', { name: /Hacer el simulacro de 20 minutos/ })
+    expect(screen.getAllByRole('button', { name: /Hacer el simulacro de 20 minutos/ })).toHaveLength(1)
+    expect(container.querySelector('[data-practica-de-hoy]')).toBeNull()
+    expect(screen.getByText(/Temas de hoy: Fracciones/)).toBeTruthy()
+  })
+
+  it('sin el pase, «Para hoy» no desaparece: sigue la tarjeta de hoy y el aviso ofrece repasar lo flojo', async () => {
+    pedirJson.mockResolvedValueOnce({
+      data: {
+        ...conDiagnostico(),
+        fechaExamen: dias(3),
+        estados: [{ tema: 'Fracciones', estado: 'flojo', respuestas: 5, correctas: 1 }],
+        plan: [{ fecha: dias(0), temas: ['Fracciones'], simulacro: true, corto: true }],
+      },
+    })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByText(/El simulacro viene con el pase/)
+    expect(container.querySelector('[data-para-hoy]')).not.toBeNull()
+    expect(container.querySelector('[data-practica-de-hoy]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /Hacer el simulacro de 20 minutos/ })).toBeNull()
   })
 })
