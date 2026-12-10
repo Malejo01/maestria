@@ -4,7 +4,8 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
 import { tieneLa057 } from '@/lib/respuestas-reveladas-server'
 import { preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { pistasDeLaTarea } from '@/lib/pistas-en-tareas-server'
-import { armarFilas, numerarPreguntas, type FilaEnVivo, type PreguntaNumerada, type ProgresoDeFila, type ReveladaDeFila } from '@/lib/en-vivo'
+import { numerarPreguntas, type FilaEnVivo, type PreguntaNumerada, type ProgresoDeFila, type ReveladaDeFila } from '@/lib/en-vivo'
+import { armarFilas } from '@/lib/en-vivo-filas'
 
 /**
  * AO1 · Seguimiento en vivo, parte que toca la base.
