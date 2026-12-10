@@ -106,3 +106,16 @@ describe('BI2 · «Practicar este tema»', () => {
     expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true)
   })
 })
+
+describe('TemasAReforzar · contraste sobre el fondo de «flojo» (LS6)', () => {
+  it('los textos que van dentro de la caja de «flojo» usan text-texto, no el suave (4,45:1 < 4,5:1)', () => {
+    const { container, unmount } = render(<TemasAReforzar temas={[]} puedePracticar ocupado={false} onPracticar={() => {}} />)
+    const vacio = container.querySelector('p')!
+    expect(vacio.className).toContain('text-texto')
+    expect(vacio.className).not.toContain('text-texto-suave')
+    unmount()
+    const sinCupo = render(<TemasAReforzar temas={['Fracciones']} puedePracticar={false} ocupado={false} onPracticar={() => {}} />)
+    const nota = Array.from(sinCupo.container.querySelectorAll('p')).find((p) => p.className.includes('nota'))!
+    expect(nota.className).not.toContain('text-texto-suave')
+  })
+})
