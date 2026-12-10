@@ -77,7 +77,7 @@ export function MultipleResponseInput({
                   {sobro ? <X className="size-5" strokeWidth={TRAZO_ICONO} /> : marcada ? <Check className="size-5" strokeWidth={TRAZO_ICONO} /> : null}
                 </span>
                 <span className="min-w-0 max-w-full flex-1 break-words pt-0.5 text-base font-semibold">
-                  <LaTeXRenderer content={opcion} className="text-foreground" />
+                  <LaTeXRenderer content={opcion} className="text-texto" />
                   {falto && <span className="nota mt-1 block text-logrado">{T.variasCorrectas.falto}</span>}
                 </span>
               </span>

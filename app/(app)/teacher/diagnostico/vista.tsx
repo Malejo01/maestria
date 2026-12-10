@@ -64,11 +64,11 @@ export function DiagnosticoDelDiezDeAgosto() {
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Volver al panel
         </Link>
-        <h1 className="text-2xl font-black text-foreground mt-2">
+        <h1 className="text-2xl font-black text-texto mt-2">
           Diagnóstico del 10 de agosto de 2026
         </h1>
         {report && (
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="text-sm text-texto-suave mt-1">
             {report.students} alumnos · {report.attempts} cuestionarios. Sin nombres: esto es para
             planificar el curso.
           </p>
@@ -118,7 +118,7 @@ export function DiagnosticoDelDiezDeAgosto() {
 
       {!loading && !error && !report && (
         <Card className="p-8 text-center border-2 rounded-2xl">
-          <p className="text-sm text-muted-foreground">{DIAGNOSTICO_DEL_CURSO.sinDatos}</p>
+          <p className="text-sm text-texto-suave">{DIAGNOSTICO_DEL_CURSO.sinDatos}</p>
         </Card>
       )}
 
