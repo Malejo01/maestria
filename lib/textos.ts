@@ -2307,8 +2307,8 @@ export const MI_PROGRESO = {
     temas: 'Por tema',
   },
   // O4: lo que hace el alumno son cuestionarios (tareas y prácticas), no "evaluaciones".
-  cuestionarios: 'Con nota',
-  /** BK7 · Los intentos de «Me preparo solo» no llevan nota ni entran en «Con nota»: se cuentan aparte. */
+  cuestionarios: 'Intentos con nota',
+  /** BK7 · Los intentos de «Me preparo solo» no llevan nota ni entran en «Intentos con nota»: se cuentan aparte. */
   practicasHechas: 'Prácticas hechas',
   ultimos: 'Lo último que hiciste',
   modos: { all: 'Todos', teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
