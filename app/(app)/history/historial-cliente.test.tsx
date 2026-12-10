@@ -639,7 +639,7 @@ describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
 
 describe('/history — LS58 · «Ver intentos anteriores»', () => {
   const al = (id: string, dia: number) => ({ ...intento(id, 'Álgebra de Prueba', 'practico', 8, 3), completed_at: `2026-11-${String(dia).padStart(2, '0')}T15:00:00.000Z` })
-  const pagina1 = { ...HISTORIAL, hayMas: true, attempts: [al('p1', 20), al('p2', 19)] }
+  const pagina1 = { ...HISTORIAL, hayMas: true, siguiente: '2026-11-19T15:00:00.123456Z|p2', attempts: [al('p1', 20), al('p2', 19)] }
   const pagina2 = { attempts: [al('p2', 19), al('p3', 18), al('p4', 17)], hayMas: false }
 
   function simular(segunda: () => Response | Promise<Response>) {
@@ -661,8 +661,8 @@ describe('/history — LS58 · «Ver intentos anteriores»', () => {
     await waitFor(() => expect(botonesDeIntentos()).toHaveLength(2))
     await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
     await waitFor(() => expect(botonesDeIntentos()).toHaveLength(4))
-    // Cursor: fecha e id del último intento de la página 1.
-    expect(llamadas.find((l) => l.includes('antesDe='))).toBe(`/api/quiz/history?antesDe=${encodeURIComponent('2026-11-19T15:00:00.000Z|p2')}`)
+    // Cursor: el `siguiente` que armó el servidor, devuelto tal cual (con sus microsegundos).
+    expect(llamadas.find((l) => l.includes('antesDe='))).toBe(`/api/quiz/history?antesDe=${encodeURIComponent('2026-11-19T15:00:00.123456Z|p2')}`)
     // `p2` venía en las dos páginas: está una sola vez.
     expect(botonesDeIntentos().filter((b) => b.getAttribute('data-intento') === 'p2')).toHaveLength(1)
     // Foco en el primero que no se veía (p3).
@@ -689,17 +689,24 @@ describe('/history — LS58 · «Ver intentos anteriores»', () => {
     expect(boton()).toBeTruthy()
   })
 
-  it('si el último intento de la página no tiene fecha, el cursor lo nombra con la época (el botón no desaparece)', async () => {
+  it('el cliente devuelve `siguiente` tal cual, también `infinity|id` (último intento sin fecha); no lo calcula', async () => {
     vi.stubGlobal('fetch', vi.fn(async (url: string) => {
       llamadas.push(url)
       if (url.startsWith('/api/quiz/history?antesDe=')) return new Response(JSON.stringify({ attempts: [], hayMas: false }))
-      if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify({ ...HISTORIAL, hayMas: true, attempts: [al('p1', 20), { ...al('sf', 1), completed_at: null }] }))
+      if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify({ ...HISTORIAL, hayMas: true, siguiente: 'infinity|sf', attempts: [al('p1', 20), { ...al('sf', 1), completed_at: null }] }))
       return new Response('{}')
     }))
     llamadas = []
     await dibujar()
     await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
-    expect(llamadas.find((l) => l.includes('antesDe='))).toBe(`/api/quiz/history?antesDe=${encodeURIComponent('1970-01-01T00:00:00.000Z|sf')}`)
+    expect(llamadas.find((l) => l.includes('antesDe='))).toBe(`/api/quiz/history?antesDe=${encodeURIComponent('infinity|sf')}`)
+  })
+
+  it('sin `siguiente` en la respuesta no hay botón (no se inventa un cursor)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.startsWith('/api/quiz/history') ? new Response(JSON.stringify({ ...pagina1, siguiente: null })) : new Response('{}'))))
+    await dibujar()
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(2))
+    expect(boton()).toBeNull()
   })
 
   it('una relectura del historial con la página de «anteriores» en vuelo: esa página ya no vale y el botón sigue sirviendo', async () => {

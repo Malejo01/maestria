@@ -239,8 +239,8 @@ FROM quiz_attempts att
 LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
 LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
 WHERE att.user_id = $1
-  AND (NULL::timestamptz IS NULL OR (COALESCE(date_trunc('milliseconds', att.completed_at), 'epoch'::timestamptz), att.id) < (NULL::timestamptz, NULL::int))
-ORDER BY COALESCE(date_trunc('milliseconds', att.completed_at), 'epoch'::timestamptz) DESC, att.id DESC
+  AND (NULL::timestamptz IS NULL OR (COALESCE(att.completed_at, 'infinity'::timestamptz), att.id) < (NULL::timestamptz, NULL::int))
+ORDER BY att.completed_at DESC, att.id DESC
 LIMIT 21`,
   },
   {
@@ -255,8 +255,8 @@ FROM quiz_attempts att
 LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
 LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
 WHERE att.user_id = $1
-  AND ('2026-01-01T00:00:00.000Z'::timestamptz IS NULL OR (COALESCE(date_trunc('milliseconds', att.completed_at), 'epoch'::timestamptz), att.id) < ('2026-01-01T00:00:00.000Z'::timestamptz, 1))
-ORDER BY COALESCE(date_trunc('milliseconds', att.completed_at), 'epoch'::timestamptz) DESC, att.id DESC
+  AND ('2026-01-01T00:00:00.123456Z'::timestamptz IS NULL OR (COALESCE(att.completed_at, 'infinity'::timestamptz), att.id) < ('2026-01-01T00:00:00.123456Z'::timestamptz, 1))
+ORDER BY att.completed_at DESC, att.id DESC
 LIMIT 21`,
   },
   {

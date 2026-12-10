@@ -84,15 +84,6 @@ function conElIntento(lista: QuizAttempt[], intento: QuizAttempt): QuizAttempt[]
   return lugar === -1 ? [...lista, intento] : [...lista.slice(0, lugar), intento, ...lista.slice(lugar)]
 }
 
-/** LS58 · El cursor de la página siguiente: fecha e id del último intento que trajo el servidor (`null` si no se puede armar). */
-function cursorDe(intentos: QuizAttempt[]): string | null {
-  const ultimo = intentos[intentos.length - 1]
-  if (!ultimo) return null
-  // Un intento sin fecha ordena como la época (lo mismo que hace la ruta): el cursor lleva ese mismo valor.
-  const cuando = ultimo.completed_at ? new Date(ultimo.completed_at).toISOString() : new Date(0).toISOString()
-  return `${cuando}|${ultimo.id}`
-}
-
 function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const { status } = useSession()
   const isSignedIn = status === 'authenticated'
@@ -185,13 +176,15 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
         dominados?: TemaDominado[]
         aReforzar?: WeakPoint[]
         hayMas?: boolean
+        siguiente?: string | null
       }>('/api/quiz/history')
       if ('error' in res) {
         setHistoryError(res.error)
       } else {
         const recibidos = (res.data.attempts || []).map(conIdTexto)
         setAttempts(intentoTraido.current ? conElIntento(recibidos, intentoTraido.current) : recibidos)
-        setCursorAnteriores(res.data.hayMas ? cursorDe(recibidos) : null)
+        // LS58: el cursor lo arma el servidor (fecha completa); acá sólo se devuelve tal cual.
+        setCursorAnteriores(res.data.hayMas ? (res.data.siguiente ?? null) : null)
         // Una relectura invalida la página de «anteriores» que estuviera en vuelo, y libera el botón.
         generacion.current += 1
         setBuscandoAnteriores(false)
@@ -414,7 +407,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
     setBuscandoAnteriores(true)
     setFallaAnteriores(false)
     const mia = generacion.current
-    const res = await pedirJson<{ attempts?: QuizAttempt[]; hayMas?: boolean }>(`/api/quiz/history?antesDe=${encodeURIComponent(cursorAnteriores)}`)
+    const res = await pedirJson<{ attempts?: QuizAttempt[]; hayMas?: boolean; siguiente?: string | null }>(`/api/quiz/history?antesDe=${encodeURIComponent(cursorAnteriores)}`)
     // Se relevó el historial (o se salió de la pantalla) mientras tanto: esta página es de antes, no se toca nada.
     if (mia !== generacion.current) return
     setBuscandoAnteriores(false)
@@ -432,7 +425,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
     // Todo lo cargado queda a la vista (el botón sólo se ofrece cuando ya se veía todo lo anterior): sin cuenta que pueda
     // descuadrarse por los repetidos. Al cambiar un filtro vuelve a 10, como siempre.
     setCuantosIntentos(Number.POSITIVE_INFINITY)
-    setCursorAnteriores(res.data.hayMas ? cursorDe(nuevos) : null)
+    setCursorAnteriores(res.data.hayMas ? (res.data.siguiente ?? null) : null)
   }
   useEffect(() => {
     const id = enfocarIntento.current
