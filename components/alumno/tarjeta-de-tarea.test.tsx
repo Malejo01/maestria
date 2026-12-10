@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { TarjetaDeTarea } from './tarjeta-de-tarea'
 import { minutosEstimados, resumirPlan, tamanoDeTarea } from '@/lib/diagnostico'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 const tarea = (questionCount: number) => ({
   title: 'Fracciones',
@@ -94,6 +97,22 @@ describe('LS47 · una tarea vencida', () => {
     dibujarVencida(vencida({ attemptsUsed: 1, maxAttempts: 3 }))
     expect(screen.getByText(/Se cerró el 29\/11 · la hiciste 1 vez/)).toBeTruthy()
     expect(screen.queryByText(/quedan/)).toBeNull()
+  })
+
+  it('LS47b · el año sólo aparece si el cierre es de otro año que el actual', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-10T12:00:00.000Z'))
+    dibujarVencida(vencida({ dueAt: '2025-11-29T15:00:00.000Z' }))
+    expect(screen.getByText(/Se cerró el 29\/11\/2025/)).toBeTruthy()
+    cleanup()
+    dibujarVencida(vencida({ dueAt: '2026-11-29T15:00:00.000Z' }))
+    expect(screen.getByText(/Se cerró el 29\/11(?!\/)/)).toBeTruthy()
+  })
+
+  it('LS47b · vencida con intentos hechos: «Ver cómo me fue» sigue y lleva a ese intento', () => {
+    dibujarVencida(vencida({ attemptsUsed: 2, maxAttempts: 3, ultimoIntentoId: '2070' }))
+    const link = screen.getByRole('link', { name: 'Ver cómo me fue' })
+    expect(link.getAttribute('href')).toBe('/history?intento=2070')
   })
 
   it('una tarea disponible sigue como siempre', () => {
