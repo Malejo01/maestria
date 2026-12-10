@@ -9,12 +9,12 @@ import { PestanasDeTareas } from '@/components/docente/pestanas-de-tareas'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { pedirJson } from '@/lib/pedir-json'
 import { DUPLICAR_TAREA } from '@/lib/textos'
-import { EXAMEN_IMPRESO, TAREA_IMPRESA } from '@/lib/textos'
-import { Printer } from 'lucide-react'
+import { EXAMEN_IMPRESO, EXPORTAR_MOODLE, TAREA_IMPRESA } from '@/lib/textos'
+import { MoreHorizontal, Printer } from 'lucide-react'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import Link from 'next/link'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { ExportarMoodle } from '@/components/docente/exportar-moodle'
 import { useEffect, useState } from 'react'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { MIS_TAREAS as T } from '@/lib/textos'
@@ -351,54 +351,39 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                             )}
                           </>
                         ) : (
-                          <>
-                        <Boton variante="secundario" onClick={() => setRevisandoQuiz(quiz)}>
-                          {T.revisar}
-                        </Boton>
-                        <Boton variante="secundario" onClick={() => handlePreviewQuiz(quiz)}>
-                          {T.verComoAlumno}
-                        </Boton>
-                        <Boton variante="secundario" disabled={duplicando === quiz.id} onClick={() => void duplicarYMandar(quiz.id)}>
-                          {duplicando === quiz.id ? DUPLICAR_TAREA.duplicando : DUPLICAR_TAREA.boton}
-                        </Boton>
-                        <Boton variante="secundario" onClick={() => handleRunQuiz(quiz)}>
-                          {T.probar}
-                        </Boton>
-                        <ExportarMoodle exportando={exportingQuizId === quiz.id} onExportar={(formato) => handleExportQuiz(quiz, formato)} />
-                        {/* AP2: la tarea en papel, una versión y la clave aparte. */}
-                        <Boton variante="secundario" asChild>
-                          <Link href={`/teacher/tareas/${quiz.id}/imprimir-una`} aria-label={TAREA_IMPRESA.abrirAria(quiz.title)}>
-                            <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
-                            {TAREA_IMPRESA.abrir}
-                          </Link>
-                        </Boton>
-                        {/* W4: el examen en papel, temas A y B. */}
-                        <Boton variante="secundario" asChild>
-                          <Link href={`/teacher/tareas/${quiz.id}/imprimir`}>{EXAMEN_IMPRESO.abrir}</Link>
-                        </Boton>
-                        {/* Borrar no se deshace: pide confirmación en el lugar. */}
-                        {borrando === quiz.id ? (
-                          <>
-                            <Boton
-                              variante="secundario"
-                              className="border-flojo text-flojo hover:border-flojo hover:text-flojo"
-                              onClick={() => {
-                                setBorrando(null)
-                                void handleDeleteQuiz(quiz.id)
-                              }}
-                            >
-                              {T.confirmarBorrado}
-                            </Boton>
-                            <Boton variante="secundario" onClick={() => setBorrando(null)}>
-                              {T.noBorrar}
-                            </Boton>
-                          </>
-                        ) : (
-                          <Boton variante="secundario" onClick={() => setBorrando(quiz.id)}>
-                            {T.borrar}
-                          </Boton>
-                        )}
-                          </>
+                          borrando === quiz.id ? (
+                            <>
+                              <Boton
+                                variante="secundario"
+                                className="border-flojo text-flojo hover:border-flojo hover:text-flojo"
+                                onClick={() => {
+                                  setBorrando(null)
+                                  void handleDeleteQuiz(quiz.id)
+                                }}
+                              >
+                                {T.confirmarBorrado}
+                              </Boton>
+                              <Boton variante="secundario" onClick={() => setBorrando(null)}>
+                                {T.noBorrar}
+                              </Boton>
+                            </>
+                          ) : (
+                            <>
+                              <Boton variante="secundario" onClick={() => setRevisandoQuiz(quiz)}>
+                                {T.revisar}
+                              </Boton>
+                              <MasAccionesDeTarea
+                                quiz={quiz}
+                                duplicando={duplicando === quiz.id}
+                                exportando={exportingQuizId === quiz.id}
+                                onVerComoAlumno={() => handlePreviewQuiz(quiz)}
+                                onDuplicar={() => void duplicarYMandar(quiz.id)}
+                                onProbar={() => handleRunQuiz(quiz)}
+                                onExportar={(formato) => handleExportQuiz(quiz, formato)}
+                                onBorrar={() => setBorrando(quiz.id)}
+                              />
+                            </>
+                          )
                         )}
                       </div>
                     </li>
@@ -488,13 +473,75 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
 function TemasDeTarea({ temas }: { temas: string[] }) {
   const { visibles, resto, completo } = resumirTemas(temas)
   if (visibles.length === 0) return null
+  const resumen = `${visibles.join(' · ')}${resto > 0 ? ` ${T.masTemas(resto)}` : ''}`
+  if (resto === 0) return <p className="nota mt-1 text-texto-suave">{resumen}</p>
+  // Con más temas de los que entran, el detalle se despliega: la tarjeta no repite la lista entera.
   return (
-    <p className="nota mt-1 text-texto-suave" title={completo}>
-      <span aria-hidden="true">
-        {visibles.join(' · ')}
-        {resto > 0 && <span className="whitespace-nowrap"> {T.masTemas(resto)}</span>}
-      </span>
-      <span className="sr-only">{completo}</span>
-    </p>
+    <details className="nota mt-1 text-texto-suave">
+      <summary className="cursor-pointer">{resumen}</summary>
+      <p className="mt-1">{completo}</p>
+    </details>
+  )
+}
+
+/** El resto de las acciones de una tarea, en un menú «…»: en la tarjeta quedan «Mandar» y «Revisá y aprobá». */
+function MasAccionesDeTarea({
+  quiz,
+  duplicando,
+  exportando,
+  onVerComoAlumno,
+  onDuplicar,
+  onProbar,
+  onExportar,
+  onBorrar,
+}: {
+  quiz: { id: number; title: string }
+  duplicando: boolean
+  exportando: boolean
+  onVerComoAlumno: () => void
+  onDuplicar: () => void
+  onProbar: () => void
+  onExportar: (formato: 'xml' | 'gift') => void
+  onBorrar: () => void
+}) {
+  const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Boton variante="secundario" aria-label={T.masAria(quiz.title)}>
+          <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+          {T.mas}
+        </Boton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" className="w-72 rounded-lg border-borde-fuerte p-2">
+        <DropdownMenuItem className={ITEM} onSelect={onVerComoAlumno}>
+          {T.verComoAlumno}
+        </DropdownMenuItem>
+        <DropdownMenuItem className={ITEM} disabled={duplicando} onSelect={onDuplicar}>
+          {duplicando ? DUPLICAR_TAREA.duplicando : DUPLICAR_TAREA.boton}
+        </DropdownMenuItem>
+        <DropdownMenuItem className={ITEM} onSelect={onProbar}>
+          {T.probar}
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className={ITEM}>
+          <Link href={`/teacher/tareas/${quiz.id}/imprimir-una`} aria-label={TAREA_IMPRESA.abrirAria(quiz.title)}>
+            <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+            {TAREA_IMPRESA.abrir}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className={ITEM}>
+          <Link href={`/teacher/tareas/${quiz.id}/imprimir`}>{EXAMEN_IMPRESO.abrir}</Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem className={ITEM} disabled={exportando} onSelect={() => onExportar('xml')} data-formato-moodle="xml">
+          {EXPORTAR_MOODLE.boton}: {EXPORTAR_MOODLE.xml}
+        </DropdownMenuItem>
+        <DropdownMenuItem className={ITEM} disabled={exportando} onSelect={() => onExportar('gift')} data-formato-moodle="gift">
+          {EXPORTAR_MOODLE.boton}: {EXPORTAR_MOODLE.gift}
+        </DropdownMenuItem>
+        <DropdownMenuItem className={`${ITEM} text-flojo focus:text-flojo`} onSelect={onBorrar}>
+          {T.borrar}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
