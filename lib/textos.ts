@@ -751,6 +751,10 @@ export const FICHA_ALUMNO = {
     /** AQ2 · En el celular la lista se pliega después de los primeros temas. */
     verTodos: (n: number) => `Ver los ${n} temas`,
     verMenos: 'Ver menos temas',
+    /** BM2e · Los temas sin datos van plegados, no en la lista. */
+    verSinDatos: (n: number) => (n === 1 ? 'Ver el tema sin datos' : `Ver los ${n} temas sin datos`),
+    ocultarSinDatos: (n: number) => (n === 1 ? 'Ocultar el tema sin datos' : `Ocultar los ${n} temas sin datos`),
+    sinDatosTodos: 'Todavía ningún tema tiene datos suficientes.',
   },
   errores: {
     titulo: 'Errores que se le repiten',
@@ -777,6 +781,11 @@ export const FICHA_ALUMNO = {
     temas: 'Temas',
     resultado: 'Resultado',
     practicaLibre: 'Práctica libre',
+    /** BM2e · Una fila por tarea; el botón abre cada intento. */
+    detalleAgrupado: 'Una fila por tarea, con su último intento.',
+    intentos: (n: number) => `${n} intentos`,
+    verTodo: (n: number) => `Ver todo (${n} intentos)`,
+    verAgrupado: 'Ver una fila por tarea',
     sinCalificar: (n: number) => `${n} sin calificar`,
     masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
   },
