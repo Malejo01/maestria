@@ -595,6 +595,37 @@ describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
     expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
   })
 
+  it('LS31d · una relectura del historial que termina bien no pierde el intento traído aparte', async () => {
+    parametros.actuales = 'intento=viejo'
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    let historiales = 0
+    llamadas = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      llamadas.push(url)
+      if (url.startsWith('/api/quiz/history')) {
+        historiales += 1
+        return new Response(JSON.stringify(HISTORIAL))
+      }
+      if (url === '/api/quiz/attempt/viejo') return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+      return new Response('{}')
+    }))
+    const { rerender } = render(<HistoryPage />)
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+
+    // La sesión se relee y el historial vuelve BIEN, sin el intento viejo.
+    sesion.status = 'loading'
+    rerender(<HistoryPage />)
+    sesion.status = 'authenticated'
+    rerender(<HistoryPage />)
+    await waitFor(() => expect(historiales).toBe(2))
+    await esperarBotonDe('Historia de Prueba')
+    const despues = await esperarBotonDe('Lengua de Prueba')
+    expect(despues.getAttribute('aria-expanded')).toBe('true')
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
+  })
+
   it('un segundo ?intento= distinto abre ese otro (se guarda el id, no un booleano)', async () => {
     parametros.actuales = 'intento=a1'
     const { rerender } = render(<HistoryPage />)

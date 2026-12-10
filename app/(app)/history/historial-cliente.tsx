@@ -70,12 +70,22 @@ export default function HistorialCliente({ soloMaterias = false }: { soloMateria
   )
 }
 
+/** LS31d · Suma un intento a la lista en su lugar por fecha (los más nuevos primero); si ya está, la deja igual. */
+function conElIntento(lista: QuizAttempt[], intento: QuizAttempt): QuizAttempt[] {
+  if (lista.some((a) => String(a.id) === String(intento.id))) return lista
+  const cuando = (a: QuizAttempt) => new Date(a.completed_at ?? 0).getTime()
+  const lugar = lista.findIndex((a) => cuando(a) < cuando(intento))
+  return lugar === -1 ? [...lista, intento] : [...lista.slice(0, lugar), intento, ...lista.slice(lugar)]
+}
+
 function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const { status } = useSession()
   const isSignedIn = status === 'authenticated'
   const isLoaded = status !== 'loading'
   const searchParams = useSearchParams()
   const [attempts, setAttempts] = useState<QuizAttempt[]>([])
+  // LS31d: el intento pedido por la URL que no venía entre los 20 últimos. Una relectura del historial no lo pierde.
+  const intentoTraido = useRef<QuizAttempt | null>(null)
   const [mastery, setMastery] = useState<TopicMastery[]>([])
   // Agregados de las tarjetas: vienen del servidor sobre TODOS los intentos,
   // no de `attempts`, que son las 20 más recientes. Ver `SubjectModeTotals`
@@ -148,7 +158,8 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
       if ('error' in res) {
         setHistoryError(res.error)
       } else {
-        setAttempts(res.data.attempts || [])
+        const recibidos = res.data.attempts || []
+        setAttempts(intentoTraido.current ? conElIntento(recibidos, intentoTraido.current) : recibidos)
         setMastery(res.data.mastery || [])
         setTotals(res.data.totals || [])
         setPracticasPersonales(res.data.practicasPersonales || [])
@@ -345,12 +356,8 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
       if (!pedido.vigente || 'error' in res || !res.data.attempt) return
       const traido = res.data.attempt
       setAttemptDetails((prev) => ({ ...prev, [String(traido.id)]: res.data.answers ?? [] }))
-      setAttempts((prev) => {
-        if (prev.some((a) => String(a.id) === String(traido.id))) return prev
-        const cuando = (a: QuizAttempt) => new Date(a.completed_at ?? 0).getTime()
-        const lugar = prev.findIndex((a) => cuando(a) < cuando(traido))
-        return lugar === -1 ? [...prev, traido] : [...prev.slice(0, lugar), traido, ...prev.slice(lugar)]
-      })
+      intentoTraido.current = traido
+      setAttempts((prev) => conElIntento(prev, traido))
     })()
   }, [intentoPedido, attempts, loading, historyError])
   // La respuesta deja de valer sólo al cambiar el id pedido o al desmontar. Si el efecto corre de nuevo con el mismo id
