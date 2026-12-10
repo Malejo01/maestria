@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
+import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { Cargando } from '@/components/sistema/cargando'
 import { EssayInput } from '@/components/quiz-answer-inputs/essay-input'
 import { pedirJson } from '@/lib/pedir-json'
@@ -133,6 +134,8 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
             </article>
           )
         })}
+        {/* BK4: qué se movió con este trabajo y qué conviene ahora (el resultado ya se guardó al corregir). */}
+        <ProgresoTrasPractica materiaId={materia.id} irA={(destino) => window.location.assign(destino) /* recarga: la materia vuelve a leerse con este trabajo ya guardado */} />
         <Boton onClick={alTerminar}>{T.volver}</Boton>
       </section>
     )

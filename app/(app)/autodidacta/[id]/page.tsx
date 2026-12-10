@@ -13,7 +13,7 @@ import { PREGUNTAS_POR_DIA, SIMULACROS, SIMULACRO_CORTO, TEMAS_DEL_DIAGNOSTICO, 
 import { formatearPesos } from '@/lib/planes'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
-import { AUTODIDACTA as T } from '@/lib/textos'
+import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO } from '@/lib/textos'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { ComoTeFue } from '@/components/autodidacta/como-te-fue'
 import { SemanaDelFinal } from '@/components/autodidacta/semana-del-final'
@@ -61,6 +61,17 @@ export default function MateriaAutodidactaPage() {
     if (b?.isConnected) b.focus()
   }, [errorDeGen])
 
+  // BK4: «Practicar <tema>» del mensaje de progreso llega con ?practicar=<tema>: se arma esa práctica una sola vez y se limpia la dirección.
+  const temaPedido = useRef<string | null>(null)
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('practicar')
+    if (!t) return
+    temaPedido.current = t
+    const limpia = new URL(window.location.href)
+    limpia.searchParams.delete('practicar')
+    window.history.replaceState(null, '', limpia.pathname + limpia.search + limpia.hash)
+  }, [])
+
   useEffect(() => {
     let vigente = true
     void pedirJson<MateriaConPlan>(`/api/autodidacta/${id}`).then((res) => {
@@ -77,6 +88,35 @@ export default function MateriaAutodidactaPage() {
       vigente = false
     }
   }, [id, version])
+
+  const [avisoPedido, setAvisoPedido] = useState<string | null>(null)
+  useEffect(() => {
+    if (!materia) return
+    // Con la materia ya cargada, el pedido se resuelve (o se descarta) de una vez: nunca queda pendiente.
+    const tema = temaPedido.current
+    temaPedido.current = null
+    if (!tema || !materia.hizoDiagnostico) return
+    const temas = materia.unidades.flatMap((u) => u.topics).filter((x) => x.name === tema).map((x) => ({ id: x.id, name: x.name }))
+    if (temas.length === 0) {
+      setAvisoPedido(MENSAJE_DE_PROGRESO.temaNoEncontrado)
+      return
+    }
+    if (!puedeGenerar(materia.acceso, 'practica')) {
+      setAvisoPedido(MENSAJE_DE_PROGRESO.sinPracticas(tema))
+      return
+    }
+    // `empezar` es una función declarada más abajo (se eleva); acá sólo se llama una vez, con la materia ya cargada.
+    void empezar(`tema:${tema}`, 'practica', temas, 5)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [materia])
+
+  // BK4: «Hacer el simulacro» del mensaje de progreso llega con #simulacro: la sección existe recién cuando la materia cargó.
+  const yaFueAlSimulacro = useRef(false)
+  useEffect(() => {
+    if (!materia || yaFueAlSimulacro.current || window.location.hash !== '#simulacro') return
+    yaFueAlSimulacro.current = true
+    document.getElementById('simulacro')?.scrollIntoView?.({ block: 'start' })
+  }, [materia])
 
   if (errorDeCarga) return <p className="cuerpo-s text-flojo">{errorDeCarga}</p>
   if (!materia) return <Cargando />
@@ -181,6 +221,8 @@ export default function MateriaAutodidactaPage() {
         </div>
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
         <QueCambio cambios={cambios} />
+        {/* BK4: si el botón «Practicar <tema>» no pudo armar la práctica, se dice acá (región siempre montada). */}
+        <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
 
       {/* BK3: pasó la fecha → «¿Cómo te fue?»; con 7 días o menos → la semana del final. */}
