@@ -188,11 +188,15 @@ export function EditorPreparacion({
           {AGREGAR_ALUMNO.fecha.ayuda}
         </p>
         <ErrorDeCampo id={`${id}-fecha-error`} texto={errores.fecha} />
-        {yaPaso && !errores.fecha && (
-          <p id={`${id}-fecha-aviso`} role="status" className="nota mt-2 rounded-md border border-flojo bg-flojo-fondo px-3 py-2 font-semibold text-texto">
-            {T.avisos.fechaPasada}
-          </p>
-        )}
+        {/* LS124a · La región viva está siempre montada y el aviso entra adentro (al cambiar la fecha): si naciera con su texto, no se anunciaría.
+            `empty:sr-only` la saca del flujo mientras no tiene texto; es el último hijo de este bloque, que no es un `space-y` (cada texto lleva su `mt-2`). */}
+        <div role="status" className="empty:sr-only" data-aviso-fecha-pasada>
+          {yaPaso && !errores.fecha && (
+            <p id={`${id}-fecha-aviso`} className="nota mt-2 rounded-md border border-flojo bg-flojo-fondo px-3 py-2 font-semibold text-texto">
+              {T.avisos.fechaPasada}
+            </p>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">

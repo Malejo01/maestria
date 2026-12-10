@@ -215,6 +215,24 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
     expect(await screen.findByText('Listo.')).toBeTruthy()
   })
 
+  it('LS124a · «Pensando…» y «ya tenés la respuesta» se anuncian por la región que ya estaba montada, no por el bloque que nace con la respuesta', async () => {
+    let soltar: (r: Response) => void = () => {}
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    const usuario = await escribir('zzz qqq')
+    const region = screen.getAllByRole('status').find((n) => n.className.includes('sr-only')) as HTMLElement
+    expect(region).toBeTruthy()
+    fetchMock.mockImplementationOnce(() => new Promise<Response>((r) => (soltar = r)))
+    await usuario.keyboard('{Enter}')
+    await screen.findByText('Pensando…')
+    expect(region.textContent).toBe(T.buscandoLaRespuesta)
+    soltar(Response.json({ respuesta: 'Listo.', accion: 'mandar-tarea', articulo: null, sabe: true }))
+    expect(await screen.findByText('Listo.')).toBeTruthy()
+    expect(region.textContent).toBe(T.respuestaLista)
+    expect(document.querySelector('[data-buscador-respuesta]')?.parentElement?.hasAttribute('aria-live')).toBe(false)
+  })
+
   it('la sección «Páginas»: subtítulo «Página», acción «Ir» y lleva al destino', async () => {
     const usuario = await escribir('avisos')
     const fila = await screen.findByRole('option', { name: /Mails que recibís/ })
