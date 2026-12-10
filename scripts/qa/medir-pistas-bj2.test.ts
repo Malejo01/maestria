@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest'
+import { CASOS, medir } from './medir-pistas-bj2'
+
+describe('medir-pistas-bj2 · modo simulado', () => {
+  it('son 40 casos ficticios, 10 por materia, con los cuatro tipos y sin ids repetidos', () => {
+    expect(CASOS).toHaveLength(40)
+    for (const m of ['Matemática', 'Historia', 'Biología', 'Lengua']) expect(CASOS.filter((c) => c.materia === m)).toHaveLength(10)
+    const tipos = new Set(CASOS.map((c) => c.q.type))
+    expect(tipos).toContain('true_false')
+    expect(tipos).toContain('multiple_choice')
+    expect(tipos).toContain('numeric')
+    expect(new Set(CASOS.map((c) => c.q.id)).size).toBe(40)
+  })
+
+  it('corre sin red ni claves, mide las dos pistas y no gasta', async () => {
+    const r = await medir({ real: false, maxUsd: 2 })
+    expect(r.corte).toBeNull()
+    expect(r.nueva.n).toBe(40)
+    expect(r.actual.n).toBe(40)
+    expect(r.nueva.evaluadas).toBe(40)
+    // La actual manda V/F y recuerdo a la estrategia fija (genérica): menos específicas que la nueva.
+    expect(r.actual.especificas).toBeLessThan(r.nueva.especificas)
+    expect(r.actual.pistaUsd).toBeLessThan(r.nueva.pistaUsd)
+    expect(r.md).toContain('SIMULADO')
+    expect(r.md).toContain('Específicas de su pregunta')
+    expect(r.md).toContain('p90')
+  }, 60_000)
+})

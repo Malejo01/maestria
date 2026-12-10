@@ -5,19 +5,20 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
 import { correctaEnTexto } from '@/lib/tipos-moodle'
-import { esDePuroRecuerdo, LARGO_MAXIMO_PISTA, limpiarPista, mandaAMaterialQueNoExiste, pistaDeEstrategia, pistaRevelaLaRespuesta } from '@/lib/pista'
+import { LARGO_MAXIMO_PISTA, limpiarPista, mandaAMaterialQueNoExiste, pistaDeEstrategia, pistaRevelaLaRespuesta } from '@/lib/pista'
 import type { Question } from '@/lib/types'
 
 /**
  * Ronda X · X1 — Pensar la pista con la IA. La usan la ruta y los scripts de scripts/qa.
  *
  * AM2: la pista llega entera (no se muestra en streaming) porque se chequea antes.
- *  1. En V/F y en preguntas de puro recuerdo (`esDePuroRecuerdo`) va DIRECTO la pista de estrategia fija
- *     (`pistaDeEstrategia`): sin IA, sin chequeo y sin gasto. Enseña cómo pensar, no da contenido.
+ *  1. BJ2: TODAS las preguntas (también V/F y puro recuerdo) van a la IA con enunciado, opciones y tipo. La pista
+ *     es específica de la pregunta: orienta al primer paso concreto sin decir la respuesta.
  *  2. Lo pensado pasa por el chequeo local (`pistaRevelaLaRespuesta`) y por el de Haiku
  *     (`{ regala, motivo }`, tope de 2 s). Si regala se rehace UNA vez, pasándole el motivo.
  *  3. Si vuelve a regalar, o el chequeo falla o tarda más de 2 s, va la pista de estrategia
- *     determinística (sin IA, `pistaDeEstrategia`). El chequeo nunca bloquea.
+ *     determinística (sin IA, `pistaDeEstrategia`) y `onMedida` avisa `deterministica: true`: es el ÚNICO caso
+ *     en que la interfaz dice «Pista general». El chequeo nunca bloquea.
  */
 const esquema = z.object({ pista: z.string() })
 const esquemaChequeo = z.object({ regala: z.boolean(), motivo: z.string() })
@@ -77,8 +78,6 @@ export interface MedidaDePista {
   /** Se mostró la pista de estrategia sin IA. */
   deterministica: boolean
   chequeoFallo: boolean
-  /** El prompt fue el de estrategia (V/F o recuerdo). */
-  deEstrategia: boolean
 }
 
 /** El chequeo de Haiku: ¿esta pista regala la respuesta? Nunca bloquea: ante cualquier falla, `null`. */
@@ -129,6 +128,22 @@ function laRespuesta(q: Question): string {
   }
 }
 
+function nombreDelTipo(q: Question): string {
+  switch (q.type) {
+    case 'true_false':
+      return 'verdadero o falso'
+    case 'multiple_choice':
+      return 'opción múltiple'
+    case 'numeric':
+    case 'calculated':
+      return 'respuesta numérica'
+    case 'short_answer':
+      return 'respuesta corta'
+    default:
+      return q.type
+  }
+}
+
 function opcionesEnTexto(q: Question): string {
   if ('options' in q && Array.isArray(q.options)) return `\nOPCIONES: ${q.options.join(' | ')}`
   return ''
@@ -148,13 +163,6 @@ export async function pensarPista(params: {
 }): Promise<string | null> {
   const q = params.question
   const edu = getEducationContext(params.nivel, params.grado, params.materia || 'la materia')
-  const deEstrategia = esDePuroRecuerdo(q)
-  // V/F y recuerdo: pista de estrategia fija, sin IA, sin chequeo y sin gasto (la IA con chequeo regalaba más).
-  if (deEstrategia) {
-    params.onMedida?.({ primeraPistaMs: 0, totalMs: 0, rehizo: false, deterministica: true, chequeoFallo: false, deEstrategia: true })
-    params.onUsage?.(undefined)
-    return pistaDeEstrategia(q)
-  }
   /** `motivo`: por qué no servía la anterior; si viene, es el reintento. */
   const pedir = (motivo?: string) =>
     generateObject({
@@ -177,6 +185,11 @@ Lo que una pista NO es. Si la pista cumple cualquiera de estas, está mal:
 - En una pregunta de memoria (la respuesta es un nombre propio, un lugar o un término) describe rasgos que identifican la respuesta: quién hizo el experimento famoso, qué atraviesa o qué rodea, qué escuela o teoría fundó, cómo se arma la palabra. Orientá el camino: a qué tema pertenece, cómo descartar opciones, con qué otra cosa se relaciona en el programa.
 Una pista buena devuelve el trabajo al alumno: recuerda el concepto, propone una estrategia o formula una pregunta para hacerse.
 
+La pista es ESPECÍFICA de esta pregunta: nombra el concepto, la propiedad, el período o la parte del enunciado que hay que mirar primero, de modo que no sirva igual para cualquier otra pregunta parecida. Orienta al primer paso concreto, y ahí se frena: no descartes opciones, no hagas la cuenta, no digas el resultado.
+- En verdadero/falso no inclines hacia verdadero ni hacia falso: no afirmes ni niegues la frase; indicá qué parte de la frase conviene comprobar y con qué concepto.
+- En una pregunta de recuerdo, ubicá el tema o el período en que se estudia, sin describir rasgos que identifiquen la respuesta.
+- En un cálculo o numérica, decí qué magnitud, fórmula o propiedad conviene usar o qué datos del enunciado identificar, sin plantear la operación final ni dar el valor.
+
 Ejemplos (otra materia, sólo para que entiendas el criterio):
 - Pregunta «¿Cuál es el resultado de 6 × 7?». Mala: «Es uno más que 41.» Buena: «Probá con la tabla del 6 o con 6 × 5 y sumale dos veces 6.»
 - Pregunta «¿Quién escribió el Martín Fierro?». Mala: «Su apellido empieza con H, como el de un famoso gaucho.» Buena: «Pensá en el género gauchesco y en qué autor argentino del siglo XIX lo hizo famoso.»
@@ -184,7 +197,7 @@ Ejemplos (otra materia, sólo para que entiendas el criterio):
 ${edu.registroLinguistico}
 ${EJEMPLOS_DE_RODEO}
 ${NOTACION_DEL_ALUMNO}`,
-      prompt: `PREGUNTA: ${q.question}${opcionesEnTexto(q)}
+      prompt: `TIPO DE PREGUNTA: ${nombreDelTipo(q)}\nPREGUNTA: ${q.question}${opcionesEnTexto(q)}
 
 LA RESPUESTA (sólo para que sepas qué NO decir): ${laRespuesta(q)}
 ${motivo !== undefined ? `\n${MARCA_REINTENTO}` + ` (${motivo || 'regalaba la respuesta o mandaba a material de clase que no conocés'}). Esta vez no menciones la respuesta de ninguna forma: ni la palabra, ni el número, ni un sinónimo, ni una descripción que la identifique, ni una opción por su letra o posición; y no menciones apuntes, carpetas, cuadernos, listas ni nada que se haya visto en clase.` : ''}
@@ -208,7 +221,7 @@ Escribí la pista.`,
     }
 
     const inicio = Date.now()
-    const medida: MedidaDePista = { primeraPistaMs: 0, totalMs: 0, rehizo: false, deterministica: false, chequeoFallo: false, deEstrategia: false }
+    const medida: MedidaDePista = { primeraPistaMs: 0, totalMs: 0, rehizo: false, deterministica: false, chequeoFallo: false }
     const terminar = (pista: string, deterministica = false) => {
       medida.deterministica = deterministica
       medida.totalMs = Date.now() - inicio

@@ -74,7 +74,7 @@ export async function POST(req: Request) {
   let usage: AiSdkUsage | undefined
   let general = false
   try {
-    const pista = await pensarPista({ question: pregunta, nivel: body?.nivel, grado: body?.grado, materia: body?.materia, onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo, onMedida: (m) => (general = m.deterministica || m.deEstrategia) })
+    const pista = await pensarPista({ question: pregunta, nivel: body?.nivel, grado: body?.grado, materia: body?.materia, onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo, onMedida: (m) => (general = m.deterministica) })
     await guard.finish(usage)
     if (!pista) {
       await devolverElCupo()

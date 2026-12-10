@@ -107,48 +107,46 @@ describe('pensarPista · el chequeo usa la definición del juez y va sin pensami
   })
 })
 
-describe('pensarPista · V/F y recuerdo van directo a la estrategia (AM2)', () => {
-  it('en V/F y en recuerdo: pista de estrategia, sin llamar a la IA ni al chequeo y sin gasto', async () => {
+describe('pensarPista · todas las preguntas van a la IA (BJ2)', () => {
+  it('V/F y recuerdo: pista de la IA con chequeo, con el tipo y las opciones en el prompt', async () => {
     guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
-    const onUsage = vi.fn()
     const onMedida = vi.fn()
-    expect(await pensarPista({ question: vf, onUsage, onMedida })).toBe(pistaDeEstrategia(vf))
-    expect(await pensarPista({ question: recuerdo, onUsage })).toBe(pistaDeEstrategia(recuerdo))
-    expect(generar).not.toHaveBeenCalled()
-    expect(onUsage).toHaveBeenLastCalledWith(undefined)
-    expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, deEstrategia: true }))
+    expect(await pensarPista({ question: vf, onMedida })).toBe(pistaOk)
+    expect(await pensarPista({ question: recuerdo })).toBe(pistaOk)
+    expect(pistas()).toHaveLength(2)
+    expect(chequeos()).toHaveLength(2)
+    expect(pistas()[0].prompt).toContain('TIPO DE PREGUNTA: verdadero o falso')
+    expect(pistas()[1].prompt).toContain('TIPO DE PREGUNTA: opción múltiple')
+    expect(pistas()[1].prompt).toContain('París | Roma')
+    expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: false }))
   })
 
-  it('el resto (un cálculo, una opción múltiple de razonar) va por la IA con chequeo', async () => {
+  it('el prompt pide una pista específica y en V/F no inclinar', async () => {
+    guion([BUENA], [chequeo(false)])
+    await pensarPista({ question: vf })
+    expect(pistas()[0].system).toContain('ESPECÍFICA de esta pregunta')
+    expect(pistas()[0].system).toContain('no inclines hacia verdadero ni hacia falso')
+  })
+
+  it('la estrategia es solo respaldo: dos rechazos en V/F dan la de estrategia y lo avisan', async () => {
+    guion([BUENA, BUENA], [chequeo(true, 'x'), chequeo(true, 'x')])
+    const onMedida = vi.fn()
+    expect(await pensarPista({ question: vf, onMedida })).toBe(pistaDeEstrategia(vf))
+    expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, rehizo: true }))
+  })
+
+  it('con el chequeo caído, en recuerdo, también respaldo', async () => {
+    guion([BUENA], [() => Promise.reject(new Error('caído'))])
+    const onMedida = vi.fn()
+    expect(await pensarPista({ question: recuerdo, onMedida })).toBe(pistaDeEstrategia(recuerdo))
+    expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, chequeoFallo: true }))
+  })
+
+  it('un cálculo y una opción múltiple de razonar siguen por la IA con chequeo', async () => {
     guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
     await pensarPista({ question: calculo })
     await pensarPista({ question: mc })
     expect(pistas()).toHaveLength(2)
     expect(chequeos()).toHaveLength(2)
-  })
-
-  it('el prompt de la IA ya no tiene modo estrategia', async () => {
-    guion([BUENA], [chequeo(false)])
-    await pensarPista({ question: mc })
-    expect(pistas()[0].system).not.toContain('CÓMO PENSAR')
-  })
-})
-
-describe('AU6b · pista cortada', () => {
-  it('cerrarEnOracionCompleta corta en la última oración completa cuando llega truncada', async () => {
-    const { cerrarEnOracionCompleta } = await import('./pista-ia')
-    expect(cerrarEnOracionCompleta('Pensá qué operación deshace la suma. Aplicala sobre ambos miembr', 'length')).toBe('Pensá qué operación deshace la suma.')
-    expect(cerrarEnOracionCompleta('Pensá qué operación deshace la suma. Aplicala sobre ambos miembr', 'stop')).toBe('Pensá qué operación deshace la suma. Aplicala sobre ambos miembr')
-    expect(cerrarEnOracionCompleta('Pensá en el método.', 'length')).toBe('Pensá en el método.')
-    // Corte muy corto, en dígito o en abreviatura: queda como estaba.
-    expect(cerrarEnOracionCompleta('Hola. Aplicala sobre ambos miembr', 'length')).toBe('Hola. Aplicala sobre ambos miembr')
-    expect(cerrarEnOracionCompleta('Pensá en lo que pasa en el paso 2. Aplicala sobre ambos miembr', 'length')).toBe('Pensá en lo que pasa en el paso 2. Aplicala sobre ambos miembr')
-    expect(cerrarEnOracionCompleta('Usá un método, p. ej. despejar la incógnita sobre ambos miembr', 'length')).toBe('Usá un método, p. ej. despejar la incógnita sobre ambos miembr')
-    expect(cerrarEnOracionCompleta('Sin ninguna oración completa sobre ambos miembr', 'length')).toBe('Sin ninguna oración completa sobre ambos miembr')
-  })
-
-  it('pensarPista entrega la pista cortada en la última oración completa', async () => {
-    guion([{ object: { pista: 'Pensá qué operación deshace la suma. Aplicala sobre ambos miembr' }, finishReason: 'length', usage }], [chequeo(false)])
-    expect(await pensarPista({ question: mc })).toBe('Pensá qué operación deshace la suma.')
   })
 })

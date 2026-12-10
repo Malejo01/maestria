@@ -150,7 +150,7 @@ describe('POST /api/quiz/pista en una tarea (AS3)', () => {
   })
 
   it('AS7a: avisa cuando la pista es la general de estrategia (sin IA)', async () => {
-    m.pensarPista.mockImplementation(async (p: { onMedida?: (x: unknown) => void }) => (p.onMedida?.({ deterministica: true, deEstrategia: true }), 'Releé.'))
+    m.pensarPista.mockImplementation(async (p: { onMedida?: (x: unknown) => void }) => (p.onMedida?.({ deterministica: true }), 'Releé.'))
     expect((await (await pedir(enTarea)).json()).general).toBe(true)
     m.pensarPista.mockResolvedValue('Una pista')
     expect((await (await pedir(enTarea)).json()).general).toBe(false)
