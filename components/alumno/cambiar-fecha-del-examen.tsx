@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { pedirJson } from '@/lib/pedir-json'
 import type { CorrimientoDelPase } from '@/lib/autodidacta'
 import { AUTODIDACTA as T } from '@/lib/textos'
@@ -72,6 +73,8 @@ export function CambiarFechaDelExamen({
 
   return (
     <div className={`space-y-2 ${className}`}>
+      {/* LS118: la región viva va PRIMERA. Con `space-y` todo hijo menos el último lleva margen: al final, el botón o el formulario ganaban 8 px por un nodo que no se ve. */}
+      <Anuncio texto={mensaje} />
       {!abierto && (
         <button
           type="button"
@@ -129,7 +132,7 @@ export function CambiarFechaDelExamen({
         )}
       </AnimatePresence>
       {mensaje && (
-        <p role="status" className="cuerpo-s text-texto">
+        <p aria-hidden="true" className="cuerpo-s text-texto">
           {mensaje}
         </p>
       )}

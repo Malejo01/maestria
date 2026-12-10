@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react'
 import { Send, Undo2 } from 'lucide-react'
 import { AprobarPractica } from '@/components/docente/reparto/aprobar-practica'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
@@ -161,6 +162,9 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
 
   return (
     <div className="flex flex-col gap-3">
+      {/* LS118: regiones vivas siempre montadas; el progreso y el resultado entran en ellas. */}
+      <Anuncio texto={armando ? T.armando(armando.hechas, armando.total) : null} />
+      <Anuncio texto={mensaje} />
       {/* B2: un reparto en pie se ve acá mismo, sin tocar nada: cuántas faltan aprobar y los botones. */}
       {reparto && (
         <section aria-label={T.revisar.titulo} className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
@@ -202,7 +206,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
             </Boton>
           )}
           {armando && (
-            <p className="nota text-texto-suave" role="status">
+            <p className="nota text-texto-suave" aria-hidden="true">
               {T.armando(armando.hechas, armando.total)}
             </p>
           )}
@@ -331,7 +335,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
       )}
 
       {mensaje && (
-        <p className="nota text-texto-suave" role="status">
+        <p className="nota text-texto-suave" aria-hidden="true">
           {mensaje}
         </p>
       )}

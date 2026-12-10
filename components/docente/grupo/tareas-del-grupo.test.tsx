@@ -83,7 +83,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
     expect(p.url).toBe('/api/teacher/classrooms/4/assignments/10')
     const { dueAt } = cuerpo(p)
     expect(Math.abs(new Date(dueAt).getTime() - antes)).toBeLessThan(10_000)
-    expect(await screen.findByText(T.cerroAviso('Tarea de prueba 10'))).toBeTruthy()
+    expect(await screen.findAllByText(T.cerroAviso('Tarea de prueba 10'))).toHaveLength(2) // región viva + aviso visible
     expect(screen.getByRole('button', { name: T.deshacer })).toBeTruthy()
     expect(alCambiar).toHaveBeenCalled()
   })
@@ -97,7 +97,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
 
     await waitFor(() => expect(parches()).toHaveLength(2))
     expect(cuerpo(parches()[1])).toEqual({ dueAt: previa })
-    expect(await screen.findByText(T.deshizoAviso('Tarea de prueba 10'))).toBeTruthy()
+    expect(await screen.findAllByText(T.deshizoAviso('Tarea de prueba 10'))).toHaveLength(2)
   })
 
   it('«Deshacer» de una tarea que no tenía fecha manda dueAt null', async () => {
@@ -128,7 +128,7 @@ describe('TareasDelGrupo — cerrar y reabrir (AF1)', () => {
     await waitFor(() => expect(parches()).toHaveLength(1))
     expect(parches()[0].url).toBe('/api/teacher/classrooms/4/assignments/10')
     expect(cuerpo(parches()[0])).toEqual({ dueAt: null })
-    expect(await screen.findByText(T.reabrioAviso('Tarea de prueba 10'))).toBeTruthy()
+    expect(await screen.findAllByText(T.reabrioAviso('Tarea de prueba 10'))).toHaveLength(2)
   })
 
   it('si el servidor falla, avisa el error, no dice que cerró y no ofrece deshacer', async () => {
@@ -407,5 +407,18 @@ describe('TareasDelGrupo — AO7: En vivo encontrable', () => {
     expect(await screen.findByText(/Ana Falta/)).toBeTruthy()
     expect(screen.getByText(/Se cerró el 29\/11/)).toBeTruthy()
     expect(screen.queryByText(/Recordarle/)).toBeNull()
+  })
+})
+
+describe('TareasDelGrupo — LS118 · el aviso se anuncia en una región que ya estaba', () => {
+  it('la región viva existe antes del aviso y el texto entra en el mismo nodo', async () => {
+    dibujar([tarea(10)])
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    await userEvent.click(screen.getByRole('button', { name: T.cerrar }))
+    await userEvent.click(screen.getByRole('button', { name: T.cerrarDialogo.confirmar }))
+    await waitFor(() => expect(region.textContent).toBe(T.cerroAviso('Tarea de prueba 10')))
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
   })
 })

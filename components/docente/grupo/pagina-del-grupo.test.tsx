@@ -246,3 +246,20 @@ describe('PaginaDelGrupo — el contador de alumnos cuenta a los invitados (AT3)
     expect(screen.getByText(PAGINA_DEL_GRUPO.pestanas.alumnos(7))).toBeTruthy()
   })
 })
+
+describe('PaginaDelGrupo · LS118 · el aviso se anuncia en una región que ya estaba', () => {
+  it('la región viva existe antes del aviso y el texto entra en el mismo nodo', async () => {
+    simularRed('curso')
+    const usuario = userEvent.setup()
+    dibujar()
+    await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    await usuario.click(screen.getByRole('button', { name: vc(T.mas) }))
+    await usuario.click(await screen.findByRole('menuitem', { name: T.regenerarCodigo }))
+    await usuario.click(await screen.findByRole('button', { name: T.regenerarDialogo.confirmar }))
+    await waitFor(() => expect(region.textContent).toBe(vc(T.codigoNuevo)))
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
+  })
+})
