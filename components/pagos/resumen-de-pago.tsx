@@ -11,6 +11,7 @@ import { formatearPesos } from '@/lib/planes'
 import type { PedidoDePago } from '@/lib/pagos'
 import type { ResumenDelPago } from '@/lib/pagos-server'
 import { PAGAR as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-11 flex-1 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s uppercase text-texto'
 
@@ -39,7 +40,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
     }).then((res) => {
       if (!vigente) return
       if ('error' in res) {
-        setError(res.error)
+        setError(errorParaMostrar(res))
       } else {
         setError(null)
         setResumen(res.data)
@@ -64,7 +65,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       body: JSON.stringify({ ...pedido, codigo: resumen?.codigo?.ok ? aplicado : '' }),
     })
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       setPagando(false)
       return
     }
