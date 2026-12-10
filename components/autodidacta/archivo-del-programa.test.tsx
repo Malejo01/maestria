@@ -95,3 +95,16 @@ describe('BK1 · lo que ofrece la subida', () => {
     expect(ACEPTA_PROGRAMA).toContain('image/webp')
   })
 })
+
+describe('ArchivoDelPrograma (LS34b) · el nombre se anuncia', () => {
+  it('el nombre del archivo está en una región aria-live="polite" que describe al input', () => {
+    const { container } = render(<ArchivoDelPrograma onElegido={() => {}} onAviso={() => {}} />)
+    const entrada = container.querySelector('input')!
+    const region = screen.getByText(AUTODIDACTA.sinArchivo)
+    expect(region.getAttribute('aria-live')).toBe('polite')
+    expect(entrada.getAttribute('aria-describedby')).toContain(region.id)
+    elegir(entrada, new File(['x'], 'programa-historia.pdf', { type: 'application/pdf' }))
+    // La misma región cambia de texto: es lo que el lector de pantalla anuncia.
+    expect(screen.getByText('programa-historia.pdf')).toBe(region)
+  })
+})

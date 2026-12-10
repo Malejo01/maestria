@@ -57,7 +57,7 @@ export function ArchivoDelPrograma({
       >
         {T.elegirPrograma}
       </label>
-      <span id={`${id}-nombre`} className="nota min-w-0 break-words text-texto-suave">
+      <span id={`${id}-nombre`} aria-live="polite" className="nota min-w-0 break-words text-texto-suave">
         {nombre ?? T.sinArchivo}
       </span>
     </div>
