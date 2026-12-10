@@ -216,3 +216,26 @@ describe('LS7 · ajustes del revisor', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('fetchCompartido · el envoltorio de la sesión vencida (LS44)', () => {
+  it('una lectura con el fetch de siempre y otra, al instante, con el fetch ya envuelto hacen UN pedido', async () => {
+    const ventana: Record<string, unknown> = { location: { origin: 'http://x', href: 'http://x/' } }
+    vi.stubGlobal('window', ventana)
+    const { fetchCompartido } = await import('./pedir-json')
+    const { instalarAvisoDeSesionVencida } = await import('./sesion-vencida')
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ a: 1 }), { status: 200 }))
+    ventana.fetch = fetchMock
+    vi.stubGlobal('fetch', fetchMock)
+
+    const antes = fetchCompartido('/api/ls44-envoltorio')
+    // El primer commit instala el envoltorio en `window.fetch`; en el navegador `fetch` global es ese mismo.
+    instalarAvisoDeSesionVencida()
+    expect(ventana.fetch).not.toBe(fetchMock)
+    vi.stubGlobal('fetch', ventana.fetch)
+    const despues = fetchCompartido('/api/ls44-envoltorio')
+
+    expect(await (await antes).json()).toEqual({ a: 1 })
+    expect(await (await despues).json()).toEqual({ a: 1 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

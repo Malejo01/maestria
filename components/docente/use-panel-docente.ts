@@ -339,6 +339,14 @@ export function usePanelDocente() {
     if (aTildar.length > 0) useAppStore.setState({ selectedTopics: aTildar })
   }, [armarDesdeLaUrl, claveDeTemas, materiaDesdeLaUrl, selectedSubject])
 
+  // LS44 · El nombre de la materia del filtro de «Cuestionarios» (sólo se usa para filtrar el historial). Se pasa el NOMBRE al
+  // efecto y no la lista de materias entera: cuando la lista llega (o se relee) y el nombre es el mismo, la URL es la misma y
+  // no hay por qué volver a pedir las tareas y el historial.
+  const materiaDelFiltro =
+    teacherSection === 'cuestionarios' && quizSubjectFilter.startsWith('teacher-')
+      ? (teacherPrograms.find((program) => program.id === Number(quizSubjectFilter.replace('teacher-', '')))?.subjectName ?? null)
+      : null
+
   useEffect(() => {
     if (!isSignedIn || !isTeacher) return
 
@@ -364,11 +372,7 @@ export function usePanelDocente() {
           historyQuery.set('subject', selectedSubject.name)
         } else if (teacherSection === 'cuestionarios' && quizSubjectFilter !== 'all') {
           if (quizSubjectFilter.startsWith('teacher-')) {
-            const teacherProgramId = Number(quizSubjectFilter.replace('teacher-', ''))
-            const filteredProgram = teacherPrograms.find((program) => program.id === teacherProgramId)
-            if (filteredProgram) {
-              historyQuery.set('subject', filteredProgram.subjectName)
-            }
+            if (materiaDelFiltro) historyQuery.set('subject', materiaDelFiltro)
           }
         }
 
@@ -409,7 +413,7 @@ export function usePanelDocente() {
     return () => {
       isMounted = false
     }
-  }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, teacherPrograms, setTeacherQuizzes])
+  }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, materiaDelFiltro, setTeacherQuizzes])
 
   // Un filtro que apunta a una materia que ya no está vuelve a «todas»: se corrige en render, sin efecto.
   const filtroCorregido = filtroVigente(quizSubjectFilter, teacherPrograms.map((program) => program.id))
