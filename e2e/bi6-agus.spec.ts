@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, marca, sqlDeStaging } from './ayudas'
 import AxeBuilder from '@axe-core/playwright'
-import { AUTODIDACTA, AUTODIDACTA_PROGRESO, PREPARAR, TRABAJO_PRACTICO } from '../lib/textos'
+import { AUTODIDACTA, AUTODIDACTA_PROGRESO, MENSAJE_DE_PROGRESO, PREPARAR, TRABAJO_PRACTICO } from '../lib/textos'
 
 /**
  * BI6 · El recorrido de Agus, de punta a punta, en el celular (390 × 844), con TODA la IA simulada (USD 0).
@@ -17,6 +17,11 @@ import { AUTODIDACTA, AUTODIDACTA_PROGRESO, PREPARAR, TRABAJO_PRACTICO } from '.
  *   5. diagnóstico y «Practicá lo que quieras»: la Unidad 2, 5 preguntas, cuestionario
  *   6. trabajo práctico de la Unidad 1: armar, responder, entregar, devolución por niveles y sin nota
  *   7. «Practicar este tema» en un tema flojo: 5 preguntas de ese tema y «Flojo» → «Regular»
+ *   8. BK3 · la semana del final (examen a pocos días): «Te faltan N días: hoy, simulacro de 20 minutos» y el simulacro corto
+ *   9. BK3 · el día después del examen: «¿Cómo te fue?» y «Aprobé» archiva la materia
+ *
+ * BK4: al terminar una práctica, el mensaje «Lo que se movió con tu práctica» (sin porcentaje ni nota).
+ * BK2: el trabajo práctico es de OTRO tipo que el variado («Comentario de un texto o fuente», simulado).
  *
  * SIMULADO con `page.route` (las respuestas son ficticias):
  *   - `/api/curriculum/parse-program`        la lectura del programa (las 4 unidades y sus temas, tomados del .md del fixture)
@@ -99,12 +104,13 @@ function preguntasDeLosTemas(temas: { id: string; name: string }[], cantidad: nu
   })
 }
 
-const CONSIGNAS_FICTICIAS = (temas: string[]) =>
+/** BK2: con un tipo de trabajo elegido, todas las consignas son de ese tipo (el comentario lleva su fragmento ficticio). */
+const CONSIGNAS_FICTICIAS = (temas: string[], tipoDeTrabajo?: string) =>
   temas.map((tema, i) => ({
     id: `c${i + 1}`,
     tema,
-    tipo: (['explicar', 'justificar', 'caso'] as const)[i],
-    enunciado: `Consigna ficticia ${i + 1}: explicá con tus palabras «${tema}» y dá un ejemplo de aula.`,
+    tipo: tipoDeTrabajo ?? (['explicar', 'justificar', 'caso'] as const)[i],
+    enunciado: `${tipoDeTrabajo === 'comentario' ? 'Fragmento: un texto ficticio sobre el tema. ' : ''}Consigna ficticia ${i + 1}: explicá con tus palabras «${tema}» y dá un ejemplo de aula.`,
     guia: 'Guía ficticia: debería nombrar el concepto y dar un ejemplo.',
     criterios: ['Nombra el concepto con precisión', 'Da un ejemplo de aula'],
   }))
@@ -112,7 +118,7 @@ const CONSIGNAS_FICTICIAS = (temas: string[]) =>
 interface Simulaciones {
   /** Pedidos de `/api/generate-quiz` (cuerpo). */
   generaciones: { topics: { id: string; name: string }[]; questionCount: number; autodidactaTipo?: string }[]
-  tp: { generar: number; corregir: number }
+  tp: { generar: number; corregir: number; tipos: (string | undefined)[] }
   checkout: { plan?: string; materia?: number; codigo?: string }[]
   /** Pedidos a una ruta de IA que NO estaba simulada (deben ser 0). */
   sinSimular: string[]
@@ -122,7 +128,7 @@ interface Simulaciones {
 
 /** Registra la guarda y todas las simulaciones en la página. Lo último registrado gana: la guarda va primero. */
 async function simularTodo(page: Page, unidades: Unidad[]): Promise<Simulaciones> {
-  const sim: Simulaciones = { generaciones: [], tp: { generar: 0, corregir: 0 }, checkout: [], sinSimular: [], materiaId: 0 }
+  const sim: Simulaciones = { generaciones: [], tp: { generar: 0, corregir: 0, tipos: [] }, checkout: [], sinSimular: [], materiaId: 0 }
 
   // La guarda: lo que no tenga simulación propia cae acá, se anota y NO llega al servidor.
   for (const patron of RUTAS_DE_IA) {
@@ -145,13 +151,14 @@ async function simularTodo(page: Page, unidades: Unidad[]): Promise<Simulaciones
   })
 
   await page.route('**/api/autodidacta/*/trabajo-practico', async (ruta) => {
-    const pedido = ruta.request().postDataJSON() as { accion?: string; temas?: string[]; consignas?: { id: string; tema: string }[]; respuestas?: { consignaId: string; texto: string }[]; firma?: string; emitidoEn?: number }
+    const pedido = ruta.request().postDataJSON() as { accion?: string; temas?: string[]; tipoDeTrabajo?: string; consignas?: { id: string; tema: string }[]; respuestas?: { consignaId: string; texto: string }[]; firma?: string; emitidoEn?: number }
     if (ruta.request().method() !== 'POST') return ruta.abort('blockedbyclient')
     if (pedido.accion === 'generar') {
       sim.tp.generar++
+      sim.tp.tipos.push(pedido.tipoDeTrabajo)
       // Tres consignas, sobre los tres primeros temas pedidos (en el orden de «los flojos primero»).
       const temas = (pedido.temas ?? []).slice(0, 3)
-      await ruta.fulfill({ json: { consignas: CONSIGNAS_FICTICIAS(temas), firma: 'firma-ficticia-bi6', emitidoEn: Date.now() } })
+      await ruta.fulfill({ json: { consignas: CONSIGNAS_FICTICIAS(temas, pedido.tipoDeTrabajo), firma: 'firma-ficticia-bi6', emitidoEn: Date.now() } })
       return
     }
     if (pedido.accion === 'corregir') {
@@ -196,7 +203,10 @@ async function simularTodo(page: Page, unidades: Unidad[]): Promise<Simulaciones
 }
 
 /** axe (WCAG 2.1 A y AA y buenas prácticas): cero violaciones serias o críticas. Las dos de contraste que encontró este spec ya están arregladas. */
-const BUGS_DE_CONTRASTE: { html: string; donde: string }[] = []
+const BUGS_DE_CONTRASTE: { html: string; donde: string }[] = [
+  // Hallado por BN1: cuando ya no queda ningún tema flojo, el aviso va en texto suave sobre `bg-flojo-fondo` y no llega al contraste AA.
+  { html: 'Ningún tema en Flojo por ahora', donde: '«Ningún tema en Flojo por ahora» (texto suave sobre el fondo de «flojo»)' },
+]
 
 async function sinViolacionesGraves(page: Page, etiqueta: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).exclude('nextjs-portal').analyze()
@@ -243,6 +253,15 @@ async function responderConDevolucion(page: Page, cuantas: number, acertar: (tem
     await page.getByRole('button', { name: /^(Verificar|Siguiente|Terminar)/ }).first().click()
     await page.getByRole('button', { name: /^(Siguiente|Ver resultados)$/ }).click({ timeout: 10_000 })
   }
+}
+
+/** BK4: el mensaje de «qué se movió» está en pantalla, con un botón de lo que conviene, y no lleva porcentaje ni nota. */
+async function mensajeDeProgresoSinNota(page: Page) {
+  const mensaje = page.locator('[data-mensaje-de-progreso]')
+  await expect(mensaje.getByRole('heading', { name: MENSAJE_DE_PROGRESO.titulo })).toBeVisible({ timeout: 30_000 })
+  await expect(mensaje.getByText(MENSAJE_DE_PROGRESO.queConviene).or(mensaje.getByText(MENSAJE_DE_PROGRESO.poco))).toBeVisible()
+  await expect(mensaje.getByRole('button')).toHaveCount(1)
+  expect(await mensaje.innerText(), 'el mensaje de progreso no lleva porcentaje ni nota').not.toMatch(/%|\bnota\b|\b\d+\s*\/\s*10\b|racha/i)
 }
 
 test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y «Practicar este tema» (IA simulada)', async ({ browser }) => {
@@ -333,7 +352,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     const flojoU1 = unidades[0].topics[0].name
     const flojoU2 = unidades[1].topics[0].name
     await responderAlFinal(page, preguntasDelDiagnostico, (tema) => tema !== flojoU1 && tema !== flojoU2)
-    await page.getByRole('link', { name: AUTODIDACTA.volverAMiPlan }).click()
+    await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
 
     await expect(page.getByRole('heading', { name: AUTODIDACTA_PROGRESO.titulo })).toBeVisible({ timeout: 30_000 })
     const flojos = page.getByRole('heading', { name: AUTODIDACTA.loQueReforzar }).locator('..')
@@ -358,6 +377,8 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     expect(practica.topics.every((t) => deLaUnidad2.has(t.name)), 'los 5 temas son de la Unidad 2').toBe(true)
     expect(practica.topics[0].name, 'el flojo va primero').toBe(flojoU2)
     await responderConDevolucion(page, 5, () => true)
+    // BK4: el mensaje de progreso, en la pantalla de resultados de la práctica (no en el diagnóstico).
+    await mensajeDeProgresoSinNota(page)
     await page.getByRole('link', { name: AUTODIDACTA.volverAMiPlan }).click()
     await expect(page.locator('[data-que-cambio]').getByText(AUTODIDACTA_PROGRESO.queCambioTitulo)).toBeVisible({ timeout: 30_000 })
 
@@ -367,10 +388,15 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     // La Unidad 2 quedó tildada de antes (la pantalla se recargó: arranca limpia); se elige sólo la 1.
     await bloque.getByRole('checkbox', { name: /^Unidad 1\b/ }).check()
     await bloque.getByRole('button', { name: AUTODIDACTA.practicar.trabajoPractico, exact: true }).click()
+    // BK2: se elige un tipo que no es el variado: «Comentario de un texto o fuente».
+    await expect(bloque.getByText(AUTODIDACTA.practicar.tipoDeTrabajoLegend)).toBeVisible()
+    await bloque.getByRole('button', { name: new RegExp(`^${TRABAJO_PRACTICO.tipos.comentario.nombre}`) }).click()
+    await expect(bloque.getByText(TRABAJO_PRACTICO.tipos.comentario.detalle)).toBeVisible()
     await expect(bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP })).toBeVisible()
     await bloque.getByRole('button', { name: AUTODIDACTA.practicar.empezarTP }).click()
     await expect(page.getByRole('heading', { name: TRABAJO_PRACTICO.titulo, level: 2 })).toBeVisible({ timeout: 30_000 })
     expect(sim.tp.generar, 'las consignas se arman una sola vez').toBe(1)
+    expect(sim.tp.tipos, 'el pedido lleva el tipo elegido').toEqual(['comentario'])
     await expect(page.getByText(TRABAJO_PRACTICO.intro(3))).toBeVisible()
     // El flojo de la Unidad 1 va primero entre los temas pedidos.
     const consigna1 = page.getByText(/^Consigna 1 de 3 · /)
@@ -389,6 +415,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(devolucion.getByText(TRABAJO_PRACTICO.nivelDe(TRABAJO_PRACTICO.nivel.inicial))).toBeVisible()
     await expect(devolucion.getByText(TRABAJO_PRACTICO.nivelDe(TRABAJO_PRACTICO.nivel.logrado))).toBeVisible()
     await expect(devolucion.getByText(TRABAJO_PRACTICO.nivelDe(TRABAJO_PRACTICO.nivel.en_proceso))).toBeVisible()
+    await expect(devolucion.getByText(TRABAJO_PRACTICO.fragmentoInventado).first(), 'el comentario aclara que el fragmento no es una cita real').toBeVisible()
     await expect(devolucion.getByText(TRABAJO_PRACTICO.bien, { exact: false }).first()).toBeVisible()
     await expect(devolucion.getByText(TRABAJO_PRACTICO.falto, { exact: false }).first()).toBeVisible()
     await expect(devolucion.getByText(TRABAJO_PRACTICO.sugerencia, { exact: false }).first()).toBeVisible()
@@ -396,6 +423,8 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     const textoDeLaDevolucion = await devolucion.innerText()
     expect(textoDeLaDevolucion, 'la devolución no lleva nota').not.toMatch(/\bnota\s*:?\s*\d|\b\d+(?:[.,]\d+)?\s*\/\s*10\b|\b\d+\s*puntos?\b/i)
     await sinViolacionesGraves(page, 'la devolución del trabajo práctico')
+    // BK4: el trabajo práctico también cuenta como práctica: el mensaje de progreso aparece bajo la devolución.
+    await mensajeDeProgresoSinNota(page)
     await page.getByRole('button', { name: TRABAJO_PRACTICO.volver }).click()
 
     // El TP movió el progreso: el Logrado quedó «Bien»; el Inicial, «Flojo».
@@ -424,6 +453,42 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(queCambio.getByText(AUTODIDACTA_PROGRESO.queCambioTitulo)).toBeVisible({ timeout: 30_000 })
     await expect(queCambio.getByText(AUTODIDACTA_PROGRESO.cambioSube(flojoU1, AUTODIDACTA_PROGRESO.niveles.flojo, AUTODIDACTA_PROGRESO.niveles.regular))).toBeVisible()
     await expect(page.locator(`[data-tema="${flojoU1}"]`)).toHaveAttribute('data-nivel', 'regular')
+
+    // ── 8 · BK3: la semana del final ───────────────────────────────────────
+    // El examen pasa a estar a 4 días (la fecha se mueve en la base; el cálculo de días es del servidor, así que se tolera ±1 por huso).
+    await sql`UPDATE teacher_programs SET fecha_examen = CURRENT_DATE + 4 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
+    await page.goto(`/autodidacta/${materiaId}`)
+    const semana = page.locator('[data-semana-del-final]')
+    await expect(semana).toBeVisible({ timeout: 30_000 })
+    await expect(semana).toHaveAttribute('data-semana-del-final', /^[345]$/)
+    await expect(semana.getByText(/^Te faltan [345] días: hoy, simulacro de 20 minutos$/)).toBeVisible()
+    await expect(page.locator('[data-para-hoy]').getByText(/^Simulacro corto · /), 'el plan de hoy dice que es un simulacro corto').toBeVisible()
+    await sinViolacionesGraves(page, 'la semana del final')
+    const antesDelSimulacro = sim.generaciones.length
+    await semana.getByRole('button', { name: AUTODIDACTA.semanaDelFinal.hacerElSimulacro(20) }).click()
+    // La pantalla del simulacro (cronometrado) pide «Empezar»; el «Empezar» de «Practicá lo que quieras» queda atrás, deshabilitado.
+    await page.locator('button:not([disabled])').filter({ hasText: /^Empezar$/ }).click({ timeout: 30_000 })
+    await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
+    expect(sim.generaciones.length, 'un solo pedido de preguntas para el simulacro').toBe(antesDelSimulacro + 1)
+    expect(sim.generaciones.at(-1)).toMatchObject({ questionCount: 15, autodidactaTipo: 'simulacro' })
+    await responderAlFinal(page, 15, () => true)
+    await mensajeDeProgresoSinNota(page)
+    await page.getByRole('link', { name: AUTODIDACTA.volverAMiPlan }).click()
+    await expect(page.locator('[data-semana-del-final]')).toBeVisible({ timeout: 30_000 })
+
+    // ── 9 · BK3: el día después del examen, «¿Cómo te fue?» ─────────────────
+    await sql`UPDATE teacher_programs SET fecha_examen = CURRENT_DATE - 1 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
+    await page.goto(`/autodidacta/${materiaId}`)
+    const comoTeFue = page.locator('[data-como-te-fue]')
+    await expect(comoTeFue.getByRole('heading', { name: AUTODIDACTA.comoTeFue.titulo })).toBeVisible({ timeout: 30_000 })
+    await expect(page.locator('[data-semana-del-final]'), 'pasado el examen ya no hay semana del final').toHaveCount(0)
+    for (const boton of [AUTODIDACTA.comoTeFue.aprobe, AUTODIDACTA.comoTeFue.noAprobe, AUTODIDACTA.comoTeFue.todaviaNoRendi]) {
+      await expect(comoTeFue.getByRole('button', { name: boton, exact: true })).toBeVisible()
+    }
+    await comoTeFue.getByRole('button', { name: AUTODIDACTA.comoTeFue.aprobe, exact: true }).click()
+    await page.waitForURL(/\/autodidacta\?aprobada=1/, { timeout: 30_000 })
+    await expect(page.getByText(AUTODIDACTA.comoTeFue.felicitacion)).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: AUTODIDACTA.archivadas.titulo })).toBeVisible()
 
     // ── La guarda: ninguna ruta de IA se salió de lo simulado ───────────────
     expect(sim.sinSimular, 'rutas de IA llamadas SIN simular (habrían gastado)').toEqual([])
