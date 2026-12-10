@@ -1046,6 +1046,8 @@ export const WIZARD_TEMARIO = {
     titulo: 'Tu temario',
     vacio:
       'Todavía no armaste unidades. Abrí "Elegir del plan oficial de la provincia" o "Agregar temas personalizados" para empezar.',
+    /** BM2j · El plan oficial ya está desplegado: no se manda a abrir lo que está abierto. */
+    vacioConPlanAbierto: 'Todavía no armaste unidades. Elegí temas del plan oficial o agregá temas personalizados.',
     nombreUnidad: 'Nombre de la unidad',
     escribirTema: 'Escribí un tema propio',
     agregarTema: 'Agregar tema',
@@ -1218,8 +1220,10 @@ export const COMPARTIR_TAREA = {
   mandar: {
     titulo: 'Mandar la tarea',
     /** `modalidad` null: todavía no se sabe cuál es y no se nombra ni «grupo» ni «materia». */
-    detalle: (materia: string, modalidad: 'particular' | 'curso' | null | undefined = 'curso') =>
-      `Va para ${modalidad === null ? '' : modalidad === 'particular' ? 'tu materia ' : 'tu grupo de '}${materia}. Después te damos el link y un mensaje para pasarles.`,
+    detalle: (materia: string, modalidad: 'particular' | 'curso' | null | undefined = 'curso', soloAlumno: string | null = null) =>
+      modalidad === 'particular' && soloAlumno
+        ? `Va para ${soloAlumno}. Después te damos el link y un mensaje para pasarle.`
+        : `Va para ${modalidad === null ? '' : modalidad === 'particular' ? 'tu materia ' : 'tu grupo de '}${materia}. Después te damos el link y un mensaje para pasarles.`,
     /** AS8: la materia todavía no tiene a nadie: se entra por el link. */
     detalleSinAlumnos: 'Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.',
     preparando: 'Preparando el grupo…',

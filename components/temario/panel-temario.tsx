@@ -26,6 +26,7 @@ export function PanelTemario({
   onQuitarTema,
   onBorrador,
   onAgregarTemaPropio,
+  planOficialAbierto = false,
 }: {
   units: ProgramUnit[]
   topicCount: number
@@ -39,6 +40,8 @@ export function PanelTemario({
   onQuitarTema: (unitId: string, topicId: string) => void
   onBorrador: (unitId: string, texto: string) => void
   onAgregarTemaPropio: (unitId: string) => void
+  /** BM2j: el plan oficial ya está desplegado en pantalla. */
+  planOficialAbierto?: boolean
 }) {
   if (modoSubirPrograma && units.length === 0) return null
   const conInsigniaPropio = mostrarInsigniaPropio(units)
@@ -52,7 +55,7 @@ export function PanelTemario({
         </p>
       </div>
 
-      {units.length === 0 && !modoSubirPrograma && <p className="cuerpo-s text-texto-suave">{T.vacio}</p>}
+      {units.length === 0 && !modoSubirPrograma && <p className="cuerpo-s text-texto-suave">{planOficialAbierto ? T.vacioConPlanAbierto : T.vacio}</p>}
 
       <div className="flex flex-col gap-3">
         {units.map((unit, unitIndex) => {

@@ -923,6 +923,7 @@ export function TeacherSubjectWizard({
               }
               panel={
                 <PanelTemario
+                  planOficialAbierto={Boolean(nivel && grado && showCurriculumSection)}
                   units={units}
                   topicCount={topicCount}
                   modoSubirPrograma={modoSubirPrograma}
