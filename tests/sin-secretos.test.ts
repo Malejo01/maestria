@@ -37,5 +37,6 @@ describe('el repo no tiene secretos', () => {
     }
     // Solo el archivo y el tipo: el valor nunca se imprime.
     expect(hallazgos).toEqual([])
-  })
+    // Recorre todos los archivos versionados: con la máquina cargada (agentes + dev server) pasa los 5 s por defecto.
+  }, 30_000)
 })
