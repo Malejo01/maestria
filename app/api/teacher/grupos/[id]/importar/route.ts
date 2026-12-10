@@ -96,26 +96,43 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const ids = await crearInvitaciones(grupo.id, plan.crear)
     let creados = ids.length
     const saltados = [...plan.saltados]
+    // Lo que frena al final: puede cambiar si la carrera la pierde el curso y no el plan (o al revés).
+    let limiteFinal = limite
+    let frenaFinal = frena
+    let topeFinal = topeCurso
 
     // Carrera por el cupo: otro pedido (u otro «Agregar alumno») pudo entrar entre
     // que contamos y que insertamos. Recontamos con lo ya insertado; si nos pasamos,
-    // deshacemos los últimos de los que acabamos de crear.
-    if (ids.length > 0 && lugares.libres !== null) {
+    // deshacemos los últimos de los que acabamos de crear. LS13: se recuentan los DOS topes,
+    // el del plan y el del curso (Aula); se deshace lo que pasa del que más se pasó.
+    if (ids.length > 0 && (lugares.libres !== null || lugares.porCurso != null)) {
       const despues = await lugaresParaImportar(teacher.id, teacher.email, grupo.id)
-      const exceso = despues.holgura != null && despues.holgura < 0 ? Math.min(-despues.holgura, ids.length) : 0
+      const excesoPlan = despues.holgura != null && despues.holgura < 0 ? -despues.holgura : 0
+      const excesoCurso = despues.porCurso != null && despues.ocupadosEnElCurso != null ? Math.max(0, despues.ocupadosEnElCurso - despues.porCurso) : 0
+      const exceso = Math.min(Math.max(excesoPlan, excesoCurso), ids.length)
       if (exceso > 0) {
         await borrarInvitaciones(grupo.id, ids.slice(-exceso))
         for (const nombre of plan.crear.slice(-exceso)) saltados.push({ nombre, motivo: 'sin_cupo' })
         creados -= exceso
+        // Si empatan, manda el plan: si el plan también se pasó, el docente tiene que ver su muro (402), no el aviso del curso.
+        if (excesoCurso > excesoPlan) {
+          frenaFinal = 'curso'
+          limiteFinal = null
+          topeFinal = despues.porCurso ?? null
+        } else {
+          frenaFinal = 'plan'
+          limiteFinal = despues.limite
+          topeFinal = null
+        }
       }
     }
 
     const huboSinCupo = saltados.some((s) => s.motivo === 'sin_cupo')
-    if (creados === 0 && huboSinCupo && limite) {
-      return NextResponse.json({ ...limite, saltados, frena }, { status: 402 })
+    if (creados === 0 && huboSinCupo && limiteFinal) {
+      return NextResponse.json({ ...limiteFinal, saltados, frena: frenaFinal }, { status: 402 })
     }
     if (creados > 0) marcarHitoDespues(teacher.id, 'primer_alumno', { deGrupo: grupo.id }) // AW1
-    return NextResponse.json({ creados, saltados, limite: huboSinCupo ? limite : null, frena: huboSinCupo ? frena : null, topeCurso: huboSinCupo ? topeCurso : null })
+    return NextResponse.json({ creados, saltados, limite: huboSinCupo ? limiteFinal : null, frena: huboSinCupo ? frenaFinal : null, topeCurso: huboSinCupo ? topeFinal : null })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/importar', operation: 'POST' })
     return NextResponse.json({ error: T.errores.crear, details: error instanceof Error ? error.message : String(error) }, { status: 500 })
