@@ -5,6 +5,7 @@ import { traspasarDeInvitadoACuenta } from '@/lib/destinatario-server'
 import { auth } from '@/auth'
 import { cookies } from 'next/headers'
 import { GUEST_COOKIE_NAME, verifyGuestToken } from '@/lib/guest-session'
+import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { captureRouteFailure } from '@/lib/observability'
 
 export const dynamic = 'force-dynamic'
@@ -94,6 +95,9 @@ export async function POST() {
     await sql`
       UPDATE users SET claimed_by_user_id = ${userId}, updated_at = NOW() WHERE id = ${guestId}
     `
+
+    // BJ3: sus grupos pasaron a la cuenta: la barra del alumno se recalcula para ella.
+    await escribirContextoDelAlumno(userId)
 
     const response = NextResponse.json({
       claimed: true,

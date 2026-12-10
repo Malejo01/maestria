@@ -31,11 +31,11 @@ export function leerContexto(valor: string | null | undefined, userId: string | 
   return (CONTEXTOS_DE_ALUMNO as readonly string[]).includes(contexto) ? (contexto as ContextoAlumno) : null
 }
 
-/** Opciones de la cookie: sólo la lee el servidor; dura un año. */
+/** Opciones de la cookie: sólo la lee el servidor; dura un día (la sincronía de cada pestaña la reconcilia: quien sale de un grupo o entra por otra vía no queda con la barra vieja). */
 export const OPCIONES_COOKIE_CONTEXTO = {
   httpOnly: true,
   sameSite: 'lax' as const,
   path: '/',
-  maxAge: 60 * 60 * 24 * 365,
+  maxAge: 60 * 60 * 24,
   secure: process.env.NODE_ENV === 'production',
 }
