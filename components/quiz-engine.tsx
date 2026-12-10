@@ -871,7 +871,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             <Progress
               value={progress}
               aria-label={CUESTIONARIO_ACCESIBLE.avance}
-              className="h-3 bg-muted [&>div]:bg-[var(--algebra)]"
+              className="h-3 bg-superficie-base [&>div]:bg-[var(--algebra)]"
             />
           </div>
           {segundosRestantes !== null && (

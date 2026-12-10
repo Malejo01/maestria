@@ -246,7 +246,7 @@ function QuizModeDialogConEstado({
             altura de contenido y el `overflow-y-auto` nunca llega a activarse. */}
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 space-y-3">
           {showQuestionCountSelector && (
-            <div className="rounded-2xl border-2 border-border/70 bg-muted/20 p-4 space-y-3">
+            <div className="rounded-2xl border-2 border-border/70 bg-superficie-base/20 p-4 space-y-3">
               <p className="text-sm font-semibold text-texto">{MODO_Y_CANTIDAD.cantidad}</p>
               <div className="flex items-center gap-3">
                 <Button
@@ -371,7 +371,7 @@ function QuizModeDialogConEstado({
           </div>
 
           {showQuestionTypeSelector && (
-            <div className="rounded-2xl border-2 border-border/70 bg-muted/20 p-3 space-y-2">
+            <div className="rounded-2xl border-2 border-border/70 bg-superficie-base/20 p-3 space-y-2">
               <div className="flex items-center justify-between gap-3">
                 <p className="min-w-0 text-sm text-texto">
                   <span className="font-semibold">{MODO_Y_CANTIDAD.formatoTitulo}: </span>

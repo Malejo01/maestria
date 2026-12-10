@@ -85,13 +85,13 @@ export function MultipleChoiceInput({
 
         const badgeClass = cn(
           'w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-lg font-bold transition-all border-2',
-          !editing && !submitted && !isSelected && 'bg-muted text-texto-suave border-transparent',
+          !editing && !submitted && !isSelected && 'bg-superficie-base text-texto-suave border-transparent',
           !editing && !submitted && isSelected && 'bg-[var(--algebra)] text-texto-sobre-accion border-[var(--algebra)]',
           !editing && showCorrect && 'bg-logrado text-texto-sobre-accion border-logrado',
           !editing && showIncorrect && 'bg-destructive text-texto-sobre-accion border-destructive',
           editing && (isDraftCorrect
             ? 'bg-logrado text-texto-sobre-accion border-logrado'
-            : 'bg-muted text-texto-suave border-transparent hover:border-logrado/50')
+            : 'bg-superficie-base text-texto-suave border-transparent hover:border-logrado/50')
         )
 
         const badgeContent = submitted && !editing

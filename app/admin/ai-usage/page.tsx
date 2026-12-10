@@ -183,7 +183,7 @@ export default async function AiUsagePage() {
                 <span className="w-14 shrink-0 text-xs text-texto-suave">
                   {dayLabel(day.day, day.daysAgo)}
                 </span>
-                <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                <span className="h-2 flex-1 overflow-hidden rounded-full bg-superficie-base">
                   <span
                     className="block h-full rounded-full bg-texto/70"
                     style={{ width: `${Math.max(1, (day.costUsd / maxDailyCost) * 100)}%` }}

@@ -263,7 +263,7 @@ export function ExplanationModal({
         {revanchaState === 'idle' && (
           <div className="min-w-0 space-y-5 mt-3">
             {/* Question Recap */}
-            <div className="p-4 bg-muted/60 rounded-2xl border border-border/60">
+            <div className="p-4 bg-superficie-base/60 rounded-2xl border border-border/60">
               <p className="text-xs font-bold text-texto-suave uppercase tracking-wider mb-1.5">Pregunta:</p>
               <div className="text-sm font-semibold text-texto leading-snug">
                 <LaTeXRenderer content={question} />
@@ -380,7 +380,7 @@ export function ExplanationModal({
                 >
                   <div className="flex items-center gap-3">
                     <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold ${
-                      selectedOpt === idx ? 'bg-flojo text-texto-sobre-accion' : 'bg-muted text-texto-suave'
+                      selectedOpt === idx ? 'bg-flojo text-texto-sobre-accion' : 'bg-superficie-base text-texto-suave'
                     }`}>
                       {String.fromCharCode(65 + idx)}
                     </span>

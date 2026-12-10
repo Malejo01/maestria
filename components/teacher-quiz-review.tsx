@@ -515,7 +515,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
             <li key={`${q.id}-${index}`}>
               <Card className={cn('space-y-3 p-4', enEdicion && 'border-primary', aprobada && !enEdicion && 'border-logrado')}>
                 <div className="flex flex-wrap items-start gap-2">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-superficie-base text-xs font-bold">
                     {index + 1}
                   </span>
 
@@ -768,7 +768,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
           </DialogHeader>
 
           {conflicto && conflicto.assignments.length > 0 && (
-            <ul className="space-y-1 rounded-lg bg-muted/40 p-3 text-sm">
+            <ul className="space-y-1 rounded-lg bg-superficie-base/40 p-3 text-sm">
               {conflicto.assignments.map((a) => (
                 <li key={a.assignmentId} className="flex justify-between gap-2">
                   <span className="truncate">{a.classroomName}</span>
@@ -984,7 +984,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
       )}
 
       {question.explanation && (
-        <div className="rounded-md bg-muted/40 p-2 text-xs text-texto-suave">
+        <div className="rounded-md bg-superficie-base/40 p-2 text-xs text-texto-suave">
           <ExplicacionMarkdown content={question.explanation} tamano="compacto" />
         </div>
       )}
