@@ -3382,6 +3382,12 @@ export const INICIO_DOCENTE = {
     muchos: (n: number) => `${n} alumnos entregaron la tarea esta semana.`,
     etiqueta: 'Ver quién entregó la tarea esta semana',
   },
+  /** BM2a · Respuestas largas esperando corrección: hasta que el docente confirma, el alumno no ve su nota. */
+  corregir: {
+    texto: (n: number) => (n === 1 ? '1 respuesta larga para corregir.' : `${n} respuestas largas para corregir.`),
+    boton: 'Corregir',
+    etiqueta: (n: number) => (n === 1 ? 'Corregir la respuesta larga que espera' : `Corregir las ${n} respuestas largas que esperan`),
+  },
   /** LS5 · Alguien está rindiendo ahora: la línea de arriba de «Para hoy». */
   rindiendo: {
     texto: (n: number) => (n === 1 ? '1 alumno rindiendo ahora.' : `${n} alumnos rindiendo ahora.`),

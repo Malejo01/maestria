@@ -9,6 +9,7 @@ import { etiquetarNombres } from '@/lib/nombres-cortos'
 import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } from '@/lib/preparacion'
 import { AGREGAR_ALUMNO } from '@/lib/textos'
 import { invitadosSinEntrarPorGrupo, leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
+import { contarParaCorregir } from '@/lib/correcciones-server'
 import { leerRindiendoAhora } from '@/lib/rindiendo-ahora-server'
 import type { RindiendoAhora } from '@/lib/rindiendo-ahora'
 import { leerModalidad } from '@/lib/modalidad-server'
@@ -45,6 +46,8 @@ export interface EstaSemana {
   examenesDeLaSemana?: { alumnoClave: string; dias: number }[]
   /** LS5: alumnos rindiendo ahora en cualquier grupo, para «Hoy». Ausente o null: nadie (o un servidor viejo). */
   rindiendoAhora?: RindiendoAhora | null
+  /** BM2a: respuestas largas que esperan la corrección del docente (el alumno no ve su nota hasta entonces). Ausente o 0: nada. */
+  paraCorregir?: number
   examenes: { clave: string; frase: string; dias: number; /** El primer nombre del alumno (para el nombre accesible del botón). */ nombre?: string }[]
 }
 
@@ -233,12 +236,16 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     .sort((a, b) => a.dias - b.dias)
   const examenes = sinFrasesRepetidas(todosLosExamenes).slice(0, MAXIMO_DE_EXAMENES)
 
+  // BM2a: lo que lee «Corregir respuestas». Si falla, «Hoy» queda como antes.
+  const paraCorregir = await contarParaCorregir(teacherId).catch(() => 0)
+
   const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad)
 
   return {
     resumen,
     ultimaTarea,
     rindiendoAhora,
+    paraCorregir,
     programaPendiente,
     examenes,
     examenesDeLaSemana: todosLosExamenes.filter((e) => Number.isFinite(e.dias)).map((e) => ({ alumnoClave: e.alumnoClave, dias: e.dias })),

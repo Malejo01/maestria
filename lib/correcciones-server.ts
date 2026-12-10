@@ -83,6 +83,33 @@ export async function ensayosParaCorregir(teacherId: string): Promise<{ disponib
   }
 }
 
+/**
+ * BM2a · Cuántas respuestas largas esperan corrección (para «Para hoy»). Cuenta con COUNT(*) y NO trae los ensayos
+ * (preguntas y respuestas enteras) sólo para contarlos: corre en cada carga de «Hoy». El filtro es el MISMO que el de
+ * `filasDeEnsayos` (la lista de «Corregir respuestas»); el test compara los dos textos para que no se separen.
+ * Sin tope: cuenta todos los pendientes, aunque la lista muestre hasta 200. Sin la migración, 0.
+ */
+export async function contarParaCorregir(teacherId: string): Promise<number> {
+  try {
+    const [fila] = (await sql`
+      SELECT COUNT(*)::int AS n
+      FROM quiz_answers a
+      JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
+      JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
+      JOIN classroom_assignments asg ON asg.id = att.assignment_id
+      JOIN teacher_quizzes q ON q.id = asg.teacher_quiz_id
+      LEFT JOIN correcciones_ensayo ce ON ce.quiz_answer_id = a.id
+      WHERE (a.question_type = 'essay' OR a.answer_payload ->> 'tipo' = 'essay')
+        AND a.is_correct IS NULL
+        AND ce.confirmada_el IS NULL
+    `) as Fila[]
+    return Number(fila?.n ?? 0)
+  } catch (error) {
+    if (faltaLaMigracion(error)) return 0
+    throw error
+  }
+}
+
 /** Uno, sólo si es de un grupo del docente y sigue sin confirmar. */
 export async function ensayoDelDocente(teacherId: string, respuestaId: number): Promise<EnsayoParaCorregir | null> {
   const [f] = await filasDeEnsayos(teacherId, respuestaId)
