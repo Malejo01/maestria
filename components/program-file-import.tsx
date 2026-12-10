@@ -459,25 +459,25 @@ export function ProgramFileImport({
       {/* LS124b: la región viva está siempre montada (vacía no ocupa lugar) y los renglones entran en ella. */}
       <div aria-live="polite" data-progreso-de-lectura="" className="empty:sr-only">
         {pasosVisibles.length > 0 && (
-        <ol aria-label={T.progreso} className="flex flex-col gap-2">
-          {pasosVisibles.map((paso, indice) => {
-            const enCurso = isExtracting && indice === pasosVisibles.length - 1
-            return (
-              <motion.li
-                key={indice}
-                initial={sinMovimiento ? false : { opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.25, ease: 'easeOut' }}
-                className={`cuerpo-s flex items-start gap-2 ${enCurso ? 'font-semibold text-texto' : 'text-texto-suave'}`}
-              >
-                <span aria-hidden="true" className="mt-0.5 flex size-4 shrink-0 items-center justify-center">
-                  {enCurso ? <Cargando /> : <Check className="size-4 text-logrado" />}
-                </span>
-                {paso}
-              </motion.li>
-            )
-          })}
-        </ol>
+          <ol aria-label={T.progreso} className="flex flex-col gap-2">
+            {pasosVisibles.map((paso, indice) => {
+              const enCurso = isExtracting && indice === pasosVisibles.length - 1
+              return (
+                <motion.li
+                  key={indice}
+                  initial={sinMovimiento ? false : { opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.25, ease: 'easeOut' }}
+                  className={`cuerpo-s flex items-start gap-2 ${enCurso ? 'font-semibold text-texto' : 'text-texto-suave'}`}
+                >
+                  <span aria-hidden="true" className="mt-0.5 flex size-4 shrink-0 items-center justify-center">
+                    {enCurso ? <Cargando /> : <Check className="size-4 text-logrado" />}
+                  </span>
+                  {paso}
+                </motion.li>
+              )
+            })}
+          </ol>
         )}
       </div>
 
