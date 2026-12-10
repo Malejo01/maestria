@@ -118,7 +118,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
           <div className="w-8 h-8 rounded-xl bg-flojo flex items-center justify-center text-texto-sobre-accion">
             <Zap className="w-4 h-4 fill-texto-sobre-accion" />
           </div>
-          <h3 className="font-bold text-foreground text-lg">{MI_PROGRESO.pestanas.reforzar(0)}</h3>
+          <h3 className="font-bold text-texto text-lg">{MI_PROGRESO.pestanas.reforzar(0)}</h3>
         </div>
         {variant === 'preview' && (
           <Link href="/history?tab=reforzar" className="flex items-center gap-1 text-xs font-bold text-flojo dark:text-flojo hover:translate-x-0.5 transition-transform shrink-0">
@@ -144,7 +144,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h4 className="font-bold text-foreground text-sm group-hover:text-flojo transition-colors">
+                    <h4 className="font-bold text-texto text-sm group-hover:text-flojo transition-colors">
                       {subjectId}
                     </h4>
                     {firstGrado && (
@@ -153,7 +153,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-muted-foreground font-medium">
+                  <p className="text-xs text-texto font-medium">
                     {E.temas(points.length)}
                   </p>
                 </div>
@@ -186,7 +186,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                 mismo defecto que tenía el modal de explicación). */}
             <DialogContent className="max-h-[85dvh] overflow-y-auto rounded-3xl border-2 border-flojo p-5 sm:max-w-xl sm:p-6">
               <DialogHeader className="space-y-1 text-left">
-                <DialogTitle className="flex items-center gap-2.5 text-xl font-bold text-foreground">
+                <DialogTitle className="flex items-center gap-2.5 text-xl font-bold text-texto">
                   <div className="w-9 h-9 rounded-xl bg-flojo-fondo flex items-center justify-center text-flojo shrink-0">
                     <Target className="w-5 h-5" />
                   </div>
@@ -197,7 +197,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                     </span>
                   )}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-muted-foreground">
+                <DialogDescription className="text-xs text-texto-suave">
                   Seleccioná un tema para tomar un micro-entrenamiento o practicá todos los contenidos a la vez.
                 </DialogDescription>
               </DialogHeader>
@@ -229,7 +229,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2">
-                            <h5 className="font-bold text-sm text-foreground">
+                            <h5 className="font-bold text-sm text-texto">
                               {wp.topicName || wp.topic}
                             </h5>
                             {wp.grado && (
@@ -248,7 +248,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                           </span>
                           <button
                             onClick={() => removeWeakPoint(wp.topic)}
-                            className="text-muted-foreground hover:text-flojo transition-colors p-1"
+                            className="text-texto-suave hover:text-flojo transition-colors p-1"
                             title={E.sacar}
                           >
                             <X className="w-3.5 h-3.5" />

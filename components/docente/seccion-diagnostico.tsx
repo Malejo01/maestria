@@ -5,7 +5,10 @@ import { ClipboardCheck } from 'lucide-react'
 import { ArmarDiagnostico } from '@/components/docente/armar-diagnostico'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
 import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
+import { CargaFallida } from '@/components/carga-fallida'
 import { Cargando } from '@/components/sistema/cargando'
+import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { Boton } from '@/components/sistema/boton'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -59,13 +62,17 @@ export function SeccionDiagnostico({
   const [estado, setEstado] = useState<EstadoDiagnostico | null>(inicial ?? null)
   const [armando, setArmando] = useState(false)
 
+  // LS95: un error de lectura no es «no hay diagnóstico»: se dice que falló y se puede reintentar.
+  const [errorDeLectura, setErrorDeLectura] = useState<string | null>(null)
   const leer = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/teacher/diagnosticos?${consulta}`)
-      setEstado(res.ok ? await res.json() : { disponible: false })
-    } catch {
-      setEstado({ disponible: false })
+    const res = await pedirJson<EstadoDiagnostico>(`/api/teacher/diagnosticos?${consulta}`)
+    if ('error' in res) {
+      // La sesión vencida ya la dice la franja global: acá no se suma un segundo cartel.
+      setErrorDeLectura(errorParaMostrar(res))
+      return
     }
+    setErrorDeLectura(null)
+    setEstado(res.data)
   }, [consulta])
 
   const traido = useRef(Boolean(inicial))
@@ -74,6 +81,7 @@ export function SeccionDiagnostico({
     void leer()
   }, [leer])
 
+  if (errorDeLectura && !estado?.disponible) return <CargaFallida que={T.queCargamos} detalle={errorDeLectura} onReintentar={() => void leer()} />
   if (!estado?.disponible || !estado.grupo) return null
   const diagnosticos = estado.diagnosticos ?? []
   // Una respuesta de antes de la 028 no trae el campo: se trata como que falta.

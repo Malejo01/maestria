@@ -10,7 +10,7 @@ export default function TerminosPage() {
   return (
     <div className="max-w-4xl mx-auto py-8 md:py-12 prose prose-stone dark:prose-invert">
       <h1>Términos y Condiciones de Uso</h1>
-      <p className="text-muted-foreground">Última actualización: {LEGAL_LAST_UPDATED}</p>
+      <p className="text-texto-suave">Última actualización: {LEGAL_LAST_UPDATED}</p>
 
       <section className="mt-8">
         <h2>1. Aceptación de los Términos</h2>

@@ -25,12 +25,6 @@ export async function tieneLa063(ahora: number = Date.now()): Promise<boolean> {
   }
 }
 
-/** Para los tests: olvidar lo confirmado. */
-export function olvidarLa063(): void {
-  confirmada = false
-  sinTablaDesde = 0
-}
-
 export interface PistaPedida {
   userId: string
   assignmentId: number

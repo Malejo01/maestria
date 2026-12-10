@@ -79,19 +79,19 @@ export function MultipleChoiceInput({
           !editing && !disabled && !submitted && !isSelected && 'border-border hover:border-[var(--algebra)]/50 active:scale-[0.98]',
           !editing && !disabled && !submitted && isSelected && 'border-[var(--algebra)] bg-[var(--algebra-light)]',
           !editing && showCorrect && 'border-logrado bg-logrado-fondo border-4',
-          !editing && showIncorrect && 'border-destructive bg-destructive/10 border-4',
+          !editing && showIncorrect && 'border-flojo bg-flojo/10 border-4',
           !editing && !disabled && submitted && !showCorrect && !showIncorrect && 'border-border opacity-40'
         )
 
         const badgeClass = cn(
           'w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-lg font-bold transition-all border-2',
-          !editing && !submitted && !isSelected && 'bg-muted text-muted-foreground border-transparent',
+          !editing && !submitted && !isSelected && 'bg-superficie-base text-texto-suave border-transparent',
           !editing && !submitted && isSelected && 'bg-[var(--algebra)] text-texto-sobre-accion border-[var(--algebra)]',
           !editing && showCorrect && 'bg-logrado text-texto-sobre-accion border-logrado',
-          !editing && showIncorrect && 'bg-destructive text-texto-sobre-accion border-destructive',
+          !editing && showIncorrect && 'bg-flojo text-texto-sobre-accion border-flojo',
           editing && (isDraftCorrect
             ? 'bg-logrado text-texto-sobre-accion border-logrado'
-            : 'bg-muted text-muted-foreground border-transparent hover:border-logrado/50')
+            : 'bg-superficie-base text-texto-suave border-transparent hover:border-logrado/50')
         )
 
         const badgeContent = submitted && !editing
@@ -152,7 +152,7 @@ export function MultipleChoiceInput({
               {/* No overflow-x-auto here: option text wraps, and LaTeXRenderer
                   already owns the horizontal overflow of its own fragments. */}
               <span className="flex-1 min-w-0 pt-2.5 font-semibold text-base break-words max-w-full">
-                <LaTeXRenderer content={optionValue} className="text-foreground" />
+                <LaTeXRenderer content={optionValue} className="text-texto" />
               </span>
             </div>
           </button>

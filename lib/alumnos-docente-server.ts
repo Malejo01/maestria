@@ -859,7 +859,6 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
   }
 }
 
-export const LARGO_MAXIMO_NOMBRE = 80
 export const LARGO_MAXIMO_CONTEXTO = 120
 
 /** Guarda qué prepara el alumno, en todos los grupos de ese docente donde está. Devuelve si tocó alguna fila. */

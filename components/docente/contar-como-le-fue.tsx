@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { Check, Copy, MessageCircle } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { linkDeWhatsAppA } from '@/lib/mensajes-whatsapp'
@@ -19,12 +20,13 @@ export function ContarComoLeFue({ mensaje, telefono = null, etiqueta, para }: { 
   const [abierto, setAbierto] = useState(false)
   const [texto, setTexto] = useState(mensaje)
   const [copiado, setCopiado] = useState<'nada' | 'si' | 'fallo'>('nada')
+  const apagarAviso = useAvisoTemporal(2000)
 
   async function copiar() {
     try {
       await navigator.clipboard.writeText(texto)
       setCopiado('si')
-      setTimeout(() => setCopiado('nada'), 2000)
+      apagarAviso(() => setCopiado('nada'))
     } catch {
       setCopiado('fallo')
     }

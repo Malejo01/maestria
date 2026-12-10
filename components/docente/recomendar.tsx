@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import { REFERIDOS as T } from '@/lib/textos'
@@ -24,6 +25,7 @@ interface DatosDeReferidos {
 export function Recomendar() {
   const [datos, setDatos] = useState<DatosDeReferidos | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const apagarAviso = useAvisoTemporal(2000)
 
   useEffect(() => {
     let vigente = true
@@ -42,7 +44,7 @@ export function Recomendar() {
     try {
       await navigator.clipboard.writeText(link)
       setCopiado(true)
-      setTimeout(() => setCopiado(false), 2000)
+      apagarAviso(() => setCopiado(false))
     } catch {
       // Sin portapapeles: el link igual se ve.
     }

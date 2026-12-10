@@ -156,13 +156,3 @@ export async function confirmarCorreccion(teacherId: string, ensayo: EnsayoParaC
     WHERE id = ${ensayo.intentoId}
   `
 }
-
-/** Cuántos ensayos esperan corrección (0 sin la 048). */
-export async function cuantosParaCorregir(teacherId: string): Promise<number> {
-  try {
-    return (await filasDeEnsayos(teacherId)).length
-  } catch (error) {
-    if (faltaLaMigracion(error)) return 0
-    throw error
-  }
-}

@@ -228,7 +228,7 @@ export function ElegirAlumnos({
                         type="button"
                         aria-label={T.lista.sacarA(alumno.nombre)}
                         onClick={() => alternar(alumno.clave)}
-                        className="inline-flex size-11 items-center justify-center rounded-md text-texto-suave hover:text-texto"
+                        className="inline-flex size-11 items-center justify-center rounded-md text-texto hover:text-texto"
                       >
                         <X aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
                       </button>

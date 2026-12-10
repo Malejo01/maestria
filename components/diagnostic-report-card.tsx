@@ -63,12 +63,12 @@ function TypeRow({ type, tally }: { type: ReliableQuestionType; tally: TypeTally
 
   return (
     <div className="flex items-baseline justify-between gap-3 text-sm py-1">
-      <span className="text-muted-foreground">{QUESTION_TYPE_LABEL[type]}</span>
+      <span className="text-texto-suave">{QUESTION_TYPE_LABEL[type]}</span>
       <span className="flex items-baseline gap-2 shrink-0">
-        <span className="font-bold text-foreground tabular-nums">
+        <span className="font-bold text-texto tabular-nums">
           {tally.correct} de {tally.total}
         </span>
-        <span className="text-[11px] text-muted-foreground tabular-nums">
+        <span className="text-[11px] text-texto-suave tabular-nums">
           {floor > 0 ? `azar ≈ ${byChance}` : 'sin azar posible'}
         </span>
       </span>
@@ -116,7 +116,7 @@ export function DiagnosticReportCard({ defaultOpen = true }: { defaultOpen?: boo
 
   if (loadError) {
     return (
-      <Card className="p-4 border-2 border-destructive/30 rounded-2xl text-sm text-muted-foreground">
+      <Card className="p-4 border-2 border-flojo/30 rounded-2xl text-sm text-texto-suave">
         No pudimos cargar tu reporte del diagnóstico ({loadError}). Recargá la página para
         reintentar.
       </Card>
@@ -152,24 +152,24 @@ export function DiagnosticReportView({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="w-full p-4 flex items-center gap-3 text-left hover:bg-muted/40 transition-colors"
+        className="w-full p-4 flex items-center gap-3 text-left hover:bg-superficie-base/40 transition-colors"
       >
         <div className="w-10 h-10 rounded-xl bg-accion-tenue flex items-center justify-center text-primary shrink-0">
           <ClipboardList className="w-5 h-5" />
         </div>
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold text-foreground text-sm">
+          <h3 className="font-bold text-texto text-sm">
             Tu diagnóstico del {formatDate(report.date)}
           </h3>
-          <p className="text-xs text-muted-foreground font-medium">
+          <p className="text-xs text-texto-suave font-medium">
             {report.units.length} tema{report.units.length === 1 ? '' : 's'} ·{' '}
             {report.attempts} cuestionario{report.attempts === 1 ? '' : 's'}
           </p>
         </div>
         {open ? (
-          <ChevronUp className="w-5 h-5 text-muted-foreground shrink-0" />
+          <ChevronUp className="w-5 h-5 text-texto-suave shrink-0" />
         ) : (
-          <ChevronDown className="w-5 h-5 text-muted-foreground shrink-0" />
+          <ChevronDown className="w-5 h-5 text-texto-suave shrink-0" />
         )}
       </button>
 
@@ -210,7 +210,7 @@ export function DiagnosticReportView({
           />
 
           {report.unattributedAnswers > 0 && (
-            <p className="text-[11px] text-muted-foreground leading-relaxed">
+            <p className="text-[11px] text-texto-suave leading-relaxed">
               Otras {report.unattributedAnswers} respuestas tuyas fueron de cuestionarios que
               mezclaban temas de varias unidades, así que no se pueden asignar a una sola y
               quedaron fuera de este corte.
@@ -241,12 +241,12 @@ function UnitList({
         <h4
           className={cn(
             'text-xs font-bold uppercase tracking-wide',
-            highlight ? 'text-primary' : 'text-muted-foreground',
+            highlight ? 'text-primary' : 'text-texto-suave',
           )}
         >
           {title}
         </h4>
-        <p className="text-[11px] text-muted-foreground">{subtitle}</p>
+        <p className="text-[11px] text-texto-suave">{subtitle}</p>
       </div>
 
       {units.map((unit) => (
@@ -254,11 +254,11 @@ function UnitList({
           key={unit.unit}
           className={cn(
             'p-3 rounded-xl border',
-            highlight ? 'border-primary/30 bg-primary/5' : 'border-border bg-muted/30',
+            highlight ? 'border-primary/30 bg-primary/5' : 'border-border bg-superficie-base/30',
           )}
         >
-          <p className="font-bold text-sm text-foreground">{unit.unit}</p>
-          <p className="text-[11px] text-muted-foreground mt-0.5 leading-relaxed">
+          <p className="font-bold text-sm text-texto">{unit.unit}</p>
+          <p className="text-[11px] text-texto-suave mt-0.5 leading-relaxed">
             {unit.programLink.programUnit
               ? `Prepara: ${unit.programLink.programUnit}`
               : unit.programLink.rationale}
@@ -271,7 +271,7 @@ function UnitList({
           </div>
 
           {unit.excludedShortAnswers > 0 && (
-            <p className="text-[11px] text-muted-foreground mt-2">
+            <p className="text-[11px] text-texto-suave mt-2">
               + {unit.excludedShortAnswers} de respuesta escrita, sin contar por el problema
               técnico.
             </p>

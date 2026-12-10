@@ -20,7 +20,7 @@ export function TipsChest({ tips, limit }: TipsChestProps) {
   if (!tips || tips.length === 0) {
     return (
       <EstadoVacio
-        nivel="h3"
+        nivel="h2"
         titulo={MI_PROGRESO.tips.vacio.titulo}
         detalle={MI_PROGRESO.tips.vacio.detalle}
         accion={
@@ -42,9 +42,9 @@ export function TipsChest({ tips, limit }: TipsChestProps) {
             <div className="w-8 h-8 rounded-xl bg-flojo flex items-center justify-center text-texto-sobre-accion">
               <Sparkles className="w-4 h-4 fill-texto-sobre-accion" />
             </div>
-            <h3 className="font-bold text-foreground text-lg">{MI_PROGRESO.tips.resumenTitulo}</h3>
+            <h2 className="titulo-m text-texto">{MI_PROGRESO.tips.resumenTitulo}</h2>
           </div>
-          <Link href="/history?tab=tips" className="flex items-center gap-1 text-xs font-bold text-flojo dark:text-flojo hover:translate-x-0.5 transition-transform shrink-0">
+          <Link href="/history?tab=tips" className="nota flex min-h-11 shrink-0 items-center gap-1 font-bold text-flojo transition-transform hover:translate-x-0.5">
             {MI_PROGRESO.tips.verTodos}
             <ChevronRight className="w-4 h-4" />
           </Link>
@@ -66,27 +66,27 @@ export function TipsChest({ tips, limit }: TipsChestProps) {
                     <RotateCw className="w-4 h-4 text-flojo/50" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-bold text-flojo dark:text-flojo uppercase tracking-wider capitalize">
-                      {tipItem.subject || 'General'}
+                    <p className="etiqueta uppercase text-flojo">
+                      {tipItem.subject || MI_PROGRESO.tips.materiaGeneral}
                     </p>
-                    <h4 className="font-bold text-foreground leading-snug mt-0.5">{tipItem.topicName}</h4>
+                    <h4 className="cuerpo mt-0.5 leading-snug text-texto">{tipItem.topicName}</h4>
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-medium">Tocá para ver el tip</p>
+                  <p className="nota font-medium text-texto">{MI_PROGRESO.tips.tocarParaVer}</p>
                 </Card>
               }
               back={
                 <Card className="h-full w-full p-5 flex flex-col justify-between border-2 border-flojo bg-flojo-fondo dark:bg-flojo-fondo/30 rounded-2xl overflow-y-auto">
                   <div className="space-y-2">
                     {tipItem.misconceptionType && (
-                      <div className="text-xs text-flojo dark:text-flojo font-medium">
+                      <div className="nota font-medium text-flojo">
                         {tipItem.misconceptionType}
                       </div>
                     )}
-                    <div className="text-sm text-foreground/90 font-medium leading-relaxed">
+                    <div className="cuerpo-s font-medium leading-relaxed text-texto">
                       <ExplicacionMarkdown content={tipItem.tip} tamano="compacto" />
                     </div>
                   </div>
-                  <p className="text-[11px] text-muted-foreground font-medium">Tocá para volver</p>
+                  <p className="nota font-medium text-texto">{MI_PROGRESO.tips.tocarParaVolver}</p>
                 </Card>
               }
             />

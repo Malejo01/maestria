@@ -48,12 +48,12 @@ export function MatchingInput({
                 'space-y-2 rounded-2xl border-2 bg-card/80 p-4',
                 !submitted && 'border-border',
                 bien && 'border-4 border-logrado bg-logrado-fondo',
-                mal && 'border-4 border-destructive bg-destructive/10',
+                mal && 'border-4 border-flojo bg-flojo/10',
               )}
             >
               <div className="flex items-start gap-2 text-base font-semibold text-texto">
                 {bien && <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />}
-                {mal && <X aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-destructive" strokeWidth={TRAZO_ICONO} />}
+                {mal && <X aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
                 <LaTeXRenderer content={par.left} className="min-w-0 break-words" />
               </div>
               <select
