@@ -6,7 +6,9 @@ import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
+import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
+import { useAperturas } from '@/lib/use-aperturas'
 import { Check, Copy, MessageCircle } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import Link from 'next/link'
@@ -72,7 +74,7 @@ function aFecha(valor: string): Date | null {
  * El mensaje se arma en lib/compartir-tarea.ts, que no inventa nada: no dice
  * para cuándo si no hay fecha, ni nombra a un alumno si la tarea va a varios.
  */
-export function ShareQuizDialog({
+function ShareQuizDialogConEstado({
   open,
   onOpenChange,
   onExportMoodle,
@@ -104,65 +106,42 @@ export function ShareQuizDialog({
   // AU6c · Profe particular con un solo alumno en la materia: «La tarea ya está para Sofía», no «en el grupo».
   const soloAlumno = modalidadDelDialogo === 'particular' && alumnos.length === 1 ? alumnos[0].nombre.trim().split(/\s+/)[0] || null : null
 
-  useEffect(() => {
-    if (!open || !materiaId) return
+  // LS9: el estado arranca limpio en cada apertura (ver `ShareQuizDialog`); acá sólo se prepara el grupo, UNA vez por apertura.
+  const preparar = useCallback(
+    async ({ vigente }: Required<Vigencia>) => {
+      try {
+        // El grupo automático: si la materia todavía no tiene grupo, se crea acá.
+        const asegurado = await fetch('/api/teacher/onboarding/grupo', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ teacherProgramId: materiaId }),
+        })
+        if (!asegurado.ok) throw new Error(`HTTP ${asegurado.status}`)
 
-    let vigente = true
-    setGrupos(null)
-    setGrupoId(null)
-    setConOpciones(false)
-    setDesde('')
-    setHasta('')
-    setIntentos('')
-    setError(null)
-    setMandada(false)
-    setMandadaA(null)
-    setQuien({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
-    setCopiado('nada')
+        const [resGrupos, resAlumnos] = await Promise.all([fetch('/api/teacher/classrooms'), fetch('/api/teacher/alumnos')])
+        if (!resGrupos.ok) throw new Error(`HTTP ${resGrupos.status}`)
+        const todos = ((await resGrupos.json()).classrooms ?? []) as Grupo[]
+        const deLaMateria = todos.filter((grupo) => Number(grupo.teacher_program_id) === Number(materiaId) && grupo.status === 'open')
 
-    async function preparar() {
-      // El grupo automático: si la materia todavía no tiene grupo, se crea acá.
-      const asegurado = await fetch('/api/teacher/onboarding/grupo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ teacherProgramId: materiaId }),
-      })
-      if (!asegurado.ok) throw new Error(`HTTP ${asegurado.status}`)
+        // A quién saludar en el mensaje. Si falla, el mensaje sale sin nombre.
+        const listado = resAlumnos.ok ? ((await resAlumnos.json()) as MisAlumnos) : null
+        const deEstaMateria = (listado?.alumnos ?? []).filter((alumno) => alumno.materias.some((materia) => materia.id === Number(materiaId)))
 
-      const [resGrupos, resAlumnos] = await Promise.all([
-        fetch('/api/teacher/classrooms'),
-        fetch('/api/teacher/alumnos'),
-      ])
-      if (!resGrupos.ok) throw new Error(`HTTP ${resGrupos.status}`)
-      const todos = ((await resGrupos.json()).classrooms ?? []) as Grupo[]
-      const deLaMateria = todos.filter(
-        (grupo) => Number(grupo.teacher_program_id) === Number(materiaId) && grupo.status === 'open',
-      )
-
-      // A quién saludar en el mensaje. Si falla, el mensaje sale sin nombre.
-      const listado = resAlumnos.ok ? ((await resAlumnos.json()) as MisAlumnos) : null
-      const deEstaMateria = (listado?.alumnos ?? []).filter((alumno) =>
-        alumno.materias.some((materia) => materia.id === Number(materiaId)),
-      )
-
-      if (!vigente) return
-      setGrupos(deLaMateria)
-      const elegido = deLaMateria.find((g) => g.id === grupoInicial) ?? deLaMateria[0]
-      setGrupoId(elegido?.id ?? null)
-      setAlumnos(deEstaMateria.map((alumno) => ({ nombre: alumno.nombre })))
-    }
-
-    preparar().catch(() => {
-      if (vigente) {
-        setGrupos([])
-        setError(T.mandar.fallo)
+        if (!vigente()) return
+        setGrupos(deLaMateria)
+        const elegido = deLaMateria.find((g) => g.id === grupoInicial) ?? deLaMateria[0]
+        setGrupoId(elegido?.id ?? null)
+        setAlumnos(deEstaMateria.map((alumno) => ({ nombre: alumno.nombre })))
+      } catch {
+        if (vigente()) {
+          setGrupos([])
+          setError(T.mandar.fallo)
+        }
       }
-    })
-
-    return () => {
-      vigente = false
-    }
-  }, [open, materiaId, grupoInicial])
+    },
+    [materiaId, grupoInicial],
+  )
+  useCargaInicial(preparar, { activo: open && Boolean(materiaId) })
 
   const grupo = useMemo(() => grupos?.find((g) => g.id === grupoId) ?? null, [grupos, grupoId])
   const link = grupo ? `${window.location.origin}/aula/${grupo.join_code}` : ''
@@ -483,4 +462,14 @@ export function ShareQuizDialog({
       </DialogContent>
     </Dialog>
   )
+}
+
+/**
+ * LS9 · Cada apertura monta el diálogo con su estado de cero (fechas, a quién va, mensaje, copiado…), sin un efecto que
+ * lo reinicie a mano. Si cambia la tarea o el grupo de partida, también. El `Dialog` queda adentro y sigue montado
+ * al cerrarse: la animación de cierre y el foco de vuelta no cambian.
+ */
+export function ShareQuizDialog(props: ShareQuizDialogProps) {
+  const aperturas = useAperturas(props.open)
+  return <ShareQuizDialogConEstado key={`${aperturas}-${props.quiz?.teacherProgramId ?? ''}-${props.grupoInicial ?? ''}`} {...props} />
 }
