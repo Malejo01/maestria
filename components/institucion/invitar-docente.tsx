@@ -52,8 +52,10 @@ export function InvitarDocente() {
       </Boton>
       {estado === 'error' && <p role="alert" className="cuerpo-s text-texto">{T.invitar.error}</p>}
       {estado === 'tope' && <p role="alert" className="cuerpo-s text-texto">{T.invitar.tope}</p>}
+      {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el link entra adentro: una región que nace con el texto no se anuncia. */}
+      <div aria-live="polite" className="empty:sr-only">
       {link && (
-        <div className="space-y-2" aria-live="polite">
+        <div className="space-y-2">
           <p className="cuerpo-s text-texto">{T.invitar.listo}</p>
           <input
             readOnly
@@ -66,6 +68,7 @@ export function InvitarDocente() {
           <Boton variante="principal" onClick={copiar}>{copiado ? T.invitar.copiado : T.invitar.copiar}</Boton>
         </div>
       )}
+      </div>
     </section>
   )
 }

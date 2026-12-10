@@ -140,35 +140,39 @@ export function ImportarDeMoodle() {
     setEstado('listo')
   }
 
-  if (estado === 'listo' && guardadoEnBanco) {
-    return (
-      <div className="space-y-3" role="status" data-importado-banco>
-        <p className="cuerpo text-texto">{T.banco.listo(guardadoEnBanco.guardadas, guardadoEnBanco.yaEstaban)}</p>
-        {guardadoEnBanco.tope && <p className="cuerpo-s text-texto-suave">{T.banco.tope}</p>}
-        <Boton asChild>
-          <Link href="/teacher/banco">{T.verBanco}</Link>
-        </Boton>
-      </div>
-    )
-  }
-
-  if (estado === 'listo') {
-    return (
-      <div className="space-y-3" role="status" data-importado>
-        <p className="cuerpo text-texto">{T.listo}</p>
-        <div className="flex flex-wrap gap-2">
-          <Boton asChild>
-            <Link href="/teacher?seccion=tareas">{T.verTareas}</Link>
-          </Boton>
-          <Boton asChild variante="secundario">
-            <Link href="/teacher/banco">{T.verBanco}</Link>
-          </Boton>
-        </div>
-      </div>
-    )
-  }
+  // LS118b · La región viva (`role="status"`) está siempre montada y el texto entra adentro: una región que nace ya con el
+  // texto no se anuncia. Vacía no ocupa lugar. El formulario se oculta mientras está el resultado, como antes.
+  const region = (
+    <div role="status" className="empty:sr-only">
+      {estado === 'listo' && guardadoEnBanco && (
+          <div className="space-y-3" data-importado-banco>
+            <p className="cuerpo text-texto">{T.banco.listo(guardadoEnBanco.guardadas, guardadoEnBanco.yaEstaban)}</p>
+            {guardadoEnBanco.tope && <p className="cuerpo-s text-texto-suave">{T.banco.tope}</p>}
+            <Boton asChild>
+              <Link href="/teacher/banco">{T.verBanco}</Link>
+            </Boton>
+          </div>
+      )}
+      {estado === 'listo' && !guardadoEnBanco && (
+          <div className="space-y-3" data-importado>
+            <p className="cuerpo text-texto">{T.listo}</p>
+            <div className="flex flex-wrap gap-2">
+              <Boton asChild>
+                <Link href="/teacher?seccion=tareas">{T.verTareas}</Link>
+              </Boton>
+              <Boton asChild variante="secundario">
+                <Link href="/teacher/banco">{T.verBanco}</Link>
+              </Boton>
+            </div>
+          </div>
+      )}
+    </div>
+  )
 
   return (
+    <>
+      {region}
+      {estado !== 'listo' && (
     <div className="space-y-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1">
@@ -207,11 +211,9 @@ export function ImportarDeMoodle() {
         </fieldset>
       ) : null}
 
-      {estado === 'leyendo' && (
-        <p className="cuerpo-s text-texto-suave" role="status">
-          {T.leyendo}
-        </p>
-      )}
+      <div role="status" className="empty:sr-only">
+        {estado === 'leyendo' && <p className="cuerpo-s text-texto-suave">{T.leyendo}</p>}
+      </div>
 
       {resultado && (
         <div className="space-y-4" data-vista-previa>
@@ -280,6 +282,8 @@ export function ImportarDeMoodle() {
         </p>
       )}
     </div>
+      )}
+    </>
   )
 }
 

@@ -108,11 +108,12 @@ export function QuizPista({
           {enTarea && mostrarLeyenda && estado.tipo !== 'aviso' && <p className="nota text-texto-suave">{PISTA.avisoEnTareas}</p>}
         </>
       )}
+      {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el texto entra adentro: una región que nace con el texto no se anuncia. Una sola región para la pista y para el aviso (nunca están los dos); la animación va adentro. */}
+      <div role="status" className="empty:sr-only">
       <AnimatePresence initial={false}>
         {estado.tipo === 'lista' && (
           <motion.div
             key="pista"
-            role="status"
             initial={sinMovimiento ? false : { opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: sinMovimiento ? 0 : 0.18 }}
@@ -129,11 +130,8 @@ export function QuizPista({
           </motion.div>
         )}
       </AnimatePresence>
-      {estado.tipo === 'aviso' && (
-        <p role="status" className="cuerpo-s text-texto">
-          {estado.texto}
-        </p>
-      )}
+      {estado.tipo === 'aviso' && <p className="cuerpo-s text-texto">{estado.texto}</p>}
+      </div>
     </div>
   )
 }
