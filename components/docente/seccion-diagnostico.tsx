@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
-import { ArmarDiagnostico } from '@/components/docente/armar-diagnostico'
+import dynamic from 'next/dynamic'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
 import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -44,6 +44,10 @@ const fechaCorta = fechaCortaAR
  * lo rindió (en la app o en papel), su resultado por unidad y por tema. Sin la
  * 027 no se dibuja nada: la válvula.
  */
+// LS105: el diálogo de armar es grande y se abre con un clic: se baja entonces (y se adelanta al acercar el puntero o enfocar el botón).
+const cargarArmarDiagnostico = () => import('@/components/docente/armar-diagnostico').then((m) => m.ArmarDiagnostico)
+const ArmarDiagnostico = dynamic(cargarArmarDiagnostico, { ssr: false })
+
 export function SeccionDiagnostico({
   destino,
   nombre = null,
@@ -61,6 +65,11 @@ export function SeccionDiagnostico({
   const consulta = 'alumno' in destino ? `alumno=${encodeURIComponent(destino.alumno)}` : `invitacion=${destino.invitacion}`
   const [estado, setEstado] = useState<EstadoDiagnostico | null>(inicial ?? null)
   const [armando, setArmando] = useState(false)
+  // Ya se bajó el código del diálogo: hasta entonces, si se apretó el botón, está ocupado (`aria-busy`).
+  const [dialogoListo, setDialogoListo] = useState(false)
+  const precargarDialogo = useCallback(() => {
+    void cargarArmarDiagnostico().then(() => setDialogoListo(true))
+  }, [])
 
   // LS95: un error de lectura no es «no hay diagnóstico»: se dice que falló y se puede reintentar.
   const [errorDeLectura, setErrorDeLectura] = useState<string | null>(null)
@@ -101,7 +110,13 @@ export function SeccionDiagnostico({
             variante={diagnosticos.length > 0 ? 'secundario' : 'principal'}
             disabled={!puedeArmar}
             aria-describedby={puedeArmar ? undefined : 'diagnostico-falta-028'}
-            onClick={() => setArmando(true)}
+            aria-busy={armando && !dialogoListo}
+            onPointerEnter={precargarDialogo}
+            onFocus={precargarDialogo}
+            onClick={() => {
+              precargarDialogo()
+              setArmando(true)
+            }}
           >
             <ClipboardCheck aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {diagnosticos.length > 0 ? T.armarOtro : T.armar}

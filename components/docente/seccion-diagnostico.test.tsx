@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { SeccionDiagnostico } from './seccion-diagnostico'
@@ -120,5 +121,42 @@ describe('SeccionDiagnostico · LS95 · un error de lectura no se lee como «no 
     const { container } = render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
     await new Promise((r) => setTimeout(r, 20))
     expect(container.textContent).toBe('')
+  })
+})
+
+describe('SeccionDiagnostico · LS105 · «Armar un diagnóstico» se baja al abrirlo', () => {
+  const conLa028 = () => vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ ...estado, individualDisponible: true }), { status: 200 })))
+
+  it('el botón abre el diálogo de armar', async () => {
+    conLa028()
+    render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
+    fireEvent.click(await screen.findByRole('button', { name: /Armar otro diagnóstico/ }))
+    expect(await screen.findByRole('dialog', undefined, { timeout: 5000 })).toBeTruthy()
+  })
+
+  it('el botón se marca ocupado hasta que el diálogo está listo, y deja de estarlo', async () => {
+    conLa028()
+    render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
+    const boton = await screen.findByRole('button', { name: /Armar otro diagnóstico/ })
+    expect(boton.getAttribute('aria-busy')).not.toBe('true')
+    fireEvent.click(boton)
+    await screen.findByRole('dialog', undefined, { timeout: 5000 })
+    await waitFor(() => expect(boton.getAttribute('aria-busy')).not.toBe('true'))
+  })
+
+  it('acercar el puntero o enfocar el botón precarga el diálogo (el clic ya lo encuentra bajado)', async () => {
+    conLa028()
+    render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
+    const boton = await screen.findByRole('button', { name: /Armar otro diagnóstico/ })
+    fireEvent.pointerEnter(boton)
+    fireEvent.focus(boton)
+    fireEvent.click(boton)
+    expect(await screen.findByRole('dialog', undefined, { timeout: 5000 })).toBeTruthy()
+  })
+
+  it('la sección no importa el diálogo de forma estática (no viaja con la ficha); «Aprobar» sí queda estático', () => {
+    const fuente = readFileSync('components/docente/seccion-diagnostico.tsx', 'utf8')
+    expect(fuente).not.toMatch(/^import \{ ArmarDiagnostico \}/m)
+    expect(fuente).toMatch(/^import \{ AprobarDiagnostico \}/m)
   })
 })
