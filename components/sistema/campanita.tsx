@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Bell, CheckCheck } from 'lucide-react'
 import { AvisoItem } from '@/components/sistema/aviso-item'
 import Link from 'next/link'
@@ -62,6 +62,7 @@ export function Campanita({
     return () => document.removeEventListener('visibilitychange', alVolver)
   }, [pedir])
 
+  const idDelTitulo = useId()
   const avisos = datos?.avisos ?? []
   const sinLeer = contarNoLeidos(avisos)
   const ahora = new Date()
@@ -105,9 +106,9 @@ export function Campanita({
             )}
           </button>
         </PopoverTrigger>
-        <PopoverContent align="end" className="w-[min(24rem,calc(100vw-1.5rem))] p-0">
+        <PopoverContent align="end" aria-labelledby={idDelTitulo} className="w-[min(24rem,calc(100vw-1.5rem))] p-0">
           <div className="flex items-center justify-between gap-2 border-b border-borde px-4 py-2">
-            <p className="cuerpo-s py-1 font-bold text-texto">{AVISOS.titulo}</p>
+            <p id={idDelTitulo} className="cuerpo-s py-1 font-bold text-texto">{AVISOS.titulo}</p>
             {datos?.puedeMarcar && sinLeer > 0 && (
               <button
                 type="button"

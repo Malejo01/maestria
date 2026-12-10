@@ -21,7 +21,7 @@ import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { CargaFallida } from '@/components/carga-fallida'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
-import { pedirJson } from '@/lib/pedir-json'
+import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { ResultadoDelDiagnostico } from '@/components/alumno/resultado-del-diagnostico'
@@ -78,8 +78,12 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [isJoining, setIsJoining] = useState(false)
   const [startingAssignmentId, setStartingAssignmentId] = useState<number | null>(null)
   const hasClaimedRef = useRef(false)
+  // LS61 · La lectura más nueva manda: una que salió antes y vuelve después no pisa a la que ya se aplicó.
+  const ultimaLectura = useRef(0)
 
   const load = useCallback(async (v?: Vigencia) => {
+    const lectura = ++ultimaLectura.current
+    const esLaUltima = () => lectura === ultimaLectura.current
     setIsLoading(true)
     setLoadError(null)
     // "Falló la consulta" y "no estás en ninguna aula" tienen que verse
@@ -88,7 +92,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       classrooms?: StudentClassroom[]
       viewer?: { isGuest: boolean; displayName: string } | null
     }>('/api/student/classrooms')
-    if (!sigueVigente(v)) return
+    if (!sigueVigente(v) || !esLaUltima()) return
     if ('error' in res) {
       setClassrooms([])
       setLoadError(res.error)
@@ -99,7 +103,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       if (res.data.viewer?.isGuest) {
         // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
         const practica = await pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica')
-        if (!sigueVigente(v)) return
+        if (!sigueVigente(v) || !esLaUltima()) return
         if (!('error' in practica) && practica.data.invitado && typeof practica.data.quedan === 'number') {
           setPracticaInvitado({ quedan: practica.data.quedan, apagados: practica.data.gruposApagados ?? [] })
         } else {
@@ -159,6 +163,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       .then((data) => {
         if (!huboTraspasoReal(data)) return
         toast({ title: T_TRASPASO.titulo, description: T_TRASPASO.detalle })
+        // LS61: lo que salió antes del traspaso no tiene los grupos del invitado: se lee de nuevo, no se comparte esa lectura.
+        olvidarLectura('/api/student/classrooms')
         load()
       })
       .catch(() => {
@@ -195,6 +201,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
       toast({ title: 'Listo', description: `Ya estás en ${data.classroomName}.` })
       setJoinCode('')
+      // LS61: unirse es una escritura hecha con `fetch` directo; una lectura anterior todavía en viaje no sabe del grupo nuevo.
+      olvidarLectura('/api/student/classrooms')
       await load()
       setActiveId(Number(data.classroomId))
     } catch (error) {
