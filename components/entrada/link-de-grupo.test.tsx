@@ -143,4 +143,25 @@ describe('LinkDeGrupo · LS33 · aviso legal', () => {
     await screen.findByRole('button', { name: 'Entrar al grupo' })
     expect(document.querySelector('[data-aviso-legal]')!.className).toContain('mt-4')
   })
+
+  it('LS35b · la pista sale del status 404, no del texto del error', () => {
+    render(<LinkDeGrupo codigo="ZZZ999" inicial={{ ok: false, status: 404, error: 'Otra redacción cualquiera.' } as ResultadoVistaDelGrupo} />)
+    expect(screen.getByText(/Fijate que el código esté bien escrito/)).toBeTruthy()
+  })
+
+  it('LS35b · con un 500 del servidor no hay pista, aunque el texto se parezca', () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={{ ok: false, status: 500, error: 'No encontramos ningún grupo con ese código.' } as ResultadoVistaDelGrupo} />)
+    expect(screen.queryByText(/Fijate que el código esté bien escrito/)).toBeNull()
+  })
+
+  it('LS35b · sin dato del servidor, el pedido del navegador decide por el status: 404 con pista, 403 sin pista', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Texto propio del 404' }), { status: 404 })))
+    const primero = render(<LinkDeGrupo codigo="ABC234" />)
+    expect(await screen.findByText(/Fijate que el código esté bien escrito/)).toBeTruthy()
+    primero.unmount()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Ese grupo está cerrado por el docente.' }), { status: 403 })))
+    render(<LinkDeGrupo codigo="ABC234" />)
+    expect(await screen.findByText('Ese grupo está cerrado por el docente.')).toBeTruthy()
+    expect(screen.queryByText(/Fijate que el código esté bien escrito/)).toBeNull()
+  })
 })

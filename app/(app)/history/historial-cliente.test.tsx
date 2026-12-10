@@ -13,7 +13,8 @@ import { useAppStore } from '@/lib/store'
  * un botón real (aria-expanded), el detalle en verde y naranja de token (nunca
  * rojo) y el estado vacío. Con el fetch simulado. Datos ficticios.
  */
-vi.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: null }) }))
+const sesion = vi.hoisted(() => ({ status: 'authenticated' }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ status: sesion.status, data: null }) }))
 const parametros = vi.hoisted(() => ({ actuales: '' }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(parametros.actuales) }))
 vi.mock('@/components/diagnostic-report-card', () => ({ DiagnosticReportCard: () => null }))
@@ -91,6 +92,7 @@ function simularRed(historial: unknown = HISTORIAL, estado = 200) {
 }
 
 beforeEach(() => {
+  sesion.status = 'authenticated'
   parametros.actuales = ''
   simularRed()
 })
@@ -544,6 +546,50 @@ describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
       return base(url)
     }))
     render(<StrictMode><HistoryPage /></StrictMode>)
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
+  })
+
+  it('LS31c · si el historial falla mientras el intento viejo está en vuelo, la respuesta igual llega y se abre', async () => {
+    parametros.actuales = 'intento=viejo'
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    let soltarViejo: (r: Response) => void = () => {}
+    const quizViejo = new Promise<Response>((resolver) => { soltarViejo = resolver })
+    let historiales = 0
+    llamadas = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      llamadas.push(url)
+      if (url.startsWith('/api/quiz/history')) {
+        historiales += 1
+        if (historiales === 1) return new Response(JSON.stringify(HISTORIAL))
+        if (historiales === 2) return new Response(JSON.stringify({ error: 'falló' }), { status: 500 })
+        return new Promise<Response>(() => {}) // la tercera no vuelve: la lista se ve con lo que había
+      }
+      if (url === '/api/quiz/attempt/viejo') return quizViejo
+      if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+      return new Response('{}')
+    }))
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await esperarBotonDe('Historia de Prueba')
+    await waitFor(() => expect(llamadas).toContain('/api/quiz/attempt/viejo'))
+
+    // La sesión se relee y el historial falla (historyError) con el pedido todavía en vuelo.
+    sesion.status = 'loading'
+    rerender(<HistoryPage />)
+    sesion.status = 'authenticated'
+    rerender(<HistoryPage />)
+    await waitFor(() => expect(historiales).toBe(2))
+    await screen.findByText(MI_PROGRESO.queCargamos, { exact: false })
+    soltarViejo(new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS })))
+
+    // Otra relectura despeja el error y deja la lista a la vista: el intento tiene que estar, abierto.
+    sesion.status = 'loading'
+    rerender(<HistoryPage />)
+    sesion.status = 'authenticated'
+    rerender(<HistoryPage />)
+    await waitFor(() => expect(historiales).toBe(3))
     const boton = await esperarBotonDe('Lengua de Prueba')
     await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
     expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
