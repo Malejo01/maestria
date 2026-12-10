@@ -52,6 +52,7 @@ export default function MateriaAutodidactaPage() {
   const [version, setVersion] = useState(0)
   // BI2: lo que cambió desde antes de la última práctica (null si no venimos de una).
   const [cambios, setCambios] = useState<CambioDeTema[] | null>(null)
+  const fotoDelArranque = useRef<{ foto: ReturnType<typeof leerFoto> } | null>(null)
   // BI3: los temas del trabajo práctico en curso (null si no hay uno abierto).
   const [trabajo, setTrabajo] = useState<string[] | null>(null)
   const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>('variado')
@@ -81,8 +82,10 @@ export default function MateriaAutodidactaPage() {
     if (usoElInicial && inicial) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- sessionStorage solo se lee en el cliente; es el arranque, no una carga
       setUsoElInicial(false)
-      const antes = leerFoto(window.sessionStorage, inicial.id)
-      setCambios(cambiosDeLaPractica(antes, fotoDeNiveles(inicial.estados), inicial.resultados))
+      // `leerFoto` BORRA la foto al leerla. En desarrollo React corre este efecto dos veces seguidas con el mismo render: la
+      // segunda lectura vería la foto ya borrada y pisaría «Qué cambió» con nada. La primera lectura se guarda y se reusa.
+      if (!fotoDelArranque.current) fotoDelArranque.current = { foto: leerFoto(window.sessionStorage, inicial.id) }
+      setCambios(cambiosDeLaPractica(fotoDelArranque.current.foto, fotoDeNiveles(inicial.estados), inicial.resultados))
       return
     }
     let vigente = true

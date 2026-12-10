@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { StrictMode } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const { pedirJson, startQuiz, repasarHoy } = vi.hoisted(() => ({ pedirJson: vi.fn(), startQuiz: vi.fn(), repasarHoy: vi.fn() }))
@@ -343,5 +344,22 @@ describe('/autodidacta/[id] · BK5c: después del diagnóstico', () => {
     expect(container.querySelector('[data-para-hoy]')).not.toBeNull()
     expect(container.querySelector('[data-practica-de-hoy]')).not.toBeNull()
     expect(screen.queryByRole('button', { name: /Hacer el simulacro de 20 minutos/ })).toBeNull()
+  })
+})
+
+describe('/autodidacta/[id] · LS15: «Qué cambió con tu práctica» sobrevive al doble efecto de desarrollo', () => {
+  it('con la foto de antes y un resultado nuevo, la materia del servidor muestra qué cambió (StrictMode lee la foto dos veces)', async () => {
+    window.sessionStorage.setItem('maestria-autodidacta-foto-57', JSON.stringify({ niveles: { Fracciones: 'flojo' }, resultados: 0, tipo: 'practica' }))
+    const conPractica = { ...materia('Superior'), hizoDiagnostico: true, resultados: 1, estados: [{ tema: 'Fracciones', estado: 'sabido', correctas: 8, total: 8 }] }
+    render(
+      <StrictMode>
+        <MateriaInicialProvider materia={conPractica as never}>
+          <MateriaAutodidactaPage />
+        </MateriaInicialProvider>
+      </StrictMode>,
+    )
+    expect(await screen.findByText('Qué cambió con tu práctica')).toBeTruthy()
+    // La foto se lee una sola vez: ya no queda para la próxima visita.
+    expect(window.sessionStorage.getItem('maestria-autodidacta-foto-57')).toBeNull()
   })
 })
