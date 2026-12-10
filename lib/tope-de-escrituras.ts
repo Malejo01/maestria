@@ -1,0 +1,113 @@
+/**
+ * BL3 · Un tope de ESCRITURAS para toda `/api` (POST, PATCH, PUT y DELETE), por usuario y, sin cuenta, por IP.
+ *
+ * Es la red de abajo de los topes que ya hay: los de IA (`lib/ai-guard.ts`, en la base) y los puntuales de cada
+ * ruta (reportes por hora, códigos de ingreso por IP, latidos en vivo, invitados nuevos por grupo). Esos NO se
+ * tocan. Éste cubre el resto con un solo mecanismo, en un solo lugar (`decidirProxy`), para que una ruta nueva
+ * no quede sin tope por olvido.
+ *
+ * Mecanismo: ventana deslizante en memoria, como `latidoPermitido` (lib/en-vivo-server.ts). Sin base y sin
+ * migración. Vale por instancia del servidor: frena un bucle de cliente o un abuso grueso, no un ataque
+ * distribuido (eso lo frenan los topes de IA y el presupuesto diario, que sí van a la base).
+ *
+ * Los números son anchos a propósito: un alumno o una docente que trabajan normal no los ven nunca. Una IP
+ * compartida (el wifi de una escuela con 35 chicos entrando como invitados) tiene que caber.
+ */
+import { TOPES } from '@/lib/textos'
+
+export const METODOS_DE_ESCRITURA = ['POST', 'PATCH', 'PUT', 'DELETE'] as const
+
+const MINUTO = 60_000
+const HORA = 60 * MINUTO
+
+export interface ReglaDeTope {
+  /** Nombre del tope; separa las cuentas de cada regla. */
+  grupo: string
+  max: number
+  ventanaMs: number
+  /** Siempre por IP (códigos de aula, bajas de mail), aunque haya cuenta. */
+  soloPorIp?: boolean
+  /** El texto que ve la persona. */
+  mensaje: string
+}
+
+/** Rutas que NO llevan este tope: el webhook de pagos (muchos pedidos desde pocas IP), el cron y las que ya tienen el suyo. */
+const EXENTAS = ['/api/auth', '/api/pagos/mercadopago', '/api/cron', '/api/admin', '/api/student/en-vivo', '/api/ingreso']
+
+const esDe = (pathname: string, prefijo: string) => pathname === prefijo || pathname.startsWith(prefijo + '/')
+
+/** Las altas del docente (cada una crea filas): más bajo que lo general, igual de ancho para trabajo normal. */
+const ALTAS_DEL_DOCENTE = [/^\/api\/teacher\/(classrooms|programs|quizzes|alumnos)$/, /^\/api\/teacher\/banco\/(guardadas|importar)$/, /^\/api\/teacher\/grupos\/[^/]+\/importar$/]
+
+/** Qué regla le toca a un pedido, o null si es una lectura o una ruta exenta. */
+export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean): ReglaDeTope | null {
+  if (!(METODOS_DE_ESCRITURA as readonly string[]).includes(metodo.toUpperCase())) return null
+  if (!esDe(pathname, '/api')) return null
+  if (EXENTAS.some((p) => esDe(pathname, p))) return null
+
+  // Probar códigos de grupo a ciegas: una IP no necesita más que un curso entero entrando (35) más reintentos.
+  if (pathname === '/api/classrooms/join') return { grupo: 'unirse', max: 150, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.codigos }
+  if (esDe(pathname, '/api/avisos-mail/baja')) return { grupo: 'baja', max: 30, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.vasMuyRapido }
+  // Crear checkouts de pago: un puñado por hora alcanza.
+  if (esDe(pathname, '/api/pagos')) return { grupo: 'pagos', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
+  // Crear materias personales: 20 por hora, muy por encima de lo que se hace.
+  if (pathname === '/api/autodidacta/materias' || pathname === '/api/autodidacta') return { grupo: 'materias', max: 20, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
+  if (ALTAS_DEL_DOCENTE.some((r) => r.test(pathname))) return { grupo: 'altas-docente', max: 300, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
+
+  return conCuenta
+    ? { grupo: 'escrituras', max: 120, ventanaMs: MINUTO, mensaje: TOPES.vasMuyRapido }
+    : { grupo: 'escrituras-sin-cuenta', max: 300, ventanaMs: MINUTO, mensaje: TOPES.vasMuyRapido }
+}
+
+/** La primera IP de `x-forwarded-for` (la del cliente en Vercel), o 'desconocida'. */
+export function ipDelPedido(forwardedFor: string | null | undefined): string {
+  return forwardedFor?.split(',')[0]?.trim() || 'desconocida'
+}
+
+/** Quién cuenta: la cuenta (id, o email) salvo que la regla sea por IP o no haya cuenta. */
+export function claveDelTope(regla: ReglaDeTope, quien: { id?: string | null; email?: string | null }, ip: string): string {
+  const cuenta = quien.id || quien.email || null
+  return regla.soloPorIp || !cuenta ? `${regla.grupo}|ip:${ip}` : `${regla.grupo}|u:${cuenta}`
+}
+
+const recientes = new Map<string, number[]>()
+
+export type DecisionDeTope = { ok: true } | { ok: false; reintentarEnSegundos: number }
+
+/** ¿Pasa este pedido? Si pasa, lo cuenta. */
+export function consumirTope(clave: string, regla: Pick<ReglaDeTope, 'max' | 'ventanaMs'>, ahora: number = Date.now()): DecisionDeTope {
+  const lista = (recientes.get(clave) ?? []).filter((t) => ahora - t < regla.ventanaMs)
+  if (lista.length >= regla.max) {
+    recientes.set(clave, lista)
+    return { ok: false, reintentarEnSegundos: Math.max(1, Math.ceil((lista[0] + regla.ventanaMs - ahora) / 1000)) }
+  }
+  lista.push(ahora)
+  recientes.set(clave, lista)
+  // Que el mapa no crezca sin fin: se tiran las claves cuya ventana más larga (1 h) ya pasó.
+  if (recientes.size > 5000) for (const [k, tiempos] of recientes) if (tiempos.every((t) => ahora - t >= HORA)) recientes.delete(k)
+  return { ok: true }
+}
+
+/** Para los tests. */
+export function olvidarTopes(): void {
+  recientes.clear()
+}
+
+/**
+ * Lo único que `decidirProxy` necesita: null si pasa, o la respuesta 429 JSON con `error` (el texto que muestra
+ * el cliente), un `codigo` estable y `Retry-After`.
+ */
+export function responderSiSePaso(
+  pedido: { metodo: string; pathname: string; quien: { id?: string | null; email?: string | null } | null; forwardedFor?: string | null },
+  ahora: number = Date.now(),
+): Response | null {
+  const quien = pedido.quien ?? {}
+  const regla = reglaDeTope(pedido.metodo, pedido.pathname, Boolean(quien.id || quien.email))
+  if (!regla) return null
+  const decision = consumirTope(claveDelTope(regla, quien, ipDelPedido(pedido.forwardedFor)), regla, ahora)
+  if (decision.ok) return null
+  return new Response(JSON.stringify({ error: regla.mensaje, codigo: 'tope_de_escrituras', reintentarEnSegundos: decision.reintentarEnSegundos }), {
+    status: 429,
+    headers: { 'content-type': 'application/json', 'retry-after': String(decision.reintentarEnSegundos) },
+  })
+}
