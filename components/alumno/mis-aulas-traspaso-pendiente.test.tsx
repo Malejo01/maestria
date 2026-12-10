@@ -34,10 +34,14 @@ beforeEach(() => {
   llamadasAlClaim = 0
   vi.stubGlobal(
     'fetch',
-    vi.fn((url: string) => {
+    vi.fn((url: string, init?: RequestInit) => {
       if (String(url).includes('/guest/claim')) {
         llamadasAlClaim++
-        return new Promise((resolver, rechazar) => { responderElClaim = resolver; rechazarElClaim = () => rechazar(new Error('sin red')) })
+        return new Promise((resolver, rechazar) => {
+          responderElClaim = resolver
+          rechazarElClaim = () => rechazar(new Error('sin red'))
+          init?.signal?.addEventListener('abort', () => rechazar(new DOMException('cortado', 'AbortError')))
+        })
       }
       if (String(url).includes('/api/student/classrooms')) return Promise.resolve(respuesta({ classrooms: [aula], viewer }))
       return Promise.resolve(respuesta({}))
@@ -83,11 +87,35 @@ describe('LS69 · «mis aulas» con un traspaso pendiente', () => {
     expect(await findByText(T.sinGrupo.titulo)).toBeTruthy()
   })
 
-  it('el tope de 8 s: si el claim no vuelve, se muestra lo que haya', async () => {
+  it('el tope de 8 s: sin un traspaso en vuelo (la sesión no termina de llegar), se muestra lo que haya', async () => {
+    h.estado = 'loading'
     vi.useFakeTimers()
     const { queryByText } = render(<MisAulas inicial={pendiente} />)
     await act(async () => vi.advanceTimersByTime(7_900))
     expect(queryByText(T.sinGrupo.titulo), 'todavía espera').toBeNull()
+    await act(async () => vi.advanceTimersByTime(200))
+    expect(queryByText(T.sinGrupo.titulo)).toBeTruthy()
+    expect(llamadasAlClaim).toBe(0)
+  })
+
+  it('LS110 · un traspaso lento (pasan los 8 s) no pinta el cartel: sigue «buscando» y después aparece el grupo', async () => {
+    vi.useFakeTimers()
+    const { queryByText } = render(<MisAulas inicial={pendiente} />)
+    await act(async () => vi.advanceTimersByTime(8_500))
+    expect(llamadasAlClaim).toBe(1)
+    expect(queryByText(T.sinGrupo.titulo), 'a los 8 s con el traspaso en vuelo no hay cartel').toBeNull()
+    expect(queryByText(T.cargando)).toBeTruthy()
+    await act(async () => responderElClaim(respuesta({ claimed: true, movedAttempts: 1, movedMemberships: 1 })))
+    await act(async () => vi.advanceTimersByTime(50))
+    expect(queryByText('Matemática de Prueba')).toBeTruthy()
+    expect(queryByText(T.sinGrupo.titulo), 'ni después').toBeNull()
+  })
+
+  it('LS110 · un traspaso colgado se corta a los 20 s y recién entonces se muestra lo que haya', async () => {
+    vi.useFakeTimers()
+    const { queryByText } = render(<MisAulas inicial={pendiente} />)
+    await act(async () => vi.advanceTimersByTime(19_900))
+    expect(queryByText(T.sinGrupo.titulo), 'a los 19,9 s todavía espera').toBeNull()
     await act(async () => vi.advanceTimersByTime(200))
     expect(queryByText(T.sinGrupo.titulo)).toBeTruthy()
   })
@@ -113,10 +141,12 @@ describe('LS69 · el redirect a «Mis materias» (BK7) que el servidor no pudo h
     await act(async () => rechazarElClaim())
     expect(h.replace).toHaveBeenCalledWith('/autodidacta')
   })
-  it('el tope de 8 s: también', async () => {
+  it('el traspaso colgado (a los 20 s) también', async () => {
     vi.useFakeTimers()
     render(<MisAulas inicial={conMaterias} />)
     await act(async () => vi.advanceTimersByTime(8_100))
+    expect(h.replace, 'con el traspaso en vuelo no se va antes de saber').not.toHaveBeenCalled()
+    await act(async () => vi.advanceTimersByTime(12_000))
     expect(h.replace).toHaveBeenCalledWith('/autodidacta')
   })
   it('con ?codigo se queda (ahí se escribe el código)', async () => {
