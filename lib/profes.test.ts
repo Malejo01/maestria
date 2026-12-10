@@ -5,8 +5,9 @@ const q = (s: string) => new URLSearchParams(s)
 const leer = (href: string) => new URL(href, 'https://x.test').searchParams
 
 describe('linkParaEmpezar (AA3)', () => {
-  it('va al ingreso del docente y vuelve al panel, como docente particular (AC1)', () => {
-    expect(linkParaEmpezar(null)).toBe('/sign-in?rol=docente&callbackUrl=%2Fteacher&modalidad=particular')
+  it('va al ingreso del docente y vuelve al panel, sin fijar la modalidad (BJ1: la bienvenida la pregunta)', () => {
+    expect(linkParaEmpezar(null)).toBe('/sign-in?rol=docente&callbackUrl=%2Fteacher')
+    expect(leer(linkParaEmpezar(q('origen=meta&modalidad=particular'))).get('modalidad')).toBeNull()
   })
 
   it('conserva origen y ref del anuncio', () => {

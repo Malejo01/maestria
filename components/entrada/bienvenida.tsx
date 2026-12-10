@@ -26,6 +26,7 @@ import {
 import { aUserRole, leerRolElegido, olvidarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A, PREPARAR } from '@/lib/textos'
 import { leerModalidadElegida, olvidarModalidadElegida, type Modalidad } from '@/lib/modalidad'
+import { guardarPerfil } from '@/lib/perfil-de-inicio'
 import { TarjetasDeModalidad } from '@/components/docente/como-das-clases'
 
 /** `rol`: falta elegirlo. `modalidad`: el docente elige cómo da clases (AC1). `alumno-N`: las tres pantallas del alumno. */
@@ -204,7 +205,14 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         <Aparecer key="modalidad">
           <TituloEntrada>{MODALIDAD.pregunta}</TituloEntrada>
           <BajadaEntrada className="cuerpo-s">{MODALIDAD.preguntaDetalle}</BajadaEntrada>
-          <TarjetasDeModalidad elegida={null} onElegir={(m) => void guardar('docente', undefined, m)} />
+          <TarjetasDeModalidad
+            elegida={null}
+            onElegir={(m, dos) => {
+              // BJ1: «Las dos» = modalidad curso + perfil de inicio «ambos» (sólo cambia la vista).
+              if (dos) guardarPerfil('ambos')
+              void guardar('docente', undefined, m)
+            }}
+          />
           {error && (
             <p className="nota mt-3 text-flojo" role="alert">
               {error}
