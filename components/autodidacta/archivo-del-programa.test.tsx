@@ -47,10 +47,10 @@ describe('BK1 · lo que ofrece la subida', () => {
     expect(avisoDePesoDelPrograma(PESO_MAXIMO_BYTES)).toBeNull()
     expect(avisoDePesoDelPrograma(PESO_MAXIMO_BYTES + 1)).toContain('5 MB')
   })
-  it('los textos dicen «foto» y ACEPTA_PROGRAMA la admite', () => {
-    expect(AUTODIDACTA.programa).toContain('una foto')
-    expect(LECTURA_DE_PROGRAMA.etiquetaSuperior).toContain('una foto')
-    expect(LECTURA_DE_PROGRAMA.botonSuperior).toContain('foto')
+  it('los textos dicen una imagen y ACEPTA_PROGRAMA la admite', () => {
+    expect(AUTODIDACTA.programa).toContain('JPG, PNG o WEBP')
+    expect(LECTURA_DE_PROGRAMA.etiquetaSuperior).toContain('JPG, PNG o WEBP')
+    expect(LECTURA_DE_PROGRAMA.botonSuperior).toContain('imagen')
     expect(ACEPTA_PROGRAMA).toContain('image/webp')
   })
 })

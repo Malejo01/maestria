@@ -20,8 +20,7 @@
  *
  * `--real` lee con el modelo (por defecto Haiku 5.5, sin respaldo; Gemini USD 0). Las claves salen del
  * entorno o de `.env.staging.local` del directorio donde corras. Un archivo sin texto (escaneo, foto) la
- * app lo rechaza hoy con un 422: se anota así y, aparte, se mide qué leería el modelo si el archivo
- * le fuera entero (`leerProgramaDeArchivoConModelo`).
+ * app lo manda entero al modelo (`leerProgramaDeArchivoConModelo`): se anota como «sin texto» y se mide qué lee el modelo con el archivo entero.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, resolve } from 'node:path'
@@ -444,7 +443,7 @@ export function armarInforme(medidas: readonly Medida[], cabecera: { modelo: str
           ``,
           `## Sin texto: qué leería el modelo con el archivo entero`,
           ``,
-          `La app hoy rechaza estos archivos (422). Esto mide lo que se leería si el archivo entero fuera al modelo.`,
+          `La app manda estos archivos enteros al modelo (no tienen texto que extraer). Esto mide lo que lee.`,
           ``,
           `| Programa | Formato | Unidades | Temas | Materia | Tiempo |`,
           `|---|---|---|---|---|---|`,

@@ -158,8 +158,8 @@ export async function leerProgramaConModelo({
 /**
  * Un escaneo o una foto: el archivo entero va al modelo, que lo lee y lo
  * estructura en la misma llamada (el mismo camino que ya usa el programa del
- * docente en /api/teacher/programs/extract). La ruta del alumno todavía no lo
- * ofrece: hoy un archivo sin texto se rechaza con un 422.
+ * docente en /api/teacher/programs/extract). La ruta del alumno (/api/curriculum/parse-program) también lo usa
+ * para una foto o un PDF sin capa de texto; si el modelo no lee nada útil, responde 422.
  */
 export async function leerProgramaDeArchivoConModelo({
   buffer,

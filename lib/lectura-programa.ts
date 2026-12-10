@@ -38,6 +38,55 @@ export const TIEMPO_MAXIMO_DEL_MODELO_MS = 60_000
 
 export type ComoLeer = 'texto' | 'archivo'
 
+export const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+export const MIME_DOC = 'application/msword'
+
+/**
+ * El MIME de verdad de un programa, mirando también la extensión (los navegadores mandan cualquier cosa).
+ * Una sola función para todas las rutas que leen programas. Si nada coincide, devuelve el tipo que vino.
+ */
+export function normalizarMimeDePrograma(nombre: string, tipo: string): string {
+  const n = nombre.toLowerCase()
+  if (n.endsWith('.doc') || tipo === MIME_DOC) return MIME_DOC
+  if (n.endsWith('.png') || tipo === 'image/png') return 'image/png'
+  if (n.endsWith('.jpg') || n.endsWith('.jpeg') || tipo === 'image/jpeg') return 'image/jpeg'
+  if (n.endsWith('.webp') || tipo === 'image/webp') return 'image/webp'
+  if (n.endsWith('.docx')) return MIME_DOCX
+  if (n.endsWith('.pdf')) return MIME_PDF
+  return tipo
+}
+
+/** Los primeros bytes que tiene que traer cada tipo (la cabecera del formato). */
+const CABECERAS: Record<string, number[]> = {
+  'image/jpeg': [0xff, 0xd8, 0xff],
+  'image/png': [0x89, 0x50, 0x4e, 0x47],
+  [MIME_PDF]: [0x25, 0x50, 0x44, 0x46], // %PDF
+  [MIME_DOCX]: [0x50, 0x4b, 0x03, 0x04], // zip: PK\x03\x04
+  [MIME_DOC]: [0xd0, 0xcf, 0x11, 0xe0], // OLE
+}
+
+/**
+ * BK1: ¿los primeros bytes del archivo son los del tipo que dice ser? Un `.png` que es otra cosa no gasta IA.
+ * WEBP es «RIFF....WEBP». Un tipo que no conocemos devuelve true: ese lo rechaza quien valida el tipo.
+ */
+export function cabeceraCoincideConElTipo(mimeType: string, bytes: Uint8Array): boolean {
+  if (mimeType === 'image/webp') {
+    const en = (desde: number, texto: string) => [...texto].every((c, i) => bytes[desde + i] === c.charCodeAt(0))
+    return bytes.length >= 12 && en(0, 'RIFF') && en(8, 'WEBP')
+  }
+  const esperada = CABECERAS[mimeType]
+  if (!esperada) return true
+  return bytes.length >= esperada.length && esperada.every((b, i) => bytes[i] === b)
+}
+
+/** Cuántos bytes hace falta mirar para `cabeceraCoincideConElTipo`. */
+export const BYTES_DE_CABECERA = 12
+
+/** Una foto de iPhone (HEIC/HEIF): el modelo no la lee. */
+export function esFotoDeIphone(nombre: string, tipo: string): boolean {
+  return /\.(heic|heif)$/i.test(nombre) || /^image\/hei[cf]/i.test(tipo)
+}
+
 export function esImagen(mimeType: string): boolean {
   return (MIME_IMAGENES as readonly string[]).includes(mimeType)
 }

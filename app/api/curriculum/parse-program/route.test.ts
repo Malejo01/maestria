@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateObject } from 'ai'
 import { guardAiCall } from '@/lib/ai-guard'
+import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
 import { POST } from './route'
 
 vi.mock('ai', () => ({ generateObject: vi.fn() }))
@@ -31,7 +32,7 @@ beforeEach(() => {
 
 describe('POST /api/curriculum/parse-program (BI7a)', () => {
   it('un archivo sin texto útil: 422 sin abrir el guard ni llamar a la IA', async () => {
-    const res = await POST(pedido(Buffer.from('no soy un pdf'), 'roto.pdf', 'application/pdf'))
+    const res = await POST(pedido(Buffer.from('%PDF-1.4 roto'), 'roto.pdf', 'application/pdf'))
     expect(res.status).toBe(422)
     expect(guardia).not.toHaveBeenCalled()
     expect(generar).not.toHaveBeenCalled()
@@ -80,13 +81,17 @@ describe('POST /api/curriculum/parse-program (BI7a)', () => {
 })
 
 describe('POST /api/curriculum/parse-program (BK1 · escaneos y fotos)', () => {
-  const FOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10])
+  const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0, 0, 0, 0, 0, 0])
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
+  const WEBP = Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'latin1')
+  const FOTO = JPG
 
   it.each([
     ['programa.jpg', 'image/jpeg'],
     ['programa.png', 'image/png'],
     ['programa.webp', 'image/webp'],
   ])('una foto (%s) va entera al modelo, con el mismo guard, y se lee', async (nombre, tipo) => {
+    const FOTO = nombre.endsWith('png') ? PNG : nombre.endsWith('webp') ? WEBP : JPG
     generar.mockResolvedValue({
       object: { materia: 'Álgebra', units: [{ name: 'Unidad 1', topics: [{ name: 'Lógica proposicional' }] }] },
       usage: { inputTokens: 10, outputTokens: 5 },
@@ -112,7 +117,7 @@ describe('POST /api/curriculum/parse-program (BK1 · escaneos y fotos)', () => {
   })
 
   it('un PDF que ni se puede abrir sigue siendo 422 sin gastar IA', async () => {
-    const res = await POST(pedido(Buffer.from('no soy un pdf'), 'roto.pdf', 'application/pdf'))
+    const res = await POST(pedido(Buffer.from('%PDF-1.4 roto'), 'roto.pdf', 'application/pdf'))
     expect(res.status).toBe(422)
     expect(guardia).not.toHaveBeenCalled()
   })
@@ -120,5 +125,53 @@ describe('POST /api/curriculum/parse-program (BK1 · escaneos y fotos)', () => {
   it('otro tipo de archivo se rechaza con 400', async () => {
     const res = await POST(pedido(Buffer.from('x'), 'planilla.xlsx', 'application/octet-stream'))
     expect(res.status).toBe(400)
+  })
+
+  it('si el modelo no lee la foto: sin respaldo heurístico (no se llama a nada más) y el guard queda como fallido', async () => {
+    generar.mockRejectedValue(new Error('sin contenido'))
+    const res = await POST(pedido(JPG, 'programa.jpeg', 'image/jpeg'))
+    expect(res.status).toBe(422)
+    expect(generar).toHaveBeenCalledTimes(1)
+    expect(fail).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['falso.png', 'image/png', JPG],
+    ['falso.jpg', 'image/jpeg', PNG],
+    ['falso.webp', 'image/webp', JPG],
+    ['falso.pdf', 'application/pdf', Buffer.from('no soy un pdf')],
+    ['falso.docx', MIME_DOCX, Buffer.from('no soy un zip')],
+  ])('%s con bytes que no son del tipo: 400 sin abrir el guard ni gastar IA', async (nombre, tipo, bytes) => {
+    const res = await POST(pedido(bytes, nombre, tipo))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toBe(LECTURA_DE_PROGRAMA.archivoNoCoincide)
+    expect(guardia).not.toHaveBeenCalled()
+    expect(generar).not.toHaveBeenCalled()
+  })
+
+  it('una foto de iPhone (HEIC) se rechaza con el consejo de sacarla en JPG', async () => {
+    const res = await POST(pedido(Buffer.from('x'), 'foto.heic', 'image/heic'))
+    expect(res.status).toBe(400)
+    expect((await res.json()).error).toContain('Si es una foto de iPhone, sacala en JPG o mandá una captura.')
+    expect(guardia).not.toHaveBeenCalled()
+  })
+
+  it('un escaneo (PDF con sólo marcas «-- N of M --») va por la vía de archivo, no por la de texto', async () => {
+    vi.resetModules()
+    vi.doMock('@/lib/lectura-programa-server', async (original) => ({
+      ...(await original<typeof import('@/lib/lectura-programa-server')>()),
+      extraerTextoDePrograma: async () => ({ texto: '-- 1 of 3 --\n\n-- 2 of 3 --\n\n-- 3 of 3 --', paginas: 3 }),
+    }))
+    const { POST: POSTconMarcas } = await import('./route')
+    generar.mockResolvedValue({
+      object: { units: [{ name: 'Unidad 1', topics: [{ name: 'Tema' }] }] },
+      usage: { inputTokens: 1, outputTokens: 1 },
+    } as never)
+    const res = await POSTconMarcas(pedido(Buffer.from('%PDF-1.4 escaneo'), 'escaneo.pdf', 'application/pdf'))
+    vi.doUnmock('@/lib/lectura-programa-server')
+    expect(res.status).toBe(200)
+    const llamada = generar.mock.calls[0][0] as { prompt?: string; messages?: { content: { type: string }[] }[] }
+    expect(llamada.prompt).toBeUndefined()
+    expect(llamada.messages?.[0].content.map((c) => c.type)).toEqual(['text', 'file'])
   })
 })

@@ -14,24 +14,12 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
-import { comoLeerPrograma, esImagen, quitarMarcasDePagina } from '@/lib/lectura-programa'
+import { BYTES_DE_CABECERA, PESO_MAXIMO_BYTES, cabeceraCoincideConElTipo, comoLeerPrograma, esFotoDeIphone, esImagen, mensajeDePesoExcedido, normalizarMimeDePrograma, quitarMarcasDePagina } from '@/lib/lectura-programa'
 import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
 import { extraerTextoDePrograma, parserPara } from '@/lib/lectura-programa-server'
 import { armarRespuestaDelPrograma, leerProgramaConModelo, leerProgramaDeArchivoConModelo, parseHeuristic, type ProgramaLeido } from '@/lib/leer-programa-ia'
 
 export const runtime = 'nodejs'
-
-function resolveMime(file: File): string {
-  const n = file.name.toLowerCase()
-  if (n.endsWith('.pdf')) return 'application/pdf'
-  if (n.endsWith('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-  if (n.endsWith('.doc')) return 'application/msword'
-  // BK1: un escaneo o una foto también se lee (el archivo entero va al modelo).
-  if (n.endsWith('.png')) return 'image/png'
-  if (n.endsWith('.jpg') || n.endsWith('.jpeg')) return 'image/jpeg'
-  if (n.endsWith('.webp')) return 'image/webp'
-  return file.type
-}
 
 // ── Route handler ─────────────────────────────────────────────────────────────
 
@@ -46,7 +34,7 @@ export async function POST(req: Request) {
 
   if (!file) return NextResponse.json({ error: 'Archivo requerido' }, { status: 400 })
 
-  const mime = resolveMime(file)
+  const mime = normalizarMimeDePrograma(file.name, file.type)
   const validMimes = [
     'application/pdf',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -56,10 +44,18 @@ export async function POST(req: Request) {
     'image/webp',
   ]
   if (!validMimes.includes(mime)) {
-    return NextResponse.json({ error: 'Solo se aceptan PDF, Word (DOCX y DOC) o una foto (JPG, PNG, WEBP)' }, { status: 400 })
+    const error = esFotoDeIphone(file.name, file.type)
+      ? `${LECTURA_DE_PROGRAMA.tipoNoAceptado} ${LECTURA_DE_PROGRAMA.fotoDeIphone}`
+      : LECTURA_DE_PROGRAMA.tipoNoAceptado
+    return NextResponse.json({ error }, { status: 400 })
   }
-  if (file.size > 5 * 1024 * 1024) {
-    return NextResponse.json({ error: 'El archivo supera el límite de 5 MB' }, { status: 400 })
+  if (file.size > PESO_MAXIMO_BYTES) {
+    return NextResponse.json({ error: mensajeDePesoExcedido(file.size) }, { status: 400 })
+  }
+  // BK1: la cabecera tiene que ser la del tipo (un .png que no es PNG no gasta IA ni abre el guard).
+  const cabecera = new Uint8Array(await file.slice(0, BYTES_DE_CABECERA).arrayBuffer())
+  if (!cabeceraCoincideConElTipo(mime, cabecera)) {
+    return NextResponse.json({ error: LECTURA_DE_PROGRAMA.archivoNoCoincide }, { status: 400 })
   }
 
   // BI7a: el texto se extrae ANTES de abrir el guard. Un archivo que no se puede

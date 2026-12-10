@@ -2778,7 +2778,7 @@ export const AUTODIDACTA = {
   nueva: 'Nueva materia',
   nombre: 'Nombre de la materia',
   fechaExamen: 'Fecha del examen',
-  programa: 'Programa de la materia (PDF, Word o una foto del programa)',
+  programa: 'Programa de la materia (PDF, Word o imagen JPG, PNG o WEBP)',
   leyendo: 'Leyendo el programa…',
   temasLeidos: (unidades: number, temas: number) => `Leímos ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} y ${temas} temas.`,
   noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
@@ -5438,7 +5438,13 @@ export const AUTODIDACTA_PROGRESO = {
 export const LECTURA_DE_PROGRAMA = {
   noSePudoLeer: 'No pudimos leer este archivo. Probá con un PDF con texto o pegá los temas.',
   /** La pantalla de subida del selector de currículum. */
-  indicacionSuperior: 'Ingresá la carrera y subí el programa de la materia: PDF, Word o una foto del programa.',
-  etiquetaSuperior: 'Programa de la materia (PDF, Word o una foto del programa)',
-  botonSuperior: 'Subir programa (PDF, Word o una foto)',
+  indicacionSuperior: 'Ingresá la carrera y subí el programa de la materia: PDF, Word o una imagen (JPG, PNG o WEBP).',
+  etiquetaSuperior: 'Programa de la materia (PDF, Word o imagen JPG, PNG o WEBP)',
+  botonSuperior: 'Subir programa (PDF, Word o imagen)',
+  /** 400: el tipo no es ninguno de los que se leen. */
+  tipoNoAceptado: 'Solo se aceptan PDF, Word (DOCX y DOC) o imágenes JPG, PNG o WEBP.',
+  /** 400: una foto de iPhone en HEIC. */
+  fotoDeIphone: 'Si es una foto de iPhone, sacala en JPG o mandá una captura.',
+  /** 400: el contenido no es del tipo que dice la extensión. */
+  archivoNoCoincide: 'El archivo no parece ser del tipo que dice su nombre. Probá con el original o con otro archivo.',
 } as const
