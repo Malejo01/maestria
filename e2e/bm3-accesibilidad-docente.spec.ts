@@ -208,7 +208,11 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
     // Estricto: si el botón no aparece o el menú no abre, el spec falla. `soloEnElCelular`: «Qué hacer con…» existe solo a menos de 640 px
     // (`sm:hidden` en acciones-de-cuestionario.tsx); a 1280 las acciones van sueltas, sin menú, y ahí no hay nada que abrir.
     const abrirMenu = (nombre: RegExp | string, soloEnElCelular = false) => async (p: Page) => {
-      if (soloEnElCelular && (p.viewportSize()?.width ?? 0) >= 640) return
+      if (soloEnElCelular && (p.viewportSize()?.width ?? 0) >= 640) {
+        // LS57: el salto queda a la vista en el reporte, no como un «pasó» mudo.
+        test.info().annotations.push({ type: 'salteado', description: `el menú ${String(nombre)} existe solo a menos de 640 px` })
+        return
+      }
       const boton = p.getByRole('button', { name: nombre }).first()
       await expect(boton, `no aparece el botón del menú ${String(nombre)}`).toBeVisible({ timeout: 15_000 })
       await boton.click()
