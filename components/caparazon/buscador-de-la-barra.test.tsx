@@ -3,7 +3,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BuscadorEnLaBarra, LupaDelBuscador, olvidarLecturasDelBuscador } from './buscador-de-la-barra'
-import { BUSCADOR_DE_LA_BARRA as T } from '@/lib/textos'
+import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO } from '@/lib/textos'
 import { leerRecorrido, almacenDeSesion } from '@/lib/recorrido'
 
 const push = vi.fn()
@@ -231,6 +231,19 @@ describe('AT6a · respuesta que no se sale del ancho, páginas, vacío y foco', 
     expect(await screen.findByText('Listo.')).toBeTruthy()
     expect(region.textContent).toBe(T.respuestaLista)
     expect(document.querySelector('[data-buscador-respuesta]')?.parentElement?.hasAttribute('aria-live')).toBe(false)
+  })
+
+  it('LS124a2 · sin respuesta, la región no dice «ya tenés la respuesta»', async () => {
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    fetchMock.mockImplementationOnce(async () => new Response('{}', { status: 404 }))
+    const usuario = await escribir('zzz qqq')
+    const region = screen.getAllByRole('status').find((n) => n.className.includes('sr-only')) as HTMLElement
+    fetchMock.mockImplementationOnce(async () => Response.json({ respuesta: '', accion: null, articulo: null, sabe: false }))
+    await usuario.keyboard('{Enter}')
+    await screen.findByText(COMO_HAGO.noSe)
+    expect(region.textContent).toBe(T.sinRespuestaLista)
+    expect(region.textContent).not.toBe(T.respuestaLista)
   })
 
   it('la sección «Páginas»: subtítulo «Página», acción «Ir» y lleva al destino', async () => {

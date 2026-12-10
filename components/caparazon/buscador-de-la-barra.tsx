@@ -279,9 +279,11 @@ function CajaDeBusqueda({
     ? ''
     : ayuda.tipo === 'buscando'
       ? T.buscandoLaRespuesta
-      : ayuda.tipo === 'respuesta' || ayuda.tipo === 'sinRespuesta'
+      : ayuda.tipo === 'respuesta'
         ? T.respuestaLista
-        : cargando
+        : ayuda.tipo === 'sinRespuesta'
+          ? T.sinRespuestaLista // sin respuesta, decir «ya tenés la respuesta» sería falso (revisor de LS124a)
+          : cargando
       ? T.cargando
       : reales > 0
         ? T.cantidad(reales)
