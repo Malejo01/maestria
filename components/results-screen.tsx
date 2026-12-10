@@ -743,7 +743,8 @@ export function ResultsScreen() {
         aria-label={RESULTADOS.acciones}
         className="fixed bottom-0 left-0 right-0 z-20 border-t-2 border-border bg-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
-        <div className="max-w-md mx-auto space-y-2.5">
+        {/* LS118a3: `flex flex-col gap-2.5` y no `space-y-2.5`: ese margen va a todo hijo menos el último, y la región viva de PracticaExtra (sr-only, absoluta) puede quedar última sin mostrar nada. Con `gap` solo cuentan los hijos que ocupan lugar. Mismo espacio de 10 px, mismo orden. */}
+        <div className="max-w-md mx-auto flex flex-col gap-2.5">
           {/* E1: del modo autodidacta se vuelve al plan de la materia. */}
           {config?.autodidacta && (
             <Button asChild className="h-auto min-h-13 w-full whitespace-normal rounded-2xl py-2 font-bold">
