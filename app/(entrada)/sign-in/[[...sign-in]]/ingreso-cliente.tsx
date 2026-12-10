@@ -1,7 +1,7 @@
 'use client'
 
 import { Cargando } from '@/components/sistema/cargando'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { signIn, useSession } from 'next-auth/react'
@@ -75,6 +75,12 @@ function Ingreso({
   const router = useRouter()
   const { status } = useSession()
   const [abriendo, setAbriendo] = useState(false)
+  // LS118d: el error viene del servidor y ya está dibujado al cargar; un role="alert" que no aparece después del primer dibujo
+  // puede no anunciarse. El foco al montar sí lo hace leer, no mueve nada en pantalla y el aviso queda antes del botón de Google en el orden de Tab.
+  const avisoDeError = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    if (errorDeAuth) avisoDeError.current?.focus({ preventScroll: true })
+  }, [errorDeAuth])
   // Con el camino del email abierto, el formulario es lo principal y Google queda arriba como alternativa.
   const [conEmailAbierto, setConEmailAbierto] = useState(false)
 
@@ -102,7 +108,7 @@ function Ingreso({
       <BajadaEntrada>{callbackUrl === '/practicar' ? INGRESO.paraPracticar : bajada}</BajadaEntrada>
 
       {errorDeAuth && (
-        <p role="alert" data-error-de-ingreso className="cuerpo-s mb-4 rounded-lg border border-flojo bg-flojo-fondo p-3 text-texto">
+        <p ref={avisoDeError} tabIndex={-1} role="alert" data-error-de-ingreso className="cuerpo-s mb-4 outline-none rounded-lg border border-flojo bg-flojo-fondo p-3 text-texto">
           {errorDeAuth}
         </p>
       )}

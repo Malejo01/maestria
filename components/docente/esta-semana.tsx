@@ -6,7 +6,7 @@ import { ChevronDown, ExternalLink } from 'lucide-react'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
-import { SubirPrograma, propsDelBotonDeSubir, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
+import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -46,8 +46,7 @@ export function EstaSemana({
   const { datos, fallo, leer } = lectura ?? propia
   const [copiado, setCopiado] = useState<'nada' | 'resumen' | 'link' | 'fallo'>('nada')
   // AE3: la materia sin programa cuyo temario se está subiendo.
-  const [subiendo, setSubiendo] = useState<number | null>(null)
-  const cargandoPrograma = useSubirProgramaCargando(subiendo !== null)
+  const subirPrograma = useSubirPrograma()
   // AG · En el celular la lista por alumno va plegada: la frase ya resume la semana.
   const [detalleAbierto, setDetalleAbierto] = useState(false)
   // AT2 · Con alumnos particulares y de curso, la pestaña que se mira.
@@ -196,8 +195,8 @@ export function EstaSemana({
               <Boton
                 variante="secundario"
                 aria-label={MIS_ALUMNOS.programaPendiente.subirDe(datos.programaPendiente.nombre)}
-                onClick={() => setSubiendo(datos.programaPendiente?.materiaId ?? null)}
-                {...propsDelBotonDeSubir(cargandoPrograma)}
+                onClick={() => subirPrograma.abrir(datos.programaPendiente?.materiaId ?? null)}
+                {...subirPrograma.botonProps()}
               >
                 {MIS_ALUMNOS.programaPendiente.subir}
               </Boton>
@@ -213,11 +212,7 @@ export function EstaSemana({
         </div>
         {copiado === 'fallo' && <p className="nota text-flojo">{T.noSeCopio}</p>}
         <SubirPrograma
-          programaId={subiendo}
-          abierto={subiendo !== null}
-          onCambiar={(abierto) => {
-            if (!abierto) setSubiendo(null)
-          }}
+          {...subirPrograma.dialogoProps}
           alSubir={() => void leer()}
         />
       </section>

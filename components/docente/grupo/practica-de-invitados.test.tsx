@@ -36,6 +36,7 @@ describe('PracticaDeInvitados (AG8)', () => {
   it('si la lectura falla tampoco dibuja nada (la práctica sigue prendida en el servidor)', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
     const { container } = render(<PracticaDeInvitados grupoId={4} />)
+    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
     await new Promise((r) => setTimeout(r, 20))
     expect(container.innerHTML).toBe('')
   })

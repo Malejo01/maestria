@@ -47,6 +47,7 @@ describe('/teacher/diagnostico · LS76 · lecturas', () => {
     fireEvent.change(await screen.findByRole('combobox'), { target: { value: '3' } })
     await screen.findByText('reporte algebra')
     soltarMapa(json(reporte('mapa')))
+    // Se deja pasar un rato: comprueba que la respuesta tardía NO pisa el reporte.
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByText('reporte mapa')).toBeNull()
     expect(screen.getByText('reporte algebra')).toBeTruthy()

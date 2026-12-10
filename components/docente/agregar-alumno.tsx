@@ -9,7 +9,7 @@ import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { AGREGAR_ALUMNO as T, FICHA_PREPARACION, ONBOARDING_DOCENTE } from '@/lib/textos'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
-import { SubirPrograma, precargarSubirPrograma } from '@/components/docente/subir-programa-diferido'
+import { SubirPrograma, precargarSubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { PantallaDeLimite } from '@/components/docente/pantalla-de-limite'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { etiquetaDeMateria } from '@/lib/etiqueta-materia'
@@ -106,7 +106,7 @@ export function AgregarAlumno({
     materiaNueva: { id: number; nombre: string } | null
   } | null>(null)
   // AE3: subir el programa vive fuera del diálogo: el diálogo se cierra y el armado de temario se abre.
-  const [subiendo, setSubiendo] = useState<number | null>(null)
+  const subirPrograma = useSubirPrograma()
   const [copiado, setCopiado] = useState<'no' | 'si' | 'fallo'>('no')
   // G3: el alta se frenó por el plan (402). Se muestra la pantalla de límite.
   const [bloqueo, setBloqueo] = useState<CuerpoDeBloqueo | null>(null)
@@ -285,14 +285,7 @@ export function AgregarAlumno({
 
   return (
     <>
-    <SubirPrograma
-      programaId={subiendo}
-      abierto={subiendo !== null}
-      onCambiar={(siguiente) => {
-        if (!siguiente) setSubiendo(null)
-      }}
-      alSubir={alAgregar}
-    />
+    <SubirPrograma {...subirPrograma.dialogoProps} alSubir={alAgregar} />
     <Dialog open={abierto} onOpenChange={cerrar}>
       <DialogContent
         className={`max-h-[90dvh] grid-cols-[minmax(0,1fr)] overflow-y-auto rounded-lg border-borde ${bloqueo ? 'sm:max-w-[560px]' : 'sm:max-w-[480px]'}`}
@@ -343,7 +336,7 @@ export function AgregarAlumno({
                     onPointerEnter={precargarSubirPrograma}
                     onFocus={precargarSubirPrograma}
                     onClick={() => {
-                      setSubiendo(listo.materiaNueva?.id ?? null)
+                      subirPrograma.abrir(listo.materiaNueva?.id ?? null)
                       cerrar(false)
                     }}
                   >

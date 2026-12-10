@@ -113,6 +113,7 @@ describe('MandarAUnAlumno (AS2)', () => {
     alumno = { disponible: false, permitido: false, grupos: [] }
     render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" />)
     await waitFor(() => expect(llamadas.length).toBeGreaterThan(0))
+    // Espera fija a propósito: se afirma que el botón NO aparece sin la 052; no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
   })
@@ -121,11 +122,13 @@ describe('MandarAUnAlumno (AS2)', () => {
     alumno = { disponible: true, permitido: true, grupos: [] }
     const a = render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" />)
     await waitFor(() => expect(llamadas.length).toBeGreaterThan(0))
+    // Espera fija a propósito: se afirma que el botón NO aparece sin grupos abiertos; no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
     a.unmount()
     alumno = { disponible: true, permitido: false, grupos: [GRUPO_A] }
     render(<MandarAUnAlumno destino={{ userId: 'u2' }} nombre="Ana" />)
+    // Espera fija a propósito: se afirma que el botón NO aparece con plan Aula; no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
   })
@@ -148,6 +151,7 @@ describe('MandarAUnAlumno (AS2)', () => {
     }) as unknown as typeof fetch)
     render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref="/armar" />)
     await waitFor(() => expect(llamadas.some((l) => l.url.startsWith('/api/teacher/quizzes'))).toBe(true))
+    // Espera fija a propósito: se afirma que el botón NO aparece aunque haya tareas (el enlace a armar es lo único); no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
     const armar = screen.getByRole('link', { name: T.ficha.armarNueva })
@@ -157,6 +161,7 @@ describe('MandarAUnAlumno (AS2)', () => {
   it('AS7b · sin la 052, igual queda «Armarle una tarea nueva» (con armarHref)', async () => {
     alumno = { disponible: false, permitido: false, grupos: [] }
     render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref="/armar" />)
+    // Espera fija a propósito: se afirma que el botón NO aparece sin la 052 (el enlace a armar sí); no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.getByRole('link', { name: T.ficha.armarNueva }).getAttribute('href')).toBe('/armar')
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()

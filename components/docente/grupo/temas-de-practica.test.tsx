@@ -48,6 +48,7 @@ describe('TemasDePractica (AK1)', () => {
   it('si la lectura falla no dibuja nada', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
     const { container } = render(<TemasDePractica grupoId={4} />)
+    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
     await new Promise((r) => setTimeout(r, 20))
     expect(container.innerHTML).toBe('')
   })
@@ -130,6 +131,7 @@ describe('TemasDePractica (AK1)', () => {
         enCurso++
         maximo = Math.max(maximo, enCurso)
         cuerpos.push(String(init.body))
+        // Latencia simulada del servidor, no una espera del test: mantiene el primer PATCH en vuelo para que el segundo intente solaparse.
         await new Promise((r) => setTimeout(r, 15))
         enCurso--
         return new Response(JSON.stringify({ abiertos: null }), { status: 200 })
@@ -139,6 +141,7 @@ describe('TemasDePractica (AK1)', () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: /^Suma/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /^Resta/ }))
     await waitFor(() => expect(cuerpos.length).toBe(2))
+    // Espera fija a propósito: se afirma que NUNCA hay dos PATCH a la vez (`maximo`) y no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 40))
     expect(maximo).toBe(1)
     expect(JSON.parse(cuerpos[1]).temas).toEqual(['t3'])

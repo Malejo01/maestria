@@ -58,6 +58,7 @@ describe('LaTeXRenderer · KaTeX que no llega', () => {
       soltar()
       await espera
     })
+    // Se vacía la cola: comprueba que NO queda ninguna promesa sin manejar.
     await new Promise((r) => setTimeout(r, 0))
     process.off('unhandledRejection', sinManejar)
     expect(error).not.toHaveBeenCalled()

@@ -5,8 +5,7 @@ import { PrimerosPasos } from './primeros-pasos'
 import { EVENTO_PRIMEROS_PASOS, calcularOnboarding, guardarMarcas, leerMarcas, type DatosOnboarding } from '@/lib/onboarding-docente'
 import { almacenDeSesion, leerRecorrido } from '@/lib/recorrido'
 import { PRIMEROS_PASOS as T } from '@/lib/textos'
-import { olvidarLecturas } from '@/lib/pedir-json'
-import { EVENTO_SESION_VENCIDA } from '@/lib/sesion-vencida'
+import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 const empujar = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: empujar }) }))
@@ -138,9 +137,18 @@ describe('PrimerosPasos (AM7)', () => {
   it('se puede cerrar: dice dónde retomarla, y el menú la vuelve a abrir', async () => {
     red({})
     const avisar = vi.fn()
-    dibujar(avisar)
-    fireEvent.click(await screen.findByRole('button', { name: T.cerrarLista }))
-    expect((await screen.findByRole('status')).textContent).toBe(T.cerrada)
+    const { container } = dibujar(avisar)
+    const cerrar = await screen.findByRole('button', { name: T.cerrarLista })
+    // LS118c · La región viva ya está montada (vacía) con la lista a la vista; el cartel entra en ese mismo nodo.
+    const region = container.querySelector('[data-aviso-cerrada]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    // LS118c2 · Vacía, la región no ocupa lugar (sale del flujo) y no es el último hijo: en un `space-y` sumaría su margen.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.nextElementSibling).not.toBeNull()
+    expect(screen.queryByText(T.cerrada)).toBeNull()
+    fireEvent.click(cerrar)
+    await waitFor(() => expect(region.textContent).toBe(T.cerrada))
+    expect(container.querySelector('[data-aviso-cerrada]')).toBe(region)
     expect(leerMarcas(window.localStorage).cerrado).toBe(true)
     expect(avisar).toHaveBeenLastCalledWith(null)
 
@@ -156,6 +164,7 @@ describe('PrimerosPasos (AM7)', () => {
     guardarMarcas(window.localStorage, { cerrado: true })
     red({})
     const { container } = dibujar()
+    // Espera fija a propósito: se afirma que una lista cerrada NO vuelve sola; no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 30))
     expect(container.textContent).toBe('')
   })
@@ -194,31 +203,23 @@ describe('PrimerosPasos (AM7)', () => {
   it('quien ya había terminado antes de que existiera la lista no recibe felicitación', async () => {
     red({ materias: 1, temas: 2, alumnos: 1, tareasAprobadas: 1, tareasMandadas: 1, intentos: 3 })
     const { container } = dibujar()
+    // Espera fija a propósito: se afirma que quien ya había terminado NO recibe la felicitación; no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 30))
     expect(container.textContent).toBe('')
   })
 })
 
 describe('PrimerosPasos · LS95b · sesión vencida', () => {
-  const responder = (estado: number, cuerpo: unknown) =>
-    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(cuerpo), { status: estado })))
-
   it('un 500 muestra «Reintentar» (control)', async () => {
-    olvidarLecturas()
-    responder(500, { error: 'Se cayó' })
+    responderConError(500, { error: 'Se cayó' })
     render(<PrimerosPasos refrescarCon={0} />)
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
   })
 
   it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
-    olvidarLecturas()
-    responder(401, { error: 'sesion_vencida' })
-    const avisada = new Promise<void>((resolver) => window.addEventListener(EVENTO_SESION_VENCIDA, () => resolver(), { once: true }))
+    const avisada = simularSesionVencida()
     const { container } = render(<PrimerosPasos refrescarCon={0} />)
-    await waitFor(() => expect(fetch).toHaveBeenCalled())
-    // El aviso global sale justo antes de que la lectura devuelva el error: se espera a que salga y se deja asentar el render.
-    await avisada
-    await act(async () => {})
+    await esperarQueSeAsiente(avisada)
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
     expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
     expect(container.firstChild).toBeNull()

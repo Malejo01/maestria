@@ -70,7 +70,8 @@ describe('DemoGuiada · LS103 · «Armando el ejemplo…» legible', () => {
     render(<DemoGuiada />)
     fireEvent.click(await screen.findByRole('button', { name: T.oferta.ver }))
     const boton = await screen.findByRole('button', { name: T.oferta.armando })
-    for (const clase of ['whitespace-normal', 'h-auto', 'text-left']) expect(boton.className).toContain(clase)
+    // LS103b: el primitivo trae shrink-0 y whitespace-nowrap; sin max-w-full el botón mide su texto entero y se sale de la tarjeta.
+    for (const clase of ['whitespace-normal', 'h-auto', 'text-left', 'max-w-full', 'min-w-0', 'shrink']) expect(boton.className).toContain(clase)
   })
 
   it('deshabilitado no se baja la opacidad (queda blanco sobre azul pálido): usa el estilo tenue del sistema, con borde', async () => {

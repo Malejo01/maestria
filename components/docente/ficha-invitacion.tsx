@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react'
 import Link from 'next/link'
-import { SubirPrograma, propsDelBotonDeSubir, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
+import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { CargaFallida } from '@/components/carga-fallida'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
@@ -36,8 +36,7 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
   // J6: marcar los temas que falló cambia la ficha; se relee y se vuelve a montar.
   const [version, setVersion] = useState(0)
   // AE3: la materia sin programa cuyo temario se está subiendo.
-  const [subiendo, setSubiendo] = useState<number | null>(null)
-  const cargandoPrograma = useSubirProgramaCargando(subiendo !== null)
+  const subirPrograma = useSubirPrograma()
   const url = `/api/teacher/fichas?invitacion=${invitacionId}`
   const urlPreparacion = `/api/teacher/alumnos/invitaciones/${invitacionId}`
   // AE4: qué prepara y para cuándo (migración 051). Sin ella no se muestra el editor.
@@ -159,8 +158,8 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
               <Boton
                 variante="secundario"
                 aria-label={MIS_ALUMNOS.programaPendiente.subirDe(materiaDelGrupo.nombre)}
-                onClick={() => setSubiendo(materiaDelGrupo.id)}
-                {...propsDelBotonDeSubir(cargandoPrograma)}
+                onClick={() => subirPrograma.abrir(materiaDelGrupo.id)}
+                {...subirPrograma.botonProps()}
               >
                 {MIS_ALUMNOS.programaPendiente.subir}
               </Boton>
@@ -186,11 +185,7 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
       </header>
 
       <SubirPrograma
-        programaId={subiendo}
-        abierto={subiendo !== null}
-        onCambiar={(abierto) => {
-          if (!abierto) setSubiendo(null)
-        }}
+        {...subirPrograma.dialogoProps}
         alSubir={() => {
           setVersion((v) => v + 1)
           void leer()

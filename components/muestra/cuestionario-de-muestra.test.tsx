@@ -100,3 +100,18 @@ describe('el cierre de la muestra', () => {
     expect(screen.getByRole('link', { name: T.volver }).getAttribute('href')).toBe('/')
   })
 })
+
+describe('CuestionarioDeMuestra · LS118b · la región viva existe antes del resultado', () => {
+  it('la región está desde el primer render, vacía, y «acertaste» entra en ese mismo nodo', async () => {
+    const usuario = userEvent.setup()
+    render(<CuestionarioDeMuestra nivel="Primario" />)
+    const region = screen.getByRole('status')
+    expect(region.textContent).toBe('')
+    const primera = PREGUNTAS_DE_MUESTRA.Primario[0]
+    if (primera.type !== 'multiple_choice') throw new Error('se esperaba opción múltiple')
+    await usuario.click(screen.getAllByRole('radio')[primera.correctAnswer])
+    await usuario.click(screen.getByRole('button', { name: T.comprobar }))
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region.textContent).toContain(T.acerto)
+  })
+})

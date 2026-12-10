@@ -50,6 +50,7 @@ describe('ElegirAlumnos (AS2)', () => {
     respuesta = { disponible: false, permitido: false, alumnos: [] }
     const { container } = dibujar()
     await waitFor(() => expect(fetch).toHaveBeenCalled())
+    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
     await new Promise((r) => setTimeout(r, 0))
     expect(container.textContent).toBe('')
   })
