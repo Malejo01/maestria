@@ -28,6 +28,11 @@ describe('BK4 · MensajeDeProgreso', () => {
     expect(alElegir).toHaveBeenCalledWith({ tipo: 'practicar', tema: 'Fracciones' })
   })
 
+  it('BK5a: su botón es secundario (en la pantalla ya hay un primario: «Volver a mi plan»)', () => {
+    dibujar({ ...antes })
+    expect(screen.getByRole('button').className).not.toContain('bg-primary')
+  })
+
   it('igual: no dice que subió nada', () => {
     const { container } = dibujar({ ...antes })
     expect(container.textContent).toContain('Todavía no se movió ningún tema')

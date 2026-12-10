@@ -32,7 +32,7 @@ export function MensajeDeProgreso({ mensaje, alElegir }: { mensaje: Mensaje; alE
       </ul>
       <div className="space-y-1 pt-1">
         <p className="nota text-texto-suave">{paso.tipo === 'simulacro' ? T.poco : T.queConviene}</p>
-        <Boton onClick={() => alElegir(paso)} className="h-auto min-h-11 whitespace-normal">{boton}</Boton>
+        <Boton variante="secundario" onClick={() => alElegir(paso)} className="h-auto min-h-11 whitespace-normal">{boton}</Boton>
       </div>
     </section>
   )
