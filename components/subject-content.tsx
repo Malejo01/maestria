@@ -544,17 +544,17 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   return (
     <div className="space-y-5 pb-56 md:pb-28 fade-in-50 slide-in-from-bottom-4 duration-300">
       {/* Subject Header Card */}
-      <Card className={cn('overflow-hidden border-2', colors.borderLight)}>
+      <Card className={cn('gap-0 overflow-hidden border-2 py-0', colors.borderLight)}>
         <div className={cn('p-4 text-texto-sobre-accion', colors.gradient)}>
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <div className="min-w-0">
               <h3 className="text-xl font-bold">{etiqueta ?? subject.name}</h3>
               <p className="text-texto-sobre-accion/80 text-sm">{contar(subject.units.length, 'unidad', 'unidades')}</p>
             </div>
             {!rolConocido ? (
               <div className="min-h-[3.25rem]" aria-hidden="true" />
             ) : esDocente ? (
-              <div className="text-right">
+              <div className="sm:text-right">
                 <div className="text-lg font-bold">{ARMAR_TAREA.temasElegidos(selectedTopics.length)}</div>
               </div>
             ) : (

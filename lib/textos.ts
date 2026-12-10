@@ -1256,6 +1256,8 @@ export const MIS_TAREAS = {
   verComoAlumno: 'Ver como alumno',
   probar: 'Probarla yo',
   borrar: 'Borrar tarea',
+  mas: 'Más',
+  masAria: (titulo: string) => `Más acciones de ${titulo}`,
   confirmarBorrado: 'Sí, borrarla',
   noBorrar: 'No borrar',
   nota: (nota: string) => `Nota ${nota}`,
