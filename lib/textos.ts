@@ -3623,7 +3623,10 @@ export const AYUDA = {
 /** Ronda W · W1: el banco de preguntas del docente. */
 export const BANCO = {
   titulo: 'Banco de preguntas',
-  detalle: 'Todas las preguntas de tus cuestionarios, sin repetidas. Las que guardás con «Guardar en mi banco» aparecen acá y las editás acá. Buscalas y sumalas a una tarea nueva: MaestrIA completa el resto.',
+  detalle: 'Tus preguntas, sin repetidas. Las que guardás con «Guardar en mi banco» las editás acá.',
+  paraUsarlas: 'Para usarlas en una tarea, andá a',
+  paraUsarlasEnlace: 'Armar → Sumar del banco',
+  paraUsarlasHref: '/teacher?seccion=tareas',
   filtrosTitulo: 'Filtros',
   abrir: 'Banco de preguntas',
   buscar: 'Buscar en el texto',

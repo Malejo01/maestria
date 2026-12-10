@@ -71,6 +71,22 @@ describe('el banco de preguntas (W1)', () => {
     expect(f.tipos.sort()).toEqual(['matching', 'multiple_choice', 'true_false'])
   })
 
+  it('las facetas se acotan por materia y unidad, y los temas no se repiten', () => {
+    const filas = [
+      ...FILAS,
+      fila(4, 0, mc('Otra de oferta.', 'u1t1', 'Oferta y Demanda ')),
+      fila(5, 0, mc('Algo de otra materia.', 'x', 'Tema ajeno'), { materiaId: 9, materia: 'Historia' }),
+    ]
+    const banco = armarBanco(filas, unidades)
+    expect(facetasDelBanco(banco).temas).toContain('Tema ajeno')
+    const deEconomia = facetasDelBanco(banco, { materiaId: 7 })
+    expect(deEconomia.temas).not.toContain('Tema ajeno')
+    expect(deEconomia.temas.filter((t) => t.toLowerCase().trim() === 'oferta y demanda')).toHaveLength(1)
+    expect(facetasDelBanco(banco, { materiaId: 7, unidad: 'Unidad 2: Macro' }).temas).toEqual(['Inflación'])
+    // Elegir el tema deduplicado trae las dos grafías.
+    expect(armarBanco(filas, unidades, { tema: 'Oferta y demanda' }).length).toBeGreaterThanOrEqual(2)
+  })
+
   it('sumar del banco: las elegidas primero, ids nuevos, y la IA completa el resto', () => {
     expect(cuantasGenerar(10, 3)).toBe(7)
     expect(cuantasGenerar(2, 5)).toBe(0)

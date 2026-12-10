@@ -138,7 +138,8 @@ export function ListaDelBanco({
 
   const cambiar = (k: keyof FiltrosEnPantalla) => (v: string) => {
     setAviso('')
-    setF((x) => ({ ...x, [k]: v }))
+    // Al cambiar la materia o la unidad, lo que dependía de ellas se limpia.
+    setF((x) => ({ ...x, [k]: v, ...(k === 'materia' ? { unidad: '', tema: '' } : k === 'unidad' ? { tema: '' } : {}) }))
   }
   const facetas = datos?.facetas
   const ancho = useAncho()

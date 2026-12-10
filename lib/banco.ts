@@ -74,6 +74,8 @@ export function unidadesDelPrograma(units: unknown): Map<string, string> {
   return mapa
 }
 
+/** El tema sin mayúsculas, tildes ni espacios de más: para no listarlo dos veces. */
+const claveDeTema = (s: string) => sinTildes(s).replace(/\s+/g, ' ').trim().toLowerCase()
 const sinTildes = (s: string) =>
   s
     .normalize('NFD')
@@ -141,7 +143,7 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
     }
     if (filtros.materiaId && item.materiaId !== filtros.materiaId) continue
     if (filtros.unidad && item.unidad !== filtros.unidad) continue
-    if (filtros.tema && item.tema !== filtros.tema) continue
+    if (filtros.tema && claveDeTema(item.tema) !== claveDeTema(filtros.tema)) continue
     if (filtros.tipo && item.tipo !== filtros.tipo) continue
     if (filtros.soloGuardadas && item.guardadaId === undefined) continue
     if (filtros.valoracion && item.valoracion !== filtros.valoracion) continue
@@ -153,12 +155,21 @@ export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPor
 }
 
 /** Lo que se puede elegir en cada filtro, con lo que hay en el banco (sin filtrar). */
-export function facetasDelBanco(banco: readonly PreguntaDelBanco[]) {
+export function facetasDelBanco(banco: readonly PreguntaDelBanco[], acotar: { materiaId?: number | null; unidad?: string | null } = {}) {
   const unicos = <T,>(xs: (T | null)[]) => [...new Set(xs.filter((x): x is T => x !== null && x !== ''))]
+  // Las unidades se acotan por materia; los temas, por materia y unidad.
+  const deLaMateria = acotar.materiaId ? banco.filter((b) => b.materiaId === acotar.materiaId) : banco
+  const deLaUnidad = acotar.unidad ? deLaMateria.filter((b) => b.unidad === acotar.unidad) : deLaMateria
+  // Un tema escrito con otra mayúscula, tilde o espacio no se lista dos veces.
+  const temas = new Map<string, string>()
+  for (const b of deLaUnidad) {
+    const k = claveDeTema(b.tema)
+    if (k && !temas.has(k)) temas.set(k, b.tema.trim())
+  }
   return {
     materias: [...new Map(banco.filter((b) => b.materiaId !== null).map((b) => [b.materiaId as number, b.materia])).entries()].map(([id, nombre]) => ({ id, nombre })),
-    unidades: unicos(banco.map((b) => b.unidad)).sort((a, b) => a.localeCompare(b, 'es')),
-    temas: unicos(banco.map((b) => b.tema)).sort((a, b) => a.localeCompare(b, 'es')),
+    unidades: unicos(deLaMateria.map((b) => b.unidad)).sort((a, b) => a.localeCompare(b, 'es')),
+    temas: [...temas.values()].sort((a, b) => a.localeCompare(b, 'es')),
     tipos: unicos(banco.map((b) => b.tipo)),
   }
 }
