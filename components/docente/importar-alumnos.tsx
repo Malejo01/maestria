@@ -251,7 +251,9 @@ export function ImportarAlumnos({
               </div>
 
               <div className="flex flex-col gap-1">
-                <span className="nota font-semibold text-texto-suave">{T.subir}</span>
+                <span id={`${id}-subir`} className="nota font-semibold text-texto-suave">
+                  {T.subir}
+                </span>
                 {/* El selector nativo sale en inglés: el input se oculta y la etiqueta hace de botón (el foco se ve en la etiqueta). */}
                 <input
                   id={`${id}-archivo`}
@@ -261,11 +263,13 @@ export function ImportarAlumnos({
                     void leerArchivo(e.target.files?.[0])
                     e.target.value = ''
                   }}
+                  disabled={importando}
+                  aria-describedby={`${id}-subir`}
                   className="peer sr-only"
                 />
                 <label
                   htmlFor={`${id}-archivo`}
-                  className="cuerpo-s inline-flex min-h-11 w-fit cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto peer-focus-visible:ring-2 peer-focus-visible:ring-foco"
+                  className="cuerpo-s inline-flex min-h-11 w-fit cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto hover:border-texto peer-focus-visible:ring-2 peer-focus-visible:ring-foco peer-disabled:pointer-events-none peer-disabled:cursor-not-allowed peer-disabled:opacity-50"
                 >
                   {T.subirBoton}
                 </label>
