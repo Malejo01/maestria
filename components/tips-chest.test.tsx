@@ -23,3 +23,11 @@ describe('LS32 · el tip se ve formateado, sin asteriscos', () => {
     expect(container.textContent).not.toContain('**')
   })
 })
+
+describe('LS89 · «Todavía no tenés tips»', () => {
+  it('es un h2: en /history va bajo el h1 de la página, sin saltear un nivel (heading-order)', () => {
+    const { container } = render(<TipsChest tips={[]} />)
+    expect(container.querySelector('h3')).toBeNull()
+    expect(container.querySelector('h2')?.textContent).toBe('Todavía no tenés tips')
+  })
+})
