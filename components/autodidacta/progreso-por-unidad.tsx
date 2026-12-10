@@ -140,7 +140,8 @@ export function TemasAReforzar({
       )}
     </li>
   )
-  if (temas.length === 0) return <p className="cuerpo-s text-texto-suave">{P.ningunoFlojo}</p>
+  // LS6: va sobre `bg-flojo-fondo`: el texto suave no llega a 4,5:1 ahí (4,45); `text-texto` sí.
+  if (temas.length === 0) return <p className="cuerpo-s text-texto">{P.ningunoFlojo}</p>
   return (
     <>
       <ul className="cuerpo-s space-y-2 text-texto">{visibles.map(fila)}</ul>
@@ -153,7 +154,7 @@ export function TemasAReforzar({
           <ul className="cuerpo-s mt-1 space-y-2 text-texto">{resto.map(fila)}</ul>
         </details>
       )}
-      {!puedePracticar && <p className="nota text-texto-suave">{P.sinPracticaGratis}</p>}
+      {!puedePracticar && <p className="nota text-texto">{P.sinPracticaGratis}</p>}
     </>
   )
 }
