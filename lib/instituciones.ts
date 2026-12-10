@@ -8,7 +8,7 @@ import { createHash, randomBytes } from 'node:crypto'
  *  - el token de invitación (se muestra una vez; en la base queda solo su hash);
  *  - el umbral de privacidad: una celda de un curso con menos de `UMBRAL_DE_ALUMNOS` alumnos
  *    nunca se muestra EXACTA. BJ8: en lugar de ocultarse, se muestra en un RANGO («de 0 a 9»);
- *    los porcentajes, en bandas de 20 puntos («entre 60 % y 80 %»). La coordinación ve cursos
+ *    los conteos que crecen, con tope («menos de 10» / «10 o más»). La coordinación ve cursos
  *    y temas, nunca personas ni respuestas.
  */
 
@@ -18,10 +18,10 @@ export const UMBRAL_DE_ALUMNOS = 5
 /** Una invitación sirve una vez y vence a los 7 días. */
 export const DIAS_DE_UNA_INVITACION = 7
 
-/** BJ8 · Ancho de la banda de un conteo en rango (alumnos, entregas, temas): de 10 en 10, desde 0. */
+/** BJ8 · Ancho de la banda de alumnos en rango: de 10 en 10, desde 0. */
 export const ANCHO_DE_BANDA = 10
-/** BJ8 · Ancho de la banda de un porcentaje: de 20 puntos. */
-export const ANCHO_DE_BANDA_PORCENTUAL = 20
+/** BJ8 · Tope de los conteos que crecen con el tiempo (entregas, temas flojos): «menos de 10» / «10 o más». */
+export const TOPE_DE_RANGO = 10
 
 export type RolEnInstitucion = 'coordinacion' | 'docente'
 
@@ -92,16 +92,21 @@ export interface TemaPorCursoCrudo extends TemaCrudo {
   cursoId: number
 }
 
-/** BJ8 · Un rango con los dos bordes escritos e incluidos: `{ desde: 0, hasta: 9 }` es «de 0 a 9». */
+/**
+ * BJ8 · Un rango con los bordes escritos e incluidos: `{ desde: 0, hasta: 9 }` es «de 0 a 9».
+ * Con `conTope`, `hasta: 9` es «menos de 10» y `hasta: null` es «10 o más» (`desde: 10`).
+ */
 export interface RangoDeConteo {
   desde: number
-  hasta: number
+  hasta: number | null
+  conTope?: boolean
 }
 
 /**
- * BJ8 · De un conteo a su banda fija: de `ancho` en `ancho` desde 0 (0–9, 10–19, 20–29…). Un valor
- * negativo o no finito se toma como 0. La banda no depende de otros datos: dos cursos con el mismo
- * conteo muestran la misma banda, y la banda de un conteo no dice dónde cae dentro de ella.
+ * BJ8 · Alumnos de un curso chico, a su banda fija de `ancho` desde 0 (0–9, 10–19…). Solo se usa con
+ * cursos de menos de `UMBRAL_DE_ALUMNOS` alumnos, así que SIEMPRE da «de 0 a 9»: la banda no cambia con
+ * el tiempo y por eso no deja deducir nada comparando días. NO sirve para conteos que crecen (ver
+ * `rangoConTope`). Un valor negativo o no finito se toma como 0.
  */
 export function rangoDeConteo(valor: number, ancho: number = ANCHO_DE_BANDA): RangoDeConteo {
   const v = Number.isFinite(valor) && valor > 0 ? Math.floor(valor) : 0
@@ -111,13 +116,14 @@ export function rangoDeConteo(valor: number, ancho: number = ANCHO_DE_BANDA): Ra
 }
 
 /**
- * BJ8 · De un porcentaje (0 a 100) a su banda de 20 puntos con los bordes a la vista: 60 a 80 %.
- * El borde compartido pertenece a la banda de arriba (60 → 60–80; 80 → 80–100); 100 queda en 80–100.
+ * BJ8 · Los conteos que CRECEN con el tiempo (entregas, temas flojos de un curso chico) van con tope:
+ * «menos de 10» o «10 o más». Con bandas fijas de 10 se podría comparar dos días: si pasa de «de 0 a 9»
+ * a «de 10 a 19», el valor era exactamente 10. Con tope, la única frontera posible es el 10 y solo se
+ * cruza una vez («menos de 10» → «10 o más»); no hay más cortes que revelen el valor.
  */
-export function rangoDePorcentaje(porcentaje: number): RangoDeConteo {
-  const p = Number.isFinite(porcentaje) ? Math.min(100, Math.max(0, porcentaje)) : 0
-  const desde = Math.min(100 - ANCHO_DE_BANDA_PORCENTUAL, Math.floor(p / ANCHO_DE_BANDA_PORCENTUAL) * ANCHO_DE_BANDA_PORCENTUAL)
-  return { desde, hasta: desde + ANCHO_DE_BANDA_PORCENTUAL }
+export function rangoConTope(valor: number, tope: number = TOPE_DE_RANGO): RangoDeConteo {
+  const v = Number.isFinite(valor) && valor > 0 ? Math.floor(valor) : 0
+  return v < tope ? { desde: 0, hasta: tope - 1, conTope: true } : { desde: tope, hasta: null, conTope: true }
 }
 
 export interface CursoVisible {
@@ -215,69 +221,6 @@ export function temasFlojosDelCurso(cursoId: number, temasPorCurso: TemaPorCurso
   ).filter((t) => t.aciertos < PORCENTAJE_DE_TEMA_FLOJO)
 }
 
-/**
- * BG2 · SUPRESIÓN COMPLEMENTARIA. Recibe una grilla de números y cuáles ya se ocultan por el
- * umbral (primarias) y devuelve qué celdas quedan ocultas al final.
- *
- * Una sola celda oculta en una fila o columna se despeja por resta (con un total, o sabiendo
- * que los demás suman tanto). Por eso, si una fila o columna queda con EXACTAMENTE una celda
- * oculta, se oculta además otra de la misma línea: la de menor valor positivo (la que menos
- * información pierde; un 0 se adivina y no protegería), y a igual valor la primera. Como ocultar
- * una puede dejar otra línea con una sola oculta, se repite hasta que no cambie nada. Termina:
- * solo se agregan celdas ocultas, nunca se quitan.
- */
-export function suprimirComplementarias(valores: number[][], primarias: boolean[][]): boolean[][] {
-  const ocultas = primarias.map((fila) => [...fila])
-  const filas = ocultas.length
-  const columnas = filas === 0 ? 0 : ocultas[0].length
-  const ocultarUna = (celdas: [number, number][]) => {
-    const ocultasEnLinea = celdas.filter(([f, c]) => ocultas[f][c]).length
-    if (ocultasEnLinea !== 1) return false
-    const candidatas = celdas.filter(([f, c]) => !ocultas[f][c])
-    if (candidatas.length === 0) return false
-    candidatas.sort(([f1, c1], [f2, c2]) => {
-      const v1 = valores[f1][c1]
-      const v2 = valores[f2][c2]
-      return (v1 === 0 ? 1 : 0) - (v2 === 0 ? 1 : 0) || v1 - v2 || f1 - f2 || c1 - c2
-    })
-    const [f, c] = candidatas[0]
-    ocultas[f][c] = true
-    return true
-  }
-  let cambio = true
-  while (cambio) {
-    cambio = false
-    for (let f = 0; f < filas; f++) {
-      if (ocultarUna(Array.from({ length: columnas }, (_, c) => [f, c] as [number, number]))) cambio = true
-    }
-    for (let c = 0; c < columnas; c++) {
-      if (ocultarUna(Array.from({ length: filas }, (_, f) => [f, c] as [number, number]))) cambio = true
-    }
-  }
-  return ocultas
-}
-
-/**
- * La grilla de la coordinación: una fila por curso y tres columnas (alumnos, entregas, temas
- * flojos). Primarias: alumnos con menos de 5 alumnos; entregas con menos de 5 alumnos que
- * entregaron; temas flojos si el curso tiene menos de 5 alumnos.
- */
-export function grillaDeCursos(cursos: CursoCrudo[], temasPorCurso: TemaPorCursoCrudo[]): { valores: number[][]; ocultas: boolean[][] } {
-  const valores = cursos.map((c) => [c.alumnos, c.entregas, temasFlojosDelCurso(c.id, temasPorCurso).length])
-  const primarias = cursos.map((c) => [!sobreElUmbral(c.alumnos), !sobreElUmbral(c.alumnosConEntrega), !sobreElUmbral(c.alumnos)])
-  return { valores, ocultas: suprimirComplementarias(valores, primarias) }
-}
-
-/**
- * BJ8 · ¿La banda de este valor deja deducir el exacto? Una banda de `ANCHO_DE_BANDA` valores nunca lo
- * hace por sí sola; el caso que sí es el de una banda de un solo valor (ancho 1), que es el número.
- * Además los totales de la tabla excluyen a los cursos en rango, así que no hay con qué restar.
- */
-export function rangoNoProtege(valor: number, ancho: number = ANCHO_DE_BANDA): boolean {
-  void valor
-  return Math.floor(ancho) < 2
-}
-
 /** Suma solo lo visible; sin nada visible, null (no un 0 que parezca un dato). */
 export function sumaDeVisibles(valores: (number | null)[]): number | null {
   const visibles = valores.filter((v): v is number => v !== null)
@@ -314,29 +257,26 @@ export function armarVistaDeCoordinacion(
   temas: TemaCrudo[],
   temasPorCurso: TemaPorCursoCrudo[] = [],
 ): VistaDeCoordinacion {
-  // BJ8 · Las celdas de un curso chico salen en rango. La grilla de la supresión complementaria solo
-  // oculta de verdad las que un rango no protege (`rangoNoProtege`); hoy ninguna, pero la regla queda
-  // puesta: si alguna vez la banda deja deducir el exacto, la celda se oculta y arrastra a su línea.
-  const valores = cursos.map((c) => [c.alumnos, c.entregas, temasFlojosDelCurso(c.id, temasPorCurso).length])
-  const primarias = valores.map((fila) => fila.map((v) => rangoNoProtege(v)))
-  const ocultasDeVerdad = suprimirComplementarias(valores, primarias)
-  const visibles: CursoVisible[] = cursos.map((c, i) => {
+  // BJ8 · Las celdas de un curso chico salen en rango. No hay supresión complementaria: ningún número
+  // publicado incluye a un curso en rango (los totales suman solo los exactos y los temas de la
+  // institución solo cuentan cursos visibles), así que no hay con qué restar para despejar un exacto.
+  const visibles: CursoVisible[] = cursos.map((c) => {
     const base = cursoParaMostrar(c)
-    const [alumnosOculto, entregasOculto, temasOculto] = ocultasDeVerdad[i]
     const flojos = temasFlojosDelCurso(c.id, temasPorCurso)
     const alumnosChico = !sobreElUmbral(c.alumnos)
     const entregasChico = !sobreElUmbral(c.alumnosConEntrega)
     const enRango: CursoVisible['enRango'] = {}
-    if (alumnosChico && !alumnosOculto) enRango.alumnos = rangoDeConteo(c.alumnos)
-    if (entregasChico && !entregasOculto) enRango.entregas = rangoDeConteo(c.entregas)
-    if (alumnosChico && !temasOculto) enRango.temasFlojos = rangoDeConteo(flojos.length)
+    if (alumnosChico) {
+      enRango.alumnos = rangoDeConteo(c.alumnos)
+      enRango.temasFlojos = rangoConTope(flojos.length)
+    }
+    if (entregasChico) enRango.entregas = rangoConTope(c.entregas)
     return {
       ...base,
-      alumnos: alumnosChico || alumnosOculto ? null : c.alumnos,
-      entregas: entregasChico || entregasOculto ? null : c.entregas,
-      temasFlojos: alumnosChico || temasOculto ? null : { cantidad: flojos.length, nombres: flojos.slice(0, 3) },
-      // «Con datos ocultos»: cualquier celda que no se muestra exacta (en rango u oculta).
-      conDatosOcultos: alumnosChico || entregasChico || alumnosOculto || entregasOculto || temasOculto,
+      alumnos: alumnosChico ? null : c.alumnos,
+      entregas: entregasChico ? null : c.entregas,
+      temasFlojos: alumnosChico ? null : { cantidad: flojos.length, nombres: flojos.slice(0, 3) },
+      conDatosOcultos: alumnosChico || entregasChico,
       enRango,
     }
   })

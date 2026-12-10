@@ -17,8 +17,8 @@ function Oculto() {
 function EnRango({ rango }: { rango: RangoDeConteo }) {
   return (
     <span className="whitespace-nowrap text-texto-suave" data-en-rango>
-      <span aria-hidden="true">{c.rango(rango.desde, rango.hasta)}</span>
-      <span className="sr-only">{c.rangoAccesible(rango.desde, rango.hasta)}</span>
+      <span aria-hidden="true">{c.rango(rango.desde, rango.hasta, rango.conTope)}</span>
+      <span className="sr-only">{c.rangoAccesible(rango.desde, rango.hasta, rango.conTope)}</span>
     </span>
   )
 }

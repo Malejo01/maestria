@@ -4999,14 +4999,16 @@ export const INSTITUCION = {
     /** BJ8 · Cuántos datos salen en rango (no exactos). */
     enRangoConteo: (enRango: number, total: number) => `${enRango} de ${total} datos en rango`,
     /** BJ8 · «de 0 a 9», con los dos bordes incluidos. */
-    rango: (desde: number, hasta: number) => `de ${desde} a ${hasta}`,
-    rangoAccesible: (desde: number, hasta: number) => `Entre ${desde} y ${hasta}, en rango por privacidad`,
-    porQueOcultos: { titulo: '¿Por qué hay datos en rango u ocultos?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto: se muestra en un rango, de 10 en 10. Esos cursos no entran en la suma de abajo, para que nadie pueda calcular el número restando. Si un rango igual dejara deducir el dato, se oculta y se oculta también otro de su fila o columna.' },
+    rango: (desde: number, hasta: number | null, conTope = false) =>
+      hasta === null ? `${desde} o más` : conTope ? `menos de ${hasta + 1}` : `de ${desde} a ${hasta}`,
+    rangoAccesible: (desde: number, hasta: number | null, conTope = false) =>
+      `${hasta === null ? `${desde} o más` : conTope ? `Menos de ${hasta + 1}` : `Entre ${desde} y ${hasta}`}, en rango por privacidad`,
+    porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto. Sus alumnos salen «de 0 a 9»; sus entregas y sus temas flojos, «menos de 10» o «10 o más». Así nadie puede deducir el número exacto.' },
     casiTodoOculto: 'Casi todo está oculto. Los temas de toda la institución, más abajo, sí cuentan los cursos con 5 alumnos o más.',
     irATemas: 'Ver los temas de toda la institución',
     columnasAgregadas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
     temasFlojosDelCurso: (cantidad: number) => (cantidad === 0 ? 'Ninguno' : cantidad === 1 ? '1 tema' : `${cantidad} temas`),
-    totalVisible: 'Suma de los números exactos (no incluye los cursos en rango ni es el total de la institución)',
+    totalVisible: 'Suma de los números exactos: no incluye los cursos que se muestran en rango ni es el total de la institución',
     temasTitulo: 'Temas que más cuestan en toda la institución',
     temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los cursos de 5 alumnos o más, aunque su celda esté oculta arriba, y por eso no coincide con la tabla. Solo temas con al menos 5 alumnos.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',

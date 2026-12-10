@@ -33,12 +33,14 @@ describe('TablaDeCursos', () => {
   it('un curso en rango muestra «de 0 a 9», sin la palabra oculto, y cuenta aparte (BJ8)', () => {
     const chico: CursoVisible = {
       ...curso(1, null),
-      enRango: { alumnos: { desde: 0, hasta: 9 }, entregas: { desde: 0, hasta: 9 }, temasFlojos: { desde: 0, hasta: 9 } },
+      enRango: { alumnos: { desde: 0, hasta: 9 }, entregas: { desde: 10, hasta: null, conTope: true }, temasFlojos: { desde: 0, hasta: 9, conTope: true } },
     }
     const { container } = render(<TablaDeCursos vista={{ cursos: [chico, curso(2, 8)], totales: { alumnos: 8, entregas: 8 } }} />)
     const celdas = container.querySelectorAll('[data-curso="1"] [data-en-rango]')
     expect(celdas).toHaveLength(3)
     expect(celdas[0].textContent).toContain('de 0 a 9')
+    expect(celdas[1].textContent).toContain('10 o más')
+    expect(celdas[2].textContent).toContain('menos de 10')
     expect(container.querySelector('[data-curso="1"]')?.textContent).not.toContain('Oculto')
     expect(container.querySelector('[data-en-rango-conteo]')?.textContent).toBe('3 de 6 datos en rango')
     expect(container.querySelector('[data-ocultos-conteo]')).toBeNull()

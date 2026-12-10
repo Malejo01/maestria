@@ -1,118 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import {
   armarVistaDeCoordinacion,
-  grillaDeCursos,
   sePuedeQuitarA,
   puedeQuitar,
   sumaDeVisibles,
-  suprimirComplementarias,
   rangoDeConteo,
-  rangoDePorcentaje,
-  rangoNoProtege,
+  rangoConTope,
   UMBRAL_DE_ALUMNOS,
   temasFlojosDelCurso,
   type CursoCrudo,
   type TemaPorCursoCrudo,
 } from './instituciones'
 
-/** BG2 · La supresión complementaria: nadie puede despejar una celda oculta por resta ni con el total. */
+/** BG2/BJ8 · Los cursos chicos salen en rango y ningún número publicado los incluye: no hay con qué restar. */
 
 const curso = (id: number, alumnos: number, entregas = 0, alumnosConEntrega = Math.min(alumnos, entregas)): CursoCrudo => ({
   id, curso: `Curso ${id}`, materia: 'Matemática', docente: 'Docente Ejemplo', alumnos, tareas: 1, entregas, alumnosConEntrega,
-})
-
-/** Cuántas celdas ocultas tiene cada fila y cada columna. */
-function ocultasPorLinea(ocultas: boolean[][]) {
-  const filas = ocultas.map((f) => f.filter(Boolean).length)
-  const columnas = (ocultas[0] ?? []).map((_, c) => ocultas.filter((f) => f[c]).length)
-  return { filas, columnas }
-}
-
-describe('suprimirComplementarias', () => {
-  it('sin celdas ocultas por el umbral, no oculta nada', () => {
-    const ocultas = suprimirComplementarias([[8, 9], [10, 11]], [[false, false], [false, false]])
-    expect(ocultas).toEqual([[false, false], [false, false]])
-  })
-
-  it('una sola oculta en la columna: se oculta también la de menor valor de esa columna', () => {
-    // Columna 0: 12 (oculta por umbral), 30, 7. Sola, se despejaría con el total (49 - 30 - 7).
-    const valores = [[3], [30], [7]]
-    const primarias = [[true], [false], [false]]
-    const ocultas = suprimirComplementarias(valores, primarias)
-    // Se oculta además la fila 2 (valor 7, el menor visible); la de 30 queda a la vista.
-    expect(ocultas.map((f) => f[0])).toEqual([true, false, true])
-  })
-
-  it('con una sola oculta en la fila, también oculta otra de esa fila', () => {
-    const ocultas = suprimirComplementarias([[2, 40, 50]], [[true, false, false]])
-    expect(ocultas[0].filter(Boolean)).toHaveLength(2)
-    expect(ocultas[0][0]).toBe(true)
-    expect(ocultas[0][1]).toBe(true) // 40 < 50
-  })
-
-  it('con dos ocultas en la línea, no hace falta ocultar más', () => {
-    const valores = [[1, 9], [2, 9], [30, 9]]
-    const primarias = [[true, false], [true, false], [false, false]]
-    const ocultas = suprimirComplementarias(valores, primarias)
-    expect(ocultas.map((f) => f[0])).toEqual([true, true, false])
-    // Pero la fila 2 (30, 9) no tiene ocultas y las filas 0 y 1 sí tienen una: se completan.
-    expect(ocultas[0]).toEqual([true, true])
-    expect(ocultas[1]).toEqual([true, true])
-  })
-
-  it('en cascada: ocultar una para completar una columna puede obligar a completar otra línea', () => {
-    const valores = [[3, 10, 20], [40, 50, 60], [41, 51, 61]]
-    const primarias = [[true, true, true], [false, false, false], [false, false, false]]
-    const ocultas = suprimirComplementarias(valores, primarias)
-    const { filas, columnas } = ocultasPorLinea(ocultas)
-    for (const n of [...filas, ...columnas]) expect(n).not.toBe(1)
-    // Las tres columnas tenían una sola oculta: se ocultó el menor (fila 1) en todas; las filas 0 y 1 quedan con 3 y 3.
-    expect(ocultas[1]).toEqual([true, true, true])
-    expect(ocultas[2]).toEqual([false, false, false])
-  })
-
-  it('prefiere ocultar un valor positivo antes que un cero (un cero se adivina)', () => {
-    const valores = [[2], [0], [9]]
-    const ocultas = suprimirComplementarias(valores, [[true], [false], [false]])
-    expect(ocultas.map((f) => f[0])).toEqual([true, false, true])
-  })
-
-  it('si solo hay ceros, igual oculta uno (la regla manda)', () => {
-    const ocultas = suprimirComplementarias([[2], [0], [0]], [[true], [false], [false]])
-    expect(ocultas.map((f) => f[0])).toEqual([true, true, false])
-  })
-
-  it('una línea de una sola celda oculta no se puede completar y no rompe', () => {
-    expect(suprimirComplementarias([[1]], [[true]])).toEqual([[true]])
-    expect(suprimirComplementarias([], [])).toEqual([])
-  })
-
-  it('es idempotente y nunca des-oculta una celda primaria', () => {
-    const valores = [[3, 10, 20], [40, 50, 60], [41, 51, 61], [5, 6, 7]]
-    const primarias = [[true, false, false], [false, true, false], [false, false, false], [false, false, true]]
-    const una = suprimirComplementarias(valores, primarias)
-    const dos = suprimirComplementarias(valores, una)
-    expect(dos).toEqual(una)
-    primarias.forEach((fila, f) => fila.forEach((p, c) => p && expect(una[f][c]).toBe(true)))
-  })
-
-  it('propiedad: tras suprimir, ninguna fila ni columna queda con exactamente una oculta (grillas al azar)', () => {
-    let semilla = 12345
-    const azar = () => {
-      semilla = (semilla * 1103515245 + 12345) % 2147483648
-      return semilla / 2147483648
-    }
-    for (let vuelta = 0; vuelta < 300; vuelta++) {
-      const filas = 1 + Math.floor(azar() * 7)
-      const columnas = 2 + Math.floor(azar() * 4)
-      const valores = Array.from({ length: filas }, () => Array.from({ length: columnas }, () => Math.floor(azar() * 40)))
-      const primarias = Array.from({ length: filas }, () => Array.from({ length: columnas }, () => azar() < 0.2))
-      const ocultas = suprimirComplementarias(valores, primarias)
-      const { filas: porFila, columnas: porColumna } = ocultasPorLinea(ocultas)
-      for (const n of porFila) if (columnas > 1) expect(n).not.toBe(1)
-      for (const n of porColumna) if (filas > 1) expect(n).not.toBe(1)
-    }
-  })
 })
 
 describe('la resta con totales: lo oculto no se despeja', () => {
@@ -160,7 +63,7 @@ describe('la resta con totales: lo oculto no se despeja', () => {
     const vista = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, [curso(1, 30, 40, 25), curso(2, 20, 15, 2), curso(3, 12, 14, 10)], [])
     expect(vista.cursos[1].alumnos).toBe(20)
     expect(vista.cursos[1].entregas).toBeNull()
-    expect(vista.cursos[1].enRango.entregas).toEqual({ desde: 10, hasta: 19 })
+    expect(vista.cursos[1].enRango.entregas).toEqual({ desde: 10, hasta: null, conTope: true })
     expect(vista.totales.entregas).toBe(54)
   })
 
@@ -168,13 +71,6 @@ describe('la resta con totales: lo oculto no se despeja', () => {
     const a = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, [curso(1, 30, 40), curso(2, 1, 0)], [])
     const b = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, [curso(1, 30, 40), curso(2, 4, 4)], [])
     expect(JSON.stringify(a)).toBe(JSON.stringify(b))
-  })
-
-  it('si una banda dejara deducir el exacto (ancho 1), la celda se oculta y arrastra a su línea', () => {
-    expect(rangoNoProtege(3, 10)).toBe(false)
-    expect(rangoNoProtege(3, 1)).toBe(true)
-    const ocultas = suprimirComplementarias([[3], [30], [7]], [[rangoNoProtege(3, 1)], [false], [false]])
-    expect(ocultas.map((f) => f[0])).toEqual([true, false, true])
   })
 })
 
@@ -188,13 +84,19 @@ describe('rangos', () => {
     expect(rangoDeConteo(Number.NaN)).toEqual({ desde: 0, hasta: 9 })
   })
 
-  it('rangoDePorcentaje: bandas de 20 puntos; el borde pertenece a la de arriba; 100 queda en 80–100', () => {
-    expect(rangoDePorcentaje(0)).toEqual({ desde: 0, hasta: 20 })
-    expect(rangoDePorcentaje(59)).toEqual({ desde: 40, hasta: 60 })
-    expect(rangoDePorcentaje(60)).toEqual({ desde: 60, hasta: 80 })
-    expect(rangoDePorcentaje(70)).toEqual({ desde: 60, hasta: 80 })
-    expect(rangoDePorcentaje(100)).toEqual({ desde: 80, hasta: 100 })
-    expect(rangoDePorcentaje(140)).toEqual({ desde: 80, hasta: 100 })
+  it('rangoConTope: «menos de 10» o «10 o más»; la frontera se cruza una sola vez, sin bandas intermedias', () => {
+    expect(rangoConTope(0)).toEqual({ desde: 0, hasta: 9, conTope: true })
+    expect(rangoConTope(9)).toEqual({ desde: 0, hasta: 9, conTope: true })
+    expect(rangoConTope(10)).toEqual({ desde: 10, hasta: null, conTope: true })
+    expect(rangoConTope(400)).toEqual({ desde: 10, hasta: null, conTope: true })
+    expect(rangoConTope(Number.NaN)).toEqual({ desde: 0, hasta: 9, conTope: true })
+  })
+
+  it('entregas de un curso chico: de 10 a 400 no se distingue (sin deducir el 10 comparando días)', () => {
+    const e = (n: number) => armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, [curso(1, 30, 40), curso(2, 3, n, 2)], []).cursos[1].enRango.entregas
+    expect(e(10)).toEqual(e(400))
+    expect(e(9)).toEqual(e(0))
+    expect(e(10)).not.toEqual(e(9))
   })
 
   it('un curso de menos de UMBRAL_DE_ALUMNOS nunca sale exacto en la vista', () => {
