@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useEffect, useRef, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { signIn } from 'next-auth/react'
@@ -317,6 +317,29 @@ function AvisoVistaPrevia() {
 function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalidad']; enHoy: boolean }) {
   const materias = useAppStore((s) => s.materiasDelDocente)
   const hayLa051 = useAppStore((s) => s.hayLa051DelDocente)
+  // Sin saber cuántas materias tiene, la etiqueta cambiaba sola («+ Grupo» → «+ Materia»):
+  // se pide la cuenta una vez y, mientras llega, el botón ocupa su lugar sin mostrarse.
+  const [sinRespuesta, setSinRespuesta] = useState(false)
+  useEffect(() => {
+    if (useAppStore.getState().materiasDelDocente !== null) return
+    let vigente = true
+    void (async () => {
+      try {
+        const res = await fetch('/api/teacher/programs')
+        const datos = await res.json()
+        if (vigente && res.ok && Array.isArray(datos.programs) && useAppStore.getState().materiasDelDocente === null) {
+          useAppStore.getState().setMateriasDelDocente(datos.programs.length)
+        } else if (vigente && !res.ok) setSinRespuesta(true)
+      } catch {
+        if (vigente) setSinRespuesta(true)
+      }
+    })()
+    return () => {
+      vigente = false
+    }
+  }, [])
+  const esperando = materias === null && !sinRespuesta
+  const oculto = esperando ? 'invisible' : ''
   if (accionDeLaBarraDocente(materias, hayLa051) === 'crearMateria') {
     return (
       <Boton asChild className="px-3 sm:px-4">
@@ -332,15 +355,17 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
   // AG2: en un curso la unidad es el grupo, así que la acción primaria es «+ Grupo».
   if (modalidad === 'curso') {
     return (
-      <Boton asChild className="px-3 sm:px-4">
-        <Link href="/teacher?seccion=alumnos&crear=grupo">{vocabularioDe(modalidad)(MIS_GRUPOS.agregarCorto)}</Link>
+      <Boton asChild className={cn('px-3 sm:px-4', oculto)}>
+        <Link href="/teacher?seccion=alumnos&crear=grupo" aria-hidden={esperando || undefined} tabIndex={esperando ? -1 : undefined}>
+          {vocabularioDe(modalidad)(MIS_GRUPOS.agregarCorto)}
+        </Link>
       </Boton>
     )
   }
   return (
     // AQ2 · BD13: en «Hoy» ya está el acceso grande «Agregar alumno» (AN3), en cualquier ancho: uno solo por pantalla.
-    <Boton asChild className={cn('px-3 sm:px-4', enHoy && 'hidden')}>
-      <Link href="/teacher?seccion=alumnos&agregar=1" data-recorrido="alumno">{MIS_ALUMNOS.agregarCorto}</Link>
+    <Boton asChild className={cn('px-3 sm:px-4', enHoy && 'hidden', oculto)}>
+      <Link href="/teacher?seccion=alumnos&agregar=1" data-recorrido="alumno" aria-hidden={esperando || undefined} tabIndex={esperando ? -1 : undefined}>{MIS_ALUMNOS.agregarCorto}</Link>
     </Boton>
   )
 }
