@@ -118,6 +118,7 @@ describe('SeccionDiagnostico · LS95 · un error de lectura no se lee como «no 
   it('un 200 con «disponible: false» (sin la migración) sigue sin mostrar nada', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ disponible: false }), { status: 200 })))
     const { container } = render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
+    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
     await new Promise((r) => setTimeout(r, 20))
     expect(container.textContent).toBe('')
   })

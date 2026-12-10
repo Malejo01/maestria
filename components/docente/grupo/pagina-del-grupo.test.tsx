@@ -83,6 +83,7 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     const nombre = await screen.findByRole('heading', { level: 1, name: grupo.nombre })
     // Dejar que termine de leer el plan antes de afirmar que NO está.
     await waitFor(() => expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === '/api/teacher/plan')).toBe(true))
+    // Espera fija a propósito: se afirma que «Tu link para alumnos» NO aparece una vez leído el plan; no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 50))
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
     const link = screen.getByText(/\/aula\/ABC123/)
@@ -93,6 +94,7 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     simularRed(null)
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    // Espera fija a propósito: se afirma que «Tu link para alumnos» NO aparece sin modalidad; no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 50))
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
   })
@@ -109,6 +111,7 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     )
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
+    // Espera fija a propósito: se afirma que con el plan pendiente NO se pinta ningún link (sin parpadeo); el plan lo suelta el test más abajo.
     await new Promise((r) => setTimeout(r, 50))
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
     expect(screen.queryByText(/\/aula\/ABC123/)).toBeNull()

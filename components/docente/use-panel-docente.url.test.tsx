@@ -93,6 +93,7 @@ describe('LS27 · lo que el panel toma de la URL', () => {
     })
     await waitFor(() => expect(lecturas).toBeGreaterThan(antes))
     await act(async () => {
+      // Espera fija a propósito: se afirma que la materia elegida NO se pisa con la relectura; no hay evento que esperar.
       await new Promise((r) => setTimeout(r, 50))
     })
     expect(result.current.selectedSubject?.programId).toBe(5)

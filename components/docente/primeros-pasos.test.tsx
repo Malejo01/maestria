@@ -156,6 +156,7 @@ describe('PrimerosPasos (AM7)', () => {
     guardarMarcas(window.localStorage, { cerrado: true })
     red({})
     const { container } = dibujar()
+    // Espera fija a propósito: se afirma que una lista cerrada NO vuelve sola; no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 30))
     expect(container.textContent).toBe('')
   })
@@ -194,6 +195,7 @@ describe('PrimerosPasos (AM7)', () => {
   it('quien ya había terminado antes de que existiera la lista no recibe felicitación', async () => {
     red({ materias: 1, temas: 2, alumnos: 1, tareasAprobadas: 1, tareasMandadas: 1, intentos: 3 })
     const { container } = dibujar()
+    // Espera fija a propósito: se afirma que quien ya había terminado NO recibe la felicitación; no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 30))
     expect(container.textContent).toBe('')
   })

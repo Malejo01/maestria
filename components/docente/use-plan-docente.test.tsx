@@ -19,6 +19,7 @@ describe('AQ1 · usePlanDocente con el plan que trajo el servidor', () => {
     const { result } = renderHook(() => usePlanDocente('a', plan))
     expect(result.current.cargado).toBe(true)
     expect(result.current.datos).toBe(plan)
+    // Espera fija a propósito: se afirma que NO se pide el plan otra vez; no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 20))
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -84,6 +85,7 @@ describe('LS7 · el plan se lee una sola vez entre las partes de la pantalla', (
     const { result, rerender } = renderHook(({ clave }: { clave?: string }) => usePlanDocente(clave), { initialProps: { clave: undefined as string | undefined } })
     await waitFor(() => expect(result.current.cargado).toBe(true))
     rerender({ clave: '0-0-0' })
+    // Espera fija a propósito: se afirma que pasar de `undefined` al primer valor NO vuelve a pedir; no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 20))
     expect(fetchMock).toHaveBeenCalledTimes(1)
     rerender({ clave: '1-0-0' })

@@ -48,6 +48,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   cleanup()
+  // Deja pasar lo que quedó pendiente de lo desmontado antes de restaurar `fetch`; no espera ningún resultado.
   await new Promise<void>((r) => setTimeout(r, 0))
   window.fetch = original
 })
