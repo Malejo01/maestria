@@ -7,13 +7,29 @@
  */
 import { redactTexto, resumenDeErrorDeEsquema } from '@/lib/sentry-scrub'
 
-/** Descripción segura de un error para `console.*`. Nunca imprimir el objeto del error. */
+const MAXIMO_DE_MENSAJE = 150
+
+/**
+ * Descripción segura de un error para `console.*`. Nunca imprimir el objeto del error.
+ * Suma el `code` (si es corto) y el nombre de la causa. Los errores del SDK de IA con `requestBodyValues` o
+ * `url` (el pedido al proveedor) se reducen a nombre + status + code, sin mensaje.
+ */
 export function errorParaLog(error: unknown): string {
   if (error instanceof Error) {
-    const status = (error as { statusCode?: unknown }).statusCode
-    const encabezado = `${error.name}${typeof status === 'number' ? ` ${status}` : ''}`
+    const datos = error as { statusCode?: unknown; code?: unknown; cause?: unknown; requestBodyValues?: unknown; url?: unknown }
+    const status = datos.statusCode
+    const codigo = typeof datos.code === 'string' && /^[\w.-]{1,20}$/.test(datos.code) ? datos.code : null
+    const causa = datos.cause instanceof Error ? datos.cause.name : null
+    const encabezado = [
+      `${error.name}${typeof status === 'number' ? ` ${status}` : ''}`,
+      codigo ? `code=${codigo}` : null,
+      causa ? `causa=${causa}` : null,
+    ]
+      .filter(Boolean)
+      .join(' ')
+    if (datos.requestBodyValues !== undefined || datos.url !== undefined) return encabezado
     const mensaje = resumenDeErrorDeEsquema(error.message, error.name) ?? redactTexto(error.message)
-    return `${encabezado}: ${mensaje}`
+    return `${encabezado}: ${mensaje.length > MAXIMO_DE_MENSAJE ? `${mensaje.slice(0, MAXIMO_DE_MENSAJE)}…` : mensaje}`
   }
   return redactTexto(String(error))
 }

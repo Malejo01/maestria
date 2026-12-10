@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { faltaTablaOColumna } from '@/scripts/lib/omitir-si-no-existe'
 
 /** AQ6 · La anonimización cubre a los alumnos agregados por nombre y las fichas (AF5). */
 describe('scripts/anonymize-staging.ts', () => {
@@ -54,5 +55,19 @@ describe('scripts/anonymize-staging.ts', () => {
     const sinClasificar = [...columnas].filter((c) => !sinDatosPersonales.has(c) && !anonimizadas.has(c) && !/\.(user_id|creada_por|usada_por)$/.test(c))
     expect(sinClasificar).toEqual([])
     for (const c of anonimizadas) expect(columnas.has(c)).toBe(true)
+  })
+})
+
+describe('BL2 · el bloque 063–068 solo se omite si la tabla o la columna no existe', () => {
+  it('42P01 y 42703 se omiten; cualquier otro error corta', () => {
+    expect(faltaTablaOColumna({ code: '42P01' })).toBe(true)
+    expect(faltaTablaOColumna({ code: '42703' })).toBe(true)
+    for (const otro of [{ code: '57014' }, { code: '08006' }, { code: '23503' }, new Error('timeout'), null, undefined, 'x']) {
+      expect(faltaTablaOColumna(otro)).toBe(false)
+    }
+  })
+  it('el script relanza lo que no es «no existe»', () => {
+    const fuente = readFileSync('scripts/anonymize-staging.ts', 'utf8')
+    expect(fuente).toMatch(/if \(!faltaTablaOColumna\(error\)\) throw error/)
   })
 })

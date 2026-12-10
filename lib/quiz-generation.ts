@@ -741,7 +741,7 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
 
     const text = cleanGeminiResponse(rawText)
     console.log('[cleanGeminiResponse] Before:', rawText.length, 'After:', text.length)
-    console.log('[cleanGeminiResponse] First chars:', largoParaLog(text))
+    console.log('[cleanGeminiResponse] Largo:', largoParaLog(text))
 
     const repaired = await repairQuizJson({ text, error: undefined as unknown as Parameters<RepairTextFunction>[0]['error'] })
     console.log('[repairQuizJson] Result:', repaired ? `Success (${repaired.length} chars)` : 'Failed')
@@ -765,7 +765,6 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
       const errorDeParseo = parseErr as { message?: string; pos?: number }
       console.error('[JSON.parse] ✗ Failed:', errorDeParseo.message)
       console.error('[JSON.parse] Error at position:', errorDeParseo.pos)
-      console.error('[JSON.parse] Error position:', errorDeParseo.pos)
       throw new Error('No object generated: could not parse the response.')
     }
 

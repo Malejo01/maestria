@@ -1,3 +1,4 @@
+import { ERRORES_DE_RUTA } from '@/lib/textos'
 import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
@@ -88,6 +89,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ tip: rows[0] })
   } catch (error: unknown) {
     console.error('[POST /api/user/tips] Error:', errorParaLog(error))
-    return NextResponse.json({ error: (error instanceof Error && error.message) || 'Error al guardar apunte' }, { status: 500 })
+    return NextResponse.json({ error: ERRORES_DE_RUTA.apunte }, { status: 500 })
   }
 }

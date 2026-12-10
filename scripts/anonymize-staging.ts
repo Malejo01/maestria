@@ -21,6 +21,7 @@
  * the point of staging. Do not repair it by hand: delete the branch and clone
  * it again. On Neon that is seconds, and it is the only way to be sure.
  */
+import { faltaTablaOColumna } from './lib/omitir-si-no-existe'
 import { markEnvironment, resolveDbTarget, ANONYMIZED_EMAIL_DOMAIN } from './lib/db-target'
 
 interface ForeignKey {
@@ -197,7 +198,9 @@ async function run() {
       try {
         await correr()
         console.log(`  ✔ ${que}`)
-      } catch {
+      } catch (error) {
+        // Solo «no existe la tabla / la columna» se omite; cualquier otra falla corta la anonimización.
+        if (!faltaTablaOColumna(error)) throw error
         console.log(`  · ${que}: no existe en esta branch, se omite`)
       }
     }

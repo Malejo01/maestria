@@ -10,11 +10,12 @@ Repo público: este documento no lleva detalle explotable.
 | `captureConsoleIntegration` (los `console.error` van a Sentry) | Cubierto: lo que sale por `console.error` ya es el texto saneado, y además pasa por `scrubEvent`. | `sentry.server.config.ts` |
 | `ai_usage_log` | Correcto: solo usuario, si es invitado, endpoint, modelo, estado, tokens, costo y conteos de preguntas. Sin prompt, respuesta ni email. Test con lista cerrada de columnas. | `lib/ai-usage.ts`, `tests/datos-y-logs.test.ts` |
 | Lo que se manda a los modelos | Sin nombres ni emails de alumnos en ningún prompt (pistas, respuesta corta, TP/ensayo, revancha, corrección de tipos, «cómo hago»). Se manda solo lo necesario: la pregunta, la clave y la respuesta del alumno cuando hay que corregirla. Nada para recortar. | `lib/pista-ia.ts`, `lib/ensayo-ia.ts`, `lib/trabajo-practico-ia.ts`, `app/api/quiz/grade-short-answer/route.ts`, `app/api/quiz/revancha/route.ts` |
-| `anonymize-staging` frente a las migraciones 063–068 | Faltaban 4 columnas, ahora cubiertas: `gasto_anuncios.cargado_por` (guardaba el email de quien cargó el gasto, que el chequeo de `users` no ve), `hitos_docente.ref`, `instituciones.nombre` y `invitaciones_institucion` (hash de tokens de invitación, se borran). Cada bloque se omite si la tabla no existe. | `scripts/anonymize-staging.ts`, `tests/anonimizacion-staging.test.ts` |
+| `anonymize-staging` frente a las migraciones 063–068 | Faltaban 4 columnas, ahora cubiertas: `gasto_anuncios.cargado_por`, `hitos_docente.ref`, `instituciones.nombre` y `invitaciones_institucion` (hash de tokens de invitación, se borran). Cada bloque se omite solo si la tabla o la columna no existe (códigos 42P01 y 42703); cualquier otro error corta la anonimización. | `scripts/anonymize-staging.ts`, `tests/anonimizacion-staging.test.ts` |
 | Test de columnas nuevas | Toda columna TEXT nueva de 063–068 tiene que estar clasificada (anonimizada o sin datos personales); una columna nueva sin clasificar rompe el test. | `tests/anonimizacion-staging.test.ts` |
 
 ## Pendiente o para decidir
 
-- `grade-short-answer` devuelve al propio alumno `details` con el mensaje del error. No es una filtración hacia terceros, pero conviene no mostrarlo en pantalla.
-- La base de producción ya tiene `gasto_anuncios.cargado_por` con el email de quien cargó el gasto: es dato del administrador, no de menores. No se tocó.
-- El chequeo `assertAnonymized` solo mira `users.email`; la tabla `gasto_anuncios` era un caso que se le escapaba. Los siguientes campos con email en otras tablas dependen de esta lista.
+- Las respuestas de error de `grade-short-answer`, `revancha` y `user/tips` ya no llevan el mensaje del error: texto genérico de `ERRORES_DE_RUTA` (`lib/textos.ts`), con el mismo status y la misma forma.
+- Las rutas de IA con captura de errores (`captureAiSchemaFailure`, `captureRouteFailure` de `lib/observability.ts`) ya mandan el error a Sentry con el filtro `scrubEvent`; no se agregó otra captura.
+- Una columna de producción guarda datos de quien administra, no de menores. No se tocó.
+- El chequeo final de la anonimización no cubre todas las tablas: los campos con datos personales de tablas nuevas dependen de la lista de `scripts/anonymize-staging.ts` y del test que clasifica cada columna de texto nueva.

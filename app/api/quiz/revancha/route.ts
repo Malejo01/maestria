@@ -1,3 +1,4 @@
+import { ERRORES_DE_RUTA } from '@/lib/textos'
 import { errorParaLog } from '@/lib/log-seguro'
 import { generateObject, generateText, type RepairTextFunction } from 'ai'
 import { z } from 'zod'
@@ -154,7 +155,6 @@ OBJETIVO PEDAGÓGICO:
     })
     if (esIaNoDisponible(error)) return respuestaIaNoDisponibleParaAlumno()
     console.error('[POST /api/quiz/revancha] Error:', errorParaLog(error))
-    const message = error instanceof Error ? error.message : String(error)
-    return Response.json({ error: message || 'Error al generar pregunta de revancha' }, { status: 500 })
+    return Response.json({ error: ERRORES_DE_RUTA.revancha }, { status: 500 })
   }
 }

@@ -1,3 +1,4 @@
+import { ERRORES_DE_RUTA } from '@/lib/textos'
 import { errorParaLog } from '@/lib/log-seguro'
 import { generateObject, NoObjectGeneratedError } from 'ai'
 import { z } from 'zod'
@@ -206,7 +207,7 @@ Indica la categoría de la rúbrica (Excelente, Parcial, A mejorar), el puntaje 
     })
     console.error('[grade-short-answer] Error:', errorParaLog(error))
     return Response.json(
-      { error: 'No se pudo corregir la respuesta', details: error instanceof Error ? error.message : String(error) },
+      { error: ERRORES_DE_RUTA.corregir, details: ERRORES_DE_RUTA.generico },
       { status: 500 }
     )
   }

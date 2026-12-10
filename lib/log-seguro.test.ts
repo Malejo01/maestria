@@ -21,7 +21,21 @@ describe('errorParaLog (BL2)', () => {
   it('no imprime el cuerpo del pedido ni la causa del SDK', () => {
     const e = Object.assign(new Error('Bad Request'), { statusCode: 400, requestBodyValues: { prompt: 'texto privado' }, cause: { x: 'privado' } })
     const s = errorParaLog(e)
-    expect(s).toBe('Error 400: Bad Request')
+    expect(s).toBe('Error 400')
+  })
+  it('suma el código corto y el nombre de la causa; el mensaje se corta a 150 caracteres', () => {
+    const e = Object.assign(new Error('x'.repeat(400)), { code: 'ECONNRESET', cause: new TypeError('privado') })
+    const s = errorParaLog(e)
+    expect(s.startsWith('Error code=ECONNRESET causa=TypeError: ')).toBe(true)
+    expect(s).not.toContain('privado')
+    expect(s.length).toBeLessThan(220)
+  })
+  it('un código largo o raro no se imprime', () => {
+    expect(errorParaLog(Object.assign(new Error('a'), { code: 'con espacios y email a@b.com' }))).toBe('Error: a')
+  })
+  it('un error de proveedor con url o pedido: solo nombre, status y code, sin mensaje', () => {
+    const e = Object.assign(new Error('Bad Request: prompt privado'), { statusCode: 429, code: 'rate', url: 'https://api.test/x' })
+    expect(errorParaLog(e)).toBe('Error 429 code=rate')
   })
   it('un valor que no es Error se acorta y se filtra', () => {
     expect(errorParaLog('x'.repeat(1000)).length).toBeLessThan(320)
