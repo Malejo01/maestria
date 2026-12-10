@@ -2,16 +2,20 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
 import { LoLeido } from '@/components/autodidacta/lo-leido'
+import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-programa'
 import { pedirJson } from '@/lib/pedir-json'
 import { diasHastaElExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
+import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -22,9 +26,22 @@ const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-t
  * se detecta igual, A2), pone la fecha del examen, y se crea la materia.
  */
 export default function AutodidactaPage() {
+  const { data: session } = useSession()
   const [estado, setEstado] = useState<EstadoAutodidacta | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vuelta, setVuelta] = useState(0)
+  const [aprobada, setAprobada] = useState(false)
+
+  // BK3: tras «Aprobé» se llega con ?aprobada=1; se muestra la felicitación y se limpia la URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('aprobada') === '1') {
+      setAprobada(true)
+      params.delete('aprobada')
+      const resto = params.toString()
+      window.history.replaceState(null, '', window.location.pathname + (resto ? `?${resto}` : ''))
+    }
+  }, [])
 
   // BI4: el código del link de /preparar queda en esta pestaña hasta que se vea el pase de la materia.
   useEffect(() => {
@@ -52,11 +69,17 @@ export default function AutodidactaPage() {
     )
 
   return (
-    <div className="mx-auto max-w-xl space-y-6 py-6">
+    // BK5c: padding de abajo para que «Crear mi materia» no quede tapado por la barra de navegación.
+    <div className="mx-auto max-w-xl space-y-6 pb-28 pt-6 sm:pb-6">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.entradaDetalle}</p>
       </header>
+      {aprobada && (
+        <p role="status" className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-3 text-texto">
+          {T.comoTeFue.felicitacion}
+        </p>
+      )}
       {!estado.disponible ? (
         <p className="cuerpo-s text-texto-suave">{T.noSePudo}</p>
       ) : !estado.mayorDeEdad ? (
@@ -67,14 +90,28 @@ export default function AutodidactaPage() {
             <h2 id="mis-materias" className="titulo-m text-texto">
               {T.misMaterias}
             </h2>
-            {estado.materias.length === 0 ? (
+            {estado.materias.length === 0 && estado.archivadas?.length > 0 ? (
+              // BK5c: ya aprobó todas: no se dice «todavía no subiste ninguna».
+              <p className="cuerpo-s text-texto-suave">{T.aprobadasMasAbajo}</p>
+            ) : estado.materias.length === 0 ? (
               <EstadoVacio
                 nivel="h3"
                 titulo={T.ninguna}
                 detalle={T.vacio.detalle}
                 accion={
                   <Boton asChild>
-                    <a href="#nueva-materia">{T.vacio.ir}</a>
+                    <a
+                      href="#nueva-materia"
+                      // BK5c: un solo camino: el botón lleva al formulario de abajo y le da el foco.
+                      onClick={(e) => {
+                        e.preventDefault()
+                        const titulo = document.getElementById('nueva-materia')
+                        titulo?.scrollIntoView({ block: 'start' })
+                        titulo?.closest('form')?.querySelector('input')?.focus()
+                      }}
+                    >
+                      {T.vacio.ir}
+                    </a>
                   </Boton>
                 }
               />
@@ -90,7 +127,11 @@ export default function AutodidactaPage() {
                         <span className="cuerpo block font-semibold text-texto">{m.nombre}</span>
                         <span className="nota text-texto-suave">
                           {T.temas(m.temas)}
-                          {m.fechaExamen ? ` · ${T.faltan(Math.max(0, diasHastaElExamen(new Date(), m.fechaExamen)))}` : ''}
+                          {m.fechaExamen
+                            ? diasHastaElExamen(new Date(), m.fechaExamen) < 0
+                              ? ` · ${T.examenFue(new Date(`${m.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))}`
+                              : ` · ${T.faltan(diasHastaElExamen(new Date(), m.fechaExamen))}`
+                            : ''}
                         </span>
                       </span>
                       <span className="cuerpo-s font-semibold text-accion">{T.abrir}</span>
@@ -99,11 +140,58 @@ export default function AutodidactaPage() {
                 ))}
               </ul>
             )}
+            {/* BK7: el alumno sin grupo ya no pasa por «Mis tareas»; el camino al código de su profe queda acá, chico, al pie. Un docente en vista previa no lo ve. */}
+            {session?.user?.role !== 'DOCENTE' && (
+            <p className="nota">
+              <Link href={ENLACE_PARA_ESCRIBIR_EL_CODIGO} className="inline-flex min-h-11 items-center text-accion underline underline-offset-2 hover:text-accion-hover">
+                {T.tengoCodigo}
+              </Link>
+            </p>
+            )}
           </section>
           <NuevaMateria />
+          {estado.archivadas?.length > 0 && <Archivadas materias={estado.archivadas} alCambiar={() => setVuelta((n) => n + 1)} />}
         </>
       )}
     </div>
+  )
+}
+
+/** BK3 · Las materias aprobadas: fuera de la lista principal, con el camino de vuelta. */
+function Archivadas({ materias, alCambiar }: { materias: { id: number; nombre: string }[]; alCambiar: () => void }) {
+  const [error, setError] = useState<string | null>(null)
+  async function volver(id: number) {
+    setError(null)
+    const res = await pedirJson(`/api/autodidacta/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ archivar: false }),
+    })
+    if ('error' in res) setError(T.archivadas.noSePudo)
+    else alCambiar()
+  }
+  return (
+    <section className="space-y-2" aria-labelledby="archivadas" data-archivadas>
+      <h2 id="archivadas" className="titulo-m text-texto">
+        {T.archivadas.titulo}
+      </h2>
+      <p className="cuerpo-s text-texto-suave">{T.archivadas.detalle}</p>
+      <ul className="space-y-2">
+        {materias.map((m) => (
+          <li key={m.id} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3">
+            <span className="cuerpo-s min-w-0 break-words text-texto">{m.nombre}</span>
+            <Boton variante="secundario" onClick={() => void volver(m.id)}>
+              {T.archivadas.volverALaLista}
+            </Boton>
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="cuerpo-s text-flojo">
+          {error}
+        </p>
+      )}
+    </section>
   )
 }
 
@@ -179,7 +267,7 @@ function NuevaMateria() {
       body: JSON.stringify({ nombre: nombre.trim(), fechaExamen: fecha, unidades: leido.units, area: leido.area, areaConfianza: leido.areaConfianza }),
     })
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       setCreando(false)
       return
     }
@@ -194,12 +282,7 @@ function NuevaMateria() {
       </h2>
       <label className="block space-y-1">
         <span className="cuerpo-s font-semibold text-texto">{T.programa}</span>
-        <input
-          type="file"
-          accept=".pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
-          className="cuerpo-s block w-full text-texto"
-          onChange={(e) => e.target.files?.[0] && leer(e.target.files[0])}
-        />
+        <ArchivoDelPrograma onElegido={leer} onAviso={setError} />
       </label>
       {leyendo && (
         <p className="cuerpo-s flex items-center gap-2 text-texto-suave">

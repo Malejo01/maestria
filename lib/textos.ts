@@ -2046,7 +2046,7 @@ export const PAGINA_DEL_GRUPO = {
 export const MI_INICIO = {
   titulo: 'Mi inicio',
   detalle: 'Qué ves primero. No cambia tu plan.',
-  opciones: { alumnos: 'Mis alumnos', cursos: 'Mis cursos', ambos: 'Los dos' },
+  opciones: { alumnos: 'Mis alumnos', cursos: 'Mis cursos', ambos: 'Las dos' },
 } as const
 
 /** M3: crear un grupo nuevo (antes "Crear aula", escondido en la gestión). */
@@ -2068,7 +2068,10 @@ export const MODALIDAD = {
     queCambia: {
       particular: 'Clases particulares: todos tus alumnos cuentan como particulares, también los que entran por el link. El plan gratis llega a 2. Los que ya tenés no se sacan; se frena el siguiente.',
       curso: 'En un curso: el plan gratis es 2 alumnos particulares y 1 curso de hasta 35 (los que entran por el link del curso).',
+      lasDos: 'Las dos: el plan gratis es 2 alumnos particulares y 1 curso de hasta 35. Vas a ver alumnos y cursos en “Hoy”.',
     },
+    /** BJ9: «Las dos» es curso en la base y, además, un perfil de inicio que vive sólo en este dispositivo. */
+    seGuardaEnEsteDispositivo: 'La vista de alumnos y cursos juntos se guarda en este dispositivo.',
     confirmar: 'Guardar',
     cancelar: 'Cancelar',
     guardado: 'Listo, quedó guardado.',
@@ -2223,6 +2226,19 @@ export const RESULTADOS = {
         ? esPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para seguir mejorando.' : 'Mirá los detalles para afianzar lo que ya sabés.'
         : esPrimario ? 'Cada error te enseña algo. Mirá las pistas de abajo y probá de nuevo.' : 'Repasá lo que te costó y volvé a intentarlo: así se aprende.',
   },
+  /** BK5a · El resultado de «Me preparo solo» según lo que fue: el diagnóstico y el simulacro no son «una práctica». */
+  autodidacta: {
+    diagnostico: {
+      insignia: 'Diagnóstico terminado',
+      titulo: 'Ya armamos tu plan',
+      subtitulo: 'Mirá en qué temas ya estás firme y cuáles conviene reforzar.',
+    },
+    simulacro: {
+      insignia: 'Simulacro terminado',
+      titulo: 'Así venís',
+      subtitulo: 'Repasá lo que te costó antes del examen: ahí vas a ganar más.',
+    },
+  },
   /** BE6 · Título de la lista de errores: con nota, «Respuestas incorrectas»; en una práctica sin nota, «Para repasar» (sin rojo). */
   tituloIncorrectas: 'Respuestas incorrectas',
   tituloParaRepasar: 'Para repasar',
@@ -2243,7 +2259,9 @@ export const MI_PROGRESO = {
     temas: 'Por tema',
   },
   // O4: lo que hace el alumno son cuestionarios (tareas y prácticas), no "evaluaciones".
-  cuestionarios: 'Cuestionarios',
+  cuestionarios: 'Con nota',
+  /** BK7 · Los intentos de «Me preparo solo» no llevan nota ni entran en «Con nota»: se cuentan aparte. */
+  practicasHechas: 'Prácticas hechas',
   ultimos: 'Lo último que hiciste',
   modos: { all: 'Todos', teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
   filtroModo: 'Tipo de ejercicio',
@@ -2261,7 +2279,11 @@ export const MI_PROGRESO = {
   quitarFiltro: 'Quitar filtro',
   sinIntentos: 'Todavía no hiciste ningún cuestionario.',
   /** AG4 · Para qué sirve esta pantalla, debajo de «Todavía no hiciste…». */
-  vacio: { detalle: 'Acá queda lo que vas resolviendo, con tu nota en cada cuestionario, para que veas cómo avanzás y qué te conviene reforzar. Empezá por uno y aparece enseguida.' },
+  vacio: {
+    detalle: 'Acá queda lo que vas resolviendo, con tu nota en cada cuestionario, para que veas cómo avanzás y qué te conviene reforzar. Empezá por uno y aparece enseguida.',
+    /** BK7 · Para quien solo tiene materias para el examen: no hay notas, hay prácticas. */
+    detalleSoloMaterias: 'Acá queda lo que vas resolviendo, con cuántas respondiste bien en cada práctica, para que veas qué te conviene reforzar.',
+  },
   sinCoincidencias: 'Ningún cuestionario coincide con los filtros.',
   empezar: 'Empezar a practicar',
   aprobado: 'Aprobado',
@@ -2763,6 +2785,8 @@ export const SEPARAR_EN_TEMAS = {
 /** Ronda T · E1: el modo autodidacta (el alumno que se prepara solo). */
 export const AUTODIDACTA = {
   entrada: 'Me preparo solo para un examen',
+  /** BK7 · Al pie de la lista de materias: el alumno sin grupo que recibe un código de su profe. */
+  tengoCodigo: 'Tengo un código de mi profe',
   entradaDetalle: 'Subí el programa de tu materia, poné la fecha del examen y te armamos un plan hasta ese día.',
   titulo: 'Me preparo solo para un examen',
   mayor: {
@@ -2781,7 +2805,7 @@ export const AUTODIDACTA = {
   nueva: 'Nueva materia',
   nombre: 'Nombre de la materia',
   fechaExamen: 'Fecha del examen',
-  programa: 'Programa de la materia (PDF o Word)',
+  programa: 'Programa de la materia (PDF, Word o imagen JPG, PNG o WEBP)',
   leyendo: 'Leyendo el programa…',
   temasLeidos: (unidades: number, temas: number) => `Leímos ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} y ${temas} temas.`,
   noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
@@ -2791,6 +2815,8 @@ export const AUTODIDACTA = {
   creando: 'Creando…',
   examenEl: (fecha: string) => `Examen el ${fecha}`,
   faltan: (dias: number) => (dias === 0 ? 'El examen es hoy' : dias === 1 ? 'Falta 1 día' : `Faltan ${dias} días`),
+  /** BK5c · Con la fecha ya pasada no se dice «hoy»: se dice cuándo fue. */
+  examenFue: (fecha: string) => `El examen fue el ${fecha}`,
   temas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
   abrir: 'Abrir',
   volver: 'Mis materias',
@@ -2800,8 +2826,11 @@ export const AUTODIDACTA = {
   loQueSabes: 'Lo que ya sabés',
   loQueReforzar: 'Lo que tenés que reforzar',
   sinDatos: 'Todavía sin datos',
+  /** BK5c · Después del diagnóstico, con una pregunta por tema ninguno llega a «Bien»: se explica. */
+  sinBienAun: 'Con una pregunta por tema todavía no podemos decir «Bien». Con un par de prácticas lo vas a ver.',
   plan: 'Tu plan hasta el examen',
   hoy: 'Hoy',
+  paraHoy: 'Para hoy',
   practicaDeHoy: 'Práctica de hoy (10 preguntas)',
   diaDeSimulacro: 'Simulacro',
   simulacro: 'Simulacro de examen',
@@ -2824,6 +2853,8 @@ export const AUTODIDACTA = {
     conEspera: (cuando: string) => `Por hoy ya armaste todas las prácticas que se pueden. Podés volver ${cuando}; mientras, repasá lo que ya tenés abajo.`,
     sinEspera: 'Por hoy ya armaste todas las prácticas que se pueden. Podés volver a intentar más tarde; mientras, repasá lo que ya tenés abajo.',
   },
+  /** BK5c · Con todas las materias aprobadas (archivadas) y ninguna activa. */
+  aprobadasMasAbajo: 'Tus materias aprobadas están más abajo.',
   armandoTuEspacio: 'Armando tu espacio…',
   separadorDelPlan: 'Más cerca del examen',
   noSePudo: 'No se pudo armar el cuestionario. Probá de nuevo.',
@@ -2852,6 +2883,37 @@ export const AUTODIDACTA = {
   sacarPase: (precio: string) => `Sacar el pase (${precio})`,
   sacarPaseSinPrecio: 'Sacar el pase',
   conPaseSimulacros: 'Los simulacros vienen con el pase.',
+  /** BK3 · La semana del final. */
+  semanaDelFinal: {
+    faltan: (dias: number) => (dias === 1 ? 'Falta 1 día' : `Te faltan ${dias} días`),
+    hoySimulacro: (minutos: number) => `hoy, simulacro de ${minutos} minutos`,
+    hoyEsElExamen: 'Hoy es el examen: repasá lo flojo',
+    hacerElSimulacro: (minutos: number) => `Hacer el simulacro de ${minutos} minutos`,
+    repasarLoFlojo: 'Repasar lo flojo',
+    sinPase: 'El simulacro viene con el pase. Mientras, practicá lo flojo.',
+    simulacroCorto: (temas: string) => `Simulacro corto · ${temas}`,
+    /** BK5c · El aviso y «Para hoy» eran la misma idea: una sola tarjeta, con los temas del día. */
+    temasDeHoy: (temas: string) => `Temas de hoy: ${temas}`,
+  },
+  /** BK3 · Después de la fecha del examen. */
+  comoTeFue: {
+    titulo: '¿Cómo te fue?',
+    detalle: 'Contanos cómo salió el examen y ordenamos tu materia.',
+    aprobe: 'Aprobé',
+    noAprobe: 'No aprobé',
+    todaviaNoRendi: 'Todavía no rendí',
+    fechaNueva: 'Elegí la fecha nueva del examen y te rehacemos el plan.',
+    archivando: 'Archivando…',
+    felicitacion: 'Muy bien. Tu materia quedó en «Archivadas».',
+    noSePudoArchivar: 'No se pudo archivar la materia. Probá de nuevo.',
+  },
+  /** BK3 · Las materias archivadas, en la lista de «Me preparo solo». */
+  archivadas: {
+    titulo: 'Archivadas',
+    detalle: 'Las materias que aprobaste. Podés volver a ponerlas en tu lista.',
+    volverALaLista: 'Volver a mi lista',
+    noSePudo: 'No se pudo cambiar. Probá de nuevo.',
+  },
   /** U2: cambiar la fecha del examen (el pase se corre una vez). */
   cambiarFecha: 'Cambiar la fecha',
   fechaNueva: 'Fecha nueva del examen',
@@ -2887,6 +2949,9 @@ export const AUTODIDACTA = {
     elegiAlgo: 'Marcá una o más unidades para empezar.',
     empezar: 'Empezar',
     empezarTP: 'Empezar el trabajo práctico',
+    /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */
+    tipoDeTrabajoLegend: 'Qué tipo de trabajo',
+    sugerido: 'Sugerido para tu materia',
   },
 } as const
 
@@ -2910,7 +2975,19 @@ export const PREPARAR = {
 } as const
 
 /** Tanda BI · BI3: el trabajo práctico (consignas de desarrollo con devolución, sin nota). */
+const TRABAJO_PRACTICO_NIVELES = { logrado: 'Logrado', en_proceso: 'En proceso', inicial: 'Inicial' } as const
+
 export const TRABAJO_PRACTICO = {
+  /** BK2: los tipos de trabajo que elige el alumno, con una línea de qué le piden. */
+  tipos: {
+    variado: { nombre: 'Variado', detalle: 'Un poco de cada cosa: explicar, justificar, resolver y analizar.' },
+    caso: { nombre: 'Análisis de un caso didáctico', detalle: 'Te damos un caso de clase: lo describís, lo interpretás y proponés qué hacer.' },
+    planificacion: { nombre: 'Planificación de una actividad', detalle: 'Planificás una actividad de enseñanza: propósito, momentos y cómo ver si aprendieron.' },
+    procedimiento: { nombre: 'Resolución con procedimiento', detalle: 'Resolvés mostrando los pasos: se mira cómo llegaste, no solo el resultado.' },
+    comentario: { nombre: 'Comentario de un texto o fuente', detalle: 'Te damos un fragmento breve y lo comentás: idea central, contexto y relación con el tema.' },
+  },
+  /** BK2: el fragmento de un comentario lo escribe la IA para el ejercicio: no es una cita real. */
+  fragmentoInventado: 'El fragmento lo escribimos para este ejercicio: no es una cita de un autor ni de un documento real.',
   opcion: 'Trabajo práctico',
   opcionDetalle: 'Consignas para desarrollar con tus palabras. Te decimos qué estuvo bien, qué faltó y qué hacer.',
   armando: 'Armando las consignas…',
@@ -2934,8 +3011,16 @@ export const TRABAJO_PRACTICO = {
   noSePudoCorregir: 'No se pudo corregir tu trabajo. Tus respuestas siguen acá: probá de nuevo.',
   devolucionTitulo: 'La devolución de tu trabajo',
   devolucionDetalle: 'No hay nota: cada consigna tiene un nivel y una devolución para que sepas qué reforzar.',
-  nivel: { logrado: 'Logrado', en_proceso: 'En proceso', inicial: 'Inicial' },
+  nivel: TRABAJO_PRACTICO_NIVELES,
   nivelDe: (nivel: string) => `Nivel: ${nivel}`,
+  /** BK5d · El resumen de arriba de la devolución: «1 Logrado · 2 En proceso · 1 Inicial» (sólo los niveles que hay, en ese orden). */
+  resumen: (cuantas: { logrado: number; en_proceso: number; inicial: number }) =>
+    (['logrado', 'en_proceso', 'inicial'] as const)
+      .filter((n) => cuantas[n] > 0)
+      .map((n) => `${cuantas[n]} ${TRABAJO_PRACTICO_NIVELES[n]}`)
+      .join(' · '),
+  /** BK5d · La consigna va plegada en la devolución. */
+  verLaConsigna: 'Ver la consigna',
   bien: 'Qué estuvo bien',
   falto: 'Qué faltó',
   sugerencia: 'Para mejorar',
@@ -4869,6 +4954,8 @@ export const PRACTICAR_DOCENTE = {
   aviso: 'Estás viendo la vista de alumno. Lo que practiques acá no se guarda y no cuenta para nadie.',
   volver: 'Volver a mi panel',
   volverAlumno: 'Volver a Mis tareas',
+  /** BK7 · Para el alumno sin grupo y con materias para el examen. */
+  volverAMisMaterias: 'Volver a Mis materias',
 } as const
 
 /** AS2 · Mandar una tarea a uno o varios alumnos (desde «Mandar la tarea» y desde la ficha). */
@@ -5006,7 +5093,7 @@ export const INSTITUCION = {
       hasta === null ? `${desde} o más` : conTope ? `menos de ${hasta + 1}` : `de ${desde} a ${hasta}`,
     rangoAccesible: (desde: number, hasta: number | null, conTope = false) =>
       `${hasta === null ? `${desde} o más` : conTope ? `Menos de ${hasta + 1}` : `Entre ${desde} y ${hasta}`}, en rango por privacidad`,
-    porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto. Sus alumnos salen «de 0 a 9»; sus entregas y sus temas flojos, «menos de 10» o «10 o más». Así nadie puede deducir el número exacto.' },
+    porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9» y sus temas flojos, «menos de 10» o «10 o más». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el curso sea más grande. Así nadie puede deducir el número exacto.' },
     casiTodoOculto: 'Casi todo está oculto. Los temas de toda la institución, más abajo, sí cuentan los cursos con 5 alumnos o más.',
     irATemas: 'Ver los temas de toda la institución',
     columnasAgregadas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
@@ -5324,8 +5411,8 @@ export const PRIMERA_VEZ = {
   titulo: 'Primeros pasos',
   paso: (n: number, total: number) => `Paso ${n} de ${total}`,
   pasos: [
-    { titulo: 'Esto es MaestrIA', texto: 'Acá hacés las tareas que te manda tu profe. También podés practicar solo. Cada pregunta te dice si está bien.', textoInvitado: 'Acá hacés las tareas que te manda tu profe. También podés practicar los temas de tu profe. Cada pregunta te dice si está bien.' },
-    { titulo: 'Tus tareas están en «Mis tareas»', texto: 'Es la primera pantalla. Ahí aparece lo que tenés para hacer y hasta cuándo.' },
+    { titulo: 'Esto es MaestrIA', texto: 'Acá hacés las tareas que te manda tu profe. También podés practicar solo. Cada pregunta te dice si está bien.', textoSinGrupo: 'Acá armás tu plan para el examen y practicás solo. Cada pregunta te dice si está bien.', textoInvitado: 'Acá hacés las tareas que te manda tu profe. También podés practicar los temas de tu profe. Cada pregunta te dice si está bien.' },
+    { titulo: 'Tus tareas están en «Mis tareas»', soloConGrupo: true, texto: 'Es la primera pantalla. Ahí aparece lo que tenés para hacer y hasta cuándo.' },
     { titulo: 'Si no sabés, pedí una pista', texto: 'En las tareas, si no sabés, tocá «Pedir una pista». Te ayuda a pensar, no te da la respuesta.' },
   ],
   siguiente: 'Siguiente',
@@ -5420,6 +5507,30 @@ export const EMBUDO_FILTRO = {
   sinResultados: 'Nadie que se haya registrado con ese filtro.',
 } as const
 
+/** BK4 · Después de practicar: qué se movió, qué sigue costando y qué conviene hacer ahora. Sin racha, sin porcentaje, sin nota. */
+export const MENSAJE_DE_PROGRESO = {
+  titulo: 'Lo que se movió con tu práctica',
+  primera: 'Es tu primera práctica de esta materia, así que todavía no hay con qué comparar. Con las próximas vas a ver qué se mueve.',
+  subio: (tema: string, nivel: string) => `${tema} subió a ${nivel}.`,
+  bajo: (tema: string) => `${tema} bajó un nivel. Pasa cuando un tema todavía no está firme: con otra práctica se recupera.`,
+  igual: 'Todavía no se movió ningún tema. Es normal: el cambio aparece después de varias prácticas.',
+  /** BK5b: el título de la lista de lo que cuesta (hasta 3 viñetas más «y N más»). */
+  sigueCostando: 'Lo que más te cuesta todavía:',
+  yNMas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
+  /** BK5b: si subieron más de 3, se nombran 3 y se cuenta el resto. */
+  yNSubieronMas: (n: number) => (n === 1 ? 'y 1 tema más subió de nivel.' : `y ${n} temas más subieron de nivel.`),
+  yNBajaronMas: (n: number) => (n === 1 ? 'y 1 tema más bajó un nivel.' : `y ${n} temas más bajaron un nivel.`),
+  ningunoCuesta: 'Ningún tema aparece como flojo por ahora.',
+  queConviene: 'Lo que conviene ahora',
+  poco: 'Falta poco para tu examen: un simulacro te muestra cómo venís.',
+  practicar: (tema: string) => `Practicar ${tema}`,
+  simulacro: 'Hacer el simulacro',
+  plan: 'Volver a mi plan',
+  /** Si el botón «Practicar <tema>» llega a la materia y no se puede armar la práctica. */
+  temaNoEncontrado: 'No encontramos ese tema en tu materia. Elegilo desde «Practicá lo que quieras».',
+  sinPracticas: (tema: string) => `Ya usaste las prácticas gratis, así que no pudimos armar la práctica de ${tema}. Con el pase seguís practicando.`,
+} as const
+
 /** BI2 · El progreso de la materia que preparás solo: por unidad y por tema, sin nota. */
 export const AUTODIDACTA_PROGRESO = {
   titulo: 'Cómo vas en cada unidad',
@@ -5442,6 +5553,21 @@ export const AUTODIDACTA_PROGRESO = {
   cambioBaja: (tema: string, de: string, a: string) => `${tema} bajó de ${de} a ${a}. Con otra práctica lo recuperás.`,
   cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
   sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
+} as const
+
+/** BK1 · Leer el programa que sube un alumno (PDF, Word, escaneo o foto). */
+export const LECTURA_DE_PROGRAMA = {
+  noSePudoLeer: 'No pudimos leer este archivo. Probá con un PDF con texto o pegá los temas.',
+  /** La pantalla de subida del selector de currículum. */
+  indicacionSuperior: 'Ingresá la carrera y subí el programa de la materia: PDF, Word o una imagen (JPG, PNG o WEBP).',
+  etiquetaSuperior: 'Programa de la materia (PDF, Word o imagen JPG, PNG o WEBP)',
+  botonSuperior: 'Subir programa (PDF, Word o imagen)',
+  /** 400: el tipo no es ninguno de los que se leen. */
+  tipoNoAceptado: 'Solo se aceptan PDF, Word (DOCX y DOC) o imágenes JPG, PNG o WEBP.',
+  /** 400: una foto de iPhone en HEIC. */
+  fotoDeIphone: 'Si es una foto de iPhone, sacala en JPG o mandá una captura.',
+  /** 400: el contenido no es del tipo que dice la extensión. */
+  archivoNoCoincide: 'El archivo no parece ser del tipo que dice su nombre. Probá con el original o con otro archivo.',
 } as const
 
 /** BJ5 · El aviso global cuando la sesión venció (una API respondió 401). */

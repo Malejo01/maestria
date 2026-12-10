@@ -59,15 +59,15 @@ interface SubjectMeta {
 const DEFAULT_SUBJECT_ICON: SubjectIconName = 'book-open'
 
 /** «Mi progreso» de quien tiene cuenta. La página (server) decide antes si es invitado o si falta sesión. */
-export default function HistorialCliente() {
+export default function HistorialCliente({ soloMaterias = false }: { soloMaterias?: boolean } = {}) {
   return (
     <Suspense fallback={<div className="flex items-center justify-center py-24"><Cargando className="size-8 text-accion" /></div>}>
-      <HistoryPageContent />
+      <HistoryPageContent soloMaterias={soloMaterias} />
     </Suspense>
   )
 }
 
-function HistoryPageContent() {
+function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const { status } = useSession()
   const isSignedIn = status === 'authenticated'
   const isLoaded = status !== 'loading'
@@ -78,6 +78,8 @@ function HistoryPageContent() {
   // no de `attempts`, que son las 20 más recientes. Ver `SubjectModeTotals`
   // en lib/types.ts.
   const [totals, setTotals] = useState<SubjectModeTotals[]>([])
+  // BK7: prácticas de «Me preparo solo» por materia (sin nota: no entran en `totals`).
+  const [practicasPersonales, setPracticasPersonales] = useState<{ subject: string; attempts: number }[]>([])
   const [mejoresDeTareas, setMejoresDeTareas] = useState<MejorDeTarea[]>([])
   const [reinforce, setReinforce] = useState<ReinforceTopic[]>([])
   // O2: los temas superados (3 aciertos seguidos, o los marcó el docente).
@@ -121,6 +123,7 @@ function HistoryPageContent() {
         attempts?: QuizAttempt[]
         mastery?: TopicMastery[]
         totals?: SubjectModeTotals[]
+        practicasPersonales?: { subject: string; attempts: number }[]
         mejoresDeTareas?: MejorDeTarea[]
         reinforce?: ReinforceTopic[]
         dominados?: TemaDominado[]
@@ -132,6 +135,7 @@ function HistoryPageContent() {
         setAttempts(res.data.attempts || [])
         setMastery(res.data.mastery || [])
         setTotals(res.data.totals || [])
+        setPracticasPersonales(res.data.practicasPersonales || [])
         setMejoresDeTareas(res.data.mejoresDeTareas || [])
         setReinforce(res.data.reinforce || [])
         setDominados(res.data.dominados || [])
@@ -422,6 +426,7 @@ function HistoryPageContent() {
 
               <ResumenDelProgreso
                 total={stats.total}
+                practicasHechas={practicasPersonales.filter((p) => selectedSubjectFilter === 'all' || p.subject === selectedSubjectFilter).reduce((n, p) => n + p.attempts, 0)}
                 promedio={mostrarPromedio ? stats.promedio : null}
                 notaDeTareas={mostrarPromedio ? stats.notaDeTareas : null}
                 materia={selectedSubjectFilter}
@@ -456,7 +461,7 @@ function HistoryPageContent() {
                     <EstadoVacio
                       nivel="h3"
                       titulo={MI_PROGRESO.sinIntentos}
-                      detalle={MI_PROGRESO.vacio.detalle}
+                      detalle={soloMaterias ? MI_PROGRESO.vacio.detalleSoloMaterias : MI_PROGRESO.vacio.detalle}
                       accion={
                         <Boton asChild>
                           <Link href="/">{MI_PROGRESO.empezar}</Link>

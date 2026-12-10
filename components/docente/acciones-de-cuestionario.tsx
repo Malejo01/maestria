@@ -18,6 +18,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { useAppStore } from '@/lib/store'
 import { configDeTarea, rutaDeRevision, tareaDesdeFila } from '@/lib/tarea-docente'
 import { ACCIONES_DE_CUESTIONARIO as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 export type AccionDeCuestionario = 'revisar' | 'verComoAlumno' | 'hacerlo' | 'imprimir' | 'cargar'
 
@@ -64,7 +65,7 @@ export function AccionesDeCuestionario({
     const respuesta = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${quizId}`)
     setAbriendo(null)
     if ('error' in respuesta) {
-      toast({ title: T.noSeAbrio, description: respuesta.error })
+      if (errorParaMostrar(respuesta) !== null) toast({ title: T.noSeAbrio, description: respuesta.error })
       return
     }
     const tarea = tareaDesdeFila(respuesta.data.quiz)

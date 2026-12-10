@@ -29,6 +29,7 @@ import { ReportesDelGrupo } from './reportes-del-grupo'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
 import { botonesDelGrupo } from '@/lib/botones-del-grupo'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const cargandoLaPestana = () => (
   <div className="min-h-[24rem]">
@@ -173,7 +174,7 @@ export function PaginaDelGrupo({
       body: JSON.stringify({ status: estado }),
     })
     setOcupado(false)
-    if ('error' in respuesta) return setAviso(respuesta.error)
+    if ('error' in respuesta) return setAviso(errorParaMostrar(respuesta))
     if (estado === 'closed') router.push('/teacher?seccion=alumnos&vista=grupos')
     else releerTodo()
   }
@@ -187,7 +188,7 @@ export function PaginaDelGrupo({
     })
     setOcupado(false)
     setRegenerando(false)
-    setAviso('error' in respuesta ? respuesta.error : v(T.codigoNuevo))
+    setAviso('error' in respuesta ? errorParaMostrar(respuesta) : v(T.codigoNuevo))
     setCopiado(false)
     void leerGrupo()
   }

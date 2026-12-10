@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { diasHastaElExamen } from '@/lib/autodidacta'
 import { elegirParaRepasar, practicoHace, VENTANA_DIAS_REPASO, type FilaGuardada } from '@/lib/repaso'
 import type { Question } from '@/lib/types'
 
@@ -30,7 +31,25 @@ async function filasDelAlumno(userId: string): Promise<FilaGuardada[]> {
 
 /** Lo que toca repasar hoy (de todo, o de una materia del autodidacta). */
 export async function paraRepasarHoy(userId: string, materia?: string, ahora = new Date()): Promise<Question[]> {
-  return elegirParaRepasar(await filasDelAlumno(userId), ahora, { materia })
+  const diasAlExamen = materia ? await diasAlExamenDeLaMateria(userId, materia, ahora) : null
+  return elegirParaRepasar(await filasDelAlumno(userId), ahora, { materia, diasAlExamen })
+}
+
+/**
+ * BK3 · Los días que faltan al examen de la materia personal con ese nombre (para comprimir el repaso en la
+ * semana del final). null si no hay fecha o no se puede leer: el repaso sigue con los intervalos de siempre.
+ */
+async function diasAlExamenDeLaMateria(userId: string, materia: string, ahora: Date): Promise<number | null> {
+  try {
+    const [f] = (await sql`
+      SELECT fecha_examen FROM teacher_programs
+      WHERE user_id = ${userId} AND subject_name = ${materia} AND personal = TRUE AND status = 'active' AND fecha_examen IS NOT NULL
+      ORDER BY id DESC LIMIT 1
+    `) as { fecha_examen: string | Date | null }[]
+    return f?.fecha_examen ? diasHastaElExamen(ahora, new Date(f.fecha_examen).toISOString().slice(0, 10)) : null
+  } catch {
+    return null
+  }
 }
 
 /** Para la campanita: cuántas tocan hoy, y si practicó en la última semana. */

@@ -35,26 +35,48 @@ export function TarjetasDeModalidad({
     { clave: 'las-dos', modalidad: 'curso', lasDos: true, texto: T.lasDos, marcada: elegida === 'curso' && lasDos },
   ]
   return (
-    <ul className="grid gap-3" role="radiogroup" aria-label={T.pregunta}>
+    <div
+      className="grid gap-3"
+      role="radiogroup"
+      aria-label={T.pregunta}
+      // Flechas como en cualquier grupo de radios: mueven la marca y el foco (un solo tab stop).
+      onKeyDown={(e) => {
+        const adelante = e.key === 'ArrowDown' || e.key === 'ArrowRight'
+        const atras = e.key === 'ArrowUp' || e.key === 'ArrowLeft'
+        if (!adelante && !atras && e.key !== 'Home' && e.key !== 'End') return
+        e.preventDefault()
+        const actual = tarjetas.findIndex((t) => t.marcada)
+        // Home/End van a los extremos; sin ninguna elegida, adelante va a la primera y atrás a la última.
+        const indice =
+          e.key === 'Home' ? 0
+          : e.key === 'End' ? tarjetas.length - 1
+          : actual < 0 ? (adelante ? 0 : tarjetas.length - 1)
+          : (actual + (adelante ? 1 : -1) + tarjetas.length) % tarjetas.length
+        const siguiente = tarjetas[indice]
+        onElegir(siguiente.modalidad, siguiente.lasDos)
+        e.currentTarget.querySelector<HTMLElement>(`[data-modalidad="${siguiente.clave}"]`)?.focus()
+      }}
+    >
       {tarjetas.map(({ clave, modalidad, lasDos: dos, texto, marcada }) => (
-        <li key={clave}>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={marcada}
-            onClick={() => onElegir(modalidad, dos)}
-            data-modalidad={clave}
-            className={cn(
-              'flex min-h-20 w-full flex-col justify-center rounded-lg border-2 p-4 text-left hover:border-accion',
-              marcada ? 'border-accion bg-accion-tenue' : 'border-borde bg-superficie-tarjeta',
-            )}
-          >
-            <span className="cuerpo font-bold text-texto">{texto.titulo}</span>
-            <span className="cuerpo-s mt-1 text-texto-suave">{texto.detalle}</span>
-          </button>
-        </li>
+        <button
+          key={clave}
+          type="button"
+          role="radio"
+          aria-checked={marcada}
+          // Con una marcada, sólo ella entra al Tab; sin ninguna, la primera.
+          tabIndex={marcada || (!elegida && clave === 'particular') ? 0 : -1}
+          onClick={() => onElegir(modalidad, dos)}
+          data-modalidad={clave}
+          className={cn(
+            'flex min-h-20 w-full flex-col justify-center rounded-lg border-2 p-4 text-left [@media(hover:hover)]:hover:border-accion',
+            marcada ? 'border-accion bg-accion-tenue' : 'border-borde bg-superficie-tarjeta',
+          )}
+        >
+          <span className="cuerpo font-bold text-texto">{texto.titulo}</span>
+          <span className="cuerpo-s mt-1 text-texto-suave">{texto.detalle}</span>
+        </button>
       ))}
-    </ul>
+    </div>
   )
 }
 
@@ -125,7 +147,12 @@ export function ComoDasClases({ actual, alGuardar }: { actual: Modalidad | null;
         />
         {elegida && (
           <p className="cuerpo-s rounded-md bg-superficie-suave p-3 text-texto" data-que-cambia>
-            {T.dialogo.queCambia[elegida]}
+            {elegida === 'curso' && lasDos ? T.dialogo.queCambia.lasDos : T.dialogo.queCambia[elegida]}
+          </p>
+        )}
+        {elegida === 'curso' && lasDos && (
+          <p className="nota text-texto-suave" data-solo-en-este-dispositivo>
+            {T.dialogo.seGuardaEnEsteDispositivo}
           </p>
         )}
         {error && (

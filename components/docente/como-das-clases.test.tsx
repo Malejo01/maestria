@@ -55,3 +55,59 @@ describe('ComoDasClases: reinicio al reabrir o al cambiar el plan', () => {
     document.cookie = 'maestria_inicio=; path=/; max-age=0'
   })
 })
+
+describe('ComoDasClases · BJ9', () => {
+  it('con «Las dos» elegida el diálogo dice «Las dos…» y que la vista se guarda en este dispositivo; con «En un curso», no', async () => {
+    render(<ComoDasClases actual={A} alGuardar={() => {}} />)
+    await userEvent.click(document.querySelector('[data-modalidad="las-dos"]')!)
+    expect(document.querySelector('[data-que-cambia]')?.textContent).toBe(T.dialogo.queCambia.lasDos)
+    expect(document.querySelector('[data-solo-en-este-dispositivo]')?.textContent).toBe(T.dialogo.seGuardaEnEsteDispositivo)
+    await userEvent.click(document.querySelector('[data-modalidad="curso"]')!)
+    expect(document.querySelector('[data-que-cambia]')?.textContent).toBe(T.dialogo.queCambia.curso)
+    expect(document.querySelector('[data-solo-en-este-dispositivo]')).toBeNull()
+  })
+
+  it('el radiogroup no usa listas (axe: listitem) y un solo radio entra al Tab', () => {
+    render(<ComoDasClases actual={A} alGuardar={() => {}} />)
+    const grupo = document.querySelector('[role="radiogroup"]')!
+    expect(grupo.querySelector('ul, li')).toBeNull()
+    const tabs = [...grupo.querySelectorAll('[role="radio"]')].filter((r) => r.getAttribute('tabindex') === '0')
+    expect(tabs).toHaveLength(1)
+    expect(tabs[0].getAttribute('data-modalidad')).toBe(A)
+  })
+
+  it('las flechas mueven la marca y el foco', async () => {
+    render(<ComoDasClases actual={A} alGuardar={() => {}} />)
+    const primero = document.querySelector(`[data-modalidad="${A}"]`) as HTMLElement
+    primero.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(marcada()).toBe('curso')
+    expect(document.activeElement?.getAttribute('data-modalidad')).toBe('curso')
+    await userEvent.keyboard('{ArrowUp}')
+    expect(marcada()).toBe(A)
+  })
+
+  it('con ninguna elegida, ↓/→ van a la primera y ↑/← a la última', async () => {
+    render(<ComoDasClases actual={null} alGuardar={() => {}} />)
+    const grupo = document.querySelector('[data-modalidad="particular"]') as HTMLElement
+    grupo.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(marcada()).toBe('particular')
+    cleanup()
+    render(<ComoDasClases actual={null} alGuardar={() => {}} />)
+    ;(document.querySelector('[data-modalidad="particular"]') as HTMLElement).focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(marcada()).toBe('las-dos')
+    expect(document.activeElement?.getAttribute('data-modalidad')).toBe('las-dos')
+  })
+
+  it('Home va a la primera y End a la última', async () => {
+    render(<ComoDasClases actual={A} alGuardar={() => {}} />)
+    ;(document.querySelector(`[data-modalidad="${A}"]`) as HTMLElement).focus()
+    await userEvent.keyboard('{End}')
+    expect(document.activeElement?.getAttribute('data-modalidad')).toBe('las-dos')
+    await userEvent.keyboard('{Home}')
+    expect(document.activeElement?.getAttribute('data-modalidad')).toBe(A)
+    expect(marcada()).toBe(A)
+  })
+})

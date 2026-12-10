@@ -2,12 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
+import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { Cargando } from '@/components/sistema/cargando'
+import { Insignia } from '@/components/sistema/insignia'
 import { EssayInput } from '@/components/quiz-answer-inputs/essay-input'
 import { pedirJson } from '@/lib/pedir-json'
 import { TRABAJO_PRACTICO as T } from '@/lib/textos'
-import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna } from '@/lib/trabajo-practico'
+import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import type { EssayQuestion } from '@/lib/types'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /**
  * Tanda BI · BI3 — El trabajo práctico de una materia personal.
@@ -21,6 +24,8 @@ import type { EssayQuestion } from '@/lib/types'
 export interface TrabajoPracticoProps {
   materia: { id: number; nombre?: string }
   temas: string[]
+  /** BK2: el tipo de trabajo elegido; sin él, el de siempre (variado). */
+  tipoDeTrabajo?: TipoDeTrabajo
   alTerminar: () => void
 }
 
@@ -36,7 +41,7 @@ const comoPregunta = (c: Consigna): EssayQuestion => ({
   rubrica: c.criterios.map((criterio) => ({ criterio })),
 })
 
-export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoProps) {
+export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: TrabajoPracticoProps) {
   const [etapa, setEtapa] = useState<Etapa>('armando')
   const [consignas, setConsignas] = useState<Consigna[]>([])
   const [textos, setTextos] = useState<Record<string, string>>({})
@@ -54,9 +59,10 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
   useEffect(() => {
     if (pedido.current) return
     pedido.current = true
-    void post({ accion: 'generar', temas }).then((res) => {
+    void post({ accion: 'generar', temas, ...(tipoDeTrabajo && tipoDeTrabajo !== 'variado' ? { tipoDeTrabajo } : {}) }).then((res) => {
       if ('error' in res || !res.data.consignas) {
-        setError('error' in res ? res.error : T.noSePudoArmar)
+        // '' = la sesión venció: lo dice la franja global y acá no se pinta un segundo alerta.
+        setError('error' in res ? (errorParaMostrar(res) ?? '') : T.noSePudoArmar)
         setEtapa('error')
         return
       }
@@ -83,7 +89,7 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
     const res = await post({ accion: 'corregir', consignas, respuestas: consignas.map((c) => ({ consignaId: c.id, texto: textos[c.id] ?? '' })), ...firmadas })
     if ('error' in res || !res.data.correcciones) {
       // Las respuestas se conservan: puede reintentar.
-      setError('error' in res ? res.error : T.noSePudoCorregir)
+      setError('error' in res ? errorParaMostrar(res) : T.noSePudoCorregir)
       setEtapa('respondiendo')
       return
     }
@@ -102,13 +108,21 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
   if (etapa === 'error') {
     return (
       <div className="space-y-3">
-        <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo text-texto">{error ?? T.noSePudoArmar}</p>
+        {/* error === '' es la marca de «la sesión venció»: la franja global ya lo dice y acá no va un segundo alerta (null = sin error). */}
+        {error !== '' && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo text-texto">{error ?? T.noSePudoArmar}</p>}
         <Boton variante="secundario" onClick={alTerminar}>{T.volver}</Boton>
       </div>
     )
   }
 
   if (etapa === 'devolucion') {
+    const conteo = { logrado: 0, en_proceso: 0, inicial: 0 }
+    for (const c of consignas) {
+      const d = correcciones.find((x) => x.consignaId === c.id)
+      if (d) conteo[d.nivel] += 1
+    }
+    // Sin ninguna corrección que coincida con una consigna, el texto es '' y no se dibuja un párrafo vacío.
+    const resumen = T.resumen(conteo)
     return (
       <section className="space-y-4" aria-labelledby="tp-devolucion">
         <div>
@@ -116,21 +130,31 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
           <p className="nota text-texto-suave">{T.devolucionDetalle}</p>
           <p role="status" className="nota text-texto-suave">{T.guardado}</p>
         </div>
+        {/* BK5d · Lo primero: cuántas salieron en cada nivel y qué sigue (lo que se movió y «Volver a mi plan»). */}
+        {resumen && <p className="cuerpo font-semibold text-texto" data-resumen-del-tp>{resumen}</p>}
+        {/* BK4: qué se movió con este trabajo y qué conviene ahora (el resultado ya se guardó al corregir). */}
+        <ProgresoTrasPractica materiaId={materia.id} irA={(destino) => window.location.assign(destino) /* recarga: la materia vuelve a leerse con este trabajo ya guardado */} />
+        <Boton onClick={alTerminar}>{T.volver}</Boton>
         {consignas.map((c, i) => {
           const d = correcciones.find((x) => x.consignaId === c.id)
           if (!d) return null
           return (
             <article key={c.id} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-consigna={c.id}>
-              <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
-              <p className="cuerpo text-texto">{c.enunciado}</p>
-              <p className="cuerpo-s font-bold text-texto">{T.nivelDe(T.nivel[d.nivel])}</p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
+                <Insignia tono={d.nivel === 'logrado' ? 'accion' : 'neutro'}>{T.nivelDe(T.nivel[d.nivel])}</Insignia>
+              </div>
+              {c.tipo === 'comentario' && <p className="nota text-texto-suave">{T.fragmentoInventado}</p>}
+              <details className="group">
+                <summary className="cuerpo-s min-h-11 cursor-pointer py-2 font-semibold text-accion">{T.verLaConsigna}</summary>
+                <p className="cuerpo pt-1 text-texto">{c.enunciado}</p>
+              </details>
               {d.bien && <p className="cuerpo-s text-texto"><strong>{T.bien}. </strong>{d.bien}</p>}
               {d.falto && <p className="cuerpo-s text-texto"><strong>{T.falto}. </strong>{d.falto}</p>}
               {d.sugerencia && <p className="cuerpo-s text-texto"><strong>{T.sugerencia}. </strong>{d.sugerencia}</p>}
             </article>
           )
         })}
-        <Boton onClick={alTerminar}>{T.volver}</Boton>
       </section>
     )
   }

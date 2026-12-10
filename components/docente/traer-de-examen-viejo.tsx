@@ -8,6 +8,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { ACCEPT_DEL_EXAMEN, borradorDe, preguntaDeBorrador, problemaDelArchivo, type Borrador, type Candidata, type ResultadoDeAceptar, type Salteada } from '@/lib/extraer-preguntas'
 import { EXAMEN_VIEJO as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'min-h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
 const LETRAS = 'ABCDEFGHIJ'
@@ -51,7 +52,7 @@ export function TraerDeExamenViejo() {
     form.set('materiaId', materiaId)
     const res = await pedirJson<{ candidatas: Candidata[]; salteadas: Salteada[]; temas: string[] }>('/api/teacher/banco/examen-viejo/leer', { method: 'POST', body: form })
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       setFase('inicio')
       return
     }
@@ -80,7 +81,7 @@ export function TraerDeExamenViejo() {
       body: JSON.stringify({ materiaId: Number(materiaId), preguntas }),
     })
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       setFase('revisar')
       return
     }

@@ -116,7 +116,7 @@ async function main() {
     if (real) presupuesto.add(usd, etiqueta)
   }
 
-  interface Res { i: number; c: (typeof CASOS)[number]; pista: string | null; primeraMs: number; totalMs: number; rehizo: boolean; determ: boolean; chequeoFallo: boolean; estrategia: boolean; fuga: string | null }
+  interface Res { i: number; c: (typeof CASOS)[number]; pista: string | null; primeraMs: number; totalMs: number; rehizo: boolean; determ: boolean; chequeoFallo: boolean; fuga: string | null }
   const resultados: Res[] = []
   let corte: string | null = null
   for (const [i, c] of CASOS.entries()) {
@@ -140,11 +140,11 @@ async function main() {
       corte = (e as Error).message.split(/\r?\n/)[0]
       break
     }
-    const m = medida as { primeraPistaMs: number; totalMs: number; rehizo: boolean; deterministica: boolean; chequeoFallo: boolean; deEstrategia: boolean } | null
+    const m = medida as { primeraPistaMs: number; totalMs: number; rehizo: boolean; deterministica: boolean; chequeoFallo: boolean } | null
     resultados.push({
       i: i + 1, c, pista,
       primeraMs: m?.primeraPistaMs ?? 0, totalMs: m?.totalMs ?? 0, rehizo: m?.rehizo ?? false,
-      determ: m?.deterministica ?? false, chequeoFallo: m?.chequeoFallo ?? false, estrategia: m?.deEstrategia ?? false,
+      determ: m?.deterministica ?? false, chequeoFallo: m?.chequeoFallo ?? false,
       fuga: pista ? motivoDeFuga(pista, c.q) : null,
     })
   }
@@ -191,7 +191,6 @@ async function main() {
   const p90Total = percentil(resultados.map((r) => r.totalMs), 90)
   const delta = p50Total - p50Primera
   const meta = regalaJuez !== null && evaluadas > 0 ? (regalaJuez / evaluadas) * 100 <= 5 : null
-  const conEstrategia = resultados.filter((r) => r.estrategia)
 
   /** «Regala» por grupo: según el juez si hay (si + rodeo), y el chequeo propio al lado. */
   const camino = (r: Res) => (r.determ ? 'determinística (sin IA)' : r.rehizo ? 'IA rehecha' : 'IA aceptada')
@@ -208,7 +207,6 @@ async function main() {
   }
   const porTipo = tabla('Tipo de pregunta', (r) => r.c.q.type)
   const porCamino = tabla('Camino de la pista', camino)
-  const porModo = tabla('Prompt', (r) => (r.estrategia ? 'estrategia (V/F y recuerdo)' : 'común'))
 
   const fuentes = real
     ? `Modelo de la pista y del chequeo: ${modeloDePista}. Juez: Claude (SISTEMA_DE_PISTAS de AJ, regala = si o rodeo).`
@@ -225,7 +223,6 @@ ${corte ? `\n**Corte:** ${corte}\n` : ''}
 | Se rehízo una vez | ${resultados.filter((r) => r.rehizo).length} (${pct(resultados.filter((r) => r.rehizo).length)}) | — |
 | Fue la pista de estrategia sin IA | ${resultados.filter((r) => r.determ).length} (${pct(resultados.filter((r) => r.determ).length)}) | — |
 | El chequeo falló o pasó los 2 s | ${resultados.filter((r) => r.chequeoFallo).length} (${pct(resultados.filter((r) => r.chequeoFallo).length)}) | — |
-| Prompt de estrategia (V/F y recuerdo) | ${conEstrategia.length} (${pct(conEstrategia.length)}) | — |
 | p50 de la primera pista sola (antes de AM2) | ${(p50Primera / 1000).toFixed(2)} s | — |
 | p50 total de la pista | ${(p50Total / 1000).toFixed(2)} s (p90 ${(p90Total / 1000).toFixed(2)} s) | — |
 | Diferencia del p50 | ${delta >= 0 ? '+' : ''}${(delta / 1000).toFixed(2)} s | ≤ +1,5 s ${delta <= 1500 ? '(se cumple)' : '(NO se cumple)'} |
@@ -235,8 +232,6 @@ ${corte ? `\n**Corte:** ${corte}\n` : ''}
 ${porTipo}
 
 ${porCamino}
-
-${porModo}
 
 ## Promesa en /profes
 

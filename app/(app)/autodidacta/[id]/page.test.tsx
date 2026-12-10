@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 const { pedirJson, startQuiz, repasarHoy } = vi.hoisted(() => ({ pedirJson: vi.fn(), startQuiz: vi.fn(), repasarHoy: vi.fn() }))
-vi.mock('next/navigation', () => ({ useParams: () => ({ id: '57' }) }))
+vi.mock('next/navigation', () => ({ useParams: () => ({ id: '57' }), useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/lib/pedir-json', () => ({ pedirJson }))
 vi.mock('@/lib/store', () => ({ useAppStore: () => ({ startQuiz, setActiveView: vi.fn() }) }))
 vi.mock('@/components/alumno/repasar-hoy', () => ({
@@ -123,6 +123,20 @@ describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá
     expect(medida.compareDocumentPosition(plan as Element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('BJ9: «Para hoy» es un h2 justo debajo del encabezado, antes del pase y de los temas, con la práctica de hoy adentro', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const titulo = await screen.findByRole('heading', { level: 2, name: 'Para hoy' })
+    const seccion = titulo.closest('section') as HTMLElement
+    expect(seccion.querySelector('[data-practica-de-hoy]')).toBeTruthy()
+    const encabezado = container.querySelector('header') as HTMLElement
+    expect(encabezado.compareDocumentPosition(seccion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const reforzar = screen.getByRole('heading', { name: 'Lo que tenés que reforzar' })
+    expect(seccion.compareDocumentPosition(reforzar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const pase = container.querySelector('[data-pase]') as HTMLElement
+    expect(seccion.compareDocumentPosition(pase) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('si falla la generación de «Práctica de hoy», el foco vuelve a ese botón', async () => {
     pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: 'x' }) }))
@@ -152,5 +166,163 @@ describe('/autodidacta/[id] · BL4: la materia llega leída del servidor', () =>
       </MateriaInicialProvider>,
     )
     await waitFor(() => expect(pedirJson).toHaveBeenCalledWith('/api/autodidacta/57'))
+  })
+})
+
+describe('/autodidacta/[id] · BK4: «Practicar <tema>» del mensaje de progreso', () => {
+  const conDiagnostico = () => ({
+    ...materia('Superior'),
+    hizoDiagnostico: true,
+    plan: [],
+    acceso: { pase: null, quedan: { diagnostico: 0, practica: 2, simulacro: 0 } },
+  })
+
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('con ?practicar=<tema> arma una práctica de ese tema, una sola vez, y limpia la dirección', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Fracciones')
+    pedirJson.mockResolvedValue({ data: conDiagnostico() })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await waitFor(() => expect(startQuiz).toHaveBeenCalledTimes(1))
+    const cuerpo = JSON.parse(String(fetchMock.mock.calls[0][1].body))
+    expect(cuerpo.topics).toEqual([{ id: 't1', name: 'Fracciones' }])
+    expect(cuerpo.questionCount).toBe(5)
+    expect(window.location.search).toBe('')
+  })
+
+  it('un tema que no existe no arma nada', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Inventado')
+    pedirJson.mockResolvedValue({ data: conDiagnostico() })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Didáctica de la Matemática' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('sin el parámetro no arma nada solo', async () => {
+    pedirJson.mockResolvedValue({ data: conDiagnostico() })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Didáctica de la Matemática' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('/autodidacta/[id] · BK4: avisos cuando el pedido no se puede cumplir', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+  const base = (quedaPractica: number) => ({
+    ...materia('Superior'),
+    hizoDiagnostico: true,
+    plan: [],
+    acceso: { pase: null, quedan: { diagnostico: 0, practica: quedaPractica, simulacro: 0 } },
+  })
+
+  it('un tema que no existe avisa y no arma nada', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Inventado')
+    pedirJson.mockResolvedValue({ data: base(2) })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText(/No encontramos ese tema en tu materia/)).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('sin prácticas gratis avisa en vez de no hacer nada', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Fracciones')
+    pedirJson.mockResolvedValue({ data: base(0) })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText(/Ya usaste las prácticas gratis, así que no pudimos armar la práctica de Fracciones/)).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('si la materia no hizo el diagnóstico, el pedido se descarta y no queda pendiente', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Fracciones')
+    pedirJson.mockResolvedValue({ data: { ...materia('Superior'), hizoDiagnostico: false } })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('button', { name: 'Hacer el diagnóstico' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('#simulacro lleva a la sección del simulacro una vez cargada la materia', async () => {
+    const ir = vi.fn()
+    Element.prototype.scrollIntoView = ir
+    window.history.replaceState(null, '', '/autodidacta/57#simulacro')
+    pedirJson.mockResolvedValue({ data: base(2) })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Didáctica de la Matemática' })
+    await waitFor(() => expect(ir).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('/autodidacta/[id] · BK5c: después del diagnóstico', () => {
+  const dias = (n: number) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10)
+  const conDiagnostico = () => ({ ...materia('Superior'), hizoDiagnostico: true, resultados: 1, estados: [], plan: [] })
+
+  it('el aviso de temas sin datos va ANTES de «Lo que ya sabés», y se explica por qué no hay «Bien»', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const aviso = await waitFor(() => {
+      const el = container.querySelector('[data-sin-evaluar]')
+      if (!el) throw new Error('sin aviso')
+      return el
+    })
+    const sabes = screen.getByRole('heading', { name: 'Lo que ya sabés' })
+    expect(aviso.compareDocumentPosition(sabes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.getByText(/Con una pregunta por tema todavía no podemos decir «Bien»/)).toBeTruthy()
+  })
+
+  it('sin intentos no se dice eso del «Bien»', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...conDiagnostico(), resultados: 0 } })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Lo que ya sabés' })
+    expect(screen.queryByText(/todavía no podemos decir «Bien»/)).toBeNull()
+  })
+
+  it('con la fecha ya pasada dice cuándo fue, no «El examen es hoy»', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...conDiagnostico(), fechaExamen: '2020-03-04' } })
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText(/El examen fue el 4\/3\/2020/)).toBeTruthy()
+    expect(screen.queryByText(/El examen es hoy/)).toBeNull()
+  })
+
+  it('en los días finales el aviso y «Para hoy» son una sola tarjeta, con el botón del simulacro', async () => {
+    const hoy = dias(0)
+    pedirJson.mockResolvedValueOnce({
+      data: {
+        ...conDiagnostico(),
+        fechaExamen: dias(3),
+        acceso: { pase: dias(30), quedan: { diagnostico: 0, practica: 0, simulacro: 1 } },
+        plan: [{ fecha: hoy, temas: ['Fracciones'], simulacro: true, corto: true }],
+      },
+    })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('button', { name: /Hacer el simulacro de 20 minutos/ })
+    expect(screen.getAllByRole('button', { name: /Hacer el simulacro de 20 minutos/ })).toHaveLength(1)
+    expect(container.querySelector('[data-practica-de-hoy]')).toBeNull()
+    expect(screen.getByText(/Temas de hoy: Fracciones/)).toBeTruthy()
+  })
+
+  it('sin el pase, «Para hoy» no desaparece: sigue la tarjeta de hoy y el aviso ofrece repasar lo flojo', async () => {
+    pedirJson.mockResolvedValueOnce({
+      data: {
+        ...conDiagnostico(),
+        fechaExamen: dias(3),
+        estados: [{ tema: 'Fracciones', estado: 'flojo', respuestas: 5, correctas: 1 }],
+        plan: [{ fecha: dias(0), temas: ['Fracciones'], simulacro: true, corto: true }],
+      },
+    })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByText(/El simulacro viene con el pase/)
+    expect(container.querySelector('[data-para-hoy]')).not.toBeNull()
+    expect(container.querySelector('[data-practica-de-hoy]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /Hacer el simulacro de 20 minutos/ })).toBeNull()
   })
 })

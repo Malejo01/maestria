@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { pedirJson } from '@/lib/pedir-json'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = PAGINA_DEL_GRUPO.planilla.traer
 
@@ -90,7 +91,7 @@ export function TraerAlumnos({
     })
     setTrayendo(false)
     if ('error' in r) {
-      setError(r.error)
+      setError(errorParaMostrar(r))
       return
     }
     alTraer({ copiados: Number(r.data.copied ?? 0) })

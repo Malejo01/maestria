@@ -15,6 +15,7 @@ import { RUTA_COMO_DAS_CLASES } from '@/components/docente/como-das-clases'
 import type { Modalidad } from '@/lib/modalidad'
 import type { TeacherProgram } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /** A dónde va el docente después de crear un grupo: a su página, con el link listo. */
 export const rutaDelGrupoNuevo = (id: number) => `/teacher/grupos/${id}?nuevo=1`
@@ -58,7 +59,7 @@ export function CrearGrupo({
     })
     if ('error' in respuesta) {
       setCreando(false)
-      setError(respuesta.error || T.fallo)
+      setError(errorParaMostrar(respuesta, T.fallo))
       return
     }
     router.push(rutaDelGrupoNuevo(Number(respuesta.data.classroom.id)))

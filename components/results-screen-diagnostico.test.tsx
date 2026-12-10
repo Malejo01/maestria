@@ -173,11 +173,79 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     expect(screen.queryByText('Historial')).toBeNull()
   })
 
-  it('LS18: una práctica del mismo modo conserva «Volver a mi plan» y la revancha', () => {
+  it('LS18 + BK7: una práctica del mismo modo conserva «Volver a mi plan» y la revancha, sin «Continuar» ni «Historial» (duplican)', () => {
     mostrar(autodidacta('practica'), mal)
     const enlace = screen.getByRole('link', { name: AUTODIDACTA.volverAMiPlan })
     expect(enlace.getAttribute('href')).toBe('/autodidacta/7')
     expect(screen.getByText(/revancha/i)).toBeTruthy()
+    expect(screen.queryByText('Continuar')).toBeNull()
+    expect(screen.queryByText('Historial')).toBeNull()
+  })
+
+  it('BK5a: el diagnóstico dice «Diagnóstico terminado · Ya armamos tu plan», no «Práctica terminada»', () => {
+    mostrar(autodidacta('diagnostico'), bien)
+    expect(document.body.textContent).toContain('Diagnóstico terminado')
+    expect(document.querySelector('h1')?.textContent).toBe('Ya armamos tu plan')
+    expect(document.body.textContent).not.toContain('Práctica terminada')
+    expect(document.body.textContent).not.toMatch(/Seguí practicando/)
+  })
+
+  it('BK5a: el simulacro dice «Simulacro terminado · Así venís», sin revancha ni «Volver a intentar», y un solo botón', () => {
+    mostrar(autodidacta('simulacro'), mal)
+    expect(document.body.textContent).toContain('Simulacro terminado')
+    expect(document.querySelector('h1')?.textContent).toBe('Así venís')
+    expect(document.body.textContent).not.toContain('Práctica terminada')
+    expect(screen.queryByText(/revancha/i)).toBeNull()
+    expect(screen.queryByText('Volver a intentar')).toBeNull()
+    const barra = document.querySelector('[data-quiz-action-bar]') as HTMLElement
+    expect(barra.querySelectorAll('a, button')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: AUTODIDACTA.volverAMiPlan })).toBeTruthy()
+  })
+
+  it('BK5a: simulacro aprobado tampoco ofrece «Volver a intentar»', () => {
+    mostrar(autodidacta('simulacro'), bien)
+    expect(screen.queryByText('Volver a intentar')).toBeNull()
+  })
+
+  it('BK5a: la práctica queda como estaba (insignia «Práctica terminada»)', () => {
+    mostrar(autodidacta('practica'), mal)
+    expect(document.body.textContent).toContain('Práctica terminada')
+    expect(document.body.textContent).not.toMatch(/Diagnóstico terminado|Simulacro terminado/)
+  })
+
+  it('BK5a: con la revancha de la práctica, «Volver a mi plan» es el único primario y la revancha es secundaria', () => {
+    mostrar(autodidacta('practica'), mal)
+    const plan = screen.getByRole('link', { name: AUTODIDACTA.volverAMiPlan })
+    const revancha = screen.getByRole('button', { name: /revancha/i })
+    expect(plan.className).toContain('bg-primary')
+    expect(revancha.className).not.toContain('bg-primary')
+    expect(revancha.className).not.toContain('bg-accion')
+    expect(revancha.className).toContain('border')
+  })
+
+  it('BK5a: una tarea común no cambia: sigue con su nota, su revancha de siempre y «Continuar»', () => {
+    mostrar({ ...base, assignmentId: 12, classroomId: 4 }, mal)
+    expect(document.body.textContent).not.toMatch(/Diagnóstico terminado|Simulacro terminado|Práctica terminada/)
+    expect(document.body.textContent).toMatch(/\/\s*10/)
+    expect(screen.getByText('Continuar')).toBeTruthy()
+  })
+
+  it('BK5a: un cuestionario común de grupo (sin tarea) no cambia: conserva la revancha con el estilo de siempre', () => {
+    mostrar({ ...base, classroomId: 4 }, mal)
+    expect(document.body.textContent).not.toMatch(/Diagnóstico terminado|Simulacro terminado/)
+    const revancha = screen.getByRole('button', { name: /revancha/i })
+    expect(revancha.className).toContain('bg-accion')
+  })
+
+  it('BK7: con una práctica bien resuelta queda «Volver a intentar»; y la tarjeta no deja el hueco del porcentaje', () => {
+    mostrar(autodidacta('practica'), bien)
+    expect(screen.getByText('Volver a intentar')).toBeTruthy()
+    expect(screen.queryByText('Continuar')).toBeNull()
+    expect(document.querySelector('[data-resultado-practica]')?.parentElement?.querySelector('.mt-5')).toBeNull()
+  })
+
+  it('BK7: una tarea común sigue con «Historial» y «Continuar»', () => {
+    mostrar({ ...base, assignmentId: 5 } as QuizConfig, bien)
     expect(screen.getByText('Continuar')).toBeTruthy()
   })
 
@@ -195,6 +263,50 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
   it('BJ7: una tarea común sigue mostrando su nota', () => {
     mostrar({ ...base, assignmentId: 5 } as QuizConfig, bien)
     expect(document.body.textContent).toMatch(/%|\/\s*10/)
+  })
+
+  it('BK4: la práctica y el simulacro piden el progreso de la materia; el diagnóstico no', async () => {
+    const lecturas = () =>
+      (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([url, init]) => String(url) === '/api/autodidacta/7' && !init).length
+    mostrar(autodidacta('diagnostico'), bien)
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(lecturas()).toBe(0)
+    cleanup()
+    mostrar(autodidacta('practica'), bien)
+    await waitFor(() => expect(lecturas()).toBeGreaterThan(0))
+  })
+
+  it('BK4: el bloque «qué se movió» lee la materia DESPUÉS de que el resultado se guardó (ResultsScreen completo)', async () => {
+    const orden: string[] = []
+    let guardar: () => void = () => {}
+    const guardado = new Promise<void>((r) => (guardar = r))
+    window.sessionStorage.setItem('maestria-autodidacta-foto-7', JSON.stringify({ niveles: { Fracciones: 'flojo' }, resultados: 1 }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: { method?: string }) => {
+        if (String(url) === '/api/autodidacta/7/resultados') {
+          orden.push('POST')
+          await guardado
+          orden.push('POST-listo')
+          return new Response('{}', { status: 200 })
+        }
+        if (String(url) === '/api/autodidacta/7' && !init) {
+          orden.push('GET')
+          return new Response(JSON.stringify({ id: 7, resultados: 2, fechaExamen: null, estados: [{ tema: 'Fracciones', estado: 'sabido', correctas: 4, total: 5 }] }), { status: 200 })
+        }
+        return new Response('{}', { status: 200 })
+      }),
+    )
+    mostrar(autodidacta('practica'), bien)
+    await waitFor(() => expect(orden).toContain('POST'))
+    await new Promise((r) => setTimeout(r, 30))
+    // Mientras el resultado no se guardó, la materia no se lee.
+    expect(orden).not.toContain('GET')
+    guardar()
+    expect(await screen.findByText('Fracciones subió a Bien.')).toBeTruthy()
+    expect(orden.indexOf('GET')).toBeGreaterThan(orden.indexOf('POST-listo'))
+    window.sessionStorage.clear()
   })
 
   it('al aprobar, el papel picado funciona como antes', () => {

@@ -16,6 +16,7 @@ import type { QuestionType } from '@/lib/types'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
 import { BANCO as T, BANCO_GUARDADAS as G, EXAMEN_VIEJO as EV } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 interface Facetas {
   materias: { id: number; nombre: string }[]
@@ -128,7 +129,7 @@ export function ListaDelBanco({
     const r = await pedirJson(`/api/teacher/banco/guardadas/${id}`, { method: 'DELETE' })
     setSacando(null)
     if ('error' in r) {
-      setAviso(r.error)
+      setAviso(errorParaMostrar(r) ?? '')
       return
     }
     setAviso(G.borrada)

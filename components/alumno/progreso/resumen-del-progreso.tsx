@@ -10,12 +10,15 @@ import { cn } from '@/lib/utils'
  */
 export function ResumenDelProgreso({
   total,
+  practicasHechas = 0,
   promedio,
   notaDeTareas = null,
   materia,
   aReforzar,
 }: {
   total: number
+  /** BK7 · Los intentos de «Me preparo solo»: no llevan nota y no entran en `total`. */
+  practicasHechas?: number
   /** Promedio de la práctica (sin tareas). */
   promedio: number | null
   /** AK3 · La nota de las tareas, aparte del promedio de práctica. */
@@ -24,7 +27,9 @@ export function ResumenDelProgreso({
   aReforzar: number
 }) {
   const filas: { valor: ReactNode; etiqueta: string; detalle?: string }[] = [
-    { valor: String(total), etiqueta: MI_PROGRESO.cuestionarios },
+    // Sin nada con nota y con prácticas hechas, «Con nota: 0» es ruido: solo se muestra «Prácticas hechas».
+    ...(total > 0 || practicasHechas === 0 ? [{ valor: String(total), etiqueta: MI_PROGRESO.cuestionarios }] : []),
+    ...(practicasHechas > 0 ? [{ valor: String(practicasHechas), etiqueta: MI_PROGRESO.practicasHechas }] : []),
     ...(notaDeTareas !== null
       ? [{ valor: <NotaConEscala nota={notaDeTareas} />, etiqueta: MI_PROGRESO.resumen.notaDeTareas, detalle: materia === 'all' ? undefined : materia }]
       : []),

@@ -39,3 +39,15 @@ export const OPCIONES_COOKIE_CONTEXTO = {
   maxAge: 60 * 60 * 24,
   secure: process.env.NODE_ENV === 'production',
 }
+
+/**
+ * BK7 · ¿`/aulas` lleva a «Mis materias»? Solo a quien tiene cuenta, no tiene ningún grupo y sí materias para el examen.
+ * Con `?codigo` (el enlace «Tengo un código de mi profe») no redirige: ahí se escribe el código.
+ */
+export function aulasLlevaAMisMaterias(datos: { cuenta: boolean; cantidadDeGrupos: number; tieneMaterias: boolean; codigo?: string | string[] | null }): boolean {
+  if (!datos.cuenta || datos.cantidadDeGrupos > 0 || !datos.tieneMaterias) return false
+  return !datos.codigo
+}
+
+/** BK7 · A dónde lleva «Tengo un código de mi profe»: a la pantalla que tiene el campo del código, sin que la redirección lo impida. */
+export const ENLACE_PARA_ESCRIBIR_EL_CODIGO = '/aulas?codigo=1#join-code'
