@@ -13,7 +13,7 @@ import { MIS_TAREAS_ALUMNO as MIS_AULAS } from '@/lib/textos'
 const toast = vi.hoisted(() => vi.fn())
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 vi.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: null }) }))
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams('') }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(''), useRouter: () => ({ replace: vi.fn(), push: vi.fn() }) }))
 vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
 
 const viewer = { isGuest: false, displayName: 'Sofi de Prueba' }

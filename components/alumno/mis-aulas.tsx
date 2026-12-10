@@ -4,7 +4,7 @@ import { Cargando } from '@/components/sistema/cargando'
 
 
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
@@ -21,6 +21,7 @@ import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { CargaFallida } from '@/components/carga-fallida'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
 import { TarjetaDeTarea } from '@/components/alumno/tarjeta-de-tarea'
+import { aulasLlevaAMisMaterias } from '@/lib/contexto-alumno'
 import { olvidarLectura, pedirJson } from '@/lib/pedir-json'
 import { opcionesDeMaterias } from '@/lib/etiqueta-materia'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
@@ -84,6 +85,32 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const hasClaimedRef = useRef(false)
   // LS61 · La lectura más nueva manda: una que salió antes y vuelve después no pisa a la que ya se aplicó.
   const ultimaLectura = useRef(0)
+  const router = useRouter()
+  const codigoDeLaUrl = useSearchParams().get('codigo')
+  // El componente ya no está en pantalla: lo que vuelva tarde (el traspaso, el tope) no toca estado ni navega.
+  const montado = useRef(true)
+  useEffect(() => {
+    montado.current = true
+    return () => {
+      montado.current = false
+    }
+  }, [])
+  /**
+   * LS69 · Termina la espera del traspaso SIN que haya pasado nada (no había qué pasar, falló, o no volvió a tiempo): se
+   * muestra lo que había. Y si la cuenta no tiene grupos pero sí materias del modo examen, hace lo que habría hecho el
+   * servidor (BK7), que con el traspaso pendiente no pudo: ir a «Mis materias».
+   */
+  // Lo que cambia de render en render (el router de los tests, la URL) va en un ref: así el callback es estable y el tope de 8 s no se reinicia.
+  const alTerminar = useRef({ router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias) })
+  useEffect(() => {
+    alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias) }
+  })
+  const terminarLaEsperaSinTraspaso = useCallback(() => {
+    if (!montado.current || !esperaTraspaso) return
+    setIsLoading(false)
+    const { router: r, codigo, grupos, tieneMaterias } = alTerminar.current
+    if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo })) r.replace('/autodidacta')
+  }, [esperaTraspaso])
 
   const load = useCallback(async (v?: Vigencia) => {
     const lectura = ++ultimaLectura.current
@@ -162,14 +189,11 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     if (status !== 'authenticated' || hasClaimedRef.current) return
     hasClaimedRef.current = true
 
-    // Si el traspaso no cambia nada (o falla), se muestra lo que ya había: el estado de espera termina igual.
-    const soltarLaEspera = () => {
-      if (esperaTraspaso) setIsLoading(false)
-    }
     fetch('/api/student/guest/claim', { method: 'POST' })
       .then((res) => res.json())
       .then((data) => {
-        if (!huboTraspasoReal(data)) return soltarLaEspera()
+        if (!montado.current) return
+        if (!huboTraspasoReal(data)) return terminarLaEsperaSinTraspaso()
         toast({ title: T_TRASPASO.titulo, description: T_TRASPASO.detalle })
         // LS61: lo que salió antes del traspaso no tiene los grupos del invitado: se lee de nuevo, no se comparte esa lectura.
         olvidarLectura('/api/student/classrooms')
@@ -177,18 +201,26 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       })
       .catch(() => {
         // Nothing to recover is the normal case; never bother the student.
-        soltarLaEspera()
+        terminarLaEsperaSinTraspaso()
       })
-  }, [status, toast, load, esperaTraspaso])
+  }, [status, toast, load, terminarLaEsperaSinTraspaso])
 
   // LS69: la espera del traspaso no puede colgar la pantalla (sin sesión, o un claim que no vuelve): a los 8 s se muestra lo que haya.
   useEffect(() => {
     if (!esperaTraspaso) return
-    const id = window.setTimeout(() => setIsLoading(false), 8000)
+    const id = window.setTimeout(() => terminarLaEsperaSinTraspaso(), 8000)
     return () => window.clearTimeout(id)
-  }, [esperaTraspaso])
+  }, [esperaTraspaso, terminarLaEsperaSinTraspaso])
   useEffect(() => {
-    if (esperaTraspaso && status === 'unauthenticated') setIsLoading(false)
+    if (!esperaTraspaso || status !== 'unauthenticated') return
+    // En una microtarea (como `useCargaInicial`): sin sesión no va a salir ningún claim, se muestra lo que haya.
+    let vigente = true
+    queueMicrotask(() => {
+      if (vigente && montado.current) setIsLoading(false)
+    })
+    return () => {
+      vigente = false
+    }
   }, [esperaTraspaso, status])
 
   const handleJoin = async () => {
