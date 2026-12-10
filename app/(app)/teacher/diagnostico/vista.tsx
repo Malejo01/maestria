@@ -1,9 +1,12 @@
 'use client'
 
 import { Cargando } from '@/components/sistema/cargando'
+import { CargaFallida } from '@/components/carga-fallida'
 
 
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { pedirJson } from '@/lib/pedir-json'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 import { DIAGNOSTICO_DEL_CURSO } from '@/lib/textos'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
@@ -25,31 +28,32 @@ export function DiagnosticoDelDiezDeAgosto() {
   const [report, setReport] = useState<CourseDiagnostic | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
+  // LS76b: «Reintentar» vuelve a pedir el mismo reporte.
+  const [reintento, setReintento] = useState(0)
   // O6: contra qué programa se lee ('' = el mapa del 10/08, como siempre).
   const [programa, setPrograma] = useState('')
   const [programas, setProgramas] = useState<{ id: number; nombre: string }[]>([])
 
-  useEffect(() => {
-    fetch('/api/teacher/programs')
-      .then((res) => (res.ok ? res.json() : { programs: [] }))
-      .then((data) =>
-        setProgramas(
-          opcionesDeMaterias(Array.isArray(data?.programs) ? data.programs : []),
-        ),
-      )
-      .catch(() => setProgramas([]))
+  // LS76: lecturas con `pedirJson` (comparten el pedido con otras partes de la pantalla) y con `useCargaInicial`:
+  // una respuesta vieja, de otro programa, no pisa la de ahora.
+  const leerProgramas = useCallback(async ({ vigente }: { vigente: () => boolean }) => {
+    const res = await pedirJson<{ programs?: Parameters<typeof opcionesDeMaterias>[0] }>('/api/teacher/programs')
+    if (!vigente()) return
+    setProgramas('error' in res ? [] : opcionesDeMaterias(Array.isArray(res.data?.programs) ? res.data.programs : []))
   }, [])
+  useCargaInicial(leerProgramas)
 
-  useEffect(() => {
-    fetch(`/api/teacher/diagnostic-report${programa ? `?programa=${programa}` : ''}`)
-      .then(async (res) => ({ ok: res.ok, data: await res.json() }))
-      .then(({ ok, data }) => {
-        if (!ok) setError(data?.error ?? 'No se pudo cargar el reporte.')
-        else setReport(data.report)
-      })
-      .catch(() => setError('No pudimos conectarnos. Probá de nuevo en un momento.'))
-      .finally(() => setLoading(false))
+  const leerReporte = useCallback(async ({ vigente }: { vigente: () => boolean }) => {
+    const res = await pedirJson<{ report: CourseDiagnostic }>(`/api/teacher/diagnostic-report${programa ? `?programa=${programa}` : ''}`)
+    if (!vigente()) return
+    if ('error' in res) {
+      // Un error no convive con el reporte de antes: se ve uno u otro.
+      setReport(null)
+      setError(res.error || DIAGNOSTICO_DEL_CURSO.noSePudoCargar)
+    } else setReport(res.data.report)
+    setLoading(false)
   }, [programa])
+  useCargaInicial(leerReporte, { repetirCon: reintento })
 
   return (
     <div className="space-y-6">
@@ -85,6 +89,7 @@ export function DiagnosticoDelDiezDeAgosto() {
             onChange={(e) => {
               setLoading(true)
               setError(null)
+              setReport(null)
               setPrograma(e.target.value)
             }}
             className="cuerpo-s min-h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto"
@@ -99,9 +104,21 @@ export function DiagnosticoDelDiezDeAgosto() {
         </label>
       )}
 
-      {!loading && (error || !report) && (
+      {!loading && error && (
+        <CargaFallida
+          que={DIAGNOSTICO_DEL_CURSO.queReporte}
+          detalle={error}
+          onReintentar={() => {
+            setLoading(true)
+            setError(null)
+            setReintento((n) => n + 1)
+          }}
+        />
+      )}
+
+      {!loading && !error && !report && (
         <Card className="p-8 text-center border-2 rounded-2xl">
-          <p className="text-sm text-muted-foreground">{error ?? 'Sin datos.'}</p>
+          <p className="text-sm text-muted-foreground">{DIAGNOSTICO_DEL_CURSO.sinDatos}</p>
         </Card>
       )}
 

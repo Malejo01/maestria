@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { REVISAR_CUESTIONARIO as T } from '@/lib/textos'
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
@@ -372,6 +373,16 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Probar de nuevo' }))
     await waitFor(() => expect(posts()).toHaveLength(2))
+  })
+
+  it('LS76 · si no se puede buscar o crear la materia, el docente ve el aviso de borrador no creado y «Probar de nuevo», sin POST', async () => {
+    const p = props({ resolverMateria: async () => { throw new Error('Error al obtener programas') } })
+    definirHook({ preguntas: [enVivo(1)] })
+    render(<RevisionEnVivo {...p} />)
+    await esperar(50)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Probar de nuevo' })).toBeTruthy())
+    expect(screen.getByText(T.noSePudoGuardar)).toBeTruthy()
+    expect(posts()).toHaveLength(0)
   })
 
   // ─── La posible pérdida de datos (ux-ui, punto 6) ──────────────────────────
