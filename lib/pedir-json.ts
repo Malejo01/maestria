@@ -18,13 +18,17 @@ import { SESION_VENCIDA } from '@/lib/textos'
 /**
  * BL4b · Lecturas en curso: si dos partes de la pantalla piden la misma URL (GET) mientras la primera
  * sigue viajando, hacen UN solo pedido y cada una lee su copia de la respuesta. Al resolverse se olvida:
- * la próxima lectura vuelve al servidor, así que nunca se sirve un dato viejo.
+ * la próxima lectura vuelve al servidor, así que nunca se sirve un dato viejo. Una escritura (método distinto
+ * de GET en `pedirJson`) vacía las lecturas en curso, para que un GET posterior no reciba lo de antes.
+ * No sirve para pedidos con AbortController: la señal es de quien pide y no se puede repartir (llevan `init`,
+ * así que `pedirJson` los manda directo). Sólo en el navegador: en el servidor cada pedido es el suyo.
  */
 const enCurso = new Map<string, { pedido: Promise<Response>; con: typeof fetch; desde: number }>()
 /** Un pedido que no vuelve no puede dejar mudas a las lecturas siguientes: pasado este tiempo, se pide de nuevo. */
 const VIGENCIA_MS = 10_000
 
 export function fetchCompartido(url: string): Promise<Response> {
+  if (typeof window === 'undefined') return fetch(url)
   const clave = url.replace(/\?$/, '')
   const actual = enCurso.get(clave)
   // Sólo se comparte lo que sigue viajando, con el mismo `fetch` y sin haberse colgado.
@@ -48,6 +52,7 @@ export async function pedirJson<T>(
   init?: RequestInit,
 ): Promise<{ data: T } | { error: string; codigo?: string }> {
   try {
+    if (init !== undefined && init.method && init.method.toUpperCase() !== 'GET') enCurso.clear()
     const res = init === undefined ? await fetchCompartido(url) : await fetch(url, init)
     const body = await res.json().catch(() => ({}) as Record<string, unknown>)
 
