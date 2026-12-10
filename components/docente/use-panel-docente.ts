@@ -181,8 +181,15 @@ export function usePanelDocente() {
     setCrearMateriaVisto(crearMateriaDesdeLaUrl)
     if (crearMateriaDesdeLaUrl) setShowOnboardingModal(true)
   }
+  // LS27b: StrictMode corre el efecto dos veces; el ref (que sobrevive a esa segunda corrida) hace que el replace salga una sola vez por aparición del parámetro.
+  const urlLimpiada = useRef(false)
   useEffect(() => {
-    if (!crearMateriaDesdeLaUrl) return
+    if (!crearMateriaDesdeLaUrl) {
+      urlLimpiada.current = false
+      return
+    }
+    if (urlLimpiada.current) return
+    urlLimpiada.current = true
     // Fuera de la URL: si no, recargar lo vuelve a abrir.
     router.replace('/teacher?seccion=materias')
   }, [crearMateriaDesdeLaUrl, router])
@@ -300,13 +307,18 @@ export function usePanelDocente() {
     yaElegida: Boolean(activeSubject),
     materias: teacherSubjects.map((subject) => subject.programId).filter((id): id is number => typeof id === 'number'),
   })
-  // LS27: la materia elegida desde la URL (o la única) se aplica en el render cuando cambia lo que la decide (la materia pedida o la
-  // lista que llega), con la misma regla que tenía el efecto: no pisa lo que elija el docente entre una lectura y la siguiente.
-  const [paraArmarVisto, setParaArmarVisto] = useState<{ materia: number | null; materias: typeof teacherSubjects } | null>(null)
-  if (paraArmarVisto?.materia !== materiaParaArmar || paraArmarVisto?.materias !== teacherSubjects) {
-    setParaArmarVisto({ materia: materiaParaArmar, materias: teacherSubjects })
-    const materia = materiaParaArmar ? teacherSubjects.find((subject) => subject.programId === materiaParaArmar) : undefined
-    if (materia) setActiveSubject(materia.id)
+  // LS27 / LS27b: la materia elegida desde la URL (o la única) se aplica UNA vez por valor de `materiaParaArmar`, en cuanto esa materia está
+  // en la lista; releer la lista (`relecturaDeMaterias`) no la vuelve a aplicar, así que no pisa lo que elija el docente después.
+  // Sin materia pedida se olvida la aplicada: si más tarde vuelve a pedirse la misma, se aplica de nuevo.
+  const [materiaAplicada, setMateriaAplicada] = useState<number | null>(null)
+  if (materiaParaArmar === null) {
+    if (materiaAplicada !== null) setMateriaAplicada(null)
+  } else if (materiaAplicada !== materiaParaArmar) {
+    const materia = teacherSubjects.find((subject) => subject.programId === materiaParaArmar)
+    if (materia) {
+      setMateriaAplicada(materiaParaArmar)
+      setActiveSubject(materia.id)
+    }
   }
 
   // AP5: una sola vez, con la materia ya elegida, se tildan los temas pedidos. No genera nada solo.
