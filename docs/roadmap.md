@@ -1,8 +1,38 @@
 # MaestrIA — Roadmap
 
-Documento vivo. Última actualización: **10 de diciembre de 2026** (loop del 8/12, BD → BH: arriba; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
+Documento vivo. Última actualización: **10 de diciembre de 2026** (loop del 10/12, BJ → BN y «Lo que sigue»: arriba; el del 8/12 debajo; el loop del 7/12, el del 5/12 y la lista del 30/11 siguen debajo).
 
-## 👉 Lo que deja el loop del 8/12 (BD → BH, BI y «Lo que sigue») — leer primero
+## 👉 Lo que deja el loop del 10/12 (BJ → BN y «Lo que sigue») — leer primero
+
+Todo va en **una sola PR `loop4/integracion` → `main`, [#480](https://github.com/Malejo01/maestria/pull/480), sin mergear**. Sale de `loop3/integracion`, así que **incluye el loop del 8/12 (#376)**: mergear la #480 deja la #376 sin efecto. El informe general tiene las migraciones **068** y **069**, el gasto (Claude ≈ US$ 3,4 de 20; Gemini 0), las decisiones, los textos para aprobar y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-10.md](informes/loop-2026-12-10.md). Informes por tanda: [BJ](informes/tanda-bj-2026-12-10.md) · [BK](informes/tanda-bk-2026-12-10.md) · [BL](informes/tanda-bl-2026-12-10.md) · [BM](informes/tanda-bm-2026-12-10.md) · [tanda BN](tandas/tanda-bn-2026-12-10.md) · [tanda LS](tandas/tanda-ls-2026-12-10.md).
+
+1. **Mauro:**
+   - correr la 067, la 068 y la 069 en producción;
+   - mergear la #480;
+   - verificar Google, Sentry/CSP, el video y el píxel.
+2. **Hecho:**
+   - **BJ** · Decisiones del 9/12: alta con «¿Cómo das clases?», 401 en JSON con aviso de sesión vencida, «Mis materias» para el alumno sin grupo, sin nota en «Me preparo solo», conteos de instituciones en rangos.
+   - **BK** · «Me preparo solo» a fondo: programas reales y fotos, cuatro tipos de TP, semana del final, mensajes de progreso que no mienten.
+   - **BL** · Seguridad y rendimiento: permisos de 135 rutas, logs sin datos de menores, tope de escrituras, índices y CSP en report-only.
+   - **BM** · Lado docente: recorrido con IA real y 12 arreglos; axe con 0 violaciones.
+   - **BN** · e2e de las siete personas y medición final: claves mal 0 %, pistas que regalan 4/40.
+   - **LS1–LS20** · UX y deuda:
+     - cargas sin carreras;
+     - contraste AA con test de fuente;
+     - foco de vuelta al cerrar diálogos;
+     - «Mis tareas» con temas viejos;
+     - tope por curso en carrera;
+     - «Qué cambió con tu práctica».
+3. **Mauro · Decisiones abiertas:** las de «Pendientes y bloqueados» del informe general:
+   - pista (BJ2 y BN2);
+   - modo examen para menores;
+   - sumar desde el banco;
+   - revisión de cortas corregidas por IA;
+   - orden de «Práctica de hoy» (LS30);
+   - CSP a bloqueo.
+4. **Equipo · Lo que sigue:** ver la [tanda LS](tandas/tanda-ls-2026-12-10.md).
+
+## Lo que deja el loop del 8/12 (BD → BH, BI y «Lo que sigue»)
 
 Todo el loop va en **una sola PR `loop3/integracion` → `main`, sin mergear**. Sale de `main` (a452158: el loop del 7/12 ya está mergeado y las migraciones hasta la 066 en producción). El informe general tiene la migración 067, las variables, el gasto (Claude ≈ US$ 5,4 de 20; Gemini 0), las decisiones y los **pasos de Mauro en orden**: [docs/informes/loop-2026-12-08.md](informes/loop-2026-12-08.md). Informes por tanda: [BD](informes/tanda-bd-2026-12-08.md) · [BE](informes/tanda-be-2026-12-08.md) · [BF](informes/tanda-bf-2026-12-08.md) · [BG](informes/tanda-bg-2026-12-08.md) · [BI](informes/tanda-bi-2026-12-09.md). Recorridos ux-ui del modo examen: [BI5](informes/bi5-recorrido-2026-12-09.md) · [BI8](informes/bi8-recorrido-2026-12-09.md) · [LS27](informes/ls27-recorrido-2026-12-09.md).
 
