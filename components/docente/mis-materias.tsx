@@ -26,7 +26,7 @@ import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
 import { useToast } from '@/hooks/use-toast'
 import { PERFILES, type AreaId, type Caracter } from '@/lib/areas'
 import { caracterDeLaUnidad } from '@/lib/area-del-programa'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SubirPrograma } from '@/components/docente/subir-programa'
 import { esMateriaPendiente } from '@/lib/materia-pendiente'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
@@ -119,11 +119,27 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
   // BD15: dos materias con el mismo nombre se distinguen por nivel y año (helper de BD7) en el título, el aria-label y el encabezado.
   const materiasConNivel = teacherPrograms.map(materiaDePrograma)
 
-  // BM2h: «Materia creada» es un aviso flotante que puede quedar fuera de la vista; la tarjeta nueva se lleva a la vista después de que se cierre el asistente.
+  // BM2h: «Materia creada» es un aviso flotante que puede quedar fuera de la vista; cuando la tarjeta nueva ya está dibujada se la lleva a la vista.
+  const [materiaNuevaId, setMateriaNuevaId] = useState<TeacherProgram['id'] | null>(null)
   function alCrearMateria(program: TeacherProgram) {
     addTeacherProgram(program)
-    window.setTimeout(() => llevarALaVista(`[data-materia-id="${program.id}"]`), 350)
+    setMateriaNuevaId(program.id)
   }
+  useEffect(() => {
+    if (!materiaNuevaId) return
+    let intentos = 0
+    let cuadro = 0
+    const buscar = () => {
+      // El asistente tarda en cerrarse: se reintenta unos cuadros hasta que la tarjeta esté en el DOM.
+      if (llevarALaVista(`[data-materia-id="${materiaNuevaId}"]`) || ++intentos >= 30) {
+        setMateriaNuevaId(null)
+        return
+      }
+      cuadro = window.requestAnimationFrame(buscar)
+    }
+    cuadro = window.requestAnimationFrame(buscar)
+    return () => window.cancelAnimationFrame(cuadro)
+  }, [materiaNuevaId])
   const etiquetaDe = (program: TeacherProgram) => etiquetaDeMateria(materiaDePrograma(program), materiasConNivel)
 
   const renderTeacherProgramCard = (
