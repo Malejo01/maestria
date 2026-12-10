@@ -8,10 +8,14 @@ import { NIVELES } from '@/lib/ensayo'
 import {
   TIPOS_DE_CONSIGNA,
   aNivelTP,
+  criterioDelTipo,
   consignasValidas,
   correccionesValidas,
   sinTripleComilla,
   temasParaLasConsignas,
+  tipoDeTrabajoDelPedido,
+  type TipoDeConsigna,
+  type TipoDeTrabajo,
   type Consigna,
   type CorreccionDeConsigna,
   type RespuestaTP,
@@ -43,11 +47,30 @@ export interface PedidoDeConsignas {
   materia: string
   area: string | null
   temas: string[]
+  /** BK2: el tipo de trabajo que eligió el alumno; sin él (o «variado»), los cuatro tipos de siempre mezclados. */
+  tipoDeTrabajo?: TipoDeTrabajo
   onUsage?: (u: AiSdkUsage | undefined) => void
   alRespaldo?: AlRespaldo
 }
 
+/** BK2 · Lo que se le pide a la IA según el tipo de trabajo. `variado` es el de BI3. */
+export function instruccionDelTipo(tipo: TipoDeTrabajo): string {
+  switch (tipo) {
+    case 'caso':
+      return 'TODAS las consignas son "caso": análisis de un caso didáctico. Escribí vos un caso breve y realista (una situación de clase o de enseñanza de 2 a 4 oraciones, con personas y datos inventados) y pedí que se lo describa, se lo interprete con los conceptos del tema y se proponga una intervención.'
+    case 'planificacion':
+      return 'TODAS las consignas son "planificacion": planificar una actividad de enseñanza sobre el tema, para un grupo y un nivel que decís en el enunciado. Pedí propósito o aprendizaje esperado, secuencia de momentos (inicio, desarrollo, cierre), la actividad concreta para los alumnos y cómo se vería si aprendieron.'
+    case 'procedimiento':
+      return 'TODAS las consignas son "procedimiento": un ejercicio o problema con datos numéricos o simbólicos concretos que se resuelve con el procedimiento a la vista. Pedí explícitamente los pasos y su justificación, no sólo el resultado. La guía trae el procedimiento completo y el resultado correcto, verificados.'
+    case 'comentario':
+      return 'TODAS las consignas son "comentario": comentar un texto o una fuente. En el enunciado escribí PRIMERO un fragmento breve (de 3 a 6 oraciones, hasta unos 600 caracteres) ESCRITO POR VOS, original: no es una cita real, no lo atribuyas a ningún autor, obra ni documento reales ni lo pongas entre comillas como si fuera textual de alguien. Presentalo como «Fragmento:» y después pedí un comentario (idea central, contexto, intención o relación con el tema). El alumno tiene que poder responder sólo con ese fragmento y lo que estudió.'
+    default:
+      return 'Cada consigna es de un tipo: "explicar" (explicar un concepto con las propias palabras), "justificar" (argumentar una decisión o una afirmación), "resolver" (resolver con el procedimiento a la vista) o "caso" (analizar una situación de clase o un caso didáctico breve que escribas vos). Variá los tipos.'
+  }
+}
+
 export async function generarConsignas(p: PedidoDeConsignas): Promise<Consigna[] | null> {
+  const tipoDeTrabajo = tipoDeTrabajoDelPedido(p.tipoDeTrabajo)
   const paraCadaConsigna = temasParaLasConsignas(p.temas)
   if (paraCadaConsigna.length === 0) return null
   const rol = rolEspecialista(esAreaId(p.area) ? p.area : null, p.materia)
@@ -61,18 +84,20 @@ export async function generarConsignas(p: PedidoDeConsignas): Promise<Consigna[]
     prompt: `Armá ${paraCadaConsigna.length} consignas de desarrollo para el examen de ${p.materia}, una por cada tema de esta lista, en este orden (un tema puede repetirse):
 ${paraCadaConsigna.map((t, i) => `${i + 1}. ${t}`).join('\n')}
 
-Cada consigna es de un tipo: "explicar" (explicar un concepto con las propias palabras), "justificar" (argumentar una decisión o una afirmación), "resolver" (resolver con el procedimiento a la vista) o "caso" (analizar una situación de clase o un caso didáctico breve que escribas vos). Variá los tipos, y si un tema se repite, que las dos consignas pidan cosas distintas.
+${instruccionDelTipo(tipoDeTrabajo)} Si un tema se repite, que las dos consignas pidan cosas distintas.
 
 Para cada una devolvé:
 - tema: el texto EXACTO del tema de la lista.
-- enunciado: la consigna, de 1 a 4 oraciones, en voseo, con todos los datos para poder responder.
+- tipo: el tipo de la consigna.
+- enunciado: la consigna, de 1 a 4 oraciones (con el fragmento o el caso adentro cuando corresponda), en voseo, con todos los datos para poder responder.
 - guia: lo que tendría una respuesta completa (para el docente que corrige; el alumno no la ve).
 - criterios: de 2 a 4 frases cortas con lo que tiene que tener una buena respuesta, observables y distintos entre sí.
 
 Quedate dentro del programa: no pidas nada fuera de ese tema y no uses preguntas de exámenes reales.`,
   })
   p.onUsage?.(usage)
-  return consignasValidas(object.consignas, p.temas)
+  // En los trabajos de un tipo, todas las consignas son de ese tipo, diga lo que diga la IA.
+  return consignasValidas(object.consignas, p.temas, tipoDeTrabajo === 'variado' ? undefined : (tipoDeTrabajo as TipoDeConsigna))
 }
 
 const esquemaDeCorrecciones = z.object({
@@ -110,7 +135,7 @@ ${p.consignas
     return `--- CONSIGNA ${i + 1} (tema: ${c.tema}; tipo: ${c.tipo}) ---
 ${sinTripleComilla(c.enunciado)}
 Guía de una respuesta completa: ${sinTripleComilla(c.guia) || '(sin guía)'}
-Criterios: ${c.criterios.map((x) => `«${x}»`).join('; ')}
+Criterios: ${c.criterios.map((x) => `«${x}»`).join('; ')}${criterioDelTipo(c.tipo) ? `\n${criterioDelTipo(c.tipo)}` : ''}
 RESPUESTA DEL ALUMNO:
 """
 ${sinTripleComilla(r)}

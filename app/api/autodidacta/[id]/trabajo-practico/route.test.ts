@@ -57,6 +57,12 @@ describe('generar', () => {
     expect(m.generarConsignas).toHaveBeenCalledWith(expect.objectContaining({ temas: ['Fracciones'], materia: 'Didáctica de la Matemática', area: 'educacion' }))
     expect(m.registrarUso).toHaveBeenCalledWith('agus', 7, 'practica')
   })
+  it('BK2: el tipo de trabajo llega a la IA; uno desconocido es «variado»', async () => {
+    await POST(pedir({ accion: 'generar', temas: ['fracciones'], tipoDeTrabajo: 'comentario' }), conId('7'))
+    expect(m.generarConsignas).toHaveBeenLastCalledWith(expect.objectContaining({ tipoDeTrabajo: 'comentario' }))
+    await POST(pedir({ accion: 'generar', temas: ['fracciones'], tipoDeTrabajo: 'inventado' }), conId('7'))
+    expect(m.generarConsignas).toHaveBeenLastCalledWith(expect.objectContaining({ tipoDeTrabajo: 'variado' }))
+  })
   it('sin cuenta o invitado, 401', async () => {
     m.viewer.actual = { id: 'x', isGuest: true }
     expect((await POST(pedir({ accion: 'generar', temas: ['Fracciones'] }), conId('7'))).status).toBe(401)

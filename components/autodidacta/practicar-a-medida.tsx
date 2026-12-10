@@ -6,7 +6,8 @@ import { Opcion } from '@/components/sistema/opcion'
 import { EsperaDePreguntas } from '@/components/autodidacta/espera-de-preguntas'
 import { ErrorDeGeneracion } from '@/components/autodidacta/error-de-generacion'
 import { CANTIDADES_DE_PRACTICA, rotuloDeUnidad, temasParaPracticar, type EstadoDelTema } from '@/lib/autodidacta'
-import { AUTODIDACTA } from '@/lib/textos'
+import { AUTODIDACTA, TRABAJO_PRACTICO } from '@/lib/textos'
+import { TIPOS_DE_TRABAJO, TIPO_DE_TRABAJO_POR_DEFECTO, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 
 const T = AUTODIDACTA.practicar
 
@@ -23,6 +24,7 @@ export function PracticarAMedida({
   estados,
   onEmpezar,
   alTrabajoPractico,
+  tipoSugerido = TIPO_DE_TRABAJO_POR_DEFECTO,
   deshabilitado = false,
   aviso,
   idEstado,
@@ -34,7 +36,9 @@ export function PracticarAMedida({
   /** Pide un cuestionario de práctica. */
   onEmpezar: (temas: Tema[], cantidad: number) => void
   /** BI3: si no viene, la opción «Trabajo práctico» no se muestra. */
-  alTrabajoPractico?: (temas: Tema[]) => void
+  alTrabajoPractico?: (temas: Tema[], tipoDeTrabajo: TipoDeTrabajo) => void
+  /** BK2: el tipo de trabajo que se sugiere según el área de la materia (por defecto, variado). */
+  tipoSugerido?: TipoDeTrabajo
   /** Sin práctica gratis o generando. */
   deshabilitado?: boolean
   /** Id del texto con `role="status"` de la página mientras genera (el botón lo referencia). */
@@ -51,6 +55,7 @@ export function PracticarAMedida({
   const [elegidas, setElegidas] = useState<ReadonlySet<string>>(new Set())
   const [cantidad, setCantidad] = useState<number>(10)
   const [tipo, setTipo] = useState<Tipo>('cuestionario')
+  const [tipoDeTrabajo, setTipoDeTrabajo] = useState<TipoDeTrabajo>(tipoSugerido)
 
   const aElegir = useMemo(() => (todo ? unidades : unidades.filter((u) => elegidas.has(u.id))), [todo, elegidas, unidades])
   const idAviso = `${base}-aviso`
@@ -72,7 +77,7 @@ export function PracticarAMedida({
       // Un trabajo práctico toma todos los temas de lo elegido, con los flojos primero.
       const todosLosTemas = aElegir.reduce((n, u) => n + u.topics.length, 0)
       const unicos = temasParaPracticar({ unidades: aElegir, estados, cantidad: todosLosTemas })
-      alTrabajoPractico?.(unicos.filter((t, i) => unicos.findIndex((x) => x.id === t.id) === i))
+      alTrabajoPractico?.(unicos.filter((t, i) => unicos.findIndex((x) => x.id === t.id) === i), tipoDeTrabajo)
       return
     }
     onEmpezar(temasParaPracticar({ unidades: aElegir, estados, cantidad }), cantidad)
@@ -122,6 +127,21 @@ export function PracticarAMedida({
               {T.trabajoPractico}
             </Opcion>
           </div>
+        </fieldset>
+      )}
+
+      {esTP && (
+        <fieldset className="space-y-2">
+          <legend className="etiqueta mb-1 text-texto-suave">{T.tipoDeTrabajoLegend}</legend>
+          <div className="flex flex-wrap gap-2">
+            {TIPOS_DE_TRABAJO.map((t) => (
+              <Opcion key={t} activa={tipoDeTrabajo === t} onClick={() => setTipoDeTrabajo(t)}>
+                {TRABAJO_PRACTICO.tipos[t].nombre}
+                {t === tipoSugerido && t !== TIPO_DE_TRABAJO_POR_DEFECTO ? ` · ${T.sugerido}` : ''}
+              </Opcion>
+            ))}
+          </div>
+          <p className="nota text-texto-suave">{TRABAJO_PRACTICO.tipos[tipoDeTrabajo].detalle}</p>
         </fieldset>
       )}
 

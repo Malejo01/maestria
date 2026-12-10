@@ -2886,6 +2886,9 @@ export const AUTODIDACTA = {
     elegiAlgo: 'Marcá una o más unidades para empezar.',
     empezar: 'Empezar',
     empezarTP: 'Empezar el trabajo práctico',
+    /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */
+    tipoDeTrabajoLegend: 'Qué tipo de trabajo',
+    sugerido: 'Sugerido para tu materia',
   },
 } as const
 
@@ -2910,6 +2913,16 @@ export const PREPARAR = {
 
 /** Tanda BI · BI3: el trabajo práctico (consignas de desarrollo con devolución, sin nota). */
 export const TRABAJO_PRACTICO = {
+  /** BK2: los tipos de trabajo que elige el alumno, con una línea de qué le piden. */
+  tipos: {
+    variado: { nombre: 'Variado', detalle: 'Un poco de cada cosa: explicar, justificar, resolver y analizar.' },
+    caso: { nombre: 'Análisis de un caso didáctico', detalle: 'Te damos un caso de clase: lo describís, lo interpretás y proponés qué hacer.' },
+    planificacion: { nombre: 'Planificación de una actividad', detalle: 'Planificás una actividad de enseñanza: propósito, momentos y cómo ver si aprendieron.' },
+    procedimiento: { nombre: 'Resolución con procedimiento', detalle: 'Resolvés mostrando los pasos: se mira cómo llegaste, no solo el resultado.' },
+    comentario: { nombre: 'Comentario de un texto o fuente', detalle: 'Te damos un fragmento breve y lo comentás: idea central, contexto y relación con el tema.' },
+  },
+  /** BK2: el fragmento de un comentario lo escribe la IA para el ejercicio: no es una cita real. */
+  fragmentoInventado: 'El fragmento lo escribimos para este ejercicio: no es una cita de un autor ni de un documento real.',
   opcion: 'Trabajo práctico',
   opcionDetalle: 'Consignas para desarrollar con tus palabras. Te decimos qué estuvo bien, qué faltó y qué hacer.',
   armando: 'Armando las consignas…',

@@ -10,6 +10,9 @@ import {
   revisarRespuestas,
   temasParaLasConsignas,
   contenidoFirmado,
+  criterioDelTipo,
+  tipoDeTrabajoDelPedido,
+  tipoDeTrabajoSugerido,
   sinTripleComilla,
   vigente,
   type Consigna,
@@ -124,5 +127,48 @@ describe('firma y prompt', () => {
   })
   it('neutraliza los triples de comillas', () => {
     expect(sinTripleComilla('a """ b """"" c')).not.toContain('"""')
+  })
+})
+
+describe('BK2 · tipos de trabajo', () => {
+  it('el tipo del pedido: uno conocido o el de siempre', () => {
+    expect(tipoDeTrabajoDelPedido('procedimiento')).toBe('procedimiento')
+    expect(tipoDeTrabajoDelPedido('otro')).toBe('variado')
+    expect(tipoDeTrabajoDelPedido(undefined)).toBe('variado')
+  })
+
+  it('se sugiere por el área: Matemática y Física procedimiento, Historia y Lengua comentario, educación caso, el resto variado', () => {
+    expect(tipoDeTrabajoSugerido('matematica')).toBe('procedimiento')
+    expect(tipoDeTrabajoSugerido('fisica')).toBe('procedimiento')
+    expect(tipoDeTrabajoSugerido('sociales')).toBe('comentario')
+    expect(tipoDeTrabajoSugerido('lengua')).toBe('comentario')
+    expect(tipoDeTrabajoSugerido('educacion')).toBe('caso')
+    expect(tipoDeTrabajoSugerido('derecho')).toBe('variado')
+    expect(tipoDeTrabajoSugerido(null)).toBe('variado')
+  })
+
+  const cruda = (tipo: string, enunciado = 'Planificá una actividad de una clase sobre fracciones para 4.º grado.') => ({ tema: 'Fracciones', tipo, enunciado, guia: 'g', criterios: ['Propósito claro', 'Secuencia de momentos'] })
+
+  it('los tipos nuevos son válidos y un tipo forzado manda sobre lo que diga la IA', () => {
+    expect(consignasValidas([cruda('planificacion'), cruda('procedimiento')], ['Fracciones'])?.map((c) => c.tipo)).toEqual(['planificacion', 'procedimiento'])
+    expect(consignasValidas([cruda('explicar'), cruda('caso')], ['Fracciones'], 'comentario')?.map((c) => c.tipo)).toEqual(['comentario', 'comentario'])
+  })
+
+  it('el comentario admite un enunciado más largo (lleva el fragmento) y los demás se recortan a 1200', () => {
+    const largo = 'a'.repeat(1500)
+    expect(consignasValidas([cruda('comentario', largo), cruda('comentario', largo)], ['Fracciones'])?.[0].enunciado).toHaveLength(1500)
+    expect(consignasValidas([cruda('explicar', largo), cruda('explicar', largo)], ['Fracciones'])?.[0].enunciado).toHaveLength(1200)
+  })
+
+  it('la firma cubre el tipo de la consigna: cambiarlo cambia lo firmado', () => {
+    const c = consignasValidas([cruda('procedimiento'), cruda('procedimiento')], ['Fracciones'])!
+    const otro = c.map((x) => ({ ...x, tipo: 'explicar' as const }))
+    expect(contenidoFirmado('u', 1, c, 5)).not.toBe(contenidoFirmado('u', 1, otro, 5))
+  })
+
+  it('el criterio extra de la corrección: el procedimiento se mira, el variado no agrega nada', () => {
+    expect(criterioDelTipo('procedimiento')).toMatch(/PROCEDIMIENTO/)
+    expect(criterioDelTipo('comentario')).toMatch(/fragmento/)
+    expect(criterioDelTipo('explicar')).toBe('')
   })
 })

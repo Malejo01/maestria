@@ -26,9 +26,68 @@ export const LARGO_MAXIMO_TEXTO = 600
 /** Cuántas respuestas de cuestionario vale cada consigna. */
 export const PESO_DE_LA_CONSIGNA = 2
 export const MAXIMO_TEMAS = 12
+/** BK2: el enunciado del comentario trae un fragmento breve (hasta ~700) más la consigna. */
+export const LARGO_MAXIMO_ENUNCIADO_COMENTARIO = 1800
 
-export const TIPOS_DE_CONSIGNA = ['explicar', 'justificar', 'resolver', 'caso'] as const
+/**
+ * BK2: a los cuatro de BI3 se suman `planificacion` (planificar una actividad), `procedimiento` (resolver con el
+ * procedimiento a la vista: la rúbrica mira cómo se llegó, no sólo el resultado) y `comentario` (comentar un texto
+ * o una fuente breve que escribe la IA). El análisis de un caso didáctico es `caso`.
+ */
+export const TIPOS_DE_CONSIGNA = ['explicar', 'justificar', 'resolver', 'caso', 'planificacion', 'procedimiento', 'comentario'] as const
 export type TipoDeConsigna = (typeof TIPOS_DE_CONSIGNA)[number]
+
+/**
+ * BK2 · El TIPO DE TRABAJO que elige el alumno (un nivel arriba de la consigna): condiciona todas las consignas
+ * del trabajo. `variado` es el de BI3 (la IA mezcla explicar, justificar, resolver y caso); los otros cuatro piden
+ * consignas de un solo tipo de consigna, el que se llama igual.
+ */
+export const TIPOS_DE_TRABAJO = ['variado', 'caso', 'planificacion', 'procedimiento', 'comentario'] as const
+export type TipoDeTrabajo = (typeof TIPOS_DE_TRABAJO)[number]
+export const TIPO_DE_TRABAJO_POR_DEFECTO: TipoDeTrabajo = 'variado'
+
+export function esTipoDeTrabajo(valor: unknown): valor is TipoDeTrabajo {
+  return (TIPOS_DE_TRABAJO as readonly unknown[]).includes(valor)
+}
+
+/** Lo que llega del navegador: un tipo conocido, o el de siempre. */
+export function tipoDeTrabajoDelPedido(valor: unknown): TipoDeTrabajo {
+  return esTipoDeTrabajo(valor) ? valor : TIPO_DE_TRABAJO_POR_DEFECTO
+}
+
+/** Qué tipo se sugiere según el área de la materia (null: ninguno en particular, queda «variado»). */
+export function tipoDeTrabajoSugerido(area: string | null | undefined): TipoDeTrabajo {
+  switch (area) {
+    case 'matematica':
+    case 'estadistica':
+    case 'fisica':
+    case 'quimica':
+      return 'procedimiento'
+    case 'sociales':
+    case 'lengua':
+      return 'comentario'
+    case 'educacion':
+      return 'caso'
+    default:
+      return TIPO_DE_TRABAJO_POR_DEFECTO
+  }
+}
+
+/** BK2 · Qué mira además la corrección en cada tipo de consigna (va al prompt de corrección). */
+export function criterioDelTipo(tipo: TipoDeConsigna): string {
+  switch (tipo) {
+    case 'procedimiento':
+      return 'Mirá el PROCEDIMIENTO, no sólo el resultado: un resultado correcto sin los pasos que lo justifican no alcanza para "logrado"; un procedimiento correcto con un error de cuenta menor no baja de "parcial".'
+    case 'planificacion':
+      return 'Es una planificación: tiene que tener propósito o aprendizaje esperado, secuencia de momentos, consigna o actividad concreta para los alumnos y alguna forma de ver si aprendieron. Una lista de ideas sueltas es "parcial" como mucho.'
+    case 'comentario':
+      return 'Es un comentario del fragmento de la consigna: tiene que apoyarse en lo que dice el fragmento (idea central, contexto, intención) y relacionarlo con el tema. Un resumen sin análisis o un comentario que ignora el fragmento es "parcial" como mucho.'
+    case 'caso':
+      return 'Es el análisis de un caso: tiene que describir con precisión lo que ocurre en el caso, interpretarlo con los conceptos del tema y proponer una intervención.'
+    default:
+      return ''
+  }
+}
 
 export const NIVELES_TP = ['logrado', 'en_proceso', 'inicial'] as const
 export type NivelTP = (typeof NIVELES_TP)[number]
@@ -106,15 +165,16 @@ export function temasParaLasConsignas(temas: readonly string[]): string[] {
 }
 
 /** Lo que devolvió la IA al generar, ya validado contra los temas pedidos. Los ids los pone el código. */
-export function consignasValidas(crudas: unknown, temasPedidos: readonly string[]): Consigna[] | null {
+export function consignasValidas(crudas: unknown, temasPedidos: readonly string[], tipoForzado?: TipoDeConsigna): Consigna[] | null {
   if (!Array.isArray(crudas)) return null
   const permitidos = new Map(temasPedidos.map((t) => [normal(t), t]))
   const salida: Consigna[] = []
   for (const c of crudas as Record<string, unknown>[]) {
     const tema = permitidos.get(normal(String(c?.tema ?? '')))
-    const enunciado = recortar(c?.enunciado, 1200)
+    const tipo = tipoForzado ?? ((TIPOS_DE_CONSIGNA as readonly string[]).includes(String(c?.tipo)) ? (c.tipo as TipoDeConsigna) : 'explicar')
+    // El comentario lleva el fragmento adentro del enunciado: tiene más lugar para que no quede cortado.
+    const enunciado = recortar(c?.enunciado, tipo === 'comentario' ? LARGO_MAXIMO_ENUNCIADO_COMENTARIO : 1200)
     const criterios = (Array.isArray(c?.criterios) ? c.criterios : []).map((x) => recortar(x, 200)).filter((x) => x.length >= 3).slice(0, 4)
-    const tipo = (TIPOS_DE_CONSIGNA as readonly string[]).includes(String(c?.tipo)) ? (c.tipo as TipoDeConsigna) : 'explicar'
     if (!tema || enunciado.length < 20 || criterios.length < 2) continue
     salida.push({ id: `c${salida.length + 1}`, tema, tipo, enunciado, guia: recortar(c?.guia, 1200), criterios })
     if (salida.length === MAXIMO_CONSIGNAS) break

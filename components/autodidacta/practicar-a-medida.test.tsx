@@ -79,7 +79,7 @@ describe('BI1 · Practicar a medida', () => {
     fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
     fireEvent.click(screen.getByRole('button', { name: T.empezarTP }))
     expect(onEmpezar).not.toHaveBeenCalled()
-    expect(alTP).toHaveBeenCalledWith([{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Decimales' }])
+    expect(alTP).toHaveBeenCalledWith([{ id: 't1', name: 'Fracciones' }, { id: 't2', name: 'Decimales' }], 'variado')
   })
 
   it('deshabilitado: no empieza y muestra el aviso del pase', () => {
@@ -110,5 +110,32 @@ describe('BI1 · Practicar a medida', () => {
     const ids = (boton.getAttribute('aria-describedby') ?? '').split(' ')
     expect(ids.some((id) => document.getElementById(id)?.textContent === 'Ya usaste lo gratis')).toBe(true)
     expect(screen.getByText(T.elegiAlgo)).toBeTruthy()
+  })
+})
+
+describe('BK2 · el tipo de trabajo práctico', () => {
+  const elegirTP = () => {
+    fireEvent.click(screen.getByLabelText(/Unidad 1/))
+    fireEvent.click(screen.getByRole('button', { name: T.trabajoPractico }))
+  }
+
+  it('solo con «Trabajo práctico» se ofrecen los tipos; con cuestionario no', () => {
+    montar({ alTrabajoPractico: vi.fn() })
+    expect(screen.queryByText(T.tipoDeTrabajoLegend)).toBeNull()
+    elegirTP()
+    expect(screen.getByText(T.tipoDeTrabajoLegend)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Resolución con procedimiento/ })).toBeTruthy()
+  })
+
+  it('el sugerido por el área viene elegido y se marca; el alumno puede cambiarlo', () => {
+    const alTP = vi.fn()
+    montar({ alTrabajoPractico: alTP, tipoSugerido: 'procedimiento' })
+    elegirTP()
+    expect(screen.getByRole('button', { name: new RegExp(`Resolución con procedimiento · ${T.sugerido}`) })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: T.empezarTP }))
+    expect(alTP).toHaveBeenLastCalledWith(expect.anything(), 'procedimiento')
+    fireEvent.click(screen.getByRole('button', { name: /Comentario de un texto/ }))
+    fireEvent.click(screen.getByRole('button', { name: T.empezarTP }))
+    expect(alTP).toHaveBeenLastCalledWith(expect.anything(), 'comentario')
   })
 })
