@@ -39,6 +39,19 @@ export async function esRespuestaDeSesionVencida(res: Response): Promise<boolean
 
 /** Marca del `fetch` envuelto: con HMR o una segunda instalación no se apilan envoltorios. */
 const MARCA = '__sesionVencida'
+/** El `fetch` que había antes de envolverlo: así se reconoce que el envuelto y el original son el mismo pedido. */
+const ORIGINAL = '__fetchOriginal'
+
+/**
+ * LS44 · ¿Es el mismo `fetch`, contando el envoltorio de la sesión vencida como el original? Ese envoltorio se instala
+ * en un efecto (el primer commit): lo que se pidió un instante antes con el `fetch` de siempre y lo que se pide un
+ * instante después con el envuelto es el mismo pedido, y no hay que viajar dos veces.
+ */
+export function esElMismoFetch(a: typeof fetch, b: typeof fetch): boolean {
+  if (a === b) return true
+  const original = (f: typeof fetch) => (f as unknown as Record<string, unknown>)[ORIGINAL]
+  return original(a) === b || original(b) === a
+}
 
 /** La ruta propia (`/api/...`) de una URL del mismo origen, sin el origen; null si es de otro origen. */
 function rutaPropia(entrada: RequestInfo | URL): string | null {
@@ -64,7 +77,8 @@ function esDeAuth(ruta: string): boolean {
 export function instalarAvisoDeSesionVencida(): void {
   if (typeof window === 'undefined' || typeof window.fetch !== 'function') return
   if ((window.fetch as unknown as Record<string, unknown>)[MARCA]) return
-  const original = window.fetch.bind(window)
+  const previo = window.fetch
+  const original = previo.bind(window)
   const envuelto = async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const res = await original(entrada, init)
     try {
@@ -76,6 +90,7 @@ export function instalarAvisoDeSesionVencida(): void {
     return res
   }
   ;(envuelto as unknown as Record<string, unknown>)[MARCA] = true
+  ;(envuelto as unknown as Record<string, unknown>)[ORIGINAL] = previo
   window.fetch = envuelto
 }
 
