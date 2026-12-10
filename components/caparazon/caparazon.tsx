@@ -1,5 +1,6 @@
 'use client'
 
+import { urlDeMateriasDelDocente } from '@/lib/url-de-materias-del-docente'
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
@@ -326,8 +327,8 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
     let vigente = true
     void (async () => {
       try {
-        // Lectura compartida: si el panel pide lo mismo al mismo tiempo, es un solo pedido.
-        const res = await pedirJson<{ programs?: unknown }>('/api/teacher/programs')
+        // Lectura compartida: la misma URL que arma el panel sin filtros (urlDeMateriasDelDocente), así `fetchCompartido` los junta en un solo pedido.
+        const res = await pedirJson<{ programs?: unknown }>(urlDeMateriasDelDocente())
         if (!vigente) return
         if ('error' in res || !Array.isArray(res.data.programs)) setSinRespuesta(true)
         else if (useAppStore.getState().materiasDelDocente === null) useAppStore.getState().setMateriasDelDocente(res.data.programs.length)

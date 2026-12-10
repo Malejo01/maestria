@@ -1,5 +1,6 @@
 'use client'
 
+import { urlDeMateriasDelDocente } from '@/lib/url-de-materias-del-docente'
 import { filtroVigente } from '@/lib/filtro-de-cuestionarios'
 import { puedeExportarAMoodle } from '@/lib/puede-exportar'
 import { MENSAJE_CON_UN_PLAN } from '@/lib/planes'
@@ -247,13 +248,7 @@ export function usePanelDocente() {
 
     const loadPrograms = async () => {
       try {
-        const query = new URLSearchParams()
-        if (teacherProgramFilters.name) query.set('name', teacherProgramFilters.name)
-        if (teacherProgramFilters.level) query.set('level', teacherProgramFilters.level)
-        if (teacherProgramFilters.degree) query.set('degree', teacherProgramFilters.degree)
-        if (teacherProgramFilters.createdAfter) query.set('createdAfter', teacherProgramFilters.createdAfter)
-
-        const response = await fetchCompartido(`/api/teacher/programs?${query.toString()}`)
+        const response = await fetchCompartido(urlDeMateriasDelDocente(teacherProgramFilters))
         const data = await response.json()
 
         if (!response.ok || !isMounted) {
