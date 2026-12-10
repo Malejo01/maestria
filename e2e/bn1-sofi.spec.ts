@@ -10,7 +10,7 @@ import { AUTODIDACTA, MI_PROGRESO, NAVEGACION, RESULTADOS } from '../lib/textos'
  *   2. BJ7: el diagnóstico y la práctica de su materia no llevan nota: «N de M bien», sin porcentaje, sin «x/10», sin Aprobado
  *   3. BJ7: en «Mi progreso» ve esa práctica sin nota
  *
- * El paso 3 depende de la pantalla de «Mi progreso» (BK7 la está cambiando): las aserciones salen de lib/textos.ts.
+ * BK7: `/aulas` la manda a «Mis materias» (salvo con ?codigo) y «Mi progreso» cuenta sus intentos como «Prácticas hechas». Los textos salen de lib/textos.ts.
  * Hace falta `npm run dev:staging` y la base de staging (`.env.staging.local`).
  *
  *   npx playwright test e2e/bn1-sofi.spec.ts --reporter=line
@@ -139,6 +139,12 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     await expect(barra.getByRole('link', { name: NAVEGACION.alumno.tareas })).toHaveCount(0)
     await expect(barra.getByRole('link', { name: NAVEGACION.alumno.materias })).toHaveAttribute('aria-current', 'page')
 
+    // BK7: «Mis tareas» (/aulas) no tiene nada para ella: la lleva a «Mis materias»; con ?codigo se queda a escribir el código.
+    await page.goto('/aulas')
+    await page.waitForURL(/\/autodidacta(\?|$)/, { timeout: 60_000 })
+    await page.goto('/aulas?codigo=1')
+    await expect(page).toHaveURL(/\/aulas\?codigo=1/)
+
     // ── 2 · BJ7: diagnóstico y práctica de la materia, sin nota ─────────────
     await page.goto(`/autodidacta/${materiaId}`)
     await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 60_000 })
@@ -166,12 +172,16 @@ test('BN1 · Sofi: alumna con cuenta, sin grupo y con una materia propia: barra 
     await page.getByRole('link', { name: AUTODIDACTA.volverAMiPlan }).click()
     await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 30_000 })
 
-    // ── 3 · En «Mi progreso» la ve sin nota (pantalla que BK7 está cambiando: ver el informe) ─
+    // ── 3 · En «Mi progreso» la ve sin nota ─
     await page.locator('[data-barra-inferior]').getByRole('link', { name: NAVEGACION.alumno.progreso }).click()
     await page.waitForURL(/\/history/, { timeout: 30_000 })
     await expect(page.getByRole('heading', { name: MI_PROGRESO.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
     await expect(page.getByText(RESULTADOS.practica.bien(3, 5)), 'la práctica de la materia propia, con su «N de M bien»').toBeVisible({ timeout: 30_000 })
     sinNota(await page.locator('main').innerText(), 'Mi progreso')
+    // BK7: sus prácticas se cuentan aparte, como «Prácticas hechas», y no entran en «Con nota».
+    const resumen = page.getByRole('term').filter({ hasText: MI_PROGRESO.practicasHechas })
+    await expect(resumen, 'el resumen dice «Prácticas hechas»').toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('term').filter({ hasText: MI_PROGRESO.cuestionarios }), 'sin nada con nota, no hay «Con nota»').toHaveCount(0)
 
     expect(sim.sinSimular, 'rutas de IA llamadas SIN simular (habrían gastado)').toEqual([])
   } finally {

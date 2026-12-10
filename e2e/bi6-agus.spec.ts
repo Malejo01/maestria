@@ -204,6 +204,7 @@ async function simularTodo(page: Page, unidades: Unidad[]): Promise<Simulaciones
 
 /** axe (WCAG 2.1 A y AA y buenas prácticas): cero violaciones serias o críticas. Las dos de contraste que encontró este spec ya están arregladas. */
 const BUGS_DE_CONTRASTE: { html: string; donde: string }[] = [
+  // LS6: sacar esta entrada cuando entre el arreglo de contraste (LS6, prog-e).
   // Hallado por BN1: cuando ya no queda ningún tema flojo, el aviso va en texto suave sobre `bg-flojo-fondo` y no llega al contraste AA.
   { html: 'Ningún tema en Flojo por ahora', donde: '«Ningún tema en Flojo por ahora» (texto suave sobre el fondo de «flojo»)' },
 ]
@@ -338,6 +339,12 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await sql`UPDATE teacher_programs SET pase_hasta = CURRENT_DATE + 40 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
     await page.reload()
     await expect(page.getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
+
+    // BK7: sin grupo y con una materia, «Mis tareas» (/aulas) la lleva a «Mis materias».
+    await page.goto('/aulas')
+    await page.waitForURL(/\/autodidacta(\?|$)/, { timeout: 60_000 })
+    await page.goto(`/autodidacta/${materiaId}`)
+    await expect(page.getByRole('heading', { name: MATERIA, level: 1 })).toBeVisible({ timeout: 30_000 })
 
     // ── 5 · Diagnóstico (para tener qué practicar) y «Practicá lo que quieras» ─
     // El diagnóstico es de una pregunta por tema, entre 5 y 20 (y sólo de los 20 primeros temas).
