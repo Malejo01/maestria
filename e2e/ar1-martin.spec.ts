@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { contestarPreguntaDelArchivo, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, guardarVideo, PREFIJO, sinPrimeraVez } from './ar1-ayudas'
+import { esperarHidratacion } from './az-ayudas'
 
 /**
  * AR1 · Martín, profe de nivel superior, en la compu (1280 × 800), de punta a punta
@@ -221,8 +222,7 @@ test('AR1 · Martín: temario, diagnóstico, seguimiento en vivo, cierre, result
       const unido = await contextoAlumna.request.post('/api/classrooms/join', { data: { code: codigo, displayName: ALUMNA } })
       expect(unido.ok(), await unido.text()).toBe(true)
       await alumna.goto('/aulas')
-      // LS66: sin esperar la hidratación, el click puede perderse.
-      await alumna.waitForLoadState('networkidle').catch(() => {})
+        await esperarHidratacion(alumna)
       await alumna.getByRole('button', { name: /^Empezar el diagnóstico/ }).first().click()
       await alumna.getByRole('button', { name: /^Empezar$/ }).click({ timeout: 5_000 }).catch(() => undefined)
       const total = await totalDePreguntas(alumna)

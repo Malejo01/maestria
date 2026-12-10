@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { contestarPreguntaDelArchivo, entrarConId, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
 
 /**
  * O13 → P5 · El primer uso de un docente nuevo, de "¿Cómo entrás?" a la
@@ -118,7 +119,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
 
   // 15–16 · La alumna la hace.
   await pa.goto('/aulas')
-  await pa.waitForLoadState('networkidle').catch(() => {})
+  await esperarHidratacion(pa)
   await pa.getByRole('listitem').filter({ hasText: MATERIA }).first().getByRole('button', { name: 'Empezar tarea' }).click()
   for (let i = 1; i <= 5; i++) {
     await expect(pa.getByText(new RegExp(`^${i}/5$`))).toBeVisible()

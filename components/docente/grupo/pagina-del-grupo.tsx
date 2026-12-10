@@ -384,8 +384,8 @@ export function PaginaDelGrupo({
           <CargaFallida que={v(T.queCargamos)} detalle={error} onReintentar={leerInforme} />
         </div>
       ) : !informe ? (
-        <div className="min-h-[24rem]">
-          <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status" aria-busy="true">
+        <div className="min-h-[24rem]" aria-busy="true">
+          <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
             <Cargando /> {v(T.cargando)}
           </p>
         </div>

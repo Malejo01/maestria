@@ -208,6 +208,28 @@ describe('Recorrido (AM7)', () => {
     }
   })
 
+  it('LS66 · al desmontar (o cambiar de paso, que remonta el globo) el temporizador de la espera se limpia y no queda ninguno pendiente', async () => {
+    vi.useFakeTimers()
+    const carga = document.createElement('div')
+    carga.setAttribute('aria-busy', 'true')
+    document.body.appendChild(carga)
+    try {
+      const { unmount } = render(<Recorrido segundosDeEspera={1} />)
+      act(() => void iniciarRecorrido([PASO]))
+      // La espera ya venció una vez y se volvió a armar por la carga en curso.
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_500) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      unmount()
+      expect(vi.getTimerCount()).toBe(0)
+      // Y no queda nada por disparar: no hay avisos ni errores después.
+      await act(async () => { await vi.advanceTimersByTimeAsync(5_000) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+    } finally {
+      carga.remove()
+      vi.useRealTimers()
+    }
+  })
+
   it('si el paso trae su propio aviso, lo muestra en lugar del genérico y lleva al paso que falta', async () => {
     const anterior = { ruta: '/teacher?seccion=tareas&armar=1', objetivo: 'cuestionario', texto: 'Generá el cuestionario.' }
     render(<Recorrido segundosDeEspera={0.05} />)

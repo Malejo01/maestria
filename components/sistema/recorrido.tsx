@@ -173,6 +173,8 @@ function Globo({
     revisar()
     programar()
     // LS66: la espera de «No vemos ese botón» no corre mientras la pantalla esté cargando (`aria-busy`), con tope de 3 esperas.
+    // Ojo: cualquier `aria-busy="true"` de la página (esqueletos, marcadores de LaTeX, un «Cargando…») alarga la espera;
+    // el tope de 18 s (TOPE_DE_ESPERAS × la espera normal) evita que uno trabado deje el globo esperando para siempre.
     const esperaMs = segundosDeEspera * 1000
     const inicio = Date.now()
     let espera: ReturnType<typeof setTimeout>

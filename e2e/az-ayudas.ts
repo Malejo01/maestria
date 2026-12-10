@@ -173,3 +173,13 @@ export async function limpiar(sql: Sql, docenteId: string, ids: string[], contex
   for (const c of contextos) await c.close().catch(() => {})
   await borrarTodo(sql, docenteId, ids)
 }
+
+/**
+ * LS66 · Espera a que la página recién abierta esté hidratada antes de tocar algo. El HTML del servidor ya dibuja los
+ * botones, pero un click antes de que React hidrate se pierde (con el servidor de desarrollo compilando, pasa).
+ * No hay una señal de hidratación confiable en el caparazón, así que se espera a que la red quede quieta; con un tope
+ * corto (5 s) y sin fallar: si no llega, se sigue y el click lo decide.
+ */
+export async function esperarHidratacion(pagina: Page) {
+  await pagina.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
+}
