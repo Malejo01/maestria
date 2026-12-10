@@ -2975,6 +2975,8 @@ export const PREPARAR = {
 } as const
 
 /** Tanda BI · BI3: el trabajo práctico (consignas de desarrollo con devolución, sin nota). */
+const TRABAJO_PRACTICO_NIVELES = { logrado: 'Logrado', en_proceso: 'En proceso', inicial: 'Inicial' } as const
+
 export const TRABAJO_PRACTICO = {
   /** BK2: los tipos de trabajo que elige el alumno, con una línea de qué le piden. */
   tipos: {
@@ -3009,8 +3011,16 @@ export const TRABAJO_PRACTICO = {
   noSePudoCorregir: 'No se pudo corregir tu trabajo. Tus respuestas siguen acá: probá de nuevo.',
   devolucionTitulo: 'La devolución de tu trabajo',
   devolucionDetalle: 'No hay nota: cada consigna tiene un nivel y una devolución para que sepas qué reforzar.',
-  nivel: { logrado: 'Logrado', en_proceso: 'En proceso', inicial: 'Inicial' },
+  nivel: TRABAJO_PRACTICO_NIVELES,
   nivelDe: (nivel: string) => `Nivel: ${nivel}`,
+  /** BK5d · El resumen de arriba de la devolución: «1 Logrado · 2 En proceso · 1 Inicial» (sólo los niveles que hay, en ese orden). */
+  resumen: (cuantas: { logrado: number; en_proceso: number; inicial: number }) =>
+    (['logrado', 'en_proceso', 'inicial'] as const)
+      .filter((n) => cuantas[n] > 0)
+      .map((n) => `${cuantas[n]} ${TRABAJO_PRACTICO_NIVELES[n]}`)
+      .join(' · '),
+  /** BK5d · La consigna va plegada en la devolución. */
+  verLaConsigna: 'Ver la consigna',
   bien: 'Qué estuvo bien',
   falto: 'Qué faltó',
   sugerencia: 'Para mejorar',
