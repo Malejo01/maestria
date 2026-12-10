@@ -78,3 +78,47 @@ describe('POST /api/curriculum/parse-program (BI7a)', () => {
     expect(largo.titulo).toHaveLength(120)
   })
 })
+
+describe('POST /api/curriculum/parse-program (BK1 · escaneos y fotos)', () => {
+  const FOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10])
+
+  it.each([
+    ['programa.jpg', 'image/jpeg'],
+    ['programa.png', 'image/png'],
+    ['programa.webp', 'image/webp'],
+  ])('una foto (%s) va entera al modelo, con el mismo guard, y se lee', async (nombre, tipo) => {
+    generar.mockResolvedValue({
+      object: { materia: 'Álgebra', units: [{ name: 'Unidad 1', topics: [{ name: 'Lógica proposicional' }] }] },
+      usage: { inputTokens: 10, outputTokens: 5 },
+    } as never)
+    const res = await POST(pedido(FOTO, nombre, tipo))
+    expect(res.status).toBe(200)
+    expect((await res.json()).titulo).toBe('Álgebra')
+    expect(guardia).toHaveBeenCalledTimes(1)
+    expect(guardia).toHaveBeenCalledWith({ bucket: 'program_upload', uso: 'leer_programa' })
+    const llamada = generar.mock.calls[0][0] as { prompt?: string; messages?: { content: { type: string }[] }[] }
+    expect(llamada.prompt).toBeUndefined()
+    expect(llamada.messages?.[0].content.map((c) => c.type)).toEqual(['text', 'image'])
+    expect(finish).toHaveBeenCalled()
+  })
+
+  it('si el modelo no lee nada útil de la foto: 422 con el aviso claro y el intento queda como fallido', async () => {
+    generar.mockRejectedValue(new Error('sin contenido'))
+    const res = await POST(pedido(FOTO, 'programa.jpg', 'image/jpeg'))
+    expect(res.status).toBe(422)
+    expect((await res.json()).error).toBe('No pudimos leer este archivo. Probá con un PDF con texto o pegá los temas.')
+    expect(fail).toHaveBeenCalledTimes(1)
+    expect(finish).not.toHaveBeenCalled()
+  })
+
+  it('un PDF que ni se puede abrir sigue siendo 422 sin gastar IA', async () => {
+    const res = await POST(pedido(Buffer.from('no soy un pdf'), 'roto.pdf', 'application/pdf'))
+    expect(res.status).toBe(422)
+    expect(guardia).not.toHaveBeenCalled()
+  })
+
+  it('otro tipo de archivo se rechaza con 400', async () => {
+    const res = await POST(pedido(Buffer.from('x'), 'planilla.xlsx', 'application/octet-stream'))
+    expect(res.status).toBe(400)
+  })
+})

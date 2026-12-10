@@ -17,7 +17,7 @@
  */
 
 export const MIME_PDF = 'application/pdf'
-export const MIME_IMAGENES = ['image/jpeg', 'image/png'] as const
+export const MIME_IMAGENES = ['image/jpeg', 'image/png', 'image/webp'] as const
 
 /** Menos que esto en todo el PDF, y es un escaneo (con algún sello o número de página suelto). */
 export const MINIMO_DE_TEXTO = 200
@@ -91,4 +91,16 @@ export const ESPERA_SIN_NOVEDADES_MS = 45_000
 export function mensajeDePesoExcedido(bytes: number): string {
   const mb = (bytes / (1024 * 1024)).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   return `Tu archivo pesa ${mb} MB y el máximo es 5 MB. Si es un escaneo, sacale una foto sólo a la página de los contenidos.`
+}
+
+/**
+ * BK1: lo que ofrece el selector de archivos al subir el programa de una materia
+ * (el alumno, el selector de currículum y «Me preparo solo»): PDF, Word o una foto.
+ */
+export const ACEPTA_PROGRAMA =
+  '.pdf,.docx,.doc,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,image/jpeg,image/png,image/webp'
+
+/** El aviso de peso antes de subir, o null si el archivo entra en el tope de 5 MB. */
+export function avisoDePesoDelPrograma(bytes: number): string | null {
+  return bytes > PESO_MAXIMO_BYTES ? mensajeDePesoExcedido(bytes) : null
 }

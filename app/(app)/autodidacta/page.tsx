@@ -6,6 +6,7 @@ import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
 import { LoLeido } from '@/components/autodidacta/lo-leido'
+import { ArchivoDelPrograma } from '@/components/autodidacta/archivo-del-programa'
 import { pedirJson } from '@/lib/pedir-json'
 import { diasHastaElExamen, nombrePropuestoDeMateria } from '@/lib/autodidacta'
 import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
@@ -194,12 +195,7 @@ function NuevaMateria() {
       </h2>
       <label className="block space-y-1">
         <span className="cuerpo-s font-semibold text-texto">{T.programa}</span>
-        <input
-          type="file"
-          accept=".pdf,.docx,.doc,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword"
-          className="cuerpo-s block w-full text-texto"
-          onChange={(e) => e.target.files?.[0] && leer(e.target.files[0])}
-        />
+        <ArchivoDelPrograma onElegido={leer} onAviso={setError} />
       </label>
       {leyendo && (
         <p className="cuerpo-s flex items-center gap-2 text-texto-suave">

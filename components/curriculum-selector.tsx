@@ -32,7 +32,8 @@ import {
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { textoDelError } from '@/lib/mensaje-de-error'
-import { ERRORES, PRACTICAR_DOCENTE } from '@/lib/textos'
+import { ERRORES, LECTURA_DE_PROGRAMA, PRACTICAR_DOCENTE } from '@/lib/textos'
+import { ACEPTA_PROGRAMA, avisoDePesoDelPrograma } from '@/lib/lectura-programa'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -342,6 +343,14 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
+    // BK1: el tope de 5 MB se avisa antes de subir, con el peso de verdad.
+    const pesado = avisoDePesoDelPrograma(file.size)
+    if (pesado) {
+      setUploadedFile(null)
+      setParsedUnits([])
+      setUploadError(pesado)
+      return
+    }
     setUploadedFile(file)
     setUploadError(null)
     setParsedUnits([])
@@ -799,7 +808,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
             <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1">Nivel Superior / Terciario</p>
             <h1 className="text-2xl font-bold text-foreground mb-1">Datos de la carrera</h1>
             <p className="text-muted-foreground text-sm mb-8">
-              Ingresá la carrera y subí el programa de la materia en PDF o Word.
+              {LECTURA_DE_PROGRAMA.indicacionSuperior}
             </p>
 
             <div className="space-y-5 mb-6">
@@ -834,12 +843,12 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
               {/* Programa (PDF/DOCX) */}
               <div>
                 <label className="block text-sm font-semibold text-foreground mb-1.5">
-                  Programa de la materia (PDF o Word)
+                  {LECTURA_DE_PROGRAMA.etiquetaSuperior}
                 </label>
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".pdf,.doc,.docx"
+                  accept={ACEPTA_PROGRAMA}
                   className="hidden"
                   onChange={handleFileChange}
                 />
@@ -860,7 +869,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
                   ) : uploadedFile && !uploadError ? (
                     <><Check className="w-4 h-4 shrink-0" aria-hidden="true" /><FileText className="w-4 h-4" /><span className="text-sm font-medium">{uploadedFile.name}</span></>
                   ) : (
-                    <><Upload className="w-4 h-4" /><span className="text-sm">Subir programa (PDF, DOCX, DOC)</span></>
+                    <><Upload className="w-4 h-4" /><span className="text-sm">{LECTURA_DE_PROGRAMA.botonSuperior}</span></>
                   )}
                 </button>
 

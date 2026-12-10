@@ -14,9 +14,10 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
-import { quitarMarcasDePagina } from '@/lib/lectura-programa'
+import { comoLeerPrograma, esImagen, quitarMarcasDePagina } from '@/lib/lectura-programa'
+import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
 import { extraerTextoDePrograma, parserPara } from '@/lib/lectura-programa-server'
-import { armarRespuestaDelPrograma, leerProgramaConModelo, parseHeuristic, type ProgramaLeido } from '@/lib/leer-programa-ia'
+import { armarRespuestaDelPrograma, leerProgramaConModelo, leerProgramaDeArchivoConModelo, parseHeuristic, type ProgramaLeido } from '@/lib/leer-programa-ia'
 
 export const runtime = 'nodejs'
 
@@ -25,6 +26,10 @@ function resolveMime(file: File): string {
   if (n.endsWith('.pdf')) return 'application/pdf'
   if (n.endsWith('.docx')) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   if (n.endsWith('.doc')) return 'application/msword'
+  // BK1: un escaneo o una foto también se lee (el archivo entero va al modelo).
+  if (n.endsWith('.png')) return 'image/png'
+  if (n.endsWith('.jpg') || n.endsWith('.jpeg')) return 'image/jpeg'
+  if (n.endsWith('.webp')) return 'image/webp'
   return file.type
 }
 
@@ -46,9 +51,12 @@ export async function POST(req: Request) {
     'application/pdf',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     'application/msword',
+    'image/png',
+    'image/jpeg',
+    'image/webp',
   ]
   if (!validMimes.includes(mime)) {
-    return NextResponse.json({ error: 'Solo se aceptan PDF, DOCX y DOC' }, { status: 400 })
+    return NextResponse.json({ error: 'Solo se aceptan PDF, Word (DOCX y DOC) o una foto (JPG, PNG, WEBP)' }, { status: 400 })
   }
   if (file.size > 5 * 1024 * 1024) {
     return NextResponse.json({ error: 'El archivo supera el límite de 5 MB' }, { status: 400 })
@@ -59,9 +67,14 @@ export async function POST(req: Request) {
   // hora de program_upload (antes dejaba a la persona bloqueada ~55 minutos).
   const buffer = Buffer.from(await file.arrayBuffer())
   let text = ''
+  let paginas = 0
+  let fallo = false
   try {
-    text = quitarMarcasDePagina((await extraerTextoDePrograma(buffer, mime)).texto)
+    const leido = await extraerTextoDePrograma(buffer, mime)
+    text = quitarMarcasDePagina(leido.texto)
+    paginas = leido.paginas
   } catch (parsingError) {
+    fallo = true
     captureFileParsingFailure(parsingError, {
       parser: parserPara(mime),
       mimeType: mime,
@@ -70,9 +83,13 @@ export async function POST(req: Request) {
     // Cae en el 422 de abajo, que ya le dice al alumno qué hacer.
   }
 
-  if (!text || text.length < 80) {
-    return NextResponse.json({ error: 'No se pudo extraer contenido útil del archivo.' }, { status: 422 })
-  }
+  // BK1: una foto, o un PDF sin capa de texto (un escaneo), va entero al modelo
+  // en vez de rebotar. Un archivo que ni se pudo abrir (PDF roto) sigue siendo 422.
+  const modo = fallo ? 'texto' : comoLeerPrograma({ mimeType: mime, texto: text, paginas })
+  const noSePudoLeer = () => NextResponse.json({ error: LECTURA_DE_PROGRAMA.noSePudoLeer }, { status: 422 })
+
+  if (modo === 'texto' && (!text || text.length < 80)) return noSePudoLeer()
+  if (fallo && esImagen(mime)) return noSePudoLeer()
 
   // Después de validar tipo, tamaño y contenido: rebotar un archivo inválido no gasta cupo.
   const guard = await guardAiCall({ bucket: 'program_upload', uso: 'leer_programa' })
@@ -82,10 +99,11 @@ export async function POST(req: Request) {
     let parsed: ProgramaLeido
     let method: 'ai' | 'heuristic' = 'ai'
 
-    const leido = await leerProgramaConModelo({
-      texto: text,
-      modelo: modeloPara('leer_programa', { alRespaldo: guard.alRespaldo }).modelo,
-    })
+    const modelo = modeloPara('leer_programa', { alRespaldo: guard.alRespaldo }).modelo
+    const leido =
+      modo === 'archivo'
+        ? await leerProgramaDeArchivoConModelo({ buffer, mimeType: mime, modelo })
+        : await leerProgramaConModelo({ texto: text, modelo })
     if (leido.ok) {
       parsed = leido.parsed
       await guard.finish(leido.usage)
@@ -98,6 +116,8 @@ export async function POST(req: Request) {
       // El fallback heurístico no llama al modelo, pero el intento que falló sí
       // se facturó: la fila queda como error y sigue contando.
       await guard.fail()
+      // Sin texto no hay respaldo heurístico: si el modelo no leyó nada útil, el aviso claro.
+      if (modo === 'archivo') return noSePudoLeer()
       parsed = parseHeuristic(text)
       method = 'heuristic'
     }

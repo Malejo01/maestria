@@ -74,3 +74,12 @@ describe('BK1 · quitarMarcasDePagina', () => {
     expect(quitarMarcasDePagina(texto)).toBe('UNIDAD I\nNúmeros y operaciones\n\nUNIDAD II\nOne of the units -- 2 of 3 elementos')
   })
 })
+
+describe('BK1 · imágenes que lee el modelo', () => {
+  it('JPG, PNG y WEBP son imágenes y van enteras al modelo', () => {
+    for (const m of ['image/jpeg', 'image/png', 'image/webp']) {
+      expect(elModeloLoLee(m)).toBe(true)
+      expect(comoLeerPrograma({ mimeType: m, texto: '', paginas: 0 })).toBe('archivo')
+    }
+  })
+})
