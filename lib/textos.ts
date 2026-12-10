@@ -4692,6 +4692,8 @@ export const REVISAR_CUESTIONARIO = {
   /** AS8: falló a mitad: «(2 de 5)». */
   tituloParcial: (llegaron: number, total: number) => `Revisá tu cuestionario (${llegaron} de ${total})`,
   titulo: (total: number) => `Revisá tu cuestionario (${total})`,
+  /** LS87: mientras se baja la pantalla de revisión (se carga al apretar «Generar»). */
+  abriendo: 'Abriendo la revisión…',
   generando: (cuantas: number, total: number) => `Llegaron ${cuantas} de ${total}. Podés ir revisando mientras tanto.`,
   armando: (indice: number, total: number) => `Armando la pregunta ${indice} de ${total}…`,
   correcta: 'Respuesta correcta marcada',

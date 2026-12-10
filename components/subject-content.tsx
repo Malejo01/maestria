@@ -1,6 +1,7 @@
 'use client'
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import dynamic from 'next/dynamic'
+import { Cargando } from '@/components/sistema/cargando'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
 import { contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T } from '@/lib/textos'
 import { useSearchParams } from 'next/navigation'
@@ -33,7 +34,15 @@ import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
 
 // LS87: la revisión en vivo y el diálogo de mandar sólo los usa el docente, al apretar un botón: no viajan con la pantalla del alumno.
-const RevisionEnVivo = dynamic(() => import('@/components/docente/revision-en-vivo').then((m) => m.RevisionEnVivo), { ssr: false })
+const RevisionEnVivo = dynamic(() => import('@/components/docente/revision-en-vivo').then((m) => m.RevisionEnVivo), {
+  ssr: false,
+  // Reemplaza la pantalla entera: sin esto, mientras baja queda en blanco.
+  loading: () => (
+    <p role="status" className="flex items-center justify-center gap-2 py-24 cuerpo-s text-texto-suave">
+      <Cargando className="size-5" /> {REVISAR_CUESTIONARIO.abriendo}
+    </p>
+  ),
+})
 const ShareQuizDialog = dynamic(() => import('./share-quiz-dialog').then((m) => m.ShareQuizDialog), { ssr: false })
 
 interface SubjectContentProps {

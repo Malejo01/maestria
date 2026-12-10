@@ -10,7 +10,20 @@ import { dirname, join, normalize } from 'node:path'
  *
  * Sólo mira los imports de valor (los `import type` no viajan).
  */
-const PROHIBIDOS = [/from 'node:/, /from 'crypto'/, /@neondatabase/, /from '@\/lib\/db'/, /from 'ai'/, /from '@ai-sdk/, /from 'pdf-parse'/, /from 'mammoth'/, /next\/headers/]
+// Un módulo prohibido se nombra entre comillas simples o dobles, con `from`, `import()` o `require()`.
+const Q = `['"]`
+const nombra = (cuerpo: string) => new RegExp(`(?:from\\s*|import\\s*\\(\\s*|require\\s*\\(\\s*|import\\s+)${Q}${cuerpo}${Q}`)
+const PROHIBIDOS = [
+  nombra('node:[^\'"]+'),
+  nombra('crypto'),
+  nombra('@neondatabase/[^\'"]+'),
+  nombra('@/lib/db'),
+  nombra('ai'),
+  nombra('@ai-sdk/[^\'"]+'),
+  nombra('pdf-parse'),
+  nombra('mammoth'),
+  nombra('next/headers'),
+]
 
 const textos = new Map<string, string>()
 const leer = (f: string) => {
@@ -27,7 +40,7 @@ function recorrer(dir: string, salida: string[] = []): string[] {
   }
   return salida
 }
-const IMPORT = /(?:import|export)\s+(?!type\b)[^;'"]*?from\s+['"]([^'"]+)['"]|import\s+['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g
+const IMPORT = /(?:import|export)\s+(?!type\b)[^;'"]*?from\s*['"]([^'"]+)['"]|import\s*['"]([^'"]+)['"]|(?:import|require)\s*\(\s*['"]([^'"]+)['"]\s*\)/g
 function resolver(spec: string, desde: string): string | null {
   const base = spec.startsWith('@/') ? spec.slice(2) : spec.startsWith('.') ? normalize(join(dirname(desde), spec)).replace(/\\/g, '/') : null
   if (!base) return null
@@ -49,8 +62,14 @@ function depsDe(f: string): string[] {
   return d
 }
 
+/** `'use client'` es la primera sentencia: puede haber comentarios y líneas en blanco antes. */
+function esDeCliente(texto: string): boolean {
+  const sinComentarios = texto.replace(/^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*/, '')
+  return /^(['"])use client\1/.test(sinComentarios)
+}
+
 describe('LS87 · el JavaScript del navegador no alcanza el servidor', () => {
-  const clientes = [...recorrer('components'), ...recorrer('app'), ...recorrer('hooks')].filter((f) => /^\s*(['"])use client\1/.test(leer(f)))
+  const clientes = [...recorrer('components'), ...recorrer('app'), ...recorrer('hooks')].filter((f) => esDeCliente(leer(f)))
 
   it('hay componentes de cliente que revisar', () => expect(clientes.length).toBeGreaterThan(100))
 
