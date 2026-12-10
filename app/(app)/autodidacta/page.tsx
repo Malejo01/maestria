@@ -36,6 +36,7 @@ export default function AutodidactaPage() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     if (params.get('aprobada') === '1') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- la URL solo se lee en el cliente, después de hidratar
       setAprobada(true)
       params.delete('aprobada')
       const resto = params.toString()

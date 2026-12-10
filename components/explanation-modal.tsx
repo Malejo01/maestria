@@ -4,6 +4,7 @@ import { Cargando } from '@/components/sistema/cargando'
 
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   Dialog,
@@ -201,13 +202,15 @@ export function ExplanationModal({
   // estado ya arranca en 'loading' por inicializador, así que acá sólo falta
   // disparar el pedido — una vez, al montar.
   const yaArranco = useRef(false)
-  useEffect(() => {
+  // LS8: `useCargaInicial` lo deja en un solo pedido aun con StrictMode (monta, desmonta, monta).
+  const arrancarRevancha = useCallback(() => {
     if (yaArranco.current) return
     yaArranco.current = true
     if (initialMode === 'revancha' && allowRevancha) {
       requestRevancha()
     }
   }, [initialMode, allowRevancha, requestRevancha])
+  useCargaInicial(arrancarRevancha)
 
   const handleVerifyRevancha = () => {
     if (!revanchaQuestion || selectedOpt === null) return

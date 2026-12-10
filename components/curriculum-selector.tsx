@@ -3,7 +3,8 @@
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 import { tiposSugeridosDelArea } from '@/lib/areas'
 import { inferirArea } from '@/lib/inferir-area'
 import { useSession } from 'next-auth/react'
@@ -270,7 +271,8 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
   // El alumno de Superior arranca en la carrera (ver `isSuperiorPreseed`), así
   // que lo que se precarga ahí es la lista de carreras, no la de materias.
   const precargado = useRef(false)
-  useEffect(() => {
+  // LS8: la carga que trae la visita (nivel y grado ya elegidos) sale de `useCargaInicial`; el candado la deja en una sola vez.
+  const cargarPrecargado = useCallback(() => {
     // Una sola vez por montaje: es la visita que ya trae nivel/grado, no un efecto que siga a las props.
     if (precargado.current) return
     precargado.current = true
@@ -286,6 +288,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
       })
     }
   }, [hasPreseed, isSuperiorPreseed, initialNivel, initialGrado, fetchSubjects, fetchCareers])
+  useCargaInicial(cargarPrecargado)
 
   // ─── Step handlers ──────────────────────────────────────────────────────────
 

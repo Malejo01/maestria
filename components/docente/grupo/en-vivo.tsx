@@ -215,6 +215,7 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
   }, [tic])
   // Cuando llegan datos nuevos, los «hace cuánto» se calculan contra el reloj de ahora.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reloj: al llegar datos nuevos se recalcula «hace cuánto» contra la hora de ahora
     if (datos) tic()
   }, [datos, tic])
 

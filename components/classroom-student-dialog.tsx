@@ -3,7 +3,8 @@
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
 import { A_REFORZAR, PRACTICA_EXTRA, FICHA_A_REFORZAR } from '@/lib/textos'
@@ -82,18 +83,17 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
     setTips((prev) => prev.map((t) => (t.id === tip.id ? { ...t, resolved: superado } : t)))
   }
 
-  useEffect(() => {
-    if (!student) return
-
-    let isMounted = true
-    setIsLoading(true)
-    setError(null)
-
-    fetch(`/api/teacher/classrooms/${classroomId}/students/${encodeURIComponent(student.userId)}`)
-      .then(async (res) => ({ ok: res.ok, data: await res.json() }))
-      .then(({ ok, data }) => {
-        if (!isMounted) return
-        if (!ok) {
+  // LS8: la ficha se lee al abrirse (y de nuevo si cambia el alumno o el grupo); una respuesta vieja no pisa a la nueva.
+  const cargar = useCallback(
+    async ({ vigente }: Required<Vigencia>) => {
+      if (!student) return
+      setIsLoading(true)
+      setError(null)
+      try {
+        const res = await fetch(`/api/teacher/classrooms/${classroomId}/students/${encodeURIComponent(student.userId)}`)
+        const data = await res.json()
+        if (!vigente()) return
+        if (!res.ok) {
           setError(data?.error || 'No se pudo abrir la ficha')
           return
         }
@@ -102,18 +102,15 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
         setTips(Array.isArray(data.tips) ? data.tips : [])
         setAReforzar(Array.isArray(data.aReforzar) ? data.aReforzar : [])
         setPracticasExtra(data.practicasExtra && Number(data.practicasExtra.cantidad) > 0 ? data.practicasExtra : null)
-      })
-      .catch(() => {
-        if (isMounted) setError('No se pudo abrir la ficha')
-      })
-      .finally(() => {
-        if (isMounted) setIsLoading(false)
-      })
-
-    return () => {
-      isMounted = false
-    }
-  }, [classroomId, student])
+      } catch {
+        if (vigente()) setError('No se pudo abrir la ficha')
+      } finally {
+        if (vigente()) setIsLoading(false)
+      }
+    },
+    [classroomId, student],
+  )
+  useCargaInicial(cargar)
 
   return (
     <Dialog open={Boolean(student)} onOpenChange={onOpenChange}>
