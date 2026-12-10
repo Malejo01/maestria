@@ -24,6 +24,7 @@ import { exportarParaMoodle, type FormatoMoodle } from '@/lib/moodle-xml'
 import type { ProgramUnit, Question, QuestionType, SubjectColorName, SubjectIconName, TeacherQuiz } from '@/lib/types'
 import { DEFAULT_QUESTION_TYPES } from '@/lib/question-types'
 import { useToast } from '@/hooks/use-toast'
+import { pedirJson } from '@/lib/pedir-json'
 import { avisosVigentes, frasesDeAvisos, leerAvisos, repartirEntreMitades, type AvisoDeTipo } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
@@ -166,11 +167,12 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       return subject.programId
     }
 
-    const lookupResponse = await fetch(`/api/teacher/programs?name=${encodeURIComponent(subject.name)}`)
-    const lookupData = await lookupResponse.json()
+    // LS76: si la búsqueda falla NO se crea una materia nueva a ciegas (un 500 se leía como «no existe» y duplicaba la materia).
+    const busqueda = await pedirJson<{ programs?: { subject_name?: string; subjectName?: string; id: number }[] }>(`/api/teacher/programs?name=${encodeURIComponent(subject.name)}`)
+    if ('error' in busqueda) throw new Error(busqueda.error)
 
-    if (lookupResponse.ok && Array.isArray(lookupData.programs)) {
-      const exactProgram = lookupData.programs.find((program: { subject_name?: string; subjectName?: string; id: number }) => {
+    if (Array.isArray(busqueda.data.programs)) {
+      const exactProgram = busqueda.data.programs.find((program) => {
         const currentName = String(program.subjectName || program.subject_name || '').trim().toLowerCase()
         return currentName === subject.name.trim().toLowerCase()
       })

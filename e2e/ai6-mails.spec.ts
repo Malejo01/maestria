@@ -175,7 +175,7 @@ test('1 · al elegir rol docente llega la bienvenida 1, una sola vez', async ({ 
   await expect.poll(async () => (await enviados(CONFIG.tipos.bienvenida1)).length, { timeout: 30_000 }).toBe(1)
   // Recargar y volver a entrar no repite el mail (idempotente).
   await page.reload()
-  await page.waitForTimeout(2_000)
+  await page.waitForTimeout(2_000) // espera negativa: se prueba que NO sale otro mail; no hay señal de algo que no ocurre
   expect(await enviados(CONFIG.tipos.bienvenida1)).toHaveLength(1)
   await capturarMail(page, CONFIG.tipos.bienvenida1)
 })
@@ -237,7 +237,7 @@ test('4 · el alumno practica → «Tu alumno practicó» (uno por día)', async
   console.log('con error:', await conError())
   // Un segundo alumno el mismo día se junta para el siguiente: sigue habiendo uno.
   await alumnoPractica(browser, codigoDelGrupo, 'Alumna Prueba AI6')
-  await page.waitForTimeout(3_000)
+  await page.waitForTimeout(3_000) // espera negativa: se prueba que NO sale otro mail; no hay señal de algo que no ocurre
   expect(await enviados(CONFIG.tipos.practico), 'máximo uno por día').toHaveLength(1)
   await capturarMail(page, CONFIG.tipos.practico)
 })

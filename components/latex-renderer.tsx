@@ -14,8 +14,29 @@ import { comaDecimal } from '@/lib/numeros'
 type Katex = typeof import('katex').default
 let katexCargado: Katex | null = null
 let katexCargando: Promise<Katex> | null = null
+// LS78b: quien se quedó sin KaTeX se entera si otra instancia lo consigue después.
+const alCargarKatex = new Set<(k: Katex) => void>()
+// LS78b: con la red caída, N fórmulas no hacen N pedidos fallidos: tras un fallo no se reintenta durante unos segundos.
+const ENFRIAMIENTO_MS = 5_000
+let falloEn = 0
+let ultimoError: unknown = null
 function cargarKatex(): Promise<Katex> {
-  katexCargando ??= import('katex').then((m) => (katexCargado = m.default))
+  if (!katexCargando && falloEn && Date.now() - falloEn < ENFRIAMIENTO_MS) return Promise.reject(ultimoError)
+  katexCargando ??= import('katex').then(
+    (m) => {
+      katexCargado = m.default
+      falloEn = 0
+      alCargarKatex.forEach((avisar) => avisar(m.default))
+      return m.default
+    },
+    (error) => {
+      // LS78: un intento fallido no se guarda: pasado el enfriamiento, la próxima fórmula que se monte vuelve a pedir KaTeX.
+      katexCargando = null
+      falloEn = Date.now()
+      ultimoError = error
+      throw error
+    },
+  )
   return katexCargando
 }
 
@@ -48,16 +69,29 @@ function isLikelyTextNotMath(str: string): boolean {
 
 export function LaTeXRenderer({ content: original, className = '' }: LaTeXRendererProps) {
   const [katex, setKatex] = useState<Katex | null>(katexCargado)
+  // LS78: KaTeX no llegó (sin conexión, un chunk perdido): se muestra la fuente de la fórmula como texto y nada queda «ocupado».
+  const [sinKatex, setSinKatex] = useState(false)
   // Hay fórmula si queda algún `$` (después de descartar los que no son matemática, abajo).
   const tieneFormula = original.includes('$')
   useEffect(() => {
     if (!tieneFormula || katex) return
     let vigente = true
-    void cargarKatex().then((k) => {
+    void cargarKatex().then(
+      (k) => {
+        if (vigente) setKatex(() => k)
+      },
+      () => {
+        if (vigente) setSinKatex(true)
+      },
+    )
+    // LS78b: si otra instancia consigue KaTeX más tarde, ésta también lo toma (sin esto quedaba en texto hasta remontarse).
+    const avisar = (k: Katex) => {
       if (vigente) setKatex(() => k)
-    })
+    }
+    alCargarKatex.add(avisar)
     return () => {
       vigente = false
+      alCargarKatex.delete(avisar)
     }
   }, [tieneFormula, katex])
 
@@ -91,6 +125,12 @@ export function LaTeXRenderer({ content: original, className = '' }: LaTeXRender
         parts.push(content.slice(lastIndex, match.index))
       }
 
+      if (!katex && sinKatex) {
+        parts.push(latexContent)
+        lastIndex = match.index + match[0].length
+        continue
+      }
+
       if (!katex) {
         // Mientras llega KaTeX: el lugar de la fórmula, invisible (sin texto crudo a la vista).
         parts.push({ type: 'latex', content: '', display: isDisplay, fuente: latexContent })
@@ -118,7 +158,7 @@ export function LaTeXRenderer({ content: original, className = '' }: LaTeXRender
     }
 
     return parts
-  }, [original, katex])
+  }, [original, katex, sinKatex])
 
   return (
     <span className={`inline-block max-w-full min-w-0 break-words ${className}`}>

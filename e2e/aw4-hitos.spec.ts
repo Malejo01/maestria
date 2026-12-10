@@ -161,7 +161,7 @@ test('2 · el docente nuevo: materia, alumno y tarea marcan sus hitos, una sola 
   expect(quiz.length).toBe(1)
   const otra = await page.request.post(`/api/teacher/classrooms/${grupoId}/assignments`, { data: { teacherQuizId: quiz[0].id } })
   expect(otra.ok(), await otra.text()).toBe(true)
-  await page.waitForTimeout(4000) // los hitos se marcan en `after()`
+  await page.waitForTimeout(4000) // espera negativa: los hitos se marcan en `after()` y se prueba que NO cambian; no hay señal de algo que no ocurre
   const despues = await hitosDe(DOCENTE_ID)
   expect(despues).toEqual(antes)
   for (const h of ['registro', 'primera_materia', 'primer_alumno', 'primera_tarea']) {

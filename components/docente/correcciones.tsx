@@ -218,25 +218,3 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
     </div>
   )
 }
-
-/** El acceso desde Mis tareas: aparece sólo si hay ensayos esperando. */
-export function AbrirCorrecciones() {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    let vivo = true
-    pedirJson<{ ensayos: unknown[] }>('/api/teacher/correcciones').then((r) => {
-      if (vivo && 'data' in r) setN(r.data.ensayos.length)
-    })
-    return () => {
-      vivo = false
-    }
-  }, [])
-  if (n === 0) return null
-  return (
-    <Boton variante="secundario" asChild>
-      <Link href="/teacher/correcciones" data-para-corregir={n}>
-        {T.abrir(n)}
-      </Link>
-    </Boton>
-  )
-}

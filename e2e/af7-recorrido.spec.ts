@@ -388,7 +388,7 @@ test.describe('AF7 · /history de una alumna con cuenta', () => {
     const intento = page.locator('button[data-intento]').first()
     if (await intento.isVisible().catch(() => false)) {
       await intento.click()
-      await page.waitForTimeout(800)
+      await page.waitForTimeout(800) // pausa de captura: la animación del intento abierto
       await pantalla(page, 'alumna', notas, 'history-un-intento-abierto')
     }
     guardarNotas('alumna', notas, { sello })

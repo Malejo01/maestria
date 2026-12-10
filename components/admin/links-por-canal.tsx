@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
 import { CANALES, linkDeCanal, NOMBRE_DEL_CANAL, normalizarRef, type Canal } from '@/lib/origen'
 import { ORIGEN } from '@/lib/textos'
 
@@ -15,13 +16,14 @@ const T = ORIGEN.links
 export function LinksPorCanal({ base }: { base: string }) {
   const [ref, setRef] = useState('')
   const [copiado, setCopiado] = useState<Canal | null>(null)
+  const apagarAviso = useAvisoTemporal(2000)
   const codigo = normalizarRef(ref)
 
   async function copiar(canal: Canal, link: string) {
     try {
       await navigator.clipboard.writeText(link)
       setCopiado(canal)
-      setTimeout(() => setCopiado((c) => (c === canal ? null : c)), 2000)
+      apagarAviso(() => setCopiado((c) => (c === canal ? null : c)))
     } catch {
       // Sin permiso de portapapeles: el link igual se ve y se puede seleccionar.
     }

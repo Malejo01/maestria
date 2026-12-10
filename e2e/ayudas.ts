@@ -170,7 +170,7 @@ export async function capturarSinRecargar(page: Page, carpeta: string, nombre: s
     }, modo)
     for (const ancho of [360, 390, 1280]) {
       await page.setViewportSize({ width: ancho, height: 800 })
-      await page.waitForTimeout(250)
+      await page.waitForTimeout(250) // pausa de captura: el reacomodo al ancho
       if (enfocar) await enfocar.evaluate((el) => el.scrollIntoView({ block: 'center' }))
       await page.screenshot({ path: `${carpeta}/${nombre}-${ancho}-${modo}.png` })
     }
@@ -217,7 +217,7 @@ export async function esperarAltaCompleta(page: Page, modalidad: 'curso' | 'part
   const alta = async () => ((await (await page.request.get('/api/auth/session')).json()) as { user?: { isOnboarded?: boolean } })?.user?.isOnboarded === true
   for (let i = 0; i < 4; i++) {
     if (await alta()) return
-    await page.waitForTimeout(1500)
+    await page.waitForTimeout(1500) // intervalo de reintento del sondeo de la sesión (4 veces), no una espera suelta
   }
   await page.goto('/')
   const soyDocente = page.getByRole('button', { name: /Soy docente/ })

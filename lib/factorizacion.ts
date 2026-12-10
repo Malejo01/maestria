@@ -24,8 +24,6 @@
 export const CONSIGNA_DE_FACTORIZACION =
   /factoriz|descompo[\wáéíóúñ]*(?:\s+(?:el\s+)?(?:n[uú]mero\s+)?\d+)?\s+en\s+(?:factores\s+)?primos|producto de (?:potencias|primos|factores primos)/i
 
-export type FormaNumerica = 'factorizacion'
-
 /** ¿Esta pregunta se corrige como factorización? */
 export function esFactorizacion(pregunta: { forma?: unknown; question?: unknown }): boolean {
   if (pregunta.forma === 'factorizacion') return true

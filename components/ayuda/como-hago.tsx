@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { EVENTO_ABRIR_REPORTE } from '@/lib/algo-no-anduvo'
 import { accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib/como-hago'
 import { iniciarRecorrido } from '@/lib/recorrido'
@@ -152,18 +151,5 @@ export function ComoHago({ alIrAlLugar, alReportar }: { alIrAlLugar?: () => void
         )}
       </div>
     </div>
-  )
-}
-
-/** El buscador en un diálogo: lo abre el ítem «¿Cómo hago…?» del menú de la cuenta. */
-export function ComoHagoDialogo({ abierto, alCambiar }: { abierto: boolean; alCambiar: (abierto: boolean) => void }) {
-  return (
-    <Dialog open={abierto} onOpenChange={alCambiar}>
-      <DialogContent className="rounded-lg border-borde sm:max-w-[520px]">
-        <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-        <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle}</DialogDescription>
-        <ComoHago alIrAlLugar={() => alCambiar(false)} alReportar={() => alCambiar(false)} />
-      </DialogContent>
-    </Dialog>
   )
 }

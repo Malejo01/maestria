@@ -1760,6 +1760,10 @@ export const AVISOS_DOCENTE = {
 export const DIAGNOSTICO_DEL_CURSO = {
   leerContra: 'Leer contra el temario de',
   mapaOriginal: 'Análisis de Sistemas (el mapa con que se armó el 10/08)',
+  /** LS76b · Qué falló, para el estado de error («No pudimos cargar el reporte.»). */
+  queReporte: 'el reporte',
+  noSePudoCargar: 'No se pudo cargar el reporte.',
+  sinDatos: 'Sin datos.',
 } as const
 
 /** LS15 · La sección «Errores que se repiten» (la pestaña de Mi progreso y su vista previa): el mismo nombre en todos lados. */
@@ -3981,7 +3985,6 @@ export const ENSAYO = {
     faltan: 'Hacen falta de 3 a 5 criterios.',
   },
   correcciones: {
-    abrir: (n: number) => (n === 0 ? 'Para corregir' : `Para corregir (${n})`),
     titulo: 'Respuestas para corregir',
     detalle: 'Las respuestas largas de tus alumnos. MaestrIA te sugiere una nota y una devolución por criterio; vos la confirmás o la cambiás. El alumno la ve recién cuando confirmás.',
     vacio: {
