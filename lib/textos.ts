@@ -5037,8 +5037,8 @@ export const IMPORTAR_ALUMNOS = {
 
 /** AR0 · `/practicar` visto por un docente: es la vista de alumno y no guarda nada. */
 export const PRACTICAR_DOCENTE = {
-  aviso: 'Estás viendo la vista de alumno. Lo que practiques acá no se guarda y no cuenta para nadie.',
-  volver: 'Volver a mi panel',
+  /** LS19 · La barra de vista previa ya dice «Estás viendo la vista de alumno»: acá sólo lo que falta. (Antes: «Estás viendo la vista de alumno. Lo que practiques acá no se guarda y no cuenta para nadie.») */
+  aviso: 'Lo que practiques acá no se guarda.',
   volverAlumno: 'Volver a Mis tareas',
   /** BK7 · Para el alumno sin grupo y con materias para el examen. */
   volverAMisMaterias: 'Volver a Mis materias',

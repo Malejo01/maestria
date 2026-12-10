@@ -187,7 +187,8 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
           )}
           <CurriculumSelector
             onStartQuiz={handleStartQuiz}
-            onCancel={desdeAtajo ? undefined : () => router.push(isDocente ? '/teacher' : volverAMisMaterias ? '/autodidacta' : '/')}
+            // LS19: el docente en vista previa vuelve con la barra de arriba («Volver a mi panel»): no se repite acá.
+            onCancel={desdeAtajo || isDocente ? undefined : () => router.push(volverAMisMaterias ? '/autodidacta' : '/')}
             volverTexto={!isDocente && volverAMisMaterias ? PRACTICAR_DOCENTE.volverAMisMaterias : undefined}
             initialNivel={!isDocente ? (session?.user?.nivel as Nivel | null) : null}
             initialGrado={!isDocente ? session?.user?.grado : null}

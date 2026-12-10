@@ -88,9 +88,17 @@ describe('/practicar · LS3 · aviso de vista previa del docente', () => {
   it('un docente lo ve arriba, con el texto de PRACTICAR_DOCENTE, antes del selector', () => {
     conSesion({ role: 'DOCENTE' })
     render(<PracticarPage />)
-    expect(aviso()?.textContent).toBe('Estás viendo la vista de alumno. Lo que practiques acá no se guarda y no cuenta para nadie.')
+    expect(aviso()?.textContent).toBe('Lo que practiques acá no se guarda.')
     const selector = document.querySelector('[data-selector]')!
     expect(aviso()!.compareDocumentPosition(selector) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('LS19 · el aviso no repite la barra de vista previa ni trae otro «Volver a mi panel»', () => {
+    conSesion({ role: 'DOCENTE' })
+    render(<PracticarPage />)
+    // La barra (caparazón) ya dice «Estás viendo la vista de alumno» y da «Volver a mi panel».
+    expect(aviso()?.textContent).not.toMatch(/vista de alumno/i)
+    expect(document.body.textContent).not.toContain('Volver a mi panel')
   })
 
   it('un alumno no lo ve', () => {

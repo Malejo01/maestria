@@ -528,7 +528,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
         {step !== 'nivel' ? (
           <button
             onClick={goBack}
-            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
+            className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-2 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Volver
@@ -537,10 +537,10 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
           onCancel && (
             <button
               onClick={onCancel}
-              className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
+              className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-2 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
-              {isDocente ? PRACTICAR_DOCENTE.volver : (volverTexto ?? PRACTICAR_DOCENTE.volverAlumno)}
+              {volverTexto ?? PRACTICAR_DOCENTE.volverAlumno}
             </button>
           )
         )}
