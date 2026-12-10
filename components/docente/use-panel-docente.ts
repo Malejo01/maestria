@@ -248,7 +248,15 @@ export function usePanelDocente() {
 
     const loadPrograms = async () => {
       try {
-        const response = await fetchCompartido(urlDeMateriasDelDocente(teacherProgramFilters))
+        // Sólo los cuatro filtros que la URL lee (los mismos de la lista de dependencias).
+        const response = await fetchCompartido(
+          urlDeMateriasDelDocente({
+            name: teacherProgramFilters.name,
+            level: teacherProgramFilters.level,
+            degree: teacherProgramFilters.degree,
+            createdAfter: teacherProgramFilters.createdAfter,
+          }),
+        )
         const data = await response.json()
 
         if (!response.ok || !isMounted) {
