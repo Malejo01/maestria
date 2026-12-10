@@ -53,6 +53,9 @@ function classroomToSubject(classroom: StudentClassroom): Subject {
   }
 }
 
+/** LS110 · Cuánto se espera al traspaso del invitado antes de rendirse y mostrar lo que haya. */
+const TOPE_DEL_TRASPASO_MS = 20_000
+
 export interface AulasIniciales {
   classrooms: StudentClassroom[]
   viewer?: { isGuest: boolean; displayName: string } | null
@@ -83,6 +86,11 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [isJoining, setIsJoining] = useState(false)
   const [startingAssignmentId, setStartingAssignmentId] = useState<number | null>(null)
   const hasClaimedRef = useRef(false)
+  // LS110 · El traspaso salió y todavía no volvió: el tope de la espera no lo corta (con el servidor lento se pintaba un cartel de «sin grupo» que dejaba de ser verdad segundos después).
+  const claimEnCurso = useRef(false)
+  // LS110b · La espera del traspaso ya se resolvió (el claim respondió, con traspaso o sin él, o falló): el tope de 8 s no la
+  // vuelve a resolver (ni pinta el cartel a mitad de la relectura de grupos, ni navega dos veces).
+  const esperaResuelta = useRef(false)
   // LS61 · La lectura más nueva manda: una que salió antes y vuelve después no pisa a la que ya se aplicó.
   const ultimaLectura = useRef(0)
   const router = useRouter()
@@ -106,7 +114,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias) }
   })
   const terminarLaEsperaSinTraspaso = useCallback(() => {
-    if (!montado.current || !esperaTraspaso) return
+    if (!montado.current || !esperaTraspaso || esperaResuelta.current) return
+    esperaResuelta.current = true
     setIsLoading(false)
     const { router: r, codigo, grupos, tieneMaterias } = alTerminar.current
     if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo })) r.replace('/autodidacta')
@@ -189,11 +198,17 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     if (status !== 'authenticated' || hasClaimedRef.current) return
     hasClaimedRef.current = true
 
-    fetch('/api/student/guest/claim', { method: 'POST' })
+    // Un traspaso colgado no puede dejar «Buscando…» para siempre: a los 20 s se corta y se muestra lo que haya.
+    const corte = new AbortController()
+    const temporizador = window.setTimeout(() => corte.abort(), TOPE_DEL_TRASPASO_MS)
+    claimEnCurso.current = true
+    fetch('/api/student/guest/claim', { method: 'POST', signal: corte.signal })
       .then((res) => res.json())
       .then((data) => {
         if (!montado.current) return
         if (!huboTraspasoReal(data)) return terminarLaEsperaSinTraspaso()
+        // Hubo traspaso: de acá en más la pantalla la gobierna `load()`, no el tope de 8 s.
+        esperaResuelta.current = true
         toast({ title: T_TRASPASO.titulo, description: T_TRASPASO.detalle })
         // LS61: lo que salió antes del traspaso no tiene los grupos del invitado: se lee de nuevo, no se comparte esa lectura.
         olvidarLectura('/api/student/classrooms')
@@ -203,12 +218,18 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         // Nothing to recover is the normal case; never bother the student.
         terminarLaEsperaSinTraspaso()
       })
+      .finally(() => {
+        window.clearTimeout(temporizador)
+        claimEnCurso.current = false
+      })
   }, [status, toast, load, terminarLaEsperaSinTraspaso])
 
-  // LS69: la espera del traspaso no puede colgar la pantalla (sin sesión, o un claim que no vuelve): a los 8 s se muestra lo que haya.
+  // LS69: la espera del traspaso no puede colgar la pantalla (sin sesión, o un claim que no vuelve): a los 8 s se muestra lo que haya, salvo que el traspaso esté en vuelo (LS110): ese tiene su propio tope (`TOPE_DEL_TRASPASO_MS`).
   useEffect(() => {
     if (!esperaTraspaso) return
-    const id = window.setTimeout(() => terminarLaEsperaSinTraspaso(), 8000)
+    const id = window.setTimeout(() => {
+      if (!claimEnCurso.current) terminarLaEsperaSinTraspaso()
+    }, 8000)
     return () => window.clearTimeout(id)
   }, [esperaTraspaso, terminarLaEsperaSinTraspaso])
   useEffect(() => {
