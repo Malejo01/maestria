@@ -11,11 +11,13 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { formulaATexto } from '@/lib/formula-a-texto'
 import { pedirJson } from '@/lib/pedir-json'
 import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
+import { filtrosDentroDeLasFacetas } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
 import { BANCO as T, BANCO_GUARDADAS as G, EXAMEN_VIEJO as EV } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 interface Facetas {
   materias: { id: number; nombre: string }[]
@@ -128,7 +130,7 @@ export function ListaDelBanco({
     const r = await pedirJson(`/api/teacher/banco/guardadas/${id}`, { method: 'DELETE' })
     setSacando(null)
     if ('error' in r) {
-      setAviso(r.error)
+      setAviso(errorParaMostrar(r) ?? '')
       return
     }
     setAviso(G.borrada)
@@ -137,9 +139,15 @@ export function ListaDelBanco({
 
   const cambiar = (k: keyof FiltrosEnPantalla) => (v: string) => {
     setAviso('')
-    setF((x) => ({ ...x, [k]: v }))
+    // Al cambiar la materia o la unidad, lo que dependía de ellas se limpia.
+    setF((x) => ({ ...x, [k]: v, ...(k === 'materia' ? { unidad: '', tema: '' } : k === 'unidad' ? { tema: '' } : {}) }))
   }
   const facetas = datos?.facetas
+  // BM2c: una unidad o un tema que llegó por la URL y no está entre las opciones se limpia.
+  useEffect(() => {
+    if (!datos || cargando) return
+    setF((x) => filtrosDentroDeLasFacetas(x, datos.facetas))
+  }, [datos, cargando])
   const ancho = useAncho()
   const visibles = (datos?.preguntas ?? []).filter((p) => !fijos.temas?.length || fijos.temas.includes(p.tema))
 

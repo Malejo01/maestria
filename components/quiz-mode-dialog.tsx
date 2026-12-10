@@ -123,6 +123,11 @@ export function QuizModeDialog({
   // El error de cantidad aparece al salir del campo, no mientras se tipea.
   const [cantidadTocada, setCantidadTocada] = useState(false)
   const [formatosAbiertos, setFormatosAbiertos] = useState(false)
+  const formatosRef = useRef<HTMLDivElement | null>(null)
+  // Al abrir «Formato», la lista se lleva a la vista: en una pantalla baja queda bajo el pliegue.
+  useEffect(() => {
+    if (formatosAbiertos) formatosRef.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }, [formatosAbiertos])
   // «Generar» sin modo: el motivo se destaca un momento.
   const [resaltarMotivo, setResaltarMotivo] = useState(false)
   const temporizador = useRef<number | null>(null)
@@ -390,7 +395,7 @@ export function QuizModeDialog({
                 </Button>
               </div>
               {formatosAbiertos && (
-                <div id={idDeFormatos}>
+                <div id={idDeFormatos} ref={formatosRef}>
                   <QuestionTypeSelector
                     conMasTipos={conMasTipos}
                     value={questionTypes}

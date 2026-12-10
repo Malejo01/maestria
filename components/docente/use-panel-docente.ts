@@ -18,6 +18,7 @@ import type { TeacherProgram, TeacherQuiz } from '@/lib/types'
 import { configDeTarea, tareaDesdeFila } from '@/lib/tarea-docente'
 import { materiaInicialParaArmar } from '@/lib/primer-uso-docente'
 import { temasParaTildar } from '@/lib/calendario-examenes'
+import { fetchCompartido } from '@/lib/pedir-json'
 
 type TeacherProgramApiShape = TeacherProgram & {
   user_id?: string
@@ -349,8 +350,8 @@ export function usePanelDocente() {
         }
 
         const [savedRes, historyRes] = await Promise.all([
-          fetch(`/api/teacher/quizzes?${quizzesQuery.toString()}`),
-          fetch(`/api/quiz/history?${historyQuery.toString()}`),
+          fetchCompartido(`/api/teacher/quizzes?${quizzesQuery.toString()}`),
+          fetchCompartido(`/api/quiz/history?${historyQuery.toString()}`),
         ])
 
         const savedData = await savedRes.json().catch(() => ({}))

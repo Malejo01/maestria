@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { esRutaDeApi, esRutaPublica } from '@/lib/rutas-publicas'
+import { responderSiSePaso } from '@/lib/tope-de-escrituras'
 
 /**
  * Lo único que la decisión necesita del pedido (lo que `auth()` le da al
@@ -8,7 +9,10 @@ import { esRutaDeApi, esRutaPublica } from '@/lib/rutas-publicas'
  */
 export interface PedidoDelProxy {
   nextUrl: { pathname: string; origin: string }
-  auth: { user?: { role?: string | null; email?: string | null } | null } | null
+  auth: { user?: { id?: string | null; role?: string | null; email?: string | null } | null } | null
+  /** BL3: para el tope de escrituras. Sin método, no hay tope (las lecturas no cuentan). */
+  method?: string
+  headers?: { get(nombre: string): string | null }
 }
 
 export function decidirProxy(req: PedidoDelProxy): NextResponse {
@@ -61,6 +65,19 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
     if (pathname === '/teacher' || pathname.startsWith('/teacher/')) {
       return NextResponse.redirect(new URL('/', nextUrl.origin))
     }
+  }
+
+  // BL3: el tope de escrituras de toda `/api`, por cuenta o, sin cuenta, por IP. Va al final: lo que ya se rebotó
+  // (401, 403, 404) no gasta cupo.
+  if (req.method && esRutaDeApi(nextUrl.pathname)) {
+    const tope = responderSiSePaso({
+      metodo: req.method,
+      pathname: nextUrl.pathname,
+      quien: session?.user ?? null,
+      forwardedFor: req.headers?.get('x-forwarded-for'),
+      realIp: req.headers?.get('x-real-ip'),
+    })
+    if (tope) return tope
   }
 
   return NextResponse.next()

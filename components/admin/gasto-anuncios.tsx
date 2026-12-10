@@ -7,6 +7,7 @@ import { CAMPANA_MAX, formatearPesos, parsearMonto, semanaCorta, type GastoLista
 import { pedirJson } from '@/lib/pedir-json'
 import { CANALES, NOMBRE_DEL_CANAL } from '@/lib/origen'
 import { EMBUDO_HITOS } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = EMBUDO_HITOS.gasto
 const CAMPO = 'h-10 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto'
@@ -43,7 +44,7 @@ export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: Ga
     }
     setEnviando(false)
     if ('error' in res) {
-      setEstado({ tipo: 'error', texto: res.error })
+      setEstado(errorParaMostrar(res) === null ? null : { tipo: 'error', texto: res.error })
       return
     }
     const lunes = 'semana' in res && typeof res.semana === 'string' ? res.semana : semana
@@ -125,7 +126,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
     }
     setQuitando(null)
     if ('error' in res) {
-      setEstado({ tipo: 'error', texto: res.error })
+      setEstado(errorParaMostrar(res) === null ? null : { tipo: 'error', texto: res.error })
       return
     }
     setEstado({ tipo: 'ok', texto: res.data.quitado === false ? L.noEstaba : L.quitado })

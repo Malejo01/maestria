@@ -7,6 +7,7 @@ import { almacenLocal, almacenSesion, leerCodigo, olvidarCodigo } from '@/lib/co
 import { pedirJson } from '@/lib/pedir-json'
 import type { ResumenDelPago } from '@/lib/pagos-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 type Cubre = { porcentaje: number; canje: boolean } | { motivo: string } | null
 
@@ -57,7 +58,7 @@ export function PaseConCodigo({ materiaId, textoDelPase }: { materiaId: number; 
       body: JSON.stringify({ plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: materiaId, codigo }),
     })
     if ('error' in res) {
-      setError(res.error || T.codigoDelInstituto.noSePudo)
+      setError(errorParaMostrar(res, T.codigoDelInstituto.noSePudo))
       setActivando(false)
       return
     }

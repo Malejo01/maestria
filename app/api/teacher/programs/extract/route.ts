@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { guardAiCall } from '@/lib/ai-guard'
@@ -19,6 +20,8 @@ import {
   elModeloLoLee,
   esTiempoAgotado,
   mensajeDePesoExcedido,
+  BYTES_DE_CABECERA,
+  cabeceraCoincideConElTipo,
 } from '@/lib/lectura-programa'
 import {
   extraerTextoDePrograma,
@@ -29,6 +32,7 @@ import {
 import { REGLAS_DE_TEMAS, REGLA_PARA_ESCANEOS, granularizarUnidades, temasPorDividir } from '@/lib/temas-granulares'
 import { dividirParrafosConIA } from '@/lib/dividir-parrafo-server'
 import { sumUsage } from '@/lib/ai-usage'
+import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
 import { normalizarNombreDeUnidad, separarTituloDeUnidad } from '@/lib/nombre-de-unidad'
 
 export const runtime = 'nodejs'
@@ -462,7 +466,7 @@ ${clippedText}`,
         )
       `
     } catch (uploadError) {
-      console.error('No se pudo persistir temporalmente el archivo del programa', uploadError)
+      console.error('No se pudo persistir temporalmente el archivo del programa', errorParaLog(uploadError))
     }
 
     // Ronda T · A2: el área. La de la IA si vino segura; si no, la inferida
@@ -543,6 +547,11 @@ export async function POST(req: Request) {
 
     if (file.size > PESO_MAXIMO_BYTES) {
       return NextResponse.json({ error: mensajeDePesoExcedido(file.size) }, { status: 400 })
+    }
+
+    // BK1: la cabecera tiene que ser la del tipo; un archivo que no lo es no abre el guard.
+    if (!cabeceraCoincideConElTipo(normalizedMimeType, new Uint8Array(await file.slice(0, BYTES_DE_CABECERA).arrayBuffer()))) {
+      return NextResponse.json({ error: LECTURA_DE_PROGRAMA.archivoNoCoincide }, { status: 400 })
     }
 
     // Tipo y tamaño ya validados: un archivo rechazado no consume cupo. El rol

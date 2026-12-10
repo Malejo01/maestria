@@ -40,6 +40,9 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   const [armando, setArmando] = useState(false)
   const [link, setLink] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
+  // BM2b: el link se ve una sola vez; si se cierra sin copiarlo ni mandarlo, se pide confirmación.
+  const [aSalvo, setASalvo] = useState(false)
+  const [confirmandoCierre, setConfirmandoCierre] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [activos, setActivos] = useState<LinkActivo[]>([])
   const [examen, setExamen] = useState<ExamenDelInforme | null>(null)
@@ -91,6 +94,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
       return
     }
     setLink(res.data.link)
+    setASalvo(false)
+    setConfirmandoCierre(false)
     void leer()
   }
 
@@ -98,6 +103,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
     if (!link) return
     try {
       await navigator.clipboard.writeText(link)
+      setASalvo(true)
+      setConfirmandoCierre(false)
       setCopiado(true)
       setTimeout(() => setCopiado(false), 2000)
     } catch {
@@ -123,10 +130,16 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
       <Dialog
         open={abierto}
         onOpenChange={(v) => {
+          // BM2b: con el link a la vista y sin copiar ni mandar, no se cierra de una: se pregunta.
+          if (!v && link && !aSalvo) {
+            setConfirmandoCierre(true)
+            return
+          }
           setAbierto(v)
           if (!v) {
             setLink(null)
             setPasos('')
+            setConfirmandoCierre(false)
           }
         }}
       >
@@ -134,6 +147,11 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
           className="max-w-lg"
           // Escape cierra sólo la confirmación, no todo el cuadro.
           onEscapeKeyDown={(e) => {
+            if (confirmandoCierre) {
+              e.preventDefault()
+              setConfirmandoCierre(false)
+              return
+            }
             if (porRevocar !== null) {
               e.preventDefault()
               cancelarRevocar(porRevocar)
@@ -154,11 +172,30 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
                   {copiado ? T.copiado : T.copiar}
                 </Boton>
                 <Boton asChild variante="secundario">
-                  <a href={linkDeWhatsApp(T.mensaje(nombreCorto(nombre), link))} target="_blank" rel="noopener noreferrer">
+                  <a href={linkDeWhatsApp(T.mensaje(nombreCorto(nombre), link))} target="_blank" rel="noopener noreferrer" onClick={() => setASalvo(true)}>
                     {T.whatsapp}
                   </a>
                 </Boton>
               </div>
+              {confirmandoCierre && (
+                <div className="space-y-2 rounded-md border border-borde-fuerte bg-superficie-suave p-3" role="alert" data-confirmar-cierre>
+                  <p className="cuerpo-s text-texto">{T.confirmarCierre.pregunta}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Boton onClick={copiar}>{T.confirmarCierre.copiar}</Boton>
+                    <Boton
+                      variante="secundario"
+                      onClick={() => {
+                        setAbierto(false)
+                        setLink(null)
+                        setPasos('')
+                        setConfirmandoCierre(false)
+                      }}
+                    >
+                      {T.confirmarCierre.cerrarIgual}
+                    </Boton>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <form onSubmit={armar} className="space-y-3">

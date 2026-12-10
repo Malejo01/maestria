@@ -283,6 +283,7 @@ export function ArmarDiagnostico({
                   <p className="cuerpo-s font-bold text-texto">
                     {enCurso >= 0 ? T.generando(enCurso + 1, plan.length) : fallados > 0 ? T.fallaron(fallados) : T.listo(nombre)}
                   </p>
+                  {enCurso >= 0 && <p className="nota mt-1 text-texto-suave">{T.tardaHasta}</p>}
                   {!ocupado && fallados === 0 && <p className="nota mt-1 text-texto-suave">{T.listoDetalle}</p>}
                 </div>
                 <ul className="flex flex-col gap-2">

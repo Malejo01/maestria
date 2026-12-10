@@ -15,6 +15,7 @@ import { BookOpen, Plus, Filter, Pencil, X, AlertTriangle, FilePlus, Sparkles } 
 import { TeacherSubjectWizard } from '@/components/teacher-subject-wizard'
 import { TeacherOnboardingModal } from '@/components/teacher-onboarding-modal'
 import { SUBJECT_ICON_COMPONENTS } from '@/lib/subject-icons'
+import { llevarALaVista } from '@/lib/llevar-a-la-vista'
 import type { TeacherProgram } from '@/lib/types'
 import { ASSESSMENT_STYLE_LABELS, type PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoTarjetasDeMateria } from '@/components/docente/esqueletos'
@@ -25,7 +26,7 @@ import { LARGO_MAXIMO_DE_TEMA } from '@/lib/temas-granulares'
 import { useToast } from '@/hooks/use-toast'
 import { PERFILES, type AreaId, type Caracter } from '@/lib/areas'
 import { caracterDeLaUnidad } from '@/lib/area-del-programa'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SubirPrograma } from '@/components/docente/subir-programa'
 import { esMateriaPendiente } from '@/lib/materia-pendiente'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
@@ -117,6 +118,28 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
    */
   // BD15: dos materias con el mismo nombre se distinguen por nivel y año (helper de BD7) en el título, el aria-label y el encabezado.
   const materiasConNivel = teacherPrograms.map(materiaDePrograma)
+
+  // BM2h: «Materia creada» es un aviso flotante que puede quedar fuera de la vista; cuando la tarjeta nueva ya está dibujada se la lleva a la vista.
+  const [materiaNuevaId, setMateriaNuevaId] = useState<TeacherProgram['id'] | null>(null)
+  function alCrearMateria(program: TeacherProgram) {
+    addTeacherProgram(program)
+    setMateriaNuevaId(program.id)
+  }
+  useEffect(() => {
+    if (!materiaNuevaId) return
+    let intentos = 0
+    let cuadro = 0
+    const buscar = () => {
+      // El asistente tarda en cerrarse: se reintenta unos cuadros hasta que la tarjeta esté en el DOM.
+      if (llevarALaVista(`[data-materia-id="${materiaNuevaId}"]`) || ++intentos >= 30) {
+        setMateriaNuevaId(null)
+        return
+      }
+      cuadro = window.requestAnimationFrame(buscar)
+    }
+    cuadro = window.requestAnimationFrame(buscar)
+    return () => window.cancelAnimationFrame(cuadro)
+  }, [materiaNuevaId])
   const etiquetaDe = (program: TeacherProgram) => etiquetaDeMateria(materiaDePrograma(program), materiasConNivel)
 
   const renderTeacherProgramCard = (
@@ -136,6 +159,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     return (
       <Card
         key={program.id}
+        data-materia-id={program.id}
         className={`relative w-full min-h-[170px] gap-0 rounded-lg border p-4 shadow-none transition-colors ${isSelected ? 'border-accion bg-accion-tenue' : 'border-borde bg-superficie-tarjeta hover:border-borde-fuerte'}`}
       >
         {/* AF3: la tarjeta es un botón de verdad que la cubre (teclado y lector
@@ -443,7 +467,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           setShowCreateWizard(open)
           if (!open) setInitialWizardPath(null)
         }}
-        onProgramCreated={addTeacherProgram}
+        onProgramCreated={alCrearMateria}
         initialPath={initialWizardPath}
       />
 

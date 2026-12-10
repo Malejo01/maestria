@@ -1,4 +1,5 @@
 ﻿import { sql } from '@/lib/db'
+import { errorParaLog } from '@/lib/log-seguro'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { intentoParaElAlumno } from '@/lib/diagnostico-intento'
@@ -80,7 +81,7 @@ export async function GET(
     })
 
   } catch (error) {
-    console.error('[v0] Error fetching attempt details:', error)
+    console.error('[v0] Error fetching attempt details:', errorParaLog(error))
     console.error('[v0] Error details:', error instanceof Error ? error.message : String(error))
     return NextResponse.json(
       { error: 'Error al obtener los detalles del intento', details: error instanceof Error ? error.message : String(error) },

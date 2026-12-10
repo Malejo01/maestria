@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { AUTODIDACTA, CARGANDO, TIPOS_PEDIDOS, ERRORES, PRACTICAR_DOCENTE } from '@/lib/textos'
+import { AUTODIDACTA, CARGANDO, PRACTICAR_DOCENTE, TIPOS_PEDIDOS, ERRORES } from '@/lib/textos'
 import { avisosVigentes, frasesDeAvisos, leerAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { useRouter } from 'next/navigation'
@@ -22,6 +22,8 @@ import { ComoFunciona } from '@/components/sistema/como-funciona'
 export interface PracticarInicial {
   classrooms: StudentClassroom[]
   autodidactaDisponible: boolean
+  /** BK7 · Sin grupos y con materias para el examen: el «Volver» va a «Mis materias». */
+  sinGrupoConMaterias?: boolean
 }
 
 export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
@@ -39,6 +41,7 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
   // saber si hay grupos (y quién mira) se reserva el lugar y no se dibuja el resto.
   // BE6: quien llegó con el atajo «Ir a practicar por tu cuenta» no necesita el «Volver a Mis tareas» de ahí.
   const [desdeAtajo, setDesdeAtajo] = useState(false)
+  const volverAMisMaterias = Boolean(inicial?.sinGrupoConMaterias)
   const [temasListos, setTemasListos] = useState(Boolean(inicial))
   const necesitaTemas = Boolean(session?.user) && !isDocente
   const listo = status !== 'loading' && (!necesitaTemas || temasListos)
@@ -184,7 +187,8 @@ export function PracticarCliente({ inicial }: { inicial?: PracticarInicial }) {
           )}
           <CurriculumSelector
             onStartQuiz={handleStartQuiz}
-            onCancel={desdeAtajo ? undefined : () => router.push(isDocente ? '/teacher' : '/')}
+            onCancel={desdeAtajo ? undefined : () => router.push(isDocente ? '/teacher' : volverAMisMaterias ? '/autodidacta' : '/')}
+            volverTexto={!isDocente && volverAMisMaterias ? PRACTICAR_DOCENTE.volverAMisMaterias : undefined}
             initialNivel={!isDocente ? (session?.user?.nivel as Nivel | null) : null}
             initialGrado={!isDocente ? session?.user?.grado : null}
           />

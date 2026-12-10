@@ -28,6 +28,7 @@ import { ACCIONES, accionPorId, pasoDeLaAccion, type AccionDeAyuda } from '@/lib
 import { iniciarRecorrido } from '@/lib/recorrido'
 import { BUSCADOR_DE_LA_BARRA as T, COMO_HAGO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { fetchCompartido } from '@/lib/pedir-json'
 
 /**
  * AT1 · «¿Qué querés hacer?»: el buscador de la barra del docente.
@@ -71,7 +72,7 @@ const SIN_DATOS: DatosDeLaRed = { alumnos: [], tareas: [], materias: [] }
 
 async function leer<A>(url: string): Promise<A | null> {
   try {
-    const res = await fetch(url)
+    const res = await fetchCompartido(url)
     return res.ok ? ((await res.json()) as A) : null
   } catch {
     return null

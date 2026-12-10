@@ -24,11 +24,11 @@ export function LegalNotice({
   return (
     <p data-aviso-legal className={cn('nota text-texto-suave', className)}>
       {texto.antes}
-      <Link href="/terminos" className={enlace}>
+      <Link href="/terminos" prefetch={false} className={enlace}>
         {LEGALES.terminos}
       </Link>
       {texto.medio}
-      <Link href="/privacidad" className={enlace}>
+      <Link href="/privacidad" prefetch={false} className={enlace}>
         {LEGALES.privacidad}
       </Link>
       {texto.despues}
@@ -41,10 +41,10 @@ export function EnlacesLegales({ className }: { className?: string }) {
   const enlace = 'inline-flex min-h-11 items-center hover:text-texto'
   return (
     <nav aria-label="Legales" className={cn('nota flex flex-wrap items-center gap-x-5 text-texto-suave', className)}>
-      <Link href="/terminos" className={enlace}>
+      <Link href="/terminos" prefetch={false} className={enlace}>
         {LEGALES.terminos}
       </Link>
-      <Link href="/privacidad" className={enlace}>
+      <Link href="/privacidad" prefetch={false} className={enlace}>
         {LEGALES.privacidad}
       </Link>
     </nav>
