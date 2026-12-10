@@ -45,7 +45,8 @@ export const NAVEGACION = {
   etiquetaNav: 'Principal',
   /** AG · El primer foco de cada pantalla con caparazón. */
   saltar: 'Saltar al contenido',
-  alumno: { tareas: 'Mis tareas', practicar: 'Practicar', progreso: 'Mi progreso' },
+  /** BJ3: «Mis materias» reemplaza a «Mis tareas» para quien no tiene grupos y sí materias para el examen. */
+  alumno: { tareas: 'Mis tareas', materias: 'Mis materias', practicar: 'Practicar', progreso: 'Mi progreso' },
   docente: { hoy: 'Hoy', alumnos: 'Alumnos', grupos: 'Cursos', materias: 'Materias', tareas: 'Tareas' },
   ingresar: 'Ingresar',
 } as const

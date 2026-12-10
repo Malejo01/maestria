@@ -75,11 +75,11 @@ function Marco({
 }) {
   const pathname = usePathname()
   const { contexto, entradas, vistaPrevia, campanita } = resolverCaparazon(
-    quien ? { rol: quien.rol, esInvitado: quien.esInvitado, modalidad: quien.modalidad ?? null, inicio: quien.inicio ?? null } : null,
+    quien ? { rol: quien.rol, esInvitado: quien.esInvitado, modalidad: quien.modalidad ?? null, inicio: quien.inicio ?? null, contextoAlumno: quien.contextoAlumno ?? null } : null,
     pathname,
   )
   const ambos = contexto === 'docente' && perfilEfectivo(quien?.modalidad, quien?.inicio) === 'ambos'
-  const activa = entradaActiva(contexto, pathname, seccion, { ...pistas, ambos: ambos ? { modalidad: quien?.modalidad } : undefined })
+  const activa = entradaActiva(contexto, pathname, seccion, { ...pistas, ambos: ambos ? { modalidad: quien?.modalidad } : undefined, contextoAlumno: quien?.contextoAlumno ?? null })
   const tieneBarraInferior = entradas.length > 0
   // AT1: el buscador es del docente (la ayuda con IA es sólo para docentes); en la vista previa de alumno no va.
   const conBuscador = contexto === 'docente' && !!quien && !quien.esInvitado && quien.rol === 'DOCENTE'

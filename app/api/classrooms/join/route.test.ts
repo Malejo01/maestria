@@ -77,6 +77,7 @@ const { db, sqlMock, getViewerMock, captureGuestJoinCapReached } = vi.hoisted(()
 
 vi.mock('@/lib/db', () => ({ sql: sqlMock }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: getViewerMock }))
+vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: vi.fn(async () => 'grupos') }))
 const invitaciones = vi.hoisted(() => ({
   pendientes: [] as { id: number; nombre: string }[],
   usar: vi.fn(async () => true),
