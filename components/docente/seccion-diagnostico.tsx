@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ClipboardCheck } from 'lucide-react'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { ArmarDiagnostico } from '@/components/docente/armar-diagnostico'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
 import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
@@ -281,15 +282,19 @@ function MarcarFallados({
     }
   }
 
+  const textoDelEstado = estado === 'listo' ? R.marcados : ''
   return (
     <div>
       {/* Texto largo: a 390 px tiene que poder partirse en dos renglones. */}
       <Boton variante="secundario" className="whitespace-normal text-left" onClick={() => setAbierto(true)}>
         {R.marcar(temas.length)}
       </Boton>
-      <p role="status" className={cn('nota mt-2 empty:hidden', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
-        {estado === 'listo' ? R.marcados : ''}
-      </p>
+      <Anuncio texto={textoDelEstado} />
+      {textoDelEstado && (
+        <p aria-hidden="true" className={cn('nota mt-2', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
+          {textoDelEstado}
+        </p>
+      )}
       <Dialog open={abierto} onOpenChange={(siguiente) => estado !== 'enviando' && setAbierto(siguiente)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
           <DialogTitle className="titulo-m text-texto">{R.marcarTitulo}</DialogTitle>

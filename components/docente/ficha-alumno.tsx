@@ -1,6 +1,7 @@
 'use client'
 
 import { etiquetaPorId } from '@/lib/etiqueta-materia'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 
 
@@ -630,6 +631,7 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
 
   const cambio = valor.trim() !== guardadoComo
 
+  const textoDelEstado = estado === 'guardado' ? T.contexto.guardado : estado === 'fallo' ? T.contexto.fallo : ''
   return (
     <form onSubmit={guardar} className="mt-4 max-w-md" noValidate>
       <label htmlFor={id} className="nota mb-2 block font-semibold text-texto-suave">
@@ -653,9 +655,12 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
           {estado === 'guardando' ? T.contexto.guardando : T.contexto.guardar}
         </Boton>
       </div>
-      <p role="status" className={cn('nota mt-2 empty:hidden', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
-        {estado === 'guardado' ? T.contexto.guardado : estado === 'fallo' ? T.contexto.fallo : ''}
-      </p>
+      <Anuncio texto={textoDelEstado} />
+      {textoDelEstado && (
+        <p aria-hidden="true" className={cn('nota mt-2', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
+          {textoDelEstado}
+        </p>
+      )}
     </form>
   )
 }

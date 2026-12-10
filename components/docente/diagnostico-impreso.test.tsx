@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
-import { ImprimirDiagnostico } from './diagnostico-impreso'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { CargarImpreso, ImprimirDiagnostico } from './diagnostico-impreso'
 import { DIAGNOSTICO } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
@@ -58,5 +58,24 @@ describe('ImprimirDiagnostico · LS95b · sesión vencida', () => {
     expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
     expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
     expect(container.firstChild).toBeNull()
+  })
+})
+
+describe('CargarImpreso · LS122 · «guardado» se anuncia en una región que ya estaba', () => {
+  it('la región viva existe antes del texto y el texto entra en el mismo nodo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) =>
+        init?.method === 'POST' ? new Response(JSON.stringify({ ok: true }), { status: 200 }) : new Response(JSON.stringify(datos), { status: 200 }),
+      ),
+    )
+    render(<CargarImpreso quizId={26} consulta="invitacion=5" />)
+    const guardar = await screen.findByRole('button', { name: DIAGNOSTICO.impreso.guardar })
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    fireEvent.click(guardar)
+    await waitFor(() => expect(region.textContent).toBe(DIAGNOSTICO.impreso.guardado))
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
   })
 })

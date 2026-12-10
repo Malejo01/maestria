@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Printer } from 'lucide-react'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { CargaFallida } from '@/components/carga-fallida'
 import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Cargando } from '@/components/sistema/cargando'
@@ -182,6 +183,7 @@ export function CargarImpreso({ quizId, consulta }: { quizId: number; consulta: 
     }
   }
 
+  const textoDelEstado = estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : ''
   return (
     <div className="flex flex-col gap-3">
       <Link
@@ -250,9 +252,12 @@ export function CargarImpreso({ quizId, consulta }: { quizId: number; consulta: 
           {estado === 'guardando' ? T.guardando : T.guardar}
         </Boton>
       </div>
-      <p role="status" className={cn('nota empty:hidden', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
-        {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : ''}
-      </p>
+      <Anuncio texto={textoDelEstado} />
+      {textoDelEstado && (
+        <p aria-hidden="true" className={cn('nota', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
+          {textoDelEstado}
+        </p>
+      )}
       <p className="nota text-texto-suave">{T.cargaNota}</p>
     </div>
   )

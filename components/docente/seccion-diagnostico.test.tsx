@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { SeccionDiagnostico } from './seccion-diagnostico'
+import { DIAGNOSTICO } from '@/lib/textos'
 import { esperarQueSeAsiente, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
@@ -117,5 +118,24 @@ describe('SeccionDiagnostico · LS95 · un error de lectura no se lee como «no 
     // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
     await new Promise((r) => setTimeout(r, 20))
     expect(container.textContent).toBe('')
+  })
+})
+
+describe('SeccionDiagnostico · LS122 · «marcados» se anuncia en una región que ya estaba', () => {
+  it('la región viva existe antes del texto y el texto entra en el mismo nodo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        String(url).includes('marcar-temas') ? new Response(JSON.stringify({ ok: true }), { status: 200 }) : new Response(JSON.stringify(estado), { status: 200 }),
+      ),
+    )
+    render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
+    fireEvent.click(await screen.findByRole('button', { name: DIAGNOSTICO.resultado.marcar(1) }))
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    fireEvent.click(await screen.findByRole('button', { name: DIAGNOSTICO.resultado.marcarConfirmar }))
+    await waitFor(() => expect(region.textContent).toBe(DIAGNOSTICO.resultado.marcados))
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
   })
 })

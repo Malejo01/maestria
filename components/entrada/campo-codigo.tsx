@@ -2,6 +2,7 @@
 
 import { useId, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { JOIN_CODE_LENGTH, isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { ENTRADA } from '@/lib/textos'
 
@@ -33,6 +34,7 @@ export function CampoCodigo() {
     router.push(`/aula/${normalizeJoinCode(codigo)}`)
   }
 
+  const textoDelCodigo = incompleto ? ENTRADA.codigo.incompleto(JOIN_CODE_LENGTH) : ''
   return (
     <form onSubmit={enviar} noValidate>
       <label htmlFor={id} className="nota mb-2 block font-semibold text-texto-suave">
@@ -63,9 +65,12 @@ export function CampoCodigo() {
           {ENTRADA.codigo.ir}
         </button>
       </div>
-      <p id={`${id}-error`} role="status" className="nota mt-2 text-flojo empty:hidden">
-        {incompleto ? ENTRADA.codigo.incompleto(JOIN_CODE_LENGTH) : ''}
-      </p>
+      <Anuncio texto={textoDelCodigo} />
+      {textoDelCodigo && (
+        <p id={`${id}-error`} aria-hidden="true" className="nota mt-2 text-flojo">
+          {textoDelCodigo}
+        </p>
+      )}
     </form>
   )
 }
