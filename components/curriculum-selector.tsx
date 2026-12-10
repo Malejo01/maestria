@@ -180,62 +180,54 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
 
   // ─── Data fetching ──────────────────────────────────────────────────────────
 
+  /**
+   * LS131 · El ciclo que comparten las cuatro lecturas de la cascada (carreras, años, materias y temas):
+   * se prende la carga, se limpia el error, se lee con `pedirJson` (que ya resuelve la sesión vencida) y se
+   * apaga la carga pase lo que pase. Qué hacer con los datos, o con el fallo, lo decide cada paso.
+   * Ninguna de las cuatro cancela una lectura en vuelo: la última que llega gana, igual que antes.
+   */
+  const leer = useCallback(async <T,>(ruta: string, alTraer: (datos: T) => void, alFallar: () => void = () => {}) => {
+    setLoadingData(true)
+    setLoadError(null)
+    try {
+      const res = await pedirJson<T>(ruta)
+      if ('error' in res) {
+        alFallar()
+        setLoadError(res.error)
+        return
+      }
+      alTraer(res.data)
+    } finally {
+      setLoadingData(false)
+    }
+  }, [])
+
   const fetchCareers = useCallback(async (n: Nivel) => {
-    setLoadingData(true)
-    setLoadError(null)
-    try {
-      const res = await pedirJson<{ careers?: string[] }>(
-        `/api/curriculum/careers?nivel=${encodeURIComponent(n)}`
-      )
-      if ('error' in res) {
-        // Este es el único de los cuatro que degrada en vez de cortar: sin lista
-        // de carreras el alumno todavía puede subir su programa propio, y
-        // dejarlo sin ese camino sería peor que el error. Pero se registra, así
-        // que la pantalla puede decirlo en vez de fingir que no hay ninguna.
-        setLoadError(res.error)
-        return []
-      }
-      return res.data.careers ?? []
-    } finally {
-      setLoadingData(false)
-    }
-  }, [])
+    // Es el único de los cuatro que degrada en vez de cortar: sin lista de carreras el alumno todavía puede
+    // subir su programa propio, y dejarlo sin ese camino sería peor que el error. Pero el error queda registrado
+    // (`loadError`), así que la pantalla puede decirlo en vez de fingir que no hay ninguna.
+    let lista: string[] = []
+    await leer<{ careers?: string[] }>(`/api/curriculum/careers?nivel=${encodeURIComponent(n)}`, (d) => {
+      lista = d.careers ?? []
+    })
+    return lista
+  }, [leer])
 
-  const fetchGrades = async (n: Nivel, c = '') => {
-    setLoadingData(true)
-    setLoadError(null)
-    try {
-      const res = await pedirJson<{ grades?: string[] }>(
-        `/api/curriculum/grades?nivel=${encodeURIComponent(n)}${carreraParam(c)}`
-      )
-      if ('error' in res) {
-        setGrades([])
-        setLoadError(res.error)
-        return
-      }
-      setGrades(res.data.grades ?? [])
-    } finally {
-      setLoadingData(false)
-    }
-  }
+  const fetchGrades = useCallback(
+    (n: Nivel, c = '') =>
+      leer<{ grades?: string[] }>(`/api/curriculum/grades?nivel=${encodeURIComponent(n)}${carreraParam(c)}`, (d) => setGrades(d.grades ?? []), () => setGrades([])),
+    [leer],
+  )
 
-  const fetchSubjects = useCallback(async (n: Nivel, g: string, c = '') => {
-    setLoadingData(true)
-    setLoadError(null)
-    try {
-      const res = await pedirJson<{ subjects?: string[] }>(
-        `/api/curriculum/subjects?nivel=${encodeURIComponent(n)}&grado=${encodeURIComponent(g)}${carreraParam(c)}`
-      )
-      if ('error' in res) {
-        setSubjects([])
-        setLoadError(res.error)
-        return
-      }
-      setSubjects(res.data.subjects ?? [])
-    } finally {
-      setLoadingData(false)
-    }
-  }, [])
+  const fetchSubjects = useCallback(
+    (n: Nivel, g: string, c = '') =>
+      leer<{ subjects?: string[] }>(
+        `/api/curriculum/subjects?nivel=${encodeURIComponent(n)}&grado=${encodeURIComponent(g)}${carreraParam(c)}`,
+        (d) => setSubjects(d.subjects ?? []),
+        () => setSubjects([]),
+      ),
+    [leer],
+  )
 
   /**
    * Distingue "la materia no tiene temas cargados" de "la consulta falló".
@@ -247,24 +239,21 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
    * cargamos el temario". Un fallo disfrazado de dato ausente no se reporta
    * solo: hay que ir a buscarlo, y nadie va a buscar lo que parece normal.
    */
-  const fetchTopics = async (n: Nivel, g: string, m: string, c = '') => {
-    setLoadingData(true)
-    setLoadError(null)
-    try {
-      const res = await pedirJson<{ axes?: Eje[] }>(
-        `/api/curriculum/topics?nivel=${encodeURIComponent(n)}&grado=${encodeURIComponent(g)}&materia=${encodeURIComponent(m)}${carreraParam(c)}`
-      )
-      setSelected({})
-      if ('error' in res) {
-        setAxes([])
-        setLoadError(res.error)
-        return
-      }
-      setAxes(res.data.axes ?? [])
-    } finally {
-      setLoadingData(false)
-    }
-  }
+  const fetchTopics = useCallback(
+    (n: Nivel, g: string, m: string, c = '') =>
+      leer<{ axes?: Eje[] }>(
+        `/api/curriculum/topics?nivel=${encodeURIComponent(n)}&grado=${encodeURIComponent(g)}&materia=${encodeURIComponent(m)}${carreraParam(c)}`,
+        (d) => {
+          setSelected({})
+          setAxes(d.axes ?? [])
+        },
+        () => {
+          setSelected({})
+          setAxes([])
+        },
+      ),
+    [leer],
+  )
 
   // Pre-seeded return visit: skip straight to materia, fetching subjects
   // for the saved nivel/grado immediately instead of waiting for a click.
@@ -527,6 +516,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
         {/* Back button */}
         {step !== 'nivel' ? (
           <button
+            type="button"
             onClick={goBack}
             className="flex min-h-11 items-center gap-2 text-sm text-texto-suave hover:text-texto mb-2 transition-colors"
           >
@@ -536,6 +526,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
         ) : (
           onCancel && (
             <button
+              type="button"
               onClick={onCancel}
               className="flex min-h-11 items-center gap-2 text-sm text-texto-suave hover:text-texto mb-2 transition-colors"
             >
@@ -554,6 +545,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             <div className="grid gap-4">
               {NIVEL_OPTIONS.map(({ value, label, sub, Icon, color }) => (
                 <button
+                  type="button"
                   key={value}
                   onClick={() => handleNivel(value)}
                   className="flex items-center gap-5 p-5 rounded-2xl border border-border bg-card hover:border-primary transition-all duration-200 active:scale-95 text-left"
@@ -599,6 +591,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
               <div className="grid gap-3">
                 {careers.map((c) => (
                   <button
+                    type="button"
                     key={c}
                     onClick={() => handleCarrera(c)}
                     className="flex items-center gap-4 p-4 rounded-xl border border-border bg-card hover:border-primary hover:bg-primary/5 transition-all active:scale-95 text-left"
@@ -616,6 +609,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             {/* Escape hatch: el flujo que existía antes de que hubiera carreras
                 precargadas sigue disponible para quien no está en la lista. */}
             <button
+              type="button"
               onClick={() => {
                 setSuperiorPath('propio')
                 setCarrera('')
@@ -656,6 +650,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 {grades.map((g) => (
                   <button
+                    type="button"
                     key={g}
                     onClick={() => handleGrado(g)}
                     className="p-4 rounded-xl border border-border bg-card hover:border-primary hover:bg-primary/5 font-semibold text-sm text-texto transition-all active:scale-95"
@@ -691,6 +686,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
               <div className="grid gap-3">
                 {subjects.map((s) => (
                   <button
+                    type="button"
                     key={s}
                     onClick={() => handleMateria(s)}
                     className="flex items-center justify-between p-4 rounded-xl border border-border bg-card hover:border-primary hover:bg-primary/5 font-semibold text-sm text-texto transition-all active:scale-95"
@@ -732,6 +728,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                       <div key={ax.eje} className="border border-border rounded-xl overflow-hidden">
                         {/* Eje header */}
                         <button
+                          type="button"
                           onClick={() => toggleEje(ax)}
                           className="flex items-center gap-3 w-full px-4 py-3 bg-secondary/50 hover:bg-secondary transition-colors text-left"
                         >
@@ -757,6 +754,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                             const checked = !!selected[k]
                             return (
                               <button
+                                type="button"
                                 key={k}
                                 onClick={() => toggleTema(ax.eje, tema)}
                                 className={cn(
@@ -789,6 +787,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                     {selectedCount === 0 ? 'Ningún tema seleccionado' : `${selectedCount} tema${selectedCount > 1 ? 's' : ''} seleccionado${selectedCount > 1 ? 's' : ''}`}
                   </span>
                   <button
+                    type="button"
                     onClick={handleConfirmTopics}
                     disabled={selectedCount === 0}
                     className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-texto-sobre-accion font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
@@ -885,6 +884,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             </div>
 
             <button
+              type="button"
               onClick={handleSuperiorContinue}
               disabled={!carrera.trim() || (!!uploadedFile && uploadLoading)}
               className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-texto-sobre-accion font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
@@ -1004,6 +1004,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             <div className="space-y-3">
               {isDocente ? (
                 <button
+                  type="button"
                   onClick={handleStart}
                   className="w-full py-3.5 rounded-2xl bg-primary text-texto-sobre-accion font-bold text-base hover:bg-primary/90 transition-all active:scale-95"
                 >
@@ -1011,6 +1012,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 </button>
               ) : (
                 <button
+                  type="button"
                   onClick={handleStart}
                   className="w-full py-3.5 rounded-2xl bg-primary text-texto-sobre-accion font-bold text-base hover:bg-primary/90 transition-all active:scale-95"
                 >
