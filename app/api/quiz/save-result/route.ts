@@ -19,6 +19,7 @@ import { avisarQuePractico } from '@/lib/mail-practico-server'
 import { preguntasDeLaTarea } from '@/lib/tarea-alumno-server'
 import { recalcularIntento } from '@/lib/corregir-servidor'
 import { leerVeredicto } from '@/lib/veredicto-corta'
+import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
 import { reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
@@ -308,6 +309,15 @@ export async function POST(req: Request) {
     // 036, `practicaExtraId` ya quedó en null más arriba).
     if (practicaExtraId) {
       consultas.push(sql`UPDATE quiz_attempts SET practica_extra_id = ${practicaExtraId} WHERE id = ${quizAttemptId}`)
+    }
+
+    // BJ7: el intento de una materia de «Me preparo solo» lleva el id de la materia (sólo si es personal y de este alumno,
+    // y sólo si no es de una tarea ni de un grupo). Sin la 068, `materiaPersonalDelAlumno` da null y no se escribe nada.
+    if (assignmentId === null && classroomId === null) {
+      const materiaPersonalId = await materiaPersonalDelAlumno(userId, body?.materiaPersonalId)
+      if (materiaPersonalId !== null) {
+        consultas.push(sql`UPDATE quiz_attempts SET materia_personal_id = ${materiaPersonalId} WHERE id = ${quizAttemptId}`)
+      }
     }
 
     // Cada respuesta. multiple_choice sigue escribiendo las columnas

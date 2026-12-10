@@ -139,6 +139,8 @@ export function ResultsScreen() {
       classroomId: config.classroomId ?? null,
       assignmentId: config.assignmentId ?? null,
       ...(config.practicaExtraId ? { practicaExtraId: config.practicaExtraId } : {}),
+      // BJ7: de qué materia de «Me preparo solo» es (el servidor verifica que sea personal y del alumno).
+      ...(config.autodidacta ? { materiaPersonalId: config.autodidacta.programId } : {}),
       answers: answers.map(a => ({
         ...a,
         explanation: a.explanation || '',
