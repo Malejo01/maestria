@@ -181,11 +181,64 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     expect(screen.getByText('Continuar')).toBeTruthy()
   })
 
-  it('muestra la nota (el porcentaje y los aciertos), que el diagnóstico de un docente esconde', () => {
-    mostrar(autodidacta('diagnostico'), bien)
-    // Lo que el diagnóstico de un docente nunca muestra: el porcentaje o «/10».
+  it('BJ7: ni el diagnóstico, ni la práctica ni el simulacro de «Me preparo solo» muestran nota; sí «x de y bien»', () => {
+    for (const tipo of ['diagnostico', 'practica', 'simulacro'] as const) {
+      mostrar(autodidacta(tipo), bien)
+      const texto = document.body.textContent ?? ''
+      expect(texto).not.toMatch(/%|\/\s*10|de aciertos|Aprobad|Desaprobad/)
+      expect(texto).toMatch(/\d+ de \d+ bien/)
+      expect(document.querySelector('h1')?.textContent).not.toBe(DIAGNOSTICO_TERMINADO.titulo)
+      cleanup()
+    }
+  })
+
+  it('BJ7: una tarea común sigue mostrando su nota', () => {
+    mostrar({ ...base, assignmentId: 5 } as QuizConfig, bien)
     expect(document.body.textContent).toMatch(/%|\/\s*10/)
-    expect(document.querySelector('h1')?.textContent).not.toBe(DIAGNOSTICO_TERMINADO.titulo)
+  })
+
+  it('BK4: la práctica y el simulacro piden el progreso de la materia; el diagnóstico no', async () => {
+    const lecturas = () =>
+      (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([url, init]) => String(url) === '/api/autodidacta/7' && !init).length
+    mostrar(autodidacta('diagnostico'), bien)
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(lecturas()).toBe(0)
+    cleanup()
+    mostrar(autodidacta('practica'), bien)
+    await waitFor(() => expect(lecturas()).toBeGreaterThan(0))
+  })
+
+  it('BK4: el bloque «qué se movió» lee la materia DESPUÉS de que el resultado se guardó (ResultsScreen completo)', async () => {
+    const orden: string[] = []
+    let guardar: () => void = () => {}
+    const guardado = new Promise<void>((r) => (guardar = r))
+    window.sessionStorage.setItem('maestria-autodidacta-foto-7', JSON.stringify({ niveles: { Fracciones: 'flojo' }, resultados: 1 }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: { method?: string }) => {
+        if (String(url) === '/api/autodidacta/7/resultados') {
+          orden.push('POST')
+          await guardado
+          orden.push('POST-listo')
+          return new Response('{}', { status: 200 })
+        }
+        if (String(url) === '/api/autodidacta/7' && !init) {
+          orden.push('GET')
+          return new Response(JSON.stringify({ id: 7, resultados: 2, fechaExamen: null, estados: [{ tema: 'Fracciones', estado: 'sabido', correctas: 4, total: 5 }] }), { status: 200 })
+        }
+        return new Response('{}', { status: 200 })
+      }),
+    )
+    mostrar(autodidacta('practica'), bien)
+    await waitFor(() => expect(orden).toContain('POST'))
+    await new Promise((r) => setTimeout(r, 30))
+    // Mientras el resultado no se guardó, la materia no se lee.
+    expect(orden).not.toContain('GET')
+    guardar()
+    expect(await screen.findByText('Fracciones subió a Bien.')).toBeTruthy()
+    expect(orden.indexOf('GET')).toBeGreaterThan(orden.indexOf('POST-listo'))
+    window.sessionStorage.clear()
   })
 
   it('al aprobar, el papel picado funciona como antes', () => {

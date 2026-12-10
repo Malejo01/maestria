@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
+import { nombrePropuestoDeMateria, nivelDeLaMateria, accesoALaMateria, temasParaPracticar, diasHastaElExamen, fechaDeExamenValida, paseAlCambiarLaFecha, estadoPorTema, paseHastaPara, paseVigente, planHastaElExamen, avisoDeLaSemanaDelFinal, enLaSemanaDelFinal, examenYaPaso, SIMULACRO_CORTO, preguntasDelDiagnostico, puedeGenerar, resultadoPorTema } from './autodidacta'
 
 const HOY = new Date('2027-02-01T15:00:00-03:00')
 
@@ -50,10 +50,10 @@ describe('E1 · el plan hasta el examen (reparto de temas en los días)', () => 
     expect(diasHastaElExamen(HOY, '2027-01-30')).toBe(-2)
   })
 
-  it('con 6 días: primero lo flojo, después lo sin datos, y los dos últimos días simulacro', () => {
-    const plan = planHastaElExamen({ temas, hoy: HOY, fechaExamen: '2027-02-07' })
-    expect(plan).toHaveLength(6)
-    // 4 días de estudio para 4 temas: uno por día, lo flojo (A, B, E) antes que lo sin datos (C).
+  it('con 8 días: primero lo flojo, después lo sin datos, y los dos últimos días simulacro', () => {
+    const plan = planHastaElExamen({ temas, hoy: HOY, fechaExamen: '2027-02-09' })
+    expect(plan).toHaveLength(8)
+    // 6 días de estudio para 4 temas: uno por día, lo flojo (A, B, E) antes que lo sin datos (C).
     expect(plan[0]).toEqual({ fecha: '2027-02-01', temas: ['A'], simulacro: false })
     expect(plan.slice(0, 4).map((d) => d.temas[0])).toEqual(['A', 'B', 'E', 'C'])
     expect(plan.slice(-2).every((d) => d.simulacro)).toBe(true)
@@ -73,6 +73,61 @@ describe('E1 · el plan hasta el examen (reparto de temas en los días)', () => 
     expect(preguntasDelDiagnostico(3)).toBe(5)
     expect(preguntasDelDiagnostico(12)).toBe(12)
     expect(preguntasDelDiagnostico(40)).toBe(20)
+  })
+})
+
+describe('BK3 · la semana del final', () => {
+  const temas = [
+    { tema: 'A', estado: 'reforzar' as const },
+    { tema: 'B', estado: 'reforzar' as const },
+    { tema: 'C', estado: 'sin_datos' as const },
+    { tema: 'D', estado: 'sabido' as const },
+    { tema: 'E', estado: 'reforzar' as const },
+    { tema: 'F', estado: 'reforzar' as const },
+  ]
+
+  it('con 7 días o menos, cada día es un simulacro corto con temas flojos', () => {
+    const plan = planHastaElExamen({ temas, hoy: HOY, fechaExamen: '2027-02-08' }) // 7 días
+    expect(plan).toHaveLength(7)
+    expect(plan.every((d) => d.simulacro && d.corto)).toBe(true)
+    expect(plan[0].temas).toEqual(['A', 'B', 'E'])
+    expect(plan[1].temas).toEqual(['F', 'A', 'B']) // rota: lo flojo vuelve antes de la fecha
+    for (const d of plan) for (const t of d.temas) expect(['A', 'B', 'E', 'F']).toContain(t) // nunca lo sabido ni lo sin datos
+  })
+
+  it('con 8 días todavía es el plan de siempre', () => {
+    const plan = planHastaElExamen({ temas, hoy: HOY, fechaExamen: '2027-02-09' })
+    expect(plan.some((d) => d.corto)).toBe(false)
+  })
+
+  it('con todo sabido se repasa todo; el día del examen no hay plan', () => {
+    const plan = planHastaElExamen({ temas: [{ tema: 'X', estado: 'sabido' }], hoy: HOY, fechaExamen: '2027-02-04' })
+    expect(plan).toHaveLength(3)
+    expect(plan.flatMap((d) => d.temas)).toEqual(['X', 'X', 'X'])
+    expect(planHastaElExamen({ temas, hoy: HOY, fechaExamen: '2027-02-01' })).toEqual([])
+  })
+
+  it('el simulacro corto es de 20 minutos', () => {
+    expect(SIMULACRO_CORTO.minutos).toBe(20)
+  })
+
+  it('el aviso: faltan N, hoy es el examen, o nada (con fechas simuladas)', () => {
+    const dias = (hoy: string, examen: string) => diasHastaElExamen(new Date(`${hoy}T12:00:00-03:00`), examen)
+    expect(avisoDeLaSemanaDelFinal(dias('2027-02-01', '2027-02-09'))).toBeNull() // 8
+    expect(avisoDeLaSemanaDelFinal(dias('2027-02-01', '2027-02-08'))).toEqual({ tipo: 'faltan', dias: 7 })
+    expect(avisoDeLaSemanaDelFinal(dias('2027-02-01', '2027-02-02'))).toEqual({ tipo: 'faltan', dias: 1 })
+    expect(avisoDeLaSemanaDelFinal(dias('2027-02-01', '2027-02-01'))).toEqual({ tipo: 'hoy-es-el-examen' })
+    expect(avisoDeLaSemanaDelFinal(dias('2027-02-02', '2027-02-01'))).toBeNull() // ya pasó
+    expect(avisoDeLaSemanaDelFinal(null)).toBeNull()
+  })
+
+  it('«¿Cómo te fue?» aparece recién el día después del examen', () => {
+    expect(examenYaPaso(0)).toBe(false)
+    expect(examenYaPaso(-1)).toBe(true)
+    expect(examenYaPaso(3)).toBe(false)
+    expect(examenYaPaso(null)).toBe(false)
+    expect(enLaSemanaDelFinal(0)).toBe(true)
+    expect(enLaSemanaDelFinal(8)).toBe(false)
   })
 })
 

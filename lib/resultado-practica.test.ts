@@ -14,8 +14,10 @@ describe('BE2 · esPracticaSinNota', () => {
   it('la práctica extra de una tarea sigue siendo práctica (sin nota)', () => {
     expect(esPracticaSinNota({ practicaExtraId: 3, practicaDeTarea: 12 })).toBe(true)
   })
-  it('el modo autodidacta sigue mostrando su nota', () => {
-    expect(esPracticaSinNota({ autodidacta: { programId: 7, tipo: 'simulacro' } })).toBe(false)
+  it('BJ7: el modo autodidacta (diagnóstico, práctica y simulacro) no lleva nota', () => {
+    for (const tipo of ['diagnostico', 'practica', 'simulacro'] as const) {
+      expect(esPracticaSinNota({ autodidacta: { programId: 7, tipo } })).toBe(true)
+    }
   })
   it('sin config, se trata como tarea: ante la duda no se esconde una nota', () => {
     expect(esPracticaSinNota(null)).toBe(false)

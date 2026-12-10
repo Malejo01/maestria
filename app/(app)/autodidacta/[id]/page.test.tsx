@@ -122,6 +122,20 @@ describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá
     expect(medida.compareDocumentPosition(plan as Element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('BJ9: «Para hoy» es un h2 justo debajo del encabezado, antes del pase y de los temas, con la práctica de hoy adentro', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const titulo = await screen.findByRole('heading', { level: 2, name: 'Para hoy' })
+    const seccion = titulo.closest('section') as HTMLElement
+    expect(seccion.querySelector('[data-practica-de-hoy]')).toBeTruthy()
+    const encabezado = container.querySelector('header') as HTMLElement
+    expect(encabezado.compareDocumentPosition(seccion) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const reforzar = screen.getByRole('heading', { name: 'Lo que tenés que reforzar' })
+    expect(seccion.compareDocumentPosition(reforzar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const pase = container.querySelector('[data-pase]') as HTMLElement
+    expect(seccion.compareDocumentPosition(pase) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('si falla la generación de «Práctica de hoy», el foco vuelve a ese botón', async () => {
     pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: 'x' }) }))
@@ -129,5 +143,98 @@ describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá
     fireEvent.click(await screen.findByRole('button', { name: /Práctica de hoy/ }))
     await screen.findByRole('alert')
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Práctica de hoy/ })))
+  })
+})
+
+describe('/autodidacta/[id] · BK4: «Practicar <tema>» del mensaje de progreso', () => {
+  const conDiagnostico = () => ({
+    ...materia('Superior'),
+    hizoDiagnostico: true,
+    plan: [],
+    acceso: { pase: null, quedan: { diagnostico: 0, practica: 2, simulacro: 0 } },
+  })
+
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('con ?practicar=<tema> arma una práctica de ese tema, una sola vez, y limpia la dirección', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Fracciones')
+    pedirJson.mockResolvedValue({ data: conDiagnostico() })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await waitFor(() => expect(startQuiz).toHaveBeenCalledTimes(1))
+    const cuerpo = JSON.parse(String(fetchMock.mock.calls[0][1].body))
+    expect(cuerpo.topics).toEqual([{ id: 't1', name: 'Fracciones' }])
+    expect(cuerpo.questionCount).toBe(5)
+    expect(window.location.search).toBe('')
+  })
+
+  it('un tema que no existe no arma nada', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Inventado')
+    pedirJson.mockResolvedValue({ data: conDiagnostico() })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Didáctica de la Matemática' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('sin el parámetro no arma nada solo', async () => {
+    pedirJson.mockResolvedValue({ data: conDiagnostico() })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Didáctica de la Matemática' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('/autodidacta/[id] · BK4: avisos cuando el pedido no se puede cumplir', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+  const base = (quedaPractica: number) => ({
+    ...materia('Superior'),
+    hizoDiagnostico: true,
+    plan: [],
+    acceso: { pase: null, quedan: { diagnostico: 0, practica: quedaPractica, simulacro: 0 } },
+  })
+
+  it('un tema que no existe avisa y no arma nada', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Inventado')
+    pedirJson.mockResolvedValue({ data: base(2) })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText(/No encontramos ese tema en tu materia/)).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('sin prácticas gratis avisa en vez de no hacer nada', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Fracciones')
+    pedirJson.mockResolvedValue({ data: base(0) })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    expect(await screen.findByText(/Ya usaste las prácticas gratis, así que no pudimos armar la práctica de Fracciones/)).toBeTruthy()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('si la materia no hizo el diagnóstico, el pedido se descarta y no queda pendiente', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Fracciones')
+    pedirJson.mockResolvedValue({ data: { ...materia('Superior'), hizoDiagnostico: false } })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('button', { name: 'Hacer el diagnóstico' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('#simulacro lleva a la sección del simulacro una vez cargada la materia', async () => {
+    const ir = vi.fn()
+    Element.prototype.scrollIntoView = ir
+    window.history.replaceState(null, '', '/autodidacta/57#simulacro')
+    pedirJson.mockResolvedValue({ data: base(2) })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Didáctica de la Matemática' })
+    await waitFor(() => expect(ir).toHaveBeenCalledTimes(1))
   })
 })

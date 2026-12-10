@@ -26,6 +26,7 @@ import {
 import { aUserRole, leerRolElegido, olvidarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A, PREPARAR } from '@/lib/textos'
 import { leerModalidadElegida, olvidarModalidadElegida, type Modalidad } from '@/lib/modalidad'
+import { guardarPerfil } from '@/lib/perfil-de-inicio'
 import { TarjetasDeModalidad } from '@/components/docente/como-das-clases'
 
 /** `rol`: falta elegirlo. `modalidad`: el docente elige cómo da clases (AC1). `alumno-N`: las tres pantallas del alumno. */
@@ -66,7 +67,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   const cuerpo = useRef<HTMLDivElement>(null)
 
   const guardar = useCallback(
-    async (rol: RolElegido, despues?: string, modalidad?: Modalidad) => {
+    async (rol: RolElegido, despues?: string, modalidad?: Modalidad, alGuardar?: () => void) => {
       setPaso('guardando')
       setError(null)
       try {
@@ -77,6 +78,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
           body: JSON.stringify(modalidad ? { role: aUserRole(rol), modalidad } : { role: aUserRole(rol) }),
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        alGuardar?.()
 
         olvidarRolElegido()
         olvidarModalidadElegida()
@@ -204,7 +206,14 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         <Aparecer key="modalidad">
           <TituloEntrada>{MODALIDAD.pregunta}</TituloEntrada>
           <BajadaEntrada className="cuerpo-s">{MODALIDAD.preguntaDetalle}</BajadaEntrada>
-          <TarjetasDeModalidad elegida={null} onElegir={(m) => void guardar('docente', undefined, m)} />
+          <TarjetasDeModalidad
+            elegida={null}
+            onElegir={(m, dos) => {
+              // BJ1: «Las dos» = modalidad curso + perfil de inicio «ambos» (sólo cambia la vista).
+              // Se guarda recién cuando el PATCH salió bien (revisor de BJ1).
+              void guardar('docente', undefined, m, dos ? () => guardarPerfil('ambos') : undefined)
+            }}
+          />
           {error && (
             <p className="nota mt-3 text-flojo" role="alert">
               {error}

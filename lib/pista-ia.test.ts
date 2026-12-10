@@ -4,12 +4,15 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateObject } from 'ai'
-import { MARCA_REINTENTO, pensarPista } from './pista-ia'
+import { MARCA_REINTENTO, TOPE_CHEQUEO_MS, TOPE_TOTAL_MS, pensarPista, senalaLaPalabraQueDecide, usoDelChequeo } from './pista-ia'
 import { pistaDeEstrategia } from './pista'
 import type { Question } from './types'
 
 vi.mock('ai', () => ({ generateObject: vi.fn() }))
-vi.mock('@/lib/modelos-ia', () => ({ modeloPara: () => ({ modelo: { modelId: 'simulado' }, id: 'simulado', proveedor: 'anthropic' }) }))
+vi.mock('@/lib/modelos-ia', async (original) => ({
+  ...(await original<typeof import('@/lib/modelos-ia')>()),
+  modeloPara: () => ({ modelo: { modelId: 'simulado' }, id: 'simulado', proveedor: 'anthropic' }),
+}))
 
 const generar = vi.mocked(generateObject)
 const base = { id: 'q1', topic: 't', topicName: 'Tema', explanation: '' }
@@ -22,6 +25,8 @@ const calculo = { ...base, type: 'numeric', question: '¿Cuánto es 6 × 7?', co
 
 const pistaOk = 'Pensá en qué ciudad aparece en los mapas de Europa occidental y cómo la descartarías.'
 const BUENA = { object: { pista: pistaOk }, usage }
+/** Con la variable del verificador puesta (producción y staging): todo va por el camino nuevo. */
+const FUERTE = { MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-sonnet-5-5' }
 
 type Llamada = { schema: { shape: Record<string, unknown> }; system: string; prompt: string }
 const llamadas = () => generar.mock.calls.map((c) => c[0] as unknown as Llamada)
@@ -107,48 +112,107 @@ describe('pensarPista · el chequeo usa la definición del juez y va sin pensami
   })
 })
 
-describe('pensarPista · V/F y recuerdo van directo a la estrategia (AM2)', () => {
-  it('en V/F y en recuerdo: pista de estrategia, sin llamar a la IA ni al chequeo y sin gasto', async () => {
+describe('pensarPista · todas las preguntas van a la IA (BJ2)', () => {
+  it('V/F y recuerdo: pista de la IA con chequeo, con el tipo y las opciones en el prompt', async () => {
     guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
-    const onUsage = vi.fn()
     const onMedida = vi.fn()
-    expect(await pensarPista({ question: vf, onUsage, onMedida })).toBe(pistaDeEstrategia(vf))
-    expect(await pensarPista({ question: recuerdo, onUsage })).toBe(pistaDeEstrategia(recuerdo))
-    expect(generar).not.toHaveBeenCalled()
-    expect(onUsage).toHaveBeenLastCalledWith(undefined)
-    expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, deEstrategia: true }))
+    expect(await pensarPista({ question: vf, onMedida, env: FUERTE })).toBe(pistaOk)
+    expect(await pensarPista({ question: recuerdo, env: FUERTE })).toBe(pistaOk)
+    expect(pistas()).toHaveLength(2)
+    expect(chequeos()).toHaveLength(2)
+    expect(pistas()[0].prompt).toContain('TIPO DE PREGUNTA: verdadero o falso')
+    expect(pistas()[1].prompt).toContain('TIPO DE PREGUNTA: opción múltiple')
+    expect(pistas()[1].prompt).toContain('París | Roma')
+    expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: false }))
   })
 
-  it('el resto (un cálculo, una opción múltiple de razonar) va por la IA con chequeo', async () => {
+  it('el prompt pide una pista específica y en V/F no inclinar', async () => {
+    guion([BUENA], [chequeo(false)])
+    await pensarPista({ question: vf, env: FUERTE })
+    expect(pistas()[0].system).toContain('ESPECÍFICA de esta pregunta')
+    expect(pistas()[0].system).toContain('no inclines hacia verdadero ni hacia falso')
+  })
+
+  it('la estrategia es solo respaldo: dos rechazos en V/F dan la de estrategia y lo avisan', async () => {
+    guion([BUENA, BUENA], [chequeo(true, 'x'), chequeo(true, 'x')])
+    const onMedida = vi.fn()
+    expect(await pensarPista({ question: vf, onMedida, env: FUERTE })).toBe(pistaDeEstrategia(vf))
+    expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, rehizo: true }))
+  })
+
+  it('con el chequeo caído, en recuerdo, también respaldo', async () => {
+    guion([BUENA], [() => Promise.reject(new Error('caído'))])
+    const onMedida = vi.fn()
+    expect(await pensarPista({ question: recuerdo, onMedida, env: FUERTE })).toBe(pistaDeEstrategia(recuerdo))
+    expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, chequeoFallo: true }))
+  })
+
+  it('un cálculo y una opción múltiple de razonar siguen por la IA con chequeo', async () => {
     guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
     await pensarPista({ question: calculo })
     await pensarPista({ question: mc })
     expect(pistas()).toHaveLength(2)
     expect(chequeos()).toHaveLength(2)
   })
+})
 
-  it('el prompt de la IA ya no tiene modo estrategia', async () => {
-    guion([BUENA], [chequeo(false)])
-    await pensarPista({ question: mc })
-    expect(pistas()[0].system).not.toContain('CÓMO PENSAR')
+describe('pensarPista · sin chequeo fuerte (BJ2)', () => {
+  it('V/F y puro recuerdo vuelven a la estrategia fija, sin IA, con la variable ausente o apagada', async () => {
+    guion([], [])
+    for (const env of [{}, { MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'ninguno' }]) {
+      const onMedida = vi.fn()
+      expect(await pensarPista({ question: vf, onMedida, env })).toBe(pistaDeEstrategia(vf))
+      expect(await pensarPista({ question: recuerdo, env })).toBe(pistaDeEstrategia(recuerdo))
+      expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true }))
+    }
+    expect(generar).not.toHaveBeenCalled()
+  })
+
+  it('el resto de los tipos sigue por la IA con chequeo', async () => {
+    guion([BUENA, BUENA], [chequeo(false), chequeo(false)])
+    await pensarPista({ question: calculo, env: {} })
+    await pensarPista({ question: mc, env: {} })
+    expect(pistas()).toHaveLength(2)
+    expect(chequeos()).toHaveLength(2)
   })
 })
 
-describe('AU6b · pista cortada', () => {
-  it('cerrarEnOracionCompleta corta en la última oración completa cuando llega truncada', async () => {
-    const { cerrarEnOracionCompleta } = await import('./pista-ia')
-    expect(cerrarEnOracionCompleta('Pensá qué operación deshace la suma. Aplicala sobre ambos miembr', 'length')).toBe('Pensá qué operación deshace la suma.')
-    expect(cerrarEnOracionCompleta('Pensá qué operación deshace la suma. Aplicala sobre ambos miembr', 'stop')).toBe('Pensá qué operación deshace la suma. Aplicala sobre ambos miembr')
-    expect(cerrarEnOracionCompleta('Pensá en el método.', 'length')).toBe('Pensá en el método.')
-    // Corte muy corto, en dígito o en abreviatura: queda como estaba.
-    expect(cerrarEnOracionCompleta('Hola. Aplicala sobre ambos miembr', 'length')).toBe('Hola. Aplicala sobre ambos miembr')
-    expect(cerrarEnOracionCompleta('Pensá en lo que pasa en el paso 2. Aplicala sobre ambos miembr', 'length')).toBe('Pensá en lo que pasa en el paso 2. Aplicala sobre ambos miembr')
-    expect(cerrarEnOracionCompleta('Usá un método, p. ej. despejar la incógnita sobre ambos miembr', 'length')).toBe('Usá un método, p. ej. despejar la incógnita sobre ambos miembr')
-    expect(cerrarEnOracionCompleta('Sin ninguna oración completa sobre ambos miembr', 'length')).toBe('Sin ninguna oración completa sobre ambos miembr')
+describe('pensarPista · tope total (BJ2)', () => {
+  it('si pista + chequeo ya pasaron el tope total, no se rehace: va la de respaldo', async () => {
+    guion([() => new Promise((r) => setTimeout(() => r(BUENA), 40))], [chequeo(true, 'regala')])
+    const onMedida = vi.fn()
+    expect(await pensarPista({ question: mc, topeTotalMs: 10, env: FUERTE, onMedida })).toBe(pistaDeEstrategia(mc))
+    expect(pistas()).toHaveLength(1)
+    expect(onMedida).toHaveBeenCalledWith(expect.objectContaining({ deterministica: true, rehizo: false }))
   })
 
-  it('pensarPista entrega la pista cortada en la última oración completa', async () => {
-    guion([{ object: { pista: 'Pensá qué operación deshace la suma. Aplicala sobre ambos miembr' }, finishReason: 'length', usage }], [chequeo(false)])
-    expect(await pensarPista({ question: mc })).toBe('Pensá qué operación deshace la suma.')
+  it('dentro del tope total, sí se rehace', async () => {
+    guion([BUENA, BUENA], [chequeo(true, 'regala'), chequeo(false)])
+    await pensarPista({ question: mc, env: FUERTE })
+    expect(pistas()).toHaveLength(2)
+  })
+
+  it('las constantes: chequeo 4 s, total 6 s', () => {
+    expect(TOPE_CHEQUEO_MS).toBe(4000)
+    expect(TOPE_TOTAL_MS).toBe(6000)
+  })
+})
+
+describe('senalaLaPalabraQueDecide (BJ2)', () => {
+  it('corta los rodeos reales de la corrida 1', () => {
+    expect(senalaLaPalabraQueDecide("fijate en la palabra 'todos' y pensá qué grupos ponen huevos")).toBe(true)
+    expect(senalaLaPalabraQueDecide('Preguntate si la palabra "siempre" se sostiene frente a todas las agudas.')).toBe(true)
+    expect(senalaLaPalabraQueDecide('Pensá si hay alguna excepción.')).toBe(true)
+  })
+  it('deja pasar una pista de concepto', () => {
+    expect(senalaLaPalabraQueDecide('Repasá la definición de número primo y cuántos divisores tiene.')).toBe(false)
+  })
+})
+
+describe('usoDelChequeo (BJ2)', () => {
+  it('usa el verificador de claves sólo si tiene variable y no está apagado', () => {
+    expect(usoDelChequeo({})).toBe('pista')
+    expect(usoDelChequeo({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-sonnet-5-5' })).toBe('verificar_pregunta')
+    expect(usoDelChequeo({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'ninguno' })).toBe('pista')
   })
 })

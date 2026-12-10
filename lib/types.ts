@@ -490,6 +490,8 @@ export interface QuizAttempt {
   correct_answers?: number
   score?: number
   diagnostico?: boolean
+  /** BJ7: intento de una materia de «Me preparo solo»: viene sin `score` ni `passed`, sólo la cuenta de aciertos. */
+  autodidacta?: boolean
   completed_at: string
 }
 

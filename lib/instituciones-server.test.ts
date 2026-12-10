@@ -93,8 +93,9 @@ describe('permisos', () => {
     })
     const vista = await vistaDeCoordinacion('coord-1')
     expect(vista?.institucion).toEqual({ id: 7, nombre: 'Instituto Ejemplo' })
-    // BG2: con un solo curso oculto en la columna, la supresión complementaria oculta también el menor visible.
-    expect(vista?.cursos[0].alumnos).toBeNull()
+    // BJ8: el curso chico sale en rango (no oculto) y no arrastra al grande, que sigue exacto.
+    expect(vista?.cursos[0].alumnos).toBe(28)
+    expect(vista?.cursos[1].enRango.alumnos).toEqual({ desde: 0, hasta: 9 })
     expect(vista?.cursos[1].alumnos).toBeNull()
     expect(vista?.cursos[1].entregas).toBeNull()
     expect(vista?.temasFlojos.map((t) => t.tema)).toEqual(['Funciones'])

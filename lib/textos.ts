@@ -45,7 +45,8 @@ export const NAVEGACION = {
   etiquetaNav: 'Principal',
   /** AG · El primer foco de cada pantalla con caparazón. */
   saltar: 'Saltar al contenido',
-  alumno: { tareas: 'Mis tareas', practicar: 'Practicar', progreso: 'Mi progreso' },
+  /** BJ3: «Mis materias» reemplaza a «Mis tareas» para quien no tiene grupos y sí materias para el examen. */
+  alumno: { tareas: 'Mis tareas', materias: 'Mis materias', practicar: 'Practicar', progreso: 'Mi progreso' },
   docente: { hoy: 'Hoy', alumnos: 'Alumnos', grupos: 'Cursos', materias: 'Materias', tareas: 'Tareas' },
   ingresar: 'Ingresar',
 } as const
@@ -2045,7 +2046,7 @@ export const PAGINA_DEL_GRUPO = {
 export const MI_INICIO = {
   titulo: 'Mi inicio',
   detalle: 'Qué ves primero. No cambia tu plan.',
-  opciones: { alumnos: 'Mis alumnos', cursos: 'Mis cursos', ambos: 'Los dos' },
+  opciones: { alumnos: 'Mis alumnos', cursos: 'Mis cursos', ambos: 'Las dos' },
 } as const
 
 /** M3: crear un grupo nuevo (antes "Crear aula", escondido en la gestión). */
@@ -2057,6 +2058,8 @@ export const MODALIDAD = {
     particular: { titulo: 'Doy clases particulares', detalle: 'Seguís a cada alumno: su ficha, su diagnóstico, sus tareas.' },
     curso: { titulo: 'Doy clases en un curso', detalle: 'En una escuela o un instituto: tareas y diagnósticos para todo el curso.' },
   },
+  /** BJ1: tercera tarjeta del alta. Se guarda como `curso` (2 particulares + 1 curso, la regla B1). */
+  lasDos: { titulo: 'Las dos', detalle: 'Algunos alumnos particulares y también un curso.' },
   menu: 'Cómo das clases',
   menuDetalle: { particular: 'Clases particulares', curso: 'En un curso', sinDato: 'Sin elegir' },
   dialogo: {
@@ -2065,7 +2068,10 @@ export const MODALIDAD = {
     queCambia: {
       particular: 'Clases particulares: todos tus alumnos cuentan como particulares, también los que entran por el link. El plan gratis llega a 2. Los que ya tenés no se sacan; se frena el siguiente.',
       curso: 'En un curso: el plan gratis es 2 alumnos particulares y 1 curso de hasta 35 (los que entran por el link del curso).',
+      lasDos: 'Las dos: el plan gratis es 2 alumnos particulares y 1 curso de hasta 35. Vas a ver alumnos y cursos en “Hoy”.',
     },
+    /** BJ9: «Las dos» es curso en la base y, además, un perfil de inicio que vive sólo en este dispositivo. */
+    seGuardaEnEsteDispositivo: 'La vista de alumnos y cursos juntos se guarda en este dispositivo.',
     confirmar: 'Guardar',
     cancelar: 'Cancelar',
     guardado: 'Listo, quedó guardado.',
@@ -2799,6 +2805,7 @@ export const AUTODIDACTA = {
   sinDatos: 'Todavía sin datos',
   plan: 'Tu plan hasta el examen',
   hoy: 'Hoy',
+  paraHoy: 'Para hoy',
   practicaDeHoy: 'Práctica de hoy (10 preguntas)',
   diaDeSimulacro: 'Simulacro',
   simulacro: 'Simulacro de examen',
@@ -2849,6 +2856,35 @@ export const AUTODIDACTA = {
   sacarPase: (precio: string) => `Sacar el pase (${precio})`,
   sacarPaseSinPrecio: 'Sacar el pase',
   conPaseSimulacros: 'Los simulacros vienen con el pase.',
+  /** BK3 · La semana del final. */
+  semanaDelFinal: {
+    faltan: (dias: number) => (dias === 1 ? 'Falta 1 día' : `Te faltan ${dias} días`),
+    hoySimulacro: (minutos: number) => `hoy, simulacro de ${minutos} minutos`,
+    hoyEsElExamen: 'Hoy es el examen: repasá lo flojo',
+    hacerElSimulacro: (minutos: number) => `Hacer el simulacro de ${minutos} minutos`,
+    repasarLoFlojo: 'Repasar lo flojo',
+    sinPase: 'El simulacro viene con el pase. Mientras, practicá lo flojo.',
+    simulacroCorto: (temas: string) => `Simulacro corto · ${temas}`,
+  },
+  /** BK3 · Después de la fecha del examen. */
+  comoTeFue: {
+    titulo: '¿Cómo te fue?',
+    detalle: 'Contanos cómo salió el examen y ordenamos tu materia.',
+    aprobe: 'Aprobé',
+    noAprobe: 'No aprobé',
+    todaviaNoRendi: 'Todavía no rendí',
+    fechaNueva: 'Elegí la fecha nueva del examen y te rehacemos el plan.',
+    archivando: 'Archivando…',
+    felicitacion: 'Muy bien. Tu materia quedó en «Archivadas».',
+    noSePudoArchivar: 'No se pudo archivar la materia. Probá de nuevo.',
+  },
+  /** BK3 · Las materias archivadas, en la lista de «Me preparo solo». */
+  archivadas: {
+    titulo: 'Archivadas',
+    detalle: 'Las materias que aprobaste. Podés volver a ponerlas en tu lista.',
+    volverALaLista: 'Volver a mi lista',
+    noSePudo: 'No se pudo cambiar. Probá de nuevo.',
+  },
   /** U2: cambiar la fecha del examen (el pase se corre una vez). */
   cambiarFecha: 'Cambiar la fecha',
   fechaNueva: 'Fecha nueva del examen',
@@ -2884,6 +2920,9 @@ export const AUTODIDACTA = {
     elegiAlgo: 'Marcá una o más unidades para empezar.',
     empezar: 'Empezar',
     empezarTP: 'Empezar el trabajo práctico',
+    /** BK2: qué tipo de trabajo práctico (un solo tipo de consigna para todo el trabajo). */
+    tipoDeTrabajoLegend: 'Qué tipo de trabajo',
+    sugerido: 'Sugerido para tu materia',
   },
 } as const
 
@@ -2908,6 +2947,16 @@ export const PREPARAR = {
 
 /** Tanda BI · BI3: el trabajo práctico (consignas de desarrollo con devolución, sin nota). */
 export const TRABAJO_PRACTICO = {
+  /** BK2: los tipos de trabajo que elige el alumno, con una línea de qué le piden. */
+  tipos: {
+    variado: { nombre: 'Variado', detalle: 'Un poco de cada cosa: explicar, justificar, resolver y analizar.' },
+    caso: { nombre: 'Análisis de un caso didáctico', detalle: 'Te damos un caso de clase: lo describís, lo interpretás y proponés qué hacer.' },
+    planificacion: { nombre: 'Planificación de una actividad', detalle: 'Planificás una actividad de enseñanza: propósito, momentos y cómo ver si aprendieron.' },
+    procedimiento: { nombre: 'Resolución con procedimiento', detalle: 'Resolvés mostrando los pasos: se mira cómo llegaste, no solo el resultado.' },
+    comentario: { nombre: 'Comentario de un texto o fuente', detalle: 'Te damos un fragmento breve y lo comentás: idea central, contexto y relación con el tema.' },
+  },
+  /** BK2: el fragmento de un comentario lo escribe la IA para el ejercicio: no es una cita real. */
+  fragmentoInventado: 'El fragmento lo escribimos para este ejercicio: no es una cita de un autor ni de un documento real.',
   opcion: 'Trabajo práctico',
   opcionDetalle: 'Consignas para desarrollar con tus palabras. Te decimos qué estuvo bien, qué faltó y qué hacer.',
   armando: 'Armando las consignas…',
@@ -4986,7 +5035,7 @@ export const INSTITUCION = {
     titulo: (nombre: string) => `Coordinación de ${nombre}`,
     detalle: 'Los cursos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
     // BG4 · Una sola explicación de la privacidad (antes eran dos notas).
-    soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de menos de 5 alumnos no se muestra.',
+    soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de un curso con menos de 5 alumnos se muestra en rangos, no en números exactos.',
     cursosTitulo: 'Cursos de la institución',
     cursosVacio: { titulo: 'Todavía no hay cursos', detalle: 'Cuando los docentes que invites creen sus cursos, van a aparecer acá.' },
     columnas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos', tareas: 'Tareas', entregas: 'Entregas' },
@@ -4996,12 +5045,19 @@ export const INSTITUCION = {
     sinTotal: '—',
     // BG4 · Solo cuántos: no cuáles ni por qué, para no delatar al curso chico.
     ocultosConteo: (ocultos: number, total: number) => `${ocultos} de ${total} datos ocultos`,
-    porQueOcultos: { titulo: '¿Por qué hay datos ocultos?', detalle: 'Un curso con menos de 5 alumnos no se muestra. Para que nadie lo calcule restando, se oculta también otro dato de su fila o columna.' },
-    casiTodoOculto: 'Casi todo está oculto: un curso con menos de 5 alumnos hace que se oculten otros datos. Los temas de toda la institución, más abajo, sí cuentan los cursos con 5 alumnos o más.',
+    /** BJ8 · Cuántos datos salen en rango (no exactos). */
+    enRangoConteo: (enRango: number, total: number) => `${enRango} de ${total} datos en rango`,
+    /** BJ8 · «de 0 a 9», con los dos bordes incluidos. */
+    rango: (desde: number, hasta: number | null, conTope = false) =>
+      hasta === null ? `${desde} o más` : conTope ? `menos de ${hasta + 1}` : `de ${desde} a ${hasta}`,
+    rangoAccesible: (desde: number, hasta: number | null, conTope = false) =>
+      `${hasta === null ? `${desde} o más` : conTope ? `Menos de ${hasta + 1}` : `Entre ${desde} y ${hasta}`}, en rango por privacidad`,
+    porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto. Sus alumnos salen «de 0 a 9»; sus entregas y sus temas flojos, «menos de 10» o «10 o más». Así nadie puede deducir el número exacto.' },
+    casiTodoOculto: 'Casi todo está oculto. Los temas de toda la institución, más abajo, sí cuentan los cursos con 5 alumnos o más.',
     irATemas: 'Ver los temas de toda la institución',
     columnasAgregadas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
     temasFlojosDelCurso: (cantidad: number) => (cantidad === 0 ? 'Ninguno' : cantidad === 1 ? '1 tema' : `${cantidad} temas`),
-    totalVisible: 'Suma de las celdas visibles (no es el total de la institución)',
+    totalVisible: 'Suma de los números exactos: no incluye los cursos que se muestran en rango ni es el total de la institución',
     temasTitulo: 'Temas que más cuestan en toda la institución',
     temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los cursos de 5 alumnos o más, aunque su celda esté oculta arriba, y por eso no coincide con la tabla. Solo temas con al menos 5 alumnos.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
@@ -5410,6 +5466,29 @@ export const EMBUDO_FILTRO = {
   sinResultados: 'Nadie que se haya registrado con ese filtro.',
 } as const
 
+/** BK4 · Después de practicar: qué se movió, qué sigue costando y qué conviene hacer ahora. Sin racha, sin porcentaje, sin nota. */
+export const MENSAJE_DE_PROGRESO = {
+  titulo: 'Lo que se movió con tu práctica',
+  primera: 'Es tu primera práctica de esta materia, así que todavía no hay con qué comparar. Con las próximas vas a ver qué se mueve.',
+  subio: (tema: string, nivel: string) => `${tema} subió a ${nivel}.`,
+  bajo: (tema: string) => `${tema} bajó un nivel. Pasa cuando un tema todavía no está firme: con otra práctica se recupera.`,
+  igual: 'Todavía no se movió ningún tema. Es normal: el cambio aparece después de varias prácticas.',
+  sigueCostando: (temas: readonly string[]) => {
+    const vistos = temas.slice(0, 3).join(', ')
+    const resto = temas.length - 3
+    return `Lo que más te cuesta todavía: ${vistos}${resto > 0 ? ` y ${resto === 1 ? '1 tema más' : `${resto} temas más`}` : ''}.`
+  },
+  ningunoCuesta: 'Ningún tema aparece como flojo por ahora.',
+  queConviene: 'Lo que conviene ahora',
+  poco: 'Falta poco para tu examen: un simulacro te muestra cómo venís.',
+  practicar: (tema: string) => `Practicar ${tema}`,
+  simulacro: 'Hacer el simulacro',
+  plan: 'Volver a mi plan',
+  /** Si el botón «Practicar <tema>» llega a la materia y no se puede armar la práctica. */
+  temaNoEncontrado: 'No encontramos ese tema en tu materia. Elegilo desde «Practicá lo que quieras».',
+  sinPracticas: (tema: string) => `Ya usaste las prácticas gratis, así que no pudimos armar la práctica de ${tema}. Con el pase seguís practicando.`,
+} as const
+
 /** BI2 · El progreso de la materia que preparás solo: por unidad y por tema, sin nota. */
 export const AUTODIDACTA_PROGRESO = {
   titulo: 'Cómo vas en cada unidad',
@@ -5447,4 +5526,16 @@ export const LECTURA_DE_PROGRAMA = {
   fotoDeIphone: 'Si es una foto de iPhone, sacala en JPG o mandá una captura.',
   /** 400: el contenido no es del tipo que dice la extensión. */
   archivoNoCoincide: 'El archivo no parece ser del tipo que dice su nombre. Probá con el original o con otro archivo.',
+} as const
+
+/** BJ5 · El aviso global cuando la sesión venció (una API respondió 401). */
+export const SESION_VENCIDA = {
+  etiqueta: 'Sesión',
+  titulo: 'Tu sesión venció',
+  detalle: 'Volvé a entrar para seguir. Lo que ya guardaste no se pierde.',
+  accion: 'Volver a entrar',
+  /** El invitado no tiene cuenta: entra con su nombre y el código del grupo. */
+  tituloInvitado: 'Tu sesión venció',
+  detalleInvitado: 'Volvé a entrar con tu nombre para seguir.',
+  accionInvitado: 'Entrar con mi nombre',
 } as const

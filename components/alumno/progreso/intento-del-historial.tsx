@@ -5,7 +5,7 @@ import { Calendar, ChevronDown } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { notaConEscala } from '@/lib/nota'
 import { aprueba } from '@/lib/answer-grading'
-import { MI_PROGRESO } from '@/lib/textos'
+import { MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import type { QuizAttempt } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
@@ -47,7 +47,9 @@ export function IntentoDelHistorial({
       </li>
     )
   }
-  const aprobado = aprueba(Number(intento.score))
+  // BJ7: una materia de «Me preparo solo» no lleva nota: ni «Aprobado» ni «x/10»; sólo cuántas salieron bien.
+  const sinNota = intento.autodidacta === true
+  const aprobado = !sinNota && aprueba(Number(intento.score))
   const modo = MI_PROGRESO.modos[intento.mode as 'teorico' | 'practico' | 'mixto'] ?? intento.mode
 
   return (
@@ -67,14 +69,16 @@ export function IntentoDelHistorial({
             <span className="cuerpo-s truncate font-bold text-texto">{intento.subject}</span>
             <span className="flex flex-wrap items-center gap-2">
               <span className="nota rounded-sm bg-superficie-suave px-2 py-0.5 text-texto">{modo}</span>
-              <span
-                className={cn(
-                  'nota rounded-sm px-2 py-0.5 font-semibold',
-                  aprobado ? 'bg-logrado-fondo text-logrado' : 'bg-flojo-fondo text-flojo',
-                )}
-              >
-                {aprobado ? MI_PROGRESO.aprobado : MI_PROGRESO.desaprobado}
-              </span>
+              {!sinNota && (
+                <span
+                  className={cn(
+                    'nota rounded-sm px-2 py-0.5 font-semibold',
+                    aprobado ? 'bg-logrado-fondo text-logrado' : 'bg-flojo-fondo text-flojo',
+                  )}
+                >
+                  {aprobado ? MI_PROGRESO.aprobado : MI_PROGRESO.desaprobado}
+                </span>
+              )}
             </span>
             <span className="nota flex items-center gap-1 whitespace-nowrap text-texto-suave">
               <Calendar aria-hidden="true" className="size-3" strokeWidth={TRAZO_ICONO} />
@@ -84,12 +88,18 @@ export function IntentoDelHistorial({
         </span>
         <span className="flex shrink-0 items-center gap-2">
           <span className="text-right">
-            <span className={cn('titulo-m block leading-none', aprobado ? 'text-logrado' : 'text-flojo')}>
-              {notaConEscala(intento.score)}
-            </span>
-            <span className="nota text-texto-suave">
-              {intento.correct_answers}/{intento.total_questions}
-            </span>
+            {sinNota ? (
+              <span className="nota whitespace-nowrap text-texto">{RESULTADOS.practica.bien(intento.correct_answers ?? 0, intento.total_questions)}</span>
+            ) : (
+              <>
+                <span className={cn('titulo-m block leading-none', aprobado ? 'text-logrado' : 'text-flojo')}>
+                  {notaConEscala(intento.score)}
+                </span>
+                <span className="nota text-texto-suave">
+                  {intento.correct_answers}/{intento.total_questions}
+                </span>
+              </>
+            )}
           </span>
           <ChevronDown
             aria-hidden="true"

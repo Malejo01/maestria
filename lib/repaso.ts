@@ -13,6 +13,19 @@ import type { Question } from '@/lib/types'
  */
 export const INTERVALOS_DIAS = [1, 3, 7, 14, 30] as const
 export const MAX_PREGUNTAS_REPASO = 8
+
+/**
+ * BK3 · Los intervalos en la semana del final. Con más de 7 días al examen (o sin fecha) son los de
+ * siempre. Con 7 o menos se acortan para que lo flojo vuelva antes de la fecha: ningún intervalo supera
+ * la mitad de los días que quedan (y nunca es menor a 1). Con 7 días: 1, 3, 3, 3, 3; con 2 o menos:
+ * todo vuelve todos los días. La cantidad de intervalos no cambia: sigue saliendo del repaso a los 5 aciertos.
+ * `diasAlExamen` sale de `diasHastaElExamen` (negativo = ya pasó: vuelve a los de siempre).
+ */
+export function intervalosParaElExamen(diasAlExamen?: number | null): readonly number[] {
+  if (diasAlExamen === null || diasAlExamen === undefined || !Number.isFinite(diasAlExamen) || diasAlExamen < 0 || diasAlExamen > 7) return INTERVALOS_DIAS
+  const tope = Math.max(1, Math.floor(diasAlExamen / 2))
+  return INTERVALOS_DIAS.map((i) => Math.max(1, Math.min(i, tope)))
+}
 /** Cuánto para atrás se mira (y el tope de filas que lee el servidor). */
 export const VENTANA_DIAS_REPASO = 120
 
@@ -156,11 +169,12 @@ function itemsDe(filas: readonly FilaGuardada[]): Item[] {
 export function elegirParaRepasar(
   filas: readonly FilaGuardada[],
   ahora: Date,
-  { materia, max = MAX_PREGUNTAS_REPASO }: { materia?: string; max?: number } = {},
+  { materia, max = MAX_PREGUNTAS_REPASO, diasAlExamen }: { materia?: string; max?: number; diasAlExamen?: number | null } = {},
 ): Question[] {
+  const intervalos = intervalosParaElExamen(diasAlExamen)
   return itemsDe(filas)
-    .filter((it) => it.fallo && it.racha < INTERVALOS_DIAS.length && (!materia || it.materia === materia))
-    .map((it) => ({ it, atraso: diasDeCalendario(new Date(it.ultima.el), ahora) - INTERVALOS_DIAS[it.racha] }))
+    .filter((it) => it.fallo && it.racha < intervalos.length && (!materia || it.materia === materia))
+    .map((it) => ({ it, atraso: diasDeCalendario(new Date(it.ultima.el), ahora) - intervalos[it.racha] }))
     .filter(({ atraso }) => atraso >= 0)
     .sort((a, b) => b.atraso - a.atraso || a.it.racha - b.it.racha || a.it.ultima.el.localeCompare(b.it.ultima.el))
     .map(({ it }) => preguntaDesdeFila(it.ultima))

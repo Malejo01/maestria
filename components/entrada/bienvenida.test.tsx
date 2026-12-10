@@ -32,6 +32,28 @@ describe('Bienvenida · AC1, la modalidad del docente', () => {
     await waitFor(() => expect(cuerpos).toContainEqual({ role: 'DOCENTE', modalidad: 'particular' }))
   })
 
+  it('ofrece tres opciones y «Las dos» se guarda como curso (BJ1)', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'docente')
+    render(<Bienvenida />)
+    await screen.findByText('¿Cómo das clases?')
+    expect(screen.getAllByRole('radio').map((r) => r.textContent)).toEqual([
+      expect.stringContaining('Doy clases particulares'),
+      expect.stringContaining('Doy clases en un curso'),
+      expect.stringContaining('Las dos'),
+    ])
+    await userEvent.click(screen.getByRole('radio', { name: /Las dos/ }))
+    await waitFor(() => expect(cuerpos).toContainEqual({ role: 'DOCENTE', modalidad: 'curso' }))
+    expect(localStorage.getItem('maestria:inicio')).toBe('ambos')
+  })
+
+  it('«Particulares» y «En un curso» no tocan el perfil de inicio (BJ1)', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'docente')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('radio', { name: /Doy clases en un curso/ }))
+    await waitFor(() => expect(cuerpos).toContainEqual({ role: 'DOCENTE', modalidad: 'curso' }))
+    expect(localStorage.getItem('maestria:inicio')).toBeNull()
+  })
+
   it('con la modalidad que trajo el link (portada o /profes), no pregunta', async () => {
     localStorage.setItem('maestria-rol-elegido', 'docente')
     localStorage.setItem('maestria-modalidad-elegida', 'curso')

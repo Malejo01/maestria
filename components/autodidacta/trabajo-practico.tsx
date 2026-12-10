@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
+import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { Cargando } from '@/components/sistema/cargando'
 import { EssayInput } from '@/components/quiz-answer-inputs/essay-input'
 import { pedirJson } from '@/lib/pedir-json'
 import { TRABAJO_PRACTICO as T } from '@/lib/textos'
-import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna } from '@/lib/trabajo-practico'
+import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import type { EssayQuestion } from '@/lib/types'
 
 /**
@@ -21,6 +22,8 @@ import type { EssayQuestion } from '@/lib/types'
 export interface TrabajoPracticoProps {
   materia: { id: number; nombre?: string }
   temas: string[]
+  /** BK2: el tipo de trabajo elegido; sin él, el de siempre (variado). */
+  tipoDeTrabajo?: TipoDeTrabajo
   alTerminar: () => void
 }
 
@@ -36,7 +39,7 @@ const comoPregunta = (c: Consigna): EssayQuestion => ({
   rubrica: c.criterios.map((criterio) => ({ criterio })),
 })
 
-export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoProps) {
+export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: TrabajoPracticoProps) {
   const [etapa, setEtapa] = useState<Etapa>('armando')
   const [consignas, setConsignas] = useState<Consigna[]>([])
   const [textos, setTextos] = useState<Record<string, string>>({})
@@ -54,7 +57,7 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
   useEffect(() => {
     if (pedido.current) return
     pedido.current = true
-    void post({ accion: 'generar', temas }).then((res) => {
+    void post({ accion: 'generar', temas, ...(tipoDeTrabajo && tipoDeTrabajo !== 'variado' ? { tipoDeTrabajo } : {}) }).then((res) => {
       if ('error' in res || !res.data.consignas) {
         setError('error' in res ? res.error : T.noSePudoArmar)
         setEtapa('error')
@@ -123,6 +126,7 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
             <article key={c.id} className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-consigna={c.id}>
               <p className="nota text-texto-suave">{T.consigna(i + 1, consignas.length)} · {T.tema(c.tema)}</p>
               <p className="cuerpo text-texto">{c.enunciado}</p>
+              {c.tipo === 'comentario' && <p className="nota text-texto-suave">{T.fragmentoInventado}</p>}
               <p className="cuerpo-s font-bold text-texto">{T.nivelDe(T.nivel[d.nivel])}</p>
               {d.bien && <p className="cuerpo-s text-texto"><strong>{T.bien}. </strong>{d.bien}</p>}
               {d.falto && <p className="cuerpo-s text-texto"><strong>{T.falto}. </strong>{d.falto}</p>}
@@ -130,6 +134,8 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
             </article>
           )
         })}
+        {/* BK4: qué se movió con este trabajo y qué conviene ahora (el resultado ya se guardó al corregir). */}
+        <ProgresoTrasPractica materiaId={materia.id} irA={(destino) => window.location.assign(destino) /* recarga: la materia vuelve a leerse con este trabajo ya guardado */} />
         <Boton onClick={alTerminar}>{T.volver}</Boton>
       </section>
     )

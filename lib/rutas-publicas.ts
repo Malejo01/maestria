@@ -50,3 +50,15 @@ export const RUTAS_PUBLICAS = [
 export function esRutaPublica(pathname: string): boolean {
   return RUTAS_PUBLICAS.some((ruta) => pathname === ruta || pathname.startsWith(ruta + '/'))
 }
+
+/**
+ * BJ5: las rutas de `/api` que pasan sin sesión de NextAuth (el invitado lleva
+ * una cookie firmada; los webhooks y el cron se autentican solos). Cualquier
+ * otra `/api/*` sin sesión responde 401 `sesion_vencida`. El test de
+ * rutas-publicas.test.ts las lista una por una.
+ */
+export const RUTAS_PUBLICAS_DE_API = RUTAS_PUBLICAS.filter((ruta) => ruta.startsWith('/api/'))
+
+export function esRutaDeApi(pathname: string): boolean {
+  return pathname === '/api' || pathname.startsWith('/api/')
+}

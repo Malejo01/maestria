@@ -1,5 +1,5 @@
 import { EyeOff } from 'lucide-react'
-import { resumenDeOcultos, type VistaDeCoordinacion } from '@/lib/instituciones'
+import { resumenDeOcultos, type RangoDeConteo, type VistaDeCoordinacion } from '@/lib/instituciones'
 import { INSTITUCION as T } from '@/lib/textos'
 
 const c = T.coordinacion
@@ -14,14 +14,24 @@ function Oculto() {
   )
 }
 
+function EnRango({ rango }: { rango: RangoDeConteo }) {
+  return (
+    <span className="whitespace-nowrap text-texto-suave" data-en-rango>
+      <span aria-hidden="true">{c.rango(rango.desde, rango.hasta, rango.conTope)}</span>
+      <span className="sr-only">{c.rangoAccesible(rango.desde, rango.hasta, rango.conTope)}</span>
+    </span>
+  )
+}
+
 /** BG4 · La tabla de cursos de la coordinación, sin base de datos: solo recibe la vista ya armada. */
 export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cursos' | 'totales'> }) {
   const resumen = resumenDeOcultos(vista.cursos)
   return (
     <>
-      {resumen.ocultos > 0 && (
+      {(resumen.ocultos > 0 || resumen.enRango > 0) && (
         <div className="space-y-2">
-          <p className="cuerpo-s text-texto-suave" data-ocultos-conteo>{c.ocultosConteo(resumen.ocultos, resumen.total)}</p>
+          {resumen.enRango > 0 && <p className="cuerpo-s text-texto-suave" data-en-rango-conteo>{c.enRangoConteo(resumen.enRango, resumen.total)}</p>}
+          {resumen.ocultos > 0 && <p className="cuerpo-s text-texto-suave" data-ocultos-conteo>{c.ocultosConteo(resumen.ocultos, resumen.total)}</p>}
           {resumen.masDeLaMitad && (
             <p className="cuerpo-s text-texto" data-casi-todo-oculto>
               {c.casiTodoOculto}{' '}
@@ -53,8 +63,8 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
                 </th>
                 <td className="hidden px-4 py-3 text-texto sm:table-cell">{curso.materia}</td>
                 <td className="hidden px-4 py-3 text-texto sm:table-cell">{curso.docente}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-texto">{curso.alumnos ?? <Oculto />}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-texto">{curso.entregas ?? <Oculto />}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-texto">{curso.alumnos ?? (curso.enRango?.alumnos ? <EnRango rango={curso.enRango.alumnos} /> : <Oculto />)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-texto">{curso.entregas ?? (curso.enRango?.entregas ? <EnRango rango={curso.enRango.entregas} /> : <Oculto />)}</td>
                 <td className="px-4 py-3 text-texto">
                   {curso.temasFlojos ? (
                     <>
@@ -63,6 +73,8 @@ export function TablaDeCursos({ vista }: { vista: Pick<VistaDeCoordinacion, 'cur
                         <span className="nota block text-texto-suave">{curso.temasFlojos.nombres.map((t) => t.tema).join(', ')}</span>
                       )}
                     </>
+                  ) : curso.enRango?.temasFlojos ? (
+                    <EnRango rango={curso.enRango.temasFlojos} />
                   ) : (
                     <Oculto />
                   )}

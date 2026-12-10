@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
@@ -30,15 +30,22 @@ export function CambiarFechaDelExamen({
   fechaExamen,
   onCambio,
   className = '',
+  abierta = false,
+  onCancelar,
 }: {
   materiaId: number
   fechaExamen: string | null
   onCambio: (fechaExamen: string, pase: string | null) => void
   className?: string
+  /** BK3: arranca con el formulario abierto (para «¿Cómo te fue?»). */
+  abierta?: boolean
+  /** Si viene, «Cancelar» lo llama en lugar de cerrar el formulario. */
+  onCancelar?: () => void
 }) {
   const reducir = useReducedMotion()
-  const [abierto, setAbierto] = useState(false)
-  const [fecha, setFecha] = useState(fechaExamen ?? '')
+  const enfocado = useRef(false)
+  const [abierto, setAbierto] = useState(abierta)
+  const [fecha, setFecha] = useState(abierta ? '' : (fechaExamen ?? ''))
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -89,14 +96,26 @@ export function CambiarFechaDelExamen({
           >
             <label className="block space-y-1">
               <span className="cuerpo-s font-semibold text-texto">{T.fechaNueva}</span>
-              <input type="date" className={CAMPO} value={fecha} onChange={(e) => setFecha(e.target.value)} required />
+              <input
+                type="date"
+                className={CAMPO}
+                value={fecha}
+                onChange={(e) => setFecha(e.target.value)}
+                required
+                ref={(el) => {
+                  if (el && abierta && !enfocado.current) {
+                    enfocado.current = true
+                    el.focus()
+                  }
+                }}
+              />
             </label>
             <p className="nota text-texto-suave">{T.avisoDelPase}</p>
             <div className="flex flex-wrap gap-2">
               <Boton type="submit" disabled={!fecha || guardando}>
                 {guardando ? T.guardandoFecha : T.guardarFecha}
               </Boton>
-              <Boton type="button" variante="secundario" onClick={() => setAbierto(false)}>
+              <Boton type="button" variante="secundario" onClick={() => (onCancelar ? onCancelar() : setAbierto(false))}>
                 {T.cancelar}
               </Boton>
             </div>

@@ -1,6 +1,9 @@
 import { cookies } from 'next/headers'
 import { AppGuards } from '@/components/app-guards'
+import { AvisoSesionVencida } from '@/components/sistema/aviso-sesion-vencida'
 import { Caparazon } from '@/components/caparazon/caparazon'
+import { SincronizaContexto } from '@/components/caparazon/sincroniza-contexto'
+import { COOKIE_CONTEXTO_ALUMNO, leerContexto } from '@/lib/contexto-alumno'
 import { SessionProvider } from 'next-auth/react'
 import { getSession, getViewer } from '@/lib/auth-session'
 import { leerModalidad } from '@/lib/modalidad-server'
@@ -24,12 +27,22 @@ export default async function AppShellLayout({ children }: { children: React.Rea
   const modalidad = viewer && !viewer.isGuest && viewer.role === 'DOCENTE' ? await leerModalidad(viewer.id) : null
 
   // AN1: la preferencia de vista del inicio viaja en una cookie con sólo el nombre del perfil.
-  const inicio = normalizarPerfil((await cookies()).get(COOKIE_DE_PERFIL)?.value)
+  const jar = await cookies()
+  const inicio = normalizarPerfil(jar.get(COOKIE_DE_PERFIL)?.value)
+  // BJ3: «Mis tareas» o «Mis materias» en la barra del alumno, de una cookie (0 consultas por navegación).
+  // Sin la cookie (o de otra cuenta) la barra queda como siempre y el navegador la pide una vez.
+  const esAlumnoConCuenta = !!viewer && !viewer.isGuest && viewer.role === 'ALUMNO'
+  const contextoAlumno = esAlumnoConCuenta ? leerContexto(jar.get(COOKIE_CONTEXTO_ALUMNO)?.value, viewer.id) : null
 
   return (
     <SessionProvider session={session}>
       <AppGuards>
-        <Caparazon quien={quienEntroDe(viewer, modalidad, inicio)}>{children}</Caparazon>
+        {esAlumnoConCuenta && !contextoAlumno && <SincronizaContexto />}
+        <Caparazon quien={quienEntroDe(viewer, modalidad, inicio, contextoAlumno)}>
+          {/* BJ5: «Tu sesión venció», cuando una API responde 401 sesion_vencida. */}
+          <AvisoSesionVencida esInvitado={!!viewer?.isGuest} />
+          {children}
+        </Caparazon>
       </AppGuards>
     </SessionProvider>
   )

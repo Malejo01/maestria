@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { esRutaPublica } from './rutas-publicas'
+import { esRutaPublica, RUTAS_PUBLICAS, RUTAS_PUBLICAS_DE_API } from './rutas-publicas'
 
 describe('esRutaPublica', () => {
   it('BF1: las imágenes para compartir de /, /profes y /precios', () => {
@@ -22,6 +22,45 @@ describe('esRutaPublica', () => {
   it('el panel, el admin y la API del docente piden sesión', () => {
     for (const ruta of ['/teacher', '/admin/planes', '/api/teacher/plan', '/preciosos']) {
       expect(esRutaPublica(ruta)).toBe(false)
+    }
+  })
+})
+
+describe('BJ5 · las APIs públicas, escritas una por una', () => {
+  it('esta lista es el contrato: si una API deja de ser pública, el invitado o el webhook se rompen', () => {
+    expect([...RUTAS_PUBLICAS_DE_API].sort()).toEqual(
+      [
+        '/api/auth',
+        '/api/ingreso',
+        '/api/generate-quiz',
+        '/api/explain-error',
+        '/api/classrooms',
+        '/api/student',
+        '/api/quiz/save-result',
+        '/api/quiz/grade-short-answer',
+        '/api/quiz/pista',
+        '/api/quiz/revancha',
+        '/api/feedback',
+        '/api/avisos',
+        '/api/pagos/mercadopago',
+        '/api/cron',
+        '/api/avisos-mail/baja',
+      ].sort(),
+    )
+    for (const ruta of RUTAS_PUBLICAS_DE_API) {
+      expect(esRutaPublica(ruta), ruta).toBe(true)
+      expect(esRutaPublica(`${ruta}/x`), ruta).toBe(true)
+    }
+  })
+
+  it('toda API pública de RUTAS_PUBLICAS está en la lista de APIs, y al revés', () => {
+    const deLaLista = RUTAS_PUBLICAS.filter((r) => r.startsWith('/api/')).sort()
+    expect([...RUTAS_PUBLICAS_DE_API].sort()).toEqual(deLaLista)
+  })
+
+  it('las APIs privadas siguen siéndolo', () => {
+    for (const ruta of ['/api/autodidacta/materias', '/api/user/profile', '/api/teacher/plan', '/api/admin/x', '/api/pagos/otra']) {
+      expect(esRutaPublica(ruta), ruta).toBe(false)
     }
   })
 })
