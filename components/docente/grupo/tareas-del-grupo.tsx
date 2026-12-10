@@ -10,6 +10,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { useReducedMotion } from 'framer-motion'
 import { Trash2, Users } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
 import { Button } from '@/components/ui/button'
@@ -245,9 +246,10 @@ export function TareasDelGrupo({
               <li>{T.hasta(formatDateTime(tarea.dueAt))}</li>
               <li>{T.intentos(tarea.maxAttempts, tarea.attemptCount)}</li>
             </ul>
+            <Anuncio texto={aviso && aviso.tareaId === tarea.id ? aviso.texto : null} />
             {aviso && aviso.tareaId === tarea.id && (
-              <p className="cuerpo-s flex flex-wrap items-center gap-2 rounded-md border border-borde bg-superficie-suave p-3 text-texto" role="status">
-                {aviso.texto}
+              <p className="cuerpo-s flex flex-wrap items-center gap-2 rounded-md border border-borde bg-superficie-suave p-3 text-texto">
+                <span aria-hidden="true">{aviso.texto}</span>
                 {aviso.deshacer && (
                   <Boton variante="secundario" disabled={ocupada !== null} onClick={() => void deshacerCierre(aviso.deshacer!)}>
                     {T.deshacer}

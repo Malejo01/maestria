@@ -273,9 +273,17 @@ function CajaDeBusqueda({
     }
   }
 
+  // LS124a · Lo de la ayuda se anuncia por esta región, que ya estaba montada: el bloque visual de la respuesta nace con su texto (y adentro de un
+  // contenedor que está `hidden` hasta entonces), y una región que nace con su texto no se anuncia. Se dice una frase corta y no se repite la respuesta.
   const anuncio = !hayTexto
     ? ''
-    : cargando
+    : ayuda.tipo === 'buscando'
+      ? T.buscandoLaRespuesta
+      : ayuda.tipo === 'respuesta'
+        ? T.respuestaLista
+        : ayuda.tipo === 'sinRespuesta'
+          ? T.sinRespuestaLista // sin respuesta, decir «ya tenés la respuesta» sería falso (revisor de LS124a)
+          : cargando
       ? T.cargando
       : reales > 0
         ? T.cantidad(reales)
@@ -409,7 +417,7 @@ function CajaDeBusqueda({
         )}
 
         {conAyuda && (
-          <div aria-live="polite" className="min-w-0 p-3">
+          <div className="min-w-0 p-3">
             <motion.div
               initial={reducido ? false : { opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}

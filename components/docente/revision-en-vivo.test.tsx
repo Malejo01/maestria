@@ -269,7 +269,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     definirHook({ estado: 'listo', total: 1, preguntas: [enVivo(1)] })
     render(<RevisionEnVivo {...props()} />)
     await esperar(50)
-    await waitFor(() => expect(screen.getByText(/Se guardó como cuestionario listo/)).toBeTruthy())
+    await waitFor(() => expect(screen.getAllByText(/Se guardó como cuestionario listo/)).toHaveLength(2)) // LS118a: el aviso visible y su <Anuncio>
     fireEvent.click(screen.getByRole('button', { name: 'Listo: guardar' }))
     await waitFor(() => expect(screen.getByRole('button', { name: 'Mandar la tarea' })).toBeTruthy())
   })
@@ -381,7 +381,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     render(<RevisionEnVivo {...p} />)
     await esperar(50)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Probar de nuevo' })).toBeTruthy())
-    expect(screen.getByText(T.noSePudoGuardar)).toBeTruthy()
+    expect(screen.getAllByText(T.noSePudoGuardar)).toHaveLength(2) // LS118a: el aviso visible y su <Anuncio>
     expect(posts()).toHaveLength(0)
   })
 

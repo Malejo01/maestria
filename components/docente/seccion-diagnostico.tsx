@@ -287,7 +287,7 @@ function MarcarFallados({
       <Boton variante="secundario" className="whitespace-normal text-left" onClick={() => setAbierto(true)}>
         {R.marcar(temas.length)}
       </Boton>
-      <p role="status" className={cn('nota mt-2 empty:hidden', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
+      <p role="status" className={cn('nota mt-2 empty:sr-only', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
         {estado === 'listo' ? R.marcados : ''}
       </p>
       <Dialog open={abierto} onOpenChange={(siguiente) => estado !== 'enviando' && setAbierto(siguiente)}>

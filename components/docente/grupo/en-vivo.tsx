@@ -228,15 +228,13 @@ export function EnVivo({ grupoId, tareaId, buscandoAlumno = false }: { grupoId: 
         <h3 className="cuerpo-s font-bold text-texto">{T.titulo}</h3>
         <p className="nota text-texto-suave">{T.bajada}</p>
       </div>
-      {!datos ? (
-        <p className="nota text-texto-suave" role="status">
-          {falla ? T.noActualiza : buscandoAlumno ? T.buscandoAlumno : T.cargando}
-        </p>
-      ) : (
+      {/* LS124a · Un solo nodo vivo, siempre el mismo: «Cargando…» y después «N rindiendo ahora» son texto que CAMBIA en una región que ya estaba (antes el resumen
+          nacía con su aviso en otro nodo y no se anunciaba la primera vez). Cambia sólo el estilo; lo que se ve es igual. */}
+      <p role="status" className={datos ? 'nota font-semibold text-texto' : 'nota text-texto-suave'}>
+        {!datos ? (falla ? T.noActualiza : buscandoAlumno ? T.buscandoAlumno : T.cargando) : rindiendo > 0 ? T.resumen(rindiendo) : T.nadie}
+      </p>
+      {!datos ? null : (
         <>
-          <p className="nota font-semibold text-texto" aria-live="polite">
-            {rindiendo > 0 ? T.resumen(rindiendo) : T.nadie}
-          </p>
           {empezaron.length > 0 && (
             <ul className="flex flex-col gap-2">
               {empezaron.map((fila, i) => (

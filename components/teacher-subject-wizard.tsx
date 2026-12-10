@@ -758,8 +758,9 @@ function TeacherSubjectWizardConEstado({
           <DialogDescription className="cuerpo-s text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
         </DialogHeader>
 
-        {/* BM2f: en el celular, una línea («Paso 3 de 4 · Temario») en vez de la barra de pasos en dos filas. */}
-        <p aria-live="polite" className="cuerpo-s font-semibold text-texto sm:hidden" data-paso-corto>
+        {/* BM2f: en el celular, una línea («Paso 3 de 4 · Temario») en vez de la barra de pasos en dos filas.
+            LS127: en pantallas anchas la línea sigue montada pero `sm:sr-only` (no `sm:hidden`: display:none no se anuncia), así el cambio de paso lo lee el lector de pantalla. */}
+        <p aria-live="polite" className="cuerpo-s font-semibold text-texto sm:sr-only" data-paso-corto>
           {WIZARD_TEMARIO.pasoDe(Math.max(orden.indexOf(step), 0) + 1, orden.length, STEP_LABEL[step])}
         </p>
         <ol className="hidden flex-wrap items-center gap-2 pb-1 sm:flex">

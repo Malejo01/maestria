@@ -25,11 +25,19 @@ test('V5 · la portada para los tres públicos', async ({ page }) => {
   // Lo de los buscadores, sin pasar por el ingreso.
   expect((await page.request.get('/robots.txt')).status()).toBe(200)
   expect(await (await page.request.get('/sitemap.xml')).text()).toContain('<loc>')
-  const og = await page.request.get('/opengraph-image')
-  expect(og.headers()['content-type']).toContain('image/png')
   // BF1: las tarjetas de /, /profes y /precios, sin pasar por el ingreso.
-  for (const ruta of ['/twitter-image', '/profes/opengraph-image', '/profes/twitter-image', '/precios/opengraph-image', '/precios/twitter-image']) {
-    expect((await page.request.get(ruta)).headers()['content-type']).toContain('image/png')
+  // LS129: las de /profes y /precios están en un grupo de rutas anidado y Next les pone un sufijo con hash
+  // (`/profes/opengraph-image-hjc4o2`): la ruta se toma de las metaetiquetas de cada página, no de memoria.
+  for (const pagina of ['/', '/profes', '/precios']) {
+    const html = await (await page.request.get(pagina)).text()
+    for (const etiqueta of ['og:image', 'twitter:image']) {
+      const contenido = html.match(new RegExp(`<meta[^>]*(?:property|name)="${etiqueta}"[^>]*content="([^"]+)"`))?.[1]
+      expect(contenido, `${pagina} declara ${etiqueta}`).toBeTruthy()
+      const { pathname, search } = new URL(contenido!)
+      const respuesta = await page.request.get(`${pathname}${search}`)
+      expect(respuesta.status(), `${pagina} · ${etiqueta} → ${pathname}`).toBe(200)
+      expect(respuesta.headers()['content-type'], `${pagina} · ${etiqueta}`).toContain('image/png')
+    }
   }
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /sabiendo qué le falta/)
 })
