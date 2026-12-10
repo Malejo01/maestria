@@ -22,7 +22,7 @@ export default async function LinkDeGrupoPage({ params }: { params: Promise<{ co
   const inicial = resultado.ok ? resultado : { ok: false as const, status: resultado.status, error: resultado.error }
   return (
     <SessionProvider session={session}>
-      <LinkDeGrupo codigo={codigo} inicial={inicial} />
+      <LinkDeGrupo key={codigo} codigo={codigo} inicial={inicial} />
     </SessionProvider>
   )
 }

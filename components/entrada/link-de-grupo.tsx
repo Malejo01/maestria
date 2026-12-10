@@ -16,6 +16,7 @@ import {
   TituloEntrada,
 } from '@/components/entrada/tarjeta-entrada'
 import { Boton } from '@/components/sistema/boton'
+import { CampoCodigo } from '@/components/entrada/campo-codigo'
 import { cn } from '@/lib/utils'
 import { isValidJoinCode, normalizeJoinCode } from '@/lib/classrooms'
 import { almacenLocal, olvidarVieneDePreparar } from '@/lib/codigo-del-link'
@@ -185,6 +186,13 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
           <p className="cuerpo-s mb-4 text-texto" role="alert">
             {error}
           </p>
+          {/* LS35: un código mal escrito no es un callejón: se dice qué revisar y se puede escribir otro acá mismo. */}
+          {(error === GRUPO.noEncontrado || error === GRUPO.codigoInvalido) && (
+            <p className="nota mb-4 text-texto-suave">{GRUPO.queRevisar}</p>
+          )}
+          <div className="mb-4">
+            <CampoCodigo />
+          </div>
           <Boton variante="secundario" asChild>
             <Link href="/">{GRUPO.volverAlInicio}</Link>
           </Boton>
