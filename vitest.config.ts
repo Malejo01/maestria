@@ -17,6 +17,9 @@ export default defineConfig({
     // `exclude` reemplaza los valores por defecto de vitest en vez de
     // sumarse a ellos.
     exclude: ['**/node_modules/**', '**/dist/**', '**/.next/**', '**/.claude/**', 'e2e/**'],
+    // Loop del 10/12: con agentes y el dev server corriendo, los tests que recorren todo el repo
+    // (sin-secretos, sin-caracteres-de-control) o que arman un PDF pasaban los 5 s por defecto.
+    testTimeout: 15_000,
   },
   resolve: {
     alias: {
