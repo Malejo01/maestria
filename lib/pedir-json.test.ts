@@ -89,3 +89,12 @@ describe('fetchCompartido · lecturas repetidas (BL4b)', () => {
     await Promise.all([antes, despues])
   })
 })
+
+describe('BL3 · el 429 del tope de escrituras llega al cliente con su texto', () => {
+  it('muestra el `error` del servidor', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'Vas muy rápido: probá de nuevo en un rato.', codigo: 'tope_de_escrituras' }, { status: 429 })))
+    const r = await pedirJson('/api/x', { method: 'POST' })
+    expect(r).toEqual({ error: 'Vas muy rápido: probá de nuevo en un rato.', codigo: 'tope_de_escrituras' })
+    vi.unstubAllGlobals()
+  })
+})
