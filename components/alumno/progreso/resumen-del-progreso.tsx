@@ -27,7 +27,7 @@ export function ResumenDelProgreso({
   aReforzar: number
 }) {
   const filas: { valor: ReactNode; etiqueta: string; detalle?: string }[] = [
-    // Sin nada con nota y con prácticas hechas, «Con nota: 0» es ruido: solo se muestra «Prácticas hechas».
+    // Sin nada con nota y con prácticas hechas, «Intentos con nota: 0» es ruido: solo se muestra «Prácticas hechas».
     ...(total > 0 || practicasHechas === 0 ? [{ valor: String(total), etiqueta: MI_PROGRESO.cuestionarios }] : []),
     ...(practicasHechas > 0 ? [{ valor: String(practicasHechas), etiqueta: MI_PROGRESO.practicasHechas }] : []),
     ...(notaDeTareas !== null
