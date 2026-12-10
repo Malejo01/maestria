@@ -167,11 +167,15 @@ export async function medir(opciones: Opciones): Promise<ResultadoDeLaMedicion> 
     const previo = process.env.MAESTRIA_MODELO_PISTA?.trim()
     fijarModelosDeProduccion()
     if (previo?.startsWith('anthropic/')) process.env.MAESTRIA_MODELO_PISTA = previo
+    // El chequeo corre con el verificador de claves, como en staging y producción (Sonnet por variable).
+    if (!process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA?.trim().startsWith('anthropic/')) {
+      process.env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA = 'anthropic/claude-sonnet-5-5'
+    }
   } else {
     process.env.GOOGLE_GENERATIVE_AI_API_KEY = 'simulado-no-es-una-clave'
     for (const k of Object.keys(process.env)) if (k.startsWith('MAESTRIA_MODELO')) delete process.env[k]
   }
-  const { MARCA_REINTENTO, pensarPista } = await import('../../lib/pista-ia')
+  const { MARCA_REINTENTO, pensarPista, usoDelChequeo } = await import('../../lib/pista-ia')
   const { esDePuroRecuerdo, pistaDeEstrategia } = await import('../../lib/pista')
   const { estimateCostUsd } = await import('../../lib/ai-usage')
   if (real) {
@@ -197,6 +201,7 @@ export async function medir(opciones: Opciones): Promise<ResultadoDeLaMedicion> 
   for (const [k, caso] of CASOS.entries()) {
     let entrada = 0
     let salida = 0
+    let usdChequeo = 0
     let rehizo = false
     let respaldo = false
     let pista: string | null = null
@@ -205,13 +210,17 @@ export async function medir(opciones: Opciones): Promise<ResultadoDeLaMedicion> 
       pista = await pensarPista({
         question: caso.q, materia: caso.materia, nivel: 'Secundario',
         onUsage: (u) => { entrada += u?.inputTokens ?? 0; salida += u?.outputTokens ?? 0 },
+        // `onUsage` ya sumó todo al precio del modelo de la pista: acá queda la diferencia de precio del chequeo.
+        onUsageChequeo: (u, id) => {
+          usdChequeo += estimateCostUsd(id, u?.inputTokens ?? 0, u?.outputTokens ?? 0) - estimateCostUsd(elegido.id, u?.inputTokens ?? 0, u?.outputTokens ?? 0)
+        },
         onMedida: (m) => { rehizo = m.rehizo; respaldo = m.deterministica },
       })
     } catch (e) {
       console.error(`Falló el caso ${k + 1}: ${(e as Error).message.slice(0, 120)}`)
     }
     const ms = Date.now() - t0
-    const usd = estimateCostUsd(elegido.id, entrada, salida)
+    const usd = estimateCostUsd(elegido.id, entrada, salida) + usdChequeo
     nuevas.push({ i: k + 1, caso, pista, ms, usd, rehizo, respaldo, origen: respaldo ? 'estrategia' : 'ia' })
     try {
       gastar(usd, `caso ${k + 1}`)
@@ -312,7 +321,7 @@ export async function medir(opciones: Opciones): Promise<ResultadoDeLaMedicion> 
 
   const md = `# Pistas BJ2 (${real ? 'corrida real' : 'SIMULADO, sin red: no vale como medición'})
 
-${real ? `Modelo de la pista y del chequeo: ${elegido.id}.` : 'Modelos simulados (sin red).'} Juez: ${juezModelo} (SISTEMA_DE_PISTAS de AJ, regala = si o rodeo, más «específica»). Casos: ${nuevas.length} de ${CASOS.length}, ficticios, 4 materias.
+${real ? `Modelo de la pista: ${elegido.id}. Modelo del chequeo: ${modeloPara(usoDelChequeo()).id}.` : 'Modelos simulados (sin red).'} Juez: ${juezModelo} (SISTEMA_DE_PISTAS de AJ, regala = si o rodeo, más «específica»). Casos: ${nuevas.length} de ${CASOS.length}, ficticios, 4 materias.
 Gasto estimado: US$${gastoUsd.toFixed(4)}${real ? ` (techo US$${maxUsd.toFixed(2)})` : ''}. Pistas nuevas: US$${nueva.pistaUsd.toFixed(4)} · pistas actuales: US$${actual.pistaUsd.toFixed(4)} (la estrategia fija no gasta) · el resto, el juez.
 ${corte ? `\n**Corte:** ${corte}\n` : ''}
 «Actual» = la pista de antes de BJ2: estrategia fija (sin IA) para V/F y puro recuerdo (${actuales.filter((m) => m.origen === 'estrategia').length} de ${actuales.length}); para el resto, el resultado de la nueva (el prompt viejo no se reconstruyó; sólo difiere la línea de tipo y el párrafo de «específica»).
@@ -323,7 +332,7 @@ ${fila('Regalan (juez, si + rodeo)', (m) => (juez ? `${m.regalan} de ${m.evaluad
 ${fila('Específicas de su pregunta (juez)', (m) => (juez ? `${m.especificas} de ${m.evaluadas} (${pct(m.especificas, m.evaluadas)})` : 'no medido'))} ≥ 90 % |
 ${fila('p50 de tiempo', (m) => seg(m.p50Ms))} — |
 ${fila('p90 de tiempo', (m) => seg(m.p90Ms))} ≤ 8 s |
-${fila('Costo de las pistas', (m) => `US$${m.pistaUsd.toFixed(4)}`)} — |
+${fila('Costo de las pistas', (m) => `US$${m.pistaUsd.toFixed(4)} (US$${(m.pistaUsd / Math.max(m.n, 1)).toFixed(5)} por pista, con chequeo)`)} — |
 | Cayó a la estrategia de respaldo | ${nuevas.filter((m) => m.respaldo).length} de ${nuevas.length} | ${actuales.filter((m) => m.respaldo).length} de ${actuales.length} | — |
 | Se rehízo una vez | ${nuevas.filter((m) => m.rehizo).length} de ${nuevas.length} | — | — |
 
@@ -351,7 +360,7 @@ async function main() {
   const real = process.argv.includes('--real')
   const val = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3)
   const maxUsd = Number(val('max-usd') ?? '2')
-  const salida = resolve(val('salida') ?? 'docs/calidad/pistas-bj2-2026-12-10.md')
+  const salida = resolve(val('salida') ?? 'docs/calidad/pistas-bj2-2026-12-10-corrida3.md')
   const { md } = await medir({ real, maxUsd })
   console.log(md)
   mkdirSync(dirname(salida), { recursive: true })

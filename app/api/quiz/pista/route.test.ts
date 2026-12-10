@@ -10,7 +10,9 @@ const m = vi.hoisted(() => ({
   pensarPista: vi.fn(),
   finish: vi.fn(),
   fail: vi.fn(),
+  registrarVerificador: vi.fn(),
 }))
+vi.mock('@/lib/ai-usage', () => ({ registrarLlamadaDeVerificador: m.registrarVerificador }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: m.getViewer }))
 vi.mock('@/lib/tarea-alumno-server', () => ({ abrirTareaParaCorregir: m.abrirTareaParaCorregir }))
 vi.mock('@/lib/pistas-en-tareas-server', () => ({ tieneLa063: m.tieneLa063, registrarPista: m.registrarPista, liberarPista: m.liberarPista }))
@@ -165,5 +167,27 @@ describe('BA3 · la IA no responde', () => {
     expect(await res.json()).toMatchObject({ motivo: 'ia_no_disponible' })
     expect(m.fail).toHaveBeenCalledTimes(1)
     expect(m.liberarPista).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('BJ2: el costo del chequeo en la ruta', () => {
+  it('el chequeo del verificador se anota aparte, a su modelo, y la pista sólo con lo suyo', async () => {
+    m.pensarPista.mockImplementation(async (p: { onUsage: (u: unknown) => void; onUsageChequeo: (u: unknown, id: string, uso: string) => void }) => {
+      p.onUsageChequeo({ inputTokens: 300, outputTokens: 40 }, 'claude-sonnet-5-5', 'verificar_pregunta')
+      p.onUsageChequeo({ inputTokens: 100, outputTokens: 10 }, 'claude-haiku-5-5', 'pista')
+      p.onUsage({ inputTokens: 1000, outputTokens: 200 })
+      return 'Una pista'
+    })
+    expect((await pedir({})).status).toBe(200)
+    expect(m.registrarVerificador).toHaveBeenCalledTimes(1)
+    expect(m.registrarVerificador).toHaveBeenCalledWith({ userId: 'ana', isGuest: false, model: 'claude-sonnet-5-5', ok: true, usage: { inputTokens: 300, outputTokens: 40 } })
+    expect(m.finish).toHaveBeenCalledWith({ inputTokens: 700, outputTokens: 160, totalTokens: 860 })
+  })
+
+  it('sin chequeo del verificador, la pista se anota entera como antes', async () => {
+    m.pensarPista.mockImplementation(async (p: { onUsage: (u: unknown) => void }) => (p.onUsage({ inputTokens: 5, outputTokens: 2 }), 'Una pista'))
+    await pedir({})
+    expect(m.registrarVerificador).not.toHaveBeenCalled()
+    expect(m.finish).toHaveBeenCalledWith({ inputTokens: 5, outputTokens: 2 })
   })
 })

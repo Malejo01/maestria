@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateObject } from 'ai'
-import { MARCA_REINTENTO, pensarPista } from './pista-ia'
+import { MARCA_REINTENTO, pensarPista, senalaLaPalabraQueDecide, usoDelChequeo } from './pista-ia'
 import { pistaDeEstrategia } from './pista'
 import type { Question } from './types'
 
@@ -148,5 +148,24 @@ describe('pensarPista · todas las preguntas van a la IA (BJ2)', () => {
     await pensarPista({ question: mc })
     expect(pistas()).toHaveLength(2)
     expect(chequeos()).toHaveLength(2)
+  })
+})
+
+describe('senalaLaPalabraQueDecide (BJ2)', () => {
+  it('corta los rodeos reales de la corrida 1', () => {
+    expect(senalaLaPalabraQueDecide("fijate en la palabra 'todos' y pensá qué grupos ponen huevos")).toBe(true)
+    expect(senalaLaPalabraQueDecide('Preguntate si la palabra "siempre" se sostiene frente a todas las agudas.')).toBe(true)
+    expect(senalaLaPalabraQueDecide('Pensá si hay alguna excepción.')).toBe(true)
+  })
+  it('deja pasar una pista de concepto', () => {
+    expect(senalaLaPalabraQueDecide('Repasá la definición de número primo y cuántos divisores tiene.')).toBe(false)
+  })
+})
+
+describe('usoDelChequeo (BJ2)', () => {
+  it('usa el verificador de claves sólo si tiene variable y no está apagado', () => {
+    expect(usoDelChequeo({})).toBe('pista')
+    expect(usoDelChequeo({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-sonnet-5-5' })).toBe('verificar_pregunta')
+    expect(usoDelChequeo({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'ninguno' })).toBe('pista')
   })
 })

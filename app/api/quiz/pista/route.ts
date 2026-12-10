@@ -5,7 +5,7 @@ import { liberarPista, registrarPista, tieneLa063, type PistaPedida } from '@/li
 import { PISTA } from '@/lib/textos'
 import { captureAiSchemaFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponibleParaAlumno } from '@/lib/ia-no-disponible'
-import type { AiSdkUsage } from '@/lib/ai-usage'
+import { registrarLlamadaDeVerificador, type AiSdkUsage } from '@/lib/ai-usage'
 import { pistaPermitida, type ContextoDePista } from '@/lib/pista'
 import { pensarPista } from '@/lib/pista-ia'
 import type { Question } from '@/lib/types'
@@ -34,11 +34,13 @@ export async function POST(req: Request) {
   const enTarea = Boolean(body?.contexto?.assignmentId)
   let pregunta: Question = q
   let pedida: PistaPedida | null = null
+  let quien: { id: string; isGuest: boolean } | null = null
 
   if (enTarea) {
     if (!Number.isInteger(assignmentId) || assignmentId <= 0) return Response.json({ error: 'Pedido inválido' }, { status: 400 })
     const viewer = await getViewer()
     if (!viewer) return Response.json({ error: 'Entrá al aula con tu código para pedir una pista.' }, { status: 401 })
+    quien = { id: viewer.id, isGuest: Boolean(viewer.isGuest) }
     if (!(await tieneLa063())) return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
     const tarea = await abrirTareaParaCorregir(viewer.id, assignmentId)
     if (!tarea.ok) return Response.json({ error: tarea.error }, { status: tarea.status })
@@ -53,6 +55,7 @@ export async function POST(req: Request) {
     // asignación hace falta una cuenta (como cuando lo exigía el proxy): sin ella no se gasta IA.
     const viewer = await getViewer()
     if (!viewer || viewer.isGuest) return Response.json({ error: PISTA.sinSesion }, { status: 401 })
+    quien = { id: viewer.id, isGuest: false }
     if (!pistaPermitida(body?.contexto ?? null)) return Response.json({ error: PISTA.sinPistasEnTareas, motivo: 'sin_pistas' }, { status: 403 })
   }
 
@@ -73,9 +76,21 @@ export async function POST(req: Request) {
 
   let usage: AiSdkUsage | undefined
   let general = false
+  // Los chequeos que corrieron con el verificador de claves se anotan aparte (`verificar_pregunta`, a su modelo y sin
+  // descontar del tope), como en las demás rutas; `guard.finish` anota sólo lo de la pista.
+  const apartados: { usage?: AiSdkUsage; modeloId: string }[] = []
   try {
-    const pista = await pensarPista({ question: pregunta, nivel: body?.nivel, grado: body?.grado, materia: body?.materia, onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo, onMedida: (m) => (general = m.deterministica) })
-    await guard.finish(usage)
+    const pista = await pensarPista({
+      question: pregunta, nivel: body?.nivel, grado: body?.grado, materia: body?.materia,
+      onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo, onMedida: (m) => (general = m.deterministica),
+      onUsageChequeo: (u, modeloId, uso) => { if (uso === 'verificar_pregunta') apartados.push({ usage: u, modeloId }) },
+    })
+    const resto = (campo: 'inputTokens' | 'outputTokens') => Math.max(0, (usage?.[campo] ?? 0) - apartados.reduce((n, a) => n + (a.usage?.[campo] ?? 0), 0))
+    await guard.finish(usage && apartados.length ? { inputTokens: resto('inputTokens'), outputTokens: resto('outputTokens'), totalTokens: resto('inputTokens') + resto('outputTokens') } : usage)
+    if (quien) {
+      const id = quien
+      await Promise.all(apartados.map((a) => registrarLlamadaDeVerificador({ userId: id.id, isGuest: id.isGuest, model: a.modeloId, ok: true, usage: a.usage })))
+    }
     if (!pista) {
       await devolverElCupo()
       return Response.json({ error: 'Para esta pregunta no hay una pista que no regale la respuesta.' }, { status: 422 })
