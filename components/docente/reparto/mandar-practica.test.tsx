@@ -98,12 +98,19 @@ describe('MandarPractica · sin reparto en pie', () => {
   it('CON TODOS DESTILDADOS las casillas siguen a la vista y «Armar» queda deshabilitado', async () => {
     montar()
     fireEvent.click(await boton())
+    const anuncioAntes = document.querySelectorAll('[data-anuncio]')[2] as HTMLElement
+    expect(anuncioAntes.textContent).toBe('')
     // Beto está en las dos unidades: destildarlo una vez lo saca de las dos.
     fireEvent.click(screen.getByRole('checkbox', { name: REPARTO.vista.destildar('Ana', 'Unidad 1') }))
     fireEvent.click(screen.getByRole('checkbox', { name: REPARTO.vista.destildar('Beto', 'Unidad 1') }))
     expect(screen.getAllByRole('checkbox')).toHaveLength(3)
     for (const caja of screen.getAllByRole('checkbox') as HTMLInputElement[]) expect(caja.checked).toBe(false)
-    expect(screen.getByText(REPARTO.vista.ninguna)).toBeTruthy()
+    expect(screen.getAllByText(REPARTO.vista.ninguna).length).toBeGreaterThan(0)
+    // LS124c · El aviso se anuncia en una región que ya estaba montada; el visible no se lee dos veces.
+    const anuncio = document.querySelectorAll('[data-anuncio]')[2] as HTMLElement
+    expect(anuncio).toBe(anuncioAntes)
+    expect(anuncio.textContent).toBe(REPARTO.vista.ninguna)
+    expect(screen.getAllByText(REPARTO.vista.ninguna).filter((n) => n !== anuncio).every((n) => n.getAttribute('aria-hidden') === 'true')).toBe(true)
     const armar = screen.getByRole('button', { name: REPARTO.confirmar(1) }) as HTMLButtonElement
     expect(armar.disabled).toBe(true)
     // Y se puede volver a tildar.
@@ -209,7 +216,7 @@ describe('MandarPractica · LS118 · el resultado se anuncia en una región que 
     montar()
     fireEvent.click(await screen.findByRole('button', { name: REPARTO.deshacer.boton }))
     const regiones = document.querySelectorAll('[data-anuncio]')
-    expect(regiones).toHaveLength(2)
+    expect(regiones).toHaveLength(3)
     const region = regiones[1] as HTMLElement
     expect(region.textContent).toBe('')
     fireEvent.click(screen.getByRole('button', { name: REPARTO.deshacer.confirmarBoton }))

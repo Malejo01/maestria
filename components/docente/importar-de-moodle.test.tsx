@@ -41,6 +41,28 @@ describe('ImportarDeMoodle al banco (BB5)', () => {
   })
 })
 
+describe('ImportarDeMoodle · LS124c · «Revisando…» y el resumen del banco son una sola región', () => {
+  it('el resumen entra en el mismo nodo que mostraba «Revisando…»', async () => {
+    let soltar: () => void = () => {}
+    const compuerta = new Promise<void>((r) => { soltar = r })
+    const base = globalThis.fetch as unknown as (u: string, i?: RequestInit) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (u: string, i?: RequestInit) => {
+      if (u === '/api/teacher/banco/importar') await compuerta
+      return base(u, i)
+    }))
+    const { container } = render(<ImportarDeMoodle />)
+    await screen.findByRole('option', { name: 'B' })
+    fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File([XML], 'q.xml', { type: 'application/xml' })] } })
+    const revisando = await screen.findByText(T.banco.revisando)
+    expect(revisando.getAttribute('role')).toBe('status')
+    soltar()
+    await waitFor(() => expect(screen.queryByText(T.banco.revisando)).toBeNull())
+    const resumen = container.querySelector('[data-vista-banco] > [role="status"]')
+    expect(resumen).toBe(revisando)
+    expect(resumen?.textContent).toBe(T.banco.resumen(1, 0, 0))
+  })
+})
+
 describe('ImportarDeMoodle · LS118b2 · la región de «leyendo» no mueve el espaciado', () => {
   it('vive en un contenedor flex con gap, no en uno con space-y', async () => {
     const { container } = render(<ImportarDeMoodle />)

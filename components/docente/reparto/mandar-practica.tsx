@@ -165,6 +165,8 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
       {/* LS118: regiones vivas siempre montadas; el progreso y el resultado entran en ellas. */}
       <Anuncio texto={armando ? T.armando(armando.hechas, armando.total) : null} />
       <Anuncio texto={mensaje} />
+      {/* LS124c · Al destildar a todos la lista queda sin repartos: eso se oye con la región ya montada; el aviso visible queda igual, sin leerse dos veces. */}
+      <Anuncio texto={!reparto && abierto && vista.permitido !== false && practicas.length === 0 ? (hayPropuesta ? T.vista.ninguna : T.vista.nadie) : null} />
       {/* B2: un reparto en pie se ve acá mismo, sin tocar nada: cuántas faltan aprobar y los botones. */}
       {reparto && (
         <section aria-label={T.revisar.titulo} className="flex flex-col gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
@@ -268,7 +270,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
               {practicas.length > 0 ? (
                 <p className="cuerpo-s font-bold text-texto">{T.vista.resumen(practicas.length, alumnosQueRecibenAlgo(recortada))}</p>
               ) : (
-                <p className="cuerpo-s text-texto" role="status">
+                <p className="cuerpo-s text-texto" aria-hidden="true">
                   {hayPropuesta ? T.vista.ninguna : T.vista.nadie}
                 </p>
               )}
