@@ -2210,6 +2210,9 @@ export const MIS_TAREAS_ALUMNO = {
         : `Te ${maximo - hechos === 1 ? 'queda' : 'quedan'} ${maximo - hechos} de ${maximo} ${maximo === 1 ? 'intento' : 'intentos'}`
       : hechos === 0 ? 'sin empezar' : `la hiciste ${hechos} ${hechos === 1 ? 'vez' : 'veces'}`,
   mejorNota: (nota: string) => `Tu mejor nota: ${nota}`,
+  /** LS47 · Una tarea vencida ya no admite intentos: no dice «te queda…», dice cuándo se cerró y, si la hizo, cuántas veces. */
+  seCerro: (fecha: string) => `Se cerró el ${fecha}`,
+  hechaAntesDeCerrar: (veces: number) => `la hiciste ${veces} ${veces === 1 ? 'vez' : 'veces'}`,
   /** AU6c · Abre el último intento en «Mi progreso». */
   verComoMeFue: 'Ver cómo me fue',
   /** AK2: /aulas en dos secciones. */
@@ -2349,6 +2352,10 @@ export const MI_PROGRESO = {
   noSePudoExplicar: 'No se pudo cargar la explicación.',
   dominio: 'Dominio por tema',
   verMas: 'Ver más',
+  /** LS58 · Al final de la lista, cuando ya se ven todos los que se trajeron y el servidor tiene más viejos. */
+  verAnteriores: 'Ver intentos anteriores',
+  buscandoAnteriores: 'Buscando…',
+  noSePudieronTraer: 'No pudimos traer los intentos anteriores. Probá de nuevo.',
   /** El nombre accesible del botón de cada materia: el mismo texto que se ve (AL2, WCAG 2.5.3). */
   temasDeLaMateria: (materia: string, n: number) => `${materia} ${n === 1 ? '1 tema' : `${n} temas`}`,
   /** El conteo suelto, como nota a la derecha del nombre de la materia. */

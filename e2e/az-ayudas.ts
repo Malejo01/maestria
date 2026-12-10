@@ -15,7 +15,8 @@ import { borrarTodo, crearDocente } from './ar1-ayudas'
  */
 export const PREFIJO = 'E2E AZ'
 export const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
-export const HAY_STAGING = existsSync('.env.staging.local')
+// Igual que `sqlDeStaging` (e2e/ayudas.ts): en un worktree el archivo está en la carpeta principal.
+export const HAY_STAGING = ['.env.staging.local', '../../../.env.staging.local'].some((a) => existsSync(a))
 export const MOTIVO_SIN_STAGING = 'Hace falta `npm run dev:staging` y `.env.staging.local` (base de staging)'
 
 export const TEMAS = { bien: 'Fracciones equivalentes', regular: 'Suma de fracciones', flojo: 'Resta de fracciones' } as const
@@ -171,4 +172,14 @@ export async function sinViolacionesGraves(page: Page, etiqueta: string, incluir
 export async function limpiar(sql: Sql, docenteId: string, ids: string[], contextos: BrowserContext[]) {
   for (const c of contextos) await c.close().catch(() => {})
   await borrarTodo(sql, docenteId, ids)
+}
+
+/**
+ * LS66 · Espera a que la página recién abierta esté hidratada antes de tocar algo. El HTML del servidor ya dibuja los
+ * botones, pero un click antes de que React hidrate se pierde (con el servidor de desarrollo compilando, pasa).
+ * No hay una señal de hidratación confiable en el caparazón, así que se espera a que la red quede quieta; con un tope
+ * corto (5 s) y sin fallar: si no llega, se sigue y el click lo decide.
+ */
+export async function esperarHidratacion(pagina: Page) {
+  await pagina.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
 }

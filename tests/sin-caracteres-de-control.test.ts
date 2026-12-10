@@ -35,7 +35,38 @@ export function controlesEn(bytes: Uint8Array): string[] {
   return hallazgos
 }
 
+/**
+ * LS77 · Un archivo que otro proceso está escribiendo en este instante (un agente, un editor, el dev server) puede
+ * leerse con ceros a medio llenar en Windows. Un hallazgo solo cuenta si se repite al volver a leer: lo que ya no está
+ * (o ya quedó limpio) no era del repo. `leer` y `esperar` se inyectan para probarlo sin tocar el disco.
+ */
+export async function hallazgosConfirmados(
+  archivo: string,
+  leer: (archivo: string) => Uint8Array | null,
+  esperar: () => Promise<void> = () => new Promise((r) => setTimeout(r, 150)),
+): Promise<string[]> {
+  const primero = leer(archivo)
+  if (!primero) return []
+  const encontrados = controlesEn(primero)
+  if (encontrados.length === 0) return []
+  await esperar()
+  const segundo = leer(archivo)
+  if (!segundo) return []
+  return controlesEn(segundo).map((h) => `${archivo}: ${h}`)
+}
+
 describe('el detector de caracteres de control', () => {
+  it('LS77: un archivo que cambia entre dos lecturas (se estaba escribiendo) no cuenta', async () => {
+    const lecturas = [Buffer.from('a\x00\x00b'), Buffer.from('ab')]
+    expect(await hallazgosConfirmados('x.json', () => lecturas.shift() ?? null, async () => {})).toEqual([])
+  })
+  it('LS77: uno que sigue igual se informa con archivo, línea y byte', async () => {
+    expect(await hallazgosConfirmados('x.ts', () => Buffer.from('a\n\x08'), async () => {})).toEqual(['x.ts: línea 2: byte 0x08'])
+  })
+  it('LS77: uno que desaparece entre las dos lecturas no cuenta', async () => {
+    const lecturas: (Buffer | null)[] = [Buffer.from('\x00'), null]
+    expect(await hallazgosConfirmados('x.md', () => lecturas.shift() ?? null, async () => {})).toEqual([])
+  })
   it('la descarte rápida y el recorrido por bytes coinciden en todos los bytes', () => {
     for (let b = 0; b < 256; b++) {
       const marcado = controlesEn(Buffer.from([b])).length > 0
@@ -58,8 +89,8 @@ describe('el detector de caracteres de control', () => {
 })
 
 describe('el repo no tiene caracteres de control', () => {
-  it('ningún .ts, .tsx, .sql, .md, .css o .json tiene un byte de control', () => {
-    const hallazgos: string[] = []
+  it('ningún .ts, .tsx, .sql, .md, .css o .json tiene un byte de control', async () => {
+    const sospechosos: string[] = []
     for (const archivo of archivos()) {
       let bytes: Buffer
       try {
@@ -69,9 +100,18 @@ describe('el repo no tiene caracteres de control', () => {
       }
       // LS42: casi ningún archivo tiene uno; una regex sobre el texto descarta rápido (latin1: un carácter por byte),
       // y solo el que sí lo tiene pasa por el recorrido byte a byte que da la línea.
-      if (!CON_CONTROL.test(bytes.toString('latin1'))) continue
-      for (const h of controlesEn(bytes)) hallazgos.push(`${archivo}: ${h}`)
+      if (CON_CONTROL.test(bytes.toString('latin1'))) sospechosos.push(archivo)
     }
+    // LS77: los sospechosos se leen de nuevo; solo cuenta el que sigue igual.
+    const leer = (archivo: string) => {
+      try {
+        return readFileSync(archivo)
+      } catch {
+        return null
+      }
+    }
+    const hallazgos: string[] = []
+    for (const archivo of sospechosos) hallazgos.push(...(await hallazgosConfirmados(archivo, leer)))
     expect(hallazgos).toEqual([])
-  })
+  }, 60_000)
 })

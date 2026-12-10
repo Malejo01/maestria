@@ -10,7 +10,7 @@ async function capturarEnTodo(page: Page, nombre: string, preparar: () => Promis
     await preparar()
     for (const ancho of [360, 390, 1280]) {
       await page.setViewportSize({ width: ancho, height: 800 })
-      await page.waitForTimeout(300)
+      await page.waitForTimeout(300) // pausa de captura: el reacomodo al ancho
       await page.screenshot({ path: `docs/capturas/ronda-w/w5/${nombre}-${ancho}-${modo}.png` })
     }
   }

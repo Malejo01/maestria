@@ -12,7 +12,7 @@ vi.mock('@/lib/db', () => ({
     m.ejecutadas.push(texto)
     let filas: unknown[] = []
     if (texto.includes('FROM users')) filas = [{ id: 'alumno-1' }]
-    else if (texto.includes('FROM quiz_attempts att') && texto.includes('LIMIT 20')) filas = [m.intento]
+    else if (texto.includes('FROM quiz_attempts att') && texto.includes('LIMIT 21')) filas = [m.intento]
     else if (texto.includes('FROM quiz_attempts att') && texto.includes('att.id =')) filas = [m.intento]
     else if (texto.includes('FROM quiz_answers')) filas = [{ id: 1, is_correct: true, correct_answer: 2 }]
     return Promise.resolve(filas)
@@ -75,7 +75,7 @@ describe('BJ7 · historial: «Me preparo solo» sin nota, una tarea con el mismo
   it('con la 068 manda la columna materia_personal_id; el nombre es sólo el respaldo y exige no ser de tarea ni de grupo', async () => {
     m.intento = { ...BASE, es_diagnostico: false, es_autodidacta: false }
     await historial(new Request('http://x/api/quiz/history'))
-    const lista = m.ejecutadas.find((t) => t.includes('LIMIT 20'))
+    const lista = m.ejecutadas.find((t) => t.includes('LIMIT 21'))
     const totales = m.ejecutadas.find((t) => t.includes('GROUP BY att.subject'))
     const dominio = m.ejecutadas.find((t) => t.includes('json_agg'))
     const marca = `CASE WHEN jsonb_exists(to_jsonb(att), 'materia_personal_id') THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE ${GUARDA}) END`

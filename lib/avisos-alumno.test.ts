@@ -132,6 +132,14 @@ describe('LS45 · lo anterior al ingreso no cuenta como «sin leer»', () => {
     expect(armarAvisosDelAlumno(sinDato, LEER, AHORA).every((a) => a.noLeido)).toBe(true)
   })
 
+  it('vence pronto: si la tarea se creó antes del ingreso, entra leída; si el aviso entra después, queda sin leer', () => {
+    const vence = (creada: number, ingresoEl: string): FilaDeAvisoAlumno => ({ tipo: 'vencePronto', asignacionId: 5, grupo: 'Lengua', tarea: 'T', venceEl: horas(5), creadaEl: horas(creada), ingresoEl })
+    // El aviso entra a las 19 h antes del vencimiento (-19): el alumno ingresó hace 1 h, o sea después.
+    expect(armarAvisosDelAlumno([vence(-100, horas(-1))], LEER, AHORA)[0].noLeido).toBe(false)
+    // Ingresó hace 30 h: el aviso (hace 19 h) es posterior a su ingreso.
+    expect(armarAvisosDelAlumno([vence(-100, horas(-30))], LEER, AHORA)[0].noLeido).toBe(true)
+  })
+
   it('lecturaDesde no toca a quien ya leyó después ni a quien no puede marcar', () => {
     expect(lecturaDesde({ vistoEl: horas(-1), puedeMarcar: true }, horas(-5)).vistoEl).toBe(horas(-1))
     expect(lecturaDesde({ vistoEl: null, puedeMarcar: false }, horas(-5)).vistoEl).toBeNull()
@@ -144,6 +152,8 @@ describe('LS45 · el detalle no repite el nombre del grupo', () => {
     expect(detalleDeTarea('Lengua', 'Lengua')).toBe('Lengua')
     expect(detalleDeTarea('Lengua', ' lengua ')).toBe('Lengua')
     expect(detalleDeTarea('Lengua', 'Lengua · tarea del 10/12 · 5 preguntas')).toBe('Lengua · tarea del 10/12 · 5 preguntas')
+    // «Lengua 2» no es «Lengua · …»: no se recorta.
+    expect(detalleDeTarea('Lengua', 'Lengua 2')).toBe('Lengua · Lengua 2')
     expect(detalleDeTarea('Análisis 1', 'Práctica de límites')).toBe('Análisis 1 · Práctica de límites')
   })
 })

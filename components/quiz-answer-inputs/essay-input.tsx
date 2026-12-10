@@ -26,7 +26,7 @@ export function EssayInput({ question, value, submitted, onChange, disabled = fa
       {question.rubrica.length > 0 && (
         <div className="rounded-md border border-borde bg-superficie-suave p-3">
           <p className="nota font-semibold text-texto">{ENSAYO.loQueSeEspera}</p>
-          <ul className="nota mt-1 list-disc space-y-0.5 pl-5 text-texto-suave">
+          <ul className="nota mt-1 list-disc space-y-0.5 pl-5 text-texto">
             {question.rubrica.map((c) => (
               <li key={c.criterio}>{c.criterio}</li>
             ))}

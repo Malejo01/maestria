@@ -164,7 +164,7 @@ export default async function PlanesAdminPage() {
                   </dl>
                 </div>
                 {docente.notas && (
-                  <pre className="nota whitespace-pre-wrap rounded-md bg-superficie-suave p-3 font-sans text-texto-suave">
+                  <pre className="nota whitespace-pre-wrap rounded-md bg-superficie-suave p-3 font-sans text-texto">
                     {docente.notas}
                   </pre>
                 )}

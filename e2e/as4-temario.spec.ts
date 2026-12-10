@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { sqlDeStaging } from './ayudas'
+import { WIZARD_TEMARIO } from '../lib/textos'
 import { borrarTodo, crearDocente, entrarDocente } from './ar1-ayudas'
 
 /**
@@ -58,7 +59,7 @@ test('AS4 · la pregunta del archivo, el plan oficial sin chips de materias y la
     // AS8b: los ejes arrancan plegados, con el título y «(N temas)».
     await expect(d.getByRole('button', { name: /^Dimensión Ambiental.*\(3 temas\)/ })).toHaveAttribute('aria-expanded', 'false')
     await crearUnidad.click()
-    await expect(d.getByText('1 unidad · 3 temas', { exact: true })).toBeVisible()
+    await expect(d.getByText(WIZARD_TEMARIO.tuTemario(1, 3), { exact: true })).toBeVisible()
     await d.getByRole('button', { name: 'Continuar' }).click()
 
     // Último paso: la metodología es opcional, se deja vacía.

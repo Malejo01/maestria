@@ -21,7 +21,7 @@ export function EnsayoEnHistorial({ numero, consigna, payload }: { numero: numbe
       </p>
       <div className="space-y-1 text-xs">
         <p className="font-semibold text-texto">{ENSAYO.tuRespuesta}</p>
-        <p className="whitespace-pre-line text-texto-suave">{String(payload.selectedText ?? '')}</p>
+        <p className="whitespace-pre-line text-texto">{String(payload.selectedText ?? '')}</p>
       </div>
       {correccion ? (
         <div className="space-y-2 text-sm">
@@ -39,7 +39,7 @@ export function EnsayoEnHistorial({ numero, consigna, payload }: { numero: numbe
                   <span className="font-semibold text-texto">
                     {c.criterio}: {ENSAYO.correcciones.niveles[c.nivel]}
                   </span>
-                  {c.devolucion && <span className="text-texto-suave"> · {c.devolucion}</span>}
+                  {c.devolucion && <span className="text-texto"> · {c.devolucion}</span>}
                 </li>
               ))}
             </ul>

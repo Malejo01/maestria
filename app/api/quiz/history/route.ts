@@ -32,6 +32,8 @@ interface AttemptRow {
   score: string
   passed: boolean
   completed_at: Date | null
+  /** LS58: `completed_at` con microsegundos (o `infinity`), para armar el cursor; no viaja al cliente. */
+  cursor_cuando: string
   /** AK: el intento es de un diagnóstico; al alumno no se le manda cómo le fue. */
   es_diagnostico: boolean
   /** BJ7: el intento es de una materia de «Me preparo solo»; al alumno no se le manda nota. */
@@ -48,6 +50,26 @@ interface AttemptRow {
  * un intento) o el docente desde la ficha. Los superados viajan aparte, en
  * `dominados`, para "Ya lo dominás".
  */
+
+/** LS58 · Cuántos intentos trae cada página de «Lo que hice». */
+const TAMANO_DE_PAGINA = 20
+
+/**
+ * El cursor `<completed_at>|<id>` del último intento ya visto. La fecha lleva los microsegundos de la base (la misma clave
+ * por la que se ordena) o es `infinity` (un intento sin fecha, que ordena primero). Algo mal formado se ignora (la respuesta
+ * es la primera página, como siempre): no es un error de quien pide.
+ */
+const FECHA_DE_CURSOR = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(\.\d{1,6})?Z$/
+function leerCursor(bruto: string | null): { cuando: string; id: number } | null {
+  if (!bruto) return null
+  const [cuando, id, ...sobra] = bruto.split('|')
+  const numero = Number(id)
+  if (sobra.length > 0 || !cuando || !Number.isInteger(numero) || numero <= 0) return null
+  if (cuando === 'infinity') return { cuando, id: numero }
+  const m = FECHA_DE_CURSOR.exec(cuando)
+  if (!m || Number.isNaN(new Date(`${m[1]}T${m[2]}Z`).getTime())) return null
+  return { cuando, id: numero }
+}
 
 export async function GET(req: Request) {
   try {
@@ -77,7 +99,13 @@ export async function GET(req: Request) {
     const modeFilter = searchParams.get('mode')?.trim() || ''
     const createdAfterFilter = searchParams.get('createdAfter')?.trim() || ''
 
-    // Obtener intentos de quiz (ultimos 20)
+    // LS58: `?antesDe=<completed_at>|<id>` trae los 20 anteriores a ese intento (sólo la lista, sin los agregados). El cursor
+    // (`siguiente`) lo arma el servidor con la fecha completa (microsegundos) y es la misma clave del ORDER BY: así dos intentos
+    // en el mismo milisegundo no se saltan ni se repiten. Un intento sin fecha (la columna admite NULL) ordena primero
+    // (NULLS FIRST, como siempre con DESC) y su cursor es `infinity`. El orden no se toca: sigue usando idx_quiz_attempts_user_completed.
+    const cursor = leerCursor(searchParams.get('antesDe'))
+
+    // Obtener intentos de quiz (ultimos 20; se piden 21 para saber si hay más)
     debugLog('[v0] Fetching quiz attempts...')
     const rawAttempts = (await sql`
       SELECT
@@ -91,6 +119,7 @@ export async function GET(req: Request) {
         att.score,
         att.passed,
         att.completed_at,
+        COALESCE(to_char(att.completed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), 'infinity') AS cursor_cuando,
         (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
         -- BJ7: con la 068 el intento trae materia_personal_id (sólo lo escribe save-result si la materia es personal y del alumno).
         -- Respaldo SIN la columna: se deduce por el nombre de la materia, y sólo si no es de una tarea ni de un grupo. Ese respaldo
@@ -102,10 +131,15 @@ export async function GET(req: Request) {
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
-      ORDER BY att.completed_at DESC
-      LIMIT 20
+        AND (${cursor?.cuando ?? null}::timestamptz IS NULL OR (COALESCE(att.completed_at, 'infinity'::timestamptz), att.id) < (${cursor?.cuando ?? null}::timestamptz, ${cursor?.id ?? null}::int))
+      ORDER BY att.completed_at DESC, att.id DESC
+      LIMIT 21
     `) as AttemptRow[]
-    const attempts = rawAttempts.filter((attempt) => {
+    // LS58: la página son 20; el 21.º sólo dice que hay más. `hayMas` se calcula antes de los filtros de abajo.
+    const hayMas = rawAttempts.length > TAMANO_DE_PAGINA
+    const ultimaDeLaPagina = rawAttempts[TAMANO_DE_PAGINA - 1]
+    const siguiente = hayMas && ultimaDeLaPagina ? `${ultimaDeLaPagina.cursor_cuando}|${ultimaDeLaPagina.id}` : null
+    const attempts = rawAttempts.slice(0, TAMANO_DE_PAGINA).map(({ cursor_cuando: _cursor, ...intento }) => intento).filter((attempt) => {
       const matchesSubject = subjectFilter.length === 0 || attempt.subject.toLowerCase().includes(subjectFilter.toLowerCase())
       const matchesMode = modeFilter.length === 0 || attempt.mode === modeFilter
       const createdAfterTime = createdAfterFilter.length > 0 ? new Date(createdAfterFilter).getTime() : Number.NaN
@@ -116,6 +150,9 @@ export async function GET(req: Request) {
       return matchesSubject && matchesMode && matchesDate
     }).map((attempt) => intentoParaElAlumno(attempt))
     debugLog('[v0] Found', attempts.length, 'attempts')
+
+    // Una página siguiente sólo trae intentos: los agregados de abajo no cambian con el cursor.
+    if (cursor) return NextResponse.json({ attempts, hayMas, siguiente })
 
     // AM12: el dominio por tema sale de los intentos, no de `topic_mastery`
     // (que sólo guardaba los aprobados y nunca escribía `mastered_at`; se retira
@@ -211,6 +248,8 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       attempts,
+      hayMas,
+      siguiente,
       mastery,
       totals,
       practicasPersonales,

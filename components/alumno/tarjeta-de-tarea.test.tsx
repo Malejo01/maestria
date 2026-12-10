@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { TarjetaDeTarea } from './tarjeta-de-tarea'
 import { minutosEstimados, resumirPlan, tamanoDeTarea } from '@/lib/diagnostico'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 const tarea = (questionCount: number) => ({
   title: 'Fracciones',
@@ -63,5 +66,62 @@ describe('AU6c · «Ver cómo me fue»', () => {
   it('en un diagnóstico nunca (el alumno no ve el resultado)', () => {
     con({ ultimoIntentoId: '41', tipo: 'diagnostico' })
     expect(screen.queryByRole('link', { name: 'Ver cómo me fue' })).toBeNull()
+  })
+})
+
+describe('LS47 · una tarea vencida', () => {
+  type Tarea = Parameters<typeof TarjetaDeTarea>[0]['assignment']
+  const vencida = (extra: Partial<Tarea> = {}): Tarea => ({
+    ...tarea(5),
+    state: 'vencida',
+    dueAt: '2026-11-29T15:00:00.000Z',
+    maxAttempts: 1,
+    ...extra,
+  })
+  const dibujarVencida = (a: Tarea) =>
+    render(
+      <ul>
+        <TarjetaDeTarea assignment={a} materia="Lengua" docente="Irina" principal={false} abriendo={false} alEmpezar={() => {}} />
+      </ul>,
+    )
+
+  it('dice cuándo se cerró, no «Te queda… intento», y no tiene un botón apagado', () => {
+    dibujarVencida(vencida())
+    expect(screen.getByText(/Se cerró el 29\/11/)).toBeTruthy()
+    expect(screen.queryByText(/Te queda/)).toBeNull()
+    expect(screen.queryByText(/Vencida/)).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('si la había hecho, lo dice sin contar intentos que ya no se pueden usar', () => {
+    dibujarVencida(vencida({ attemptsUsed: 1, maxAttempts: 3 }))
+    expect(screen.getByText(/Se cerró el 29\/11 · la hiciste 1 vez/)).toBeTruthy()
+    expect(screen.queryByText(/quedan/)).toBeNull()
+  })
+
+  it('LS47b · el año sólo aparece si el cierre es de otro año que el actual', () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-12-10T12:00:00.000Z'))
+    dibujarVencida(vencida({ dueAt: '2025-11-29T15:00:00.000Z' }))
+    expect(screen.getByText(/Se cerró el 29\/11\/2025/)).toBeTruthy()
+    cleanup()
+    dibujarVencida(vencida({ dueAt: '2026-11-29T15:00:00.000Z' }))
+    expect(screen.getByText(/Se cerró el 29\/11(?!\/)/)).toBeTruthy()
+  })
+
+  it('LS47b · vencida con intentos hechos: «Ver cómo me fue» sigue y lleva a ese intento', () => {
+    dibujarVencida(vencida({ attemptsUsed: 2, maxAttempts: 3, ultimoIntentoId: '2070' }))
+    const link = screen.getByRole('link', { name: 'Ver cómo me fue' })
+    expect(link.getAttribute('href')).toBe('/history?intento=2070')
+  })
+
+  it('una tarea disponible sigue como siempre', () => {
+    render(
+      <ul>
+        <TarjetaDeTarea assignment={{ ...tarea(5), maxAttempts: 1 }} materia="Lengua" docente="Irina" principal abriendo={false} alEmpezar={() => {}} />
+      </ul>,
+    )
+    expect(screen.getByText(/Te queda 1 de 1 intento/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Empezar tarea' })).toBeTruthy()
   })
 })

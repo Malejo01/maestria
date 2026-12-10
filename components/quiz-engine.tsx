@@ -181,6 +181,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   /** L2: la confirmación de salir, con el Dialog del sistema. */
   const [confirmandoSalida, setConfirmandoSalida] = useState(false)
   const seguirRespondiendoRef = useRef<HTMLButtonElement>(null)
+  /** LS72: el contenedor de la pregunta: adonde vuelve el foco al seguir respondiendo si nada lo tenía al abrir la salida (Esc). */
+  const preguntaRef = useRef<HTMLElement>(null)
+  /** LS72: el contenedor de la respuesta (opciones, campos, botones de ordenar): ahí se busca adónde vuelve el foco, sin tocar «Editar» ni el encabezado. */
+  const respuestaRef = useRef<HTMLDivElement>(null)
+  /** LS72: ¿había un elemento con foco al abrir la salida? Si lo había, `Dialog` se lo devuelve (la X). */
+  const salidaAbiertaConFoco = useRef(false)
   /** L2: la ayuda de atajos que abre `?`. */
   const [ayudaAbierta, setAyudaAbierta] = useState(false)
   const [pendingAction, setPendingAction] = useState<'exit' | 'next' | 'prev' | 'cancel-edit' | null>(null)
@@ -782,6 +788,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     }
 
     // L2: el Dialog del sistema, no el confirm() nativo.
+    salidaAbiertaConFoco.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
     setConfirmandoSalida(true)
   }, [isPreviewMode, requestOrRunAction, setActiveView])
 
@@ -897,7 +904,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           de reporte que ahora se apoya encima (h-12 + separación), más el
           safe-area: si no, la última opción de la pregunta termina abajo de
           uno de los dos cuando el contenido llega al final del scroll. */}
-      <main className="flex-1 px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
+      {/* LS72: `focus:outline-none` es seguro porque el foco es programático (al seguir respondiendo) y el contenedor no es interactivo: nadie "está" en él con el teclado. */}
+      <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
         <div className="space-y-5">
           {/* Question */}
           <Card className="p-6 border-2 border-border bg-card/90">
@@ -965,6 +973,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           )}
 
           {/* Answer input */}
+          <div ref={respuestaRef}>
           <AnswerInput
             question={currentQuestion}
             selection={answerState.selection}
@@ -983,6 +992,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               })
             }}
           />
+          </div>
 
           {/* L2: la pista de atajos (ocultable) y la ayuda que abre `?`, sólo en escritorio. */}
           {esEscritorio && !answerState.submitted && !isEditingQuestion &&
@@ -1020,7 +1030,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           {answerState.submitted && answerState.isCorrect === null && currentQuestion.type === 'essay' && (
             <Card className="p-4 sm:p-5 border-2 border-borde bg-superficie-suave space-y-2 max-w-full min-w-0" data-en-correccion>
               <h3 className="font-bold text-texto text-lg">{ENSAYO.enCorreccion}</h3>
-              <p className="text-sm text-texto-suave leading-relaxed">{ENSAYO.enCorreccionDetalle}</p>
+              <p className="text-sm text-texto leading-relaxed">{ENSAYO.enCorreccionDetalle}</p>
             </Card>
           )}
 
@@ -1286,6 +1296,22 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           onOpenAutoFocus={(evento) => {
             evento.preventDefault()
             seguirRespondiendoRef.current?.focus()
+          }}
+          // LS72: si se abrió con Esc, el foco no estaba en ningún elemento y `Dialog` no tiene a quién devolverlo (caía en <body>):
+          // vuelve a la pregunta (la opción activa, el primer campo o el propio contenedor). Con la X, `Dialog` la devuelve a la X.
+          onCloseAutoFocus={(evento) => {
+            if (salidaAbiertaConFoco.current) return
+            const main = preguntaRef.current
+            if (!main) return
+            // La opción activa y habilitada; si no hay (ya se respondió y quedaron deshabilitadas), el primer campo, opción o botón
+            // habilitado de la RESPUESTA (ordenar, completar, respuesta múltiple usan botones sin `role="radio"`); si tampoco, el contenedor.
+            const respuesta = respuestaRef.current ?? main
+            const objetivo =
+              respuesta.querySelector<HTMLElement>('[role="radio"][tabindex="0"]:not([disabled])') ??
+              respuesta.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), [role="radio"]:not([disabled]), [role="checkbox"]:not([disabled]), button:not([disabled])') ??
+              main
+            evento.preventDefault()
+            objetivo.focus()
           }}
         >
           <DialogTitle className="titulo-m text-texto">{ATAJOS.salir.titulo}</DialogTitle>

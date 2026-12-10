@@ -64,7 +64,7 @@ test('AK4 · práctica y tarea quedan separadas de punta a punta', async ({ page
   await page.goto('/')
   await page.locator('[data-camino="curso"]').locator('..').getByRole('link').click()
   await page.waitForURL(/\/sign-in\?.*modalidad=curso/)
-  await page.waitForTimeout(500)
+  await page.waitForTimeout(500) // sin señal: la pantalla de ingreso guarda la modalidad en localStorage, sin ningún cambio visible
   await page.evaluate(() => localStorage.setItem('maestria-rol-elegido', 'docente'))
   await entrarConId(page, ID)
   await page.goto('/teacher')
@@ -143,7 +143,7 @@ test('AK4 · práctica y tarea quedan separadas de punta a punta', async ({ page
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-    await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
 
     await pa.goto('/aulas')
     await expect(CONFIG.alumno.seccionTareas(pa)).toBeVisible({ timeout: 60_000 })

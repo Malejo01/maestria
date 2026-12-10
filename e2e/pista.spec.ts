@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ALUMNA, capturarSinRecargar, entrarComo, GRUPO_LENGUA, marca, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
 
 /**
  * Ronda X · X1 — La pista antes de responder:
@@ -66,6 +67,7 @@ test('X1 · AS3 · en una tarea del aula hay pista, una por pregunta', async ({ 
     const page = await (await browser.newContext()).newPage()
     await entrarComo(page, ALUMNA)
     await page.goto('/aulas')
+    await esperarHidratacion(page)
     await page.getByRole('listitem').filter({ hasText: titulo }).first().getByRole('button', { name: 'Empezar tarea' }).click()
     await expect(page.getByText(/^1\/2$/)).toBeVisible({ timeout: 30_000 })
     let contexto: Record<string, unknown> | undefined
