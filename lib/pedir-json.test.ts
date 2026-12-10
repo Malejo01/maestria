@@ -85,8 +85,9 @@ describe('fetchCompartido · lecturas repetidas (BL4b)', () => {
     const antes = fetchCompartido('/api/v')
     await pedirJson('/api/v', { method: 'POST' })
     const despues = fetchCompartido('/api/v')
-    // GET de antes, la escritura y el GET de después (LS64: además, el de antes se vuelve a pedir si ya volvió).
-    expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(3)
+    // Llamadas al fetch: (1) el GET de antes, (2) la escritura, (3) el GET de después y, si el de antes volvió invalidado
+    // antes de que saliera el de después, (+1) su reintento (LS64). El de después se une al reintento si éste sigue en vuelo.
+    expect([3, 4]).toContain(fetchMock.mock.calls.length)
     const [a, d] = await Promise.all([antes, despues])
     expect(((await a.json()) as { n: number }).n).toBeGreaterThan(1) // no se quedó con la respuesta de antes de la escritura
     expect(((await d.json()) as { n: number }).n).toBeGreaterThan(1)

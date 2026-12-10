@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchCompartido, olvidarLectura, olvidarLecturas } from './pedir-json'
-import { instalarAvisoDeSesionVencida, olvidarLaInstalacion } from './sesion-vencida'
+import { instalarAvisoDeSesionVencida, olvidarLaInstalacion, registrarAlEscribir } from './sesion-vencida'
 
 /**
  * LS64 · Una escritura (POST, PATCH, PUT o DELETE a /api/… del mismo origen, con `fetch` directo) vacía las lecturas
@@ -15,8 +15,11 @@ const json = (cuerpo: unknown) => new Response(JSON.stringify(cuerpo), { status:
 let lecturas: { url: string; soltar: (c: unknown) => void }[]
 let escrituras: string[]
 
-function instalar(opciones: { fallaLaEscritura?: boolean } = {}) {
+let intentosDeLectura = 0
+
+function instalar(opciones: { fallaLaEscritura?: boolean; rechazaLaLectura?: boolean } = {}) {
   lecturas = []
+  intentosDeLectura = 0
   escrituras = []
   window.fetch = vi.fn(async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const url = typeof entrada === 'string' ? entrada : entrada instanceof URL ? entrada.href : entrada.url
@@ -26,11 +29,16 @@ function instalar(opciones: { fallaLaEscritura?: boolean } = {}) {
       if (opciones.fallaLaEscritura) throw new Error('sin red')
       return json({ ok: true })
     }
+    intentosDeLectura++
+    if (opciones.rechazaLaLectura) throw new Error('sin red')
     // Cada lectura queda colgada hasta que el test la suelte.
     return new Promise<Response>((resolver) => lecturas.push({ url, soltar: (c) => resolver(json(c)) }))
   }) as unknown as typeof fetch
-  olvidarLaInstalacion()
+  const mock = window.fetch
+  olvidarLaInstalacion() // no-op: lo que importa es que el mock NUEVO de cada test quede envuelto (no la marca de un test anterior)
   instalarAvisoDeSesionVencida()
+  expect(window.fetch, 'el fetch de este test quedó envuelto').not.toBe(mock)
+  expect((window.fetch as unknown as Record<string, unknown>).__sesionVencida).toBe(true)
 }
 
 beforeEach(() => olvidarLecturas())
@@ -95,13 +103,15 @@ describe('LS64 · el fetch directo que escribe vacía las lecturas en vuelo', ()
 
   it('un error en el vaciado nunca rompe el fetch', async () => {
     instalar()
-    const { registrarAlEscribir } = await import('./sesion-vencida')
-    registrarAlEscribir(() => {
+    const previo = registrarAlEscribir(() => {
       throw new Error('falla el callback')
     })
-    const res = await fetch('/api/x', { method: 'POST' })
-    expect(res.status).toBe(200)
-    registrarAlEscribir(null)
+    try {
+      const res = await fetch('/api/x', { method: 'POST' })
+      expect(res.status).toBe(200)
+    } finally {
+      registrarAlEscribir(previo) // se restaura el de pedir-json (gana el último que se registra)
+    }
   })
 
   it('olvidarLectura también hace que los ya unidos pidan de nuevo', async () => {
@@ -112,5 +122,51 @@ describe('LS64 · el fetch directo que escribe vacía las lecturas en vuelo', ()
     await vi.waitFor(() => expect(lecturas).toHaveLength(2))
     lecturas[1].soltar({ v: 'nuevo' })
     expect(await (await unido).json()).toEqual({ v: 'nuevo' })
+  })
+
+  it('cada llamador reintenta UNA sola vez: si la lectura nueva también se invalida, entrega lo que llegue y no encadena otro pedido', async () => {
+    instalar()
+    const llamador = fetchCompartido('/api/z')
+    olvidarLectura('/api/z') // la vieja queda invalidada
+    lecturas[0].soltar({ v: 'vieja' })
+    await vi.waitFor(() => expect(lecturas).toHaveLength(2)) // el reintento
+    olvidarLectura('/api/z') // otra escritura invalida también al reintento
+    lecturas[1].soltar({ v: 'reintento' })
+    expect(await (await llamador).json()).toEqual({ v: 'reintento' })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(lecturas, 'no se encadenó un tercer pedido').toHaveLength(2)
+  })
+
+  it('con una escritura durante la lectura original y otra durante la relectura: exactamente 2 lecturas y llega la segunda respuesta', async () => {
+    instalar()
+    const llamador = fetchCompartido('/api/w')
+    await fetch('/api/w', { method: 'POST' }) // escritura durante la lectura original
+    lecturas[0].soltar({ v: 'primera' }) // la original vuelve invalidada: reintento
+    await vi.waitFor(() => expect(lecturas).toHaveLength(2))
+    await fetch('/api/w', { method: 'POST' }) // otra escritura durante la relectura
+    lecturas[1].soltar({ v: 'segunda' })
+    expect(await (await llamador).json()).toEqual({ v: 'segunda' })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(lecturas.filter((l) => l.url === '/api/w'), 'ni un pedido más').toHaveLength(2)
+  })
+
+  it('una lectura rechazada se propaga y no se reintenta', async () => {
+    instalar({ rechazaLaLectura: true })
+    await expect(fetchCompartido('/api/r')).rejects.toThrow('sin red')
+    expect(intentosDeLectura).toBe(1)
+  })
+
+  it('las entradas Request y URL (no solo string) también vacían', async () => {
+    for (const hacerEscritura of [
+      () => fetch(new Request(`${origen()}/api/q`, { method: 'DELETE' })),
+      () => fetch(new URL(`${origen()}/api/q`), { method: 'PATCH' }),
+    ]) {
+      olvidarLecturas()
+      instalar()
+      void fetchCompartido('/api/q')
+      await hacerEscritura()
+      void fetchCompartido('/api/q')
+      expect(lecturas.filter((l) => l.url === '/api/q')).toHaveLength(2)
+    }
   })
 })

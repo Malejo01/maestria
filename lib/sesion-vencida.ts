@@ -72,11 +72,14 @@ function esDeAuth(ruta: string): boolean {
 /**
  * LS64 · Quien guarda las lecturas en vuelo (`pedir-json`) se registra acá para que el `fetch` global le avise de cada
  * escritura propia. Es un callback y no un import para no hacer un círculo (`pedir-json` ya importa este archivo).
- * Sin registrar, el envoltorio se comporta como siempre.
+ * Sin registrar, el envoltorio se comporta como siempre. Hay UN solo callback: gana el último que se registra (y
+ * devuelve el anterior).
  */
 let alEscribir: (() => void) | null = null
-export function registrarAlEscribir(callback: (() => void) | null): void {
+export function registrarAlEscribir(callback: (() => void) | null): (() => void) | null {
+  const previo = alEscribir
   alEscribir = callback
+  return previo // quien reemplaza el callback puede devolverlo después (los tests lo hacen)
 }
 
 /** ¿Es una escritura (POST, PATCH, PUT o DELETE) a una ruta propia `/api/…` (sin `/api/auth`)? */
@@ -107,8 +110,9 @@ export function instalarAvisoDeSesionVencida(): void {
   const previo = window.fetch
   const original = previo.bind(window)
   const envuelto = async (entrada: RequestInfo | URL, init?: RequestInit) => {
-    // LS64: una escritura propia vacía las lecturas en vuelo, antes de salir y al terminar (bien o mal): una lectura de
-    // antes de la escritura no puede ser la respuesta de una relectura de después.
+    // LS64: una escritura propia vacía las lecturas en vuelo, dos veces. ANTES de salir, para que una lectura que se pida
+    // mientras la escritura viaja no se una a una de antes. Y al TERMINAR (aunque falle): una lectura que salió durante la
+    // escritura pudo ser atendida por el servidor antes de que ésta se aplicara, así que tampoco vale para después.
     const escribe = esEscrituraPropia(entrada, init)
     if (escribe) avisarEscritura()
     let res: Response

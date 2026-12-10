@@ -80,6 +80,11 @@ export function olvidarLecturas(): void {
 }
 
 export function fetchCompartido(url: string): Promise<Response> {
+  return leerCompartida(url, true)
+}
+
+/** `puedeReintentar`: cada llamador reintenta UNA sola vez; si la lectura nueva también se invalidó, entrega lo que llegue. */
+function leerCompartida(url: string, puedeReintentar: boolean): Promise<Response> {
   if (typeof window === 'undefined') return fetch(url)
   const clave = claveDe(url)
   const guardar = VIGENCIA_DESPUES_DE_RESOLVER_MS[clave] ?? 0
@@ -107,7 +112,7 @@ export function fetchCompartido(url: string): Promise<Response> {
   const lectura = entrada
   return lectura.pedido.then((res) => {
     // LS64: si la lectura se vació mientras viajaba (hubo una escritura), su respuesta es de antes: se pide de nuevo.
-    if (lectura.invalidada) return fetchCompartido(url)
+    if (lectura.invalidada && puedeReintentar) return leerCompartida(url, false)
     return typeof res.clone === 'function' ? res.clone() : res
   })
 }
