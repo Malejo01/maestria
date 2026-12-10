@@ -1666,7 +1666,7 @@ export const INFORME_IMPRESO = {
     actividad: 'Última actividad',
     temas: 'Temas flojos',
   } as Record<string, string>,
-  filtro: { todos: '', nada: 'Sólo los que no respondieron nada', debajo: 'Sólo los que están debajo de 6', flojos: 'Sólo los que tienen temas flojos' } as Record<string, string>,
+  filtro: { nada: 'Sólo los que no respondieron nada', debajo: 'Sólo los que están debajo de 6', flojos: 'Sólo los que tienen temas flojos' } as Record<string, string>,
   busqueda: (texto: string) => `Buscando «${texto}»`,
 } as const
 
