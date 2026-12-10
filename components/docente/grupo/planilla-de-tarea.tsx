@@ -12,6 +12,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { NOTA_DE_APROBACION } from '@/lib/answer-grading'
 import { mensajeComoLeFue, mensajeRecordatorio } from '@/lib/mensajes-whatsapp'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { cuantasPorFiltro, filasVisibles, type FilaDePlanilla } from '@/lib/planilla-grupo'
 import { MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -90,7 +91,7 @@ export function PlanillaDeTarea({
     let vigente = true
     void pedirJson<{ alumnos: AlumnoEnTarea[]; tarea?: { materia?: string | null } }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
       if (!vigente) return
-      if ('error' in respuesta) setError(respuesta.error)
+      if ('error' in respuesta) setError(errorParaMostrar(respuesta))
       else {
         setError(null)
         setAlumnos(respuesta.data.alumnos ?? [])

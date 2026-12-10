@@ -841,6 +841,8 @@ export const FICHA_PEDAGOGICA = {
 /** J4 a J7: el diagnóstico inicial. */
 export const DIAGNOSTICO = {
   titulo: 'Diagnóstico',
+  /** LS95 · «No pudimos cargar el diagnóstico.» (`CargaFallida`). */
+  queCargamos: 'el diagnóstico',
   detalle: 'Para saber dónde está antes de empezar: una o dos preguntas por tema, sin ayuda y sin ver si acertó hasta el final.',
   armar: 'Armar diagnóstico',
   armarOtro: 'Armar otro diagnóstico',
@@ -2106,7 +2108,7 @@ export const MODALIDAD = {
   },
   /** BJ1: tercera tarjeta del alta. Se guarda como `curso` (2 particulares + 1 curso, la regla B1). */
   lasDos: { titulo: 'Las dos', detalle: 'Algunos alumnos particulares y también un curso.' },
-  menuDetalle: { particular: 'Clases particulares', curso: 'En un curso', sinDato: 'Sin elegir' },
+  menuDetalle: { particular: 'Clases particulares', curso: 'En un curso' },
   dialogo: {
     titulo: 'Cómo das clases',
     detalle: 'Esto cambia cómo cuentan los alumnos en tu plan gratis.',
@@ -2578,8 +2580,8 @@ export const PRECIOS = {
   ],
   // ─── Ronda T · B3: dos caminos ──────────────────────────────────────────────
   caminos: {
-    particular: { titulo: 'Clases particulares', detalle: 'Seguís a cada alumno: su ficha, su diagnóstico, sus tareas.' },
-    aula: { titulo: 'Cursos en un instituto o escuela', detalle: 'Seguís al curso: tareas y diagnósticos para todos.' },
+    particular: { titulo: 'Clases particulares' },
+    aula: { titulo: 'Cursos en un instituto o escuela' },
   },
   tuPlan: 'Tu plan',
   paseTemporada: 'Pase temporada de mesas',
@@ -5132,7 +5134,7 @@ export const IA_NO_DISPONIBLE = {
   docente: 'La IA no responde ahora; probá en unos minutos.',
   conBanco: 'Mientras tanto, podés armar la tarea con tu banco.',
   alumno: 'La ayuda no está disponible en este momento.',
-  tarjeta: { titulo: 'La IA no responde ahora', cuerpo: 'Probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.', banco: 'Ir a mi banco' },
+  tarjeta: { cuerpo: 'Probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.', banco: 'Ir a mi banco' },
 } as const
 
 /**

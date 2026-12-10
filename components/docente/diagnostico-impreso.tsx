@@ -12,6 +12,7 @@ import { letra } from '@/lib/diagnostico-impreso'
 import type { CuestionarioParaImprimir } from '@/lib/diagnostico-impreso-server'
 import type { MarcaDePregunta } from '@/lib/diagnostico-resultados'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { DIAGNOSTICO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
@@ -25,7 +26,7 @@ function useCuestionario(quizId: number, consulta: string) {
   const leer = useCallback(async (v?: Vigencia) => {
     const res = await pedirJson<CuestionarioParaImprimir>(`/api/teacher/diagnosticos/impreso/${quizId}?${consulta}`)
     if (!sigueVigente(v)) return
-    if ('error' in res) setError(res.error)
+    if ('error' in res) setError(errorParaMostrar(res))
     else {
       setError(null)
       setDatos(res.data)

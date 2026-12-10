@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MisAlumnos } from './mis-alumnos'
 import { CONFIRMAR, MIS_ALUMNOS } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
+import { EVENTO_SESION_VENCIDA } from '@/lib/sesion-vencida'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
@@ -317,5 +319,33 @@ describe('MisAlumnos — particulares, grupos y buscador (AN0)', () => {
     fireEvent.change(campo, { target: { value: 'lola' } })
     fireEvent.keyDown(campo, { key: 'Enter' })
     expect(push).toHaveBeenCalledWith('/teacher/alumnos/invitacion/9')
+  })
+})
+
+describe('MisAlumnos · LS95b · sesión vencida', () => {
+  const responder = (estado: number, cuerpo: unknown) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(cuerpo), { status: estado })))
+
+  it('un 500 muestra «Reintentar» (control)', async () => {
+    olvidarLecturas()
+    responder(500, { error: 'Se cayó' })
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
+    olvidarLecturas()
+    responder(401, { error: 'sesion_vencida' })
+    const avisada = new Promise<void>((resolver) => window.addEventListener(EVENTO_SESION_VENCIDA, () => resolver(), { once: true }))
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    // El aviso global sale justo antes de que la lectura devuelva el error: se espera a que salga y se deja asentar el render.
+    await avisada
+    await act(async () => {})
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
+    expect(screen.getByRole('status')).toBeTruthy()
+    expect(screen.queryByText(MIS_ALUMNOS.vacio.titulo)).toBeNull()
+    expect(screen.queryByText(/Todavía no agregaste/)).toBeNull()
   })
 })

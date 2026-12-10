@@ -25,6 +25,7 @@ import {
 } from '@/lib/onboarding-docente'
 import type { OnboardingDocente } from '@/lib/onboarding-docente-server'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { declararPasosHechos, iniciarRecorrido } from '@/lib/recorrido'
 import { PRIMEROS_PASOS as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -64,7 +65,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
     const res = await pedirJson<{ onboarding: OnboardingDocente }>('/api/teacher/onboarding')
     if (!sigueVigente(v)) return
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       return
     }
     setError(null)
