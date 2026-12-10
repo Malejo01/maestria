@@ -92,7 +92,7 @@ export function Campanita({
           <button
             type="button"
             aria-label={AVISOS.boton(sinLeer)}
-            className="relative inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-tarjeta text-texto hover:border-borde-fuerte sm:size-11"
+            className="relative inline-flex size-11 shrink-0 items-center justify-center rounded-md border border-borde bg-superficie-tarjeta text-texto hover:border-borde-fuerte"
           >
             <Bell aria-hidden="true" className="size-5" strokeWidth={TRAZO_ICONO} />
             {sinLeer > 0 && (
