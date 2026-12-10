@@ -3,7 +3,6 @@ import { urlDelSitio } from '@/lib/sitio'
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { Analytics } from '@vercel/analytics/next'
-import { SessionProvider } from 'next-auth/react'
 import { COLOR_DE_BARRA_DEL_NAVEGADOR, SCRIPT_TEMA } from '@/lib/tema'
 import './globals.css'
 
@@ -92,12 +91,12 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
       </head>
       <body className="font-sans antialiased min-h-screen">
-        <SessionProvider>
-          {children}
-          {/* X4: el service worker (sólo la cáscara) y el aviso de instalación. */}
-          <RegistrarPwa />
-          {process.env.NODE_ENV === 'production' && <Analytics />}
-        </SessionProvider>
+        {/* LS41: acá no hay proveedor de sesión. Cada marco pone el suyo (con la sesión del servidor, o el de la entrada), así no
+            se lee /api/auth/session dos veces por proveedor anidado más el eco entre ellos. */}
+        {children}
+        {/* X4: el service worker (sólo la cáscara) y el aviso de instalación. */}
+        <RegistrarPwa />
+        {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>
   )

@@ -52,6 +52,21 @@ for (const ancho of ANCHOS) {
       })
     })
 
+    test('LS22 · «Mandar» en una materia sin alumnos: el foco inicial va a «Mandar la tarea»', async ({ page }) => {
+      await entrarComo(page, DOCENTE)
+      await saltearPrimeraVez(page)
+      await page.goto('/teacher?seccion=tareas')
+      // Geografía (las tareas E2E) no tiene alumnos: no se dibuja «A quién» y no hay radios.
+      await page.getByRole('button', { name: /^E2E · Geografía/ }).first().click()
+      const mandar = () => page.getByRole('button', { name: 'Mandar a mi curso', exact: true }).first()
+      await expect(mandar()).toBeVisible({ timeout: 30_000 })
+      await probar(page, 'mandar-sin-alumnos', ancho, mandar, 'Mandar la tarea', async () => {
+        await expect(page.getByText(/Todavía no tenés alumnos en esta materia/)).toBeVisible({ timeout: 30_000 })
+        await expect(page.getByRole('radio')).toHaveCount(0)
+        await enfocadoEs(page, page.getByRole('button', { name: 'Mandar la tarea', exact: true }))
+      })
+    })
+
     test('«Importar una lista»: vuelta al botón', async ({ page }) => {
       await entrarComo(page, DOCENTE)
       await saltearPrimeraVez(page)

@@ -77,3 +77,17 @@ describe('LS25 · sin grupo pero con materias del modo examen', () => {
     expect(queryByText('Tus materias para el examen están en Mis materias')).toBeNull()
   })
 })
+
+describe('LS37 · «Te invitó …» una sola vez por docente', () => {
+  const viewer = { isGuest: false, displayName: 'Valen de Prueba' }
+  const aula = (id: number, materia: string, docente: string) => ({ id, status: 'open', subjectName: materia, teacherName: docente, teacherProgramId: id, units: [], programaPendiente: false, assignments: [] })
+
+  it('con tres materias de la misma profe, sale una vez; otra profe, la suya', async () => {
+    const aulas = [aula(1, 'Lengua', 'Ana Gómez'), aula(2, 'Matemática', 'Ana Gómez'), aula(3, 'Historia', 'Beto Ruiz'), aula(4, 'Geografía', 'Ana Gómez')]
+    // La lectura del navegador devuelve lo mismo que trajo el servidor (el stub del `beforeEach` devolvería «sin grupos»).
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ classrooms: aulas, viewer }) })))
+    const { findAllByText } = render(<MisAulas inicial={{ classrooms: aulas as never, viewer }} />)
+    expect(await findAllByText('Te invitó Ana Gómez')).toHaveLength(1)
+    expect(await findAllByText('Te invitó Beto Ruiz')).toHaveLength(1)
+  })
+})

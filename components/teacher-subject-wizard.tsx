@@ -3,7 +3,7 @@
 import { Cargando } from '@/components/sistema/cargando'
 import { pedirJson } from '@/lib/pedir-json'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useUltimo } from '@/hooks/use-ultimo'
+import { useAperturas } from '@/lib/use-aperturas'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useToast } from '@/hooks/use-toast'
 import { Check } from 'lucide-react'
@@ -153,7 +153,95 @@ function useCurriculumLookup<T>(url: string | null, field: string): { data: T[];
   }
 }
 
-export function TeacherSubjectWizard({
+/**
+ * Toma las unidades de una materia que se edita y devuelve las mismas con ids únicos garantizados: sólo re-acuña los
+ * que faltan o están repetidos. También repara materias guardadas cuando el contador chocaba, así un duplicado
+ * existente no sobrevive al ida y vuelta. Devuelve además los ids en juego y el contador, para que los ids nuevos
+ * (`nextId`) sigan desde ahí sin chocar.
+ */
+function adoptarUnidades(cargadas: ProgramUnit[]): { units: ProgramUnit[]; usados: Set<string>; contador: number } {
+  const usados = new Set<string>()
+  let contador = 0
+  const reclamar = (id: string | undefined) => {
+    if (!id || usados.has(id)) return false
+    usados.add(id)
+    return true
+  }
+  const acuniar = (prefijo: string) => {
+    let candidato: string
+    do {
+      contador += 1
+      candidato = `${prefijo}-${contador}`
+    } while (usados.has(candidato))
+    usados.add(candidato)
+    return candidato
+  }
+
+  // La primera pasada reclama todos los ids libres, así la segunda no acuña uno que una unidad o tema posterior ya tiene.
+  const decididas = cargadas.map((unit) => ({
+    unit,
+    conservaId: reclamar(unit.id),
+    conservaTemas: (unit.topics ?? []).map((topic) => reclamar(topic.id)),
+  }))
+  contador = 0
+
+  const units = decididas.map(({ unit, conservaId, conservaTemas }) => ({
+    ...unit,
+    id: conservaId ? unit.id : acuniar('u'),
+    topics: (unit.topics ?? []).map((topic, index) => ({
+      ...topic,
+      id: conservaTemas[index] ? topic.id : acuniar('t'),
+    })),
+  }))
+  return { units, usados, contador }
+}
+
+/**
+ * LS21 · Con qué arranca el asistente en cada apertura. Antes lo escribía un efecto que corría al abrirse (y se
+ * reescribía solo si cambiaba la materia); ahora cada apertura monta el contenido de cero (ver `TeacherSubjectWizard`)
+ * y el estado nace de acá, sin efecto.
+ */
+function armarArranque(programToEdit: TeacherProgram | null, initialPath: Exclude<TeacherSubjectWizardProps['initialPath'], undefined>) {
+  const adoptadas = adoptarUnidades(programToEdit && Array.isArray(programToEdit.units) ? programToEdit.units : [])
+
+  let pedagogy: PedagogyProfile = DEFAULT_PEDAGOGY
+  if (programToEdit) {
+    pedagogy = { ...DEFAULT_PEDAGOGY, ...programToEdit.pedagogyProfile }
+    if (AUTOFILLED_METHODOLOGIES.has(normalizeTopicKey(pedagogy.methodology ?? ''))) {
+      pedagogy.methodology = ''
+    }
+  }
+
+  // AE3: subir el programa de una materia que se cargó sin temario abre ya en «importar».
+  let secciones = { curriculum: true, custom: false, importar: false }
+  if (initialPath === 'import' && (!programToEdit || esMateriaPendiente(programToEdit.units))) {
+    secciones = { curriculum: false, custom: true, importar: true }
+  } else if (!programToEdit && initialPath === 'manual') {
+    // Con el temario vacío, el plan oficial arranca abierto: es la ayuda más corta para empezar.
+    secciones = { curriculum: true, custom: true, importar: false }
+  }
+
+  return {
+    adoptadas,
+    nivel: programToEdit?.nivel ?? null,
+    // Sin año guardado (materias de antes de la 014) queda en null, para que el año leído del archivo se pueda precargar.
+    grado: programToEdit?.grado || null,
+    subjectName: programToEdit?.subjectName ?? '',
+    iconName: programToEdit?.iconName ?? ('book-open' as SubjectIconName),
+    colorName: programToEdit?.colorName ?? ('teal' as SubjectColorName),
+    pedagogy,
+    // Programs from before migration 014 have no nivel/grado: start on step 1 so the teacher fills the gap,
+    // otherwise jump straight to the topics.
+    step: programToEdit ? (programToEdit.nivel && programToEdit.grado ? 3 : 1) : ordenDePasos(initialPath, false)[0],
+    camino: initialPath,
+    // Editando: la materia guardada es una elección explícita, no una coincidencia a adivinar.
+    // `null` en materia nueva: que la coincidencia automática corra en cuanto el docente escriba el nombre.
+    browseMateriaChoice: programToEdit ? programToEdit.subjectName : null,
+    secciones,
+  }
+}
+
+function TeacherSubjectWizardConEstado({
   open,
   onOpenChange,
   onProgramCreated,
@@ -171,8 +259,10 @@ export function TeacherSubjectWizard({
   // minted t-1 again: React reported "two children with the same key" and,
   // worse, could reconcile the wrong topic. Keeping the set of ids in play and
   // skipping over any collision makes that impossible by construction.
-  const idCounter = useRef(0)
-  const usedIds = useRef<Set<string>>(new Set())
+  // LS21: todo lo que el asistente muestra al abrirse sale de acá (un solo cálculo por apertura).
+  const [arranque] = useState(() => armarArranque(programToEdit, initialPath))
+  const idCounter = useRef(arranque.adoptadas.contador)
+  const usedIds = useRef<Set<string>>(arranque.adoptadas.usados)
   const nextId = useCallback((prefix: string) => {
     let candidate: string
     do {
@@ -183,46 +273,11 @@ export function TeacherSubjectWizard({
     return candidate
   }, [])
 
-  /**
-   * Takes the units of a materia being edited and hands back the same units
-   * with guaranteed-unique ids, re-minting only the ones that are missing or
-   * already taken. This also repairs materias that were saved back when the
-   * counter collided, so an existing duplicate does not survive the round trip.
-   */
-  const adoptUnits = useCallback((loaded: ProgramUnit[]): ProgramUnit[] => {
-    const seen = new Set<string>()
-    const claim = (id: string | undefined) => {
-      if (!id || seen.has(id)) return false
-      seen.add(id)
-      return true
-    }
-
-    // First pass claims every id that is free, so the second pass cannot mint
-    // an id that a later unit or topic legitimately owns.
-    const decided = loaded.map((unit) => ({
-      unit,
-      keepUnitId: claim(unit.id),
-      keepTopicIds: (unit.topics ?? []).map((topic) => claim(topic.id)),
-    }))
-
-    usedIds.current = seen
-    idCounter.current = 0
-
-    return decided.map(({ unit, keepUnitId, keepTopicIds }) => ({
-      ...unit,
-      id: keepUnitId ? unit.id : nextId('u'),
-      topics: (unit.topics ?? []).map((topic, index) => ({
-        ...topic,
-        id: keepTopicIds[index] ? topic.id : nextId('t'),
-      })),
-    }))
-  }, [nextId])
-
   // AE3: subir el programa de una materia que se cargó sin temario. El archivo va primero
   // y no se ofrecen el plan oficial ni el aviso de «0 unidades».
   const modoSubirPrograma = initialPath === 'import' && programToEdit != null && esMateriaPendiente(programToEdit.units)
 
-  const [step, setStep] = useState<StepId>(1)
+  const [step, setStep] = useState<StepId>(arranque.step)
   // AU6c · Al avanzar, el título del asistente no queda cortado arriba: se vuelve a él (al instante con movimiento reducido).
   const reducirMovimiento = useReducedMotion()
   const tituloRef = useRef<HTMLHeadingElement | null>(null)
@@ -236,18 +291,19 @@ export function TeacherSubjectWizard({
    * El camino elegido al abrir. Puede cambiar adentro del wizard: si el
    * archivo no se pudo leer, el docente pasa al plan oficial desde ahí (I4).
    */
-  const [camino, setCamino] = useState(initialPath)
+  const [camino, setCamino] = useState(arranque.camino)
   const orden = useMemo(() => ordenDePasos(camino, isEditing), [camino, isEditing])
   /** Nivel y año que MaestrIA leyó del archivo. El docente lo confirma o lo cambia. */
   const [sugerido, setSugerido] = useState<NivelSugerido | null>(null)
 
-  const [nivel, setNivel] = useState<Nivel | null>(null)
-  const [grado, setGrado] = useState('')
-  const [subjectName, setSubjectName] = useState('')
-  const [iconName, setIconName] = useState<SubjectIconName>('book-open')
-  const [colorName, setColorName] = useState<SubjectColorName>('teal')
-  const [units, setUnits] = useState<ProgramUnit[]>([])
-  const [pedagogy, setPedagogy] = useState<PedagogyProfile>(DEFAULT_PEDAGOGY)
+  const [nivel, setNivel] = useState<Nivel | null>(arranque.nivel)
+  // LS21 · El año que puso el docente. `null` = todavía no eligió: ahí rige el que se leyó del archivo (ver `grado`).
+  const [gradoElegido, setGrado] = useState<string | null>(arranque.grado)
+  const [subjectName, setSubjectName] = useState(arranque.subjectName)
+  const [iconName, setIconName] = useState<SubjectIconName>(arranque.iconName)
+  const [colorName] = useState<SubjectColorName>(arranque.colorName)
+  const [units, setUnits] = useState<ProgramUnit[]>(arranque.adoptadas.units)
+  const [pedagogy, setPedagogy] = useState<PedagogyProfile>(arranque.pedagogy)
   const [sourceMeta, setSourceMeta] = useState<ProgramSourceMeta | null>(null)
 
   /**
@@ -260,21 +316,21 @@ export function TeacherSubjectWizard({
    * que es estado derivado escrito a mano. Ahora la coincidencia se calcula
    * (ver `browseMateria` más abajo) y el estado guarda sólo la decisión humana.
    */
-  const [browseMateriaChoice, setBrowseMateriaChoice] = useState<string | null>(null)
+  const [browseMateriaChoice, setBrowseMateriaChoice] = useState<string | null>(arranque.browseMateriaChoice)
   const [openAxes, setOpenAxes] = useState<string[]>([])
   const [topicSearch, setTopicSearch] = useState('')
 
   const [activeUnitId, setActiveUnitId] = useState<string | null>(null)
   const [customTopicDraft, setCustomTopicDraft] = useState<Record<string, string>>({})
-  const [showFileImport, setShowFileImport] = useState(false)
+  const [showFileImport, setShowFileImport] = useState(arranque.secciones.importar)
   const [isSaving, setIsSaving] = useState(false)
   // Lo que falta se dice en tono neutro hasta que la persona intenta pasar de paso sin completarlo.
   const [intentoFallido, setIntentoFallido] = useState(false)
   // Two collapsible ways to grow "Tu temario": start open on curriculum since
   // most teachers begin from the official design, closed on custom since it's
   // only needed once they diverge from it.
-  const [showCurriculumSection, setShowCurriculumSection] = useState(true)
-  const [showCustomSection, setShowCustomSection] = useState(false)
+  const [showCurriculumSection, setShowCurriculumSection] = useState(arranque.secciones.curriculum)
+  const [showCustomSection, setShowCustomSection] = useState(arranque.secciones.custom)
   // AS4: qué contestó el docente a «¿Tenés tu programa en un archivo?».
   const [respuestaArchivo, setRespuestaArchivo] = useState<RespuestaArchivo>(null)
   // LS8: ticket del selector de archivos. Sube sólo en «Sí, subirlo»; el lector avisa cuál atendió.
@@ -282,72 +338,6 @@ export function TeacherSubjectWizard({
   const [selectorAtendido, setSelectorAtendido] = useState(0)
   // Si el docente tocó una materia en el plan oficial de este paso (la lista queda a la vista para cambiarla).
   const [eligioMateriaEnPlan, setEligioMateriaEnPlan] = useState(false)
-
-  // ─── Load / reset when the dialog opens ────────────────────────────────────
-  useEffect(() => {
-    if (!open) return
-
-    if (programToEdit) {
-      setNivel(programToEdit.nivel ?? null)
-      setGrado(programToEdit.grado ?? '')
-      setSubjectName(programToEdit.subjectName)
-      setIconName(programToEdit.iconName)
-      setColorName(programToEdit.colorName)
-      setUnits(adoptUnits(Array.isArray(programToEdit.units) ? programToEdit.units : []))
-      const loadedPedagogy = { ...DEFAULT_PEDAGOGY, ...programToEdit.pedagogyProfile }
-      if (AUTOFILLED_METHODOLOGIES.has(normalizeTopicKey(loadedPedagogy.methodology ?? ''))) {
-        loadedPedagogy.methodology = ''
-      }
-      setPedagogy(loadedPedagogy)
-      // Programs from before migration 014 have no nivel/grado: start on step 1
-      // so the teacher fills the gap, otherwise jump straight to the topics.
-      setStep(programToEdit.nivel && programToEdit.grado ? 3 : 1)
-      // Editando: la materia guardada es una elección explícita, no una
-      // coincidencia a adivinar.
-      setBrowseMateriaChoice(programToEdit.subjectName)
-    } else {
-      setNivel(null)
-      setGrado('')
-      setSubjectName('')
-      setIconName('book-open')
-      setColorName('teal')
-      usedIds.current = new Set()
-      idCounter.current = 0
-      setUnits([])
-      setPedagogy(DEFAULT_PEDAGOGY)
-      setStep(ordenDePasos(initialPath, false)[0])
-      setCamino(initialPath)
-      // `null`, no `''`: materia nueva, que la coincidencia automática vuelva a
-      // correr en cuanto el docente escriba el nombre.
-      setBrowseMateriaChoice(null)
-    }
-
-    setIntentoFallido(false)
-    setRespuestaArchivo(null)
-    setEligioMateriaEnPlan(false)
-    setSourceMeta(null)
-    setSugerido(null)
-    setActiveUnitId(null)
-    setCustomTopicDraft({})
-    setTopicSearch('')
-    setOpenAxes([])
-
-    // AE3: subir el programa de una materia que se cargó sin temario abre ya en «importar».
-    if (initialPath === 'import' && (!programToEdit || esMateriaPendiente(programToEdit.units))) {
-      setShowCurriculumSection(false)
-      setShowCustomSection(true)
-      setShowFileImport(true)
-    } else if (!programToEdit && initialPath === 'manual') {
-      // Con el temario vacío, el plan oficial arranca abierto: es la ayuda más corta para empezar.
-      setShowCurriculumSection(true)
-      setShowCustomSection(true)
-      setShowFileImport(false)
-    } else {
-      setShowCurriculumSection(true)
-      setShowCustomSection(false)
-      setShowFileImport(false)
-    }
-  }, [open, programToEdit, adoptUnits, initialPath])
 
   // ─── Curriculum lookups ────────────────────────────────────────────────────
   // Las tres son la misma forma: una URL que existe sólo cuando están todos sus
@@ -357,6 +347,14 @@ export function TeacherSubjectWizard({
     open && nivel ? `/api/curriculum/grades?nivel=${encodeURIComponent(nivel)}` : null,
     'grades'
   )
+
+  // LS21 · El año que se leyó del archivo se propone, nunca se impone: rige mientras el docente no eligió uno
+  // (`gradoElegido === null`) y siempre que el nivel siga siendo el que se leyó. Si lo borra a mano, queda vacío.
+  const gradoPrecargado = useMemo(() => {
+    if (!sugerido || nivel !== sugerido.nivel || isLoadingGrades) return ''
+    return gradoAPrecargar(sugerido.grado, grades) ?? ''
+  }, [sugerido, nivel, grades, isLoadingGrades])
+  const grado = gradoElegido ?? gradoPrecargado
 
   const { data: curriculumSubjects, isLoading: isLoadingSubjects } = useCurriculumLookup<string>(
     open && nivel && grado
@@ -381,14 +379,6 @@ export function TeacherSubjectWizard({
   const recibirArea = useCallback((sugerida: AreaSugerida) => {
     setPedagogy((prev) => (prev.areaOrigen === 'manual' ? prev : { ...prev, ...sugerida }))
   }, [])
-
-  // `grado` se lee por ref y no es dependencia a propósito: si el docente lo borra, no se lo volvemos a poner.
-  const gradoRef = useUltimo(grado)
-  useEffect(() => {
-    if (!sugerido || gradoRef.current || nivel !== sugerido.nivel || isLoadingGrades) return
-    const elegido = gradoAPrecargar(sugerido.grado, grades)
-    if (elegido) setGrado(elegido)
-  }, [sugerido, nivel, grades, isLoadingGrades, gradoRef])
 
   // When the curriculum offers exactly the subject the teacher named, browse it
   // by default so step 3 opens with topics already on screen. Es un cálculo, no
@@ -810,7 +800,7 @@ export function TeacherSubjectWizard({
               leidoDelArchivo={Boolean(sugerido && nivel === sugerido.nivel)}
               onElegirNivel={(valor) => {
                 setNivel(valor)
-                setGrado('')
+                setGrado(null)
                 setBrowseMateriaChoice(null)
               }}
               onElegirGrado={(valor) => {
@@ -1001,4 +991,24 @@ export function TeacherSubjectWizard({
       </DialogContent>
     </Dialog>
   )
+}
+
+/**
+ * LS21 · Cada apertura monta el asistente de cero: `key` = cuántas veces se abrió (y nada más). Así no hace falta un
+ * efecto que reinicie ~25 estados al abrirse, y no se remonta al cerrar: el `Dialog` de Radix queda adentro del interno,
+ * conserva su contenido mientras se anima la salida y devuelve el foco (LS17, `components/ui/dialog.tsx`).
+ *
+ * `programToEdit` e `initialPath` los fija quien abre: mientras está cerrado se sigue pasando lo último que había
+ * abierto (el padre suele limpiarlos al cerrar y eso no debe vaciar el diálogo que se está yendo), y una vez abierto
+ * no se reabsorben: el borrador del docente no se pisa porque cambie la materia por detrás.
+ */
+export function TeacherSubjectWizard(props: TeacherSubjectWizardProps) {
+  const aperturas = useAperturas(props.open)
+  const [vigente, setVigente] = useState({ programToEdit: props.programToEdit ?? null, initialPath: props.initialPath ?? null })
+  const actual = { programToEdit: props.programToEdit ?? null, initialPath: props.initialPath ?? null }
+  if (props.open && (actual.programToEdit !== vigente.programToEdit || actual.initialPath !== vigente.initialPath)) {
+    setVigente(actual)
+  }
+  const datos = props.open ? actual : vigente
+  return <TeacherSubjectWizardConEstado key={aperturas} {...props} programToEdit={datos.programToEdit} initialPath={datos.initialPath} />
 }
