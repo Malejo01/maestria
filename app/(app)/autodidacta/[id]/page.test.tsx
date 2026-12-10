@@ -286,4 +286,20 @@ describe('/autodidacta/[id] · BK5c: después del diagnóstico', () => {
     expect(container.querySelector('[data-practica-de-hoy]')).toBeNull()
     expect(screen.getByText(/Temas de hoy: Fracciones/)).toBeTruthy()
   })
+
+  it('sin el pase, «Para hoy» no desaparece: sigue la tarjeta de hoy y el aviso ofrece repasar lo flojo', async () => {
+    pedirJson.mockResolvedValueOnce({
+      data: {
+        ...conDiagnostico(),
+        fechaExamen: dias(3),
+        estados: [{ tema: 'Fracciones', estado: 'flojo', respuestas: 5, correctas: 1 }],
+        plan: [{ fecha: dias(0), temas: ['Fracciones'], simulacro: true, corto: true }],
+      },
+    })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByText(/El simulacro viene con el pase/)
+    expect(container.querySelector('[data-para-hoy]')).not.toBeNull()
+    expect(container.querySelector('[data-practica-de-hoy]')).not.toBeNull()
+    expect(screen.queryByRole('button', { name: /Hacer el simulacro de 20 minutos/ })).toBeNull()
+  })
 })

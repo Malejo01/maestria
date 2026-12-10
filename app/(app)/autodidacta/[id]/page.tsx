@@ -189,7 +189,8 @@ export default function MateriaAutodidactaPage() {
   const pocasRespuestas = temasConPocasRespuestas(todos.map((t) => t.name), materia.estados, TEMAS_DEL_DIAGNOSTICO)
   const temasDeHoy = hoy ? todos.filter((t) => hoy.temas.includes(t.name)) : []
   // BK5c: en los días finales el aviso de arriba ya es «hoy, simulacro» con su botón: «Para hoy» no repite la tarjeta.
-  const juntoAlAviso = Boolean(hoy?.simulacro && hoy.corto && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan')
+  // Solo con el simulacro disponible (con el pase): sin él, el aviso no tiene el botón del simulacro y «Para hoy» sigue.
+  const juntoAlAviso = Boolean(hoy?.simulacro && hoy.corto && avisoDeLaSemanaDelFinal(dias)?.tipo === 'faltan' && puedeGenerar(materia.acceso, 'simulacro'))
 
   return (
     <div
