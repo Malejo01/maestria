@@ -2226,6 +2226,19 @@ export const RESULTADOS = {
         ? esPrimario ? 'Estás aprendiendo muchísimo. Mirá los detalles para seguir mejorando.' : 'Mirá los detalles para afianzar lo que ya sabés.'
         : esPrimario ? 'Cada error te enseña algo. Mirá las pistas de abajo y probá de nuevo.' : 'Repasá lo que te costó y volvé a intentarlo: así se aprende.',
   },
+  /** BK5a · El resultado de «Me preparo solo» según lo que fue: el diagnóstico y el simulacro no son «una práctica». */
+  autodidacta: {
+    diagnostico: {
+      insignia: 'Diagnóstico terminado',
+      titulo: 'Ya armamos tu plan',
+      subtitulo: 'Mirá en qué temas ya estás firme y cuáles conviene reforzar.',
+    },
+    simulacro: {
+      insignia: 'Simulacro terminado',
+      titulo: 'Así venís',
+      subtitulo: 'Repasá lo que te costó antes del examen: ahí vas a ganar más.',
+    },
+  },
   /** BE6 · Título de la lista de errores: con nota, «Respuestas incorrectas»; en una práctica sin nota, «Para repasar» (sin rojo). */
   tituloIncorrectas: 'Respuestas incorrectas',
   tituloParaRepasar: 'Para repasar',
