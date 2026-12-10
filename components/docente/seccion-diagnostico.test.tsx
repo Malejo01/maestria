@@ -129,13 +129,16 @@ describe('SeccionDiagnostico · LS122 · «marcados» se anuncia en una región 
         String(url).includes('marcar-temas') ? new Response(JSON.stringify({ ok: true }), { status: 200 }) : new Response(JSON.stringify(estado), { status: 200 }),
       ),
     )
-    render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
+    const { container } = render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
     fireEvent.click(await screen.findByRole('button', { name: DIAGNOSTICO.resultado.marcar(1) }))
-    const region = document.querySelector('[role="status"]') as HTMLElement
+    const region = container.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
+    // jsdom no aplica CSS: la clase es lo único que distingue «se oculta sin salir del árbol» de `empty:hidden`.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.className).not.toContain('empty:hidden')
     expect(region.textContent).toBe('')
     fireEvent.click(await screen.findByRole('button', { name: DIAGNOSTICO.resultado.marcarConfirmar }))
     await waitFor(() => expect(region.textContent).toBe(DIAGNOSTICO.resultado.marcados))
-    expect(document.querySelector('[role="status"]')).toBe(region)
+    expect(container.querySelector('[role="status"]')).toBe(region)
   })
 })
