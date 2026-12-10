@@ -130,12 +130,12 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
         </DialogHeader>
 
         {isLoading && (
-          <p className="text-sm text-muted-foreground flex items-center gap-2">
+          <p className="text-sm text-texto-suave flex items-center gap-2">
             <Cargando className="w-4 h-4" /> Cargando ficha...
           </p>
         )}
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        {error && <p className="text-sm text-flojo">{error}</p>}
 
         {!isLoading && !error && (
           <div className="space-y-4">
@@ -146,7 +146,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
               </h3>
 
               {topics.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <p className="text-sm text-texto-suave">
                   Todavía no respondió preguntas en este grupo.
                 </p>
               ) : (
@@ -155,7 +155,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                     <li key={topic.topicName} className="space-y-1">
                       <div className="flex items-baseline justify-between gap-2 text-sm">
                         <span className="min-w-0 break-words">{topic.topicName}</span>
-                        <span className="text-xs text-muted-foreground shrink-0">
+                        <span className="text-xs text-texto-suave shrink-0">
                           {topic.correct}/{topic.total}
                         </span>
                       </div>
@@ -187,12 +187,12 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
               )}
 
               {attempts.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Todavía no resolvió ninguno.</p>
+                <p className="text-sm text-texto-suave">Todavía no resolvió ninguno.</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="text-left text-xs uppercase tracking-wider text-muted-foreground border-b">
+                      <tr className="text-left text-xs uppercase tracking-wider text-texto-suave border-b">
                         <th className="py-2 pr-3">Cuestionario</th>
                         <th className="py-2 pr-3">Nota</th>
                         <th className="py-2 pr-3">Aciertos</th>
@@ -205,16 +205,16 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                           <td className="py-2 pr-3">
                             <span className="break-words">{attempt.practicaExtra ? PRACTICA_EXTRA.etiqueta : attempt.assignmentTitle ?? 'Práctica libre'}</span>
                             {attempt.attemptNumber ? (
-                              <span className="text-xs text-muted-foreground"> · intento {attempt.attemptNumber}</span>
+                              <span className="text-xs text-texto-suave"> · intento {attempt.attemptNumber}</span>
                             ) : null}
                           </td>
-                          <td className={`py-2 pr-3 font-semibold ${attempt.passed ? 'text-logrado' : 'text-destructive'}`}>
+                          <td className={`py-2 pr-3 font-semibold ${attempt.passed ? 'text-logrado' : 'text-flojo'}`}>
                             {formatScore(attempt.score)}
                           </td>
-                          <td className="py-2 pr-3 text-muted-foreground">
+                          <td className="py-2 pr-3 text-texto-suave">
                             {attempt.correctAnswers}/{attempt.totalQuestions}
                           </td>
-                          <td className="py-2 text-muted-foreground">{formatDateTime(attempt.completedAt)}</td>
+                          <td className="py-2 text-texto-suave">{formatDateTime(attempt.completedAt)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -237,7 +237,7 @@ export function ClassroomStudentDialog({ classroomId, student, onOpenChange }: C
                         {tip.resolved && <span className="text-xs font-semibold text-logrado"> · {A_REFORZAR.superado}</span>}
                       </p>
                       {/* BD1: la pista del alumno (`tip`) no se le muestra a la docente: se lee la etiqueta de la confusión, en tercera persona. */}
-                      <p className="text-muted-foreground leading-snug">{lecturaDelError({ tema: tip.topicName, tipo: tip.misconceptionType })}</p>
+                      <p className="text-texto-suave leading-snug">{lecturaDelError({ tema: tip.topicName, tipo: tip.misconceptionType })}</p>
                       {typeof tip.id === 'number' && (
                         <Boton
                           variante="secundario"

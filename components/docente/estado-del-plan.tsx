@@ -52,7 +52,7 @@ export function EstadoDelPlan({ datos }: { datos: PlanDelPanel | null }) {
           <Clock className="mt-0.5 h-5 w-5 shrink-0 text-flojo" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           <div>
             <p className="cuerpo-s font-bold text-texto">{titulo}</p>
-            <p className="nota text-texto-suave">
+            <p className="nota text-texto">
               {despues}
               {!entraEnGratis && (
                 <>

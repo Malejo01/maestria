@@ -48,13 +48,13 @@ function Metric({
   tone?: 'normal' | 'warn' | 'danger'
 }) {
   const toneClass =
-    tone === 'danger' ? 'text-flojo' : tone === 'warn' ? 'text-flojo' : 'text-foreground'
+    tone === 'danger' ? 'text-flojo' : tone === 'warn' ? 'text-flojo' : 'text-texto'
 
   return (
     <div className="rounded-xl border bg-card p-4">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="text-xs uppercase tracking-wide text-texto-suave">{label}</p>
       <p className={`mt-1 text-2xl font-semibold tabular-nums ${toneClass}`}>{value}</p>
-      {hint ? <p className="mt-1 text-xs text-muted-foreground">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-texto-suave">{hint}</p> : null}
     </div>
   )
 }
@@ -64,12 +64,12 @@ function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedS
     <section className="rounded-xl border bg-card">
       <h2 className="border-b px-4 py-3 text-sm font-semibold">{title}</h2>
       {rows.length === 0 ? (
-        <p className="px-4 py-6 text-sm text-muted-foreground">{emptyLabel}</p>
+        <p className="px-4 py-6 text-sm text-texto-suave">{emptyLabel}</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b text-left text-xs uppercase tracking-wide text-muted-foreground">
+              <tr className="border-b text-left text-xs uppercase tracking-wide text-texto-suave">
                 <th className="px-4 py-2 font-medium">Nombre</th>
                 <th className="px-4 py-2 text-right font-medium">Llamadas</th>
                 <th className="px-4 py-2 text-right font-medium">Tokens in</th>
@@ -83,14 +83,14 @@ function GroupTable({ title, rows, emptyLabel }: { title: string; rows: GroupedS
                 <tr key={row.key} className="border-b last:border-0">
                   <td className="px-4 py-2 font-mono text-xs">{row.key}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{compact(row.calls)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">
+                  <td className="px-4 py-2 text-right tabular-nums text-texto-suave">
                     {compact(row.inputTokens)}
                   </td>
-                  <td className="px-4 py-2 text-right tabular-nums text-muted-foreground">
+                  <td className="px-4 py-2 text-right tabular-nums text-texto-suave">
                     {compact(row.outputTokens)}
                   </td>
                   <td
-                    className={`px-4 py-2 text-right tabular-nums ${row.errors > 0 ? 'text-flojo' : 'text-muted-foreground'}`}
+                    className={`px-4 py-2 text-right tabular-nums ${row.errors > 0 ? 'text-flojo' : 'text-texto-suave'}`}
                   >
                     {compact(row.errors)}
                   </td>
@@ -122,7 +122,7 @@ export default async function AiUsagePage() {
     <main className="mx-auto max-w-4xl px-4 py-10">
       <header className="mb-6">
         <h1 className="text-2xl font-semibold">Costo de IA</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-sm text-texto-suave">
           Gasto estimado de los últimos 30 días. Los importes salen de los tokens que reporta cada
           llamada por la tarifa de <code className="font-mono text-xs">lib/ai-usage.ts</code> — son una
           estimación, no la factura de Google. Los <em>thinking tokens</em> de los modelos 2.5 se
@@ -157,7 +157,7 @@ export default async function AiUsagePage() {
       {valoraciones && (
         <section className="mt-6 rounded-xl border bg-card">
           <h2 className="border-b px-4 py-3 text-sm font-semibold">{VALORACIONES.titulo}</h2>
-          <p className="px-4 pt-3 text-xs text-muted-foreground">{VALORACIONES.detalle}</p>
+          <p className="px-4 pt-3 text-xs text-texto-suave">{VALORACIONES.detalle}</p>
           <ul className="divide-y">
             {MOTIVOS.map((m) => (
               <li key={m} className="flex items-center justify-between px-4 py-2 text-sm">
@@ -166,30 +166,30 @@ export default async function AiUsagePage() {
               </li>
             ))}
           </ul>
-          <p className="border-t px-4 py-2 text-xs text-muted-foreground">{VALORACIONES.arribaTotal(valoraciones.arriba)}</p>
+          <p className="border-t px-4 py-2 text-xs text-texto-suave">{VALORACIONES.arribaTotal(valoraciones.arriba)}</p>
         </section>
       )}
 
       <section className="mt-6 rounded-xl border bg-card">
         <h2 className="border-b px-4 py-3 text-sm font-semibold">Por día</h2>
         {report.daily.length === 0 ? (
-          <p className="px-4 py-6 text-sm text-muted-foreground">
+          <p className="px-4 py-6 text-sm text-texto-suave">
             Todavía no hay llamadas registradas. Aparecen acá apenas alguien genere un cuestionario.
           </p>
         ) : (
           <ul className="divide-y">
             {report.daily.map((day) => (
               <li key={day.day} className="flex items-center gap-3 px-4 py-2 text-sm">
-                <span className="w-14 shrink-0 text-xs text-muted-foreground">
+                <span className="w-14 shrink-0 text-xs text-texto-suave">
                   {dayLabel(day.day, day.daysAgo)}
                 </span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                   <span
-                    className="block h-full rounded-full bg-foreground/70"
+                    className="block h-full rounded-full bg-texto/70"
                     style={{ width: `${Math.max(1, (day.costUsd / maxDailyCost) * 100)}%` }}
                   />
                 </span>
-                <span className="w-16 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                <span className="w-16 shrink-0 text-right text-xs tabular-nums text-texto-suave">
                   {compact(day.calls)} ll.
                 </span>
                 <span className="w-20 shrink-0 text-right font-medium tabular-nums">

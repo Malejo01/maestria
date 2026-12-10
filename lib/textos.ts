@@ -2368,6 +2368,10 @@ export const MI_PROGRESO = {
     },
     resumenTitulo: 'Mis tips',
     verTodos: 'Ver todos',
+    /** LS93 · Las dos caras de cada tarjeta (se tocan para darla vuelta) y la materia cuando el tip no la trae. */
+    tocarParaVer: 'Tocá para ver el tip',
+    tocarParaVolver: 'Tocá para volver',
+    materiaGeneral: 'General',
   },
 } as const
 

@@ -61,10 +61,10 @@ export function LoadingScreen({ preguntas }: { preguntas?: number } = {}) {
 
         {/* Loading Message */}
         <div className="space-y-3 mb-8">
-          <h2 className="text-2xl font-black text-foreground">
+          <h2 className="text-2xl font-black text-texto">
             Preparando tu cuestionario
           </h2>
-          <div className="flex items-center justify-center gap-2 text-muted-foreground min-h-[28px]">
+          <div className="flex items-center justify-center gap-2 text-texto-suave min-h-[28px]">
             <CurrentIcon className="w-5 h-5 text-accion" />
             <span className="font-medium fade-in-50 duration-500" key={messageIndex}>
               {loadingMessages[messageIndex].text}
@@ -80,7 +80,7 @@ export function LoadingScreen({ preguntas }: { preguntas?: number } = {}) {
           />
         </div>
         
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-texto-suave">
           {preguntas !== undefined && preguntas >= PREGUNTAS_PARA_ESPERA_LARGA ? ESPERA.muchas : ESPERA.pocas}
         </p>
 
