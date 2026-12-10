@@ -232,6 +232,7 @@ describe('LS13 · dos importaciones a la vez no pasan el tope por curso', () => 
     })
     m.crearInvitaciones.mockImplementation(async (_g: number, nombres: string[]) => {
       await compuerta
+      await new Promise((r) => setTimeout(r, 0)) // que no dependa del orden de las microtareas
       return nombres.map(() => {
         const id = siguiente++
         guardados.add(id)
@@ -259,5 +260,44 @@ describe('LS13 · dos importaciones a la vez no pasan el tope por curso', () => 
     const cuerpo = await (await post({ nombres: ['Ana Uno', 'Beto Uno'] })).json()
     expect(cuerpo.creados).toBe(2)
     expect(m.borrarInvitaciones).not.toHaveBeenCalled()
+  })
+
+  it('la carrera la pierde el plan: se recorta, sale `frena: plan` y, si no entró nadie, el 402 con su muro', async () => {
+    m.leerGrupoParaImportar.mockResolvedValue({ id: 5, nombre: 'Matemática 3', existentes: [] })
+    m.lugaresParaImportar
+      .mockResolvedValueOnce({ libres: 1, limite: muro, holgura: 1, porCurso: 35, ocupadosEnElCurso: 0 })
+      // Entre contar e insertar entró otro alta: el plan quedó pasado en 1 y el curso sigue holgado.
+      .mockResolvedValueOnce({ libres: 0, limite: muro, holgura: -1, porCurso: 35, ocupadosEnElCurso: 2 })
+    const r = await post({ nombres: ['Ana Uno'] })
+    expect(r.status).toBe(402)
+    const cuerpo = await r.json()
+    expect(cuerpo.frena).toBe('plan')
+    expect(cuerpo.saltados.map((s: { motivo: string }) => s.motivo)).toEqual(['sin_cupo'])
+    expect(m.borrarInvitaciones).toHaveBeenCalledWith(5, [1])
+  })
+
+  it('el exceso lo pone solo el plan: se recorta ese y responde 200 con `frena: plan` y su muro', async () => {
+    m.leerGrupoParaImportar.mockResolvedValue({ id: 5, nombre: 'Matemática 3', existentes: [] })
+    m.lugaresParaImportar
+      .mockResolvedValueOnce({ libres: 2, limite: muro, holgura: 2, porCurso: 35, ocupadosEnElCurso: 0 })
+      .mockResolvedValueOnce({ libres: 0, limite: muro, holgura: -1, porCurso: 35, ocupadosEnElCurso: 2 })
+    const r = await post({ nombres: ['Ana Uno', 'Beto Uno'] })
+    expect(r.status).toBe(200)
+    const cuerpo = await r.json()
+    expect(cuerpo.creados).toBe(1)
+    expect(cuerpo.frena).toBe('plan')
+    expect(cuerpo.topeCurso).toBeNull()
+    expect(cuerpo.limite).toEqual(muro)
+    expect(m.borrarInvitaciones).toHaveBeenCalledWith(5, [2])
+  })
+
+  it('si los dos topes se pasan por igual, manda el plan (su muro), no el aviso del curso', async () => {
+    m.leerGrupoParaImportar.mockResolvedValue({ id: 5, nombre: 'Matemática 3', existentes: [] })
+    m.lugaresParaImportar
+      .mockResolvedValueOnce({ libres: 5, limite: muro, holgura: 5, porCurso: TOPE, ocupadosEnElCurso: 0 })
+      .mockResolvedValueOnce({ libres: 0, limite: muro, holgura: -1, porCurso: TOPE, ocupadosEnElCurso: TOPE + 1 })
+    const r = await post({ nombres: ['Ana Uno'] })
+    expect(r.status).toBe(402)
+    expect((await r.json()).frena).toBe('plan')
   })
 })

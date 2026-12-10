@@ -114,7 +114,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         await borrarInvitaciones(grupo.id, ids.slice(-exceso))
         for (const nombre of plan.crear.slice(-exceso)) saltados.push({ nombre, motivo: 'sin_cupo' })
         creados -= exceso
-        if (excesoCurso >= excesoPlan) {
+        // Si empatan, manda el plan: si el plan también se pasó, el docente tiene que ver su muro (402), no el aviso del curso.
+        if (excesoCurso > excesoPlan) {
           frenaFinal = 'curso'
           limiteFinal = null
           topeFinal = despues.porCurso ?? null
