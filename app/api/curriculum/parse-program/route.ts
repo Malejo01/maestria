@@ -9,76 +9,16 @@
  * but skips the DOCENTE role check and DB persistence.
  */
 import { NextResponse } from 'next/server'
-import { generateObject } from 'ai'
-import { AREA_IDS, CARACTERES } from '@/lib/areas'
-import { completarAreaDelPrograma } from '@/lib/area-del-programa'
-import { granularizarUnidades } from '@/lib/temas-granulares'
-import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
 import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
+import { quitarMarcasDePagina } from '@/lib/lectura-programa'
 import { extraerTextoDePrograma, parserPara } from '@/lib/lectura-programa-server'
+import { armarRespuestaDelPrograma, leerProgramaConModelo, parseHeuristic, type ProgramaLeido } from '@/lib/leer-programa-ia'
 
 export const runtime = 'nodejs'
-
-// ── Zod schema ────────────────────────────────────────────────────────────────
-
-const parsedSchema = z.object({
-  units: z.array(
-    z.object({
-      name: z.string().min(1),
-      topics: z.array(z.object({ name: z.string().min(1) })).min(1),
-      // Ronda T · A2: cálculos o conceptos.
-      caracter: z.enum(CARACTERES).nullable().optional(),
-    })
-  ).min(1),
-  // Ronda T · A2: el área, en la misma llamada.
-  area: z.enum(AREA_IDS).nullable().optional(),
-  areaConfianza: z.number().min(0).max(1).nullable().optional(),
-  // BI7f: el nombre de la materia como figura en el programa, para proponerlo al crearla.
-  materia: z.string().nullable().optional().catch(null),
-})
-
-// ── Text extraction helpers ───────────────────────────────────────────────────
-
-function normalizeLine(line: string): string {
-  return line.replace(/\u00A0/g, ' ').replace(/[ \t]+/g, ' ').trim()
-}
-
-function isLikelyUnitLine(line: string): boolean {
-  return /^(unidad|unit|m[oó]dulo|eje|bloque)\s*\d*/i.test(line)
-}
-
-function splitTopics(line: string): string[] {
-  const cleaned = line.replace(/^[\-•*\d\.\)\s]+/, '').trim()
-  if (!cleaned) return ['Tema principal']
-  const parts = cleaned.split(',').map((p) => p.trim()).filter(Boolean)
-  return parts.length > 1 ? parts : [cleaned]
-}
-
-function parseHeuristic(text: string): z.infer<typeof parsedSchema> {
-  const lines = text.split(/\r?\n/).map(normalizeLine).filter((l) => l.length > 2).slice(0, 220)
-  const units: z.infer<typeof parsedSchema>['units'] = []
-  let cur: (typeof units)[number] | null = null
-
-  for (const line of lines) {
-    if (isLikelyUnitLine(line)) {
-      cur = { name: line.replace(/[:\-\s]+$/, '').trim(), topics: [] }
-      units.push(cur)
-      continue
-    }
-    if (!cur) { cur = { name: 'Unidad 1', topics: [] }; units.push(cur) }
-    splitTopics(line).forEach((t) => cur!.topics.push({ name: t }))
-  }
-
-  const sanitized = units
-    .map((u, i) => ({ name: u.name || `Unidad ${i + 1}`, topics: u.topics.filter((t) => t.name.trim()) }))
-    .filter((u) => u.topics.length > 0)
-
-  return sanitized.length > 0 ? { units: sanitized } : { units: [{ name: 'Unidad 1', topics: [{ name: 'Temas del programa' }] }] }
-}
 
 function resolveMime(file: File): string {
   const n = file.name.toLowerCase()
@@ -120,7 +60,7 @@ export async function POST(req: Request) {
   const buffer = Buffer.from(await file.arrayBuffer())
   let text = ''
   try {
-    text = (await extraerTextoDePrograma(buffer, mime)).texto.trim()
+    text = quitarMarcasDePagina((await extraerTextoDePrograma(buffer, mime)).texto)
   } catch (parsingError) {
     captureFileParsingFailure(parsingError, {
       parser: parserPara(mime),
@@ -139,30 +79,18 @@ export async function POST(req: Request) {
   if (!guard.ok) return guard.response
 
   try {
-    let parsed: z.infer<typeof parsedSchema>
+    let parsed: ProgramaLeido
     let method: 'ai' | 'heuristic' = 'ai'
 
-    try {
-      const { object, usage } = await generateObject({
-        model: modeloPara('leer_programa', { alRespaldo: guard.alRespaldo }).modelo,
-        schema: parsedSchema,
-        schemaName: 'programStructure',
-        schemaDescription: 'Estructura curricular con unidades y temas',
-        system: 'Sos un asistente académico. Extrae la estructura curricular jerárquica del programa.',
-        prompt: `Extrae las Unidades y sus Temas del siguiente programa de materia.
-Normaliza ejes, bloques o módulos como "Unidad".
-No inventes contenido que no esté en el documento.
-Además: "materia" (el nombre de la materia tal como figura en el programa, con sus tildes y mayúsculas; null si no figura), "area" (una de ${AREA_IDS.join(', ')}; por el nombre de la materia y sus contenidos, no por la carrera), "areaConfianza" de 0 a 1, y en cada unidad "caracter": "cuantitativo" (se evalúa con cálculos), "conceptual" (conceptos, casos, análisis) o "mixto".
-
-PROGRAMA:
-${text.slice(0, 20000)}`,
-        temperature: 0.2,
-        maxOutputTokens: 2500,
-      })
-      parsed = parsedSchema.parse(object)
-      await guard.finish(usage)
-    } catch (schemaError) {
-      captureAiSchemaFailure(schemaError, {
+    const leido = await leerProgramaConModelo({
+      texto: text,
+      modelo: modeloPara('leer_programa', { alRespaldo: guard.alRespaldo }).modelo,
+    })
+    if (leido.ok) {
+      parsed = leido.parsed
+      await guard.finish(leido.usage)
+    } else {
+      captureAiSchemaFailure(leido.error, {
         endpoint: '/api/curriculum/parse-program',
         fallback: 'heuristic',
         uso: 'leer_programa',
@@ -174,37 +102,7 @@ ${text.slice(0, 20000)}`,
       method = 'heuristic'
     }
 
-    // BI7f: el nombre leído del programa, si la IA lo encontró; si no, el del archivo.
-    const titulo = method === 'ai' ? (parsed.materia ?? '').replace(/\s+/g, ' ').trim().slice(0, 120) : ''
-    // Normalize IDs for frontend use
-    const conArea = completarAreaDelPrograma({
-      materia: titulo || file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' '),
-      perfil:
-        method === 'ai' && parsed.area
-          ? { area: parsed.area, areaConfianza: parsed.areaConfianza ?? 0.5, areaOrigen: 'ia' as const }
-          : {},
-      // D1: los temas largos se parten también acá (determinista).
-      unidades: granularizarUnidades(parsed.units).map((unit, ui) => ({
-        id: `u-${ui + 1}`,
-        name: unit.name,
-        ...(unit.caracter ? { caracter: unit.caracter } : {}),
-        topics: unit.topics.map((topic, ti) => ({
-          id: `u-${ui + 1}-t-${ti + 1}`,
-          name: topic.name,
-        })),
-      })),
-    })
-    const units = conArea.unidades
-
-    return NextResponse.json({
-      units,
-      ...(titulo ? { titulo } : {}),
-      area: conArea.perfil.area,
-      areaConfianza: conArea.perfil.areaConfianza,
-      areaOrigen: conArea.perfil.areaOrigen,
-      extractionMethod: method,
-      topicCount: units.reduce((s, u) => s + u.topics.length, 0),
-    })
+    return NextResponse.json(armarRespuestaDelPrograma(parsed, method, file.name))
   } catch (error) {
     captureRouteFailure(error, {
       endpoint: '/api/curriculum/parse-program',

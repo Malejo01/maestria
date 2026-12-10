@@ -24,6 +24,15 @@ export const MINIMO_DE_TEXTO = 200
 /** Menos que esto por página, también: un escaneo con una carátula tipeada no es un PDF digital. */
 export const MINIMO_POR_PAGINA = 40
 
+/**
+ * BK1: pdf-parse agrega «-- 1 of 6 --» entre páginas. Un escaneo de 6 páginas
+ * «tenía texto» (92 caracteres de marcas) y pasaba el umbral de la ruta del alumno.
+ * El texto que cuenta es el que queda sin esas marcas.
+ */
+export function quitarMarcasDePagina(texto: string): string {
+  return texto.replace(/^\s*--\s*\d+\s+of\s+\d+\s*--\s*$/gim, '').replace(/\n{3,}/g, '\n\n').trim()
+}
+
 /** Cuánto se espera al modelo. La ruta tiene `maxDuration = 90`: nunca más los 300 s. */
 export const TIEMPO_MAXIMO_DEL_MODELO_MS = 60_000
 

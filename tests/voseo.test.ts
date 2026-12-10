@@ -334,7 +334,8 @@ const PROMPTS_AL_DOCENTE = [
   'lib/corregir-tipos-server.ts',
   'lib/corregir-tipos.ts',
   'lib/dividir-parrafo-server.ts',
-  'app/api/curriculum/parse-program/route.ts',
+  // BK1: el pedido de lectura del programa del alumno vive en lib/leer-programa-ia.ts (la ruta ya no lo arma).
+  'lib/leer-programa-ia.ts',
   'app/api/teacher/programs/extract/route.ts',
   'app/api/teacher/programs/guide/route.ts',
   // AS0: el verificador de claves. Nadie lee su salida; se revisa igual que no tutee.

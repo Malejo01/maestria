@@ -5,6 +5,7 @@ import {
   comoLeerPrograma,
   elModeloLoLee,
   esTiempoAgotado,
+  quitarMarcasDePagina,
 } from './lectura-programa'
 
 const PDF = 'application/pdf'
@@ -60,5 +61,16 @@ describe('mensajeDePesoExcedido (I4)', () => {
     expect(mensajeDePesoExcedido(7.2 * 1024 * 1024)).toBe(
       'Tu archivo pesa 7,2 MB y el máximo es 5 MB. Si es un escaneo, sacale una foto sólo a la página de los contenidos.',
     )
+  })
+})
+
+describe('BK1 · quitarMarcasDePagina', () => {
+  it('un escaneo de 6 páginas (solo marcas «-- N of M --») queda sin texto', () => {
+    const marcas = Array.from({ length: 6 }, (_, i) => `-- ${i + 1} of 6 --`).join('\n\n\n')
+    expect(quitarMarcasDePagina(marcas)).toBe('')
+  })
+  it('no toca el texto de verdad ni una línea que solo menciona «of»', () => {
+    const texto = 'UNIDAD I\nNúmeros y operaciones\n\n-- 1 of 6 --\n\nUNIDAD II\nOne of the units -- 2 of 3 elementos'
+    expect(quitarMarcasDePagina(texto)).toBe('UNIDAD I\nNúmeros y operaciones\n\nUNIDAD II\nOne of the units -- 2 of 3 elementos')
   })
 })
