@@ -106,23 +106,23 @@ export function cuerpoParaAgregarAlBorrador(
   })
 }
 
-/** LS15 · «Matemática · tarea del 6/12»: corto, sin el modo ni el año. Acepta la fecha completa («6/12/2026») y la acorta. */
-export function tituloDelCuestionario(materia: string, _modo: Modo, fecha: string): string {
-  const diaYMes = fecha.split('/').slice(0, 2).join('/')
-  return `${materia} · tarea del ${diaYMes}`
-}
+/** El tema, corto: hasta el primer «:» o «.» y no más de 40 caracteres. */
+const temaCorto = (tema: string) => tema.split(/[:.]/)[0].trim().slice(0, 40).trim()
 
 /**
- * BM2f · El nombre sugerido de una tarea: «{materia} · {tipo principal} · {fecha}». El tipo principal es el que más
- * preguntas tiene (en empate, el que apareció primero); sin preguntas, «preguntas». La fecha va en día/mes.
+ * BM2k · El nombre sugerido de una tarea, ÚNICO en todos lados (subtítulo, borrador y campo de nombre):
+ * «{materia} · {tema principal} · {día/mes}». El tema principal es el primero que se eligió; sin temas, «preguntas».
+ * Si ya hay una tarea con ese nombre (`existentes`, la lista que el cliente ya tiene), se suma « (2)», « (3)»…
  */
-export function nombreSugeridoDeLaTarea(materia: string, preguntas: Pick<Question, 'type'>[], fecha: string): string {
-  const cuentas = new Map<string, number>()
-  for (const p of preguntas) cuentas.set(p.type, (cuentas.get(p.type) ?? 0) + 1)
-  let principal: string | null = null
-  for (const [tipo, n] of cuentas) if (principal === null || n > (cuentas.get(principal) ?? 0)) principal = tipo
-  const tipo = (principal && REVISAR_CUESTIONARIO.tiposPrincipales[principal]) || REVISAR_CUESTIONARIO.tipoPrincipalGenerico
-  return `${materia} · ${tipo} · ${fecha.split('/').slice(0, 2).join('/')}`
+export function nombreSugeridoDeLaTarea(materia: string, temas: readonly string[], fecha: string, existentes: readonly string[] = []): string {
+  const tema = temaCorto(temas[0] ?? '') || REVISAR_CUESTIONARIO.tipoPrincipalGenerico
+  const base = `${materia} · ${tema} · ${fecha.split('/').slice(0, 2).join('/')}`
+  const tomados = new Set(existentes.map((t) => t.trim().toLowerCase()))
+  if (!tomados.has(base.toLowerCase())) return base
+  for (let n = 2; ; n++) {
+    const candidato = `${base} (${n})`
+    if (!tomados.has(candidato.toLowerCase())) return candidato
+  }
 }
 
 /** El POST que crea el borrador al llegar la primera pregunta. */

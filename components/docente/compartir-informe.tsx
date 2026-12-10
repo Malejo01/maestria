@@ -26,7 +26,9 @@ interface ExamenDelInforme {
 
 const fechaLarga = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', timeZone: 'America/Argentina/Buenos_Aires' })
 
-const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric' })
+const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires' })
+
+const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: 'numeric', month: 'numeric', timeZone: 'America/Argentina/Buenos_Aires' })
 
 /**
  * Ronda V · V4 — "Compartir informe" en la ficha: los próximos pasos, el link
@@ -42,6 +44,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   const [copiado, setCopiado] = useState(false)
   // BM2b: el link se ve una sola vez; si se cierra sin copiarlo ni mandarlo, se pide confirmación.
   const [aSalvo, setASalvo] = useState(false)
+  // BM2k: se armó uno en esta sesión: el más nuevo de la lista lleva «recién armado».
+  const [armoUno, setArmoUno] = useState(false)
   const [confirmandoCierre, setConfirmandoCierre] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [activos, setActivos] = useState<LinkActivo[]>([])
@@ -78,6 +82,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   }, [leer])
 
   if (!disponible) return null
+  // El link más nuevo de la lista (por fecha de creación), para marcarlo.
+  const masNuevo = activos.reduce<LinkActivo | null>((m, a) => (a.creadoEl && (!m || (m.creadoEl ?? '') < a.creadoEl) ? a : m), null)?.id
 
   async function armar(e: React.FormEvent) {
     e.preventDefault()
@@ -94,6 +100,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
       return
     }
     setLink(res.data.link)
+    setArmoUno(true)
     setASalvo(false)
     setConfirmandoCierre(false)
     void leer()
@@ -241,7 +248,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
                 {activos.map((a) => (
                   <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
                     <span className="nota min-w-0 break-words text-texto-suave">
-                      {a.creadoEl ? `${T.creadoEl(fecha(a.creadoEl))} · ` : ''}
+                      {a.creadoEl ? `${T.creadoEl(fecha(a.creadoEl), hora(a.creadoEl))} · ` : ''}
+                      {armoUno && a.id === masNuevo ? `${T.recienArmado} · ` : ''}
                       {a.proximosPasos && primerasPalabras(a.proximosPasos) ? `«${primerasPalabras(a.proximosPasos)}» · ` : ''}
                       {T.venceEl(fecha(a.venceEl))} · {a.vistoEl ? T.visto : T.noVisto}
                     </span>
