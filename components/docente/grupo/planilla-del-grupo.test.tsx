@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlanillaDelGrupo } from './planilla-del-grupo'
 import type { AlumnoDelInforme } from './use-informe-del-grupo'
@@ -153,5 +153,21 @@ describe('PlanillaDelGrupo — confirmaciones y vacío (AG4, AG5)', () => {
     expect(url.pathname).toBe('/teacher/alumnos/u2')
     expect(url.searchParams.get('volver')).toBe('/teacher/grupos/4')
     expect(url.searchParams.get('grupo')).toBe('Grupo 4')
+  })
+})
+
+describe('PlanillaDelGrupo · LS118 · el aviso se anuncia en una región que ya estaba', () => {
+  it('la región viva existe antes del aviso y el texto entra en el mismo nodo', async () => {
+    const usuario = userEvent.setup()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'no' }), { status: 500 })))
+    dibujar()
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    await usuario.click(screen.getByRole('button', { name: PAGINA_DEL_GRUPO.planilla.quitar('Bruno Quiroga') }))
+    await usuario.click(screen.getByRole('button', { name: CONFIRMAR.quitarAlumno.si }))
+    await waitFor(() => expect(region.textContent).toBe(CONFIRMAR.quitarAlumno.fallo))
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
+    vi.unstubAllGlobals()
   })
 })

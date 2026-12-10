@@ -9,6 +9,7 @@ import { Check, ClipboardCheck, Copy, Lock, MoreHorizontal, Printer, RefreshCw, 
 import { CargaFallida } from '@/components/carga-fallida'
 import { NotaConEscala } from '@/components/nota-con-escala'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Desplazable } from '@/components/sistema/desplazable'
@@ -320,8 +321,10 @@ export function PaginaDelGrupo({
 
         {planCargado && !particular && filaDelLink}
 
+        {/* LS118: el aviso (incluidos los errores, que siguen por `status`) entra en una región ya montada. */}
+        <Anuncio texto={aviso && (aviso === T.nuevo ? v(aviso) : aviso)} />
         {aviso && (
-          <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" role="status">
+          <p className="cuerpo-s rounded-md border border-borde bg-superficie-suave p-3 text-texto" aria-hidden="true">
             {aviso === T.nuevo ? v(aviso) : aviso}
           </p>
         )}

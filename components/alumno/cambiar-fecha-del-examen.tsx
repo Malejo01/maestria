@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { pedirJson } from '@/lib/pedir-json'
 import type { CorrimientoDelPase } from '@/lib/autodidacta'
 import { AUTODIDACTA as T } from '@/lib/textos'
@@ -128,8 +129,9 @@ export function CambiarFechaDelExamen({
           </motion.form>
         )}
       </AnimatePresence>
+      <Anuncio texto={mensaje} />
       {mensaje && (
-        <p role="status" className="cuerpo-s text-texto">
+        <p aria-hidden="true" className="cuerpo-s text-texto">
           {mensaje}
         </p>
       )}

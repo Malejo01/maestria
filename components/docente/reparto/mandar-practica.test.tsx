@@ -194,3 +194,24 @@ describe('MandarPractica · con un reparto en pie', () => {
     expect(llamadas).toHaveLength(0)
   })
 })
+
+describe('MandarPractica · LS118 · el resultado se anuncia en una región que ya estaba', () => {
+  it('las regiones vivas existen antes del mensaje y el texto de «deshacer» entra en el mismo nodo', async () => {
+    vista = { ...vista, reparto: repartoEnPie([practicaGuardada(1, 'mandada')]) }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        new Response(JSON.stringify(String(url).includes('/deshacer') ? { retiradas: 1, cerradas: 0, descartadas: 0, fueraDePlazo: 0 } : vista), { status: 200 }),
+      ),
+    )
+    montar()
+    fireEvent.click(await screen.findByRole('button', { name: REPARTO.deshacer.boton }))
+    const regiones = document.querySelectorAll('[data-anuncio]')
+    expect(regiones).toHaveLength(2)
+    const region = regiones[1] as HTMLElement
+    expect(region.textContent).toBe('')
+    fireEvent.click(screen.getByRole('button', { name: REPARTO.deshacer.confirmarBoton }))
+    await waitFor(() => expect(region.textContent).toBe(REPARTO.deshacer.hecho(1, 0, 0, 0)))
+    expect(document.querySelectorAll('[data-anuncio]')[1]).toBe(region)
+  })
+})

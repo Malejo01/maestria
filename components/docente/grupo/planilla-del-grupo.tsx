@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { BadgeCheck, Download, UserMinus } from 'lucide-react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
@@ -181,8 +182,10 @@ export function PlanillaDelGrupo({
         </div>
       </div>
 
+      {/* LS118: errores incluidos (siguen por `status`); la región ya está montada cuando entra el texto. */}
+      <Anuncio texto={aviso} />
       {aviso && (
-        <p className="nota text-texto-suave" role="status">
+        <p className="nota text-texto-suave" aria-hidden="true">
           {aviso}
         </p>
       )}

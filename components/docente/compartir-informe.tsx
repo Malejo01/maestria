@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, Share2 } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
@@ -168,9 +169,10 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
         >
           <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
           <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle}</DialogDescription>
+          <Anuncio texto={link ? T.listo : null} />
           {link ? (
             <div className="space-y-3" data-link-del-informe>
-              <p className="cuerpo-s text-texto" role="status">
+              <p className="cuerpo-s text-texto" aria-hidden="true">
                 {T.listo}
               </p>
               <p className="nota break-all rounded-md bg-superficie-suave p-3 text-texto">{link}</p>

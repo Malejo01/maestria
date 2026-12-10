@@ -8,6 +8,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { CircleAlert, Pencil, RefreshCw, Trash2, TriangleAlert, Undo2, WifiOff } from 'lucide-react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Campo } from '@/components/sistema/campo'
 import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -248,8 +249,9 @@ export function RevisarCuestionario({
             <p className="nota text-texto-suave">{T.armandoContador(llegaron, total)}</p>
           </>
         )}
+        <Anuncio texto={avisos.join(' ')} />
         {avisos.map((aviso) => (
-          <p key={aviso} role="status" className="nota text-texto-suave">
+          <p key={aviso} aria-hidden="true" className="nota text-texto-suave">
             {aviso}
           </p>
         ))}
