@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 /** AQ6 · La anonimización cubre a los alumnos agregados por nombre y las fichas (AF5). */
@@ -17,5 +17,42 @@ describe('scripts/anonymize-staging.ts', () => {
   })
   it('sigue cerrando con markEnvironment (la regla de «sin emails reales» no se toca)', () => {
     expect(fuente).toContain("markEnvironment(target, 'staging'")
+  })
+  it('BL2 · cubre las columnas con datos personales de las migraciones 063–068', () => {
+    expect(fuente).toContain('UPDATE gasto_anuncios SET cargado_por = NULL')
+    expect(fuente).toContain('UPDATE hitos_docente SET ref = NULL')
+    expect(fuente).toMatch(/UPDATE instituciones SET nombre/)
+    expect(fuente).toContain('DELETE FROM invitaciones_institucion')
+  })
+
+  it('BL2 · toda columna de texto nueva de 063–068 está clasificada (anonimizada o sin datos personales)', () => {
+    const sinDatosPersonales = new Set([
+      // 063
+      'pistas_en_tareas.question_id',
+      // 064
+      'hitos_docente.hito', 'hitos_docente.canal', 'hitos_docente.utm_source', 'hitos_docente.utm_medium',
+      'hitos_docente.utm_campaign', 'hitos_docente.utm_content', 'gasto_anuncios.canal', 'gasto_anuncios.campana',
+      // 065
+      'mails_enviados.tipo',
+      // 066
+      'miembros_institucion.rol',
+    ])
+    const anonimizadas = new Set([
+      'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash',
+    ])
+    const columnas = new Set<string>()
+    for (const archivo of readdirSync('scripts').filter((n) => /^06[3-8]-.*\.sql$/.test(n))) {
+      const sql = readFileSync(`scripts/${archivo}`, 'utf8').replace(/--.*$/gm, '')
+      for (const bloque of sql.matchAll(/CREATE TABLE IF NOT EXISTS (\w+) \(([\s\S]*?)\n\);/g)) {
+        for (const linea of bloque[2].split('\n')) {
+          const m = linea.trim().match(/^(\w+)\s+TEXT\b/i)
+          if (m) columnas.add(`${bloque[1]}.${m[1]}`)
+        }
+      }
+      for (const m of sql.matchAll(/ALTER TABLE (\w+) ADD COLUMN IF NOT EXISTS (\w+) TEXT/gi)) columnas.add(`${m[1]}.${m[2]}`)
+    }
+    const sinClasificar = [...columnas].filter((c) => !sinDatosPersonales.has(c) && !anonimizadas.has(c) && !/\.(user_id|creada_por|usada_por)$/.test(c))
+    expect(sinClasificar).toEqual([])
+    for (const c of anonimizadas) expect(columnas.has(c)).toBe(true)
   })
 })

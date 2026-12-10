@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
@@ -73,7 +74,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     } catch (primero) {
       // Sólo un error de lectura (JSON/esquema) se reintenta: un 429, un 402, un corte o la red, no.
       if (!esErrorDeParseo(primero)) throw primero
-      console.warn('[diagnostico] La generación falló, se reintenta una vez:', primero instanceof Error ? primero.message : primero)
+      console.warn('[diagnostico] La generación falló, se reintenta una vez:', errorParaLog(primero))
       resultado = await generateQuiz(parametros, (u) => usos.push(u), undefined, { alRespaldo: guard.alRespaldo })
     }
     await guard.finish(sumUsage(...usos))

@@ -180,6 +180,28 @@ async function run() {
     }
     console.log('  ✔ fichas_alumno: contacto, responsable, institución, observaciones, como_evalua, temas_dificiles · contexto de invitaciones y miembros')
 
+    // BL2 · Tablas de las migraciones 063–068. Cada bloque va solo: si la branch no tiene la
+    // migración, la tabla no existe y se omite sin cortar la anonimización.
+    //  - gasto_anuncios.cargado_por guarda el EMAIL del admin que cargó el gasto (064): dato real
+    //    que assertAnonymized (solo mira users) no vería.
+    //  - hitos_docente.ref es el código de referido del link de origen (un nombre o apodo).
+    //  - instituciones.nombre es el nombre de la escuela que escribió el docente.
+    //  - invitaciones_institucion guarda el hash del token de invitación: es una credencial.
+    const deLa06x: [string, () => Promise<unknown>][] = [
+      ['gasto_anuncios.cargado_por (064)', () => sql`UPDATE gasto_anuncios SET cargado_por = NULL`],
+      ['hitos_docente.ref (064)', () => sql`UPDATE hitos_docente SET ref = NULL`],
+      ['instituciones.nombre (066)', () => sql`UPDATE instituciones SET nombre = 'Institución ' || id`],
+      ['invitaciones_institucion (066)', () => sql`DELETE FROM invitaciones_institucion`],
+    ]
+    for (const [que, correr] of deLa06x) {
+      try {
+        await correr()
+        console.log(`  ✔ ${que}`)
+      } catch {
+        console.log(`  · ${que}: no existe en esta branch, se omite`)
+      }
+    }
+
     // identifier is an email address; the table is unused in the Google-only
     // JWT flow, so there is nothing to preserve.
     await sql`DELETE FROM verification_tokens`

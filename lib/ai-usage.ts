@@ -9,6 +9,7 @@
  * llamada que explota a mitad de camino igual quede contabilizada. Gemini
  * factura el intento aunque el parseo falle del lado nuestro.
  */
+import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
 import type { AiBucket } from '@/lib/ai-rate-limit'
 
@@ -300,7 +301,7 @@ export async function startAiUsage(params: {
 
     return rows[0]?.id ?? null
   } catch (error) {
-    console.error('[ai-usage] no se pudo reservar la fila de uso', error)
+    console.error('[ai-usage] no se pudo reservar la fila de uso', errorParaLog(error))
     return null
   }
 }
@@ -327,7 +328,7 @@ export async function registrarLlamadaDeVerificador(params: {
       VALUES (${params.userId}, ${params.isGuest}, 'verificar_pregunta', ${params.model}, ${params.ok ? 'ok' : 'error'}, ${inputTokens}, ${outputTokens}, ${cost}, NOW())
     `
   } catch (error) {
-    console.error('[ai-usage] no se pudo anotar la llamada del verificador', error)
+    console.error('[ai-usage] no se pudo anotar la llamada del verificador', errorParaLog(error))
   }
 }
 
@@ -387,7 +388,7 @@ export async function finishAiUsage(
       WHERE id = ${usageId}
     `
   } catch (error) {
-    console.error('[ai-usage] no se pudo cerrar la fila de uso', error)
+    console.error('[ai-usage] no se pudo cerrar la fila de uso', errorParaLog(error))
   }
 
   return cost
@@ -403,7 +404,7 @@ export async function failAiUsage(usageId: number | null): Promise<void> {
   try {
     await sql`UPDATE ai_usage_log SET status = 'error' WHERE id = ${usageId}`
   } catch (error) {
-    console.error('[ai-usage] no se pudo marcar la fila como fallida', error)
+    console.error('[ai-usage] no se pudo marcar la fila como fallida', errorParaLog(error))
   }
 }
 
@@ -420,6 +421,6 @@ export async function anotarGeneracion(usageId: number | null, cuentas: { crudas
       WHERE id = ${usageId}
     `
   } catch (error) {
-    if ((error as { code?: string })?.code !== '42703') console.error('[ai-usage] no se pudo anotar la generación', error)
+    if ((error as { code?: string })?.code !== '42703') console.error('[ai-usage] no se pudo anotar la generación', errorParaLog(error))
   }
 }

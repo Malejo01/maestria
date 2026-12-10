@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { guardAiCall } from '@/lib/ai-guard'
@@ -462,7 +463,7 @@ ${clippedText}`,
         )
       `
     } catch (uploadError) {
-      console.error('No se pudo persistir temporalmente el archivo del programa', uploadError)
+      console.error('No se pudo persistir temporalmente el archivo del programa', errorParaLog(uploadError))
     }
 
     // Ronda T · A2: el área. La de la IA si vino segura; si no, la inferida

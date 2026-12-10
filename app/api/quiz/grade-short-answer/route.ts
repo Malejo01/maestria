@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { generateObject, NoObjectGeneratedError } from 'ai'
 import { z } from 'zod'
 import { getEducationContext } from '@/lib/education-context'
@@ -188,7 +189,7 @@ Indica la categoría de la rúbrica (Excelente, Parcial, A mejorar), el puntaje 
       // ('generateText' | 'heuristic' | 'none') y ninguno describe "reintento
       // del mismo camino". Si algún día queremos la métrica de cuántas veces
       // salva el reintento, la unión se amplía en lib/observability.ts.
-      console.warn('[grade-short-answer] Objeto truncado, reintentando una vez:', error)
+      console.warn('[grade-short-answer] Objeto truncado, reintentando una vez:', errorParaLog(error))
       result = await gradeWithAi()
     }
 
@@ -203,7 +204,7 @@ Indica la categoría de la rúbrica (Excelente, Parcial, A mejorar), el puntaje 
       fallback: 'none',
       nivel,
     })
-    console.error('[grade-short-answer] Error:', error)
+    console.error('[grade-short-answer] Error:', errorParaLog(error))
     return Response.json(
       { error: 'No se pudo corregir la respuesta', details: error instanceof Error ? error.message : String(error) },
       { status: 500 }

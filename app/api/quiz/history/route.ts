@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
@@ -208,7 +209,7 @@ export async function GET(req: Request) {
     })
 
   } catch (error) {
-    console.error('[v0] Error fetching history:', error)
+    console.error('[v0] Error fetching history:', errorParaLog(error))
     console.error('[v0] Error details:', error instanceof Error ? error.message : String(error))
     console.error('[v0] Error stack:', error instanceof Error ? error.stack : 'No stack')
     return NextResponse.json(
