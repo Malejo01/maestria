@@ -152,6 +152,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     const dato = new FormData(evento.currentTarget as HTMLFormElement).get('nombre')
     const nombre = (typeof dato === 'string' ? dato : guestName).trim()
     if (!nombre) {
+      // Un solo aviso a la vez: si venía un error de un intento anterior, el del nombre lo reemplaza (dos `alert` juntos se leen encimados).
+      setError(null)
       setErrorNombre(true)
       campoNombre.current?.focus()
       return
@@ -178,6 +180,18 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
   return (
     <TarjetaEntrada>
+      {/* LS90c · La región viva está SIEMPRE montada y vacía mientras se busca el grupo o se muestra la vista previa: el h1 de «grupo no encontrado»
+          entra adentro cuando hay error. Una región que nace ya con el texto no se anuncia (los lectores de pantalla avisan lo que CAMBIA en una región
+          que ya existía); por eso no se monta junto con el mensaje, que es justo lo que pasa cuando el error llega de un pedido del navegador.
+          El rol va en este contenedor y no en el h1 (con `role` el h1 dejaría de ser un encabezado), y es `status` (cortés) y no `alert`: con `alert`
+          interrumpiría para repetir lo que el h1 ya dice. Vacío no ocupa lugar: no cambia cómo se ve. */}
+      <div role="status" data-aviso-del-grupo>
+        {!isLoading && !preview && (
+          /* `cuerpo-s` en un h1 es a propósito: la tarjeta de entrada lo muestra como un párrafo (es un aviso, no un título de página). No se cambia la clase: cambiaría cómo se ve. */
+          <h1 className="cuerpo-s mb-4 text-texto">{error || GRUPO.noEncontrado}</h1>
+        )}
+      </div>
+
       {isLoading && (
         <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
           <Cargando />
@@ -187,9 +201,6 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
       {!isLoading && !preview && (
         <>
-          <p className="cuerpo-s mb-4 text-texto" role="alert">
-            {error}
-          </p>
           {/* LS35: un código mal escrito no es un callejón: se dice qué revisar y se puede escribir otro acá mismo. */}
           {revisarCodigo && (
             <p className="nota mb-4 text-texto-suave">{GRUPO.queRevisar}</p>
