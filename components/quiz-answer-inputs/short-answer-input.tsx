@@ -40,7 +40,7 @@ export function ShortAnswerInput({ question, value, submitted, onChange, isCorre
           'focus:outline-none focus:ring-2 focus:ring-[var(--algebra)]/40',
           !submitted && 'border-border focus:border-[var(--algebra)]',
           submitted && isCorrect && 'border-logrado bg-logrado-fondo border-4',
-          submitted && isCorrect === false && 'border-destructive bg-destructive/10 border-4'
+          submitted && isCorrect === false && 'border-flojo bg-flojo/10 border-4'
         )}
       />
       {conBarra ? (

@@ -1,6 +1,7 @@
 'use client'
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
-import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
+import dynamic from 'next/dynamic'
+import { Cargando } from '@/components/sistema/cargando'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
 import { contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T } from '@/lib/textos'
 import { useSearchParams } from 'next/navigation'
@@ -19,7 +20,6 @@ import type { Subject, Topic } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
 import { QuizModeDialog } from './quiz-mode-dialog'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
-import { ShareQuizDialog } from './share-quiz-dialog'
 import { exportarParaMoodle, type FormatoMoodle } from '@/lib/moodle-xml'
 import type { ProgramUnit, Question, QuestionType, SubjectColorName, SubjectIconName, TeacherQuiz } from '@/lib/types'
 import { DEFAULT_QUESTION_TYPES } from '@/lib/question-types'
@@ -28,11 +28,23 @@ import { pedirJson } from '@/lib/pedir-json'
 import { avisosVigentes, frasesDeAvisos, leerAvisos, repartirEntreMitades, type AvisoDeTipo } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
-import { copiaParaTarea } from '@/lib/banco-guardadas'
+import { copiaParaTarea } from '@/lib/banco-copia'
 import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
+
+// LS87: la revisión en vivo y el diálogo de mandar sólo los usa el docente, al apretar un botón: no viajan con la pantalla del alumno.
+const RevisionEnVivo = dynamic(() => import('@/components/docente/revision-en-vivo').then((m) => m.RevisionEnVivo), {
+  ssr: false,
+  // Reemplaza la pantalla entera: sin esto, mientras baja queda en blanco.
+  loading: () => (
+    <p role="status" className="flex items-center justify-center gap-2 py-24 cuerpo-s text-texto-suave">
+      <Cargando className="size-5" /> {REVISAR_CUESTIONARIO.abriendo}
+    </p>
+  ),
+})
+const ShareQuizDialog = dynamic(() => import('./share-quiz-dialog').then((m) => m.ShareQuizDialog), { ssr: false })
 
 interface SubjectContentProps {
   subject: Subject
@@ -598,8 +610,8 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
 
       {/* Units List */}
       <div className="space-y-1">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Elegir temas para el cuestionario</h3>
-        <p className="text-sm text-muted-foreground">Elegí los temas que quieras incluir.</p>
+        <h3 className="text-sm font-bold uppercase tracking-wider text-texto-suave">Elegir temas para el cuestionario</h3>
+        <p className="text-sm text-texto-suave">Elegí los temas que quieras incluir.</p>
       </div>
 
       <div className="space-y-6">
@@ -646,7 +658,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                   )}>
                     {unitIndex + 1}
                   </div>
-                  <h3 className="font-bold text-foreground text-base">
+                  <h3 className="font-bold text-texto text-base">
                     {tituloDeUnidad(unitIndex + 1, unit.name)}
                   </h3>
                 </button>
@@ -694,9 +706,9 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                               onClick={() => toggleGroup(group.topics)}
                               className={cn(
                                 'flex-1 flex items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 text-xs font-bold',
-                                allSelected && 'bg-logrado border-foreground text-foreground',
-                                someSelected && !allSelected && 'bg-logrado-fondo border-logrado text-foreground',
-                                !selectedCount && 'bg-superficie-tarjeta border-border text-muted-foreground'
+                                allSelected && 'bg-logrado border-texto text-texto',
+                                someSelected && !allSelected && 'bg-logrado-fondo border-logrado text-texto',
+                                !selectedCount && 'bg-superficie-tarjeta border-border text-texto-suave'
                               )}
                             >
                               <span>{group.group}</span>
@@ -736,20 +748,20 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                                     'border-2',
                                     isSelected
                                       ? 'bg-logrado-fondo border-logrado '
-                                      : 'bg-superficie-tarjeta border-border hover:border-muted-foreground/50 hover:bg-muted/30'
+                                      : 'bg-superficie-tarjeta border-border hover:border-muted-foreground/50 hover:bg-superficie-base/30'
                                   )}
                                 >
                                   <div className={cn(
                                     'w-6 h-6 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all',
                                     isSelected
-                                      ? 'bg-foreground border-foreground'
+                                      ? 'bg-texto border-texto'
                                       : 'border-muted-foreground/40 bg-superficie-tarjeta'
                                   )}>
                                     {isSelected && <Check className="w-4 h-4 text-texto-sobre-accion" strokeWidth={3} />}
                                   </div>
                                   <span className={cn(
                                     'flex-1 font-medium text-sm',
-                                    isSelected ? 'text-texto font-semibold' : 'text-muted-foreground'
+                                    isSelected ? 'text-texto font-semibold' : 'text-texto-suave'
                                   )}>
                                     <span title={topic.name}>{temaCortoParaAlumno(topic.name)}</span>
                                   </span>
@@ -793,7 +805,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
               'w-full h-16 text-lg font-bold gap-3 rounded-2xl transition-all duration-300',
               selectedTopics.length > 0
                 ?' bg-[var(--algebra)] text-texto-sobre-accion hover:scale-[1.01] active:scale-[0.99] border-0'
-                : 'opacity-45 pointer-events-none bg-muted text-muted-foreground border-2 border-border'
+                : 'opacity-45 pointer-events-none bg-superficie-base text-texto-suave border-2 border-border'
             )}
             size="lg"
           >

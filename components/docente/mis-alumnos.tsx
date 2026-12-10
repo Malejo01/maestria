@@ -33,6 +33,7 @@ import type { MisAlumnos as Datos } from '@/lib/alumnos-docente-server'
 import { avisoDeExamen } from '@/lib/fichas'
 import { hoyArgentino, ordenarPorExamen } from '@/lib/preparacion'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { BUSCAR_ALUMNO as B, CONFIRMAR, MIS_ALUMNOS as T } from '@/lib/textos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { useAppStore } from '@/lib/store'
@@ -94,7 +95,7 @@ export function MisAlumnos({
     const res = await pedirJson<Datos>('/api/teacher/alumnos')
     if (!sigueVigente(v)) return
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       return
     }
     setError(null)

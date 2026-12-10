@@ -50,7 +50,7 @@ export function OrderingInput({
                 'rounded-2xl border-2 bg-card/80 p-3',
                 !submitted && 'border-border',
                 bien && 'border-4 border-logrado bg-logrado-fondo',
-                mal && 'border-4 border-destructive bg-destructive/10',
+                mal && 'border-4 border-flojo bg-flojo/10',
               )}
             >
               <div className="flex items-center gap-3">
@@ -58,7 +58,7 @@ export function OrderingInput({
                   aria-hidden="true"
                   className={cn(
                     'flex size-8 shrink-0 items-center justify-center rounded-md text-sm font-bold tabular-nums',
-                    bien ? 'bg-logrado text-texto-sobre-accion' : mal ? 'bg-destructive text-texto-sobre-accion' : 'bg-superficie-suave text-texto',
+                    bien ? 'bg-logrado text-texto-sobre-accion' : mal ? 'bg-flojo text-texto-sobre-accion' : 'bg-superficie-suave text-texto',
                   )}
                 >
                   {bien ? <Check className="size-4" strokeWidth={TRAZO_ICONO} /> : mal ? <X className="size-4" strokeWidth={TRAZO_ICONO} /> : lugar + 1}

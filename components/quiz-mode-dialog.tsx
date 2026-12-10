@@ -230,13 +230,13 @@ function QuizModeDialogConEstado({
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="min-h-11 px-2 text-xs font-bold text-muted-foreground hover:text-foreground gap-1 -ml-2 self-start"
+              className="min-h-11 px-2 text-xs font-bold text-texto-suave hover:text-texto gap-1 -ml-2 self-start"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>{MODO_Y_CANTIDAD.volver}</span>
             </Button>
           )}
-          <DialogTitle className="text-xl font-black text-foreground">{title}</DialogTitle>
+          <DialogTitle className="text-xl font-black text-texto">{title}</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed">
             {description}
           </DialogDescription>
@@ -246,8 +246,8 @@ function QuizModeDialogConEstado({
             altura de contenido y el `overflow-y-auto` nunca llega a activarse. */}
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 space-y-3">
           {showQuestionCountSelector && (
-            <div className="rounded-2xl border-2 border-border/70 bg-muted/20 p-4 space-y-3">
-              <p className="text-sm font-semibold text-foreground">{MODO_Y_CANTIDAD.cantidad}</p>
+            <div className="rounded-2xl border-2 border-border/70 bg-superficie-base/20 p-4 space-y-3">
+              <p className="text-sm font-semibold text-texto">{MODO_Y_CANTIDAD.cantidad}</p>
               <div className="flex items-center gap-3">
                 <Button
                   type="button"
@@ -308,7 +308,7 @@ function QuizModeDialogConEstado({
                   </Button>
                 ))}
               </div>
-              <p className={cn('text-center text-xs', mostrarError ? 'text-flojo' : 'text-muted-foreground')}>
+              <p className={cn('text-center text-xs', mostrarError ? 'text-flojo' : 'text-texto-suave')}>
                 {mostrarError
                   ? MODO_Y_CANTIDAD.rangoInvalido(minQuestionCount, maxQuestionCount)
                   : MODO_Y_CANTIDAD.rango(minQuestionCount, maxQuestionCount)}
@@ -316,7 +316,7 @@ function QuizModeDialogConEstado({
             </div>
           )}
 
-          <p id={idDelTitulo} className="pt-1 text-sm font-semibold text-foreground">
+          <p id={idDelTitulo} className="pt-1 text-sm font-semibold text-texto">
             {MODO_Y_CANTIDAD.grupoDeModos}
           </p>
           <div role="radiogroup" aria-labelledby={idDelTitulo} className="space-y-2">
@@ -356,14 +356,14 @@ function QuizModeDialogConEstado({
                   <div
                     className={cn(
                       'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl',
-                      elegido ? 'bg-accion text-texto-sobre-accion' : 'bg-accion-tenue text-foreground',
+                      elegido ? 'bg-accion text-texto-sobre-accion' : 'bg-accion-tenue text-texto',
                     )}
                   >
                     <Icon className="h-5 w-5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="font-bold text-foreground">{modeTitle}</div>
-                    <div className="text-sm text-muted-foreground whitespace-normal">{modeDescription}</div>
+                    <div className="font-bold text-texto">{modeTitle}</div>
+                    <div className="text-sm text-texto-suave whitespace-normal">{modeDescription}</div>
                   </div>
                 </button>
               )
@@ -371,9 +371,9 @@ function QuizModeDialogConEstado({
           </div>
 
           {showQuestionTypeSelector && (
-            <div className="rounded-2xl border-2 border-border/70 bg-muted/20 p-3 space-y-2">
+            <div className="rounded-2xl border-2 border-border/70 bg-superficie-base/20 p-3 space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <p className="min-w-0 text-sm text-foreground">
+                <p className="min-w-0 text-sm text-texto">
                   <span className="font-semibold">{MODO_Y_CANTIDAD.formatoTitulo}: </span>
                   {resumenDeFormatos}
                 </p>
@@ -427,7 +427,7 @@ function QuizModeDialogConEstado({
               aria-live="polite"
               className={cn(
                 'text-center text-sm transition-colors',
-                resaltarMotivo ? 'font-bold text-foreground' : 'text-muted-foreground',
+                resaltarMotivo ? 'font-bold text-texto' : 'text-texto-suave',
               )}
             >
               {motivo}

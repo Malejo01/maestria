@@ -25,6 +25,7 @@ import {
 } from '@/lib/onboarding-docente'
 import type { OnboardingDocente } from '@/lib/onboarding-docente-server'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { declararPasosHechos, iniciarRecorrido } from '@/lib/recorrido'
 import { PRIMEROS_PASOS as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -64,7 +65,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
     const res = await pedirJson<{ onboarding: OnboardingDocente }>('/api/teacher/onboarding')
     if (!sigueVigente(v)) return
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       return
     }
     setError(null)
@@ -183,8 +184,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
       className="rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6"
       data-arranque="lista"
     >
-      {/* BM2h: el botón plegado del Hoy ya dice «Tus primeros pasos · N de 5»; acá va sólo el título, sin repetirlo. */}
-      <p className="nota mb-2 text-right text-texto-suave">{T.progreso(estado.cantidadHechos, PASOS.length)}</p>
+      {/* BM2h: el botón plegado del Hoy ya dice «Tus primeros pasos · N de 5»; acá va sólo el título, sin repetirlo (LS103: tampoco el «N de 5»; la barra lo dice con `aria-valuetext`). */}
       <h2 id="primeros-pasos-titulo" className="titulo-m mb-3 text-texto">
         {T.titulo}
       </h2>
@@ -211,7 +211,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
                       ? 'bg-logrado text-texto-sobre-accion'
                       : actual
                         ? 'bg-accion text-texto-sobre-accion'
-                        : 'bg-superficie-suave text-texto',
+                        : 'border border-accion-tenue-borde bg-superficie-suave text-texto',
                   )}
                 >
                   {hecho ? <Check className="size-4" strokeWidth={TRAZO_ICONO} /> : i + 1}

@@ -460,10 +460,10 @@ export function ResultsScreen() {
         )}>
           <span>{emotionalInfo.badgeText}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-black text-foreground">
+        <h1 className="text-2xl sm:text-3xl font-black text-texto">
           {emotionalInfo.title}
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground max-w-sm mx-auto font-medium leading-relaxed">
+        <p className="text-xs sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed">
           {emotionalInfo.subtitle}
         </p>
       </header>
@@ -515,7 +515,7 @@ export function ResultsScreen() {
                 )}>
                   {formatearNumero(results.score)}
                 </span>
-                <span className="text-lg text-muted-foreground font-bold">/10</span>
+                <span className="text-lg text-texto-suave font-bold">/10</span>
               </div>
             </div>
 
@@ -538,7 +538,7 @@ export function ResultsScreen() {
           <div className="mt-5 space-y-1">
             {!sinNota && (
               <>
-                <p className="text-xl font-bold text-foreground">
+                <p className="text-xl font-bold text-texto">
                   {results.correct} de {results.total} correctas
                 </p>
                 {/* O17: sobre el fondo de "flojo" el gris apagado no llegaba al contraste AA. */}
@@ -625,7 +625,7 @@ export function ResultsScreen() {
         {/* Correct Answers List */}
         {showCorrect && results.correctAnswers.length > 0 && (
           <div ref={listaCorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
-            <h2 className="font-bold text-foreground flex items-center gap-2 px-1">
+            <h2 className="font-bold text-texto flex items-center gap-2 px-1">
               <CheckCircle className="w-5 h-5 text-logrado" />
               Respuestas Correctas
             </h2>
@@ -637,10 +637,10 @@ export function ResultsScreen() {
                       {i + 1}
                     </span>
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-foreground">
+                      <p className="text-sm font-medium text-texto">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1" title={answer.topicName}>
+                      <p className="text-xs text-texto mt-1" title={answer.topicName}>
                         Tema: {temaCortoParaAlumno(answer.topicName)}
                       </p>
                     </div>
@@ -659,30 +659,30 @@ export function ResultsScreen() {
         {/* Incorrect Answers List */}
         {showIncorrect && results.incorrectAnswers.length > 0 && (
           <div ref={listaIncorrectasRef} className="scroll-mt-4 space-y-3 fade-in-50 slide-in-from-top-4">
-            <h2 className="font-bold text-foreground flex items-center gap-2 px-1">
-              <XCircle className={cn('w-5 h-5', sinNota ? 'text-accion' : 'text-destructive')} />
+            <h2 className="font-bold text-texto flex items-center gap-2 px-1">
+              <XCircle className={cn('w-5 h-5', sinNota ? 'text-accion' : 'text-flojo')} />
               {sinNota ? RESULTADOS.tituloParaRepasar : RESULTADOS.tituloIncorrectas}
             </h2>
             {results.incorrectAnswers.map((answer, i) => (
-              <Card key={answer.questionId} className={cn('p-4 border-2', sinNota ? 'border-borde bg-accion-tenue' : 'border-destructive/30 bg-destructive/5')}>
+              <Card key={answer.questionId} className={cn('p-4 border-2', sinNota ? 'border-borde bg-accion-tenue' : 'border-flojo/30 bg-flojo/5')}>
                 <div className="space-y-3">
                   <div className="flex items-start gap-2">
-                    <span className={cn('w-6 h-6 rounded-lg', sinNota ? 'bg-accion' : 'bg-destructive', 'text-texto-sobre-accion text-xs font-bold flex items-center justify-center shrink-0')}>
+                    <span className={cn('w-6 h-6 rounded-lg', sinNota ? 'bg-accion' : 'bg-flojo', 'text-texto-sobre-accion text-xs font-bold flex items-center justify-center shrink-0')}>
                       {i + 1}
                     </span>
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-foreground">
+                      <p className="text-sm font-medium text-texto">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="text-xs text-muted-foreground mt-1" title={answer.topicName}>
+                      <p className="text-xs text-texto mt-1" title={answer.topicName}>
                         Tema: {temaCortoParaAlumno(answer.topicName)}
                       </p>
                     </div>
                   </div>
                   
                   <div className="ml-8 space-y-2">
-                    <div className={cn('p-2 rounded-lg border', sinNota ? 'bg-accion-tenue text-texto border-borde' : 'bg-destructive/10 border-destructive/20')}>
-                      <p className={cn('text-sm font-semibold', sinNota ? 'text-texto' : 'text-destructive')}>
+                    <div className={cn('p-2 rounded-lg border', sinNota ? 'bg-accion-tenue text-texto border-borde' : 'bg-flojo/10 border-flojo/20')}>
+                      <p className={cn('text-sm font-semibold', sinNota ? 'text-texto' : 'text-flojo')}>
                         Tu respuesta: <LaTeXRenderer content={answerRecapLine(answer, 'selected')} />
                       </p>
                     </div>

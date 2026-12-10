@@ -862,7 +862,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             size="icon"
             onClick={handleExit}
             aria-label={CUESTIONARIO_ACCESIBLE.salir}
-            className="min-h-11 min-w-11 shrink-0 rounded-xl hover:bg-destructive/10 hover:text-destructive"
+            className="min-h-11 min-w-11 shrink-0 rounded-xl hover:bg-flojo/10 hover:text-flojo"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </Button>
@@ -871,7 +871,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             <Progress
               value={progress}
               aria-label={CUESTIONARIO_ACCESIBLE.avance}
-              className="h-3 bg-muted [&>div]:bg-[var(--algebra)]"
+              className="h-3 bg-superficie-base [&>div]:bg-[var(--algebra)]"
             />
           </div>
           {segundosRestantes !== null && (
@@ -889,7 +889,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           </div>
         </div>
         <div className="px-4 pb-3">
-          <span title={currentQuestion.topicName} className="text-xs font-semibold text-muted-foreground tracking-wider">
+          <span title={currentQuestion.topicName} className="text-xs font-semibold text-texto-suave tracking-wider">
             {isPreviewMode
               ? `Previsualizacion - ${temaCortoParaAlumno(currentQuestion.topicName)}`
               : alFinal
@@ -927,7 +927,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
               {!isEditingQuestion ? (
                 <>
-                  <h2 className="text-xl font-bold text-foreground leading-relaxed">
+                  <h2 className="text-xl font-bold text-texto leading-relaxed">
                     <LaTeXRenderer content={currentQuestion.question} />
                   </h2>
                   {/* X3: el gráfico de la función, si la pregunta lo trae. */}
@@ -936,18 +936,18 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               ) : (
                 <div className="space-y-3">
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold text-muted-foreground">Pregunta / Enunciado</span>
+                    <span className="text-xs font-semibold text-texto-suave">Pregunta / Enunciado</span>
                     <textarea
                       className="w-full min-h-28 border rounded-lg p-3 bg-background text-sm"
                       value={questionDraft}
                       onChange={(event) => setQuestionDraft(event.target.value)}
                     />
                   </label>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-texto-suave">
                     Editá el texto de cada opción abajo y tocá su letra para marcar cuál es la correcta.
                   </p>
                   <label className="block space-y-1.5">
-                    <span className="text-xs font-semibold text-muted-foreground">Explicación</span>
+                    <span className="text-xs font-semibold text-texto-suave">Explicación</span>
                     <textarea
                       className="w-full min-h-20 border rounded-lg p-3 bg-background text-sm"
                       value={explanationDraft}
@@ -1000,7 +1000,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           {esEscritorio && ayudaAbierta && <AyudaDeAtajos alCerrar={() => setAyudaAbierta(false)} />}
 
           {isGradingShortAnswer && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground px-1">
+            <div className="flex items-center gap-2 text-sm text-texto-suave px-1">
               <Cargando className="w-4 h-4" />
               Corrigiendo tu respuesta...
             </div>
@@ -1015,7 +1015,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 </div>
                 <div>
                   <h3 className="font-bold text-logrado mb-1">Correcto</h3>
-                  <div className="text-sm text-foreground/80 leading-relaxed">
+                  <div className="text-sm text-texto leading-relaxed">
                     <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
                 </div>
@@ -1043,7 +1043,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
                   <h3 className="font-bold text-flojo text-lg">Sin calificar</h3>
 
-                  <p className="text-sm text-foreground/80 leading-relaxed">
+                  <p className="text-sm text-texto leading-relaxed">
                     {shortAnswerFeedback ?? 'No pudimos corregir esta respuesta.'}{' '}
                     <strong>No cuenta como error en tu nota.</strong>
                   </p>
@@ -1051,7 +1051,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                   {/* La respuesta esperada igual se muestra: que la corrección
                       haya fallado no es razón para que el alumno se quede sin
                       saber cuál era. */}
-                  <div className="text-sm text-foreground/80 leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
+                  <div className="text-sm text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
                     <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
 
@@ -1080,23 +1080,23 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
           {/* Feedback after answer - incorrect */}
           {answerState.submitted && answerState.isCorrect === false && (
-            <Card className="p-4 sm:p-5 border-2 border-destructive/30 bg-destructive/5 fade-in-50 slide-in-from-bottom-4 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card className="p-4 sm:p-5 border-2 border-flojo/30 bg-flojo/5 fade-in-50 slide-in-from-bottom-4 space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
-                <div className="w-10 h-10 rounded-xl bg-destructive flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-flojo flex items-center justify-center shrink-0">
                   <X className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
                 </div>
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">
-                  <h3 className="font-bold text-destructive text-lg">Respuesta incorrecta</h3>
+                  <h3 className="font-bold text-flojo text-lg">Respuesta incorrecta</h3>
 
                   {currentAnswer && <AnswerRecap answer={currentAnswer} />}
 
                   {currentQuestion.type === 'short_answer' && shortAnswerFeedback && (
-                    <div className="text-sm text-foreground/80 leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
+                    <div className="text-sm text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
                       <ExplicacionMarkdown content={shortAnswerFeedback} />
                     </div>
                   )}
 
-                  <div className="text-sm text-foreground/80 leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
+                  <div className="text-sm text-texto leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
                     <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
 

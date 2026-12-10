@@ -60,16 +60,16 @@ export function TrueFalseInput({ question, selected, submitted, onSelect, disabl
               !disabled && !submitted && !isSelected && 'border-border hover:border-[var(--algebra)]/50 active:scale-[0.98]',
               !disabled && !submitted && isSelected && 'border-[var(--algebra)] bg-[var(--algebra-light)]',
               showCorrect && 'border-logrado bg-logrado-fondo border-4',
-              showIncorrect && 'border-destructive bg-destructive/10 border-4',
+              showIncorrect && 'border-flojo bg-flojo/10 border-4',
               !disabled && submitted && !showCorrect && !showIncorrect && 'border-border opacity-40'
             )}
           >
             {submitted && (showCorrect || showIncorrect) && (
               showCorrect
                 ? <Check className="w-6 h-6 text-logrado" strokeWidth={3} />
-                : <X className="w-6 h-6 text-destructive" strokeWidth={3} />
+                : <X className="w-6 h-6 text-flojo" strokeWidth={3} />
             )}
-            <span className="text-lg font-bold text-foreground">{label}</span>
+            <span className="text-lg font-bold text-texto">{label}</span>
           </button>
         )
       })}

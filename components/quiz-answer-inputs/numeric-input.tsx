@@ -130,7 +130,7 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
           !submitted && !noSeEntiende && 'border-border focus:border-[var(--algebra)]',
           !submitted && noSeEntiende && 'border-flojo focus:border-flojo',
           submitted && isCorrect && 'border-logrado bg-logrado-fondo border-4',
-          submitted && isCorrect === false && 'border-destructive bg-destructive/10 border-4'
+          submitted && isCorrect === false && 'border-flojo bg-flojo/10 border-4'
         )}
       />
 
@@ -150,14 +150,14 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
           y leímos 3,5, repetírselo es ruido; el valor está en confirmar las
           formas que se transforman — fracciones, LaTeX, porcentajes. */}
       {!submitted && !factoriza && parsed !== null && !(esFraccion && lectura?.fraccion) && (usaPuntoDeMiles || formatearNumero(parsed) !== raw.trim()) && (
-        <p className="text-center text-sm text-muted-foreground">
-          Leímos: <strong className="text-foreground">{formatearNumero(parsed)}</strong>
+        <p className="text-center text-sm text-texto-suave">
+          Leímos: <strong className="text-texto">{formatearNumero(parsed)}</strong>
           {usaPuntoDeMiles ? ' (el punto separa los miles)' : ''}
         </p>
       )}
 
       {!submitted && !hasText && (
-        <p id="numeric-input-ayuda" className="text-center text-xs text-muted-foreground">
+        <p id="numeric-input-ayuda" className="text-center text-xs text-texto-suave">
           {factoriza ? (
             TECLADO_MATEMATICO.factorizacion.ayuda
           ) : esFraccion ? (
@@ -203,12 +203,12 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
             />
           </span>
           {motivo && MOTIVOS_DE_FACTORIZACION.includes(motivo) && (
-            <p className="mt-1 text-sm text-foreground">
+            <p className="mt-1 text-sm text-texto">
               {textoDeFactorizacion(motivo as MotivoDeFactorizacion, question.correctAnswer)}
             </p>
           )}
           {motivo && !MOTIVOS_DE_FACTORIZACION.includes(motivo) && question.fraccion && (
-            <p className="mt-1 text-sm text-foreground">
+            <p className="mt-1 text-sm text-texto">
               <LaTeXRenderer content={textoDelMotivo(motivo as 'sin_simplificar' | 'no_es_fraccion', question.fraccion)} />
             </p>
           )}

@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const RAIZ = join(__dirname, '..')
-const FONDO_DE_ESTADO = /(?<![:\w-])bg-(?:[a-z]+-fondo|superficie-suave)\b/
+const FONDO_DE_ESTADO = /(?<![:\w-])bg-(?:[a-z]+-fondo|superficie-suave|secondary)\b/
 const TEXTO_SUAVE = /text-texto-suave\b/
 
 function archivosDe(ruta: string): string[] {
@@ -22,17 +22,46 @@ function archivosDe(ruta: string): string[] {
 
 const sangria = (linea: string) => (linea.match(/^\s*/) as RegExpMatchArray)[0].length
 
+/** Líneas donde empieza un subárbol que NO hereda el fondo: lleva el suyo (tarjeta blanca) o se dibuja aparte (portal). */
+const REINICIA = /(?<![:\w-])bg-(?:superficie-tarjeta|superficie-base|card)\b|<(?:Dialog|AlertDialog|Popover|DropdownMenu|Tooltip|Sheet)[A-Za-z]*\b/
+
+/** Con la etiqueta de apertura en varias líneas (`<Card\n  className="…"`), el elemento empieza donde abre. */
+function aperturaDe(lineas: string[], i: number): number {
+  for (let k = i; k >= 0 && k >= i - 12; k--) if (/^\s*<[A-Za-z]/.test(lineas[k])) return k
+  return i
+}
+
+/** Las cadenas entre comillas de una línea: en `a ? 'bg-x text-texto' : 'text-texto-suave'` cada rama es un elemento distinto. */
+function cadenas(linea: string): string[] {
+  return linea.match(/'[^']*'|"[^"]*"|`[^`]*`/g) ?? [linea]
+}
+
 /** «archivo:línea» de cada texto suave dentro de un elemento con fondo de estado. */
-export function textoSuaveSobreFondoDeEstado(codigo: string): number[] {
+function textoSuaveSobreFondoDeEstado(codigo: string): number[] {
   const lineas = codigo.split(/\r?\n/)
   const halladas = new Set<number>()
   lineas.forEach((linea, i) => {
-    if (!FONDO_DE_ESTADO.test(linea) || !/className/.test(linea)) return
-    if (TEXTO_SUAVE.test(linea)) halladas.add(i + 1)
-    const base = sangria(linea)
+    if (!FONDO_DE_ESTADO.test(linea)) return
+    if (cadenas(linea).some((c) => FONDO_DE_ESTADO.test(c) && TEXTO_SUAVE.test(c))) halladas.add(i + 1)
+    // El fondo puede venir en una cadena de `cn(…)`, un ternario o un mapa (sin `className` en la línea): ahí solo cuenta
+    // la misma cadena (`'bg-logrado-fondo … text-texto-suave'`); las líneas vecinas son otras ramas, no el mismo elemento.
+    if (!/className/.test(linea)) return
+    const base = sangria(lineas[aperturaDe(lineas, i)])
+    // Un hijo con su propio fondo (tarjeta blanca) o en un portal (Dialog…) no hereda el de estado: se salta su subárbol.
+    let saltarHasta: number | null = null
     for (let j = i + 1; j < lineas.length; j++) {
       if (lineas[j].trim() === '') continue
+      // El `>` que cierra una apertura en varias líneas queda a la altura de `<Card`: no corta el elemento.
+      if (/^\s*>/.test(lineas[j])) continue
       if (sangria(lineas[j]) <= base) break
+      if (saltarHasta !== null) {
+        if (sangria(lineas[j]) > saltarHasta) continue
+        saltarHasta = null
+      }
+      if (REINICIA.test(lineas[j])) {
+        saltarHasta = sangria(lineas[aperturaDe(lineas, j)])
+        continue
+      }
       if (TEXTO_SUAVE.test(lineas[j])) halladas.add(j + 1)
     }
   })
@@ -50,6 +79,24 @@ describe('contraste sobre los fondos de estado', () => {
     expect(textoSuaveSobreFondoDeEstado('<thead className="bg-superficie-suave">\n  <th className="text-texto-suave">x</th>\n</thead>')).toEqual([2])
     expect(textoSuaveSobreFondoDeEstado('<a className="hover:bg-superficie-suave">\n  <p className="text-texto-suave">x</p>\n</a>')).toEqual([])
     expect(textoSuaveSobreFondoDeEstado('<div className="bg-accion-tenue p-3">\n  <p className="text-texto-suave">x</p>\n</div>')).toEqual([])
+  })
+
+  it('una etiqueta de apertura en varias líneas (Card con className aparte) también cuenta', () => {
+    const codigo = ['<Card', '  key={id}', '  className="p-4 bg-flojo-fondo/70"', '>', '  <p className="text-texto-suave">x</p>', '</Card>', '<p className="text-texto-suave">afuera</p>'].join('\n')
+    expect(textoSuaveSobreFondoDeEstado(codigo)).toEqual([5])
+  })
+
+  it('un hijo con su propia tarjeta blanca, o un Dialog, no hereda el fondo de estado', () => {
+    const li = ['<section className="bg-flojo-fondo">', '  <li className="bg-superficie-tarjeta p-3">', '    <p className="text-texto-suave">x</p>', '  </li>', '  <p className="text-texto-suave">y</p>', '</section>'].join('\n')
+    expect(textoSuaveSobreFondoDeEstado(li)).toEqual([5])
+    const dialogo = ['<section className="bg-flojo-fondo">', '  <Dialog open>', '    <p className="text-texto-suave">x</p>', '  </Dialog>', '</section>'].join('\n')
+    expect(textoSuaveSobreFondoDeEstado(dialogo)).toEqual([])
+  })
+
+  it('ve el fondo y el texto suave en la misma cadena de un cn(), un ternario o un mapa, y no mezcla ramas vecinas', () => {
+    expect(textoSuaveSobreFondoDeEstado("const C = { bien: 'bg-logrado-fondo text-texto-suave' }")).toEqual([1])
+    expect(textoSuaveSobreFondoDeEstado("cn(\n  activa ? 'bg-secondary text-texto-suave' : 'x',\n)")).toEqual([2])
+    expect(textoSuaveSobreFondoDeEstado("const C = {\n  bien: 'bg-logrado-fondo text-logrado',\n  poco: 'border bg-superficie-tarjeta text-texto-suave',\n}")).toEqual([])
   })
 
   it('ningún panel con fondo de estado usa texto suave', () => {

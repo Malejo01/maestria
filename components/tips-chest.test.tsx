@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render, waitFor } from '@testing-library/react'
 import { TipsChest } from './tips-chest'
 import type { StudentTip } from '@/lib/types'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { MI_PROGRESO } from '@/lib/textos'
 
 afterEach(cleanup)
 
@@ -21,6 +24,34 @@ describe('LS32 · el tip se ve formateado, sin asteriscos', () => {
     await waitFor(() => expect(container.querySelector('strong .katex')).not.toBeNull())
     expect(container.querySelector('strong')?.textContent).toContain('vale')
     expect(container.textContent).not.toContain('**')
+  })
+})
+
+describe('LS93 · «Mis tips» dentro del sistema de diseño', () => {
+  const tip: StudentTip = { id: 7, subject: 'Matemática', topicId: 'p', topicName: 'Fracciones', misconceptionType: 'Suma de denominadores', tip: 'Sumá **numeradores** con el mismo denominador.' } as StudentTip
+
+  it('los textos de la tarjeta salen de lib/textos.ts', () => {
+    const { container } = render(<TipsChest tips={[tip]} />)
+    expect(container.textContent).toContain(MI_PROGRESO.tips.tocarParaVer)
+    expect(container.textContent).toContain(MI_PROGRESO.tips.tocarParaVolver)
+    const fuente = readFileSync(join(__dirname, 'tips-chest.tsx'), 'utf8')
+    expect(fuente).not.toMatch(/Tocá para|'General'/)
+  })
+
+  it('sin materia, la tarjeta dice «General» (del archivo de textos)', () => {
+    const { container } = render(<TipsChest tips={[{ ...tip, subject: '' }]} />)
+    expect(container.textContent).toContain(MI_PROGRESO.tips.materiaGeneral)
+  })
+
+  it('con `limit`, el título del bloque es un h2 (va bajo el h1 de la página), no un h3', () => {
+    const { container } = render(<TipsChest tips={[tip]} limit={3} />)
+    expect(container.querySelector('h3')).toBeNull()
+    expect(container.querySelector('h2')?.textContent).toBe(MI_PROGRESO.tips.resumenTitulo)
+  })
+
+  it('las clases son tokens del sistema: sin roles de shadcn ni tamaños sueltos', () => {
+    const fuente = readFileSync(join(__dirname, 'tips-chest.tsx'), 'utf8')
+    expect(fuente).not.toMatch(/text-(foreground|muted-foreground)|text-\[\d|text-(xs|sm|lg)\b|dark:text-flojo/)
   })
 })
 
