@@ -65,7 +65,10 @@ async function correr(...args: string[]): Promise<{ codigo: number; texto: strin
 
 const carpeta = () => mkdtempSync(join(tmpdir(), 'qa-aj-'))
 
-describe('modo completo sin clave de Claude', () => {
+// LS106 · El primer `import('./run-agents')` del archivo es en frío: `./lib/evaluator` trae el SDK de IA (≈7,5 s medidos solo
+// con la máquina libre) y el resto de los módulos suma otros segundos; con carga (agentes, el servidor de desarrollo)
+// pasaba los 15 s por defecto. Es espera real de importación, no una espera fija: el resto de los tests la tienen en caché.
+describe('modo completo sin clave de Claude', { timeout: 60_000 }, () => {
   it('termina en [BLOQUEADO] con código 2 sin tocar red, base ni disco', async () => {
     const dir = carpeta()
     const r = await correr('--env=staging', `--salida=${dir}`)
