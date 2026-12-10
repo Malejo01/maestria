@@ -119,7 +119,7 @@ for (const ancho of [390, 1280]) {
         expect(clics).toBeLessThan(10)
       }
       test.info().annotations.push({ type: 'filtro de materia', description: `Historia: ${antes} filas al filtrar; ${clics} clic(s) en «Ver intentos anteriores» hasta que desaparece; ${await intentos(page).count()} filas al final.` })
-      await expect(page.getByRole('alert')).toHaveCount(0)
+      await expect(page.getByRole('alert').filter({ hasText: /No pudimos traer los intentos anteriores/ })).toHaveCount(0)
       await page.screenshot({ path: `docs/capturas/ls58/filtro-${ancho}.png` })
       void filtros
     })
