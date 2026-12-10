@@ -15,7 +15,14 @@ type Katex = typeof import('katex').default
 let katexCargado: Katex | null = null
 let katexCargando: Promise<Katex> | null = null
 function cargarKatex(): Promise<Katex> {
-  katexCargando ??= import('katex').then((m) => (katexCargado = m.default))
+  katexCargando ??= import('katex').then(
+    (m) => (katexCargado = m.default),
+    (error) => {
+      // LS78: un intento fallido no se guarda: la próxima fórmula que se monte vuelve a pedir KaTeX.
+      katexCargando = null
+      throw error
+    },
+  )
   return katexCargando
 }
 
@@ -48,14 +55,21 @@ function isLikelyTextNotMath(str: string): boolean {
 
 export function LaTeXRenderer({ content: original, className = '' }: LaTeXRendererProps) {
   const [katex, setKatex] = useState<Katex | null>(katexCargado)
+  // LS78: KaTeX no llegó (sin conexión, un chunk perdido): se muestra la fuente de la fórmula como texto y nada queda «ocupado».
+  const [sinKatex, setSinKatex] = useState(false)
   // Hay fórmula si queda algún `$` (después de descartar los que no son matemática, abajo).
   const tieneFormula = original.includes('$')
   useEffect(() => {
     if (!tieneFormula || katex) return
     let vigente = true
-    void cargarKatex().then((k) => {
-      if (vigente) setKatex(() => k)
-    })
+    void cargarKatex().then(
+      (k) => {
+        if (vigente) setKatex(() => k)
+      },
+      () => {
+        if (vigente) setSinKatex(true)
+      },
+    )
     return () => {
       vigente = false
     }
@@ -91,6 +105,12 @@ export function LaTeXRenderer({ content: original, className = '' }: LaTeXRender
         parts.push(content.slice(lastIndex, match.index))
       }
 
+      if (!katex && sinKatex) {
+        parts.push(latexContent)
+        lastIndex = match.index + match[0].length
+        continue
+      }
+
       if (!katex) {
         // Mientras llega KaTeX: el lugar de la fórmula, invisible (sin texto crudo a la vista).
         parts.push({ type: 'latex', content: '', display: isDisplay, fuente: latexContent })
@@ -118,7 +138,7 @@ export function LaTeXRenderer({ content: original, className = '' }: LaTeXRender
     }
 
     return parts
-  }, [original, katex])
+  }, [original, katex, sinKatex])
 
   return (
     <span className={`inline-block max-w-full min-w-0 break-words ${className}`}>
