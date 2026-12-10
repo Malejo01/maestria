@@ -205,9 +205,12 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
     await enAmbosAnchos(page, '/teacher?seccion=materias&crear=materia', 'Asistente de «Crear materia»')
 
     // ── BM3b: los menús desplegables, abiertos (un menú modal oculta la barra con foco adentro: aria-hidden-focus) ──
-    const abrirMenu = (nombre: RegExp | string) => async (p: Page) => {
+    // Estricto: si el botón no aparece o el menú no abre, el spec falla. `soloEnElCelular`: «Qué hacer con…» existe solo a menos de 640 px
+    // (`sm:hidden` en acciones-de-cuestionario.tsx); a 1280 las acciones van sueltas, sin menú, y ahí no hay nada que abrir.
+    const abrirMenu = (nombre: RegExp | string, soloEnElCelular = false) => async (p: Page) => {
+      if (soloEnElCelular && (p.viewportSize()?.width ?? 0) >= 640) return
       const boton = p.getByRole('button', { name: nombre }).first()
-      if (!(await boton.isVisible({ timeout: 10_000 }).catch(() => false))) return // p. ej. el de 390 px no existe a 1280
+      await expect(boton, `no aparece el botón del menú ${String(nombre)}`).toBeVisible({ timeout: 15_000 })
       await boton.click()
       await expect(p.getByRole('menu')).toBeVisible()
     }
@@ -230,9 +233,9 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
       await boton.click()
       await expect(p.getByRole('menu')).toBeVisible()
     })
-    await enAmbosAnchos(page, `/teacher/grupos/${grupoId}`, 'Un grupo · menú «Más acciones del grupo» abierto', abrirMenu(/Más acciones del grupo/))
-    await enAmbosAnchos(page, '/teacher/diagnostico', 'Diagnóstico · menú «Qué hacer con…» abierto', abrirMenu(/^Qué hacer con/))
-    await enAmbosAnchos(page, `/teacher/grupos/${grupoId}?pestaña=practica`, 'Un grupo · Diagnósticos · menú «Qué hacer con…» abierto', abrirMenu(/^Qué hacer con/))
+    await enAmbosAnchos(page, `/teacher/grupos/${grupoId}`, 'Un grupo · menú «Más acciones del grupo» abierto', abrirMenu(/^Más acciones del /))
+    // «/teacher/diagnostico» es solo para ADMIN (redirige al docente a /teacher): no se alcanza con el docente de la prueba, y su lista de acciones es la misma que la del grupo.
+    await enAmbosAnchos(page, `/teacher/grupos/${grupoId}?pestaña=diagnosticos`, 'Un grupo · Diagnósticos · menú «Qué hacer con…» abierto', abrirMenu(/^Qué hacer con/, true))
 
     // ── Imprimir ─────────────────────────────────────────────────────────────
     await enAmbosAnchos(page, `/teacher/tareas/${quizId}/imprimir`, 'Imprimir una tarea')
