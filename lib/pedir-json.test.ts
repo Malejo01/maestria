@@ -31,3 +31,38 @@ describe('pedirJson · sesión vencida (BJ5)', () => {
     expect(oyente).not.toHaveBeenCalled()
   })
 })
+
+describe('fetchCompartido · lecturas repetidas (BL4b)', () => {
+  it('dos lecturas de la misma URL al mismo tiempo hacen UN pedido y cada una lee su cuerpo', async () => {
+    const { fetchCompartido } = await import('./pedir-json')
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ a: 1 }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    const [uno, dos] = await Promise.all([fetchCompartido('/api/x'), fetchCompartido('/api/x')])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(await uno.json()).toEqual({ a: 1 })
+    expect(await dos.json()).toEqual({ a: 1 })
+  })
+  it('una vez resuelta, la próxima lectura vuelve a pedir (no hay datos viejos)', async () => {
+    const { fetchCompartido } = await import('./pedir-json')
+    const fetchMock = vi.fn().mockImplementation(async () => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await fetchCompartido('/api/y')
+    await fetchCompartido('/api/y')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+  it('la «?» sobrante no crea una lectura aparte', async () => {
+    const { fetchCompartido } = await import('./pedir-json')
+    const fetchMock = vi.fn().mockImplementation(async () => new Response('{}', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await Promise.all([fetchCompartido('/api/z?'), fetchCompartido('/api/z')])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+  it('pedirJson de un GET sin opciones comparte la lectura; con método propio no', async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ ok: 1 }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await Promise.all([pedirJson('/api/w'), pedirJson('/api/w')])
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    await Promise.all([pedirJson('/api/w', { method: 'POST' }), pedirJson('/api/w', { method: 'POST' })])
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+})

@@ -15,12 +15,40 @@ import { SESION_VENCIDA } from '@/lib/textos'
  * El `details` del body viaja en el error a propósito: es el mensaje real del
  * servidor, y perderlo es volver a no saber qué pasó.
  */
+/**
+ * BL4b · Lecturas en curso: si dos partes de la pantalla piden la misma URL (GET) mientras la primera
+ * sigue viajando, hacen UN solo pedido y cada una lee su copia de la respuesta. Al resolverse se olvida:
+ * la próxima lectura vuelve al servidor, así que nunca se sirve un dato viejo.
+ */
+const enCurso = new Map<string, { pedido: Promise<Response>; con: typeof fetch; desde: number }>()
+/** Un pedido que no vuelve no puede dejar mudas a las lecturas siguientes: pasado este tiempo, se pide de nuevo. */
+const VIGENCIA_MS = 10_000
+
+export function fetchCompartido(url: string): Promise<Response> {
+  const clave = url.replace(/\?$/, '')
+  const actual = enCurso.get(clave)
+  // Sólo se comparte lo que sigue viajando, con el mismo `fetch` y sin haberse colgado.
+  let entrada = actual && actual.con === fetch && Date.now() - actual.desde < VIGENCIA_MS ? actual : undefined
+  if (!entrada) {
+    const pedido = fetch(url)
+    const nueva = { pedido, con: fetch, desde: Date.now() }
+    entrada = nueva
+    enCurso.set(clave, nueva)
+    const olvidar = () => {
+      if (enCurso.get(clave) === nueva) enCurso.delete(clave)
+    }
+    pedido.then(olvidar, olvidar)
+  }
+  // Las respuestas reales siempre se clonan; el «si» es para dobles de prueba que devuelven un objeto plano.
+  return entrada.pedido.then((res) => (typeof res.clone === 'function' ? res.clone() : res))
+}
+
 export async function pedirJson<T>(
   url: string,
   init?: RequestInit,
 ): Promise<{ data: T } | { error: string; codigo?: string }> {
   try {
-    const res = await fetch(url, init)
+    const res = init === undefined ? await fetchCompartido(url) : await fetch(url, init)
     const body = await res.json().catch(() => ({}) as Record<string, unknown>)
 
     if (!res.ok) {
