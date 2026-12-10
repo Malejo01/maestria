@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { HAIKU, OPUS, PEDIDOS, PEDIDOS_OTRAS, PEDIDOS_OTRAS_2, PEDIDOS_BH2, consignaEnTuteo, SISTEMA_DEL_JUEZ, SISTEMA_DEL_JUEZ_OTRAS, SONNET, VARIANTES, claveMal, conDefecto, exigirModelosAnthropic, hayError, tablaPorMateria, tiposDeErrorDe, fijarModelosDeProduccion, itemParaElJuez, percentil } from './medir-claves'
+import { HAIKU, OPUS, PEDIDOS, PEDIDOS_OTRAS, PEDIDOS_OTRAS_2, PEDIDOS_BH2, PEDIDOS_BN2, consignaEnTuteo, SISTEMA_DEL_JUEZ, SISTEMA_DEL_JUEZ_OTRAS, SONNET, VARIANTES, claveMal, conDefecto, exigirModelosAnthropic, hayError, tablaPorMateria, tiposDeErrorDe, fijarModelosDeProduccion, itemParaElJuez, percentil } from './medir-claves'
 
 describe('medir-claves · la guardia', () => {
   it('corta con una generación de Google, con el nombre del que falla', () => {
@@ -140,5 +140,14 @@ describe('BH2', () => {
     expect(consignaEnTuteo('Observá el gráfico y elegí la opción correcta.')).toBe(false)
     expect(consignaEnTuteo('Calculá el área; el resultado se lee en metros.')).toBe(true)
     expect(consignaEnTuteo('¿Cuál es la capital de Mendoza?')).toBe(false)
+  })
+})
+
+describe('BN2', () => {
+  it('son 5 pedidos con temas nuevos (ni de los sets anteriores ni de BH2) y uno de práctica del alumno', () => {
+    expect(PEDIDOS_BN2).toHaveLength(5)
+    const antes = new Set([...PEDIDOS, ...PEDIDOS_OTRAS, ...PEDIDOS_OTRAS_2, ...PEDIDOS_BH2].flatMap((p) => p.temas))
+    for (const p of PEDIDOS_BN2) for (const t of p.temas) expect(antes.has(t), t).toBe(false)
+    expect(PEDIDOS_BN2.filter((p) => p.alumno)).toHaveLength(1)
   })
 })
