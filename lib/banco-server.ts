@@ -48,5 +48,5 @@ export async function leerBanco(docenteId: string, filtros: FiltrosDelBanco = {}
   crudas.push(...guardadas)
   const todo = armarBanco(crudas, unidades)
   const filtrado = armarBanco(crudas, unidades, filtros)
-  return { preguntas: filtrado.slice(0, limite) as PreguntaDelBanco[], total: filtrado.length, facetas: facetasDelBanco(todo) }
+  return { preguntas: filtrado.slice(0, limite) as PreguntaDelBanco[], total: filtrado.length, facetas: facetasDelBanco(todo, { materiaId: filtros.materiaId, unidad: filtros.unidad }) }
 }

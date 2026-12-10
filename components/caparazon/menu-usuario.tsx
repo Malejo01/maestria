@@ -26,6 +26,7 @@ import { DistintivoPlan } from '@/components/sistema/distintivo-plan'
 import { estadoEnElAvatar, etiquetaDelAvatar, huellaDelPlan, seAcreditoUnPlan } from '@/lib/distintivo-del-plan'
 import type { ResumenDelPlan } from '@/lib/planes'
 import type { UserRole } from '@/lib/types'
+import { fetchCompartido } from '@/lib/pedir-json'
 
 const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
 
@@ -304,7 +305,7 @@ function usePlanEnElAvatar(activo: boolean): { plan: ResumenDelPlan | null; caer
     if (!activo) return
     let vigente = true
     Promise.resolve()
-      .then(() => fetch('/api/teacher/plan'))
+      .then(() => fetchCompartido('/api/teacher/plan'))
       .then((r) => (r?.ok ? r.json() : null))
       .then((datos: { plan?: ResumenDelPlan } | null) => {
         if (!vigente || !datos?.plan) return

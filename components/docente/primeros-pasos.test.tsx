@@ -43,6 +43,8 @@ describe('PrimerosPasos (AM7)', () => {
     dibujar()
     expect(await screen.findByText(T.progreso(2, 5))).toBeTruthy()
     expect(screen.getAllByRole('listitem')).toHaveLength(5)
+    // BM2h: el rótulo «Tus primeros pasos» lo lleva el botón del Hoy; la tarjeta no lo repite.
+    expect(screen.queryByText(T.etiqueta)).toBeNull()
     const barra = screen.getByRole('progressbar')
     expect(barra.getAttribute('aria-valuenow')).toBe('2')
     expect(barra.getAttribute('aria-valuemax')).toBe('5')

@@ -331,6 +331,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         <section aria-label={T.titulo} className="flex flex-col gap-3">
           <Suspense fallback={null}>
             <IrALaTarea listo={!cargando} />
+            <EnfocarElCodigo listo={!cargando} />
           </Suspense>
           <div>
             <h2 className="titulo-m text-texto">{T.secciones.tareas}</h2>
@@ -524,6 +525,22 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
  * primer pintado, así que se busca la tarjeta cuando terminan de cargar (y
  * cada vez que cambia el parámetro), se la lleva a la vista y se la destaca.
  */
+/**
+ * BK7: `?codigo=1` (el enlace «Tengo un código de mi profe» de «Mis materias») lleva al campo del código:
+ * cuando la pantalla terminó de cargar, se lo muestra y recibe el foco.
+ */
+function EnfocarElCodigo({ listo }: { listo: boolean }) {
+  const pedido = useSearchParams().get('codigo')
+  useEffect(() => {
+    if (!listo || !pedido) return
+    const campo = document.getElementById('join-code')
+    if (!campo) return
+    campo.scrollIntoView({ block: 'center' })
+    campo.focus()
+  }, [listo, pedido])
+  return null
+}
+
 function IrALaTarea({ listo }: { listo: boolean }) {
   const tarea = useSearchParams().get('tarea')
   useEffect(() => {

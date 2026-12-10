@@ -5,7 +5,7 @@ import { X } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Cargando } from '@/components/sistema/cargando'
 import { Boton } from '@/components/sistema/boton'
-import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
+import { MANDAR_A_ALUMNOS as T, vocabularioDe } from '@/lib/textos'
 import {
   alternarVisibles,
   contarElegidos,
@@ -43,7 +43,16 @@ const OPCION =
  * alumnos. Sin la migración 052 no dibuja nada y el diálogo manda como siempre.
  * El llamador lo monta con `key={grupoId}`: al cambiar de grupo arranca de cero.
  */
-export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio: (quien: QuienRecibe) => void }) {
+export function ElegirAlumnos({
+  grupoId,
+  onCambio,
+  modalidad = null,
+}: {
+  grupoId: number
+  onCambio: (quien: QuienRecibe) => void
+  /** BM2b: la modalidad de la docente. `particular`: «Todos mis alumnos» (y con uno solo, no hay «A quién»); `curso`: «Todo el curso (N)». */
+  modalidad?: 'particular' | 'curso' | null
+}) {
   const id = useId()
   const [leida, setLeida] = useState<'cargando' | 'error' | 'no' | 'ok'>('cargando')
   const [permitido, setPermitido] = useState(true)
@@ -98,6 +107,8 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
   if (leida === 'no') return null
   // AS8: sin nadie en el grupo, «A quién» no tiene sentido: el diálogo explica que se entra por el link.
   if (leida === 'ok' && alumnos.length === 0) return null
+  // BM2b: la docente particular con UN solo alumno: no hay a quién elegir (el aviso de arriba ya fue «todo el grupo»).
+  if (leida === 'ok' && modalidad === 'particular' && alumnos.length === 1) return null
 
   if (leida === 'cargando') {
     return (
@@ -134,7 +145,7 @@ export function ElegirAlumnos({ grupoId, onCambio }: { grupoId: number; onCambio
             onChange={() => setModo('grupo')}
             className="size-5 shrink-0 accent-accion"
           />
-          {T.quien.todoElGrupo}
+          {modalidad === 'particular' ? T.quien.todosMisAlumnos : modalidad === 'curso' ? vocabularioDe('curso')(T.quien.todoElGrupoConN(alumnos.length)) : T.quien.todoElGrupo}
         </label>
         <label htmlFor={`${id}-quien-alumnos`} className={`${OPCION} ${leida === 'ok' && permitido ? '' : 'opacity-70'}`}>
           <input

@@ -1,4 +1,5 @@
 ﻿import { getViewer } from '@/lib/auth-session'
+import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
@@ -245,7 +246,7 @@ export async function POST(req: Request) {
         nivel,
       })
     } catch (registryError) {
-      console.error('No se pudo registrar la materia en el indice de materias', registryError)
+      console.error('No se pudo registrar la materia en el indice de materias', errorParaLog(registryError))
     }
 
     return NextResponse.json({ program: createdProgram })

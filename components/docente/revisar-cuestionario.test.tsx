@@ -275,3 +275,21 @@ describe('RevisarCuestionario · la IA no responde (BA3)', () => {
     expect(screen.queryByRole('link', { name: 'Ir a mi banco' })).toBeNull()
   })
 })
+
+describe('BM2f · el nombre de la tarea', () => {
+  it('con `nombreDeLaTarea` hay un campo «Nombre de la tarea (opcional)» con el sugerido de placeholder', () => {
+    const onCambiar = vi.fn()
+    render(<RevisarCuestionario {...props({ nombreDeLaTarea: { valor: '', sugerido: 'Lengua · verdadero o falso · 10/12', onCambiar } })} />)
+    const campo = screen.getByLabelText('Nombre de la tarea (opcional)') as HTMLInputElement
+    expect(campo.placeholder).toBe('Lengua · verdadero o falso · 10/12')
+    fireEvent.change(campo, { target: { value: 'Repaso del viernes' } })
+    expect(onCambiar).toHaveBeenCalledWith('Repaso del viernes')
+  })
+
+  it('sin la prop, o ya guardado, no hay campo', () => {
+    const { rerender } = render(<RevisarCuestionario {...props()} />)
+    expect(screen.queryByLabelText('Nombre de la tarea (opcional)')).toBeNull()
+    rerender(<RevisarCuestionario {...props({ nombreDeLaTarea: { valor: '', sugerido: 's', onCambiar: vi.fn() }, despuesDeGuardar: { onMandar: vi.fn(), onProbar: vi.fn() } })} />)
+    expect(screen.queryByLabelText('Nombre de la tarea (opcional)')).toBeNull()
+  })
+})

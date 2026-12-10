@@ -4,6 +4,7 @@ import { sql } from '@/lib/db'
 import { getQuizImpact } from '@/lib/teacher-quizzes-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
+import { BORRADOR } from '@/lib/textos'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -110,7 +111,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const existing = existingRows[0]
     const body = await req.json()
 
-    const title = body?.title ? String(body.title).trim() : String(existing.title)
+    // BM2f: si viene un nombre, tiene que ser texto, no vacío y de hasta 120 caracteres; si no viene, se conserva el actual.
+    if (body?.title !== undefined && body?.title !== null) {
+      if (typeof body.title !== 'string' || body.title.trim().length > 120) {
+        return NextResponse.json({ error: BORRADOR.tituloInvalido }, { status: 400 })
+      }
+      if (body.title.trim() === '') return NextResponse.json({ error: BORRADOR.tituloVacio }, { status: 400 })
+    }
+    const title = typeof body?.title === 'string' ? body.title.trim() : String(existing.title)
     const status = body?.status === 'pending_share' ? 'pending_share' : body?.status === 'saved' ? 'saved' : String(existing.status)
     const questions = Array.isArray(body?.questions) ? body.questions : existing.questions
     const selectedTopics = Array.isArray(body?.selectedTopics) ? body.selectedTopics : existing.selected_topics

@@ -373,7 +373,7 @@ export function ShareQuizDialog({
             {grupo && (
               <>
                 {/* AS2: a todo el grupo (por defecto) o sólo a algunos alumnos. */}
-                <ElegirAlumnos key={grupo.id} grupoId={grupo.id} onCambio={setQuien} />
+                <ElegirAlumnos key={grupo.id} grupoId={grupo.id} onCambio={setQuien} modalidad={modalidadDelDialogo} />
 
                 <div>
                   <button

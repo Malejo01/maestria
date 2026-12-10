@@ -1,5 +1,5 @@
 import type { FilePart, ImagePart } from 'ai'
-import { esImagen, MIME_PDF } from '@/lib/lectura-programa'
+import { esImagen, MIME_DOC, MIME_DOCX, MIME_PDF, normalizarMimeDePrograma } from '@/lib/lectura-programa'
 import { textoDeHtmlDeWord } from '@/lib/html-de-word'
 
 /**
@@ -11,8 +11,7 @@ import { textoDeHtmlDeWord } from '@/lib/html-de-word'
  * (`parteDelArchivo`). `tesseract.js` se fue en I1.
  */
 
-export const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-export const MIME_DOC = 'application/msword'
+export { MIME_DOCX, MIME_DOC, normalizarMimeDePrograma }
 
 export type ParserDePrograma = 'pdf-parse' | 'mammoth' | 'word-extractor' | 'modelo'
 
@@ -21,17 +20,6 @@ export function parserPara(mimeType: string): ParserDePrograma {
   if (mimeType === MIME_DOCX) return 'mammoth'
   if (mimeType === MIME_DOC) return 'word-extractor'
   return 'modelo'
-}
-
-/** El MIME de verdad, mirando también la extensión (los navegadores mandan cualquier cosa). */
-export function normalizarMimeDePrograma(nombre: string, tipo: string): string {
-  const minusculas = nombre.toLowerCase()
-  if (minusculas.endsWith('.doc') || tipo === MIME_DOC) return MIME_DOC
-  if (minusculas.endsWith('.png') || tipo === 'image/png') return 'image/png'
-  if (minusculas.endsWith('.jpg') || minusculas.endsWith('.jpeg') || tipo === 'image/jpeg') return 'image/jpeg'
-  if (minusculas.endsWith('.docx')) return MIME_DOCX
-  if (minusculas.endsWith('.pdf')) return MIME_PDF
-  return tipo
 }
 
 interface PdfLeido {

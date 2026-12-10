@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { generateObject } from 'ai'
 import { modeloPara, type AlRespaldo } from '@/lib/modelos-ia'
 import type { AiSdkUsage } from '@/lib/ai-usage'
@@ -86,7 +87,7 @@ export async function proponerCorrecciones(
         caidas++
         ultimaCaida = error
       }
-      console.warn('[corregir-tipos] la IA falló en la pregunta', indice + 1, error instanceof Error ? error.message : error)
+      console.warn('[corregir-tipos] la IA falló en la pregunta', indice + 1, errorParaLog(error))
       propuestas.push({ indice, problema, antes, despues: null, via: 'ia', motivo: 'La IA no respondió. Probá de nuevo más tarde.' })
     }
   }

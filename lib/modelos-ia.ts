@@ -64,6 +64,7 @@
  *
  * El modelo por defecto de producción NO cambia: lo decide Mauro con AH4.
  */
+import { errorParaLog } from '@/lib/log-seguro'
 import { createGoogleGenerativeAI } from '@ai-sdk/google'
 import { createAnthropic } from '@ai-sdk/anthropic'
 import { createGateway } from '@ai-sdk/gateway'
@@ -358,7 +359,7 @@ function envolver(base: LanguageModelV3Like, op: OpcionesEnvoltorio): LanguageMo
       try {
         alTerminar = await alRespaldo(info)
       } catch (e) {
-        console.error('[modelos-ia] no se pudo anotar el respaldo', e)
+        console.error('[modelos-ia] no se pudo anotar el respaldo', errorParaLog(e))
       }
     }
     const avisar = async (r: Parameters<AlTerminarRespaldo>[0]) => {
@@ -366,7 +367,7 @@ function envolver(base: LanguageModelV3Like, op: OpcionesEnvoltorio): LanguageMo
       try {
         await alTerminar(r)
       } catch (e) {
-        console.error('[modelos-ia] no se pudo cerrar el respaldo', e)
+        console.error('[modelos-ia] no se pudo cerrar el respaldo', errorParaLog(e))
       }
     }
     try {
@@ -394,7 +395,7 @@ function envolver(base: LanguageModelV3Like, op: OpcionesEnvoltorio): LanguageMo
       if (!op.respaldo || params?.abortSignal?.aborted || !esFalloDelProveedor(error)) throw error
       enRespaldo = true
       const { de, a } = op.respaldo
-      console.warn(`[modelos-ia] ${de} falló (${resumen(error)}); reintento con ${a}`)
+      console.warn(`[modelos-ia] ${de} falló (${errorParaLog(error)}); reintento con ${a}`)
       return usarRespaldo(metodo, params, { de, a, error })
     }
   }
@@ -409,11 +410,6 @@ function envolver(base: LanguageModelV3Like, op: OpcionesEnvoltorio): LanguageMo
     doGenerate: (params: ParamsDeLlamada) => conRespaldo('doGenerate', params),
     doStream: (params: ParamsDeLlamada) => conRespaldo('doStream', params),
   }
-}
-
-function resumen(error: unknown): string {
-  const e = error as { statusCode?: number; message?: string }
-  return `${e?.statusCode ?? ''} ${String(e?.message ?? error).slice(0, 120)}`.trim()
 }
 
 export { esFalloDelProveedor }

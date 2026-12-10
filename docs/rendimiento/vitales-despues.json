@@ -1,0 +1,73 @@
+{
+  "red": "3g-rapida",
+  "veces": 3,
+  "resultados": [
+    {
+      "pagina": "/profes",
+      "lcp": 2316,
+      "inp": 40,
+      "cls": 0,
+      "tbt": 607,
+      "js": 326,
+      "redirigida": false
+    },
+    {
+      "pagina": "/teacher",
+      "lcp": 9952,
+      "inp": 32,
+      "cls": 0.1,
+      "tbt": 1927,
+      "js": 486,
+      "redirigida": false
+    },
+    {
+      "pagina": "/teacher/alumnos/[id] (ficha)",
+      "lcp": 5576,
+      "inp": 64,
+      "cls": 0.115,
+      "tbt": 2024,
+      "js": 515,
+      "redirigida": false
+    },
+    {
+      "pagina": "Armar (/teacher?seccion=tareas&armar=1)",
+      "lcp": 9176,
+      "inp": 272,
+      "cls": 0.111,
+      "tbt": 2233,
+      "js": 486,
+      "redirigida": false
+    },
+    {
+      "pagina": "/aulas",
+      "lcp": 2472,
+      "inp": 136,
+      "cls": 0.155,
+      "tbt": 3473,
+      "js": 570,
+      "redirigida": false
+    },
+    {
+      "pagina": "/aula/[código] (tarea)",
+      "omitida": true
+    },
+    {
+      "pagina": "/history",
+      "lcp": 2388,
+      "inp": 144,
+      "cls": 0.02,
+      "tbt": 2877,
+      "js": 519,
+      "redirigida": false
+    },
+    {
+      "pagina": "/autodidacta/[id] (materia)",
+      "lcp": 2620,
+      "inp": 64,
+      "cls": 0.129,
+      "tbt": 2758,
+      "js": 429,
+      "redirigida": false
+    }
+  ]
+}

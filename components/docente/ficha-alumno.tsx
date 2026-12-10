@@ -24,6 +24,7 @@ import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import type { FichaLeida } from '@/lib/fichas-server'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
+import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
 import { MENSAJES_WHATSAPP } from '@/lib/textos'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
@@ -48,6 +49,7 @@ import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { Migas } from '@/components/sistema/migas'
 import { migasDeLaFicha } from '@/lib/migas'
 import { fechaCortaAR } from '@/lib/fecha-ar'
+import { agruparIntentos } from '@/lib/agrupar-intentos'
 import { useSearchParams } from 'next/navigation'
 
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
@@ -221,8 +223,7 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
               />
             )}
             {paraContar && (
-              <BotonWhatsApp
-                compacto
+              <ContarComoLeFue
                 etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
                 mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
               />
@@ -336,53 +337,14 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
         <h2 id="ficha-practicas" className="titulo-m text-texto">
           {T.planilla.titulo}
         </h2>
-        <p className="nota mt-1 text-texto-suave">{T.planilla.detalle}</p>
+        <p className="nota mt-1 text-texto-suave">{T.planilla.detalle} {T.planilla.detalleAgrupado}</p>
         {ficha.intentos.length === 0 ? (
           <p className="cuerpo-s mt-4 text-texto-suave">{T.planilla.vacio}</p>
         ) : (
           // `relative`: el texto para lector de pantalla de la celda de temas es
           // `sr-only` (posición absoluta) y, sin un ancestro posicionado, se
           // escapaba del scroll y ensanchaba la página entera a 390 px.
-          <Desplazable className="relative mt-4" etiqueta={T.planilla.regionAria}>
-            <table className="cuerpo-s w-full min-w-[560px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-borde">
-                  {[T.planilla.fecha, T.planilla.que, T.planilla.temas, T.planilla.resultado].map((titulo) => (
-                    <th key={titulo} scope="col" className="etiqueta py-2 pr-3 uppercase text-texto-suave">
-                      {titulo}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {ficha.intentos.map((intento) => (
-                  <tr key={intento.id} className="border-b border-borde last:border-b-0">
-                    <td className="whitespace-nowrap py-3 pr-3 align-top tabular-nums text-texto-suave">
-                      {fechaCortaAR(intento.completadoEl)}
-                    </td>
-                    <td className="py-3 pr-3 align-top text-texto">
-                      {intento.tarea ?? T.planilla.practicaLibre}
-                      {intento.pistas && (
-                        <span className="nota mt-1 flex items-center gap-1 font-semibold text-flojo" data-pistas-de-la-tarea>
-                          <Lightbulb aria-hidden="true" className="size-4 shrink-0" strokeWidth={TRAZO_ICONO} />
-                          {T.pistas(intento.pistas.pidio, intento.pistas.de)}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-3 pr-3 align-top text-texto-suave">
-                      <TemasDeIntento temas={intento.temas} />
-                    </td>
-                    <td className="whitespace-nowrap py-3 align-top tabular-nums text-texto">
-                      {T.temas.aciertos(intento.correctas, intento.calificadas)}
-                      {intento.sinCalificar > 0 && (
-                        <span className="nota block text-texto-suave">{T.planilla.sinCalificar(intento.sinCalificar)}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Desplazable>
+          <PlanillaDeIntentos intentos={ficha.intentos} />
         )}
       </section>
       </>
@@ -431,6 +393,77 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
  * nombre corto y el resto contado. El detalle entero queda en `title` (mouse)
  * y en el texto para lector de pantalla; no se pierde, sólo no ocupa la fila.
  */
+/**
+ * BM2e · «Lo que hizo»: una fila por tarea (su último intento y cuántos hubo). «Ver todo» abre cada intento,
+ * como era antes. Sin tareas repetidas no hay nada que juntar y no se ofrece el botón.
+ */
+function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
+  const grupos = agruparIntentos(intentos)
+  const [verTodo, setVerTodo] = useState(false)
+  const hayRepetidos = grupos.length < intentos.length
+  const filas = verTodo || !hayRepetidos
+    ? intentos.map((intento) => ({ clave: String(intento.id), ultimo: intento, cantidad: 1, temas: intento.temas }))
+    : grupos
+  return (
+    <>
+      {/* `relative`: el texto para lector de pantalla de la celda de temas es
+          `sr-only` (posición absoluta) y, sin un ancestro posicionado, se
+          escapaba del scroll y ensanchaba la página entera a 390 px. */}
+      <Desplazable className="relative mt-4" etiqueta={T.planilla.regionAria}>
+        <table className="cuerpo-s w-full min-w-[560px] border-collapse text-left">
+          <thead>
+            <tr className="border-b border-borde">
+              {[T.planilla.fecha, T.planilla.que, T.planilla.temas, T.planilla.resultado].map((titulo) => (
+                <th key={titulo} scope="col" className="etiqueta py-2 pr-3 uppercase text-texto-suave">
+                  {titulo}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map(({ clave, ultimo: intento, cantidad, temas }) => (
+              <tr key={clave} className="border-b border-borde last:border-b-0">
+                <td className="whitespace-nowrap py-3 pr-3 align-top tabular-nums text-texto-suave">
+                  {fechaCortaAR(intento.completadoEl)}
+                </td>
+                <td className="py-3 pr-3 align-top text-texto">
+                  {intento.tarea ?? T.planilla.practicaLibre}
+                  {cantidad > 1 && <span className="nota block text-texto-suave">{T.planilla.intentos(cantidad)}</span>}
+                  {intento.pistas && (
+                    <span className="nota mt-1 flex items-center gap-1 font-semibold text-flojo" data-pistas-de-la-tarea>
+                      <Lightbulb aria-hidden="true" className="size-4 shrink-0" strokeWidth={TRAZO_ICONO} />
+                      {T.pistas(intento.pistas.pidio, intento.pistas.de)}
+                    </span>
+                  )}
+                </td>
+                <td className="py-3 pr-3 align-top text-texto-suave">
+                  <TemasDeIntento temas={temas} />
+                </td>
+                <td className="whitespace-nowrap py-3 align-top tabular-nums text-texto">
+                  {T.temas.aciertos(intento.correctas, intento.calificadas)}
+                  {intento.sinCalificar > 0 && (
+                    <span className="nota block text-texto-suave">{T.planilla.sinCalificar(intento.sinCalificar)}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Desplazable>
+      {hayRepetidos && (
+        <button
+          type="button"
+          aria-expanded={verTodo}
+          onClick={() => setVerTodo((v) => !v)}
+          className="cuerpo-s mt-3 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+        >
+          {verTodo ? T.planilla.verAgrupado : T.planilla.verTodo(intentos.length)}
+        </button>
+      )}
+    </>
+  )
+}
+
 function TemasDeIntento({ temas }: { temas: string[] }) {
   const { visibles, resto, completo } = resumirTemas(temas)
   if (visibles.length === 0) return null
@@ -469,53 +502,30 @@ const BARRA: Record<EstadoTema, string> = {
 const TEMAS_A_LA_VISTA_EN_CELULAR = 4
 
 function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
-  const sinMovimiento = useReducedMotion()
   const [verTodos, setVerTodos] = useState(false)
+  const [verSinDatos, setVerSinDatos] = useState(false)
   const listaId = useId()
+  const sinDatosId = useId()
   const proporcion = (tema: TemaDeAlumno) => (tema.calificadas > 0 ? tema.correctas / tema.calificadas : 0)
   const orden: Record<EstadoTema, number> = { flojo: 0, dominado: 1, sin_datos: 2 }
   const ordenados = [...temas].sort(
     (a, b) => orden[a.estado] - orden[b.estado] || proporcion(a) - proporcion(b) || a.tema.localeCompare(b.tema, 'es'),
   )
+  // BM2e · Los temas sin datos no aportan nada a primera vista: van plegados debajo.
+  const conDatos = ordenados.filter((t) => t.estado !== 'sin_datos')
+  const sinDatos = ordenados.filter((t) => t.estado === 'sin_datos')
 
-  const plegable = ordenados.length > TEMAS_A_LA_VISTA_EN_CELULAR
+  const plegable = conDatos.length > TEMAS_A_LA_VISTA_EN_CELULAR
   return (
     <>
-    <ul id={listaId} aria-label={T.temas.grafico} className="mt-4 flex flex-col gap-4" data-temas-de-la-ficha>
-      {ordenados.map((tema, i) => {
-        const porcentaje = Math.round(proporcion(tema) * 100)
-        return (
-          <li key={tema.tema} className={cn(plegable && !verTodos && i >= TEMAS_A_LA_VISTA_EN_CELULAR && 'max-sm:hidden')}>
-            {/* En celular el resultado baja a su propio renglón; desde `sm` va
-                a la derecha y NO se achica: el nombre largo es el que cede, a
-                dos renglones como mucho, con el nombre entero en `title`. */}
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
-              <span className="flex min-w-0 flex-wrap items-start gap-2">
-                <span className="cuerpo-s line-clamp-2 min-w-0 font-semibold text-texto" title={tema.tema}>
-                  {tema.tema}
-                </span>
-                <OrigenDelTema origen={tema.origen} estado={CHIP_TEMA[tema.estado]} className="shrink-0">
-                  <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} anuncio={null} />
-                </OrigenDelTema>
-              </span>
-              <span className="nota shrink-0 whitespace-nowrap tabular-nums text-texto-suave sm:pt-0.5">
-                {tema.calificadas > 0
-                  ? `${T.temas.porcentaje(porcentaje)} · ${T.temas.aciertos(tema.correctas, tema.calificadas)}`
-                  : T.temas.aciertos(0, 0)}
-              </span>
-            </div>
-            <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
-              <motion.div
-                className={cn('h-full rounded-full', BARRA[tema.estado])}
-                initial={sinMovimiento ? false : { width: 0 }}
-                animate={{ width: `${porcentaje}%` }}
-                transition={sinMovimiento ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}
-              />
-            </div>
-          </li>
-        )
-      })}
-    </ul>
+    {conDatos.length === 0 && <p className="cuerpo-s mt-4 text-texto-suave">{T.temas.sinDatosTodos}</p>}
+    {conDatos.length > 0 && (
+      <ul id={listaId} aria-label={T.temas.grafico} className="mt-4 flex flex-col gap-4" data-temas-de-la-ficha>
+        {conDatos.map((tema, i) => (
+          <FilaDeTema key={tema.tema} tema={tema} oculta={plegable && !verTodos && i >= TEMAS_A_LA_VISTA_EN_CELULAR} />
+        ))}
+      </ul>
+    )}
     {plegable && (
       <button
         type="button"
@@ -524,10 +534,69 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
         onClick={() => setVerTodos((v) => !v)}
         className="cuerpo-s mt-3 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover sm:hidden"
       >
-        {verTodos ? T.temas.verMenos : T.temas.verTodos(ordenados.length)}
+        {verTodos ? T.temas.verMenos : T.temas.verTodos(conDatos.length)}
       </button>
     )}
+    {sinDatos.length > 0 && (
+      <>
+        <button
+          type="button"
+          aria-expanded={verSinDatos}
+          aria-controls={sinDatosId}
+          onClick={() => setVerSinDatos((v) => !v)}
+          className="cuerpo-s mt-3 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+        >
+          {verSinDatos ? T.temas.ocultarSinDatos(sinDatos.length) : T.temas.verSinDatos(sinDatos.length)}
+        </button>
+        {verSinDatos && (
+          <ul id={sinDatosId} aria-label={T.temas.grafico} className="mt-3 flex flex-col gap-4" data-temas-sin-datos>
+            {sinDatos.map((tema) => (
+              <FilaDeTema key={tema.tema} tema={tema} oculta={false} />
+            ))}
+          </ul>
+        )}
+      </>
+    )}
     </>
+  )
+}
+
+function FilaDeTema({ tema, oculta }: { tema: TemaDeAlumno; oculta: boolean }) {
+  const sinMovimiento = useReducedMotion()
+  const porcentaje = tema.calificadas > 0 ? Math.round((tema.correctas / tema.calificadas) * 100) : 0
+  // BM2e · Con menos respuestas que el mínimo para opinar, sólo «Sin datos»: un «0 %» al lado se contradice.
+  const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO
+  return (
+    <li className={cn(oculta && 'max-sm:hidden')}>
+      {/* En celular el resultado baja a su propio renglón; desde `sm` va
+          a la derecha y NO se achica: el nombre largo es el que cede, a
+          dos renglones como mucho, con el nombre entero en `title`. */}
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 sm:flex-nowrap">
+        <span className="flex min-w-0 flex-wrap items-start gap-2">
+          <span className="cuerpo-s line-clamp-2 min-w-0 font-semibold text-texto" title={tema.tema}>
+            {tema.tema}
+          </span>
+          <OrigenDelTema origen={tema.origen} estado={CHIP_TEMA[tema.estado]} className="shrink-0">
+            <ChipTema tema={CHIP_TEMA[tema.estado]} estado={tema.estado} anuncio={null} />
+          </OrigenDelTema>
+        </span>
+        {!soloSinDatos && (
+          <span className="nota shrink-0 whitespace-nowrap tabular-nums text-texto-suave sm:pt-0.5">
+            {`${T.temas.porcentaje(porcentaje)} · ${T.temas.aciertos(tema.correctas, tema.calificadas)}`}
+          </span>
+        )}
+      </div>
+      {!soloSinDatos && (
+        <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-superficie-base">
+          <motion.div
+            className={cn('h-full rounded-full', BARRA[tema.estado])}
+            initial={sinMovimiento ? false : { width: 0 }}
+            animate={{ width: `${porcentaje}%` }}
+            transition={sinMovimiento ? { duration: 0 } : { duration: 0.5, ease: 'easeOut' }}
+          />
+        </div>
+      )}
+    </li>
   )
 }
 

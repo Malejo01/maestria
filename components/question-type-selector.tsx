@@ -9,6 +9,9 @@ import { esTipoMoodle } from '@/lib/tipos-moodle'
 import { TIPOS_MOODLE_TEXTOS as T } from '@/lib/textos'
 import type { QuestionType } from '@/lib/types'
 
+/** El orden de los que van a la vista: la respuesta larga, justo después de la corta. */
+const ORDEN_A_LA_VISTA: QuestionType[] = ['multiple_choice', 'true_false', 'short_answer', 'essay', 'numeric']
+
 interface QuestionTypeSelectorProps {
   value: QuestionType[]
   onChange: (next: QuestionType[]) => void
@@ -38,11 +41,13 @@ interface QuestionTypeSelectorProps {
 export function QuestionTypeSelector({ value, onChange, disabled = false, className, conMasTipos = false, sugeridos = [], variante = 'docente' }: QuestionTypeSelectorProps) {
   const sinMovimiento = useReducedMotion()
   const idDelGrupo = useId()
-  const deSiempre = QUESTION_TYPE_OPTIONS.filter((o) => !esTipoMoodle(o.value))
+  // BM2d: «Respuesta larga» va a la vista, al lado de «Respuesta corta» (sólo el docente la corrige).
+  const aLaVista = (tipo: QuestionType) => !esTipoMoodle(tipo) || (conMasTipos && tipo === 'essay')
+  const deSiempre = QUESTION_TYPE_OPTIONS.filter((o) => aLaVista(o.value)).sort((a, b) => ORDEN_A_LA_VISTA.indexOf(a.value) - ORDEN_A_LA_VISTA.indexOf(b.value))
   const deMoodle = conMasTipos
-    ? QUESTION_TYPE_OPTIONS.filter((o) => esTipoMoodle(o.value)).sort((a, b) => Number(sugeridos.includes(b.value)) - Number(sugeridos.includes(a.value)))
+    ? QUESTION_TYPE_OPTIONS.filter((o) => esTipoMoodle(o.value) && !aLaVista(o.value)).sort((a, b) => Number(sugeridos.includes(b.value)) - Number(sugeridos.includes(a.value)))
     : []
-  const elegidosDeMoodle = value.filter(esTipoMoodle).length
+  const elegidosDeMoodle = value.filter((t) => esTipoMoodle(t) && !aLaVista(t)).length
   const [abierto, setAbierto] = useState(elegidosDeMoodle > 0)
 
   const toggle = (type: QuestionType) => {

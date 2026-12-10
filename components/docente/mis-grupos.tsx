@@ -21,6 +21,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
 import type { TeacherProgram } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /** Una fila de GET /api/teacher/classrooms. */
 export interface GrupoDelDocente {
@@ -98,7 +99,7 @@ export function MisGrupos({
       body: JSON.stringify({ status }),
     })
     setOcupado(null)
-    if ('error' in respuesta) setError(respuesta.error)
+    if ('error' in respuesta) setError(errorParaMostrar(respuesta))
     await leer()
     alCambiar?.()
   }
@@ -108,7 +109,7 @@ export function MisGrupos({
     const respuesta = await pedirJson(`/api/teacher/classrooms/${grupo.id}`, { method: 'DELETE' })
     setOcupado(null)
     setBorrando(null)
-    if ('error' in respuesta) setError(respuesta.error)
+    if ('error' in respuesta) setError(errorParaMostrar(respuesta))
     await leer()
     alCambiar?.()
   }

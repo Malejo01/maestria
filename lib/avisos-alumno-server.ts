@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { fechaDeAviso, novedadesParaAvisar } from '@/lib/novedades'
 import { leerNovedades } from '@/lib/novedades-server'
 import { repasoParaAvisar } from '@/lib/repaso-server'
@@ -154,7 +155,7 @@ async function repaso(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
     const { cuantas, practicoEnLaSemana } = await repasoParaAvisar(userId, ahora)
     return [{ tipo: 'repaso', cuantas, practicoEnLaSemana }]
   } catch (error) {
-    console.error('[avisos] repaso:', error)
+    console.error('[avisos] repaso:', errorParaLog(error))
     return []
   }
 }

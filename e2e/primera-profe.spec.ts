@@ -210,7 +210,7 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await toque(d.getByRole('button', { name: 'Continuar' }))
     // AS4: antes de elegir temas, la pregunta del archivo.
     await toque(d.getByRole('button', { name: 'No, elegir del plan oficial' }))
-    await toque(d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }))
+    await toque(d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ }))
     await toque(d.getByRole('button', { name: 'Continuar' }))
     await escribir(d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }), 'Clases con mapas y casos reales.')
     await toque(d.getByRole('button', { name: 'Crear materia' }))
