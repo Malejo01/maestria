@@ -27,6 +27,7 @@ describe('ReportesDelGrupo — plegado a una línea (AG)', () => {
   it('sin reportes no se dibuja nada', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ reportes: [] }), { status: 200 })))
     const { container } = render(<ReportesDelGrupo grupoId={4} />)
+    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
     await new Promise((r) => setTimeout(r, 20))
     expect(container.textContent).toBe('')
   })

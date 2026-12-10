@@ -41,6 +41,7 @@ describe('EstaSemana — estados vacíos (AG4)', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
     const { container } = render(<EstaSemana />)
     await act(async () => {
+      // Espera fija a propósito: se afirma que, con la promesa pendiente, NO aparece ni el vacío ni el error; no hay evento que esperar.
       await new Promise((r) => setTimeout(r, 30))
     })
     expect(container.querySelector('[data-esta-semana-vacia]')).toBeNull()
