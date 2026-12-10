@@ -79,6 +79,24 @@ describe('mensajeComoLeFue', () => {
   })
 })
 
+describe('BM2b · mensajeComoLeFue con la materia y los aciertos', () => {
+  it('sin temas flojos: la materia (no el título de la tarea), cuántas acertó y «Seguimos practicando»', () => {
+    const m = mensajeComoLeFue({ nombre: 'Lu Pérez', tarea: 'Matemática · tarea del 10/12', materia: 'Matemática', mejor: 5, reforzar: [], aciertos: { correctas: 5, total: 10 } })
+    expect(m).toBe('Hola Lu, hiciste la tarea de Matemática: acertaste 5 de 10. Seguimos practicando.')
+    expect(m).not.toMatch(/temas para repasar|tarea del/)
+  })
+  it('sin materia usa el título; con buena nota cierra con «Muy bien, seguí así»', () => {
+    expect(mensajeComoLeFue({ nombre: null, tarea: 'Fracciones', mejor: 9, reforzar: [], aciertos: { correctas: 9, total: 10 } })).toBe('Hola, hiciste la tarea de Fracciones: acertaste 9 de 10. Muy bien, seguí así.')
+  })
+  it('con temas flojos sigue como antes (para reforzar)', () => {
+    expect(mensajeComoLeFue({ nombre: 'Lu', tarea: 'X', materia: 'Mate', mejor: 8, reforzar: ['suma'], aciertos: { correctas: 8, total: 10 } })).toContain('Para reforzar: suma.')
+  })
+  it('ultimaTareaParaContar trae la materia y los aciertos de la última tarea', () => {
+    const r = ultimaTareaParaContar([{ tarea: 'Matemática · tarea del 10/12', materia: 'Matemática', temas: [], correctas: 6, calificadas: 8, completadoEl: '2026-12-10', deTarea: true, diagnostico: false, asignacionId: 3 }], [])
+    expect(r).toMatchObject({ materia: 'Matemática', aciertos: { correctas: 6, total: 8 } })
+  })
+})
+
 describe('listaDeNombres y nota', () => {
   it('uno, dos', () => {
     expect(listaDeNombres(['Ana Gómez'])).toBe('Ana')
@@ -110,7 +128,7 @@ describe('ultimaTareaParaContar', () => {
   const i = (extra: object) => ({ tarea: 'Fracciones', temas: ['suma'], correctas: 5, calificadas: 10, completadoEl: '2026-12-01', deTarea: true, diagnostico: false, asignacionId: 1, ...extra })
   it('toma el mejor intento de la última tarea y los temas flojos que tocó', () => {
     const r = ultimaTareaParaContar([i({}), i({ correctas: 8, completadoEl: '2026-12-02' }), i({ tarea: null, deTarea: false })], ['Suma', 'otro'])
-    expect(r).toEqual({ tarea: 'Fracciones', mejor: 8, reforzar: ['suma'] })
+    expect(r).toEqual({ tarea: 'Fracciones', mejor: 8, reforzar: ['suma'], materia: null, aciertos: { correctas: 8, total: 10 } })
   })
   it('la nota es la de la app (redondeo a un decimal del mejor intento), no una cuenta propia', () => {
     const r = ultimaTareaParaContar([i({ correctas: 2, calificadas: 3 })], [])

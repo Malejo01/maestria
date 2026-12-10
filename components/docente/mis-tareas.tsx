@@ -16,6 +16,7 @@ import Link from 'next/link'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { ExportarMoodle } from '@/components/docente/exportar-moodle'
 import { useEffect, useState } from 'react'
+import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { MIS_TAREAS as T } from '@/lib/textos'
 
 import { Boton } from '@/components/sistema/boton'
@@ -80,6 +81,11 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     const programa = teacherPrograms.find((p) => p.id === quiz.teacherProgramId)
     return programa ? etiquetaDeMateria(materiaDePrograma(programa), materias) : quiz.subjectName
   }
+
+  // BM2b: «Mandar a mi alumno» / «a mis alumnos» / «a mi curso» según la modalidad (neutral mientras se lee el plan).
+  const { datos: planDelDocente, cargado: planCargado } = usePlanDocente()
+  const modalidadDelPlan = planCargado && planDelDocente?.plan ? (planDelDocente.plan.modalidad === 'particular' ? 'particular' : 'curso') : null
+  const alumnosDelPlan = planDelDocente?.plan?.alumnos ?? 0
 
   /** La tarea que está pidiendo confirmación para borrarse, o null. */
   const [borrando, setBorrando] = useState<number | null>(null)
@@ -314,7 +320,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                       ) : (
                         /* Una sola acción principal por tarea: mandarla. */
                         <Boton className="self-start" data-recorrido="asignar" onClick={() => mandarOAprobar(quiz)}>
-                          {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandar}
+                          {necesitaRevision(quiz) ? REVISA_Y_APROBA.revisarParaMandar : T.mandarSegun(modalidadDelPlan, alumnosDelPlan)}
                         </Boton>
                       )}
 

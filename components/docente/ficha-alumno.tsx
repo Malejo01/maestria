@@ -24,6 +24,7 @@ import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import type { FichaLeida } from '@/lib/fichas-server'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
+import { ContarComoLeFue } from '@/components/docente/contar-como-le-fue'
 import { mensajeComoLeFue, mensajeRecordatorio, ultimaTareaParaContar } from '@/lib/mensajes-whatsapp'
 import { MENSAJES_WHATSAPP } from '@/lib/textos'
 import { OrigenDelTema } from '@/components/docente/origen-del-tema'
@@ -221,8 +222,7 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
               />
             )}
             {paraContar && (
-              <BotonWhatsApp
-                compacto
+              <ContarComoLeFue
                 etiqueta={MENSAJES_WHATSAPP.botones.contarComoLeFue}
                 mensaje={mensajeComoLeFue({ nombre: ficha.nombre, ...paraContar })}
               />

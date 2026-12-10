@@ -148,10 +148,27 @@ describe('ShareQuizDialog · AS8', () => {
     expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false)
   })
 
-  it('con alumnos: «A quién» sigue, y en particular el subtítulo dice «tu materia»', async () => {
-    montar([{ clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false }], 'particular')
-    expect(await screen.findByText('A quién')).toBeTruthy()
+  const ana = { clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false }
+  const beto = { clave: 'u:u2', userId: 'u2', invitacionId: null, nombre: 'Beto Gómez', pendiente: false }
+
+  it('BM2b · particular con UN alumno: no hay «A quién» y el subtítulo dice «tu materia»', async () => {
+    montar([ana], 'particular')
     await waitFor(() => expect(screen.getByText(/Va para tu materia M\./)).toBeTruthy())
+    await waitFor(() => expect(screen.queryByText(/Buscando a los alumnos/)).toBeNull())
+    expect(screen.queryByText('A quién')).toBeNull()
+    expect(screen.queryByText('Todo el grupo')).toBeNull()
+  })
+
+  it('BM2b · particular con varios alumnos: «A quién» con «Todos mis alumnos»', async () => {
+    montar([ana, beto], 'particular')
+    expect(await screen.findByText('A quién')).toBeTruthy()
+    expect(screen.getByLabelText('Todos mis alumnos')).toBeTruthy()
+    expect(screen.queryByText('Todo el grupo')).toBeNull()
+  })
+
+  it('BM2b · curso: «Todo el curso (N)» con la cantidad', async () => {
+    montar([ana, beto], 'curso')
+    expect(await screen.findByLabelText('Todo el curso (2)')).toBeTruthy()
   })
 
   it('AU6c · particular con un solo alumno: «La tarea ya está para Ana», «Link de Ana»', async () => {

@@ -1183,6 +1183,19 @@ export const MENSAJES_WHATSAPP = {
   reforzar: (temas: string) => `Para reforzar: ${temas}.`,
   seguiAsi: 'Muy bien, seguí así.',
   seguimos: 'Seguimos practicando.',
+  /** BM2b: «hiciste la tarea de Matemática: acertaste 8 de 10.» */
+  acertaste: (materia: string, correctas: number, total: number) => `hiciste la tarea de ${materia}: acertaste ${correctas} de ${total}.`,
+  /** BM2b: el diálogo con el mensaje editable, antes de abrir WhatsApp. */
+  dialogo: {
+    titulo: 'Contarle cómo le fue',
+    detalle: 'Lo podés editar antes de mandarlo. Nada se manda solo.',
+    mensaje: 'Mensaje para WhatsApp',
+    copiar: 'Copiar',
+    copiado: 'Copiado',
+    abrir: 'Abrir WhatsApp',
+    noSeCopio: 'No pudimos copiarlo. Seleccioná el texto y copialo a mano.',
+    cerrar: 'Cerrar',
+  },
 } as const
 
 export const COMPARTIR_TAREA = {
@@ -1251,6 +1264,9 @@ export const MIS_TAREAS = {
   preguntas: (n: number) => (n === 1 ? '1 pregunta' : `${n} preguntas`),
   modo: { teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
   mandar: 'Mandar a mi grupo',
+  /** BM2b: la tarjeta de la tarea según la modalidad y cuántos alumnos tiene (`null` = todavía no se sabe). */
+  mandarSegun: (modalidad: 'particular' | 'curso' | null, alumnos: number) =>
+    modalidad === null ? 'Mandar la tarea' : modalidad === 'curso' ? 'Mandar a mi curso' : alumnos === 1 ? 'Mandar a mi alumno' : alumnos > 1 ? 'Mandar a mis alumnos' : 'Mandar la tarea',
   /** AB7: el paso de revisión se llama como lo que hace. */
   revisar: 'Revisá y aprobá',
   verComoAlumno: 'Ver como alumno',
@@ -3471,6 +3487,12 @@ ${link}`,
   revocar: 'Revocar',
   noSePudo: 'No se pudo armar el link. Probá de nuevo.',
   cerrar: 'Cerrar',
+  /** BM2b: cerrar el diálogo con el link a la vista sin haberlo copiado ni mandado (no se vuelve a ver). */
+  confirmarCierre: {
+    pregunta: 'Todavía no copiaste el link. Si cerrás, vas a tener que armar otro.',
+    copiar: 'Copiar el link',
+    cerrarIgual: 'Cerrar igual',
+  },
   pagina: {
     titulo: (nombre: string) => `Cómo viene ${nombre}`,
     materias: (materias: string) => `En ${materias}`,
@@ -4964,6 +4986,10 @@ export const MANDAR_A_ALUMNOS = {
   quien: {
     leyenda: 'A quién',
     todoElGrupo: 'Todo el grupo',
+    /** BM2b: con N alumnos en el grupo (el llamador aplica `vocabularioDe`: «Todo el curso (N)»). */
+    todoElGrupoConN: (n: number) => `Todo el grupo (${n})`,
+    /** BM2b: la docente particular con varios alumnos. */
+    todosMisAlumnos: 'Todos mis alumnos',
     elegirAlumnos: 'Elegir alumnos',
     /** El plan Aula no manda a algunos alumnos. */
     soloParticular: 'Mandarla sólo a algunos alumnos viene con el plan Particular.',

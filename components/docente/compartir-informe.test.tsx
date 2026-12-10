@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CompartirInforme } from './compartir-informe'
 import { CONFIRMAR, INFORME_FAMILIA } from '@/lib/textos'
@@ -107,5 +107,58 @@ describe('CompartirInforme · AO7', () => {
     simularConExamen(null)
     await abrir()
     expect(await screen.findByText(/creado el 3\/12 · «Repasar ecuaciones antes del parcial del…»/)).toBeTruthy()
+  })
+})
+
+describe('CompartirInforme · cerrar sin haber copiado el link (BM2b)', () => {
+  const C = INFORME_FAMILIA.confirmarCierre
+  function simularArmado() {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') return new Response(JSON.stringify({ link: 'https://maestria.example/informe/abc' }), { status: 200 })
+        return new Response(JSON.stringify({ disponible: true, links: [] }), { status: 200 })
+      }),
+    )
+  }
+  async function conLinkArmado() {
+    simularArmado()
+    const usuario = await abrir()
+    await usuario.click(await screen.findByRole('button', { name: INFORME_FAMILIA.armar }))
+    await screen.findByText(INFORME_FAMILIA.listo)
+    return usuario
+  }
+  const cerrarConLaX = (usuario: ReturnType<typeof userEvent.setup>) => usuario.click(screen.getAllByRole('button', { name: /close|cerrar/i })[0])
+
+  it('al cerrar sin copiar ni mandar, pregunta y no cierra', async () => {
+    const usuario = await conLinkArmado()
+    await cerrarConLaX(usuario)
+    expect(screen.getByText(C.pregunta)).toBeTruthy()
+    expect(screen.getByText('https://maestria.example/informe/abc')).toBeTruthy()
+  })
+
+  it('«Cerrar igual» cierra el cuadro', async () => {
+    const usuario = await conLinkArmado()
+    await cerrarConLaX(usuario)
+    await usuario.click(screen.getByRole('button', { name: C.cerrarIgual }))
+    await waitFor(() => expect(screen.queryByText(INFORME_FAMILIA.listo)).toBeNull())
+  })
+
+  it('«Copiar el link» copia y deja de preguntar: después se cierra sin confirmación', async () => {
+    const usuario = await conLinkArmado()
+    await cerrarConLaX(usuario)
+    await usuario.click(within(document.querySelector('[data-confirmar-cierre]') as HTMLElement).getByRole('button', { name: C.copiar }))
+    expect(await navigator.clipboard.readText()).toBe('https://maestria.example/informe/abc')
+    expect(screen.queryByText(C.pregunta)).toBeNull()
+    await cerrarConLaX(usuario)
+    await waitFor(() => expect(screen.queryByText(INFORME_FAMILIA.listo)).toBeNull())
+  })
+
+  it('si ya lo copió, cierra sin preguntar', async () => {
+    const usuario = await conLinkArmado()
+    await usuario.click(screen.getByRole('button', { name: INFORME_FAMILIA.copiar }))
+    await cerrarConLaX(usuario)
+    expect(screen.queryByText(C.pregunta)).toBeNull()
+    await waitFor(() => expect(screen.queryByText(INFORME_FAMILIA.listo)).toBeNull())
   })
 })
