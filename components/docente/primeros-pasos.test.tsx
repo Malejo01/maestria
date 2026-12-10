@@ -138,9 +138,15 @@ describe('PrimerosPasos (AM7)', () => {
   it('se puede cerrar: dice dónde retomarla, y el menú la vuelve a abrir', async () => {
     red({})
     const avisar = vi.fn()
-    dibujar(avisar)
-    fireEvent.click(await screen.findByRole('button', { name: T.cerrarLista }))
-    expect((await screen.findByRole('status')).textContent).toBe(T.cerrada)
+    const { container } = dibujar(avisar)
+    const cerrar = await screen.findByRole('button', { name: T.cerrarLista })
+    // LS118c · La región viva ya está montada (vacía) con la lista a la vista; el cartel entra en ese mismo nodo.
+    const region = container.querySelector('[data-aviso-cerrada]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(screen.queryByText(T.cerrada)).toBeNull()
+    fireEvent.click(cerrar)
+    await waitFor(() => expect(region.textContent).toBe(T.cerrada))
+    expect(container.querySelector('[data-aviso-cerrada]')).toBe(region)
     expect(leerMarcas(window.localStorage).cerrado).toBe(true)
     expect(avisar).toHaveBeenLastCalledWith(null)
 

@@ -74,11 +74,14 @@ export function InterruptoresDeAvisos({ inicial, deshabilitado = false }: { inic
           )
         })}
       </fieldset>
-      {noLeLlegaNingunMail(prefs) && (
-        <p role="status" className="cuerpo-s font-semibold text-texto" data-ningun-mail>
-          {T.ningunMail}
-        </p>
-      )}
+      {/* LS118c · La región viva está siempre montada y el texto entra adentro: una región que nace con su texto no se anuncia. Vacía no ocupa lugar. */}
+      <div role="status" data-aviso-ningun-mail>
+        {noLeLlegaNingunMail(prefs) && (
+          <p className="cuerpo-s font-semibold text-texto" data-ningun-mail>
+            {T.ningunMail}
+          </p>
+        )}
+      </div>
       <p role="status" className="nota min-h-5 text-texto-suave">
         {estado === 'guardando' && T.guardando}
         {estado === 'guardado' && T.guardado}

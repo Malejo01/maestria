@@ -156,15 +156,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
     )
   }
 
-  if (recienCerrada) {
-    return (
-      <p role="status" className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4 text-texto">
-        {T.cerrada}
-      </p>
-    )
-  }
-
-  if (mostrar !== 'lista') return null
+  if (!recienCerrada && mostrar !== 'lista') return null
 
   function mostrarDonde(paso: Paso) {
     const ruta = RUTA_DEL_PASO[paso]
@@ -178,81 +170,92 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
     setRecienCerrada(true)
   }
 
+  // LS118c · La región viva del «cerrada» está montada desde que se ve la lista y el cartel entra adentro al cerrarla: una región que nace con su texto no se anuncia.
+  // Vacía no ocupa lugar: no cambia cómo se ve.
   return (
-    <section
-      aria-labelledby="primeros-pasos-titulo"
-      className="rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6"
-      data-arranque="lista"
-    >
-      {/* BM2h: el botón plegado del Hoy ya dice «Tus primeros pasos · N de 5»; acá va sólo el título, sin repetirlo (LS103: tampoco el «N de 5»; la barra lo dice con `aria-valuetext`). */}
-      <h2 id="primeros-pasos-titulo" className="titulo-m mb-3 text-texto">
-        {T.titulo}
-      </h2>
-      <BarraDeProgreso hechos={estado.cantidadHechos} total={PASOS.length} />
-
-      <ol className="mt-4 space-y-3">
-        {PASOS.map((paso, i) => {
-          const hecho = estado.hechos[paso]
-          const actual = paso === estado.siguiente
-          return (
-            <li
-              key={paso}
-              aria-current={actual ? 'step' : undefined}
-              data-paso={paso}
-              data-hecho={hecho ? 'si' : 'no'}
-              className={cn('rounded-lg border p-3', actual ? 'border-accion bg-superficie-base' : 'border-borde')}
-            >
-              <div className="flex items-start gap-3">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'etiqueta flex size-7 shrink-0 items-center justify-center rounded-full',
-                    hecho
-                      ? 'bg-logrado text-texto-sobre-accion'
-                      : actual
-                        ? 'bg-accion text-texto-sobre-accion'
-                        : 'border border-accion-tenue-borde bg-superficie-suave text-texto',
-                  )}
-                >
-                  {hecho ? <Check className="size-4" strokeWidth={TRAZO_ICONO} /> : i + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className={cn('cuerpo font-semibold', hecho ? 'text-texto-suave' : 'text-texto')}>
-                    {textosDelPaso(paso, modalidad).titulo}
-                    {/* El estado no puede depender sólo del color ni del ícono. */}
-                    <span className="sr-only">: {hecho ? T.hecho : T.pendiente}</span>
-                  </p>
-                  {actual && <p className="cuerpo-s mt-1 text-texto-suave">{textosDelPaso(paso, modalidad).detalle}</p>}
-                  {!hecho && (
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-                      <Boton
-                        variante={actual ? 'principal' : 'secundario'}
-                        aria-label={`${T.mostrarDonde}: ${textosDelPaso(paso, modalidad).titulo}`}
-                        onClick={() => mostrarDonde(paso)}
-                      >
-                        {T.mostrarDonde}
-                      </Boton>
-                      {/* AG9 · El atajo del paso 1: ver cómo queda antes de cargar nada. */}
-                      {paso === 'temario' && actual && <ProbarConEjemplo />}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </li>
-          )
-        })}
-      </ol>
-
-      <div className="mt-3 flex justify-end">
-        <button
-          type="button"
-          onClick={cerrarLista}
-          className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
-        >
-          {T.cerrarLista}
-        </button>
+    <>
+      <div role="status" data-aviso-cerrada>
+        {recienCerrada && (
+          <p className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4 text-texto">{T.cerrada}</p>
+        )}
       </div>
-    </section>
+      {!recienCerrada && (
+        <section
+          aria-labelledby="primeros-pasos-titulo"
+          className="rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6"
+          data-arranque="lista"
+        >
+          {/* BM2h: el botón plegado del Hoy ya dice «Tus primeros pasos · N de 5»; acá va sólo el título, sin repetirlo (LS103: tampoco el «N de 5»; la barra lo dice con `aria-valuetext`). */}
+          <h2 id="primeros-pasos-titulo" className="titulo-m mb-3 text-texto">
+            {T.titulo}
+          </h2>
+          <BarraDeProgreso hechos={estado.cantidadHechos} total={PASOS.length} />
+
+          <ol className="mt-4 space-y-3">
+            {PASOS.map((paso, i) => {
+              const hecho = estado.hechos[paso]
+              const actual = paso === estado.siguiente
+              return (
+                <li
+                  key={paso}
+                  aria-current={actual ? 'step' : undefined}
+                  data-paso={paso}
+                  data-hecho={hecho ? 'si' : 'no'}
+                  className={cn('rounded-lg border p-3', actual ? 'border-accion bg-superficie-base' : 'border-borde')}
+                >
+                  <div className="flex items-start gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'etiqueta flex size-7 shrink-0 items-center justify-center rounded-full',
+                        hecho
+                          ? 'bg-logrado text-texto-sobre-accion'
+                          : actual
+                            ? 'bg-accion text-texto-sobre-accion'
+                            : 'border border-accion-tenue-borde bg-superficie-suave text-texto',
+                      )}
+                    >
+                      {hecho ? <Check className="size-4" strokeWidth={TRAZO_ICONO} /> : i + 1}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className={cn('cuerpo font-semibold', hecho ? 'text-texto-suave' : 'text-texto')}>
+                        {textosDelPaso(paso, modalidad).titulo}
+                        {/* El estado no puede depender sólo del color ni del ícono. */}
+                        <span className="sr-only">: {hecho ? T.hecho : T.pendiente}</span>
+                      </p>
+                      {actual && <p className="cuerpo-s mt-1 text-texto-suave">{textosDelPaso(paso, modalidad).detalle}</p>}
+                      {!hecho && (
+                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                          <Boton
+                            variante={actual ? 'principal' : 'secundario'}
+                            aria-label={`${T.mostrarDonde}: ${textosDelPaso(paso, modalidad).titulo}`}
+                            onClick={() => mostrarDonde(paso)}
+                          >
+                            {T.mostrarDonde}
+                          </Boton>
+                          {/* AG9 · El atajo del paso 1: ver cómo queda antes de cargar nada. */}
+                          {paso === 'temario' && actual && <ProbarConEjemplo />}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              )
+            })}
+          </ol>
+
+          <div className="mt-3 flex justify-end">
+            <button
+              type="button"
+              onClick={cerrarLista}
+              className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+            >
+              {T.cerrarLista}
+            </button>
+          </div>
+        </section>
+      )}
+    </>
   )
 }
 

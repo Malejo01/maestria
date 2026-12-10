@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { TrabajoPractico } from './trabajo-practico'
 import { TRABAJO_PRACTICO as T } from '@/lib/textos'
 
@@ -158,5 +159,28 @@ describe('BK5d · la devolución, resumida y plegada', () => {
   it('resumen en la lib de textos: sólo los niveles que hay, en orden', () => {
     expect(T.resumen({ logrado: 1, en_proceso: 2, inicial: 1 })).toBe('1 Logrado · 2 En proceso · 1 Inicial')
     expect(T.resumen({ logrado: 0, en_proceso: 3, inicial: 0 })).toBe('3 En proceso')
+  })
+
+  it('LS118c · «armando» y «corrigiendo» entran a una región viva que ya estaba montada', async () => {
+    // Primer dibujo (el del servidor, sin efectos): la región existe y está vacía.
+    const html = renderToStaticMarkup(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    expect(html).toContain('role="status"')
+    expect(html).not.toContain(T.armando)
+
+    let soltar!: () => void
+    simular(() => new Promise((ok) => (soltar = () => ok(Response.json({ correcciones, porTema: [] })))))
+    const { container } = render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    expect(container.querySelector('[data-aviso-armando]')?.textContent).toContain(T.armando)
+    const campos = await screen.findAllByRole('textbox')
+
+    const region = container.querySelector('[data-aviso-corrigiendo]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(screen.queryByText(T.corrigiendo)).toBeNull()
+    campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
+    fireEvent.click(screen.getByRole('button', { name: T.entregar }))
+    await waitFor(() => expect(region.textContent).toContain(T.corrigiendo))
+    expect(container.querySelector('[data-aviso-corrigiendo]')).toBe(region)
+    soltar()
+    await screen.findByText(T.devolucionTitulo)
   })
 })
