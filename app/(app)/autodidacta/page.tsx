@@ -25,6 +25,18 @@ export default function AutodidactaPage() {
   const [estado, setEstado] = useState<EstadoAutodidacta | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vuelta, setVuelta] = useState(0)
+  const [aprobada, setAprobada] = useState(false)
+
+  // BK3: tras «Aprobé» se llega con ?aprobada=1; se muestra la felicitación y se limpia la URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('aprobada') === '1') {
+      setAprobada(true)
+      params.delete('aprobada')
+      const resto = params.toString()
+      window.history.replaceState(null, '', window.location.pathname + (resto ? `?${resto}` : ''))
+    }
+  }, [])
 
   // BI4: el código del link de /preparar queda en esta pestaña hasta que se vea el pase de la materia.
   useEffect(() => {
@@ -57,6 +69,11 @@ export default function AutodidactaPage() {
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.entradaDetalle}</p>
       </header>
+      {aprobada && (
+        <p role="status" className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-3 text-texto">
+          {T.comoTeFue.felicitacion}
+        </p>
+      )}
       {!estado.disponible ? (
         <p className="cuerpo-s text-texto-suave">{T.noSePudo}</p>
       ) : !estado.mayorDeEdad ? (
@@ -101,9 +118,48 @@ export default function AutodidactaPage() {
             )}
           </section>
           <NuevaMateria />
+          {estado.archivadas?.length > 0 && <Archivadas materias={estado.archivadas} alCambiar={() => setVuelta((n) => n + 1)} />}
         </>
       )}
     </div>
+  )
+}
+
+/** BK3 · Las materias aprobadas: fuera de la lista principal, con el camino de vuelta. */
+function Archivadas({ materias, alCambiar }: { materias: { id: number; nombre: string }[]; alCambiar: () => void }) {
+  const [error, setError] = useState<string | null>(null)
+  async function volver(id: number) {
+    setError(null)
+    const res = await pedirJson(`/api/autodidacta/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ archivar: false }),
+    })
+    if ('error' in res) setError(T.archivadas.noSePudo)
+    else alCambiar()
+  }
+  return (
+    <section className="space-y-2" aria-labelledby="archivadas" data-archivadas>
+      <h2 id="archivadas" className="titulo-m text-texto">
+        {T.archivadas.titulo}
+      </h2>
+      <p className="cuerpo-s text-texto-suave">{T.archivadas.detalle}</p>
+      <ul className="space-y-2">
+        {materias.map((m) => (
+          <li key={m.id} className="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-3">
+            <span className="cuerpo-s min-w-0 break-words text-texto">{m.nombre}</span>
+            <Boton variante="secundario" onClick={() => void volver(m.id)}>
+              {T.archivadas.volverALaLista}
+            </Boton>
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="cuerpo-s text-flojo">
+          {error}
+        </p>
+      )}
+    </section>
   )
 }
 

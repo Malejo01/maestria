@@ -2856,6 +2856,35 @@ export const AUTODIDACTA = {
   sacarPase: (precio: string) => `Sacar el pase (${precio})`,
   sacarPaseSinPrecio: 'Sacar el pase',
   conPaseSimulacros: 'Los simulacros vienen con el pase.',
+  /** BK3 · La semana del final. */
+  semanaDelFinal: {
+    faltan: (dias: number) => (dias === 1 ? 'Falta 1 día' : `Te faltan ${dias} días`),
+    hoySimulacro: (minutos: number) => `hoy, simulacro de ${minutos} minutos`,
+    hoyEsElExamen: 'Hoy es el examen: repasá lo flojo',
+    hacerElSimulacro: (minutos: number) => `Hacer el simulacro de ${minutos} minutos`,
+    repasarLoFlojo: 'Repasar lo flojo',
+    sinPase: 'El simulacro viene con el pase. Mientras, practicá lo flojo.',
+    simulacroCorto: (temas: string) => `Simulacro corto · ${temas}`,
+  },
+  /** BK3 · Después de la fecha del examen. */
+  comoTeFue: {
+    titulo: '¿Cómo te fue?',
+    detalle: 'Contanos cómo salió el examen y ordenamos tu materia.',
+    aprobe: 'Aprobé',
+    noAprobe: 'No aprobé',
+    todaviaNoRendi: 'Todavía no rendí',
+    fechaNueva: 'Elegí la fecha nueva del examen y te rehacemos el plan.',
+    archivando: 'Archivando…',
+    felicitacion: 'Muy bien. Tu materia quedó en «Archivadas».',
+    noSePudoArchivar: 'No se pudo archivar la materia. Probá de nuevo.',
+  },
+  /** BK3 · Las materias archivadas, en la lista de «Me preparo solo». */
+  archivadas: {
+    titulo: 'Archivadas',
+    detalle: 'Las materias que aprobaste. Podés volver a ponerlas en tu lista.',
+    volverALaLista: 'Volver a mi lista',
+    noSePudo: 'No se pudo cambiar. Probá de nuevo.',
+  },
   /** U2: cambiar la fecha del examen (el pase se corre una vez). */
   cambiarFecha: 'Cambiar la fecha',
   fechaNueva: 'Fecha nueva del examen',

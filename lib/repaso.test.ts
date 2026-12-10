@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { claveDePregunta, elegirParaRepasar, preguntaDesdeFila, practicoHace, type FilaGuardada } from './repaso'
+import { claveDePregunta, elegirParaRepasar, intervalosParaElExamen, INTERVALOS_DIAS, preguntaDesdeFila, practicoHace, type FilaGuardada } from './repaso'
 
 const AHORA = new Date('2026-11-23T15:00:00Z')
 const haceDias = (n: number) => new Date(AHORA.getTime() - n * 86_400_000).toISOString()
@@ -87,5 +87,31 @@ describe('utilidades', () => {
     expect(claveDePregunta('  ¿Qué  ES? ')).toBe('¿que es?')
     expect(practicoHace([{ el: haceDias(6) }], AHORA)).toBe(true)
     expect(practicoHace([{ el: haceDias(9) }], AHORA)).toBe(false)
+  })
+})
+
+describe('BK3 · el repaso comprimido de la semana del final', () => {
+  it('con más de 7 días, sin fecha o con el examen pasado, los intervalos son los de siempre', () => {
+    for (const d of [8, 30, null, undefined, -1]) expect(intervalosParaElExamen(d)).toEqual(INTERVALOS_DIAS)
+  })
+  it('con 7 días o menos, ningún intervalo pasa de la mitad de los días que quedan (mínimo 1)', () => {
+    expect(intervalosParaElExamen(7)).toEqual([1, 3, 3, 3, 3])
+    expect(intervalosParaElExamen(4)).toEqual([1, 2, 2, 2, 2])
+    expect(intervalosParaElExamen(2)).toEqual([1, 1, 1, 1, 1])
+    expect(intervalosParaElExamen(0)).toEqual([1, 1, 1, 1, 1])
+    expect(intervalosParaElExamen(7)).toHaveLength(INTERVALOS_DIAS.length)
+  })
+  it('lo errado hace 3 días con 1 acierto vuelve con 7 días al examen, pero no con 20', () => {
+    const filas = [fila('¿Dos?', false, 60), fila('¿Dos?', true, 3)]
+    expect(elegirParaRepasar(filas, AHORA, { diasAlExamen: 7 })).toHaveLength(1)
+    expect(elegirParaRepasar(filas, AHORA, { diasAlExamen: 20 })).toHaveLength(1) // 3 días: ya tocaba
+    const dosDias = [fila('¿Dos?', false, 60), fila('¿Dos?', true, 2)]
+    expect(elegirParaRepasar(dosDias, AHORA, { diasAlExamen: 20 })).toHaveLength(0)
+    expect(elegirParaRepasar(dosDias, AHORA, { diasAlExamen: 4 })).toHaveLength(1) // tope 2
+  })
+  it('con 2 días al examen, lo errado ayer vuelve y lo acertado ayer también', () => {
+    const filas = [fila('¿Tres?', false, 60), fila('¿Tres?', true, 1)]
+    expect(elegirParaRepasar(filas, AHORA, { diasAlExamen: 2 })).toHaveLength(1)
+    expect(elegirParaRepasar(filas, AHORA)).toHaveLength(0)
   })
 })
