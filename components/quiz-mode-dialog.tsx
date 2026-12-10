@@ -445,5 +445,5 @@ function QuizModeDialogConEstado({
  */
 export function QuizModeDialog(props: QuizModeDialogProps) {
   const aperturas = useAperturas(props.open)
-  return <QuizModeDialogConEstado key={`${aperturas}-${props.rol}`} {...props} />
+  return <QuizModeDialogConEstado key={aperturas} {...props} />
 }

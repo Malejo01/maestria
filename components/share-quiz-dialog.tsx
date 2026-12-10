@@ -468,10 +468,15 @@ function ShareQuizDialogConEstado({
 
 /**
  * LS9 · Cada apertura monta el diálogo con su estado de cero (fechas, a quién va, mensaje, copiado…), sin un efecto que
- * lo reinicie a mano. Si cambia la tarea o el grupo de partida, también. El `Dialog` queda adentro y sigue montado
- * al cerrarse: la animación de cierre y el foco de vuelta no cambian.
+ * lo reinicie a mano. La `key` es SOLO la apertura: los padres ponen `quiz` en null en el mismo render en que `open`
+ * pasa a falso, y si eso cambiara la `key` el diálogo se remontaría cerrado (sin animación de salida ni foco de vuelta).
+ * Por eso, mientras está cerrado, se le sigue pasando la última tarea y el último grupo de partida.
  */
 export function ShareQuizDialog(props: ShareQuizDialogProps) {
   const aperturas = useAperturas(props.open)
-  return <ShareQuizDialogConEstado key={`${aperturas}-${props.quiz?.teacherProgramId ?? ''}-${props.grupoInicial ?? ''}`} {...props} />
+  const [vigente, setVigente] = useState({ quiz: props.quiz ?? null, grupoInicial: props.grupoInicial ?? null })
+  const actual = { quiz: props.quiz ?? null, grupoInicial: props.grupoInicial ?? null }
+  if (props.open && (actual.quiz !== vigente.quiz || actual.grupoInicial !== vigente.grupoInicial)) setVigente(actual)
+  const datos = props.open ? actual : vigente
+  return <ShareQuizDialogConEstado key={aperturas} {...props} quiz={datos.quiz} grupoInicial={datos.grupoInicial} />
 }
