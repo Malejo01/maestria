@@ -66,8 +66,22 @@ export function detalleDeTarea(grupo: string, tarea: string): string {
   return T.detalleTarea(grupo, tarea)
 }
 
+/** LS45 · La lectura que vale para esa fila: lo de un grupo cuenta desde el ingreso al grupo; las novedades, desde la cuenta. */
+function lecturaDeLaFila(f: FilaDeAvisoAlumno, lectura: Lectura, cuentaDesde: string | null): Lectura {
+  switch (f.tipo) {
+    case 'tareaNueva':
+    case 'vencePronto':
+    case 'diagnosticoNuevo':
+      return lecturaDesde(lectura, f.ingresoEl)
+    case 'novedad':
+      return lecturaDesde(lectura, cuentaDesde)
+    default:
+      return lectura
+  }
+}
+
 function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esInvitado: boolean, cuentaDesde: string | null): Aviso | null {
-  const lectura = f.tipo === 'tareaNueva' || f.tipo === 'vencePronto' || f.tipo === 'diagnosticoNuevo' ? lecturaDesde(lecturaGeneral, f.ingresoEl) : f.tipo === 'novedad' ? lecturaDesde(lecturaGeneral, cuentaDesde) : lecturaGeneral
+  const lectura = lecturaDeLaFila(f, lecturaGeneral, cuentaDesde)
   switch (f.tipo) {
     case 'tareaNueva':
       return crearAviso(
