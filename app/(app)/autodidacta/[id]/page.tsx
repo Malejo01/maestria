@@ -24,6 +24,7 @@ import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autod
 import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
+import { useMateriaInicial } from '@/components/autodidacta/materia-inicial'
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe
@@ -34,7 +35,10 @@ import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
 export default function MateriaAutodidactaPage() {
   const { id } = useParams<{ id: string }>()
   const { startQuiz, setActiveView } = useAppStore()
-  const [materia, setMateria] = useState<MateriaConPlan | null>(null)
+  // BL4: la materia viene leída del servidor (layout); sin ella, se pide como siempre.
+  const inicial = useMateriaInicial(id)
+  const [materia, setMateria] = useState<MateriaConPlan | null>(inicial)
+  const [usoElInicial, setUsoElInicial] = useState(inicial != null)
   // LS22: «no cargó la materia» (reemplaza la página) y «falló la generación» (sale junto al botón apretado) son cosas distintas.
   const [errorDeCarga, setErrorDeCarga] = useState<string | null>(null)
   const [errorDeGen, setErrorDeGen] = useState<{ donde: string; texto: string } | null>(null)
@@ -58,6 +62,13 @@ export default function MateriaAutodidactaPage() {
   }, [errorDeGen])
 
   useEffect(() => {
+    // La primera vez, con la materia del servidor, no se vuelve a pedir: solo se lee «qué cambió» (sessionStorage, del navegador).
+    if (usoElInicial && inicial) {
+      setUsoElInicial(false)
+      const antes = leerFoto(window.sessionStorage, inicial.id)
+      setCambios(cambiosDeLaPractica(antes, fotoDeNiveles(inicial.estados), inicial.resultados))
+      return
+    }
     let vigente = true
     void pedirJson<MateriaConPlan>(`/api/autodidacta/${id}`).then((res) => {
       if (!vigente) return
@@ -72,6 +83,7 @@ export default function MateriaAutodidactaPage() {
     return () => {
       vigente = false
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- usoElInicial e inicial solo cuentan la primera vez
   }, [id, version])
 
   if (errorDeCarga) return <p className="cuerpo-s text-flojo">{errorDeCarga}</p>
