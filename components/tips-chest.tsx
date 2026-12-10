@@ -20,7 +20,7 @@ export function TipsChest({ tips, limit }: TipsChestProps) {
   if (!tips || tips.length === 0) {
     return (
       <EstadoVacio
-        nivel="h3"
+        nivel="h2"
         titulo={MI_PROGRESO.tips.vacio.titulo}
         detalle={MI_PROGRESO.tips.vacio.detalle}
         accion={

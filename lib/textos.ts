@@ -5049,6 +5049,13 @@ export const IMPORTAR_ALUMNOS = {
   },
 } as const
 
+/** LS89 · El estado de error de una carga de datos (components/carga-fallida.tsx): se ve distinto del estado vacío. */
+export const CARGA_FALLIDA = {
+  titulo: (que: string) => `No pudimos cargar ${que}.`,
+  detalle: 'No es que no haya nada cargado: falló la consulta. Probá de nuevo en unos instantes; si sigue igual, avisá con este detalle.',
+  reintentar: 'Reintentar',
+} as const
+
 /** AR0 · `/practicar` visto por un docente: es la vista de alumno y no guarda nada. */
 export const PRACTICAR_DOCENTE = {
   /** LS19 · La barra de vista previa ya dice «Estás viendo la vista de alumno»: acá sólo lo que falta. (Antes: «Estás viendo la vista de alumno. Lo que practiques acá no se guarda y no cuenta para nadie.») */
