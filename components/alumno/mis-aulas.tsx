@@ -88,6 +88,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const hasClaimedRef = useRef(false)
   // LS110 · El traspaso salió y todavía no volvió: el tope de la espera no lo corta (con el servidor lento se pintaba un cartel de «sin grupo» que dejaba de ser verdad segundos después).
   const claimEnCurso = useRef(false)
+  // LS110b · La espera del traspaso ya se resolvió (el claim respondió, con traspaso o sin él, o falló): el tope de 8 s no la
+  // vuelve a resolver (ni pinta el cartel a mitad de la relectura de grupos, ni navega dos veces).
+  const esperaResuelta = useRef(false)
   // LS61 · La lectura más nueva manda: una que salió antes y vuelve después no pisa a la que ya se aplicó.
   const ultimaLectura = useRef(0)
   const router = useRouter()
@@ -111,7 +114,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     alTerminar.current = { router, codigo: codigoDeLaUrl, grupos: inicial?.classrooms.length ?? 0, tieneMaterias: Boolean(inicial?.tieneMaterias) }
   })
   const terminarLaEsperaSinTraspaso = useCallback(() => {
-    if (!montado.current || !esperaTraspaso) return
+    if (!montado.current || !esperaTraspaso || esperaResuelta.current) return
+    esperaResuelta.current = true
     setIsLoading(false)
     const { router: r, codigo, grupos, tieneMaterias } = alTerminar.current
     if (aulasLlevaAMisMaterias({ cuenta: true, cantidadDeGrupos: grupos, tieneMaterias, codigo })) r.replace('/autodidacta')
@@ -203,6 +207,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       .then((data) => {
         if (!montado.current) return
         if (!huboTraspasoReal(data)) return terminarLaEsperaSinTraspaso()
+        // Hubo traspaso: de acá en más la pantalla la gobierna `load()`, no el tope de 8 s.
+        esperaResuelta.current = true
         toast({ title: T_TRASPASO.titulo, description: T_TRASPASO.detalle })
         // LS61: lo que salió antes del traspaso no tiene los grupos del invitado: se lee de nuevo, no se comparte esa lectura.
         olvidarLectura('/api/student/classrooms')
