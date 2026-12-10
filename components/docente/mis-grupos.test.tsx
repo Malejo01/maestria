@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MisGrupos } from './mis-grupos'
 import { MIS_GRUPOS, vocabularioDe } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
 
 /**
  * Tanda AF · AF1. «Mis grupos» según la modalidad: el particular ve «Tu link
@@ -108,5 +109,26 @@ describe('MisGrupos — búsqueda y filtro (AG)', () => {
     const lista = await screen.findByRole('combobox')
     fireEvent.change(lista, { target: { value: '2' } })
     expect(screen.getAllByRole('link', { name: /Abrir el grupo/ })).toHaveLength(4)
+  })
+})
+
+describe('MisGrupos · LS95b · sesión vencida', () => {
+  const responder = (estado: number, cuerpo: unknown) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(cuerpo), { status: estado })))
+
+  it('un 500 muestra «Reintentar» (control)', async () => {
+    olvidarLecturas()
+    responder(500, { error: 'Se cayó' })
+    render(<MisGrupos materias={[]} />)
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
+    olvidarLecturas()
+    responder(401, { error: 'sesion_vencida' })
+    render(<MisGrupos materias={[]} />)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
   })
 })

@@ -841,6 +841,8 @@ export const FICHA_PEDAGOGICA = {
 /** J4 a J7: el diagnóstico inicial. */
 export const DIAGNOSTICO = {
   titulo: 'Diagnóstico',
+  /** LS95 · «No pudimos cargar el diagnóstico.» (`CargaFallida`). */
+  queCargamos: 'el diagnóstico',
   detalle: 'Para saber dónde está antes de empezar: una o dos preguntas por tema, sin ayuda y sin ver si acertó hasta el final.',
   armar: 'Armar diagnóstico',
   armarOtro: 'Armar otro diagnóstico',

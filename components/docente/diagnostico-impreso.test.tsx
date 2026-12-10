@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { ImprimirDiagnostico } from './diagnostico-impreso'
 import { DIAGNOSTICO } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
 
 afterEach(() => {
   cleanup()
@@ -40,5 +41,26 @@ describe('ImprimirDiagnostico (J7)', () => {
     expect(hojaDocente.className).toContain('break-before-page')
     expect(hojaDocente.textContent).toContain('42')
     expect(hojaDocente.textContent).toContain('B. 8')
+  })
+})
+
+describe('ImprimirDiagnostico · LS95b · sesión vencida', () => {
+  const responder = (estado: number, cuerpo: unknown) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(cuerpo), { status: estado })))
+
+  it('un 500 muestra «Reintentar» (control)', async () => {
+    olvidarLecturas()
+    responder(500, { error: 'Se cayó' })
+    render(<ImprimirDiagnostico quizId={26} consulta="invitacion=5" />)
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
+    olvidarLecturas()
+    responder(401, { error: 'sesion_vencida' })
+    render(<ImprimirDiagnostico quizId={26} consulta="invitacion=5" />)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
   })
 })

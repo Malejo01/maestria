@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MisAlumnos } from './mis-alumnos'
 import { CONFIRMAR, MIS_ALUMNOS } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
 
 const push = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }))
@@ -317,5 +318,26 @@ describe('MisAlumnos — particulares, grupos y buscador (AN0)', () => {
     fireEvent.change(campo, { target: { value: 'lola' } })
     fireEvent.keyDown(campo, { key: 'Enter' })
     expect(push).toHaveBeenCalledWith('/teacher/alumnos/invitacion/9')
+  })
+})
+
+describe('MisAlumnos · LS95b · sesión vencida', () => {
+  const responder = (estado: number, cuerpo: unknown) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(cuerpo), { status: estado })))
+
+  it('un 500 muestra «Reintentar» (control)', async () => {
+    olvidarLecturas()
+    responder(500, { error: 'Se cayó' })
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
+    olvidarLecturas()
+    responder(401, { error: 'sesion_vencida' })
+    render(<MisAlumnos agregarAbierto={false} onAgregarCambia={() => {}} onArmarTarea={() => {}} />)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
   })
 })
