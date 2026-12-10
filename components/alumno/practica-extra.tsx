@@ -47,9 +47,10 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
     }
   }, [asignacionId])
 
-  if (!muestraLaPracticaExtra(estado)) return null
-
-  const textoDelTope = estado?.motivo === 'tope' || estado?.motivo === 'topeMes' ? (estado.motivo === 'topeMes' ? T.topeMes : T.tope) : null
+  // LS118a2: ya no se devuelve `null` antes de saber: la región viva existe desde el primer render (vacía mientras carga), así que un tope que viene
+  // en la primera lectura entra en una región que ya estaba y se anuncia. Lo que se ve no cambia: sin tope ni práctica no hay nada a la vista.
+  const muestra = muestraLaPracticaExtra(estado)
+  const textoDelTope = muestra && (estado?.motivo === 'tope' || estado?.motivo === 'topeMes') ? (estado.motivo === 'topeMes' ? T.topeMes : T.tope) : null
 
   async function practicar() {
     setArmando(true)
@@ -109,7 +110,7 @@ export function PracticaExtra({ asignacionId, etiqueta }: { asignacionId: number
   return (
     <>
       <Anuncio texto={textoDelTope} />
-      {textoDelTope ? (
+      {!muestra ? null : textoDelTope ? (
         <p aria-hidden="true" className="nota rounded-lg border border-borde bg-superficie-suave px-3 py-2 text-center text-texto">
           {textoDelTope}
         </p>

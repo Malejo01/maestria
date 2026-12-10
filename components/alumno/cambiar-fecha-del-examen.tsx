@@ -73,6 +73,8 @@ export function CambiarFechaDelExamen({
 
   return (
     <div className={`space-y-2 ${className}`}>
+      {/* LS118: la región viva va PRIMERA. Con `space-y` todo hijo menos el último lleva margen: al final, el botón o el formulario ganaban 8 px por un nodo que no se ve. */}
+      <Anuncio texto={mensaje} />
       {!abierto && (
         <button
           type="button"
@@ -129,7 +131,6 @@ export function CambiarFechaDelExamen({
           </motion.form>
         )}
       </AnimatePresence>
-      <Anuncio texto={mensaje} />
       {mensaje && (
         <p aria-hidden="true" className="cuerpo-s text-texto">
           {mensaje}

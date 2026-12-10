@@ -14,6 +14,21 @@ afterEach(() => {
 })
 
 describe('LS118 · PracticaExtra: el tope se anuncia en una región que ya estaba', () => {
+  it('LS118a2 · si el tope viene en la primera lectura, la región ya existía (vacía, mientras carga) y el texto entra en el mismo nodo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ disponible: false, restantes: 0, motivo: 'tope' }), { status: 200 })))
+    render(<PracticaExtra asignacionId={5} />)
+    // Primer render, todavía cargando: la región está, vacía, y no hay nada más a la vista.
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region, 'la región existe desde el primer render').not.toBeNull()
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    expect(screen.queryByRole('button')).toBeNull()
+    await waitFor(() => expect(region.textContent).toBe(T.tope))
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+
   it('la región viva existe antes del aviso y el texto entra en el mismo nodo', async () => {
     vi.stubGlobal(
       'fetch',

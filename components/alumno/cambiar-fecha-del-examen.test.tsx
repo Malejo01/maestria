@@ -45,4 +45,12 @@ describe('LS118 · la frase del cambio se anuncia en una región que ya estaba',
     await waitFor(() => expect(region.textContent).toBe(T.fechaCambiada))
     expect(screen.getByRole('status')).toBe(region)
   })
+
+  it('LS118a2 · la región va primera: con `space-y` el último hijo no lleva margen, y no puede ser un nodo que no se ve', () => {
+    render(<CambiarFechaDelExamen materiaId={7} fechaExamen="2026-12-20" onCambio={() => {}} />)
+    const region = screen.getByRole('status')
+    expect(region.parentElement?.firstElementChild).toBe(region)
+    // El botón de «Cambiar la fecha» es el último hijo visible: no recibe el margen de `space-y`.
+    expect(region.parentElement?.lastElementChild).toBe(screen.getAllByRole('button')[0])
+  })
 })
