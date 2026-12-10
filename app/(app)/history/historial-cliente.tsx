@@ -312,15 +312,24 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   // efecto de arriba no tenía a quién abrir. Se pide aparte (el servidor lo filtra por usuario: uno ajeno es 404),
   // se lo suma a la lista en su lugar por fecha y se guarda su detalle, así el efecto de arriba lo abre y lo
   // muestra sin otra vuelta. Una vez por id.
-  const intentoTraidoAparte = useRef<string | null>(null)
+  // Dos cosas separadas: «ya pedí este id» (no se reinicia mientras el id sea el mismo: un 404 o un fallo no se
+  // reintenta porque cambie `attempts`) y «la respuesta sigue vigente» (se apaga al limpiar el efecto y se vuelve a
+  // encender si el efecto corre de nuevo con el mismo id, como en el doble efecto de StrictMode: un solo pedido).
+  const pedidoAparte = useRef<{ id: string; vigente: boolean } | null>(null)
   useEffect(() => {
-    if (!intentoPedido || loading || historyError || intentoTraidoAparte.current === intentoPedido) return
+    if (!intentoPedido || loading || historyError) return
     if (attempts.some((a) => String(a.id) === intentoPedido)) return
-    intentoTraidoAparte.current = intentoPedido
-    let vigente = true
+    if (pedidoAparte.current?.id === intentoPedido) {
+      pedidoAparte.current.vigente = true
+      return () => {
+        if (pedidoAparte.current?.id === intentoPedido) pedidoAparte.current.vigente = false
+      }
+    }
+    const pedido = { id: intentoPedido, vigente: true }
+    pedidoAparte.current = pedido
     void (async () => {
       const res = await pedirJson<{ attempt?: QuizAttempt; answers?: AttemptAnswer[] }>(`/api/quiz/attempt/${encodeURIComponent(intentoPedido)}`)
-      if (!vigente || 'error' in res || !res.data.attempt) return
+      if (!pedido.vigente || 'error' in res || !res.data.attempt) return
       const traido = res.data.attempt
       setAttemptDetails((prev) => ({ ...prev, [String(traido.id)]: res.data.answers ?? [] }))
       setAttempts((prev) => {
@@ -331,9 +340,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
       })
     })()
     return () => {
-      vigente = false
-      // Si el efecto se reinicia (StrictMode) sin haber terminado, se vuelve a pedir.
-      intentoTraidoAparte.current = null
+      pedido.vigente = false
     }
   }, [intentoPedido, attempts, loading, historyError])
 

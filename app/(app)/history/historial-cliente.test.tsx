@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { StrictMode } from 'react'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import HistoryPage from './historial-cliente'
@@ -506,6 +507,44 @@ describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
     await waitFor(() => expect(scroll).toHaveBeenCalled())
     expect((scroll.mock.instances[0] as HTMLElement).getAttribute('data-intento')).toBe('viejo')
     // Un solo pedido del intento: el detalle que vino con él se reaprovecha al abrirlo.
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
+  })
+
+  it('LS31b · un id ajeno (404) se pide una sola vez, también con el doble efecto de StrictMode y al re-renderizar', async () => {
+    parametros.actuales = 'intento=ajeno'
+    simularRed()
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/ajeno') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ error: 'Intento no encontrado' }), { status: 404 })
+      }
+      return base(url)
+    }))
+    const { rerender } = render(<StrictMode><HistoryPage /></StrictMode>)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await esperarBotonDe('Historia de Prueba')
+    await waitFor(() => expect(llamadas).toContain('/api/quiz/attempt/ajeno'))
+    rerender(<StrictMode><HistoryPage /></StrictMode>)
+    await userEvent.click(botonDe('Historia de Prueba') as HTMLElement)
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/ajeno')).toHaveLength(1)
+  })
+
+  it('LS31b · con StrictMode el intento viejo sigue llegando con un solo pedido (la respuesta no se descarta)', async () => {
+    parametros.actuales = 'intento=viejo'
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    simularRed()
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/viejo') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+    render(<StrictMode><HistoryPage /></StrictMode>)
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
     expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
   })
 
