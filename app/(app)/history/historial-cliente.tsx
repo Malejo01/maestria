@@ -115,14 +115,19 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
       const delNavegador = useAppStore.getState().userProgress.weakPoints
       if (delNavegador.length > 0) {
         migracionDeDebiles.current ??= (async () => {
-          const migrado = await pedirJson<{ migrados: number }>('/api/student/a-reforzar', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ debiles: delNavegador }),
-          })
-          if (!('error' in migrado)) useAppStore.getState().vaciarWeakPoints()
-          // Con error se vuelve a intentar la próxima vez que se abra la pantalla.
-          migracionDeDebiles.current = null
+          try {
+            const migrado = await pedirJson<{ migrados: number }>('/api/student/a-reforzar', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ debiles: delNavegador }),
+            })
+            if (!('error' in migrado)) useAppStore.getState().vaciarWeakPoints()
+          } catch {
+            // Sin red, el historial se pide igual; la migración se vuelve a intentar.
+          } finally {
+            // Con error se vuelve a intentar la próxima vez que se abra la pantalla.
+            migracionDeDebiles.current = null
+          }
         })()
         await migracionDeDebiles.current
       }
