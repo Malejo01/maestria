@@ -15,7 +15,8 @@ import { borrarTodo, crearDocente } from './ar1-ayudas'
  */
 export const PREFIJO = 'E2E AZ'
 export const BASE = process.env.E2E_BASE ?? 'http://localhost:3000'
-export const HAY_STAGING = existsSync('.env.staging.local')
+// Igual que `sqlDeStaging` (e2e/ayudas.ts): en un worktree el archivo está en la carpeta principal.
+export const HAY_STAGING = ['.env.staging.local', '../../../.env.staging.local'].some((a) => existsSync(a))
 export const MOTIVO_SIN_STAGING = 'Hace falta `npm run dev:staging` y `.env.staging.local` (base de staging)'
 
 export const TEMAS = { bien: 'Fracciones equivalentes', regular: 'Suma de fracciones', flojo: 'Resta de fracciones' } as const
