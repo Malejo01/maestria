@@ -106,7 +106,7 @@ describe('CompartirInforme · AO7', () => {
   it('los links activos traen la fecha de creación y las primeras palabras de los próximos pasos', async () => {
     simularConExamen(null)
     await abrir()
-    expect(await screen.findByText(/creado el 3\/12 · «Repasar ecuaciones antes del parcial del…»/)).toBeTruthy()
+    expect(await screen.findByText(/creado el 3\/12 a las 12:00 · «Repasar ecuaciones antes del parcial del…»/)).toBeTruthy()
   })
 })
 
@@ -160,5 +160,35 @@ describe('CompartirInforme · cerrar sin haber copiado el link (BM2b)', () => {
     await cerrarConLaX(usuario)
     expect(screen.queryByText(C.pregunta)).toBeNull()
     await waitFor(() => expect(screen.queryByText(INFORME_FAMILIA.listo)).toBeNull())
+  })
+})
+
+describe('CompartirInforme · links del mismo día (BM2k)', () => {
+  it('cada link lleva su hora, y recién armado marca solo el más nuevo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') return new Response(JSON.stringify({ link: 'https://maestria.example/informe/z' }), { status: 200 })
+        return new Response(
+          JSON.stringify({
+            disponible: true,
+            links: [
+              { id: 1, creadoEl: '2026-12-03T13:00:00Z', venceEl: '2026-12-30T00:00:00Z', vistoEl: null },
+              { id: 2, creadoEl: '2026-12-03T17:30:00Z', venceEl: '2026-12-30T00:00:00Z', vistoEl: null },
+            ],
+          }),
+          { status: 200 },
+        )
+      }),
+    )
+    const usuario = await abrir()
+    expect(await screen.findByText(/creado el 3\/12 a las 10:00/)).toBeTruthy()
+    expect(screen.getByText(/creado el 3\/12 a las 14:30/)).toBeTruthy()
+    expect(screen.queryByText(new RegExp(INFORME_FAMILIA.recienArmado))).toBeNull()
+    await usuario.click(screen.getByRole('button', { name: INFORME_FAMILIA.armar }))
+    await screen.findByText(INFORME_FAMILIA.listo)
+    const marcados = screen.getAllByText(new RegExp(INFORME_FAMILIA.recienArmado))
+    expect(marcados).toHaveLength(1)
+    expect(marcados[0].textContent).toContain('14:30')
   })
 })

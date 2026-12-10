@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherQuiz } from '@/lib/types'
-import { MIS_TAREAS as T, EXPORTAR_MOODLE, EXAMEN_IMPRESO, TAREA_IMPRESA } from '@/lib/textos'
+import { MIS_TAREAS as T, REVISA_Y_APROBA, EXPORTAR_MOODLE, EXAMEN_IMPRESO, TAREA_IMPRESA } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@/hooks/use-generar-en-vivo', () => ({ useGenerarEnVivo: () => ({}) }))
@@ -62,6 +62,17 @@ function panel(extra: Partial<PanelDocente> = {}) {
 }
 
 describe('Tarjeta de «Mis tareas» (BM2g)', () => {
+  it('una tarea sin aprobar tiene una sola acción principal: «Revisá y aprobá para mandar»', async () => {
+    const sinAprobar = { ...quiz, status: 'pending_share' } as unknown as TeacherQuiz
+    render(<MisTareas panel={panel({ teacherQuizzes: [sinAprobar] })} />)
+    expect(screen.getByRole('button', { name: REVISA_Y_APROBA.revisarParaMandar })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Mandar/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: T.revisar })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: T.masAria('Primer parcial') }))
+    expect(await screen.findByRole('menuitem', { name: T.verComoAlumno })).toBeTruthy()
+    expect(screen.queryByRole('menuitem', { name: T.revisar })).toBeNull()
+  })
+
   it('resume los temas con «y N más» y despliega la lista completa', async () => {
     const { container } = render(<MisTareas panel={panel()} />)
     const detalle = container.querySelector('details')!
@@ -79,10 +90,11 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
   it('deja «Mandar» y «Revisá y aprobá» a la vista y el resto en el menú «Más»', async () => {
     render(<MisTareas panel={panel()} />)
     expect(screen.getByRole('button', { name: /^Mandar/ })).toBeTruthy()
-    expect(screen.getByRole('button', { name: T.revisar })).toBeTruthy()
+    // Con la tarea aprobada, «Revisá y aprobá» es del menú, no un botón al lado de «Mandar».
+    expect(screen.queryByRole('button', { name: T.revisar })).toBeNull()
     expect(screen.queryByText(T.verComoAlumno)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: T.masAria('Primer parcial') }))
-    for (const nombre of [T.verComoAlumno, T.probar, TAREA_IMPRESA.abrir, EXAMEN_IMPRESO.abrir, T.borrar]) {
+    for (const nombre of [T.revisar, T.verComoAlumno, T.probar, TAREA_IMPRESA.abrir, EXAMEN_IMPRESO.abrir, T.borrar]) {
       expect(await screen.findByRole('menuitem', { name: new RegExp(nombre.replace(/[()]/g, '.')) })).toBeTruthy()
     }
     expect(screen.getByRole('menuitem', { name: `${EXPORTAR_MOODLE.boton}: ${EXPORTAR_MOODLE.xml}` })).toBeTruthy()

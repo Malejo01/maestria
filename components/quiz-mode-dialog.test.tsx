@@ -46,7 +46,7 @@ describe('AM4 · el diálogo de modo y cantidad', () => {
     render(<Prueba rol="docente" alElegir={() => {}} />)
     for (const r of screen.getAllByRole('radio')) expect(r.getAttribute('aria-checked')).toBe('false')
     expect(boton().getAttribute('aria-disabled')).toBe('true')
-    expect(screen.getByText('Elegí qué tipo de preguntas querés')).toBeTruthy()
+    expect(screen.getByText('Elegí un enfoque para seguir')).toBeTruthy()
   })
 
   it('tocar un modo no genera; recién «Generar» llama con el modo y la cantidad', () => {

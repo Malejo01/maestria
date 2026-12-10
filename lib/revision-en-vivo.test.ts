@@ -7,7 +7,6 @@ import {
   firmaDeLasPreguntas,
   leerBorradorCreado,
   paraLaPantalla,
-  tituloDelCuestionario,
 } from './revision-en-vivo'
 import type { PreguntaEnVivo } from './generacion-en-vivo'
 import type { Question } from './types'
@@ -78,10 +77,6 @@ describe('el borrador', () => {
     expect(leerBorradorCreado({})).toBeNull()
   })
 
-  it('LS15 · el título es «Materia · tarea del día/mes»', () => {
-    expect(tituloDelCuestionario('Física', 'mixto', '1/12/2026')).toBe('Física · tarea del 1/12')
-    expect(tituloDelCuestionario('Matemática', 'teorico', '6/12')).toBe('Matemática · tarea del 6/12')
-  })
 })
 
 describe('paraLaPantalla — AS0b', () => {
@@ -95,16 +90,21 @@ describe('paraLaPantalla — AS0b', () => {
   })
 })
 
-describe('BM2f · nombreSugeridoDeLaTarea', () => {
-  it('«{materia} · {tipo principal} · {día/mes}»: el tipo es el más frecuente', async () => {
+describe('BM2k · nombreSugeridoDeLaTarea', () => {
+  it('«{materia} · {tema principal} · {día/mes}»: el primer tema, corto', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
-    const tipos = (...t: string[]) => t.map((type) => ({ type })) as never[]
-    expect(nombreSugeridoDeLaTarea('Lengua', tipos('true_false', 'multiple_choice', 'multiple_choice'), '10/12/2026')).toBe('Lengua · opción múltiple · 10/12')
-    expect(nombreSugeridoDeLaTarea('Lengua', tipos('true_false', 'numeric'), '6/12/2026')).toBe('Lengua · verdadero o falso · 6/12')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['Figuras retóricas: metáfora y comparación', 'El narrador'], '10/12/2026')).toBe('Lengua · Figuras retóricas · 10/12')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['T'.repeat(60)], '6/12')).toBe(`Lengua · ${'T'.repeat(40)} · 6/12`)
   })
-  it('sin preguntas o con un tipo desconocido, «preguntas»', async () => {
+  it('sin temas, «preguntas»', async () => {
     const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
     expect(nombreSugeridoDeLaTarea('Lengua', [], '10/12/2026')).toBe('Lengua · preguntas · 10/12')
-    expect(nombreSugeridoDeLaTarea('Lengua', [{ type: 'raro' }] as never[], '10/12/2026')).toBe('Lengua · preguntas · 10/12')
+  })
+  it('si ya existe una igual ese día, suma (2), (3)… sin distinguir mayúsculas', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    const uno = nombreSugeridoDeLaTarea('Lengua', ['Verbos'], '10/12/2026', ['Otra', 'LENGUA · verbos · 10/12'])
+    expect(uno).toBe('Lengua · Verbos · 10/12 (2)')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['Verbos'], '10/12/2026', ['Lengua · Verbos · 10/12', uno])).toBe('Lengua · Verbos · 10/12 (3)')
+    expect(nombreSugeridoDeLaTarea('Lengua', ['Verbos'], '11/12/2026', ['Lengua · Verbos · 10/12'])).toBe('Lengua · Verbos · 11/12')
   })
 })

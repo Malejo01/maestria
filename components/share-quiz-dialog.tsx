@@ -13,7 +13,7 @@ import { Check, Copy, MessageCircle } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import Link from 'next/link'
 import { necesitaRevision, rutaDeRevisarYAprobar } from '@/lib/revisa-y-aproba'
-import { REVISA_Y_APROBA, COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA } from '@/lib/textos'
+import { REVISA_Y_APROBA, COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, vocabularioDe } from '@/lib/textos'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
@@ -104,6 +104,8 @@ function ShareQuizDialogConEstado({
 
   const materiaId = quiz?.teacherProgramId ?? null
   // AU6c · Profe particular con un solo alumno en la materia: «La tarea ya está para Sofía», no «en el grupo».
+  // BM2j: en curso se dice «curso», no «grupo», en todo el diálogo.
+  const v = vocabularioDe(modalidadDelDialogo)
   const soloAlumno = modalidadDelDialogo === 'particular' && alumnos.length === 1 ? alumnos[0].nombre.trim().split(/\s+/)[0] || null : null
 
   // LS9: el estado arranca limpio en cada apertura (ver `ShareQuizDialog`); acá sólo se prepara el grupo, UNA vez por apertura.
@@ -229,16 +231,16 @@ function ShareQuizDialogConEstado({
           <Aparecer key="compartir" className="flex flex-col gap-4">
             <div>
               <DialogTitle className="titulo-m text-texto">
-                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.titulo(soloAlumno) : T.lista.titulo) : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
+                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.titulo(soloAlumno) : v(T.lista.titulo)) : MA.lista_ok.titulo(aQuienLlego(mandadaA))}
               </DialogTitle>
               <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
-                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : T.lista.detalle) : MA.lista_ok.detalle}
+                {mandadaA === null || mandadaA.length === 0 ? (soloAlumno ? T.lista.paraUno.detalle : v(T.lista.detalle)) : v(MA.lista_ok.detalle)}
               </DialogDescription>
             </div>
 
             <div>
               <label htmlFor={`${id}-link`} className={ETIQUETA}>
-                {soloAlumno ? T.lista.paraUno.link(soloAlumno) : T.lista.link}
+                {soloAlumno ? T.lista.paraUno.link(soloAlumno) : v(T.lista.link)}
               </label>
               <input
                 id={`${id}-link`}
@@ -311,7 +313,7 @@ function ShareQuizDialogConEstado({
             <div>
               <DialogTitle className="titulo-m text-texto">{T.mandar.titulo}</DialogTitle>
               <DialogDescription className="cuerpo-s mt-1 text-texto-suave">
-                {quien.vacio ? T.mandar.detalleSinAlumnos : T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo)}
+                {quien.vacio ? T.mandar.detalleSinAlumnos : v(T.mandar.detalle(quiz?.subjectName ?? '', modalidadDelDialogo, soloAlumno))}
               </DialogDescription>
               {/* L5: qué se manda y cuánto lleva, antes de mandarlo. */}
               {quiz && quiz.questionCount > 0 && (
@@ -324,14 +326,14 @@ function ShareQuizDialogConEstado({
             {grupos === null && (
               <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
                 <Cargando />
-                {T.mandar.preparando}
+                {v(T.mandar.preparando)}
               </p>
             )}
 
             {/* Con un solo grupo no hay nada que elegir: no se pregunta. */}
             {grupos && grupos.length > 1 && (
               <fieldset>
-                <legend className={ETIQUETA}>{T.mandar.grupo}</legend>
+                <legend className={ETIQUETA}>{v(T.mandar.grupo)}</legend>
                 <div className="flex flex-wrap gap-2">
                   {grupos.map((opcion) => (
                     <Boton
@@ -415,7 +417,7 @@ function ShareQuizDialogConEstado({
                 {(() => {
                   const sinElegir = !quien.todoElGrupo && quien.elegidos === 0
                   const cargandoDestinatarios = Boolean(quien.cargando)
-                  const ayuda = cargandoDestinatarios ? MA.lista.cargandoGrupo : sinElegir ? MA.boton.elegirPrimero : null
+                  const ayuda = cargandoDestinatarios ? v(MA.lista.cargandoGrupo) : sinElegir ? v(MA.boton.elegirPrimero) : null
                   return (
                     // AS7b: el pie queda a la vista aunque la lista de alumnos sea larga.
                     <div className="sticky bottom-0 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3" data-pie-de-mandar>

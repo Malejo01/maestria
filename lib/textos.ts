@@ -1046,6 +1046,8 @@ export const WIZARD_TEMARIO = {
     titulo: 'Tu temario',
     vacio:
       'Todavía no armaste unidades. Abrí "Elegir del plan oficial de la provincia" o "Agregar temas personalizados" para empezar.',
+    /** BM2j · El plan oficial ya está desplegado: no se manda a abrir lo que está abierto. */
+    vacioConPlanAbierto: 'Todavía no armaste unidades. Elegí temas del plan oficial o agregá temas personalizados.',
     nombreUnidad: 'Nombre de la unidad',
     escribirTema: 'Escribí un tema propio',
     agregarTema: 'Agregar tema',
@@ -1218,8 +1220,10 @@ export const COMPARTIR_TAREA = {
   mandar: {
     titulo: 'Mandar la tarea',
     /** `modalidad` null: todavía no se sabe cuál es y no se nombra ni «grupo» ni «materia». */
-    detalle: (materia: string, modalidad: 'particular' | 'curso' | null | undefined = 'curso') =>
-      `Va para ${modalidad === null ? '' : modalidad === 'particular' ? 'tu materia ' : 'tu grupo de '}${materia}. Después te damos el link y un mensaje para pasarles.`,
+    detalle: (materia: string, modalidad: 'particular' | 'curso' | null | undefined = 'curso', soloAlumno: string | null = null) =>
+      modalidad === 'particular' && soloAlumno
+        ? `Va para ${soloAlumno}. Después te damos el link y un mensaje para pasarle.`
+        : `Va para ${modalidad === null ? '' : modalidad === 'particular' ? 'tu materia ' : 'tu grupo de '}${materia}. Después te damos el link y un mensaje para pasarles.`,
     /** AS8: la materia todavía no tiene a nadie: se entra por el link. */
     detalleSinAlumnos: 'Todavía no tenés alumnos en esta materia. Te damos un link para que entren con su nombre.',
     preparando: 'Preparando el grupo…',
@@ -3515,7 +3519,9 @@ ${link}`,
   sinActivos: 'No hay links activos.',
   venceEl: (fecha: string) => `vence el ${fecha}`,
   /** AO7 · Para distinguir un link de otro. */
-  creadoEl: (fecha: string) => `creado el ${fecha}`,
+  creadoEl: (fecha: string, hora?: string) => `creado el ${fecha}${hora ? ` a las ${hora}` : ''}`,
+  /** BM2k · El último que se armó en esta sesión. */
+  recienArmado: 'recién armado',
   /** AO7 · De dónde sale el examen del informe. */
   enElInforme: (materia: string | null, fecha: string) => (materia ? `En el informe va el examen: ${materia}, ${fecha}` : `En el informe va el examen del ${fecha}`),
   sinExamen: 'Todavía no cargaste la fecha del examen.',
@@ -3686,7 +3692,9 @@ export const BANCO = {
   detalle: 'Tus preguntas, sin repetidas. Las que guardás con «Guardar en mi banco» las editás acá.',
   paraUsarlas: 'Para usarlas en una tarea, andá a',
   paraUsarlasEnlace: 'Armar → Sumar del banco',
-  paraUsarlasHref: '/teacher?seccion=tareas&armar=1',
+  paraUsarlasHref: '/teacher?seccion=tareas&armar=1&banco=1',
+  /** BM2k · Con `banco=1`, debajo del encabezado de Armar. */
+  armarConBanco: '¿Querés usar preguntas de tu banco?',
   filtrosTitulo: 'Filtros',
   abrir: 'Banco de preguntas',
   buscar: 'Buscar en el texto',
@@ -4759,7 +4767,7 @@ export const MODO_Y_CANTIDAD = {
   rangoInvalido: (min: number, max: number) => `Ingresá un número entero entre ${min} y ${max}.`,
   generar: 'Generar preguntas',
   volver: 'Volver atrás',
-  motivoSinModo: 'Elegí qué tipo de preguntas querés',
+  motivoSinModo: 'Elegí un enfoque para seguir',
   motivoCantidad: (min: number, max: number) => `Ingresá una cantidad entre ${min} y ${max}`,
   /** «Generar 10 preguntas teóricas»; sin cantidad (revancha, práctica): «Generar preguntas teóricas». */
   boton: (cantidad: number | null, modo: 'teorico' | 'practico' | 'mixto') => {

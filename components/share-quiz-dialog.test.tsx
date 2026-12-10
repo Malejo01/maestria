@@ -63,7 +63,8 @@ describe('ShareQuizDialog · AS7b', () => {
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
     const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
     expect(boton.disabled).toBe(true)
-    expect(screen.getByText('Un momento, cargando tu grupo.')).toBeTruthy()
+    // BM2j: sin plan que diga lo contrario es un curso: «curso», no «grupo».
+    expect(await screen.findByText('Un momento, cargando tu curso.')).toBeTruthy()
     soltar()
     await waitFor(() => expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false))
   })
@@ -133,7 +134,7 @@ describe('ShareQuizDialog · AS8', () => {
         const json = (o: unknown) => new Response(JSON.stringify(o), { status: 200 })
         if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos })
         if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
-        if (url === '/api/teacher/alumnos') return json({ alumnos: [] })
+        if (url === '/api/teacher/alumnos') return json({ alumnos: (alumnos as { nombre: string }[]).map((a) => ({ nombre: a.nombre, materias: [{ id: 3 }] })) })
         if (url === '/api/teacher/plan') return json({ plan: { modalidad }, renovar: null })
         return json({ ok: true })
       }),
@@ -154,7 +155,7 @@ describe('ShareQuizDialog · AS8', () => {
 
   it('BM2b · particular con UN alumno: no hay «A quién» y el subtítulo dice «tu materia»', async () => {
     montar([ana], 'particular')
-    await waitFor(() => expect(screen.getByText(/Va para tu materia M\./)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/Va para Ana\. Después te damos el link y un mensaje para pasarle\./)).toBeTruthy())
     await waitFor(() => expect(screen.queryByText(/Buscando a los alumnos/)).toBeNull())
     expect(screen.queryByText('A quién')).toBeNull()
     expect(screen.queryByText('Todo el grupo')).toBeNull()
@@ -185,7 +186,7 @@ describe('ShareQuizDialog · AS8', () => {
       }),
     )
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
-    await waitFor(() => expect(screen.getByText(/Va para tu materia M\./)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/Va para Ana\. Después te damos el link y un mensaje para pasarle\./)).toBeTruthy())
     await waitFor(() => expect(screen.queryByText(/Preparando el grupo/)).toBeNull())
     fireEvent.click(await screen.findByRole('button', { name: 'Mandar la tarea' }))
     expect(await screen.findByText('La tarea ya está para Ana.')).toBeTruthy()
@@ -195,7 +196,9 @@ describe('ShareQuizDialog · AS8', () => {
 
   it('en curso, «tu grupo de»', async () => {
     montar([{ clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false }], 'curso')
-    expect(await screen.findByText(/Va para tu grupo de M\./)).toBeTruthy()
+    expect(await screen.findByText(/Va para tu curso de M\./)).toBeTruthy()
+    // BM2j: ni «grupo» en lo que sigue del diálogo.
+    expect(screen.queryByText(/grupo/i)).toBeNull()
   })
 })
 

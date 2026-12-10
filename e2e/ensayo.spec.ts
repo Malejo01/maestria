@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { saltearPrimeraVez } from './az-ayudas'
 import { ALUMNA, DOCENTE, entrarComo, GRUPO_LENGUA, marca, responderUna, sqlDeStaging } from './ayudas'
 
 /** Capturas a 360, 390 y 1280 px, en claro y oscuro (el modo va en localStorage, como en scripts/capturas.mjs). */
@@ -71,6 +72,7 @@ test('W5 · ensayo: en corrección, el docente confirma y el alumno ve la devolu
     const alumna = await (await browser.newContext()).newPage()
     await entrarComo(alumna, ALUMNA)
     await alumna.goto('/aulas')
+    await saltearPrimeraVez(alumna)
     const tarjeta = alumna.getByRole('listitem').filter({ hasText: titulo }).first()
     await tarjeta.getByRole('button', { name: 'Empezar tarea' }).click()
     await expect(alumna.getByText(/^1\/2$/)).toBeVisible({ timeout: 30_000 })
@@ -97,6 +99,15 @@ test('W5 · ensayo: en corrección, el docente confirma y el alumno ve la devolu
     // 2. La docente lo corrige.
     const docente = await (await browser.newContext()).newPage()
     await entrarComo(docente, DOCENTE)
+    // BM2j · «Hoy» avisa que hay respuestas largas para corregir y el botón lleva a la pantalla.
+    await docente.goto('/teacher')
+    await saltearPrimeraVez(docente)
+    const filaDeHoy = docente.locator('[data-urgente="corregir"]')
+    await expect(filaDeHoy).toBeVisible({ timeout: 30_000 })
+    await expect(filaDeHoy).toContainText(/respuestas? largas? para corregir/)
+    await filaDeHoy.getByRole('link', { name: /Corregir/ }).click()
+    await expect(docente).toHaveURL(/\/teacher\/correcciones$/)
+    // La pestaña «Corregir respuestas» de Tareas sigue avisando la cantidad.
     await docente.goto('/teacher?seccion=tareas')
     await expect(docente.locator('[data-para-corregir]')).toBeVisible({ timeout: 30_000 })
     await docente.locator('[data-para-corregir]').click()

@@ -369,11 +369,10 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
                             </>
                           ) : (
                             <>
-                              <Boton variante="secundario" onClick={() => setRevisandoQuiz(quiz)}>
-                                {T.revisar}
-                              </Boton>
+                              {/* Una sola acción principal: sin aprobar, «Revisá y aprobá para mandar» ya abre la revisión. */}
                               <MasAccionesDeTarea
                                 quiz={quiz}
+                                onRevisar={necesitaRevision(quiz) ? undefined : () => setRevisandoQuiz(quiz)}
                                 duplicando={duplicando === quiz.id}
                                 exportando={exportingQuizId === quiz.id}
                                 onVerComoAlumno={() => handlePreviewQuiz(quiz)}
@@ -487,6 +486,7 @@ function TemasDeTarea({ temas }: { temas: string[] }) {
 /** El resto de las acciones de una tarea, en un menú «…»: en la tarjeta quedan «Mandar» y «Revisá y aprobá». */
 function MasAccionesDeTarea({
   quiz,
+  onRevisar,
   duplicando,
   exportando,
   onVerComoAlumno,
@@ -496,6 +496,8 @@ function MasAccionesDeTarea({
   onBorrar,
 }: {
   quiz: { id: number; title: string }
+  /** Sólo si se puede mandar sin aprobar: entonces «Revisá y aprobá» es una acción más. */
+  onRevisar?: () => void
   duplicando: boolean
   exportando: boolean
   onVerComoAlumno: () => void
@@ -506,7 +508,7 @@ function MasAccionesDeTarea({
 }) {
   const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Boton variante="secundario" aria-label={T.masAria(quiz.title)}>
           <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />
@@ -514,6 +516,11 @@ function MasAccionesDeTarea({
         </Boton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-72 rounded-lg border-borde-fuerte p-2">
+        {onRevisar && (
+          <DropdownMenuItem className={ITEM} onSelect={onRevisar}>
+            {T.revisar}
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem className={ITEM} onSelect={onVerComoAlumno}>
           {T.verComoAlumno}
         </DropdownMenuItem>

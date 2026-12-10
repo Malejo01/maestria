@@ -39,7 +39,7 @@ export function AreaDeLaMateria({
     <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-start sm:gap-2" data-area={area}>
       <p className="cuerpo-s min-w-0 break-words text-texto-suave sm:flex-1 sm:pt-3">{renglonDeArea(area, confianza, origen)}</p>
       <div className="flex items-center gap-2 sm:contents">
-      <DropdownMenu>
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild disabled={deshabilitado}>
           <Button type="button" variant="ghost" size="sm" className="min-h-11 shrink-0 px-2 text-accion" aria-label={T.cambiarArea}>
             {T.cambiar}
@@ -78,7 +78,7 @@ export function ChipDeCaracter({
 }) {
   const etiqueta = etiquetaDeCaracter(caracter)
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild disabled={deshabilitado}>
         <button
           type="button"
