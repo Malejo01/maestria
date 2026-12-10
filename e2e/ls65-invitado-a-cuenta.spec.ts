@@ -52,17 +52,21 @@ test.afterAll(async () => {
 /** Anota si el cartel se vio alguna vez en la página (HTML del servidor incluido). */
 async function vigilarElCartel(page: Page) {
   await page.addInitScript((cartel) => {
-    const w = window as unknown as { __cartelVisto: boolean }
+    const w = window as unknown as { __cartelVisto: boolean; __cartelCuando?: string }
     w.__cartelVisto = false
     const mirar = () => {
-      if (document.body?.innerText?.includes(cartel)) w.__cartelVisto = true
+      if (!w.__cartelVisto && document.body?.innerText?.includes(cartel)) {
+        w.__cartelVisto = true
+        w.__cartelCuando = `a los ${Math.round(performance.now())} ms, documento ${document.readyState}, en ${location.pathname}`
+      }
     }
     new MutationObserver(mirar).observe(document, { childList: true, subtree: true, characterData: true })
     mirar()
   }, CARTEL)
 }
 
-const cartelVisto = (page: Page) => page.evaluate(() => (window as unknown as { __cartelVisto: boolean }).__cartelVisto)
+/** Si el cartel se vio, devuelve cuándo (para el mensaje del fallo); si no, null. */
+const cartelVisto = (page: Page) => page.evaluate(() => ((window as unknown as { __cartelVisto: boolean; __cartelCuando?: string }).__cartelVisto ? ((window as unknown as { __cartelCuando?: string }).__cartelCuando ?? 'sí') : null))
 
 for (const ancho of [390, 1280]) {
   test(`LS65 · del invitado a la cuenta: el grupo está y el cartel de «sin grupo» nunca se ve (${ancho} px)`, async ({ browser }) => {
@@ -98,7 +102,7 @@ for (const ancho of [390, 1280]) {
     expect(respuesta, 'el traspaso movió el grupo del invitado a la cuenta').toMatchObject({ claimed: true })
     await expect(page.getByText(g1.materia).first()).toBeVisible({ timeout: 30_000 })
     await expect(page.getByText(CARTEL)).toHaveCount(0)
-    expect(await cartelVisto(page), `«${CARTEL}» se vio en algún momento mientras pasaba el traspaso`).toBe(false)
+    expect.soft(await cartelVisto(page), `«${CARTEL}» se vio en algún momento mientras pasaba el traspaso`).toBeNull()
     await page.screenshot({ path: `${CAPTURAS}/ls65-del-invitado-a-la-cuenta-${ancho}.png` })
 
     // 4. Se suma a un segundo grupo con el código: aparece sin recargar y el cartel sigue sin verse.
@@ -108,7 +112,7 @@ for (const ancho of [390, 1280]) {
     await expect(page.getByText(g2.materia).first()).toBeVisible({ timeout: 30_000 })
     expect(await page.evaluate(() => (window as unknown as { __sinRecargar?: boolean }).__sinRecargar), 'no recargó la página').toBe(true)
     await expect(page.getByText(g1.materia).first()).toBeVisible()
-    expect(await cartelVisto(page), `«${CARTEL}» se vio al sumarse al segundo grupo`).toBe(false)
+    expect.soft(await cartelVisto(page), `«${CARTEL}» se vio al sumarse al segundo grupo`).toBeNull()
     await page.screenshot({ path: `${CAPTURAS}/ls65-segundo-grupo-${ancho}.png` })
     await page.close()
   })
