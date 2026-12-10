@@ -10,9 +10,11 @@ import { notaConEscala } from '@/lib/nota'
 import { MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
 import type { StudentAssignment } from '@/lib/types'
 
-/** LS47 · «29/11»: sólo el día, para «Se cerró el 29/11». */
+/** LS47 · «29/11»: sólo el día, para «Se cerró el 29/11». LS47b: con el año («29/11/2025») si es de otro año que el actual. */
 function formatDay(value: string): string {
-  return new Date(value).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
+  const fecha = new Date(value)
+  const otroAnio = fecha.getFullYear() !== new Date().getFullYear()
+  return fecha.toLocaleDateString('es-AR', otroAnio ? { day: '2-digit', month: '2-digit', year: 'numeric' } : { day: '2-digit', month: '2-digit' })
 }
 
 function formatDate(value: string | null): string {
