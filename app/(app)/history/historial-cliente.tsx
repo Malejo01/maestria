@@ -321,6 +321,42 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
     setParaDesplazar(String(attempts[lugar].id))
   }, [intentoPedido, attempts, loading])
 
+  // LS31 · El historial trae sólo los 20 intentos más recientes: si el pedido es más viejo, no está en `attempts` y el
+  // efecto de arriba no tenía a quién abrir. Se pide aparte (el servidor lo filtra por usuario: uno ajeno es 404),
+  // se lo suma a la lista en su lugar por fecha y se guarda su detalle, así el efecto de arriba lo abre y lo
+  // muestra sin otra vuelta. Una vez por id.
+  // Dos cosas separadas: «ya pedí este id» (no se reinicia mientras el id sea el mismo: un 404 o un fallo no se
+  // reintenta porque cambie `attempts`) y «la respuesta sigue vigente» (se apaga al limpiar el efecto y se vuelve a
+  // encender si el efecto corre de nuevo con el mismo id, como en el doble efecto de StrictMode: un solo pedido).
+  const pedidoAparte = useRef<{ id: string; vigente: boolean } | null>(null)
+  useEffect(() => {
+    if (!intentoPedido || loading || historyError) return
+    if (attempts.some((a) => String(a.id) === intentoPedido)) return
+    if (pedidoAparte.current?.id === intentoPedido) {
+      pedidoAparte.current.vigente = true
+      return () => {
+        if (pedidoAparte.current?.id === intentoPedido) pedidoAparte.current.vigente = false
+      }
+    }
+    const pedido = { id: intentoPedido, vigente: true }
+    pedidoAparte.current = pedido
+    void (async () => {
+      const res = await pedirJson<{ attempt?: QuizAttempt; answers?: AttemptAnswer[] }>(`/api/quiz/attempt/${encodeURIComponent(intentoPedido)}`)
+      if (!pedido.vigente || 'error' in res || !res.data.attempt) return
+      const traido = res.data.attempt
+      setAttemptDetails((prev) => ({ ...prev, [String(traido.id)]: res.data.answers ?? [] }))
+      setAttempts((prev) => {
+        if (prev.some((a) => String(a.id) === String(traido.id))) return prev
+        const cuando = (a: QuizAttempt) => new Date(a.completed_at ?? 0).getTime()
+        const lugar = prev.findIndex((a) => cuando(a) < cuando(traido))
+        return lugar === -1 ? [...prev, traido] : [...prev.slice(0, lugar), traido, ...prev.slice(lugar)]
+      })
+    })()
+    return () => {
+      pedido.vigente = false
+    }
+  }, [intentoPedido, attempts, loading, historyError])
+
   const handleExplainError = async (answer: AttemptAnswer) => {
     if (answer.question_type === 'short_answer') return
     const key = `${answer.id}`
