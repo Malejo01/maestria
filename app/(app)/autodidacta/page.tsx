@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
@@ -24,6 +25,7 @@ const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-t
  * se detecta igual, A2), pone la fecha del examen, y se crea la materia.
  */
 export default function AutodidactaPage() {
+  const { data: session } = useSession()
   const [estado, setEstado] = useState<EstadoAutodidacta | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vuelta, setVuelta] = useState(0)
@@ -118,12 +120,14 @@ export default function AutodidactaPage() {
                 ))}
               </ul>
             )}
-            {/* BK7: el alumno sin grupo ya no pasa por «Mis tareas»; el camino al código de su profe queda acá, chico, al pie. */}
+            {/* BK7: el alumno sin grupo ya no pasa por «Mis tareas»; el camino al código de su profe queda acá, chico, al pie. Un docente en vista previa no lo ve. */}
+            {session?.user?.role !== 'DOCENTE' && (
             <p className="nota">
               <Link href={ENLACE_PARA_ESCRIBIR_EL_CODIGO} className="inline-flex min-h-11 items-center text-accion underline underline-offset-2 hover:text-accion-hover">
                 {T.tengoCodigo}
               </Link>
             </p>
+            )}
           </section>
           <NuevaMateria />
           {estado.archivadas?.length > 0 && <Archivadas materias={estado.archivadas} alCambiar={() => setVuelta((n) => n + 1)} />}
