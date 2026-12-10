@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils'
  * AN3 · La primera pantalla del docente: cuatro accesos grandes (Generar,
  * Agregar alumno, Mis tareas y Mis alumnos o Mis cursos). Nada más. Grilla 2 × 2 en el celular, botones de 56 px o más.
  *
- * `vista` sale del perfil de inicio (AN1): con «Los dos» el llamador pasa la
+ * `vista` sale del perfil de inicio (AN1): con «Las dos» el llamador pasa la
  * que corresponde a la modalidad, así siempre son cuatro y entran en 390 px.
  *
  * BD13: «Hoy» no tiene buscador propio. Buscar un alumno es «¿Qué querés hacer?»

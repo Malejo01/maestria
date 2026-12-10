@@ -2046,7 +2046,7 @@ export const PAGINA_DEL_GRUPO = {
 export const MI_INICIO = {
   titulo: 'Mi inicio',
   detalle: 'Qué ves primero. No cambia tu plan.',
-  opciones: { alumnos: 'Mis alumnos', cursos: 'Mis cursos', ambos: 'Los dos' },
+  opciones: { alumnos: 'Mis alumnos', cursos: 'Mis cursos', ambos: 'Las dos' },
 } as const
 
 /** M3: crear un grupo nuevo (antes "Crear aula", escondido en la gestión). */
@@ -2068,7 +2068,10 @@ export const MODALIDAD = {
     queCambia: {
       particular: 'Clases particulares: todos tus alumnos cuentan como particulares, también los que entran por el link. El plan gratis llega a 2. Los que ya tenés no se sacan; se frena el siguiente.',
       curso: 'En un curso: el plan gratis es 2 alumnos particulares y 1 curso de hasta 35 (los que entran por el link del curso).',
+      lasDos: 'Las dos: el plan gratis es 2 alumnos particulares y 1 curso de hasta 35. Vas a ver alumnos y cursos en “Hoy”.',
     },
+    /** BJ9: «Las dos» es curso en la base y, además, un perfil de inicio que vive sólo en este dispositivo. */
+    seGuardaEnEsteDispositivo: 'La vista de alumnos y cursos juntos se guarda en este dispositivo.',
     confirmar: 'Guardar',
     cancelar: 'Cancelar',
     guardado: 'Listo, quedó guardado.',
@@ -2802,6 +2805,7 @@ export const AUTODIDACTA = {
   sinDatos: 'Todavía sin datos',
   plan: 'Tu plan hasta el examen',
   hoy: 'Hoy',
+  paraHoy: 'Para hoy',
   practicaDeHoy: 'Práctica de hoy (10 preguntas)',
   diaDeSimulacro: 'Simulacro',
   simulacro: 'Simulacro de examen',

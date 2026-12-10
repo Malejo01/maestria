@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { RotateCcw } from 'lucide-react'
+import { BookOpenCheck } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
@@ -15,7 +15,8 @@ import { REPASO as T } from '@/lib/textos'
  * tocan hoy (lib/repaso.ts). El repaso es práctica: sin nota de tarea, con
  * pista y revancha, y sus respuestas vuelven a alimentar el espaciado.
  */
-export function RepasarHoy({ materia, nivel, alResolver }: { materia?: string; nivel?: string; alResolver?: () => void }) {
+export function RepasarHoy({ materia, nivel, alResolver, nivelTitulo = 2 }: { materia?: string; nivel?: string; alResolver?: () => void; /** Nivel del título (h2 por defecto; h3 dentro de una sección que ya tiene su h2). */ nivelTitulo?: 2 | 3 }) {
+  const Titulo = nivelTitulo === 3 ? 'h3' : 'h2'
   const { startQuiz, setActiveView } = useAppStore()
   const sinMovimiento = useReducedMotion()
   const resolver = useRef(alResolver)
@@ -65,14 +66,14 @@ export function RepasarHoy({ materia, nivel, alResolver }: { materia?: string; n
       aria-labelledby="repasar-hoy"
     >
       <div className="min-w-0 flex-1">
-        <h2 id="repasar-hoy" className="titulo-s text-texto">
+        <Titulo id="repasar-hoy" className="titulo-s text-texto">
           {T.titulo}
-        </h2>
+        </Titulo>
         <p className="cuerpo-s text-texto">{T.detalle(preguntas.length)}</p>
       </div>
-      {/* Secundario: la acción principal de la pantalla es la tarea que toca. */}
+      {/* Secundario: la acción principal de la pantalla es la tarea que toca. BJ9: el ícono ya no es una flecha circular (parecía «cargando»). */}
       <Boton variante="secundario" onClick={empezar} className="shrink-0">
-        <RotateCcw className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+        <BookOpenCheck className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
         {T.empezar}
       </Boton>
     </motion.section>
