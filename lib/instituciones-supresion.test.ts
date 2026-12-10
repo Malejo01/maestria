@@ -6,6 +6,10 @@ import {
   puedeQuitar,
   sumaDeVisibles,
   suprimirComplementarias,
+  rangoDeConteo,
+  rangoDePorcentaje,
+  rangoNoProtege,
+  UMBRAL_DE_ALUMNOS,
   temasFlojosDelCurso,
   type CursoCrudo,
   type TemaPorCursoCrudo,
@@ -121,17 +125,14 @@ describe('la resta con totales: lo oculto no se despeja', () => {
     expect(JSON.stringify(a)).toBe(JSON.stringify(b))
   })
 
-  it('restar al total real lo que se ve deja DOS incógnitas, no una', () => {
-    // Total real de alumnos de la columna = 30 + 12 + 3 = 45. Si se publicara ese total, 45 - 30 - 12 = 3.
-    // Con la supresión, el curso 3 (primaria) arrastra al menos a otro de la columna: nunca queda UNA sola incógnita.
-    const cursos = [curso(1, 30, 40), curso(2, 12, 15), curso(3, 3, 2)]
-    const { ocultas } = grillaDeCursos(cursos, [])
-    const incognitas = ocultas.filter((f) => f[0]).length
-    expect(incognitas).toBeGreaterThanOrEqual(2)
-    const vista = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, cursos, [])
+  it('restar al total real: el curso en rango no está en lo que se publica, así que no hay con qué restar (BJ8)', () => {
+    // Total real de alumnos = 30 + 12 + 3 = 45. Lo que se publica es la suma de los EXACTOS (42): restarle
+    // los exactos da 0, no el 3 del curso chico. Y el curso chico solo muestra su banda.
+    const vista = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, [curso(1, 30, 40), curso(2, 12, 15), curso(3, 3, 2)], [])
     expect(vista.cursos[2].alumnos).toBeNull()
-    expect(vista.cursos[1].alumnos).toBeNull()
-    // Lo que se publica como total es la suma de lo visible (nunca 45).
+    expect(vista.cursos[2].enRango.alumnos).toEqual({ desde: 0, hasta: 9 })
+    expect(vista.cursos[0].alumnos).toBe(30)
+    expect(vista.totales.alumnos).toBe(42)
     expect(vista.totales.alumnos).not.toBe(45)
   })
 
@@ -148,16 +149,63 @@ describe('la resta con totales: lo oculto no se despeja', () => {
     expect(vista.totales).toEqual({ alumnos: null, entregas: null })
   })
 
-  it('dos cursos chicos en la misma columna se protegen entre sí en esa columna', () => {
-    const { ocultas } = grillaDeCursos([curso(1, 30, 40), curso(2, 3, 3), curso(3, 4, 4)], [])
-    expect(ocultas.map((f) => f[0])).toEqual([false, true, true])
+  it('dos cursos chicos en la misma columna salen en rango y no se arrastran a los grandes (BJ8)', () => {
+    const vista = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, [curso(1, 30, 40), curso(2, 3, 3), curso(3, 4, 4)], [])
+    expect(vista.cursos.map((c) => c.alumnos)).toEqual([30, null, null])
+    expect(vista.cursos.map((c) => c.enRango.alumnos)).toEqual([undefined, { desde: 0, hasta: 9 }, { desde: 0, hasta: 9 }])
+    expect(vista.totales.alumnos).toBe(30)
   })
 
-  it('un curso con muchos alumnos pero pocos que entregaron oculta sus entregas y arrastra a otro de la columna', () => {
-    // Curso 2: 20 alumnos, entregaron 2 (pocos): entregas ocultas. Sola en la columna, oculta también el menor visible.
-    const cursos = [curso(1, 30, 40, 25), curso(2, 20, 5, 2), curso(3, 12, 14, 10)]
-    const { ocultas } = grillaDeCursos(cursos, [])
-    expect(ocultas.map((f) => f[1])).toEqual([false, true, true])
+  it('un curso con muchos alumnos pero pocos que entregaron muestra sus entregas en rango; sus alumnos, exactos (BJ8)', () => {
+    const vista = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, [curso(1, 30, 40, 25), curso(2, 20, 15, 2), curso(3, 12, 14, 10)], [])
+    expect(vista.cursos[1].alumnos).toBe(20)
+    expect(vista.cursos[1].entregas).toBeNull()
+    expect(vista.cursos[1].enRango.entregas).toEqual({ desde: 10, hasta: 19 })
+    expect(vista.totales.entregas).toBe(54)
+  })
+
+  it('la banda es la misma para todos los valores de la banda: no dice dónde cae adentro', () => {
+    const a = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, [curso(1, 30, 40), curso(2, 1, 0)], [])
+    const b = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, [curso(1, 30, 40), curso(2, 4, 4)], [])
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b))
+  })
+
+  it('si una banda dejara deducir el exacto (ancho 1), la celda se oculta y arrastra a su línea', () => {
+    expect(rangoNoProtege(3, 10)).toBe(false)
+    expect(rangoNoProtege(3, 1)).toBe(true)
+    const ocultas = suprimirComplementarias([[3], [30], [7]], [[rangoNoProtege(3, 1)], [false], [false]])
+    expect(ocultas.map((f) => f[0])).toEqual([true, false, true])
+  })
+})
+
+describe('rangos', () => {
+  it('rangoDeConteo: bandas de 10 desde 0, con los dos bordes incluidos', () => {
+    expect(rangoDeConteo(0)).toEqual({ desde: 0, hasta: 9 })
+    expect(rangoDeConteo(4)).toEqual({ desde: 0, hasta: 9 })
+    expect(rangoDeConteo(9)).toEqual({ desde: 0, hasta: 9 })
+    expect(rangoDeConteo(10)).toEqual({ desde: 10, hasta: 19 })
+    expect(rangoDeConteo(-3)).toEqual({ desde: 0, hasta: 9 })
+    expect(rangoDeConteo(Number.NaN)).toEqual({ desde: 0, hasta: 9 })
+  })
+
+  it('rangoDePorcentaje: bandas de 20 puntos; el borde pertenece a la de arriba; 100 queda en 80–100', () => {
+    expect(rangoDePorcentaje(0)).toEqual({ desde: 0, hasta: 20 })
+    expect(rangoDePorcentaje(59)).toEqual({ desde: 40, hasta: 60 })
+    expect(rangoDePorcentaje(60)).toEqual({ desde: 60, hasta: 80 })
+    expect(rangoDePorcentaje(70)).toEqual({ desde: 60, hasta: 80 })
+    expect(rangoDePorcentaje(100)).toEqual({ desde: 80, hasta: 100 })
+    expect(rangoDePorcentaje(140)).toEqual({ desde: 80, hasta: 100 })
+  })
+
+  it('un curso de menos de UMBRAL_DE_ALUMNOS nunca sale exacto en la vista', () => {
+    for (let n = 0; n < UMBRAL_DE_ALUMNOS; n++) {
+      const v = armarVistaDeCoordinacion({ id: 1, nombre: 'X' }, [curso(1, 30, 40), curso(2, n, n)], [])
+      const chico = v.cursos[1]
+      expect(chico.alumnos).toBeNull()
+      expect(chico.entregas).toBeNull()
+      expect(chico.temasFlojos).toBeNull()
+      expect(chico.enRango.alumnos).toBeDefined()
+    }
   })
 })
 

@@ -4986,7 +4986,7 @@ export const INSTITUCION = {
     titulo: (nombre: string) => `Coordinación de ${nombre}`,
     detalle: 'Los cursos de los docentes que se sumaron, en conjunto. Solo se muestran totales: nunca nombres de alumnos ni sus respuestas.',
     // BG4 · Una sola explicación de la privacidad (antes eran dos notas).
-    soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de menos de 5 alumnos no se muestra.',
+    soloLectura: 'Esta pantalla es solo de lectura. Por privacidad, lo que viene de un curso con menos de 5 alumnos se muestra en rangos, no en números exactos.',
     cursosTitulo: 'Cursos de la institución',
     cursosVacio: { titulo: 'Todavía no hay cursos', detalle: 'Cuando los docentes que invites creen sus cursos, van a aparecer acá.' },
     columnas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos', tareas: 'Tareas', entregas: 'Entregas' },
@@ -4996,12 +4996,17 @@ export const INSTITUCION = {
     sinTotal: '—',
     // BG4 · Solo cuántos: no cuáles ni por qué, para no delatar al curso chico.
     ocultosConteo: (ocultos: number, total: number) => `${ocultos} de ${total} datos ocultos`,
-    porQueOcultos: { titulo: '¿Por qué hay datos ocultos?', detalle: 'Un curso con menos de 5 alumnos no se muestra. Para que nadie lo calcule restando, se oculta también otro dato de su fila o columna.' },
-    casiTodoOculto: 'Casi todo está oculto: un curso con menos de 5 alumnos hace que se oculten otros datos. Los temas de toda la institución, más abajo, sí cuentan los cursos con 5 alumnos o más.',
+    /** BJ8 · Cuántos datos salen en rango (no exactos). */
+    enRangoConteo: (enRango: number, total: number) => `${enRango} de ${total} datos en rango`,
+    /** BJ8 · «de 0 a 9», con los dos bordes incluidos. */
+    rango: (desde: number, hasta: number) => `de ${desde} a ${hasta}`,
+    rangoAccesible: (desde: number, hasta: number) => `Entre ${desde} y ${hasta}, en rango por privacidad`,
+    porQueOcultos: { titulo: '¿Por qué hay datos en rango u ocultos?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto: se muestra en un rango, de 10 en 10. Esos cursos no entran en la suma de abajo, para que nadie pueda calcular el número restando. Si un rango igual dejara deducir el dato, se oculta y se oculta también otro de su fila o columna.' },
+    casiTodoOculto: 'Casi todo está oculto. Los temas de toda la institución, más abajo, sí cuentan los cursos con 5 alumnos o más.',
     irATemas: 'Ver los temas de toda la institución',
     columnasAgregadas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
     temasFlojosDelCurso: (cantidad: number) => (cantidad === 0 ? 'Ninguno' : cantidad === 1 ? '1 tema' : `${cantidad} temas`),
-    totalVisible: 'Suma de las celdas visibles (no es el total de la institución)',
+    totalVisible: 'Suma de los números exactos (no incluye los cursos en rango ni es el total de la institución)',
     temasTitulo: 'Temas que más cuestan en toda la institución',
     temasDetalle: 'Del tema con menos aciertos al que más. Se calcula con los cursos de 5 alumnos o más, aunque su celda esté oculta arriba, y por eso no coincide con la tabla. Solo temas con al menos 5 alumnos.',
     temasVacio: 'Todavía no hay temas con 5 alumnos o más para mostrar.',
