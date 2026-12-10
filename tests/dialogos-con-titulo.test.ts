@@ -10,17 +10,43 @@ import { describe, expect, it } from 'vitest'
  */
 const ETIQUETAS = ['Dialog', 'AlertDialog', 'Sheet', 'Drawer'] as const
 
-export function diálogosSinTituloODescripcion(fuente: string): string[] {
+/** Dónde termina la etiqueta de apertura: el primer `>` fuera de llaves (los atributos traen `=>` y `{…}`). */
+function finDeLaApertura(fuente: string, desde: number): number {
+  let profundidad = 0
+  for (let i = desde; i < fuente.length; i++) {
+    const c = fuente[i]
+    if (c === '{') profundidad++
+    else if (c === '}') profundidad--
+    else if (c === '>' && profundidad === 0) return i
+  }
+  return -1
+}
+
+/**
+ * Los faltantes de cada diálogo del texto. `hijosConTitulo`: componentes que, puestos adentro del diálogo, ponen el
+ * título y la descripción por él; el diálogo que los usa no se exige acá (cualquier otro del mismo archivo, sí).
+ */
+export function diálogosSinTituloODescripcion(fuente: string, hijosConTitulo: string[] = []): string[] {
   const faltas: string[] = []
   for (const etiqueta of ETIQUETAS) {
     const abre = new RegExp(`<${etiqueta}Content(?![A-Za-z])`, 'g')
+    const cierra = `</${etiqueta}Content>`
     let m: RegExpExecArray | null
     while ((m = abre.exec(fuente)) !== null) {
-      const cierre = fuente.indexOf(`</${etiqueta}Content>`, m.index)
-      const tramo = fuente.slice(m.index, cierre === -1 ? undefined : cierre)
       const linea = fuente.slice(0, m.index).split('\n').length
-      if (!new RegExp(`<${etiqueta}Title(?![A-Za-z])`).test(tramo)) faltas.push(`línea ${linea}: ${etiqueta}Content sin ${etiqueta}Title`)
-      if (!new RegExp(`<${etiqueta}Description(?![A-Za-z])`).test(tramo) && !tramo.includes('aria-describedby'))
+      const finApertura = finDeLaApertura(fuente, m.index)
+      const cierre = finApertura === -1 ? -1 : fuente.indexOf(cierra, finApertura)
+      const siguiente = finApertura === -1 ? -1 : fuente.slice(finApertura).search(new RegExp(`<${etiqueta}Content(?![A-Za-z])`))
+      // Sin cierre, o con otra apertura del mismo tipo antes del cierre: no se puede acotar el diálogo.
+      if (cierre === -1 || (siguiente !== -1 && finApertura + siguiente < cierre)) {
+        faltas.push(`línea ${linea}: ${etiqueta}Content sin cierre que lo acote`)
+        continue
+      }
+      const apertura = fuente.slice(m.index, finApertura)
+      const cuerpo = fuente.slice(finApertura, cierre)
+      if (hijosConTitulo.some((hijo) => new RegExp(`<${hijo}(?![A-Za-z])`).test(cuerpo))) continue
+      if (!new RegExp(`<${etiqueta}Title(?![A-Za-z])`).test(cuerpo)) faltas.push(`línea ${linea}: ${etiqueta}Content sin ${etiqueta}Title`)
+      if (!new RegExp(`<${etiqueta}Description(?![A-Za-z])`).test(cuerpo) && !apertura.includes('aria-describedby'))
         faltas.push(`línea ${linea}: ${etiqueta}Content sin ${etiqueta}Description ni aria-describedby`)
     }
   }
@@ -37,22 +63,52 @@ describe('el detector de diálogos sin título', () => {
     expect(diálogosSinTituloODescripcion(ok)).toEqual([])
     expect(diálogosSinTituloODescripcion(sinDescripcion)).toEqual([])
   })
+  it('un aria-describedby en el cuerpo (no en la etiqueta del diálogo) no alcanza', () => {
+    const enElCuerpo = '<DialogContent><DialogTitle>a</DialogTitle><div aria-describedby="x" /></DialogContent>'
+    expect(diálogosSinTituloODescripcion(enElCuerpo)).toEqual(['línea 1: DialogContent sin DialogDescription ni aria-describedby'])
+  })
+  it('un aria-describedby en la apertura vale aunque haya `=>` en otros atributos', () => {
+    const conFlecha = '<DialogContent onInteractOutside={(e) => e.preventDefault()} aria-describedby={undefined}><DialogTitle>a</DialogTitle></DialogContent>'
+    expect(diálogosSinTituloODescripcion(conFlecha)).toEqual([])
+  })
+  it('sin cierre, falla en vez de leer hasta el final del archivo', () => {
+    const sinCierre = '<DialogContent><p>a</p>\n<DialogTitle>de otro lado</DialogTitle><DialogDescription>x</DialogDescription>'
+    expect(diálogosSinTituloODescripcion(sinCierre)).toEqual(['línea 1: DialogContent sin cierre que lo acote'])
+  })
+  it('otra apertura antes del cierre tampoco se acota', () => {
+    const dos = '<DialogContent><DialogContent><DialogTitle>a</DialogTitle><DialogDescription>b</DialogDescription></DialogContent>'
+    expect(diálogosSinTituloODescripcion(dos)).toEqual(['línea 1: DialogContent sin cierre que lo acote'])
+  })
+  it('la excepción es por diálogo: el que usa el hijo con título pasa; otro del mismo archivo, no', () => {
+    const fuente = '<DialogContent><Hijo /></DialogContent>\n<DialogContent><p>solo</p></DialogContent>'
+    expect(diálogosSinTituloODescripcion(fuente, ['Hijo'])).toEqual([
+      'línea 2: DialogContent sin DialogTitle',
+      'línea 2: DialogContent sin DialogDescription ni aria-describedby',
+    ])
+  })
 })
 
-/** El título y la descripción los pone el componente de adentro (`MuroDelTercerAlumno`, `PantallaDeLimite`), que se monta con el diálogo abierto. */
-const CON_EL_TITULO_ADENTRO = new Set(['components/docente/muro-del-tercer-alumno.tsx', 'components/docente/pantalla-de-limite.tsx'])
+/** Diálogos cuyo título y descripción los pone el componente de adentro, que se monta con el diálogo abierto. */
+const HIJOS_CON_TITULO: Record<string, string[]> = {
+  'components/docente/muro-del-tercer-alumno.tsx': ['MuroDelTercerAlumno'],
+  'components/docente/pantalla-de-limite.tsx': ['PantallaDeLimite'],
+}
 
 describe('los diálogos del repo', () => {
   it('todos tienen título y descripción (o aria-describedby explícito)', () => {
-    const archivos = execFileSync('git', ['ls-files', '-z', 'components', 'app'], { encoding: 'utf8' })
+    // También lo nuevo sin versionar (que no esté ignorado): se revisa antes del commit.
+    const archivos = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', 'components', 'app'], { encoding: 'utf8' })
       .split('\0')
       .filter((f) => /\.tsx$/.test(f) && !/\.test\.tsx$/.test(f) && !f.startsWith('components/ui/'))
     const hallazgos: string[] = []
     for (const archivo of archivos) {
-      if (CON_EL_TITULO_ADENTRO.has(archivo)) continue
-      const fuente = readFileSync(archivo, 'utf8')
-      if (!/Content\b/.test(fuente)) continue
-      for (const falta of diálogosSinTituloODescripcion(fuente)) hallazgos.push(`${archivo}: ${falta}`)
+      let fuente: string
+      try {
+        fuente = readFileSync(archivo, 'utf8')
+      } catch {
+        continue // borrado en el árbol de trabajo
+      }
+      for (const falta of diálogosSinTituloODescripcion(fuente, HIJOS_CON_TITULO[archivo])) hallazgos.push(`${archivo}: ${falta}`)
     }
     expect(hallazgos).toEqual([])
   })
