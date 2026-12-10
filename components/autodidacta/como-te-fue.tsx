@@ -42,7 +42,7 @@ export function ComoTeFue({
       setError(T.noSePudoArchivar)
       return
     }
-    router.push('/autodidacta')
+    router.push('/autodidacta?aprobada=1')
   }
 
   return (
@@ -66,7 +66,10 @@ export function ComoTeFue({
       ) : (
         <>
           <p className="cuerpo-s text-texto">{T.fechaNueva}</p>
-          <CambiarFechaDelExamen materiaId={materiaId} fechaExamen={fechaExamen} abierta onCambio={alCambiarLaFecha} />
+          <CambiarFechaDelExamen materiaId={materiaId} fechaExamen={fechaExamen} abierta
+            onCambio={alCambiarLaFecha}
+            onCancelar={() => setPaso('preguntando')}
+          />
         </>
       )}
       {error && (

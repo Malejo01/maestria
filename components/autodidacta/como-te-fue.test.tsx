@@ -27,7 +27,7 @@ describe('ComoTeFue (BK3)', () => {
     pedirJson.mockResolvedValue({ data: { archivada: true } })
     render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Aprobé' }))
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta?aprobada=1'))
     const [url, init] = pedirJson.mock.calls[0]
     expect(url).toBe('/api/autodidacta/7')
     expect(JSON.parse((init as RequestInit).body as string)).toEqual({ archivar: true })
@@ -49,6 +49,19 @@ describe('ComoTeFue (BK3)', () => {
       expect(pedirJson).not.toHaveBeenCalled()
       unmount()
     }
+  })
+
+  it('al abrir el formulario el foco cae en el campo de fecha', async () => {
+    const { container } = render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'No aprobé' }))
+    expect(document.activeElement).toBe(container.querySelector('input[type="date"]'))
+  })
+
+  it('«Cancelar» vuelve a la pregunta con los tres botones', async () => {
+    render(<ComoTeFue materiaId={7} fechaExamen="2026-12-01" alCambiarLaFecha={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Todavía no rendí' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    for (const n of ['Aprobé', 'No aprobé', 'Todavía no rendí']) expect(screen.getByRole('button', { name: n })).toBeTruthy()
   })
 
   it('al guardar la fecha nueva se relee el plan', async () => {

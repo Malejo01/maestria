@@ -152,13 +152,13 @@ describe('PATCH /api/autodidacta/[id] con archivar (BK3)', () => {
     expect(consultas[0].q).toContain('personal = TRUE')
     expect(consultas[0].q).not.toContain('fecha_examen')
     expect(consultas[0].q).not.toContain('pase_')
-    expect(consultas[0].valores).toEqual(['archived', 7, 'sofia', 'active'])
+    expect(consultas[0].valores).toEqual(['archived', 7, 'sofia'])
   })
 
   it('con false la vuelve a la lista', async () => {
     const res = await PATCH(pedirArchivar(false), conId('7'))
     expect(await res.json()).toEqual({ archivada: false })
-    expect(consultas[0].valores).toEqual(['active', 7, 'sofia', 'archived'])
+    expect(consultas[0].valores).toEqual(['active', 7, 'sofia'])
   })
 
   it('materia ajena o ya archivada: 404; algo que no es booleano: 400; invitado: 401', async () => {

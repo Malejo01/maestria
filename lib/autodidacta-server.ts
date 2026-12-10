@@ -340,11 +340,11 @@ export async function cambiarNombreDeMateria(userId: string, programId: number, 
  * que hizo. Usa `status = 'archived'`, sin columna nueva ni migración.
  */
 export async function archivarMateria(userId: string, programId: number, archivar: boolean): Promise<{ archivada: boolean } | null> {
-  const desde = archivar ? 'active' : 'archived'
+  // Idempotente: archivar dos veces (o desarchivar dos veces) no da 404; el dueño lo garantizan user_id y personal.
   const hasta = archivar ? 'archived' : 'active'
   const filas = (await sql`
     UPDATE teacher_programs SET status = ${hasta}, updated_at = NOW()
-    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = ${desde}
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status IN ('active', 'archived')
     RETURNING id
   `) as unknown[]
   return filas.length > 0 ? { archivada: archivar } : null

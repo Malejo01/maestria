@@ -25,6 +25,18 @@ export default function AutodidactaPage() {
   const [estado, setEstado] = useState<EstadoAutodidacta | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vuelta, setVuelta] = useState(0)
+  const [aprobada, setAprobada] = useState(false)
+
+  // BK3: tras «Aprobé» se llega con ?aprobada=1; se muestra la felicitación y se limpia la URL.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('aprobada') === '1') {
+      setAprobada(true)
+      params.delete('aprobada')
+      const resto = params.toString()
+      window.history.replaceState(null, '', window.location.pathname + (resto ? `?${resto}` : ''))
+    }
+  }, [])
 
   // BI4: el código del link de /preparar queda en esta pestaña hasta que se vea el pase de la materia.
   useEffect(() => {
@@ -57,6 +69,11 @@ export default function AutodidactaPage() {
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.entradaDetalle}</p>
       </header>
+      {aprobada && (
+        <p role="status" className="cuerpo-s rounded-lg border border-borde bg-superficie-tarjeta p-3 text-texto">
+          {T.comoTeFue.felicitacion}
+        </p>
+      )}
       {!estado.disponible ? (
         <p className="cuerpo-s text-texto-suave">{T.noSePudo}</p>
       ) : !estado.mayorDeEdad ? (
