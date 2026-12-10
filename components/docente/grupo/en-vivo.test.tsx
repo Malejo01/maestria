@@ -182,6 +182,22 @@ describe('EnVivo (AO7)', () => {
     expect(screen.getByText('Mirando…')).toBeTruthy()
   })
 
+  it('LS124a · «cargando» y después «N rindiendo ahora» son el mismo nodo vivo: el texto cambia en una región que ya estaba', async () => {
+    let soltar: (r: Response) => void = () => {}
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((r) => (soltar = r))))
+    render(<EnVivo grupoId={4} tareaId={9} />)
+    const region = screen.getByRole('status')
+    expect(region.textContent).toBe(T.cargando)
+    await act(async () => {
+      soltar(respuestaOk(datos))
+    })
+    await screen.findByText(T.resumen(1))
+    expect(screen.getByRole('status')).toBe(region)
+    expect(region.textContent).toBe(T.resumen(1))
+    // Sin un segundo aviso vivo que anuncie dos veces lo mismo.
+    expect(document.querySelectorAll('[aria-live]').length).toBe(0)
+  })
+
   it('LS13 · llegando con ?tarea= dice que busca al alumno, como role=status, hasta el primer dato', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => undefined)))
     render(<EnVivo grupoId={4} tareaId={9} buscandoAlumno />)
