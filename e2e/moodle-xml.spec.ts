@@ -11,7 +11,8 @@ import { validarMoodleXml } from '../lib/moodle-xml-validar'
 test('Mis tareas: exportar a Moodle en XML baja un archivo que Moodle importa', async ({ page }) => {
   await entrarComo(page, DOCENTE)
   await page.goto('/teacher?seccion=tareas')
-  const boton = page.getByRole('button', { name: 'Exportar a Moodle' }).first()
+  // BM2g: «Exportar a Moodle» vive en el menú «Más» de la tarjeta.
+  const boton = page.getByRole('button', { name: /^Más acciones de/ }).first()
   await expect(boton).toBeVisible({ timeout: 30_000 })
   await boton.click()
   await expect(page.getByRole('menuitem', { name: /GIFT \(\.txt\)/ })).toBeVisible()
