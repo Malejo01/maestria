@@ -88,6 +88,50 @@ describe('POST /api/teacher/grupos/[id]/importar', () => {
   })
 })
 
+describe('LS1 · tope por curso (Aula)', () => {
+  const muro = { error: 'x', plan: { motivo: 'sin_cupo' } }
+  const grupoCon = (n: number) => ({ id: 5, nombre: 'Matemática 3', existentes: Array.from({ length: n }, (_, i) => `Alumno ${i}`) })
+
+  it('con 34 en el curso y mucho cupo en el plan, entra uno solo', async () => {
+    m.leerGrupoParaImportar.mockResolvedValue(grupoCon(34))
+    m.lugaresParaImportar.mockResolvedValue({ libres: 100, limite: muro, porCurso: 35 })
+    const cuerpo = await (await post({ nombres: ['Ana Nueva', 'Beto Nuevo', 'Cami Nueva'] })).json()
+    expect(m.crearInvitaciones).toHaveBeenCalledWith(5, ['Ana Nueva'])
+    expect(cuerpo.creados).toBe(1)
+    expect(cuerpo.saltados.map((s: { motivo: string }) => s.motivo)).toEqual(['sin_cupo', 'sin_cupo'])
+    // El que frena es el curso: no se muestra el muro del plan.
+    expect(cuerpo.limite).toBeNull()
+  })
+
+  it('curso lleno: no crea nada y responde 200 con todos saltados (no el muro del plan)', async () => {
+    m.leerGrupoParaImportar.mockResolvedValue(grupoCon(35))
+    m.lugaresParaImportar.mockResolvedValue({ libres: 100, limite: muro, porCurso: 35 })
+    const r = await post({ nombres: ['Ana Nueva'] })
+    expect(r.status).toBe(200)
+    expect(m.crearInvitaciones).toHaveBeenCalledWith(5, []) // la función real no inserta nada con una lista vacía
+    expect((await r.json()).saltados[0].motivo).toBe('sin_cupo')
+  })
+
+  it('si el plan tiene menos lugar que el curso, manda el plan (muro incluido)', async () => {
+    m.leerGrupoParaImportar.mockResolvedValue(grupoCon(5))
+    m.lugaresParaImportar.mockResolvedValue({ libres: 0, limite: muro, porCurso: 35 })
+    expect((await post({ nombres: ['Ana Nueva'] })).status).toBe(402)
+  })
+
+  it('sin tope por curso (otros planes) no cambia nada', async () => {
+    m.leerGrupoParaImportar.mockResolvedValue(grupoCon(60))
+    m.lugaresParaImportar.mockResolvedValue({ libres: null, limite: null, porCurso: null })
+    expect((await (await post({ nombres: ['Ana Nueva'] })).json()).creados).toBe(1)
+  })
+
+  it('el GET informa los lugares del curso', async () => {
+    m.leerGrupoParaImportar.mockResolvedValue(grupoCon(30))
+    m.lugaresParaImportar.mockResolvedValue({ libres: 100, limite: muro, porCurso: 35 })
+    const r = await GET(new Request('http://localhost/x'), ctx())
+    expect((await r.json()).libres).toBe(5)
+  })
+})
+
 describe('carrera por el cupo', () => {
   it('dos POST concurrentes con libres fijo: el total final no pasa el cupo', async () => {
     const cupo = 3

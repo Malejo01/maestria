@@ -193,3 +193,14 @@ export function planearImportacion(
     saltados: vista.filas.filter((f) => f.estado !== 'nuevo').map((f) => ({ nombre: f.nombre, motivo: f.estado as MotivoDeSalto })),
   }
 }
+
+/**
+ * LS1 · Cuántos alumnos más entran a ESTE curso si el plan fija un tope por curso (el Aula: 35 por curso;
+ * el número viene de `alumnosMaximosPorCurso`, acá no se decide). `null` = el plan no fija tope por curso.
+ * Cuenta personas, no filas: quien es miembro y además tiene su invitación ocupa un solo lugar.
+ */
+export function lugarEnElCurso(porCurso: number | null, existentes: string[]): number | null {
+  if (porCurso === null) return null
+  const ocupados = new Set(existentes.map(normalizarNombre)).size
+  return Math.max(0, porCurso - ocupados)
+}

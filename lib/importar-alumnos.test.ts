@@ -5,7 +5,7 @@ import {
   esArchivoDeExcel,
   leerLista,
   normalizarNombreImportado,
-  planearImportacion,
+  planearImportacion, lugarEnElCurso,
 } from './importar-alumnos'
 
 describe('normalizarNombreImportado', () => {
@@ -109,5 +109,22 @@ describe('AP5 · filas de puros separadores', () => {
     const r = leerLista('Ana;1\n;;\nBeto;2')
     expect(r.nombres).toEqual(['Ana', 'Beto'])
     expect(r.vacias).toBe(1)
+  })
+})
+
+describe('lugarEnElCurso (LS1: el tope por curso al importar)', () => {
+  const treintaYCuatro = Array.from({ length: 34 }, (_, i) => `Alumno ${i}`)
+  it('sin tope por curso (otros planes), no limita', () => {
+    expect(lugarEnElCurso(null, treintaYCuatro)).toBeNull()
+  })
+  it('queda lo que falta para llegar al tope del curso', () => {
+    expect(lugarEnElCurso(35, treintaYCuatro)).toBe(1)
+    expect(lugarEnElCurso(35, [])).toBe(35)
+  })
+  it('un curso lleno o pasado no tiene lugar (nunca negativo)', () => {
+    expect(lugarEnElCurso(35, Array.from({ length: 40 }, (_, i) => `A ${i}`))).toBe(0)
+  })
+  it('el mismo nombre como miembro y como invitación cuenta una vez', () => {
+    expect(lugarEnElCurso(35, ['Ana Gómez', 'ana gomez', 'Beto'])).toBe(33)
   })
 })
