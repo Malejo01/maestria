@@ -1731,6 +1731,14 @@ export const ERRORES_QUE_SE_REPITEN = {
   practicar: 'Practicar los temas con errores',
 } as const
 
+/** BL2 · Lo que se le devuelve al cliente cuando una ruta falla: nunca el mensaje del error (puede traer el pedido). */
+export const ERRORES_DE_RUTA = {
+  generico: 'Algo salió mal de nuestro lado. Probá de nuevo en un momento.',
+  corregir: 'No se pudo corregir la respuesta',
+  revancha: 'Error al generar pregunta de revancha',
+  apunte: 'Error al guardar apunte',
+} as const
+
 /** O2: "A reforzar" se cierra (3 aciertos seguidos) o lo cierra el docente. */
 export const A_REFORZAR = {
   superado: 'superado',

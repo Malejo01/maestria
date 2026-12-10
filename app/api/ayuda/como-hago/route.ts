@@ -10,6 +10,7 @@
  * No cambia ningún dato: sólo lee las guías y consulta a la IA. La acción es un
  * id de lib/como-hago.ts; el cliente saca la ruta y el botón del índice.
  */
+import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
 import { guardAiCall } from '@/lib/ai-guard'
 import { getTeacherViewer } from '@/lib/auth-session'
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
     })
   } catch (error) {
     await guard.fail()
-    console.error('[como-hago] falló la consulta', error)
+    console.error('[como-hago] falló la consulta', errorParaLog(error))
     return NextResponse.json({ error: COMO_HAGO.error }, { status: 502 })
   }
 }
