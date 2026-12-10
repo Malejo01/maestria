@@ -256,7 +256,7 @@ export function FichaPedagogica({
         </Boton>
         <p
           role="status"
-          className={cn('nota empty:hidden', estado === 'fallo' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}
+          className={cn('nota empty:sr-only', estado === 'fallo' || estado === 'sin_nombre' ? 'text-flojo' : 'text-texto-suave')}
         >
           {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : estado === 'sin_nombre' ? T.sinNombre : ''}
         </p>

@@ -289,7 +289,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
                   aria-describedby={codigoIncompleto ? `${idCodigo}-error` : undefined}
                   className="mb-3 h-12 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-[15px] uppercase tracking-[0.14em] text-texto placeholder:text-texto-suave placeholder:opacity-70"
                 />
-                <p id={`${idCodigo}-error`} role="status" className="nota -mt-1 mb-3 text-flojo empty:hidden">
+                <p id={`${idCodigo}-error`} role="status" className="nota -mt-1 mb-3 text-flojo empty:sr-only">
                   {codigoIncompleto ? A.grupo.incompleto(JOIN_CODE_LENGTH) : ''}
                 </p>
                 {/* Con un código escrito, entrar es lo principal; sin código, seguir. */}
