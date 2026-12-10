@@ -1,6 +1,6 @@
 'use client'
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
-import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
+import dynamic from 'next/dynamic'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
 import { contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T } from '@/lib/textos'
 import { useSearchParams } from 'next/navigation'
@@ -19,7 +19,6 @@ import type { Subject, Topic } from '@/lib/types'
 import { useAppStore } from '@/lib/store'
 import { QuizModeDialog } from './quiz-mode-dialog'
 import { pedagogyProfileToContext } from '@/lib/teacher-programs'
-import { ShareQuizDialog } from './share-quiz-dialog'
 import { exportarParaMoodle, type FormatoMoodle } from '@/lib/moodle-xml'
 import type { ProgramUnit, Question, QuestionType, SubjectColorName, SubjectIconName, TeacherQuiz } from '@/lib/types'
 import { DEFAULT_QUESTION_TYPES } from '@/lib/question-types'
@@ -27,11 +26,15 @@ import { useToast } from '@/hooks/use-toast'
 import { avisosVigentes, frasesDeAvisos, leerAvisos, repartirEntreMitades, type AvisoDeTipo } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
-import { copiaParaTarea } from '@/lib/banco-guardadas'
+import { copiaParaTarea } from '@/lib/banco-copia'
 import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
+
+// LS87: la revisión en vivo y el diálogo de mandar sólo los usa el docente, al apretar un botón: no viajan con la pantalla del alumno.
+const RevisionEnVivo = dynamic(() => import('@/components/docente/revision-en-vivo').then((m) => m.RevisionEnVivo), { ssr: false })
+const ShareQuizDialog = dynamic(() => import('./share-quiz-dialog').then((m) => m.ShareQuizDialog), { ssr: false })
 
 interface SubjectContentProps {
   subject: Subject
