@@ -100,3 +100,34 @@ describe('/autodidacta/[id] · LS22: un fallo de generación no vacía la pantal
     expect(screen.queryByRole('heading', { name: 'Didáctica de la Matemática' })).toBeNull()
   })
 })
+
+describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá lo que quieras»', () => {
+  const conDiagnostico = () => ({
+    ...materia('Superior'),
+    hizoDiagnostico: true,
+    plan: [{ fecha: '2026-12-10', temas: ['Fracciones'], simulacro: false }],
+  })
+
+  it('en el DOM (y entonces en el Tab) «Práctica de hoy» viene antes que «Practicá a medida»', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const hoy = await screen.findByRole('button', { name: /Práctica de hoy/ })
+    const medida = container.querySelector('[data-practicar-a-medida]') as HTMLElement
+    expect(medida).toBeTruthy()
+    const bloqueHoy = container.querySelector('[data-practica-de-hoy]') as HTMLElement
+    expect(bloqueHoy.contains(hoy)).toBe(true)
+    expect(bloqueHoy.compareDocumentPosition(medida) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // Y el plan (la lista de días) queda después de las dos.
+    const plan = container.querySelector('#plan-filas') ?? container.querySelector('#plan')
+    expect(medida.compareDocumentPosition(plan as Element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('si falla la generación de «Práctica de hoy», el foco vuelve a ese botón', async () => {
+    pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: 'x' }) }))
+    render(<MateriaAutodidactaPage />)
+    fireEvent.click(await screen.findByRole('button', { name: /Práctica de hoy/ }))
+    await screen.findByRole('alert')
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Práctica de hoy/ })))
+  })
+})

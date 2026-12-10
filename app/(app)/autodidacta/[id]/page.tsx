@@ -223,7 +223,22 @@ export default function MateriaAutodidactaPage() {
             </div>
           </section>
 
-          {/* BI1: practicar a medida, arriba del plan (que queda como sugerencia). */}
+          {/* BJ4: la práctica de hoy va arriba de «Practicá lo que quieras»; el DOM sigue al orden visual. */}
+          {hoy && (
+            <div data-practica-de-hoy="" className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
+              <p className="etiqueta text-accion">{T.hoy}</p>
+              <p className="cuerpo-s text-texto">{hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
+              {!hoy.simulacro && (
+                <Boton disabled={generando || temasDeHoy.length === 0 || !puedeGenerar(acceso, 'practica')} onClick={() => empezar('hoy', 'practica', temasDeHoy, PREGUNTAS_POR_DIA)}>
+                  {T.practicaDeHoy}
+                </Boton>
+              )}
+              {espera === 'hoy' && <EsperaDePreguntas id="autodidacta-generando" />}
+              {errorDeGen?.donde === 'hoy' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+            </div>
+          )}
+
+          {/* BI1: practicar a medida, debajo de la práctica de hoy (BJ4). */}
           <PracticarAMedida
             idEstado="autodidacta-generando"
             esperando={espera === 'medida'}
@@ -276,19 +291,6 @@ export default function MateriaAutodidactaPage() {
               <h2 id="plan" className="titulo-m text-texto">
                 {T.plan}
               </h2>
-              {hoy && (
-                <div className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
-                  <p className="etiqueta text-accion">{T.hoy}</p>
-                  <p className="cuerpo-s text-texto">{hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
-                  {!hoy.simulacro && (
-                    <Boton disabled={generando || temasDeHoy.length === 0 || !puedeGenerar(acceso, 'practica')} onClick={() => empezar('hoy', 'practica', temasDeHoy, PREGUNTAS_POR_DIA)}>
-                      {T.practicaDeHoy}
-                    </Boton>
-                  )}
-                  {espera === 'hoy' && <EsperaDePreguntas id="autodidacta-generando" />}
-                  {errorDeGen?.donde === 'hoy' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
-                </div>
-              )}
               <ol id="plan-filas" className="space-y-1">
                 {filasDelResto.map((d, i) => (
                   <Fragment key={d.fecha}>
