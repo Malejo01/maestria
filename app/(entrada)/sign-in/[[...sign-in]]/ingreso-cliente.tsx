@@ -125,7 +125,7 @@ function Ingreso({
         </>
       )}
 
-      <LegalNotice action="ingresar" className="mt-3" />
+      <LegalNotice action="ingresar" className="mt-4" />
 
       {rol === 'alumno' && (
         <>

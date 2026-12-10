@@ -1,5 +1,6 @@
 'use client'
 
+import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { GraficoFuncion } from '@/components/grafico-funcion'
 import { QuizPista } from '@/components/quiz-pista'
 import { ENSAYO, SIMULACRO, ATAJOS, CUESTIONARIO_ACCESIBLE, DIAGNOSTICO, CORRECCION_FIJADA } from '@/lib/textos'
@@ -1003,9 +1004,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 </div>
                 <div>
                   <h3 className="font-bold text-logrado mb-1">Correcto</h3>
-                  <p className="text-sm text-foreground/80 leading-relaxed">
-                    <LaTeXRenderer content={currentQuestion.explanation} />
-                  </p>
+                  <div className="text-sm text-foreground/80 leading-relaxed">
+                    <ExplicacionMarkdown content={currentQuestion.explanation} />
+                  </div>
                 </div>
               </div>
             </Card>
@@ -1040,7 +1041,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                       haya fallado no es razón para que el alumno se quede sin
                       saber cuál era. */}
                   <div className="text-sm text-foreground/80 leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
-                    <LaTeXRenderer content={currentQuestion.explanation} />
+                    <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
 
                   <Button
@@ -1080,12 +1081,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
                   {currentQuestion.type === 'short_answer' && shortAnswerFeedback && (
                     <div className="text-sm text-foreground/80 leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
-                      <LaTeXRenderer content={shortAnswerFeedback} />
+                      <ExplicacionMarkdown content={shortAnswerFeedback} />
                     </div>
                   )}
 
                   <div className="text-sm text-foreground/80 leading-relaxed pt-1 break-words min-w-0 max-w-full overflow-hidden">
-                    <LaTeXRenderer content={currentQuestion.explanation} />
+                    <ExplicacionMarkdown content={currentQuestion.explanation} />
                   </div>
 
                   {/* Acciones directas post-error — Revancha y "Explicar con IA" están

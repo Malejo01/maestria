@@ -1,5 +1,6 @@
 'use client'
 
+import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
 import { ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO } from '@/lib/textos'
@@ -984,7 +985,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
 
       {question.explanation && (
         <div className="rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">
-          <LaTeXRenderer content={question.explanation} />
+          <ExplicacionMarkdown content={question.explanation} tamano="compacto" />
         </div>
       )}
     </div>
