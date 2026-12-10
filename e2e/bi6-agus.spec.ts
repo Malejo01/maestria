@@ -454,12 +454,10 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(semana).toBeVisible({ timeout: 30_000 })
     await expect(semana).toHaveAttribute('data-semana-del-final', /^[345]$/)
     await expect(semana.getByText(/^Te faltan [345] días: hoy, simulacro de 20 minutos$/)).toBeVisible()
-    // BK5c: el plan de hoy dice que es un simulacro corto de UNA de las dos formas válidas: la tarjeta «Para hoy» separada, o (con pase y
-    // aviso «Te faltan N días») «Temas de hoy: …» adentro del aviso de la semana del final. Cuál sale depende de los días que faltan, no de la fecha en sí.
-    await expect(
-      page.locator('[data-para-hoy]').getByText(/^Simulacro corto · /).or(semana.getByText(/^Temas de hoy: /)).first(),
-      'el plan de hoy dice que es un simulacro corto (tarjeta «Para hoy» o «Temas de hoy» en el aviso)',
-    ).toBeVisible()
+    // BK5c: Agus tiene el pase (simulacro disponible) y faltan 3 a 5 días: `juntoAlAviso` (autodidacta/[id]/page.tsx) es verdadero,
+    // así que el plan de hoy va ADENTRO del aviso («Temas de hoy: …») y la tarjeta «Para hoy» no se repite.
+    await expect(semana.getByText(/^Temas de hoy: /), 'con el pase y «Te faltan N días», el plan de hoy va dentro del aviso').toBeVisible()
+    await expect(page.locator('[data-para-hoy]'), 'no hay tarjeta «Para hoy» separada').toHaveCount(0)
     await sinViolacionesGraves(page, 'la semana del final')
     const antesDelSimulacro = sim.generaciones.length
     await semana.getByRole('button', { name: AUTODIDACTA.semanaDelFinal.hacerElSimulacro(20) }).click()

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useUltimo } from '@/hooks/use-ultimo'
 import { ArrowDown } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -52,17 +52,35 @@ export function CorregirTiposDialog({
   const onOpenChangeRef = useUltimo(onOpenChange)
   const alBloquearRef = useUltimo(alBloquear)
 
+  const pedidoEnCurso = useRef<{ clave: string; respuesta: Promise<{ res: Response; data: { propuestas?: unknown; error?: unknown } }> } | null>(null)
+
   useEffect(() => {
-    if (!abierto) return
+    if (!abierto) {
+      pedidoEnCurso.current = null
+      return
+    }
     let vigente = true
+    // LS29: cada pedido puede gastar una llamada de IA. StrictMode corre el efecto dos veces seguidas:
+    // el segundo reusa el pedido del primero (misma clave) en lugar de mandar otro.
+    const clave = `${quizId}:${vuelta}`
+    if (pedidoEnCurso.current?.clave !== clave) {
+      pedidoEnCurso.current = {
+        clave,
+        respuesta: (async () => {
+          const res = await fetch(`/api/teacher/quizzes/${quizId}/corregir-tipos`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ questions: preguntasRef.current }),
+          })
+          const data = await res.json().catch(() => ({}))
+          return { res, data }
+        })(),
+      }
+    }
+    const pedido = pedidoEnCurso.current.respuesta
     void (async () => {
       try {
-        const res = await fetch(`/api/teacher/quizzes/${quizId}/corregir-tipos`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ questions: preguntasRef.current }),
-        })
-        const data = await res.json().catch(() => ({}))
+        const { res, data } = await pedido
         if (!vigente) return
         const bloqueo = res.status === 402 ? leerBloqueo(data) : null
         if (bloqueo) {

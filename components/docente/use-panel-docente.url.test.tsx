@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { usePanelDocente } from './use-panel-docente'
 import { useAppStore } from '@/lib/store'
+import { EVENTO_EJEMPLO } from './materia-de-ejemplo'
 
 const h = vi.hoisted(() => {
   const replace = vi.fn()
@@ -39,7 +41,7 @@ describe('LS27 · lo que el panel toma de la URL', () => {
   it('?crear=materia abre el asistente y saca el parámetro de la URL, una sola vez', async () => {
     conProgramas([])
     h.consulta = 'seccion=materias&crear=materia'
-    const { result, rerender } = renderHook(() => usePanelDocente())
+    const { result, rerender } = renderHook(() => usePanelDocente(), { wrapper: StrictMode })
     await waitFor(() => expect(result.current.showOnboardingModal).toBe(true))
     expect(h.replace).toHaveBeenCalledTimes(1)
     expect(h.replace).toHaveBeenCalledWith('/teacher?seccion=materias')
@@ -68,6 +70,31 @@ describe('LS27 · lo que el panel toma de la URL', () => {
     await waitFor(() => expect(result.current.selectedSubject?.programId).toBe(6))
     // Elegir otra después se respeta (no se vuelve a pisar con la de la URL).
     act(() => result.current.setActiveSubject('teacher-5'))
+    expect(result.current.selectedSubject?.programId).toBe(5)
+  })
+
+  it('LS27b · releer la lista entre la elección del docente y el chequeo no vuelve a pisarla con la de la URL', async () => {
+    let lecturas = 0
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.startsWith('/api/teacher/programs')) {
+        lecturas += 1
+        return new Response(JSON.stringify({ programs: [programa(5, 'Matemática'), programa(6, 'Lengua')] }))
+      }
+      return new Response(JSON.stringify({ quizzes: [], tareas: [] }))
+    })
+    h.consulta = 'seccion=tareas&armar=1&materia=6'
+    const { result } = renderHook(() => usePanelDocente())
+    await waitFor(() => expect(result.current.selectedSubject?.programId).toBe(6))
+    act(() => result.current.setActiveSubject('teacher-5'))
+    const antes = lecturas
+    // El ejemplo cambió: el panel relee las materias (lista nueva, mismas materias).
+    act(() => {
+      window.dispatchEvent(new Event(EVENTO_EJEMPLO))
+    })
+    await waitFor(() => expect(lecturas).toBeGreaterThan(antes))
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 50))
+    })
     expect(result.current.selectedSubject?.programId).toBe(5)
   })
 
