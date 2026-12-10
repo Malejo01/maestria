@@ -720,4 +720,89 @@ describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode',
     expect(pedidos.filter((u) => u.startsWith('/api/student/a-reforzar'))).toHaveLength(1)
     useAppStore.setState({ userProgress: antes })
   })
+
+  /** Un historial con 20 recientes y un intento viejo que se pide aparte por `?intento=viejo`. */
+  function conViejo() {
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    simularRed()
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/viejo') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+  }
+  const relectura = (rerender: (ui: React.ReactElement) => void) => {
+    sesion.status = 'loading'
+    rerender(<HistoryPage />)
+    sesion.status = 'authenticated'
+    rerender(<HistoryPage />)
+  }
+
+  it('LS31e · al pasar a otro ?intento o salir de ?intento, una relectura no vuelve a meter el intento viejo', async () => {
+    parametros.actuales = 'intento=viejo'
+    conViejo()
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await esperarBotonDe('Lengua de Prueba')
+
+    // Otro id (uno que sí está en la lista): la relectura trae el historial sin el viejo.
+    parametros.actuales = 'intento=a1'
+    rerender(<HistoryPage />)
+    relectura(rerender)
+    await esperarBotonDe('Álgebra de Prueba')
+    await waitFor(() => expect(botonDe('Lengua de Prueba')).toBeNull())
+  })
+
+  it('LS31e · salir de ?intento tampoco lo reinserta', async () => {
+    parametros.actuales = 'intento=viejo'
+    conViejo()
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await esperarBotonDe('Lengua de Prueba')
+
+    parametros.actuales = ''
+    rerender(<HistoryPage />)
+    relectura(rerender)
+    await waitFor(() => expect(botonDe('Lengua de Prueba')).toBeNull())
+    await esperarBotonDe('Álgebra de Prueba')
+  })
+
+  it('LS31e · de A a B y de vuelta a A (A no está en la lista): A se vuelve a pedir y se abre', async () => {
+    parametros.actuales = 'intento=viejo'
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    simularRed()
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    let soltarPrimero: (r: Response) => void = () => {}
+    let pedidos = 0
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/viejo') {
+        llamadas.push(url)
+        pedidos += 1
+        if (pedidos === 1) return new Promise<Response>((resolver) => { soltarPrimero = resolver })
+        return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await esperarBotonDe('Historia de Prueba')
+    await waitFor(() => expect(pedidos).toBe(1))
+
+    // A B (que está en la lista) con el pedido de A todavía en vuelo; llega y se descarta.
+    parametros.actuales = 'intento=a1'
+    rerender(<HistoryPage />)
+    soltarPrimero(new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS })))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(botonDe('Lengua de Prueba')).toBeNull()
+
+    // De vuelta a A: se pide otra vez y abre.
+    parametros.actuales = 'intento=viejo'
+    rerender(<HistoryPage />)
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+    expect(pedidos).toBe(2)
+  })
 })

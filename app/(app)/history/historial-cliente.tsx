@@ -363,6 +363,10 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   // La respuesta deja de valer sólo al cambiar el id pedido o al desmontar. Si el efecto corre de nuevo con el mismo id
   // (el doble efecto de StrictMode) se vuelve a encender: un solo pedido y la respuesta no se pierde.
   useEffect(() => {
+    // LS31e: al cambiar (o sacar) el id pedido, lo de otro id se suelta: el intento traído deja de entrar en las relecturas y,
+    // si se vuelve a ese id, se vuelve a pedir (con el mismo id, el doble efecto de StrictMode no entra acá).
+    if (intentoTraido.current && String(intentoTraido.current.id) !== intentoPedido) intentoTraido.current = null
+    if (pedidoAparte.current && pedidoAparte.current.id !== intentoPedido) pedidoAparte.current = null
     if (pedidoAparte.current?.id === intentoPedido) pedidoAparte.current.vigente = true
     return () => {
       if (pedidoAparte.current) pedidoAparte.current.vigente = false
