@@ -49,6 +49,33 @@ export async function borrarValoracion(docenteId: string, quizId: number, indice
 }
 
 /**
+ * BL1 · ¿Puede esta persona usar los pulgares abajo de esa materia en un prompt? Solo quien la creó o
+ * quien está en un grupo de esa materia. Cualquier otra, o un error al preguntar: no (se genera sin la
+ * sección, nunca con la de otra docente).
+ */
+export async function materiaVisibleParaElViewer(viewerId: string, teacherProgramId: number): Promise<boolean> {
+  try {
+    const filas = (await sql`
+      SELECT 1
+      FROM teacher_programs p
+      WHERE p.id = ${teacherProgramId}
+        AND (
+          p.user_id = ${viewerId}
+          OR EXISTS (
+            SELECT 1 FROM classrooms c
+            JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = ${viewerId} AND m.status = 'active'
+            WHERE c.teacher_program_id = p.id
+          )
+        )
+      LIMIT 1
+    `) as unknown[]
+    return filas.length > 0
+  } catch {
+    return false
+  }
+}
+
+/**
  * Los últimos 10 pulgares abajo de la materia, del docente dueño de la
  * materia (los únicos que pueden valorar sus cuestionarios). Para el prompt.
  * Nunca lanza: si falla, la generación sigue sin la sección.
