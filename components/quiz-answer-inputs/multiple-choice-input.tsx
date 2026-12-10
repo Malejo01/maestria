@@ -79,7 +79,7 @@ export function MultipleChoiceInput({
           !editing && !disabled && !submitted && !isSelected && 'border-border hover:border-[var(--algebra)]/50 active:scale-[0.98]',
           !editing && !disabled && !submitted && isSelected && 'border-[var(--algebra)] bg-[var(--algebra-light)]',
           !editing && showCorrect && 'border-logrado bg-logrado-fondo border-4',
-          !editing && showIncorrect && 'border-destructive bg-destructive/10 border-4',
+          !editing && showIncorrect && 'border-flojo bg-flojo/10 border-4',
           !editing && !disabled && submitted && !showCorrect && !showIncorrect && 'border-border opacity-40'
         )
 
@@ -88,7 +88,7 @@ export function MultipleChoiceInput({
           !editing && !submitted && !isSelected && 'bg-superficie-base text-texto-suave border-transparent',
           !editing && !submitted && isSelected && 'bg-[var(--algebra)] text-texto-sobre-accion border-[var(--algebra)]',
           !editing && showCorrect && 'bg-logrado text-texto-sobre-accion border-logrado',
-          !editing && showIncorrect && 'bg-destructive text-texto-sobre-accion border-destructive',
+          !editing && showIncorrect && 'bg-flojo text-texto-sobre-accion border-flojo',
           editing && (isDraftCorrect
             ? 'bg-logrado text-texto-sobre-accion border-logrado'
             : 'bg-superficie-base text-texto-suave border-transparent hover:border-logrado/50')

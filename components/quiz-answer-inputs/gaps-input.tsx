@@ -59,7 +59,7 @@ export function GapsInput({
             'mx-1 inline-flex min-h-11 min-w-24 items-center justify-center rounded-md border-2 px-2 align-middle text-base font-semibold',
             !estado && 'border-borde-fuerte bg-superficie-tarjeta',
             estado === 'bien' && 'border-logrado bg-logrado-fondo',
-            estado === 'mal' && 'border-destructive bg-destructive/10',
+            estado === 'mal' && 'border-flojo bg-flojo/10',
           )
           if (!arrastrar) {
             return (

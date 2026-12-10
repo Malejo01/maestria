@@ -116,7 +116,7 @@ export function DiagnosticReportCard({ defaultOpen = true }: { defaultOpen?: boo
 
   if (loadError) {
     return (
-      <Card className="p-4 border-2 border-destructive/30 rounded-2xl text-sm text-texto-suave">
+      <Card className="p-4 border-2 border-flojo/30 rounded-2xl text-sm text-texto-suave">
         No pudimos cargar tu reporte del diagnóstico ({loadError}). Recargá la página para
         reintentar.
       </Card>

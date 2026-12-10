@@ -130,7 +130,7 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
           !submitted && !noSeEntiende && 'border-border focus:border-[var(--algebra)]',
           !submitted && noSeEntiende && 'border-flojo focus:border-flojo',
           submitted && isCorrect && 'border-logrado bg-logrado-fondo border-4',
-          submitted && isCorrect === false && 'border-destructive bg-destructive/10 border-4'
+          submitted && isCorrect === false && 'border-flojo bg-flojo/10 border-4'
         )}
       />
 

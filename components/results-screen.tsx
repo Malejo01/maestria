@@ -664,10 +664,10 @@ export function ResultsScreen() {
               {sinNota ? RESULTADOS.tituloParaRepasar : RESULTADOS.tituloIncorrectas}
             </h2>
             {results.incorrectAnswers.map((answer, i) => (
-              <Card key={answer.questionId} className={cn('p-4 border-2', sinNota ? 'border-borde bg-accion-tenue' : 'border-destructive/30 bg-destructive/5')}>
+              <Card key={answer.questionId} className={cn('p-4 border-2', sinNota ? 'border-borde bg-accion-tenue' : 'border-flojo/30 bg-flojo/5')}>
                 <div className="space-y-3">
                   <div className="flex items-start gap-2">
-                    <span className={cn('w-6 h-6 rounded-lg', sinNota ? 'bg-accion' : 'bg-destructive', 'text-texto-sobre-accion text-xs font-bold flex items-center justify-center shrink-0')}>
+                    <span className={cn('w-6 h-6 rounded-lg', sinNota ? 'bg-accion' : 'bg-flojo', 'text-texto-sobre-accion text-xs font-bold flex items-center justify-center shrink-0')}>
                       {i + 1}
                     </span>
                     <div className="flex-1">
@@ -681,7 +681,7 @@ export function ResultsScreen() {
                   </div>
                   
                   <div className="ml-8 space-y-2">
-                    <div className={cn('p-2 rounded-lg border', sinNota ? 'bg-accion-tenue text-texto border-borde' : 'bg-destructive/10 border-destructive/20')}>
+                    <div className={cn('p-2 rounded-lg border', sinNota ? 'bg-accion-tenue text-texto border-borde' : 'bg-flojo/10 border-flojo/20')}>
                       <p className={cn('text-sm font-semibold', sinNota ? 'text-texto' : 'text-flojo')}>
                         Tu respuesta: <LaTeXRenderer content={answerRecapLine(answer, 'selected')} />
                       </p>
