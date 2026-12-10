@@ -23,13 +23,26 @@ Todo va en **una sola PR `loop4/integracion` → `main`, [#480](https://github.c
      - «Mis tareas» con temas viejos;
      - tope por curso en carrera;
      - «Qué cambió con tu práctica».
+   - **LS21–LS73** · UX y deuda, por tema (el detalle ítem por ítem está en la [tanda LS](tandas/tanda-ls-2026-12-10.md) y en el informe general):
+     - historial: «Ver cómo me fue» abre el intento aunque sea viejo, el historial se pagina («Ver intentos anteriores») y el id numérico del servidor se normaliza a texto en el cliente (LS31, LS58, LS59);
+     - lecturas viejas: una escritura vacía las lecturas en vuelo y el panel docente deja de leer dos veces (LS44, LS61, LS64); `/aulas` espera el traspaso del invitado antes de decir «sin grupo» (LS69, en curso);
+     - tarea vencida: «Se cerró el …» con año si es de otro, sin intentos ni botón apagado (LS47);
+     - 44 px y foco: salir del cuestionario, la campana, las pestañas y el aviso legal a 44 px, y el foco vuelve a donde estaba (LS33, LS38, LS46, LS72, esta última en verificación);
+     - la campana abierta se llama «Avisos» (LS60) y los avisos del invitado recién llegado no cuentan lo anterior como «sin leer» (LS45);
+     - e2e: alumno, invitado y docente (LS40, LS48, LS56, LS63) y los textos de los specs al día, también según la modalidad (LS62, LS62b, LS67); los recorridos solo con teclado están en curso (LS70, LS73);
+     - demo guiada: espera lo que carga antes de decir «No vemos ese botón» (LS66, en curso);
+     - README con «Lecturas y escrituras en el cliente» (LS71), lint en 0 avisos (LS57) y limpieza de staging (LS51);
+     - **en curso:** la regresión e2e completa (LS26), el contraste de la demo en «Hoy» (LS50), el axe del alumno (LS53) y la regresión final de las personas (LS55).
 3. **Mauro · Decisiones abiertas:** las de «Pendientes y bloqueados» del informe general:
    - pista (BJ2 y BN2);
    - modo examen para menores;
    - sumar desde el banco;
    - revisión de cortas corregidas por IA;
    - orden de «Práctica de hoy» (LS30);
-   - CSP a bloqueo.
+   - CSP a bloqueo;
+   - `refetchOnWindowFocus` del `SessionProvider` (LS52): apagarlo ahorra una lectura al volver a la pestaña, pero se pierde la que detecta sesión vencida o cambio de rol;
+   - `/api/student/classrooms` sin sesión (LS61): hoy responde 200 con lista vacía; la propuesta es 401 con «Tu sesión venció»;
+   - los textos nuevos de LS47 («Se cerró el …», «la hiciste N veces») y de LS58 («Ver intentos anteriores»).
 4. **Equipo · Lo que sigue:** ver la [tanda LS](tandas/tanda-ls-2026-12-10.md).
 
 ## Lo que deja el loop del 8/12 (BD → BH, BI y «Lo que sigue»)

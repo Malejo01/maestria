@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { saltearPrimeraVez } from './az-ayudas'
 import { DOCENTE, entrarComo, marca, responderUna, simularGeneracion, elegirYGenerar, guardarYSeguir } from './ayudas'
+import { WIZARD_TEMARIO } from '../lib/textos'
 
 /**
  * Recorridos 1 y 2, en serie porque el segundo usa lo que arma el primero:
@@ -34,7 +35,7 @@ async function crearMateria(page: Page) {
   // AS4: antes de elegir temas, la pregunta del archivo.
   await d.getByRole('button', { name: 'No, elegir del plan oficial' }).click()
   await d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ }).click()
-  await expect(d.getByText('1 unidad · 3 temas', { exact: true })).toBeVisible()
+  await expect(d.getByText(WIZARD_TEMARIO.tuTemario(1, 3), { exact: true })).toBeVisible()
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Prueba automática: clases con mapas y casos.')
   await d.getByRole('button', { name: 'Crear materia' }).click()
@@ -51,7 +52,7 @@ async function crearGrupo(page: Page) {
   await d.getByRole('button', { name: 'Crear grupo' }).click()
   // Al crearlo, lleva a la página del grupo (M3).
   await expect(page.getByRole('heading', { name: GRUPO, level: 1 })).toBeVisible()
-  await expect(page.getByText('Grupo creado. Copiá el link y mandáselo a tus alumnos.')).toBeVisible()
+  await expect(page.getByText(/^(Grupo|Curso) creado\. Copiá el link y mandáselo a tus alumnos\.$/)).toBeVisible()
 }
 
 async function crearYMandarTarea(page: Page) {

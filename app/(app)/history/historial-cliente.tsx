@@ -70,12 +70,43 @@ export default function HistorialCliente({ soloMaterias = false }: { soloMateria
   )
 }
 
+/** LS31e · `quiz_attempts.id` es SERIAL: llega como número aunque `QuizAttempt.id` diga string. Se lo deja en texto al recibirlo, así
+ * todas las comparaciones (fila abierta, detalle, carga) usan el mismo tipo. */
+function conIdTexto(intento: QuizAttempt): QuizAttempt {
+  return typeof intento.id === 'string' ? intento : { ...intento, id: String(intento.id) }
+}
+
+/** LS31d · Suma un intento a la lista en su lugar por fecha (los más nuevos primero); si ya está, la deja igual. */
+function conElIntento(lista: QuizAttempt[], intento: QuizAttempt): QuizAttempt[] {
+  if (lista.some((a) => String(a.id) === String(intento.id))) return lista
+  const cuando = (a: QuizAttempt) => new Date(a.completed_at ?? 0).getTime()
+  const lugar = lista.findIndex((a) => cuando(a) < cuando(intento))
+  return lugar === -1 ? [...lista, intento] : [...lista.slice(0, lugar), intento, ...lista.slice(lugar)]
+}
+
 function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const { status } = useSession()
   const isSignedIn = status === 'authenticated'
   const isLoaded = status !== 'loading'
   const searchParams = useSearchParams()
   const [attempts, setAttempts] = useState<QuizAttempt[]>([])
+  // LS31d: el intento pedido por la URL que no venía entre los 20 últimos. Una relectura del historial no lo pierde.
+  const intentoTraido = useRef<QuizAttempt | null>(null)
+  // LS58: el historial llega de a 20. `cursorAnteriores` es el del último intento de la última página (`null` = no hay más).
+  const [cursorAnteriores, setCursorAnteriores] = useState<string | null>(null)
+  const [buscandoAnteriores, setBuscandoAnteriores] = useState(false)
+  const [fallaAnteriores, setFallaAnteriores] = useState(false)
+  // El primer intento recién llegado: cuando se dibuja, recibe el foco (el botón que se apretó desaparece o baja).
+  const enfocarIntento = useRef<string | null>(null)
+  // Cuenta las veces que el historial se leyó de nuevo y, al desmontar, también: una página de «anteriores» que salió antes
+  // y vuelve después de eso ya no vale (ni la lista ni el cursor son los de ahora).
+  const generacion = useRef(0)
+  useEffect(() => {
+    const ref = generacion
+    return () => {
+      ref.current += 1
+    }
+  }, [])
   const [mastery, setMastery] = useState<TopicMastery[]>([])
   // Agregados de las tarjetas: vienen del servidor sobre TODOS los intentos,
   // no de `attempts`, que son las 20 más recientes. Ver `SubjectModeTotals`
@@ -144,11 +175,19 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
         reinforce?: ReinforceTopic[]
         dominados?: TemaDominado[]
         aReforzar?: WeakPoint[]
+        hayMas?: boolean
+        siguiente?: string | null
       }>('/api/quiz/history')
       if ('error' in res) {
         setHistoryError(res.error)
       } else {
-        setAttempts(res.data.attempts || [])
+        const recibidos = (res.data.attempts || []).map(conIdTexto)
+        setAttempts(intentoTraido.current ? conElIntento(recibidos, intentoTraido.current) : recibidos)
+        // LS58: el cursor lo arma el servidor (fecha completa); acá sólo se devuelve tal cual.
+        setCursorAnteriores(res.data.hayMas ? (res.data.siguiente ?? null) : null)
+        // Una relectura invalida la página de «anteriores» que estuviera en vuelo, y libera el botón.
+        generacion.current += 1
+        setBuscandoAnteriores(false)
         setMastery(res.data.mastery || [])
         setTotals(res.data.totals || [])
         setPracticasPersonales(res.data.practicasPersonales || [])
@@ -332,33 +371,70 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   // reintenta porque cambie `attempts`) y «la respuesta sigue vigente» (se apaga al limpiar el efecto y se vuelve a
   // encender si el efecto corre de nuevo con el mismo id, como en el doble efecto de StrictMode: un solo pedido).
   const pedidoAparte = useRef<{ id: string; vigente: boolean } | null>(null)
+  // Pide (una vez por id). Sin cleanup: que `loading`, `historyError` o `attempts` cambien con el pedido en vuelo no lo
+  // invalida (LS31c); sólo lo hace el efecto de abajo.
   useEffect(() => {
     if (!intentoPedido || loading || historyError) return
     if (attempts.some((a) => String(a.id) === intentoPedido)) return
-    if (pedidoAparte.current?.id === intentoPedido) {
-      pedidoAparte.current.vigente = true
-      return () => {
-        if (pedidoAparte.current?.id === intentoPedido) pedidoAparte.current.vigente = false
-      }
-    }
+    if (pedidoAparte.current?.id === intentoPedido) return
     const pedido = { id: intentoPedido, vigente: true }
     pedidoAparte.current = pedido
     void (async () => {
       const res = await pedirJson<{ attempt?: QuizAttempt; answers?: AttemptAnswer[] }>(`/api/quiz/attempt/${encodeURIComponent(intentoPedido)}`)
       if (!pedido.vigente || 'error' in res || !res.data.attempt) return
-      const traido = res.data.attempt
+      const traido = conIdTexto(res.data.attempt)
       setAttemptDetails((prev) => ({ ...prev, [String(traido.id)]: res.data.answers ?? [] }))
-      setAttempts((prev) => {
-        if (prev.some((a) => String(a.id) === String(traido.id))) return prev
-        const cuando = (a: QuizAttempt) => new Date(a.completed_at ?? 0).getTime()
-        const lugar = prev.findIndex((a) => cuando(a) < cuando(traido))
-        return lugar === -1 ? [...prev, traido] : [...prev.slice(0, lugar), traido, ...prev.slice(lugar)]
-      })
+      intentoTraido.current = traido
+      setAttempts((prev) => conElIntento(prev, traido))
     })()
-    return () => {
-      pedido.vigente = false
-    }
   }, [intentoPedido, attempts, loading, historyError])
+  // La respuesta deja de valer sólo al cambiar el id pedido o al desmontar. Si el efecto corre de nuevo con el mismo id
+  // (el doble efecto de StrictMode) se vuelve a encender: un solo pedido y la respuesta no se pierde.
+  useEffect(() => {
+    // LS31e: al cambiar (o sacar) el id pedido, lo de otro id se suelta: el intento traído deja de entrar en las relecturas y,
+    // si se vuelve a ese id, se vuelve a pedir (con el mismo id, el doble efecto de StrictMode no entra acá).
+    if (intentoTraido.current && String(intentoTraido.current.id) !== intentoPedido) intentoTraido.current = null
+    if (pedidoAparte.current && pedidoAparte.current.id !== intentoPedido) pedidoAparte.current = null
+    if (pedidoAparte.current?.id === intentoPedido) pedidoAparte.current.vigente = true
+    return () => {
+      if (pedidoAparte.current) pedidoAparte.current.vigente = false
+    }
+  }, [intentoPedido])
+
+  // LS58 · «Ver intentos anteriores»: trae la página siguiente y la suma sin duplicar (ni lo traído aparte, ni nada ya visto).
+  const verAnteriores = async () => {
+    if (!cursorAnteriores || buscandoAnteriores) return
+    setBuscandoAnteriores(true)
+    setFallaAnteriores(false)
+    const mia = generacion.current
+    const res = await pedirJson<{ attempts?: QuizAttempt[]; hayMas?: boolean; siguiente?: string | null }>(`/api/quiz/history?antesDe=${encodeURIComponent(cursorAnteriores)}`)
+    // Se relevó el historial (o se salió de la pantalla) mientras tanto: esta página es de antes, no se toca nada.
+    if (mia !== generacion.current) return
+    setBuscandoAnteriores(false)
+    if ('error' in res) {
+      setFallaAnteriores(true)
+      return
+    }
+    const nuevos = (res.data.attempts || []).map(conIdTexto)
+    setAttempts((prev) => {
+      // Lo que ya estaba (la página anterior repetida, lo traído aparte) no cuenta como nuevo ni se duplica.
+      const yaEstaban = new Set(prev.map((a) => String(a.id)))
+      enfocarIntento.current = nuevos.find((a) => !yaEstaban.has(String(a.id)))?.id ?? null
+      return nuevos.reduce(conElIntento, prev)
+    })
+    // Todo lo cargado queda a la vista (el botón sólo se ofrece cuando ya se veía todo lo anterior): sin cuenta que pueda
+    // descuadrarse por los repetidos. Al cambiar un filtro vuelve a 10, como siempre.
+    setCuantosIntentos(Number.POSITIVE_INFINITY)
+    setCursorAnteriores(res.data.hayMas ? (res.data.siguiente ?? null) : null)
+  }
+  useEffect(() => {
+    const id = enfocarIntento.current
+    if (!id) return
+    const nodo = Array.from(document.querySelectorAll<HTMLElement>('[data-intento]')).find((el) => el.dataset.intento === String(id))
+    if (!nodo) return
+    enfocarIntento.current = null
+    nodo.focus()
+  }, [attempts, cuantosIntentos])
 
   const handleExplainError = async (answer: AttemptAnswer) => {
     if (answer.question_type === 'short_answer') return
@@ -545,6 +621,18 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                       </IntentoDelHistorial>
                     ))}
                   </ul>
+                )}
+                {cursorAnteriores && filteredAttempts.length <= cuantosIntentos && (
+                  <div className="flex flex-col items-center gap-2">
+                    <Boton variante="secundario" disabled={buscandoAnteriores} onClick={() => void verAnteriores()}>
+                      {buscandoAnteriores ? MI_PROGRESO.buscandoAnteriores : MI_PROGRESO.verAnteriores}
+                    </Boton>
+                    {fallaAnteriores && (
+                      <p role="alert" className="nota text-texto-suave">
+                        {MI_PROGRESO.noSePudieronTraer}
+                      </p>
+                    )}
+                  </div>
                 )}
                 {filteredAttempts.length > cuantosIntentos && (
                   <div className="flex flex-col items-center gap-2">

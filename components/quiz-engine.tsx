@@ -180,6 +180,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const [showUnsavedDialog, setShowUnsavedDialog] = useState(false)
   /** L2: la confirmación de salir, con el Dialog del sistema. */
   const [confirmandoSalida, setConfirmandoSalida] = useState(false)
+  const seguirRespondiendoRef = useRef<HTMLButtonElement>(null)
   /** L2: la ayuda de atajos que abre `?`. */
   const [ayudaAbierta, setAyudaAbierta] = useState(false)
   const [pendingAction, setPendingAction] = useState<'exit' | 'next' | 'prev' | 'cancel-edit' | null>(null)
@@ -854,7 +855,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             size="icon"
             onClick={handleExit}
             aria-label={CUESTIONARIO_ACCESIBLE.salir}
-            className="shrink-0 rounded-xl hover:bg-destructive/10 hover:text-destructive"
+            className="min-h-11 min-w-11 shrink-0 rounded-xl hover:bg-destructive/10 hover:text-destructive"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </Button>
@@ -1279,20 +1280,30 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
       {/* L2: salir del cuestionario. Antes era un confirm() nativo; Esc lo abre. */}
       <Dialog open={confirmandoSalida} onOpenChange={setConfirmandoSalida}>
-        <DialogContent className="rounded-lg border-borde sm:max-w-[420px]">
+        <DialogContent
+          className="rounded-lg border-borde sm:max-w-[420px]"
+          // LS46: lo seguro primero: el foco abre en «Seguir respondiendo», no en el botón que pierde lo respondido.
+          onOpenAutoFocus={(evento) => {
+            evento.preventDefault()
+            seguirRespondiendoRef.current?.focus()
+          }}
+        >
           <DialogTitle className="titulo-m text-texto">{ATAJOS.salir.titulo}</DialogTitle>
           <DialogDescription className="cuerpo-s text-texto-suave">{ATAJOS.salir.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Boton variante="secundario" onClick={() => setConfirmandoSalida(false)}>
-              {ATAJOS.salir.quedarme}
-            </Boton>
+            {/* LS46: «Seguir respondiendo» es el principal; «Salir», que pierde lo respondido, es el secundario. */}
             <Boton
+              variante="secundario"
+              data-salir
               onClick={() => {
                 setConfirmandoSalida(false)
                 setActiveView('dashboard')
               }}
             >
               {ATAJOS.salir.confirmar}
+            </Boton>
+            <Boton ref={seguirRespondiendoRef} data-seguir-respondiendo onClick={() => setConfirmandoSalida(false)}>
+              {ATAJOS.salir.quedarme}
             </Boton>
           </div>
         </DialogContent>

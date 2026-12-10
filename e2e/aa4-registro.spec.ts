@@ -194,7 +194,7 @@ test('AA4 · el registro de un docente nuevo, de /profes al muro del 3.er alumno
   // ── 7 · El mensaje para WhatsApp e invitar a 2 alumnos ──────────────────
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await clic(mandar.getByRole('button', { name: 'Mandar la tarea' }))
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
   const link = await page.getByRole('dialog').getByRole('textbox').first().inputValue()
   const codigo = link.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
   expect(codigo).toMatch(/^[A-Z0-9]{4,}$/)

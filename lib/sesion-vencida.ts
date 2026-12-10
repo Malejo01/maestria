@@ -70,6 +70,36 @@ function esDeAuth(ruta: string): boolean {
 }
 
 /**
+ * LS64 · Quien guarda las lecturas en vuelo (`pedir-json`) se registra acá para que el `fetch` global le avise de cada
+ * escritura propia. Es un callback y no un import para no hacer un círculo (`pedir-json` ya importa este archivo).
+ * Sin registrar, el envoltorio se comporta como siempre. Hay UN solo callback: gana el último que se registra (y
+ * devuelve el anterior).
+ */
+let alEscribir: (() => void) | null = null
+export function registrarAlEscribir(callback: (() => void) | null): (() => void) | null {
+  const previo = alEscribir
+  alEscribir = callback
+  return previo // quien reemplaza el callback puede devolverlo después (los tests lo hacen)
+}
+
+/** ¿Es una escritura (POST, PATCH, PUT o DELETE) a una ruta propia `/api/…` (sin `/api/auth`)? */
+function esEscrituraPropia(entrada: RequestInfo | URL, init?: RequestInit): boolean {
+  const metodo = (init?.method ?? (typeof Request !== 'undefined' && entrada instanceof Request ? entrada.method : 'GET')).toUpperCase()
+  if (metodo === 'GET' || metodo === 'HEAD' || metodo === 'OPTIONS') return false
+  const ruta = rutaPropia(entrada)
+  return !!ruta && ruta.startsWith('/api/') && !esDeAuth(ruta)
+}
+
+/** Avisa de la escritura sin dejar que un error del aviso rompa el pedido. */
+function avisarEscritura(): void {
+  try {
+    alEscribir?.()
+  } catch {
+    // Vaciar las lecturas es un extra: nunca rompe el pedido.
+  }
+}
+
+/**
  * BK6 · Cubre TODOS los `fetch` del cliente que no pasan por `pedirJson` (≈ 90) y los que se escriban mañana: envuelve
  * `window.fetch` una sola vez y, ante un 401 `sesion_vencida` de una ruta propia (`/api/...`, menos `/api/auth`), dispara
  * el aviso global. No cambia lo que devuelve ni lo que hace quien llamó: mira una copia de la respuesta.
@@ -80,7 +110,17 @@ export function instalarAvisoDeSesionVencida(): void {
   const previo = window.fetch
   const original = previo.bind(window)
   const envuelto = async (entrada: RequestInfo | URL, init?: RequestInit) => {
-    const res = await original(entrada, init)
+    // LS64: una escritura propia vacía las lecturas en vuelo, dos veces. ANTES de salir, para que una lectura que se pida
+    // mientras la escritura viaja no se una a una de antes. Y al TERMINAR (aunque falle): una lectura que salió durante la
+    // escritura pudo ser atendida por el servidor antes de que ésta se aplicara, así que tampoco vale para después.
+    const escribe = esEscrituraPropia(entrada, init)
+    if (escribe) avisarEscritura()
+    let res: Response
+    try {
+      res = await original(entrada, init)
+    } finally {
+      if (escribe) avisarEscritura()
+    }
     try {
       const ruta = res.status === 401 ? rutaPropia(entrada) : null
       if (ruta && ruta.startsWith('/api/') && !esDeAuth(ruta) && (await esRespuestaDeSesionVencida(res))) avisarSesionVencida()

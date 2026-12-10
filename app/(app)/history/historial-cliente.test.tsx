@@ -13,7 +13,8 @@ import { useAppStore } from '@/lib/store'
  * un botón real (aria-expanded), el detalle en verde y naranja de token (nunca
  * rojo) y el estado vacío. Con el fetch simulado. Datos ficticios.
  */
-vi.mock('next-auth/react', () => ({ useSession: () => ({ status: 'authenticated', data: null }) }))
+const sesion = vi.hoisted(() => ({ status: 'authenticated' }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ status: sesion.status, data: null }) }))
 const parametros = vi.hoisted(() => ({ actuales: '' }))
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(parametros.actuales) }))
 vi.mock('@/components/diagnostic-report-card', () => ({ DiagnosticReportCard: () => null }))
@@ -91,6 +92,7 @@ function simularRed(historial: unknown = HISTORIAL, estado = 200) {
 }
 
 beforeEach(() => {
+  sesion.status = 'authenticated'
   parametros.actuales = ''
   simularRed()
 })
@@ -549,6 +551,81 @@ describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
     expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
   })
 
+  it('LS31c · si el historial falla mientras el intento viejo está en vuelo, la respuesta igual llega y se abre', async () => {
+    parametros.actuales = 'intento=viejo'
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    let soltarViejo: (r: Response) => void = () => {}
+    const quizViejo = new Promise<Response>((resolver) => { soltarViejo = resolver })
+    let historiales = 0
+    llamadas = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      llamadas.push(url)
+      if (url.startsWith('/api/quiz/history')) {
+        historiales += 1
+        if (historiales === 1) return new Response(JSON.stringify(HISTORIAL))
+        if (historiales === 2) return new Response(JSON.stringify({ error: 'falló' }), { status: 500 })
+        return new Promise<Response>(() => {}) // la tercera no vuelve: la lista se ve con lo que había
+      }
+      if (url === '/api/quiz/attempt/viejo') return quizViejo
+      if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+      return new Response('{}')
+    }))
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await esperarBotonDe('Historia de Prueba')
+    await waitFor(() => expect(llamadas).toContain('/api/quiz/attempt/viejo'))
+
+    // La sesión se relee y el historial falla (historyError) con el pedido todavía en vuelo.
+    sesion.status = 'loading'
+    rerender(<HistoryPage />)
+    sesion.status = 'authenticated'
+    rerender(<HistoryPage />)
+    await waitFor(() => expect(historiales).toBe(2))
+    await screen.findByText(MI_PROGRESO.queCargamos, { exact: false })
+    soltarViejo(new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS })))
+
+    // Otra relectura despeja el error y deja la lista a la vista: el intento tiene que estar, abierto.
+    sesion.status = 'loading'
+    rerender(<HistoryPage />)
+    sesion.status = 'authenticated'
+    rerender(<HistoryPage />)
+    await waitFor(() => expect(historiales).toBe(3))
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
+  })
+
+  it('LS31d · una relectura del historial que termina bien no pierde el intento traído aparte', async () => {
+    parametros.actuales = 'intento=viejo'
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    let historiales = 0
+    llamadas = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      llamadas.push(url)
+      if (url.startsWith('/api/quiz/history')) {
+        historiales += 1
+        return new Response(JSON.stringify(HISTORIAL))
+      }
+      if (url === '/api/quiz/attempt/viejo') return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+      return new Response('{}')
+    }))
+    const { rerender } = render(<HistoryPage />)
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+
+    // La sesión se relee y el historial vuelve BIEN, sin el intento viejo.
+    sesion.status = 'loading'
+    rerender(<HistoryPage />)
+    sesion.status = 'authenticated'
+    rerender(<HistoryPage />)
+    await waitFor(() => expect(historiales).toBe(2))
+    await esperarBotonDe('Historia de Prueba')
+    const despues = await esperarBotonDe('Lengua de Prueba')
+    expect(despues.getAttribute('aria-expanded')).toBe('true')
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
+  })
+
   it('un segundo ?intento= distinto abre ese otro (se guarda el id, no un booleano)', async () => {
     parametros.actuales = 'intento=a1'
     const { rerender } = render(<HistoryPage />)
@@ -557,6 +634,143 @@ describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
     parametros.actuales = 'intento=a2'
     rerender(<HistoryPage />)
     await waitFor(() => expect(botonDe('Historia de Prueba')?.getAttribute('aria-expanded')).toBe('true'))
+  })
+})
+
+describe('/history — LS58 · «Ver intentos anteriores»', () => {
+  const al = (id: string, dia: number) => ({ ...intento(id, 'Álgebra de Prueba', 'practico', 8, 3), completed_at: `2026-11-${String(dia).padStart(2, '0')}T15:00:00.000Z` })
+  const pagina1 = { ...HISTORIAL, hayMas: true, siguiente: '2026-11-19T15:00:00.123456Z|p2', attempts: [al('p1', 20), al('p2', 19)] }
+  const pagina2 = { attempts: [al('p2', 19), al('p3', 18), al('p4', 17)], hayMas: false }
+
+  function simular(segunda: () => Response | Promise<Response>) {
+    llamadas = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      llamadas.push(url)
+      if (url.startsWith('/api/quiz/history?antesDe=')) return segunda()
+      if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify(pagina1))
+      if (url.startsWith('/api/quiz/attempt/')) return new Response(JSON.stringify(RESPUESTAS))
+      if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+      return new Response('{}')
+    }))
+  }
+  const boton = () => screen.queryByRole('button', { name: MI_PROGRESO.verAnteriores })
+
+  it('con `hayMas` ofrece el botón; trae la página siguiente con el cursor, no duplica, enfoca el primero nuevo y se va', async () => {
+    simular(() => new Response(JSON.stringify(pagina2)))
+    await dibujar()
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(2))
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(4))
+    // Cursor: el `siguiente` que armó el servidor, devuelto tal cual (con sus microsegundos).
+    expect(llamadas.find((l) => l.includes('antesDe='))).toBe(`/api/quiz/history?antesDe=${encodeURIComponent('2026-11-19T15:00:00.123456Z|p2')}`)
+    // `p2` venía en las dos páginas: está una sola vez.
+    expect(botonesDeIntentos().filter((b) => b.getAttribute('data-intento') === 'p2')).toHaveLength(1)
+    // Foco en el primero que no se veía (p3).
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-intento')).toBe('p3'))
+    // Era la última página: el botón desaparece.
+    expect(boton()).toBeNull()
+  })
+
+  it('sin `hayMas` no hay botón', async () => {
+    simular(() => new Response('{}'))
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.startsWith('/api/quiz/history') ? new Response(JSON.stringify({ ...pagina1, hayMas: false })) : new Response('{}'))))
+    await dibujar()
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(2))
+    expect(boton()).toBeNull()
+  })
+
+  it('si la página falla, avisa, deja el botón y no pierde lo que ya se veía', async () => {
+    simular(() => new Response(JSON.stringify({ error: 'x' }), { status: 500 }))
+    await dibujar()
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(2))
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    expect(await screen.findByText(MI_PROGRESO.noSePudieronTraer)).toBeTruthy()
+    expect(botonesDeIntentos()).toHaveLength(2)
+    expect(boton()).toBeTruthy()
+  })
+
+  it('el cliente devuelve `siguiente` tal cual, también `infinity|id` (último intento sin fecha); no lo calcula', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      llamadas.push(url)
+      if (url.startsWith('/api/quiz/history?antesDe=')) return new Response(JSON.stringify({ attempts: [], hayMas: false }))
+      if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify({ ...HISTORIAL, hayMas: true, siguiente: 'infinity|sf', attempts: [al('p1', 20), { ...al('sf', 1), completed_at: null }] }))
+      return new Response('{}')
+    }))
+    llamadas = []
+    await dibujar()
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    expect(llamadas.find((l) => l.includes('antesDe='))).toBe(`/api/quiz/history?antesDe=${encodeURIComponent('infinity|sf')}`)
+  })
+
+  it('sin `siguiente` en la respuesta no hay botón (no se inventa un cursor)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.startsWith('/api/quiz/history') ? new Response(JSON.stringify({ ...pagina1, siguiente: null })) : new Response('{}'))))
+    await dibujar()
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(2))
+    expect(boton()).toBeNull()
+  })
+
+  it('una relectura del historial con la página de «anteriores» en vuelo: esa página ya no vale y el botón sigue sirviendo', async () => {
+    let soltar: (r: Response) => void = () => {}
+    const enVuelo = new Promise<Response>((resolver) => { soltar = resolver })
+    let historiales = 0
+    llamadas = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      llamadas.push(url)
+      if (url.startsWith('/api/quiz/history?antesDe=')) return llamadas.filter((l) => l.includes('antesDe=')).length === 1 ? enVuelo : new Response(JSON.stringify(pagina2))
+      if (url.startsWith('/api/quiz/history')) {
+        historiales += 1
+        return new Response(JSON.stringify(pagina1))
+      }
+      if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+      return new Response('{}')
+    }))
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    expect(await screen.findByRole('button', { name: MI_PROGRESO.buscandoAnteriores })).toBeTruthy()
+
+    // El historial se relee (la sesión se refresca) mientras la página sigue en vuelo.
+    sesion.status = 'loading'
+    rerender(<HistoryPage />)
+    sesion.status = 'authenticated'
+    rerender(<HistoryPage />)
+    await waitFor(() => expect(historiales).toBe(2))
+    // El botón se libera (no queda «Buscando…» colgado) y la página vieja, al volver, no entra.
+    const boton = await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores })
+    soltar(new Response(JSON.stringify({ attempts: [al('viejisimo', 5)], hayMas: false })))
+    await new Promise((r) => setTimeout(r, 100))
+    expect(botonesDeIntentos().some((b) => b.getAttribute('data-intento') === 'viejisimo')).toBe(false)
+    expect(botonesDeIntentos()).toHaveLength(2)
+
+    // Y con el cursor de ahora, otra pasada trae lo que corresponde.
+    await userEvent.click(boton)
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(4))
+  })
+
+  it('el foco y la cuenta: lo repetido entre páginas no cuenta como nuevo; el primero nuevo recibe el foco', async () => {
+    simular(() => new Response(JSON.stringify({ attempts: [al('p2', 19), al('p3', 18)], hayMas: false })))
+    await dibujar()
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(3))
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-intento')).toBe('p3'))
+  })
+
+  it('el intento traído aparte (?intento=) no se duplica si la página siguiente lo trae', async () => {
+    parametros.actuales = 'intento=p3'
+    simular(() => new Response(JSON.stringify(pagina2)))
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/p3') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ attempt: al('p3', 18), ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+    await dibujar()
+    await waitFor(() => expect(botonesDeIntentos().some((b) => b.getAttribute('data-intento') === 'p3')).toBe(true))
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(4))
+    expect(botonesDeIntentos().filter((b) => b.getAttribute('data-intento') === 'p3')).toHaveLength(1)
   })
 })
 
@@ -642,5 +856,117 @@ describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode',
     await waitFor(() => expect(useAppStore.getState().userProgress.weakPoints).toHaveLength(0))
     expect(pedidos.filter((u) => u.startsWith('/api/student/a-reforzar'))).toHaveLength(1)
     useAppStore.setState({ userProgress: antes })
+  })
+
+  /** Un historial con 20 recientes y un intento viejo que se pide aparte por `?intento=viejo`. */
+  function conViejo() {
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    simularRed()
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/viejo') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+  }
+  const relectura = (rerender: (ui: React.ReactElement) => void) => {
+    sesion.status = 'loading'
+    rerender(<HistoryPage />)
+    sesion.status = 'authenticated'
+    rerender(<HistoryPage />)
+  }
+
+  it('LS31e · al pasar a otro ?intento o salir de ?intento, una relectura no vuelve a meter el intento viejo', async () => {
+    parametros.actuales = 'intento=viejo'
+    conViejo()
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await esperarBotonDe('Lengua de Prueba')
+
+    // Otro id (uno que sí está en la lista): la relectura trae el historial sin el viejo.
+    parametros.actuales = 'intento=a1'
+    rerender(<HistoryPage />)
+    relectura(rerender)
+    await esperarBotonDe('Álgebra de Prueba')
+    await waitFor(() => expect(botonDe('Lengua de Prueba')).toBeNull())
+  })
+
+  it('LS31e · salir de ?intento tampoco lo reinserta', async () => {
+    parametros.actuales = 'intento=viejo'
+    conViejo()
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await esperarBotonDe('Lengua de Prueba')
+
+    parametros.actuales = ''
+    rerender(<HistoryPage />)
+    relectura(rerender)
+    await waitFor(() => expect(botonDe('Lengua de Prueba')).toBeNull())
+    await esperarBotonDe('Álgebra de Prueba')
+  })
+
+  it('LS31e · de A a B y de vuelta a A (A no está en la lista): A se vuelve a pedir y se abre', async () => {
+    parametros.actuales = 'intento=viejo'
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    simularRed()
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    let soltarPrimero: (r: Response) => void = () => {}
+    let pedidos = 0
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/viejo') {
+        llamadas.push(url)
+        pedidos += 1
+        if (pedidos === 1) return new Promise<Response>((resolver) => { soltarPrimero = resolver })
+        return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+    const { rerender } = render(<HistoryPage />)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await esperarBotonDe('Historia de Prueba')
+    await waitFor(() => expect(pedidos).toBe(1))
+
+    // A B (que está en la lista) con el pedido de A todavía en vuelo; llega y se descarta.
+    parametros.actuales = 'intento=a1'
+    rerender(<HistoryPage />)
+    soltarPrimero(new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS })))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(botonDe('Lengua de Prueba')).toBeNull()
+
+    // De vuelta a A: se pide otra vez y abre.
+    parametros.actuales = 'intento=viejo'
+    rerender(<HistoryPage />)
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+    expect(pedidos).toBe(2)
+  })
+
+  it('LS31e · con ids numéricos (SERIAL en el servidor) ?intento= abre el intento, también el traído aparte', async () => {
+    parametros.actuales = 'intento=2070'
+    const numerico = (id: number, subject: string, fecha: string) => ({ ...intento('x', subject, 'practico', 8, 3), id, completed_at: fecha })
+    const viejo = numerico(2070, 'Lengua de Prueba', '2026-01-05T15:00:00.000Z')
+    simularRed({ ...HISTORIAL, attempts: [numerico(2100, 'Álgebra de Prueba', '2026-11-20T15:00:00.000Z')] })
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/2070') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+    await dibujar()
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+  })
+
+  it('LS31e · con ids numéricos, un intento que sí está en la lista también abre', async () => {
+    parametros.actuales = 'intento=2100'
+    const reciente = { ...intento('x', 'Álgebra de Prueba', 'practico', 8, 3), id: 2100 }
+    simularRed({ ...HISTORIAL, attempts: [reciente] })
+    await dibujar()
+    const boton = await esperarBotonDe('Álgebra de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
   })
 })

@@ -36,6 +36,7 @@ interface FilaDeAsignacion {
   id: number
   grupo: string
   tarea: string
+  ingreso: string | Date | null
   tipo: string | null
   diagnostico_id: string | null
   teacher_quiz_id: number
@@ -49,7 +50,7 @@ interface FilaDeAsignacion {
 
 async function tareas(userId: string): Promise<FilaDeAvisoAlumno[]> {
   const filas = (await sql`
-    SELECT a.id, c.name AS grupo, q.title AS tarea, a.teacher_quiz_id, a.created_at AS creada, a.opens_at, a.due_at,
+    SELECT a.id, c.name AS grupo, q.title AS tarea, a.teacher_quiz_id, a.created_at AS creada, m.joined_at AS ingreso, a.opens_at, a.due_at,
       to_jsonb(q) ->> 'tipo' AS tipo,
       to_jsonb(q) ->> 'diagnostico_id' AS diagnostico_id,
       to_jsonb(a) ->> 'solo_user_id' AS solo_user_id,
@@ -81,9 +82,9 @@ async function tareas(userId: string): Promise<FilaDeAvisoAlumno[]> {
       diagnosticos.set(id, [...(diagnosticos.get(id) ?? []), f])
       continue
     }
-    salida.push({ tipo: 'tareaNueva', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, disponibleDesde })
+    salida.push({ tipo: 'tareaNueva', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, disponibleDesde, ingresoEl: iso(f.ingreso) })
     if (f.due_at && Number(f.intentos) === 0) {
-      salida.push({ tipo: 'vencePronto', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, venceEl: iso(f.due_at)!, creadaEl: creada })
+      salida.push({ tipo: 'vencePronto', asignacionId: Number(f.id), grupo: f.grupo, tarea: f.tarea, venceEl: iso(f.due_at)!, creadaEl: creada, ingresoEl: iso(f.ingreso) })
     }
   }
 
@@ -96,6 +97,8 @@ async function tareas(userId: string): Promise<FilaDeAvisoAlumno[]> {
       grupo: ordenadas[0].grupo,
       cuestionarios: ordenadas.length,
       creadoEl: ordenadas.map((p) => iso(p.creada)!).sort()[0],
+      // Las partes de un diagnóstico son todas del mismo grupo (y del mismo alumno): el ingreso es el mismo en cada fila.
+      ingresoEl: iso(ordenadas[0].ingreso),
     })
   }
   // "Tarea nueva" sólo dentro de la ventana; lo que entró por vencer pronto ya está arriba.
@@ -160,9 +163,21 @@ async function repaso(userId: string, ahora: Date): Promise<FilaDeAvisoAlumno[]>
   }
 }
 
+/** LS45 · Cuándo se creó la cuenta (o la sesión de invitado). Si no se puede leer, no se descuenta nada. */
+async function creacionDeLaCuenta(userId: string): Promise<string | null> {
+  try {
+    const filas = (await sql`SELECT created_at FROM users WHERE id = ${userId}`) as { created_at: string | Date | null }[]
+    return iso(filas[0]?.created_at)
+  } catch (error) {
+    if (faltaAlgo(error)) return null
+    throw error
+  }
+}
+
 export async function avisosDelAlumno(userId: string, { esInvitado }: { esInvitado: boolean }, ahora = new Date()): Promise<RespuestaDeAvisos> {
-  const [lectura, ...fuentes] = await Promise.all([
+  const [lectura, cuentaDesde, ...fuentes] = await Promise.all([
     leerLectura(userId, { esDocente: false }),
+    creacionDeLaCuenta(userId),
     conValvula(() => tareas(userId)),
     conValvula(() => reportesResueltos(userId)),
     conValvula(() => temasSuperados(userId)),
@@ -172,7 +187,7 @@ export async function avisosDelAlumno(userId: string, { esInvitado }: { esInvita
     novedadesDelAlumno(ahora),
   ])
   return {
-    avisos: armarAvisosDelAlumno(fuentes.flat(), lectura, ahora, { esInvitado }),
+    avisos: armarAvisosDelAlumno(fuentes.flat(), lectura, ahora, { esInvitado, cuentaDesde }),
     vistoEl: lectura.vistoEl,
     puedeMarcar: lectura.puedeMarcar,
   }
