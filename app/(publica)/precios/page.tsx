@@ -144,10 +144,10 @@ export default async function PreciosPage({ searchParams }: { searchParams?: Pro
                 <caption className="sr-only">{T.planes}</caption>
                 <thead className="bg-superficie-suave">
                   <tr>
-                    <th scope="col" className="etiqueta px-4 py-3 text-texto-suave">{T.plan}</th>
-                    <th scope="col" className="etiqueta px-4 py-3 text-texto-suave">{T.columnaAlumnos}</th>
-                    <th scope="col" className="etiqueta px-4 py-3 text-right text-texto-suave">{T.porMes}</th>
-                    <th scope="col" className="etiqueta px-4 py-3 text-right text-texto-suave">{T.pase}</th>
+                    <th scope="col" className="etiqueta px-4 py-3 text-texto">{T.plan}</th>
+                    <th scope="col" className="etiqueta px-4 py-3 text-texto">{T.columnaAlumnos}</th>
+                    <th scope="col" className="etiqueta px-4 py-3 text-right text-texto">{T.porMes}</th>
+                    <th scope="col" className="etiqueta px-4 py-3 text-right text-texto">{T.pase}</th>
                   </tr>
                 </thead>
                 <tbody>

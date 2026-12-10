@@ -53,11 +53,19 @@ for (const modo of MODOS) {
  * La primera tarea que la alumna puede abrir en /aulas (no depende de un título: la limpieza de staging y los
  * otros recorridos las crean y las borran). Si no tiene ninguna, el test se saltea diciendo por qué.
  */
-async function abrirPrimeraTarea(page: Page) {
-  // El recorrido de bienvenida («Paso 1 de 3») es modal: mientras está, el resto de la página es aria-hidden y
-  // ningún listitem es visible por rol. Se saltea si aparece.
+/**
+ * El recorrido de bienvenida («Primeros pasos», «Paso 1 de 3») es modal: mientras está, el resto de la página es
+ * aria-hidden (ni un listitem ni el <h1> se ven por rol). Se saltea si aparece.
+ */
+async function saltearPrimerosPasos(page: Page) {
   const saltar = page.getByRole('button', { name: 'Saltear', exact: true })
-  if (await saltar.isVisible({ timeout: 3000 }).catch(() => false)) await saltar.click()
+  // El recorrido aparece un rato después de cargar (tras hidratar): se le da tiempo antes de dar por hecho que no hay.
+  await saltar.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => {})
+  if (await saltar.isVisible().catch(() => false)) await saltar.click()
+}
+
+async function abrirPrimeraTarea(page: Page) {
+  await saltearPrimerosPasos(page)
   const tarjeta = page
     .getByRole('listitem')
     .filter({ has: page.getByRole('heading', { level: 3 }) })
@@ -164,6 +172,7 @@ for (const ancho of ANCHOS) {
     const id = ((await (await page.request.get('/api/student/viewer')).json()) as { id: string }).id
     try {
       await page.waitForLoadState('networkidle', { timeout: 15_000 }).catch(() => {})
+      await saltearPrimerosPasos(page)
       // Se audita con la pantalla dibujada: tras entrar, `networkidle` puede llegar con la página todavía en blanco (sin <h1>).
       await expect(page.getByRole('heading', { level: 1, name: 'Mis tareas' })).toBeVisible({ timeout: 30_000 })
       await auditar(page, `AL2 invitado ${ancho} /aulas`)

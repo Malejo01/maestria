@@ -1019,7 +1019,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           {answerState.submitted && answerState.isCorrect === null && currentQuestion.type === 'essay' && (
             <Card className="p-4 sm:p-5 border-2 border-borde bg-superficie-suave space-y-2 max-w-full min-w-0" data-en-correccion>
               <h3 className="font-bold text-texto text-lg">{ENSAYO.enCorreccion}</h3>
-              <p className="text-sm text-texto-suave leading-relaxed">{ENSAYO.enCorreccionDetalle}</p>
+              <p className="text-sm text-texto leading-relaxed">{ENSAYO.enCorreccionDetalle}</p>
             </Card>
           )}
 

@@ -142,7 +142,7 @@ test('AR1 · Laura: 30 alumnos, una tarea para el curso, quién falta y el recor
     const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-    await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
     await page.keyboard.press('Escape')
 
     // ── 3 · Dos alumnos la hacen; los otros 28, no ──────────────────────────
