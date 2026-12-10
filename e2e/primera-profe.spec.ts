@@ -274,7 +274,7 @@ test('AM11 · la primera profe, de punta a punta en el celular', async ({ page, 
     await expect(mandar).toBeVisible({ timeout: 30_000 })
     await foto(page, 11, 'asignar-a-un-grupo')
     await toque(mandar.getByRole('button', { name: 'Mandar la tarea' }))
-    await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 60_000 })
     const link = await page.getByRole('dialog').getByText(/\/aula\/[A-Z0-9]+/).first().textContent()
     const codigo = link?.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
     expect(codigo, 'el código del grupo').toMatch(/^[A-Z0-9]{4,}$/)

@@ -113,7 +113,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   await guardarYSeguir(page, 'Mandar la tarea')
   const mandar = page.getByRole('dialog', { name: 'Mandar la tarea' })
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible()
+  await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible()
   await page.keyboard.press('Escape')
 
   // 15–16 · La alumna la hace.

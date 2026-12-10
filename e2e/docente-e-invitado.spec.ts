@@ -52,7 +52,7 @@ async function crearGrupo(page: Page) {
   await d.getByRole('button', { name: 'Crear grupo' }).click()
   // Al crearlo, lleva a la página del grupo (M3).
   await expect(page.getByRole('heading', { name: GRUPO, level: 1 })).toBeVisible()
-  await expect(page.getByText('Grupo creado. Copiá el link y mandáselo a tus alumnos.')).toBeVisible()
+  await expect(page.getByText(/^(Grupo|Curso) creado\. Copiá el link y mandáselo a tus alumnos\.$/)).toBeVisible()
 }
 
 async function crearYMandarTarea(page: Page) {

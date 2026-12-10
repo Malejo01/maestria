@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, waitFor } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { MisAulas } from './mis-aulas'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { MIS_TAREAS_ALUMNO as MIS_AULAS } from '@/lib/textos'
@@ -52,8 +52,11 @@ describe('LS61 · «mis aulas» después de pasar lo del invitado a la cuenta', 
     await waitFor(() => expect(lecturasDeAulas).toBeGreaterThanOrEqual(2), { timeout: 2000 })
     // La vieja vuelve DESPUÉS de la nueva, sin el grupo: no pisa lo ya mostrado.
     await findByText('Matemática de Prueba')
-    soltarLaPrimera()
-    await new Promise((r) => setTimeout(r, 50))
+    // `act` espera a que se asienten las promesas que dispara soltarla (sin un tiempo fijo). Con LS64 la lectura vieja,
+    // invalidada por el traspaso, se descarta; con el contador de lecturas (LS61) tampoco pisaría: se prueban los dos.
+    await act(async () => {
+      soltarLaPrimera()
+    })
     expect(await findByText('Matemática de Prueba')).toBeTruthy()
     expect(queryByText(MIS_AULAS.sinGrupo.titulo)).toBeNull()
   })
