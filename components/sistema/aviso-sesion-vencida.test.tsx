@@ -13,6 +13,8 @@ describe('AvisoSesionVencida (BJ5)', () => {
     act(() => avisarSesionVencida())
     expect(screen.getByText('Tu sesión venció')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Volver a entrar' })).toBeTruthy()
+    // Revisor de BJ5: es una interrupción, se anuncia como alerta.
+    expect(screen.getByRole('alert')).toBeTruthy()
   })
 
   it('el invitado ve su texto: entra con su nombre', () => {

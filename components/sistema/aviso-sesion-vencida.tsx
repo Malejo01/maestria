@@ -26,7 +26,7 @@ export function AvisoSesionVencida({ esInvitado }: { esInvitado: boolean }) {
   }
 
   return (
-    <Aviso visible={visible} etiqueta={T.etiqueta} accion={<Boton onClick={volver}>{esInvitado ? T.accionInvitado : T.accion}</Boton>}>
+    <Aviso visible={visible} urgente etiqueta={T.etiqueta} accion={<Boton onClick={volver}>{esInvitado ? T.accionInvitado : T.accion}</Boton>}>
       <span className="cuerpo-s block font-bold text-texto">{esInvitado ? T.tituloInvitado : T.titulo}</span>
       <span className="nota block text-texto-suave">{esInvitado ? T.detalleInvitado : T.detalle}</span>
     </Aviso>
