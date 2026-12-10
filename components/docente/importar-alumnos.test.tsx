@@ -90,6 +90,30 @@ describe('ImportarAlumnos', () => {
     expect(screen.getByLabelText('Elegir un archivo CSV')).toBe(entrada)
   })
 
+  it('el rótulo «O subí un CSV» describe al botón de archivo', async () => {
+    await abrir()
+    const entrada = document.querySelector('input[type="file"]') as HTMLInputElement
+    expect(entrada.getAttribute('aria-describedby')).toBeTruthy()
+    expect(document.getElementById(entrada.getAttribute('aria-describedby')!)?.textContent).toBe('O subí un CSV')
+    expect(screen.getByLabelText('Elegir un archivo CSV')).toBe(entrada)
+  })
+
+  it('la etiqueta de archivo tiene hover y se apaga mientras se importa', async () => {
+    await abrir()
+    const entrada = document.querySelector('input[type="file"]') as HTMLInputElement
+    const etiqueta = screen.getByText('Elegir un archivo CSV')
+    expect(etiqueta.className).toContain('hover:border-texto')
+    expect(etiqueta.className).toContain('peer-disabled:opacity-50')
+    expect(entrada.disabled).toBe(false)
+    // Mientras se importa (el POST no vuelve), el selector queda deshabilitado.
+    vi.stubGlobal('fetch', async (_url: string, init?: RequestInit) =>
+      init?.method === 'POST' ? new Promise<Response>(() => {}) : new Response(JSON.stringify(lectura), { status: 200, headers: { 'Content-Type': 'application/json' } }),
+    )
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana Gómez' } })
+    await userEvent.click(await screen.findByRole('button', { name: 'Importar 1 alumno' }))
+    await waitFor(() => expect(entrada.disabled).toBe(true))
+  })
+
   it('un archivo de Excel da el texto de «Guardalo como CSV»', async () => {
     await abrir()
     const entrada = document.querySelector('input[type="file"]') as HTMLInputElement

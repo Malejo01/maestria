@@ -103,11 +103,13 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   // Sólo se felicita a quien vio la lista con pasos por hacer: se anota acá, y la felicitación, una sola vez.
   useEffect(() => {
     if (!estado || completo || marcas.vistaIncompleta) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- espejo en estado de lo que se escribe en localStorage (un sistema externo) al ver la lista con pasos por hacer; es una marca que se anota una vez
     setMarcas(guardarMarcas(almacenLocal(), { vistaIncompleta: true }))
   }, [estado, completo, marcas.vistaIncompleta])
 
   useEffect(() => {
     if (queToca !== 'felicitacion') return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- la felicitación se recuerda aunque `queToca` cambie enseguida (al anotar `felicitado` deja de ser «felicitacion»): no se puede derivar del render, es un disparo único
     setFelicitando(true)
     setMarcas(guardarMarcas(almacenLocal(), { felicitado: true }))
   }, [queToca])
