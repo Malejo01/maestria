@@ -2352,6 +2352,10 @@ export const MI_PROGRESO = {
   noSePudoExplicar: 'No se pudo cargar la explicación.',
   dominio: 'Dominio por tema',
   verMas: 'Ver más',
+  /** LS58 · Al final de la lista, cuando ya se ven todos los que se trajeron y el servidor tiene más viejos. */
+  verAnteriores: 'Ver intentos anteriores',
+  buscandoAnteriores: 'Buscando…',
+  noSePudieronTraer: 'No pudimos traer los intentos anteriores. Probá de nuevo.',
   /** El nombre accesible del botón de cada materia: el mismo texto que se ve (AL2, WCAG 2.5.3). */
   temasDeLaMateria: (materia: string, n: number) => `${materia} ${n === 1 ? '1 tema' : `${n} temas`}`,
   /** El conteo suelto, como nota a la derecha del nombre de la materia. */
