@@ -12,6 +12,7 @@ import {
   type ReliableQuestionType,
   type TypeTally,
 } from '@/lib/diagnostic-report'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 interface ProgramLink {
   programUnit: string | null
@@ -98,7 +99,7 @@ export function DiagnosticReportCard({ defaultOpen = true }: { defaultOpen?: boo
     pedirJson<{ report?: StudentDiagnostic | null }>('/api/student/diagnostic-report')
       .then((res) => {
         if (!alive) return
-        if ('error' in res) setLoadError(res.error)
+        if ('error' in res) setLoadError(errorParaMostrar(res))
         else setReport(res.data.report ?? null)
       })
       .finally(() => {

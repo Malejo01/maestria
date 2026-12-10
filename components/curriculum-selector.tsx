@@ -33,6 +33,7 @@ import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { ERRORES, PRACTICAR_DOCENTE } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -188,7 +189,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
         // de carreras el alumno todavía puede subir su programa propio, y
         // dejarlo sin ese camino sería peor que el error. Pero se registra, así
         // que la pantalla puede decirlo en vez de fingir que no hay ninguna.
-        setLoadError(res.error)
+        setLoadError(errorParaMostrar(res))
         return []
       }
       return res.data.careers ?? []
@@ -206,7 +207,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
       )
       if ('error' in res) {
         setGrades([])
-        setLoadError(res.error)
+        setLoadError(errorParaMostrar(res))
         return
       }
       setGrades(res.data.grades ?? [])
@@ -224,7 +225,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
       )
       if ('error' in res) {
         setSubjects([])
-        setLoadError(res.error)
+        setLoadError(errorParaMostrar(res))
         return
       }
       setSubjects(res.data.subjects ?? [])
@@ -253,7 +254,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
       setSelected({})
       if ('error' in res) {
         setAxes([])
-        setLoadError(res.error)
+        setLoadError(errorParaMostrar(res))
         return
       }
       setAxes(res.data.axes ?? [])

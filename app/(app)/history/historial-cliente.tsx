@@ -39,6 +39,7 @@ import type {
   MejorDeTarea,
   ReinforceTopic,
 } from '@/lib/types'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 // AL3: lo que vive en pestañas que no están abiertas, o plegado, se baja cuando hace falta.
 const WeakPointsSection = dynamic(() => import('@/components/weak-points-section').then((m) => m.WeakPointsSection), { ssr: false })
@@ -127,7 +128,7 @@ function HistoryPageContent() {
         aReforzar?: WeakPoint[]
       }>('/api/quiz/history')
       if ('error' in res) {
-        setHistoryError(res.error)
+        setHistoryError(errorParaMostrar(res))
       } else {
         setAttempts(res.data.attempts || [])
         setMastery(res.data.mastery || [])

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { NIVELES, cupoDeNivel, type NivelPlan } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-10 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto'
 const nombreNivel = (nivel: number) =>
@@ -56,7 +57,7 @@ export function AcreditarPlan({
     })
     setEnviando(false)
     if ('error' in res) {
-      setEstado({ tipo: 'error', texto: res.error })
+      setEstado({ tipo: 'error', texto: errorParaMostrar(res) ?? res.error })
       return
     }
     setEstado({ tipo: 'ok', texto: `Acreditado hasta el ${new Date(res.data.venceEl).toLocaleDateString('es-AR')}.` })

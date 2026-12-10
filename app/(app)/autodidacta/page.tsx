@@ -12,6 +12,7 @@ import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -35,7 +36,7 @@ export default function AutodidactaPage() {
     let vigente = true
     void pedirJson<EstadoAutodidacta>('/api/autodidacta').then((res) => {
       if (!vigente) return
-      if ('error' in res) setError(res.error)
+      if ('error' in res) setError(errorParaMostrar(res))
       else setEstado(res.data)
     })
     return () => {
@@ -179,7 +180,7 @@ function NuevaMateria() {
       body: JSON.stringify({ nombre: nombre.trim(), fechaExamen: fecha, unidades: leido.units, area: leido.area, areaConfianza: leido.areaConfianza }),
     })
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       setCreando(false)
       return
     }

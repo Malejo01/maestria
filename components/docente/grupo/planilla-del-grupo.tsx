@@ -19,6 +19,7 @@ import { ImportarAlumnos } from '@/components/docente/importar-alumnos'
 import { cn } from '@/lib/utils'
 import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDePlanilla } from './controles-de-planilla'
 import type { AlumnoDelInforme } from './use-informe-del-grupo'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = PAGINA_DEL_GRUPO.planilla
 
@@ -157,7 +158,7 @@ export function PlanillaDelGrupo({
             otrosGrupos={otrosGrupos}
             yaEstan={yaEstan}
             alTraer={(r) => {
-              setAviso('error' in r ? r.error : T.copiados(r.copiados))
+              setAviso('error' in r ? errorParaMostrar(r) : T.copiados(r.copiados))
               alCambiar()
             }}
           />

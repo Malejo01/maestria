@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
 import { CODIGOS_ADMIN as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-10 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto'
 
@@ -44,7 +45,7 @@ export function CrearCodigo() {
     })
     setEnviando(false)
     if ('error' in res) {
-      setEstado({ tipo: 'error', texto: res.error })
+      setEstado({ tipo: 'error', texto: errorParaMostrar(res) ?? res.error })
       return
     }
     setEstado({ tipo: 'ok', texto: T.creado })

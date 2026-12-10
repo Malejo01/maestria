@@ -6,6 +6,7 @@ import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
 import type { CorrimientoDelPase } from '@/lib/autodidacta'
 import { AUTODIDACTA as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -54,7 +55,7 @@ export function CambiarFechaDelExamen({
     })
     setGuardando(false)
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       return
     }
     setMensaje(fraseDelCambio(res.data.resultado, res.data.pase))

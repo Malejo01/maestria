@@ -28,6 +28,7 @@ import { ResultadoDelDiagnostico } from '@/components/alumno/resultado-del-diagn
 import { PracticaExtra } from '@/components/alumno/practica-extra'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /** The aula's temario as a Subject, so SubjectContent can drive free practice. */
 function classroomToSubject(classroom: StudentClassroom): Subject {
@@ -89,7 +90,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     }>('/api/student/classrooms')
     if ('error' in res) {
       setClassrooms([])
-      setLoadError(res.error)
+      setLoadError(errorParaMostrar(res))
     } else {
       const list: StudentClassroom[] = Array.isArray(res.data.classrooms) ? res.data.classrooms : []
       setClassrooms(list)

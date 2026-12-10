@@ -28,6 +28,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { declararPasosHechos, iniciarRecorrido } from '@/lib/recorrido'
 import { PRIMEROS_PASOS as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 interface Props {
   /** Cambia cuando el docente creó o borró algo: se relee. */
@@ -62,7 +63,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   const leer = useCallback(async () => {
     const res = await pedirJson<{ onboarding: OnboardingDocente }>('/api/teacher/onboarding')
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       return
     }
     setError(null)

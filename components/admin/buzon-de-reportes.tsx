@@ -17,6 +17,7 @@ import { rutaDeRevision } from '@/lib/tarea-docente'
 import { BUZON as T } from '@/lib/textos'
 import type { Question } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const fecha = (iso: string) => new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -57,7 +58,7 @@ export function BuzonDeReportes() {
     const consulta = filtro === 'todos' ? '' : `?estado=${filtro}`
     void pedirJson<{ reportes: ReporteParaLeer[] }>(`/api/admin/reportes${consulta}`).then((respuesta) => {
       if (!vigente) return
-      if ('error' in respuesta) setError(respuesta.error)
+      if ('error' in respuesta) setError(errorParaMostrar(respuesta))
       else {
         setError(null)
         setReportes(respuesta.data.reportes)
@@ -80,7 +81,7 @@ export function BuzonDeReportes() {
     setOcupado(null)
     setResolviendo(null)
     setMensaje('')
-    if ('error' in respuesta) setError(respuesta.error)
+    if ('error' in respuesta) setError(errorParaMostrar(respuesta))
     releer()
     // La marca del menú se relee sola al volver a abrirlo.
     window.dispatchEvent(new Event('maestria:reportes-cambiaron'))

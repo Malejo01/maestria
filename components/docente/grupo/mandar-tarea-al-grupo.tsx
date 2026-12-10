@@ -13,6 +13,7 @@ import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = PAGINA_DEL_GRUPO.elegirTarea
 
@@ -46,7 +47,7 @@ export function MandarTareaAlGrupo({
     void pedirJson<{ quizzes: Record<string, unknown>[] }>(`/api/teacher/quizzes?programId=${materiaId}`).then((respuesta) => {
       if (!vigente) return
       if ('error' in respuesta) {
-        setError(respuesta.error)
+        setError(errorParaMostrar(respuesta))
         setTareas([])
         return
       }

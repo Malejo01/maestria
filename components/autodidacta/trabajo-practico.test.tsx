@@ -95,3 +95,12 @@ describe('BI3 · TrabajoPractico', () => {
     expect(alTerminar).toHaveBeenCalled()
   })
 })
+
+describe('BK6 · TrabajoPractico con la sesión vencida', () => {
+  it('si venció al armar las consignas, no pinta un segundo alerta y deja volver', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'sesion_vencida' }, { status: 401 })))
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    expect(await screen.findByRole('button', { name: T.volver })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { pedirJson } from '@/lib/pedir-json'
 import type { OrigenDelTema } from '@/lib/origen-del-tema'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /**
  * M3: el seguimiento de UN grupo, como lo devuelve
@@ -90,7 +91,7 @@ export function useInformeDelGrupo(grupoId: number) {
   const leer = useCallback(async () => {
     const respuesta = await pedirJson<Partial<InformeDelGrupo>>(`/api/teacher/classrooms/${grupoId}/report`)
     if ('error' in respuesta) {
-      setError(respuesta.error)
+      setError(errorParaMostrar(respuesta))
       return
     }
     setError(null)

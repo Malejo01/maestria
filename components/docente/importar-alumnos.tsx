@@ -10,6 +10,7 @@ import { armarVista, esArchivoDeExcel, leerLista, TOPE_POR_PEDIDO, type EstadoDe
 import { type CuerpoDeBloqueo } from '@/lib/planes'
 import { pedirJson } from '@/lib/pedir-json'
 import { IMPORTAR_ALUMNOS as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 export interface GrupoParaImportar {
   id: number
@@ -78,7 +79,7 @@ export function ImportarAlumnos({
     void pedirJson<LecturaDelGrupo>(`/api/teacher/grupos/${destino}/importar`).then((r) => {
       if (!vigente) return
       if ('error' in r) {
-        setError(r.error || T.noSePudoLeerElGrupo)
+        setError(errorParaMostrar(r, T.noSePudoLeerElGrupo))
         return
       }
       setError(null)
@@ -147,7 +148,7 @@ export function ImportarAlumnos({
     })
     setImportando(false)
     if ('error' in r) {
-      setError(r.error)
+      setError(errorParaMostrar(r))
       return
     }
     setResultado({ creados: Number(r.data.creados ?? 0), saltados: r.data.saltados ?? [] })

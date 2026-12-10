@@ -9,6 +9,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { rutaDeRevision, tareaDesdeFila } from '@/lib/tarea-docente'
 import { REVISAR_TAREA as T } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /**
  * L1: la revisión de una tarea en su propia pantalla, para llegar desde la
@@ -25,7 +26,7 @@ export function RevisarTarea({ quizId, volver }: { quizId: number; volver: strin
   const leer = useCallback(async () => {
     setError(null)
     const respuesta = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${quizId}`)
-    if ('error' in respuesta) setError(respuesta.error)
+    if ('error' in respuesta) setError(errorParaMostrar(respuesta))
     else setTarea(tareaDesdeFila(respuesta.data.quiz))
   }, [quizId])
 

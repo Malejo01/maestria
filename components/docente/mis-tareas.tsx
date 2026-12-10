@@ -42,6 +42,7 @@ import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
 import { cuerpoParaAgregarAlBorrador } from '@/lib/revision-en-vivo'
 import { tituloEnLista } from '@/lib/titulo-de-borrador'
 import type { TeacherQuiz } from '@/lib/types'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /**
  * "Mis tareas": las tareas guardadas y las realizadas, con revisar, editar,
@@ -90,7 +91,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     const res = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${quizId}/duplicar`, { method: 'POST' })
     setDuplicando(null)
     if ('error' in res) {
-      toast({ title: DUPLICAR_TAREA.noSePudo, description: res.error })
+      if (errorParaMostrar(res) !== null) toast({ title: DUPLICAR_TAREA.noSePudo, description: res.error })
       return
     }
     const copia = tareaDesdeFila(res.data.quiz)
@@ -138,7 +139,7 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
     const res = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${quiz.id}`)
     setAbriendoBorrador(null)
     if ('error' in res) {
-      toast({ variant: 'destructive', title: BORRADOR.noSePudoAbrir, description: res.error })
+      if (errorParaMostrar(res) !== null) toast({ variant: 'destructive', title: BORRADOR.noSePudoAbrir, description: res.error })
       return
     }
     const fresco = tareaDesdeFila(res.data.quiz)
