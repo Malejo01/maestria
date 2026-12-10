@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
 
 /**
  * AR2 · Accesibilidad (axe) de las rutas nuevas del loop, a 390 y a 1280 px.
@@ -189,6 +190,7 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
 
     const pB = await B.contexto.newPage()
     await pB.goto('/aulas')
+    await esperarHidratacion(pB)
     await pB.getByRole('button', { name: /^Empezar el diagnóstico/ }).first().click()
     await pB.getByRole('button', { name: /^Empezar$/ }).click({ timeout: 5_000 }).catch(() => undefined)
     for (let i = 1; i <= preguntasDiag.length; i++) await responderDiagnostico(pB, i, preguntasDiag.length)
@@ -217,6 +219,7 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
 
     const pA = await A.contexto.newPage()
     await pA.goto('/aulas')
+    await esperarHidratacion(pA)
     await pA.getByRole('listitem').filter({ hasText: MATERIA }).getByRole('button', { name: 'Empezar tarea' }).first().click()
     await expect(pA.getByText(/^1\/4$/)).toBeVisible({ timeout: 30_000 })
     await pA.getByRole('radio').first().click()

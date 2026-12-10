@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { ALUMNA, DOCENTE, GRUPO_LENGUA, entrarComo } from './ayudas'
+import { esperarHidratacion } from './az-ayudas'
 
 /**
  * P6 · El botón flotante de "Reportar un problema" no tapa "Siguiente" (ni
@@ -51,6 +52,7 @@ for (const ancho of [360, 390]) {
     await entrarComo(page, ALUMNA)
     await preguntasLargas(page)
     await page.goto('/aulas')
+    await esperarHidratacion(page)
     await page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) }).getByRole('button').first().click()
     const empezado = page.getByText('Tenés un cuestionario empezado')
     if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
