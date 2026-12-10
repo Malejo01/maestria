@@ -79,7 +79,7 @@ export function ImportarAlumnos({
     void pedirJson<LecturaDelGrupo>(`/api/teacher/grupos/${destino}/importar`).then((r) => {
       if (!vigente) return
       if ('error' in r) {
-        setError(errorParaMostrar(r, T.noSePudoLeerElGrupo))
+        setError(r.error || T.noSePudoLeerElGrupo)
         return
       }
       setError(null)

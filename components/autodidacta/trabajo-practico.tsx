@@ -104,6 +104,7 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
   if (etapa === 'error') {
     return (
       <div className="space-y-3">
+        {/* error === '' es la marca de «la sesión venció»: la franja global ya lo dice y acá no va un segundo alerta (null = sin error). */}
         {error !== '' && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo text-texto">{error ?? T.noSePudoArmar}</p>}
         <Boton variante="secundario" onClick={alTerminar}>{T.volver}</Boton>
       </div>

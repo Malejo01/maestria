@@ -57,7 +57,7 @@ export function TraerAlumnos({
     void pedirJson<{ members: MiembroDeOrigen[] }>(`/api/teacher/classrooms/${origen}/members`).then((r) => {
       if (!vigente) return
       if ('error' in r) {
-        setError(errorParaMostrar(r))
+        setError(r.error)
         return
       }
       const lista = Array.isArray(r.data.members) ? r.data.members : []

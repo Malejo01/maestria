@@ -82,7 +82,8 @@ describe('BI3 · TrabajoPractico', () => {
     campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
     fireEvent.click(screen.getByRole('button', { name: T.entregar }))
     const alerta = await screen.findByRole('alert')
-    expect(document.activeElement).toBe(alerta)
+    // El foco se mueve en un efecto posterior al render: con la máquina cargada no es instantáneo.
+    await waitFor(() => expect(document.activeElement).toBe(alerta))
     expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe(largo)
     expect((screen.getByRole('button', { name: T.entregar }) as HTMLButtonElement).disabled).toBe(false)
   })

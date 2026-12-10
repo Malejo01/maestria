@@ -17,7 +17,6 @@ import { useAppStore } from '@/lib/store'
 import { PROGRESO_POR_TEMA as T } from '@/lib/textos'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { cn } from '@/lib/utils'
-import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CLASES: Record<EstadoParaElAlumno, string> = {
   bien: 'bg-logrado-fondo text-logrado',
@@ -46,7 +45,7 @@ export function ProgresoPorTema({ invitado = false }: { invitado?: boolean }) {
     void (async () => {
       const res = await pedirJson<{ temas?: TemaDelProgreso[] }>('/api/student/progreso')
       if (!vigente) return
-      if ('error' in res) return setError(errorParaMostrar(res))
+      if ('error' in res) return setError(res.error)
       // Los grupos y el tope son para «Practicar esto»; si fallan, la lista se ve igual y sólo falta ese botón.
       const [aulas, practica] = await Promise.all([
         pedirJson<{ classrooms?: StudentClassroom[] }>('/api/student/classrooms'),

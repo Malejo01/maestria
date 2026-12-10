@@ -36,7 +36,7 @@ export default function AutodidactaPage() {
     let vigente = true
     void pedirJson<EstadoAutodidacta>('/api/autodidacta').then((res) => {
       if (!vigente) return
-      if ('error' in res) setError(errorParaMostrar(res))
+      if ('error' in res) setError(res.error)
       else setEstado(res.data)
     })
     return () => {

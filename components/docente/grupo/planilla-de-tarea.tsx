@@ -18,7 +18,6 @@ import { BarraDePlanilla, CLASES_DE_TABLA as C, EncabezadoOrdenable, useEstadoDe
 import { EnVivo } from './en-vivo'
 import { descargarCsv } from './planilla-del-grupo'
 import type { DatosDelRecordatorio } from './quien-falta'
-import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = PAGINA_DEL_GRUPO.tareas.planilla
 const TP = PAGINA_DEL_GRUPO.planilla
@@ -87,7 +86,7 @@ export function PlanillaDeTarea({
     let vigente = true
     void pedirJson<{ alumnos: AlumnoEnTarea[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`).then((respuesta) => {
       if (!vigente) return
-      if ('error' in respuesta) setError(errorParaMostrar(respuesta))
+      if ('error' in respuesta) setError(respuesta.error)
       else {
         setError(null)
         setAlumnos(respuesta.data.alumnos ?? [])

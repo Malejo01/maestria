@@ -57,7 +57,7 @@ export function AcreditarPlan({
     })
     setEnviando(false)
     if ('error' in res) {
-      setEstado({ tipo: 'error', texto: errorParaMostrar(res) ?? res.error })
+      setEstado(errorParaMostrar(res) === null ? null : { tipo: 'error', texto: res.error })
       return
     }
     setEstado({ tipo: 'ok', texto: `Acreditado hasta el ${new Date(res.data.venceEl).toLocaleDateString('es-AR')}.` })

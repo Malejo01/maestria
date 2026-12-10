@@ -77,4 +77,33 @@ describe('BK6 · el fetch suelto también avisa', () => {
     await fetch('/api/x')
     expect(avisos).toBe(1)
   })
+
+  it('/api/authx no es de NextAuth (sí avisa); /api/auth y /api/auth/... no', async () => {
+    conRespuesta(() => json({ error: 'sesion_vencida' }, 401))
+    await fetch('/api/auth')
+    await fetch('/api/auth/session')
+    expect(avisos).toBe(0)
+    await fetch('/api/authx')
+    expect(avisos).toBe(1)
+  })
+
+  it('compara el origen: una URL absoluta propia avisa, la de otro origen no, y una ruta relativa sin barra se resuelve', async () => {
+    conRespuesta(() => json({ error: 'sesion_vencida' }, 401))
+    await fetch('https://otro.example.com/api/x')
+    expect(avisos).toBe(0)
+    await fetch(`${window.location.origin}/api/x`)
+    expect(avisos).toBe(1)
+    await fetch(new Request(`${window.location.origin}/api/y`))
+    expect(avisos).toBe(2)
+  })
+
+  it('instalar dos veces no apila envoltorios (un solo aviso por respuesta)', async () => {
+    conRespuesta(() => json({ error: 'sesion_vencida' }, 401))
+    const primero = window.fetch
+    instalarAvisoDeSesionVencida()
+    expect(window.fetch).toBe(primero)
+    await fetch('/api/x')
+    expect(avisos).toBe(1)
+  })
 })
+

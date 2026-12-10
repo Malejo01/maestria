@@ -14,7 +14,6 @@ import type { MarcaDePregunta } from '@/lib/diagnostico-resultados'
 import { pedirJson } from '@/lib/pedir-json'
 import { DIAGNOSTICO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
-import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = DIAGNOSTICO.impreso
 
@@ -24,7 +23,7 @@ function useCuestionario(quizId: number, consulta: string) {
   const [error, setError] = useState<string | null>(null)
   const leer = useCallback(async () => {
     const res = await pedirJson<CuestionarioParaImprimir>(`/api/teacher/diagnosticos/impreso/${quizId}?${consulta}`)
-    if ('error' in res) setError(errorParaMostrar(res))
+    if ('error' in res) setError(res.error)
     else {
       setError(null)
       setDatos(res.data)

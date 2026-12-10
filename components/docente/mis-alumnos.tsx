@@ -38,7 +38,6 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 type Vista = 'lista' | 'planilla'
 type Orden = 'reciente' | 'examen'
@@ -93,7 +92,7 @@ export function MisAlumnos({
   const leer = useCallback(async () => {
     const res = await pedirJson<Datos>('/api/teacher/alumnos')
     if ('error' in res) {
-      setError(errorParaMostrar(res))
+      setError(res.error)
       return
     }
     setError(null)

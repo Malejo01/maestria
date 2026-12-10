@@ -58,7 +58,7 @@ export function BuzonDeReportes() {
     const consulta = filtro === 'todos' ? '' : `?estado=${filtro}`
     void pedirJson<{ reportes: ReporteParaLeer[] }>(`/api/admin/reportes${consulta}`).then((respuesta) => {
       if (!vigente) return
-      if ('error' in respuesta) setError(errorParaMostrar(respuesta))
+      if ('error' in respuesta) setError(respuesta.error)
       else {
         setError(null)
         setReportes(respuesta.data.reportes)

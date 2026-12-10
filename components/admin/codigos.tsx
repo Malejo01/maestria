@@ -45,7 +45,7 @@ export function CrearCodigo() {
     })
     setEnviando(false)
     if ('error' in res) {
-      setEstado({ tipo: 'error', texto: errorParaMostrar(res) ?? res.error })
+      setEstado(errorParaMostrar(res) === null ? null : { tipo: 'error', texto: res.error })
       return
     }
     setEstado({ tipo: 'ok', texto: T.creado })

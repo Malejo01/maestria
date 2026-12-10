@@ -44,7 +44,7 @@ export function CargarGasto({ hoy, cargados = [] }: { hoy: string; cargados?: Ga
     }
     setEnviando(false)
     if ('error' in res) {
-      setEstado({ tipo: 'error', texto: errorParaMostrar(res) ?? res.error })
+      setEstado(errorParaMostrar(res) === null ? null : { tipo: 'error', texto: res.error })
       return
     }
     const lunes = 'semana' in res && typeof res.semana === 'string' ? res.semana : semana
@@ -126,7 +126,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
     }
     setQuitando(null)
     if ('error' in res) {
-      setEstado({ tipo: 'error', texto: errorParaMostrar(res) ?? res.error })
+      setEstado(errorParaMostrar(res) === null ? null : { tipo: 'error', texto: res.error })
       return
     }
     setEstado({ tipo: 'ok', texto: res.data.quitado === false ? L.noEstaba : L.quitado })

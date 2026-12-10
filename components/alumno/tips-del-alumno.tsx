@@ -7,7 +7,6 @@ import { TipsChest } from '@/components/tips-chest'
 import { pedirJson } from '@/lib/pedir-json'
 import { MI_PROGRESO } from '@/lib/textos'
 import type { StudentTip } from '@/lib/types'
-import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /**
  * Los tips del alumno: lo que MaestrIA le fue explicando cada vez que pidió que
@@ -23,7 +22,7 @@ export function TipsDelAlumno() {
   useEffect(() => {
     pedirJson<{ tips?: StudentTip[] }>('/api/user/tips')
       .then((res) => {
-        if ('error' in res) setError(errorParaMostrar(res))
+        if ('error' in res) setError(res.error)
         else if (Array.isArray(res.data.tips)) setTips(res.data.tips)
       })
       .finally(() => setCargando(false))

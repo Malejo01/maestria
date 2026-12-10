@@ -74,7 +74,7 @@ export function MisGrupos({
 
   const leer = useCallback(async () => {
     const respuesta = await pedirJson<{ classrooms: GrupoDelDocente[] }>('/api/teacher/classrooms')
-    if ('error' in respuesta) setError(errorParaMostrar(respuesta))
+    if ('error' in respuesta) setError(respuesta.error)
     else {
       setError(null)
       setGrupos(respuesta.data.classrooms)

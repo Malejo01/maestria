@@ -24,7 +24,6 @@ import { ProgresoPorUnidad, QueCambio, TemasAReforzar } from '@/components/autod
 import { cambiosDeLaPractica, fotoDeNiveles, guardarFoto, leerFoto, temasAReforzar, temasConPocasRespuestas, temasSinEvaluar, type CambioDeTema } from '@/lib/autodidacta-progreso'
 import { PracticarAMedida } from '@/components/autodidacta/practicar-a-medida'
 import { TrabajoPractico } from '@/components/autodidacta/trabajo-practico'
-import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /**
  * Ronda T · E1 — Una materia personal: el diagnóstico inicial, lo que ya sabe
@@ -62,7 +61,7 @@ export default function MateriaAutodidactaPage() {
     let vigente = true
     void pedirJson<MateriaConPlan>(`/api/autodidacta/${id}`).then((res) => {
       if (!vigente) return
-      if ('error' in res) setErrorDeCarga(errorParaMostrar(res))
+      if ('error' in res) setErrorDeCarga(res.error)
       else {
         setMateria(res.data)
         const antes = leerFoto(window.sessionStorage, res.data.id)
