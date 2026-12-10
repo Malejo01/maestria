@@ -65,3 +65,44 @@ describe('AU6c · «Ver cómo me fue»', () => {
     expect(screen.queryByRole('link', { name: 'Ver cómo me fue' })).toBeNull()
   })
 })
+
+describe('LS47 · una tarea vencida', () => {
+  type Tarea = Parameters<typeof TarjetaDeTarea>[0]['assignment']
+  const vencida = (extra: Partial<Tarea> = {}): Tarea => ({
+    ...tarea(5),
+    state: 'vencida',
+    dueAt: '2026-11-29T15:00:00.000Z',
+    maxAttempts: 1,
+    ...extra,
+  })
+  const dibujarVencida = (a: Tarea) =>
+    render(
+      <ul>
+        <TarjetaDeTarea assignment={a} materia="Lengua" docente="Irina" principal={false} abriendo={false} alEmpezar={() => {}} />
+      </ul>,
+    )
+
+  it('dice cuándo se cerró, no «Te queda… intento», y no tiene un botón apagado', () => {
+    dibujarVencida(vencida())
+    expect(screen.getByText(/Se cerró el 29\/11/)).toBeTruthy()
+    expect(screen.queryByText(/Te queda/)).toBeNull()
+    expect(screen.queryByText(/Vencida/)).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('si la había hecho, lo dice sin contar intentos que ya no se pueden usar', () => {
+    dibujarVencida(vencida({ attemptsUsed: 1, maxAttempts: 3 }))
+    expect(screen.getByText(/Se cerró el 29\/11 · la hiciste 1 vez/)).toBeTruthy()
+    expect(screen.queryByText(/quedan/)).toBeNull()
+  })
+
+  it('una tarea disponible sigue como siempre', () => {
+    render(
+      <ul>
+        <TarjetaDeTarea assignment={{ ...tarea(5), maxAttempts: 1 }} materia="Lengua" docente="Irina" principal abriendo={false} alEmpezar={() => {}} />
+      </ul>,
+    )
+    expect(screen.getByText(/Te queda 1 de 1 intento/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Empezar tarea' })).toBeTruthy()
+  })
+})

@@ -79,3 +79,15 @@ describe('AZ2 · progreso por tema, para el invitado', () => {
     expect(screen.queryByRole('button', { name: /A reforzar/ })).toBeNull()
   })
 })
+
+describe('LS47 · «Por tema» vacío', () => {
+  it('«Ir a mis tareas» es el botón principal (una sola acción para empezar), no el secundario', async () => {
+    simular({ classrooms: [grupo], temas: [] })
+    render(<ProgresoPorTema invitado />)
+    const accion = await screen.findByRole('link', { name: 'Ir a mis tareas' })
+    expect(accion.getAttribute('href')).toBe('/aulas')
+    // El principal del sistema lleva el fondo de acción; el secundario, borde sobre tarjeta.
+    expect(accion.className).toContain('bg-accion')
+    expect(accion.className).not.toContain('bg-superficie-tarjeta')
+  })
+})
