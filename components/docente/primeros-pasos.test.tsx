@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PrimerosPasos } from './primeros-pasos'
 import { EVENTO_PRIMEROS_PASOS, calcularOnboarding, guardarMarcas, leerMarcas, type DatosOnboarding } from '@/lib/onboarding-docente'
 import { almacenDeSesion, leerRecorrido } from '@/lib/recorrido'
@@ -38,11 +38,14 @@ const asentar = () => act(async () => { await vi.advanceTimersByTimeAsync(100) }
 
 const dibujar = (alMostrar?: (m: 'lista' | 'listo' | null) => void) => render(<PrimerosPasos refrescarCon={0} alMostrar={alMostrar} />)
 
+/** El «N de 5» ya no se escribe en la tarjeta (lo dice el botón del Hoy): la barra es lo que se mira. */
+const esperarHechos = (n: number) => waitFor(() => expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe(String(n)))
+
 describe('PrimerosPasos (AM7)', () => {
   it('muestra los cinco pasos y la barra «N de 5»', async () => {
     red({ materias: 1, temas: 4, alumnos: 1 })
     dibujar()
-    expect(await screen.findByText(T.progreso(2, 5))).toBeTruthy()
+    await esperarHechos(2)
     expect(screen.getAllByRole('listitem')).toHaveLength(5)
     // BM2h: el rótulo «Tus primeros pasos» lo lleva el botón del Hoy; la tarjeta no lo repite.
     expect(screen.queryByText(T.etiqueta)).toBeNull()
@@ -77,14 +80,36 @@ describe('PrimerosPasos (AM7)', () => {
     // La docente carga el alumno y vuelve: la lista se relee.
     red({ materias: 1, temas: 4, alumnos: 1 })
     rerender(<PrimerosPasos refrescarCon={1} />)
-    await screen.findByText(T.progreso(2, 5))
+    await esperarHechos(2)
     expect(leerRecorrido(almacenDeSesion())).toBeNull()
+  })
+
+  it('LS103 · el «N de 5» no se repite en la tarjeta (el botón del Hoy ya lo dice); la barra lo cuenta para quien no ve', async () => {
+    red({ materias: 1, temas: 4, alumnos: 1 })
+    dibujar()
+    await esperarHechos(2)
+    expect(screen.queryByText(T.progreso(2, 5))).toBeNull()
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuetext')).toBe(T.progresoAria(2, 5))
+  })
+
+  it('LS103 · el círculo del número pendiente lleva borde para verse sobre la tarjeta blanca', async () => {
+    red({ materias: 1, temas: 4, alumnos: 1 })
+    dibujar()
+    await esperarHechos(2)
+    const pendiente = document.querySelector('[data-paso][data-hecho="no"]:not([aria-current]) [aria-hidden="true"]') as HTMLElement
+    expect(pendiente.className).toContain('border')
+    expect(pendiente.className).toContain('border-accion-tenue-borde')
+    // El actual (azul) y el hecho (verde) no cambian.
+    const actual = document.querySelector('[data-paso][aria-current="step"] [aria-hidden="true"]') as HTMLElement
+    expect(actual.className).not.toContain('border-accion-tenue-borde')
+    const hecho = document.querySelector('[data-paso][data-hecho="si"] [aria-hidden="true"]') as HTMLElement
+    expect(hecho.className).not.toContain('border-accion-tenue-borde')
   })
 
   it('los pasos hechos no ofrecen «Mostrame dónde»', async () => {
     red({ materias: 1, temas: 4 })
     dibujar()
-    await screen.findByText(T.progreso(1, 5))
+    await esperarHechos(1)
     expect(screen.queryByRole('button', { name: `${T.mostrarDonde}: ${T.pasos.temario.titulo}` })).toBeNull()
     expect(screen.getAllByRole('button', { name: new RegExp(T.mostrarDonde) })).toHaveLength(4)
   })
@@ -102,7 +127,7 @@ describe('PrimerosPasos (AM7)', () => {
     try {
       dibujar(avisar)
       await asentar()
-      expect(screen.getByText(T.progreso(0, 5))).toBeTruthy()
+      expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('0')
       expect(avisar).toHaveBeenLastCalledWith('lista')
     } finally {
       vi.useRealTimers()
@@ -123,7 +148,7 @@ describe('PrimerosPasos (AM7)', () => {
       guardarMarcas(window.localStorage, { cerrado: false })
       window.dispatchEvent(new Event(EVENTO_PRIMEROS_PASOS))
     })
-    expect(await screen.findByText(T.progreso(0, 5))).toBeTruthy()
+    await esperarHechos(0)
   })
 
   it('una lista cerrada no vuelve sola en la próxima visita', async () => {
@@ -142,7 +167,7 @@ describe('PrimerosPasos (AM7)', () => {
       red({ materias: 1, temas: 2, alumnos: 1 })
       const primera = dibujar()
       await asentar()
-      expect(screen.getByText(T.progreso(2, 5))).toBeTruthy()
+      expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('2')
       expect(leerMarcas(window.localStorage).vistaIncompleta).toBe(true)
       primera.unmount()
 
