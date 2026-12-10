@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { AppGuards } from '@/components/app-guards'
+import { AvisoSesionVencida } from '@/components/sistema/aviso-sesion-vencida'
 import { Caparazon } from '@/components/caparazon/caparazon'
 import { SincronizaContexto } from '@/components/caparazon/sincroniza-contexto'
 import { COOKIE_CONTEXTO_ALUMNO, leerContexto } from '@/lib/contexto-alumno'
@@ -37,7 +38,11 @@ export default async function AppShellLayout({ children }: { children: React.Rea
     <SessionProvider session={session}>
       <AppGuards>
         {esAlumnoConCuenta && !contextoAlumno && <SincronizaContexto />}
-        <Caparazon quien={quienEntroDe(viewer, modalidad, inicio, contextoAlumno)}>{children}</Caparazon>
+        <Caparazon quien={quienEntroDe(viewer, modalidad, inicio, contextoAlumno)}>
+          {/* BJ5: «Tu sesión venció», cuando una API responde 401 sesion_vencida. */}
+          <AvisoSesionVencida esInvitado={!!viewer?.isGuest} />
+          {children}
+        </Caparazon>
       </AppGuards>
     </SessionProvider>
   )
