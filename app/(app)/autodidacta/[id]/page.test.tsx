@@ -16,6 +16,7 @@ vi.mock('@/components/alumno/cambiar-fecha-del-examen', () => ({ CambiarFechaDel
 vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: () => <div data-testid="pase" /> }))
 
 import MateriaAutodidactaPage from './page'
+import { MateriaInicialProvider } from '@/components/autodidacta/materia-inicial'
 
 const materia = (nivel: string) => ({
   id: 57,
@@ -143,6 +144,28 @@ describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá
     fireEvent.click(await screen.findByRole('button', { name: /Práctica de hoy/ }))
     await screen.findByRole('alert')
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Práctica de hoy/ })))
+  })
+})
+
+describe('/autodidacta/[id] · BL4: la materia llega leída del servidor', () => {
+  it('con la materia del servidor se dibuja sin pedirla de nuevo ni mostrar «Cargando»', async () => {
+    render(
+      <MateriaInicialProvider materia={materia('Superior') as never}>
+        <MateriaAutodidactaPage />
+      </MateriaInicialProvider>,
+    )
+    expect(await screen.findByText('Didáctica de la Matemática')).toBeTruthy()
+    expect(pedirJson).not.toHaveBeenCalled()
+  })
+
+  it('si la materia del servidor es de otro id, la pantalla la pide como siempre', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    render(
+      <MateriaInicialProvider materia={{ ...(materia('Superior') as object), id: 99 } as never}>
+        <MateriaAutodidactaPage />
+      </MateriaInicialProvider>,
+    )
+    await waitFor(() => expect(pedirJson).toHaveBeenCalledWith('/api/autodidacta/57'))
   })
 })
 

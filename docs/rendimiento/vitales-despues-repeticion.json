@@ -1,0 +1,24 @@
+{
+  "red": "3g-rapida",
+  "veces": 5,
+  "resultados": [
+    {
+      "pagina": "/aulas",
+      "lcp": 2524,
+      "inp": 80,
+      "cls": 0.145,
+      "tbt": 4213,
+      "js": 570,
+      "redirigida": false
+    },
+    {
+      "pagina": "/autodidacta/[id] (materia)",
+      "lcp": 2636,
+      "inp": 216,
+      "cls": 0.111,
+      "tbt": 2963,
+      "js": 429,
+      "redirigida": false
+    }
+  ]
+}
