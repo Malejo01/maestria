@@ -54,6 +54,12 @@ describe('temasConNombre · LS16', () => {
     // Una fila sembrada con textos sueltos: cada texto es el nombre del tema.
     expect(temasConNombre(['Funciones', 'Ecuaciones'])).toEqual([{ id: 'Funciones', name: 'Funciones' }, { id: 'Ecuaciones', name: 'Ecuaciones' }])
     expect(temasConNombre(undefined)).toEqual([])
+    // Un objeto nuevo, sin id usa el nombre; el original no se toca.
+    const original = { name: 'Fracciones' }
+    const [copia] = temasConNombre([original])
+    expect(copia).toEqual({ id: 'Fracciones', name: 'Fracciones' })
+    expect(copia).not.toBe(original)
+    expect(original).toEqual({ name: 'Fracciones' })
     expect(tareaDesdeFila({ id: 1, selected_topics: [{ id: 'a' }, { id: 'c', name: 'Fracciones' }] }).selectedTopics).toEqual([{ id: 'c', name: 'Fracciones' }])
   })
 })

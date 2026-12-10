@@ -4,6 +4,9 @@ import type { QuizConfig, TeacherQuiz } from '@/lib/types'
 /**
  * LS16 · Los temas de una tarea, sólo los que tienen nombre (texto no vacío). `selected_topics` es JSONB y alguna fila
  * trae temas sin `name`: sin esto, cada `.map((t) => t.name)` de la pantalla llevaba un `undefined` y rompía con `.trim()`.
+ *
+ * La lista que devuelve es para MOSTRAR y armar (es una copia normalizada, con objetos nuevos): la fuente de verdad es
+ * el JSONB de la fila, que esta función no corrige.
  */
 export function temasConNombre(crudos: unknown): { id: string; name: string }[] {
   if (!Array.isArray(crudos)) return []
@@ -12,8 +15,9 @@ export function temasConNombre(crudos: unknown): { id: string; name: string }[] 
     // Filas viejas o sembradas a mano guardaron el tema como texto suelto: es el nombre.
     if (typeof t === 'string') {
       if (t.trim()) salida.push({ id: t, name: t })
-    } else if (typeof t === 'object' && t !== null && typeof (t as { name?: unknown }).name === 'string' && (t as { name: string }).name.trim() !== '') {
-      salida.push(t as { id: string; name: string })
+    } else if (typeof t === 'object' && t !== null) {
+      const { id, name } = t as { id?: unknown; name?: unknown }
+      if (typeof name === 'string' && name.trim() !== '') salida.push({ id: String(id ?? name), name })
     }
   }
   return salida
