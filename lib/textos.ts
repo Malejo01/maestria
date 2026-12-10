@@ -3716,7 +3716,7 @@ export const IMPORTAR_MOODLE = {
     ddwtos: 'Arrastrar al texto',
     calculated: 'Calculada',
     calculatedsimple: 'Calculada',
-    essay: 'Ensayo',
+    essay: 'Respuesta larga',
     multianswer: 'Cloze',
     description: 'Descripción',
   } as Record<string, string>,
@@ -3752,7 +3752,7 @@ export const IMPORTAR_MOODLE = {
     cuestionario: 'A un cuestionario nuevo',
     cuestionarioDetalle: 'Se arma una tarea con todas, y también quedan en tu banco.',
   },
-  /** «Pregunta 4 («Fracciones 2») · Ensayo: motivo». */
+  /** «Pregunta 4 («Fracciones 2») · Respuesta larga: motivo». */
   lugar: (numero: number | undefined, nombre: string, tipo: string | undefined) =>
     `${numero ? `Pregunta ${numero}` : 'Archivo'}${nombre && nombre !== `Q${numero}` ? ` («${nombre}»)` : ''}${tipo ? ` · ${tipo}` : ''}`,
   banco: {
@@ -3921,7 +3921,7 @@ export const ENSAYO = {
     detalle: 'Las respuestas largas de tus alumnos. MaestrIA te sugiere una nota y una devolución por criterio; vos la confirmás o la cambiás. El alumno la ve recién cuando confirmás.',
     vacio: {
       titulo: 'No hay respuestas para corregir',
-      detalle: 'Acá llegan las respuestas largas que entregan tus alumnos, para que confirmes la nota que sugiere MaestrIA. Aparecen cuando alguien responde una consigna de desarrollo en una tarea que mandaste.',
+      detalle: 'Acá llegan las respuestas largas que entregan tus alumnos, para que confirmes la nota que sugiere MaestrIA. Aparecen cuando alguien responde una respuesta larga en una tarea que mandaste.',
       irATareas: 'Ir a Tareas',
     },
     noDisponible: 'La corrección de respuestas largas todavía no está disponible.',
