@@ -173,7 +173,7 @@ export function ImportarDeMoodle() {
     <>
       {region}
       {estado !== 'listo' && (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1">
           <span className="cuerpo-s font-semibold text-texto">{T.materia}</span>

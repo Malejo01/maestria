@@ -41,6 +41,18 @@ describe('ImportarDeMoodle al banco (BB5)', () => {
   })
 })
 
+describe('ImportarDeMoodle · LS118b2 · la región de «leyendo» no mueve el espaciado', () => {
+  it('vive en un contenedor flex con gap, no en uno con space-y', async () => {
+    const { container } = render(<ImportarDeMoodle />)
+    await screen.findByRole('option', { name: 'B' })
+    const region = screen.getAllByRole('status').find((r) => r.parentElement?.className && r.parentElement.contains(container.querySelector('select'))) as HTMLElement
+    expect(region).toBeTruthy()
+    expect(region!.className).toContain('empty:sr-only')
+    expect(region!.parentElement?.className).not.toMatch(/space-y/)
+    expect(region!.parentElement?.className).toMatch(/flex-col/)
+  })
+})
+
 describe('ImportarDeMoodle · LS118b · la región viva existe antes del «listo»', () => {
   it('la región de «listo» está desde el primer render, vacía, y el resultado entra en ese mismo nodo', async () => {
     const { container } = render(<ImportarDeMoodle />)

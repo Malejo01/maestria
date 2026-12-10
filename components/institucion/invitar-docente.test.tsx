@@ -18,6 +18,9 @@ describe('InvitarDocente · LS118b · la región viva existe antes del link', ()
     const region = container.querySelector('[aria-live="polite"]') as HTMLElement
     expect(region).toBeTruthy()
     expect(region.textContent).toBe('')
+    // LS118b2 · Tailwind 4 pone el margen del `space-y` en todo hijo que no es el último: una región vacía y última se lo sumaría al hermano anterior. El contenedor usa flex + gap (la región absoluta no cuenta).
+    expect(region.parentElement?.className).not.toMatch(/space-y/)
+    expect(region.parentElement?.className).toMatch(/flex-col/)
     fireEvent.click(screen.getByRole('button', { name: T.boton }))
     expect(await screen.findByText(T.listo)).toBeTruthy()
     expect(container.querySelector('[aria-live="polite"]')).toBe(region)

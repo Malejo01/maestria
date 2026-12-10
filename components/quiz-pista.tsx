@@ -98,10 +98,10 @@ export function QuizPista({
   }
 
   return (
-    <div className="space-y-2" data-pista={estado.tipo}>
+    <div className="flex flex-col gap-2" data-pista={estado.tipo}>
       {(estado.tipo === 'quieto' || estado.tipo === 'pidiendo' || (estado.tipo === 'aviso' && estado.reintentable)) && (
         <>
-          <Boton variante="secundario" onClick={pedir} disabled={estado.tipo === 'pidiendo'}>
+          <Boton variante="secundario" className="self-start" onClick={pedir} disabled={estado.tipo === 'pidiendo'}>
             <Lightbulb className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {estado.tipo === 'pidiendo' ? PISTA.pensando : estado.tipo === 'aviso' ? PISTA.probarDeNuevo : PISTA.pedir}
           </Boton>

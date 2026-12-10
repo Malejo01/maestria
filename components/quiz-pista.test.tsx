@@ -127,6 +127,9 @@ describe('QuizPista · LS118b · la región viva existe antes del texto', () => 
     render(<QuizPista question={pregunta} contexto={tarea} respondida={false} />)
     const region = screen.getByRole('status')
     expect(region.textContent).toBe('')
+    // LS118b2 · Tailwind 4 pone el margen del `space-y` en todo hijo que no es el último: una región vacía y última se lo sumaría al hermano anterior. El contenedor usa flex + gap (la región absoluta no cuenta).
+    expect(region.parentElement?.className).not.toMatch(/space-y/)
+    expect(region.parentElement?.className).toMatch(/flex-col/)
     fireEvent.click(screen.getByRole('button', { name: /Pedir una pista/ }))
     await waitFor(() => expect(screen.getByText(/Releé el enunciado/)).toBeTruthy())
     expect(screen.getByRole('status')).toBe(region)

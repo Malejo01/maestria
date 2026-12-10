@@ -105,7 +105,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       )}
       {resumen && !cobro && <p className="cuerpo-s text-flojo">{T.sinPrecio}</p>}
 
-      <form onSubmit={aplicar} className="space-y-1">
+      <form onSubmit={aplicar} className="flex flex-col gap-1">
         <label htmlFor="codigo" className="cuerpo-s font-semibold text-texto">
           {T.tenesUnCodigo}
         </label>
