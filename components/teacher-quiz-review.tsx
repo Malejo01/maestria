@@ -415,7 +415,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
           <p className="etiqueta uppercase text-texto-suave">{REVISA_Y_APROBA.titulo}</p>
           {/* AU6c · A 390 px el título pasa a dos líneas (con «…» sólo si es muy largo): «Diagnóstico…» cortado no decía qué se revisa. */}
           <p className="line-clamp-2 break-words text-sm font-semibold">{quiz.title}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-texto-suave">
             <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
             {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
           </p>
@@ -427,7 +427,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
             Cambios sin guardar
           </Badge>
         ) : (
-          <Badge variant="outline" className="text-muted-foreground">
+          <Badge variant="outline" className="text-texto-suave">
             <Check className="mr-1 h-3 w-3" />
             Todo guardado
           </Badge>
@@ -496,7 +496,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
       />
 
       {questions.length === 0 && (
-        <p className="py-12 text-center text-sm text-muted-foreground">
+        <p className="py-12 text-center text-sm text-texto-suave">
           Borraste todas las preguntas. Volvé atrás para descartar, o guardá si es lo que querías.
         </p>
       )}
@@ -524,7 +524,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                       <Badge variant="secondary" className="text-[10px]">
                         {TIPO_LABEL[q.type]}
                       </Badge>
-                      <span className="text-xs text-muted-foreground">{q.topicName}</span>
+                      <span className="text-xs text-texto-suave">{q.topicName}</span>
                       {origen === 'editada' && (
                         <Badge variant="outline" className="text-[10px]">
                           <Pencil className="mr-1 h-2.5 w-2.5" />
@@ -594,7 +594,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                     <Button
                       size="sm"
                       variant="outline"
-                      className="h-11 text-destructive hover:text-destructive sm:h-9"
+                      className="h-11 text-flojo hover:text-flojo sm:h-9"
                       onClick={() => setPorQuitar(index)}
                       title="Quitar esta pregunta del cuestionario"
                       aria-label="Eliminar pregunta"
@@ -615,7 +615,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
                         <AlertTriangle className="h-4 w-4 shrink-0 text-flojo" aria-hidden="true" />
                         {TIPO_INCOHERENTE.aviso}
                       </p>
-                      <p className="text-xs text-texto-suave">{TIPO_INCOHERENTE.detalle[problema]}</p>
+                      <p className="text-xs text-texto">{TIPO_INCOHERENTE.detalle[problema]}</p>
                     </div>
                     <div className="flex shrink-0 flex-wrap gap-1">
                       {q.type !== 'multiple_choice' && (
@@ -710,7 +710,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
           {propuesta && (
             <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Actual</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-texto-suave">Actual</p>
                 <Card className="p-3 opacity-70">
                   <VistaDePregunta question={questions[propuesta.index]} />
                 </Card>
@@ -772,7 +772,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
               {conflicto.assignments.map((a) => (
                 <li key={a.assignmentId} className="flex justify-between gap-2">
                   <span className="truncate">{a.classroomName}</span>
-                  <span className="shrink-0 text-muted-foreground">
+                  <span className="shrink-0 text-texto-suave">
                     {a.studentsStarted} alumno{a.studentsStarted === 1 ? '' : 's'} · {a.attempts} intento
                     {a.attempts === 1 ? '' : 's'}
                   </span>
@@ -781,7 +781,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar }: 
             </ul>
           )}
 
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-texto-suave">
             Guardar como copia deja el original intacto con los intentos ya rendidos, y hace que los
             grupos pasen a usar la versión corregida de acá en adelante. Las notas ya puestas no se
             mueven.
@@ -906,7 +906,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
             </li>
           ))}
           {(question.distractors ?? []).length > 0 && (
-            <li className="px-2 text-xs text-muted-foreground">
+            <li className="px-2 text-xs text-texto-suave">
               {TIPOS_MOODLE_TEXTOS.emparejamiento.distractores}: {(question.distractors ?? []).join(' · ')}
             </li>
           )}
@@ -928,7 +928,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
           <p>
             {TIPOS_MOODLE_TEXTOS.calculada.correcta}: <strong>{correctaEnTexto(question)}</strong> ({TIPOS_MOODLE_TEXTOS.calculada.tolerancia(question.tolerance)})
           </p>
-          <p className="px-2 text-xs text-muted-foreground">
+          <p className="px-2 text-xs text-texto-suave">
             {TIPOS_MOODLE_TEXTOS.calculada.plantilla}: {question.plantilla} · {TIPOS_MOODLE_TEXTOS.calculada.formula}: <code>{question.formula}</code> ·{' '}
             {question.variables.map((v) => `{${v.name}} ${v.min}–${v.max}`).join(' · ')}
           </p>
@@ -938,7 +938,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
       {question.type === 'missing_word' && (
         <div className="space-y-1">
           <p className="rounded-md bg-logrado/10 px-2 py-1">{correctaEnTexto(question)}</p>
-          <p className="px-2 text-xs text-muted-foreground">{question.options.map((o, i) => `${String.fromCharCode(65 + i)}. ${o}`).join(' · ')}</p>
+          <p className="px-2 text-xs text-texto-suave">{question.options.map((o, i) => `${String.fromCharCode(65 + i)}. ${o}`).join(' · ')}</p>
         </div>
       )}
 
@@ -946,7 +946,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
         <div className="space-y-1">
           <p className="rounded-md bg-logrado/10 px-2 py-1">{correctaEnTexto(question)}</p>
           {question.choices.length > cantidadDeHuecos(question.text) && (
-            <p className="px-2 text-xs text-muted-foreground">
+            <p className="px-2 text-xs text-texto-suave">
               {TIPOS_MOODLE_TEXTOS.emparejamiento.distractores}: {question.choices.slice(cantidadDeHuecos(question.text)).join(' · ')}
             </p>
           )}
@@ -984,7 +984,7 @@ export function VistaDePregunta({ question }: { question: Question }) {
       )}
 
       {question.explanation && (
-        <div className="rounded-md bg-muted/40 p-2 text-xs text-muted-foreground">
+        <div className="rounded-md bg-muted/40 p-2 text-xs text-texto-suave">
           <ExplicacionMarkdown content={question.explanation} tamano="compacto" />
         </div>
       )}
@@ -1300,7 +1300,7 @@ function EditorDeRubrica({
       <Campo label={ENSAYO.rubrica.titulo}>
         <Textarea rows={5} value={texto} onChange={(e) => aplicar(e.target.value)} aria-describedby={`rubrica-ayuda-${question.id}`} />
       </Campo>
-      <p id={`rubrica-ayuda-${question.id}`} className="text-xs text-muted-foreground">
+      <p id={`rubrica-ayuda-${question.id}`} className="text-xs text-texto-suave">
         {fueraDeRango ? ENSAYO.rubrica.faltan : ENSAYO.rubrica.ayuda}
       </p>
       <Button type="button" variant="outline" size="sm" onClick={proponer} disabled={estado === 'proponiendo'}>
@@ -1411,7 +1411,7 @@ function CampoNumerico({
 function Campo({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-1">
-      <span className="text-xs font-semibold text-muted-foreground">{label}</span>
+      <span className="text-xs font-semibold text-texto-suave">{label}</span>
       {children}
     </label>
   )

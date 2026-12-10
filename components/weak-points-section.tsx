@@ -153,7 +153,7 @@ export function WeakPointsSection({ weakPoints, variant = 'full', limit }: WeakP
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-texto-suave font-medium">
+                  <p className="text-xs text-texto font-medium">
                     {E.temas(points.length)}
                   </p>
                 </div>

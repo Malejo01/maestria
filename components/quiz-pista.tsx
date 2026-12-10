@@ -120,7 +120,7 @@ export function QuizPista({
           >
             <Lightbulb className="mt-0.5 size-4 shrink-0 text-texto" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             <div className="space-y-1">
-              {estado.general && <p className="nota text-texto-suave">{PISTA.general}</p>}
+              {estado.general && <p className="nota text-texto">{PISTA.general}</p>}
               <p className="cuerpo-s text-texto">
                 <span className="font-semibold">{PISTA.titulo}: </span>
                 {estado.pista}

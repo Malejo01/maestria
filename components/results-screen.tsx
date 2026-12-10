@@ -674,7 +674,7 @@ export function ResultsScreen() {
                       <p className="text-sm font-medium text-texto">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="text-xs text-texto-suave mt-1" title={answer.topicName}>
+                      <p className="text-xs text-texto mt-1" title={answer.topicName}>
                         Tema: {temaCortoParaAlumno(answer.topicName)}
                       </p>
                     </div>

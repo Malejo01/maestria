@@ -324,14 +324,14 @@ export function FeedbackButton() {
           >
             <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-4">
               <div>
-                <h2 className="text-sm font-bold text-foreground">Reportar un problema</h2>
-                <p className="text-xs text-muted-foreground">Lo leemos a mano. No hace falta que des detalles técnicos.</p>
+                <h2 className="text-sm font-bold text-texto">Reportar un problema</h2>
+                <p className="text-xs text-texto-suave">Lo leemos a mano. No hace falta que des detalles técnicos.</p>
               </div>
               <button
                 type="button"
                 onClick={close}
                 aria-label={REPORTAR.cerrar}
-                className="shrink-0 rounded-lg p-1 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                className="shrink-0 rounded-lg p-1 text-texto-suave transition-colors hover:bg-secondary hover:text-texto"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -343,13 +343,13 @@ export function FeedbackButton() {
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-foreground">Gracias. Quedó registrado.</p>
-                  <p className="text-xs text-muted-foreground">No vas a recibir una respuesta automática, pero lo vamos a leer.</p>
+                  <p className="text-sm font-bold text-texto">Gracias. Quedó registrado.</p>
+                  <p className="text-xs text-texto-suave">No vas a recibir una respuesta automática, pero lo vamos a leer.</p>
                 </div>
                 <button
                   type="button"
                   onClick={close}
-                  className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm font-semibold text-foreground transition-colors hover:bg-secondary/80"
+                  className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm font-semibold text-texto transition-colors hover:bg-secondary/80"
                 >
                   Cerrar
                 </button>
@@ -374,13 +374,13 @@ export function FeedbackButton() {
                 />
 
                 {/* Transparencia: lo que se adjunta se muestra antes de enviar. */}
-                <p className="text-[11px] leading-relaxed text-muted-foreground">
+                <p className="text-[11px] leading-relaxed text-texto-suave">
                   Se adjunta automáticamente la página en la que estás
                   {context?.questionId ? ' y el identificador de la pregunta actual' : ''}, más tu usuario y tu rol.
                 </p>
 
                 {errorMessage && (
-                  <p role="alert" className="text-xs font-medium text-destructive">
+                  <p role="alert" className="text-xs font-medium text-flojo">
                     {errorMessage}
                   </p>
                 )}
@@ -431,7 +431,7 @@ export function FeedbackButton() {
         className={cn(
           // Colapsado es un círculo exacto: h-11/w-11 en el celular (44 px, el
           // mínimo táctil) y h-12/w-12 desde sm. Con texto, crece a lo ancho.
-          'flex h-11 min-w-11 items-center justify-center rounded-full border border-border/60 bg-card text-sm font-semibold text-foreground transition-colors hover:bg-secondary sm:h-12 sm:min-w-12',
+          'flex h-11 min-w-11 items-center justify-center rounded-full border border-border/60 bg-card text-sm font-semibold text-texto transition-colors hover:bg-secondary sm:h-12 sm:min-w-12',
           verTexto ? 'px-0 sm:px-3.5' : 'px-0',
           open && 'bg-secondary'
         )}

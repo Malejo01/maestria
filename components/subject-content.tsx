@@ -598,8 +598,8 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
 
       {/* Units List */}
       <div className="space-y-1">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Elegir temas para el cuestionario</h3>
-        <p className="text-sm text-muted-foreground">Elegí los temas que quieras incluir.</p>
+        <h3 className="text-sm font-bold uppercase tracking-wider text-texto-suave">Elegir temas para el cuestionario</h3>
+        <p className="text-sm text-texto-suave">Elegí los temas que quieras incluir.</p>
       </div>
 
       <div className="space-y-6">
@@ -646,7 +646,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                   )}>
                     {unitIndex + 1}
                   </div>
-                  <h3 className="font-bold text-foreground text-base">
+                  <h3 className="font-bold text-texto text-base">
                     {tituloDeUnidad(unitIndex + 1, unit.name)}
                   </h3>
                 </button>
@@ -694,9 +694,9 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                               onClick={() => toggleGroup(group.topics)}
                               className={cn(
                                 'flex-1 flex items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 text-xs font-bold',
-                                allSelected && 'bg-logrado border-foreground text-foreground',
-                                someSelected && !allSelected && 'bg-logrado-fondo border-logrado text-foreground',
-                                !selectedCount && 'bg-superficie-tarjeta border-border text-muted-foreground'
+                                allSelected && 'bg-logrado border-foreground text-texto',
+                                someSelected && !allSelected && 'bg-logrado-fondo border-logrado text-texto',
+                                !selectedCount && 'bg-superficie-tarjeta border-border text-texto-suave'
                               )}
                             >
                               <span>{group.group}</span>
@@ -749,7 +749,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                                   </div>
                                   <span className={cn(
                                     'flex-1 font-medium text-sm',
-                                    isSelected ? 'text-texto font-semibold' : 'text-muted-foreground'
+                                    isSelected ? 'text-texto font-semibold' : 'text-texto-suave'
                                   )}>
                                     <span title={topic.name}>{temaCortoParaAlumno(topic.name)}</span>
                                   </span>
@@ -793,7 +793,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
               'w-full h-16 text-lg font-bold gap-3 rounded-2xl transition-all duration-300',
               selectedTopics.length > 0
                 ?' bg-[var(--algebra)] text-texto-sobre-accion hover:scale-[1.01] active:scale-[0.99] border-0'
-                : 'opacity-45 pointer-events-none bg-muted text-muted-foreground border-2 border-border'
+                : 'opacity-45 pointer-events-none bg-muted text-texto-suave border-2 border-border'
             )}
             size="lg"
           >
