@@ -5,7 +5,9 @@
  * `role="status"` o `aria-live` es, directamente:
  *   - el lado derecho de un `cond && <p role="status">…</p>`;
  *   - una rama de `cond ? <div role="status">… : …` (también si la otra rama es otra región: puede ser otro tipo de etiqueta);
- *   - lo que devuelve un `return` temprano (dentro de un `if` o `switch`).
+ *   - lo que devuelve un `return` temprano (dentro de un `if` o `switch`);
+ *   - una región que se oculta a sí misma con `display:none` (`empty:hidden`, `hidden`, `sm:hidden`, el atributo `hidden`): sin lugar
+ *     en el árbol de accesibilidad, el texto que le llega no se anuncia. Aunque esté siempre montada.
  *
  * Tres patrones válidos:
  *   1. Un contenedor siempre montado y el texto adentro: `<div role="status">{texto && <p>…</p>}</div>`.
@@ -23,7 +25,7 @@ import { join, relative } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
-export type RegionSuelta = { linea: number; patron: '&&' | '?:' | 'return'; etiqueta: string }
+export type RegionSuelta = { linea: number; patron: '&&' | '?:' | 'return' | 'oculta'; etiqueta: string }
 
 function atributosDe(n: ts.Node): ts.NodeArray<ts.JsxAttributeLike> | null {
   if (ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) return n.attributes.properties
@@ -44,13 +46,25 @@ function esRegion(n: ts.Node): boolean {
   })
 }
 
+/**
+ * ¿La propia región se oculta con `display:none` (`hidden`, `sm:hidden`, `empty:hidden`, el atributo `hidden`)? Una región así no
+ * está en el árbol de accesibilidad cuando le llega el texto, y no se anuncia. `aria-hidden` y `overflow-hidden` no cuentan.
+ */
+const OCULTA = /(^|[\s"'`:])hidden(?=[\s"'`}>/=]|$)/
+
 /** Las regiones que nacen con su texto, en el código de un archivo. */
 export function regionesMontadasConSuTexto(fuente: string): RegionSuelta[] {
   const sf = ts.createSourceFile('a.tsx', fuente, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const halladas: RegionSuelta[] = []
   const visitar = (n: ts.Node) => {
     const apertura = ts.isJsxElement(n) ? n.openingElement : ts.isJsxSelfClosingElement(n) ? n : null
-    if (apertura && esRegion(apertura) && !/empty:sr-only/.test(apertura.getText())) {
+    if (apertura && esRegion(apertura) && OCULTA.test(apertura.attributes.getText())) {
+      halladas.push({
+        linea: sf.getLineAndCharacterOfPosition(apertura.getStart()).line + 1,
+        patron: 'oculta',
+        etiqueta: apertura.getText().replace(/\s+/g, ' ').slice(0, 90),
+      })
+    } else if (apertura && esRegion(apertura) && !/empty:sr-only/.test(apertura.getText())) {
       let hijo: ts.Node = n
       let padre: ts.Node | undefined = n.parent
       while (padre && ts.isParenthesizedExpression(padre)) {
@@ -132,6 +146,20 @@ describe('el detector de regiones vivas que nacen con su texto', () => {
     expect(a('return <div>{cond && <section><p role="status">x</p></section>}</div>')).toEqual([])
   })
 
+  it('marca una región con `empty:hidden`, `hidden` o `sm:hidden` en sí misma, aunque esté siempre montada', () => {
+    expect(a('return <p role="status" className="nota empty:hidden">{x}</p>').map((r) => r.patron)).toEqual(['oculta'])
+    expect(a('return <div aria-live="polite" className="hidden">{x}</div>').map((r) => r.patron)).toEqual(['oculta'])
+    expect(a('return <div role="status" className="cuerpo sm:hidden">{x}</div>').map((r) => r.patron)).toEqual(['oculta'])
+    expect(a('return <div role="status" className={cn(\'a\', cond && \'md:hidden\')}>{x}</div>').map((r) => r.patron)).toEqual(['oculta'])
+    expect(a('return <p role="status" hidden>{x}</p>').map((r) => r.patron)).toEqual(['oculta'])
+  })
+
+  it('`aria-hidden`, `overflow-hidden` y el `hidden` de otra etiqueta no cuentan como región oculta', () => {
+    expect(a('return <p role="status" className="overflow-hidden empty:sr-only">{x}</p>')).toEqual([])
+    expect(a('return <p role="status" aria-hidden="true" className="nota">{x}</p>')).toEqual([])
+    expect(a('return <div role="status"><span className="hidden">{x}</span></div>')).toEqual([])
+  })
+
   it('un role="status" escrito en un comentario o en un string no es una etiqueta', () => {
     expect(a('// {cond && <p role="status">x</p>}\nconst s = \'<p role="status">\'\nreturn <div />')).toEqual([])
   })
@@ -147,61 +175,51 @@ describe('el detector de regiones vivas que nacen con su texto', () => {
  * cada archivo coincida: un sitio nuevo falla, y uno arreglado también (hay que sacar su entrada).
  */
 const CARGANDO = 'Cargando… con spinner (LS116 los dio por no importantes)'
-const SIN_ARREGLAR = 'Sin arreglar: la región nace con su texto. Lo encontró LS123 y todavía no tiene ítem'
-const LS118A = 'LS118a: ya arreglado en ls/ls118a-regiones-vivas; sacar de la lista cuando entre a loop4'
-const LS118C = 'LS118c: ya arreglado en ls/ls118c-regiones-vivas-resto; sacar de la lista cuando entre a loop4'
+const A_LA_VISTA = 'Texto fijo que ya está a la vista al cargar la pantalla o que cambia junto con lo que se ve (LS124a: no hay un cambio que anunciar)'
+const VISTA_PREVIA = 'Vista previa de lo que la persona escribe: anunciarla en cada tecla sería ruido (LS124b)'
+const CUENTA_DEL_PASO = 'La cuenta del paso (unidades y temas) ya está a la vista al entrar y se anuncia cuando cambia (LS124b)'
+const LS122 = 'LS122: región con `empty:hidden` (display:none: no anuncia); prog-b la rehace con `empty:sr-only`; sacar de la lista cuando entre'
+const LS127 = 'LS127: la región se oculta con `sm:hidden`; prog-f la arregla en LS127; sacar de la lista cuando entre'
 
 const EXCEPCIONES: ReadonlyArray<readonly [archivo: string, sitios: number, motivo: string]> = [
   ['app/(app)/autodidacta/page.tsx', 1, CARGANDO],
-  ['app/(app)/autodidacta/page.tsx', 1, SIN_ARREGLAR],
-  ['app/(app)/cuenta/avisos/page.tsx', 2, SIN_ARREGLAR],
-  ['app/(publica)/preparar/page.tsx', 1, SIN_ARREGLAR],
+  ['app/(app)/autodidacta/page.tsx', 1, A_LA_VISTA],
+  ['app/(app)/cuenta/avisos/page.tsx', 2, A_LA_VISTA],
+  ['app/(publica)/preparar/page.tsx', 1, A_LA_VISTA],
   ['components/admin/buzon-de-reportes.tsx', 1, CARGANDO],
-  ['components/alumno/cambiar-fecha-del-examen.tsx', 1, LS118A],
-  ['components/alumno/mis-aulas.tsx', 2, SIN_ARREGLAR],
-  ['components/alumno/practica-extra.tsx', 1, LS118A],
+  ['components/alumno/mis-aulas.tsx', 2, A_LA_VISTA],
   ['components/alumno/progreso/detalle-del-intento.tsx', 1, CARGANDO],
   ['components/alumno/progreso/progreso-por-tema.tsx', 1, CARGANDO],
   ['components/alumno/tips-del-alumno.tsx', 1, CARGANDO],
-  ['components/autodidacta/trabajo-practico.tsx', 1, LS118C],
   ['components/autodidacta/trabajo-practico.tsx', 1, CARGANDO],
-  ['components/caparazon/buscador-de-la-barra.tsx', 1, SIN_ARREGLAR],
-  ['components/cuenta/interruptores-de-avisos.tsx', 1, LS118C],
   ['components/docente/calendario-de-examenes.tsx', 1, CARGANDO],
   ['components/docente/corregir-tipos-dialog.tsx', 1, CARGANDO],
-  ['components/docente/editor-preparacion.tsx', 1, SIN_ARREGLAR],
+  ['components/docente/diagnostico-impreso.tsx', 1, LS122],
   ['components/docente/elegir-alumnos.tsx', 1, CARGANDO],
+  ['components/docente/ficha-alumno.tsx', 1, LS122],
+  ['components/docente/ficha-pedagogica.tsx', 1, LS122],
   ['components/docente/grupo/diagnosticos-del-grupo.tsx', 1, CARGANDO],
-  ['components/docente/grupo/en-vivo.tsx', 1, SIN_ARREGLAR],
   ['components/docente/grupo/informe-para-imprimir.tsx', 1, CARGANDO],
   ['components/docente/grupo/mandar-tarea-al-grupo.tsx', 1, CARGANDO],
-  ['components/docente/grupo/pagina-del-grupo.tsx', 1, LS118A],
   ['components/docente/grupo/planilla-de-tarea.tsx', 1, CARGANDO],
-  ['components/docente/grupo/planilla-del-grupo.tsx', 1, LS118A],
   ['components/docente/grupo/quien-falta.tsx', 1, CARGANDO],
-  ['components/docente/grupo/tareas-del-grupo.tsx', 1, LS118A],
   ['components/docente/grupo/traer-alumnos.tsx', 1, CARGANDO],
   ['components/docente/importar-alumnos.tsx', 1, CARGANDO],
-  ['components/docente/importar-de-moodle.tsx', 1, SIN_ARREGLAR],
   ['components/docente/mandar-a-un-alumno.tsx', 1, CARGANDO],
   ['components/docente/mis-grupos.tsx', 1, CARGANDO],
   ['components/docente/panel-del-docente.tsx', 1, CARGANDO],
-  ['components/docente/primeros-pasos.tsx', 1, LS118C],
-  ['components/docente/reparto/mandar-practica.tsx', 2, LS118A],
-  ['components/docente/reparto/mandar-practica.tsx', 1, SIN_ARREGLAR],
   ['components/docente/revisar-tarea.tsx', 1, CARGANDO],
-  ['components/docente/traer-de-examen-viejo.tsx', 1, SIN_ARREGLAR],
+  ['components/docente/seccion-diagnostico.tsx', 1, LS122],
   ['components/entrada/bienvenida.tsx', 2, CARGANDO],
+  ['components/entrada/bienvenida.tsx', 1, LS122],
+  ['components/entrada/campo-codigo.tsx', 1, LS122],
   ['components/entrada/link-de-grupo.tsx', 1, CARGANDO],
-  ['components/institucion/aceptar-invitacion.tsx', 1, LS118C],
-  ['components/program-file-import.tsx', 1, SIN_ARREGLAR],
-  ['components/quiz-answer-inputs/barra-matematica.tsx', 1, SIN_ARREGLAR],
+  ['components/quiz-answer-inputs/barra-matematica.tsx', 1, VISTA_PREVIA],
   ['components/quiz-engine.tsx', 1, CARGANDO],
-  ['components/quiz-engine.tsx', 1, SIN_ARREGLAR],
-  ['components/quiz-mode-dialog.tsx', 1, SIN_ARREGLAR],
   ['components/share-quiz-dialog.tsx', 1, CARGANDO],
   ['components/sistema/campanita.tsx', 1, CARGANDO],
-  ['components/teacher-subject-wizard.tsx', 1, SIN_ARREGLAR],
+  ['components/teacher-subject-wizard.tsx', 1, LS127],
+  ['components/teacher-subject-wizard.tsx', 1, CUENTA_DEL_PASO],
   ['components/temario/paso-nivel.tsx', 1, CARGANDO],
   ['components/temario/seccion-plan-oficial.tsx', 1, CARGANDO],
 ]
