@@ -53,7 +53,7 @@ const STRATEGY_CLASS: Record<TeachingStrategy, string> = {
   frontal: 'bg-flojo/10 text-texto border-flojo/30',
   pares: 'bg-flojo/10 text-texto border-flojo/30',
   repaso_puntual: 'bg-logrado/10 text-texto border-logrado/30',
-  sin_datos: 'bg-muted text-texto-suave border-border',
+  sin_datos: 'bg-superficie-base text-texto-suave border-border',
 }
 
 function pct(value: number | null): string {
@@ -212,7 +212,7 @@ function UnitSection({
           </table>
 
           {unit.dispersion && (
-            <div className="rounded-xl bg-muted/40 p-3 space-y-2">
+            <div className="rounded-xl bg-superficie-base/40 p-3 space-y-2">
               <div className="flex items-center justify-between gap-2 flex-wrap">
                 <p className="etiqueta uppercase text-texto-suave">
                   Cómo está repartido el curso

@@ -263,7 +263,7 @@ export function ExplanationModal({
         {revanchaState === 'idle' && (
           <div className="min-w-0 space-y-5 mt-3">
             {/* Question Recap */}
-            <div className="p-4 bg-muted/60 rounded-2xl border border-border/60">
+            <div className="p-4 bg-superficie-base/60 rounded-2xl border border-border/60">
               <p className="text-xs font-bold text-texto-suave uppercase tracking-wider mb-1.5">Pregunta:</p>
               <div className="text-sm font-semibold text-texto leading-snug">
                 <LaTeXRenderer content={question} />
@@ -273,7 +273,7 @@ export function ExplanationModal({
             {/* Answers Comparison */}
             <div className="grid gap-3 sm:grid-cols-2">
               {/* User Answer */}
-              <div className="p-3.5 bg-destructive/10 rounded-2xl border border-destructive/25 space-y-1">
+              <div className="p-3.5 bg-flojo/10 rounded-2xl border border-flojo/25 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-texto uppercase tracking-wider">
                   <XCircle className="w-4 h-4 shrink-0 text-flojo" />
                   <span>Tu respuesta</span>
@@ -380,7 +380,7 @@ export function ExplanationModal({
                 >
                   <div className="flex items-center gap-3">
                     <span className={`w-7 h-7 rounded-xl flex items-center justify-center text-xs font-bold ${
-                      selectedOpt === idx ? 'bg-flojo text-texto-sobre-accion' : 'bg-muted text-texto-suave'
+                      selectedOpt === idx ? 'bg-flojo text-texto-sobre-accion' : 'bg-superficie-base text-texto-suave'
                     }`}>
                       {String.fromCharCode(65 + idx)}
                     </span>
@@ -434,8 +434,8 @@ export function ExplanationModal({
         {/* ── MODE: FAILED REVANCHA ────────────────────────────────────────────── */}
         {revanchaState === 'failed' && (
           <div className="py-6 text-center space-y-4 fade-in-50">
-            <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-flojo flex items-center justify-center mx-auto">
-              <XCircle className="w-7 h-7" />
+            <div className="w-12 h-12 rounded-2xl bg-flojo/10 flex items-center justify-center mx-auto">
+              <XCircle className="w-7 h-7 text-flojo" />
             </div>
             <div className="space-y-1">
               <h3 className="text-lg font-bold text-texto">Estuviste muy cerca</h3>

@@ -116,7 +116,7 @@ export function DiagnosticReportCard({ defaultOpen = true }: { defaultOpen?: boo
 
   if (loadError) {
     return (
-      <Card className="p-4 border-2 border-destructive/30 rounded-2xl text-sm text-texto-suave">
+      <Card className="p-4 border-2 border-flojo/30 rounded-2xl text-sm text-texto-suave">
         No pudimos cargar tu reporte del diagnóstico ({loadError}). Recargá la página para
         reintentar.
       </Card>
@@ -152,7 +152,7 @@ export function DiagnosticReportView({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
-        className="w-full p-4 flex items-center gap-3 text-left hover:bg-muted/40 transition-colors"
+        className="w-full p-4 flex items-center gap-3 text-left hover:bg-superficie-base/40 transition-colors"
       >
         <div className="w-10 h-10 rounded-xl bg-accion-tenue flex items-center justify-center text-primary shrink-0">
           <ClipboardList className="w-5 h-5" />
@@ -254,7 +254,7 @@ function UnitList({
           key={unit.unit}
           className={cn(
             'p-3 rounded-xl border',
-            highlight ? 'border-primary/30 bg-primary/5' : 'border-border bg-muted/30',
+            highlight ? 'border-primary/30 bg-primary/5' : 'border-border bg-superficie-base/30',
           )}
         >
           <p className="font-bold text-sm text-texto">{unit.unit}</p>

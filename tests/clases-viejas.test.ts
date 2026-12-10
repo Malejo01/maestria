@@ -1,15 +1,15 @@
 /**
  * Prohibición de las clases de shadcn fuera de `components/ui/` (LS100, LS100b): `text-foreground`,
- * `text-muted-foreground`, `text-destructive`, `bg-foreground`, `border-foreground` y `text-primary-foreground` son
+ * `text-muted-foreground`, `text-destructive`, `bg-foreground`, `border-foreground`, `text-primary-foreground`, `bg-muted`, `bg-destructive` y `border-destructive` son
  * roles del primitivo, no del sistema de diseño. En la app van `text-texto`, `text-texto-suave`, `text-flojo`,
- * `bg-texto`, `border-texto` y `text-texto-sobre-accion` (tokens de app/tokens.css; en el sistema no hay rojo).
+ * `bg-texto`, `border-texto`, `text-texto-sobre-accion`, `bg-superficie-base` y `bg-flojo`/`border-flojo` (`--muted` vale `--superficie-base` y `--destructive` vale `--flojo`; tokens de app/tokens.css; en el sistema no hay rojo).
  *
  * Falla si aparecen en un archivo que no esté en `TODAVIA_CON_CLASES_VIEJAS` (vacía hoy: es una prohibición lisa) y
  * falla si un archivo de esa lista ya no tiene ninguna, así la lista solo puede achicarse.
  *
- * Las que todavía tienen demasiados usos para migrarlas de una vez (`bg-destructive`, `border-destructive`,
- * `bg-muted`: más de 10 cada una) no se prohíben: van en `PENDIENTES` con el tope de archivos que las usan hoy, y el
- * test falla si ese número crece. Cuando migres una, bajá el tope; cuando llegue a 0, pasala a la prohibición.
+ * Las que tienen demasiados usos para migrarlas de una vez no se prohíben: van en `PENDIENTES` con el tope de archivos que las
+ * usan hoy, y el test falla si ese número crece. Cuando migres una, bajá el tope; cuando llegue a 0, pasala a la prohibición.
+ * Hoy está vacía.
  * Mismo enfoque léxico que tests/sistema-de-diseno.test.ts (los comentarios no cuentan).
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -17,7 +17,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const RAIZ = join(__dirname, '..')
-const CLASES_VIEJAS = /(?<![-\w])(?:text-foreground|text-muted-foreground|text-destructive|bg-foreground|border-foreground|text-primary-foreground)(?![-\w])/
+const CLASES_VIEJAS = /(?<![-\w])(?:text-foreground|text-muted-foreground|text-destructive|bg-foreground|border-foreground|text-primary-foreground|bg-muted|bg-destructive|border-destructive)(?![-\w])/
 const PREFIJO = '(?<![-\\w])'
 const FIN = '(?![-\\w])'
 
@@ -27,9 +27,7 @@ const TODAVIA_CON_CLASES_VIEJAS: string[] = [
 
 /** Clases con muchos usos: no se prohíben todavía; tope de archivos que las usan hoy (medido en LS100b). */
 const PENDIENTES: Record<string, number> = {
-  'bg-destructive': 13,
-  'border-destructive': 13,
-  'bg-muted': 11,
+  // Vacía desde LS100d: `bg-destructive` y `border-destructive` pasaron a `bg-flojo` y `border-flojo`.
 }
 
 /** Los primitivos de shadcn son vendored: no se revisan. */
@@ -57,7 +55,7 @@ describe('clases de shadcn fuera de components/ui/', () => {
   const con = ARCHIVOS.filter((ruta) => usaClasesViejas(textos.get(ruta) as string))
 
   it('el detector ve las clases (con variantes y opacidad) y no mira comentarios ni otros tokens', () => {
-    for (const clase of ['text-foreground', 'text-muted-foreground', 'text-destructive', 'bg-foreground', 'border-foreground', 'text-primary-foreground']) {
+    for (const clase of ['text-foreground', 'text-muted-foreground', 'text-destructive', 'bg-foreground', 'border-foreground', 'text-primary-foreground', 'bg-muted', 'bg-destructive', 'border-destructive']) {
       expect(usaClasesViejas(`<p className="${clase}">`), clase).toBe(true)
       expect(usaClasesViejas(`<p className="hover:${clase}/80">`), `hover:${clase}`).toBe(true)
     }

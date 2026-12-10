@@ -748,7 +748,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                                     'border-2',
                                     isSelected
                                       ? 'bg-logrado-fondo border-logrado '
-                                      : 'bg-superficie-tarjeta border-border hover:border-muted-foreground/50 hover:bg-muted/30'
+                                      : 'bg-superficie-tarjeta border-border hover:border-muted-foreground/50 hover:bg-superficie-base/30'
                                   )}
                                 >
                                   <div className={cn(
@@ -805,7 +805,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
               'w-full h-16 text-lg font-bold gap-3 rounded-2xl transition-all duration-300',
               selectedTopics.length > 0
                 ?' bg-[var(--algebra)] text-texto-sobre-accion hover:scale-[1.01] active:scale-[0.99] border-0'
-                : 'opacity-45 pointer-events-none bg-muted text-texto-suave border-2 border-border'
+                : 'opacity-45 pointer-events-none bg-superficie-base text-texto-suave border-2 border-border'
             )}
             size="lg"
           >

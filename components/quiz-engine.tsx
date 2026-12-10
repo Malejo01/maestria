@@ -862,7 +862,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             size="icon"
             onClick={handleExit}
             aria-label={CUESTIONARIO_ACCESIBLE.salir}
-            className="min-h-11 min-w-11 shrink-0 rounded-xl hover:bg-destructive/10 hover:text-flojo"
+            className="min-h-11 min-w-11 shrink-0 rounded-xl hover:bg-flojo/10 hover:text-flojo"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </Button>
@@ -871,7 +871,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             <Progress
               value={progress}
               aria-label={CUESTIONARIO_ACCESIBLE.avance}
-              className="h-3 bg-muted [&>div]:bg-[var(--algebra)]"
+              className="h-3 bg-superficie-base [&>div]:bg-[var(--algebra)]"
             />
           </div>
           {segundosRestantes !== null && (
@@ -1080,9 +1080,9 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
 
           {/* Feedback after answer - incorrect */}
           {answerState.submitted && answerState.isCorrect === false && (
-            <Card className="p-4 sm:p-5 border-2 border-destructive/30 bg-destructive/5 fade-in-50 slide-in-from-bottom-4 space-y-4 max-w-full overflow-hidden min-w-0">
+            <Card className="p-4 sm:p-5 border-2 border-flojo/30 bg-flojo/5 fade-in-50 slide-in-from-bottom-4 space-y-4 max-w-full overflow-hidden min-w-0">
               <div className="flex items-start gap-3 min-w-0 max-w-full overflow-hidden">
-                <div className="w-10 h-10 rounded-xl bg-destructive flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-flojo flex items-center justify-center shrink-0">
                   <X className="w-5 h-5 text-texto-sobre-accion" strokeWidth={3} />
                 </div>
                 <div className="flex-1 min-w-0 space-y-3 max-w-full overflow-hidden">

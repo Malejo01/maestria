@@ -60,7 +60,7 @@ export function MultipleResponseInput({
                 !submitted && marcada && 'border-accion bg-accion-tenue',
                 bien && 'border-4 border-logrado bg-logrado-fondo',
                 falto && 'border-4 border-dashed border-logrado',
-                sobro && 'border-4 border-destructive bg-destructive/10',
+                sobro && 'border-4 border-flojo bg-flojo/10',
                 submitted && !esCorrecta && !marcada && 'border-border opacity-40',
               )}
             >
@@ -71,7 +71,7 @@ export function MultipleResponseInput({
                     'flex size-8 shrink-0 items-center justify-center rounded-md border-2',
                     marcada ? 'border-accion bg-accion text-texto-sobre-accion' : 'border-borde-fuerte bg-superficie-tarjeta',
                     bien && 'border-logrado bg-logrado',
-                    sobro && 'border-destructive bg-destructive',
+                    sobro && 'border-flojo bg-flojo',
                   )}
                 >
                   {sobro ? <X className="size-5" strokeWidth={TRAZO_ICONO} /> : marcada ? <Check className="size-5" strokeWidth={TRAZO_ICONO} /> : null}

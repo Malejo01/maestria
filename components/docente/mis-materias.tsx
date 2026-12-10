@@ -622,7 +622,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction className="bg-destructive text-texto-sobre-accion hover:bg-destructive/90" onClick={handleDeleteActiveProgram}>
+            <AlertDialogAction className="bg-flojo text-texto-sobre-accion hover:bg-flojo/90" onClick={handleDeleteActiveProgram}>
               Eliminar
             </AlertDialogAction>
           </AlertDialogFooter>

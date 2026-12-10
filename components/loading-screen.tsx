@@ -73,7 +73,7 @@ export function LoadingScreen({ preguntas }: { preguntas?: number } = {}) {
         </div>
 
         {/* Progress Bar */}
-        <div className="w-full bg-muted rounded-full h-3 overflow-hidden mb-4">
+        <div className="w-full bg-superficie-base rounded-full h-3 overflow-hidden mb-4">
           <div 
             className="h-full bg-[var(--algebra)] rounded-full transition-all duration-300 ease-out"
             style={{ width: `${progress}%` }}
