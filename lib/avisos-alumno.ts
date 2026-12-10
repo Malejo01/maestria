@@ -22,9 +22,9 @@ export const HORAS_VENCE_PRONTO = 24
 const MS_HORA = 3_600_000
 
 export type FilaDeAvisoAlumno =
-  | { tipo: 'tareaNueva'; asignacionId: number; grupo: string; tarea: string; disponibleDesde: string }
-  | { tipo: 'vencePronto'; asignacionId: number; grupo: string; tarea: string; venceEl: string; creadaEl: string }
-  | { tipo: 'diagnosticoNuevo'; diagnosticoId: number; primeraAsignacionId: number; grupo: string; cuestionarios: number; creadoEl: string }
+  | { tipo: 'tareaNueva'; asignacionId: number; grupo: string; tarea: string; disponibleDesde: string; ingresoEl?: string | null }
+  | { tipo: 'vencePronto'; asignacionId: number; grupo: string; tarea: string; venceEl: string; creadaEl: string; ingresoEl?: string | null }
+  | { tipo: 'diagnosticoNuevo'; diagnosticoId: number; primeraAsignacionId: number; grupo: string; cuestionarios: number; creadoEl: string; ingresoEl?: string | null }
   | { tipo: 'reporteResuelto'; reporteId: number; respondidoPor: string | null; conMensaje: boolean; resueltoEl: string }
   | { tipo: 'temaSuperado'; misconceptionId: number; tema: string; porDocente: boolean; superadoEl: string }
   | { tipo: 'repaso'; cuantas: number; practicoEnLaSemana: boolean }
@@ -47,12 +47,32 @@ export function repasoDesde(cuantas: number, practicoEnLaSemana: boolean, ahora:
   return ahora.getTime() >= desde.getTime() ? desde.toISOString() : null
 }
 
-function avisoDe(f: FilaDeAvisoAlumno, lectura: Lectura, ahora: Date, esInvitado: boolean): Aviso | null {
+/**
+ * LS45 · Lo anterior a un momento (el ingreso al grupo, la creación de la cuenta) no puede estar «sin leer»: la persona
+ * todavía no existía para eso. El aviso se muestra igual; sólo se cuenta como leído. Sin dato o sin «sin leer», no cambia.
+ */
+export function lecturaDesde(lectura: Lectura, desde: string | null | undefined): Lectura {
+  if (!desde || !lectura.puedeMarcar) return lectura
+  if (lectura.vistoEl && lectura.vistoEl >= desde) return lectura
+  return { ...lectura, vistoEl: desde }
+}
+
+/** LS45 · «Lengua · Lengua»: si la tarea ya empieza con el nombre del grupo (o es el mismo), no se repite. */
+export function detalleDeTarea(grupo: string, tarea: string): string {
+  const g = grupo.trim().toLowerCase()
+  const t = tarea.trim().toLowerCase()
+  if (!g || t === g) return grupo.trim() || tarea.trim()
+  if (['·', '-', '–', ':'].some((sep) => t.startsWith(`${g} ${sep} `) || t.startsWith(`${g}${sep} `))) return tarea.trim()
+  return T.detalleTarea(grupo, tarea)
+}
+
+function avisoDe(f: FilaDeAvisoAlumno, lecturaGeneral: Lectura, ahora: Date, esInvitado: boolean, cuentaDesde: string | null): Aviso | null {
+  const lectura = f.tipo === 'tareaNueva' || f.tipo === 'vencePronto' || f.tipo === 'diagnosticoNuevo' ? lecturaDesde(lecturaGeneral, f.ingresoEl) : f.tipo === 'novedad' ? lecturaDesde(lecturaGeneral, cuentaDesde) : lecturaGeneral
   switch (f.tipo) {
     case 'tareaNueva':
       return crearAviso(
         'tareaNueva',
-        { clave: `tareaNueva|${f.asignacionId}`, titulo: T.tareaNueva, detalle: T.detalleTarea(f.grupo, f.tarea), href: hrefDeTarea(f.asignacionId), fecha: f.disponibleDesde },
+        { clave: `tareaNueva|${f.asignacionId}`, titulo: T.tareaNueva, detalle: detalleDeTarea(f.grupo, f.tarea), href: hrefDeTarea(f.asignacionId), fecha: f.disponibleDesde },
         lectura,
       )
     case 'vencePronto': {
@@ -65,7 +85,7 @@ function avisoDe(f: FilaDeAvisoAlumno, lectura: Lectura, ahora: Date, esInvitado
         {
           clave: `vencePronto|${f.asignacionId}`,
           titulo: T.vencePronto(Math.floor(faltan / MS_HORA)),
-          detalle: T.detalleTarea(f.grupo, f.tarea),
+          detalle: detalleDeTarea(f.grupo, f.tarea),
           href: hrefDeTarea(f.asignacionId),
           fecha: new Date(desde).toISOString(),
         },
@@ -128,9 +148,9 @@ export function armarAvisosDelAlumno(
   filas: readonly FilaDeAvisoAlumno[],
   lectura: Lectura,
   ahora: Date,
-  { esInvitado = false, max = 30 }: { esInvitado?: boolean; max?: number } = {},
+  { esInvitado = false, max = 30, cuentaDesde = null }: { esInvitado?: boolean; max?: number; /** Cuándo se creó la cuenta: las novedades anteriores no cuentan como «sin leer». */ cuentaDesde?: string | null } = {},
 ): Aviso[] {
-  const avisos = filas.map((f) => avisoDe(f, lectura, ahora, esInvitado)).filter((a): a is Aviso => a !== null)
+  const avisos = filas.map((f) => avisoDe(f, lectura, ahora, esInvitado, cuentaDesde)).filter((a): a is Aviso => a !== null)
   // Una tarea que vence pronto ya avisa de sí misma: no se repite como "nueva".
   const vencen = new Set(avisos.filter((a) => a.tipo === 'vencePronto').map((a) => a.href))
   return ordenarAvisos(
