@@ -12,6 +12,7 @@ import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
+import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -116,6 +117,12 @@ export default function AutodidactaPage() {
                 ))}
               </ul>
             )}
+            {/* BK7: el alumno sin grupo ya no pasa por «Mis tareas»; el camino al código de su profe queda acá, chico, al pie. */}
+            <p className="nota">
+              <Link href={ENLACE_PARA_ESCRIBIR_EL_CODIGO} className="inline-flex min-h-11 items-center text-accion underline underline-offset-2 hover:text-accion-hover">
+                {T.tengoCodigo}
+              </Link>
+            </p>
           </section>
           <NuevaMateria />
           {estado.archivadas?.length > 0 && <Archivadas materias={estado.archivadas} alCambiar={() => setVuelta((n) => n + 1)} />}

@@ -12,7 +12,7 @@ import { PRIMERA_VEZ as T } from '@/lib/textos'
  * «Saltear» está siempre; al saltear, terminar o cerrar con Escape no vuelve
  * (`localStorage`, una clave por usuario). Radix maneja el foco y Escape.
  */
-export function PrimeraVez({ usuarioId, invitado = false }: { usuarioId: string; invitado?: boolean }) {
+export function PrimeraVez({ usuarioId, invitado = false, sinGrupo = false }: { usuarioId: string; invitado?: boolean; sinGrupo?: boolean }) {
   const [abierto, setAbierto] = useState(false)
   const [indice, setIndice] = useState(0)
   const sinMovimiento = useReducedMotion()
@@ -28,10 +28,12 @@ export function PrimeraVez({ usuarioId, invitado = false }: { usuarioId: string;
     setAbierto(false)
   }
 
-  const paso = T.pasos[indice]
+  // BK7: sin grupo (solo materias para el examen) no hay «Mis tareas»: se saltea ese paso y el primero habla del plan.
+  const pasos = sinGrupo && !invitado ? T.pasos.filter((p) => !('soloConGrupo' in p)) : T.pasos
+  const paso = pasos[indice]
   // LS10: el invitado no puede practicar solo (pide cuenta): se le promete lo que sí tiene.
-  const textoDelPaso = invitado && 'textoInvitado' in paso ? paso.textoInvitado : paso.texto
-  const ultimo = indice === T.pasos.length - 1
+  const textoDelPaso = invitado && 'textoInvitado' in paso ? paso.textoInvitado : sinGrupo && 'textoSinGrupo' in paso ? paso.textoSinGrupo : paso.texto
+  const ultimo = indice === pasos.length - 1
 
   return (
     <Dialog open={abierto} onOpenChange={(o) => !o && cerrar()}>
@@ -39,7 +41,7 @@ export function PrimeraVez({ usuarioId, invitado = false }: { usuarioId: string;
       <DialogContent showCloseButton={false} className="gap-4" data-primera-vez onInteractOutside={(e) => e.preventDefault()}>
         {/* El nombre del diálogo es fijo: lo que cambia entre pasos es el encabezado de cada uno. */}
         <DialogTitle className="sr-only">{T.titulo}</DialogTitle>
-        <p className="nota text-texto-suave">{T.paso(indice + 1, T.pasos.length)}</p>
+        <p className="nota text-texto-suave">{T.paso(indice + 1, pasos.length)}</p>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={indice}

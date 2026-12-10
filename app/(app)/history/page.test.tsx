@@ -4,6 +4,9 @@ const redirect = vi.hoisted(() => vi.fn(() => { throw new Error('NEXT_REDIRECT')
 const getViewer = vi.hoisted(() => vi.fn())
 vi.mock('next/navigation', () => ({ redirect }))
 vi.mock('@/lib/auth-session', () => ({ getViewer }))
+const contexto = vi.hoisted(() => vi.fn())
+vi.mock('@/lib/contexto-alumno-server', () => ({ calcularContextoAlumno: contexto }))
+vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/components/alumno/progreso/progreso-por-tema', () => ({ ProgresoPorTema: () => null }))
 vi.mock('./historial-cliente', () => ({ default: () => null }))
 
@@ -30,6 +33,15 @@ describe('BE2 · /history, la única «Mi progreso»', () => {
     const el = (await Pagina()) as { type: unknown }
     expect(el.type).toBe(HistorialCliente)
     expect(redirect).not.toHaveBeenCalled()
+  })
+
+  it('BK7 · con solo materias para el examen, lo avisa al historial', async () => {
+    getViewer.mockResolvedValue({ id: 'u1', isGuest: false })
+    contexto.mockResolvedValue('materias')
+    const el = (await Pagina()) as { props: { soloMaterias: boolean } }
+    expect(el.props.soloMaterias).toBe(true)
+    contexto.mockResolvedValue('grupos')
+    expect(((await Pagina()) as { props: { soloMaterias: boolean } }).props.soloMaterias).toBe(false)
   })
 
   it('el invitado ve «Por tema», no el historial', async () => {

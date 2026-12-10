@@ -467,7 +467,9 @@ export function ResultsScreen() {
 
         {/* Score Card */}
         <Card className={cn(
-          'p-6 text-center border-2 overflow-hidden relative rounded-3xl',
+          // BK7: la práctica sin nota es una línea («3 de 5 bien»): tarjeta más baja, sin el hueco del porcentaje.
+          sinNota ? 'p-4' : 'p-6',
+          'text-center border-2 overflow-hidden relative rounded-3xl',
           sinNota
             ? 'border-borde bg-superficie-tarjeta'
             : results.passed 
@@ -524,6 +526,7 @@ export function ResultsScreen() {
           </div>
           )}
 
+          {(!sinNota || results.ungradedAnswers.some((a) => a.type === 'essay')) && (
           <div className="mt-5 space-y-1">
             {!sinNota && (
               <>
@@ -543,6 +546,7 @@ export function ResultsScreen() {
               </p>
             )}
           </div>
+          )}
         </Card>
 
         {/* BK4: «Me preparo solo»: qué se movió, qué sigue costando y un solo botón con lo que conviene. El diagnóstico no lo lleva. */}
@@ -796,7 +800,8 @@ export function ResultsScreen() {
               </Button>
             )}
 
-            {isAlumno && (
+            {/* BK7: en «Me preparo solo» las salidas son «Volver a mi plan» y «Volver a intentar»: «Historial» y «Continuar» duplican. */}
+            {isAlumno && !config?.autodidacta && (
               <Button
                 variant="outline"
                 onClick={handleGoToHistory}
@@ -809,6 +814,7 @@ export function ResultsScreen() {
               </Button>
             )}
 
+            {!config?.autodidacta && (
             <Button
               onClick={handleGoHome}
               className={cn(
@@ -821,6 +827,7 @@ export function ResultsScreen() {
               <Home className="w-4 h-4" />
               <span>Continuar</span>
             </Button>
+            )}
           </div>
           )}
         </div>

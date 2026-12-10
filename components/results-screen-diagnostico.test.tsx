@@ -173,11 +173,24 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     expect(screen.queryByText('Historial')).toBeNull()
   })
 
-  it('LS18: una práctica del mismo modo conserva «Volver a mi plan» y la revancha', () => {
+  it('LS18 + BK7: una práctica del mismo modo conserva «Volver a mi plan» y la revancha, sin «Continuar» ni «Historial» (duplican)', () => {
     mostrar(autodidacta('practica'), mal)
     const enlace = screen.getByRole('link', { name: AUTODIDACTA.volverAMiPlan })
     expect(enlace.getAttribute('href')).toBe('/autodidacta/7')
     expect(screen.getByText(/revancha/i)).toBeTruthy()
+    expect(screen.queryByText('Continuar')).toBeNull()
+    expect(screen.queryByText('Historial')).toBeNull()
+  })
+
+  it('BK7: con una práctica bien resuelta queda «Volver a intentar»; y la tarjeta no deja el hueco del porcentaje', () => {
+    mostrar(autodidacta('practica'), bien)
+    expect(screen.getByText('Volver a intentar')).toBeTruthy()
+    expect(screen.queryByText('Continuar')).toBeNull()
+    expect(document.querySelector('[data-resultado-practica]')?.parentElement?.querySelector('.mt-5')).toBeNull()
+  })
+
+  it('BK7: una tarea común sigue con «Historial» y «Continuar»', () => {
+    mostrar({ ...base, assignmentId: 5 } as QuizConfig, bien)
     expect(screen.getByText('Continuar')).toBeTruthy()
   })
 
