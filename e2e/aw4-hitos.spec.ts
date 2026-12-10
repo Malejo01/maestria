@@ -3,6 +3,8 @@ import { expect, test } from '@playwright/test'
 import { entrarConId, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, simularGeneracionConStream } from './ar1-ayudas'
 import { lunesDe } from '../lib/aviso-semanal'
+import { formatearPesos, semanaCorta } from '../lib/embudo-hitos'
+import { EMBUDO_HITOS } from '../lib/textos'
 
 /**
  * Tanda AW · AW4 — Los hitos de activación del docente (064) y el embudo de cohortes, de punta a punta:
@@ -201,7 +203,7 @@ test('3 · /admin/embudo: la fila de la semana en «Anuncio de Meta» con la cam
   await page.getByLabel('Campaña (opcional)').fill(CAMPANA)
   await page.getByLabel('Monto en pesos').fill(String(monto))
   await page.getByRole('button', { name: 'Guardar el gasto' }).click()
-  await expect(page.getByText('Listo, el gasto quedó guardado.')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(EMBUDO_HITOS.gasto.guardado(formatearPesos(monto), 'Anuncio de Meta', semanaCorta(semana), CAMPANA))).toBeVisible({ timeout: 30_000 })
 
   // El costo por registro = gasto / registros de la campaña esa semana (otros registros de AD-PRUEBA entran en la cuenta).
   await expect(async () => {
