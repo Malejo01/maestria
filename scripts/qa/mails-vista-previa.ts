@@ -127,8 +127,8 @@ async function enviar(argv: string[]) {
   }
 }
 
-async function main() {
-  const argv = process.argv.slice(2)
+/** Con `argv` para probarlo en el mismo proceso (LS42: antes el test lanzaba `npx tsx`, 4 a 12 s cada vez). */
+export async function main(argv: string[] = process.argv.slice(2)) {
   if (argv.includes('--enviar')) return enviar(argv)
   return simulado(valor(argv, 'salida') ?? join(tmpdir(), 'maestria-mails-vista-previa'))
 }

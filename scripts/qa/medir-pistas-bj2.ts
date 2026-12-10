@@ -112,7 +112,6 @@ function instalarGeminiSimulado(marca: string) {
         candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(obj) }] }, finishReason: 'STOP', index: 0 }],
         usageMetadata: { promptTokenCount: ent, candidatesTokenCount: sal, totalTokenCount: ent + sal },
       }), { status: 200, headers: { 'content-type': 'application/json' } })
-    await new Promise((r) => setTimeout(r, 5))
     if (cuerpo.includes('"regala"')) return respuesta({ regala: /la respuesta es/i.test(texto), motivo: 'simulado' }, 300, 20)
     const idx = Math.max(0, CASOS.findIndex((c) => texto.includes(JSON.stringify(c.q.question.slice(0, 30)).slice(1, -1))))
     const insiste = texto.includes(marca)
