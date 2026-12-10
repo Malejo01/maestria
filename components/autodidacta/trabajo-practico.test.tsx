@@ -145,6 +145,16 @@ describe('BK5d · la devolución, resumida y plegada', () => {
     expect(enunciado.closest('details')?.open).toBe(true)
   })
 
+  it('si ninguna corrección coincide con una consigna, no se dibuja el resumen vacío', async () => {
+    simular(() => Response.json({ correcciones: [{ consignaId: 'otra', tema: 'X', nivel: 'logrado', bien: '', falto: '', sugerencia: '' }], porTema: [] }))
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const campos = await screen.findAllByRole('textbox')
+    campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
+    fireEvent.click(screen.getByRole('button', { name: T.entregar }))
+    await screen.findByText(T.devolucionTitulo)
+    expect(document.querySelector('[data-resumen-del-tp]')).toBeNull()
+  })
+
   it('resumen en la lib de textos: sólo los niveles que hay, en orden', () => {
     expect(T.resumen({ logrado: 1, en_proceso: 2, inicial: 1 })).toBe('1 Logrado · 2 En proceso · 1 Inicial')
     expect(T.resumen({ logrado: 0, en_proceso: 3, inicial: 0 })).toBe('3 En proceso')

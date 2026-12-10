@@ -121,6 +121,8 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
       const d = correcciones.find((x) => x.consignaId === c.id)
       if (d) conteo[d.nivel] += 1
     }
+    // Sin ninguna corrección que coincida con una consigna, el texto es '' y no se dibuja un párrafo vacío.
+    const resumen = T.resumen(conteo)
     return (
       <section className="space-y-4" aria-labelledby="tp-devolucion">
         <div>
@@ -129,7 +131,7 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
           <p role="status" className="nota text-texto-suave">{T.guardado}</p>
         </div>
         {/* BK5d · Lo primero: cuántas salieron en cada nivel y qué sigue (lo que se movió y «Volver a mi plan»). */}
-        <p className="cuerpo font-semibold text-texto" data-resumen-del-tp>{T.resumen(conteo)}</p>
+        {resumen && <p className="cuerpo font-semibold text-texto" data-resumen-del-tp>{resumen}</p>}
         {/* BK4: qué se movió con este trabajo y qué conviene ahora (el resultado ya se guardó al corregir). */}
         <ProgresoTrasPractica materiaId={materia.id} irA={(destino) => window.location.assign(destino) /* recarga: la materia vuelve a leerse con este trabajo ya guardado */} />
         <Boton onClick={alTerminar}>{T.volver}</Boton>
