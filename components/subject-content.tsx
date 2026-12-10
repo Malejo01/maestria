@@ -549,7 +549,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-xl font-bold">{etiqueta ?? subject.name}</h3>
-              <p className="text-texto-sobre-accion/80 text-sm">{contar(subject.units.length, 'unidad', 'unidades')}</p>
+              <p className="text-texto-sobre-accion text-sm">{contar(subject.units.length, 'unidad', 'unidades')}</p>
             </div>
             {!rolConocido ? (
               <div className="min-h-[3.25rem]" aria-hidden="true" />
@@ -560,7 +560,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
             ) : (
               <div className="text-right">
                 <div className="text-3xl font-black">{Math.round(progressPercentage)}%</div>
-                <div className="text-texto-sobre-accion/80 text-xs">completado</div>
+                <div className="text-texto-sobre-accion text-xs">completado</div>
               </div>
             )}
           </div>
