@@ -7,7 +7,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import dynamic from 'next/dynamic'
+import { SubirPrograma, propsDelBotonDeSubir, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
 import { Lightbulb, UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -53,7 +53,6 @@ import { agruparIntentos } from '@/lib/agrupar-intentos'
 import { useSearchParams } from 'next/navigation'
 
 // LS99: «Subir programa» trae el asistente de materia entero y se abre con un clic: no viaja con la ficha.
-const SubirPrograma = dynamic(() => import('@/components/docente/subir-programa').then((m) => m.SubirPrograma), { ssr: false })
 
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
 
@@ -78,6 +77,7 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
   const [pedagogica, setPedagogica] = useState<FichaLeida | null>(inicial?.pedagogica ?? null)
   // AE3: la materia sin programa cuyo temario se está subiendo.
   const [subiendo, setSubiendo] = useState<number | null>(null)
+  const cargandoPrograma = useSubirProgramaCargando(subiendo !== null)
   // AE4: qué prepara y para cuándo (migración 051). Sin ella queda el campo de texto de siempre.
   const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(
     inicial ? { hayLa051: inicial.hayLa051, grupos: inicial.grupos as PreparacionDeGrupo[] } : null,
@@ -245,6 +245,7 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
                   ficha.materias.find((m) => m.id === sinPrograma.materiaId)?.nombre ?? '',
                 )}
                 onClick={() => setSubiendo(sinPrograma.materiaId)}
+                {...propsDelBotonDeSubir(cargandoPrograma)}
               >
                 {MIS_ALUMNOS.programaPendiente.subir}
               </Boton>

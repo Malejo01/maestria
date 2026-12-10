@@ -19,7 +19,7 @@ import { UserMinus, X } from 'lucide-react'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { CargaFallida } from '@/components/carga-fallida'
 import { AgregarAlumno } from '@/components/docente/agregar-alumno'
-import { SubirPrograma } from '@/components/docente/subir-programa'
+import { SubirPrograma, propsDelBotonDeSubir, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { EsqueletoMisAlumnos } from '@/components/docente/esqueletos'
 import { ConfirmarQuitar, ListaQuitados, type AQuitar } from '@/components/docente/quitar-alumnos'
@@ -554,10 +554,20 @@ function AvisoDePrograma({
   onSubir: (materiaId: number) => void
   className?: string
 }) {
+  const [pedido, setPedido] = useState(false)
+  const cargando = useSubirProgramaCargando(pedido)
   return (
     <span className={cn('relative z-10 flex flex-wrap items-center gap-2', className)}>
       <span className="nota font-semibold text-flojo">{programa.texto}</span>
-      <Boton variante="secundario" aria-label={T.programaPendiente.subirDe(programa.nombre)} onClick={() => onSubir(programa.materiaId)}>
+      <Boton
+        variante="secundario"
+        aria-label={T.programaPendiente.subirDe(programa.nombre)}
+        {...propsDelBotonDeSubir(cargando)}
+        onClick={() => {
+          setPedido(true)
+          onSubir(programa.materiaId)
+        }}
+      >
         {T.programaPendiente.subir}
       </Boton>
     </span>
