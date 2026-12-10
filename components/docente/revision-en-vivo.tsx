@@ -454,7 +454,7 @@ export function RevisionEnVivo({
     setGuardando(true)
     try {
       await creandoRef.current
-      const nombre = nombreDeLaTarea.trim() || nombreSugerido
+      const nombre = (nombreDeLaTarea.trim() || nombreSugerido).slice(0, 120)
       const data = idRef.current === null ? null : await volcar({ borrador: false, ...(fuente.tipo === 'generar' && nombre ? { title: nombre } : {}) })
       if (!data?.quiz) {
         toast({ variant: 'destructive', title: T.noSePudoGuardar })

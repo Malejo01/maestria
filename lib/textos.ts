@@ -4592,6 +4592,9 @@ export const CARGANDO = {
 /** AM5: «Primero revisar, después guardar». El borrador y la pantalla de revisión. */
 export const BORRADOR = {
   etiqueta: 'Borrador',
+  /** BM2f · El nombre de la tarea al guardarla: texto, sin vacío y hasta 120 caracteres. */
+  tituloInvalido: 'El nombre de la tarea tiene que ser un texto de hasta 120 caracteres.',
+  tituloVacio: 'La tarea necesita un nombre.',
   seguirRevisando: 'Seguir revisando',
   /** AU6c · Un borrador se borra con su nombre. */
   borrar: 'Borrar borrador',
