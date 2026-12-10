@@ -2,6 +2,7 @@ import type { EstadoDeLaRevision } from '@/lib/borrador-docente'
 import type { EstadoGeneracion, PreguntaEnVivo } from '@/lib/generacion-en-vivo'
 import { contenidoParaComparar } from '@/lib/question-dedup'
 import { stableStringify } from '@/lib/stable-json'
+import { REVISAR_CUESTIONARIO } from '@/lib/textos'
 import type { Question, TeacherQuiz } from '@/lib/types'
 
 /**
@@ -109,6 +110,19 @@ export function cuerpoParaAgregarAlBorrador(
 export function tituloDelCuestionario(materia: string, _modo: Modo, fecha: string): string {
   const diaYMes = fecha.split('/').slice(0, 2).join('/')
   return `${materia} · tarea del ${diaYMes}`
+}
+
+/**
+ * BM2f · El nombre sugerido de una tarea: «{materia} · {tipo principal} · {fecha}». El tipo principal es el que más
+ * preguntas tiene (en empate, el que apareció primero); sin preguntas, «preguntas». La fecha va en día/mes.
+ */
+export function nombreSugeridoDeLaTarea(materia: string, preguntas: Pick<Question, 'type'>[], fecha: string): string {
+  const cuentas = new Map<string, number>()
+  for (const p of preguntas) cuentas.set(p.type, (cuentas.get(p.type) ?? 0) + 1)
+  let principal: string | null = null
+  for (const [tipo, n] of cuentas) if (principal === null || n > (cuentas.get(principal) ?? 0)) principal = tipo
+  const tipo = (principal && REVISAR_CUESTIONARIO.tiposPrincipales[principal]) || REVISAR_CUESTIONARIO.tipoPrincipalGenerico
+  return `${materia} · ${tipo} · ${fecha.split('/').slice(0, 2).join('/')}`
 }
 
 /** El POST que crea el borrador al llegar la primera pregunta. */

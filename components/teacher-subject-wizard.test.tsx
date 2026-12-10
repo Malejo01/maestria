@@ -432,7 +432,7 @@ describe('TeacherSubjectWizard — los retoques de AF2', () => {
     await waitFor(() => expect(screen.queryByText(WIZARD_TEMARIO.plan.elegiste('Física'))).toBeNull())
   })
 
-  it('si la materia no está en el plan oficial no se promete «Todo el eje»', async () => {
+  it('si la materia no está en el plan oficial no se promete «Sumar toda la unidad»', async () => {
     simularPlanOficial()
     montar({ initialPath: 'curriculum' })
     fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
@@ -580,5 +580,64 @@ describe('TeacherSubjectWizard — la pregunta del archivo (AS4)', () => {
   it('al editar no hay pregunta', () => {
     montar({ programToEdit: programa() })
     expect(screen.queryByText(WIZARD_TEMARIO.pregunta.titulo)).toBeNull()
+  })
+})
+
+describe('BM2f · crear materia a 390 px', () => {
+  it('muestra «Paso N de 4 · Nombre» (la barra de pasos queda para pantallas anchas)', () => {
+    montar({ initialPath: 'curriculum' })
+    expect(document.querySelector('[data-paso-corto]')?.textContent).toBe(WIZARD_TEMARIO.pasoDe(1, 4, WIZARD_TEMARIO.pasos[1]))
+    expect(document.querySelector('[data-paso-corto]')?.className).toContain('sm:hidden')
+    expect(document.querySelector('ol')?.className).toContain('hidden')
+  })
+
+  it('al elegir el nivel, el campo del año se acerca con scrollIntoView', () => {
+    const scroll = vi.fn()
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = scroll
+    try {
+      simularPlanOficial()
+      montar({ initialPath: 'curriculum' })
+      scroll.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
+      const llamadas = scroll.mock.instances as HTMLElement[]
+      expect(llamadas.some((el) => el.getAttribute('aria-labelledby') === 'wizard-grado-etiqueta')).toBe(true)
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
+  it('al abrir con el nivel ya elegido (edición) no hay scroll al año', () => {
+    const scroll = vi.fn()
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = scroll
+    try {
+      montar({ programToEdit: programa() })
+      fireEvent.click(screen.getAllByRole('listitem')[0].querySelector('button')!)
+      expect((scroll.mock.instances as HTMLElement[]).some((el) => el.getAttribute('aria-labelledby') === 'wizard-grado-etiqueta')).toBe(false)
+    } finally {
+      Element.prototype.scrollIntoView = original
+    }
+  })
+
+  it('en el temario, el pie fijo dice «Tu temario: N unidad(es) · M temas» y se actualiza al sumar', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'curriculum' })
+    await llegarAlTemarioDelPlan()
+    const linea = () => document.querySelector('[data-tu-temario]')?.textContent
+    await waitFor(() => expect(linea()).toBe(WIZARD_TEMARIO.tuTemario(0, 0)))
+    expect(linea()).toBe('Tu temario: 0 unidades · 0 temas')
+    fireEvent.click(await screen.findByRole('button', { name: /^Movimiento/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar MRU' }))
+    await waitFor(() => expect(linea()).toBe('Tu temario: 1 unidad · 1 tema'))
+  })
+
+  it('«Sumar toda la unidad» reemplaza a «Todo el eje»', async () => {
+    simularPlanOficial()
+    montar({ initialPath: 'curriculum' })
+    await llegarAlTemarioDelPlan()
+    expect((await screen.findAllByText(WIZARD_TEMARIO.plan.todoElEje)).length).toBeGreaterThan(0)
+    expect(WIZARD_TEMARIO.plan.todoElEje).toBe('Sumar toda la unidad')
+    expect(screen.queryByText('Todo el eje')).toBeNull()
   })
 })

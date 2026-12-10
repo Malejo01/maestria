@@ -965,6 +965,11 @@ export const WIZARD_TEMARIO = {
   tituloEditar: 'Editar materia',
   detalle: 'Armá el temario de tu materia: subí el archivo que ya tenés, partí del plan oficial o escribilo.',
   pasos: { 1: 'Nivel y año', 2: 'Materia', 3: 'Temario', 4: 'Cómo das la materia' },
+  /** BM2f · En el celular, una sola línea en vez de la barra de pasos: «Paso 3 de 4 · Temario». */
+  pasoDe: (actual: number, total: number, nombre: string) => `Paso ${actual} de ${total} · ${nombre}`,
+  /** BM2f · La línea fija del pie del paso del temario: se ve que cada clic sumó algo. */
+  tuTemario: (unidades: number, temas: number) =>
+    `Tu temario: ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} · ${temas} ${temas === 1 ? 'tema' : 'temas'}`,
   pasoListo: 'listo',
   leidoDelArchivo: 'Esto lo leímos de tu archivo. Confirmalo o cambialo.',
   cancelar: 'Cancelar',
@@ -1011,8 +1016,8 @@ export const WIZARD_TEMARIO = {
     sinResultados: 'No se encontraron temas para esa búsqueda.',
     sinMaterias: (nivel: string, grado: string) =>
       `No hay materias cargadas para ${nivel} · ${grado}. Podés armar el temario con tus propios temas en "Agregar temas personalizados" o importarlo desde un archivo.`,
-    todoElEje: 'Todo el eje',
-    elegiste: (materia: string) => `Elegiste ${materia}: tocá "Todo el eje" para sumar sus temas.`,
+    todoElEje: 'Sumar toda la unidad',
+    elegiste: (materia: string) => `Elegiste ${materia}: tocá "Sumar toda la unidad" para sumar sus temas.`,
     unidadDelEje: (eje: string) => `Crear una unidad con todos los temas de ${eje}`,
     temasDelEje: (n: number) => `(${n} ${n === 1 ? 'tema' : 'temas'})`,
     yaEsta: (tema: string) => `${tema} ya está en tu temario`,
@@ -4618,6 +4623,11 @@ export const REVISAR_CUESTIONARIO = {
   esperaEnCurso: 'Esperá que termine la pregunta en curso',
   cuantas: (n: number) => (n === 1 ? '1 pregunta' : `${n} preguntas`),
   tituloGuardado: 'Tu cuestionario está guardado',
+  /** BM2f · El nombre de la tarea: se sugiere «{materia} · {tipo principal} · {fecha}» y se puede cambiar. */
+  nombreDeLaTarea: 'Nombre de la tarea (opcional)',
+  nombreDeLaTareaAyuda: 'Si lo dejás vacío, usamos el sugerido.',
+  tiposPrincipales: { multiple_choice: 'opción múltiple', true_false: 'verdadero o falso', numeric: 'numérico', short_answer: 'respuesta corta', essay: 'desarrollo' } as Record<string, string>,
+  tipoPrincipalGenerico: 'preguntas',
   borrada: 'Pregunta borrada.',
   deshacer: 'Deshacer',
   anuncio: {
