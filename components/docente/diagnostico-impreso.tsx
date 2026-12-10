@@ -14,7 +14,7 @@ import type { MarcaDePregunta } from '@/lib/diagnostico-resultados'
 import { pedirJson } from '@/lib/pedir-json'
 import { DIAGNOSTICO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
-import { useCargaInicial } from '@/lib/use-carga-inicial'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 const T = DIAGNOSTICO.impreso
 
@@ -22,8 +22,9 @@ const T = DIAGNOSTICO.impreso
 function useCuestionario(quizId: number, consulta: string) {
   const [datos, setDatos] = useState<CuestionarioParaImprimir | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const res = await pedirJson<CuestionarioParaImprimir>(`/api/teacher/diagnosticos/impreso/${quizId}?${consulta}`)
+    if (!sigueVigente(v)) return
     if ('error' in res) setError(res.error)
     else {
       setError(null)

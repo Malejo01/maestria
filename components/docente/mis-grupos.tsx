@@ -21,7 +21,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
 import type { TeacherProgram } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import { useCargaInicial } from '@/lib/use-carga-inicial'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 /** Una fila de GET /api/teacher/classrooms. */
 export interface GrupoDelDocente {
@@ -72,8 +72,9 @@ export function MisGrupos({
   const [texto, setTexto] = useState('')
   const [programaId, setProgramaId] = useState<number | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<{ classrooms: GrupoDelDocente[] }>('/api/teacher/classrooms')
+    if (!sigueVigente(v)) return
     if ('error' in respuesta) setError(respuesta.error)
     else {
       setError(null)

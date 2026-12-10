@@ -17,7 +17,7 @@ import {
 } from '@/lib/reparto-practica'
 import type { RepartoGuardado } from '@/lib/reparto-practica-server'
 import { REPARTO } from '@/lib/textos'
-import { useCargaInicial } from '@/lib/use-carga-inicial'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 const T = REPARTO
 
@@ -53,9 +53,10 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     // Siempre del servidor: lo que se ve después de generar, aprobar o deshacer no puede ser lo de antes.
     const respuesta = await pedirJson<Vista>(`/api/teacher/grupos/${grupoId}/reparto?diagnosticoId=${diagnosticoId}`, { cache: 'no-store' })
+    if (!sigueVigente(v)) return
     setVista('error' in respuesta ? { disponible: false } : respuesta.data)
   }, [grupoId, diagnosticoId])
   useCargaInicial(leer)

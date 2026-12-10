@@ -10,7 +10,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { CONTADORES, MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import type { AlumnoEnTarea } from './planilla-de-tarea'
-import { useCargaInicial } from '@/lib/use-carga-inicial'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 const T = PAGINA_DEL_GRUPO.tareas
 const W = MENSAJES_WHATSAPP.botones
@@ -51,9 +51,10 @@ export function QuienFalta({
   const [invitados, setInvitados] = useState<{ id: number; nombre: string }[]>([])
   const [error, setError] = useState(false)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     setError(false)
     const respuesta = await pedirJson<{ alumnos: AlumnoEnTarea[]; invitados?: { id: number; nombre: string }[] }>(`/api/teacher/classrooms/${grupoId}/assignments/${tareaId}`)
+    if (!sigueVigente(v)) return
     if ('error' in respuesta) {
       setError(true)
       return

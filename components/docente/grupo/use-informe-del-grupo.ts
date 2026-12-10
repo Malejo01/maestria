@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 import { pedirJson } from '@/lib/pedir-json'
 import type { OrigenDelTema } from '@/lib/origen-del-tema'
-import { useCargaInicial } from '@/lib/use-carga-inicial'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 /**
  * M3: el seguimiento de UN grupo, como lo devuelve
@@ -88,8 +88,9 @@ export function useInformeDelGrupo(grupoId: number) {
   const [informe, setInforme] = useState<InformeDelGrupo | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<Partial<InformeDelGrupo>>(`/api/teacher/classrooms/${grupoId}/report`)
+    if (!sigueVigente(v)) return
     if ('error' in respuesta) {
       setError(respuesta.error)
       return

@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react'
 import type { EstaSemana as Datos } from '@/lib/esta-semana-server'
 import { pedirJson } from '@/lib/pedir-json'
-import { useCargaInicial } from '@/lib/use-carga-inicial'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 /** «Ver quién» (en «Para hoy») pide que se abra el detalle plegado de «Esta semana». */
 export const EVENTO_VER_DETALLE_SEMANA = 'maestria:ver-detalle-semana'
@@ -23,8 +23,9 @@ export function useEstaSemana(refrescarCon: unknown, activo = true): LecturaDeLa
   const [datos, setDatos] = useState<Datos | null>(null)
   const [fallo, setFallo] = useState(false)
 
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const res = await pedirJson<Datos>('/api/teacher/esta-semana')
+    if (!sigueVigente(v)) return
     if ('error' in res) setFallo(true)
     else {
       setFallo(false)

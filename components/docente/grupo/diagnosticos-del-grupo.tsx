@@ -20,7 +20,7 @@ import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { DiagnosticoDelGrupo } from '@/lib/diagnostico-grupo-server'
 import type { ProgramUnit } from '@/lib/types'
-import { useCargaInicial } from '@/lib/use-carga-inicial'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 const T = MIS_GRUPOS.seguimiento
 const A = T.alumnos
@@ -37,8 +37,9 @@ export interface DatosDeDiagnosticos {
 /** L4: los diagnósticos y prácticas del grupo, y lo que hace falta para armar otro. */
 export function useDiagnosticosDelGrupo(grupoId: number) {
   const [datos, setDatos] = useState<DatosDeDiagnosticos | null>(null)
-  const leer = useCallback(async () => {
+  const leer = useCallback(async (v?: Vigencia) => {
     const respuesta = await pedirJson<DatosDeDiagnosticos>(`/api/teacher/grupos/${grupoId}/diagnosticos`)
+    if (!sigueVigente(v)) return
     setDatos('error' in respuesta ? { disponible: false } : respuesta.data)
   }, [grupoId])
   useCargaInicial(leer)

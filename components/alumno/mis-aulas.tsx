@@ -28,7 +28,7 @@ import { ResultadoDelDiagnostico } from '@/components/alumno/resultado-del-diagn
 import { PracticaExtra } from '@/components/alumno/practica-extra'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
-import { useCargaInicial } from '@/lib/use-carga-inicial'
+import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
 /** The aula's temario as a Subject, so SubjectContent can drive free practice. */
 function classroomToSubject(classroom: StudentClassroom): Subject {
@@ -79,7 +79,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [startingAssignmentId, setStartingAssignmentId] = useState<number | null>(null)
   const hasClaimedRef = useRef(false)
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (v?: Vigencia) => {
     setIsLoading(true)
     setLoadError(null)
     // "Falló la consulta" y "no estás en ninguna aula" tienen que verse
@@ -88,6 +88,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       classrooms?: StudentClassroom[]
       viewer?: { isGuest: boolean; displayName: string } | null
     }>('/api/student/classrooms')
+    if (!sigueVigente(v)) return
     if ('error' in res) {
       setClassrooms([])
       setLoadError(res.error)
@@ -98,6 +99,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       if (res.data.viewer?.isGuest) {
         // Si esto falla, el invitado ve la práctica sin el contador: el tope lo aplica el servidor igual.
         const practica = await pedirJson<{ invitado?: boolean; quedan?: number; gruposApagados?: number[] }>('/api/student/guest/practica')
+        if (!sigueVigente(v)) return
         if (!('error' in practica) && practica.data.invitado && typeof practica.data.quedan === 'number') {
           setPracticaInvitado({ quedan: practica.data.quedan, apagados: practica.data.gruposApagados ?? [] })
         } else {
