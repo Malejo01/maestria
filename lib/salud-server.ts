@@ -33,9 +33,6 @@ async function generaciones(horas: number): Promise<CuentaDeGeneraciones> {
   }
 }
 
-/** Las generaciones de la última hora (para la alerta). */
-export const generacionesDeLaUltimaHora = () => generaciones(1)
-
 async function gasto(): Promise<{ hoyUsd: number; mesUsd: number; porEndpoint: { endpoint: string; llamadas: number; fallidas: number; usd: number }[] }> {
   const [g] = (await sql`
     SELECT COALESCE(SUM(estimated_cost_usd) FILTER (WHERE created_at >= date_trunc('day', NOW() AT TIME ZONE 'America/Argentina/Buenos_Aires') AT TIME ZONE 'America/Argentina/Buenos_Aires'), 0)::float AS hoy,
