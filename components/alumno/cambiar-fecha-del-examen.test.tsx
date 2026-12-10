@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CambiarFechaDelExamen } from './cambiar-fecha-del-examen'
+import { AUTODIDACTA as T } from '@/lib/textos'
 
 afterEach(() => {
   cleanup()
@@ -30,5 +31,26 @@ describe('BK6 · CambiarFechaDelExamen: el error de la sesión vencida no se pin
     vi.stubGlobal('fetch', vi.fn(async () => respuesta({ error: 'La fecha no es válida' }, 400)))
     abrirYGuardar()
     expect((await screen.findByRole('alert')).textContent).toContain('La fecha no es válida')
+  })
+})
+
+describe('LS118 · la frase del cambio se anuncia en una región que ya estaba', () => {
+  it('la región viva existe antes del mensaje y el texto entra en el mismo nodo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => respuesta({ fechaExamen: '2026-12-22', pase: null, resultado: 'sin-pase' }, 200)))
+    render(<CambiarFechaDelExamen materiaId={7} fechaExamen="2026-12-20" onCambio={() => {}} />)
+    const region = screen.getByRole('status')
+    expect(region.textContent).toBe('')
+    fireEvent.click(screen.getAllByRole('button')[0])
+    fireEvent.click(screen.getByRole('button', { name: /guardar/i }))
+    await waitFor(() => expect(region.textContent).toBe(T.fechaCambiada))
+    expect(screen.getByRole('status')).toBe(region)
+  })
+
+  it('LS118a2 · la región va primera: con `space-y` el último hijo no lleva margen, y no puede ser un nodo que no se ve', () => {
+    render(<CambiarFechaDelExamen materiaId={7} fechaExamen="2026-12-20" onCambio={() => {}} />)
+    const region = screen.getByRole('status')
+    expect(region.parentElement?.firstElementChild).toBe(region)
+    // El botón de «Cambiar la fecha» es el último hijo visible: no recibe el margen de `space-y`.
+    expect(region.parentElement?.lastElementChild).toBe(screen.getAllByRole('button')[0])
   })
 })
