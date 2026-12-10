@@ -283,10 +283,12 @@ function NuevaMateria() {
       <h2 id="nueva-materia" className="titulo-m text-texto">
         {T.nueva}
       </h2>
-      <label className="block space-y-1">
-        <span className="cuerpo-s font-semibold text-texto">{T.programa}</span>
-        <ArchivoDelPrograma onElegido={leer} onAviso={setError} />
-      </label>
+      <div className="space-y-1">
+        <span id="programa-titulo" className="cuerpo-s block font-semibold text-texto">
+          {T.programa}
+        </span>
+        <ArchivoDelPrograma onElegido={leer} onAviso={setError} describedBy="programa-titulo" deshabilitado={leyendo || creando} />
+      </div>
       {leyendo && (
         <p className="cuerpo-s flex items-center gap-2 text-texto-suave">
           <Cargando /> {T.leyendo}
