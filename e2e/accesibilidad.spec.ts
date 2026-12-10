@@ -54,6 +54,10 @@ for (const modo of MODOS) {
  * otros recorridos las crean y las borran). Si no tiene ninguna, el test se saltea diciendo por qué.
  */
 async function abrirPrimeraTarea(page: Page) {
+  // El recorrido de bienvenida («Paso 1 de 3») es modal: mientras está, el resto de la página es aria-hidden y
+  // ningún listitem es visible por rol. Se saltea si aparece.
+  const saltar = page.getByRole('button', { name: 'Saltear', exact: true })
+  if (await saltar.isVisible({ timeout: 3000 }).catch(() => false)) await saltar.click()
   const tarjeta = page
     .getByRole('listitem')
     .filter({ has: page.getByRole('heading', { level: 3 }) })
