@@ -253,7 +253,7 @@ export function usePanelDocente() {
         if (teacherProgramFilters.degree) query.set('degree', teacherProgramFilters.degree)
         if (teacherProgramFilters.createdAfter) query.set('createdAfter', teacherProgramFilters.createdAfter)
 
-        const response = await fetch(`/api/teacher/programs?${query.toString()}`)
+        const response = await fetchCompartido(`/api/teacher/programs?${query.toString()}`)
         const data = await response.json()
 
         if (!response.ok || !isMounted) {

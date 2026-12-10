@@ -26,6 +26,7 @@ import type { QuienEntro } from '@/lib/quien-entro'
 import { cn } from '@/lib/utils'
 import { RESERVA_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { useAppStore } from '@/lib/store'
+import { pedirJson } from '@/lib/pedir-json'
 import { accionDeLaBarraDocente } from '@/lib/primer-uso-docente'
 
 export type { QuienEntro }
@@ -325,11 +326,11 @@ function AccionDelDocente({ modalidad, enHoy }: { modalidad: QuienEntro['modalid
     let vigente = true
     void (async () => {
       try {
-        const res = await fetch('/api/teacher/programs')
-        const datos = await res.json()
-        if (vigente && res.ok && Array.isArray(datos.programs) && useAppStore.getState().materiasDelDocente === null) {
-          useAppStore.getState().setMateriasDelDocente(datos.programs.length)
-        } else if (vigente && !res.ok) setSinRespuesta(true)
+        // Lectura compartida: si el panel pide lo mismo al mismo tiempo, es un solo pedido.
+        const res = await pedirJson<{ programs?: unknown }>('/api/teacher/programs')
+        if (!vigente) return
+        if ('error' in res || !Array.isArray(res.data.programs)) setSinRespuesta(true)
+        else if (useAppStore.getState().materiasDelDocente === null) useAppStore.getState().setMateriasDelDocente(res.data.programs.length)
       } catch {
         if (vigente) setSinRespuesta(true)
       }
