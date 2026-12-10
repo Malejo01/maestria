@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
@@ -31,9 +31,14 @@ function borradorDe(ensayo: EnsayoParaCorregir, s: Correccion | null): Borrador 
   }
 }
 
+/** BM2a · Una sugerencia que de verdad trae algo: criterios y nota. Una vacía o incompleta no cuenta como «sugerida». */
+function haySugerencia(s: Correccion | null | undefined): s is Correccion {
+  return Boolean(s) && Array.isArray(s?.criterios) && (s?.criterios.length ?? 0) > 0 && typeof s?.nota === 'number'
+}
+
 function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir; onConfirmada: () => void }) {
-  const [b, setB] = useState<Borrador>(() => borradorDe(ensayo, ensayo.sugerencia))
-  const [sugerida, setSugerida] = useState(Boolean(ensayo.sugerencia))
+  const [b, setB] = useState<Borrador>(() => borradorDe(ensayo, haySugerencia(ensayo.sugerencia) ? ensayo.sugerencia : null))
+  const [sugerida, setSugerida] = useState(haySugerencia(ensayo.sugerencia))
   const [estado, setEstado] = useState<'quieto' | 'sugiriendo' | 'confirmando'>('quieto')
   const [error, setError] = useState<string | null>(null)
 
@@ -54,7 +59,7 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
     setError(null)
     const r = await pedirJson<{ sugerencia: Correccion }>(`/api/teacher/correcciones/${ensayo.respuestaId}/sugerir`, { method: 'POST' })
     setEstado('quieto')
-    if ('error' in r) return setError(T.noSePudoSugerir)
+    if ('error' in r || !haySugerencia(r.data.sugerencia)) return setError(T.noSePudoSugerir)
     setB(borradorDe(ensayo, r.data.sugerencia))
     setSugerida(true)
   }
@@ -105,7 +110,8 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
           <Sparkles className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
           {estado === 'sugiriendo' ? T.sugiriendo : T.sugerir}
         </Boton>
-        {sugerida && <p className="nota text-texto-suave">{T.sugerida}</p>}
+        {/* BM2a: el aviso sale sólo cuando hay una sugerencia, y no mientras se pide otra. */}
+        {sugerida && estado === 'quieto' && <p className="nota text-texto-suave">{T.sugerida}</p>}
       </div>
 
       <ol className="space-y-3">
@@ -170,14 +176,20 @@ function TarjetaDeEnsayo({ ensayo, onConfirmada }: { ensayo: EnsayoParaCorregir;
 export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
   const [ensayos, setEnsayos] = useState(inicial)
   const [aviso, setAviso] = useState<string | null>(null)
+  const regionDelAviso = useRef<HTMLDivElement>(null)
+  // BM2a · Al confirmar, la tarjeta desaparece: la confirmación (región siempre montada, así se anuncia) se lleva a la vista.
+  useEffect(() => {
+    if (aviso) regionDelAviso.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [aviso])
+  const estadoDelAviso = (
+    <div ref={regionDelAviso} role="status" data-aviso-de-correccion="">
+      {aviso && <p className="cuerpo-s text-texto">{aviso}</p>}
+    </div>
+  )
   if (ensayos.length === 0) {
     return (
       <div className="space-y-2">
-        {aviso && (
-          <p role="status" className="cuerpo-s text-texto">
-            {aviso}
-          </p>
-        )}
+        {estadoDelAviso}
         <EstadoVacio
           titulo={T.vacio.titulo}
           detalle={T.vacio.detalle}
@@ -192,11 +204,7 @@ export function Correcciones({ inicial }: { inicial: EnsayoParaCorregir[] }) {
   }
   return (
     <div className="space-y-4">
-      {aviso && (
-        <p role="status" className="cuerpo-s text-texto">
-          {aviso}
-        </p>
-      )}
+      {estadoDelAviso}
       {ensayos.map((e) => (
         <TarjetaDeEnsayo
           key={e.respuestaId}

@@ -343,3 +343,33 @@ describe('leerEstaSemana (AT2) · cursos', () => {
     expect(captureRouteFailure).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ operation: 'cursos' }))
   })
 })
+
+describe('leerEstaSemana (BM2a) · respuestas largas para corregir', () => {
+  const conEnsayos = (n: number) =>
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      const texto = strings.join('?')
+      if (texto.includes('correcciones_ensayo')) return Array.from({ length: n }, (_, i) => ({ respuesta_id: i + 1, question_index: 0, answer_payload: {}, questions: [], created_at: '2026-12-10T10:00:00Z', alumno: 'A', grupo: 'G', title: 'T' }))
+      return []
+    }) as never)
+
+  it('cuenta las mismas que lista «Corregir respuestas» (misma consulta)', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([], []))
+    conEnsayos(3)
+    expect((await leerEstaSemana('docente')).paraCorregir).toBe(3)
+  })
+
+  it('sin ninguna: 0', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([], []))
+    conEnsayos(0)
+    expect((await leerEstaSemana('docente')).paraCorregir).toBe(0)
+  })
+
+  it('si la lectura falla, «Hoy» sigue como antes (0), sin romper', async () => {
+    leerMisAlumnos.mockResolvedValue(listado([], []))
+    sqlMock.mockImplementation((async (strings: TemplateStringsArray) => {
+      if (strings.join('?').includes('correcciones_ensayo')) throw new Error('boom')
+      return []
+    }) as never)
+    expect((await leerEstaSemana('docente')).paraCorregir).toBe(0)
+  })
+})

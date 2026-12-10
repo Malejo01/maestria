@@ -83,6 +83,14 @@ export async function ensayosParaCorregir(teacherId: string): Promise<{ disponib
   }
 }
 
+/**
+ * BM2a · Cuántas respuestas largas esperan corrección (para «Para hoy»). Es la MISMA consulta que lista la pantalla
+ * «Corregir respuestas» (`ensayosParaCorregir`), así que ambas cuentan igual (hasta el tope de 200). Sin la migración, 0.
+ */
+export async function contarParaCorregir(teacherId: string): Promise<number> {
+  return (await ensayosParaCorregir(teacherId)).ensayos.length
+}
+
 /** Uno, sólo si es de un grupo del docente y sigue sin confirmar. */
 export async function ensayoDelDocente(teacherId: string, respuestaId: number): Promise<EnsayoParaCorregir | null> {
   const [f] = await filasDeEnsayos(teacherId, respuestaId)
