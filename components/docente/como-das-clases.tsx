@@ -41,11 +41,18 @@ export function TarjetasDeModalidad({
       aria-label={T.pregunta}
       // Flechas como en cualquier grupo de radios: mueven la marca y el foco (un solo tab stop).
       onKeyDown={(e) => {
-        const salto = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0
-        if (!salto) return
+        const adelante = e.key === 'ArrowDown' || e.key === 'ArrowRight'
+        const atras = e.key === 'ArrowUp' || e.key === 'ArrowLeft'
+        if (!adelante && !atras && e.key !== 'Home' && e.key !== 'End') return
         e.preventDefault()
-        const actual = Math.max(0, tarjetas.findIndex((t) => t.marcada))
-        const siguiente = tarjetas[(actual + salto + tarjetas.length) % tarjetas.length]
+        const actual = tarjetas.findIndex((t) => t.marcada)
+        // Home/End van a los extremos; sin ninguna elegida, adelante va a la primera y atrás a la última.
+        const indice =
+          e.key === 'Home' ? 0
+          : e.key === 'End' ? tarjetas.length - 1
+          : actual < 0 ? (adelante ? 0 : tarjetas.length - 1)
+          : (actual + (adelante ? 1 : -1) + tarjetas.length) % tarjetas.length
+        const siguiente = tarjetas[indice]
         onElegir(siguiente.modalidad, siguiente.lasDos)
         e.currentTarget.querySelector<HTMLElement>(`[data-modalidad="${siguiente.clave}"]`)?.focus()
       }}

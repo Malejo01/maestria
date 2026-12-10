@@ -86,4 +86,28 @@ describe('ComoDasClases · BJ9', () => {
     await userEvent.keyboard('{ArrowUp}')
     expect(marcada()).toBe(A)
   })
+
+  it('con ninguna elegida, ↓/→ van a la primera y ↑/← a la última', async () => {
+    render(<ComoDasClases actual={null} alGuardar={() => {}} />)
+    const grupo = document.querySelector('[data-modalidad="particular"]') as HTMLElement
+    grupo.focus()
+    await userEvent.keyboard('{ArrowDown}')
+    expect(marcada()).toBe('particular')
+    cleanup()
+    render(<ComoDasClases actual={null} alGuardar={() => {}} />)
+    ;(document.querySelector('[data-modalidad="particular"]') as HTMLElement).focus()
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(marcada()).toBe('las-dos')
+    expect(document.activeElement?.getAttribute('data-modalidad')).toBe('las-dos')
+  })
+
+  it('Home va a la primera y End a la última', async () => {
+    render(<ComoDasClases actual={A} alGuardar={() => {}} />)
+    ;(document.querySelector(`[data-modalidad="${A}"]`) as HTMLElement).focus()
+    await userEvent.keyboard('{End}')
+    expect(document.activeElement?.getAttribute('data-modalidad')).toBe('las-dos')
+    await userEvent.keyboard('{Home}')
+    expect(document.activeElement?.getAttribute('data-modalidad')).toBe(A)
+    expect(marcada()).toBe(A)
+  })
 })

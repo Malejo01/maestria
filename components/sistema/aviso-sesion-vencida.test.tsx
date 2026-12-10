@@ -22,7 +22,7 @@ describe('AvisoSesionVencida (BJ5)', () => {
     act(() => avisarSesionVencida())
     const franja = screen.getByRole('alert')
     expect(franja.className).toContain('sticky')
-    expect(franja.className).toContain('top-[60px]')
+    expect(franja.className).toContain('top-[var(--alto-barra,60px)]')
   })
 
   it('el invitado ve su texto: entra con su nombre', () => {

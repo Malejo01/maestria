@@ -35,6 +35,25 @@ describe('Caparazon — «Saltar al contenido» (AG)', () => {
   })
 })
 
+describe('Caparazon — alto de la barra (BJ9)', () => {
+  it('publica el alto real del header en --alto-barra y lo quita al desmontar', () => {
+    const original = HTMLElement.prototype.getBoundingClientRect
+    HTMLElement.prototype.getBoundingClientRect = () => ({ height: 68 }) as DOMRect
+    try {
+      const { unmount } = render(
+        <Caparazon quien={null}>
+          <p>contenido</p>
+        </Caparazon>,
+      )
+      expect(document.documentElement.style.getPropertyValue('--alto-barra')).toBe('68px')
+      unmount()
+      expect(document.documentElement.style.getPropertyValue('--alto-barra')).toBe('')
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = original
+    }
+  })
+})
+
 describe('Caparazon — un solo «Agregar alumno» por pantalla (AQ2)', () => {
   const docente = { nombre: 'Mónica', email: null, rol: 'DOCENTE' as const, esInvitado: false, esAdmin: false, modalidad: 'particular' as const }
   const botonDeLaBarra = () => document.querySelector('header a[data-recorrido="alumno"]') as HTMLElement

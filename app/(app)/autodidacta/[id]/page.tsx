@@ -186,7 +186,7 @@ export default function MateriaAutodidactaPage() {
           <h2 id="para-hoy" className="titulo-m text-texto">
             {T.paraHoy}
           </h2>
-          {!generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} />}
+          {!generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} nivelTitulo={3} />}
           <div data-practica-de-hoy="" className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
             <p className="etiqueta text-accion">{T.hoy}</p>
             <p className="cuerpo-s text-texto">{hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
