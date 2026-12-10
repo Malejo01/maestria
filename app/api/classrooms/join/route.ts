@@ -17,6 +17,7 @@ import {
   signGuestToken,
 } from '@/lib/guest-session'
 import { pendientesSinRomper, vistaDelGrupo } from '@/lib/vista-del-grupo-server'
+import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { motivoSinLugarEnElGrupo } from '@/lib/planes-server'
 import { MENSAJE_CURSO_COMPLETO, MENSAJE_GRUPO_SIN_LUGAR } from '@/lib/planes'
 import {
@@ -141,6 +142,8 @@ export async function POST(req: Request) {
       }
 
       if (invitacion) await usarInvitacionSinRomper(Number(classroom.id), invitacion.id, viewer.id)
+      // BJ3: ya tiene grupo: la barra del alumno vuelve a «Mis tareas».
+      if (!viewer.isGuest) await escribirContextoDelAlumno(viewer.id)
 
       return NextResponse.json({
         classroomId: classroom.id,

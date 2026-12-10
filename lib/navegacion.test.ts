@@ -236,3 +236,37 @@ describe('AT1 · «Mi cuenta» es del docente y no una pantalla de alumno', () =
     expect(entradaActiva('docente', '/cuenta', null)).toBeNull()
   })
 })
+
+describe('BJ3 · «Mis tareas» o «Mis materias» en la barra del alumno', () => {
+  const con = (contextoAlumno: 'grupos' | 'materias' | 'nada' | null) => ({ ...alumno, contextoAlumno })
+
+  it('sin grupos y con materias: «Mis materias» lleva a /autodidacta', () => {
+    const entradas = resolverCaparazon(con('materias'), '/aulas').entradas
+    expect(entradas.map((e) => e.etiqueta)).toEqual(['Mis materias', 'Practicar', 'Mi progreso'])
+    expect(entradas[0]).toMatchObject({ id: 'materias', href: '/autodidacta' })
+  })
+
+  it('con grupos (tenga o no materias), sin nada o sin dato: «Mis tareas» como siempre', () => {
+    for (const c of ['grupos', 'nada', null] as const) {
+      const entradas = resolverCaparazon(con(c), '/aulas').entradas
+      expect(entradas.map((e) => e.etiqueta)).toEqual(['Mis tareas', 'Practicar', 'Mi progreso'])
+      expect(entradas[0].href).toBe('/aulas')
+    }
+    expect(etiquetas(alumno, '/aulas')[0]).toBe('Mis tareas')
+  })
+
+  it('el invitado y el docente no cambian', () => {
+    expect(resolverCaparazon({ ...invitado, contextoAlumno: 'materias' }, '/aulas').entradas).toEqual([])
+    expect(etiquetas({ ...docente, contextoAlumno: 'materias' } as never, '/aulas')[0]).toBe('Mis tareas')
+    expect(etiquetas({ ...docente, contextoAlumno: 'materias' } as never, '/teacher')[0]).toBe('Hoy')
+  })
+
+  it('con «Mis materias», /autodidacta y /aulas la marcan; sin eso, /autodidacta marca Practicar', () => {
+    expect(entradaActiva('alumno', '/autodidacta', null, { contextoAlumno: 'materias' })).toBe('materias')
+    expect(entradaActiva('alumno', '/autodidacta/7', null, { contextoAlumno: 'materias' })).toBe('materias')
+    expect(entradaActiva('alumno', '/aulas', null, { contextoAlumno: 'materias' })).toBe('materias')
+    expect(entradaActiva('alumno', '/practicar', null, { contextoAlumno: 'materias' })).toBe('practicar')
+    expect(entradaActiva('alumno', '/autodidacta', null)).toBe('practicar')
+    expect(entradaActiva('alumno', '/aulas', null, { contextoAlumno: 'grupos' })).toBe('tareas')
+  })
+})

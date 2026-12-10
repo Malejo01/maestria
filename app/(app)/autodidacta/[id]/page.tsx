@@ -193,6 +193,28 @@ export default function MateriaAutodidactaPage() {
       />
       {espera === 'final' && <EsperaDePreguntas id="autodidacta-generando" />}
       {errorDeGen?.donde === 'final' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+      {/* BJ9: «Para hoy», justo debajo de la fecha del examen y antes de los temas; el DOM sigue al orden visual. Junta el
+          repaso espaciado (X2) y la práctica de hoy (BJ4). */}
+      {materia.hizoDiagnostico && !hoy && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} />}
+      {materia.hizoDiagnostico && hoy && (
+        <section className="space-y-3" aria-labelledby="para-hoy" data-para-hoy="">
+          <h2 id="para-hoy" className="titulo-m text-texto">
+            {T.paraHoy}
+          </h2>
+          {!generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} nivelTitulo={3} />}
+          <div data-practica-de-hoy="" className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
+            <p className="etiqueta text-accion">{T.hoy}</p>
+            <p className="cuerpo-s text-texto">{hoy.corto ? T.semanaDelFinal.simulacroCorto(hoy.temas.join(' · ')) : hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
+            {!hoy.simulacro && (
+              <Boton disabled={generando || temasDeHoy.length === 0 || !puedeGenerar(acceso, 'practica')} onClick={() => empezar('hoy', 'practica', temasDeHoy, PREGUNTAS_POR_DIA)}>
+                {T.practicaDeHoy}
+              </Boton>
+            )}
+            {espera === 'hoy' && <EsperaDePreguntas id="autodidacta-generando" />}
+            {errorDeGen?.donde === 'hoy' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
+          </div>
+        </section>
+      )}
 
       {/* E2: el pase por materia, o lo gratis que queda. */}
       <section className="space-y-2 rounded-lg border border-borde bg-superficie-suave p-4" data-pase={acceso.pase ? 'vigente' : 'gratis'}>
@@ -205,9 +227,6 @@ export default function MateriaAutodidactaPage() {
           </>
         )}
       </section>
-
-      {/* X2: el repaso espaciado de esta materia. */}
-      {materia.hizoDiagnostico && !generando && <RepasarHoy materia={materia.nombre} nivel={materia.nivel} />}
 
       {!materia.hizoDiagnostico ? (
         <section className="space-y-2 rounded-lg border border-borde bg-superficie-tarjeta p-4">
@@ -238,21 +257,6 @@ export default function MateriaAutodidactaPage() {
               {errorDeGen?.donde.startsWith('tema:') && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
             </div>
           </section>
-
-          {/* BJ4: la práctica de hoy va arriba de «Practicá lo que quieras»; el DOM sigue al orden visual. */}
-          {hoy && (
-            <div data-practica-de-hoy="" className="space-y-2 rounded-lg border-2 border-accion bg-accion-tenue p-4">
-              <p className="etiqueta text-accion">{T.hoy}</p>
-              <p className="cuerpo-s text-texto">{hoy.corto ? T.semanaDelFinal.simulacroCorto(hoy.temas.join(' · ')) : hoy.simulacro ? T.diaDeSimulacro : hoy.temas.join(' · ')}</p>
-              {!hoy.simulacro && (
-                <Boton disabled={generando || temasDeHoy.length === 0 || !puedeGenerar(acceso, 'practica')} onClick={() => empezar('hoy', 'practica', temasDeHoy, PREGUNTAS_POR_DIA)}>
-                  {T.practicaDeHoy}
-                </Boton>
-              )}
-              {espera === 'hoy' && <EsperaDePreguntas id="autodidacta-generando" />}
-              {errorDeGen?.donde === 'hoy' && !generando && <ErrorDeGeneracion texto={errorDeGen.texto} />}
-            </div>
-          )}
 
           {/* BI1: practicar a medida, debajo de la práctica de hoy (BJ4). */}
           <PracticarAMedida

@@ -20,7 +20,7 @@ describe('pedirJson · sesión vencida (BJ5)', () => {
 
     vi.stubGlobal('window', { dispatchEvent: oyente })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'sesion_vencida' }), { status: 401 })))
-    expect(await pedirJson('/x')).toEqual({ error: 'sesion_vencida' })
+    expect(await pedirJson('/x')).toEqual({ error: 'Tu sesión venció', codigo: 'sesion_vencida' })
     expect(oyente).toHaveBeenCalledTimes(1)
   })
   it('otro 401 (p. ej. «No autenticado») no dispara el aviso', async () => {

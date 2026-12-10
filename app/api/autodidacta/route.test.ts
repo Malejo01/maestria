@@ -17,6 +17,7 @@ const { viewer, servidor } = vi.hoisted(() => ({
 }))
 vi.mock('@/lib/auth-session', () => ({ getViewer: async () => viewer.actual }))
 vi.mock('@/lib/autodidacta-server', () => servidor)
+vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: vi.fn(async () => 'materias') }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
 import { GET, POST } from './route'

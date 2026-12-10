@@ -9,6 +9,7 @@ afterEach(cleanup)
 const curso = (id: number, alumnos: number | null): CursoVisible => ({
   id, curso: `Curso ${id}`, materia: 'M', docente: 'Docente Ejemplo', tareas: 1, alumnos, entregas: alumnos,
   conDatosOcultos: alumnos === null, temasFlojos: alumnos === null ? null : { cantidad: 0, nombres: [] },
+  enRango: {},
 })
 
 describe('TablaDeCursos', () => {
@@ -26,7 +27,23 @@ describe('TablaDeCursos', () => {
     expect(container.querySelector('[title]')).toBeNull()
     const fila = container.querySelector('tfoot tr')!
     expect(fila.querySelector('th[colspan="3"]')?.className).toContain('sm:table-cell')
-    expect(fila.textContent).toContain('no es el total de la institución')
+    expect(fila.textContent).toContain('ni es el total de la institución')
+  })
+
+  it('un curso en rango muestra «de 0 a 9», sin la palabra oculto, y cuenta aparte (BJ8)', () => {
+    const chico: CursoVisible = {
+      ...curso(1, null),
+      enRango: { alumnos: { desde: 0, hasta: 9 }, entregas: { desde: 10, hasta: null, conTope: true }, temasFlojos: { desde: 0, hasta: 9, conTope: true } },
+    }
+    const { container } = render(<TablaDeCursos vista={{ cursos: [chico, curso(2, 8)], totales: { alumnos: 8, entregas: 8 } }} />)
+    const celdas = container.querySelectorAll('[data-curso="1"] [data-en-rango]')
+    expect(celdas).toHaveLength(3)
+    expect(celdas[0].textContent).toContain('de 0 a 9')
+    expect(celdas[1].textContent).toContain('10 o más')
+    expect(celdas[2].textContent).toContain('menos de 10')
+    expect(container.querySelector('[data-curso="1"]')?.textContent).not.toContain('Oculto')
+    expect(container.querySelector('[data-en-rango-conteo]')?.textContent).toBe('3 de 6 datos en rango')
+    expect(container.querySelector('[data-ocultos-conteo]')).toBeNull()
   })
 
   it('el docente del subtítulo es aria-hidden', () => {

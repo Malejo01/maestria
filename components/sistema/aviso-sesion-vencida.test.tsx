@@ -17,6 +17,14 @@ describe('AvisoSesionVencida (BJ5)', () => {
     expect(screen.getByRole('alert')).toBeTruthy()
   })
 
+  it('BJ9: la franja queda pegada bajo la barra para verse aunque la persona esté abajo', () => {
+    render(<AvisoSesionVencida esInvitado={false} />)
+    act(() => avisarSesionVencida())
+    const franja = screen.getByRole('alert')
+    expect(franja.className).toContain('sticky')
+    expect(franja.className).toContain('top-[var(--alto-barra,60px)]')
+  })
+
   it('el invitado ve su texto: entra con su nombre', () => {
     render(<AvisoSesionVencida esInvitado />)
     act(() => avisarSesionVencida())

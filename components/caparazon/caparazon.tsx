@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, type ReactNode } from 'react'
+import { Suspense, useEffect, useRef, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { signIn } from 'next-auth/react'
@@ -29,6 +29,26 @@ import { useAppStore } from '@/lib/store'
 import { accionDeLaBarraDocente } from '@/lib/primer-uso-docente'
 
 export type { QuienEntro }
+
+/** Nombre de la variable CSS con el alto real de la barra (la usa la franja urgente de `Aviso`). */
+export const VARIABLE_ALTO_BARRA = '--alto-barra'
+
+/** Publica el alto real de la barra en `--alto-barra` (en <html>) y lo mantiene al día si cambia. */
+function usePublicarAltoDeLaBarra(barra: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = barra.current
+    if (!el) return
+    const raiz = document.documentElement
+    const medir = () => raiz.style.setProperty(VARIABLE_ALTO_BARRA, `${el.getBoundingClientRect().height}px`)
+    medir()
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir)
+    observador?.observe(el)
+    return () => {
+      observador?.disconnect()
+      raiz.style.removeProperty(VARIABLE_ALTO_BARRA)
+    }
+  }, [barra])
+}
 
 /**
  * El caparazón de la app: la barra, los avisos y el marco de cada pantalla.
@@ -75,11 +95,11 @@ function Marco({
 }) {
   const pathname = usePathname()
   const { contexto, entradas, vistaPrevia, campanita } = resolverCaparazon(
-    quien ? { rol: quien.rol, esInvitado: quien.esInvitado, modalidad: quien.modalidad ?? null, inicio: quien.inicio ?? null } : null,
+    quien ? { rol: quien.rol, esInvitado: quien.esInvitado, modalidad: quien.modalidad ?? null, inicio: quien.inicio ?? null, contextoAlumno: quien.contextoAlumno ?? null } : null,
     pathname,
   )
   const ambos = contexto === 'docente' && perfilEfectivo(quien?.modalidad, quien?.inicio) === 'ambos'
-  const activa = entradaActiva(contexto, pathname, seccion, { ...pistas, ambos: ambos ? { modalidad: quien?.modalidad } : undefined })
+  const activa = entradaActiva(contexto, pathname, seccion, { ...pistas, ambos: ambos ? { modalidad: quien?.modalidad } : undefined, contextoAlumno: quien?.contextoAlumno ?? null })
   const tieneBarraInferior = entradas.length > 0
   // AT1: el buscador es del docente (la ayuda con IA es sólo para docentes); en la vista previa de alumno no va.
   const conBuscador = contexto === 'docente' && !!quien && !quien.esInvitado && quien.rol === 'DOCENTE'
@@ -87,6 +107,8 @@ function Marco({
   // de atrás queda inerte: ni el foco ni el lector de pantalla llegan a una
   // barra y un <main> que no se ven (axe: landmarks duplicados).
   const cuestionarioAbierto = useAppStore((s) => s.activeView === 'quiz' || s.activeView === 'results' || s.activeView === 'loading')
+  const barra = useRef<HTMLElement>(null)
+  usePublicarAltoDeLaBarra(barra)
 
   return (
     <div className="flex min-h-dvh flex-col bg-superficie-base" inert={cuestionarioAbierto}>
@@ -101,7 +123,7 @@ function Marco({
 
       {/* z-30: sobre el contenido, debajo del cuestionario a pantalla completa
           (z-40) y de toda capa de Radix (z-50). Ver components/quiz-overlay.tsx. */}
-      <header className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta">
+      <header ref={barra} className="sticky top-0 z-30 border-b border-borde bg-superficie-tarjeta">
         {/* O16: a 360 px el docente tiene modo, campanita, "+ Alumno" y su menú: en el
             celular la separación es más chica para que nada se salga de la pantalla. */}
         {/* AT1: con la lupa del buscador, el docente suma un botón de 44 px: en el celular el logo queda en el isotipo (como ya pasaba con el botón de admin) para que todo entre en 360 px. */}

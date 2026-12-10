@@ -181,11 +181,20 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     expect(screen.getByText('Continuar')).toBeTruthy()
   })
 
-  it('muestra la nota (el porcentaje y los aciertos), que el diagnóstico de un docente esconde', () => {
-    mostrar(autodidacta('diagnostico'), bien)
-    // Lo que el diagnóstico de un docente nunca muestra: el porcentaje o «/10».
+  it('BJ7: ni el diagnóstico, ni la práctica ni el simulacro de «Me preparo solo» muestran nota; sí «x de y bien»', () => {
+    for (const tipo of ['diagnostico', 'practica', 'simulacro'] as const) {
+      mostrar(autodidacta(tipo), bien)
+      const texto = document.body.textContent ?? ''
+      expect(texto).not.toMatch(/%|\/\s*10|de aciertos|Aprobad|Desaprobad/)
+      expect(texto).toMatch(/\d+ de \d+ bien/)
+      expect(document.querySelector('h1')?.textContent).not.toBe(DIAGNOSTICO_TERMINADO.titulo)
+      cleanup()
+    }
+  })
+
+  it('BJ7: una tarea común sigue mostrando su nota', () => {
+    mostrar({ ...base, assignmentId: 5 } as QuizConfig, bien)
     expect(document.body.textContent).toMatch(/%|\/\s*10/)
-    expect(document.querySelector('h1')?.textContent).not.toBe(DIAGNOSTICO_TERMINADO.titulo)
   })
 
   it('al aprobar, el papel picado funciona como antes', () => {

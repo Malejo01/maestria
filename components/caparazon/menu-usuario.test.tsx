@@ -249,7 +249,7 @@ describe('MenuUsuario — Mi inicio (AN1)', () => {
     const usuario = userEvent.setup()
     render(<MenuUsuario nombre="Laura" email="l@x.com" rol="DOCENTE" vistaPrevia={false} modalidad={modalidad} inicio={inicio} />)
     await usuario.click(screen.getByRole('button', { name: 'Abrir el menú de tu cuenta' }))
-    await screen.findByRole('menuitemradio', { name: 'Los dos' })
+    await screen.findByRole('menuitemradio', { name: 'Las dos' })
     return usuario
   }
 
@@ -259,12 +259,12 @@ describe('MenuUsuario — Mi inicio (AN1)', () => {
     expect(screen.getByRole('menuitemradio', { name: 'Mis cursos' }).getAttribute('aria-checked')).toBe('false')
   })
 
-  it('elegir «Los dos» lo guarda en este navegador y en la cookie, sin tocar la modalidad', async () => {
+  it('elegir «Las dos» lo guarda en este navegador y en la cookie, sin tocar la modalidad', async () => {
     window.localStorage.clear()
     const recargar = vi.fn()
     Object.defineProperty(window, 'location', { value: { ...window.location, href: 'http://localhost/teacher', reload: recargar, assign: vi.fn() }, configurable: true })
     const usuario = await abrir('cursos')
-    await usuario.click(screen.getByRole('menuitemradio', { name: 'Los dos' }))
+    await usuario.click(screen.getByRole('menuitemradio', { name: 'Las dos' }))
     expect(window.localStorage.getItem('maestria:inicio')).toBe('ambos')
     expect(document.cookie).toContain('maestria_inicio=ambos')
     expect(recargar).toHaveBeenCalled()
