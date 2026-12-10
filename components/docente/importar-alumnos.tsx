@@ -29,6 +29,9 @@ interface LecturaDelGrupo {
 interface Resultado {
   creados: number
   saltados: { nombre: string; motivo: string }[]
+  /** LS18: si frenó el tope del curso (pasa en una carrera), se dice con su número. */
+  frena?: 'curso' | 'plan' | null
+  topeCurso?: number | null
 }
 
 const etiquetaDeEstado = (estado: EstadoDeFila) =>
@@ -154,7 +157,7 @@ export function ImportarAlumnos({
       setError(errorParaMostrar(r))
       return
     }
-    setResultado({ creados: Number(r.data.creados ?? 0), saltados: r.data.saltados ?? [] })
+    setResultado({ creados: Number(r.data.creados ?? 0), saltados: r.data.saltados ?? [], frena: r.data.frena ?? null, topeCurso: r.data.topeCurso ?? null })
     alImportar({ creados: Number(r.data.creados ?? 0) })
   }
 
@@ -174,6 +177,11 @@ export function ImportarAlumnos({
 
           {resultado ? (
             <div className="flex flex-col gap-3" role="status">
+              {resultado.creados === 0 && resultado.frena === 'curso' && resultado.topeCurso ? (
+                <p className="cuerpo-s text-texto" data-curso-lleno>
+                  {T.cupo.cursoLleno(resultado.topeCurso)}
+                </p>
+              ) : null}
               <p className="cuerpo font-bold text-texto">{T.resultado.creados(resultado.creados)}</p>
               {resultado.saltados.length > 0 && (
                 <div>
@@ -243,9 +251,8 @@ export function ImportarAlumnos({
               </div>
 
               <div className="flex flex-col gap-1">
-                <label htmlFor={`${id}-archivo`} className="nota font-semibold text-texto-suave">
-                  {T.subir}
-                </label>
+                <span className="nota font-semibold text-texto-suave">{T.subir}</span>
+                {/* El selector nativo sale en inglés: el input se oculta y la etiqueta hace de botón (el foco se ve en la etiqueta). */}
                 <input
                   id={`${id}-archivo`}
                   type="file"
@@ -254,8 +261,14 @@ export function ImportarAlumnos({
                     void leerArchivo(e.target.files?.[0])
                     e.target.value = ''
                   }}
-                  className="cuerpo-s text-texto file:mr-3 file:min-h-11 file:rounded-md file:border file:border-borde-fuerte file:bg-superficie-tarjeta file:px-3 file:text-texto"
+                  className="peer sr-only"
                 />
+                <label
+                  htmlFor={`${id}-archivo`}
+                  className="cuerpo-s inline-flex min-h-11 w-fit cursor-pointer items-center rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto peer-focus-visible:ring-2 peer-focus-visible:ring-foco"
+                >
+                  {T.subirBoton}
+                </label>
                 {archivo && <p className="nota text-texto-suave">{T.archivo(archivo)}</p>}
                 {avisoDeArchivo && (
                   <p className="cuerpo-s text-texto" role="alert" data-aviso-archivo>
