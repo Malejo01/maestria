@@ -4,6 +4,7 @@ import { resultadosOfrecenInstalar } from '@/lib/pwa'
 import { OfrecerInstalar } from '@/components/pwa/ofrecer-instalar'
 import { resultadoPorTema } from '@/lib/autodidacta'
 import { AUTODIDACTA, ENSAYO, RESULTADOS } from '@/lib/textos'
+import { ProgresoTrasPractica } from '@/components/autodidacta/mensaje-de-progreso'
 import { esPracticaSinNota, resumenDeAciertos } from '@/lib/resultado-practica'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { revanchaPermitida } from '@/lib/revancha'
@@ -539,6 +540,19 @@ export function ResultsScreen() {
             )}
           </div>
         </Card>
+
+        {/* BK4: «Me preparo solo»: qué se movió, qué sigue costando y un solo botón con lo que conviene. El diagnóstico no lo lleva. */}
+        {config?.autodidacta && config.autodidacta.tipo !== 'diagnostico' && (
+          <ProgresoTrasPractica
+            materiaId={config.autodidacta.programId}
+            esperar={() => autodidactaGuardadoRef.current ?? Promise.resolve()}
+            irA={async (destino) => {
+              await autodidactaGuardadoRef.current
+              resetQuiz()
+              window.location.assign(destino)
+            }}
+          />
+        )}
 
         {/* AZ3: «Agregala a tu pantalla de inicio», una vez, al terminar el primer cuestionario (tarea o práctica). */}
         {resultadosOfrecenInstalar(config) && <OfrecerInstalar intento={clientAttemptId} />}

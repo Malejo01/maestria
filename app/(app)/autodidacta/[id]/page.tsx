@@ -57,6 +57,17 @@ export default function MateriaAutodidactaPage() {
     if (b?.isConnected) b.focus()
   }, [errorDeGen])
 
+  // BK4: «Practicar <tema>» del mensaje de progreso llega con ?practicar=<tema>: se arma esa práctica una sola vez y se limpia la dirección.
+  const temaPedido = useRef<string | null>(null)
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('practicar')
+    if (!t) return
+    temaPedido.current = t
+    const limpia = new URL(window.location.href)
+    limpia.searchParams.delete('practicar')
+    window.history.replaceState(null, '', limpia.pathname + limpia.search + limpia.hash)
+  }, [])
+
   useEffect(() => {
     let vigente = true
     void pedirJson<MateriaConPlan>(`/api/autodidacta/${id}`).then((res) => {
@@ -73,6 +84,17 @@ export default function MateriaAutodidactaPage() {
       vigente = false
     }
   }, [id, version])
+
+  useEffect(() => {
+    const tema = temaPedido.current
+    if (!materia || !tema || !materia.hizoDiagnostico) return
+    temaPedido.current = null
+    const temas = materia.unidades.flatMap((u) => u.topics).filter((x) => x.name === tema).map((x) => ({ id: x.id, name: x.name }))
+    if (temas.length === 0 || !puedeGenerar(materia.acceso, 'practica')) return
+    // `empezar` es una función declarada más abajo (se eleva); acá sólo se llama una vez, con la materia ya cargada.
+    void empezar(`tema:${tema}`, 'practica', temas, 5)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [materia])
 
   if (errorDeCarga) return <p className="cuerpo-s text-flojo">{errorDeCarga}</p>
   if (!materia) return <Cargando />

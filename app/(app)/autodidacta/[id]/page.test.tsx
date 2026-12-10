@@ -131,3 +131,46 @@ describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: /Práctica de hoy/ })))
   })
 })
+
+describe('/autodidacta/[id] · BK4: «Practicar <tema>» del mensaje de progreso', () => {
+  const conDiagnostico = () => ({
+    ...materia('Superior'),
+    hizoDiagnostico: true,
+    plan: [],
+    acceso: { pase: null, quedan: { diagnostico: 0, practica: 2, simulacro: 0 } },
+  })
+
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('con ?practicar=<tema> arma una práctica de ese tema, una sola vez, y limpia la dirección', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Fracciones')
+    pedirJson.mockResolvedValue({ data: conDiagnostico() })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200, json: async () => ({ questions: [{ id: 1 }] }) })
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await waitFor(() => expect(startQuiz).toHaveBeenCalledTimes(1))
+    const cuerpo = JSON.parse(String(fetchMock.mock.calls[0][1].body))
+    expect(cuerpo.topics).toEqual([{ id: 't1', name: 'Fracciones' }])
+    expect(cuerpo.questionCount).toBe(5)
+    expect(window.location.search).toBe('')
+  })
+
+  it('un tema que no existe no arma nada', async () => {
+    window.history.replaceState(null, '', '/autodidacta/57?practicar=Inventado')
+    pedirJson.mockResolvedValue({ data: conDiagnostico() })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Didáctica de la Matemática' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('sin el parámetro no arma nada solo', async () => {
+    pedirJson.mockResolvedValue({ data: conDiagnostico() })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<MateriaAutodidactaPage />)
+    await screen.findByRole('heading', { name: 'Didáctica de la Matemática' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})

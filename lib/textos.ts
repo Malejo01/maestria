@@ -5410,6 +5410,26 @@ export const EMBUDO_FILTRO = {
   sinResultados: 'Nadie que se haya registrado con ese filtro.',
 } as const
 
+/** BK4 · Después de practicar: qué se movió, qué sigue costando y qué conviene hacer ahora. Sin racha, sin porcentaje, sin nota. */
+export const MENSAJE_DE_PROGRESO = {
+  titulo: 'Lo que se movió con tu práctica',
+  primera: 'Es tu primera práctica de esta materia, así que todavía no hay con qué comparar. Con las próximas vas a ver qué se mueve.',
+  subio: (tema: string, nivel: string) => `${tema} subió a ${nivel}.`,
+  bajo: (tema: string) => `${tema} bajó un nivel. Pasa cuando un tema todavía no está firme: con otra práctica se recupera.`,
+  igual: 'Todavía no se movió ningún tema. Es normal: el cambio aparece después de varias prácticas.',
+  sigueCostando: (temas: readonly string[]) => {
+    const vistos = temas.slice(0, 3).join(', ')
+    const resto = temas.length - 3
+    return `Lo que más te cuesta todavía: ${vistos}${resto > 0 ? ` y ${resto === 1 ? '1 tema más' : `${resto} temas más`}` : ''}.`
+  },
+  ningunoCuesta: 'Ningún tema aparece como flojo por ahora.',
+  queConviene: 'Lo que conviene ahora',
+  poco: 'Falta poco para tu examen: un simulacro te muestra cómo venís.',
+  practicar: (tema: string) => `Practicar ${tema}`,
+  simulacro: 'Hacer el simulacro',
+  plan: 'Volver a mi plan',
+} as const
+
 /** BI2 · El progreso de la materia que preparás solo: por unidad y por tema, sin nota. */
 export const AUTODIDACTA_PROGRESO = {
   titulo: 'Cómo vas en cada unidad',

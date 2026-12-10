@@ -197,6 +197,18 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     expect(document.body.textContent).toMatch(/%|\/\s*10/)
   })
 
+  it('BK4: la práctica y el simulacro piden el progreso de la materia; el diagnóstico no', async () => {
+    const lecturas = () =>
+      (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter(([url, init]) => String(url) === '/api/autodidacta/7' && !init).length
+    mostrar(autodidacta('diagnostico'), bien)
+    await waitFor(() => expect(globalThis.fetch).toHaveBeenCalled())
+    await new Promise((r) => setTimeout(r, 20))
+    expect(lecturas()).toBe(0)
+    cleanup()
+    mostrar(autodidacta('practica'), bien)
+    await waitFor(() => expect(lecturas()).toBeGreaterThan(0))
+  })
+
   it('al aprobar, el papel picado funciona como antes', () => {
     vi.useFakeTimers()
     mostrar(autodidacta('simulacro'), bien)
