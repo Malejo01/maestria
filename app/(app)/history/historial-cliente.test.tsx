@@ -738,6 +738,7 @@ describe('/history — LS58 · «Ver intentos anteriores»', () => {
     // El botón se libera (no queda «Buscando…» colgado) y la página vieja, al volver, no entra.
     const boton = await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores })
     soltar(new Response(JSON.stringify({ attempts: [al('viejisimo', 5)], hayMas: false })))
+    // Se deja pasar un rato: comprueba que la página vieja NO entra.
     await new Promise((r) => setTimeout(r, 100))
     expect(botonesDeIntentos().some((b) => b.getAttribute('data-intento') === 'viejisimo')).toBe(false)
     expect(botonesDeIntentos()).toHaveLength(2)
@@ -932,6 +933,7 @@ describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode',
     parametros.actuales = 'intento=a1'
     rerender(<HistoryPage />)
     soltarPrimero(new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS })))
+    // Se deja pasar un rato: comprueba que la respuesta vieja NO abre nada.
     await new Promise((r) => setTimeout(r, 20))
     expect(botonDe('Lengua de Prueba')).toBeNull()
 

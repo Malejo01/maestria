@@ -85,9 +85,11 @@ describe('Recorrido (AM7)', () => {
     otro.focus()
     // El objetivo desaparece y vuelve a aparecer.
     objetivo.getBoundingClientRect = () => ({ top: 0, left: 0, width: 0, height: 0, right: 0, bottom: 0, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    // Sin señal en el DOM: es el ciclo de revisión del objetivo.
     await new Promise((r) => setTimeout(r, 400))
     objetivo.getBoundingClientRect = () => ({ top: 100, left: 40, width: 90, height: 44, right: 130, bottom: 144, x: 40, y: 100, toJSON: () => ({}) }) as DOMRect
     await screen.findByRole('dialog')
+    // Se deja pasar un rato: comprueba que el foco NO vuelve al globo.
     await new Promise((r) => setTimeout(r, 400))
     expect(document.activeElement).toBe(otro)
   })
@@ -258,6 +260,7 @@ describe('Recorrido (AM7)', () => {
     ubicacion.consulta = 'seccion=tareas'
     render(<Recorrido segundosDeEspera={0.05} />)
     act(() => void iniciarRecorrido([PASO]))
+    // Se deja pasar la espera: comprueba que NO aparece el globo.
     await new Promise((r) => setTimeout(r, 120))
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(leerRecorrido(almacenDeSesion())).not.toBeNull()

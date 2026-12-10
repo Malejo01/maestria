@@ -40,6 +40,7 @@ describe('MisAulas · cartel de progreso recuperado (BD5)', () => {
     claim = { claimed: true, movedAttempts: 0, movedMemberships: 0 }
     render(<MisAulas />)
     await waitFor(() => expect(llamadasAlClaim).toBe(1))
+    // Se deja pasar un rato: comprueba que NO sale ningún cartel.
     await new Promise((r) => setTimeout(r, 20))
     expect(toast.mock.calls.some(esElCartel)).toBe(false)
   })
@@ -48,6 +49,7 @@ describe('MisAulas · cartel de progreso recuperado (BD5)', () => {
     claim = { claimed: true, movedAttempts: 3, movedMemberships: 1 }
     render(<MisAulas />)
     await waitFor(() => expect(toast.mock.calls.filter(esElCartel)).toHaveLength(1))
+    // Se deja pasar un rato: comprueba que NO sale un segundo cartel.
     await new Promise((r) => setTimeout(r, 20))
     expect(toast.mock.calls.filter(esElCartel)).toHaveLength(1)
     expect(llamadasAlClaim).toBe(1)

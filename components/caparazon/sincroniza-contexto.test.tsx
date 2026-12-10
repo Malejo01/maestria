@@ -32,6 +32,7 @@ describe('LS36 · la cookie de contexto se pide una vez por pestaña y por cuent
 
     // La misma cuenta otra vez: ya se pidió.
     render(<SincronizaContexto userId="agus-2" />)
+    // Se deja pasar un rato: comprueba que NO se vuelve a pedir.
     await new Promise((r) => setTimeout(r, 30))
     expect(pedido).toHaveBeenCalledTimes(2)
   })

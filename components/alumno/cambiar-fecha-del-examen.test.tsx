@@ -22,6 +22,7 @@ describe('BK6 · CambiarFechaDelExamen: el error de la sesión vencida no se pin
     vi.stubGlobal('fetch', fetchMock)
     abrirYGuardar()
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
+    // Se deja pasar un rato: comprueba que NO aparece nada.
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole('alert')).toBeNull()
   })

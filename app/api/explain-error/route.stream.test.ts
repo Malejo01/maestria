@@ -122,7 +122,7 @@ describe('POST /api/explain-error · el alumno corta el stream', () => {
           try {
             for (;;) {
               yield 'más texto '
-              await new Promise((r) => setTimeout(r, 1))
+              await new Promise((r) => setTimeout(r, 1)) // ritmo del flujo simulado, no una espera del test
             }
           } finally {
             estado.soltado = true
@@ -148,8 +148,7 @@ describe('POST /api/explain-error · el alumno corta el stream', () => {
     const lector = res.body!.getReader()
     expect((await lector.read()).done).toBe(false)
     await lector.cancel()
-    await new Promise((r) => setTimeout(r, 20))
-    expect(estado.soltado).toBe(true)
+    await vi.waitFor(() => expect(estado.soltado).toBe(true))
     // El SDK avisa el corte: sin tokens medidos, la fila queda como fallida (no «pending»).
     await estado.onAbort!({ steps: [] })
     expect(fail).toHaveBeenCalledTimes(1)

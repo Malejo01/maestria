@@ -34,6 +34,7 @@ describe('AO2 · ResultadoDelDiagnostico', () => {
     vi.stubGlobal('fetch', f)
     const { container } = render(<ResultadoDelDiagnostico asignacionId={5} classroom={grupo} />)
     await waitFor(() => expect(f).toHaveBeenCalled())
+    // Se deja pasar un rato: comprueba que NO se dibuja nada.
     await new Promise((r) => setTimeout(r, 20))
     expect(container.innerHTML).toBe('')
   })
