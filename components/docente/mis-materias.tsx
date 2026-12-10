@@ -443,7 +443,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <div className="space-y-2">
                     <p className="text-sm text-texto-suave">{MIS_MATERIAS.sinProgramaExplicacion}</p>
                     {selectedSubject.programId && (
-                      <Button {...propsDelBotonDeSubir(cargandoPrograma)} onClick={() => setSubiendoId(selectedSubject.programId ?? null)}>{MIS_MATERIAS.subirPrograma}</Button>
+                      <Button {...propsDelBotonDeSubir(cargandoPrograma && subiendoId === (selectedSubject.programId ?? null))} onClick={() => setSubiendoId(selectedSubject.programId ?? null)}>{MIS_MATERIAS.subirPrograma}</Button>
                     )}
                   </div>
                 ) : (
