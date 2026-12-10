@@ -788,14 +788,31 @@ describe('POST — O8: los pulgares abajo de la materia entran como "Evitá esto
   it('con materia: se cargan en el servidor y llegan al prompt', async () => {
     getViewer.mockResolvedValue({ id: 'doc', role: 'DOCENTE', isGuest: false, email: 'd@x.com' })
     perfilSinRomper.mockResolvedValue(null)
+    sqlMock.mockImplementation(async (strings: TemplateStringsArray) => {
+      const q = strings.join('?')
+      if (q.includes('pregunta_valoraciones')) return [{ enunciado: '¿Es 7 primo?', motivo: 'tipo_equivocado' }]
+      // BL1: la materia es de quien pide.
+      if (q.includes('FROM teacher_programs p') && q.includes('p.user_id =')) return [{ ok: 1 }]
+      return []
+    })
+    generateObject.mockResolvedValue({ object: { questions: questions(3) }, usage: {} })
+
+    expect((await POST(request({ teacherProgramId: 13 }))).status).toBe(200)
+    expect(promptDelUsuario()).toContain('EVITÁ ESTO')
+    expect(promptDelUsuario()).toContain('«¿Es 7 primo?» (tipo equivocado)')
+  })
+
+  it('BL1: con la materia de OTRA persona, los pulgares abajo no llegan al prompt', async () => {
+    getViewer.mockResolvedValue({ id: 'otra-docente', role: 'DOCENTE', isGuest: false, email: 'o@x.com' })
+    perfilSinRomper.mockResolvedValue(null)
     sqlMock.mockImplementation(async (strings: TemplateStringsArray) =>
       strings.join('?').includes('pregunta_valoraciones') ? [{ enunciado: '¿Es 7 primo?', motivo: 'tipo_equivocado' }] : [],
     )
     generateObject.mockResolvedValue({ object: { questions: questions(3) }, usage: {} })
 
     expect((await POST(request({ teacherProgramId: 13 }))).status).toBe(200)
-    expect(promptDelUsuario()).toContain('EVITÁ ESTO')
-    expect(promptDelUsuario()).toContain('«¿Es 7 primo?» (tipo equivocado)')
+    expect(promptDelUsuario()).not.toContain('EVITÁ ESTO')
+    expect(promptDelUsuario()).not.toContain('7 primo')
   })
 
   it('lo que venga en el cuerpo se ignora, y sin materia no hay sección', async () => {
