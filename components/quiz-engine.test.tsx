@@ -396,4 +396,56 @@ describe('QuizEngine — LS46, salir del cuestionario', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: ATAJOS.salir.quedarme })).toBeNull())
     await waitFor(() => expect(screen.getByRole('main').contains(document.activeElement)).toBe(true))
   })
+
+  it('LS72b · con la pregunta ya respondida (opciones deshabilitadas), el foco no queda en <body>: va al contenedor de la pregunta', async () => {
+    startQuizWith([multipleChoice, trueFalse])
+    render(<QuizEngine />)
+    answerMultipleChoice(1)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir }))
+    const seguir = await screen.findByRole('button', { name: ATAJOS.salir.quedarme })
+    fireEvent.click(seguir)
+    await waitFor(() => expect(screen.queryByRole('button', { name: ATAJOS.salir.quedarme })).toBeNull())
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body))
+    expect(screen.getByRole('main').contains(document.activeElement)).toBe(true)
+    // Nunca en una opción deshabilitada (focus() no hace nada ahí).
+    expect((document.activeElement as HTMLButtonElement).disabled).not.toBe(true)
+  })
+
+  it('LS72b · en una pregunta de ordenar (botones sin role radio) el foco va a un botón de la respuesta, no al encabezado ni a <main>', async () => {
+    const ordenar: Question = {
+      id: 'q9',
+      type: 'ordering',
+      topic: 't1',
+      topicName: 'Fracciones',
+      question: 'Ordená de menor a mayor.',
+      explanation: 'Se comparan.',
+      items: ['1/4', '1/2', '3/4'],
+    } as Question
+    startQuizWith([ordenar])
+    render(<QuizEngine />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir }))
+    const seguir = await screen.findByRole('button', { name: ATAJOS.salir.quedarme })
+    fireEvent.click(seguir)
+    await waitFor(() => expect(screen.queryByRole('button', { name: ATAJOS.salir.quedarme })).toBeNull())
+    await waitFor(() => expect(document.activeElement?.tagName).toBe('BUTTON'))
+    const activo = document.activeElement as HTMLButtonElement
+    expect(activo.disabled).toBe(false)
+    expect(activo.closest('[data-slot="dialog-content"]')).toBeNull()
+    expect(activo.getAttribute('aria-label')).not.toBe(CUESTIONARIO_ACCESIBLE.salir)
+    expect(screen.getByRole('main').contains(activo)).toBe(true)
+  })
+
+  it('LS72b · «Salir» cierra sin error y no enfoca un nodo desmontado', async () => {
+    const errores = vi.spyOn(console, 'error').mockImplementation(() => {})
+    startQuizWith([multipleChoice, trueFalse])
+    render(<QuizEngine />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir }))
+    const salir = await screen.findByRole('button', { name: ATAJOS.salir.confirmar })
+    fireEvent.click(salir)
+    expect(useAppStore.getState().activeView).toBe('dashboard')
+    await waitFor(() => expect(screen.queryByRole('button', { name: ATAJOS.salir.confirmar })).toBeNull())
+    expect(document.activeElement === null || document.activeElement.isConnected).toBe(true)
+    expect(errores).not.toHaveBeenCalled()
+    errores.mockRestore()
+  })
 })

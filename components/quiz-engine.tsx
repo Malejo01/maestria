@@ -183,6 +183,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
   const seguirRespondiendoRef = useRef<HTMLButtonElement>(null)
   /** LS72: el contenedor de la pregunta: adonde vuelve el foco al seguir respondiendo si nada lo tenía al abrir la salida (Esc). */
   const preguntaRef = useRef<HTMLElement>(null)
+  /** LS72: el contenedor de la respuesta (opciones, campos, botones de ordenar): ahí se busca adónde vuelve el foco, sin tocar «Editar» ni el encabezado. */
+  const respuestaRef = useRef<HTMLDivElement>(null)
   /** LS72: ¿había un elemento con foco al abrir la salida? Si lo había, `Dialog` se lo devuelve (la X). */
   const salidaAbiertaConFoco = useRef(false)
   /** L2: la ayuda de atajos que abre `?`. */
@@ -902,7 +904,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           de reporte que ahora se apoya encima (h-12 + separación), más el
           safe-area: si no, la última opción de la pregunta termina abajo de
           uno de los dos cuando el contenido llega al final del scroll. */}
-      <main ref={preguntaRef} tabIndex={-1} className="flex-1 outline-none px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
+      {/* LS72: `focus:outline-none` es seguro porque el foco es programático (al seguir respondiendo) y el contenedor no es interactivo: nadie "está" en él con el teclado. */}
+      <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
         <div className="space-y-5">
           {/* Question */}
           <Card className="p-6 border-2 border-border bg-card/90">
@@ -970,6 +973,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           )}
 
           {/* Answer input */}
+          <div ref={respuestaRef}>
           <AnswerInput
             question={currentQuestion}
             selection={answerState.selection}
@@ -988,6 +992,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
               })
             }}
           />
+          </div>
 
           {/* L2: la pista de atajos (ocultable) y la ayuda que abre `?`, sólo en escritorio. */}
           {esEscritorio && !answerState.submitted && !isEditingQuestion &&
@@ -1298,9 +1303,12 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             if (salidaAbiertaConFoco.current) return
             const main = preguntaRef.current
             if (!main) return
+            // La opción activa y habilitada; si no hay (ya se respondió y quedaron deshabilitadas), el primer campo, opción o botón
+            // habilitado de la RESPUESTA (ordenar, completar, respuesta múltiple usan botones sin `role="radio"`); si tampoco, el contenedor.
+            const respuesta = respuestaRef.current ?? main
             const objetivo =
-              main.querySelector<HTMLElement>('[role="radio"][tabindex="0"]') ??
-              main.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), [role="radio"]:not([disabled])') ??
+              respuesta.querySelector<HTMLElement>('[role="radio"][tabindex="0"]:not([disabled])') ??
+              respuesta.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), [role="radio"]:not([disabled]), [role="checkbox"]:not([disabled]), button:not([disabled])') ??
               main
             evento.preventDefault()
             objetivo.focus()
