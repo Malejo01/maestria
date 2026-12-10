@@ -36,6 +36,9 @@ describe('AQ4 · interruptores de /cuenta/avisos', () => {
     const region = container.querySelector('[data-aviso-ningun-mail]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
     expect(region.textContent).toBe('')
+    // LS118c2 · Vacía, la región no ocupa lugar (sale del flujo) y no es el último hijo: en un `space-y` sumaría su margen.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.nextElementSibling).not.toBeNull()
     expect(screen.queryByText(MAILS_DOCENTE.avisos.ningunMail)).toBeNull()
     fireEvent.click(screen.getByRole('switch', { name: /Tu alumno practicó/ }))
     await waitFor(() => expect(region.textContent).toBe(MAILS_DOCENTE.avisos.ningunMail))

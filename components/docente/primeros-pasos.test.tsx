@@ -143,6 +143,9 @@ describe('PrimerosPasos (AM7)', () => {
     // LS118c · La región viva ya está montada (vacía) con la lista a la vista; el cartel entra en ese mismo nodo.
     const region = container.querySelector('[data-aviso-cerrada]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
+    // LS118c2 · Vacía, la región no ocupa lugar (sale del flujo) y no es el último hijo: en un `space-y` sumaría su margen.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.nextElementSibling).not.toBeNull()
     expect(screen.queryByText(T.cerrada)).toBeNull()
     fireEvent.click(cerrar)
     await waitFor(() => expect(region.textContent).toBe(T.cerrada))

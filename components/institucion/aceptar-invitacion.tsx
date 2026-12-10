@@ -32,9 +32,10 @@ export function AceptarInvitacion({ token }: { token: string }) {
 
   // LS118c · La región `aria-live` está siempre montada (y sin estilos) y el «listo» entra adentro cuando se acepta: si naciera junto con su texto, no se anunciaría.
   // Los avisos de error (`role="alert"`) quedan afuera de ella para no anunciarse dos veces.
+  // `empty:sr-only` la saca del flujo mientras no tiene texto: en un `space-y` un hijo vacío sumaría su margen y correría lo de abajo.
   return (
     <>
-      <div aria-live="polite" data-aviso-union>
+      <div aria-live="polite" className="empty:sr-only" data-aviso-union>
         {institucion && (
           <div className="space-y-3">
             <p className="cuerpo-s text-texto">{T.unirse.listo(institucion)}</p>

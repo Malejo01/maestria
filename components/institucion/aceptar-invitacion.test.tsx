@@ -15,6 +15,9 @@ describe('LS118c · AceptarInvitacion', () => {
     const { container } = render(<AceptarInvitacion token="t" />)
     const region = container.querySelector('[aria-live="polite"]') as HTMLElement
     expect(region.textContent).toBe('')
+    // LS118c2 · Vacía, la región no ocupa lugar (sale del flujo) y no es el último hijo: en un `space-y` sumaría su margen.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.nextElementSibling).not.toBeNull()
     expect(screen.queryByText(T.unirse.listo('Escuela Norte'))).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: T.unirse.boton }))
     await waitFor(() => expect(region.textContent).toContain(T.unirse.listo('Escuela Norte')))

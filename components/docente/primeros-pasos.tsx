@@ -171,10 +171,10 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
   }
 
   // LS118c · La región viva del «cerrada» está montada desde que se ve la lista y el cartel entra adentro al cerrarla: una región que nace con su texto no se anuncia.
-  // Vacía no ocupa lugar: no cambia cómo se ve.
+  // `empty:sr-only` la saca del flujo mientras no tiene texto: en un `space-y` un hijo vacío sumaría su margen y correría lo de abajo.
   return (
     <>
-      <div role="status" data-aviso-cerrada>
+      <div role="status" className="empty:sr-only" data-aviso-cerrada>
         {recienCerrada && (
           <p className="cuerpo-s rounded-lg border border-borde bg-superficie-suave p-4 text-texto">{T.cerrada}</p>
         )}

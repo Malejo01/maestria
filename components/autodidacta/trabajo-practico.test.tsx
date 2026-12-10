@@ -175,6 +175,9 @@ describe('BK5d · la devolución, resumida y plegada', () => {
 
     const region = container.querySelector('[data-aviso-corrigiendo]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
+    // LS118c2 · Vacía, la región no ocupa lugar (sale del flujo) y no es el último hijo: en un `space-y` sumaría su margen.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.nextElementSibling).not.toBeNull()
     expect(screen.queryByText(T.corrigiendo)).toBeNull()
     campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
     fireEvent.click(screen.getByRole('button', { name: T.entregar }))
