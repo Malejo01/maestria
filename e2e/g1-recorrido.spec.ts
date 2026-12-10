@@ -154,7 +154,7 @@ for (const [i, d] of DOCENTES.entries()) {
     const elegirGrupo = mandar.getByRole('button', { name: new RegExp(`G1 · `) })
     if (await elegirGrupo.first().isVisible({ timeout: 5000 }).catch(() => false)) await elegirGrupo.first().click()
     await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-    await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 30_000 })
     const link = await page.getByRole('dialog').getByText(/\/aula\/[A-Z0-9]+/).first().textContent()
     const codigo = link?.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
     expect(codigo).toMatch(/^[A-Z0-9]{4,}$/)

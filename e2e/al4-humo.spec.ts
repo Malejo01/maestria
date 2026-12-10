@@ -81,7 +81,7 @@ async function crearYMandarTarea(page: Page) {
   const elegirGrupo = mandar.getByRole('button', { name: new RegExp(GRUPO) })
   if (await elegirGrupo.isVisible({ timeout: 5000 }).catch(() => false)) await elegirGrupo.click()
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible()
+  await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible()
   const link = await page.getByRole('dialog').getByText(/\/aula\/[A-Z0-9]+/).first().textContent()
   codigo = link?.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''
   expect(codigo, 'el link del grupo').toMatch(/^[A-Z0-9]{4,}$/)
