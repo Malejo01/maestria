@@ -219,3 +219,49 @@ describe('LinkDeGrupo · LS90b · nunca dos alertas a la vez', () => {
     expect(alertas[0].textContent).toBe(GRUPO.nombre.vacio)
   })
 })
+
+describe('LinkDeGrupo · LS90c · la región viva existe antes del error', () => {
+  const region = () => document.querySelector('[data-aviso-del-grupo]') as HTMLElement | null
+
+  it('mientras busca el grupo, la región ya está montada y vacía', () => {
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+    render(<LinkDeGrupo codigo="ABC234" />)
+    expect(region(), 'la región cortés tiene que existir antes de que llegue el error').toBeTruthy()
+    expect(region()!.getAttribute('role')).toBe('status')
+    expect(region()!.textContent).toBe('')
+  })
+
+  it('si el pedido del navegador falla, el h1 entra EN la región que ya estaba (no la crea con el texto puesto)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Ese grupo está cerrado por el docente.' }), { status: 403 })))
+    render(<LinkDeGrupo codigo="ABC234" />)
+    const antes = region()
+    expect(antes).toBeTruthy()
+    const titulo = await screen.findByRole('heading', { level: 1 })
+    expect(titulo.textContent).toBe('Ese grupo está cerrado por el docente.')
+    expect(region(), 'es la misma región, no una nueva').toBe(antes)
+    expect(region()!.contains(titulo)).toBe(true)
+  })
+
+  it('también con una caída de red (sin conexión)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('red') }))
+    render(<LinkDeGrupo codigo="ABC234" />)
+    const antes = region()
+    const titulo = await screen.findByRole('heading', { level: 1 })
+    expect(titulo.textContent).toBe(GRUPO.sinConexion)
+    expect(region()).toBe(antes)
+    expect(region()!.contains(titulo)).toBe(true)
+  })
+
+  it('con la vista previa la región sigue ahí, vacía (el h1 es la materia, fuera de ella)', () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    expect(region()).toBeTruthy()
+    expect(region()!.textContent).toBe('')
+    expect(region()!.querySelector('h1')).toBeNull()
+  })
+
+  it('un código mal escrito (sin pedido): el h1 está dentro de la región, y sigue sin haber alertas', () => {
+    render(<LinkDeGrupo codigo="x" />)
+    expect(region()!.querySelector('h1')?.textContent).toBe(GRUPO.codigoInvalido)
+    expect(screen.queryAllByRole('alert')).toHaveLength(0)
+  })
+})
