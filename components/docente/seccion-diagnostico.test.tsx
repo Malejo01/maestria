@@ -82,6 +82,15 @@ describe('SeccionDiagnostico · LS95 · un error de lectura no se lee como «no 
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy()
   })
 
+  it('con la sesión vencida (401 sesion_vencida) no pinta el cartel: ya lo dice la franja global', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'sesion_vencida' }), { status: 401 })))
+    render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText(/No pudimos cargar el diagnóstico/)).toBeNull()
+    expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+  })
+
   it('con la red caída también', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('sin red')))
     render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)

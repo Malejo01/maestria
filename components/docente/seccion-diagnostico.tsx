@@ -8,6 +8,7 @@ import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnosti
 import { CargaFallida } from '@/components/carga-fallida'
 import { Cargando } from '@/components/sistema/cargando'
 import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { Boton } from '@/components/sistema/boton'
 import { ChipTema } from '@/components/sistema/chip-tema'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -66,7 +67,8 @@ export function SeccionDiagnostico({
   const leer = useCallback(async () => {
     const res = await pedirJson<EstadoDiagnostico>(`/api/teacher/diagnosticos?${consulta}`)
     if ('error' in res) {
-      setErrorDeLectura(res.error)
+      // La sesión vencida ya la dice la franja global: acá no se suma un segundo cartel.
+      setErrorDeLectura(errorParaMostrar(res))
       return
     }
     setErrorDeLectura(null)

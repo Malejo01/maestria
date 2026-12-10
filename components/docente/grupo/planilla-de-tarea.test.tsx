@@ -4,6 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PlanillaDeTarea } from './planilla-de-tarea'
 import { MENSAJES_WHATSAPP } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -41,5 +42,26 @@ describe('PlanillaDeTarea · «Contarle cómo le fue» (BM2b)', () => {
     expect(campo.value).toContain('acertaste 5 de 10')
     expect(campo.value).toContain('Matemática')
     expect(campo.value).toContain('Hola Lucía')
+  })
+})
+
+describe('PlanillaDeTarea · LS95b · sesión vencida', () => {
+  const responder = (estado: number, cuerpo: unknown) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(cuerpo), { status: estado })))
+
+  it('un 500 muestra «Reintentar» (control)', async () => {
+    olvidarLecturas()
+    responder(500, { error: 'Se cayó' })
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Tarea" mensaje={{ tarea: 'Tarea', hasta: null, link: 'https://x/aula/ABC' }} />)
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
+    olvidarLecturas()
+    responder(401, { error: 'sesion_vencida' })
+    render(<PlanillaDeTarea grupoId={1} tareaId={5} titulo="Tarea" mensaje={{ tarea: 'Tarea', hasta: null, link: 'https://x/aula/ABC' }} />)
+    await new Promise((r) => setTimeout(r, 30))
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(screen.queryByText(/Tu sesión venció/)).toBeNull()
   })
 })
