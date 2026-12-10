@@ -4,35 +4,59 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * BL1 · Permisos: un id que NO es de quien lo pide.
  *
  * Cada caso llama al handler real de una ruta con el id de algo ajeno (un grupo, una tarea, una materia,
- * un alumno, un intento de otra persona) y con la base simulada: toda lectura devuelve vacío, que es lo
- * que ve una persona que pide algo que no es suyo. Se exige:
+ * un alumno, un intento de otra persona) y con una base simulada que SABE de quién es el recurso: devuelve la
+ * fila solo si la consulta trae a la vez el id del recurso y el id de su dueño; si no, vacío. Se exige:
  *   1. la ruta niega (403/404; o 401 si no hay sesión de cuenta) y no devuelve datos;
  *   2. la consulta se hizo CON el id de la persona de la sesión (la pertenencia se pregunta en la base);
- *   3. ninguna escritura salió sin ese id (nada se modifica por tener el id de otro).
+ *   3. ninguna escritura salió sin ese id (nada se modifica por tener el id de otro);
+ *   4. control positivo: con la sesión del DUEÑO la misma ruta NO niega. Si alguien saca el filtro por dueño,
+ *      la consulta ya no lleva el id del dueño, la base simulada responde vacío y este control falla.
  * No toca ninguna base real. La tabla completa de rutas está en docs/seguridad/permisos-2026-12-10.md.
  */
 
 // Cada caso importa la ruta real (módulos pesados): con la máquina cargada la primera vez tarda.
 vi.setConfig({ testTimeout: 60_000 })
 
-const { sesion, consultas } = vi.hoisted(() => ({
+const { sesion, consultas, RECURSOS, DUEÑOS, base } = vi.hoisted(() => ({
+  base: { autorizado: false },
+  RECURSOS: ['987654', 'otra-persona-id', '8'],
+  DUEÑOS: ['docente-dueña', 'alumno-dueño'],
   sesion: { actual: null as null | { id: string; email: string; isGuest: boolean; role: string } },
   consultas: [] as { texto: string; valores: unknown[] }[],
 }))
 
 vi.mock('@/lib/db', () => {
+  /** Una fila con valores «de recurso sano» para las columnas que las rutas comparan; el resto, 1. */
+  const sano: Record<string, unknown> = { role: 'DOCENTE', status: 'active', classroom_status: 'active', user_id: 'otra-persona-id', teacher_id: 'docente-dueña', solo_user_id: null, solo_invitacion_id: null, opens_at: null, due_at: null, max_attempts: null, attempts_used: 0 }
+  const fila = new Proxy({}, {
+    get: (_o, clave) => (typeof clave === 'symbol' || clave === 'then' ? undefined : clave in sano ? sano[clave] : 1),
+  })
+  /**
+   * La base simulada sabe de quién es el recurso ajeno: una consulta que lleva el id de su DUEÑO ve la fila
+   * (si no es sobre `users`); una que solo lleva el id del recurso no ve nada hasta que una consulta del
+   * dueño haya mostrado el recurso (después, sus hijos —tareas, miembros— sí se ven por el id del padre).
+   */
+  const filasSegunDueño = (valores: unknown[], texto: string): unknown[] => {
+    const textos = valores.map(String)
+    if (texto.includes('FROM users')) return textos.some((t) => t.startsWith('alumno-')) ? [{ role: 'ALUMNO' }] : [fila]
+    if (DUEÑOS.some((d) => textos.includes(d))) {
+      base.autorizado = true
+      return [fila]
+    }
+    return base.autorizado && RECURSOS.some((r) => textos.includes(r)) ? [fila] : []
+  }
   const registrar = async (partes: TemplateStringsArray, ...valores: unknown[]) => {
     const texto = partes.join('?').replace(/\s+/g, ' ').trim()
     consultas.push({ texto, valores })
     // Sondas de migración: «la columna existe».
     if (texto.includes('information_schema')) return [{ existe: 1 }]
     if (texto.includes('to_regclass')) return [{ tabla: 'existe' }]
-    return []
+    return filasSegunDueño(valores, texto)
   }
   const sql = Object.assign(registrar, {
     query: async (texto: string, valores: unknown[] = []) => {
       consultas.push({ texto: texto.replace(/\s+/g, ' ').trim(), valores })
-      return []
+      return filasSegunDueño(valores, texto)
     },
     transaction: async (lista: unknown[]) => lista.map(() => []),
   })
@@ -47,6 +71,8 @@ vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn(), captureAiS
 vi.mock('@/lib/ai-guard', () => ({ guardAiCall: async () => ({ ok: false, response: new Response('{}', { status: 429 }) }) }))
 
 const DOCENTE = { id: 'docente-A', email: 'a@ejemplo.test', isGuest: false, role: 'DOCENTE' }
+const DUEÑO_DOCENTE = { id: 'docente-dueña', email: 'd@ejemplo.test', isGuest: false, role: 'DOCENTE' }
+const DUEÑO_ALUMNO = { id: 'alumno-dueño', email: 'ad@ejemplo.test', isGuest: false, role: 'ALUMNO' }
 const ALUMNO = { id: 'alumno-A', email: 'al@ejemplo.test', isGuest: false, role: 'ALUMNO' }
 
 interface Caso {
@@ -143,6 +169,7 @@ const ESCRIBE = /^(INSERT|UPDATE|DELETE)\b/i
 
 beforeEach(() => {
   consultas.length = 0
+  base.autorizado = false
 })
 
 describe('BL1 · un id ajeno no da acceso ni modifica nada', () => {
@@ -165,6 +192,18 @@ describe('BL1 · un id ajeno no da acceso ni modifica nada', () => {
       for (const q of consultas.filter((x) => ESCRIBE.test(x.texto))) {
         expect(q.valores.includes(yo.id), `escritura sin dueño: ${q.texto.slice(0, 80)}`).toBe(true)
       }
+    })
+  }
+})
+
+describe('BL1 · control positivo: con la sesión del dueño la ruta no niega', () => {
+  for (const c of CASOS) {
+    const dueño = c.quien === 'docente' ? DUEÑO_DOCENTE : DUEÑO_ALUMNO
+    it(`${c.metodo} /api/${c.ruta}: el dueño sí entra`, async () => {
+      sesion.actual = dueño
+      const res = await llamar(c)
+      expect([401, 403, 404], `estado ${res.status}: la ruta niega al dueño`).not.toContain(res.status)
+      expect(consultas.some((q) => q.valores.includes(dueño.id)), 'la consulta lleva el id del dueño').toBe(true)
     })
   }
 })

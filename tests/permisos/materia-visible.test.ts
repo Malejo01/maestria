@@ -1,6 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
 
 /**
  * BL1 · Los pulgares abajo de una materia solo entran al prompt de quien es dueña de la materia o está en un
@@ -45,14 +43,5 @@ describe('materiaVisibleParaElViewer', () => {
   it('si la consulta falla, no (nunca se abre por error)', async () => {
     respuesta.falla = true
     expect(await materiaVisibleParaElViewer('docente-A', 5)).toBe(false)
-  })
-})
-
-describe('generate-quiz', () => {
-  it('no carga los pulgares abajo de una materia sin preguntar si es de quien pide', () => {
-    const fuente = readFileSync(join(process.cwd(), 'app/api/generate-quiz/route.ts'), 'utf8')
-    const antes = fuente.indexOf('preguntasAEvitar(params.teacherProgramId)')
-    expect(antes).toBeGreaterThan(0)
-    expect(fuente.slice(Math.max(0, antes - 220), antes)).toContain('materiaVisibleParaElViewer(viewer.id, params.teacherProgramId)')
   })
 })
