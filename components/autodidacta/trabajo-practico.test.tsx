@@ -64,7 +64,7 @@ describe('BI3 · TrabajoPractico', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain(T.corrigiendo))
     soltar()
     const h = await screen.findByText(T.devolucionTitulo)
-    expect(document.activeElement).toBe(h)
+    await waitFor(() => expect(document.activeElement).toBe(h))
     expect(screen.getByText(T.nivelDe('Logrado'))).toBeTruthy()
     expect(screen.getByText(T.nivelDe('Inicial'))).toBeTruthy()
     expect(screen.getByText('Definiste bien.')).toBeTruthy()

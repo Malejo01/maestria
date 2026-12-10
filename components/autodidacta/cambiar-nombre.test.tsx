@@ -42,7 +42,7 @@ describe('LS24 · CambiarNombre', () => {
     render(<CambiarNombre id={7} nombre="didactica" alCambiar={() => {}} />)
     expect(screen.getByRole('status').textContent).toBe('')
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar el nombre' }))
-    expect(document.activeElement).toBe(screen.getByLabelText('Nombre de la materia'))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('Nombre de la materia')))
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cambiar el nombre' })))
   })
