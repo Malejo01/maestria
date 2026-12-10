@@ -49,8 +49,20 @@ for (const modo of MODOS) {
   })
 }
 
-/** Una tarea sin tope de intentos del grupo de Lengua: hacerla no le quita nada a la alumna. */
-const TAREA = 'Lengua · 4to Año · 11/7/2026'
+/**
+ * La primera tarea que la alumna puede abrir en /aulas (no depende de un título: la limpieza de staging y los
+ * otros recorridos las crean y las borran). Si no tiene ninguna, el test se saltea diciendo por qué.
+ */
+async function abrirPrimeraTarea(page: Page) {
+  const tarjeta = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { level: 3 }) })
+    .filter({ has: page.locator('button:not([disabled])') })
+    .first()
+  const hay = await tarjeta.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false)
+  test.skip(!hay, 'La alumna de staging no tiene ninguna tarea disponible en /aulas (no se siembra a mano)')
+  await tarjeta.locator('button:not([disabled])').first().click()
+}
 
 for (const modo of MODOS) {
   test(`alumna (${modo}, 390 px): una pregunta, respondida, y los resultados`, async ({ page }) => {
@@ -59,8 +71,7 @@ for (const modo of MODOS) {
     await entrarComo(page, ALUMNA)
     await ponerModo(page, modo)
     await page.goto('/aulas')
-    const tarjeta = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) })
-    await tarjeta.getByRole('button').first().click()
+    await abrirPrimeraTarea(page)
     const empezado = page.getByText('Tenés un cuestionario empezado')
     if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
       await page.getByRole('button', { name: 'Empezar de nuevo' }).click()
@@ -173,8 +184,7 @@ for (const ancho of ANCHOS) {
       await auditar(page, `AL2 alumna ${ancho} ${ruta}`)
     }
     await page.goto('/aulas')
-    const tarjeta = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) })
-    await tarjeta.getByRole('button').first().click()
+    await abrirPrimeraTarea(page)
     const empezado = page.getByText('Tenés un cuestionario empezado')
     if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {
       await page.getByRole('button', { name: 'Empezar de nuevo' }).click()

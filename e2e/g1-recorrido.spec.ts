@@ -186,7 +186,8 @@ for (const [i, d] of DOCENTES.entries()) {
 
     // 4. La exportación a Moodle XML pasa el validador.
     await page.goto('/teacher?seccion=tareas')
-    await page.getByRole('button', { name: 'Exportar a Moodle' }).first().click()
+    // BM2g: «Exportar a Moodle» vive en el menú «Más» de la tarjeta.
+    await page.getByRole('button', { name: /^Más acciones de/ }).first().click()
     const bajada = page.waitForEvent('download')
     await page.getByRole('menuitem', { name: /Moodle XML/ }).click()
     const archivo = await bajada
