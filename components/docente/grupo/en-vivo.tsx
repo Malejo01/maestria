@@ -136,7 +136,7 @@ function Detalle({ casilla, enunciado, total, onCerrar }: { casilla: CasillaEnVi
       <div className="flex flex-col gap-1 rounded-md border border-borde bg-superficie-suave p-3" data-detalle-en-vivo>
         <div className="flex items-start justify-between gap-2">
           <p className="nota font-semibold text-texto">{T.detalle.titulo(casilla.numero, total)}</p>
-          <button type="button" onClick={onCerrar} className="nota rounded-sm text-texto-suave underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco">
+          <button type="button" onClick={onCerrar} className="nota rounded-sm text-texto underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco">
             {T.detalle.cerrar}
           </button>
         </div>
@@ -145,7 +145,7 @@ function Detalle({ casilla, enunciado, total, onCerrar }: { casilla: CasillaEnVi
           <>
             <p className="cuerpo-s break-words text-texto">
               <span className="font-semibold">{T.detalle.respondio}:</span> {casilla.respuesta ?? '—'}
-              {veredicto && <span className="nota ml-2 font-semibold text-texto-suave">· {veredicto}</span>}
+              {veredicto && <span className="nota ml-2 font-semibold text-texto">· {veredicto}</span>}
             </p>
             {/* Sólo el docente ve esta lectura: la correcta no llega al alumno. */}
             {casilla.correcta && (
@@ -155,7 +155,7 @@ function Detalle({ casilla, enunciado, total, onCerrar }: { casilla: CasillaEnVi
             )}
           </>
         ) : (
-          <p className="cuerpo-s text-texto-suave">{T.detalle.sinResponder}</p>
+          <p className="cuerpo-s text-texto">{T.detalle.sinResponder}</p>
         )}
       </div>
     </Aparecer>

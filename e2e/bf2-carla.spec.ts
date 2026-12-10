@@ -381,7 +381,7 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     await page.screenshot({ path: `${DIR}/06c-mandar-la-tarea.png` })
     nota(`diálogo de mandar: «${(await mandar.innerText()).replace(/\s+/g, ' ').slice(0, 300)}»`)
     await clic(mandar.getByRole('button', { name: 'Mandar la tarea' }), 'Mandar la tarea (confirmar)')
-    await expect(page.getByRole('heading', { name: /^La tarea ya está (en el grupo|para .+)\.$/ })).toBeVisible({ timeout: 60_000 })
+    await expect(page.getByRole('heading', { name: /^La tarea ya está (en el (grupo|curso)|para .+)\.$/ })).toBeVisible({ timeout: 60_000 })
     const lista2 = page.getByRole('dialog')
     const link = await lista2.locator('input[readonly]').first().inputValue()
     codigo = link.match(/\/aula\/([A-Z0-9]+)/)?.[1] ?? ''

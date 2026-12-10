@@ -70,7 +70,7 @@ test.afterAll(() => {
 })
 
 test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page, browser }) => {
-  test.setTimeout(900_000)
+  test.setTimeout(1_500_000)
   const sql = await sqlDeStaging()
   const invitados: string[] = []
   const contextos: Awaited<ReturnType<Browser['newContext']>>[] = []

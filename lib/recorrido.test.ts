@@ -8,6 +8,7 @@ import {
   leerRecorrido,
   pasoParaMostrar,
   declararPasosHechos,
+  debeSeguirEsperando,
   pasosHechosDelRecorrido,
   posicionDelGlobo,
   selectorDelObjetivo,
@@ -265,5 +266,19 @@ describe('AT4 · el globo queda dentro de la pantalla aunque el objetivo no', ()
     const p = posicionDelGlobo({ top: 1500, left: 100, width: 160, height: 44 }, m)
     expect(p.top).toBeGreaterThanOrEqual(68 + 12)
     expect(p.top + 150).toBeLessThanOrEqual(800 - 12)
+  })
+})
+
+describe('LS66 · debeSeguirEsperando: la espera del objetivo no corre mientras la pantalla está cargando', () => {
+  it('sin nada cargando, vence a los 6 s: no cambia lo de siempre', () => {
+    expect(debeSeguirEsperando(6_000, false, 6_000)).toBe(false)
+  })
+  it('con una carga en curso sigue esperando después de los 6 s', () => {
+    expect(debeSeguirEsperando(6_000, true, 6_000)).toBe(true)
+    expect(debeSeguirEsperando(12_000, true, 6_000)).toBe(true)
+  })
+  it('pero no para siempre: a las 3 esperas (18 s) vence aunque la carga siga', () => {
+    expect(debeSeguirEsperando(17_999, true, 6_000)).toBe(true)
+    expect(debeSeguirEsperando(18_000, true, 6_000)).toBe(false)
   })
 })

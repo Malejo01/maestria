@@ -1,0 +1,139 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, render } from '@testing-library/react'
+import { MisAulas } from './mis-aulas'
+import { olvidarLecturas } from '@/lib/pedir-json'
+import { MIS_TAREAS_ALUMNO as T } from '@/lib/textos'
+
+/**
+ * LS69 · Una cuenta que todavía tiene la cookie de un invitado llega a /aulas con la lista del servidor SIN los grupos
+ * del invitado (el traspaso sale recién en el navegador). Hasta que el traspaso responda no se dibuja «Todavía no
+ * estás en ningún grupo»: se muestra «buscando». Si el traspaso termina sin pasar nada, se muestra lo que haya y, con
+ * materias del modo examen y sin grupos, se va a «Mis materias» (lo que habría hecho el servidor). Datos ficticios.
+ */
+const h = vi.hoisted(() => ({ estado: 'authenticated', consulta: '', replace: vi.fn() }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+vi.mock('next-auth/react', () => ({ useSession: () => ({ status: h.estado, data: null }) }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(h.consulta), useRouter: () => ({ replace: h.replace, push: vi.fn() }) }))
+vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
+
+const viewer = { isGuest: false, displayName: 'Sofi de Prueba' }
+const aula = { id: 3, status: 'open', subjectName: 'Matemática de Prueba', teacherProgramId: 7, units: [], programaPendiente: false, assignments: [] }
+const respuesta = (cuerpo: unknown) => ({ ok: true, status: 200, json: async () => cuerpo })
+
+let responderElClaim: (r: unknown) => void
+let rechazarElClaim: () => void
+let llamadasAlClaim: number
+
+beforeEach(() => {
+  olvidarLecturas()
+  h.estado = 'authenticated'
+  h.consulta = ''
+  h.replace.mockClear()
+  Element.prototype.scrollIntoView = vi.fn() // jsdom no lo trae: con ?codigo se enfoca el campo del código
+  llamadasAlClaim = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      if (String(url).includes('/guest/claim')) {
+        llamadasAlClaim++
+        return new Promise((resolver, rechazar) => { responderElClaim = resolver; rechazarElClaim = () => rechazar(new Error('sin red')) })
+      }
+      if (String(url).includes('/api/student/classrooms')) return Promise.resolve(respuesta({ classrooms: [aula], viewer }))
+      return Promise.resolve(respuesta({}))
+    }),
+  )
+})
+afterEach(() => {
+  vi.useRealTimers()
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const vacioDelServidor = { classrooms: [], viewer }
+const pendiente = { ...vacioDelServidor, traspasoPendiente: true }
+
+describe('LS69 · «mis aulas» con un traspaso pendiente', () => {
+  it('sin el aviso (cuenta sin cookie de invitado) el cartel de «sin grupo» sale de entrada, como siempre', async () => {
+    const { findByText } = render(<MisAulas inicial={vacioDelServidor} />)
+    expect(await findByText(T.sinGrupo.titulo)).toBeTruthy()
+  })
+
+  it('con el traspaso pendiente no aparece el cartel hasta que el claim responde; después aparece el grupo', async () => {
+    const { findByText, queryByText } = render(<MisAulas inicial={pendiente} />)
+    expect(await findByText(T.cargando)).toBeTruthy()
+    expect(queryByText(T.sinGrupo.titulo), 'ni en la primera pintura').toBeNull()
+    await act(async () => responderElClaim(respuesta({ claimed: true, movedAttempts: 2, movedMemberships: 1 })))
+    expect(await findByText('Matemática de Prueba')).toBeTruthy()
+    expect(queryByText(T.sinGrupo.titulo)).toBeNull()
+    expect(h.replace).not.toHaveBeenCalled()
+  })
+
+  it('si el claim dice que no había nada que pasar, se muestra lo que haya (el cartel)', async () => {
+    const { findByText, queryByText } = render(<MisAulas inicial={pendiente} />)
+    expect(queryByText(T.sinGrupo.titulo)).toBeNull()
+    await act(async () => responderElClaim(respuesta({ claimed: false, reason: 'ya_reclamado' })))
+    expect(await findByText(T.sinGrupo.titulo)).toBeTruthy()
+    expect(h.replace).not.toHaveBeenCalled()
+  })
+
+  it('si el claim falla, se muestra lo que haya (el cartel)', async () => {
+    const { findByText } = render(<MisAulas inicial={pendiente} />)
+    await act(async () => rechazarElClaim())
+    expect(await findByText(T.sinGrupo.titulo)).toBeTruthy()
+  })
+
+  it('el tope de 8 s: si el claim no vuelve, se muestra lo que haya', async () => {
+    vi.useFakeTimers()
+    const { queryByText } = render(<MisAulas inicial={pendiente} />)
+    await act(async () => vi.advanceTimersByTime(7_900))
+    expect(queryByText(T.sinGrupo.titulo), 'todavía espera').toBeNull()
+    await act(async () => vi.advanceTimersByTime(200))
+    expect(queryByText(T.sinGrupo.titulo)).toBeTruthy()
+  })
+
+  it('sin sesión (`unauthenticated`) no espera un claim que no va a salir', async () => {
+    h.estado = 'unauthenticated'
+    const { findByText } = render(<MisAulas inicial={pendiente} />)
+    expect(await findByText(T.sinGrupo.titulo)).toBeTruthy()
+    expect(llamadasAlClaim).toBe(0)
+  })
+})
+
+describe('LS69 · el redirect a «Mis materias» (BK7) que el servidor no pudo hacer', () => {
+  const conMaterias = { ...pendiente, tieneMaterias: true }
+
+  it('el claim no traspasa nada, sin grupos y con materias del modo examen: va a /autodidacta', async () => {
+    render(<MisAulas inicial={conMaterias} />)
+    await act(async () => responderElClaim(respuesta({ claimed: false, reason: 'sin_invitado' })))
+    expect(h.replace).toHaveBeenCalledWith('/autodidacta')
+  })
+  it('el claim falla: también va a /autodidacta', async () => {
+    render(<MisAulas inicial={conMaterias} />)
+    await act(async () => rechazarElClaim())
+    expect(h.replace).toHaveBeenCalledWith('/autodidacta')
+  })
+  it('el tope de 8 s: también', async () => {
+    vi.useFakeTimers()
+    render(<MisAulas inicial={conMaterias} />)
+    await act(async () => vi.advanceTimersByTime(8_100))
+    expect(h.replace).toHaveBeenCalledWith('/autodidacta')
+  })
+  it('con ?codigo se queda (ahí se escribe el código)', async () => {
+    h.consulta = 'codigo=1'
+    render(<MisAulas inicial={conMaterias} />)
+    await act(async () => responderElClaim(respuesta({ claimed: false })))
+    expect(h.replace).not.toHaveBeenCalled()
+  })
+  it('sin materias del modo examen se queda con el cartel', async () => {
+    render(<MisAulas inicial={{ ...pendiente, tieneMaterias: false }} />)
+    await act(async () => responderElClaim(respuesta({ claimed: false })))
+    expect(h.replace).not.toHaveBeenCalled()
+  })
+  it('si la pantalla ya no está, lo que vuelva tarde no navega', async () => {
+    const { unmount } = render(<MisAulas inicial={conMaterias} />)
+    unmount()
+    await act(async () => responderElClaim(respuesta({ claimed: false })))
+    expect(h.replace).not.toHaveBeenCalled()
+  })
+})

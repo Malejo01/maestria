@@ -211,7 +211,7 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
                       ? 'bg-logrado text-texto-sobre-accion'
                       : actual
                         ? 'bg-accion text-texto-sobre-accion'
-                        : 'bg-superficie-suave text-texto-suave',
+                        : 'bg-superficie-suave text-texto',
                   )}
                 >
                   {hecho ? <Check className="size-4" strokeWidth={TRAZO_ICONO} /> : i + 1}
