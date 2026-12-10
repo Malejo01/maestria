@@ -2854,6 +2854,9 @@ export const AUTODIDACTA = {
   nombre: 'Nombre de la materia',
   fechaExamen: 'Fecha del examen',
   programa: 'Programa de la materia (PDF, Word o imagen JPG, PNG o WEBP)',
+  /** LS34 · El botón propio: el selector nativo del navegador sale en inglés. */
+  elegirPrograma: 'Elegir el programa',
+  sinArchivo: 'Todavía no elegiste ningún archivo',
   leyendo: 'Leyendo el programa…',
   temasLeidos: (unidades: number, temas: number) => `Leímos ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} y ${temas} temas.`,
   noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
