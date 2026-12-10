@@ -308,6 +308,35 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
     setParaDesplazar(String(attempts[lugar].id))
   }, [intentoPedido, attempts, loading])
 
+  // LS31 · El historial trae sólo los 20 intentos más recientes: si el pedido es más viejo, no está en `attempts` y el
+  // efecto de arriba no tenía a quién abrir. Se pide aparte (el servidor lo filtra por usuario: uno ajeno es 404),
+  // se lo suma a la lista en su lugar por fecha y se guarda su detalle, así el efecto de arriba lo abre y lo
+  // muestra sin otra vuelta. Una vez por id.
+  const intentoTraidoAparte = useRef<string | null>(null)
+  useEffect(() => {
+    if (!intentoPedido || loading || historyError || intentoTraidoAparte.current === intentoPedido) return
+    if (attempts.some((a) => String(a.id) === intentoPedido)) return
+    intentoTraidoAparte.current = intentoPedido
+    let vigente = true
+    void (async () => {
+      const res = await pedirJson<{ attempt?: QuizAttempt; answers?: AttemptAnswer[] }>(`/api/quiz/attempt/${encodeURIComponent(intentoPedido)}`)
+      if (!vigente || 'error' in res || !res.data.attempt) return
+      const traido = res.data.attempt
+      setAttemptDetails((prev) => ({ ...prev, [String(traido.id)]: res.data.answers ?? [] }))
+      setAttempts((prev) => {
+        if (prev.some((a) => String(a.id) === String(traido.id))) return prev
+        const cuando = (a: QuizAttempt) => new Date(a.completed_at ?? 0).getTime()
+        const lugar = prev.findIndex((a) => cuando(a) < cuando(traido))
+        return lugar === -1 ? [...prev, traido] : [...prev.slice(0, lugar), traido, ...prev.slice(lugar)]
+      })
+    })()
+    return () => {
+      vigente = false
+      // Si el efecto se reinicia (StrictMode) sin haber terminado, se vuelve a pedir.
+      intentoTraidoAparte.current = null
+    }
+  }, [intentoPedido, attempts, loading, historyError])
+
   const handleExplainError = async (answer: AttemptAnswer) => {
     if (answer.question_type === 'short_answer') return
     const key = `${answer.id}`

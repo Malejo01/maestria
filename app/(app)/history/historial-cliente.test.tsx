@@ -467,12 +467,46 @@ describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
     expect(botonDe('Álgebra de Prueba')?.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('un id que no es de los intentos del alumno no abre nada ni lo pide al servidor', async () => {
+  it('un id que no es de los intentos del alumno no abre nada (se pregunta una vez y el servidor dice 404)', async () => {
     parametros.actuales = 'intento=ajeno'
+    simularRed()
+    const base = (globalThis.fetch as unknown as (url: string) => Promise<Response>)
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/ajeno') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ error: 'Intento no encontrado' }), { status: 404 })
+      }
+      return base(url)
+    }))
     await dibujar()
     await esperarBotonDe('Historia de Prueba')
+    await waitFor(() => expect(llamadas).toContain('/api/quiz/attempt/ajeno'))
     expect(botonesDeIntentos().every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true)
-    expect(llamadas.some((l) => l.includes('/api/quiz/attempt/'))).toBe(false)
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/ajeno')).toHaveLength(1)
+  })
+
+  it('LS31 · un intento fuera de los 20 más recientes se pide aparte, se suma en su lugar y se abre sin repetir el detalle', async () => {
+    parametros.actuales = 'intento=viejo'
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    const recientes = Array.from({ length: 20 }, (_, i) => intento(`r${i + 1}`, 'Álgebra de Prueba', 'practico', 8, 3))
+    simularRed({ ...HISTORIAL, attempts: recientes })
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/viejo') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+    await dibujar()
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+    await waitFor(() => expect(scroll).toHaveBeenCalled())
+    expect((scroll.mock.instances[0] as HTMLElement).getAttribute('data-intento')).toBe('viejo')
+    // Un solo pedido del intento: el detalle que vino con él se reaprovecha al abrirlo.
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
   })
 
   it('un segundo ?intento= distinto abre ese otro (se guarda el id, no un booleano)', async () => {
