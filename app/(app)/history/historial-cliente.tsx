@@ -102,6 +102,8 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const tabPedida = searchParams.get('tab')
   const defaultTab = tabPedida === 'reforzar' || tabPedida === 'tips' || tabPedida === 'temas' ? tabPedida : 'historial'
 
+  const migracionDeDebiles = useRef<Promise<void> | null>(null)
+
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return
 
@@ -109,14 +111,20 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
       setHistoryError(null)
       // P7: lo que el navegador todavía guardaba de "A reforzar" pasa a la base
       // una vez y se borra de acá; después se lee todo de la base.
+      // LS29: StrictMode corre el efecto dos veces; las dos esperan la misma migración (un solo POST).
       const delNavegador = useAppStore.getState().userProgress.weakPoints
       if (delNavegador.length > 0) {
-        const migrado = await pedirJson<{ migrados: number }>('/api/student/a-reforzar', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ debiles: delNavegador }),
-        })
-        if (!('error' in migrado)) useAppStore.getState().vaciarWeakPoints()
+        migracionDeDebiles.current ??= (async () => {
+          const migrado = await pedirJson<{ migrados: number }>('/api/student/a-reforzar', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ debiles: delNavegador }),
+          })
+          if (!('error' in migrado)) useAppStore.getState().vaciarWeakPoints()
+          // Con error se vuelve a intentar la próxima vez que se abra la pantalla.
+          migracionDeDebiles.current = null
+        })()
+        await migracionDeDebiles.current
       }
       // Un 500 acá se pintaba como historial vacío (§6a de deuda-tecnica.md).
       const res = await pedirJson<{
