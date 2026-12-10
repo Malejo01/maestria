@@ -18,6 +18,6 @@ export default async function LinkDeGrupoPage({ params }: { params: Promise<{ co
   // El detalle de un error de la base no baja al navegador.
   const inicial = resultado.ok ? resultado : { ok: false as const, status: resultado.status, error: resultado.error }
   return (
-    <LinkDeGrupo codigo={codigo} inicial={inicial} />
+    <LinkDeGrupo key={codigo} codigo={codigo} inicial={inicial} />
   )
 }

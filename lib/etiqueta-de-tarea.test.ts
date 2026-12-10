@@ -59,4 +59,23 @@ describe('etiquetasDeTareas', () => {
   it('una pregunta se dice en singular', () => {
     expect(etiquetasDeTareas([t('X', '2026-11-19T12:00:00Z', 1), t('X', '2026-11-20T12:00:00Z', 2)], z)[0]).toBe('X · 19/11 · 1 pregunta')
   })
+
+  it('con sinPreguntas no repite la cantidad (la lista la dice abajo)', () => {
+    expect(etiquetasDeTareas([t('Lengua', '2026-11-19T12:00:00Z', 5), t('Lengua', '2026-11-22T12:00:00Z', 5)], { ...z, sinPreguntas: true })).toEqual(['Lengua · 19/11', 'Lengua · 22/11'])
+  })
+
+  it('si el título ya trae el día, no lo repite: suma sólo la hora', () => {
+    expect(
+      etiquetasDeTareas([t('Lengua · tarea del 10/12', '2026-12-10T04:51:00Z', 5), t('Lengua · tarea del 10/12', '2026-12-10T15:20:00Z', 5)], { ...z, sinPreguntas: true }),
+    ).toEqual(['Lengua · tarea del 10/12 · 04:51', 'Lengua · tarea del 10/12 · 15:20'])
+  })
+
+  it('el día del título puede venir con cero o con año', () => {
+    const r = etiquetasDeTareas([t('Matemática - Ejercicios - 07/12/2026', '2026-12-07T10:00:00Z', 5), t('Matemática - Ejercicios - 07/12/2026', '2026-12-07T11:00:00Z', 5)], { ...z, sinPreguntas: true })
+    expect(r).toEqual(['Matemática - Ejercicios - 07/12/2026 · 10:00', 'Matemática - Ejercicios - 07/12/2026 · 11:00'])
+  })
+
+  it('un título que no trae el día sigue sumándolo', () => {
+    expect(etiquetasDeTareas([t('Lengua', '2026-12-10T12:00:00Z', 5), t('Lengua', '2026-12-11T12:00:00Z', 5)], { ...z, sinPreguntas: true })).toEqual(['Lengua · 10/12', 'Lengua · 11/12'])
+  })
 })

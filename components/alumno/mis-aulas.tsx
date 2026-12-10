@@ -266,12 +266,14 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       )
     })
   // AG7: tres «Diagnóstico integral · Lengua» no se distinguen: cada una suma su fecha y sus preguntas.
-  const nombresDeTareas = etiquetasDeTareas(tareas.map(({ assignment }) => ({ titulo: assignment.title, creada: assignment.createdAt, preguntas: assignment.questionCount })))
+  const nombresDeTareas = etiquetasDeTareas(tareas.map(({ assignment }) => ({ titulo: assignment.title, creada: assignment.createdAt, preguntas: assignment.questionCount })), { sinPreguntas: true })
   const primeraDisponible = tareas.find(({ assignment }) => assignment.state === 'disponible')?.assignment.id ?? null
   const esInvitado = Boolean(viewer?.isGuest)
   // BE2: dos grupos con la misma materia se distinguen («Matemática · 3.º Sec.»).
   const nombresDeGrupos = new Map(opcionesDeMaterias(classrooms.map((g) => ({ id: g.id, subjectName: g.subjectName, nivel: g.nivel, grado: g.grado }))).map((o) => [o.id, o.nombre]))
   const nombreDe = (g: StudentClassroom) => nombresDeGrupos.get(Number(g.id)) ?? g.subjectName
+  // «Te invitó …» sale una vez por docente (en su primer grupo), no en cada materia.
+  const primerGrupoDeCadaDocente = new Set(classrooms.filter((g, i) => classrooms.findIndex((x) => x.teacherName === g.teacherName) === i).map((g) => g.id))
   const tieneCuenta = status === 'authenticated'
   // AL3 (CLS): el repaso de hoy entra tarde entre las tareas y lo de abajo. Se
   // espera a saber si hay (pedido en paralelo) y mientras tanto se reserva el lugar.
@@ -442,7 +444,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
               return (
                 <li key={classroom.id} className="rounded-lg border border-borde bg-superficie-tarjeta p-4" data-practica-grupo={classroom.id}>
                   <h3 className="cuerpo text-texto">{nombreDe(classroom)}</h3>
-                  <p className="nota text-texto-suave">{T.grupos.teInvito(classroom.teacherName)}</p>
+                  {primerGrupoDeCadaDocente.has(classroom.id) && <p className="nota text-texto-suave">{T.grupos.teInvito(classroom.teacherName)}</p>}
                   {classroom.status === 'closed' && <p className="nota mt-1 text-texto-suave">{T.grupos.cerrado}</p>}
 
                   {vistaDelAulaParaAlumno(classroom) === 'espera' ? (
