@@ -827,6 +827,8 @@ export const FICHA_PEDAGOGICA = {
 /** J4 a J7: el diagnóstico inicial. */
 export const DIAGNOSTICO = {
   titulo: 'Diagnóstico',
+  /** LS95 · «No pudimos cargar el diagnóstico.» (`CargaFallida`). */
+  queCargamos: 'el diagnóstico',
   detalle: 'Para saber dónde está antes de empezar: una o dos preguntas por tema, sin ayuda y sin ver si acertó hasta el final.',
   armar: 'Armar diagnóstico',
   armarOtro: 'Armar otro diagnóstico',
@@ -2344,6 +2346,10 @@ export const MI_PROGRESO = {
     },
     resumenTitulo: 'Mis tips',
     verTodos: 'Ver todos',
+    /** LS93 · Las dos caras de cada tarjeta (se tocan para darla vuelta) y la materia cuando el tip no la trae. */
+    tocarParaVer: 'Tocá para ver el tip',
+    tocarParaVolver: 'Tocá para volver',
+    materiaGeneral: 'General',
   },
 } as const
 
@@ -5084,7 +5090,7 @@ export const IA_NO_DISPONIBLE = {
   docente: 'La IA no responde ahora; probá en unos minutos.',
   conBanco: 'Mientras tanto, podés armar la tarea con tu banco.',
   alumno: 'La ayuda no está disponible en este momento.',
-  tarjeta: { titulo: 'La IA no responde ahora', cuerpo: 'Probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.', banco: 'Ir a mi banco' },
+  tarjeta: { cuerpo: 'Probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.', banco: 'Ir a mi banco' },
 } as const
 
 /**

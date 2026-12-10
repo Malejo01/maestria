@@ -12,7 +12,7 @@ export default function PrivacidadPage() {
   return (
     <div className="max-w-4xl mx-auto py-8 md:py-12 prose prose-stone dark:prose-invert">
       <h1>Política de Privacidad y Tratamiento de Datos Personales</h1>
-      <p className="text-muted-foreground">Última actualización: {LEGAL_LAST_UPDATED}</p>
+      <p className="text-texto-suave">Última actualización: {LEGAL_LAST_UPDATED}</p>
 
       <section className="mt-8">
         <h2>1. Identidad del Responsable</h2>
@@ -140,7 +140,7 @@ export default function PrivacidadPage() {
           Para el ejercicio de estos derechos, o para cualquier duda o consulta sobre esta Política, puede contactarnos a: <br/>
           <strong>Correo electrónico:</strong> <a href={`mailto:${LEGAL_CONTACT_EMAIL}`} className="text-primary hover:underline">{LEGAL_CONTACT_EMAIL}</a>
         </p>
-        <p className="text-sm text-muted-foreground mt-4 border-l-4 border-muted pl-4">
+        <p className="text-sm text-texto-suave mt-4 border-l-4 border-muted pl-4">
           La AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326,
           tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus 
           derechos por incumplimiento de las normas vigentes en materia de protección de datos personales.

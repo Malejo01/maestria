@@ -236,7 +236,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               {MIS_MATERIAS.completarNivelYAnio}
             </button>
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-xs text-texto-suave">
               {program.nivel} · {program.grado}
             </p>
           )}
@@ -245,7 +245,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               {MIS_MATERIAS.sinPrograma}
             </span>
           ) : (
-            <p className="text-xs text-muted-foreground">{contar(program.units.length, 'unidad', 'unidades')}</p>
+            <p className="text-xs text-texto-suave">{contar(program.units.length, 'unidad', 'unidades')}</p>
           )}
           {program.pedagogyProfile?.area && !sinPrograma && (
             <p className="nota text-texto-suave" data-area={program.pedagogyProfile.area}>
@@ -363,7 +363,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="flex items-center justify-between">
                 {/* P8: el título de la sección es el h1 de la página (axe, page-has-heading-one). */}
                 <div className="flex items-center gap-1">
-                  <h1 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Mis materias</h1>
+                  <h1 className="text-sm font-bold uppercase tracking-wider text-texto-suave">Mis materias</h1>
                   <ComoFunciona guia="cargar-el-programa" soloIcono />
                 </div>
                 <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs h-11 text-texto hover:text-texto hover:bg-primary/10">
@@ -401,7 +401,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             {!selectedSubject && (
               <div className="space-y-3">
                 <h2 className="text-lg font-bold">Elegí una materia</h2>
-                <p className="text-sm text-muted-foreground">Elegí una de tus materias para armar el cuestionario.</p>
+                <p className="text-sm text-texto-suave">Elegí una de tus materias para armar el cuestionario.</p>
 
                 {/* Como en la lista: «todavía no cargaste» es un hecho recién cuando terminó la lectura. */}
                 {materiasLeidas && teacherPrograms.length === 0 && (
@@ -426,7 +426,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
                     <h2 className="text-lg font-bold truncate">{ARMAR_TAREA.pasoTemas}</h2>
-                    <p className="text-sm text-muted-foreground">Elegí los temas que va a cubrir.</p>
+                    <p className="text-sm text-texto-suave">Elegí los temas que va a cubrir.</p>
                   </div>
                   <Button
                     variant="outline"
@@ -439,7 +439,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 </div>
                 {esMateriaPendiente(selectedSubject.units) ? (
                   <div className="space-y-2">
-                    <p className="text-sm text-muted-foreground">{MIS_MATERIAS.sinProgramaExplicacion}</p>
+                    <p className="text-sm text-texto-suave">{MIS_MATERIAS.sinProgramaExplicacion}</p>
                     {selectedSubject.programId && (
                       <Button onClick={() => setSubiendoId(selectedSubject.programId ?? null)}>{MIS_MATERIAS.subirPrograma}</Button>
                     )}
@@ -513,11 +513,11 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 )}
                 <div className="grid sm:grid-cols-3 gap-3 text-sm">
                   <div className="rounded-xl border p-3">
-                    <p className="text-xs text-muted-foreground">Complejidad</p>
+                    <p className="text-xs text-texto-suave">Complejidad</p>
                     <p className="font-semibold">{etiquetaDeComplejidad(activeTeacherProgram.pedagogyProfile.complexity) || 'No especificado'}</p>
                   </div>
                   <div className="rounded-xl border p-3">
-                    <p className="text-xs text-muted-foreground">Enfoque</p>
+                    <p className="text-xs text-texto-suave">Enfoque</p>
                     <p className="font-semibold">
                       {ASSESSMENT_STYLE_LABELS[activeTeacherProgram.pedagogyProfile.assessmentStyle] ||
                         activeTeacherProgram.pedagogyProfile.assessmentStyle ||
@@ -525,20 +525,20 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     </p>
                   </div>
                   <div className="rounded-xl border p-3">
-                    <p className="text-xs text-muted-foreground">Unidades</p>
+                    <p className="text-xs text-texto-suave">Unidades</p>
                     <p className="font-semibold">{contar(activeTeacherProgram.units.length, 'unidad', 'unidades')}</p>
                   </div>
                 </div>
 
                 {activeTeacherProgram.pedagogyProfile.methodology && (
                   <div className="space-y-1">
-                    <p className="text-xs font-semibold text-muted-foreground">Metodología de enseñanza</p>
+                    <p className="text-xs font-semibold text-texto-suave">Metodología de enseñanza</p>
                     <p className="text-sm">{activeTeacherProgram.pedagogyProfile.methodology}</p>
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-muted-foreground">Temario completo</p>
+                  <p className="text-xs font-semibold text-texto-suave">Temario completo</p>
                   {activeTeacherProgram.units.map((unit, index) => (
                     <div key={unit.id} className="rounded-xl border p-3 space-y-2">
                       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
@@ -572,13 +572,13 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                           </span>
                         ))}
                         {unit.topics.length === 0 && (
-                          <p className="text-xs text-muted-foreground">Sin temas.</p>
+                          <p className="text-xs text-texto-suave">Sin temas.</p>
                         )}
                       </div>
                     </div>
                   ))}
                   {activeTeacherProgram.units.length === 0 && (
-                    <p className="text-sm text-muted-foreground">Esta materia todavía no tiene unidades cargadas.</p>
+                    <p className="text-sm text-texto-suave">Esta materia todavía no tiene unidades cargadas.</p>
                   )}
                 </div>
               </div>

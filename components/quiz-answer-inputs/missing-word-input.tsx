@@ -38,7 +38,7 @@ export function MissingWordInput({
               className={cn(
                 'mx-1 inline-block min-w-20 border-b-2 px-1 text-center font-semibold',
                 selected === null ? 'border-borde-fuerte text-texto-suave' : 'border-accion text-texto',
-                submitted && (bien ? 'border-logrado text-logrado' : 'border-destructive text-destructive'),
+                submitted && (bien ? 'border-logrado text-logrado' : 'border-flojo text-flojo'),
               )}
             >
               {selected === null ? ' ' : question.options[selected]}
