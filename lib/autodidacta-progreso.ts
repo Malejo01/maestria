@@ -106,9 +106,13 @@ export function queCambio(antes: FotoDeNiveles | null, despues: FotoDeNiveles): 
 }
 
 /** Lo que se guarda al empezar una práctica: los niveles y cuántos resultados tenía la materia. */
+/** BK5b · Qué se practicó: el mensaje de progreso no sugiere un simulacro después de uno. */
+export type TipoDePractica = 'practica' | 'simulacro' | 'trabajo'
+
 export interface FotoGuardada {
   niveles: FotoDeNiveles
   resultados: number
+  tipo?: TipoDePractica
 }
 
 /** Qué cambió al volver; null si no hay un resultado nuevo (práctica que no se hizo o no se terminó). */
@@ -234,11 +238,27 @@ export function mensajeDeProgreso(entrada: {
   despues: FotoDeNiveles
   /** Días hasta el examen; null si no hay fecha. */
   diasAlExamen: number | null
+  /** BK5b: lo que se acaba de hacer; después de un simulacro no se sugiere otro. */
+  tipo?: TipoDePractica
+  /**
+   * BK5b: los conteos de hoy. Con ellos, un tema con menos de `RESPUESTAS_PARA_TENER_DATO` respuestas no cuenta como
+   * que subió ni que bajó (no hay dato para decir un nivel), y los flojos salen del más flojo al menos flojo.
+   */
+  estados?: readonly EstadoConConteo[]
 }): MensajeDeProgreso {
-  const { antes, resultadosAntes, despues, diasAlExamen } = entrada
-  const flojos = Object.entries(despues).filter(([, n]) => n === 'flojo').map(([t]) => t)
+  const { antes, resultadosAntes, despues, diasAlExamen, tipo, estados } = entrada
+  const conteo = new Map((estados ?? []).map((e) => [e.tema, e]))
+  const proporcion = (t: string) => {
+    const e = conteo.get(t)
+    return e && e.total > 0 ? e.correctas / e.total : 0
+  }
+  const flojos = Object.entries(despues)
+    .filter(([, n]) => n === 'flojo')
+    .map(([t]) => t)
+    .sort((a, b) => proporcion(a) - proporcion(b))
+  const conDato = (tema: string) => !estados || (conteo.get(tema)?.total ?? 0) >= RESPUESTAS_PARA_TENER_DATO
   const paso: PasoSiguiente =
-    diasAlExamen !== null && diasAlExamen >= 0 && diasAlExamen <= DIAS_PARA_EL_SIMULACRO
+    tipo !== 'simulacro' && diasAlExamen !== null && diasAlExamen >= 0 && diasAlExamen <= DIAS_PARA_EL_SIMULACRO
       ? { tipo: 'simulacro' }
       : flojos.length > 0
         ? { tipo: 'practicar', tema: flojos[0] }
@@ -249,9 +269,9 @@ export function mensajeDeProgreso(entrada: {
   if (antes === null || resultadosAntes <= 0) return { situacion: 'primera', subieron: [], bajaron: [], flojos, paso }
 
   const cambios = queCambio(antes, despues)
-  const subieron = cambios.filter((c) => c.mejoro).map((c) => ({ tema: c.tema, a: c.a }))
+  const subieron = cambios.filter((c) => c.mejoro && conDato(c.tema)).map((c) => ({ tema: c.tema, a: c.a }))
   // Pasar de Sin datos a Flojo no es haber bajado: es que recién se midió.
-  const bajaron = cambios.filter((c) => !c.mejoro && c.de !== 'sin_datos').map((c) => c.tema)
+  const bajaron = cambios.filter((c) => !c.mejoro && c.de !== 'sin_datos' && conDato(c.tema)).map((c) => c.tema)
   const situacion: SituacionDeProgreso = subieron.length > 0 && bajaron.length > 0 ? 'mixto' : subieron.length > 0 ? 'subio' : bajaron.length > 0 ? 'bajo' : 'igual'
   return { situacion, subieron, bajaron, flojos, paso }
 }
