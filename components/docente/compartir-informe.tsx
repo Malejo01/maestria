@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Copy, Share2 } from 'lucide-react'
 import { Boton } from '@/components/sistema/boton'
+import { useAvisoTemporal } from '@/hooks/use-aviso-temporal'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { linkDeWhatsApp } from '@/lib/compartir-tarea'
@@ -43,6 +44,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
   const [armando, setArmando] = useState(false)
   const [link, setLink] = useState<string | null>(null)
   const [copiado, setCopiado] = useState(false)
+  const apagarAviso = useAvisoTemporal(2000)
   // BM2b: el link se ve una sola vez; si se cierra sin copiarlo ni mandarlo, se pide confirmación.
   const [aSalvo, setASalvo] = useState(false)
   // BM2k: se armó uno en esta sesión: el más nuevo de la lista lleva «recién armado».
@@ -112,7 +114,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
       setASalvo(true)
       setConfirmandoCierre(false)
       setCopiado(true)
-      setTimeout(() => setCopiado(false), 2000)
+      apagarAviso(() => setCopiado(false))
     } catch {
       // Sin portapapeles: el link igual se ve.
     }
