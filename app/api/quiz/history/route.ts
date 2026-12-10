@@ -49,6 +49,21 @@ interface AttemptRow {
  * `dominados`, para "Ya lo dominás".
  */
 
+/** LS58 · Cuántos intentos trae cada página de «Lo que hice». */
+const TAMANO_DE_PAGINA = 20
+
+/**
+ * El cursor `<completed_at ISO>|<id>` del último intento ya visto. Algo mal formado se ignora (la respuesta es la primera
+ * página, como siempre): no es un error de quien pide.
+ */
+function leerCursor(bruto: string | null): { cuando: string; id: number } | null {
+  if (!bruto) return null
+  const [cuando, id] = bruto.split('|')
+  const numero = Number(id)
+  if (!cuando || !Number.isInteger(numero) || numero <= 0 || Number.isNaN(new Date(cuando).getTime())) return null
+  return { cuando: new Date(cuando).toISOString(), id: numero }
+}
+
 export async function GET(req: Request) {
   try {
     debugLog('[v0] History API called')
@@ -77,7 +92,11 @@ export async function GET(req: Request) {
     const modeFilter = searchParams.get('mode')?.trim() || ''
     const createdAfterFilter = searchParams.get('createdAfter')?.trim() || ''
 
-    // Obtener intentos de quiz (ultimos 20)
+    // LS58: (el cursor viaja en milisegundos, como lo serializa JSON: por eso se compara truncado.)
+    // LS58: `?antesDe=<completed_at ISO>|<id>` trae los 20 anteriores a ese intento (sólo la lista, sin los agregados).
+    const cursor = leerCursor(searchParams.get('antesDe'))
+
+    // Obtener intentos de quiz (ultimos 20; se piden 21 para saber si hay más)
     debugLog('[v0] Fetching quiz attempts...')
     const rawAttempts = (await sql`
       SELECT
@@ -102,10 +121,13 @@ export async function GET(req: Request) {
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
-      ORDER BY att.completed_at DESC
-      LIMIT 20
+        AND (${cursor?.cuando ?? null}::timestamptz IS NULL OR (date_trunc('milliseconds', att.completed_at), att.id) < (${cursor?.cuando ?? null}::timestamptz, ${cursor?.id ?? null}::int))
+      ORDER BY att.completed_at DESC, att.id DESC
+      LIMIT 21
     `) as AttemptRow[]
-    const attempts = rawAttempts.filter((attempt) => {
+    // LS58: la página son 20; el 21.º sólo dice que hay más. `hayMas` se calcula antes de los filtros de abajo.
+    const hayMas = rawAttempts.length > TAMANO_DE_PAGINA
+    const attempts = rawAttempts.slice(0, TAMANO_DE_PAGINA).filter((attempt) => {
       const matchesSubject = subjectFilter.length === 0 || attempt.subject.toLowerCase().includes(subjectFilter.toLowerCase())
       const matchesMode = modeFilter.length === 0 || attempt.mode === modeFilter
       const createdAfterTime = createdAfterFilter.length > 0 ? new Date(createdAfterFilter).getTime() : Number.NaN
@@ -116,6 +138,9 @@ export async function GET(req: Request) {
       return matchesSubject && matchesMode && matchesDate
     }).map((attempt) => intentoParaElAlumno(attempt))
     debugLog('[v0] Found', attempts.length, 'attempts')
+
+    // Una página siguiente sólo trae intentos: los agregados de abajo no cambian con el cursor.
+    if (cursor) return NextResponse.json({ attempts, hayMas })
 
     // AM12: el dominio por tema sale de los intentos, no de `topic_mastery`
     // (que sólo guardaba los aprobados y nunca escribía `mastered_at`; se retira
@@ -211,6 +236,7 @@ export async function GET(req: Request) {
 
     return NextResponse.json({
       attempts,
+      hayMas,
       mastery,
       totals,
       practicasPersonales,

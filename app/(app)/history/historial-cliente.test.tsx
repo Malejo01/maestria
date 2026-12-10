@@ -637,6 +637,77 @@ describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
   })
 })
 
+describe('/history — LS58 · «Ver intentos anteriores»', () => {
+  const al = (id: string, dia: number) => ({ ...intento(id, 'Álgebra de Prueba', 'practico', 8, 3), completed_at: `2026-11-${String(dia).padStart(2, '0')}T15:00:00.000Z` })
+  const pagina1 = { ...HISTORIAL, hayMas: true, attempts: [al('p1', 20), al('p2', 19)] }
+  const pagina2 = { attempts: [al('p2', 19), al('p3', 18), al('p4', 17)], hayMas: false }
+
+  function simular(segunda: () => Response | Promise<Response>) {
+    llamadas = []
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      llamadas.push(url)
+      if (url.startsWith('/api/quiz/history?antesDe=')) return segunda()
+      if (url.startsWith('/api/quiz/history')) return new Response(JSON.stringify(pagina1))
+      if (url.startsWith('/api/quiz/attempt/')) return new Response(JSON.stringify(RESPUESTAS))
+      if (url.startsWith('/api/subjects/meta')) return new Response(JSON.stringify({ subjects: {} }))
+      return new Response('{}')
+    }))
+  }
+  const boton = () => screen.queryByRole('button', { name: MI_PROGRESO.verAnteriores })
+
+  it('con `hayMas` ofrece el botón; trae la página siguiente con el cursor, no duplica, enfoca el primero nuevo y se va', async () => {
+    simular(() => new Response(JSON.stringify(pagina2)))
+    await dibujar()
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(2))
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(4))
+    // Cursor: fecha e id del último intento de la página 1.
+    expect(llamadas.find((l) => l.includes('antesDe='))).toBe(`/api/quiz/history?antesDe=${encodeURIComponent('2026-11-19T15:00:00.000Z|p2')}`)
+    // `p2` venía en las dos páginas: está una sola vez.
+    expect(botonesDeIntentos().filter((b) => b.getAttribute('data-intento') === 'p2')).toHaveLength(1)
+    // Foco en el primero que no se veía (p3).
+    await waitFor(() => expect(document.activeElement?.getAttribute('data-intento')).toBe('p3'))
+    // Era la última página: el botón desaparece.
+    expect(boton()).toBeNull()
+  })
+
+  it('sin `hayMas` no hay botón', async () => {
+    simular(() => new Response('{}'))
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.startsWith('/api/quiz/history') ? new Response(JSON.stringify({ ...pagina1, hayMas: false })) : new Response('{}'))))
+    await dibujar()
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(2))
+    expect(boton()).toBeNull()
+  })
+
+  it('si la página falla, avisa, deja el botón y no pierde lo que ya se veía', async () => {
+    simular(() => new Response(JSON.stringify({ error: 'x' }), { status: 500 }))
+    await dibujar()
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(2))
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    expect(await screen.findByText(MI_PROGRESO.noSePudieronTraer)).toBeTruthy()
+    expect(botonesDeIntentos()).toHaveLength(2)
+    expect(boton()).toBeTruthy()
+  })
+
+  it('el intento traído aparte (?intento=) no se duplica si la página siguiente lo trae', async () => {
+    parametros.actuales = 'intento=p3'
+    simular(() => new Response(JSON.stringify(pagina2)))
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/p3') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ attempt: al('p3', 18), ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+    await dibujar()
+    await waitFor(() => expect(botonesDeIntentos().some((b) => b.getAttribute('data-intento') === 'p3')).toBe(true))
+    await userEvent.click(await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores }))
+    await waitFor(() => expect(botonesDeIntentos()).toHaveLength(4))
+    expect(botonesDeIntentos().filter((b) => b.getAttribute('data-intento') === 'p3')).toHaveLength(1)
+  })
+})
+
 describe('BD2 · pestañas de Mi progreso', () => {
   it('marca con aria-selected solo la pestaña elegida y cambia al elegir otra', async () => {
     parametros.actuales = ''

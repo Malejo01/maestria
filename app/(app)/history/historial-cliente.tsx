@@ -84,6 +84,13 @@ function conElIntento(lista: QuizAttempt[], intento: QuizAttempt): QuizAttempt[]
   return lugar === -1 ? [...lista, intento] : [...lista.slice(0, lugar), intento, ...lista.slice(lugar)]
 }
 
+/** LS58 · El cursor de la página siguiente: fecha e id del último intento que trajo el servidor (`null` si no se puede armar). */
+function cursorDe(intentos: QuizAttempt[]): string | null {
+  const ultimo = intentos[intentos.length - 1]
+  if (!ultimo || !ultimo.completed_at) return null
+  return `${new Date(ultimo.completed_at).toISOString()}|${ultimo.id}`
+}
+
 function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const { status } = useSession()
   const isSignedIn = status === 'authenticated'
@@ -92,6 +99,12 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const [attempts, setAttempts] = useState<QuizAttempt[]>([])
   // LS31d: el intento pedido por la URL que no venía entre los 20 últimos. Una relectura del historial no lo pierde.
   const intentoTraido = useRef<QuizAttempt | null>(null)
+  // LS58: el historial llega de a 20. `cursorAnteriores` es el del último intento de la última página (`null` = no hay más).
+  const [cursorAnteriores, setCursorAnteriores] = useState<string | null>(null)
+  const [buscandoAnteriores, setBuscandoAnteriores] = useState(false)
+  const [fallaAnteriores, setFallaAnteriores] = useState(false)
+  // El primer intento recién llegado: cuando se dibuja, recibe el foco (el botón que se apretó desaparece o baja).
+  const enfocarIntento = useRef<string | null>(null)
   const [mastery, setMastery] = useState<TopicMastery[]>([])
   // Agregados de las tarjetas: vienen del servidor sobre TODOS los intentos,
   // no de `attempts`, que son las 20 más recientes. Ver `SubjectModeTotals`
@@ -160,12 +173,14 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
         reinforce?: ReinforceTopic[]
         dominados?: TemaDominado[]
         aReforzar?: WeakPoint[]
+        hayMas?: boolean
       }>('/api/quiz/history')
       if ('error' in res) {
         setHistoryError(res.error)
       } else {
         const recibidos = (res.data.attempts || []).map(conIdTexto)
         setAttempts(intentoTraido.current ? conElIntento(recibidos, intentoTraido.current) : recibidos)
+        setCursorAnteriores(res.data.hayMas ? cursorDe(recibidos) : null)
         setMastery(res.data.mastery || [])
         setTotals(res.data.totals || [])
         setPracticasPersonales(res.data.practicasPersonales || [])
@@ -379,6 +394,33 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
     }
   }, [intentoPedido])
 
+  // LS58 · «Ver intentos anteriores»: trae la página siguiente y la suma sin duplicar (ni lo traído aparte, ni nada ya visto).
+  const verAnteriores = async () => {
+    if (!cursorAnteriores || buscandoAnteriores) return
+    setBuscandoAnteriores(true)
+    setFallaAnteriores(false)
+    const res = await pedirJson<{ attempts?: QuizAttempt[]; hayMas?: boolean }>(`/api/quiz/history?antesDe=${encodeURIComponent(cursorAnteriores)}`)
+    setBuscandoAnteriores(false)
+    if ('error' in res) {
+      setFallaAnteriores(true)
+      return
+    }
+    const nuevos = (res.data.attempts || []).map(conIdTexto)
+    const yaEstaban = new Set(attempts.map((a) => String(a.id)))
+    enfocarIntento.current = nuevos.find((a) => !yaEstaban.has(String(a.id)))?.id ?? null
+    setAttempts((prev) => nuevos.reduce(conElIntento, prev))
+    setCuantosIntentos((n) => n + nuevos.length)
+    setCursorAnteriores(res.data.hayMas ? cursorDe(nuevos) : null)
+  }
+  useEffect(() => {
+    const id = enfocarIntento.current
+    if (!id) return
+    const nodo = Array.from(document.querySelectorAll<HTMLElement>('[data-intento]')).find((el) => el.dataset.intento === String(id))
+    if (!nodo) return
+    enfocarIntento.current = null
+    nodo.focus()
+  }, [attempts, cuantosIntentos])
+
   const handleExplainError = async (answer: AttemptAnswer) => {
     if (answer.question_type === 'short_answer') return
     const key = `${answer.id}`
@@ -564,6 +606,18 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
                       </IntentoDelHistorial>
                     ))}
                   </ul>
+                )}
+                {cursorAnteriores && filteredAttempts.length <= cuantosIntentos && (
+                  <div className="flex flex-col items-center gap-2">
+                    <Boton variante="secundario" disabled={buscandoAnteriores} onClick={() => void verAnteriores()}>
+                      {buscandoAnteriores ? MI_PROGRESO.buscandoAnteriores : MI_PROGRESO.verAnteriores}
+                    </Boton>
+                    {fallaAnteriores && (
+                      <p role="alert" className="nota text-texto-suave">
+                        {MI_PROGRESO.noSePudieronTraer}
+                      </p>
+                    )}
+                  </div>
                 )}
                 {filteredAttempts.length > cuantosIntentos && (
                   <div className="flex flex-col items-center gap-2">
