@@ -169,7 +169,7 @@ export function DemoGuiada({ pasosHechos }: { pasosHechos?: number | null } = {}
             aria-busy={creando}
             onClick={() => void arrancar()}
             className={cn(
-              'h-auto whitespace-normal text-left',
+              'h-auto min-w-0 max-w-full shrink whitespace-normal text-left',
               creando && 'border border-accion-tenue-borde bg-accion-tenue text-texto hover:bg-accion-tenue disabled:opacity-100',
             )}
           >
