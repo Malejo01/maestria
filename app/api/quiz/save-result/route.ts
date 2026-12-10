@@ -312,8 +312,8 @@ export async function POST(req: Request) {
     }
 
     // BJ7: el intento de una materia de «Me preparo solo» lleva el id de la materia (sólo si es personal y de este alumno,
-    // y sólo si no es de una tarea). Sin la 068, `materiaPersonalDelAlumno` da null y no se escribe nada.
-    if (assignmentId === null) {
+    // y sólo si no es de una tarea ni de un grupo). Sin la 068, `materiaPersonalDelAlumno` da null y no se escribe nada.
+    if (assignmentId === null && classroomId === null) {
       const materiaPersonalId = await materiaPersonalDelAlumno(userId, body?.materiaPersonalId)
       if (materiaPersonalId !== null) {
         consultas.push(sql`UPDATE quiz_attempts SET materia_personal_id = ${materiaPersonalId} WHERE id = ${quizAttemptId}`)

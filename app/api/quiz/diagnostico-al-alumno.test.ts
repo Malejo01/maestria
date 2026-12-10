@@ -78,7 +78,7 @@ describe('BJ7 · historial: «Me preparo solo» sin nota, una tarea con el mismo
     const lista = m.ejecutadas.find((t) => t.includes('LIMIT 20'))
     const totales = m.ejecutadas.find((t) => t.includes('GROUP BY att.subject'))
     const dominio = m.ejecutadas.find((t) => t.includes('json_agg'))
-    const marca = `CASE WHEN to_jsonb(att) ? 'materia_personal_id' THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE ${GUARDA}) END`
+    const marca = `CASE WHEN jsonb_exists(to_jsonb(att), 'materia_personal_id') THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE ${GUARDA}) END`
     expect(lista).toContain(`(${marca}) AS es_autodidacta`)
     expect(totales).toContain(`AND NOT (${marca})`)
     expect(dominio).toContain(`AND NOT (${marca})`)
