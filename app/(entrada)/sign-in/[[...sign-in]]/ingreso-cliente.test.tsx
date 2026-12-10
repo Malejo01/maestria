@@ -42,6 +42,11 @@ describe('/sign-in · AQ4', () => {
     expect(document.querySelectorAll('[data-aviso-legal]')).toHaveLength(1)
   })
 
+  it('LS33 · el aviso legal deja 16 px (mt-4) para que su zona táctil no tape el botón de arriba', () => {
+    render(<IngresoCliente conEmail />)
+    expect(document.querySelector('[data-aviso-legal]')!.className).toContain('mt-4')
+  })
+
   it('al abrir el camino del email, Google sigue arriba pero pasa a ser la alternativa', async () => {
     render(<IngresoCliente conEmail />)
     const google = screen.getByRole('button', { name: INGRESO.conGoogle })

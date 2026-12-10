@@ -605,6 +605,19 @@ describe('/history — filtro de materia visible en «Por tema» (BE6)', () => {
   })
 })
 
+describe('LS33 · áreas táctiles de las pestañas', () => {
+  it('las cuatro pestañas miden al menos 44 px (min-h-11, sin el min-h-9 del base)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ attempts: [], mastery: [], totals: [] }), { status: 200 })))
+    render(<HistoryPage />)
+    const pestanas = await screen.findAllByRole('tab')
+    expect(pestanas).toHaveLength(4)
+    for (const p of pestanas) {
+      expect(p.className).toContain('min-h-11')
+      expect(p.className).not.toContain('min-h-9')
+    }
+  })
+})
+
 describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode', () => {
   it('manda lo del navegador a la base una sola vez', async () => {
     const antes = useAppStore.getState().userProgress

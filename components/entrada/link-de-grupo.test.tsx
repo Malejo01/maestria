@@ -97,3 +97,11 @@ describe('LinkDeGrupo · el botón de entrar (AZ7)', () => {
     expect(cuerpos).toHaveLength(1)
   })
 })
+
+describe('LinkDeGrupo · LS33 · aviso legal', () => {
+  it('el aviso deja 16 px (mt-4) para que su zona táctil de 44 px no tape el botón de arriba', async () => {
+    render(<LinkDeGrupo codigo="ABC234" />)
+    await screen.findByRole('button', { name: 'Entrar al grupo' })
+    expect(document.querySelector('[data-aviso-legal]')!.className).toContain('mt-4')
+  })
+})
