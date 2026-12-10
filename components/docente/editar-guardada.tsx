@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { pedirJson } from '@/lib/pedir-json'
 import type { CambiosDeLaGuardada } from '@/lib/banco-guardadas'
 import { BANCO_GUARDADAS as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'min-h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 py-2 cuerpo-s text-texto'
 
@@ -96,7 +97,7 @@ export function EditarGuardada({
     })
     setGuardando(false)
     if ('error' in r) {
-      setError(r.error || T.noSePudoEditar)
+      setError(errorParaMostrar(r, T.noSePudoEditar))
       return
     }
     onGuardada()

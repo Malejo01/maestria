@@ -9,6 +9,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { TRABAJO_PRACTICO as T } from '@/lib/textos'
 import { MINIMO_RESPUESTA, type Consigna, type CorreccionDeConsigna, type TipoDeTrabajo } from '@/lib/trabajo-practico'
 import type { EssayQuestion } from '@/lib/types'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /**
  * Tanda BI · BI3 — El trabajo práctico de una materia personal.
@@ -59,7 +60,8 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
     pedido.current = true
     void post({ accion: 'generar', temas, ...(tipoDeTrabajo && tipoDeTrabajo !== 'variado' ? { tipoDeTrabajo } : {}) }).then((res) => {
       if ('error' in res || !res.data.consignas) {
-        setError('error' in res ? res.error : T.noSePudoArmar)
+        // '' = la sesión venció: lo dice la franja global y acá no se pinta un segundo alerta.
+        setError('error' in res ? (errorParaMostrar(res) ?? '') : T.noSePudoArmar)
         setEtapa('error')
         return
       }
@@ -86,7 +88,7 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
     const res = await post({ accion: 'corregir', consignas, respuestas: consignas.map((c) => ({ consignaId: c.id, texto: textos[c.id] ?? '' })), ...firmadas })
     if ('error' in res || !res.data.correcciones) {
       // Las respuestas se conservan: puede reintentar.
-      setError('error' in res ? res.error : T.noSePudoCorregir)
+      setError('error' in res ? errorParaMostrar(res) : T.noSePudoCorregir)
       setEtapa('respondiendo')
       return
     }
@@ -105,7 +107,8 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
   if (etapa === 'error') {
     return (
       <div className="space-y-3">
-        <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo text-texto">{error ?? T.noSePudoArmar}</p>
+        {/* error === '' es la marca de «la sesión venció»: la franja global ya lo dice y acá no va un segundo alerta (null = sin error). */}
+        {error !== '' && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo text-texto">{error ?? T.noSePudoArmar}</p>}
         <Boton variante="secundario" onClick={alTerminar}>{T.volver}</Boton>
       </div>
     )

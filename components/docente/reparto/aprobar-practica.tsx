@@ -11,6 +11,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { REPARTO } from '@/lib/textos'
 import type { TeacherQuiz } from '@/lib/types'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = REPARTO.revisar
 
@@ -63,7 +64,7 @@ export function AprobarPractica({
     if ('error' in respuesta) {
       // Quedó aprobada pero no se mandó: se queda el diálogo para volver a intentar.
       setTarea(aprobado)
-      setError(respuesta.error || T.noSeMando)
+      setError(errorParaMostrar(respuesta, T.noSeMando))
       return
     }
     setTarea(null)

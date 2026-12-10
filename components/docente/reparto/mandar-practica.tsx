@@ -17,6 +17,7 @@ import {
 } from '@/lib/reparto-practica'
 import type { RepartoGuardado } from '@/lib/reparto-practica-server'
 import { REPARTO } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const T = REPARTO
 
@@ -84,7 +85,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
         body: JSON.stringify({ practicaId }),
       })
       if ('error' in r) {
-        setError(r.error)
+        setError(errorParaMostrar(r))
         break
       }
       // Cada práctica que sale se refleja enseguida, sin esperar a las demás.
@@ -115,7 +116,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
       body: JSON.stringify({ diagnosticoId, excluidos: [...excluidos] }),
     })
     if ('error' in creado) {
-      setError(creado.error)
+      setError(errorParaMostrar(creado))
       return
     }
     const guardado = await pedirJson<{ reparto: RepartoGuardado }>(`/api/teacher/grupos/${grupoId}/reparto/${creado.data.repartoId}`)
