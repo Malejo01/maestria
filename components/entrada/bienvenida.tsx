@@ -67,7 +67,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
   const cuerpo = useRef<HTMLDivElement>(null)
 
   const guardar = useCallback(
-    async (rol: RolElegido, despues?: string, modalidad?: Modalidad) => {
+    async (rol: RolElegido, despues?: string, modalidad?: Modalidad, alGuardar?: () => void) => {
       setPaso('guardando')
       setError(null)
       try {
@@ -78,6 +78,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
           body: JSON.stringify(modalidad ? { role: aUserRole(rol), modalidad } : { role: aUserRole(rol) }),
         })
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
+        alGuardar?.()
 
         olvidarRolElegido()
         olvidarModalidadElegida()
@@ -209,8 +210,8 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
             elegida={null}
             onElegir={(m, dos) => {
               // BJ1: «Las dos» = modalidad curso + perfil de inicio «ambos» (sólo cambia la vista).
-              if (dos) guardarPerfil('ambos')
-              void guardar('docente', undefined, m)
+              // Se guarda recién cuando el PATCH salió bien (revisor de BJ1).
+              void guardar('docente', undefined, m, dos ? () => guardarPerfil('ambos') : undefined)
             }}
           />
           {error && (
