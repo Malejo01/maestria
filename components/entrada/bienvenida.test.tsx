@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Bienvenida } from './bienvenida'
+import { JOIN_CODE_LENGTH } from '@/lib/classrooms'
+import { ONBOARDING_ALUMNO } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }))
 vi.mock('@/hooks/use-refrescar-sesion', () => ({ useRefrescarSesion: () => async () => {} }))
@@ -92,5 +94,20 @@ describe('Bienvenida · BI7c, quien viene de /preparar', () => {
     await waitFor(() => expect(cuerpos).toContainEqual({ role: 'ALUMNO' }))
     expect(localStorage.getItem('maestria:viene-de-preparar')).toBeNull()
     sessionStorage.clear()
+  })
+})
+
+describe('Bienvenida · LS122 · «el código está incompleto» se anuncia en una región que ya estaba', () => {
+  it('la región viva existe antes del texto y el texto entra en el mismo nodo', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    const campo = await screen.findByRole('textbox')
+    const region = document.querySelector('[role="status"]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    await userEvent.type(campo, 'AB{Enter}')
+    await waitFor(() => expect(region.textContent).toBe(ONBOARDING_ALUMNO.grupo.incompleto(JOIN_CODE_LENGTH)))
+    expect(document.querySelector('[role="status"]')).toBe(region)
   })
 })

@@ -63,7 +63,7 @@ export function CampoCodigo() {
           {ENTRADA.codigo.ir}
         </button>
       </div>
-      <p id={`${id}-error`} role="status" className="nota mt-2 text-flojo empty:hidden">
+      <p id={`${id}-error`} role="status" className="nota mt-2 text-flojo empty:sr-only">
         {incompleto ? ENTRADA.codigo.incompleto(JOIN_CODE_LENGTH) : ''}
       </p>
     </form>

@@ -250,7 +250,7 @@ export function CargarImpreso({ quizId, consulta }: { quizId: number; consulta: 
           {estado === 'guardando' ? T.guardando : T.guardar}
         </Boton>
       </div>
-      <p role="status" className={cn('nota empty:hidden', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
+      <p role="status" className={cn('nota empty:sr-only', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
         {estado === 'guardado' ? T.guardado : estado === 'fallo' ? T.fallo : ''}
       </p>
       <p className="nota text-texto-suave">{T.cargaNota}</p>
