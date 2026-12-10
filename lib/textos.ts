@@ -2246,7 +2246,9 @@ export const MI_PROGRESO = {
     temas: 'Por tema',
   },
   // O4: lo que hace el alumno son cuestionarios (tareas y prácticas), no "evaluaciones".
-  cuestionarios: 'Cuestionarios',
+  cuestionarios: 'Con nota',
+  /** BK7 · Los intentos de «Me preparo solo» no llevan nota ni entran en «Con nota»: se cuentan aparte. */
+  practicasHechas: 'Prácticas hechas',
   ultimos: 'Lo último que hiciste',
   modos: { all: 'Todos', teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
   filtroModo: 'Tipo de ejercicio',
@@ -2264,7 +2266,11 @@ export const MI_PROGRESO = {
   quitarFiltro: 'Quitar filtro',
   sinIntentos: 'Todavía no hiciste ningún cuestionario.',
   /** AG4 · Para qué sirve esta pantalla, debajo de «Todavía no hiciste…». */
-  vacio: { detalle: 'Acá queda lo que vas resolviendo, con tu nota en cada cuestionario, para que veas cómo avanzás y qué te conviene reforzar. Empezá por uno y aparece enseguida.' },
+  vacio: {
+    detalle: 'Acá queda lo que vas resolviendo, con tu nota en cada cuestionario, para que veas cómo avanzás y qué te conviene reforzar. Empezá por uno y aparece enseguida.',
+    /** BK7 · Para quien solo tiene materias para el examen: no hay notas, hay prácticas. */
+    detalleSoloMaterias: 'Acá queda lo que vas resolviendo, con cuántas respondiste bien en cada práctica, para que veas qué te conviene reforzar.',
+  },
   sinCoincidencias: 'Ningún cuestionario coincide con los filtros.',
   empezar: 'Empezar a practicar',
   aprobado: 'Aprobado',
@@ -2766,6 +2772,8 @@ export const SEPARAR_EN_TEMAS = {
 /** Ronda T · E1: el modo autodidacta (el alumno que se prepara solo). */
 export const AUTODIDACTA = {
   entrada: 'Me preparo solo para un examen',
+  /** BK7 · Al pie de la lista de materias: el alumno sin grupo que recibe un código de su profe. */
+  tengoCodigo: 'Tengo un código de mi profe',
   entradaDetalle: 'Subí el programa de tu materia, poné la fecha del examen y te armamos un plan hasta ese día.',
   titulo: 'Me preparo solo para un examen',
   mayor: {
@@ -4915,6 +4923,8 @@ export const PRACTICAR_DOCENTE = {
   aviso: 'Estás viendo la vista de alumno. Lo que practiques acá no se guarda y no cuenta para nadie.',
   volver: 'Volver a mi panel',
   volverAlumno: 'Volver a Mis tareas',
+  /** BK7 · Para el alumno sin grupo y con materias para el examen. */
+  volverAMisMaterias: 'Volver a Mis materias',
 } as const
 
 /** AS2 · Mandar una tarea a uno o varios alumnos (desde «Mandar la tarea» y desde la ficha). */
@@ -5052,7 +5062,7 @@ export const INSTITUCION = {
       hasta === null ? `${desde} o más` : conTope ? `menos de ${hasta + 1}` : `de ${desde} a ${hasta}`,
     rangoAccesible: (desde: number, hasta: number | null, conTope = false) =>
       `${hasta === null ? `${desde} o más` : conTope ? `Menos de ${hasta + 1}` : `Entre ${desde} y ${hasta}`}, en rango por privacidad`,
-    porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto. Sus alumnos salen «de 0 a 9»; sus entregas y sus temas flojos, «menos de 10» o «10 o más». Así nadie puede deducir el número exacto.' },
+    porQueOcultos: { titulo: '¿Por qué hay datos en rango?', detalle: 'Un curso con menos de 5 alumnos no muestra su número exacto: sus alumnos salen «de 0 a 9» y sus temas flojos, «menos de 10» o «10 o más». Con las entregas pasa lo mismo cuando entregaron menos de 5 alumnos, aunque el curso sea más grande. Así nadie puede deducir el número exacto.' },
     casiTodoOculto: 'Casi todo está oculto. Los temas de toda la institución, más abajo, sí cuentan los cursos con 5 alumnos o más.',
     irATemas: 'Ver los temas de toda la institución',
     columnasAgregadas: { curso: 'Curso', materia: 'Materia', docente: 'Docente', alumnos: 'Alumnos activos', entregas: 'Entregas', temasFlojos: 'Temas flojos' },
@@ -5370,8 +5380,8 @@ export const PRIMERA_VEZ = {
   titulo: 'Primeros pasos',
   paso: (n: number, total: number) => `Paso ${n} de ${total}`,
   pasos: [
-    { titulo: 'Esto es MaestrIA', texto: 'Acá hacés las tareas que te manda tu profe. También podés practicar solo. Cada pregunta te dice si está bien.', textoInvitado: 'Acá hacés las tareas que te manda tu profe. También podés practicar los temas de tu profe. Cada pregunta te dice si está bien.' },
-    { titulo: 'Tus tareas están en «Mis tareas»', texto: 'Es la primera pantalla. Ahí aparece lo que tenés para hacer y hasta cuándo.' },
+    { titulo: 'Esto es MaestrIA', texto: 'Acá hacés las tareas que te manda tu profe. También podés practicar solo. Cada pregunta te dice si está bien.', textoSinGrupo: 'Acá armás tu plan para el examen y practicás solo. Cada pregunta te dice si está bien.', textoInvitado: 'Acá hacés las tareas que te manda tu profe. También podés practicar los temas de tu profe. Cada pregunta te dice si está bien.' },
+    { titulo: 'Tus tareas están en «Mis tareas»', soloConGrupo: true, texto: 'Es la primera pantalla. Ahí aparece lo que tenés para hacer y hasta cuándo.' },
     { titulo: 'Si no sabés, pedí una pista', texto: 'En las tareas, si no sabés, tocá «Pedir una pista». Te ayuda a pensar, no te da la respuesta.' },
   ],
   siguiente: 'Siguiente',

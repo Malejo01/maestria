@@ -77,3 +77,13 @@ describe('LS10 · el primer paso según quién entra', () => {
     expect(screen.getByText(/También podés practicar solo\./)).toBeTruthy()
   })
 })
+
+describe('BK7 · primera vez del alumno sin grupo', () => {
+  it('el paso 1 habla del plan para el examen y se saltea el de «Mis tareas»', async () => {
+    render(<PrimeraVez usuarioId="u2" sinGrupo />)
+    expect(screen.getByText(/armás tu plan para el examen/)).toBeTruthy()
+    expect(screen.getByText('Paso 1 de 2')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: T.siguiente }))
+    expect(await screen.findByText(T.pasos[2].titulo)).toBeTruthy()
+  })
+})

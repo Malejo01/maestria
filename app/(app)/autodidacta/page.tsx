@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
@@ -13,6 +14,7 @@ import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
+import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
@@ -24,6 +26,7 @@ const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-t
  * se detecta igual, A2), pone la fecha del examen, y se crea la materia.
  */
 export default function AutodidactaPage() {
+  const { data: session } = useSession()
   const [estado, setEstado] = useState<EstadoAutodidacta | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vuelta, setVuelta] = useState(0)
@@ -117,6 +120,14 @@ export default function AutodidactaPage() {
                   </li>
                 ))}
               </ul>
+            )}
+            {/* BK7: el alumno sin grupo ya no pasa por «Mis tareas»; el camino al código de su profe queda acá, chico, al pie. Un docente en vista previa no lo ve. */}
+            {session?.user?.role !== 'DOCENTE' && (
+            <p className="nota">
+              <Link href={ENLACE_PARA_ESCRIBIR_EL_CODIGO} className="inline-flex min-h-11 items-center text-accion underline underline-offset-2 hover:text-accion-hover">
+                {T.tengoCodigo}
+              </Link>
+            </p>
             )}
           </section>
           <NuevaMateria />

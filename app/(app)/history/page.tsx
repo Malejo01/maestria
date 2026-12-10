@@ -4,6 +4,8 @@ import { ProgresoPorTema } from '@/components/alumno/progreso/progreso-por-tema'
 import { Boton } from '@/components/sistema/boton'
 import { getViewer } from '@/lib/auth-session'
 import { callbackDeHistory } from '@/lib/callback-history'
+import { calcularContextoAlumno } from '@/lib/contexto-alumno-server'
+import { captureRouteFailure } from '@/lib/observability'
 import { PROGRESO_POR_TEMA as T } from '@/lib/textos'
 import HistorialCliente from './historial-cliente'
 
@@ -19,7 +21,16 @@ export const dynamic = 'force-dynamic'
 export default async function MiProgresoPage({ searchParams }: { searchParams?: Promise<Record<string, string | string[] | undefined>> } = {}) {
   const viewer = await getViewer()
   if (!viewer) redirect(`/sign-in?callbackUrl=${encodeURIComponent(callbackDeHistory((await searchParams) ?? {}))}`)
-  if (!viewer.isGuest) return <HistorialCliente />
+  if (!viewer.isGuest) {
+    // BK7: quien solo tiene materias para el examen ve el estado vacío que habla de prácticas, no de notas.
+    let soloMaterias = false
+    try {
+      soloMaterias = (await calcularContextoAlumno(viewer.id)) === 'materias'
+    } catch (error) {
+      captureRouteFailure(error, { endpoint: '/history', operation: 'contexto' })
+    }
+    return <HistorialCliente soloMaterias={soloMaterias} />
+  }
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
