@@ -12,6 +12,7 @@ import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { tareasMandables } from '@/lib/elegir-alumnos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
+import { fetchCompartido } from '@/lib/pedir-json'
 
 interface GrupoDelAlumno {
   classroomId: number
@@ -107,7 +108,7 @@ export function MandarAUnAlumno({
       setError(null)
       setTareaId(null)
     }
-    fetch('/api/teacher/quizzes')
+    fetchCompartido('/api/teacher/quizzes')
       .then(async (res) => {
         const datos = await res.json().catch(() => null)
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
