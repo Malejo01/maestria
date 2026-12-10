@@ -15,6 +15,9 @@ vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null 
 
 import { MisTareas } from './mis-tareas'
 
+// Con o sin el plan del docente (BM2b), la tarjeta no tiene que pedir nada real.
+vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+
 afterEach(cleanup)
 
 const temas = ['Oferta y demanda', 'Elasticidad', 'Inflación', 'Desempleo', 'Comercio exterior', 'Política fiscal']
@@ -75,7 +78,7 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
 
   it('deja «Mandar» y «Revisá y aprobá» a la vista y el resto en el menú «Más»', async () => {
     render(<MisTareas panel={panel()} />)
-    expect(screen.getByRole('button', { name: T.mandar })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^Mandar/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: T.revisar })).toBeTruthy()
     expect(screen.queryByText(T.verComoAlumno)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: T.masAria('Primer parcial') }))
