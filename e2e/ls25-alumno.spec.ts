@@ -22,7 +22,8 @@ import { AUTODIDACTA, NAVEGACION } from '../lib/textos'
  * materia de «Me preparo solo»); todo se borra en el `afterAll`. Capturas en `docs/capturas/ls40/`.
  */
 test.skip(!HAY_STAGING, MOTIVO_SIN_STAGING)
-test.describe.configure({ mode: 'serial' })
+// Cada caso se corre solo: un fallo no salta a los demás (LS31 arma sus propios datos).
+test.describe.configure({ mode: 'default' })
 // Los contextos de la preparación (beforeAll) los crea el spec, no el fixture: el trace de Playwright no los puede copiar si un caso falla y tapa el error de verdad.
 test.use({ viewport: { width: 390, height: 844 }, baseURL: BASE, trace: 'off' })
 
@@ -68,7 +69,11 @@ async function hacerElDiagnostico(page: Page) {
     await ruta.fulfill({ json: { questions: preguntasDelDiagnostico(pedido.topics?.length ? pedido.topics : [{ id: 'x', name: 'Tema' }], Number(pedido.questionCount) || 6) } })
   })
   await page.goto(`/autodidacta/${materiaId}`)
-  await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
+  // Si el clic llega antes de hidratar no abre el diálogo: se repite hasta que aparece «Empezar».
+  await expect(async () => {
+    await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click({ timeout: 5_000 })
+    await expect(page.getByRole('button', { name: 'Empezar', exact: true })).toBeVisible({ timeout: 5_000 })
+  }).toPass({ timeout: 45_000 })
   await page.getByRole('button', { name: 'Empezar', exact: true }).click()
   await expect(page.getByRole('radio').first()).toBeVisible({ timeout: 30_000 })
   const cuantas = Math.max(5, UNIDADES.flatMap((u) => u.topics).length)
@@ -136,10 +141,22 @@ test.afterAll(async () => {
   await limpiar(sql, grupo?.docenteId ?? `stg-az-docente-${SUFIJO}`, [...ids, agusId].filter(Boolean), contextos)
 })
 
+test.describe('LS31', () => {
+  let lau: BrowserContext
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(300_000)
+    // Una alumna propia, unida al grupo, con su intento hecho: no depende de Sofi ni del orden de los casos.
+    const l = await alumnaConCuenta(browser, sql, SUFIJO, 'Lau', grupo!.codigo)
+    lau = l.contexto
+    ids.push(l.id)
+    contextos.push(lau)
+    await hacerLaTarea(await lau.newPage(), grupo!.materia)
+  })
+
 for (const ancho of [390, 1280]) {
   test(`LS31 · «Ver cómo me fue» abre el intento (${ancho} px)`, async () => {
     test.setTimeout(120_000)
-    const page = await sofi.newPage()
+    const page = await lau.newPage()
     await page.setViewportSize({ width: ancho, height: ancho === 390 ? 844 : 800 })
     await page.goto('/aulas')
     await saltearPrimeraVez(page)
@@ -155,6 +172,7 @@ for (const ancho of [390, 1280]) {
     await page.close()
   })
 }
+})
 
 test('LS33 · las pestañas de «Mi progreso» miden al menos 44 px', async () => {
   const page = await sofi.newPage()
