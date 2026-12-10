@@ -45,4 +45,13 @@ describe('ComoDasClases: reinicio al reabrir o al cambiar el plan', () => {
     rerender(<ComoDasClases actual={A} alGuardar={() => {}} />)
     expect(marcada()).toBe(A)
   })
+
+  it('«Las dos» se marca con modalidad curso y perfil ambos; «En un curso» con curso solo (BJ1)', () => {
+    localStorage.setItem('maestria:inicio', 'ambos')
+    document.cookie = 'maestria_inicio=ambos; path=/'
+    render(<ComoDasClases actual="curso" alGuardar={() => {}} />)
+    expect(marcada()).toBe('las-dos')
+    localStorage.removeItem('maestria:inicio')
+    document.cookie = 'maestria_inicio=; path=/; max-age=0'
+  })
 })

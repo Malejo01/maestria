@@ -2057,6 +2057,8 @@ export const MODALIDAD = {
     particular: { titulo: 'Doy clases particulares', detalle: 'Seguís a cada alumno: su ficha, su diagnóstico, sus tareas.' },
     curso: { titulo: 'Doy clases en un curso', detalle: 'En una escuela o un instituto: tareas y diagnósticos para todo el curso.' },
   },
+  /** BJ1: tercera tarjeta del alta. Se guarda como `curso` (2 particulares + 1 curso, la regla B1). */
+  lasDos: { titulo: 'Las dos', detalle: 'Algunos alumnos particulares y también un curso.' },
   menu: 'Cómo das clases',
   menuDetalle: { particular: 'Clases particulares', curso: 'En un curso', sinDato: 'Sin elegir' },
   dialogo: {
