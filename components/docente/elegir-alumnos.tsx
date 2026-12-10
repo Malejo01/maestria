@@ -104,6 +104,19 @@ export function ElegirAlumnos({
 
   const visibles = useMemo(() => filtrarElegibles(alumnos, texto), [alumnos, texto])
 
+  // LS17 · El diálogo arranca con «Preparando…» y el foco inicial cae en el primer botón que hay
+  // («Exportar a Moodle»). Cuando aparecen los radios, el foco va al marcado, salvo que la persona ya
+  // haya puesto el foco en un campo o en un botón de otra parte.
+  const radioDelGrupo = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (leida !== 'ok') return
+    const radio = radioDelGrupo.current
+    if (!radio) return
+    const activo = document.activeElement
+    const sinDestino = !activo || activo === document.body || activo.getAttribute('role') === 'dialog' || activo.getAttribute('aria-haspopup') === 'menu'
+    if (sinDestino) radio.focus()
+  }, [leida])
+
   if (leida === 'no') return null
   // AS8: sin nadie en el grupo, «A quién» no tiene sentido: el diálogo explica que se entra por el link.
   if (leida === 'ok' && alumnos.length === 0) return null
@@ -139,6 +152,7 @@ export function ElegirAlumnos({
         <label htmlFor={`${id}-quien-grupo`} className={OPCION}>
           <input
             id={`${id}-quien-grupo`}
+            ref={radioDelGrupo}
             type="radio"
             name={`${id}-quien`}
             checked={todo}

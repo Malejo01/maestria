@@ -20,6 +20,8 @@ export interface TareaParaEtiquetar {
 export interface OpcionesDeEtiqueta {
   /** Zona horaria de las fechas. Por defecto la de Argentina: así el servidor (UTC) y el navegador dicen el mismo día. */
   zona?: string
+  /** La lista ya dice cuántas preguntas tiene cada tarea en otra línea: la etiqueta no lo repite. */
+  sinPreguntas?: boolean
 }
 
 /** Misma tarea escrita con o sin tildes, mayúsculas o espacios de más. */
@@ -30,6 +32,13 @@ const clave = (titulo: string) =>
     .trim()
     .toLowerCase()
     .replace(/\s+/g, ' ')
+
+/** ¿El título ya dice ese día? («10/12» en «tarea del 10/12» o en «10/12/2026», con o sin cero adelante.) */
+function tituloTraeElDia(titulo: string, dia: string): boolean {
+  const [d, m] = dia.split('/')
+  if (!d || !m) return false
+  return new RegExp(`(^|\\D)0?${d}/0?${m}(\\D|$)`).test(titulo)
+}
 
 export const ZONA_POR_DEFECTO = 'America/Argentina/Buenos_Aires'
 
@@ -55,7 +64,10 @@ export function etiquetasDeTareas(tareas: TareaParaEtiquetar[], opciones: Opcion
     const armar = (i: number, conHora: boolean) => {
       const t = tareas[i]
       const f = fechaDe(t.creada)
-      const partes = [t.titulo, f ? (conHora ? `${dia(f)} ${hora(f)}` : dia(f)) : null, t.preguntas !== null ? T.preguntas(t.preguntas) : null]
+      // Si el título ya trae el día («Lengua · tarea del 10/12»), no se repite: sólo la hora.
+      const yaTraeElDia = f ? tituloTraeElDia(t.titulo, dia(f)) : false
+      const cuando = !f ? null : conHora ? (yaTraeElDia ? hora(f) : `${dia(f)} ${hora(f)}`) : yaTraeElDia ? null : dia(f)
+      const partes = [t.titulo, cuando, t.preguntas !== null && !opciones.sinPreguntas ? T.preguntas(t.preguntas) : null]
       return partes.filter(Boolean).join(' · ')
     }
     const hayRepetidas = (lista: string[]) => new Set(lista).size < lista.length

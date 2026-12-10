@@ -8,6 +8,7 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
 import { preguntasGuardadas } from '@/lib/tarea-alumno-server'
 import { tieneLa063 } from '@/lib/pistas-en-tareas-server'
 import { preguntasParaElAlumno } from '@/lib/pregunta-alumno'
+import { temasConNombre } from '@/lib/tarea-docente'
 
 export const dynamic = 'force-dynamic'
 
@@ -115,7 +116,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         questionCount: Number(row.question_count),
         // AL0: sin la respuesta correcta ni la explicación; eso vuelve al corregir (POST .../corregir).
         questions: preguntasParaElAlumno(preguntasGuardadas(row.questions)),
-        selectedTopics: Array.isArray(row.selected_topics) ? row.selected_topics : [],
+        selectedTopics: temasConNombre(row.selected_topics),
         pedagogyContext: row.pedagogy_context ?? undefined,
         attemptsUsed,
         ...window,

@@ -175,9 +175,21 @@ export function usePanelDocente() {
   const [showCreateWizard, setShowCreateWizard] = useState(false)
   const [showEditWizard, setShowEditWizard] = useState(false)
   const [showOnboardingModal, setShowOnboardingModal] = useState(false)
+  // LS27: el modal se abre al aparecer `?crear=materia` (derivado en el render, como `agregarVisto`); el efecto queda sólo para lo externo.
+  const [crearMateriaVisto, setCrearMateriaVisto] = useState(false)
+  if (crearMateriaVisto !== crearMateriaDesdeLaUrl) {
+    setCrearMateriaVisto(crearMateriaDesdeLaUrl)
+    if (crearMateriaDesdeLaUrl) setShowOnboardingModal(true)
+  }
+  // LS27b: StrictMode corre el efecto dos veces; el ref (que sobrevive a esa segunda corrida) hace que el replace salga una sola vez por aparición del parámetro.
+  const urlLimpiada = useRef(false)
   useEffect(() => {
-    if (!crearMateriaDesdeLaUrl) return
-    setShowOnboardingModal(true)
+    if (!crearMateriaDesdeLaUrl) {
+      urlLimpiada.current = false
+      return
+    }
+    if (urlLimpiada.current) return
+    urlLimpiada.current = true
     // Fuera de la URL: si no, recargar lo vuelve a abrir.
     router.replace('/teacher?seccion=materias')
   }, [crearMateriaDesdeLaUrl, router])
@@ -248,7 +260,15 @@ export function usePanelDocente() {
 
     const loadPrograms = async () => {
       try {
-        const response = await fetchCompartido(urlDeMateriasDelDocente(teacherProgramFilters))
+        // Sólo los cuatro filtros que la URL lee (los mismos de la lista de dependencias).
+        const response = await fetchCompartido(
+          urlDeMateriasDelDocente({
+            name: teacherProgramFilters.name,
+            level: teacherProgramFilters.level,
+            degree: teacherProgramFilters.degree,
+            createdAfter: teacherProgramFilters.createdAfter,
+          }),
+        )
         const data = await response.json()
 
         if (!response.ok || !isMounted) {
@@ -295,11 +315,19 @@ export function usePanelDocente() {
     yaElegida: Boolean(activeSubject),
     materias: teacherSubjects.map((subject) => subject.programId).filter((id): id is number => typeof id === 'number'),
   })
-  useEffect(() => {
-    if (!materiaParaArmar) return
+  // LS27 / LS27b: la materia elegida desde la URL (o la única) se aplica UNA vez por valor de `materiaParaArmar`, en cuanto esa materia está
+  // en la lista; releer la lista (`relecturaDeMaterias`) no la vuelve a aplicar, así que no pisa lo que elija el docente después.
+  // Sin materia pedida se olvida la aplicada: si más tarde vuelve a pedirse la misma, se aplica de nuevo.
+  const [materiaAplicada, setMateriaAplicada] = useState<number | null>(null)
+  if (materiaParaArmar === null) {
+    if (materiaAplicada !== null) setMateriaAplicada(null)
+  } else if (materiaAplicada !== materiaParaArmar) {
     const materia = teacherSubjects.find((subject) => subject.programId === materiaParaArmar)
-    if (materia) setActiveSubject(materia.id)
-  }, [materiaParaArmar, teacherSubjects])
+    if (materia) {
+      setMateriaAplicada(materiaParaArmar)
+      setActiveSubject(materia.id)
+    }
+  }
 
   // AP5: una sola vez, con la materia ya elegida, se tildan los temas pedidos. No genera nada solo.
   const claveDeTemas = temasDesdeLaUrl.join('|')
@@ -310,6 +338,14 @@ export function usePanelDocente() {
     const aTildar = temasParaTildar(claveDeTemas.split('|'), selectedSubject.units)
     if (aTildar.length > 0) useAppStore.setState({ selectedTopics: aTildar })
   }, [armarDesdeLaUrl, claveDeTemas, materiaDesdeLaUrl, selectedSubject])
+
+  // LS44 · El nombre de la materia del filtro de «Cuestionarios» (sólo se usa para filtrar el historial). Se pasa el NOMBRE al
+  // efecto y no la lista de materias entera: cuando la lista llega (o se relee) y el nombre es el mismo, la URL es la misma y
+  // no hay por qué volver a pedir las tareas y el historial.
+  const materiaDelFiltro =
+    teacherSection === 'cuestionarios' && quizSubjectFilter.startsWith('teacher-')
+      ? (teacherPrograms.find((program) => program.id === Number(quizSubjectFilter.replace('teacher-', '')))?.subjectName ?? null)
+      : null
 
   useEffect(() => {
     if (!isSignedIn || !isTeacher) return
@@ -336,11 +372,7 @@ export function usePanelDocente() {
           historyQuery.set('subject', selectedSubject.name)
         } else if (teacherSection === 'cuestionarios' && quizSubjectFilter !== 'all') {
           if (quizSubjectFilter.startsWith('teacher-')) {
-            const teacherProgramId = Number(quizSubjectFilter.replace('teacher-', ''))
-            const filteredProgram = teacherPrograms.find((program) => program.id === teacherProgramId)
-            if (filteredProgram) {
-              historyQuery.set('subject', filteredProgram.subjectName)
-            }
+            if (materiaDelFiltro) historyQuery.set('subject', materiaDelFiltro)
           }
         }
 
@@ -381,7 +413,7 @@ export function usePanelDocente() {
     return () => {
       isMounted = false
     }
-  }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, teacherPrograms, setTeacherQuizzes])
+  }, [isSignedIn, isTeacher, teacherSection, quizSubjectFilter, selectedSubject?.programId, selectedSubject?.name, teacherProgramFilters.mode, teacherProgramFilters.createdAfter, materiaDelFiltro, setTeacherQuizzes])
 
   // Un filtro que apunta a una materia que ya no está vuelve a «todas»: se corrige en render, sin efecto.
   const filtroCorregido = filtroVigente(quizSubjectFilter, teacherPrograms.map((program) => program.id))

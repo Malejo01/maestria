@@ -18,7 +18,7 @@ describe('BK7 · el resumen de «Mi progreso» con prácticas de «Me preparo so
   it('con cuestionarios y prácticas: las dos, y «Con nota» lleva el total de siempre', () => {
     render(<ResumenDelProgreso {...base} total={7} practicasHechas={2} />)
     const dl = screen.getByLabelText(MI_PROGRESO.resumen.etiqueta)
-    expect(dl.textContent).toContain('Con nota')
+    expect(dl.textContent).toContain('Intentos con nota')
     expect(dl.textContent).toContain(MI_PROGRESO.practicasHechas)
   })
   it('sin prácticas: como siempre', () => {

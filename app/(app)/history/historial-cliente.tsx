@@ -41,6 +41,9 @@ import type {
 } from '@/lib/types'
 
 // AL3: lo que vive en pestañas que no están abiertas, o plegado, se baja cuando hace falta.
+/** LS33: el base del trigger mide 36 px (min-h-9); acá, al menos 44 px de alto para el dedo. */
+const PESTANA_TACTIL = 'min-h-11'
+
 const WeakPointsSection = dynamic(() => import('@/components/weak-points-section').then((m) => m.WeakPointsSection), { ssr: false })
 const YaLoDominas = dynamic(() => import('@/components/alumno/ya-lo-dominas').then((m) => m.YaLoDominas), { ssr: false })
 const TipsDelAlumno = dynamic(() => import('@/components/alumno/tips-del-alumno').then((m) => m.TipsDelAlumno), { ssr: false })
@@ -102,6 +105,8 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   const tabPedida = searchParams.get('tab')
   const defaultTab = tabPedida === 'reforzar' || tabPedida === 'tips' || tabPedida === 'temas' ? tabPedida : 'historial'
 
+  const migracionDeDebiles = useRef<Promise<void> | null>(null)
+
   useEffect(() => {
     if (!isLoaded || !isSignedIn) return
 
@@ -109,14 +114,25 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
       setHistoryError(null)
       // P7: lo que el navegador todavía guardaba de "A reforzar" pasa a la base
       // una vez y se borra de acá; después se lee todo de la base.
+      // LS29: StrictMode corre el efecto dos veces; las dos esperan la misma migración (un solo POST).
       const delNavegador = useAppStore.getState().userProgress.weakPoints
       if (delNavegador.length > 0) {
-        const migrado = await pedirJson<{ migrados: number }>('/api/student/a-reforzar', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ debiles: delNavegador }),
-        })
-        if (!('error' in migrado)) useAppStore.getState().vaciarWeakPoints()
+        migracionDeDebiles.current ??= (async () => {
+          try {
+            const migrado = await pedirJson<{ migrados: number }>('/api/student/a-reforzar', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ debiles: delNavegador }),
+            })
+            if (!('error' in migrado)) useAppStore.getState().vaciarWeakPoints()
+          } catch {
+            // Sin red, el historial se pide igual; la migración se vuelve a intentar.
+          } finally {
+            // Con error se vuelve a intentar la próxima vez que se abra la pantalla.
+            migracionDeDebiles.current = null
+          }
+        })()
+        await migracionDeDebiles.current
       }
       // Un 500 acá se pintaba como historial vacío (§6a de deuda-tecnica.md).
       const res = await pedirJson<{
@@ -302,10 +318,47 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
     const lugar = attempts.findIndex((a) => String(a.id) === intentoPedido)
     if (lugar === -1) return
     intentoAbierto.current = intentoPedido
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- abre el intento que pide la URL recién cuando los datos llegan (efecto de sincronización con datos que se cargan async); no hay evento del usuario al que atarlo
     setCuantosIntentos((n) => Math.max(n, lugar + 1))
     void abrirIntentoPedido(String(attempts[lugar].id))
     setParaDesplazar(String(attempts[lugar].id))
   }, [intentoPedido, attempts, loading])
+
+  // LS31 · El historial trae sólo los 20 intentos más recientes: si el pedido es más viejo, no está en `attempts` y el
+  // efecto de arriba no tenía a quién abrir. Se pide aparte (el servidor lo filtra por usuario: uno ajeno es 404),
+  // se lo suma a la lista en su lugar por fecha y se guarda su detalle, así el efecto de arriba lo abre y lo
+  // muestra sin otra vuelta. Una vez por id.
+  // Dos cosas separadas: «ya pedí este id» (no se reinicia mientras el id sea el mismo: un 404 o un fallo no se
+  // reintenta porque cambie `attempts`) y «la respuesta sigue vigente» (se apaga al limpiar el efecto y se vuelve a
+  // encender si el efecto corre de nuevo con el mismo id, como en el doble efecto de StrictMode: un solo pedido).
+  const pedidoAparte = useRef<{ id: string; vigente: boolean } | null>(null)
+  useEffect(() => {
+    if (!intentoPedido || loading || historyError) return
+    if (attempts.some((a) => String(a.id) === intentoPedido)) return
+    if (pedidoAparte.current?.id === intentoPedido) {
+      pedidoAparte.current.vigente = true
+      return () => {
+        if (pedidoAparte.current?.id === intentoPedido) pedidoAparte.current.vigente = false
+      }
+    }
+    const pedido = { id: intentoPedido, vigente: true }
+    pedidoAparte.current = pedido
+    void (async () => {
+      const res = await pedirJson<{ attempt?: QuizAttempt; answers?: AttemptAnswer[] }>(`/api/quiz/attempt/${encodeURIComponent(intentoPedido)}`)
+      if (!pedido.vigente || 'error' in res || !res.data.attempt) return
+      const traido = res.data.attempt
+      setAttemptDetails((prev) => ({ ...prev, [String(traido.id)]: res.data.answers ?? [] }))
+      setAttempts((prev) => {
+        if (prev.some((a) => String(a.id) === String(traido.id))) return prev
+        const cuando = (a: QuizAttempt) => new Date(a.completed_at ?? 0).getTime()
+        const lugar = prev.findIndex((a) => cuando(a) < cuando(traido))
+        return lugar === -1 ? [...prev, traido] : [...prev.slice(0, lugar), traido, ...prev.slice(lugar)]
+      })
+    })()
+    return () => {
+      pedido.vigente = false
+    }
+  }, [intentoPedido, attempts, loading, historyError])
 
   const handleExplainError = async (answer: AttemptAnswer) => {
     if (answer.question_type === 'short_answer') return
@@ -371,10 +424,10 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
 
       <Tabs defaultValue={defaultTab}>
         <TabsList>
-          <TabsTrigger value="historial">{MI_PROGRESO.pestanas.historial}</TabsTrigger>
-          <TabsTrigger value="temas">{MI_PROGRESO.pestanas.temas}</TabsTrigger>
-          <TabsTrigger value="reforzar">{MI_PROGRESO.pestanas.reforzar(debilesPendientes.length)}</TabsTrigger>
-          <TabsTrigger value="tips">{MI_PROGRESO.pestanas.tips}</TabsTrigger>
+          <TabsTrigger value="historial" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.historial}</TabsTrigger>
+          <TabsTrigger value="temas" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.temas}</TabsTrigger>
+          <TabsTrigger value="reforzar" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.reforzar(debilesPendientes.length)}</TabsTrigger>
+          <TabsTrigger value="tips" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.tips}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="temas" className="pt-4">

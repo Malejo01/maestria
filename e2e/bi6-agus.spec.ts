@@ -202,27 +202,12 @@ async function simularTodo(page: Page, unidades: Unidad[]): Promise<Simulaciones
   return sim
 }
 
-/** axe (WCAG 2.1 A y AA y buenas prácticas): cero violaciones serias o críticas. Las dos de contraste que encontró este spec ya están arregladas. */
-const BUGS_DE_CONTRASTE: { html: string; donde: string }[] = [
-  // LS6: sacar esta entrada cuando entre el arreglo de contraste (LS6, prog-e).
-  // Hallado por BN1: cuando ya no queda ningún tema flojo, el aviso va en texto suave sobre `bg-flojo-fondo` y no llega al contraste AA.
-  { html: 'Ningún tema en Flojo por ahora', donde: '«Ningún tema en Flojo por ahora» (texto suave sobre el fondo de «flojo»)' },
-]
-
+/** axe (WCAG 2.1 A y AA y buenas prácticas): cero violaciones serias o críticas, sin excepciones. */
 async function sinViolacionesGraves(page: Page, etiqueta: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice']).exclude('nextjs-portal').analyze()
   const graves = violations.filter((v) => ['critical', 'serious'].includes(String(v.impact)))
   const detalle = (v: (typeof violations)[number]) => `${v.impact} · ${v.id}: ${v.nodes.map((n) => `${n.target.join(' ')} → ${n.html.slice(0, 120)}`).slice(0, 4).join(' | ')}`
-  const nuevas: string[] = []
-  for (const v of graves) {
-    const propios = v.nodes.filter((n) => !(v.id === 'color-contrast' && BUGS_DE_CONTRASTE.some((b) => n.html.includes(b.html))))
-    for (const n of v.nodes) {
-      const conocido = v.id === 'color-contrast' && BUGS_DE_CONTRASTE.find((b) => n.html.includes(b.html))
-      if (conocido) test.info().annotations.push({ type: 'bug de la app', description: `${etiqueta}: contraste insuficiente (${conocido.donde})` })
-    }
-    if (propios.length) nuevas.push(detalle({ ...v, nodes: propios }))
-  }
-  expect(nuevas, `${etiqueta} a ${page.viewportSize()?.width} px: violaciones serias o críticas`).toEqual([])
+  expect(graves.map(detalle), `${etiqueta} a ${page.viewportSize()?.width} px: violaciones serias o críticas`).toEqual([])
 }
 
 /** La pregunta que está en pantalla (distinta de la anterior) y su tema. */
@@ -469,7 +454,10 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(semana).toBeVisible({ timeout: 30_000 })
     await expect(semana).toHaveAttribute('data-semana-del-final', /^[345]$/)
     await expect(semana.getByText(/^Te faltan [345] días: hoy, simulacro de 20 minutos$/)).toBeVisible()
-    await expect(page.locator('[data-para-hoy]').getByText(/^Simulacro corto · /), 'el plan de hoy dice que es un simulacro corto').toBeVisible()
+    // BK5c: Agus tiene el pase (simulacro disponible) y faltan 3 a 5 días: `juntoAlAviso` (autodidacta/[id]/page.tsx) es verdadero,
+    // así que el plan de hoy va ADENTRO del aviso («Temas de hoy: …») y la tarjeta «Para hoy» no se repite.
+    await expect(semana.getByText(/^Temas de hoy: /), 'con el pase y «Te faltan N días», el plan de hoy va dentro del aviso').toBeVisible()
+    await expect(page.locator('[data-para-hoy]'), 'no hay tarjeta «Para hoy» separada').toHaveCount(0)
     await sinViolacionesGraves(page, 'la semana del final')
     const antesDelSimulacro = sim.generaciones.length
     await semana.getByRole('button', { name: AUTODIDACTA.semanaDelFinal.hacerElSimulacro(20) }).click()

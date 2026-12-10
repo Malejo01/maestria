@@ -273,6 +273,13 @@ describe('resumir', () => {
   })
 })
 
+describe('resumirTemas · LS16, valores que no son un tema', () => {
+  it('descarta undefined, null, vacíos y lo que no es texto', () => {
+    expect(resumirTemas([undefined, '', null, 7, '   ', 'Fracciones'])).toEqual({ visibles: ['Fracciones'], resto: 0, completo: 'Fracciones' })
+    expect(resumirTemas([undefined, ''])).toEqual({ visibles: [], resto: 0, completo: '' })
+  })
+})
+
 describe('resumirTemas (la celda Temas de la planilla del alumno)', () => {
   // Los siete temas del temario de Lengua de staging: el caso que, escrito
   // entero, ocupaba cinco renglones y le comía el ancho a "Resultado".

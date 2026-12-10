@@ -6,10 +6,31 @@ import { XIcon } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 
+/**
+ * LS17 · Cambio mínimo sobre el código generado. Radix sólo devuelve el foco a su
+ * `DialogTrigger`: en un diálogo controlado, que se abre desde un botón común,
+ * cancela el foco automático y no hay a quién devolverlo (cae en <body>).
+ * Acá se guarda quién tenía el foco cuando `open` pasa a true (en un layout effect:
+ * corre antes de que el diálogo mueva el foco adentro) y `DialogContent` se lo
+ * devuelve al cerrar. Un `onCloseAutoFocus` propio que haga preventDefault manda.
+ */
+const ElQueAbrio = React.createContext<React.RefObject<HTMLElement | null> | null>(null)
+
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />
+  const quienAbrio = React.useRef<HTMLElement | null>(null)
+  const abierto = props.open
+  React.useLayoutEffect(() => {
+    if (!abierto) return
+    const activo = document.activeElement
+    quienAbrio.current = activo instanceof HTMLElement && activo !== document.body ? activo : null
+  }, [abierto])
+  return (
+    <ElQueAbrio.Provider value={quienAbrio}>
+      <DialogPrimitive.Root data-slot="dialog" {...props} />
+    </ElQueAbrio.Provider>
+  )
 }
 
 function DialogTrigger({
@@ -51,17 +72,28 @@ function DialogContent({
   children,
   showCloseButton = true,
   etiquetaDeCierre = 'Cerrar',
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
   /** Nombre accesible de la X, para cuando el diálogo ya tiene otro botón «Cerrar». */
   etiquetaDeCierre?: string
 }) {
+  const quienAbrio = React.useContext(ElQueAbrio)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        onCloseAutoFocus={(evento) => {
+          onCloseAutoFocus?.(evento)
+          if (evento.defaultPrevented) return
+          const el = quienAbrio?.current
+          if (el && el.isConnected) {
+            evento.preventDefault()
+            el.focus()
+          }
+        }}
         className={cn(
           // `max-h` + `overflow-y-auto` es el arreglo del 24/08/2026, y va en el
           // base porque el agujero era del base: el diálogo se centra con

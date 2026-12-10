@@ -1,11 +1,11 @@
 'use client'
 
+import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Flashcard3D } from '@/components/flashcard-3d'
-import { LaTeXRenderer } from './latex-renderer'
 import { Sparkles, BookOpen, ChevronRight, RotateCw } from 'lucide-react'
 import type { StudentTip } from '@/lib/types'
 import { MI_PROGRESO } from '@/lib/textos'
@@ -83,7 +83,7 @@ export function TipsChest({ tips, limit }: TipsChestProps) {
                       </div>
                     )}
                     <div className="text-sm text-foreground/90 font-medium leading-relaxed">
-                      <LaTeXRenderer content={tipItem.tip} />
+                      <ExplicacionMarkdown content={tipItem.tip} tamano="compacto" />
                     </div>
                   </div>
                   <p className="text-[11px] text-muted-foreground font-medium">Tocá para volver</p>

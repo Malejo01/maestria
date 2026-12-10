@@ -194,6 +194,19 @@ describe('ShareQuizDialog · AS8', () => {
     expect(screen.queryByText(/en el grupo/)).toBeNull()
   })
 
+  it('LS22 · sin alumnos no hay radios: el foco inicial va a «Mandar la tarea»', async () => {
+    montar([], 'curso')
+    await screen.findByText(/Todavía no tenés alumnos/)
+    const mandar = screen.getByRole('button', { name: 'Mandar la tarea' })
+    await waitFor(() => expect(document.activeElement).toBe(mandar))
+  })
+
+  it('LS17 · cuando aparecen los radios, el foco inicial va al marcado y no a «Exportar a Moodle»', async () => {
+    montar([ana, beto], 'curso')
+    const radio = await screen.findByLabelText('Todo el curso (2)')
+    await waitFor(() => expect(document.activeElement).toBe(radio))
+  })
+
   it('en curso, «tu grupo de»', async () => {
     montar([{ clave: 'u:u1', userId: 'u1', invitacionId: null, nombre: 'Ana Pérez', pendiente: false }], 'curso')
     expect(await screen.findByText(/Va para tu curso de M\./)).toBeTruthy()

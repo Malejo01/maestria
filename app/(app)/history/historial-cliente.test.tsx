@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
+import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import HistoryPage from './historial-cliente'
 import { MI_PROGRESO } from '@/lib/textos'
+import { useAppStore } from '@/lib/store'
 
 /**
  * Tanda AF · AF4. «Mi progreso» (/history) con la disposición nueva: el
@@ -467,12 +469,84 @@ describe('/history — AU6c · ?intento=<id> abre ese intento', () => {
     expect(botonDe('Álgebra de Prueba')?.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it('un id que no es de los intentos del alumno no abre nada ni lo pide al servidor', async () => {
+  it('un id que no es de los intentos del alumno no abre nada (se pregunta una vez y el servidor dice 404)', async () => {
     parametros.actuales = 'intento=ajeno'
+    simularRed()
+    const base = (globalThis.fetch as unknown as (url: string) => Promise<Response>)
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/ajeno') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ error: 'Intento no encontrado' }), { status: 404 })
+      }
+      return base(url)
+    }))
     await dibujar()
     await esperarBotonDe('Historia de Prueba')
+    await waitFor(() => expect(llamadas).toContain('/api/quiz/attempt/ajeno'))
     expect(botonesDeIntentos().every((b) => b.getAttribute('aria-expanded') === 'false')).toBe(true)
-    expect(llamadas.some((l) => l.includes('/api/quiz/attempt/'))).toBe(false)
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/ajeno')).toHaveLength(1)
+  })
+
+  it('LS31 · un intento fuera de los 20 más recientes se pide aparte, se suma en su lugar y se abre sin repetir el detalle', async () => {
+    parametros.actuales = 'intento=viejo'
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    const recientes = Array.from({ length: 20 }, (_, i) => intento(`r${i + 1}`, 'Álgebra de Prueba', 'practico', 8, 3))
+    simularRed({ ...HISTORIAL, attempts: recientes })
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/viejo') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+    await dibujar()
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+    await waitFor(() => expect(scroll).toHaveBeenCalled())
+    expect((scroll.mock.instances[0] as HTMLElement).getAttribute('data-intento')).toBe('viejo')
+    // Un solo pedido del intento: el detalle que vino con él se reaprovecha al abrirlo.
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
+  })
+
+  it('LS31b · un id ajeno (404) se pide una sola vez, también con el doble efecto de StrictMode y al re-renderizar', async () => {
+    parametros.actuales = 'intento=ajeno'
+    simularRed()
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/ajeno') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ error: 'Intento no encontrado' }), { status: 404 })
+      }
+      return base(url)
+    }))
+    const { rerender } = render(<StrictMode><HistoryPage /></StrictMode>)
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await esperarBotonDe('Historia de Prueba')
+    await waitFor(() => expect(llamadas).toContain('/api/quiz/attempt/ajeno'))
+    rerender(<StrictMode><HistoryPage /></StrictMode>)
+    await userEvent.click(botonDe('Historia de Prueba') as HTMLElement)
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/ajeno')).toHaveLength(1)
+  })
+
+  it('LS31b · con StrictMode el intento viejo sigue llegando con un solo pedido (la respuesta no se descarta)', async () => {
+    parametros.actuales = 'intento=viejo'
+    const viejo = { ...intento('viejo', 'Lengua de Prueba', 'practico', 7, 3), completed_at: '2026-01-05T15:00:00.000Z' }
+    simularRed()
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/viejo') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+    render(<StrictMode><HistoryPage /></StrictMode>)
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+    expect(llamadas.filter((l) => l === '/api/quiz/attempt/viejo')).toHaveLength(1)
   })
 
   it('un segundo ?intento= distinto abre ese otro (se guarda el id, no un booleano)', async () => {
@@ -528,5 +602,45 @@ describe('/history — filtro de materia visible en «Por tema» (BE6)', () => {
     simularRed({ ...HISTORIAL, mastery: [] })
     await dibujar()
     expect(document.querySelector('[data-filtro-activo]')).toBeNull()
+  })
+})
+
+describe('LS33 · áreas táctiles de las pestañas', () => {
+  it('las cuatro pestañas miden al menos 44 px (min-h-11, sin el min-h-9 del base)', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ attempts: [], mastery: [], totals: [] }), { status: 200 })))
+    render(<HistoryPage />)
+    const pestanas = await screen.findAllByRole('tab')
+    expect(pestanas).toHaveLength(4)
+    for (const p of pestanas) {
+      expect(p.className).toContain('min-h-11')
+      expect(p.className).not.toContain('min-h-9')
+    }
+  })
+})
+
+describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode', () => {
+  it('manda lo del navegador a la base una sola vez', async () => {
+    const antes = useAppStore.getState().userProgress
+    useAppStore.setState({
+      userProgress: { ...antes, weakPoints: [{ topic: 't1', topicName: 'Ecuaciones', subject: 'Álgebra', count: 1 }] },
+    })
+    const pedidos: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') pedidos.push(url)
+        if (url.startsWith('/api/student/a-reforzar')) return new Response(JSON.stringify({ migrados: 1 }), { status: 200 })
+        return new Response(JSON.stringify({ attempts: [], mastery: [], totals: [] }), { status: 200 })
+      }),
+    )
+    render(
+      <StrictMode>
+        <HistoryPage />
+      </StrictMode>,
+    )
+    await screen.findByRole('heading', { name: MI_PROGRESO.titulo })
+    await waitFor(() => expect(useAppStore.getState().userProgress.weakPoints).toHaveLength(0))
+    expect(pedidos.filter((u) => u.startsWith('/api/student/a-reforzar'))).toHaveLength(1)
+    useAppStore.setState({ userProgress: antes })
   })
 })

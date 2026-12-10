@@ -87,6 +87,23 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
     for (const t of temas) expect(completo).toContain(t)
   })
 
+  it('LS38 · las pestañas Guardadas y Hechas miden al menos 44 px', () => {
+    render(<MisTareas panel={panel()} />)
+    const pestanas = screen.getAllByRole('tab')
+    expect(pestanas).toHaveLength(2)
+    for (const p of pestanas) {
+      expect(p.className).toContain('min-h-11')
+      expect(p.className).not.toContain('min-h-9')
+    }
+  })
+
+  it('LS16 · un tema sin nombre no rompe la lista: se descarta y se ven los demás', () => {
+    const conHueco = { ...quiz, selectedTopics: [{ id: 'a' }, { id: 'b', name: '' }, { id: 'c', name: 'Fracciones' }, null] } as unknown as TeacherQuiz
+    render(<MisTareas panel={panel({ teacherQuizzes: [conHueco] })} />)
+    expect(screen.getByText('Primer parcial')).toBeTruthy()
+    expect(screen.getByText('Fracciones')).toBeTruthy()
+  })
+
   it('deja «Mandar» y «Revisá y aprobá» a la vista y el resto en el menú «Más»', async () => {
     render(<MisTareas panel={panel()} />)
     expect(screen.getByRole('button', { name: /^Mandar/ })).toBeTruthy()

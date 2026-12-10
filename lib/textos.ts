@@ -149,6 +149,7 @@ export const GRUPO = {
   yaTengoCuenta: 'Ya tengo cuenta: entrar con Google',
   codigoInvalido: 'Ese código no parece correcto. Tiene que tener 6 caracteres.',
   noEncontrado: 'No encontramos ningún grupo con ese código.',
+  queRevisar: 'Fijate que el código esté bien escrito o pedile el link de nuevo a tu profe.',
   sinConexion: 'No pudimos conectarnos. Probá de nuevo en un momento.',
   noPudimosSumarte: 'No pudimos sumarte al grupo. Probá de nuevo.',
   volverAlInicio: 'Volver al inicio',
@@ -2307,8 +2308,8 @@ export const MI_PROGRESO = {
     temas: 'Por tema',
   },
   // O4: lo que hace el alumno son cuestionarios (tareas y prácticas), no "evaluaciones".
-  cuestionarios: 'Con nota',
-  /** BK7 · Los intentos de «Me preparo solo» no llevan nota ni entran en «Con nota»: se cuentan aparte. */
+  cuestionarios: 'Intentos con nota',
+  /** BK7 · Los intentos de «Me preparo solo» no llevan nota ni entran en «Intentos con nota»: se cuentan aparte. */
   practicasHechas: 'Prácticas hechas',
   ultimos: 'Lo último que hiciste',
   modos: { all: 'Todos', teorico: 'Teoría', practico: 'Ejercicios', mixto: 'Teoría y ejercicios' },
@@ -2854,6 +2855,9 @@ export const AUTODIDACTA = {
   nombre: 'Nombre de la materia',
   fechaExamen: 'Fecha del examen',
   programa: 'Programa de la materia (PDF, Word o imagen JPG, PNG o WEBP)',
+  /** LS34 · El botón propio: el selector nativo del navegador sale en inglés. */
+  elegirPrograma: 'Elegir el programa',
+  sinArchivo: 'Todavía no elegiste ningún archivo',
   leyendo: 'Leyendo el programa…',
   temasLeidos: (unidades: number, temas: number) => `Leímos ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} y ${temas} temas.`,
   noSePudoLeer: 'No pudimos leer el programa. Probá con otro archivo.',
@@ -4972,6 +4976,7 @@ export const IMPORTAR_ALUMNOS = {
   grupo: 'A qué grupo van',
   pegar: { etiqueta: 'Pegá la lista', ayuda: 'Un nombre por línea. También sirve «Apellido, Nombre» o lo copiado de Excel.', ejemplo: 'Sofía Ramírez\nGómez, Ana\nBeto Ruiz' },
   subir: 'O subí un CSV',
+  /** LS18 · El botón propio: el selector nativo del navegador sale en inglés. */
   subirBoton: 'Elegir un archivo CSV',
   archivo: (nombre: string) => `Archivo: ${nombre}`,
   excel: 'Guardalo como CSV desde Excel (Archivo → Guardar como → CSV) y subilo de nuevo.',
@@ -5036,8 +5041,8 @@ export const IMPORTAR_ALUMNOS = {
 
 /** AR0 · `/practicar` visto por un docente: es la vista de alumno y no guarda nada. */
 export const PRACTICAR_DOCENTE = {
-  aviso: 'Estás viendo la vista de alumno. Lo que practiques acá no se guarda y no cuenta para nadie.',
-  volver: 'Volver a mi panel',
+  /** LS19 · La barra de vista previa ya dice «Estás viendo la vista de alumno»: acá sólo lo que falta. (Antes: «Estás viendo la vista de alumno. Lo que practiques acá no se guarda y no cuenta para nadie.») */
+  aviso: 'Lo que practiques acá no se guarda.',
   volverAlumno: 'Volver a Mis tareas',
   /** BK7 · Para el alumno sin grupo y con materias para el examen. */
   volverAMisMaterias: 'Volver a Mis materias',

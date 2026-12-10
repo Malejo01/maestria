@@ -295,8 +295,9 @@ export const TEMAS_A_LA_VISTA = 3
  * cortos de los primeros y la cuenta del resto; `completo` es para el `title`
  * y para quien lee con lector de pantalla.
  */
-export function resumirTemas(temas: string[]): { visibles: string[]; resto: number; completo: string } {
-  const limpios = temas.map((tema) => tema.trim()).filter(Boolean)
+export function resumirTemas(temas: readonly unknown[]): { visibles: string[]; resto: number; completo: string } {
+  // LS16: un tema sin nombre (undefined, null, vacío o que no es texto) se descarta; antes rompía la pantalla con `.trim()` de undefined.
+  const limpios = temas.filter((tema): tema is string => typeof tema === 'string').map((tema) => tema.trim()).filter(Boolean)
   return {
     visibles: limpios.slice(0, TEMAS_A_LA_VISTA).map(temaCorto),
     resto: Math.max(limpios.length - TEMAS_A_LA_VISTA, 0),

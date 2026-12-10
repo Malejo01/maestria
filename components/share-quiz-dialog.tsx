@@ -6,7 +6,7 @@ import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useCallback, useId, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { useAperturas } from '@/lib/use-aperturas'
 import { Check, Copy, MessageCircle } from 'lucide-react'
@@ -98,6 +98,15 @@ function ShareQuizDialogConEstado({
   const [mandada, setMandada] = useState(false)
   // AS2: a quién va. Por defecto, todo el grupo.
   const [quien, setQuien] = useState<QuienRecibe>({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
+  // LS22 · Sin alumnos (o con uno solo) no hay radios a los que llevar el foco: va a la acción principal.
+  const botonMandar = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (quien.cargando !== false) return
+    const activo = document.activeElement
+    // Mismo criterio que el de los radios (ElegirAlumnos): sólo si el foco no está en un lugar que la persona eligió.
+    const sinDestino = !activo || activo === document.body || activo.getAttribute('role') === 'dialog' || activo.getAttribute('aria-haspopup') === 'menu'
+    if (sinDestino) botonMandar.current?.focus()
+  }, [quien.cargando])
   const [mandadaA, setMandadaA] = useState<string[] | null>(null)
   const [mensaje, setMensaje] = useState('')
   const [copiado, setCopiado] = useState<'nada' | 'link' | 'mensaje' | 'fallo'>('nada')
@@ -180,7 +189,7 @@ function ShareQuizDialogConEstado({
       const unica = !quien.todoElGrupo && quien.nombres?.length === 1 ? quien.nombres[0] : null
       const texto = armarMensaje({
         nombre: quien.todoElGrupo ? aQuienSaludar(alumnos) : unica,
-        temas: quiz.selectedTopics.map((tema) => tema.name),
+        temas: quiz.selectedTopics.filter((tema) => typeof tema?.name === 'string' && tema.name.trim() !== '').map((tema) => tema.name),
         materia: quiz.subjectName,
         link,
         hasta: aFecha(hasta),
@@ -422,6 +431,7 @@ function ShareQuizDialogConEstado({
                     // AS7b: el pie queda a la vista aunque la lista de alumnos sea larga.
                     <div className="sticky bottom-0 -mx-6 flex flex-col gap-2 border-t border-borde bg-background px-6 pb-3 pt-3" data-pie-de-mandar>
                       <Boton
+                        ref={botonMandar}
                         ancho
                         onClick={mandar}
                         disabled={mandando || sinElegir || cargandoDestinatarios}

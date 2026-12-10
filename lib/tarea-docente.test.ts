@@ -46,3 +46,20 @@ describe('L1 · una tarea del docente', () => {
     expect(rutaDeRevision(33, '/teacher/alumnos/u9?x=1')).toBe('/teacher/tareas/33/revisar?volver=%2Fteacher%2Falumnos%2Fu9%3Fx%3D1')
   })
 })
+
+describe('temasConNombre · LS16', () => {
+  it('deja sólo los temas con nombre y tolera lo que no es una lista', async () => {
+    const { temasConNombre, tareaDesdeFila } = await import('./tarea-docente')
+    expect(temasConNombre([{ id: 'a' }, { id: 'b', name: '' }, null, '', 7, { id: 'c', name: 'Fracciones' }])).toEqual([{ id: 'c', name: 'Fracciones' }])
+    // Una fila sembrada con textos sueltos: cada texto es el nombre del tema.
+    expect(temasConNombre(['Funciones', 'Ecuaciones'])).toEqual([{ id: 'Funciones', name: 'Funciones' }, { id: 'Ecuaciones', name: 'Ecuaciones' }])
+    expect(temasConNombre(undefined)).toEqual([])
+    // Un objeto nuevo, sin id usa el nombre; el original no se toca.
+    const original = { name: 'Fracciones' }
+    const [copia] = temasConNombre([original])
+    expect(copia).toEqual({ id: 'Fracciones', name: 'Fracciones' })
+    expect(copia).not.toBe(original)
+    expect(original).toEqual({ name: 'Fracciones' })
+    expect(tareaDesdeFila({ id: 1, selected_topics: [{ id: 'a' }, { id: 'c', name: 'Fracciones' }] }).selectedTopics).toEqual([{ id: 'c', name: 'Fracciones' }])
+  })
+})

@@ -156,4 +156,30 @@ test('limpieza · el docente quita al invitado', async ({ page }) => {
   await entrarComo(page, DOCENTE)
   const res = await page.request.delete(`/api/teacher/alumnos/${encodeURIComponent(invitadoId)}`)
   expect(res.status()).toBe(200)
+  invitadoId = '' // ya se quitó: el afterAll no lo vuelve a buscar
+})
+
+/**
+ * LS12 · La red de seguridad de la limpieza: corre SIEMPRE, también si un caso anterior falló (el caso 4 no corre si
+ * falla el 2 o el 3, y cada invitado que queda ocupa un lugar del cupo de Irina). Borra sólo al invitado de ESTA corrida:
+ * por el id que guardó el caso 2 o, si el caso falló antes de guardarlo, por su nombre, que lleva el sello de la corrida
+ * (`E2E · Invitado ${sello}`). Si ya no está (lo quitó el caso 4), no hace nada.
+ */
+test.afterAll(async ({ browser }) => {
+  const contexto = await browser.newContext()
+  try {
+    const page = await contexto.newPage()
+    await entrarComo(page, DOCENTE)
+    let id = invitadoId
+    if (!id) {
+      const lista = await page.request.get('/api/teacher/alumnos')
+      if (lista.ok()) {
+        const { alumnos } = (await lista.json()) as { alumnos?: { userId: string; nombre: string }[] }
+        id = alumnos?.find((a) => a.nombre === `E2E · Invitado ${sello}`)?.userId ?? ''
+      }
+    }
+    if (id) await page.request.delete(`/api/teacher/alumnos/${encodeURIComponent(id)}`)
+  } finally {
+    await contexto.close()
+  }
 })

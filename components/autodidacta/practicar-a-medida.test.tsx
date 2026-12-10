@@ -139,3 +139,17 @@ describe('BK2 · el tipo de trabajo práctico', () => {
     expect(alTP).toHaveBeenLastCalledWith(expect.anything(), 'comentario')
   })
 })
+
+describe('LS33 · áreas táctiles', () => {
+  it('cada casilla va dentro de un label de fila entera con al menos 44 px de alto', () => {
+    montar()
+    const casillas = screen.getAllByRole('checkbox')
+    expect(casillas).toHaveLength(3)
+    for (const c of casillas) {
+      const fila = c.closest('label')
+      expect(fila).not.toBeNull()
+      expect(fila!.className).toContain('min-h-11')
+      expect(fila!.className).toContain('flex')
+    }
+  })
+})
