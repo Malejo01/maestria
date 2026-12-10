@@ -1,11 +1,33 @@
 name: CI
 
+# Minutos de Actions (9/12): el repo es privado y el plan Free trae 2.000 min/mes. Los loops abrían
+# una PR por ítem contra ramas de integración y cada push corría ~7 min (npm ci + tests + build):
+# del 1 al 9/12 fueron ~300 corridas y se agotó el cupo. Las PR contra integraciones ya se verifican
+# en local antes de cada merge (regla del equipo), así que el CI corre solo donde decide algo:
+# la PR contra main y el push a main. Los cambios solo de docs no corren. Una corrida nueva de la
+# misma PR cancela la anterior. Para correrlo a mano en otra rama: Actions → CI → Run workflow.
 on:
   push:
     branches:
       - main
       - master
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'design-reference/**'
   pull_request:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - 'design-reference/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-and-build:
@@ -23,6 +45,15 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      # Caché del build de Next: el build de una corrida siguiente reusa lo que no cambió.
+      - name: Caché de .next
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
 
       - name: Run tests
         run: npm test
