@@ -14,12 +14,26 @@ import { comaDecimal } from '@/lib/numeros'
 type Katex = typeof import('katex').default
 let katexCargado: Katex | null = null
 let katexCargando: Promise<Katex> | null = null
+// LS78b: quien se quedó sin KaTeX se entera si otra instancia lo consigue después.
+const alCargarKatex = new Set<(k: Katex) => void>()
+// LS78b: con la red caída, N fórmulas no hacen N pedidos fallidos: tras un fallo no se reintenta durante unos segundos.
+const ENFRIAMIENTO_MS = 5_000
+let falloEn = 0
+let ultimoError: unknown = null
 function cargarKatex(): Promise<Katex> {
+  if (!katexCargando && falloEn && Date.now() - falloEn < ENFRIAMIENTO_MS) return Promise.reject(ultimoError)
   katexCargando ??= import('katex').then(
-    (m) => (katexCargado = m.default),
+    (m) => {
+      katexCargado = m.default
+      falloEn = 0
+      alCargarKatex.forEach((avisar) => avisar(m.default))
+      return m.default
+    },
     (error) => {
-      // LS78: un intento fallido no se guarda: la próxima fórmula que se monte vuelve a pedir KaTeX.
+      // LS78: un intento fallido no se guarda: pasado el enfriamiento, la próxima fórmula que se monte vuelve a pedir KaTeX.
       katexCargando = null
+      falloEn = Date.now()
+      ultimoError = error
       throw error
     },
   )
@@ -70,8 +84,14 @@ export function LaTeXRenderer({ content: original, className = '' }: LaTeXRender
         if (vigente) setSinKatex(true)
       },
     )
+    // LS78b: si otra instancia consigue KaTeX más tarde, ésta también lo toma (sin esto quedaba en texto hasta remontarse).
+    const avisar = (k: Katex) => {
+      if (vigente) setKatex(() => k)
+    }
+    alCargarKatex.add(avisar)
     return () => {
       vigente = false
+      alCargarKatex.delete(avisar)
     }
   }, [tieneFormula, katex])
 
