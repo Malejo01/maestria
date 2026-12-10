@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
 import { crearMateriaPersonal, leerAutodidacta } from '@/lib/autodidacta-server'
+import { escribirContextoDelAlumno } from '@/lib/contexto-alumno-server'
 import { captureRouteFailure } from '@/lib/observability'
 
 export const dynamic = 'force-dynamic'
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
     if (!estado.disponible) return NextResponse.json({ error: 'Todavía no está disponible.' }, { status: 409 })
     if (!estado.mayorDeEdad) return NextResponse.json({ error: 'Tenés que declarar que sos mayor de 18.' }, { status: 403 })
     const id = await crearMateriaPersonal(viewer.id, datos.data)
+    // BJ3: sin grupos, la barra pasa a «Mis materias».
+    await escribirContextoDelAlumno(viewer.id)
     return NextResponse.json({ id })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/materias', operation: 'POST' })
