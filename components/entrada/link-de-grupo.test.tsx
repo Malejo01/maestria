@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
 import { LinkDeGrupo } from './link-de-grupo'
 import type { ResultadoVistaDelGrupo } from '@/lib/vista-del-grupo-server'
+import { ENTRADA, GRUPO } from '@/lib/textos'
 
 const inicial = {
   ok: true,
@@ -38,16 +39,16 @@ afterEach(() => {
 describe('LinkDeGrupo · el botón de entrar (AZ7)', () => {
   it('«Entrar al grupo» no queda apagado por un campo vacío: avisa «Escribí tu nombre»', async () => {
     render(<LinkDeGrupo codigo="ABC234" />)
-    const boton = await screen.findByRole('button', { name: 'Entrar al grupo' })
+    const boton = await screen.findByRole('button', { name: GRUPO.entrar })
     expect((boton as HTMLButtonElement).disabled).toBe(false)
     await userEvent.click(boton)
-    expect(await screen.findByText('Escribí tu nombre.')).toBeTruthy()
+    expect(await screen.findByText(GRUPO.nombre.vacio)).toBeTruthy()
     expect(cuerpos).toHaveLength(0)
   })
 
   it('usa el valor del campo aunque el estado no se haya enterado (escribió antes de hidratar)', async () => {
     render(<LinkDeGrupo codigo="ABC234" />)
-    const campo = (await screen.findByLabelText('¿Cómo te llamás?')) as HTMLInputElement
+    const campo = (await screen.findByLabelText(GRUPO.nombre.etiqueta)) as HTMLInputElement
     // Se cambia el valor del DOM sin disparar el evento de cambio: es lo que pasa antes de la hidratación.
     campo.value = 'Valen Pérez'
     fireEvent.submit(campo.closest('form') as HTMLFormElement)
@@ -60,7 +61,7 @@ describe('LinkDeGrupo · el botón de entrar (AZ7)', () => {
     expect(html).toMatch(/<button[^>]*disabled[^>]*>[^<]*(?:<!-- -->)?Entrar al grupo/)
     expect(html).toContain('method="post"')
     render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
-    expect((screen.getByRole('button', { name: 'Entrar al grupo' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: GRUPO.entrar }) as HTMLButtonElement).disabled).toBe(false)
   })
 
   it('el botón del HTML del servidor se dibuja igual que habilitado (sin la opacidad del apagado, que no llega a AA)', () => {
@@ -72,9 +73,9 @@ describe('LinkDeGrupo · el botón de entrar (AZ7)', () => {
   it('al entrar (ya hidratado) el botón sí se apaga mientras se entra, con el estilo de siempre', async () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
     render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
-    const campo = screen.getByLabelText('¿Cómo te llamás?')
+    const campo = screen.getByLabelText(GRUPO.nombre.etiqueta)
     await userEvent.type(campo, 'Valen')
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar al grupo' }))
+    await userEvent.click(screen.getByRole('button', { name: GRUPO.entrar }))
     const boton = await screen.findByRole('button', { name: /Entrando/ })
     expect((boton as HTMLButtonElement).disabled).toBe(true)
     expect(boton.className).not.toContain('disabled:opacity-100')
@@ -82,13 +83,13 @@ describe('LinkDeGrupo · el botón de entrar (AZ7)', () => {
 
   it('con el nombre vacío el foco va al campo', async () => {
     render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Entrar al grupo' }))
-    expect(document.activeElement).toBe(screen.getByLabelText('¿Cómo te llamás?'))
+    await userEvent.click(screen.getByRole('button', { name: GRUPO.entrar }))
+    expect(document.activeElement).toBe(screen.getByLabelText(GRUPO.nombre.etiqueta))
   })
 
   it('dos envíos seguidos hacen un solo join', async () => {
     render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
-    const campo = screen.getByLabelText('¿Cómo te llamás?') as HTMLInputElement
+    const campo = screen.getByLabelText(GRUPO.nombre.etiqueta) as HTMLInputElement
     campo.value = 'Valen'
     const form = campo.closest('form') as HTMLFormElement
     fireEvent.submit(form)
@@ -99,81 +100,82 @@ describe('LinkDeGrupo · el botón de entrar (AZ7)', () => {
 })
 
 describe('LinkDeGrupo · un código que no sirve no es un callejón (LS35)', () => {
-  const noEncontrado = { ok: false, status: 404, error: 'No encontramos ningún grupo con ese código.' } as ResultadoVistaDelGrupo
+  const noEncontrado = { ok: false, status: 404, error: GRUPO.noEncontrado } as ResultadoVistaDelGrupo
 
   it('dice qué revisar, deja escribir otro código y mantiene «Volver al inicio»', async () => {
     render(<LinkDeGrupo codigo="ZZZ999" inicial={noEncontrado} />)
-    expect(screen.getByRole('alert').textContent).toContain('No encontramos ningún grupo con ese código.')
-    expect(screen.getByText(/Fijate que el código esté bien escrito/)).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Volver al inicio' })).toBeTruthy()
+    expect(screen.getAllByRole('status').some((e) => e.querySelector('h1') && e.textContent?.includes(GRUPO.noEncontrado)), 'el h1 está dentro de un estado (cortés)').toBe(true)
+    expect(screen.getByText(GRUPO.queRevisar)).toBeTruthy()
+    expect(screen.getByRole('link', { name: GRUPO.volverAlInicio })).toBeTruthy()
 
-    const campo = screen.getByLabelText('Tu profe te pasó un código') as HTMLInputElement
+    const campo = screen.getByLabelText(ENTRADA.codigo.etiqueta) as HTMLInputElement
     await userEvent.type(campo, 'abc-234')
     expect(campo.value).toBe('ABC234')
-    await userEvent.click(screen.getByRole('button', { name: 'Ir al grupo' }))
+    await userEvent.click(screen.getByRole('button', { name: ENTRADA.codigo.irAccesible }))
     expect(push).toHaveBeenCalledWith('/aula/ABC234')
   })
 
   it('un código incompleto no navega y el aviso queda asociado al campo', async () => {
     render(<LinkDeGrupo codigo="ZZZ999" inicial={noEncontrado} />)
-    const campo = screen.getByLabelText('Tu profe te pasó un código')
+    const campo = screen.getByLabelText(ENTRADA.codigo.etiqueta)
     await userEvent.type(campo, 'AB')
-    await userEvent.click(screen.getByRole('button', { name: 'Ir al grupo' }))
+    await userEvent.click(screen.getByRole('button', { name: ENTRADA.codigo.irAccesible }))
     expect(push).not.toHaveBeenCalled()
     const aviso = document.getElementById(campo.getAttribute('aria-describedby') ?? '')
-    expect(aviso?.textContent).toContain('6 caracteres')
+    expect(aviso?.textContent).toContain(ENTRADA.codigo.incompleto(6))
   })
 
   it('un código de largo incorrecto en el link también ofrece el campo y la pista', () => {
     render(<LinkDeGrupo codigo="AB" />)
-    expect(screen.getByLabelText('Tu profe te pasó un código')).toBeTruthy()
-    expect(screen.getByText(/Fijate que el código esté bien escrito/)).toBeTruthy()
+    expect(screen.getByLabelText(ENTRADA.codigo.etiqueta)).toBeTruthy()
+    expect(screen.getByText(GRUPO.queRevisar)).toBeTruthy()
   })
 
   it('con un grupo cerrado (otro error) ofrece el campo pero no la pista de «mal escrito»', () => {
     render(<LinkDeGrupo codigo="ABC234" inicial={{ ok: false, status: 403, error: 'Ese grupo está cerrado por el docente.' } as ResultadoVistaDelGrupo} />)
-    expect(screen.getByLabelText('Tu profe te pasó un código')).toBeTruthy()
-    expect(screen.queryByText(/Fijate que el código esté bien escrito/)).toBeNull()
+    expect(screen.getByLabelText(ENTRADA.codigo.etiqueta)).toBeTruthy()
+    expect(screen.queryByText(GRUPO.queRevisar)).toBeNull()
   })
 })
 
 describe('LinkDeGrupo · LS33 · aviso legal', () => {
   it('el aviso deja 16 px (mt-4) para que su zona táctil de 44 px no tape el botón de arriba', async () => {
     render(<LinkDeGrupo codigo="ABC234" />)
-    await screen.findByRole('button', { name: 'Entrar al grupo' })
+    await screen.findByRole('button', { name: GRUPO.entrar })
     expect(document.querySelector('[data-aviso-legal]')!.className).toContain('mt-4')
   })
 
   it('LS35b · la pista sale del status 404, no del texto del error', () => {
     render(<LinkDeGrupo codigo="ZZZ999" inicial={{ ok: false, status: 404, error: 'Otra redacción cualquiera.' } as ResultadoVistaDelGrupo} />)
-    expect(screen.getByText(/Fijate que el código esté bien escrito/)).toBeTruthy()
+    expect(screen.getByText(GRUPO.queRevisar)).toBeTruthy()
   })
 
   it('LS35b · con un 500 del servidor no hay pista, aunque el texto se parezca', () => {
-    render(<LinkDeGrupo codigo="ABC234" inicial={{ ok: false, status: 500, error: 'No encontramos ningún grupo con ese código.' } as ResultadoVistaDelGrupo} />)
-    expect(screen.queryByText(/Fijate que el código esté bien escrito/)).toBeNull()
+    render(<LinkDeGrupo codigo="ABC234" inicial={{ ok: false, status: 500, error: GRUPO.noEncontrado } as ResultadoVistaDelGrupo} />)
+    expect(screen.queryByText(GRUPO.queRevisar)).toBeNull()
   })
 
   it('LS35b · sin dato del servidor, el pedido del navegador decide por el status: 404 con pista, 403 sin pista', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Texto propio del 404' }), { status: 404 })))
     const primero = render(<LinkDeGrupo codigo="ABC234" />)
-    expect(await screen.findByText(/Fijate que el código esté bien escrito/)).toBeTruthy()
+    expect(await screen.findByText(GRUPO.queRevisar)).toBeTruthy()
     primero.unmount()
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Ese grupo está cerrado por el docente.' }), { status: 403 })))
     render(<LinkDeGrupo codigo="ABC234" />)
     expect(await screen.findByText('Ese grupo está cerrado por el docente.')).toBeTruthy()
-    expect(screen.queryByText(/Fijate que el código esté bien escrito/)).toBeNull()
+    expect(screen.queryByText(GRUPO.queRevisar)).toBeNull()
   })
 })
 
 describe('LinkDeGrupo · LS90 · un solo h1 en cada estado', () => {
   const h1 = () => screen.getAllByRole('heading', { level: 1 })
 
-  it('grupo no encontrado: el mensaje visible es el h1 y sigue avisando como alerta', () => {
-    render(<LinkDeGrupo codigo="ZZZ999" inicial={{ ok: false, status: 404, error: 'No encontramos ningún grupo con ese código.' } as ResultadoVistaDelGrupo} />)
+  it('grupo no encontrado: el mensaje visible es el h1 y avisa como estado (cortés), sin ninguna alerta', () => {
+    render(<LinkDeGrupo codigo="ZZZ999" inicial={{ ok: false, status: 404, error: GRUPO.noEncontrado } as ResultadoVistaDelGrupo} />)
     expect(h1()).toHaveLength(1)
-    expect(h1()[0].textContent).toBe('No encontramos ningún grupo con ese código.')
-    expect(screen.getByRole('alert').textContent).toContain('No encontramos ningún grupo con ese código.')
+    expect(h1()[0].textContent).toBe(GRUPO.noEncontrado)
+    expect(screen.getAllByRole('status').some((e) => e.querySelector('h1') && e.textContent?.includes(GRUPO.noEncontrado)), 'el h1 está dentro de un estado (cortés)').toBe(true)
+    expect(screen.queryAllByRole('alert')).toHaveLength(0)
   })
 
   it('grupo cerrado (otro error): también un solo h1', () => {
@@ -196,5 +198,24 @@ describe('LinkDeGrupo · LS90 · un solo h1 en cada estado', () => {
     render(<LinkDeGrupo codigo="ABC234" inicial={conPendientes} />)
     expect(h1()).toHaveLength(1)
     expect(h1()[0].textContent).toBe('Matemática')
+  })
+})
+
+describe('LinkDeGrupo · LS90b · nunca dos alertas a la vez', () => {
+  it('un intento que falla y después un nombre vacío: queda solo el aviso del nombre', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return new Response(JSON.stringify({ error: 'No pudimos sumarte ahora.' }), { status: 500 })
+      return new Response('{}', { status: 200 })
+    }))
+    render(<LinkDeGrupo codigo="ABC234" inicial={inicial} />)
+    const campo = (await screen.findByLabelText(GRUPO.nombre.etiqueta)) as HTMLInputElement
+    await userEvent.type(campo, 'Valen')
+    await userEvent.click(screen.getByRole('button', { name: GRUPO.entrar }))
+    expect((await screen.findByRole('alert')).textContent).toContain('No pudimos sumarte ahora.')
+    await userEvent.clear(campo)
+    await userEvent.click(screen.getByRole('button', { name: GRUPO.entrar }))
+    const alertas = screen.getAllByRole('alert')
+    expect(alertas).toHaveLength(1)
+    expect(alertas[0].textContent).toBe(GRUPO.nombre.vacio)
   })
 })

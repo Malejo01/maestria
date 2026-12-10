@@ -152,6 +152,8 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
     const dato = new FormData(evento.currentTarget as HTMLFormElement).get('nombre')
     const nombre = (typeof dato === 'string' ? dato : guestName).trim()
     if (!nombre) {
+      // Un solo aviso a la vez: si venía un error de un intento anterior, el del nombre lo reemplaza (dos `alert` juntos se leen encimados).
+      setError(null)
       setErrorNombre(true)
       campoNombre.current?.focus()
       return
@@ -187,8 +189,11 @@ export function LinkDeGrupo({ codigo, inicial }: { codigo: string; inicial?: Res
 
       {!isLoading && !preview && (
         <>
-          {/* LS90: el mensaje visible es el título de la página (un h1); el rol de alerta va en el contenedor, porque con `role="alert"` el h1 dejaría de ser un encabezado. */}
-          <div role="alert">
+          {/* LS90: el mensaje visible es el título de la página (un h1): el rol va en el contenedor, porque con `role` en el h1 dejaría de ser un encabezado.
+              `status` (cortés) y no `alert` (asertivo): el texto nace ya puesto, así que en la carga inicial no se anuncia como cambio, se lee al navegar la página;
+              sí se anuncia si el contenedor ya estaba y cambia el mensaje (p. ej. al volver a pedir el grupo). Con `alert` interrumpiría para repetir lo que el h1 ya dice. */}
+          <div role="status">
+            {/* `cuerpo-s` en un h1 es a propósito: la tarjeta de entrada lo muestra como un párrafo (es un aviso, no un título de página). No se cambia la clase: cambiaría cómo se ve. */}
             <h1 className="cuerpo-s mb-4 text-texto">{error || GRUPO.noEncontrado}</h1>
           </div>
           {/* LS35: un código mal escrito no es un callejón: se dice qué revisar y se puede escribir otro acá mismo. */}
