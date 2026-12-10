@@ -506,7 +506,7 @@ function MasAccionesDeTarea({
 }) {
   const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
   return (
-    <DropdownMenu>
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <Boton variante="secundario" aria-label={T.masAria(quiz.title)}>
           <MoreHorizontal aria-hidden="true" strokeWidth={TRAZO_ICONO} />

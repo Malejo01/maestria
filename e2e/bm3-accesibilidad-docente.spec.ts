@@ -125,6 +125,12 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
     const quizId = ((await quiz.json()) as { quiz: { id: number } }).quiz.id
     const asignada = await page.request.post(`/api/teacher/classrooms/${grupoId}/assignments`, { data: { teacherQuizId: quizId } })
     expect(asignada.ok(), await asignada.text()).toBe(true)
+    const asignacionId = ((await asignada.json()) as { assignment: { id: number } }).assignment.id
+    // BM2: Ana ya hizo la tarea (5 de 10), para el diálogo de «Contarle cómo le fue» y la ficha con datos.
+    await sql`
+      INSERT INTO quiz_attempts (user_id, subject, mode, topics, total_questions, correct_answers, incorrect_answers, score, passed, completed_at, classroom_id, assignment_id)
+      VALUES (${alumnos[0]}, ${MATERIA}, 'practico', ARRAY['Fracciones equivalentes'], 10, 5, 5, 5, false, NOW() - INTERVAL '1 day', ${grupoId}, ${asignacionId})
+    `
 
     const diag = await page.request.post('/api/teacher/diagnosticos', { data: { grupo: grupoId, modo: 'integral' } })
     expect(diag.ok(), await diag.text()).toBe(true)
@@ -178,6 +184,25 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
     await enAmbosAnchos(page, `/teacher/grupos/${grupoId}?pestaña=practica`, 'Un grupo · Práctica')
     await enAmbosAnchos(page, `/teacher/alumnos/${encodeURIComponent(alumnos[0])}`, 'Ficha de un alumno')
     await enAmbosAnchos(page, `/teacher/tareas/${quizId}/revisar`, 'Revisar una tarea')
+
+    // ── BM2: lo que cambió en la tanda (menú «Más», «Contarle cómo le fue», cierre del informe, asistente) ──
+    await enAmbosAnchos(page, '/teacher?seccion=tareas', 'Tareas · menú «Más» de la tarjeta abierto', async (p) => {
+      await p.getByRole('button', { name: /^Más acciones de/ }).first().click()
+      await expect(p.getByRole('menu')).toBeVisible()
+    })
+    await enAmbosAnchos(page, `/teacher/grupos/${grupoId}?pestaña=tareas`, 'Un grupo · Tareas · «Contarle cómo le fue»', async (p) => {
+      await p.locator('li').filter({ hasText: 'Tarea de fracciones' }).getByRole('button', { name: /Ver cómo van/ }).first().click()
+      await p.getByRole('button', { name: /Contarle cómo le fue/ }).first().click()
+      await expect(p.getByRole('dialog')).toBeVisible()
+    })
+    await enAmbosAnchos(page, `/teacher/alumnos/${encodeURIComponent(alumnos[0])}`, 'Ficha · confirmar el cierre del informe', async (p) => {
+      await p.getByRole('button', { name: 'Compartir informe' }).first().click()
+      await p.getByRole('button', { name: 'Armar el link' }).click()
+      await expect(p.locator('[data-link-del-informe]')).toBeVisible({ timeout: 20_000 })
+      await p.keyboard.press('Escape')
+      await expect(p.locator('[data-confirmar-cierre]')).toBeVisible()
+    })
+    await enAmbosAnchos(page, '/teacher?seccion=materias&crear=materia', 'Asistente de «Crear materia»')
 
     // ── Imprimir ─────────────────────────────────────────────────────────────
     await enAmbosAnchos(page, `/teacher/tareas/${quizId}/imprimir`, 'Imprimir una tarea')
