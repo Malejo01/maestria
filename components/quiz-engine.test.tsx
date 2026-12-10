@@ -2,7 +2,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 // X1: la pista lee la sesión; acá no hay SessionProvider.
 vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'unauthenticated' }) }))
-import { render, screen, cleanup, act } from '@testing-library/react'
+import { render, screen, cleanup, act, fireEvent, waitFor } from '@testing-library/react'
+import { ATAJOS, CUESTIONARIO_ACCESIBLE } from '@/lib/textos'
 import { QuizEngine } from './quiz-engine'
 import { useAppStore } from '@/lib/store'
 import type { MultipleChoiceQuestion, Question, QuizConfig } from '@/lib/types'
@@ -333,5 +334,31 @@ describe('QuizEngine — AL0, corrección de la tarea en el servidor', () => {
     expect((fetchMock.mock.calls as unknown as [string][]).filter(([u]) => String(u).includes('/corregir'))).toHaveLength(0)
     expect(useAppStore.getState().activeView).toBe('results')
     expect(useAppStore.getState().currentQuiz.answers[0]).toMatchObject({ seleccionServidor: { type: 'multiple_choice', value: 2 } })
+  })
+})
+
+describe('QuizEngine — LS46, salir del cuestionario', () => {
+  it('la X mide al menos 44 px (min-h-11 min-w-11)', () => {
+    startQuizWith([multipleChoice, trueFalse])
+    render(<QuizEngine />)
+    const x = screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir })
+    expect(x.className).toContain('min-h-11')
+    expect(x.className).toContain('min-w-11')
+  })
+
+  it('el diálogo: «Seguir respondiendo» es el primario y recibe el foco; «Salir», el secundario', async () => {
+    startQuizWith([multipleChoice, trueFalse])
+    render(<QuizEngine />)
+    fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir }))
+    const seguir = await screen.findByRole('button', { name: ATAJOS.salir.quedarme })
+    const salir = screen.getByRole('button', { name: ATAJOS.salir.confirmar })
+    await waitFor(() => expect(document.activeElement).toBe(seguir))
+    // El primario lleva el relleno de acción; el secundario, el borde (variante outline del sistema).
+    expect(seguir.className).not.toBe(salir.className)
+    expect(seguir.className).toContain('bg-accion')
+    expect(salir.className).not.toContain('bg-accion')
+    // «Seguir» solo cierra: el cuestionario sigue.
+    fireEvent.click(seguir)
+    expect(useAppStore.getState().activeView).toBe('quiz')
   })
 })
