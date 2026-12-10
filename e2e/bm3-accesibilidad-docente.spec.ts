@@ -211,7 +211,25 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
       await boton.click()
       await expect(p.getByRole('menu')).toBeVisible()
     }
-    await enAmbosAnchos(page, '/teacher?seccion=materias', 'Materias · menú «Cambiar el tipo de materia» abierto', abrirMenu('Cambiar el tipo de materia'))
+    // LS11: el detalle de la materia (donde viven «Cambiar el tipo de materia» y el chip de carácter de cada unidad) y el diálogo de mandar la tarea (con «Exportar a Moodle»).
+    const abrirMenuDelDetalle = (nombre: RegExp | string) => async (p: Page) => {
+      await p.getByRole('button', { name: new RegExp(`^Ver el detalle de ${MATERIA}`) }).first().click()
+      await expect(p.getByRole('dialog')).toBeVisible()
+      const boton = p.getByRole('dialog').getByRole('button', { name: nombre }).first()
+      await expect(boton, 'el menú a auditar tiene que estar en el detalle de la materia').toBeVisible({ timeout: 10_000 })
+      await boton.click()
+      await expect(p.getByRole('menu')).toBeVisible()
+    }
+    await enAmbosAnchos(page, '/teacher?seccion=materias', 'Detalle de la materia · menú «Cambiar el tipo de materia» abierto', abrirMenuDelDetalle('Cambiar el tipo de materia'))
+    await enAmbosAnchos(page, '/teacher?seccion=materias', 'Detalle de la materia · menú del chip de carácter abierto', abrirMenuDelDetalle(/Cambiar cómo se evalúa$/))
+    await enAmbosAnchos(page, '/teacher?seccion=tareas', 'Mandar la tarea · menú «Exportar a Moodle» abierto', async (p) => {
+      await p.getByRole('button', { name: /^Mandar a / }).first().click()
+      await expect(p.getByRole('dialog')).toBeVisible()
+      const boton = p.getByRole('dialog').getByRole('button', { name: /Exportar a Moodle/ }).first()
+      await expect(boton).toBeVisible({ timeout: 10_000 })
+      await boton.click()
+      await expect(p.getByRole('menu')).toBeVisible()
+    })
     await enAmbosAnchos(page, `/teacher/grupos/${grupoId}`, 'Un grupo · menú «Más acciones del grupo» abierto', abrirMenu(/Más acciones del grupo/))
     await enAmbosAnchos(page, '/teacher/diagnostico', 'Diagnóstico · menú «Qué hacer con…» abierto', abrirMenu(/^Qué hacer con/))
     await enAmbosAnchos(page, `/teacher/grupos/${grupoId}?pestaña=practica`, 'Un grupo · Diagnósticos · menú «Qué hacer con…» abierto', abrirMenu(/^Qué hacer con/))
