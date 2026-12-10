@@ -46,6 +46,33 @@ export function useSubirProgramaCargando(activo: boolean): boolean {
   return activo && !listo
 }
 
+/**
+ * LS112 · Todo lo que repite una pantalla que ofrece «Subir el programa»: la materia que se está subiendo, el estado de
+ * carga y las props del diálogo y del botón.
+ *   const subirPrograma = useSubirPrograma()
+ *   <Boton onClick={() => subirPrograma.abrir(materiaId)} {...subirPrograma.botonProps()} />
+ *   <SubirPrograma {...subirPrograma.dialogoProps} alSubir={...} />
+ * `botonProps(id)` con una materia sólo marca `aria-busy` si es ésa la que se está abriendo (para pantallas con varios
+ * botones); sin argumento, vale para cualquiera.
+ */
+export function useSubirPrograma() {
+  const [subiendo, setSubiendo] = useState<number | null>(null)
+  const cargando = useSubirProgramaCargando(subiendo !== null)
+  return {
+    subiendo,
+    /** Abre el diálogo de esa materia; `null` lo cierra. */
+    abrir: setSubiendo,
+    botonProps: (materiaId?: number | null) => propsDelBotonDeSubir(cargando && (materiaId === undefined || materiaId === subiendo)),
+    dialogoProps: {
+      programaId: subiendo,
+      abierto: subiendo !== null,
+      onCambiar: (abierto: boolean) => {
+        if (!abierto) setSubiendo(null)
+      },
+    },
+  }
+}
+
 /** Las props del botón que abre el diálogo: precarga + `aria-busy` mientras baja. Pisan `onFocus` y `onPointerEnter` del botón: si hace falta uno propio, hay que llamar también a `precargarSubirPrograma`. */
 export function propsDelBotonDeSubir(cargando: boolean) {
   return {
