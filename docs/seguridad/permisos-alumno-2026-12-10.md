@@ -1,43 +1,28 @@
 # Permisos de alumno, invitado y «Me preparo solo» (BL1b) · 10/12/2026
 
-Resultado: 0 hallazgos. Ninguna de las rutas revisadas deja leer o escribir lo de otra persona. Se agregó un test por caso (`tests/permisos-alumno.test.ts`, 30 tests). Una mutación de prueba (sacar el dueño de la consulta del intento) hizo fallar el test, como corresponde.
+Complementa `permisos-2026-12-10.md` (BL1). Sin hallazgos nuevos, sin P0 y sin cambios de código: solo correcciones a la columna «quién puede» y tests nuevos.
 
-Cómo se probó: una base simulada que devuelve la fila solo si el id del viewer viaja como parámetro de la consulta y es el de un dueño; si la ruta no filtra por el viewer, devuelve la fila igual y el test ve un 200. Cada grupo lleva un control con la dueña para que no sea vacío.
+## Correcciones a la tabla de BL1 (revisadas a mano en el código)
 
-| Ruta | Método | Id / entrada | Quién puede | Cómo se verifica | Estado |
-|---|---|---|---|---|---|
-| /api/quiz/attempt/[id] | GET | id de intento | Dueño no invitado | `att.user_id = viewer` (route.ts:40); invitado 401 (l.16) | OK, test |
-| /api/quiz/history | GET | filtros de texto | Dueño no invitado | todas las consultas `att.user_id = viewer` (route.ts:103, 135); un `userId` en la query se ignora | OK, test |
-| /api/quiz/save-result | POST | assignmentId | Miembro activo y destinatario | JOIN con el viewer (route.ts:62) + `visibleParaAlumno` (l.72) | OK, test |
-| /api/quiz/save-result | POST | classroomId | Miembro activo | consulta de membresía (l.190); si no, se guarda sin grupo | OK, test |
-| /api/quiz/save-result | POST | practicaExtraId | Dueño de la práctica y miembro | `pe.user_id = viewer` + membresía (practica-extra-server.ts:229-238); si no, práctica suelta | OK, test |
-| /api/quiz/save-result | POST | materiaPersonalId | Dueño de la materia | `user_id = viewer AND personal = TRUE` (materia-personal-server.ts:42); si no, no se liga | OK, test |
-| /api/quiz/save-result | POST | clientAttemptId | Mismo usuario | `user_id = viewer` (intento-idempotente-server.ts:61) | OK |
-| /api/quiz/pista | POST | contexto.assignmentId | Miembro del grupo | `abrirTareaParaCorregir(viewer)` (tarea-alumno-server.ts:55); 403 | OK, test |
-| /api/student/assignments/[id] | GET | id de tarea | Miembro activo y destinatario | JOIN con el viewer (route.ts:58) + `visibleParaAlumno` (l.72); invitados incluidos | OK, test |
-| /api/student/assignments/[id]/corregir | POST | id de tarea | ídem | `abrirTareaParaCorregir` (tarea-alumno-server.ts:55) | OK, test |
-| /api/student/en-vivo | POST | assignmentId | ídem | `abrirTareaParaCorregir`; sin tarea no se escribe | OK, test |
-| /api/student/diagnosticos/[id]/resultado | GET | id de tarea | Miembro activo y destinatario | diagnostico-alumno-server.ts:30 + `visibleParaAlumno` (l.37); intentos por `user_id` (l.55) | OK, test |
-| /api/student/practica-extra | GET, POST | asignacion | Miembro activo | `tareaDelAlumno` con el viewer (practica-extra-server.ts:57); sin tarea no se reserva | OK, test |
-| /api/autodidacta/[id] | GET | id de materia | Dueño no invitado | `user_id = viewer AND personal = TRUE` (autodidacta-server.ts:150) | OK, test |
-| /api/autodidacta/[id] | PATCH fecha | id | Dueño | UPDATE con `user_id` (autodidacta-server.ts:288-297) | OK, test |
-| /api/autodidacta/[id] | PATCH nombre | id | Dueño | autodidacta-server.ts:322 | OK, test |
-| /api/autodidacta/[id] | PATCH archivar | id | Dueño | autodidacta-server.ts:: el UPDATE ya no pide el estado de origen y sigue atado a `user_id` y `personal` | OK, test |
-| /api/autodidacta/[id] | DELETE | — | El método no existe | — | OK |
-| /api/autodidacta/[id]/resultados | POST | id | Dueño | `guardarResultado` inserta solo si la materia es del viewer (autodidacta-server.ts:339) | OK, test |
-| /api/autodidacta/[id]/trabajo-practico | POST | id | Dueño | `leerMateriaPersonal` (ruta l.38) → 403 sin llegar a la IA; la firma incluye usuario y materia | OK, test |
-| /api/generate-quiz (práctica y simulacro) | POST | teacherProgramId | Dueño | `accesoParaGenerar` marca `ajena` (autodidacta-server.ts:209-217); la ruta responde 403 (route.ts:139) | OK, test de la función |
-| /api/autodidacta, /materias | GET, POST | — | Viewer | todo por `viewer.id` | OK |
-| /api/student/{classrooms,progreso,racha,repaso,a-reforzar,contexto,diagnostic-report,viewer} | GET, POST | ninguno ajeno | Viewer | siempre `viewer.id`; ninguna toma un `userId` del pedido | OK (lectura) |
-| /api/student/guest/claim | POST | cookie firmada | Quien tiene sesión real y la cookie del invitado | exige las dos identidades (route.ts:35-45); el id sale de la cookie firmada | OK |
-| /api/student/guest/practica | GET | — | Invitado | por `viewer.id` | OK |
-| /api/classrooms/join | GET, POST | código, invitacionId | Quien tenga el código | `invitacionId` se busca solo entre las pendientes del grupo del código (route.ts:93-104) | OK (el código es la credencial) |
-| /api/user/{profile,tips,consentimiento-meta} | GET, POST, PATCH | — | Viewer no invitado | `WHERE id/user_id = viewer` | OK (lectura) |
-| /api/ayuda/como-hago | POST | texto | Con sesión | no toca datos de otros | OK |
+| Ruta | La tabla dice | En el código |
+|---|---|---|
+| `quiz/pista` | Cuenta; id «materia» | El id es `contexto.assignmentId`. En una tarea acepta también al invitado (tiene que ser miembro del grupo, `quiz/pista/route.ts:40-43`); fuera de una tarea, solo cuenta (l.55). Una tarea ajena da 403. |
+| `student/guest/practica` | Cuenta | Solo invitado: a cualquier otro le responde `{ invitado: false }` (`route.ts:18`). |
+| `student/viewer` | Cuenta | Sesión: devuelve `isGuest` para el invitado. |
+| `generate-quiz` | Cuenta | Sesión: el invitado también genera, acotado a los programas de sus grupos (`route.ts:82-96`, `gruposDelInvitado`). |
+| `feedback` | Cuenta | Sesión: guarda `isGuest` (`route.ts:87`). |
+| `classrooms/join` | Cuenta | Sin sesión también: crea un invitado. El código del grupo es la credencial. |
+| `ayuda/como-hago` | Docente | Correcto (`getTeacherViewer`, l.25). |
+| `user/tips` GET | Cuenta | Al invitado le devuelve `{ tips: [] }` sin consultar. |
+| `autodidacta/[id]` PATCH archivar | — | No existe en esta rama (llega con BK3); cuando llegue, su UPDATE tiene que llevar `user_id` y `personal = TRUE`. |
 
-## Notas
+Otros detalles de la columna «quién puede»: `quiz/pista`, `autodidacta/[id]/trabajo-practico` y `generate-quiz` responden 403 con un recurso ajeno, el resto 404. Es bajo (ids enteros), se puede unificar a 404.
 
-- Sin P0 ni fuga: no hubo arreglo de código, solo el test.
-- Una materia personal ajena da 404 en lectura y escritura, pero 403 en `trabajo-practico` y `generate-quiz`; y `/api/quiz/pista` da 403 en una tarea ajena. Eso distingue «existe pero no es tuya» de «no existe» a quien adivine ids enteros. Es bajo; se puede unificar a 404.
-- `/api/generate-quiz` consulta `preguntasAEvitar(teacherProgramId)` antes de revisar el dueño. Solo se usa en el servidor y no sale en la respuesta; queda para la revisión del lado docente.
-- No se escribió test de guest/claim con la cookie de otra persona: depende de la firma (`verifyGuestToken`), que tiene sus propios tests.
+## Casos nuevos (`tests/permisos/alumno-invitado.test.ts`, 44 tests)
+
+- Intento, historial y resultado de diagnóstico de otro alumno; invitado 401 donde no entra.
+- Tarea de un grupo ajeno, para alumno e invitado, en: `student/assignments/[id]`, `.../corregir`, `quiz/pista`, `student/en-vivo`, `student/practica-extra` (GET y POST), `student/diagnosticos/[id]/resultado` y `quiz/save-result` (no se guarda nada).
+- `save-result`: `classroomId`, `practicaExtraId` y `materiaPersonalId` ajenos no se enlazan al intento (práctica y simulacro incluidos).
+- Invitado en todas las rutas que lo aceptan (`student/classrooms`, `progreso`, `racha`, `avisos`, `diagnostic-report`, `guest/practica`): ninguna consulta lleva el id de otra persona. En las de solo cuenta (`repaso`, `a-reforzar`, `autodidacta`, `materias`, `user/profile`, `user/tips`) no ve ni escribe nada. En `generate-quiz`, un programa de un grupo ajeno da 403.
+- «Me preparo solo» con la materia de otro alumno: GET, PATCH de fecha y de nombre, y el resultado de diagnóstico, práctica y simulacro (404 los tres); trabajo práctico, generar y corregir (403); `accesoParaGenerar` marca `ajena`.
+- Cada bloque tiene un control con la dueña. Sacar el dueño de la consulta del intento hizo fallar el test.

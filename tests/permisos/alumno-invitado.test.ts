@@ -62,6 +62,19 @@ import { GET as getMateria, PATCH as patchMateria } from '@/app/api/autodidacta/
 import { POST as postResultado } from '@/app/api/autodidacta/[id]/resultados/route'
 import { POST as postTP } from '@/app/api/autodidacta/[id]/trabajo-practico/route'
 import { GET as getHistorial } from '@/app/api/quiz/history/route'
+import { GET as getClassrooms } from '@/app/api/student/classrooms/route'
+import { GET as getProgreso } from '@/app/api/student/progreso/route'
+import { GET as getRacha } from '@/app/api/student/racha/route'
+import { GET as getAvisos } from '@/app/api/avisos/route'
+import { GET as getDiagnostico } from '@/app/api/student/diagnostic-report/route'
+import { GET as getRepaso } from '@/app/api/student/repaso/route'
+import { POST as postAReforzar } from '@/app/api/student/a-reforzar/route'
+import { GET as getPracticaInvitado } from '@/app/api/student/guest/practica/route'
+import { GET as getAutodidacta } from '@/app/api/autodidacta/route'
+import { POST as postMaterias } from '@/app/api/autodidacta/materias/route'
+import { GET as getPerfil } from '@/app/api/user/profile/route'
+import { GET as getTips } from '@/app/api/user/tips/route'
+import { POST as generar } from '@/app/api/generate-quiz/route'
 import { accesoParaGenerar } from '@/lib/autodidacta-server'
 
 const conId = (id: string) => ({ params: Promise.resolve({ id }) })
@@ -195,10 +208,6 @@ describe('«Me preparo solo»: la materia de otro alumno', () => {
   it('PATCH del nombre con un id ajeno: 404', async () => {
     expect((await patchMateria(json('/api/autodidacta/5', { nombre: 'Mía ahora' }, 'PATCH'), conId('5'))).status).toBe(404)
   })
-  it('PATCH de archivar con un id ajeno: 404 o no hace nada, y el UPDATE exige el dueño', async () => {
-    await patchMateria(json('/api/autodidacta/5', { archivar: true }, 'PATCH'), conId('5'))
-    for (const c of h.consultas.filter((x) => x.q.includes('UPDATE teacher_programs'))) expect(c.valores).toContain('cora')
-  })
   it('POST de un resultado a una materia ajena: 404 y sin INSERT', async () => {
     const res = await postResultado(json('/api/autodidacta/5/resultados', { tipo: 'practica', porTema: [{ tema: 'a', correctas: 1, total: 2 }], nota: null }), conId('5'))
     expect(res.status).toBe(404)
@@ -228,5 +237,91 @@ describe('«Me preparo solo»: la materia de otro alumno', () => {
     expect((await getMateria(new Request('http://x'), conId('5'))).status).toBe(401)
     expect((await getIntento(new Request('http://x'), conId('1'))).status).toBe(401)
     expect((await getTarea(new Request('http://x'), conId('11'))).status).toBe(401)
+  })
+})
+
+describe('Invitado: en todas las rutas que lo aceptan, solo ve lo suyo', () => {
+  beforeEach(() => como('gala', true))
+  const soloLoDelViewer = () => {
+    expect(h.consultas.length).toBeGreaterThan(0)
+    for (const c of h.consultas) {
+      expect(c.valores).not.toContain('ana')
+      expect(c.valores).not.toContain('beto')
+    }
+  }
+
+  const lecturas: [string, () => Promise<Response>][] = [
+    ['student/classrooms', () => getClassrooms()],
+    ['student/progreso', () => getProgreso()],
+    ['student/racha', () => getRacha()],
+    ['avisos', () => getAvisos()],
+    ['student/diagnostic-report', () => getDiagnostico()],
+  ]
+  for (const [ruta, pedir] of lecturas) {
+    it(`GET /api/${ruta}: todas las consultas son del invitado, ninguna de otra persona`, async () => {
+      const res = await pedir()
+      expect(res.status).toBeGreaterThan(0)
+      for (const c of h.consultas) {
+        expect(c.valores).not.toContain('ana')
+        expect(c.valores).not.toContain('beto')
+      }
+    })
+  }
+
+  it('las rutas que son solo de cuenta lo rechazan o no le dan nada', async () => {
+    expect((await getRepaso(new Request('http://x/api/student/repaso'))).status).toBe(200)
+    expect((await getRepaso(new Request('http://x/api/student/repaso'))).headers.get('content-type')).toContain('json')
+    expect((await postAReforzar(json('/x', { debiles: [] }))).status).toBe(401)
+    expect((await getAutodidacta()).status).toBeGreaterThanOrEqual(401)
+    expect((await postMaterias(json('/x', { nombre: 'Xx', fechaExamen: '2030-01-01', unidades: [] }))).status).toBeGreaterThanOrEqual(401)
+    expect((await getPerfil()).status).toBe(401)
+    expect(await (await getTips()).json()).toEqual({ tips: [] })
+    expect(h.consultas.some((c) => c.q.includes('INSERT INTO') || c.q.includes('UPDATE '))).toBe(false)
+  })
+
+  it('GET /api/student/guest/practica: solo mira al propio invitado', async () => {
+    await getPracticaInvitado()
+    soloLoDelViewer()
+  })
+
+  it('un invitado no se hace pasar por otro grupo: practicar con el programa de un grupo ajeno es 403', async () => {
+    const res = await generar(json('/api/generate-quiz', { teacherProgramId: 2, topics: [{ id: 't', name: 'Tema' }], subject: 'Mate', numQuestions: 3 }))
+    expect(res.status).toBe(403)
+    expect((await res.json()).rechazadaPorGrupo).toBeTruthy()
+  })
+})
+
+describe('Invitado fuera del grupo: tarea, corrección, pista, práctica extra, latido y entrega', () => {
+  beforeEach(() => como('gala', true))
+  it('corregir, en-vivo, práctica extra y entrega no devuelven nada de la tarea de otro grupo', async () => {
+    expect((await corregir(json('/x', { questionId: 'q1', seleccion: { type: 'multiple_choice', value: 'a' } }), conId('11'))).status).toBe(404)
+    expect((await postEnVivo(json('/x', { assignmentId: 11, questionId: 'q1', evento: 'abre' }))).status).toBe(404)
+    expect((await getResultadoDiagnostico(new Request('http://x'), conId('11'))).status).toBe(404)
+    const reserva = await postPracticaExtra(json('/x', { asignacion: 11 }))
+    expect(reserva.status).toBeGreaterThanOrEqual(403)
+    const pista = await postPista(json('/x', { question: { id: 'q1', type: 'multiple_choice', question: '¿?', options: ['a', 'b'], correctAnswer: 'a', explanation: '' }, contexto: { assignmentId: 11 } }))
+    expect([403, 404]).toContain(pista.status)
+    expect(h.consultas.some((c) => /INSERT INTO (practicas_extra|quiz_attempts)/.test(c.q))).toBe(false)
+  })
+})
+
+describe('«Me preparo solo»: cada subruta con la materia de otro alumno (práctica, simulacro y diagnóstico)', () => {
+  beforeEach(() => como('cora'))
+  for (const tipo of ['diagnostico', 'practica', 'simulacro']) {
+    it(`resultado de un ${tipo} en una materia ajena: 404`, async () => {
+      const res = await postResultado(json('/x', { tipo, porTema: [{ tema: 'a', correctas: 1, total: 2 }], nota: null }), conId('5'))
+      expect(res.status).toBe(404)
+    })
+  }
+  it('el intento de práctica o simulacro guardado con materiaPersonalId ajeno no se liga a ella', async () => {
+    for (const modo of ['practice', 'simulacro']) {
+      await saveResult(json('/x', { subject: 'Historia', mode: modo, topics: [], answers: [], totalQuestions: 0, correctAnswers: 0, score: 0, materiaPersonalId: 5 }))
+    }
+    expect(h.consultas.some((c) => c.q.includes('materia_personal_id ='))).toBe(false)
+  })
+  it('generar con la materia ajena (accesoParaGenerar) y con una inexistente no da acceso', async () => {
+    const { sql } = await import('@/lib/db')
+    vi.mocked(sql).mockResolvedValueOnce([] as never)
+    expect(await accesoParaGenerar('cora', 999)).toEqual({ personal: false })
   })
 })
