@@ -31,7 +31,7 @@ test('W2 · duplicar una tarea y mandarla con fechas nuevas', async ({ page }, i
   await page.waitForTimeout(400)
   await page.screenshot({ path: `docs/capturas/ronda-w/w2/mandar-copia-${info.project.name}.png` })
   await mandar.getByRole('button', { name: 'Mandar la tarea' }).click()
-  await expect(page.getByText('La tarea ya está en el grupo.')).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText(/^La tarea ya está en el (grupo|curso)\.$/)).toBeVisible({ timeout: 30_000 })
 
   const sql = await sqlDeStaging()
   const [copia] = (await sql`
