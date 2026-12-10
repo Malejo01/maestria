@@ -13,6 +13,8 @@ vi.mock('next-auth/react', () => ({ useSession: () => ({ data: null, status: 'un
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 vi.mock('@/hooks/use-pendientes-de-guardado', () => ({ usePendientesDeGuardado: () => ({ cola: null, viewerId: null }) }))
 // Lo que importa de PracticaExtra para esto: sin tope ni práctica deja SOLO la región viva (un `p` sr-only) en el lugar del hijo.
+// PracticaExtra queda reemplazada por lo único que deja en pantalla cuando no muestra nada: su región sr-only. El test fija la ESTRUCTURA
+// del contenedor (flex-col con gap, sin space-y), no el comportamiento de la región real, que prueba practica-extra.test.tsx (revisor de LS118a3).
 vi.mock('@/components/alumno/practica-extra', () => ({ PracticaExtra: () => <p role="status" data-anuncio="" className="sr-only" /> }))
 
 import { ResultsScreen } from './results-screen'
@@ -37,7 +39,7 @@ afterEach(() => {
   act(() => useAppStore.getState().resetQuiz())
 })
 
-describe('LS118a3 · ResultsScreen · la región viva de PracticaExtra no mueve las acciones', () => {
+describe('LS118a3 · ResultsScreen · estructura de las acciones con una región sr-only como último hijo', () => {
   it('sin revancha (simulacro de «Me preparo solo») la región viva queda como último hijo, y el contenedor no usa `space-y`', () => {
     act(() => {
       useAppStore.setState({ currentQuiz: { config: simulacro, questions: [pregunta], currentIndex: 0, answers: [bien], startedAt: null } })
