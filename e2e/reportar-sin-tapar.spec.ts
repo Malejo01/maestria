@@ -51,6 +51,7 @@ for (const ancho of [360, 390]) {
     await entrarComo(page, ALUMNA)
     await preguntasLargas(page)
     await page.goto('/aulas')
+    await page.waitForLoadState('networkidle').catch(() => {})
     await page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: TAREA }) }).getByRole('button').first().click()
     const empezado = page.getByText('Tenés un cuestionario empezado')
     if (await empezado.isVisible({ timeout: 3000 }).catch(() => false)) {

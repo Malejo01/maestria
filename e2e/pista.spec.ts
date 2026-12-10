@@ -66,6 +66,7 @@ test('X1 · AS3 · en una tarea del aula hay pista, una por pregunta', async ({ 
     const page = await (await browser.newContext()).newPage()
     await entrarComo(page, ALUMNA)
     await page.goto('/aulas')
+    await page.waitForLoadState('networkidle').catch(() => {})
     await page.getByRole('listitem').filter({ hasText: titulo }).first().getByRole('button', { name: 'Empezar tarea' }).click()
     await expect(page.getByText(/^1\/2$/)).toBeVisible({ timeout: 30_000 })
     let contexto: Record<string, unknown> | undefined

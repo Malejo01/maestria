@@ -118,6 +118,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
 
   // 15–16 · La alumna la hace.
   await pa.goto('/aulas')
+  await pa.waitForLoadState('networkidle').catch(() => {})
   await pa.getByRole('listitem').filter({ hasText: MATERIA }).first().getByRole('button', { name: 'Empezar tarea' }).click()
   for (let i = 1; i <= 5; i++) {
     await expect(pa.getByText(new RegExp(`^${i}/5$`))).toBeVisible()

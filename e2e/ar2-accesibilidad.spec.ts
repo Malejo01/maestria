@@ -189,6 +189,7 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
 
     const pB = await B.contexto.newPage()
     await pB.goto('/aulas')
+    await pB.waitForLoadState('networkidle').catch(() => {})
     await pB.getByRole('button', { name: /^Empezar el diagnóstico/ }).first().click()
     await pB.getByRole('button', { name: /^Empezar$/ }).click({ timeout: 5_000 }).catch(() => undefined)
     for (let i = 1; i <= preguntasDiag.length; i++) await responderDiagnostico(pB, i, preguntasDiag.length)
@@ -217,6 +218,7 @@ test('AR2 · docente de curso, informe, diagnóstico cerrado, error de ingreso y
 
     const pA = await A.contexto.newPage()
     await pA.goto('/aulas')
+    await pA.waitForLoadState('networkidle').catch(() => {})
     await pA.getByRole('listitem').filter({ hasText: MATERIA }).getByRole('button', { name: 'Empezar tarea' }).first().click()
     await expect(pA.getByText(/^1\/4$/)).toBeVisible({ timeout: 30_000 })
     await pA.getByRole('radio').first().click()

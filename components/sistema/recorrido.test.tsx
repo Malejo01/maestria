@@ -169,6 +169,45 @@ describe('Recorrido (AM7)', () => {
     }
   })
 
+  it('LS66 · con una carga en curso (aria-busy) no dice «No vemos ese botón» todavía; cuando termina y no está, sí', async () => {
+    vi.useFakeTimers()
+    const carga = document.createElement('div')
+    carga.setAttribute('aria-busy', 'true')
+    document.body.appendChild(carga)
+    try {
+      render(<Recorrido segundosDeEspera={1} />)
+      act(() => void iniciarRecorrido([PASO]))
+      // Pasó la espera normal (1 s) pero la pantalla sigue cargando: ni aviso ni globo.
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_500) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      // Termina la carga y el botón no está: ahora sí avisa.
+      carga.remove()
+      await act(async () => { await vi.advanceTimersByTimeAsync(1_100) })
+      expect(screen.getByRole('dialog').textContent).toContain(T.noEncontrado.titulo)
+    } finally {
+      carga.remove()
+      vi.useRealTimers()
+    }
+  })
+
+  it('LS66 · si la carga no termina nunca, avisa igual a las 3 esperas', async () => {
+    vi.useFakeTimers()
+    const carga = document.createElement('div')
+    carga.setAttribute('aria-busy', 'true')
+    document.body.appendChild(carga)
+    try {
+      render(<Recorrido segundosDeEspera={1} />)
+      act(() => void iniciarRecorrido([PASO]))
+      await act(async () => { await vi.advanceTimersByTimeAsync(2_900) })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      await act(async () => { await vi.advanceTimersByTimeAsync(300) })
+      expect(screen.getByRole('dialog').textContent).toContain(T.noEncontrado.titulo)
+    } finally {
+      carga.remove()
+      vi.useRealTimers()
+    }
+  })
+
   it('si el paso trae su propio aviso, lo muestra en lugar del genérico y lleva al paso que falta', async () => {
     const anterior = { ruta: '/teacher?seccion=tareas&armar=1', objetivo: 'cuestionario', texto: 'Generá el cuestionario.' }
     render(<Recorrido segundosDeEspera={0.05} />)

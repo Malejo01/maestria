@@ -16,6 +16,7 @@ import {
   pasoParaMostrar,
   pasosHechosDelRecorrido,
   posicionDelGlobo,
+  debeSeguirEsperando,
   SEGUNDOS_DE_ESPERA,
   selectorDelObjetivo,
   type EstadoDelRecorrido,
@@ -171,7 +172,16 @@ function Globo({
     }
     revisar()
     programar()
-    const espera = setTimeout(() => setEsperaTerminada(true), segundosDeEspera * 1000)
+    // LS66: la espera de «No vemos ese botón» no corre mientras la pantalla esté cargando (`aria-busy`), con tope de 3 esperas.
+    const esperaMs = segundosDeEspera * 1000
+    const inicio = Date.now()
+    let espera: ReturnType<typeof setTimeout>
+    const vencer = () => {
+      const hayCarga = document.querySelector('[aria-busy="true"]') !== null
+      if (debeSeguirEsperando(Date.now() - inicio, hayCarga, esperaMs)) espera = setTimeout(vencer, Math.min(1000, esperaMs))
+      else setEsperaTerminada(true)
+    }
+    espera = setTimeout(vencer, esperaMs)
     window.addEventListener('scroll', revisar, true)
     window.addEventListener('resize', revisar)
     return () => {

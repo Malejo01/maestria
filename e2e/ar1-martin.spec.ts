@@ -221,6 +221,8 @@ test('AR1 · Martín: temario, diagnóstico, seguimiento en vivo, cierre, result
       const unido = await contextoAlumna.request.post('/api/classrooms/join', { data: { code: codigo, displayName: ALUMNA } })
       expect(unido.ok(), await unido.text()).toBe(true)
       await alumna.goto('/aulas')
+      // LS66: sin esperar la hidratación, el click puede perderse.
+      await alumna.waitForLoadState('networkidle').catch(() => {})
       await alumna.getByRole('button', { name: /^Empezar el diagnóstico/ }).first().click()
       await alumna.getByRole('button', { name: /^Empezar$/ }).click({ timeout: 5_000 }).catch(() => undefined)
       const total = await totalDePreguntas(alumna)

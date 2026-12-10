@@ -385,7 +385,7 @@ export function PaginaDelGrupo({
         </div>
       ) : !informe ? (
         <div className="min-h-[24rem]">
-          <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status">
+          <p className="cuerpo-s flex items-center gap-2 text-texto-suave" role="status" aria-busy="true">
             <Cargando /> {v(T.cargando)}
           </p>
         </div>
