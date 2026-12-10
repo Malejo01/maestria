@@ -126,3 +126,50 @@ describe('PATCH /api/autodidacta/[id] con nombre (LS24)', () => {
     expect((await PATCH(pedirNombre('Álgebra'), conId('7'))).status).toBe(401)
   })
 })
+
+describe('PATCH /api/autodidacta/[id] con archivar (BK3)', () => {
+  const pedirArchivar = (archivar: unknown) =>
+    new Request('http://localhost:3000/api/autodidacta/7', { method: 'PATCH', body: JSON.stringify({ archivar }) })
+  const consultas: { q: string; valores: unknown[] }[] = []
+  let filasAfectadas = 1
+
+  beforeEach(() => {
+    consultas.length = 0
+    filasAfectadas = 1
+    sqlMock.mockReset()
+    sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...valores: unknown[]) => {
+      consultas.push({ q: partes.join('?').replace(/\s+/g, ' '), valores })
+      return filasAfectadas > 0 ? [{ id: 7 }] : []
+    })
+  })
+
+  it('«Aprobé» archiva: solo de su dueña, solo materias personales activas, y no toca fecha ni pase', async () => {
+    const res = await PATCH(pedirArchivar(true), conId('7'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ archivada: true })
+    expect(consultas).toHaveLength(1)
+    expect(consultas[0].q).toContain('user_id =')
+    expect(consultas[0].q).toContain('personal = TRUE')
+    expect(consultas[0].q).not.toContain('fecha_examen')
+    expect(consultas[0].q).not.toContain('pase_')
+    expect(consultas[0].valores).toEqual(['archived', 7, 'sofia', 'active'])
+  })
+
+  it('con false la vuelve a la lista', async () => {
+    const res = await PATCH(pedirArchivar(false), conId('7'))
+    expect(await res.json()).toEqual({ archivada: false })
+    expect(consultas[0].valores).toEqual(['active', 7, 'sofia', 'archived'])
+  })
+
+  it('materia ajena o ya archivada: 404; algo que no es booleano: 400; invitado: 401', async () => {
+    filasAfectadas = 0
+    expect((await PATCH(pedirArchivar(true), conId('7'))).status).toBe(404)
+    expect((await PATCH(pedirArchivar('si'), conId('7'))).status).toBe(400)
+    viewer.actual = { id: 'g', isGuest: true }
+    expect((await PATCH(pedirArchivar(true), conId('7'))).status).toBe(401)
+  })
+
+  it('un id inválido: 400', async () => {
+    expect((await PATCH(pedirArchivar(true), conId('abc'))).status).toBe(400)
+  })
+})

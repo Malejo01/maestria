@@ -30,15 +30,18 @@ export function CambiarFechaDelExamen({
   fechaExamen,
   onCambio,
   className = '',
+  abierta = false,
 }: {
   materiaId: number
   fechaExamen: string | null
   onCambio: (fechaExamen: string, pase: string | null) => void
   className?: string
+  /** BK3: arranca con el formulario abierto (para «¿Cómo te fue?»). */
+  abierta?: boolean
 }) {
   const reducir = useReducedMotion()
-  const [abierto, setAbierto] = useState(false)
-  const [fecha, setFecha] = useState(fechaExamen ?? '')
+  const [abierto, setAbierto] = useState(abierta)
+  const [fecha, setFecha] = useState(abierta ? '' : (fechaExamen ?? ''))
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)

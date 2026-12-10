@@ -42,6 +42,8 @@ export interface EstadoAutodidacta {
   disponible: boolean
   mayorDeEdad: boolean
   materias: MateriaPersonal[]
+  /** BK3 · Las que archivó («Aprobé»): salen de la lista principal y se ven en «Archivadas». */
+  archivadas: { id: number; nombre: string }[]
 }
 
 export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta> {
@@ -53,9 +55,16 @@ export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta
       WHERE user_id = ${userId} AND personal = TRUE AND status = 'active'
       ORDER BY fecha_examen ASC NULLS LAST, id DESC
     `) as Record<string, unknown>[]
+    // BK3: archivar es `status = 'archived'` (el mismo valor que ya usa el resto del producto): sin columna nueva.
+    const archivadas = (await sql`
+      SELECT id, subject_name FROM teacher_programs
+      WHERE user_id = ${userId} AND personal = TRUE AND status = 'archived'
+      ORDER BY updated_at DESC, id DESC LIMIT 50
+    `) as Record<string, unknown>[]
     return {
       disponible: true,
       mayorDeEdad: Boolean(u?.mayor_de_18_el),
+      archivadas: archivadas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name) })),
       materias: filas.map((f) => ({
         id: Number(f.id),
         nombre: String(f.subject_name),
@@ -65,7 +74,7 @@ export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta
       })),
     }
   } catch (error) {
-    if (faltaLaMigracion(error)) return { disponible: false, mayorDeEdad: false, materias: [] }
+    if (faltaLaMigracion(error)) return { disponible: false, mayorDeEdad: false, materias: [], archivadas: [] }
     throw error
   }
 }
@@ -323,6 +332,22 @@ export async function cambiarNombreDeMateria(userId: string, programId: number, 
     RETURNING subject_name
   `) as Record<string, unknown>[]
   return filas.length > 0 ? { nombre: String(filas[0].subject_name) } : null
+}
+
+/**
+ * BK3 · «Aprobé»: archiva la materia personal (sale de la lista principal; se ve en «Archivadas»). Con
+ * `archivar: false` la vuelve a la lista. Solo la dueña: ajena o inexistente, null. No borra nada de lo
+ * que hizo. Usa `status = 'archived'`, sin columna nueva ni migración.
+ */
+export async function archivarMateria(userId: string, programId: number, archivar: boolean): Promise<{ archivada: boolean } | null> {
+  const desde = archivar ? 'active' : 'archived'
+  const hasta = archivar ? 'archived' : 'active'
+  const filas = (await sql`
+    UPDATE teacher_programs SET status = ${hasta}, updated_at = NOW()
+    WHERE id = ${programId} AND user_id = ${userId} AND personal = TRUE AND status = ${desde}
+    RETURNING id
+  `) as unknown[]
+  return filas.length > 0 ? { archivada: archivar } : null
 }
 
 /** Guarda el resultado de un diagnóstico, una práctica o un simulacro. false si la materia no es suya. */

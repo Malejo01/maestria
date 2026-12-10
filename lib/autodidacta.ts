@@ -93,15 +93,50 @@ export function diasHastaElExamen(hoy: Date, fechaExamen: string): number {
 export interface DiaDelPlan {
   fecha: string
   temas: string[]
-  /** Los dos últimos días antes del examen: simulacro. */
+  /** Los dos últimos días antes del examen: simulacro. En la semana del final, todos los días. */
   simulacro: boolean
+  /** BK3 · Simulacro corto (`SIMULACRO_CORTO`): el de la semana del final. */
+  corto?: boolean
+}
+
+/** BK3 · La semana del final: desde 7 días antes del examen (inclusive) hasta el día del examen. */
+export const DIAS_DE_LA_SEMANA_DEL_FINAL = 7
+
+/**
+ * BK3 · El simulacro corto que se propone en la semana del final: 15 preguntas en 20 minutos. Entra
+ * entre el de 10 (15 min) y el de 20 (30 min) de `SIMULACROS`, y se puede hacer todos los días sin
+ * agotarse. «Simulacro de 20 minutos» es como se lo nombra en la pantalla.
+ */
+export const SIMULACRO_CORTO = { preguntas: 15, minutos: 20 } as const
+
+/** BK3 · Los temas flojos que se miran cada día de la semana del final (más no entra en un día corto). */
+export const TEMAS_POR_DIA_EN_LA_SEMANA_DEL_FINAL = 3
+
+/** BK3 · ¿Estamos en la semana del final? De 0 (el día del examen) a 7 días. Negativo = ya pasó. */
+export function enLaSemanaDelFinal(dias: number | null): boolean {
+  return dias !== null && dias >= 0 && dias <= DIAS_DE_LA_SEMANA_DEL_FINAL
+}
+
+/** BK3 · El examen ya pasó: toca preguntar «¿Cómo te fue?». El mismo día del examen todavía no. */
+export function examenYaPaso(dias: number | null): boolean {
+  return dias !== null && dias < 0
+}
+
+/**
+ * BK3 · Qué avisar arriba de la materia: «faltan N días» (1 a 7), «hoy es el examen» (0) o nada.
+ * `dias` sale de `diasHastaElExamen(hoy, fecha)`: la fecha simulada se prueba pasando otro `hoy`.
+ */
+export function avisoDeLaSemanaDelFinal(dias: number | null): { tipo: 'faltan'; dias: number } | { tipo: 'hoy-es-el-examen' } | null {
+  if (!enLaSemanaDelFinal(dias) || dias === null) return null
+  return dias === 0 ? { tipo: 'hoy-es-el-examen' } : { tipo: 'faltan', dias }
 }
 
 /**
  * El plan hasta el examen: los temas a reforzar primero (después los sin
  * datos), repartidos parejo en los días que quedan antes del examen. Los dos
  * últimos días, simulacro (con los temas flojos que queden). Si todo está
- * sabido, se repasa todo. Sin días, el plan está vacío.
+ * sabido, se repasa todo. Sin días, el plan está vacío. BK3: con 7 días o
+ * menos, todos los días son un simulacro corto con los temas flojos.
  */
 export function planHastaElExamen(params: {
   temas: readonly { tema: string; estado: EstadoDelTema }[]
@@ -115,6 +150,20 @@ export function planHastaElExamen(params: {
   const sinDatos = params.temas.filter((t) => t.estado === 'sin_datos').map((t) => t.tema)
   const aRepasar = [...flojos, ...sinDatos]
   const lista = aRepasar.length > 0 ? aRepasar : params.temas.map((t) => t.tema)
+
+  // BK3 · La semana del final (7 días o menos): cada día un simulacro corto, con los temas flojos del día.
+  // Lo flojo rota de a `TEMAS_POR_DIA_EN_LA_SEMANA_DEL_FINAL` para que todo vuelva antes de la fecha.
+  if (dias <= DIAS_DE_LA_SEMANA_DEL_FINAL) {
+    const base = flojos.length > 0 ? flojos : lista
+    const porDiaFinal = TEMAS_POR_DIA_EN_LA_SEMANA_DEL_FINAL
+    const inicioFinal = Date.parse(`${diaArgentino(params.hoy)}T00:00:00Z`)
+    return Array.from({ length: dias }, (_, i) => {
+      const fecha = new Date(inicioFinal + i * MS_POR_DIA).toISOString().slice(0, 10)
+      const desde = (i * porDiaFinal) % Math.max(1, base.length)
+      const rotados = [...base.slice(desde), ...base.slice(0, desde)]
+      return { fecha, temas: rotados.slice(0, porDiaFinal), simulacro: true, corto: true }
+    })
+  }
 
   const diasDeSimulacro = dias >= 4 ? 2 : dias >= 2 ? 1 : 0
   const diasDeEstudio = Math.max(1, dias - diasDeSimulacro)
