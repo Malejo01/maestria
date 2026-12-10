@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { CambiarFechaDelExamen } from './cambiar-fecha-del-examen'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 afterEach(() => {
   cleanup()
@@ -22,8 +23,8 @@ describe('BK6 · CambiarFechaDelExamen: el error de la sesión vencida no se pin
     vi.stubGlobal('fetch', fetchMock)
     abrirYGuardar()
     await waitFor(() => expect(fetchMock).toHaveBeenCalled())
-    // Se deja pasar un rato: comprueba que NO aparece nada.
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: comprueba que NO aparece nada.
+    await vaciarPromesas()
     expect(screen.queryByRole('alert')).toBeNull()
   })
 

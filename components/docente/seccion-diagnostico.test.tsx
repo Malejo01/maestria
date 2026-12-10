@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { SeccionDiagnostico } from './seccion-diagnostico'
 import { esperarQueSeAsiente, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
 
@@ -114,8 +115,9 @@ describe('SeccionDiagnostico · LS95 · un error de lectura no se lee como «no 
   it('un 200 con «disponible: false» (sin la migración) sigue sin mostrar nada', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ disponible: false }), { status: 200 })))
     const { container } = render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
-    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
-    await new Promise((r) => setTimeout(r, 20))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
+    await vaciarPromesas()
     expect(container.textContent).toBe('')
   })
 })

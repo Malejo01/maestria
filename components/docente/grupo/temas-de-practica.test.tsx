@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TemasDePractica } from './temas-de-practica'
 import { PRACTICA_TEMAS } from '@/lib/textos'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /** AK1 · El selector de temas del grupo y su válvula (sin la 056 no se dibuja). Fetch simulado. */
 const T = PRACTICA_TEMAS.docente
@@ -48,8 +49,9 @@ describe('TemasDePractica (AK1)', () => {
   it('si la lectura falla no dibuja nada', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
     const { container } = render(<TemasDePractica grupoId={4} />)
-    // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
-    await new Promise((r) => setTimeout(r, 20))
+    await waitFor(() => expect(fetch).toHaveBeenCalled())
+    // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
+    await vaciarPromesas()
     expect(container.innerHTML).toBe('')
   })
 
@@ -141,7 +143,7 @@ describe('TemasDePractica (AK1)', () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: /^Suma/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /^Resta/ }))
     await waitFor(() => expect(cuerpos.length).toBe(2))
-    // Espera fija a propósito: se afirma que NUNCA hay dos PATCH a la vez (`maximo`) y no hay evento que esperar.
+    // Se vacían las promesas pendientes: se afirma que NUNCA hay dos PATCH a la vez (`maximo`) y no hay evento que esperar.
     await new Promise((r) => setTimeout(r, 40))
     expect(maximo).toBe(1)
     expect(JSON.parse(cuerpos[1]).temas).toEqual(['t3'])

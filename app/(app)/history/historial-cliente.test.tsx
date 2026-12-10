@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event'
 import HistoryPage from './historial-cliente'
 import { MI_PROGRESO } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 /**
  * Tanda AF · AF4. «Mi progreso» (/history) con la disposición nueva: el
@@ -738,7 +739,7 @@ describe('/history — LS58 · «Ver intentos anteriores»', () => {
     // El botón se libera (no queda «Buscando…» colgado) y la página vieja, al volver, no entra.
     const boton = await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores })
     soltar(new Response(JSON.stringify({ attempts: [al('viejisimo', 5)], hayMas: false })))
-    // Se deja pasar un rato: comprueba que la página vieja NO entra.
+    // Se vacían las promesas pendientes: comprueba que la página vieja NO entra.
     await new Promise((r) => setTimeout(r, 100))
     expect(botonesDeIntentos().some((b) => b.getAttribute('data-intento') === 'viejisimo')).toBe(false)
     expect(botonesDeIntentos()).toHaveLength(2)
@@ -933,8 +934,8 @@ describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode',
     parametros.actuales = 'intento=a1'
     rerender(<HistoryPage />)
     soltarPrimero(new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS })))
-    // Se deja pasar un rato: comprueba que la respuesta vieja NO abre nada.
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: comprueba que la respuesta vieja NO abre nada.
+    await vaciarPromesas()
     expect(botonDe('Lengua de Prueba')).toBeNull()
 
     // De vuelta a A: se pide otra vez y abre.
