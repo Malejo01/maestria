@@ -271,6 +271,8 @@ function NuevaMateria() {
       setCreando(false)
       return
     }
+    // Recarga completa a propósito: la pantalla de la materia recién creada tiene que leerla fresca del servidor.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
     window.location.assign(`/autodidacta/${res.data.id}`)
   }
 

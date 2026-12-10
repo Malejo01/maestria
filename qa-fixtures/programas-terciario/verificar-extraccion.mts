@@ -9,6 +9,6 @@ for (const p of PROGRAMAS) for (const f of p.formatos) {
   const norm = (s: string) => s.replace(/\s+/g, ' ').replace(/^- /, '')
   const t = norm(texto)
   const faltan: string[] = []
-  p.unidades.forEach((u: any, i: number) => { for (const x of [`Unidad ${i + 1}: ${u.titulo}`, ...u.temas, ...u.bibliografia]) if (!t.includes(norm(x))) faltan.push(x) })
+  p.unidades.forEach((u: { titulo: string; temas: string[]; bibliografia: string[] }, i: number) => { for (const x of [`Unidad ${i + 1}: ${u.titulo}`, ...u.temas, ...u.bibliografia]) if (!t.includes(norm(x))) faltan.push(x) })
   console.log(p.archivo, f, 'chars', texto.length, 'pags', paginas, 'faltan', faltan.length, faltan.slice(0,3))
 }
