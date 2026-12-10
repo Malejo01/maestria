@@ -64,7 +64,7 @@ describe('BI3 · TrabajoPractico', () => {
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain(T.corrigiendo))
     soltar()
     const h = await screen.findByText(T.devolucionTitulo)
-    expect(document.activeElement).toBe(h)
+    await waitFor(() => expect(document.activeElement).toBe(h))
     expect(screen.getByText(T.nivelDe('Logrado'))).toBeTruthy()
     expect(screen.getByText(T.nivelDe('Inicial'))).toBeTruthy()
     expect(screen.getByText('Definiste bien.')).toBeTruthy()
@@ -82,7 +82,8 @@ describe('BI3 · TrabajoPractico', () => {
     campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
     fireEvent.click(screen.getByRole('button', { name: T.entregar }))
     const alerta = await screen.findByRole('alert')
-    expect(document.activeElement).toBe(alerta)
+    // El foco se mueve en un efecto posterior al render: con la máquina cargada no es instantáneo.
+    await waitFor(() => expect(document.activeElement).toBe(alerta))
     expect((screen.getAllByRole('textbox')[0] as HTMLTextAreaElement).value).toBe(largo)
     expect((screen.getByRole('button', { name: T.entregar }) as HTMLButtonElement).disabled).toBe(false)
   })
@@ -93,5 +94,69 @@ describe('BI3 · TrabajoPractico', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Ya usaste lo gratis')
     fireEvent.click(screen.getByRole('button', { name: T.volver }))
     expect(alTerminar).toHaveBeenCalled()
+  })
+})
+
+describe('BK6 · TrabajoPractico con la sesión vencida', () => {
+  it('si venció al armar las consignas, no pinta un segundo alerta y deja volver', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'sesion_vencida' }, { status: 401 })))
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    expect(await screen.findByRole('button', { name: T.volver })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})
+
+describe('BK5d · la devolución, resumida y plegada', () => {
+  async function conDevolucion() {
+    simular()
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones', 'Proporcionalidad']} alTerminar={alTerminar} />)
+    const campos = await screen.findAllByRole('textbox')
+    campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
+    fireEvent.click(screen.getByRole('button', { name: T.entregar }))
+    await screen.findByText(T.devolucionTitulo)
+  }
+
+  it('el resumen cuenta los niveles que hay, y está antes que las consignas, con el siguiente paso a la vista', async () => {
+    await conDevolucion()
+    const resumen = document.querySelector('[data-resumen-del-tp]') as HTMLElement
+    expect(resumen.textContent).toBe('1 Logrado · 1 Inicial')
+    const primeraConsigna = document.querySelector('[data-consigna]') as HTMLElement
+    const volver = screen.getByRole('button', { name: T.volver })
+    expect(resumen.compareDocumentPosition(volver) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(volver.compareDocumentPosition(primeraConsigna) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/\b\d+(,\d)?\s*\/\s*10\b/)
+  })
+
+  it('cada consigna va plegada detrás de «Ver la consigna» y el nivel es una etiqueta', async () => {
+    await conDevolucion()
+    const articulos = document.querySelectorAll<HTMLElement>('[data-consigna]')
+    expect(articulos).toHaveLength(2)
+    for (const a of articulos) {
+      const detalle = a.querySelector('details') as HTMLDetailsElement
+      expect(detalle.open).toBe(false)
+      expect(detalle.querySelector('summary')?.textContent).toBe(T.verLaConsigna)
+      expect(detalle.textContent).toContain('con tus palabras')
+      // El nivel está fuera del plegado, en su etiqueta.
+      expect(detalle.contains(screen.getByText(T.nivelDe('Logrado')))).toBe(false)
+    }
+    const enunciado = screen.getByText('Explicá Fracciones con tus palabras.')
+    expect(enunciado.closest('details')?.open).toBe(false)
+    fireEvent.click(articulos[0].querySelector('summary')!)
+    expect(enunciado.closest('details')?.open).toBe(true)
+  })
+
+  it('si ninguna corrección coincide con una consigna, no se dibuja el resumen vacío', async () => {
+    simular(() => Response.json({ correcciones: [{ consignaId: 'otra', tema: 'X', nivel: 'logrado', bien: '', falto: '', sugerencia: '' }], porTema: [] }))
+    render(<TrabajoPractico materia={{ id: 7 }} temas={['Fracciones']} alTerminar={alTerminar} />)
+    const campos = await screen.findAllByRole('textbox')
+    campos.forEach((c) => fireEvent.change(c, { target: { value: largo } }))
+    fireEvent.click(screen.getByRole('button', { name: T.entregar }))
+    await screen.findByText(T.devolucionTitulo)
+    expect(document.querySelector('[data-resumen-del-tp]')).toBeNull()
+  })
+
+  it('resumen en la lib de textos: sólo los niveles que hay, en orden', () => {
+    expect(T.resumen({ logrado: 1, en_proceso: 2, inicial: 1 })).toBe('1 Logrado · 2 En proceso · 1 Inicial')
+    expect(T.resumen({ logrado: 0, en_proceso: 3, inicial: 0 })).toBe('3 En proceso')
   })
 })

@@ -1,3 +1,5 @@
+import { ERRORES_DE_RUTA } from '@/lib/textos'
+import { errorParaLog } from '@/lib/log-seguro'
 import { generateObject, generateText, type RepairTextFunction } from 'ai'
 import { z } from 'zod'
 import { buildEducationSystemPrompt } from '@/lib/education-context'
@@ -112,7 +114,7 @@ OBJETIVO PEDAGÓGICO:
         nivel,
         subject,
       })
-      console.warn('[revancha] Primary parse failed, using generateText fallback:', primaryErr)
+      console.warn('[revancha] Primary parse failed, using generateText fallback:', errorParaLog(primaryErr))
       // Los tokens de la llamada que falló se pierden (el SDK lanza sin
       // devolver usage), así que el costo de este camino queda subestimado.
       const { text, usage } = await generateText({
@@ -152,8 +154,7 @@ OBJETIVO PEDAGÓGICO:
       uso: 'revancha',
     })
     if (esIaNoDisponible(error)) return respuestaIaNoDisponibleParaAlumno()
-    console.error('[POST /api/quiz/revancha] Error:', error)
-    const message = error instanceof Error ? error.message : String(error)
-    return Response.json({ error: message || 'Error al generar pregunta de revancha' }, { status: 500 })
+    console.error('[POST /api/quiz/revancha] Error:', errorParaLog(error))
+    return Response.json({ error: ERRORES_DE_RUTA.revancha }, { status: 500 })
   }
 }

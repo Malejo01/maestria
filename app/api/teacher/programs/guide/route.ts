@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
@@ -365,7 +366,7 @@ async function saveGlobalPattern(signature: unknown, confidence: number) {
         quality_score = ROUND((((curriculum_structure_patterns.quality_score * curriculum_structure_patterns.use_count) + ${confidence}) / (curriculum_structure_patterns.use_count + 1))::numeric, 4)
     `
   } catch (error) {
-    console.error('No se pudo guardar patron estructural global', error)
+    console.error('No se pudo guardar patron estructural global', errorParaLog(error))
   }
 }
 

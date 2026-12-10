@@ -79,6 +79,8 @@ export interface CurriculumSelection {
 interface CurriculumSelectorProps {
   onStartQuiz: (selection: CurriculumSelection) => void
   onCancel?: () => void
+  /** BK7: el texto del «Volver» de arriba, si no es el de siempre («Volver a Mis tareas»). */
+  volverTexto?: string
   /** Pre-seeds nivel/grado from the student's saved profile so returning
    *  students skip straight to the materia step instead of re-selecting
    *  nivel/grado every session. Omit (or pass null) to start at 'nivel' as before. */
@@ -95,7 +97,7 @@ interface CurriculumSelectorProps {
  */
 const carreraParam = (c: string) => (c ? `&carrera=${encodeURIComponent(c)}` : '')
 
-export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initialGrado }: CurriculumSelectorProps) {
+export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initialNivel, initialGrado }: CurriculumSelectorProps) {
   const { data: session } = useSession()
   const isDocente = session?.user?.role === 'DOCENTE'
   /**
@@ -535,7 +537,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, initialNivel, initia
               className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
-              {isDocente ? PRACTICAR_DOCENTE.volver : PRACTICAR_DOCENTE.volverAlumno}
+              {isDocente ? PRACTICAR_DOCENTE.volver : (volverTexto ?? PRACTICAR_DOCENTE.volverAlumno)}
             </button>
           )
         )}

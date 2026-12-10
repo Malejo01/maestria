@@ -1,3 +1,5 @@
+import { ERRORES_DE_RUTA } from '@/lib/textos'
+import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
@@ -30,7 +32,7 @@ export async function GET() {
 
     return NextResponse.json({ tips: rows })
   } catch (error) {
-    console.error('[GET /api/user/tips] Error:', error)
+    console.error('[GET /api/user/tips] Error:', errorParaLog(error))
     return NextResponse.json({ tips: [] })
   }
 }
@@ -86,7 +88,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ tip: rows[0] })
   } catch (error: unknown) {
-    console.error('[POST /api/user/tips] Error:', error)
-    return NextResponse.json({ error: (error instanceof Error && error.message) || 'Error al guardar apunte' }, { status: 500 })
+    console.error('[POST /api/user/tips] Error:', errorParaLog(error))
+    return NextResponse.json({ error: ERRORES_DE_RUTA.apunte }, { status: 500 })
   }
 }

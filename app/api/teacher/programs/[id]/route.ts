@@ -1,4 +1,5 @@
 ﻿import { getViewer } from '@/lib/auth-session'
+import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
@@ -57,7 +58,7 @@ async function conAreaGuardada(program: Record<string, unknown>, userId: string)
         AND (pedagogy_profile ->> 'area') IS NULL
     `
   } catch (error) {
-    console.error('No se pudo guardar el área inferida del programa', error)
+    console.error('No se pudo guardar el área inferida del programa', errorParaLog(error))
   }
   return { ...program, pedagogy_profile: conArea.perfil, units: conArea.unidades }
 }
@@ -216,7 +217,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         nivel,
       })
     } catch (registryError) {
-      console.error('No se pudo actualizar la materia en el indice de materias', registryError)
+      console.error('No se pudo actualizar la materia en el indice de materias', errorParaLog(registryError))
     }
 
     return NextResponse.json({ program: rows[0] })

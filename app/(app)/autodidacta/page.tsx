@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
+import { useSession } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { Cargando } from '@/components/sistema/cargando'
@@ -13,6 +14,8 @@ import type { EstadoAutodidacta } from '@/lib/autodidacta-server'
 import { AUTODIDACTA as T } from '@/lib/textos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
+import { ENLACE_PARA_ESCRIBIR_EL_CODIGO } from '@/lib/contexto-alumno'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
 
@@ -23,6 +26,7 @@ const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-t
  * se detecta igual, A2), pone la fecha del examen, y se crea la materia.
  */
 export default function AutodidactaPage() {
+  const { data: session } = useSession()
   const [estado, setEstado] = useState<EstadoAutodidacta | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [vuelta, setVuelta] = useState(0)
@@ -65,7 +69,8 @@ export default function AutodidactaPage() {
     )
 
   return (
-    <div className="mx-auto max-w-xl space-y-6 py-6">
+    // BK5c: padding de abajo para que «Crear mi materia» no quede tapado por la barra de navegación.
+    <div className="mx-auto max-w-xl space-y-6 pb-28 pt-6 sm:pb-6">
       <header className="space-y-1">
         <h1 className="titulo-l text-texto">{T.titulo}</h1>
         <p className="cuerpo-s text-texto-suave">{T.entradaDetalle}</p>
@@ -85,14 +90,28 @@ export default function AutodidactaPage() {
             <h2 id="mis-materias" className="titulo-m text-texto">
               {T.misMaterias}
             </h2>
-            {estado.materias.length === 0 ? (
+            {estado.materias.length === 0 && estado.archivadas?.length > 0 ? (
+              // BK5c: ya aprobó todas: no se dice «todavía no subiste ninguna».
+              <p className="cuerpo-s text-texto-suave">{T.aprobadasMasAbajo}</p>
+            ) : estado.materias.length === 0 ? (
               <EstadoVacio
                 nivel="h3"
                 titulo={T.ninguna}
                 detalle={T.vacio.detalle}
                 accion={
                   <Boton asChild>
-                    <a href="#nueva-materia">{T.vacio.ir}</a>
+                    <a
+                      href="#nueva-materia"
+                      // BK5c: un solo camino: el botón lleva al formulario de abajo y le da el foco.
+                      onClick={(e) => {
+                        e.preventDefault()
+                        const titulo = document.getElementById('nueva-materia')
+                        titulo?.scrollIntoView({ block: 'start' })
+                        titulo?.closest('form')?.querySelector('input')?.focus()
+                      }}
+                    >
+                      {T.vacio.ir}
+                    </a>
                   </Boton>
                 }
               />
@@ -108,7 +127,11 @@ export default function AutodidactaPage() {
                         <span className="cuerpo block font-semibold text-texto">{m.nombre}</span>
                         <span className="nota text-texto-suave">
                           {T.temas(m.temas)}
-                          {m.fechaExamen ? ` · ${T.faltan(Math.max(0, diasHastaElExamen(new Date(), m.fechaExamen)))}` : ''}
+                          {m.fechaExamen
+                            ? diasHastaElExamen(new Date(), m.fechaExamen) < 0
+                              ? ` · ${T.examenFue(new Date(`${m.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))}`
+                              : ` · ${T.faltan(diasHastaElExamen(new Date(), m.fechaExamen))}`
+                            : ''}
                         </span>
                       </span>
                       <span className="cuerpo-s font-semibold text-accion">{T.abrir}</span>
@@ -116,6 +139,14 @@ export default function AutodidactaPage() {
                   </li>
                 ))}
               </ul>
+            )}
+            {/* BK7: el alumno sin grupo ya no pasa por «Mis tareas»; el camino al código de su profe queda acá, chico, al pie. Un docente en vista previa no lo ve. */}
+            {session?.user?.role !== 'DOCENTE' && (
+            <p className="nota">
+              <Link href={ENLACE_PARA_ESCRIBIR_EL_CODIGO} className="inline-flex min-h-11 items-center text-accion underline underline-offset-2 hover:text-accion-hover">
+                {T.tengoCodigo}
+              </Link>
+            </p>
             )}
           </section>
           <NuevaMateria />
@@ -236,7 +267,7 @@ function NuevaMateria() {
       body: JSON.stringify({ nombre: nombre.trim(), fechaExamen: fecha, unidades: leido.units, area: leido.area, areaConfianza: leido.areaConfianza }),
     })
     if ('error' in res) {
-      setError(res.error)
+      setError(errorParaMostrar(res))
       setCreando(false)
       return
     }

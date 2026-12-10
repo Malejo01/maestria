@@ -12,7 +12,7 @@
  * ahí la generación.
  */
 import { guardAiCall } from '@/lib/ai-guard'
-import { preguntasAEvitar } from '@/lib/valoraciones-server'
+import { materiaVisibleParaElViewer, preguntasAEvitar } from '@/lib/valoraciones-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { CODIGO_IA_NO_DISPONIBLE, cuerpoIaNoDisponible, esIaNoDisponible } from '@/lib/ia-no-disponible'
 import { IA_NO_DISPONIBLE } from '@/lib/textos'
@@ -127,7 +127,10 @@ export async function POST(req: Request) {
   }
   // O8: los pulgares abajo del docente en esa materia ("Evitá esto"), también
   // para la práctica de sus alumnos en el grupo. Nunca lanza.
-  if (params.teacherProgramId) params.evitar = await preguntasAEvitar(params.teacherProgramId)
+  // BL1: solo con una materia propia o de un grupo propio; con la de otra persona, sin esa sección.
+  if (params.teacherProgramId && viewer && (await materiaVisibleParaElViewer(viewer.id, params.teacherProgramId))) {
+    params.evitar = await preguntasAEvitar(params.teacherProgramId)
+  }
 
   // E2: la materia personal del modo autodidacta. Sólo la usa su dueño, con lo
   // gratis (diagnóstico y dos prácticas) o con el pase; y la IA va a su propio

@@ -1,3 +1,4 @@
+import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
@@ -168,6 +169,17 @@ export async function GET(req: Request) {
       ORDER BY att.subject, att.mode, "deTarea"
     `) as SubjectModeTotals[]
 
+    // BK7: las prácticas de «Me preparo solo» no llevan nota y no entran en `totals`; se cuentan aparte para que el resumen no diga 0.
+    const practicasPersonales = (await sql`
+      SELECT att.subject, COUNT(*)::int AS attempts
+      FROM quiz_attempts att
+      WHERE att.user_id = ${userId}
+        AND att.assignment_id IS NULL
+        AND (CASE WHEN jsonb_exists(to_jsonb(att), 'materia_personal_id') THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL
+          ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) END)
+      GROUP BY att.subject
+    `) as { subject: string; attempts: number }[]
+
     // AK3: la nota de tareas sale del mejor intento de cada tarea (sin diagnósticos).
     const mejoresDeTareas = (await sql`
       SELECT DISTINCT ON (att.assignment_id)
@@ -201,6 +213,7 @@ export async function GET(req: Request) {
       attempts,
       mastery,
       totals,
+      practicasPersonales,
       mejoresDeTareas,
       reinforce,
       aReforzar,
@@ -208,7 +221,7 @@ export async function GET(req: Request) {
     })
 
   } catch (error) {
-    console.error('[v0] Error fetching history:', error)
+    console.error('[v0] Error fetching history:', errorParaLog(error))
     console.error('[v0] Error details:', error instanceof Error ? error.message : String(error))
     console.error('[v0] Error stack:', error instanceof Error ? error.stack : 'No stack')
     return NextResponse.json(
