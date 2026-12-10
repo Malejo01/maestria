@@ -3515,7 +3515,9 @@ ${link}`,
   sinActivos: 'No hay links activos.',
   venceEl: (fecha: string) => `vence el ${fecha}`,
   /** AO7 · Para distinguir un link de otro. */
-  creadoEl: (fecha: string) => `creado el ${fecha}`,
+  creadoEl: (fecha: string, hora?: string) => `creado el ${fecha}${hora ? ` a las ${hora}` : ''}`,
+  /** BM2k · El último que se armó en esta sesión. */
+  recienArmado: 'recién armado',
   /** AO7 · De dónde sale el examen del informe. */
   enElInforme: (materia: string | null, fecha: string) => (materia ? `En el informe va el examen: ${materia}, ${fecha}` : `En el informe va el examen del ${fecha}`),
   sinExamen: 'Todavía no cargaste la fecha del examen.',
@@ -3686,7 +3688,9 @@ export const BANCO = {
   detalle: 'Tus preguntas, sin repetidas. Las que guardás con «Guardar en mi banco» las editás acá.',
   paraUsarlas: 'Para usarlas en una tarea, andá a',
   paraUsarlasEnlace: 'Armar → Sumar del banco',
-  paraUsarlasHref: '/teacher?seccion=tareas&armar=1',
+  paraUsarlasHref: '/teacher?seccion=tareas&armar=1&banco=1',
+  /** BM2k · Con `banco=1`, debajo del encabezado de Armar. */
+  armarConBanco: '¿Querés usar preguntas de tu banco?',
   filtrosTitulo: 'Filtros',
   abrir: 'Banco de preguntas',
   buscar: 'Buscar en el texto',
@@ -4759,7 +4763,7 @@ export const MODO_Y_CANTIDAD = {
   rangoInvalido: (min: number, max: number) => `Ingresá un número entero entre ${min} y ${max}.`,
   generar: 'Generar preguntas',
   volver: 'Volver atrás',
-  motivoSinModo: 'Elegí qué tipo de preguntas querés',
+  motivoSinModo: 'Elegí un enfoque para seguir',
   motivoCantidad: (min: number, max: number) => `Ingresá una cantidad entre ${min} y ${max}`,
   /** «Generar 10 preguntas teóricas»; sin cantidad (revancha, práctica): «Generar preguntas teóricas». */
   boton: (cantidad: number | null, modo: 'teorico' | 'practico' | 'mixto') => {

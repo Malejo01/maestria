@@ -6,7 +6,7 @@ import type { Subject } from '@/lib/types'
 
 const { tienda, revision, vivo } = vi.hoisted(() => ({
   vivo: { generar: vi.fn(async () => {}), agregar: vi.fn(), cancelar: vi.fn(), reemplazar: vi.fn(), quitar: vi.fn(), completarFaltantes: vi.fn(), estado: 'inactivo', total: 0, preguntas: [], avisos: [], error: null, bloqueo: null },
-  tienda: { rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', startQuiz: vi.fn(), setActiveView: vi.fn() },
+  tienda: { query: '', rol: 'DOCENTE' as 'DOCENTE' | 'ALUMNO', startQuiz: vi.fn(), setActiveView: vi.fn() },
   revision: vi.fn(),
 }))
 
@@ -40,7 +40,8 @@ vi.mock('@/components/docente/revision-en-vivo', () => ({
     return <p>revisión abierta</p>
   },
 }))
-vi.mock('@/components/docente/banco-de-preguntas', () => ({ ElegirDelBanco: () => null }))
+vi.mock('@/components/docente/banco-de-preguntas', () => ({ ElegirDelBanco: () => <button data-sumar-del-banco>Sumar del banco</button> }))
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(tienda.query) }))
 vi.mock('./share-quiz-dialog', () => ({ ShareQuizDialog: () => null }))
 vi.mock('@/components/docente/pantalla-de-limite', () => ({ DialogoDeLimite: () => null }))
 
@@ -148,5 +149,31 @@ describe('SubjectContent · BD8, perfil sin cargar', () => {
     render(<SubjectContent subject={subject} />)
     expect(screen.queryByText('completado')).toBeNull()
     expect(screen.queryByText('1 tema elegido')).toBeNull()
+  })
+})
+
+describe('SubjectContent · BM2k, «Sumar del banco» desde el banco', () => {
+  afterEach(() => {
+    tienda.query = ''
+  })
+  it('con banco=1: la línea y el botón van arriba (uno solo), sin tener que elegir un tema antes', () => {
+    tienda.query = 'armar=1&banco=1'
+    const { container } = render(<SubjectContent subject={subject} />)
+    expect(screen.getByText('¿Querés usar preguntas de tu banco?')).toBeTruthy()
+    expect(container.querySelectorAll('[data-sumar-del-banco]')).toHaveLength(1)
+    expect(container.querySelector('[data-armar-con-banco] [data-sumar-del-banco]')).not.toBeNull()
+  })
+  it('sin banco=1: no hay línea, y el botón sigue abajo de la lista de temas', () => {
+    const { container } = render(<SubjectContent subject={subject} />)
+    expect(screen.queryByText('¿Querés usar preguntas de tu banco?')).toBeNull()
+    expect(container.querySelector('[data-armar-con-banco]')).toBeNull()
+    expect(container.querySelectorAll('[data-sumar-del-banco]')).toHaveLength(1)
+  })
+  it('un alumno no ve la línea aunque llegue con banco=1', () => {
+    tienda.rol = 'ALUMNO'
+    tienda.query = 'banco=1'
+    render(<SubjectContent subject={subject} />)
+    expect(screen.queryByText('¿Querés usar preguntas de tu banco?')).toBeNull()
+    tienda.rol = 'DOCENTE'
   })
 })

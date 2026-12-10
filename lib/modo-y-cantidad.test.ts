@@ -26,7 +26,7 @@ describe('AM4 · texto del botón', () => {
 
 describe('AM4 · motivo y cantidad', () => {
   it('sin modo, el motivo es elegir el tipo', () => {
-    expect(motivoDeshabilitado(null, true, 5, 50)).toBe('Elegí qué tipo de preguntas querés')
+    expect(motivoDeshabilitado(null, true, 5, 50)).toBe('Elegí un enfoque para seguir')
   })
   it('con modo y cantidad válida no hay motivo', () => {
     expect(motivoDeshabilitado('teorico', true, 5, 50)).toBeNull()

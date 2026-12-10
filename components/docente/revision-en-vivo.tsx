@@ -8,6 +8,7 @@ import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import type { GeneracionEnVivo } from '@/hooks/use-generar-en-vivo'
 import { useToast } from '@/hooks/use-toast'
+import { useAppStore } from '@/lib/store'
 import type { PreguntaEnVivo } from '@/lib/generacion-en-vivo'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import {
@@ -17,7 +18,6 @@ import {
   leerBorradorCreado,
   paraLaPantalla,
   cuerpoParaAgregarUna,
-  tituloDelCuestionario,
   nombreSugeridoDeLaTarea,
 } from '@/lib/revision-en-vivo'
 import { stableStringify } from '@/lib/stable-json'
@@ -102,6 +102,13 @@ export function RevisionEnVivo({
 }: RevisionEnVivoProps) {
   const { toast } = useToast()
   const esVivo = fuente.tipo === 'generar' && fuente.cuerpo !== null
+  // BM2k: el nombre sugerido se fija al abrir, con las tareas que el cliente ya tiene (sin consulta nueva): así el borrador
+  // que se crea enseguida no cuenta como «ya existe» y no cambia el nombre.
+  const [nombreInicial] = useState(() =>
+    fuente.tipo === 'generar'
+      ? nombreSugeridoDeLaTarea(fuente.materia, fuente.topics.map((t) => t.name), new Date().toLocaleDateString('es-AR'), useAppStore.getState().teacherQuizzes.map((q) => q.title))
+      : '',
+  )
 
   // Lo que no se genera (un borrador que se retoma, o todo del banco) vive acá.
   const [local, setLocal] = useState<PreguntaEnVivo[]>(() =>
@@ -238,7 +245,7 @@ export function RevisionEnVivo({
       const cuerpo = JSON.stringify(
           cuerpoDelBorrador({
             teacherProgramId,
-            titulo: tituloDelCuestionario(fuente.materia, fuente.mode, new Date().toLocaleDateString('es-AR')),
+            titulo: nombreInicial,
             materia: fuente.materia,
             mode: fuente.mode,
             topics: fuente.topics,
@@ -492,12 +499,9 @@ export function RevisionEnVivo({
     alCerrar()
   }
 
-  const titulo =
-    fuente.tipo === 'borrador'
-      ? fuente.quiz.title
-      : tituloDelCuestionario(fuente.materia, fuente.mode, new Date().toLocaleDateString('es-AR'))
-
-  const nombreSugerido = fuente.tipo === 'generar' ? nombreSugeridoDeLaTarea(fuente.materia, preguntas.map((p) => p.pregunta), new Date().toLocaleDateString('es-AR')) : ''
+  // BM2k: un solo nombre sugerido (subtítulo, borrador y campo de nombre), el mismo todo el rato.
+  const nombreSugerido = nombreInicial
+  const titulo = fuente.tipo === 'borrador' ? fuente.quiz.title : nombreDeLaTarea.trim() || nombreSugerido
 
   const avisos = [
     ...(sinBorrador ? [T.sinBorrador] : []),

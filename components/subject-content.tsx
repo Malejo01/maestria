@@ -2,7 +2,8 @@
 import { useGenerarEnVivo } from '@/hooks/use-generar-en-vivo'
 import { RevisionEnVivo } from '@/components/docente/revision-en-vivo'
 import { cuerpoDeGeneracion } from '@/lib/revision-en-vivo'
-import { contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO } from '@/lib/textos'
+import { contar, ARMAR_TAREA, TIPOS_PEDIDOS, ERRORES, REVISAR_CUESTIONARIO, BANCO as BANCO_T } from '@/lib/textos'
+import { useSearchParams } from 'next/navigation'
 import { temaCortoParaAlumno } from '@/lib/tema-corto'
 import { inferirArea } from '@/lib/inferir-area'
 import { tituloDeUnidad } from '@/lib/nombre-de-unidad'
@@ -137,6 +138,8 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
     0
   )
   const esDocente = userProfile?.role === 'DOCENTE'
+  // BM2k: `?banco=1` (del enlace del banco) muestra «Sumar del banco» arriba, sin pedir un tema antes.
+  const sumarDesdeElBanco = useSearchParams()?.get('banco') === '1' && esDocente && subject.source === 'teacher' && Boolean(subject.programId)
   // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
   const rolConocido = Boolean(userProfile?.role)
   const progressPercentage = totalTopics > 0 ? (completedTopics / totalTopics) * 100 : 0
@@ -573,6 +576,14 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         </div>
       </Card>
 
+      {/* BM2k: llegó desde «Armar → Sumar del banco» del banco: la acción está acá arriba, sin elegir un tema antes. */}
+      {sumarDesdeElBanco && (
+        <div className="max-w-4xl mx-auto flex flex-wrap items-center gap-3" data-armar-con-banco>
+          <p className="cuerpo-s text-texto">{BANCO_T.armarConBanco}</p>
+          <ElegirDelBanco materiaId={Number(subject.programId)} temas={selectedTopics.map((t) => t.name)} elegidas={bancoElegidas} onCambiar={setBancoElegidas} />
+        </div>
+      )}
+
       {/* Selected count */}
       {rolConocido && !esDocente && selectedTopics.length > 0 && (
         <div className="text-center">
@@ -756,7 +767,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       </div>
 
       {/* W1 · BD8: sumar preguntas del banco (sólo el docente, con su materia), en el flujo de la página y no flotando sobre la lista. */}
-      {esDocente && subject.source === 'teacher' && subject.programId && selectedTopics.length > 0 && (
+      {esDocente && subject.source === 'teacher' && subject.programId && selectedTopics.length > 0 && !sumarDesdeElBanco && (
         <div className="max-w-4xl mx-auto">
           <ElegirDelBanco
             materiaId={Number(subject.programId)}
