@@ -44,6 +44,7 @@ let sofiId = ''
 let agus: BrowserContext
 let agusId = ''
 let materiaId = 0
+let docenteVencidaId = ''
 
 /** Las preguntas del diagnóstico simuladas: una por tema, sin IA. */
 function preguntasDelDiagnostico(temas: { id: string; name: string }[], cantidad: number) {
@@ -138,6 +139,7 @@ test.afterAll(async () => {
     await sql`DELETE FROM autodidacta_usos WHERE user_id = ${id}`.catch(() => {})
     await sql`DELETE FROM teacher_programs WHERE user_id = ${id}`.catch(() => {})
   }
+  if (docenteVencidaId) await limpiar(sql, docenteVencidaId, [], [])
   await limpiar(sql, grupo?.docenteId ?? `stg-az-docente-${SUFIJO}`, [...ids, agusId].filter(Boolean), contextos)
 })
 
@@ -289,4 +291,46 @@ test('LS37 · «Mi progreso» dice «Intentos con nota»', async () => {
   await captura(page, 'ls37-intentos-con-nota')
   await sinViolacionesGraves(page, '/history')
   await page.close()
+})
+
+/**
+ * LS47 / LS47b · una tarea con el plazo vencido que la alumna ya había hecho una vez: la tarjeta dice «Se cerró el …», no dice «Te queda…»,
+ * no tiene un botón apagado y «Ver cómo me fue» lleva a su intento y lo abre. Datos propios: un segundo docente con su grupo y su tarea,
+ * la alumna la hace con el plazo abierto y recién después el vencimiento se corre a ayer (solo staging, solo su tarea).
+ */
+test.describe('LS47', () => {
+  let vic: BrowserContext
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(300_000)
+    const g = await crearGrupoConTarea(browser, sql, `${SUFIJO}v`)
+    docenteVencidaId = g.docenteId
+    contextos.push(g.docente)
+    const v = await alumnaConCuenta(browser, sql, `${SUFIJO}v`, 'Vic', g.codigo)
+    vic = v.contexto
+    ids.push(v.id)
+    contextos.push(vic)
+    await hacerLaTarea(await vic.newPage(), g.materia)
+    await sql`UPDATE classroom_assignments SET due_at = NOW() - INTERVAL '2 days' WHERE classroom_id = ${g.grupoId}`
+  })
+
+  for (const ancho of [390, 1280]) {
+    test(`LS47 · una tarea vencida y hecha dice «Se cerró el …», sin «Te queda» ni botón apagado (${ancho} px)`, async () => {
+      test.setTimeout(120_000)
+      const page = await vic.newPage()
+      await page.setViewportSize({ width: ancho, height: ancho === 390 ? 844 : 800 })
+      await page.goto('/aulas')
+      await saltearPrimeraVez(page)
+      const tarjeta = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'Ver cómo me fue' }) }).first()
+      await expect(tarjeta).toBeVisible({ timeout: 30_000 })
+      await expect(tarjeta).toContainText(/Se cerró el /)
+      await expect(tarjeta).not.toContainText(/Te queda/)
+      await expect(tarjeta.getByRole('button')).toHaveCount(0)
+      await captura(page, `ls47-tarea-vencida-${ancho}`)
+      await tarjeta.getByRole('link', { name: 'Ver cómo me fue' }).click()
+      await page.waitForURL(/\/history\?intento=\d+/)
+      const intentoId = new URL(page.url()).searchParams.get('intento')!
+      await expect(page.locator(`[data-intento="${intentoId}"]`)).toHaveAttribute('aria-expanded', 'true', { timeout: 30_000 })
+      await page.close()
+    })
+  }
 })
