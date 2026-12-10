@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers'
 import { AppGuards } from '@/components/app-guards'
+import { AvisoSesionVencida } from '@/components/sistema/aviso-sesion-vencida'
 import { Caparazon } from '@/components/caparazon/caparazon'
 import { SessionProvider } from 'next-auth/react'
 import { getSession, getViewer } from '@/lib/auth-session'
@@ -29,7 +30,11 @@ export default async function AppShellLayout({ children }: { children: React.Rea
   return (
     <SessionProvider session={session}>
       <AppGuards>
-        <Caparazon quien={quienEntroDe(viewer, modalidad, inicio)}>{children}</Caparazon>
+        <Caparazon quien={quienEntroDe(viewer, modalidad, inicio)}>
+          {/* BJ5: «Tu sesión venció», cuando una API responde 401 sesion_vencida. */}
+          <AvisoSesionVencida esInvitado={!!viewer?.isGuest} />
+          {children}
+        </Caparazon>
       </AppGuards>
     </SessionProvider>
   )

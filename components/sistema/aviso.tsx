@@ -12,12 +12,15 @@ export function Aviso({
   visible,
   etiqueta,
   accion,
+  urgente = false,
   children,
 }: {
   visible: boolean
   /** Nombre accesible de la región ("Tu reporte"). */
   etiqueta: string
   accion?: ReactNode
+  /** BJ5: algo que interrumpe (la sesión venció): `alert`, que los lectores anuncian aunque la región entre ya poblada. */
+  urgente?: boolean
   children: ReactNode
 }) {
   const sinMovimiento = useReducedMotion()
@@ -26,7 +29,7 @@ export function Aviso({
       {visible && (
         <motion.section
           aria-label={etiqueta}
-          role="status"
+          role={urgente ? 'alert' : 'status'}
           initial={sinMovimiento ? false : { opacity: 0, y: -6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={sinMovimiento ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6 }}

@@ -5435,3 +5435,15 @@ export const AUTODIDACTA_PROGRESO = {
   cambioConDatos: (tema: string, a: string) => `Ya sabemos cómo vas en ${tema}: ${a}`,
   sinCambios: 'Tus temas siguen igual. Con un poco más de práctica se nota el cambio.',
 } as const
+
+/** BJ5 · El aviso global cuando la sesión venció (una API respondió 401). */
+export const SESION_VENCIDA = {
+  etiqueta: 'Sesión',
+  titulo: 'Tu sesión venció',
+  detalle: 'Volvé a entrar para seguir. Lo que ya guardaste no se pierde.',
+  accion: 'Volver a entrar',
+  /** El invitado no tiene cuenta: entra con su nombre y el código del grupo. */
+  tituloInvitado: 'Tu sesión venció',
+  detalleInvitado: 'Volvé a entrar con tu nombre para seguir.',
+  accionInvitado: 'Entrar con mi nombre',
+} as const

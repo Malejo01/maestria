@@ -1,3 +1,5 @@
+import { avisarSesionVencida, CODIGO_SESION_VENCIDA } from '@/lib/sesion-vencida'
+
 /**
  * Un fetch de JSON que NO confunde "falló" con "vino vacío".
  *
@@ -21,6 +23,8 @@ export async function pedirJson<T>(
     const body = await res.json().catch(() => ({}) as Record<string, unknown>)
 
     if (!res.ok) {
+      // BJ5: la sesión venció (el servidor ya no nos conoce): aviso global, además del error de siempre.
+      if (res.status === 401 && body?.error === CODIGO_SESION_VENCIDA) avisarSesionVencida()
       const detalle =
         typeof body?.details === 'string' && body.details
           ? body.details
