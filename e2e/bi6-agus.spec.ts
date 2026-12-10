@@ -454,7 +454,12 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(semana).toBeVisible({ timeout: 30_000 })
     await expect(semana).toHaveAttribute('data-semana-del-final', /^[345]$/)
     await expect(semana.getByText(/^Te faltan [345] días: hoy, simulacro de 20 minutos$/)).toBeVisible()
-    await expect(page.locator('[data-para-hoy]').getByText(/^Simulacro corto · /), 'el plan de hoy dice que es un simulacro corto').toBeVisible()
+    // BK5c: el plan de hoy dice que es un simulacro corto de UNA de las dos formas válidas: la tarjeta «Para hoy» separada, o (con pase y
+    // aviso «Te faltan N días») «Temas de hoy: …» adentro del aviso de la semana del final. Cuál sale depende de los días que faltan, no de la fecha en sí.
+    await expect(
+      page.locator('[data-para-hoy]').getByText(/^Simulacro corto · /).or(semana.getByText(/^Temas de hoy: /)).first(),
+      'el plan de hoy dice que es un simulacro corto (tarjeta «Para hoy» o «Temas de hoy» en el aviso)',
+    ).toBeVisible()
     await sinViolacionesGraves(page, 'la semana del final')
     const antesDelSimulacro = sim.generaciones.length
     await semana.getByRole('button', { name: AUTODIDACTA.semanaDelFinal.hacerElSimulacro(20) }).click()
