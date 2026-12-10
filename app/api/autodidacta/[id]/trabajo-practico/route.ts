@@ -8,7 +8,7 @@ import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { captureRouteFailure } from '@/lib/observability'
 import { generarConsignas, corregirRespuestas } from '@/lib/trabajo-practico-ia'
 import { firmar, verificar } from '@/lib/firma'
-import { consignasDelPedido, contenidoFirmado, limpiarTemas, porTemaDelTP, tipoDeTrabajoDelPedido, revisarRespuestas, vigente } from '@/lib/trabajo-practico'
+import { TIPOS_DE_TRABAJO, consignasDelPedido, contenidoFirmado, limpiarTemas, porTemaDelTP, tipoDeTrabajoDelPedido, revisarRespuestas, vigente } from '@/lib/trabajo-practico'
 import { AUTODIDACTA, TRABAJO_PRACTICO as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -22,7 +22,7 @@ export const maxDuration = 120
  * Sólo el dueño de la materia; la IA va al tope `autodidacta` del alumno, como el cuestionario.
  */
 const esquema = z.discriminatedUnion('accion', [
-  z.object({ accion: z.literal('generar'), temas: z.array(z.string()).min(1).max(60), tipoDeTrabajo: z.string().max(40).optional() }),
+  z.object({ accion: z.literal('generar'), temas: z.array(z.string()).min(1).max(60), tipoDeTrabajo: z.enum(TIPOS_DE_TRABAJO).optional() }),
   z.object({ accion: z.literal('corregir'), consignas: z.array(z.unknown()).min(2).max(4), respuestas: z.array(z.unknown()).max(4), firma: z.string().max(200), emitidoEn: z.number() }),
 ])
 

@@ -89,7 +89,7 @@ ${instruccionDelTipo(tipoDeTrabajo)} Si un tema se repite, que las dos consignas
 Para cada una devolvé:
 - tema: el texto EXACTO del tema de la lista.
 - tipo: el tipo de la consigna.
-- enunciado: la consigna, de 1 a 4 oraciones (con el fragmento o el caso adentro cuando corresponda), en voseo, con todos los datos para poder responder.
+- enunciado: la consigna, de 1 a 4 oraciones más el fragmento o el caso cuando corresponda (el fragmento de un comentario no cuenta en ese tope), en voseo, con todos los datos para poder responder.
 - guia: lo que tendría una respuesta completa (para el docente que corrige; el alumno no la ve).
 - criterios: de 2 a 4 frases cortas con lo que tiene que tener una buena respuesta, observables y distintos entre sí.
 
