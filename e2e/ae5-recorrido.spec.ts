@@ -56,14 +56,14 @@ async function capturar(page: Page, nombre: string, celular = false, enfocar?: L
   // Lo que se quiere mostrar tiene que estar a la vista en la foto, también si la lista es larga.
   const alaVista = async () => {
     if (enfocar) await enfocar.evaluate((el) => el.scrollIntoView({ block: 'center' }))
-    await page.waitForTimeout(200)
+    await page.waitForTimeout(200) // pausa de captura: que asiente el scroll antes de la foto
   }
   await alaVista()
   await page.screenshot({ path: `${base}-1280.png` })
   if (celular) {
     const antes = page.viewportSize() ?? { width: 1280, height: 800 }
     await page.setViewportSize({ width: 390, height: 844 })
-    await page.waitForTimeout(300)
+    await page.waitForTimeout(300) // pausa de captura: el reacomodo al ancho de celular
     await alaVista()
     await page.screenshot({ path: `${base}-390.png` })
     await page.setViewportSize(antes)
@@ -271,7 +271,7 @@ test('AE5 · del alumno con materia nueva al material subido, de punta a punta',
       break
     }
     await wizard.getByRole('button', { name: 'Continuar' }).click()
-    await page.waitForTimeout(500)
+    await page.waitForTimeout(500) // sin señal única: cada paso del asistente cambia de pantalla; el cierre se espera abajo con `toBeHidden`
   }
   await expect(wizard).toBeHidden({ timeout: 60_000 })
   // Con programa, la advertencia desaparece del listado y de Mis materias.
