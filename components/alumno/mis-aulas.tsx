@@ -57,6 +57,8 @@ export interface AulasIniciales {
   viewer?: { isGuest: boolean; displayName: string } | null
   /** LS25 · Sin ningún grupo, si tiene materias personales (modo examen). Solo lo lee la página en ese caso. */
   tieneMaterias?: boolean
+  /** LS69 · Una cuenta real que todavía tiene la cookie de un invitado: el traspaso (`/guest/claim`) sale recién en el navegador, así que la lista del servidor puede no tener aún sus grupos. */
+  traspasoPendiente?: boolean
 }
 
 export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
@@ -71,7 +73,9 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
   const [practicaInvitado, setPracticaInvitado] = useState<{ quedan: number; apagados: number[] } | null>(null)
   // AK2: mientras un «Practicar <tema>» arma su cuestionario, los demás esperan (dos clics = dos cuestionarios).
   const [armandoTema, setArmandoTema] = useState(false)
-  const [isLoading, setIsLoading] = useState(!inicial)
+  // LS69: con un traspaso pendiente la lista del servidor puede estar incompleta: se muestra «buscando» (no el cartel de «sin grupo») hasta que responda.
+  const esperaTraspaso = Boolean(inicial?.traspasoPendiente)
+  const [isLoading, setIsLoading] = useState(!inicial || esperaTraspaso)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [activeId, setActiveId] = useState<number | null>(null)
   const [joinCode, setJoinCode] = useState('')
@@ -158,10 +162,14 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
     if (status !== 'authenticated' || hasClaimedRef.current) return
     hasClaimedRef.current = true
 
+    // Si el traspaso no cambia nada (o falla), se muestra lo que ya había: el estado de espera termina igual.
+    const soltarLaEspera = () => {
+      if (esperaTraspaso) setIsLoading(false)
+    }
     fetch('/api/student/guest/claim', { method: 'POST' })
       .then((res) => res.json())
       .then((data) => {
-        if (!huboTraspasoReal(data)) return
+        if (!huboTraspasoReal(data)) return soltarLaEspera()
         toast({ title: T_TRASPASO.titulo, description: T_TRASPASO.detalle })
         // LS61: lo que salió antes del traspaso no tiene los grupos del invitado: se lee de nuevo, no se comparte esa lectura.
         olvidarLectura('/api/student/classrooms')
@@ -169,8 +177,19 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       })
       .catch(() => {
         // Nothing to recover is the normal case; never bother the student.
+        soltarLaEspera()
       })
-  }, [status, toast, load])
+  }, [status, toast, load, esperaTraspaso])
+
+  // LS69: la espera del traspaso no puede colgar la pantalla (sin sesión, o un claim que no vuelve): a los 8 s se muestra lo que haya.
+  useEffect(() => {
+    if (!esperaTraspaso) return
+    const id = window.setTimeout(() => setIsLoading(false), 8000)
+    return () => window.clearTimeout(id)
+  }, [esperaTraspaso])
+  useEffect(() => {
+    if (esperaTraspaso && status === 'unauthenticated') setIsLoading(false)
+  }, [esperaTraspaso, status])
 
   const handleJoin = async () => {
     const code = normalizeJoinCode(joinCode)
