@@ -706,7 +706,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                               onClick={() => toggleGroup(group.topics)}
                               className={cn(
                                 'flex-1 flex items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 text-xs font-bold',
-                                allSelected && 'bg-logrado border-foreground text-texto',
+                                allSelected && 'bg-logrado border-texto text-texto',
                                 someSelected && !allSelected && 'bg-logrado-fondo border-logrado text-texto',
                                 !selectedCount && 'bg-superficie-tarjeta border-border text-texto-suave'
                               )}
@@ -754,7 +754,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                                   <div className={cn(
                                     'w-6 h-6 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all',
                                     isSelected
-                                      ? 'bg-foreground border-foreground'
+                                      ? 'bg-texto border-texto'
                                       : 'border-muted-foreground/40 bg-superficie-tarjeta'
                                   )}>
                                     {isSelected && <Check className="w-4 h-4 text-texto-sobre-accion" strokeWidth={3} />}

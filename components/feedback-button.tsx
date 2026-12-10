@@ -388,7 +388,7 @@ export function FeedbackButton() {
                 <button
                   type="submit"
                   disabled={status === 'sending' || !description.trim()}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-primary-foreground transition-all hover:bg-primary/90 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-texto-sobre-accion transition-all hover:bg-primary/90 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
                 >
                   {status === 'sending' && <Cargando className="h-4 w-4" />}
                   {status === 'sending' ? 'Enviando...' : 'Enviar reporte'}

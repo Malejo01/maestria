@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const RAIZ = join(__dirname, '..')
-const FONDO_DE_ESTADO = /(?<![:\w-])bg-(?:[a-z]+-fondo|superficie-suave)\b/
+const FONDO_DE_ESTADO = /(?<![:\w-])bg-(?:[a-z]+-fondo|superficie-suave|secondary)\b/
 const TEXTO_SUAVE = /text-texto-suave\b/
 
 function archivosDe(ruta: string): string[] {
@@ -31,13 +31,21 @@ function aperturaDe(lineas: string[], i: number): number {
   return i
 }
 
+/** Las cadenas entre comillas de una línea: en `a ? 'bg-x text-texto' : 'text-texto-suave'` cada rama es un elemento distinto. */
+function cadenas(linea: string): string[] {
+  return linea.match(/'[^']*'|"[^"]*"|`[^`]*`/g) ?? [linea]
+}
+
 /** «archivo:línea» de cada texto suave dentro de un elemento con fondo de estado. */
-export function textoSuaveSobreFondoDeEstado(codigo: string): number[] {
+function textoSuaveSobreFondoDeEstado(codigo: string): number[] {
   const lineas = codigo.split(/\r?\n/)
   const halladas = new Set<number>()
   lineas.forEach((linea, i) => {
-    if (!FONDO_DE_ESTADO.test(linea) || !/className/.test(linea)) return
-    if (TEXTO_SUAVE.test(linea)) halladas.add(i + 1)
+    if (!FONDO_DE_ESTADO.test(linea)) return
+    if (cadenas(linea).some((c) => FONDO_DE_ESTADO.test(c) && TEXTO_SUAVE.test(c))) halladas.add(i + 1)
+    // El fondo puede venir en una cadena de `cn(…)`, un ternario o un mapa (sin `className` en la línea): ahí solo cuenta
+    // la misma cadena (`'bg-logrado-fondo … text-texto-suave'`); las líneas vecinas son otras ramas, no el mismo elemento.
+    if (!/className/.test(linea)) return
     const base = sangria(lineas[aperturaDe(lineas, i)])
     // Un hijo con su propio fondo (tarjeta blanca) o en un portal (Dialog…) no hereda el de estado: se salta su subárbol.
     let saltarHasta: number | null = null
@@ -83,6 +91,12 @@ describe('contraste sobre los fondos de estado', () => {
     expect(textoSuaveSobreFondoDeEstado(li)).toEqual([5])
     const dialogo = ['<section className="bg-flojo-fondo">', '  <Dialog open>', '    <p className="text-texto-suave">x</p>', '  </Dialog>', '</section>'].join('\n')
     expect(textoSuaveSobreFondoDeEstado(dialogo)).toEqual([])
+  })
+
+  it('ve el fondo y el texto suave en la misma cadena de un cn(), un ternario o un mapa, y no mezcla ramas vecinas', () => {
+    expect(textoSuaveSobreFondoDeEstado("const C = { bien: 'bg-logrado-fondo text-texto-suave' }")).toEqual([1])
+    expect(textoSuaveSobreFondoDeEstado("cn(\n  activa ? 'bg-secondary text-texto-suave' : 'x',\n)")).toEqual([2])
+    expect(textoSuaveSobreFondoDeEstado("const C = {\n  bien: 'bg-logrado-fondo text-logrado',\n  poco: 'border bg-superficie-tarjeta text-texto-suave',\n}")).toEqual([])
   })
 
   it('ningún panel con fondo de estado usa texto suave', () => {

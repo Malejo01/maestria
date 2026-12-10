@@ -445,7 +445,7 @@ export function ExplanationModal({
             </div>
             <Button
               onClick={handleCloseAll}
-              className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-all"
+              className="w-full h-12 rounded-xl bg-primary text-texto-sobre-accion font-bold text-sm hover:bg-primary/90 transition-all"
             >
               Entendido, seguir
             </Button>

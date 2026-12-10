@@ -741,11 +741,11 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                             ) : state === 'some' ? (
                               <Minus className="w-5 h-5" />
                             ) : (
-                              <Square className="w-5 h-5 text-texto-suave" />
+                              <Square className="w-5 h-5 text-texto" />
                             )}
                           </span>
                           <span className="font-semibold text-sm text-texto flex-1">{ax.eje}</span>
-                          <span className="text-xs text-texto-suave">
+                          <span className="text-xs text-texto">
                             {ax.temas.filter((t) => selected[topicKey(ax.eje, t)]).length}/{ax.temas.length}
                           </span>
                         </button>
@@ -791,7 +791,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                   <button
                     onClick={handleConfirmTopics}
                     disabled={selectedCount === 0}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-texto-sobre-accion font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
                   >
                     Configurar cuestionario
                     <ChevronRight className="w-4 h-4" />
@@ -887,7 +887,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
             <button
               onClick={handleSuperiorContinue}
               disabled={!carrera.trim() || (!!uploadedFile && uploadLoading)}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-primary-foreground font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary text-texto-sobre-accion font-bold text-sm hover:bg-primary/90 transition-all disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
             >
               {parsedUnits.length > 0 ? 'Seleccionar temas' : 'Continuar sin programa'}
               <ChevronRight className="w-4 h-4" />
@@ -1005,14 +1005,14 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
               {isDocente ? (
                 <button
                   onClick={handleStart}
-                  className="w-full py-3.5 rounded-2xl bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-all active:scale-95"
+                  className="w-full py-3.5 rounded-2xl bg-primary text-texto-sobre-accion font-bold text-base hover:bg-primary/90 transition-all active:scale-95"
                 >
                   Generar el cuestionario
                 </button>
               ) : (
                 <button
                   onClick={handleStart}
-                  className="w-full py-3.5 rounded-2xl bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-all active:scale-95"
+                  className="w-full py-3.5 rounded-2xl bg-primary text-texto-sobre-accion font-bold text-base hover:bg-primary/90 transition-all active:scale-95"
                 >
                   Empezar la práctica
                 </button>

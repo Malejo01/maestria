@@ -185,7 +185,7 @@ export default async function AiUsagePage() {
                 </span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
                   <span
-                    className="block h-full rounded-full bg-foreground/70"
+                    className="block h-full rounded-full bg-texto/70"
                     style={{ width: `${Math.max(1, (day.costUsd / maxDailyCost) * 100)}%` }}
                   />
                 </span>
