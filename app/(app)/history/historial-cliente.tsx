@@ -41,6 +41,9 @@ import type {
 } from '@/lib/types'
 
 // AL3: lo que vive en pestañas que no están abiertas, o plegado, se baja cuando hace falta.
+/** LS33: el base del trigger mide 36 px (min-h-9); acá, al menos 44 px de alto para el dedo. */
+const PESTANA_TACTIL = 'min-h-11'
+
 const WeakPointsSection = dynamic(() => import('@/components/weak-points-section').then((m) => m.WeakPointsSection), { ssr: false })
 const YaLoDominas = dynamic(() => import('@/components/alumno/ya-lo-dominas').then((m) => m.YaLoDominas), { ssr: false })
 const TipsDelAlumno = dynamic(() => import('@/components/alumno/tips-del-alumno').then((m) => m.TipsDelAlumno), { ssr: false })
@@ -372,10 +375,10 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
 
       <Tabs defaultValue={defaultTab}>
         <TabsList>
-          <TabsTrigger value="historial">{MI_PROGRESO.pestanas.historial}</TabsTrigger>
-          <TabsTrigger value="temas">{MI_PROGRESO.pestanas.temas}</TabsTrigger>
-          <TabsTrigger value="reforzar">{MI_PROGRESO.pestanas.reforzar(debilesPendientes.length)}</TabsTrigger>
-          <TabsTrigger value="tips">{MI_PROGRESO.pestanas.tips}</TabsTrigger>
+          <TabsTrigger value="historial" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.historial}</TabsTrigger>
+          <TabsTrigger value="temas" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.temas}</TabsTrigger>
+          <TabsTrigger value="reforzar" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.reforzar(debilesPendientes.length)}</TabsTrigger>
+          <TabsTrigger value="tips" className={PESTANA_TACTIL}>{MI_PROGRESO.pestanas.tips}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="temas" className="pt-4">
