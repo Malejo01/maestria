@@ -418,7 +418,7 @@ export function ExplanationModal({
 
             {revanchaQuestion?.explanation && (
               <div className="p-4 bg-logrado/10 border border-logrado/30 rounded-2xl text-xs text-foreground text-left leading-relaxed">
-                <LaTeXRenderer content={revanchaQuestion.explanation} />
+                <ExplicacionMarkdown content={revanchaQuestion.explanation} tamano="compacto" />
               </div>
             )}
 
