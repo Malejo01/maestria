@@ -8,6 +8,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { CircleAlert, Pencil, RefreshCw, Trash2, TriangleAlert, Undo2, WifiOff } from 'lucide-react'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 import { Boton } from '@/components/sistema/boton'
+import { Campo } from '@/components/sistema/campo'
 import { Esqueleto, ZonaDeCarga } from '@/components/sistema/esqueleto'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { EditorDePregunta, VistaDePregunta } from '@/components/teacher-quiz-review'
@@ -66,6 +67,8 @@ export interface RevisarCuestionarioProps {
   onReintentar?: () => void
   /** AS5: «Mandar la tarea» (principal) y «Probarlo yo». */
   despuesDeGuardar?: { onMandar: () => void; onProbar: () => void }
+  /** BM2f · El nombre de la tarea (opcional): con el sugerido de placeholder; vacío = se usa el sugerido. */
+  nombreDeLaTarea?: { valor: string; sugerido: string; onCambiar: (valor: string) => void }
 }
 
 /**
@@ -99,6 +102,7 @@ export function RevisarCuestionario({
   onReintentar,
   bancoMateria,
   iaNoDisponible = false,
+  nombreDeLaTarea,
 }: RevisarCuestionarioProps) {
   const [editandoId, setEditandoId] = useState<string | null>(null)
   const [borrador, setBorrador] = useState<Question | null>(null)
@@ -225,6 +229,18 @@ export function RevisarCuestionario({
           {anuncioDeAccion}
         </p>
         <p className="cuerpo-s text-texto-suave">{titulo}</p>
+        {nombreDeLaTarea && !guardado && !sinNinguna && (
+          <Campo
+            id="nombre-de-la-tarea"
+            etiqueta={T.nombreDeLaTarea}
+            ayuda={T.nombreDeLaTareaAyuda}
+            value={nombreDeLaTarea.valor}
+            placeholder={nombreDeLaTarea.sugerido}
+            maxLength={120}
+            onChange={(e) => nombreDeLaTarea.onCambiar(e.target.value)}
+            className="max-w-xl pt-2"
+          />
+        )}
         {estado === 'generando' && (
           <>
             <p className="nota text-texto-suave">{T.dejaAbierta}</p>

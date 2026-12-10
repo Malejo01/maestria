@@ -1,4 +1,5 @@
 import { withSentryConfig } from '@sentry/nextjs'
+import { encabezadosDeSeguridad } from './lib/encabezados-de-seguridad.mjs'
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -19,6 +20,8 @@ const nextConfig = {
   // X4: el service worker no se cachea en el navegador: una versión nueva se toma al toque.
   async headers() {
     return [
+      // BL6: la CSP (sólo reporte), Referrer-Policy, Permissions-Policy, X-Frame-Options y nosniff en todas las rutas.
+      { source: '/:path*', headers: encabezadosDeSeguridad() },
       {
         source: '/sw.js',
         headers: [

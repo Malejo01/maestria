@@ -5,7 +5,7 @@
  */
 import { INICIO_DOCENTE as T } from '@/lib/textos'
 
-export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo'
+export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo' | 'corregir'
 
 export interface EntradaDelInicio {
   /** Exámenes de los próximos 14 días (de «Esta semana»), el más cercano primero. */
@@ -24,6 +24,8 @@ export interface EntradaDelInicio {
   /** LS5 · Alumnos rindiendo ahora (al cargar) y la vista en vivo a la que lleva. */
   rindiendoAhora?: { alumnos: number; href: string } | null
   avisosSinLeer: number
+  /** BM2a · Respuestas largas esperando corrección: el alumno no ve su nota hasta que el docente confirma. */
+  paraCorregir?: number
   /** Lo que el arranque guiado muestra ahora (lib/arranque-docente.ts), o null si no corresponde. */
   arranque: 'lista' | 'listo' | null
 }
@@ -76,6 +78,12 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   // Mientras el arranque guía (lista), él ya pide la tarea y que practiquen: no se repite.
   const conArranque = e.arranque === 'lista'
   const urgentes: Urgente[] = []
+
+  // BM2a · Lo que bloquea la nota de un alumno va arriba de todo.
+  if ((e.paraCorregir ?? 0) > 0) {
+    const n = e.paraCorregir ?? 0
+    urgentes.push({ clave: 'corregir', tipo: 'corregir', texto: T.corregir.texto(n), boton: T.corregir.boton, etiqueta: T.corregir.etiqueta(n), href: '/teacher/correcciones' })
+  }
 
   // LS5 · Quien rinde ahora va primero, también con el arranque a la vista.
   if (e.rindiendoAhora && e.rindiendoAhora.alumnos > 0) {

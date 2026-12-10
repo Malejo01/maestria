@@ -20,6 +20,8 @@ export default defineConfig({
     // Loop del 10/12: con agentes y el dev server corriendo, los tests que recorren todo el repo
     // (sin-secretos, sin-caracteres-de-control) o que arman un PDF pasaban los 5 s por defecto.
     testTimeout: 15_000,
+    // Espera de Testing Library a 5 s (ver el archivo).
+    setupFiles: ['./tests/setup-vitest.ts'],
   },
   resolve: {
     alias: {

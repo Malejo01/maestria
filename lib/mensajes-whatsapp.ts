@@ -58,13 +58,24 @@ export function mensajeComoLeFue({
   tarea,
   mejor,
   reforzar,
+  materia,
+  aciertos,
 }: {
   nombre: string | null
   tarea: string
   mejor: number | null
   reforzar: string[]
+  /** BM2b: la materia (va en lugar del título de la tarea, que suele ser «Matemática · tarea del 10/12»). */
+  materia?: string | null
+  /** BM2b: cuántas acertó en esa tarea. */
+  aciertos?: { correctas: number; total: number } | null
 }): string {
   const temas = [...new Set(reforzar.map(temaCorto).filter(Boolean))].slice(0, MAX_TEMAS)
+  // BM2b: sin temas flojos y con los aciertos a mano, se cuenta cuántas acertó (no «hay temas para repasar», que no es cierto).
+  if (temas.length === 0 && aciertos && aciertos.total > 0) {
+    const cierreSinTemas = mejor !== null && mejor >= NOTA_DE_APROBACION ? M.seguiAsi : M.seguimos
+    return `${M.saludo(nombre ? primerNombre(nombre) : null)}, ${M.acertaste((materia?.trim() || tarea.trim()), aciertos.correctas, aciertos.total)} ${cierreSinTemas}`
+  }
   // Una nota que no aprueba no va a secas a la familia: se dice que hay temas para repasar.
   const sinNumero = mejor !== null && mejor < NOTA_DE_APROBACION
   const cierre = temas.length > 0 ? M.reforzar(listaConY(temas)) : (mejor !== null && mejor >= NOTA_DE_APROBACION ? M.seguiAsi : M.seguimos)
@@ -87,6 +98,7 @@ export function linkDeWhatsAppA(mensaje: string, telefono?: string | null): stri
 
 interface IntentoMinimo {
   tarea: string | null
+  materia?: string
   temas: string[]
   correctas: number
   calificadas: number
@@ -104,12 +116,18 @@ interface IntentoMinimo {
 export function ultimaTareaParaContar(
   intentos: IntentoMinimo[],
   temasFlojos: string[],
-): { tarea: string; mejor: number | null; reforzar: string[] } | null {
+): { tarea: string; mejor: number | null; reforzar: string[]; materia: string | null; aciertos: { correctas: number; total: number } | null } | null {
   const deTarea = intentos.filter((i) => i.deTarea && !i.diagnostico && i.tarea)
   if (deTarea.length === 0) return null
   const ultimo = [...deTarea].sort((a, b) => b.completadoEl.localeCompare(a.completadoEl))[0]
   const mismos = deTarea.filter((i) => (ultimo.asignacionId === null ? i === ultimo : i.asignacionId === ultimo.asignacionId))
   const flojos = new Set(temasFlojos.map((t) => t.toLowerCase()))
   const reforzar = [...new Set(mismos.flatMap((i) => i.temas))].filter((t) => flojos.has(t.toLowerCase()))
-  return { tarea: ultimo.tarea as string, mejor: notaDeMejoresIntentos(mismos), reforzar }
+  return {
+    tarea: ultimo.tarea as string,
+    mejor: notaDeMejoresIntentos(mismos),
+    reforzar,
+    materia: ultimo.materia?.trim() || null,
+    aciertos: ultimo.calificadas > 0 ? { correctas: ultimo.correctas, total: ultimo.calificadas } : null,
+  }
 }

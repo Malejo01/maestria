@@ -13,6 +13,9 @@ import { AUTODIDACTA_PROGRESO as P, MENSAJE_DE_PROGRESO as T } from '@/lib/texto
  * conviene hacer ahora. Sin racha, sin porcentaje, sin nota y sin rojo. Presentacional: lo que
  * dice sale de `mensajeDeProgreso` (lib/autodidacta-progreso.ts).
  */
+/** BK5b: hasta tres líneas por tipo de movimiento; el resto se cuenta. */
+const TOPE_DE_LINEAS = 3
+
 export function MensajeDeProgreso({ mensaje, alElegir }: { mensaje: Mensaje; alElegir: (paso: Mensaje['paso']) => void }) {
   const { paso } = mensaje
   const boton = paso.tipo === 'practicar' ? T.practicar(paso.tema) : paso.tipo === 'simulacro' ? T.simulacro : T.plan
@@ -22,17 +25,33 @@ export function MensajeDeProgreso({ mensaje, alElegir }: { mensaje: Mensaje; alE
       <ul className="cuerpo-s space-y-1 text-texto">
         {mensaje.situacion === 'primera' && <li>{T.primera}</li>}
         {mensaje.situacion === 'igual' && <li>{T.igual}</li>}
-        {mensaje.subieron.map((s) => (
+        {mensaje.subieron.slice(0, TOPE_DE_LINEAS).map((s) => (
           <li key={`s-${s.tema}`} className="break-words">{T.subio(s.tema, P.niveles[s.a])}</li>
         ))}
-        {mensaje.bajaron.map((t) => (
+        {mensaje.subieron.length > TOPE_DE_LINEAS && <li>{T.yNSubieronMas(mensaje.subieron.length - TOPE_DE_LINEAS)}</li>}
+        {mensaje.bajaron.slice(0, TOPE_DE_LINEAS).map((t) => (
           <li key={`b-${t}`} className="break-words">{T.bajo(t)}</li>
         ))}
-        <li className="break-words">{mensaje.flojos.length > 0 ? T.sigueCostando(mensaje.flojos) : T.ningunoCuesta}</li>
+        {mensaje.bajaron.length > TOPE_DE_LINEAS && <li>{T.yNBajaronMas(mensaje.bajaron.length - TOPE_DE_LINEAS)}</li>}
+        <li className="break-words" data-sigue-costando="">
+          {mensaje.flojos.length > 0 ? (
+            <>
+              {T.sigueCostando}
+              <ul className="mt-1 list-disc space-y-0.5 pl-5">
+                {mensaje.flojos.slice(0, TOPE_DE_LINEAS).map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+                {mensaje.flojos.length > TOPE_DE_LINEAS && <li className="list-none">{T.yNMas(mensaje.flojos.length - TOPE_DE_LINEAS)}</li>}
+              </ul>
+            </>
+          ) : (
+            T.ningunoCuesta
+          )}
+        </li>
       </ul>
       <div className="space-y-1 pt-1">
         <p className="nota text-texto-suave">{paso.tipo === 'simulacro' ? T.poco : T.queConviene}</p>
-        <Boton onClick={() => alElegir(paso)} className="h-auto min-h-11 whitespace-normal">{boton}</Boton>
+        <Boton variante="secundario" onClick={() => alElegir(paso)} className="h-auto min-h-11 whitespace-normal">{boton}</Boton>
       </div>
     </section>
   )
@@ -68,7 +87,7 @@ export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: n
       // Sin foto o sin un resultado nuevo, no hay qué contar.
       if (!foto || res.data.resultados <= foto.resultados) return
       const dias = res.data.fechaExamen ? diasHastaElExamen(new Date(), res.data.fechaExamen) : null
-      setMensaje(mensajeDeProgreso({ antes: foto.niveles, resultadosAntes: foto.resultados, despues: fotoDeNiveles(res.data.estados), diasAlExamen: dias }))
+      setMensaje(mensajeDeProgreso({ antes: foto.niveles, resultadosAntes: foto.resultados, despues: fotoDeNiveles(res.data.estados), diasAlExamen: dias, tipo: foto.tipo, estados: res.data.estados }))
     })()
     return () => {
       vigente = false

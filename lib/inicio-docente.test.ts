@@ -123,3 +123,21 @@ describe('LS5 · alumnos rindiendo ahora', () => {
     expect(tipos({ rindiendoAhora: { alumnos: 0, href: '/x' } })).toEqual([])
   })
 })
+
+describe('BM2a · armarInicio: respuestas largas para corregir', () => {
+  it('con respuestas esperando, la fila va arriba de todo, con el botón «Corregir» a /teacher/correcciones', () => {
+    const r = armarInicio({ ...base, paraCorregir: 3, rindiendoAhora: { alumnos: 2, href: '/x' }, tareasSinAprobar: 1, avisosSinLeer: 1 })
+    expect(r.urgentes[0]).toMatchObject({ tipo: 'corregir', texto: '3 respuestas largas para corregir.', boton: 'Corregir', href: '/teacher/correcciones' })
+    expect(r.urgentes.map((u) => u.tipo)).toEqual(['corregir', 'rindiendo', 'sinAprobar', 'avisos'])
+  })
+  it('una sola, en singular', () => {
+    expect(armarInicio({ ...base, paraCorregir: 1 }).urgentes[0].texto).toBe('1 respuesta larga para corregir.')
+  })
+  it('con 0 o sin dato, no hay fila', () => {
+    expect(tipos({ paraCorregir: 0 })).toEqual([])
+    expect(tipos({})).toEqual([])
+  })
+  it('también con el arranque guiado a la vista (bloquea la nota de un alumno)', () => {
+    expect(tipos({ paraCorregir: 2, arranque: 'lista' })).toEqual(['corregir'])
+  })
+})

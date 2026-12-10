@@ -17,17 +17,75 @@
  */
 
 export const MIME_PDF = 'application/pdf'
-export const MIME_IMAGENES = ['image/jpeg', 'image/png'] as const
+export const MIME_IMAGENES = ['image/jpeg', 'image/png', 'image/webp'] as const
 
 /** Menos que esto en todo el PDF, y es un escaneo (con algún sello o número de página suelto). */
 export const MINIMO_DE_TEXTO = 200
 /** Menos que esto por página, también: un escaneo con una carátula tipeada no es un PDF digital. */
 export const MINIMO_POR_PAGINA = 40
 
+/**
+ * BK1: pdf-parse agrega «-- 1 of 6 --» entre páginas. Un escaneo de 6 páginas
+ * «tenía texto» (92 caracteres de marcas) y pasaba el umbral de la ruta del alumno.
+ * El texto que cuenta es el que queda sin esas marcas.
+ */
+export function quitarMarcasDePagina(texto: string): string {
+  return texto.replace(/^\s*--\s*\d+\s+of\s+\d+\s*--\s*$/gim, '').replace(/\n{3,}/g, '\n\n').trim()
+}
+
 /** Cuánto se espera al modelo. La ruta tiene `maxDuration = 90`: nunca más los 300 s. */
 export const TIEMPO_MAXIMO_DEL_MODELO_MS = 60_000
 
 export type ComoLeer = 'texto' | 'archivo'
+
+export const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+export const MIME_DOC = 'application/msword'
+
+/**
+ * El MIME de verdad de un programa, mirando también la extensión (los navegadores mandan cualquier cosa).
+ * Una sola función para todas las rutas que leen programas. Si nada coincide, devuelve el tipo que vino.
+ */
+export function normalizarMimeDePrograma(nombre: string, tipo: string): string {
+  const n = nombre.toLowerCase()
+  if (n.endsWith('.doc') || tipo === MIME_DOC) return MIME_DOC
+  if (n.endsWith('.png') || tipo === 'image/png') return 'image/png'
+  if (n.endsWith('.jpg') || n.endsWith('.jpeg') || tipo === 'image/jpeg') return 'image/jpeg'
+  if (n.endsWith('.webp') || tipo === 'image/webp') return 'image/webp'
+  if (n.endsWith('.docx')) return MIME_DOCX
+  if (n.endsWith('.pdf')) return MIME_PDF
+  return tipo
+}
+
+/** Los primeros bytes que tiene que traer cada tipo (la cabecera del formato). */
+const CABECERAS: Record<string, number[]> = {
+  'image/jpeg': [0xff, 0xd8, 0xff],
+  'image/png': [0x89, 0x50, 0x4e, 0x47],
+  [MIME_PDF]: [0x25, 0x50, 0x44, 0x46], // %PDF
+  [MIME_DOCX]: [0x50, 0x4b, 0x03, 0x04], // zip: PK\x03\x04
+  [MIME_DOC]: [0xd0, 0xcf, 0x11, 0xe0], // OLE
+}
+
+/**
+ * BK1: ¿los primeros bytes del archivo son los del tipo que dice ser? Un `.png` que es otra cosa no gasta IA.
+ * WEBP es «RIFF....WEBP». Un tipo que no conocemos devuelve true: ese lo rechaza quien valida el tipo.
+ */
+export function cabeceraCoincideConElTipo(mimeType: string, bytes: Uint8Array): boolean {
+  if (mimeType === 'image/webp') {
+    const en = (desde: number, texto: string) => [...texto].every((c, i) => bytes[desde + i] === c.charCodeAt(0))
+    return bytes.length >= 12 && en(0, 'RIFF') && en(8, 'WEBP')
+  }
+  const esperada = CABECERAS[mimeType]
+  if (!esperada) return true
+  return bytes.length >= esperada.length && esperada.every((b, i) => bytes[i] === b)
+}
+
+/** Cuántos bytes hace falta mirar para `cabeceraCoincideConElTipo`. */
+export const BYTES_DE_CABECERA = 12
+
+/** Una foto de iPhone (HEIC/HEIF): el modelo no la lee. */
+export function esFotoDeIphone(nombre: string, tipo: string): boolean {
+  return /\.(heic|heif)$/i.test(nombre) || /^image\/hei[cf]/i.test(tipo)
+}
 
 export function esImagen(mimeType: string): boolean {
   return (MIME_IMAGENES as readonly string[]).includes(mimeType)
@@ -82,4 +140,16 @@ export const ESPERA_SIN_NOVEDADES_MS = 45_000
 export function mensajeDePesoExcedido(bytes: number): string {
   const mb = (bytes / (1024 * 1024)).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   return `Tu archivo pesa ${mb} MB y el máximo es 5 MB. Si es un escaneo, sacale una foto sólo a la página de los contenidos.`
+}
+
+/**
+ * BK1: lo que ofrece el selector de archivos al subir el programa de una materia
+ * (el alumno, el selector de currículum y «Me preparo solo»): PDF, Word o una foto.
+ */
+export const ACEPTA_PROGRAMA =
+  '.pdf,.docx,.doc,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,image/jpeg,image/png,image/webp'
+
+/** El aviso de peso antes de subir, o null si el archivo entra en el tope de 5 MB. */
+export function avisoDePesoDelPrograma(bytes: number): string | null {
+  return bytes > PESO_MAXIMO_BYTES ? mensajeDePesoExcedido(bytes) : null
 }

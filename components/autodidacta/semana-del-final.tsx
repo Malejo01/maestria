@@ -19,6 +19,7 @@ export function SemanaDelFinal({
   hayFlojos,
   onSimulacro,
   onRepasarLoFlojo,
+  temasDeHoy,
 }: {
   dias: number | null
   puedeSimulacro: boolean
@@ -27,6 +28,8 @@ export function SemanaDelFinal({
   hayFlojos: boolean
   onSimulacro: () => void
   onRepasarLoFlojo: () => void
+  /** BK5c · Los temas del simulacro de hoy: antes iban en una tarjeta «Para hoy» aparte que repetía el aviso. */
+  temasDeHoy?: string[]
 }) {
   const aviso = avisoDeLaSemanaDelFinal(dias)
   if (!aviso) return null
@@ -37,6 +40,7 @@ export function SemanaDelFinal({
       <p className="cuerpo font-semibold text-texto">
         {elExamen ? T.hoyEsElExamen : `${T.faltan(aviso.dias)}: ${T.hoySimulacro(SIMULACRO_CORTO.minutos)}`}
       </p>
+      {!elExamen && temasDeHoy && temasDeHoy.length > 0 && <p className="cuerpo-s text-texto">{T.temasDeHoy(temasDeHoy.join(' · '))}</p>}
       {!elExamen && !puedeSimulacro && <p className="cuerpo-s text-texto-suave">{T.sinPase}</p>}
       {simulacro && (
         <Boton disabled={ocupado} onClick={onSimulacro}>

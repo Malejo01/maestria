@@ -13,6 +13,7 @@
  * Si hay que elegir entre "más prolijo" y "idéntico", gana idéntico: los `any`
  * y las ramas tolerantes de abajo están tal como estaban.
  */
+import { errorParaLog, largoParaLog } from '@/lib/log-seguro'
 import { envolverLatexSuelto, escaparBarrasDeLatex, restaurarLatexCorrompido } from '@/lib/escapar-latex-json'
 import { opcionesEquivalentes } from '@/lib/opciones-equivalentes'
 import { limpiarGrafico, temasDeFunciones } from '@/lib/grafico'
@@ -733,14 +734,14 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
         console.log(`[generateText] Attempt ${retryAttempt + 1} succeeded, length: ${rawText.length}`)
         break
       } catch (textGenErr) {
-        console.warn(`[generateText] Attempt ${retryAttempt + 1} failed:`, textGenErr)
+        console.warn(`[generateText] Attempt ${retryAttempt + 1} failed:`, errorParaLog(textGenErr))
         if (retryAttempt === 1) throw textGenErr
       }
     }
 
     const text = cleanGeminiResponse(rawText)
     console.log('[cleanGeminiResponse] Before:', rawText.length, 'After:', text.length)
-    console.log('[cleanGeminiResponse] First 300 chars:', text.substring(0, 300))
+    console.log('[cleanGeminiResponse] Largo:', largoParaLog(text))
 
     const repaired = await repairQuizJson({ text, error: undefined as unknown as Parameters<RepairTextFunction>[0]['error'] })
     console.log('[repairQuizJson] Result:', repaired ? `Success (${repaired.length} chars)` : 'Failed')
@@ -749,11 +750,11 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
 
     if (!jsonCandidate) {
       console.error('[fallback] Could not extract JSON after repair and extraction')
-      console.error('[fallback] Cleaned response:', text.substring(0, 800))
+      console.error('[fallback] Cleaned response:', largoParaLog(text))
       throw new Error('No object generated: could not parse the response.')
     }
 
-    console.log('[jsonCandidate] Length:', jsonCandidate.length, 'Starts:', jsonCandidate.substring(0, 50))
+    console.log('[jsonCandidate] Length:', jsonCandidate.length)
 
     let parsed: { questions?: unknown }
     try {
@@ -764,7 +765,6 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
       const errorDeParseo = parseErr as { message?: string; pos?: number }
       console.error('[JSON.parse] ✗ Failed:', errorDeParseo.message)
       console.error('[JSON.parse] Error at position:', errorDeParseo.pos)
-      console.error('[JSON.parse] Around error:', jsonCandidate.substring(Math.max(0, (errorDeParseo.pos || 0) - 50), (errorDeParseo.pos || 0) + 50))
       throw new Error('No object generated: could not parse the response.')
     }
 
@@ -1490,13 +1490,13 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     // Decisión 2 de la tanda P: un tipo que no se pidió se descarta y el bucle
     // pide otra pregunta (completa la cantidad).
     if (!tiposDeLaTanda.includes(question.type as QuestionType)) {
-      console.log(`[generate-quiz] Dropped (tipo no pedido: ${question.type}):`, question.question)
+      console.log(`[generate-quiz] Dropped (tipo no pedido: ${question.type}):`, largoParaLog(question.question))
       return descartar('tipo-no-pedido')
     }
     // Ronda T · F2 a F7: un tipo como en Moodle mal armado (varias correctas con una sola) se descarta.
     const deTipo = problemaDeTipoMoodle(question as Record<string, unknown>)
     if (deTipo) {
-      console.log(`[generate-quiz] Dropped (${deTipo}):`, question.question)
+      console.log(`[generate-quiz] Dropped (${deTipo}):`, largoParaLog(question.question))
       return descartar(`forma:${deTipo}`)
     }
     // U3: que sirva, no sólo que se pueda mostrar (pares que no se confunden,
@@ -1504,7 +1504,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     // con números razonables). Se descarta y el bucle pide otra, como M2.
     const deCalidad = problemaDeCalidad(question as Record<string, unknown>)
     if (deCalidad) {
-      console.log(`[generate-quiz] Dropped (${MOTIVO_DE_CALIDAD[deCalidad]}):`, question.question)
+      console.log(`[generate-quiz] Dropped (${MOTIVO_DE_CALIDAD[deCalidad]}):`, largoParaLog(question.question))
       return descartar(`calidad:${deCalidad}`)
     }
     // Ronda T · A5: en una unidad conceptual, ni LaTeX, ni numérica, ni cuentas.
@@ -1513,7 +1513,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     const deArea =
       question.type === 'numeric' && numericaAMano ? null : problemaDeArea(question, caracterDeLaPregunta(areaCtx, question.topicName))
     if (deArea) {
-      console.log(`[generate-quiz] Dropped (${MOTIVO_DE_AREA[deArea]}):`, question.question)
+      console.log(`[generate-quiz] Dropped (${MOTIVO_DE_AREA[deArea]}):`, largoParaLog(question.question))
       return descartar(`area:${deArea}`)
     }
     // M2: el tipo tiene que encajar con la consigna. Lo que se arregla sin IA
@@ -1523,32 +1523,32 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     // en el log para medir cuántas caen.
     const correccion = corregirTipoDePregunta(question)
     if (correccion.accion === 'regenerar') {
-      console.log(`[generate-quiz] Dropped (tipo incoherente: ${MOTIVO_DE_PROBLEMA[correccion.problema]}):`, question.question)
+      console.log(`[generate-quiz] Dropped (tipo incoherente: ${MOTIVO_DE_PROBLEMA[correccion.problema]}):`, largoParaLog(question.question))
       return descartar('tipo-incoherente')
     }
     if (correccion.accion === 'reescrita') {
       if (correccion.problema === 'inecuacion-formas') {
-        console.log('[generate-quiz] Added the equivalent forms of a solution set:', question.question)
+        console.log('[generate-quiz] Added the equivalent forms of a solution set:', largoParaLog(question.question))
       } else {
-        console.log(`[generate-quiz] Rewrote (tipo incoherente: ${MOTIVO_DE_PROBLEMA[correccion.problema]}):`, question.question, '→', correccion.cambios.question)
+        console.log(`[generate-quiz] Rewrote (tipo incoherente: ${MOTIVO_DE_PROBLEMA[correccion.problema]}):`, largoParaLog(question.question))
       }
       question.question = correccion.cambios.question
       if (correccion.cambios.acceptedAnswers) question.acceptedAnswers = correccion.cambios.acceptedAnswers
     }
     if (isConceptualNumericQuestion(question)) {
-      console.log('[generate-quiz] Dropped a numeric question that asks for words:', question.question)
+      console.log('[generate-quiz] Dropped a numeric question that asks for words:', largoParaLog(question.question))
       return descartar('numerica-conceptual')
     }
     // K3: un solo casillero y una consigna que pide dos resultados. Se descarta
     // y el bucle pide otra, igual que la de arriba.
     if (pideMasDeUnValor(question)) {
-      console.log('[generate-quiz] Dropped a question that asks for more than one value:', question.question)
+      console.log('[generate-quiz] Dropped a question that asks for more than one value:', largoParaLog(question.question))
       return descartar('mas-de-un-valor')
     }
 
     // AU6b · B3: dos opciones con el mismo valor = dos correctas. Se descarta y se repone.
     if (question.type === 'multiple_choice' && opcionesEquivalentes(question.options, question.question)) {
-      console.log('[generate-quiz] Dropped a question with equivalent options:', question.question)
+      console.log('[generate-quiz] Dropped a question with equivalent options:', largoParaLog(question.question))
       return descartar('opciones_equivalentes')
     }
 
@@ -1559,7 +1559,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
 
     const signature = numericSignature(question)
     if (signature && runSignatures.has(signature)) {
-      console.log('[generate-quiz] Dropped a re-dressed duplicate:', question.question)
+      console.log('[generate-quiz] Dropped a re-dressed duplicate:', largoParaLog(question.question))
       return descartar('repetida')
     }
 
@@ -1570,10 +1570,10 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
     if (plantilla && runPlantillas.some((otra) => plantillasParecidas(otra, plantilla))) {
       if (plantillasDescartadas < TOPE_DE_PLANTILLAS_DESCARTADAS) {
         plantillasDescartadas++
-        console.log('[generate-quiz] Dropped a repeated template:', question.question)
+        console.log('[generate-quiz] Dropped a repeated template:', largoParaLog(question.question))
         return descartar('plantilla_repetida')
       }
-      console.log('[generate-quiz] Repeated template NOT dropped (tope de descartes por plantilla):', question.question)
+      console.log('[generate-quiz] Repeated template NOT dropped (tope de descartes por plantilla):', largoParaLog(question.question))
     }
 
     previousQuestionFingerprints.add(fingerprint)
@@ -1913,7 +1913,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
         const q = { ...crudo, id: crudo.id || mala.id, topic: crudo.topic || mala.topic || 'unknown', topicName: crudo.topicName || mala.topicName || 'Unknown Topic' }
         return shouldDrop(q, [mala.type]) ? null : q
       } catch (error) {
-        console.warn('[generate-quiz] No se pudo rehacer una pregunta con la clave dudosa:', error instanceof Error ? error.message : error)
+        console.warn('[generate-quiz] No se pudo rehacer una pregunta con la clave dudosa:', errorParaLog(error))
         return null
       } finally {
         if (reloj) clearTimeout(reloj)
@@ -1997,7 +1997,7 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       } catch (error) {
         fallos++
         ultimoError = error
-        console.warn(`[generate-quiz] El lote ${lote.numero}/${lote.de} falló:`, error instanceof Error ? error.message : error)
+        console.warn(`[generate-quiz] El lote ${lote.numero}/${lote.de} falló:`, errorParaLog(error))
         return
       }
       const emisiones: Promise<void>[] = []

@@ -8,6 +8,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { pedirJson } from '@/lib/pedir-json'
 import type { ProgramUnit } from '@/lib/types'
 import { SEPARAR_EN_TEMAS as T } from '@/lib/textos'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
 
 /**
  * Ronda T · D2 — "Separar en temas" un tema largo ya guardado. Pide la
@@ -41,7 +42,7 @@ export function SepararTema({
       body: JSON.stringify({ unidadId, temaId: tema.id, accion: 'proponer' }),
     })
     setEstado('quieto')
-    if ('error' in res) return setError(res.error)
+    if ('error' in res) return setError(errorParaMostrar(res))
     if (res.data.pedazos.length < 2) return setError(T.sinPropuesta)
     setPedazos(res.data.pedazos)
     setViaIA(res.data.viaIA)
@@ -57,7 +58,7 @@ export function SepararTema({
       body: JSON.stringify({ unidadId, temaId: tema.id, accion: 'aplicar', pedazos }),
     })
     setEstado('quieto')
-    if ('error' in res) return setError(res.error)
+    if ('error' in res) return setError(errorParaMostrar(res))
     setPedazos(null)
     onGuardado(res.data.units)
   }

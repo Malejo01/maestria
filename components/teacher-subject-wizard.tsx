@@ -768,7 +768,11 @@ export function TeacherSubjectWizard({
           <DialogDescription className="cuerpo-s text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
         </DialogHeader>
 
-        <ol className="flex flex-wrap items-center gap-2 pb-1">
+        {/* BM2f: en el celular, una línea («Paso 3 de 4 · Temario») en vez de la barra de pasos en dos filas. */}
+        <p aria-live="polite" className="cuerpo-s font-semibold text-texto sm:hidden" data-paso-corto>
+          {WIZARD_TEMARIO.pasoDe(Math.max(orden.indexOf(step), 0) + 1, orden.length, STEP_LABEL[step])}
+        </p>
+        <ol className="hidden flex-wrap items-center gap-2 pb-1 sm:flex">
           {orden.map((id, index) => {
             const isCurrent = step === id
             const isDone = orden.indexOf(step) > index && !stepBlockers[id]
@@ -950,6 +954,12 @@ export function TeacherSubjectWizard({
 
         {/* Pie fijo: «Atrás» y «Continuar» se ven sin bajar, también en el celular. AQ4: el sistema no usa sombras; la línea superior (borde fuerte) es lo que separa el pie del contenido que pasa por debajo. */}
         <div className="sticky -bottom-6 -mx-6 -mb-6 flex flex-col gap-2 border-t border-borde-fuerte bg-background px-6 pb-6 pt-3">
+          {/* BM2f: en el paso del temario, cuánto lleva sumado: se ve que cada clic hizo algo. */}
+          {step === PASO.temario && (
+            <p aria-live="polite" className="cuerpo-s font-semibold text-texto" data-tu-temario>
+              {WIZARD_TEMARIO.tuTemario(units.length, topicCount)}
+            </p>
+          )}
           {/* Lo que falta va en el pie, pegado a los botones: así se lee aunque el paso sea largo. */}
           <p
             aria-live="polite"

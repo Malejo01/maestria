@@ -57,7 +57,7 @@ describe('la lectura dice qué pasó con cada pregunta', () => {
     const [cloze, ensayo, rota] = r.salteadas
     expect(cloze).toMatchObject({ numero: 3, donde: 'Cloze de prueba', tipo: 'Cloze' })
     expect(cloze.motivo).toContain('Cloze')
-    expect(ensayo).toMatchObject({ numero: 4, donde: 'Contá un recuerdo', tipo: 'Ensayo' })
+    expect(ensayo).toMatchObject({ numero: 4, donde: 'Contá un recuerdo', tipo: 'Respuesta larga' })
     expect(ensayo.motivo).toContain('3 criterios')
     expect(rota).toMatchObject({ numero: 5, donde: 'Rota', tipo: 'Opción múltiple' })
     expect(rota.motivo).toContain('sin respuesta correcta')

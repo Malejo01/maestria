@@ -300,7 +300,10 @@ export function ResultsScreen() {
   // Decisión 1 de la tanda P: sin Revancha en lo que tiene nota (lib/revancha.ts).
   // LS18: el diagnóstico del modo autodidacta no es para rehacerlo: sin revancha y con un solo botón («Ver mi plan»).
   const esDiagnosticoAutodidacta = config?.autodidacta?.tipo === 'diagnostico'
-  const conRevancha = revanchaPermitida(config) && !esDiagnosticoAutodidacta
+  // BK5a: el simulacro tampoco se rehace: mide cómo venís hoy. Sólo la práctica de «Me preparo solo» ofrece revancha.
+  const esSimulacroAutodidacta = config?.autodidacta?.tipo === 'simulacro'
+  const sinRevanchaAutodidacta = esDiagnosticoAutodidacta || esSimulacroAutodidacta
+  const conRevancha = revanchaPermitida(config) && !sinRevanchaAutodidacta
 
   // E1: el modo autodidacta guarda el resultado tema por tema (una sola vez)
   // para el plan hasta el examen. Lo que no se pudo corregir no cuenta.
@@ -401,6 +404,11 @@ export function ResultsScreen() {
 
   // Header emotional feedback helper
   const getEmotionalHeader = () => {
+    // BK5a: el diagnóstico y el simulacro de «Me preparo solo» dicen qué fueron, no «Práctica terminada».
+    if (config?.autodidacta && (esDiagnosticoAutodidacta || esSimulacroAutodidacta)) {
+      const t = esDiagnosticoAutodidacta ? RESULTADOS.autodidacta.diagnostico : RESULTADOS.autodidacta.simulacro
+      return { badgeText: t.insignia, title: t.titulo, subtitle: t.subtitulo, badgeClass: 'bg-superficie-tarjeta text-texto border border-borde-fuerte' }
+    }
     if (sinNota) {
       return {
         badgeText: RESULTADOS.practica.insignia,
@@ -467,7 +475,9 @@ export function ResultsScreen() {
 
         {/* Score Card */}
         <Card className={cn(
-          'p-6 text-center border-2 overflow-hidden relative rounded-3xl',
+          // BK7: la práctica sin nota es una línea («3 de 5 bien»): tarjeta más baja, sin el hueco del porcentaje.
+          sinNota ? 'p-4' : 'p-6',
+          'text-center border-2 overflow-hidden relative rounded-3xl',
           sinNota
             ? 'border-borde bg-superficie-tarjeta'
             : results.passed 
@@ -524,6 +534,7 @@ export function ResultsScreen() {
           </div>
           )}
 
+          {(!sinNota || results.ungradedAnswers.some((a) => a.type === 'essay')) && (
           <div className="mt-5 space-y-1">
             {!sinNota && (
               <>
@@ -543,6 +554,7 @@ export function ResultsScreen() {
               </p>
             )}
           </div>
+          )}
         </Card>
 
         {/* BK4: «Me preparo solo»: qué se movió, qué sigue costando y un solo botón con lo que conviene. El diagnóstico no lo lleva. */}
@@ -757,23 +769,28 @@ export function ResultsScreen() {
             <Button
               onClick={() => handleRetry('practico')}
               disabled={isRetrying}
-              className={cn('w-full h-auto min-h-13 whitespace-normal py-2 rounded-2xl text-texto-sobre-accion font-bold text-sm gap-2 active:scale-95 transition-all', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90')}
+              // BK5a: en «Me preparo solo» «Volver a mi plan» es el único primario: la revancha va como secundario.
+              variant={config?.autodidacta ? 'outline' : undefined}
+              className={cn(
+                'w-full h-auto min-h-13 whitespace-normal py-2 rounded-2xl font-bold text-sm gap-2 active:scale-95 transition-all',
+                config?.autodidacta ? 'border-2 text-texto' : cn('text-texto-sobre-accion', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90'),
+              )}
             >
               {isRetrying ? (
                 <>
-                  <Cargando className="w-5 h-5 fill-texto-sobre-accion" />
+                  <Cargando className={cn('w-5 h-5', !config?.autodidacta && 'fill-texto-sobre-accion')} />
                   <span>Generando Revancha...</span>
                 </>
               ) : (
                 <>
-                  <RotateCcw className="w-5 h-5 text-texto-sobre-accion" />
+                  <RotateCcw className={cn('w-5 h-5', !config?.autodidacta && 'text-texto-sobre-accion')} />
                   <span>Tomar revancha de todo el cuestionario</span>
                 </>
               )}
             </Button>
           )}
 
-          {!esDiagnosticoAutodidacta && (
+          {!sinRevanchaAutodidacta && (
           <div className="relative z-10 flex flex-wrap gap-2.5">
             {results.passed && conRevancha && (
               <Button
@@ -796,7 +813,8 @@ export function ResultsScreen() {
               </Button>
             )}
 
-            {isAlumno && (
+            {/* BK7: en «Me preparo solo» las salidas son «Volver a mi plan» y «Volver a intentar»: «Historial» y «Continuar» duplican. */}
+            {isAlumno && !config?.autodidacta && (
               <Button
                 variant="outline"
                 onClick={handleGoToHistory}
@@ -809,6 +827,7 @@ export function ResultsScreen() {
               </Button>
             )}
 
+            {!config?.autodidacta && (
             <Button
               onClick={handleGoHome}
               className={cn(
@@ -821,6 +840,7 @@ export function ResultsScreen() {
               <Home className="w-4 h-4" />
               <span>Continuar</span>
             </Button>
+            )}
           </div>
           )}
         </div>

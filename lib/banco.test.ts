@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarBanco, cuantasGenerar, facetasDelBanco, sumarDelBanco, unidadesDelPrograma, type FilaDelBanco } from './banco'
+import { armarBanco, cuantasGenerar, facetasDelBanco, filtrosDentroDeLasFacetas, sumarDelBanco, unidadesDelPrograma, type FilaDelBanco } from './banco'
 
 const units = [
   { name: 'Unidad 1: Mercados', topics: [{ id: 'u1t1', name: 'Oferta y demanda' }, { id: 'u1t2', name: 'Elasticidad' }] },
@@ -71,6 +71,22 @@ describe('el banco de preguntas (W1)', () => {
     expect(f.tipos.sort()).toEqual(['matching', 'multiple_choice', 'true_false'])
   })
 
+  it('las facetas se acotan por materia y unidad, y los temas no se repiten', () => {
+    const filas = [
+      ...FILAS,
+      fila(4, 0, mc('Otra de oferta.', 'u1t1', 'Oferta y Demanda ')),
+      fila(5, 0, mc('Algo de otra materia.', 'x', 'Tema ajeno'), { materiaId: 9, materia: 'Historia' }),
+    ]
+    const banco = armarBanco(filas, unidades)
+    expect(facetasDelBanco(banco).temas).toContain('Tema ajeno')
+    const deEconomia = facetasDelBanco(banco, { materiaId: 7 })
+    expect(deEconomia.temas).not.toContain('Tema ajeno')
+    expect(deEconomia.temas.filter((t) => t.toLowerCase().trim() === 'oferta y demanda')).toHaveLength(1)
+    expect(facetasDelBanco(banco, { materiaId: 7, unidad: 'Unidad 2: Macro' }).temas).toEqual(['Inflación'])
+    // Elegir el tema deduplicado trae las dos grafías.
+    expect(armarBanco(filas, unidades, { tema: 'Oferta y demanda' }).length).toBeGreaterThanOrEqual(2)
+  })
+
   it('sumar del banco: las elegidas primero, ids nuevos, y la IA completa el resto', () => {
     expect(cuantasGenerar(10, 3)).toBe(7)
     expect(cuantasGenerar(2, 5)).toBe(0)
@@ -92,5 +108,23 @@ describe('guardadas en el banco (AP3)', () => {
     const guardada = fila(0, 0, mc('Una guardada propia'), { guardadaId: 9 })
     const solo = armarBanco([...FILAS, guardada], unidades, { soloGuardadas: true })
     expect(solo.map((b) => b.guardadaId)).toEqual([9])
+  })
+})
+
+describe('filtrosDentroDeLasFacetas (BM2c)', () => {
+  const facetas = { unidades: ['Álgebra'], temas: ['Ecuaciones', 'Sumas'] }
+  const base = { texto: '', unidad: '', tema: '' }
+  it('una unidad que no está entre las opciones se limpia, y con ella el tema', () => {
+    expect(filtrosDentroDeLasFacetas({ ...base, unidad: 'Geometría', tema: 'Ecuaciones' }, facetas)).toEqual(base)
+  })
+  it('un tema que no está se limpia y la unidad válida se conserva', () => {
+    expect(filtrosDentroDeLasFacetas({ ...base, unidad: 'Álgebra', tema: 'Otro' }, facetas)).toEqual({ ...base, unidad: 'Álgebra' })
+  })
+  it('un tema válido (aunque cambie mayúscula o tilde) no se toca y devuelve el mismo objeto', () => {
+    const f = { ...base, unidad: 'Álgebra', tema: 'ecuaciones' }
+    expect(filtrosDentroDeLasFacetas(f, facetas)).toBe(f)
+  })
+  it('sin filtros no hace nada', () => {
+    expect(filtrosDentroDeLasFacetas(base, facetas)).toBe(base)
   })
 })
