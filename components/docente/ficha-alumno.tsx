@@ -7,6 +7,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import dynamic from 'next/dynamic'
 import { Lightbulb, UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -17,7 +18,6 @@ import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { ConfirmarQuitar } from '@/components/docente/quitar-alumnos'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
-import { SubirPrograma } from '@/components/docente/subir-programa'
 import { EditorPreparacion } from '@/components/docente/editor-preparacion'
 import { ErroresDelAlumno } from '@/components/docente/errores-del-alumno'
 import type { PreparacionDeGrupo } from '@/lib/fichas-server'
@@ -51,6 +51,9 @@ import { migasDeLaFicha } from '@/lib/migas'
 import { fechaCortaAR } from '@/lib/fecha-ar'
 import { agruparIntentos } from '@/lib/agrupar-intentos'
 import { useSearchParams } from 'next/navigation'
+
+// LS99: «Subir programa» trae el asistente de materia entero y se abre con un clic: no viaja con la ficha.
+const SubirPrograma = dynamic(() => import('@/components/docente/subir-programa').then((m) => m.SubirPrograma), { ssr: false })
 
 const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6'
 
