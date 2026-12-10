@@ -2,12 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { OpcionDePago, ResumenDelPlan } from '@/lib/planes'
-import { pedirJson } from '@/lib/pedir-json'
+import { olvidarLectura, pedirJson, sembrarLectura } from '@/lib/pedir-json'
 
 /** AT6b · Se agregó, quitó o sumó un alumno: el plan (y su contador) se vuelve a leer sin recargar la página. */
 export const EVENTO_PLAN_CAMBIO = 'maestria:plan-cambio'
 
+const URL_DEL_PLAN = '/api/teacher/plan'
+
 export function avisarCambioDelPlan(): void {
+  // LS7: el plan se guarda unos segundos para que las partes de la pantalla no lo pidan una por una; acá cambió.
+  olvidarLectura(URL_DEL_PLAN)
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENTO_PLAN_CAMBIO))
 }
 
@@ -29,6 +33,13 @@ export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | 
   const [cargado, setCargado] = useState(Boolean(inicial))
   // AQ1: si la página trajo el plan desde el servidor, la primera lectura del navegador sobra.
   const primeraConInicial = useRef(Boolean(inicial))
+  // LS7: el plan que ya trajo la página lo reciben también las otras partes (el avatar, «Mis tareas»…), sin pedirlo otra vez.
+  const sembrado = useRef(false)
+  if (inicial && !sembrado.current) {
+    sembrado.current = true
+    sembrarLectura(URL_DEL_PLAN, inicial)
+  }
+  const ultimoRefresco = useRef(refrescarCon)
 
   useEffect(() => {
     if (primeraConInicial.current) {
@@ -36,7 +47,13 @@ export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | 
       return
     }
     let vigente = true
-    void pedirJson<PlanDelPanel>('/api/teacher/plan').then((res) => {
+    // LS7: si lo que cambió es `refrescarCon`, el plan puede haber cambiado: se pide de nuevo, no del guardado.
+    // Que `refrescarCon` pase de «todavía no sé» (undefined) a su primer valor no es un cambio: es que terminó de leerse la lista.
+    if (ultimoRefresco.current !== refrescarCon) {
+      if (ultimoRefresco.current !== undefined) olvidarLectura(URL_DEL_PLAN)
+      ultimoRefresco.current = refrescarCon
+    }
+    void pedirJson<PlanDelPanel>(URL_DEL_PLAN).then((res) => {
       if (!vigente) return
       setDatos('data' in res ? res.data : null)
       setCargado(true)
@@ -46,12 +63,17 @@ export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | 
     }
   }, [refrescarCon, vuelta])
 
-  const recargar = useCallback(() => setVuelta((n) => n + 1), [])
+  // El evento ya vació lo guardado (avisarCambioDelPlan): cada instancia sólo vuelve a leer, y el primer pedido lo comparten.
+  const releer = useCallback(() => setVuelta((n) => n + 1), [])
+  const recargar = useCallback(() => {
+    olvidarLectura(URL_DEL_PLAN)
+    releer()
+  }, [releer])
 
   useEffect(() => {
-    window.addEventListener(EVENTO_PLAN_CAMBIO, recargar)
-    return () => window.removeEventListener(EVENTO_PLAN_CAMBIO, recargar)
-  }, [recargar])
+    window.addEventListener(EVENTO_PLAN_CAMBIO, releer)
+    return () => window.removeEventListener(EVENTO_PLAN_CAMBIO, releer)
+  }, [releer])
 
   return { datos, recargar, cargado }
 }

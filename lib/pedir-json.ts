@@ -23,25 +23,73 @@ import { SESION_VENCIDA } from '@/lib/textos'
  * No sirve para pedidos con AbortController: la señal es de quien pide y no se puede repartir (llevan `init`,
  * así que `pedirJson` los manda directo). Sólo en el navegador: en el servidor cada pedido es el suyo.
  */
-const enCurso = new Map<string, { pedido: Promise<Response>; con: typeof fetch; desde: number }>()
+const enCurso = new Map<string, { pedido: Promise<Response>; con: typeof fetch; desde: number; resuelta: boolean }>()
 /** Un pedido que no vuelve no puede dejar mudas a las lecturas siguientes: pasado este tiempo, se pide de nuevo. */
 const VIGENCIA_MS = 10_000
 
+/**
+ * LS7 · Lecturas que varias partes de una misma pantalla piden una atrás de otra (no al mismo tiempo): el plan
+ * del docente y el ejemplo se guardan unos segundos DESPUÉS de resolverse. Se vacían con cualquier escritura
+ * de `pedirJson`, con `olvidarLectura(url)` y cuando pasa el tiempo; un error no se guarda.
+ */
+const VIGENCIA_DESPUES_DE_RESOLVER_MS: Record<string, number> = {
+  '/api/teacher/plan': 15_000,
+  '/api/teacher/ejemplo': 15_000,
+}
+
+const claveDe = (url: string) => url.replace(/\?$/, '')
+
+/** Que la próxima lectura de esta URL vuelva al servidor (p. ej. cambió el plan). */
+export function olvidarLectura(url: string): void {
+  enCurso.delete(claveDe(url))
+}
+
+/**
+ * LS7 · Una lectura que la página ya trajo del servidor (p. ej. el plan del panel): las demás partes la reciben
+ * sin volver a pedirla. Sólo vale para las URLs que se guardan, y por la misma vigencia.
+ */
+export function sembrarLectura(url: string, cuerpo: unknown): void {
+  if (typeof window === 'undefined') return
+  const clave = claveDe(url)
+  if (!VIGENCIA_DESPUES_DE_RESOLVER_MS[clave]) return
+  const actual = enCurso.get(clave)
+  if (actual && Date.now() - actual.desde < VIGENCIA_DESPUES_DE_RESOLVER_MS[clave]) return
+  enCurso.set(clave, {
+    pedido: Promise.resolve(new Response(JSON.stringify(cuerpo), { status: 200, headers: { 'Content-Type': 'application/json' } })),
+    con: fetch,
+    desde: Date.now(),
+    resuelta: true,
+  })
+}
+
+/** Para los tests: nada guardado de antes. */
+export function olvidarLecturas(): void {
+  enCurso.clear()
+}
+
 export function fetchCompartido(url: string): Promise<Response> {
   if (typeof window === 'undefined') return fetch(url)
-  const clave = url.replace(/\?$/, '')
+  const clave = claveDe(url)
+  const guardar = VIGENCIA_DESPUES_DE_RESOLVER_MS[clave] ?? 0
   const actual = enCurso.get(clave)
-  // Sólo se comparte lo que sigue viajando, con el mismo `fetch` y sin haberse colgado.
-  let entrada = actual && actual.con === fetch && Date.now() - actual.desde < VIGENCIA_MS ? actual : undefined
+  // Se comparte lo que sigue viajando (sin haberse colgado) o, si la URL lo permite, lo que acaba de volver; y sólo con el mismo `fetch`.
+  const vigente =
+    actual &&
+    actual.con === fetch &&
+    Date.now() - actual.desde < (actual.resuelta ? guardar : VIGENCIA_MS)
+  let entrada = vigente ? actual : undefined
   if (!entrada) {
     const pedido = fetch(url)
-    const nueva = { pedido, con: fetch, desde: Date.now() }
+    const nueva = { pedido, con: fetch, desde: Date.now(), resuelta: false }
     entrada = nueva
     enCurso.set(clave, nueva)
     const olvidar = () => {
       if (enCurso.get(clave) === nueva) enCurso.delete(clave)
     }
-    pedido.then(olvidar, olvidar)
+    pedido.then((res) => {
+      if (guardar > 0 && res?.ok) nueva.resuelta = true
+      else olvidar()
+    }, olvidar)
   }
   // Las respuestas reales siempre se clonan; el «si» es para dobles de prueba que devuelven un objeto plano.
   return entrada.pedido.then((res) => (typeof res.clone === 'function' ? res.clone() : res))

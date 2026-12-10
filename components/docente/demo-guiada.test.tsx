@@ -7,6 +7,7 @@ import { DropdownMenu, DropdownMenuContent } from '@/components/ui/dropdown-menu
 import { pasosDeLaDemo } from '@/lib/demo-pasos'
 import { almacenDeSesion, avanzarRecorrido, cerrarRecorrido, iniciarRecorrido, leerRecorrido } from '@/lib/recorrido'
 import { DEMO as T } from '@/lib/textos'
+import { olvidarLecturas } from '@/lib/pedir-json'
 
 const empujar = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: empujar }) }))
@@ -38,6 +39,7 @@ function red(opciones: { disponible?: boolean; falla?: boolean } = {}) {
 }
 
 beforeEach(() => {
+  olvidarLecturas()
   ejemplos = []
   llamadas = []
   window.localStorage.clear()
@@ -80,6 +82,7 @@ describe('DemoGuiada (AN2)', () => {
     expect(screen.queryByText(T.oferta.titulo)).toBeNull()
     expect(window.localStorage.getItem(CLAVE_OFERTA)).toBe('no')
     unmount()
+    olvidarLecturas() // pasó más que la vigencia de lo guardado
     render(<DemoGuiada />)
     await waitFor(() => expect(llamadas.length).toBeGreaterThan(1))
     expect(screen.queryByText(T.oferta.titulo)).toBeNull()
