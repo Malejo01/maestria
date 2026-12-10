@@ -72,15 +72,23 @@ describe('BJ7 · historial: «Me preparo solo» sin nota, una tarea con el mismo
     expect(attempts[0].autodidacta).toBeUndefined()
   })
 
-  it('la marca por nombre exige que el intento no sea de una tarea ni de un grupo, en las tres consultas', async () => {
+  it('con la 068 manda la columna materia_personal_id; el nombre es sólo el respaldo y exige no ser de tarea ni de grupo', async () => {
     m.intento = { ...BASE, es_diagnostico: false, es_autodidacta: false }
     await historial(new Request('http://x/api/quiz/history'))
     const lista = m.ejecutadas.find((t) => t.includes('LIMIT 20'))
     const totales = m.ejecutadas.find((t) => t.includes('GROUP BY att.subject'))
     const dominio = m.ejecutadas.find((t) => t.includes('json_agg'))
-    expect(lista).toContain(`EXISTS (SELECT 1 FROM teacher_programs pp WHERE ${GUARDA})`)
-    expect(totales).toContain(`NOT EXISTS (SELECT 1 FROM teacher_programs pp WHERE ${GUARDA})`)
-    expect(dominio).toContain(`NOT EXISTS (SELECT 1 FROM teacher_programs pp WHERE ${GUARDA})`)
+    const marca = `CASE WHEN to_jsonb(att) ? 'materia_personal_id' THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE ${GUARDA}) END`
+    expect(lista).toContain(`(${marca}) AS es_autodidacta`)
+    expect(totales).toContain(`AND NOT (${marca})`)
+    expect(dominio).toContain(`AND NOT (${marca})`)
+  })
+
+  it('la práctica libre con el mismo nombre (materia_personal_id NULL con la columna) conserva su nota', async () => {
+    // Con la 068 la fila viene es_autodidacta = false aunque el nombre coincida: la columna manda sobre el nombre.
+    m.intento = { ...BASE, es_diagnostico: false, es_autodidacta: false }
+    const { attempts } = await (await historial(new Request('http://x/api/quiz/history'))).json()
+    expect(attempts[0]).toMatchObject({ score: '8.00', passed: true })
   })
 })
 

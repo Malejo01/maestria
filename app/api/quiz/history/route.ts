@@ -91,10 +91,12 @@ export async function GET(req: Request) {
         att.passed,
         att.completed_at,
         (COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') = 'diagnostico') AS es_diagnostico,
-        -- BJ7: el intento no guarda a qué materia personal pertenece: se deduce por el nombre, y sólo si no es de una tarea ni de un grupo
-        -- (así una tarea que se llame igual conserva su nota). Límite conocido: si el alumno renombra la materia (LS24), sus intentos
-        -- viejos dejan de coincidir y vuelven a mostrar nota; lo robusto sería una columna en quiz_attempts (migración, pendiente).
-        EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) AS es_autodidacta
+        -- BJ7: con la 068 el intento trae materia_personal_id (sólo lo escribe save-result si la materia es personal y del alumno).
+        -- Respaldo SIN la columna: se deduce por el nombre de la materia, y sólo si no es de una tarea ni de un grupo. Ese respaldo
+        -- falla si el alumno renombra la materia (LS24) o si una práctica libre de /practicar se llama igual.
+        -- La columna se lee con to_jsonb para que la consulta funcione igual antes de la 068.
+        (CASE WHEN to_jsonb(att) ? 'materia_personal_id' THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL
+          ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) END) AS es_autodidacta
       FROM quiz_attempts att
       LEFT JOIN classroom_assignments asg ON asg.id = att.assignment_id
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
@@ -132,7 +134,8 @@ export async function GET(req: Request) {
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
         AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
-        AND NOT EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject)
+        AND NOT (CASE WHEN to_jsonb(att) ? 'materia_personal_id' THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL
+          ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) END)
     `) as Record<string, unknown>[]
     const mastery = dominioPorTema(
       intentosDeTemas.map((f) => ({
@@ -159,7 +162,8 @@ export async function GET(req: Request) {
       LEFT JOIN teacher_quizzes tq ON tq.id = asg.teacher_quiz_id
       WHERE att.user_id = ${userId}
         AND COALESCE(to_jsonb(tq) ->> 'tipo', 'tarea') <> 'diagnostico'
-        AND NOT EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject)
+        AND NOT (CASE WHEN to_jsonb(att) ? 'materia_personal_id' THEN to_jsonb(att) ->> 'materia_personal_id' IS NOT NULL
+          ELSE EXISTS (SELECT 1 FROM teacher_programs pp WHERE att.assignment_id IS NULL AND att.classroom_id IS NULL AND pp.user_id = att.user_id AND pp.personal = TRUE AND pp.subject_name = att.subject) END)
       GROUP BY att.subject, att.mode, (att.assignment_id IS NOT NULL)
       ORDER BY att.subject, att.mode, "deTarea"
     `) as SubjectModeTotals[]
