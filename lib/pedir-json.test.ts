@@ -171,3 +171,48 @@ describe('sembrarLectura (LS7)', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('LS7 · ajustes del revisor', () => {
+  it('un GET del plan que sale durante una escritura y vuelve con datos viejos no queda guardado', async () => {
+    vi.stubGlobal('window', {})
+    const { fetchCompartido, olvidarLecturas } = await import('./pedir-json')
+    olvidarLecturas()
+    let soltarPost!: () => void
+    const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return new Promise<Response>((r) => { soltarPost = () => r(new Response('{}', { status: 200 })) })
+      return Promise.resolve(new Response(JSON.stringify({ plan: 'viejo' }), { status: 200 }))
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const escritura = pedirJson('/api/teacher/ejemplo', { method: 'POST' })
+    await fetchCompartido('/api/teacher/plan') // sale durante el POST y queda guardado
+    soltarPost()
+    await escritura
+    await fetchCompartido('/api/teacher/plan')
+    expect(fetchMock.mock.calls.filter(([u]) => u === '/api/teacher/plan')).toHaveLength(2)
+  })
+  it('también si la escritura falla', async () => {
+    vi.stubGlobal('window', {})
+    const { fetchCompartido, olvidarLecturas } = await import('./pedir-json')
+    olvidarLecturas()
+    const fetchMock = vi.fn().mockImplementation((url: string, init?: RequestInit) =>
+      init?.method === 'POST' ? Promise.reject(new Error('sin red')) : Promise.resolve(new Response('{}', { status: 200 })),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const escritura = pedirJson('/api/teacher/ejemplo', { method: 'POST' })
+    await fetchCompartido('/api/teacher/plan')
+    expect(await escritura).toEqual({ error: 'sin red' })
+    await fetchCompartido('/api/teacher/plan')
+    expect(fetchMock.mock.calls.filter(([u]) => u === '/api/teacher/plan')).toHaveLength(2)
+  })
+  it('sembrarLectura pisa lo que hubiera guardado (el del servidor es más nuevo)', async () => {
+    vi.stubGlobal('window', {})
+    const { fetchCompartido, sembrarLectura, olvidarLecturas } = await import('./pedir-json')
+    olvidarLecturas()
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ plan: 'viejo' }), { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    await fetchCompartido('/api/teacher/plan')
+    sembrarLectura('/api/teacher/plan', { plan: 'nuevo' })
+    expect(await (await fetchCompartido('/api/teacher/plan')).json()).toEqual({ plan: 'nuevo' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

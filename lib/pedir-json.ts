@@ -46,14 +46,13 @@ export function olvidarLectura(url: string): void {
 
 /**
  * LS7 · Una lectura que la página ya trajo del servidor (p. ej. el plan del panel): las demás partes la reciben
- * sin volver a pedirla. Sólo vale para las URLs que se guardan, y por la misma vigencia.
+ * sin volver a pedirla. Sólo vale para las URLs que se guardan, y por la misma vigencia. Pisa lo que hubiera guardado.
  */
 export function sembrarLectura(url: string, cuerpo: unknown): void {
   if (typeof window === 'undefined') return
   const clave = claveDe(url)
   if (!VIGENCIA_DESPUES_DE_RESOLVER_MS[clave]) return
-  const actual = enCurso.get(clave)
-  if (actual && Date.now() - actual.desde < VIGENCIA_DESPUES_DE_RESOLVER_MS[clave]) return
+  // Lo que trae la página es más nuevo que cualquier lectura guardada (p. ej. después de un `router.refresh()`): la pisa.
   enCurso.set(clave, {
     pedido: Promise.resolve(new Response(JSON.stringify(cuerpo), { status: 200, headers: { 'Content-Type': 'application/json' } })),
     con: fetch,
@@ -99,8 +98,9 @@ export async function pedirJson<T>(
   url: string,
   init?: RequestInit,
 ): Promise<{ data: T } | { error: string; codigo?: string }> {
+  const escribe = init !== undefined && !!init.method && init.method.toUpperCase() !== 'GET'
   try {
-    if (init !== undefined && init.method && init.method.toUpperCase() !== 'GET') enCurso.clear()
+    if (escribe) enCurso.clear()
     const res = init === undefined ? await fetchCompartido(url) : await fetch(url, init)
     const body = await res.json().catch(() => ({}) as Record<string, unknown>)
 
@@ -125,5 +125,8 @@ export async function pedirJson<T>(
   } catch (err) {
     // Red caída o respuesta ilegible.
     return { error: err instanceof Error ? err.message : 'No se pudo conectar' }
+  } finally {
+    // Un GET que salió durante la escritura pudo volver con datos de antes: al terminar (bien o mal) no queda guardado.
+    if (escribe) enCurso.clear()
   }
 }

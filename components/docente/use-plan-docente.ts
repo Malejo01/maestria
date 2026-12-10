@@ -34,9 +34,9 @@ export function usePlanDocente(refrescarCon?: unknown, inicial?: PlanDelPanel | 
   // AQ1: si la página trajo el plan desde el servidor, la primera lectura del navegador sobra.
   const primeraConInicial = useRef(Boolean(inicial))
   // LS7: el plan que ya trajo la página lo reciben también las otras partes (el avatar, «Mis tareas»…), sin pedirlo otra vez.
-  const sembrado = useRef(false)
-  if (inicial && !sembrado.current) {
-    sembrado.current = true
+  const sembrado = useRef<PlanDelPanel | null>(null)
+  if (inicial && sembrado.current !== inicial) {
+    sembrado.current = inicial
     sembrarLectura(URL_DEL_PLAN, inicial)
   }
   const ultimoRefresco = useRef(refrescarCon)
