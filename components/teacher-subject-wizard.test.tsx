@@ -587,8 +587,22 @@ describe('BM2f · crear materia a 390 px', () => {
   it('muestra «Paso N de 4 · Nombre» (la barra de pasos queda para pantallas anchas)', () => {
     montar({ initialPath: 'curriculum' })
     expect(document.querySelector('[data-paso-corto]')?.textContent).toBe(WIZARD_TEMARIO.pasoDe(1, 4, WIZARD_TEMARIO.pasos[1]))
-    expect(document.querySelector('[data-paso-corto]')?.className).toContain('sm:hidden')
+    // LS127: la línea se ve en el celular y en pantallas anchas queda solo para lectores de pantalla (`sm:sr-only`), no oculta (`sm:hidden` = display:none no se anuncia).
+    expect(document.querySelector('[data-paso-corto]')?.className).toContain('sm:sr-only')
     expect(document.querySelector('ol')?.className).toContain('hidden')
+  })
+
+  it('LS127 · la región del paso sigue montada en escritorio: no lleva `hidden` ni `sm:hidden`, sí `sm:sr-only`, y es una región viva', () => {
+    montar({ initialPath: 'curriculum' })
+    const region = document.querySelector('[data-paso-corto]') as HTMLElement
+    const clases = region.className.split(/\s+/)
+    expect(clases).not.toContain('hidden')
+    expect(clases).not.toContain('sm:hidden')
+    expect(clases).toContain('sm:sr-only')
+    expect(region.getAttribute('aria-live')).toBe('polite')
+    // El texto cambia en la misma región al pasar de paso (es lo que se anuncia).
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(WIZARD_TEMARIO.pasos[2]) }))
+    expect(document.querySelector('[data-paso-corto]')).toBe(region)
   })
 
   it('al elegir el nivel, el campo del año se acerca con scrollIntoView', () => {
