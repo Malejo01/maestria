@@ -117,6 +117,18 @@ describe('Mis materias — la tarjeta es un botón (AF3)', () => {
     expect(panel.setShowDetailDialog).toHaveBeenCalledTimes(2)
   })
 
+  it('BM2j · dos materias con el mismo nombre: Editar y Eliminar llevan el nombre completo y no se repiten', () => {
+    const a = programa(1, 'Matemática', { nivel: 'Secundario', grado: '2.º Sec.' })
+    const b = programa(2, 'Matemática', { nivel: 'Superior', grado: '1.º Sup.' })
+    dibujar(armarPanel({ teacherPrograms: [a, b] }))
+    const nombres = screen.getAllByRole('button').map((x) => x.getAttribute('aria-label') ?? '')
+    const editar = nombres.filter((n) => n.startsWith('Editar '))
+    const eliminar = nombres.filter((n) => n.startsWith('Eliminar '))
+    expect(editar).toHaveLength(2)
+    expect(new Set(editar).size).toBe(2)
+    expect(new Set(eliminar).size).toBe(2)
+  })
+
   it('AQ4: Tab se detiene una vez por tarjeta (el detalle); el lápiz y el tacho siguen ahí para el mouse y el dedo', async () => {
     dibujar(armarPanel({ teacherPrograms: [programa(1, 'Física de Prueba')] }))
     const lapiz = screen.getByRole('button', { name: MIS_MATERIAS.editar('Física de Prueba') })

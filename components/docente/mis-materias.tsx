@@ -195,7 +195,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             handleSubjectChange(subjectId)
             setShowEditWizard(true)
           }}
-          aria-label={MIS_MATERIAS.editar(program.subjectName)}
+          aria-label={MIS_MATERIAS.editar(etiquetaDe(program))}
           {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
         >
           <Pencil className="w-4 h-4" />
@@ -209,7 +209,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
             handleSubjectChange(subjectId)
             setShowDeleteDialog(true)
           }}
-          aria-label={MIS_MATERIAS.eliminar(program.subjectName)}
+          aria-label={MIS_MATERIAS.eliminar(etiquetaDe(program))}
           {...(alClic === 'detalle' ? { tabIndex: -1 } : {})}
         >
           <X className="w-4 h-4" />
