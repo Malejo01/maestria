@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarBanco, cuantasGenerar, facetasDelBanco, sumarDelBanco, unidadesDelPrograma, type FilaDelBanco } from './banco'
+import { armarBanco, cuantasGenerar, facetasDelBanco, filtrosDentroDeLasFacetas, sumarDelBanco, unidadesDelPrograma, type FilaDelBanco } from './banco'
 
 const units = [
   { name: 'Unidad 1: Mercados', topics: [{ id: 'u1t1', name: 'Oferta y demanda' }, { id: 'u1t2', name: 'Elasticidad' }] },
@@ -108,5 +108,23 @@ describe('guardadas en el banco (AP3)', () => {
     const guardada = fila(0, 0, mc('Una guardada propia'), { guardadaId: 9 })
     const solo = armarBanco([...FILAS, guardada], unidades, { soloGuardadas: true })
     expect(solo.map((b) => b.guardadaId)).toEqual([9])
+  })
+})
+
+describe('filtrosDentroDeLasFacetas (BM2c)', () => {
+  const facetas = { unidades: ['Álgebra'], temas: ['Ecuaciones', 'Sumas'] }
+  const base = { texto: '', unidad: '', tema: '' }
+  it('una unidad que no está entre las opciones se limpia, y con ella el tema', () => {
+    expect(filtrosDentroDeLasFacetas({ ...base, unidad: 'Geometría', tema: 'Ecuaciones' }, facetas)).toEqual(base)
+  })
+  it('un tema que no está se limpia y la unidad válida se conserva', () => {
+    expect(filtrosDentroDeLasFacetas({ ...base, unidad: 'Álgebra', tema: 'Otro' }, facetas)).toEqual({ ...base, unidad: 'Álgebra' })
+  })
+  it('un tema válido (aunque cambie mayúscula o tilde) no se toca y devuelve el mismo objeto', () => {
+    const f = { ...base, unidad: 'Álgebra', tema: 'ecuaciones' }
+    expect(filtrosDentroDeLasFacetas(f, facetas)).toBe(f)
+  })
+  it('sin filtros no hace nada', () => {
+    expect(filtrosDentroDeLasFacetas(base, facetas)).toBe(base)
   })
 })

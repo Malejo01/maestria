@@ -74,13 +74,14 @@ export function unidadesDelPrograma(units: unknown): Map<string, string> {
   return mapa
 }
 
-/** El tema sin mayúsculas, tildes ni espacios de más: para no listarlo dos veces. */
-const claveDeTema = (s: string) => sinTildes(s).replace(/\s+/g, ' ').trim().toLowerCase()
 const sinTildes = (s: string) =>
   s
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
+
+/** El tema sin mayúsculas, tildes ni espacios de más: para no listarlo dos veces. */
+const claveDeTema = (s: string) => sinTildes(s).replace(/\s+/g, ' ').trim().toLowerCase()
 
 /** El banco: sin repetidas (la más nueva gana), filtrado y de lo más nuevo a lo más viejo. */
 export function armarBanco(filas: readonly FilaDelBanco[], unidades: UnidadesPorMateria, filtros: FiltrosDelBanco = {}): PreguntaDelBanco[] {
@@ -184,4 +185,16 @@ export function sumarDelBanco<T extends { id?: unknown }>(elegidas: readonly Rec
 
 export function cuantasGenerar(total: number, delBanco: number): number {
   return Math.max(0, total - delBanco)
+}
+
+/**
+ * BM2c · Si la unidad o el tema (por ejemplo, llegados por la URL) no están entre lo que se puede elegir,
+ * se limpian: un filtro que el selector no muestra dejaría la lista vacía sin que se vea por qué.
+ * Devuelve el mismo objeto si no hay nada que limpiar.
+ */
+export function filtrosDentroDeLasFacetas<F extends { unidad: string; tema: string }>(filtros: F, facetas: { unidades: readonly string[]; temas: readonly string[] }): F {
+  const unidadFuera = Boolean(filtros.unidad) && !facetas.unidades.includes(filtros.unidad)
+  const temaFuera = Boolean(filtros.tema) && (unidadFuera || !facetas.temas.some((t) => claveDeTema(t) === claveDeTema(filtros.tema)))
+  if (!unidadFuera && !temaFuera) return filtros
+  return { ...filtros, ...(unidadFuera ? { unidad: '' } : {}), ...(temaFuera ? { tema: '' } : {}) }
 }

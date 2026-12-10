@@ -11,6 +11,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { formulaATexto } from '@/lib/formula-a-texto'
 import { pedirJson } from '@/lib/pedir-json'
 import type { PreguntaDelBanco, Valoracion } from '@/lib/banco'
+import { filtrosDentroDeLasFacetas } from '@/lib/banco'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import type { QuestionType } from '@/lib/types'
 import { EditarGuardada } from '@/components/docente/editar-guardada'
@@ -142,6 +143,11 @@ export function ListaDelBanco({
     setF((x) => ({ ...x, [k]: v, ...(k === 'materia' ? { unidad: '', tema: '' } : k === 'unidad' ? { tema: '' } : {}) }))
   }
   const facetas = datos?.facetas
+  // BM2c: una unidad o un tema que llegó por la URL y no está entre las opciones se limpia.
+  useEffect(() => {
+    if (!datos || cargando) return
+    setF((x) => filtrosDentroDeLasFacetas(x, datos.facetas))
+  }, [datos, cargando])
   const ancho = useAncho()
   const visibles = (datos?.preguntas ?? []).filter((p) => !fijos.temas?.length || fijos.temas.includes(p.tema))
 

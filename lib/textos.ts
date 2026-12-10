@@ -3626,7 +3626,7 @@ export const BANCO = {
   detalle: 'Tus preguntas, sin repetidas. Las que guardás con «Guardar en mi banco» las editás acá.',
   paraUsarlas: 'Para usarlas en una tarea, andá a',
   paraUsarlasEnlace: 'Armar → Sumar del banco',
-  paraUsarlasHref: '/teacher?seccion=tareas',
+  paraUsarlasHref: '/teacher?seccion=tareas&armar=1',
   filtrosTitulo: 'Filtros',
   abrir: 'Banco de preguntas',
   buscar: 'Buscar en el texto',
