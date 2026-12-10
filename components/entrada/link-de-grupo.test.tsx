@@ -98,6 +98,45 @@ describe('LinkDeGrupo · el botón de entrar (AZ7)', () => {
   })
 })
 
+describe('LinkDeGrupo · un código que no sirve no es un callejón (LS35)', () => {
+  const noEncontrado = { ok: false, status: 404, error: 'No encontramos ningún grupo con ese código.' } as ResultadoVistaDelGrupo
+
+  it('dice qué revisar, deja escribir otro código y mantiene «Volver al inicio»', async () => {
+    render(<LinkDeGrupo codigo="ZZZ999" inicial={noEncontrado} />)
+    expect(screen.getByRole('alert').textContent).toContain('No encontramos ningún grupo con ese código.')
+    expect(screen.getByText(/Fijate que el código esté bien escrito/)).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Volver al inicio' })).toBeTruthy()
+
+    const campo = screen.getByLabelText('Tu profe te pasó un código') as HTMLInputElement
+    await userEvent.type(campo, 'abc-234')
+    expect(campo.value).toBe('ABC234')
+    await userEvent.click(screen.getByRole('button', { name: 'Ir al grupo' }))
+    expect(push).toHaveBeenCalledWith('/aula/ABC234')
+  })
+
+  it('un código incompleto no navega y el aviso queda asociado al campo', async () => {
+    render(<LinkDeGrupo codigo="ZZZ999" inicial={noEncontrado} />)
+    const campo = screen.getByLabelText('Tu profe te pasó un código')
+    await userEvent.type(campo, 'AB')
+    await userEvent.click(screen.getByRole('button', { name: 'Ir al grupo' }))
+    expect(push).not.toHaveBeenCalled()
+    const aviso = document.getElementById(campo.getAttribute('aria-describedby') ?? '')
+    expect(aviso?.textContent).toContain('6 caracteres')
+  })
+
+  it('un código de largo incorrecto en el link también ofrece el campo y la pista', () => {
+    render(<LinkDeGrupo codigo="AB" />)
+    expect(screen.getByLabelText('Tu profe te pasó un código')).toBeTruthy()
+    expect(screen.getByText(/Fijate que el código esté bien escrito/)).toBeTruthy()
+  })
+
+  it('con un grupo cerrado (otro error) ofrece el campo pero no la pista de «mal escrito»', () => {
+    render(<LinkDeGrupo codigo="ABC234" inicial={{ ok: false, status: 403, error: 'Ese grupo está cerrado por el docente.' } as ResultadoVistaDelGrupo} />)
+    expect(screen.getByLabelText('Tu profe te pasó un código')).toBeTruthy()
+    expect(screen.queryByText(/Fijate que el código esté bien escrito/)).toBeNull()
+  })
+})
+
 describe('LinkDeGrupo · LS33 · aviso legal', () => {
   it('el aviso deja 16 px (mt-4) para que su zona táctil de 44 px no tape el botón de arriba', async () => {
     render(<LinkDeGrupo codigo="ABC234" />)

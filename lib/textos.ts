@@ -149,6 +149,7 @@ export const GRUPO = {
   yaTengoCuenta: 'Ya tengo cuenta: entrar con Google',
   codigoInvalido: 'Ese código no parece correcto. Tiene que tener 6 caracteres.',
   noEncontrado: 'No encontramos ningún grupo con ese código.',
+  queRevisar: 'Fijate que el código esté bien escrito o pedile el link de nuevo a tu profe.',
   sinConexion: 'No pudimos conectarnos. Probá de nuevo en un momento.',
   noPudimosSumarte: 'No pudimos sumarte al grupo. Probá de nuevo.',
   volverAlInicio: 'Volver al inicio',
