@@ -57,6 +57,7 @@ function pdfMinimo(texto?: string): Buffer {
 }
 
 /** Un PNG de 1×1: al modelo le llega como imagen; el contenido lo pone el doble. */
+const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46, 0, 1])
 const PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
   'base64',
@@ -104,7 +105,7 @@ beforeEach(() => {
 
 describe('/api/teacher/programs/extract — escaneos y fotos (I1)', () => {
   it('una foto va entera al modelo como imagen, en una sola llamada', async () => {
-    const res = await POST(pedido('foto.jpg', 'image/jpeg', PNG))
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
     expect(res.status).toBe(200)
     const cuerpo = await res.json()
     expect(cuerpo.extractionMethod).toBe('ai')
@@ -153,7 +154,7 @@ describe('/api/teacher/programs/extract — escaneos y fotos (I1)', () => {
   it('si el modelo no contesta a tiempo: 422 con qué hacer, sin esperar 300 s', async () => {
     generateObject.mockRejectedValue(Object.assign(new Error('The operation was aborted due to timeout'), { name: 'TimeoutError' }))
     const inicio = Date.now()
-    const res = await POST(pedido('foto.jpg', 'image/jpeg', PNG))
+    const res = await POST(pedido('foto.jpg', 'image/jpeg', JPG))
     expect(res.status).toBe(422)
     expect((await res.json()).error).toBe(NO_SE_PUDO_LEER)
     expect(Date.now() - inicio).toBeLessThan(5_000)
@@ -173,7 +174,7 @@ describe('/api/teacher/programs/extract — escaneos y fotos (I1)', () => {
 
   it('la llamada al modelo tiene un tiempo máximo de 60 s', async () => {
     const espia = vi.spyOn(AbortSignal, 'timeout')
-    await POST(pedido('foto.jpg', 'image/jpeg', PNG))
+    await POST(pedido('foto.jpg', 'image/jpeg', JPG))
     expect(espia).toHaveBeenCalledWith(60_000)
     espia.mockRestore()
   })
@@ -240,7 +241,7 @@ describe('/api/teacher/programs/extract — O11: título y temas en la misma lí
       },
       usage: { inputTokens: 1, outputTokens: 1 },
     })
-    const cuerpo = await (await POST(pedido('foto.jpg', 'image/jpeg', PNG))).json()
+    const cuerpo = await (await POST(pedido('foto.jpg', 'image/jpeg', JPG))).json()
     const unidades = cuerpo.units.map((u: { name: string; topics: { name: string }[] }) => [u.name, u.topics.map((t) => t.name)])
     expect(unidades).toEqual([
       ['Unidad 1: Números reales', ['Intervalos']],
@@ -263,7 +264,7 @@ describe('/api/teacher/programs/extract — A2: el área en la misma llamada', (
       },
       usage: { inputTokens: 1, outputTokens: 1 },
     })
-    const cuerpo = await (await POST(pedido('programa.jpg', 'image/jpeg', PNG))).json()
+    const cuerpo = await (await POST(pedido('programa.jpg', 'image/jpeg', JPG))).json()
     expect(generateObject).toHaveBeenCalledTimes(1)
     const instrucciones = generateObject.mock.calls[0][0].messages[0].content[0].text as string
     expect(instrucciones).toMatch(/"area"/)
@@ -274,7 +275,7 @@ describe('/api/teacher/programs/extract — A2: el área en la misma llamada', (
 
   it('si la IA no dice el área, se infiere (del nombre del archivo y las unidades)', async () => {
     generateObject.mockResolvedValue({ object: ESTRUCTURA, usage: { inputTokens: 1, outputTokens: 1 } })
-    const cuerpo = await (await POST(pedido('Algebra-y-Geometria-Analitica.jpg', 'image/jpeg', PNG))).json()
+    const cuerpo = await (await POST(pedido('Algebra-y-Geometria-Analitica.jpg', 'image/jpeg', JPG))).json()
     expect(cuerpo).toMatchObject({ area: 'matematica', areaOrigen: 'inferida' })
     expect(cuerpo.units.every((u: { caracter: string }) => u.caracter === 'cuantitativo')).toBe(true)
   })
