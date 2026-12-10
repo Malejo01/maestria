@@ -34,3 +34,26 @@ describe('F8 · QuestionTypeSelector: "Más tipos (como en Moodle)"', () => {
     expect(screen.getByRole('button', { name: /Ordenamiento/ }).getAttribute('aria-pressed')).toBe('true')
   })
 })
+
+describe('BM2d · «Respuesta larga» a la vista, junto a «Respuesta corta»', () => {
+  it('el docente la ve sin abrir «Más tipos», con su descripción, justo después de la corta', () => {
+    render(<QuestionTypeSelector conMasTipos value={['multiple_choice']} onChange={vi.fn()} />)
+    const nombres = screen.getAllByRole('button').map((b) => b.getAttribute('data-tipo-de-pregunta'))
+    expect(nombres.slice(0, 5)).toEqual(['multiple_choice', 'true_false', 'short_answer', 'essay', 'numeric'])
+    expect(screen.getByRole('button', { name: /Respuesta larga/ })).toBeTruthy()
+    expect(screen.getByText('Consignas para desarrollar. Vos confirmás la nota que sugiere MaestrIA.')).toBeTruthy()
+    expect(screen.queryByText(/ensayo/i)).toBeNull()
+  })
+
+  it('elegirla no cuenta como uno de «Más tipos» y no lo abre', () => {
+    render(<QuestionTypeSelector conMasTipos value={['multiple_choice', 'essay']} onChange={vi.fn()} />)
+    const grupo = screen.getByRole('button', { name: /Más tipos \(como en Moodle\)/ })
+    expect(grupo.getAttribute('aria-expanded')).toBe('false')
+    expect(screen.queryByText(/elegido/)).toBeNull()
+  })
+
+  it('el alumno no la ve', () => {
+    render(<QuestionTypeSelector value={['multiple_choice']} onChange={vi.fn()} />)
+    expect(screen.queryByRole('button', { name: /Respuesta larga/ })).toBeNull()
+  })
+})
