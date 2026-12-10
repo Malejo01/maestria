@@ -805,4 +805,31 @@ describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode',
     await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
     expect(pedidos).toBe(2)
   })
+
+  it('LS31e · con ids numéricos (SERIAL en el servidor) ?intento= abre el intento, también el traído aparte', async () => {
+    parametros.actuales = 'intento=2070'
+    const numerico = (id: number, subject: string, fecha: string) => ({ ...intento('x', subject, 'practico', 8, 3), id, completed_at: fecha })
+    const viejo = numerico(2070, 'Lengua de Prueba', '2026-01-05T15:00:00.000Z')
+    simularRed({ ...HISTORIAL, attempts: [numerico(2100, 'Álgebra de Prueba', '2026-11-20T15:00:00.000Z')] })
+    const base = globalThis.fetch as unknown as (url: string) => Promise<Response>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      if (url === '/api/quiz/attempt/2070') {
+        llamadas.push(url)
+        return new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS }))
+      }
+      return base(url)
+    }))
+    await dibujar()
+    const boton = await esperarBotonDe('Lengua de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+  })
+
+  it('LS31e · con ids numéricos, un intento que sí está en la lista también abre', async () => {
+    parametros.actuales = 'intento=2100'
+    const reciente = { ...intento('x', 'Álgebra de Prueba', 'practico', 8, 3), id: 2100 }
+    simularRed({ ...HISTORIAL, attempts: [reciente] })
+    await dibujar()
+    const boton = await esperarBotonDe('Álgebra de Prueba')
+    await waitFor(() => expect(boton.getAttribute('aria-expanded')).toBe('true'))
+  })
 })

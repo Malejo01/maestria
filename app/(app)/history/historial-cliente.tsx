@@ -70,6 +70,12 @@ export default function HistorialCliente({ soloMaterias = false }: { soloMateria
   )
 }
 
+/** LS31e · `quiz_attempts.id` es SERIAL: llega como número aunque `QuizAttempt.id` diga string. Se lo deja en texto al recibirlo, así
+ * todas las comparaciones (fila abierta, detalle, carga) usan el mismo tipo. */
+function conIdTexto(intento: QuizAttempt): QuizAttempt {
+  return typeof intento.id === 'string' ? intento : { ...intento, id: String(intento.id) }
+}
+
 /** LS31d · Suma un intento a la lista en su lugar por fecha (los más nuevos primero); si ya está, la deja igual. */
 function conElIntento(lista: QuizAttempt[], intento: QuizAttempt): QuizAttempt[] {
   if (lista.some((a) => String(a.id) === String(intento.id))) return lista
@@ -158,7 +164,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
       if ('error' in res) {
         setHistoryError(res.error)
       } else {
-        const recibidos = res.data.attempts || []
+        const recibidos = (res.data.attempts || []).map(conIdTexto)
         setAttempts(intentoTraido.current ? conElIntento(recibidos, intentoTraido.current) : recibidos)
         setMastery(res.data.mastery || [])
         setTotals(res.data.totals || [])
@@ -354,7 +360,7 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
     void (async () => {
       const res = await pedirJson<{ attempt?: QuizAttempt; answers?: AttemptAnswer[] }>(`/api/quiz/attempt/${encodeURIComponent(intentoPedido)}`)
       if (!pedido.vigente || 'error' in res || !res.data.attempt) return
-      const traido = res.data.attempt
+      const traido = conIdTexto(res.data.attempt)
       setAttemptDetails((prev) => ({ ...prev, [String(traido.id)]: res.data.answers ?? [] }))
       intentoTraido.current = traido
       setAttempts((prev) => conElIntento(prev, traido))
