@@ -729,7 +729,8 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
   const materias = [...new Map(membresias.map((m) => [m.materiaId, { id: m.materiaId, nombre: m.materia }])).values()]
   const nombresDeMaterias = materias.map((materia) => materia.nombre)
 
-  const [temas, intentoFilas, todosLosIntentos, respuestasDePractica, errorFilas] = await Promise.all([
+  // BM2e: pistas, tarea pendiente e invitaciones no dependen de las otras lecturas: salen todas juntas (antes iban en fila).
+  const [temas, intentoFilas, todosLosIntentos, respuestasDePractica, errorFilas, pistasLeidas, pendienteLeida, invitaciones] = await Promise.all([
     leerTemas(teacherId, userId),
     sql`
       SELECT att.id, att.subject, att.topics, att.correct_answers, att.total_questions,
@@ -777,23 +778,22 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       ORDER BY created_at DESC
       LIMIT 8
     ` as unknown as Promise<Fila[]>,
+    // AS3b: las pistas que pidió en cada tarea. Sin la 063 (o si falla) no hay nada que mostrar.
+    pistasDelAlumno(teacherId, userId).catch((error) => {
+      captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pistas' })
+      return [] as Awaited<ReturnType<typeof pistasDelAlumno>>
+    }),
+    // LS6: la tarea abierta, sin plazo vencido, que el alumno todavía no empezó. Si la lectura falla, no hay botón.
+    leerTareaPendiente(teacherId, userId).catch((error) => {
+      captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pendiente' })
+      return null as FichaAlumno['tareaPendiente']
+    }),
+    leerInvitaciones(teacherId),
   ])
 
-  // AS3b: las pistas que pidió en cada tarea. Sin la 063 (o si falla) no hay nada que mostrar.
   const pistasPorTarea = new Map<number, number>()
-  try {
-    for (const t of await pistasDelAlumno(teacherId, userId)) pistasPorTarea.set(t.assignmentId, t.preguntas.length)
-  } catch (error) {
-    captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pistas' })
-  }
-
-  // LS6: la tarea abierta, sin plazo vencido, que el alumno todavía no empezó. Si la lectura falla, no hay botón.
-  let tareaPendiente: FichaAlumno['tareaPendiente'] = null
-  try {
-    tareaPendiente = await leerTareaPendiente(teacherId, userId)
-  } catch (error) {
-    captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pendiente' })
-  }
+  for (const t of pistasLeidas) pistasPorTarea.set(t.assignmentId, t.preguntas.length)
+  const tareaPendiente = pendienteLeida
 
   const intentos: IntentoDeAlumno[] = intentoFilas.map((fila) => {
     const sinCalificar = Number(fila.sin_calificar)
@@ -828,7 +828,6 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
     })),
   )
 
-  const invitaciones = await leerInvitaciones(teacherId)
   const fila = armarFilas(membresias, invitaciones, [], new Map())[0]
   const contextoEscrito = membresias.find((m) => m.contexto?.trim())?.contexto?.trim() ?? ''
 
