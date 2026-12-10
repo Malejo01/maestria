@@ -15,6 +15,7 @@ import { BookOpen, Plus, Filter, Pencil, X, AlertTriangle, FilePlus, Sparkles } 
 import { TeacherSubjectWizard } from '@/components/teacher-subject-wizard'
 import { TeacherOnboardingModal } from '@/components/teacher-onboarding-modal'
 import { SUBJECT_ICON_COMPONENTS } from '@/lib/subject-icons'
+import { llevarALaVista } from '@/lib/llevar-a-la-vista'
 import type { TeacherProgram } from '@/lib/types'
 import { ASSESSMENT_STYLE_LABELS, type PanelDocente } from '@/components/docente/use-panel-docente'
 import { EsqueletoTarjetasDeMateria } from '@/components/docente/esqueletos'
@@ -117,6 +118,12 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
    */
   // BD15: dos materias con el mismo nombre se distinguen por nivel y año (helper de BD7) en el título, el aria-label y el encabezado.
   const materiasConNivel = teacherPrograms.map(materiaDePrograma)
+
+  // BM2h: «Materia creada» es un aviso flotante que puede quedar fuera de la vista; la tarjeta nueva se lleva a la vista después de que se cierre el asistente.
+  function alCrearMateria(program: TeacherProgram) {
+    addTeacherProgram(program)
+    window.setTimeout(() => llevarALaVista(`[data-materia-id="${program.id}"]`), 350)
+  }
   const etiquetaDe = (program: TeacherProgram) => etiquetaDeMateria(materiaDePrograma(program), materiasConNivel)
 
   const renderTeacherProgramCard = (
@@ -136,6 +143,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     return (
       <Card
         key={program.id}
+        data-materia-id={program.id}
         className={`relative w-full min-h-[170px] gap-0 rounded-lg border p-4 shadow-none transition-colors ${isSelected ? 'border-accion bg-accion-tenue' : 'border-borde bg-superficie-tarjeta hover:border-borde-fuerte'}`}
       >
         {/* AF3: la tarjeta es un botón de verdad que la cubre (teclado y lector
@@ -443,7 +451,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
           setShowCreateWizard(open)
           if (!open) setInitialWizardPath(null)
         }}
-        onProgramCreated={addTeacherProgram}
+        onProgramCreated={alCrearMateria}
         initialPath={initialWizardPath}
       />
 

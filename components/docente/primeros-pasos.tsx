@@ -181,10 +181,8 @@ export function PrimerosPasos({ refrescarCon, alMostrar, alContar, modalidad = n
       className="rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6"
       data-arranque="lista"
     >
-      <div className="mb-2 flex items-baseline justify-between gap-3">
-        <p className="etiqueta uppercase text-texto-suave">{T.etiqueta}</p>
-        <p className="nota text-texto-suave">{T.progreso(estado.cantidadHechos, PASOS.length)}</p>
-      </div>
+      {/* BM2h: el botón plegado del Hoy ya dice «Tus primeros pasos · N de 5»; acá va sólo el título, sin repetirlo. */}
+      <p className="nota mb-2 text-right text-texto-suave">{T.progreso(estado.cantidadHechos, PASOS.length)}</p>
       <h2 id="primeros-pasos-titulo" className="titulo-m mb-3 text-texto">
         {T.titulo}
       </h2>

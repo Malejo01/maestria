@@ -426,12 +426,13 @@ export function FeedbackButton() {
         data-recorrido="reportar"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={open ? REPORTAR.cerrar : verTexto ? undefined : REPORTAR.abrir}
+        // BM2h: en el celular el texto no se dibuja (tapaba el contenido), así que el nombre accesible lo lleva siempre.
+        aria-label={open ? REPORTAR.cerrar : verTexto ? (pildora ? REPORTAR.pildora : REPORTAR.etiqueta) : REPORTAR.abrir}
         className={cn(
           // Colapsado es un círculo exacto: h-11/w-11 en el celular (44 px, el
           // mínimo táctil) y h-12/w-12 desde sm. Con texto, crece a lo ancho.
           'flex h-11 min-w-11 items-center justify-center rounded-full border border-border/60 bg-card text-sm font-semibold text-foreground transition-colors hover:bg-secondary sm:h-12 sm:min-w-12',
-          verTexto ? 'px-3.5' : 'px-0',
+          verTexto ? 'px-0 sm:px-3.5' : 'px-0',
           open && 'bg-secondary'
         )}
       >
@@ -441,7 +442,7 @@ export function FeedbackButton() {
         {verTexto && (
           <motion.span
             layout={reduceMotion ? false : 'position'}
-            className="ml-2 whitespace-nowrap"
+            className="ml-2 hidden whitespace-nowrap sm:inline"
           >
             {pildora ? REPORTAR.pildora : REPORTAR.etiqueta}
           </motion.span>

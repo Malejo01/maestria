@@ -869,6 +869,8 @@ export const DIAGNOSTICO = {
     generar: 'Generar',
     cancelar: 'Cancelar',
     generando: (n: number, total: number) => `Generando ${n} de ${total}…`,
+    /** BM2h: cada cuestionario tarda; se dice cuánto para que no parezca colgado. */
+    tardaHasta: 'Suele tardar hasta 1 minuto',
     /** L1: ya quedó guardado; no hace falta un botón de guardar. Sin nombre, es del grupo. */
     listo: (nombre: string | null) =>
       nombre ? `Listo. Quedaron armados para ${nombre}, falta que los apruebes.` : 'Listo. Quedaron armados, falta que los apruebes.',
