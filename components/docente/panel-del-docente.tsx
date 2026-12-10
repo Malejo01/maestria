@@ -60,6 +60,7 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
     crearGrupoDesdeLaUrl,
     userProfile,
     teacherPrograms,
+    tareasLeidas,
     teacherQuizzes,
     teacherSection,
     version,
@@ -67,7 +68,8 @@ export function PanelDelDocente({ planInicial }: { planInicial?: PlanDelPanel | 
   // El plan se relee cuando el docente crea o borra algo: cambia cuántos
   // alumnos tiene contra su cupo.
   const { datos: planDatos, recargar: recargarPlan, cargado: planCargado } = usePlanDocente(
-    `${teacherPrograms.length}-${teacherQuizzes.length}-${version}`,
+    // LS7: hasta que no terminó de leerse la lista no hay «cambio» que releer (sería el propio arranque).
+    tareasLeidas ? `${teacherPrograms.length}-${teacherQuizzes.length}-${version}` : undefined,
     planInicial,
   )
 
