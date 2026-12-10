@@ -170,3 +170,17 @@ describe('ProgramFileImport — leer y listo (AS8b · I7)', () => {
     expect(screen.queryByText(/^Listo:/)).toBeNull()
   })
 })
+
+describe('ProgramFileImport · LS124b · el progreso entra en una región que ya estaba', () => {
+  it('la región viva existe antes del primer renglón y es el mismo nodo después', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(progreso([{ etapa: 'leyendo' }], true)))
+    const { container } = render(<ProgramFileImport onUnitsSuggested={vi.fn()} />)
+    const region = container.querySelector('[data-progreso-de-lectura]') as HTMLElement
+    expect(region.getAttribute('aria-live')).toBe('polite')
+    expect(region.textContent).toBe('')
+    elegir(archivoDe('foto.jpg', 'image/jpeg', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await waitFor(() => expect(region.textContent).toContain('Leyendo el archivo…'))
+    expect(container.querySelector('[data-progreso-de-lectura]')).toBe(region)
+  })
+})

@@ -175,8 +175,10 @@ export function ImportarAlumnos({
             <DialogDescription>{T.detalle}</DialogDescription>
           </DialogHeader>
 
-          {resultado ? (
-            <div className="flex flex-col gap-3" role="status">
+          {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el resultado entra adentro: una región que nace con el texto no se anuncia. */}
+          <div role="status" className="empty:sr-only">
+            {resultado && (
+            <div className="flex flex-col gap-3">
               {resultado.creados === 0 && resultado.frena === 'curso' && resultado.topeCurso ? (
                 <p className="cuerpo-s text-texto" data-curso-lleno>
                   {T.cupo.cursoLleno(resultado.topeCurso)}
@@ -199,7 +201,9 @@ export function ImportarAlumnos({
                 <Boton onClick={() => abrirOCerrar(false)}>{T.cerrar}</Boton>
               </DialogFooter>
             </div>
-          ) : (
+            )}
+          </div>
+          {!resultado && (
             <>
               {grupos.length > 1 && (
                 <label className="flex flex-col gap-1">

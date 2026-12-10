@@ -30,25 +30,31 @@ export function AceptarInvitacion({ token }: { token: string }) {
     }
   }
 
-  if (institucion) {
-    return (
-      <div className="space-y-3" aria-live="polite">
-        <p className="cuerpo-s text-texto">{T.unirse.listo(institucion)}</p>
-        <Boton variante="principal" asChild>
-          <Link href="/teacher">{T.unirse.irAlPanel}</Link>
-        </Boton>
-      </div>
-    )
-  }
-
+  // LS118c · La región `aria-live` está siempre montada (y sin estilos) y el «listo» entra adentro cuando se acepta: si naciera junto con su texto, no se anunciaría.
+  // Los avisos de error (`role="alert"`) quedan afuera de ella para no anunciarse dos veces.
+  // `empty:sr-only` la saca del flujo mientras no tiene texto: en un `space-y` un hijo vacío sumaría su margen y correría lo de abajo.
   return (
-    <div className="space-y-3">
-      <Boton variante="principal" onClick={sumarme} disabled={estado === 'sumando'}>
-        {estado === 'sumando' ? T.unirse.sumando : T.unirse.boton}
-      </Boton>
-      {estado === 'error' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.error}</p>}
-      {estado === 'ya_integra' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.yaIntegra}</p>}
-      {estado === 'invalida' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.invalida.detalle}</p>}
-    </div>
+    <>
+      <div aria-live="polite" className="empty:sr-only" data-aviso-union>
+        {institucion && (
+          <div className="space-y-3">
+            <p className="cuerpo-s text-texto">{T.unirse.listo(institucion)}</p>
+            <Boton variante="principal" asChild>
+              <Link href="/teacher">{T.unirse.irAlPanel}</Link>
+            </Boton>
+          </div>
+        )}
+      </div>
+      {!institucion && (
+        <div className="space-y-3">
+          <Boton variante="principal" onClick={sumarme} disabled={estado === 'sumando'}>
+            {estado === 'sumando' ? T.unirse.sumando : T.unirse.boton}
+          </Boton>
+          {estado === 'error' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.error}</p>}
+          {estado === 'ya_integra' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.yaIntegra}</p>}
+          {estado === 'invalida' && <p role="alert" className="cuerpo-s text-texto">{T.unirse.invalida.detalle}</p>}
+        </div>
+      )}
+    </>
   )
 }

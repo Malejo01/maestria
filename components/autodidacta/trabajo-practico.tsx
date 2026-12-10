@@ -48,6 +48,9 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
   const [firmadas, setFirmadas] = useState<{ firma: string; emitidoEn: number } | null>(null)
   const [correcciones, setCorrecciones] = useState<CorreccionDeConsigna[]>([])
   const [error, setError] = useState<string | null>(null)
+  // LS118c · «Armando…» se escribe recién cuando la región viva ya está montada (vacía en el primer dibujo). Es de mejor esfuerzo: la región y el texto llegan casi en el mismo
+  // momento y no hay garantía de que se anuncie; naciendo ya con su texto, seguro no se anunciaría. No se agrega ningún retraso.
+  const [montado, setMontado] = useState(false)
   // Abrir el trabajo gasta una práctica: una sola vez, aunque React monte dos veces.
   const pedido = useRef(false)
   const encabezado = useRef<HTMLHeadingElement>(null)
@@ -55,6 +58,11 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
 
   const url = `/api/autodidacta/${materia.id}/trabajo-practico`
   const post = (cuerpo: object) => pedirJson<{ consignas?: Consigna[]; firma?: string; emitidoEn?: number; correcciones?: CorreccionDeConsigna[] }>(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) })
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- marca «ya se montó» para que el aviso de «armando» entre a una región que ya existía
+    setMontado(true)
+  }, [])
 
   useEffect(() => {
     if (pedido.current) return
@@ -99,9 +107,13 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
 
   if (etapa === 'armando') {
     return (
-      <p role="status" className="cuerpo flex items-center gap-2 text-texto">
-        <Cargando /> {T.armando}
-      </p>
+      <div role="status" data-aviso-armando>
+        {montado && (
+          <p className="cuerpo flex items-center gap-2 text-texto">
+            <Cargando /> {T.armando}
+          </p>
+        )}
+      </div>
     )
   }
 
@@ -174,11 +186,16 @@ export function TrabajoPractico({ materia, temas, tipoDeTrabajo, alTerminar }: T
         </div>
       ))}
       {error && <p ref={aviso} tabIndex={-1} role="alert" className="cuerpo-s text-texto">{error}</p>}
-      {corrigiendo ? (
-        <p role="status" className="cuerpo flex items-center gap-2 text-texto">
-          <Cargando /> {T.corrigiendo}
-        </p>
-      ) : (
+      {/* LS118c · La región viva está siempre montada y «Corrigiendo…» entra adentro: una región que nace con su texto no se anuncia.
+          `empty:sr-only` la saca del flujo mientras no tiene texto: en un `space-y` un hijo vacío sumaría su margen y correría lo de abajo. */}
+      <div role="status" className="empty:sr-only" data-aviso-corrigiendo>
+        {corrigiendo && (
+          <p className="cuerpo flex items-center gap-2 text-texto">
+            <Cargando /> {T.corrigiendo}
+          </p>
+        )}
+      </div>
+      {!corrigiendo && (
         <div className="space-y-2">
           <Boton onClick={() => void entregar()} disabled={sinEscribir > 0}>{T.entregar}</Boton>
           {sinEscribir > 0 && <p className="nota text-texto-suave">{T.faltaEscribir(sinEscribir)}</p>}

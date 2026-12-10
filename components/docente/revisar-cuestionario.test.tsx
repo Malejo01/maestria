@@ -293,3 +293,15 @@ describe('BM2f · el nombre de la tarea', () => {
     expect(screen.queryByLabelText('Nombre de la tarea (opcional)')).toBeNull()
   })
 })
+
+describe('RevisarCuestionario · LS118 · los avisos se anuncian en una región que ya estaba', () => {
+  it('la región viva existe antes del aviso y el texto entra en el mismo nodo', () => {
+    const { rerender } = render(<RevisarCuestionario {...props()} />)
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    rerender(<RevisarCuestionario {...props({ avisos: ['Una pregunta repetida se sacó.'] })} />)
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
+    expect(region.textContent).toBe('Una pregunta repetida se sacó.')
+  })
+})

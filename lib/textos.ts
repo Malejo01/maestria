@@ -384,7 +384,7 @@ export const ORIGEN_DEL_TEMA = {
   fechas: (lista: string[]) => `Fechas: ${lista.map(diaCorto).join(', ')}`,
   rango: (primera: string, ultima: string) => `Del ${diaCorto(primera)} al ${diaCorto(ultima)}`,
   sinFechas: 'Sin fechas registradas.',
-  estadoDelGrupo: { flojo: 'Flojo', sinMarca: 'Sin alerta' },
+  estadoDelGrupo: { sinMarca: 'Sin alerta' },
 } as const
 
 export const CHIP_TEMA = {
@@ -1487,7 +1487,6 @@ export const MIS_GRUPOS = {
   copiado: 'Copiado',
   /** AF1: al docente particular el grupo no se le presenta como un curso, sino como su link. */
   particular: {
-    pestana: 'Tu link para alumnos',
     titulo: 'Tu link para alumnos',
     vacio: {
       titulo: 'Todavía no tenés un link para tus alumnos',
@@ -1666,7 +1665,7 @@ export const INFORME_IMPRESO = {
     actividad: 'Última actividad',
     temas: 'Temas flojos',
   } as Record<string, string>,
-  filtro: { todos: '', nada: 'Sólo los que no respondieron nada', debajo: 'Sólo los que están debajo de 6', flojos: 'Sólo los que tienen temas flojos' } as Record<string, string>,
+  filtro: { nada: 'Sólo los que no respondieron nada', debajo: 'Sólo los que están debajo de 6', flojos: 'Sólo los que tienen temas flojos' } as Record<string, string>,
   busqueda: (texto: string) => `Buscando «${texto}»`,
 } as const
 
@@ -2218,10 +2217,8 @@ export const MIS_TAREAS_ALUMNO = {
     noSePudoDetalle: 'Probá de nuevo en un rato.',
   },
   grupos: {
-    titulo: 'Mis grupos',
     teInvito: (docente: string) => `Te invitó ${docente}`,
     cerrado: 'Tu profe cerró este grupo.',
-    practicar: 'Practicar este temario',
     practicaDetalle: 'Elegí los temas y MaestrIA te arma preguntas con el temario de tu profe.',
     queVe: (docente: string) =>
       `${docente} ve tu nombre, cómo te fue en lo que hacés en este grupo y los temas que te cuestan. Lo que practicás por tu cuenta es sólo tuyo.`,
@@ -3814,7 +3811,6 @@ export const EXAMEN_VIEJO = {
   ninguna: 'No encontramos preguntas en ese archivo. Probá con una foto más nítida o con el Word original.',
   pregunta: (n: number) => `Pregunta ${n}`,
   campos: {
-    tipo: 'Tipo',
     enunciado: 'Enunciado',
     opciones: 'Opciones (una por línea)',
     correcta: 'Opción correcta',
@@ -4577,12 +4573,10 @@ export const REPORTE_DOS = {
 
 export const DOS_POBLACIONES = {
   tareas: {
-    titulo: 'Nota de tareas',
     nota: (nota: string) => `Nota de tareas: ${nota}`,
     sin: 'Sin tareas entregadas todavía',
   },
   practica: {
-    titulo: 'Práctica',
     ejercicios: (n: number) => `${n} ${n === 1 ? 'ejercicio' : 'ejercicios'}`,
     frase: (ejercicios: string) => `Práctica: ${ejercicios}`,
     mejora: (puntos: number) => `mejora de ${puntos} ${puntos === 1 ? 'punto' : 'puntos'}`,
@@ -4621,9 +4615,7 @@ export const REVISAR_CUESTIONARIO = {
   titulo: (total: number) => `Revisá tu cuestionario (${total})`,
   /** LS87: mientras se baja la pantalla de revisión (se carga al apretar «Generar»). */
   abriendo: 'Abriendo la revisión…',
-  generando: (cuantas: number, total: number) => `Llegaron ${cuantas} de ${total}. Podés ir revisando mientras tanto.`,
   armando: (indice: number, total: number) => `Armando la pregunta ${indice} de ${total}…`,
-  correcta: 'Respuesta correcta marcada',
   editar: 'Editar',
   rehacer: 'Rehacer',
   llegaron: (cuantas: number, total: number) => `Llegaron ${cuantas} de ${total} preguntas.`,
@@ -4637,7 +4629,6 @@ export const REVISAR_CUESTIONARIO = {
   /** BM2f · El nombre de la tarea: se sugiere «{materia} · {tipo principal} · {fecha}» y se puede cambiar. */
   nombreDeLaTarea: 'Nombre de la tarea (opcional)',
   nombreDeLaTareaAyuda: 'Si lo dejás vacío, usamos el sugerido.',
-  tiposPrincipales: { multiple_choice: 'opción múltiple', true_false: 'verdadero o falso', numeric: 'numérico', short_answer: 'respuesta corta', essay: 'desarrollo' } as Record<string, string>,
   tipoPrincipalGenerico: 'preguntas',
   borrada: 'Pregunta borrada.',
   deshacer: 'Deshacer',
@@ -4665,7 +4656,6 @@ export const REVISAR_CUESTIONARIO = {
     borrar: (n: number) => `Borrar la pregunta ${n}`,
   },
   agregar: '+ Agregar otra pregunta',
-  completarFaltantes: 'Pedir las que faltan',
   cortado: (cuantas: number, total: number) => `Se cortó la generación: llegaron ${cuantas} de ${total}.`,
   /** AS8: la tarjeta cuando no llegó ninguna (reemplaza al título de la revisión). */
   sinPreguntas: {
@@ -4808,6 +4798,10 @@ export const BUSCADOR_DE_LA_BARRA = {
   },
   /** AT6a · Mientras la ayuda piensa, desde el primer instante. */
   pensando: 'Pensando…',
+  /** LS124a · Lo que se anuncia (sin mover el foco) mientras la ayuda piensa: distinto del «Pensando…» que se ve, para no leerlo dos veces. */
+  buscandoLaRespuesta: 'Buscando la respuesta…',
+  /** LS124a · Lo que se anuncia (sin mover el foco) cuando la ayuda ya contestó: la respuesta está a la vista, abajo del campo. */
+  respuestaLista: 'Ya tenés la respuesta, justo debajo del campo.',
 } as const
 
 /** AT1 · «Mi cuenta» (`/cuenta`): lo que salió del menú de la cuenta. */
@@ -4844,9 +4838,7 @@ export const DEMO = {
   /** Lo que se ve cuando la demo ya empezó: seguir con lo propio o limpiar. */
   fin: {
     titulo: 'Tu demo está lista',
-    detalle: 'Los datos de ejemplo siguen ahí por si querés volver a mirarlos. Cuando quieras, empezá con tu materia.',
     conTuMateria: 'Ahora con tu materia',
-    borrar: 'Borrar los datos de ejemplo',
   },
   pasos: {
     materia: 'Esta es una materia. Guarda el temario: la lista de temas que das. Las preguntas salen sólo de esos temas.',
@@ -4931,7 +4923,6 @@ export const IMPORTAR_ALUMNOS = {
     yaEstan: (n: number) => (n === 1 ? '1 ya está en el grupo.' : `${n} ya están en el grupo.`),
     vacias: (n: number) => (n === 1 ? '1 fila vacía descartada.' : `${n} filas vacías descartadas.`),
     sinCupo: (n: number) => (n === 1 ? '1 no entra por el cupo.' : `${n} no entran por el cupo.`),
-    otros: (n: number) => (n === 1 ? '1 no se puede importar.' : `${n} no se pueden importar.`),
   },
   cupo: {
     aviso: (entran: number, total: number, libres: number) =>
@@ -4952,7 +4943,6 @@ export const IMPORTAR_ALUMNOS = {
   cerrar: 'Listo',
   importando: 'Importando…',
   resultado: {
-    titulo: 'Importación lista',
     creados: (n: number) => (n === 1 ? 'Se creó 1 alumno.' : `Se crearon ${n} alumnos.`),
     saltados: (n: number) => (n === 1 ? 'Se salteó 1:' : `Se saltearon ${n}:`),
   },
@@ -5090,7 +5080,6 @@ export const IA_NO_DISPONIBLE = {
   docente: 'La IA no responde ahora; probá en unos minutos.',
   conBanco: 'Mientras tanto, podés armar la tarea con tu banco.',
   alumno: 'La ayuda no está disponible en este momento.',
-  tarjeta: { cuerpo: 'Probá en unos minutos. Mientras tanto, podés armar la tarea con tu banco.', banco: 'Ir a mi banco' },
 } as const
 
 /**
@@ -5246,8 +5235,6 @@ export const EMBUDO_HITOS = {
     'Todavía no hay hitos guardados: falta correr la migración 064. Mientras tanto la página muestra lo de siempre.',
   vacio: 'Todavía no hay docentes registrados para armar cohortes.',
   columnas: {
-    semana: 'Semana',
-    canal: 'Canal',
     semanaYCanal: 'Semana y canal',
     gasto: 'Gasto',
     costoPorRegistro: 'Por registro',

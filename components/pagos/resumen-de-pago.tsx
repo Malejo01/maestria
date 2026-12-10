@@ -105,7 +105,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
       )}
       {resumen && !cobro && <p className="cuerpo-s text-flojo">{T.sinPrecio}</p>}
 
-      <form onSubmit={aplicar} className="space-y-1">
+      <form onSubmit={aplicar} className="flex flex-col gap-1">
         <label htmlFor="codigo" className="cuerpo-s font-semibold text-texto">
           {T.tenesUnCodigo}
         </label>
@@ -115,11 +115,14 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
             {T.aplicar}
           </Boton>
         </div>
-        {resumen?.codigo && (
-          <p role="status" className={`nota ${resumen.codigo.ok ? 'text-logrado' : 'text-flojo'}`}>
-            {resumen.codigo.ok ? T.codigoAplicado(resumen.codigo.texto, resumen.codigo.porcentaje) : resumen.codigo.motivo}
-          </p>
-        )}
+        {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el texto entra adentro: una región que nace con el texto no se anuncia. */}
+        <div role="status" className="empty:sr-only">
+          {resumen?.codigo && (
+            <p className={`nota ${resumen.codigo.ok ? 'text-logrado' : 'text-flojo'}`}>
+              {resumen.codigo.ok ? T.codigoAplicado(resumen.codigo.texto, resumen.codigo.porcentaje) : resumen.codigo.motivo}
+            </p>
+          )}
+        </div>
       </form>
 
       {resumen?.canje && cobro && (

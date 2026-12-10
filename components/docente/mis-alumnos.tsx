@@ -19,7 +19,7 @@ import { UserMinus, X } from 'lucide-react'
 import { Desplazable } from '@/components/sistema/desplazable'
 import { CargaFallida } from '@/components/carga-fallida'
 import { AgregarAlumno } from '@/components/docente/agregar-alumno'
-import { SubirPrograma, propsDelBotonDeSubir, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
+import { SubirPrograma, propsDelBotonDeSubir, useSubirPrograma, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import { EsqueletoMisAlumnos } from '@/components/docente/esqueletos'
 import { ConfirmarQuitar, ListaQuitados, type AQuitar } from '@/components/docente/quitar-alumnos'
@@ -85,7 +85,7 @@ export function MisAlumnos({
   // AE4: el orden de siempre (última práctica) o «Examen más cercano».
   const [orden, setOrden] = useState<Orden>('reciente')
   // AE3: la materia sin programa cuyo temario se está subiendo.
-  const [subiendo, setSubiendo] = useState<number | null>(null)
+  const subirPrograma = useSubirPrograma()
   // Se fija al recibir los datos: "hace 2 d" no puede depender del reloj al dibujar.
   const [ahora, setAhora] = useState<Date | null>(null)
   // J1: a quién se está por quitar (uno, o el lote de los que nunca respondieron).
@@ -274,7 +274,7 @@ export function MisAlumnos({
                       onQuitar={(id, nombre) => { setFallaAlQuitar(false); setInvitacionAQuitar({ id, nombre }) }}
                       onQuitarAlumno={(quien) => setAQuitar({ quienes: [quien], lote: false })}
                       programa={programaDe(alumno)}
-                      onSubirPrograma={setSubiendo}
+                      onSubirPrograma={subirPrograma.abrir}
                       invitarACargar={hayLa051 && !alumno.preparacion}
                     />
                   </li>
@@ -284,7 +284,7 @@ export function MisAlumnos({
           ))}
         </div>
       ) : (
-        <Planilla alumnos={ordenados} ahora={ahora} programaDe={programaDe} onSubirPrograma={setSubiendo} hayLa051={hayLa051} />
+        <Planilla alumnos={ordenados} ahora={ahora} programaDe={programaDe} onSubirPrograma={subirPrograma.abrir} hayLa051={hayLa051} />
       )}
 
       {sinRespuestas.length > 0 && (
@@ -378,11 +378,7 @@ export function MisAlumnos({
       />
 
       <SubirPrograma
-        programaId={subiendo}
-        abierto={subiendo !== null}
-        onCambiar={(abierto) => {
-          if (!abierto) setSubiendo(null)
-        }}
+        {...subirPrograma.dialogoProps}
         alSubir={releerTrasCambio}
       />
 

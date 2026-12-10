@@ -8,6 +8,7 @@ import { corregirCalculada } from '@/lib/calculada'
 import { cantidadDeHuecos, corregirEmparejamiento, corregirHuecos, corregirOrden, corregirVariasCorrectas, tipoParaAtajos } from '@/lib/tipos-moodle'
 import { useCuentaRegresiva, formatearTiempo } from '@/hooks/use-cuenta-regresiva'
 import { revanchaPermitida } from '@/lib/revancha'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Cargando } from '@/components/sistema/cargando'
 import { useBarraDeAccion } from '@/hooks/use-barra-de-accion'
 
@@ -907,6 +908,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
       {/* LS72: `focus:outline-none` es seguro porque el foco es programático (al seguir respondiendo) y el contenedor no es interactivo: nadie "está" en él con el teclado. */}
       <main ref={preguntaRef} tabIndex={-1} className="flex-1 focus:outline-none px-4 py-6 pb-[max(11rem,calc(var(--alto-barra-de-accion,0px)_+_4.5rem_+_env(safe-area-inset-bottom)))] overflow-y-auto">
         <div className="space-y-5">
+          {/* LS124b: región viva siempre montada y PRIMER hijo (fuera del flujo, no cambia el espaciado del space-y): el aviso de «vale tu primera respuesta» entra en ella. */}
+          <Anuncio texto={answerState.submitted && valeLaPrimera ? CORRECCION_FIJADA.valeLaPrimera : null} />
           {/* Question */}
           <Card className="p-6 border-2 border-border bg-card/90">
             <div className="space-y-4">
@@ -1073,7 +1076,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
           )}
 
           {answerState.submitted && valeLaPrimera && (
-            <p className="nota text-center text-texto-suave" role="status">
+            <p className="nota text-center text-texto-suave" aria-hidden="true">
               {CORRECCION_FIJADA.valeLaPrimera}
             </p>
           )}

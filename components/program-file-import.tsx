@@ -456,8 +456,10 @@ export function ProgramFileImport({
 
       {/* Qué está pasando, renglón por renglón. El último es el que está en
           curso mientras dura la lectura. */}
-      {pasosVisibles.length > 0 && (
-        <ol aria-label={T.progreso} aria-live="polite" className="flex flex-col gap-2">
+      {/* LS124b: la región viva está siempre montada (vacía no ocupa lugar) y los renglones entran en ella. */}
+      <div aria-live="polite" data-progreso-de-lectura="" className="empty:sr-only">
+        {pasosVisibles.length > 0 && (
+        <ol aria-label={T.progreso} className="flex flex-col gap-2">
           {pasosVisibles.map((paso, indice) => {
             const enCurso = isExtracting && indice === pasosVisibles.length - 1
             return (
@@ -476,7 +478,8 @@ export function ProgramFileImport({
             )
           })}
         </ol>
-      )}
+        )}
+      </div>
 
       {falloDeLectura && (
         <div className="flex flex-col gap-3 rounded-lg border border-flojo bg-flojo-fondo p-4" role="alert">

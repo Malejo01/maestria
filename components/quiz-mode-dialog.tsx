@@ -7,6 +7,7 @@ import type { AreaId } from '@/lib/areas'
 import { Cargando } from '@/components/sistema/cargando'
 
 import { BookOpen, Calculator, Check, ChevronLeft, Layers, Minus, Plus } from 'lucide-react'
+import { Anuncio } from '@/components/sistema/anuncio'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -406,6 +407,8 @@ function QuizModeDialogConEstado({
           data-pie-del-dialogo
           className="shrink-0 space-y-2 border-t border-border bg-background px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         >
+          {/* LS124b: región viva siempre montada y PRIMER hijo (fuera del flujo: el space-y no cambia); el motivo entra en ella. */}
+          <Anuncio texto={motivo} />
           <Button
             type="button"
             onClick={generar}
@@ -423,8 +426,7 @@ function QuizModeDialogConEstado({
           {motivo && (
             <p
               id="motivo-generar"
-              role="status"
-              aria-live="polite"
+              aria-hidden="true"
               className={cn(
                 'text-center text-sm transition-colors',
                 resaltarMotivo ? 'font-bold text-texto' : 'text-texto-suave',

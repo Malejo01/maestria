@@ -7,7 +7,7 @@ import { Cargando } from '@/components/sistema/cargando'
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { SubirPrograma, propsDelBotonDeSubir, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
+import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { Lightbulb, UserMinus } from 'lucide-react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -76,8 +76,7 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
   // (`disponible: false`) o la lectura falla, queda el campo único de siempre.
   const [pedagogica, setPedagogica] = useState<FichaLeida | null>(inicial?.pedagogica ?? null)
   // AE3: la materia sin programa cuyo temario se está subiendo.
-  const [subiendo, setSubiendo] = useState<number | null>(null)
-  const cargandoPrograma = useSubirProgramaCargando(subiendo !== null)
+  const subirPrograma = useSubirPrograma()
   // AE4: qué prepara y para cuándo (migración 051). Sin ella queda el campo de texto de siempre.
   const [preparacion, setPreparacion] = useState<{ hayLa051: boolean; grupos: PreparacionDeGrupo[] } | null>(
     inicial ? { hayLa051: inicial.hayLa051, grupos: inicial.grupos as PreparacionDeGrupo[] } : null,
@@ -244,8 +243,8 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
                 aria-label={MIS_ALUMNOS.programaPendiente.subirDe(
                   ficha.materias.find((m) => m.id === sinPrograma.materiaId)?.nombre ?? '',
                 )}
-                onClick={() => setSubiendo(sinPrograma.materiaId)}
-                {...propsDelBotonDeSubir(cargandoPrograma)}
+                onClick={() => subirPrograma.abrir(sinPrograma.materiaId)}
+                {...subirPrograma.botonProps()}
               >
                 {MIS_ALUMNOS.programaPendiente.subir}
               </Boton>
@@ -288,11 +287,7 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
       </header>
 
       <SubirPrograma
-        programaId={subiendo}
-        abierto={subiendo !== null}
-        onCambiar={(abierto) => {
-          if (!abierto) setSubiendo(null)
-        }}
+        {...subirPrograma.dialogoProps}
         alSubir={() => setVersionFicha((v) => v + 1)}
       />
 

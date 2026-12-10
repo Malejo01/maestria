@@ -27,7 +27,7 @@ import { useToast } from '@/hooks/use-toast'
 import { PERFILES, type AreaId, type Caracter } from '@/lib/areas'
 import { caracterDeLaUnidad } from '@/lib/area-del-programa'
 import { useEffect, useRef, useState } from 'react'
-import { SubirPrograma, propsDelBotonDeSubir, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
+import { SubirPrograma, useSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { esMateriaPendiente } from '@/lib/materia-pendiente'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
 
@@ -91,8 +91,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
     boton.focus()
   }
   // AE3: la materia sin programa cuyo temario se está subiendo.
-  const [subiendoId, setSubiendoId] = useState<number | null>(null)
-  const cargandoPrograma = useSubirProgramaCargando(subiendoId !== null)
+  const subirPrograma = useSubirPrograma()
   const guardarArea = async (programId: number, cambio: { area: AreaId } | { unidadId: string; caracter: Caracter }) => {
     setGuardandoArea(true)
     try {
@@ -263,10 +262,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 variante="secundario"
                 data-recorrido="temario"
                 className="relative z-10 mt-1 w-full"
-                {...propsDelBotonDeSubir(cargandoPrograma && subiendoId === program.id)}
+                {...subirPrograma.botonProps(program.id)}
                 onClick={(event) => {
                   event.stopPropagation()
-                  setSubiendoId(program.id)
+                  subirPrograma.abrir(program.id)
                 }}
               >
                 <FilePlus className="w-3.5 h-3.5 mr-1.5" />
@@ -443,7 +442,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <div className="space-y-2">
                     <p className="text-sm text-texto-suave">{MIS_MATERIAS.sinProgramaExplicacion}</p>
                     {selectedSubject.programId && (
-                      <Button {...propsDelBotonDeSubir(cargandoPrograma && subiendoId === (selectedSubject.programId ?? null))} onClick={() => setSubiendoId(selectedSubject.programId ?? null)}>{MIS_MATERIAS.subirPrograma}</Button>
+                      <Button {...subirPrograma.botonProps(selectedSubject.programId ?? null)} onClick={() => subirPrograma.abrir(selectedSubject.programId ?? null)}>{MIS_MATERIAS.subirPrograma}</Button>
                     )}
                   </div>
                 ) : (
@@ -455,12 +454,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         )}
 
       <SubirPrograma
-        programaId={subiendoId}
-        programa={teacherPrograms.find((p) => p.id === subiendoId) ?? null}
-        abierto={subiendoId !== null}
-        onCambiar={(abierto) => {
-          if (!abierto) setSubiendoId(null)
-        }}
+        {...subirPrograma.dialogoProps}
+        programa={teacherPrograms.find((p) => p.id === subirPrograma.subiendo) ?? null}
       />
 
       <TeacherSubjectWizard
