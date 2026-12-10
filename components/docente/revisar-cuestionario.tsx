@@ -154,6 +154,7 @@ export function RevisarCuestionario({
     // AS8: sin ninguna pregunta no se anuncia «0 preguntas» (la tarjeta de aviso ya lo dice); guardado, se anuncia que se guardó.
     const texto = guardado ? T.tituloGuardado : estado === 'generando' ? T.llegaron(llegaron, total) : llegaron === 0 ? '' : T.cuantas(llegaron)
     if (estado !== 'generando') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- el anuncio mantiene lo último que se leyó hasta que vence la espera de `generando`; derivarlo del render cambiaría qué lee el lector de pantalla y cuándo
       setAnuncio(texto)
       return
     }
