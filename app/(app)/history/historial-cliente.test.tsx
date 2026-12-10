@@ -739,7 +739,9 @@ describe('/history — LS58 · «Ver intentos anteriores»', () => {
     // El botón se libera (no queda «Buscando…» colgado) y la página vieja, al volver, no entra.
     const boton = await screen.findByRole('button', { name: MI_PROGRESO.verAnteriores })
     soltar(new Response(JSON.stringify({ attempts: [al('viejisimo', 5)], hayMas: false })))
-    // Se vacían las promesas pendientes: comprueba que la página vieja NO entra.
+    // LS114d · Espera de tiempo real a propósito (no `vaciarPromesas`): la respuesta suelta se lee del cuerpo de un `Response` (`.json()`), que
+    // no se resuelve en un número fijo de vueltas del bucle; hay que dejar pasar tiempo para que, si la página vieja entrara, ya se viera.
+    // Es una afirmación de ausencia, sin nada observable que esperar. 100 ms es un margen empírico.
     await new Promise((r) => setTimeout(r, 100))
     expect(botonesDeIntentos().some((b) => b.getAttribute('data-intento') === 'viejisimo')).toBe(false)
     expect(botonesDeIntentos()).toHaveLength(2)

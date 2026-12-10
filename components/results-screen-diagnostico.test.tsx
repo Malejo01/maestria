@@ -301,7 +301,8 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     )
     mostrar(autodidacta('practica'), bien)
     await waitFor(() => expect(orden).toContain('POST'))
-    // Se vacían las promesas pendientes: comprueba que NO se lee la materia todavía.
+    // LS114d · Espera de tiempo real a propósito: se afirma una ausencia (que mientras el POST sigue pendiente no se lee la materia) y no hay nada
+    // observable que esperar. Hay que dejar pasar tiempo para que una lectura adelantada, con su `fetch` simulado y su `Response`, ya se hubiera hecho; 30 ms es un margen empírico.
     await new Promise((r) => setTimeout(r, 30))
     // Mientras el resultado no se guardó, la materia no se lee.
     expect(orden).not.toContain('GET')

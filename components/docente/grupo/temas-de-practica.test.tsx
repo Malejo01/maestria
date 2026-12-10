@@ -143,7 +143,8 @@ describe('TemasDePractica (AK1)', () => {
     fireEvent.click(await screen.findByRole('checkbox', { name: /^Suma/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /^Resta/ }))
     await waitFor(() => expect(cuerpos.length).toBe(2))
-    // Se vacían las promesas pendientes: se afirma que NUNCA hay dos PATCH a la vez (`maximo`) y no hay evento que esperar.
+    // LS114d · Espera de tiempo real a propósito: el tiempo es parte de lo que se prueba. El primer PATCH tarda 15 ms simulados; hay que dejar pasar
+    // más que eso para que un segundo PATCH, si se solapara, ya hubiera subido `maximo` a 2. No hay evento que esperar para una ausencia.
     await new Promise((r) => setTimeout(r, 40))
     expect(maximo).toBe(1)
     expect(JSON.parse(cuerpos[1]).temas).toEqual(['t3'])
