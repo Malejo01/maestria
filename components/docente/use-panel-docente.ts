@@ -175,9 +175,14 @@ export function usePanelDocente() {
   const [showCreateWizard, setShowCreateWizard] = useState(false)
   const [showEditWizard, setShowEditWizard] = useState(false)
   const [showOnboardingModal, setShowOnboardingModal] = useState(false)
+  // LS27: el modal se abre al aparecer `?crear=materia` (derivado en el render, como `agregarVisto`); el efecto queda sólo para lo externo.
+  const [crearMateriaVisto, setCrearMateriaVisto] = useState(false)
+  if (crearMateriaVisto !== crearMateriaDesdeLaUrl) {
+    setCrearMateriaVisto(crearMateriaDesdeLaUrl)
+    if (crearMateriaDesdeLaUrl) setShowOnboardingModal(true)
+  }
   useEffect(() => {
     if (!crearMateriaDesdeLaUrl) return
-    setShowOnboardingModal(true)
     // Fuera de la URL: si no, recargar lo vuelve a abrir.
     router.replace('/teacher?seccion=materias')
   }, [crearMateriaDesdeLaUrl, router])
@@ -303,11 +308,14 @@ export function usePanelDocente() {
     yaElegida: Boolean(activeSubject),
     materias: teacherSubjects.map((subject) => subject.programId).filter((id): id is number => typeof id === 'number'),
   })
-  useEffect(() => {
-    if (!materiaParaArmar) return
-    const materia = teacherSubjects.find((subject) => subject.programId === materiaParaArmar)
+  // LS27: la materia elegida desde la URL (o la única) se aplica en el render cuando cambia lo que la decide (la materia pedida o la
+  // lista que llega), con la misma regla que tenía el efecto: no pisa lo que elija el docente entre una lectura y la siguiente.
+  const [paraArmarVisto, setParaArmarVisto] = useState<{ materia: number | null; materias: typeof teacherSubjects } | null>(null)
+  if (paraArmarVisto?.materia !== materiaParaArmar || paraArmarVisto?.materias !== teacherSubjects) {
+    setParaArmarVisto({ materia: materiaParaArmar, materias: teacherSubjects })
+    const materia = materiaParaArmar ? teacherSubjects.find((subject) => subject.programId === materiaParaArmar) : undefined
     if (materia) setActiveSubject(materia.id)
-  }, [materiaParaArmar, teacherSubjects])
+  }
 
   // AP5: una sola vez, con la materia ya elegida, se tildan los temas pedidos. No genera nada solo.
   const claveDeTemas = temasDesdeLaUrl.join('|')
