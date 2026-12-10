@@ -264,11 +264,12 @@ export function MisTareas({ panel }: { panel: PanelDocente }) {
               />
             ) : (
             <Tabs defaultValue="guardados">
+              {/* LS38: el base del trigger mide 36 px; para el dedo, 44. */}
               <TabsList>
-                <TabsTrigger value="guardados">
+                <TabsTrigger value="guardados" className="min-h-11">
                   {tareasLeidas ? T.guardadas(teacherQuizzes.length) : T.guardadasSinContar}
                 </TabsTrigger>
-                <TabsTrigger value="realizados">
+                <TabsTrigger value="realizados" className="min-h-11">
                   {tareasLeidas ? T.hechas(performedQuizzes.length) : T.hechasSinContar}
                 </TabsTrigger>
               </TabsList>
