@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Caparazon } from './caparazon'
 import { NAVEGACION } from '@/lib/textos'
 import { useAppStore } from '@/lib/store'
@@ -153,7 +154,7 @@ describe('Caparazon — landmarks (LS5)', () => {
     expect(document.getElementById('contenido')?.tagName).toBe('MAIN')
   })
 
-  it('con el cuestionario a pantalla completa el caparazón no tiene <main> (queda el del cuestionario) y conserva #contenido', () => {
+  it('con el cuestionario a pantalla completa el caparazón no expone landmark `main` (queda el del cuestionario) y conserva #contenido', () => {
     useAppStore.setState({ activeView: 'quiz' })
     try {
       render(
@@ -161,10 +162,34 @@ describe('Caparazon — landmarks (LS5)', () => {
           <p>contenido</p>
         </Caparazon>,
       )
-      expect(document.querySelectorAll('main')).toHaveLength(0)
-      expect(document.getElementById('contenido')?.tagName).toBe('DIV')
+      const principal = document.getElementById('contenido')!
+      expect(principal.getAttribute('role')).toBe('presentation')
+      expect(screen.queryByRole('main')).toBeNull()
     } finally {
       useAppStore.setState({ activeView: 'dashboard' })
     }
+  })
+
+  it('abrir y cerrar el cuestionario no remonta el contenido: el mismo nodo y el estado de adentro se conservan', () => {
+    function Contador() {
+      const [n, setN] = useState(0)
+      return <button onClick={() => setN(n + 1)}>cuenta {n}</button>
+    }
+    render(
+      <Caparazon quien={alumno}>
+        <Contador />
+      </Caparazon>,
+    )
+    const principal = document.getElementById('contenido')!
+    fireEvent.click(screen.getByText('cuenta 0'))
+    const boton = screen.getByText('cuenta 1')
+    act(() => useAppStore.setState({ activeView: 'quiz' }))
+    expect(document.getElementById('contenido')).toBe(principal)
+    expect(principal.tagName).toBe('MAIN')
+    expect(screen.getByText('cuenta 1', { selector: 'button' })).toBe(boton)
+    act(() => useAppStore.setState({ activeView: 'dashboard' }))
+    expect(document.getElementById('contenido')).toBe(principal)
+    expect(principal.getAttribute('role')).toBeNull()
+    expect(screen.getByText('cuenta 1')).toBe(boton)
   })
 })
