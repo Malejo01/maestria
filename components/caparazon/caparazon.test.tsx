@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { Caparazon } from './caparazon'
 import { NAVEGACION } from '@/lib/textos'
+import { useAppStore } from '@/lib/store'
 
 const ruta = vi.hoisted(() => ({ pathname: '/aulas', consulta: '' }))
 vi.mock('next/navigation', () => ({
@@ -124,5 +125,46 @@ describe('Caparazon — el pie fijo no tapa el contenido (AT5)', () => {
     ruta.pathname = '/'
     render(<Caparazon quien={null}><p>x</p></Caparazon>)
     expect(document.getElementById('contenido')!.className).toContain(RESERVA_DEL_REPORTE.celular)
+  })
+})
+
+describe('Caparazon — landmarks (LS5)', () => {
+  const alumno = { nombre: 'Ana', email: 'ana@x.com', rol: 'ALUMNO' as const, esInvitado: false, esAdmin: false }
+
+  it('las dos navegaciones (barra de arriba y de abajo) tienen nombres distintos', () => {
+    render(
+      <Caparazon quien={alumno}>
+        <p>contenido</p>
+      </Caparazon>,
+    )
+    const nombres = Array.from(document.querySelectorAll('nav')).map((n) => n.getAttribute('aria-label'))
+    expect(nombres).toContain(NAVEGACION.etiquetaNav)
+    expect(nombres).toContain(NAVEGACION.etiquetaNavInferior)
+    expect(new Set(nombres).size).toBe(nombres.length)
+  })
+
+  it('sin cuestionario hay un solo <main>: el del caparazón', () => {
+    render(
+      <Caparazon quien={alumno}>
+        <p>contenido</p>
+      </Caparazon>,
+    )
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(document.getElementById('contenido')?.tagName).toBe('MAIN')
+  })
+
+  it('con el cuestionario a pantalla completa el caparazón no tiene <main> (queda el del cuestionario) y conserva #contenido', () => {
+    useAppStore.setState({ activeView: 'quiz' })
+    try {
+      render(
+        <Caparazon quien={alumno}>
+          <p>contenido</p>
+        </Caparazon>,
+      )
+      expect(document.querySelectorAll('main')).toHaveLength(0)
+      expect(document.getElementById('contenido')?.tagName).toBe('DIV')
+    } finally {
+      useAppStore.setState({ activeView: 'dashboard' })
+    }
   })
 })
