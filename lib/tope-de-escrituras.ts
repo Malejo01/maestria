@@ -13,6 +13,7 @@
  * Los números son anchos a propósito: un alumno o una docente que trabajan normal no los ven nunca. Una IP
  * compartida (el wifi de una escuela con 35 chicos entrando como invitados) tiene que caber.
  */
+import { NextResponse } from 'next/server'
 import { TOPES } from '@/lib/textos'
 
 export const METODOS_DE_ESCRITURA = ['POST', 'PATCH', 'PUT', 'DELETE'] as const
@@ -36,7 +37,7 @@ const EXENTAS = ['/api/auth', '/api/pagos/mercadopago', '/api/cron', '/api/admin
 
 const esDe = (pathname: string, prefijo: string) => pathname === prefijo || pathname.startsWith(prefijo + '/')
 
-/** Las altas del docente (cada una crea filas): más bajo que lo general, igual de ancho para trabajo normal. */
+/** Las altas del docente (cada una crea filas). `POST /api/teacher/alumnos` va de a un alumno por formulario: 600 por hora es ancho para quien carga una lista a mano. */
 const ALTAS_DEL_DOCENTE = [/^\/api\/teacher\/(classrooms|programs|quizzes|alumnos)$/, /^\/api\/teacher\/banco\/(guardadas|importar)$/, /^\/api\/teacher\/grupos\/[^/]+\/importar$/]
 
 /** Qué regla le toca a un pedido, o null si es una lectura o una ruta exenta. */
@@ -45,32 +46,51 @@ export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean
   if (!esDe(pathname, '/api')) return null
   if (EXENTAS.some((p) => esDe(pathname, p))) return null
 
-  // Probar códigos de grupo a ciegas: una IP no necesita más que un curso entero entrando (35) más reintentos.
-  if (pathname === '/api/classrooms/join') return { grupo: 'unirse', max: 150, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.codigos }
+  // Probar códigos de grupo a ciegas lo frena `classroom-guest-cap`; acá el tope es ancho para una escuela con varios cursos tras un mismo wifi.
+  if (pathname === '/api/classrooms/join') return { grupo: 'unirse', max: 300, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.codigos }
   if (esDe(pathname, '/api/avisos-mail/baja')) return { grupo: 'baja', max: 30, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.vasMuyRapido }
   // Crear checkouts de pago: un puñado por hora alcanza.
   if (esDe(pathname, '/api/pagos')) return { grupo: 'pagos', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
   // Crear materias personales: 20 por hora, muy por encima de lo que se hace.
   if (pathname === '/api/autodidacta/materias' || pathname === '/api/autodidacta') return { grupo: 'materias', max: 20, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
-  if (ALTAS_DEL_DOCENTE.some((r) => r.test(pathname))) return { grupo: 'altas-docente', max: 300, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
+  if (ALTAS_DEL_DOCENTE.some((r) => r.test(pathname))) return { grupo: 'altas-docente', max: 600, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
 
   return conCuenta
     ? { grupo: 'escrituras', max: 120, ventanaMs: MINUTO, mensaje: TOPES.vasMuyRapido }
     : { grupo: 'escrituras-sin-cuenta', max: 300, ventanaMs: MINUTO, mensaje: TOPES.vasMuyRapido }
 }
 
-/** La primera IP de `x-forwarded-for` (la del cliente en Vercel), o 'desconocida'. */
-export function ipDelPedido(forwardedFor: string | null | undefined): string {
-  return forwardedFor?.split(',')[0]?.trim() || 'desconocida'
+/**
+ * La IP del cliente: la primera de `x-forwarded-for` (Vercel) o, si no viene, `x-real-ip`. Sin ninguna, `null`:
+ * no se inventa una IP «desconocida» que juntaría a todos en un mismo balde.
+ */
+export function ipDelPedido(forwardedFor: string | null | undefined, realIp?: string | null): string | null {
+  return forwardedFor?.split(',')[0]?.trim() || realIp?.trim() || null
 }
 
-/** Quién cuenta: la cuenta (id, o email) salvo que la regla sea por IP o no haya cuenta. */
-export function claveDelTope(regla: ReglaDeTope, quien: { id?: string | null; email?: string | null }, ip: string): string {
+/**
+ * Quién cuenta: la cuenta (id, o email) salvo que la regla sea por IP o no haya cuenta. `null` si hace falta la IP
+ * y no hay: entonces ese pedido no lleva tope (los de cuenta sí).
+ */
+export function claveDelTope(regla: ReglaDeTope, quien: { id?: string | null; email?: string | null }, ip: string | null): string | null {
   const cuenta = quien.id || quien.email || null
-  return regla.soloPorIp || !cuenta ? `${regla.grupo}|ip:${ip}` : `${regla.grupo}|u:${cuenta}`
+  if (regla.soloPorIp || !cuenta) return ip ? `${regla.grupo}|ip:${ip}` : null
+  return `${regla.grupo}|u:${cuenta}`
 }
 
 const recientes = new Map<string, number[]>()
+let ultimoBarrido = 0
+
+/** Que el mapa no crezca sin fin: como mucho una vez por minuto se borran las claves sin pedidos en la última hora (la ventana más larga). */
+function barrer(ahora: number): void {
+  if (ahora - ultimoBarrido < MINUTO) return
+  ultimoBarrido = ahora
+  for (const [k, tiempos] of recientes) {
+    const vigentes = tiempos.filter((t) => ahora - t < HORA)
+    if (vigentes.length === 0) recientes.delete(k)
+    else if (vigentes.length !== tiempos.length) recientes.set(k, vigentes)
+  }
+}
 
 export type DecisionDeTope = { ok: true } | { ok: false; reintentarEnSegundos: number }
 
@@ -83,31 +103,34 @@ export function consumirTope(clave: string, regla: Pick<ReglaDeTope, 'max' | 've
   }
   lista.push(ahora)
   recientes.set(clave, lista)
-  // Que el mapa no crezca sin fin: se tiran las claves cuya ventana más larga (1 h) ya pasó.
-  if (recientes.size > 5000) for (const [k, tiempos] of recientes) if (tiempos.every((t) => ahora - t >= HORA)) recientes.delete(k)
+  barrer(ahora)
   return { ok: true }
 }
 
 /** Para los tests. */
 export function olvidarTopes(): void {
   recientes.clear()
+  ultimoBarrido = 0
 }
 
 /**
- * Lo único que `decidirProxy` necesita: null si pasa, o la respuesta 429 JSON con `error` (el texto que muestra
+ * Lo único que `decidirProxy` necesita: null si pasa, o el `NextResponse` 429 JSON con `error` (el texto que muestra
  * el cliente), un `codigo` estable y `Retry-After`.
  */
 export function responderSiSePaso(
-  pedido: { metodo: string; pathname: string; quien: { id?: string | null; email?: string | null } | null; forwardedFor?: string | null },
+  pedido: { metodo: string; pathname: string; quien: { id?: string | null; email?: string | null } | null; forwardedFor?: string | null; realIp?: string | null },
   ahora: number = Date.now(),
-): Response | null {
+): NextResponse | null {
   const quien = pedido.quien ?? {}
   const regla = reglaDeTope(pedido.metodo, pedido.pathname, Boolean(quien.id || quien.email))
   if (!regla) return null
-  const decision = consumirTope(claveDelTope(regla, quien, ipDelPedido(pedido.forwardedFor)), regla, ahora)
+  const clave = claveDelTope(regla, quien, ipDelPedido(pedido.forwardedFor, pedido.realIp))
+  if (!clave) return null
+  const decision = consumirTope(clave, regla, ahora)
   if (decision.ok) return null
-  return new Response(JSON.stringify({ error: regla.mensaje, codigo: 'tope_de_escrituras', reintentarEnSegundos: decision.reintentarEnSegundos }), {
-    status: 429,
-    headers: { 'content-type': 'application/json', 'retry-after': String(decision.reintentarEnSegundos) },
-  })
+  // NextResponse (y no Response): el proxy le pone cookies (`?ref=`, `?origen=`) a lo que sea que devuelva.
+  return NextResponse.json(
+    { error: regla.mensaje, codigo: 'tope_de_escrituras', reintentarEnSegundos: decision.reintentarEnSegundos },
+    { status: 429, headers: { 'retry-after': String(decision.reintentarEnSegundos) } },
+  )
 }

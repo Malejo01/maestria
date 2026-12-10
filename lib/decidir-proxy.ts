@@ -75,8 +75,9 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
       pathname: nextUrl.pathname,
       quien: session?.user ?? null,
       forwardedFor: req.headers?.get('x-forwarded-for'),
+      realIp: req.headers?.get('x-real-ip'),
     })
-    if (tope) return tope as NextResponse
+    if (tope) return tope
   }
 
   return NextResponse.next()

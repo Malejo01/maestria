@@ -51,6 +51,16 @@ describe('BL3 · decidirProxy y el tope de escrituras', () => {
     expect((await r.json()).error).toBe('Vas muy rápido: probá de nuevo en un rato.')
   })
 
+  it('un 429 con ?ref= no rompe al proxy: la respuesta admite cookies', async () => {
+    const mismo = (): PedidoDelProxy => ({ ...escribir('/api/classrooms/join', null, '5.6.7.8'), nextUrl: { pathname: '/api/classrooms/join', origin: origen, search: '?ref=maria' } as PedidoDelProxy['nextUrl'] })
+    for (let i = 0; i < 300; i++) decidirProxy(mismo())
+    const r = decidirProxy(mismo())
+    expect(r.status).toBe(429)
+    expect(r.headers.get('retry-after')).toBeTruthy()
+    // Lo que hace proxy.ts (`conOrigen`) con la respuesta: res.cookies.set(...)
+    expect(() => r.cookies.set('maestria_origen', 'maria')).not.toThrow()
+  })
+
   it('un pedido que ya se rebotó (401) no gasta cupo ni responde 429', () => {
     for (let i = 0; i < 200; i++) expect(decidirProxy(escribir('/api/teacher/quizzes', null, '4.4.4.4')).status).toBe(401)
   })
