@@ -173,7 +173,7 @@ export default function MateriaAutodidactaPage() {
       return
     }
     // BI2: la foto del estado de antes, recién ahora que hay preguntas, para decir qué cambió al volver.
-    if (tipo !== 'diagnostico') guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados })
+    if (tipo !== 'diagnostico') guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo })
     startQuiz(config, res.data.questions)
     setActiveView('quiz')
   }
@@ -323,7 +323,7 @@ export default function MateriaAutodidactaPage() {
             tipoSugerido={tipoDeTrabajoSugerido(materia.area)}
             alTrabajoPractico={(temas, tipo) => {
               // BI2: también el TP deja una foto, así al volver se ve «Qué cambió» (sólo si se guardó un resultado nuevo).
-              guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados })
+              guardarFoto(window.sessionStorage, materia.id, { niveles: fotoDeNiveles(materia.estados), resultados: materia.resultados, tipo: 'trabajo' })
               setTipoDeTrabajo(tipo)
               setTrabajo(temas.map((t) => t.name))
               window.scrollTo({ top: 0 })

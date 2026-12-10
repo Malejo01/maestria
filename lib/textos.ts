@@ -5483,11 +5483,12 @@ export const MENSAJE_DE_PROGRESO = {
   subio: (tema: string, nivel: string) => `${tema} subió a ${nivel}.`,
   bajo: (tema: string) => `${tema} bajó un nivel. Pasa cuando un tema todavía no está firme: con otra práctica se recupera.`,
   igual: 'Todavía no se movió ningún tema. Es normal: el cambio aparece después de varias prácticas.',
-  sigueCostando: (temas: readonly string[]) => {
-    const vistos = temas.slice(0, 3).join(', ')
-    const resto = temas.length - 3
-    return `Lo que más te cuesta todavía: ${vistos}${resto > 0 ? ` y ${resto === 1 ? '1 tema más' : `${resto} temas más`}` : ''}.`
-  },
+  /** BK5b: el título de la lista de lo que cuesta (hasta 3 viñetas más «y N más»). */
+  sigueCostando: 'Lo que más te cuesta todavía:',
+  yNMas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
+  /** BK5b: si subieron más de 3, se nombran 3 y se cuenta el resto. */
+  yNSubieronMas: (n: number) => (n === 1 ? 'y 1 tema más subió de nivel.' : `y ${n} temas más subieron de nivel.`),
+  yNBajaronMas: (n: number) => (n === 1 ? 'y 1 tema más bajó un nivel.' : `y ${n} temas más bajaron un nivel.`),
   ningunoCuesta: 'Ningún tema aparece como flojo por ahora.',
   queConviene: 'Lo que conviene ahora',
   poco: 'Falta poco para tu examen: un simulacro te muestra cómo venís.',
