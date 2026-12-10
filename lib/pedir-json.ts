@@ -1,4 +1,4 @@
-import { avisarSesionVencida, CODIGO_SESION_VENCIDA, esElMismoFetch } from '@/lib/sesion-vencida'
+import { avisarSesionVencida, CODIGO_SESION_VENCIDA, esElMismoFetch, registrarAlEscribir } from '@/lib/sesion-vencida'
 import { SESION_VENCIDA } from '@/lib/textos'
 
 /**
@@ -23,7 +23,7 @@ import { SESION_VENCIDA } from '@/lib/textos'
  * No sirve para pedidos con AbortController: la señal es de quien pide y no se puede repartir (llevan `init`,
  * así que `pedirJson` los manda directo). Sólo en el navegador: en el servidor cada pedido es el suyo.
  */
-const enCurso = new Map<string, { pedido: Promise<Response>; con: typeof fetch; desde: number; resuelta: boolean }>()
+const enCurso = new Map<string, { pedido: Promise<Response>; con: typeof fetch; desde: number; resuelta: boolean; invalidada: boolean }>()
 /** Un pedido que no vuelve no puede dejar mudas a las lecturas siguientes: pasado este tiempo, se pide de nuevo. */
 const VIGENCIA_MS = 10_000
 
@@ -41,8 +41,20 @@ const claveDe = (url: string) => url.replace(/\?$/, '')
 
 /** Que la próxima lectura de esta URL vuelva al servidor (p. ej. cambió el plan). */
 export function olvidarLectura(url: string): void {
-  enCurso.delete(claveDe(url))
+  const clave = claveDe(url)
+  const entrada = enCurso.get(clave)
+  // LS64: los que ya se habían unido a esta lectura no se quedan con su respuesta: la piden de nuevo.
+  if (entrada) entrada.invalidada = true
+  enCurso.delete(clave)
 }
+
+/** Vacía TODAS las lecturas guardadas o en vuelo (una escritura pudo cambiar cualquiera). Nunca aborta ni rechaza un pedido. */
+function vaciarLecturas(): void {
+  for (const entrada of enCurso.values()) entrada.invalidada = true
+  enCurso.clear()
+}
+// LS64: el `fetch` global avisa de cada escritura propia (también las que no pasan por `pedirJson`).
+registrarAlEscribir(vaciarLecturas)
 
 /**
  * LS7 · Una lectura que la página ya trajo del servidor (p. ej. el plan del panel): las demás partes la reciben
@@ -58,12 +70,13 @@ export function sembrarLectura(url: string, cuerpo: unknown): void {
     con: fetch,
     desde: Date.now(),
     resuelta: true,
+    invalidada: false,
   })
 }
 
 /** Para los tests: nada guardado de antes. */
 export function olvidarLecturas(): void {
-  enCurso.clear()
+  vaciarLecturas()
 }
 
 export function fetchCompartido(url: string): Promise<Response> {
@@ -79,7 +92,7 @@ export function fetchCompartido(url: string): Promise<Response> {
   let entrada = vigente ? actual : undefined
   if (!entrada) {
     const pedido = fetch(url)
-    const nueva = { pedido, con: fetch, desde: Date.now(), resuelta: false }
+    const nueva = { pedido, con: fetch, desde: Date.now(), resuelta: false, invalidada: false }
     entrada = nueva
     enCurso.set(clave, nueva)
     const olvidar = () => {
@@ -91,7 +104,12 @@ export function fetchCompartido(url: string): Promise<Response> {
     }, olvidar)
   }
   // Las respuestas reales siempre se clonan; el «si» es para dobles de prueba que devuelven un objeto plano.
-  return entrada.pedido.then((res) => (typeof res.clone === 'function' ? res.clone() : res))
+  const lectura = entrada
+  return lectura.pedido.then((res) => {
+    // LS64: si la lectura se vació mientras viajaba (hubo una escritura), su respuesta es de antes: se pide de nuevo.
+    if (lectura.invalidada) return fetchCompartido(url)
+    return typeof res.clone === 'function' ? res.clone() : res
+  })
 }
 
 export async function pedirJson<T>(
@@ -100,7 +118,7 @@ export async function pedirJson<T>(
 ): Promise<{ data: T } | { error: string; codigo?: string }> {
   const escribe = init !== undefined && !!init.method && init.method.toUpperCase() !== 'GET'
   try {
-    if (escribe) enCurso.clear()
+    if (escribe) vaciarLecturas()
     const res = init === undefined ? await fetchCompartido(url) : await fetch(url, init)
     const body = await res.json().catch(() => ({}) as Record<string, unknown>)
 
@@ -127,6 +145,6 @@ export async function pedirJson<T>(
     return { error: err instanceof Error ? err.message : 'No se pudo conectar' }
   } finally {
     // Un GET que salió durante la escritura pudo volver con datos de antes: al terminar (bien o mal) no queda guardado.
-    if (escribe) enCurso.clear()
+    if (escribe) vaciarLecturas()
   }
 }
