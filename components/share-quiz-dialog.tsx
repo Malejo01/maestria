@@ -180,7 +180,7 @@ function ShareQuizDialogConEstado({
       const unica = !quien.todoElGrupo && quien.nombres?.length === 1 ? quien.nombres[0] : null
       const texto = armarMensaje({
         nombre: quien.todoElGrupo ? aQuienSaludar(alumnos) : unica,
-        temas: quiz.selectedTopics.map((tema) => tema.name),
+        temas: quiz.selectedTopics.filter((tema) => typeof tema?.name === 'string' && tema.name.trim() !== '').map((tema) => tema.name),
         materia: quiz.subjectName,
         link,
         hasta: aFecha(hasta),

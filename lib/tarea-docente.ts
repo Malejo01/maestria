@@ -2,6 +2,24 @@ import { esBorrador } from '@/lib/borrador-docente'
 import type { QuizConfig, TeacherQuiz } from '@/lib/types'
 
 /**
+ * LS16 · Los temas de una tarea, sólo los que tienen nombre (texto no vacío). `selected_topics` es JSONB y alguna fila
+ * trae temas sin `name`: sin esto, cada `.map((t) => t.name)` de la pantalla llevaba un `undefined` y rompía con `.trim()`.
+ */
+export function temasConNombre(crudos: unknown): { id: string; name: string }[] {
+  if (!Array.isArray(crudos)) return []
+  const salida: { id: string; name: string }[] = []
+  for (const t of crudos) {
+    // Filas viejas o sembradas a mano guardaron el tema como texto suelto: es el nombre.
+    if (typeof t === 'string') {
+      if (t.trim()) salida.push({ id: t, name: t })
+    } else if (typeof t === 'object' && t !== null && typeof (t as { name?: unknown }).name === 'string' && (t as { name: string }).name.trim() !== '') {
+      salida.push(t as { id: string; name: string })
+    }
+  }
+  return salida
+}
+
+/**
  * Una tarea del docente tal como llega de /api/teacher/quizzes (filas de
  * `teacher_quizzes`), y cómo se la corre. Antes vivía en use-panel-docente; L1
  * la saca para que la ficha y el diálogo del diagnóstico abran una tarea igual
@@ -19,7 +37,7 @@ export function tareaDesdeFila(quiz: Record<string, unknown>): TeacherQuiz {
     subjectName: String(quiz.subject_name || ''),
     mode: normalizedMode,
     status: quiz.status === 'pending_share' ? 'pending_share' : 'saved',
-    selectedTopics: Array.isArray(quiz.selected_topics) ? (quiz.selected_topics as { id: string; name: string }[]) : [],
+    selectedTopics: temasConNombre(quiz.selected_topics),
     questionCount: Number(quiz.question_count || 0),
     questions: Array.isArray(quiz.questions) ? (quiz.questions as TeacherQuiz['questions']) : [],
     pedagogyContext: quiz.pedagogy_context ? String(quiz.pedagogy_context) : undefined,
