@@ -17,17 +17,7 @@ const CLASES_VIEJAS = /text-(?:foreground|muted-foreground|destructive)(?![-\w])
 
 /** Archivos que todavía usan alguna. Solo puede achicarse. */
 export const TODAVIA_CON_CLASES_VIEJAS: string[] = [
-  'app/(app)/privacidad/page.tsx',
-  'app/(app)/teacher/diagnostico/vista.tsx',
-  'app/(app)/terminos/page.tsx',
-  'components/answer-recap.tsx',
-  'components/question-type-selector.tsx',
-  'components/quiz-answer-inputs/index.tsx',
-  'components/quiz-answer-inputs/matching-input.tsx',
-  'components/quiz-answer-inputs/missing-word-input.tsx',
-  'components/quiz-answer-inputs/multiple-choice-input.tsx',
-  'components/quiz-answer-inputs/multiple-response-input.tsx',
-  'components/quiz-answer-inputs/true-false-input.tsx',
+  // Vacía desde LS96c: ningún archivo de la app usa ya las clases de shadcn.
 ]
 
 /** Los primitivos de shadcn son vendored: no se revisan. */
