@@ -51,7 +51,7 @@ test('AS4 · la pregunta del archivo, el plan oficial sin chips de materias y la
 
     // «No»: el plan oficial, sin repetir los chips de materias (Geografía ya está elegida) y con las salidas.
     await no.click()
-    const crearUnidad = d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ })
+    const crearUnidad = d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ })
     await expect(crearUnidad).toBeVisible({ timeout: 30_000 })
     await expect(d.getByRole('button', { name: 'Geografía', exact: true })).toHaveCount(0)
     await expect(d.getByRole('button', { name: '← Cambiar: subir un archivo' })).toBeVisible()

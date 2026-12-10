@@ -62,7 +62,7 @@ test('primer uso de un docente nuevo, con las propuestas de O13', async ({ page,
   await d.getByRole('textbox', { name: 'Nombre de la materia' }).fill(MATERIA)
   await d.getByRole('button', { name: 'Continuar' }).click()
   await contestarPreguntaDelArchivo(d, 'plan')
-  await d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }).click()
+  await d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ }).click()
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Clases con mapas y casos reales.')
   await d.getByRole('button', { name: 'Crear materia' }).click()

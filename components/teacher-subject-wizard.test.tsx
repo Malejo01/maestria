@@ -418,7 +418,7 @@ describe('TeacherSubjectWizard — los retoques de AF2', () => {
     await llegarAlTemarioDelPlan()
 
     expect(await screen.findByText(WIZARD_TEMARIO.plan.elegiste('Física'))).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Crear una unidad con todos los temas de Movimiento' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar toda la unidad: Movimiento' }))
     await waitFor(() => expect(screen.queryByText(WIZARD_TEMARIO.plan.elegiste('Física'))).toBeNull())
   })
 

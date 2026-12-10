@@ -1018,7 +1018,7 @@ export const WIZARD_TEMARIO = {
       `No hay materias cargadas para ${nivel} · ${grado}. Podés armar el temario con tus propios temas en "Agregar temas personalizados" o importarlo desde un archivo.`,
     todoElEje: 'Sumar toda la unidad',
     elegiste: (materia: string) => `Elegiste ${materia}: tocá "Sumar toda la unidad" para sumar sus temas.`,
-    unidadDelEje: (eje: string) => `Crear una unidad con todos los temas de ${eje}`,
+    unidadDelEje: (eje: string) => `Sumar toda la unidad: ${eje}`,
     temasDelEje: (n: number) => `(${n} ${n === 1 ? 'tema' : 'temas'})`,
     yaEsta: (tema: string) => `${tema} ya está en tu temario`,
     agregar: (tema: string) => `Agregar ${tema}`,
