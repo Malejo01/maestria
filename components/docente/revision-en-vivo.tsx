@@ -18,6 +18,7 @@ import {
   paraLaPantalla,
   cuerpoParaAgregarUna,
   tituloDelCuestionario,
+  nombreSugeridoDeLaTarea,
 } from '@/lib/revision-en-vivo'
 import { stableStringify } from '@/lib/stable-json'
 import { idDePregunta } from '@/lib/stream-generacion'
@@ -178,9 +179,11 @@ export function RevisionEnVivo({
   const [guardado, setGuardado] = useState<TeacherQuiz | null>(null)
   const [rehaciendo, setRehaciendo] = useState<string[]>([])
   const [agregando, setAgregando] = useState(false)
+  // BM2f: el nombre de la tarea que escribe quien revisa; vacío = el sugerido.
+  const [nombreDeLaTarea, setNombreDeLaTarea] = useState('')
 
   /** PATCH de las preguntas (y, con `extra`, del cierre). Las llamadas van de a una. */
-  const volcar = useCallback((extra?: { borrador: false }, alSalir = false): Promise<Record<string, unknown> | null> => {
+  const volcar = useCallback((extra?: { borrador: false; title?: string }, alSalir = false): Promise<Record<string, unknown> | null> => {
     if (temporizador.current) clearTimeout(temporizador.current)
     temporizador.current = null
     const ejecutar = async (): Promise<Record<string, unknown> | null> => {
@@ -451,7 +454,8 @@ export function RevisionEnVivo({
     setGuardando(true)
     try {
       await creandoRef.current
-      const data = idRef.current === null ? null : await volcar({ borrador: false })
+      const nombre = (nombreDeLaTarea.trim() || nombreSugerido).slice(0, 120)
+      const data = idRef.current === null ? null : await volcar({ borrador: false, ...(fuente.tipo === 'generar' && nombre ? { title: nombre } : {}) })
       if (!data?.quiz) {
         toast({ variant: 'destructive', title: T.noSePudoGuardar })
         return
@@ -493,6 +497,8 @@ export function RevisionEnVivo({
       ? fuente.quiz.title
       : tituloDelCuestionario(fuente.materia, fuente.mode, new Date().toLocaleDateString('es-AR'))
 
+  const nombreSugerido = fuente.tipo === 'generar' ? nombreSugeridoDeLaTarea(fuente.materia, preguntas.map((p) => p.pregunta), new Date().toLocaleDateString('es-AR')) : ''
+
   const avisos = [
     ...(sinBorrador ? [T.sinBorrador] : []),
     ...(falloElBorrador ? [T.noSePudoGuardar] : []),
@@ -523,6 +529,7 @@ export function RevisionEnVivo({
         onReintentar={esVivo ? () => void vivo.reintentar() : undefined}
         onGuardar={() => void guardar()}
         guardando={guardando}
+        nombreDeLaTarea={fuente.tipo === 'generar' ? { valor: nombreDeLaTarea, sugerido: nombreSugerido, onCambiar: setNombreDeLaTarea } : undefined}
         bancoMateria={() => resolverMateria().catch(() => null)}
         rehaciendo={rehaciendo}
         agregando={agregando}

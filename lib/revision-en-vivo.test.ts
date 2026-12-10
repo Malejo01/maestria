@@ -94,3 +94,17 @@ describe('paraLaPantalla — AS0b', () => {
     ])
   })
 })
+
+describe('BM2f · nombreSugeridoDeLaTarea', () => {
+  it('«{materia} · {tipo principal} · {día/mes}»: el tipo es el más frecuente', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    const tipos = (...t: string[]) => t.map((type) => ({ type })) as never[]
+    expect(nombreSugeridoDeLaTarea('Lengua', tipos('true_false', 'multiple_choice', 'multiple_choice'), '10/12/2026')).toBe('Lengua · opción múltiple · 10/12')
+    expect(nombreSugeridoDeLaTarea('Lengua', tipos('true_false', 'numeric'), '6/12/2026')).toBe('Lengua · verdadero o falso · 6/12')
+  })
+  it('sin preguntas o con un tipo desconocido, «preguntas»', async () => {
+    const { nombreSugeridoDeLaTarea } = await import('./revision-en-vivo')
+    expect(nombreSugeridoDeLaTarea('Lengua', [], '10/12/2026')).toBe('Lengua · preguntas · 10/12')
+    expect(nombreSugeridoDeLaTarea('Lengua', [{ type: 'raro' }] as never[], '10/12/2026')).toBe('Lengua · preguntas · 10/12')
+  })
+})

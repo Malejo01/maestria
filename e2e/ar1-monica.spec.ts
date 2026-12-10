@@ -99,7 +99,7 @@ test('AR1 · Mónica: demo, su materia, un alumno, WhatsApp, seguimiento en vivo
     await d.getByRole('button', { name: 'Continuar' }).click()
     // AS4: antes de elegir temas, la pregunta del archivo.
     await d.getByRole('button', { name: 'No, elegir del plan oficial' }).click()
-    await d.getByRole('button', { name: /Crear una unidad con todos los temas de Dimensión Ambiental/ }).click()
+    await d.getByRole('button', { name: /Sumar toda la unidad: Dimensión Ambiental/ }).click()
     await d.getByRole('button', { name: 'Continuar' }).click()
     await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Clases con mapas y casos reales.')
     await d.getByRole('button', { name: 'Crear materia' }).click()

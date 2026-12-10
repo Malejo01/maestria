@@ -145,7 +145,7 @@ async function crearMateria(page) {
   await d.getByRole('textbox', { name: 'Nombre de la materia' }).fill(MATERIA)
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('button', { name: 'No, elegir del plan oficial' }).click()
-  await d.getByRole('button', { name: /Crear una unidad con todos los temas de/ }).first().click()
+  await d.getByRole('button', { name: /Sumar toda la unidad: / }).first().click()
   await d.getByRole('button', { name: 'Continuar' }).click()
   await d.getByRole('textbox', { name: 'Tu metodología de enseñanza' }).fill('Ejercicios graduales, con un ejemplo resuelto antes de cada tema.')
   await d.getByRole('button', { name: 'Crear materia' }).click()
