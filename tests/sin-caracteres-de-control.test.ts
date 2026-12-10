@@ -13,6 +13,8 @@ import { describe, expect, it } from 'vitest'
  */
 const EXTENSIONES = /\.(ts|tsx|sql|md|css|json)$/i
 const PERMITIDOS = new Set([0x09, 0x0a, 0x0d])
+// Los mismos bytes que `controlesEn` marca: menores que 0x20 salvo tab, LF y CR, y DEL.
+const CON_CONTROL = /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/
 
 function archivos(): string[] {
   return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
@@ -34,6 +36,12 @@ export function controlesEn(bytes: Uint8Array): string[] {
 }
 
 describe('el detector de caracteres de control', () => {
+  it('la descarte rápida y el recorrido por bytes coinciden en todos los bytes', () => {
+    for (let b = 0; b < 256; b++) {
+      const marcado = controlesEn(Buffer.from([b])).length > 0
+      expect(CON_CONTROL.test(Buffer.from([b]).toString('latin1'))).toBe(marcado)
+    }
+  })
   it('deja pasar tabulación, saltos de línea y retorno de carro', () => {
     expect(controlesEn(Buffer.from('a\tb\r\nc\n'))).toEqual([])
   })
@@ -59,6 +67,9 @@ describe('el repo no tiene caracteres de control', () => {
       } catch {
         continue // borrado en el árbol de trabajo
       }
+      // LS42: casi ningún archivo tiene uno; una regex sobre el texto descarta rápido (latin1: un carácter por byte),
+      // y solo el que sí lo tiene pasa por el recorrido byte a byte que da la línea.
+      if (!CON_CONTROL.test(bytes.toString('latin1'))) continue
       for (const h of controlesEn(bytes)) hallazgos.push(`${archivo}: ${h}`)
     }
     expect(hallazgos).toEqual([])

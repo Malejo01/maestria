@@ -41,6 +41,8 @@ for (const ancho of ANCHOS) {
       await page.goto('/teacher?seccion=tareas')
       // Una tarea de Lengua: es la materia con alumnos (sin alumnos el selector «A quién» no se dibuja).
       await page.getByRole('button', { name: 'Lengua', exact: true }).click()
+      // El filtro se aplica al llegar las tareas: sin esperar, el primer «Mandar» podía ser el de una tarea de Geografía (sin alumnos, sin radios).
+      await expect(page.getByText('Naturaleza y ambientes en Argentina')).toHaveCount(0, { timeout: 30_000 })
       const mandar = () => page.getByRole('button', { name: 'Mandar a mi curso', exact: true }).first()
       await expect(mandar()).toBeVisible({ timeout: 30_000 })
       await probar(page, 'mandar', ancho, mandar, 'Mandar la tarea', async () => {
