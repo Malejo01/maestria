@@ -137,6 +137,25 @@ describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá
     expect(seccion.compareDocumentPosition(pase) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
+  it('LS5: el orden de Tab sigue al visual: «Práctica de hoy» antes de «Practicar este tema», del formulario a medida y del simulacro, sin tabindex positivos', async () => {
+    pedirJson.mockResolvedValueOnce({
+      data: { ...conDiagnostico(), estados: [{ tema: 'Fracciones', estado: 'a_reforzar' }] },
+    })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const hoy = await screen.findByRole('button', { name: /Práctica de hoy/ })
+    const enfocables = Array.from(container.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), [tabindex]'))
+    const lugar = (el: Element | null) => (el ? enfocables.indexOf(el as HTMLElement) : -1)
+    const posteriores = [
+      screen.queryAllByRole('button', { name: /Practicar este tema/ })[0],
+      container.querySelector('[data-practicar-a-medida] input, [data-practicar-a-medida] button'),
+      screen.getAllByRole('button', { name: /preguntas en \d+ minutos/ })[0],
+    ]
+    for (const p of posteriores) {
+      if (p && lugar(p) >= 0) expect(lugar(hoy), p.textContent ?? '').toBeLessThan(lugar(p))
+    }
+    expect(container.querySelectorAll('[tabindex]:not([tabindex="0"]):not([tabindex="-1"])')).toHaveLength(0)
+  })
+
   it('si falla la generación de «Práctica de hoy», el foco vuelve a ese botón', async () => {
     pedirJson.mockResolvedValueOnce({ data: conDiagnostico() })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ error: 'x' }) }))

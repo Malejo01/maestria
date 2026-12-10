@@ -109,6 +109,9 @@ function Marco({
   // de atrás queda inerte: ni el foco ni el lector de pantalla llegan a una
   // barra y un <main> que no se ven (axe: landmarks duplicados).
   const cuestionarioAbierto = useAppStore((s) => s.activeView === 'quiz' || s.activeView === 'results' || s.activeView === 'loading')
+  // LS5: con el cuestionario encima, el único landmark `main` es el suyo (quiz-engine / results-screen): el del caparazón
+  // pierde su rol (`role="presentation"`) pero SIGUE SIENDO el mismo <main>. Cambiar de elemento (main ↔ div) desmontaba todo
+  // `{children}` al abrir o cerrar un cuestionario y se perdía el estado de la pantalla de atrás.
   const barra = useRef<HTMLElement>(null)
   usePublicarAltoDeLaBarra(barra)
 
@@ -182,6 +185,7 @@ function Marco({
 
       <main
         id="contenido"
+        role={cuestionarioAbierto ? 'presentation' : undefined}
         tabIndex={-1}
         // AT5: el pie fijo de una pantalla (`--alto-barra-de-accion`, hooks/use-barra-de-accion.ts) suma su alto medido al relleno: en 1280 × 600 ya no tapa el final del contenido.
         className={cn('flex-1 outline-none', RESERVA_DEL_REPORTE.celular, RESERVA_DEL_REPORTE.escritorio)}
@@ -231,7 +235,7 @@ function BarraInferior({ entradas, activa }: { entradas: EntradaNav[]; activa: s
   const sinMovimiento = useReducedMotion()
   return (
     <nav
-      aria-label={NAVEGACION.etiquetaNav}
+      aria-label={NAVEGACION.etiquetaNavInferior}
       data-barra-inferior
       style={{ gridTemplateColumns: `repeat(${entradas.length}, minmax(0, 1fr))` }}
       className="fixed inset-x-0 bottom-0 z-30 grid border-t border-borde bg-superficie-tarjeta pb-[env(safe-area-inset-bottom)] md:hidden"

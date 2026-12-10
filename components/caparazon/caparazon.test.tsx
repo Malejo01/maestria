@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Caparazon } from './caparazon'
 import { NAVEGACION } from '@/lib/textos'
+import { useAppStore } from '@/lib/store'
 
 const ruta = vi.hoisted(() => ({ pathname: '/aulas', consulta: '' }))
 vi.mock('next/navigation', () => ({
@@ -124,5 +126,70 @@ describe('Caparazon — el pie fijo no tapa el contenido (AT5)', () => {
     ruta.pathname = '/'
     render(<Caparazon quien={null}><p>x</p></Caparazon>)
     expect(document.getElementById('contenido')!.className).toContain(RESERVA_DEL_REPORTE.celular)
+  })
+})
+
+describe('Caparazon — landmarks (LS5)', () => {
+  const alumno = { nombre: 'Ana', email: 'ana@x.com', rol: 'ALUMNO' as const, esInvitado: false, esAdmin: false }
+
+  it('las dos navegaciones (barra de arriba y de abajo) tienen nombres distintos', () => {
+    render(
+      <Caparazon quien={alumno}>
+        <p>contenido</p>
+      </Caparazon>,
+    )
+    const nombres = Array.from(document.querySelectorAll('nav')).map((n) => n.getAttribute('aria-label'))
+    expect(nombres).toContain(NAVEGACION.etiquetaNav)
+    expect(nombres).toContain(NAVEGACION.etiquetaNavInferior)
+    expect(new Set(nombres).size).toBe(nombres.length)
+  })
+
+  it('sin cuestionario hay un solo <main>: el del caparazón', () => {
+    render(
+      <Caparazon quien={alumno}>
+        <p>contenido</p>
+      </Caparazon>,
+    )
+    expect(document.querySelectorAll('main')).toHaveLength(1)
+    expect(document.getElementById('contenido')?.tagName).toBe('MAIN')
+  })
+
+  it('con el cuestionario a pantalla completa el caparazón no expone landmark `main` (queda el del cuestionario) y conserva #contenido', () => {
+    useAppStore.setState({ activeView: 'quiz' })
+    try {
+      render(
+        <Caparazon quien={alumno}>
+          <p>contenido</p>
+        </Caparazon>,
+      )
+      const principal = document.getElementById('contenido')!
+      expect(principal.getAttribute('role')).toBe('presentation')
+      expect(screen.queryByRole('main')).toBeNull()
+    } finally {
+      useAppStore.setState({ activeView: 'dashboard' })
+    }
+  })
+
+  it('abrir y cerrar el cuestionario no remonta el contenido: el mismo nodo y el estado de adentro se conservan', () => {
+    function Contador() {
+      const [n, setN] = useState(0)
+      return <button onClick={() => setN(n + 1)}>cuenta {n}</button>
+    }
+    render(
+      <Caparazon quien={alumno}>
+        <Contador />
+      </Caparazon>,
+    )
+    const principal = document.getElementById('contenido')!
+    fireEvent.click(screen.getByText('cuenta 0'))
+    const boton = screen.getByText('cuenta 1')
+    act(() => useAppStore.setState({ activeView: 'quiz' }))
+    expect(document.getElementById('contenido')).toBe(principal)
+    expect(principal.tagName).toBe('MAIN')
+    expect(screen.getByText('cuenta 1', { selector: 'button' })).toBe(boton)
+    act(() => useAppStore.setState({ activeView: 'dashboard' }))
+    expect(document.getElementById('contenido')).toBe(principal)
+    expect(principal.getAttribute('role')).toBeNull()
+    expect(screen.getByText('cuenta 1')).toBe(boton)
   })
 })

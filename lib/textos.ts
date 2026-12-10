@@ -43,6 +43,8 @@ export const MARCA = {
 
 export const NAVEGACION = {
   etiquetaNav: 'Principal',
+  /** LS5: la barra de abajo del celular; con etiqueta distinta a la de arriba, aunque sólo una se ve por ancho. */
+  etiquetaNavInferior: 'Principal, barra de abajo',
   /** AG · El primer foco de cada pantalla con caparazón. */
   saltar: 'Saltar al contenido',
   /** BJ3: «Mis materias» reemplaza a «Mis tareas» para quien no tiene grupos y sí materias para el examen. */
