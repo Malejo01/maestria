@@ -4972,6 +4972,7 @@ export const IMPORTAR_ALUMNOS = {
   grupo: 'A qué grupo van',
   pegar: { etiqueta: 'Pegá la lista', ayuda: 'Un nombre por línea. También sirve «Apellido, Nombre» o lo copiado de Excel.', ejemplo: 'Sofía Ramírez\nGómez, Ana\nBeto Ruiz' },
   subir: 'O subí un CSV',
+  /** LS18 · El botón propio: el selector nativo del navegador sale en inglés. */
   subirBoton: 'Elegir un archivo CSV',
   archivo: (nombre: string) => `Archivo: ${nombre}`,
   excel: 'Guardalo como CSV desde Excel (Archivo → Guardar como → CSV) y subilo de nuevo.',
