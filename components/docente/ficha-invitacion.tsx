@@ -2,11 +2,11 @@
 
 import { useCallback, useState } from 'react'
 import Link from 'next/link'
+import { SubirPrograma, propsDelBotonDeSubir, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { CargaFallida } from '@/components/carga-fallida'
 import { FichaPedagogica } from '@/components/docente/ficha-pedagogica'
 import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
-import { SubirPrograma } from '@/components/docente/subir-programa'
 import { EditorPreparacion } from '@/components/docente/editor-preparacion'
 import type { PreparacionDeGrupo } from '@/lib/fichas-server'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
@@ -25,6 +25,8 @@ import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-in
  * (y en J4, el diagnóstico) antes de mandarle el link. Cuando el alumno entra
  * con ese link y con el mismo nombre, la ficha pasa a ser suya.
  */
+// LS99: «Subir programa» trae el asistente de materia entero y se abre con un clic: no viaja con la ficha.
+
 export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
   const [datos, setDatos] = useState<FichaLeida | null>(null)
   const [nombre, setNombre] = useState('')
@@ -35,6 +37,7 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
   const [version, setVersion] = useState(0)
   // AE3: la materia sin programa cuyo temario se está subiendo.
   const [subiendo, setSubiendo] = useState<number | null>(null)
+  const cargandoPrograma = useSubirProgramaCargando(subiendo !== null)
   const url = `/api/teacher/fichas?invitacion=${invitacionId}`
   const urlPreparacion = `/api/teacher/alumnos/invitaciones/${invitacionId}`
   // AE4: qué prepara y para cuándo (migración 051). Sin ella no se muestra el editor.
@@ -157,6 +160,7 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
                 variante="secundario"
                 aria-label={MIS_ALUMNOS.programaPendiente.subirDe(materiaDelGrupo.nombre)}
                 onClick={() => setSubiendo(materiaDelGrupo.id)}
+                {...propsDelBotonDeSubir(cargandoPrograma)}
               >
                 {MIS_ALUMNOS.programaPendiente.subir}
               </Boton>

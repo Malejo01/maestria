@@ -9,7 +9,7 @@ import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { AGREGAR_ALUMNO as T, FICHA_PREPARACION, ONBOARDING_DOCENTE } from '@/lib/textos'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
-import { SubirPrograma } from '@/components/docente/subir-programa'
+import { SubirPrograma, precargarSubirPrograma } from '@/components/docente/subir-programa-diferido'
 import { PantallaDeLimite } from '@/components/docente/pantalla-de-limite'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { etiquetaDeMateria } from '@/lib/etiqueta-materia'
@@ -340,6 +340,8 @@ export function AgregarAlumno({
                   <Boton
                     ancho
                     className="h-auto whitespace-normal text-center"
+                    onPointerEnter={precargarSubirPrograma}
+                    onFocus={precargarSubirPrograma}
                     onClick={() => {
                       setSubiendo(listo.materiaNueva?.id ?? null)
                       cerrar(false)

@@ -27,7 +27,7 @@ import { useToast } from '@/hooks/use-toast'
 import { PERFILES, type AreaId, type Caracter } from '@/lib/areas'
 import { caracterDeLaUnidad } from '@/lib/area-del-programa'
 import { useEffect, useRef, useState } from 'react'
-import { SubirPrograma } from '@/components/docente/subir-programa'
+import { SubirPrograma, propsDelBotonDeSubir, useSubirProgramaCargando } from '@/components/docente/subir-programa-diferido'
 import { esMateriaPendiente } from '@/lib/materia-pendiente'
 import { etiquetaDeMateria, materiaDePrograma } from '@/lib/etiqueta-materia'
 
@@ -92,6 +92,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
   }
   // AE3: la materia sin programa cuyo temario se está subiendo.
   const [subiendoId, setSubiendoId] = useState<number | null>(null)
+  const cargandoPrograma = useSubirProgramaCargando(subiendoId !== null)
   const guardarArea = async (programId: number, cambio: { area: AreaId } | { unidadId: string; caracter: Caracter }) => {
     setGuardandoArea(true)
     try {
@@ -262,6 +263,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 variante="secundario"
                 data-recorrido="temario"
                 className="relative z-10 mt-1 w-full"
+                {...propsDelBotonDeSubir(cargandoPrograma && subiendoId === program.id)}
                 onClick={(event) => {
                   event.stopPropagation()
                   setSubiendoId(program.id)
@@ -441,7 +443,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                   <div className="space-y-2">
                     <p className="text-sm text-texto-suave">{MIS_MATERIAS.sinProgramaExplicacion}</p>
                     {selectedSubject.programId && (
-                      <Button onClick={() => setSubiendoId(selectedSubject.programId ?? null)}>{MIS_MATERIAS.subirPrograma}</Button>
+                      <Button {...propsDelBotonDeSubir(cargandoPrograma && subiendoId === (selectedSubject.programId ?? null))} onClick={() => setSubiendoId(selectedSubject.programId ?? null)}>{MIS_MATERIAS.subirPrograma}</Button>
                     )}
                   </div>
                 ) : (
