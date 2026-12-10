@@ -160,7 +160,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
                   <ExternalLink className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />
                 </a>
               </Boton>
-              <p className="nota text-texto-suave">{T.linkFijoDetalle}</p>
+              <p className="nota text-texto">{T.linkFijoDetalle}</p>
             </>
           ) : resumen.manual.whatsapp ? (
             <Boton asChild variante="secundario" className="w-full gap-1.5">
