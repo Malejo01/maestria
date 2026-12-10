@@ -332,15 +332,12 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
   // reintenta porque cambie `attempts`) y «la respuesta sigue vigente» (se apaga al limpiar el efecto y se vuelve a
   // encender si el efecto corre de nuevo con el mismo id, como en el doble efecto de StrictMode: un solo pedido).
   const pedidoAparte = useRef<{ id: string; vigente: boolean } | null>(null)
+  // Pide (una vez por id). Sin cleanup: que `loading`, `historyError` o `attempts` cambien con el pedido en vuelo no lo
+  // invalida (LS31c); sólo lo hace el efecto de abajo.
   useEffect(() => {
     if (!intentoPedido || loading || historyError) return
     if (attempts.some((a) => String(a.id) === intentoPedido)) return
-    if (pedidoAparte.current?.id === intentoPedido) {
-      pedidoAparte.current.vigente = true
-      return () => {
-        if (pedidoAparte.current?.id === intentoPedido) pedidoAparte.current.vigente = false
-      }
-    }
+    if (pedidoAparte.current?.id === intentoPedido) return
     const pedido = { id: intentoPedido, vigente: true }
     pedidoAparte.current = pedido
     void (async () => {
@@ -355,10 +352,15 @@ function HistoryPageContent({ soloMaterias }: { soloMaterias: boolean }) {
         return lugar === -1 ? [...prev, traido] : [...prev.slice(0, lugar), traido, ...prev.slice(lugar)]
       })
     })()
-    return () => {
-      pedido.vigente = false
-    }
   }, [intentoPedido, attempts, loading, historyError])
+  // La respuesta deja de valer sólo al cambiar el id pedido o al desmontar. Si el efecto corre de nuevo con el mismo id
+  // (el doble efecto de StrictMode) se vuelve a encender: un solo pedido y la respuesta no se pierde.
+  useEffect(() => {
+    if (pedidoAparte.current?.id === intentoPedido) pedidoAparte.current.vigente = true
+    return () => {
+      if (pedidoAparte.current) pedidoAparte.current.vigente = false
+    }
+  }, [intentoPedido])
 
   const handleExplainError = async (answer: AttemptAnswer) => {
     if (answer.question_type === 'short_answer') return
