@@ -209,6 +209,38 @@ describe('ResultsScreen · el autodidacta con devolución al final (AD1)', () =>
     await waitFor(() => expect(lecturas()).toBeGreaterThan(0))
   })
 
+  it('BK4: el bloque «qué se movió» lee la materia DESPUÉS de que el resultado se guardó (ResultsScreen completo)', async () => {
+    const orden: string[] = []
+    let guardar: () => void = () => {}
+    const guardado = new Promise<void>((r) => (guardar = r))
+    window.sessionStorage.setItem('maestria-autodidacta-foto-7', JSON.stringify({ niveles: { Fracciones: 'flojo' }, resultados: 1 }))
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: { method?: string }) => {
+        if (String(url) === '/api/autodidacta/7/resultados') {
+          orden.push('POST')
+          await guardado
+          orden.push('POST-listo')
+          return new Response('{}', { status: 200 })
+        }
+        if (String(url) === '/api/autodidacta/7' && !init) {
+          orden.push('GET')
+          return new Response(JSON.stringify({ id: 7, resultados: 2, fechaExamen: null, estados: [{ tema: 'Fracciones', estado: 'sabido', correctas: 4, total: 5 }] }), { status: 200 })
+        }
+        return new Response('{}', { status: 200 })
+      }),
+    )
+    mostrar(autodidacta('practica'), bien)
+    await waitFor(() => expect(orden).toContain('POST'))
+    await new Promise((r) => setTimeout(r, 30))
+    // Mientras el resultado no se guardó, la materia no se lee.
+    expect(orden).not.toContain('GET')
+    guardar()
+    expect(await screen.findByText('Fracciones subió a Bien.')).toBeTruthy()
+    expect(orden.indexOf('GET')).toBeGreaterThan(orden.indexOf('POST-listo'))
+    window.sessionStorage.clear()
+  })
+
   it('al aprobar, el papel picado funciona como antes', () => {
     vi.useFakeTimers()
     mostrar(autodidacta('simulacro'), bien)

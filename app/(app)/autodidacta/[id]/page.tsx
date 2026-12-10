@@ -13,7 +13,7 @@ import { PREGUNTAS_POR_DIA, SIMULACROS, TEMAS_DEL_DIAGNOSTICO, diasHastaElExamen
 import { formatearPesos } from '@/lib/planes'
 import type { MateriaConPlan } from '@/lib/autodidacta-server'
 import type { Question, QuizConfig } from '@/lib/types'
-import { AUTODIDACTA as T } from '@/lib/textos'
+import { AUTODIDACTA as T, MENSAJE_DE_PROGRESO } from '@/lib/textos'
 import { CambiarFechaDelExamen } from '@/components/alumno/cambiar-fecha-del-examen'
 import { CambiarNombre } from '@/components/autodidacta/cambiar-nombre'
 import { RepasarHoy } from '@/components/alumno/repasar-hoy'
@@ -85,15 +85,33 @@ export default function MateriaAutodidactaPage() {
     }
   }, [id, version])
 
+  const [avisoPedido, setAvisoPedido] = useState<string | null>(null)
   useEffect(() => {
+    if (!materia) return
+    // Con la materia ya cargada, el pedido se resuelve (o se descarta) de una vez: nunca queda pendiente.
     const tema = temaPedido.current
-    if (!materia || !tema || !materia.hizoDiagnostico) return
     temaPedido.current = null
+    if (!tema || !materia.hizoDiagnostico) return
     const temas = materia.unidades.flatMap((u) => u.topics).filter((x) => x.name === tema).map((x) => ({ id: x.id, name: x.name }))
-    if (temas.length === 0 || !puedeGenerar(materia.acceso, 'practica')) return
+    if (temas.length === 0) {
+      setAvisoPedido(MENSAJE_DE_PROGRESO.temaNoEncontrado)
+      return
+    }
+    if (!puedeGenerar(materia.acceso, 'practica')) {
+      setAvisoPedido(MENSAJE_DE_PROGRESO.sinPracticas(tema))
+      return
+    }
     // `empezar` es una función declarada más abajo (se eleva); acá sólo se llama una vez, con la materia ya cargada.
     void empezar(`tema:${tema}`, 'practica', temas, 5)
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [materia])
+
+  // BK4: «Hacer el simulacro» del mensaje de progreso llega con #simulacro: la sección existe recién cuando la materia cargó.
+  const yaFueAlSimulacro = useRef(false)
+  useEffect(() => {
+    if (!materia || yaFueAlSimulacro.current || window.location.hash !== '#simulacro') return
+    yaFueAlSimulacro.current = true
+    document.getElementById('simulacro')?.scrollIntoView?.({ block: 'start' })
   }, [materia])
 
   if (errorDeCarga) return <p className="cuerpo-s text-flojo">{errorDeCarga}</p>
@@ -198,6 +216,8 @@ export default function MateriaAutodidactaPage() {
         </div>
         {/* BI7d: lo que cambió con la práctica, justo debajo del encabezado. Siempre montado (BI2). */}
         <QueCambio cambios={cambios} />
+        {/* BK4: si el botón «Practicar <tema>» no pudo armar la práctica, se dice acá (región siempre montada). */}
+        <div role="status">{avisoPedido && <p className="cuerpo-s text-texto">{avisoPedido}</p>}</div>
       </header>
 
       {/* E2: el pase por materia, o lo gratis que queda. */}

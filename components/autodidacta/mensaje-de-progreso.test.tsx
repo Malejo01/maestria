@@ -13,7 +13,7 @@ afterEach(cleanup)
 const antes: FotoDeNiveles = { Fracciones: 'flojo', Ecuaciones: 'regular', Geometría: 'bien' }
 const dibujar = (despues: FotoDeNiveles, o: { antes?: FotoDeNiveles | null; dias?: number | null } = {}) => {
   const alElegir = vi.fn()
-  const m = mensajeDeProgreso({ antes: o.antes === undefined ? antes : o.antes, despues, diasAlExamen: o.dias ?? null })
+  const m = mensajeDeProgreso({ antes: o.antes === undefined ? antes : o.antes, resultadosAntes: o.antes === null ? 0 : 2, despues, diasAlExamen: o.dias ?? null })
   const r = render(<MensajeDeProgreso mensaje={m} alElegir={alElegir} />)
   return { ...r, alElegir }
 }
@@ -100,15 +100,26 @@ describe('BK4 · ProgresoTrasPractica', () => {
     expect(irA).toHaveBeenCalledWith('/autodidacta/7')
   })
 
-  it('espera a que el resultado esté guardado antes de leer la materia', async () => {
+  it('espera a que el resultado esté guardado: con la promesa en null o pendiente no lee la materia', async () => {
     guardarFoto(window.sessionStorage, 7, { niveles: { Fracciones: 'flojo' }, resultados: 1 })
     pedirJson.mockResolvedValue(materia(2, [{ tema: 'Fracciones', estado: 'sabido', correctas: 4, total: 5 }]))
+    const { rerender } = render(<ProgresoTrasPractica materiaId={7} esperar={null} irA={vi.fn()} />)
+    await Promise.resolve()
+    expect(pedirJson).not.toHaveBeenCalled()
     let soltar: () => void = () => {}
-    render(<ProgresoTrasPractica materiaId={7} esperar={() => new Promise<void>((r) => (soltar = r))} irA={vi.fn()} />)
+    const guardado = new Promise<void>((r) => (soltar = r))
+    rerender(<ProgresoTrasPractica materiaId={7} esperar={guardado} irA={vi.fn()} />)
     await Promise.resolve()
     expect(pedirJson).not.toHaveBeenCalled()
     soltar()
-    await waitFor(() => expect(pedirJson).toHaveBeenCalled())
+    await waitFor(() => expect(pedirJson).toHaveBeenCalledTimes(1))
+    expect(await screen.findByText('Fracciones subió a Bien.')).toBeTruthy()
+  })
+
+  it('la región de estado está siempre montada, aun sin mensaje', () => {
+    const { container } = render(<ProgresoTrasPractica materiaId={7} esperar={null} irA={vi.fn()} />)
+    const region = container.querySelector('[role="status"]')
+    expect(region?.getAttribute('aria-live')).toBe('polite')
   })
 
   it('sin un resultado nuevo (no se guardó) no muestra nada', async () => {
@@ -116,20 +127,20 @@ describe('BK4 · ProgresoTrasPractica', () => {
     pedirJson.mockResolvedValueOnce(materia(2, [{ tema: 'Fracciones', estado: 'reforzar', correctas: 1, total: 4 }]))
     const { container } = render(<ProgresoTrasPractica materiaId={7} irA={vi.fn()} />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalled())
-    expect(container.innerHTML).toBe('')
+    expect(container.querySelector('[data-mensaje-de-progreso]')).toBeNull()
   })
 
   it('sin foto no muestra nada, y si la materia no carga tampoco', async () => {
     pedirJson.mockResolvedValueOnce(materia(3, []))
     const a = render(<ProgresoTrasPractica materiaId={7} irA={vi.fn()} />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalledTimes(1))
-    expect(a.container.innerHTML).toBe('')
+    expect(a.container.querySelector('[data-mensaje-de-progreso]')).toBeNull()
     cleanup()
     guardarFoto(window.sessionStorage, 7, { niveles: { Fracciones: 'flojo' }, resultados: 1 })
     pedirJson.mockResolvedValueOnce({ error: 'HTTP 500' })
     const b = render(<ProgresoTrasPractica materiaId={7} irA={vi.fn()} />)
     await waitFor(() => expect(pedirJson).toHaveBeenCalledTimes(2))
-    expect(b.container.innerHTML).toBe('')
+    expect(b.container.querySelector('[data-mensaje-de-progreso]')).toBeNull()
   })
 
   it('con el examen en 3 días, el botón es el simulacro', async () => {

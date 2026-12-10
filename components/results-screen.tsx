@@ -307,6 +307,9 @@ export function ResultsScreen() {
   // Volver al plan espera a que se guarde: si no, la navegación corta el envío
   // y el plan se lee sin este resultado.
   const autodidactaGuardadoRef = useRef<Promise<unknown> | null>(null)
+  // BK4: la misma promesa, como estado: el bloque «qué se movió» tiene que esperarla y no leerla de la ref (el efecto del
+  // hijo corre antes que éste y la ref todavía sería null).
+  const [autodidactaGuardado, setAutodidactaGuardado] = useState<Promise<unknown> | null>(null)
   useEffect(() => {
     const ad = config?.autodidacta
     if (!ad || autodidactaGuardadoRef.current || answers.length === 0) return
@@ -317,6 +320,7 @@ export function ResultsScreen() {
       body: JSON.stringify({ tipo: ad.tipo, porTema, nota: results.graded > 0 ? results.score : null }),
       keepalive: true,
     }).catch(() => {})
+    setAutodidactaGuardado(autodidactaGuardadoRef.current)
   }, [config?.autodidacta, answers, results.graded, results.score])
 
   const handleRetry = useCallback(async (mode: 'teorico' | 'practico' | 'mixto') => {
@@ -545,7 +549,7 @@ export function ResultsScreen() {
         {config?.autodidacta && config.autodidacta.tipo !== 'diagnostico' && (
           <ProgresoTrasPractica
             materiaId={config.autodidacta.programId}
-            esperar={() => autodidactaGuardadoRef.current ?? Promise.resolve()}
+            esperar={autodidactaGuardado}
             irA={async (destino) => {
               await autodidactaGuardadoRef.current
               resetQuiz()

@@ -133,14 +133,22 @@ export function guardarFoto(almacen: Almacen | null, materiaId: number, foto: Fo
   }
 }
 
+/** El mismo validador para `verFoto` y `leerFoto`: lo guardado tiene que tener la forma de una foto. */
+function fotoValida(crudo: string | null): FotoGuardada | null {
+  if (!crudo) return null
+  try {
+    const f = JSON.parse(crudo)
+    return f && typeof f.niveles === 'object' && f.niveles && typeof f.resultados === 'number' ? (f as FotoGuardada) : null
+  } catch {
+    return null
+  }
+}
+
 /** BK4 · Lee la foto SIN borrarla: la pantalla de resultados la mira y, al volver a la materia, BI2 la compara de nuevo. */
 export function verFoto(almacen: Almacen | null, materiaId: number): FotoGuardada | null {
   if (!almacen) return null
   try {
-    const crudo = almacen.getItem(clave(materiaId))
-    if (!crudo) return null
-    const f = JSON.parse(crudo)
-    return f && typeof f.niveles === 'object' && f.niveles && typeof f.resultados === 'number' ? (f as FotoGuardada) : null
+    return fotoValida(almacen.getItem(clave(materiaId)))
   } catch {
     return null
   }
@@ -152,9 +160,7 @@ export function leerFoto(almacen: Almacen | null, materiaId: number): FotoGuarda
   try {
     const crudo = almacen.getItem(clave(materiaId))
     almacen.removeItem(clave(materiaId))
-    if (!crudo) return null
-    const f = JSON.parse(crudo)
-    return f && typeof f.niveles === 'object' && f.niveles && typeof f.resultados === 'number' ? (f as FotoGuardada) : null
+    return fotoValida(crudo)
   } catch {
     return null
   }
@@ -223,11 +229,13 @@ export const DIAS_PARA_EL_SIMULACRO = 7
 export function mensajeDeProgreso(entrada: {
   /** Los niveles de antes de la práctica; null si no hay foto. */
   antes: FotoDeNiveles | null
+  /** Cuántos resultados tenía la materia antes de esta práctica (`FotoGuardada.resultados`). 0 = es la primera. */
+  resultadosAntes: number
   despues: FotoDeNiveles
   /** Días hasta el examen; null si no hay fecha. */
   diasAlExamen: number | null
 }): MensajeDeProgreso {
-  const { antes, despues, diasAlExamen } = entrada
+  const { antes, resultadosAntes, despues, diasAlExamen } = entrada
   const flojos = Object.entries(despues).filter(([, n]) => n === 'flojo').map(([t]) => t)
   const paso: PasoSiguiente =
     diasAlExamen !== null && diasAlExamen >= 0 && diasAlExamen <= DIAS_PARA_EL_SIMULACRO
@@ -236,9 +244,9 @@ export function mensajeDeProgreso(entrada: {
         ? { tipo: 'practicar', tema: flojos[0] }
         : { tipo: 'plan' }
 
-  // Primera práctica: antes no había nada medido, así que no hay con qué comparar.
-  const habiaDatos = antes !== null && Object.values(antes).some((n) => n !== 'sin_datos')
-  if (!habiaDatos) return { situacion: 'primera', subieron: [], bajaron: [], flojos, paso }
+  // Primera práctica: la materia no tenía ningún resultado, así que no hay con qué comparar. Se decide por la cantidad
+  // de resultados y no por los niveles: «Sin datos» también es «menos de 2 respuestas en ese tema».
+  if (antes === null || resultadosAntes <= 0) return { situacion: 'primera', subieron: [], bajaron: [], flojos, paso }
 
   const cambios = queCambio(antes, despues)
   const subieron = cambios.filter((c) => c.mejoro).map((c) => ({ tema: c.tema, a: c.a }))

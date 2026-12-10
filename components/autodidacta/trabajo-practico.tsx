@@ -132,7 +132,7 @@ export function TrabajoPractico({ materia, temas, alTerminar }: TrabajoPracticoP
           )
         })}
         {/* BK4: qué se movió con este trabajo y qué conviene ahora (el resultado ya se guardó al corregir). */}
-        <ProgresoTrasPractica materiaId={materia.id} irA={(destino) => window.location.assign(destino)} />
+        <ProgresoTrasPractica materiaId={materia.id} irA={(destino) => window.location.assign(destino) /* recarga: la materia vuelve a leerse con este trabajo ya guardado */} />
         <Boton onClick={alTerminar}>{T.volver}</Boton>
       </section>
     )

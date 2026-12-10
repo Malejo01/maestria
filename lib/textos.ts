@@ -5428,6 +5428,9 @@ export const MENSAJE_DE_PROGRESO = {
   practicar: (tema: string) => `Practicar ${tema}`,
   simulacro: 'Hacer el simulacro',
   plan: 'Volver a mi plan',
+  /** Si el botón «Practicar <tema>» llega a la materia y no se puede armar la práctica. */
+  temaNoEncontrado: 'No encontramos ese tema en tu materia. Elegilo desde «Practicá lo que quieras».',
+  sinPracticas: (tema: string) => `Ya usaste las prácticas gratis, así que no pudimos armar la práctica de ${tema}. Con el pase seguís practicando.`,
 } as const
 
 /** BI2 · El progreso de la materia que preparás solo: por unidad y por tema, sin nota. */

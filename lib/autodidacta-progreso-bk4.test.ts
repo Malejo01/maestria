@@ -10,88 +10,95 @@ const antes: FotoDeNiveles = { Fracciones: 'flojo', Ecuaciones: 'regular', Geome
 
 describe('BK4 · mensajeDeProgreso', () => {
   it('subió: dice cuál subió y a qué nivel', () => {
-    const m = mensajeDeProgreso({ antes, despues: { ...antes, Fracciones: 'regular' }, diasAlExamen: null })
+    const m = mensajeDeProgreso({ antes, resultadosAntes: 2, despues: { ...antes, Fracciones: 'regular' }, diasAlExamen: null })
     expect(m.situacion).toBe('subio')
     expect(m.subieron).toEqual([{ tema: 'Fracciones', a: 'regular' }])
     expect(m.bajaron).toEqual([])
   })
 
   it('un tema que pasó de Sin datos a Bien cuenta como que subió', () => {
-    const m = mensajeDeProgreso({ antes: { ...antes, Nuevo: 'sin_datos' }, despues: { ...antes, Nuevo: 'bien' }, diasAlExamen: null })
+    const m = mensajeDeProgreso({ resultadosAntes: 2, antes: { ...antes, Nuevo: 'sin_datos' }, despues: { ...antes, Nuevo: 'bien' }, diasAlExamen: null })
     expect(m.situacion).toBe('subio')
     expect(m.subieron).toEqual([{ tema: 'Nuevo', a: 'bien' }])
   })
 
   it('bajó: no dice que subió', () => {
-    const m = mensajeDeProgreso({ antes, despues: { ...antes, Geometría: 'regular' }, diasAlExamen: null })
+    const m = mensajeDeProgreso({ antes, resultadosAntes: 2, despues: { ...antes, Geometría: 'regular' }, diasAlExamen: null })
     expect(m.situacion).toBe('bajo')
     expect(m.subieron).toEqual([])
     expect(m.bajaron).toEqual(['Geometría'])
   })
 
   it('subió uno y bajó otro: lo dice todo', () => {
-    const m = mensajeDeProgreso({ antes, despues: { ...antes, Fracciones: 'regular', Geometría: 'regular' }, diasAlExamen: null })
+    const m = mensajeDeProgreso({ antes, resultadosAntes: 2, despues: { ...antes, Fracciones: 'regular', Geometría: 'regular' }, diasAlExamen: null })
     expect(m.situacion).toBe('mixto')
     expect(m.subieron).toHaveLength(1)
     expect(m.bajaron).toEqual(['Geometría'])
   })
 
   it('igual: nada subió y no se inventa', () => {
-    const m = mensajeDeProgreso({ antes, despues: { ...antes }, diasAlExamen: null })
+    const m = mensajeDeProgreso({ antes, resultadosAntes: 2, despues: { ...antes }, diasAlExamen: null })
     expect(m.situacion).toBe('igual')
     expect(m.subieron).toEqual([])
     expect(m.bajaron).toEqual([])
   })
 
   it('un tema que pasó de Sin datos a Flojo no es una baja: recién se midió', () => {
-    const m = mensajeDeProgreso({ antes: { ...antes, Nuevo: 'sin_datos' }, despues: { ...antes, Nuevo: 'flojo' }, diasAlExamen: null })
+    const m = mensajeDeProgreso({ resultadosAntes: 2, antes: { ...antes, Nuevo: 'sin_datos' }, despues: { ...antes, Nuevo: 'flojo' }, diasAlExamen: null })
     expect(m.situacion).toBe('igual')
     expect(m.bajaron).toEqual([])
     expect(m.flojos).toContain('Nuevo')
   })
 
   it('primera vez (sin foto): no compara', () => {
-    const m = mensajeDeProgreso({ antes: null, despues: antes, diasAlExamen: null })
+    const m = mensajeDeProgreso({ resultadosAntes: 2, antes: null, despues: antes, diasAlExamen: null })
     expect(m.situacion).toBe('primera')
     expect(m.subieron).toEqual([])
     expect(m.bajaron).toEqual([])
   })
 
-  it('primera práctica (antes todo sin datos): no compara', () => {
-    const m = mensajeDeProgreso({ antes: { Fracciones: 'sin_datos', Ecuaciones: 'sin_datos' }, despues: { Fracciones: 'bien', Ecuaciones: 'flojo' }, diasAlExamen: null })
+  it('primera práctica (la materia no tenía resultados): no compara', () => {
+    const m = mensajeDeProgreso({ resultadosAntes: 0, antes: { Fracciones: 'sin_datos', Ecuaciones: 'sin_datos' }, despues: { Fracciones: 'bien', Ecuaciones: 'flojo' }, diasAlExamen: null })
     expect(m.situacion).toBe('primera')
     expect(m.subieron).toEqual([])
   })
 
+  it('con resultados anteriores, «Sin datos» antes NO es primera práctica: pasar a Bien es haber subido', () => {
+    // Pocos datos por tema (menos de 2 respuestas) no es lo mismo que «no practicó nunca».
+    const m = mensajeDeProgreso({ resultadosAntes: 1, antes: { Fracciones: 'sin_datos', Ecuaciones: 'sin_datos' }, despues: { Fracciones: 'bien', Ecuaciones: 'flojo' }, diasAlExamen: null })
+    expect(m.situacion).toBe('subio')
+    expect(m.subieron).toEqual([{ tema: 'Fracciones', a: 'bien' }])
+  })
+
   describe('qué conviene hacer ahora', () => {
     it('con un tema flojo: practicarlo (el primero)', () => {
-      const m = mensajeDeProgreso({ antes, despues: { ...antes, Ecuaciones: 'flojo' }, diasAlExamen: 30 })
+      const m = mensajeDeProgreso({ antes, resultadosAntes: 2, despues: { ...antes, Ecuaciones: 'flojo' }, diasAlExamen: 30 })
       expect(m.flojos).toEqual(['Fracciones', 'Ecuaciones'])
       expect(m.paso).toEqual({ tipo: 'practicar', tema: 'Fracciones' })
     })
 
     it('sin flojos: volver al plan', () => {
-      const m = mensajeDeProgreso({ antes, despues: { Fracciones: 'regular', Ecuaciones: 'regular', Geometría: 'bien' }, diasAlExamen: 30 })
+      const m = mensajeDeProgreso({ antes, resultadosAntes: 2, despues: { Fracciones: 'regular', Ecuaciones: 'regular', Geometría: 'bien' }, diasAlExamen: 30 })
       expect(m.flojos).toEqual([])
       expect(m.paso).toEqual({ tipo: 'plan' })
     })
 
     it('sin fecha de examen y sin flojos: volver al plan', () => {
-      expect(mensajeDeProgreso({ antes, despues: { Geometría: 'bien' }, diasAlExamen: null }).paso).toEqual({ tipo: 'plan' })
+      expect(mensajeDeProgreso({ antes, resultadosAntes: 2, despues: { Geometría: 'bien' }, diasAlExamen: null }).paso).toEqual({ tipo: 'plan' })
     })
 
     it('con el examen a 7 días o menos: el simulacro, aunque haya flojos', () => {
-      expect(mensajeDeProgreso({ antes, despues: antes, diasAlExamen: 7 }).paso).toEqual({ tipo: 'simulacro' })
-      expect(mensajeDeProgreso({ antes, despues: antes, diasAlExamen: 0 }).paso).toEqual({ tipo: 'simulacro' })
-      expect(mensajeDeProgreso({ antes, despues: antes, diasAlExamen: 8 }).paso).toEqual({ tipo: 'practicar', tema: 'Fracciones' })
+      expect(mensajeDeProgreso({ antes, resultadosAntes: 2, despues: antes, diasAlExamen: 7 }).paso).toEqual({ tipo: 'simulacro' })
+      expect(mensajeDeProgreso({ antes, resultadosAntes: 2, despues: antes, diasAlExamen: 0 }).paso).toEqual({ tipo: 'simulacro' })
+      expect(mensajeDeProgreso({ antes, resultadosAntes: 2, despues: antes, diasAlExamen: 8 }).paso).toEqual({ tipo: 'practicar', tema: 'Fracciones' })
     })
 
     it('con el examen ya pasado no se ofrece el simulacro', () => {
-      expect(mensajeDeProgreso({ antes, despues: antes, diasAlExamen: -2 }).paso).toEqual({ tipo: 'practicar', tema: 'Fracciones' })
+      expect(mensajeDeProgreso({ antes, resultadosAntes: 2, despues: antes, diasAlExamen: -2 }).paso).toEqual({ tipo: 'practicar', tema: 'Fracciones' })
     })
 
     it('también en la primera práctica hay un paso', () => {
-      expect(mensajeDeProgreso({ antes: null, despues: antes, diasAlExamen: null }).paso).toEqual({ tipo: 'practicar', tema: 'Fracciones' })
+      expect(mensajeDeProgreso({ resultadosAntes: 2, antes: null, despues: antes, diasAlExamen: null }).paso).toEqual({ tipo: 'practicar', tema: 'Fracciones' })
     })
   })
 })

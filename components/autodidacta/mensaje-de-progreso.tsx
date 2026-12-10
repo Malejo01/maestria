@@ -39,17 +39,26 @@ export function MensajeDeProgreso({ mensaje, alElegir }: { mensaje: Mensaje; alE
 }
 
 /**
- * Lo trae solo: espera a que el resultado esté guardado (`esperar`), vuelve a leer la materia y compara con la
- * foto de antes de practicar. Si no hay un resultado nuevo, o la materia no cargó, no muestra nada (nunca inventa).
+ * Lo trae solo: espera a que el resultado esté guardado, vuelve a leer la materia y compara con la foto de antes de
+ * practicar. Si no hay un resultado nuevo, o la materia no cargó, no muestra nada (nunca inventa).
+ *
+ * `esperar`: la promesa del guardado. `undefined` = no hay nada que esperar (ya está guardado); `null` = el guardado
+ * todavía no arrancó (se espera a que llegue la promesa; si no llega nunca, no se muestra nada).
+ *
+ * `irA` navega con `window.location.assign` a propósito: la materia tiene que leerse de nuevo con el resultado ya
+ * guardado, y `?practicar=` lo interpreta la página al cargar.
+ *
+ * La región `role="status"` está siempre montada (vacía sin mensaje): un aviso que aparece en una región ya presente se anuncia.
  */
-export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: number; esperar?: () => Promise<unknown>; irA: (destino: string) => void }) {
+export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: number; esperar?: Promise<unknown> | null; irA: (destino: string) => void }) {
   const [mensaje, setMensaje] = useState<Mensaje | null>(null)
 
   useEffect(() => {
+    if (esperar === null) return
     let vigente = true
     void (async () => {
       try {
-        await esperar?.()
+        await esperar
       } catch {
         // Si el guardado falló, abajo no habrá resultado nuevo y no se muestra nada.
       }
@@ -59,14 +68,16 @@ export function ProgresoTrasPractica({ materiaId, esperar, irA }: { materiaId: n
       // Sin foto o sin un resultado nuevo, no hay qué contar.
       if (!foto || res.data.resultados <= foto.resultados) return
       const dias = res.data.fechaExamen ? diasHastaElExamen(new Date(), res.data.fechaExamen) : null
-      setMensaje(mensajeDeProgreso({ antes: foto.niveles, despues: fotoDeNiveles(res.data.estados), diasAlExamen: dias }))
+      setMensaje(mensajeDeProgreso({ antes: foto.niveles, resultadosAntes: foto.resultados, despues: fotoDeNiveles(res.data.estados), diasAlExamen: dias }))
     })()
     return () => {
       vigente = false
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [materiaId])
+  }, [materiaId, esperar])
 
-  if (!mensaje) return null
-  return <MensajeDeProgreso mensaje={mensaje} alElegir={(paso) => irA(destinoDelPaso(materiaId, paso))} />
+  return (
+    <div role="status" aria-live="polite" data-progreso-tras-practica="">
+      {mensaje && <MensajeDeProgreso mensaje={mensaje} alElegir={(paso) => irA(destinoDelPaso(materiaId, paso))} />}
+    </div>
+  )
 }
