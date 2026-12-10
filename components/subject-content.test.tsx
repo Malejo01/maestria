@@ -177,3 +177,41 @@ describe('SubjectContent · BM2k, «Sumar del banco» desde el banco', () => {
     tienda.rol = 'DOCENTE'
   })
 })
+
+describe('SubjectContent · LS76 · buscar la materia antes de crearla', () => {
+  const deEjemplo = { ...subject, source: 'example', programId: undefined } as unknown as Subject
+
+  async function resolver() {
+    render(<SubjectContent subject={deEjemplo} />)
+    fireEvent.click(screen.getByRole('button', { name: /Generar cuestionario/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'modo teórico' }))
+    await waitFor(() => expect(revision).toHaveBeenCalled())
+    return (revision.mock.calls[0][0] as { resolverMateria: () => Promise<number> }).resolverMateria
+  }
+  const respuesta = (ok: boolean, cuerpo: unknown) => ({ ok, status: ok ? 200 : 500, json: async () => cuerpo })
+
+  it('si la búsqueda falla (500), no crea una materia nueva a ciegas: avisa', async () => {
+    const resolverMateria = await resolver()
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValue(respuesta(false, { error: 'Error al obtener programas' }))
+    await expect(resolverMateria()).rejects.toThrow()
+    expect(fetchMock.mock.calls.some(([, init]) => (init as RequestInit | undefined)?.method === 'POST')).toBe(false)
+  })
+
+  it('si la búsqueda anda y no hay una materia con ese nombre, la crea', async () => {
+    const resolverMateria = await resolver()
+    fetchMock.mockReset()
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+      init?.method === 'POST' ? respuesta(true, { program: { id: 77 } }) : respuesta(true, { programs: [] }),
+    )
+    await expect(resolverMateria()).resolves.toBe(77)
+  })
+
+  it('si ya existe con ese nombre, usa esa y no crea otra', async () => {
+    const resolverMateria = await resolver()
+    fetchMock.mockReset()
+    fetchMock.mockResolvedValue(respuesta(true, { programs: [{ id: 9, subjectName: 'física' }] }))
+    await expect(resolverMateria()).resolves.toBe(9)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

@@ -3,7 +3,9 @@
 import { Cargando } from '@/components/sistema/cargando'
 
 
-import { useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
+import { pedirJson } from '@/lib/pedir-json'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 import { DIAGNOSTICO_DEL_CURSO } from '@/lib/textos'
 import Link from 'next/link'
 import { Card } from '@/components/ui/card'
@@ -29,27 +31,23 @@ export function DiagnosticoDelDiezDeAgosto() {
   const [programa, setPrograma] = useState('')
   const [programas, setProgramas] = useState<{ id: number; nombre: string }[]>([])
 
-  useEffect(() => {
-    fetch('/api/teacher/programs')
-      .then((res) => (res.ok ? res.json() : { programs: [] }))
-      .then((data) =>
-        setProgramas(
-          opcionesDeMaterias(Array.isArray(data?.programs) ? data.programs : []),
-        ),
-      )
-      .catch(() => setProgramas([]))
+  // LS76: lecturas con `pedirJson` (comparten el pedido con otras partes de la pantalla) y con `useCargaInicial`:
+  // una respuesta vieja, de otro programa, no pisa la de ahora.
+  const leerProgramas = useCallback(async ({ vigente }: { vigente: () => boolean }) => {
+    const res = await pedirJson<{ programs?: Parameters<typeof opcionesDeMaterias>[0] }>('/api/teacher/programs')
+    if (!vigente()) return
+    setProgramas('error' in res ? [] : opcionesDeMaterias(Array.isArray(res.data?.programs) ? res.data.programs : []))
   }, [])
+  useCargaInicial(leerProgramas)
 
-  useEffect(() => {
-    fetch(`/api/teacher/diagnostic-report${programa ? `?programa=${programa}` : ''}`)
-      .then(async (res) => ({ ok: res.ok, data: await res.json() }))
-      .then(({ ok, data }) => {
-        if (!ok) setError(data?.error ?? 'No se pudo cargar el reporte.')
-        else setReport(data.report)
-      })
-      .catch(() => setError('No pudimos conectarnos. Probá de nuevo en un momento.'))
-      .finally(() => setLoading(false))
+  const leerReporte = useCallback(async ({ vigente }: { vigente: () => boolean }) => {
+    const res = await pedirJson<{ report: CourseDiagnostic }>(`/api/teacher/diagnostic-report${programa ? `?programa=${programa}` : ''}`)
+    if (!vigente()) return
+    if ('error' in res) setError(res.error || 'No se pudo cargar el reporte.')
+    else setReport(res.data.report)
+    setLoading(false)
   }, [programa])
+  useCargaInicial(leerReporte)
 
   return (
     <div className="space-y-6">
