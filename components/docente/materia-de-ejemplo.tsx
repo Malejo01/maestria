@@ -10,6 +10,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { almacenDeSesion, EVENTO_RECORRIDO, leerRecorrido } from '@/lib/recorrido'
 import { AREAS_DE_EJEMPLO, type AreaDeEjemplo } from '@/lib/materias-de-ejemplo'
 import { MATERIA_DE_EJEMPLO as T } from '@/lib/textos'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 interface EstadoDelEjemplo {
   disponible: boolean
@@ -26,8 +27,8 @@ export function useMateriaDeEjemplo() {
     const res = await pedirJson<EstadoDelEjemplo>('/api/teacher/ejemplo')
     setEstado('error' in res ? { disponible: false, ejemplos: [] } : res.data)
   }, [])
+  useCargaInicial(leer)
   useEffect(() => {
-    void leer()
     window.addEventListener(EVENTO_EJEMPLO, leer)
     return () => window.removeEventListener(EVENTO_EJEMPLO, leer)
   }, [leer])

@@ -28,6 +28,7 @@ import { ResultadoDelDiagnostico } from '@/components/alumno/resultado-del-diagn
 import { PracticaExtra } from '@/components/alumno/practica-extra'
 import { TemasPorUnidad } from '@/components/alumno/temas-por-unidad'
 import type { AssignmentState, StudentClassroom, Subject } from '@/lib/types'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 /** The aula's temario as a Subject, so SubjectContent can drive free practice. */
 function classroomToSubject(classroom: StudentClassroom): Subject {
@@ -111,11 +112,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
 
   // `inicial` no cambia en la vida del componente (la página lo lee una vez en el servidor): alcanza con una primitiva.
   const conInicialDeCuenta = Boolean(inicial && !inicial.viewer?.isGuest)
-  useEffect(() => {
-    // El invitado necesita además su contador de prácticas: para él se lee todo como siempre.
-    if (conInicialDeCuenta) return
-    load()
-  }, [load, conInicialDeCuenta])
+  // El invitado necesita además su contador de prácticas: para él se lee todo como siempre.
+  useCargaInicial(load, { activo: !conInicialDeCuenta })
 
 
   /**

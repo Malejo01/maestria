@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { pedirJson } from '@/lib/pedir-json'
 import type { OrigenDelTema } from '@/lib/origen-del-tema'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 /**
  * M3: el seguimiento de UN grupo, como lo devuelve
@@ -102,9 +103,7 @@ export function useInformeDelGrupo(grupoId: number) {
     })
   }, [grupoId])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   return { informe, error, leer }
 }

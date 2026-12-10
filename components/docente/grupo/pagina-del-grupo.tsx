@@ -29,6 +29,7 @@ import { ReportesDelGrupo } from './reportes-del-grupo'
 import { usePlanDocente } from '@/components/docente/use-plan-docente'
 import { useInformeDelGrupo } from './use-informe-del-grupo'
 import { botonesDelGrupo } from '@/lib/botones-del-grupo'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 const cargandoLaPestana = () => (
   <div className="min-h-[24rem]">
@@ -148,9 +149,7 @@ export function PaginaDelGrupo({
     }
   }, [mostrada, informe])
 
-  useEffect(() => {
-    void leerGrupo()
-  }, [leerGrupo])
+  useCargaInicial(leerGrupo)
 
   const releerTodo = useCallback(() => {
     void leerInforme()

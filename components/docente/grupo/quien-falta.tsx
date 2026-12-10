@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
@@ -10,6 +10,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { CONTADORES, MENSAJES_WHATSAPP, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
 import type { AlumnoEnTarea } from './planilla-de-tarea'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 const T = PAGINA_DEL_GRUPO.tareas
 const W = MENSAJES_WHATSAPP.botones
@@ -61,9 +62,7 @@ export function QuienFalta({
     setFaltan((respuesta.data.alumnos ?? []).filter((a) => a.intentos === 0))
   }, [grupoId, tareaId])
 
-  useEffect(() => {
-    if (abiertoDeEntrada) void leer()
-  }, [abiertoDeEntrada, leer])
+  useCargaInicial(leer, { activo: abiertoDeEntrada })
 
   // Los que faltan, para el mensaje al grupo: los que entraron sin entregar y los invitados que no entraron.
   const todos = [...(faltan ?? []), ...invitados]

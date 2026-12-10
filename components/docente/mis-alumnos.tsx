@@ -38,6 +38,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 type Vista = 'lista' | 'planilla'
 type Orden = 'reciente' | 'examen'
@@ -101,9 +102,7 @@ export function MisAlumnos({
     setAhora(new Date())
   }, [])
 
-  useEffect(() => {
-    void leer()
-  }, [leer, refrescarCon])
+  useCargaInicial(leer, { repetirCon: refrescarCon })
 
   /** Después de agregar, quitar o volver a sumar: la lista y el plan del panel. */
   const releerTrasCambio = useCallback(async () => {

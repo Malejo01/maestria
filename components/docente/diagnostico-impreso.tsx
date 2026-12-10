@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -14,6 +14,7 @@ import type { MarcaDePregunta } from '@/lib/diagnostico-resultados'
 import { pedirJson } from '@/lib/pedir-json'
 import { DIAGNOSTICO } from '@/lib/textos'
 import { cn } from '@/lib/utils'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 const T = DIAGNOSTICO.impreso
 
@@ -29,9 +30,7 @@ function useCuestionario(quizId: number, consulta: string) {
       setDatos(res.data)
     }
   }, [quizId, consulta])
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
   return { datos, error, leer }
 }
 

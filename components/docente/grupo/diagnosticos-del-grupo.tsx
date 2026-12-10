@@ -1,7 +1,7 @@
 'use client'
 
 import { ComoFunciona } from '@/components/sistema/como-funciona'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ChevronRight, Lock } from 'lucide-react'
 import { AccionesDeCuestionario } from '@/components/docente/acciones-de-cuestionario'
 import { AprobarDiagnostico } from '@/components/docente/grupo/aprobar-diagnostico'
@@ -20,6 +20,7 @@ import { etiquetasDeTareas } from '@/lib/etiqueta-de-tarea'
 import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 import type { DiagnosticoDelGrupo } from '@/lib/diagnostico-grupo-server'
 import type { ProgramUnit } from '@/lib/types'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 const T = MIS_GRUPOS.seguimiento
 const A = T.alumnos
@@ -40,9 +41,7 @@ export function useDiagnosticosDelGrupo(grupoId: number) {
     const respuesta = await pedirJson<DatosDeDiagnosticos>(`/api/teacher/grupos/${grupoId}/diagnosticos`)
     setDatos('error' in respuesta ? { disponible: false } : respuesta.data)
   }, [grupoId])
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
   return { datos, leer }
 }
 

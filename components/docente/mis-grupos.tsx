@@ -1,7 +1,7 @@
 'use client'
 
 import type { Modalidad } from '@/lib/modalidad'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 import { CargaFallida } from '@/components/carga-fallida'
 import { CrearGrupo } from '@/components/docente/grupo/crear-grupo'
@@ -21,6 +21,7 @@ import { pedirJson } from '@/lib/pedir-json'
 import { MIS_GRUPOS as T, vocabularioDe } from '@/lib/textos'
 import type { TeacherProgram } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 /** Una fila de GET /api/teacher/classrooms. */
 export interface GrupoDelDocente {
@@ -80,9 +81,7 @@ export function MisGrupos({
     }
   }, [])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   const todas = materias.map(materiaDePrograma)
   const etiqueta = (g: GrupoDelDocente) => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import Link from 'next/link'
 import { MandarAUnAlumno } from '@/components/docente/mandar-a-un-alumno'
 import { CargaFallida } from '@/components/carga-fallida'
@@ -18,6 +18,7 @@ import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { Migas } from '@/components/sistema/migas'
 import { migasDeLaFicha } from '@/lib/migas'
 import { useSearchParams } from 'next/navigation'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 /**
  * J2: la ficha de alguien que todavía no entró. Así el docente arma la ficha
@@ -74,9 +75,7 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
     }
   }, [url, urlPreparacion])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   // AG2: miga «Alumnos > Nombre», o «Grupos > Grupo > Nombre» si se llegó desde un grupo (`?volver=`).
   const parametros = useSearchParams()

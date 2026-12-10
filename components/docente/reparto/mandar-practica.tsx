@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Send, Undo2 } from 'lucide-react'
 import { AprobarPractica } from '@/components/docente/reparto/aprobar-practica'
 import { Boton } from '@/components/sistema/boton'
@@ -17,6 +17,7 @@ import {
 } from '@/lib/reparto-practica'
 import type { RepartoGuardado } from '@/lib/reparto-practica-server'
 import { REPARTO } from '@/lib/textos'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 const T = REPARTO
 
@@ -57,9 +58,7 @@ export function MandarPractica({ grupoId, diagnosticoId, alCambiar }: { grupoId:
     const respuesta = await pedirJson<Vista>(`/api/teacher/grupos/${grupoId}/reparto?diagnosticoId=${diagnosticoId}`, { cache: 'no-store' })
     setVista('error' in respuesta ? { disponible: false } : respuesta.data)
   }, [grupoId, diagnosticoId])
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   const propuesta = vista?.propuesta ? sinLosExcluidos(vista.propuesta, excluidos) : null
 

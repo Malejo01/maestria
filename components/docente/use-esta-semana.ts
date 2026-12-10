@@ -1,8 +1,9 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { EstaSemana as Datos } from '@/lib/esta-semana-server'
 import { pedirJson } from '@/lib/pedir-json'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 /** «Ver quién» (en «Para hoy») pide que se abra el detalle plegado de «Esta semana». */
 export const EVENTO_VER_DETALLE_SEMANA = 'maestria:ver-detalle-semana'
@@ -31,9 +32,7 @@ export function useEstaSemana(refrescarCon: unknown, activo = true): LecturaDeLa
     }
   }, [])
 
-  useEffect(() => {
-    if (activo) void leer()
-  }, [leer, refrescarCon, activo])
+  useCargaInicial(leer, { activo, repetirCon: refrescarCon })
 
   return { datos, fallo, leer }
 }

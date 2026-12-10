@@ -9,6 +9,7 @@ import { linkDeWhatsApp } from '@/lib/compartir-tarea'
 import { pedirJson } from '@/lib/pedir-json'
 import { LARGO_MAXIMO_PROXIMOS_PASOS, nombreCorto, primerasPalabras } from '@/lib/informe-familia'
 import { CONFIRMAR, INFORME_FAMILIA as T } from '@/lib/textos'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 interface LinkActivo {
   id: number
@@ -70,9 +71,7 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
     setExamen(res.data.examen ?? null)
   }, [url])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   if (!disponible) return null
 

@@ -1,9 +1,10 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
 import { PRACTICA_TEMAS } from '@/lib/textos'
+import { useCargaInicial } from '@/lib/use-carga-inicial'
 
 const T = PRACTICA_TEMAS.docente
 
@@ -38,9 +39,7 @@ export function useTemasDePractica(grupoId: number): LecturaDeTemas {
     setEstado(respuesta.data)
   }, [grupoId])
 
-  useEffect(() => {
-    void leer()
-  }, [leer])
+  useCargaInicial(leer)
 
   const alCambiarAbiertos = useCallback((abiertos: string[] | null) => setEstado((e) => (e ? { ...e, abiertos } : e)), [])
 
