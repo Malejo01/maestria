@@ -44,7 +44,7 @@ const PAGINAS = [
   ],
 ]
 
-const codificar = (s) => s.replace(/[\()]/g, '\$&').replace(/[^\x20-\x7e]/g, (c) => `\${c.charCodeAt(0).toString(8).padStart(3, '0')}`)
+const codificar = (s) => s.replace(/[\()]/g, '\$&').replace(/[^\x20-\x7e]/g, (_c) => `\${c.charCodeAt(0).toString(8).padStart(3, '0')}`)
 
 function pdf(paginas) {
   const objetos = ['<< /Type /Catalog /Pages 2 0 R >>']

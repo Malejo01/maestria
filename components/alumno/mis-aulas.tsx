@@ -185,6 +185,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
       if (!response.ok) {
         // A brand-new guest needs to give a name; that flow lives on the join page.
         if (data?.needsName) {
+          // Recarga completa a propósito: la página de unirse arma la sesión de invitado en el servidor.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.href = `/aula/${code}`
           return
         }
