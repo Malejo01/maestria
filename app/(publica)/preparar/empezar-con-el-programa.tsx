@@ -53,9 +53,15 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
   const [error, setError] = useState('')
   // LS270b: el error de la fecha va junto al campo (con foco); los demás, en la región de abajo.
   const [errorDeFecha, setErrorDeFecha] = useState('')
+  // LS333b: el foco al campo de fecha va después de que React lo vuelve a habilitar.
+  // Con requestAnimationFrame podía llegar antes del render (campo todavía deshabilitado) y perderse.
+  const [enfocarFecha, setEnfocarFecha] = useState(0)
   const [limites] = useState(() => limitesDeLaFechaDeExamen())
   const idErrorFecha = `${idFecha}-error`
   useRecordarElCodigo(codigo)
+  useEffect(() => {
+    if (enfocarFecha > 0 && !enviando) campoFecha.current?.focus()
+  }, [enfocarFecha, enviando])
 
   async function empezar(evento: FormEvent) {
     evento.preventDefault()
@@ -83,8 +89,8 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
       setEnviando(false)
       if (r.error === T.fechaInvalida) {
         setErrorDeFecha(T.fechaInvalida)
-        // El campo estaba deshabilitado mientras se enviaba: el foco va cuando ya se pueda.
-        requestAnimationFrame(() => campoFecha.current?.focus())
+        // El campo estaba deshabilitado mientras se enviaba: el foco va cuando ya se pueda (efecto de abajo).
+        setEnfocarFecha((n) => n + 1)
         return
       }
       setError(errorParaMostrar(r, T.noSePudo) ?? '')
