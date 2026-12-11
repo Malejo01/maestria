@@ -1,6 +1,7 @@
 ﻿import { getViewer } from '@/lib/auth-session'
 import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
+import { captureRouteFailure } from '@/lib/observability'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { upsertTeacherSubject } from '@/lib/subjects'
@@ -90,8 +91,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     return NextResponse.json({ program: await conAreaGuardada(program, userId) })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener el programa', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo obtener el programa' },
       { status: 500 }
     )
   }
@@ -222,8 +224,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     return NextResponse.json({ program: rows[0] })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el programa', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo actualizar el programa' },
       { status: 500 }
     )
   }
@@ -261,8 +264,9 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({ success: true })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo eliminar el programa', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo eliminar el programa' },
       { status: 500 }
     )
   }

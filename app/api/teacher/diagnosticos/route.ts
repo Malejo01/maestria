@@ -40,7 +40,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer el diagnóstico', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo leer el diagnóstico' },
       { status: 500 },
     )
   }
@@ -116,7 +116,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo crear el diagnóstico', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo crear el diagnóstico' },
       { status: 500 },
     )
   }

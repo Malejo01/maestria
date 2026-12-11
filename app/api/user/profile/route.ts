@@ -45,7 +45,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/user/profile', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener el perfil', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo obtener el perfil' },
       { status: 500 }
     )
   }
@@ -160,7 +160,7 @@ export async function PATCH(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/user/profile', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el perfil', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo actualizar el perfil' },
       { status: 500 }
     )
   }

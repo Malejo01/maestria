@@ -46,7 +46,7 @@ export async function GET(req: Request) {
     })
 
     return NextResponse.json(
-      { error: 'Error al obtener grados', details: error instanceof Error ? error.message : String(error) },
+      { error: 'Error al obtener grados' },
       { status: 500 }
     )
   }

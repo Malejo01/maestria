@@ -74,7 +74,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo obtener el cuestionario' },
       { status: 500 }
     )
   }
@@ -225,7 +225,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo actualizar el cuestionario' },
       { status: 500 }
     )
   }
@@ -262,7 +262,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo eliminar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo eliminar el cuestionario' },
       { status: 500 }
     )
   }
@@ -344,7 +344,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo duplicar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo duplicar el cuestionario' },
       { status: 500 }
     )
   }

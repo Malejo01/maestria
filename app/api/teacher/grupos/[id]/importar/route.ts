@@ -50,7 +50,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/importar', operation: 'GET' })
-    return NextResponse.json({ error: T.errores.leer, details: error instanceof Error ? error.message : String(error) }, { status: 500 })
+    return NextResponse.json({ error: T.errores.leer }, { status: 500 })
   }
 }
 
@@ -135,6 +135,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ creados, saltados, limite: huboSinCupo ? limiteFinal : null, frena: huboSinCupo ? frenaFinal : null, topeCurso: huboSinCupo ? topeFinal : null })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/importar', operation: 'POST' })
-    return NextResponse.json({ error: T.errores.crear, details: error instanceof Error ? error.message : String(error) }, { status: 500 })
+    return NextResponse.json({ error: T.errores.crear }, { status: 500 })
   }
 }

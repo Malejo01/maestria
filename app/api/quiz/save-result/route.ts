@@ -450,7 +450,7 @@ export async function POST(req: Request) {
     // Sentry sólo por la integración de consola, sin tags para filtrar.
     captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'POST' })
     return NextResponse.json(
-      { error: 'Error al guardar el resultado', details: error instanceof Error ? error.message : String(error) },
+      { error: 'Error al guardar el resultado' },
       { status: 500 }
     )
   }

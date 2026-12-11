@@ -68,7 +68,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener las aulas', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudieron obtener las aulas' },
       { status: 500 }
     )
   }
@@ -134,7 +134,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo crear el aula', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo crear el aula' },
       { status: 500 }
     )
   }

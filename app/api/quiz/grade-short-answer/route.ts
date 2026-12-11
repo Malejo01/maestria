@@ -207,7 +207,7 @@ Indica la categoría de la rúbrica (Excelente, Parcial, A mejorar), el puntaje 
     })
     console.error('[grade-short-answer] Error:', errorParaLog(error))
     return Response.json(
-      { error: ERRORES_DE_RUTA.corregir, details: ERRORES_DE_RUTA.generico },
+      { error: ERRORES_DE_RUTA.corregir },
       { status: 500 }
     )
   }

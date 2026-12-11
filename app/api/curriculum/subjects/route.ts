@@ -49,7 +49,7 @@ export async function GET(req: Request) {
     })
 
     return NextResponse.json(
-      { error: 'Error al obtener materias', details: error instanceof Error ? error.message : String(error) },
+      { error: 'Error al obtener materias' },
       { status: 500 }
     )
   }

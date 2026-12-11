@@ -84,7 +84,7 @@ export async function GET(
     console.error('[v0] Error fetching attempt details:', errorParaLog(error))
     console.error('[v0] Error details:', error instanceof Error ? error.message : String(error))
     return NextResponse.json(
-      { error: 'Error al obtener los detalles del intento', details: error instanceof Error ? error.message : String(error) },
+      { error: 'Error al obtener los detalles del intento' },
       { status: 500 }
     )
   }

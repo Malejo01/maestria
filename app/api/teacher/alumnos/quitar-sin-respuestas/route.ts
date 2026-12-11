@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/quitar-sin-respuestas', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo quitar', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo quitar' },
       { status: 500 },
     )
   }

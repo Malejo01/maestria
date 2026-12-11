@@ -165,7 +165,7 @@ export async function GET(
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/students/[userId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener la ficha del alumno', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo obtener la ficha del alumno' },
       { status: 500 }
     )
   }

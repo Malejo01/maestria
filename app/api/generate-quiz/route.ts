@@ -245,7 +245,6 @@ export async function POST(req: Request) {
       {
         questions: [],
         error: 'La IA no pudo generar el cuestionario en este momento. Volvé a intentarlo en unos instantes.',
-        details: err.message || 'Error interno al generar el quiz',
       },
       { status: 502 }
     )

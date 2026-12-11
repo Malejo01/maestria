@@ -42,7 +42,7 @@ export async function GET(req: Request) {
     })
 
     return NextResponse.json(
-      { error: 'Error al obtener carreras', details: error instanceof Error ? error.message : String(error) },
+      { error: 'Error al obtener carreras' },
       { status: 500 }
     )
   }

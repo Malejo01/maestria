@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/subjects/meta', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo resolver metadata de materias', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo resolver metadata de materias' },
       { status: 500 }
     )
   }

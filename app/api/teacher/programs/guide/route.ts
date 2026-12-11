@@ -421,9 +421,7 @@ export async function POST(req: Request) {
     if (uploads.length === 0) {
       return NextResponse.json(
         {
-          // LS276a: la persona lee `error` (antes leía `details`, que era este texto).
           error: 'Volvé a cargar el archivo y probá de nuevo el autocompletado.',
-          details: 'Volvé a cargar el archivo y probá de nuevo el autocompletado.',
         },
         { status: 404 }
       )
@@ -596,7 +594,6 @@ ${section.slice(0, 12000)}`,
     return NextResponse.json(
       {
         error: 'No se pudo generar la guia de autocompletado',
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 }
     )

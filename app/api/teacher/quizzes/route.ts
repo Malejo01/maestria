@@ -90,7 +90,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener los cuestionarios', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudieron obtener los cuestionarios' },
       { status: 500 }
     )
   }
@@ -203,7 +203,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo guardar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo guardar el cuestionario' },
       { status: 500 }
     )
   }

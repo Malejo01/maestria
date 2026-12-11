@@ -256,7 +256,7 @@ export async function GET(req: Request) {
     console.error('[v0] Error details:', error instanceof Error ? error.message : String(error))
     console.error('[v0] Error stack:', error instanceof Error ? error.stack : 'No stack')
     return NextResponse.json(
-      { error: 'Error al obtener el historial', details: error instanceof Error ? error.message : String(error) },
+      { error: 'Error al obtener el historial' },
       { status: 500 }
     )
   }

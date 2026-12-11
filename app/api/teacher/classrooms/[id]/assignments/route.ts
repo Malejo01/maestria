@@ -42,7 +42,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener las asignaciones', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudieron obtener las asignaciones' },
       { status: 500 }
     )
   }
@@ -214,7 +214,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/assignments', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo asignar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo asignar el cuestionario' },
       { status: 500 }
     )
   }

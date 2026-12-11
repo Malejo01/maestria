@@ -52,7 +52,7 @@ export async function DELETE(
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/members/[memberId]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo quitar al alumno', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo quitar al alumno' },
       { status: 500 }
     )
   }

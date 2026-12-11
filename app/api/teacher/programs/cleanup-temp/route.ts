@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/cleanup-temp', operation: 'POST' })
     return NextResponse.json(
-      { error: 'Cleanup failed', details: error instanceof Error ? error.message : String(error) },
+      { error: 'Cleanup failed' },
       { status: 500 }
     )
   }

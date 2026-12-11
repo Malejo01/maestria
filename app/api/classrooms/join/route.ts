@@ -40,7 +40,7 @@ export async function GET(req: Request) {
   const resultado = await vistaDelGrupo(searchParams.get('code') ?? '')
   if (!resultado.ok) {
     return NextResponse.json(
-      { error: resultado.error, ...(resultado.details ? { details: resultado.details } : {}) },
+      { error: resultado.error },
       { status: resultado.status },
     )
   }
@@ -215,7 +215,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/classrooms/join', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo entrar al aula', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo entrar al aula' },
       { status: 500 }
     )
   }

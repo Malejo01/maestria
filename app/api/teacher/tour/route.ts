@@ -36,7 +36,7 @@ export async function GET() {
     // mostrárselo a alguien nuevo, que igual tiene los tres caminos a la vista
     // en el wizard.
     return NextResponse.json(
-      { error: 'No se pudo leer el estado del tour', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo leer el estado del tour' },
       { status: 500 }
     )
   }
@@ -68,7 +68,7 @@ export async function POST() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/tour', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo guardar el estado del tour', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo guardar el estado del tour' },
       { status: 500 }
     )
   }

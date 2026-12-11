@@ -131,7 +131,7 @@ export async function POST(req: Request) {
     // BA3: la IA no responde (los dos proveedores): un mensaje claro, no un 500.
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
-      { error: 'Error al procesar el archivo', details: error instanceof Error ? error.message : String(error) },
+      { error: 'Error al procesar el archivo' },
       { status: 500 }
     )
   }
