@@ -247,7 +247,7 @@ describe('TeacherSubjectWizard — el guardado, hoy (AF2)', () => {
     irAlUltimoPaso()
     expect(toast).toHaveBeenCalled()
     expect(red.guardados()).toHaveLength(0)
-    await act(async () => {}) // LS136 · la lectura del plan oficial contesta dentro de act
+    await act(async () => {}) // LS136b · la lectura del plan oficial queda colgada (no contesta): este act solo vacía los efectos y estados que dejó la interacción
   })
 
   it('un error del servidor muestra el aviso, no cierra y deja volver a intentar', async () => {
@@ -622,7 +622,7 @@ describe('BM2f · crear materia a 390 px', () => {
       fireEvent.click(screen.getByRole('button', { name: /Nivel Secundario/ }))
       const llamadas = scroll.mock.instances as HTMLElement[]
       expect(llamadas.some((el) => el.getAttribute('aria-labelledby') === 'wizard-grado-etiqueta')).toBe(true)
-      await act(async () => {}) // LS136 · la lectura de los años contesta dentro de act
+      await act(async () => {}) // LS136b · la lectura de los años queda colgada (no contesta): este act solo vacía los efectos y estados que dejó la interacción
     } finally {
       Element.prototype.scrollIntoView = original
     }

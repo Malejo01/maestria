@@ -113,7 +113,7 @@ afterEach(() => {
 })
 
 describe('RevisionEnVivo · AM5 parte 2', () => {
-  it('abre la revisión; las preguntas aparecen a medida que llegan', () => {
+  it('abre la revisión; las preguntas aparecen a medida que llegan', async () => {
     const { rerender } = render(<RevisionEnVivo {...props()} />)
     expect(screen.getByRole('heading', { name: 'Revisá tu cuestionario (4)' })).toBeTruthy()
     expect(screen.queryByText('Enunciado 1')).toBeNull()
@@ -123,6 +123,7 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     expect(screen.getByText('Enunciado 1')).toBeTruthy()
     expect(screen.getByText('Enunciado 2')).toBeTruthy()
     expect(screen.getByText('Armando la pregunta 3 de 4…')).toBeTruthy()
+    await esperar(50) // LS136b: lo que el componente hace al final (crear el borrador) termina dentro de act
   })
 
   it('no pide la generación él mismo: con StrictMode no hay doble pedido ni banco duplicado', () => {
@@ -191,13 +192,15 @@ describe('RevisionEnVivo · AM5 parte 2', () => {
     definirHook({ preguntas: [enVivo(1), enVivo(2), enVivo(3)] })
     rerender(<RevisionEnVivo {...p} />)
     expect(screen.getByText('Enunciado 3')).toBeTruthy()
+    await esperar(50) // LS136b: lo que el componente hace al final (crear el borrador) termina dentro de act
   })
 
-  it('cortado: «Pedir las que faltan» pide las que faltan', () => {
+  it('cortado: «Pedir las que faltan» pide las que faltan', async () => {
     definirHook({ estado: 'cortado', preguntas: [enVivo(1), enVivo(2)] })
     render(<RevisionEnVivo {...props()} />)
     fireEvent.click(screen.getByRole('button', { name: /^Pedir las/ }))
     expect(hook.current.completarFaltantes).toHaveBeenCalled()
+    await esperar(50) // LS136b: lo que el componente hace al final (crear el borrador) termina dentro de act
   })
 
   it('AS1: sin ninguna pregunta y fallido, el principal es «Reintentar», no se crea borrador y el texto no dice borrador', async () => {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import HistoryPage from './historial-cliente'
 import { MI_PROGRESO } from '@/lib/textos'
@@ -932,9 +932,11 @@ describe('LS29 · la migración de «A reforzar» no se duplica con StrictMode',
     // A B (que está en la lista) con el pedido de A todavía en vuelo; llega y se descarta.
     parametros.actuales = 'intento=a1'
     rerender(<HistoryPage />)
-    soltarPrimero(new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS })))
-    // Se deja pasar un rato: comprueba que la respuesta vieja NO abre nada.
-    await new Promise((r) => setTimeout(r, 20))
+    // Se deja pasar un rato: comprueba que la respuesta vieja NO abre nada. LS136b: todo dentro de act, porque la respuesta llega ahí.
+    await act(async () => {
+      soltarPrimero(new Response(JSON.stringify({ attempt: viejo, ...RESPUESTAS })))
+      await new Promise((r) => setTimeout(r, 20))
+    })
     expect(botonDe('Lengua de Prueba')).toBeNull()
 
     // De vuelta a A: se pide otra vez y abre.

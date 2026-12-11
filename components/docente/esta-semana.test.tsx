@@ -42,7 +42,7 @@ describe('EstaSemana — estados vacíos (AG4)', () => {
     const { container } = render(<EstaSemana />)
     await act(async () => {
       // Espera fija a propósito: se afirma que, con la promesa pendiente, NO aparece ni el vacío ni el error; no hay evento que esperar.
-      await act(async () => { await new Promise((r) => setTimeout(r, 30)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
+      await new Promise((r) => setTimeout(r, 30))
     })
     expect(container.querySelector('[data-esta-semana-vacia]')).toBeNull()
     expect(screen.queryByText(ESTA_SEMANA.vacio.detalle)).toBeNull()
@@ -159,7 +159,7 @@ describe('AT2 · Particulares y Cursos', () => {
     leer([particular, deCurso])
     render(<EstaSemana />)
     const [primera, segunda] = await screen.findAllByRole('tab')
-    primera.focus()
+    act(() => primera.focus()) // LS136b: Radix guarda qué pestaña tiene el foco; el foco manual va dentro de act
     await userEvent.keyboard('{ArrowRight}')
     expect(document.activeElement).toBe(segunda)
     await userEvent.keyboard('{Enter}')

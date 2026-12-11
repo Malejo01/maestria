@@ -173,10 +173,10 @@ describe('PaginaDelGrupo — «Más» y el cierre con confirmación (AG, AG5)', 
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
     const mas = screen.getByRole('button', { name: vc(T.mas) })
-    mas.focus()
+    act(() => mas.focus()) // LS136b: el foco manual del menú de Radix va dentro de act
     await usuario.keyboard('{Enter}')
     const cerrar = await screen.findByRole('menuitem', { name: vc(MIS_GRUPOS.cerrar) })
-    cerrar.focus()
+    act(() => cerrar.focus())
     await usuario.keyboard('{Enter}')
     const dialogo = await screen.findByRole('dialog')
     expect(dialogo.contains(document.activeElement)).toBe(true)

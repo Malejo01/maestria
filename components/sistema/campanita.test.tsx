@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { AVISOS } from '@/lib/textos'
 import { Campanita } from './campanita'
@@ -13,9 +13,11 @@ afterEach(() => {
 })
 
 describe('Campanita · LS46 · área táctil', () => {
-  it('el botón mide 44 px también a 390 (size-11, sin size-10)', () => {
+  it('el botón mide 44 px también a 390 (size-11, sin size-10)', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ avisos: [], vistoEl: null, puedeMarcar: false }))))
-    render(<Campanita endpoint="/api/x" vacio="Nada" vacioDetalle="Detalle" vacioAccion={{ texto: 'Ir', href: '/' }} />)
+    await act(async () => {
+      render(<Campanita endpoint="/api/x" vacio="Nada" vacioDetalle="Detalle" vacioAccion={{ texto: 'Ir', href: '/' }} />) // LS136b: el montaje lee por la red; que termine dentro de act
+    })
     const boton = screen.getByRole('button')
     expect(boton.className).toContain('size-11')
     expect(boton.className).not.toContain('size-10')

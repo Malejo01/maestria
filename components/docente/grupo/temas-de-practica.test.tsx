@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TemasDePractica } from './temas-de-practica'
 import { PRACTICA_TEMAS } from '@/lib/textos'
 
@@ -49,7 +49,9 @@ describe('TemasDePractica (AK1)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'x' }), { status: 500 })))
     const { container } = render(<TemasDePractica grupoId={4} />)
     // Espera fija a propósito: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
-    await new Promise((r) => setTimeout(r, 20))
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20))
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(container.innerHTML).toBe('')
   })
 
