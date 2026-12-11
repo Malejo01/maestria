@@ -112,11 +112,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const existing = existingRows[0]
     const body = await req.json()
 
-    // BM2f: si viene un nombre, tiene que ser texto, no vacío y de hasta 120 caracteres; si no viene, se conserva el actual.
+    // BM2f: si viene un nombre, tiene que ser texto y no vacío; si no viene, se conserva el actual.
+    // El largo (hasta 120; un título viejo más largo entra sólo reenviado igual) lo mide, una sola vez, errorDeTopesDeCuestionario.
     if (body?.title !== undefined && body?.title !== null) {
-      // LS273c: un título viejo de más de 120 que el cliente reenvía sin tocar (igual al guardado) no es un error.
-      const igualAlGuardado = typeof body.title === 'string' && body.title.trim() === String(existing.title ?? '').trim()
-      if (typeof body.title !== 'string' || (body.title.trim().length > 120 && !igualAlGuardado)) {
+      if (typeof body.title !== 'string') {
         return NextResponse.json({ error: BORRADOR.tituloInvalido }, { status: 400 })
       }
       if (body.title.trim() === '') return NextResponse.json({ error: BORRADOR.tituloVacio }, { status: 400 })
@@ -140,6 +139,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         preguntas: preguntasGuardadas ? preguntasGuardadas.length : Number(existing.question_count),
         temas: Array.isArray(existing.selected_topics) ? existing.selected_topics.length : undefined,
         caracteresDePreguntas: JSON.stringify(existing.questions ?? null).length,
+        caracteresDeTemas: JSON.stringify(existing.selected_topics ?? null).length,
       },
     )
     if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
