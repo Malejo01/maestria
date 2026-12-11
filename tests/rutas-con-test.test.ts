@@ -13,31 +13,10 @@ import { describe, expect, it } from 'vitest'
 
 const RAIZ = path.resolve(__dirname, '..').replace(/\\/g, '/')
 
-/** Las rutas que siguen sin test, con el motivo. LS302b (docente) las va sacando de acá. */
-const PENDIENTE_LS302B = 'las rutas del docente: las cubre LS302b (rama ls/ls302b-rutas-docente); se saca de la lista cuando entre'
+/** Las rutas que siguen sin test, con el motivo. */
 export const SIN_TEST: Record<string, string> = {
   'app/api/auth/[...nextauth]/route.ts': 'solo reexporta los handlers de NextAuth (`export const { GET, POST } = handlers`): no tiene lógica propia que probar',
   'app/api/teacher/programs/cleanup-temp/route.ts': 'borra archivos temporales vencidos con un secreto de cron; sin test a propósito (decisión del lead en LS308)',
-  'app/api/teacher/alumnos/quitar-sin-respuestas/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/avisos/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/classrooms/[id]/members/[memberId]/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/correcciones/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/correcciones/[answerId]/sugerir/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/diagnosticos/impreso/[quizId]/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/diagnosticos/marcar-temas/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/ejemplo/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/ensayos/rubrica/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/esta-semana/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/evidencia/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/fichas/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/grupos/[id]/diagnosticos/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/informes/[id]/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/onboarding/grupo/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/onboarding/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/plan/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/quizzes/[id]/impact/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/referidos/route.ts': PENDIENTE_LS302B,
-  'app/api/teacher/tour/route.ts': PENDIENTE_LS302B,
 }
 
 /** Las importaciones de un test: `from '…'`, `import('…')`, `require('…')`. Un `vi.mock('…')` no es una importación. */
