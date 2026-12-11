@@ -2795,6 +2795,14 @@ export const ADMIN = {
 }
 
 /** P4: "Practicar otra vez con preguntas nuevas" al terminar una tarea. */
+/** LS202 · Nombres de las zonas que se desplazan en horizontal (regiones alcanzables con teclado). */
+export const REGIONES = {
+  intentosDelAlumno: 'Cuestionarios que resolvió',
+  cursosDeLaInstitucion: 'Cursos de la institución',
+  codigoDeLaExplicacion: 'Código',
+  formulaDeLaExplicacion: 'Fórmula',
+} as const
+
 export const PRACTICA_EXTRA = {
   boton: 'Practicar otra vez con preguntas nuevas',
   detalle: 'Mismos temas que la tarea. No cambia tu nota.',
