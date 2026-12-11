@@ -1200,7 +1200,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
                 {isLastQuestion ? (
                   <Button
                     onClick={handleExit}
-                    className="flex-1 h-14 text-base font-bold gap-2 rounded-2xl bg-flojo text-texto-sobre-accion hover:bg-flojo"
+                    className="flex-1 h-14 text-base font-bold gap-2 rounded-2xl bg-flojo text-texto-sobre-accion hover:bg-flojo "
                   >
                     <Pencil className="w-5 h-5 shrink-0" />
                     <span className="truncate">Volver al editor</span>
@@ -1325,8 +1325,8 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
             objetivo.focus()
           }}
         >
-          <DialogTitle className="text-texto">{ATAJOS.salir.titulo}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{ATAJOS.salir.detalle}</DialogDescription>
+          <DialogTitle className="titulo-m text-texto">{ATAJOS.salir.titulo}</DialogTitle>
+          <DialogDescription className="cuerpo-s text-texto-suave">{ATAJOS.salir.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             {/* LS46: «Seguir respondiendo» es el principal; «Salir», que pierde lo respondido, es el secundario. */}
             <Boton

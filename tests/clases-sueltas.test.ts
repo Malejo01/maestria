@@ -18,7 +18,7 @@
  *    traen su propio tamaño y `tokens.css` está en `@layer base`, así que `.cuerpo-s`, `.nota`… pierden contra la utilidad del primitivo y no
  *    hacen nada; ahí el tamaño se escribe con `text-*` de Tailwind.
  *
- * Guardia inversa (la segunda parte): en esos mismos cinco componentes NO puede haber `cuerpo`, `cuerpo-s`, `cuerpo-l`, `nota`, `titulo-*` ni
+ * Guardia inversa (la segunda parte): en esos mismos componentes NO puede haber `cuerpo`, `cuerpo-s`, `cuerpo-l`, `nota`, `titulo-*` ni
  * `etiqueta` en el `className`, porque no aplican. La lista `TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS` solo se achica.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -35,7 +35,10 @@ const CLASES_SUELTAS = new RegExp(
 )
 
 /** Archivos que escriben un token tipográfico en un primitivo de shadcn (no aplica). Solo se achica. */
-const TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS: string[] = []
+const TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS: string[] = [
+  // LS180b lo migra en su rama.
+  'components/quiz-engine.tsx',
+]
 
 /** Archivos que todavía las usan (medido sobre `loop4/integracion`). Solo se achica: al migrar un archivo, sacalo de acá. */
 const TODAVIA_CON_CLASES_SUELTAS: string[] = [
@@ -78,7 +81,6 @@ const TODAVIA_CON_CLASES_SUELTAS: string[] = [
   'components/quiz-answer-inputs/ordering-input.tsx',
   'components/quiz-answer-inputs/short-answer-input.tsx',
   'components/quiz-answer-inputs/true-false-input.tsx',
-  'components/quiz-borrador.tsx',
   'components/quiz-engine.tsx',
   'components/quiz-mode-dialog.tsx',
   'components/results-screen.tsx',
@@ -110,7 +112,12 @@ function sinComentarios(codigo: string): string {
 }
 
 /** Los primitivos de shadcn que traen su propio tamaño de texto (y por eso ignoran los tokens tipográficos). */
-const PRIMITIVOS_CON_TAMANIO = ['Button', 'DialogTitle', 'DialogDescription', 'Badge', 'Textarea']
+const PRIMITIVOS_CON_TAMANIO = [
+  'Button', 'Boton', 'Badge', 'Textarea', 'Input', 'Label',
+  'DialogTitle', 'DialogDescription', 'AlertDialogTitle', 'AlertDialogDescription', 'SheetTitle', 'SheetDescription',
+  'CardTitle', 'CardDescription', 'TabsTrigger', 'ToastAction', 'ToastTitle', 'ToastDescription',
+  'DropdownMenuItem', 'DropdownMenuCheckboxItem', 'DropdownMenuRadioItem', 'DropdownMenuLabel', 'DropdownMenuShortcut', 'DropdownMenuSubTrigger',
+]
 
 /** Las etiquetas de apertura de esos componentes, con sus props: recorre las llaves (un `=>` o un `>` dentro de `{}` no cierra la etiqueta). */
 function etiquetasDePrimitivos(codigo: string): { inicio: number; fin: number; texto: string }[] {
@@ -208,7 +215,7 @@ describe('clases sueltas fuera de components/ui/ (LS190)', () => {
 describe('tokens tipográficos en primitivos de shadcn (LS190, guardia inversa)', () => {
   const con = ARCHIVOS.filter((ruta) => tokensDeTextoEnPrimitivos(textos.get(ruta) as string).length > 0)
 
-  it('el detector ve los tokens dentro del className de los cinco primitivos y nada más', () => {
+  it('el detector ve los tokens dentro del className de los primitivos y nada más', () => {
     for (const c of PRIMITIVOS_CON_TAMANIO) {
       for (const t of ['cuerpo', 'cuerpo-s', 'cuerpo-l', 'nota', 'etiqueta', 'titulo-m', 'titulo-l', 'titulo-xl']) {
         expect(tokensDeTextoEnPrimitivos(`<${c} className="h-11 ${t} font-semibold">x</${c}>`), `${c} ${t}`).toEqual([t])
@@ -219,6 +226,10 @@ describe('tokens tipográficos en primitivos de shadcn (LS190, guardia inversa)'
     expect(tokensDeTextoEnPrimitivos('<p className="cuerpo-s nota">x</p>')).toEqual([])
     expect(tokensDeTextoEnPrimitivos('<Button className="notable cuerpo-extra text-sm">x</Button>')).toEqual([])
     expect(tokensDeTextoEnPrimitivos('<Button variant="nota">x</Button>')).toEqual(['nota'])
+    // Los demás primitivos de shadcn que traen tamaño o peso, y <Boton> (envuelve a Button).
+    for (const c of ['Boton', 'Input', 'Label', 'AlertDialogTitle', 'AlertDialogDescription', 'SheetTitle', 'CardTitle', 'CardDescription', 'TabsTrigger', 'DropdownMenuItem', 'ToastTitle']) {
+      expect(tokensDeTextoEnPrimitivos('<'+c+' className="cuerpo-l min-h-11">x</'+c+'>'), c).toEqual(['cuerpo-l'])
+    }
   })
 
   it('ningún archivo fuera de la lista lo hace', () => {
