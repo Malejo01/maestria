@@ -216,16 +216,16 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         </button>
 
         <div className="pointer-events-none relative flex flex-col items-center text-center gap-2 pt-1 [&_button]:pointer-events-auto [&_button]:relative [&_button]:z-10">
-          <div className="w-11 h-11 rounded-md bg-superficie-suave text-accion flex items-center justify-center">
+          <div className="size-11 rounded-md bg-superficie-suave text-accion flex items-center justify-center">
             <Icon className="w-5 h-5" />
           </div>
-          <p className="font-semibold leading-snug whitespace-normal break-words text-sm sm:text-[15px] w-full px-1">
+          <p className="font-semibold leading-snug whitespace-normal break-words cuerpo w-full px-1">
             {alClic === 'elegir' ? etiquetaDe(program) : program.subjectName}
           </p>
           {needsLevelData ? (
             <button
               type="button"
-              className="inline-flex min-h-11 items-center gap-1 text-[11px] font-semibold text-flojo bg-flojo-fondo rounded-sm px-2"
+              className="inline-flex min-h-11 items-center gap-1 nota font-semibold text-flojo bg-flojo-fondo rounded-sm px-2"
               onClick={(event) => {
                 event.stopPropagation()
                 handleSubjectChange(subjectId)
@@ -236,16 +236,16 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               {MIS_MATERIAS.completarNivelYAnio}
             </button>
           ) : (
-            <p className="text-xs text-texto-suave">
+            <p className="nota text-texto-suave">
               {program.nivel} · {program.grado}
             </p>
           )}
           {sinPrograma ? (
-            <span className="inline-flex min-h-6 items-center rounded-sm bg-flojo-fondo px-2 text-[11px] font-semibold text-flojo">
+            <span className="inline-flex min-h-6 items-center rounded-sm bg-flojo-fondo px-2 nota font-semibold text-flojo">
               {MIS_MATERIAS.sinPrograma}
             </span>
           ) : (
-            <p className="text-xs text-texto-suave">{contar(program.units.length, 'unidad', 'unidades')}</p>
+            <p className="nota text-texto-suave">{contar(program.units.length, 'unidad', 'unidades')}</p>
           )}
           {program.pedagogyProfile?.area && !sinPrograma && (
             <p className="nota text-texto-suave" data-area={program.pedagogyProfile.area}>
@@ -298,7 +298,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
         {teacherSection === 'materias' && (
           <Card className="p-4 rounded-lg border border-borde bg-superficie-tarjeta space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <Button onClick={() => setShowCreateWizard(true)} className="h-11 rounded-xl font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
+              <Button onClick={() => setShowCreateWizard(true)} className="h-11 rounded-lg font-bold" data-recorrido={teacherPrograms.length === 0 ? 'temario' : 'crear-materia'}>
                 <Plus className="w-4 h-4 mr-2" />
                 {MIS_MATERIAS.crearMateria}
               </Button>
@@ -323,25 +323,25 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 </Button>
                 <div className="grid sm:grid-cols-2 gap-2">
                   <input
-                    className="border rounded-md px-3 py-2 bg-background text-sm"
+                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por nombre"
                     value={teacherProgramFilters.name}
                     onChange={(event) => setTeacherProgramFilters({ name: event.target.value })}
                   />
                   <input
-                    className="border rounded-md px-3 py-2 bg-background text-sm"
+                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por nivel"
                     value={teacherProgramFilters.level}
                     onChange={(event) => setTeacherProgramFilters({ level: event.target.value })}
                   />
                   <input
-                    className="border rounded-md px-3 py-2 bg-background text-sm"
+                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     placeholder="Filtrar por carrera"
                     value={teacherProgramFilters.degree}
                     onChange={(event) => setTeacherProgramFilters({ degree: event.target.value })}
                   />
                   <select
-                    className="border rounded-md px-3 py-2 bg-background text-sm"
+                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto"
                     value={teacherProgramFilters.mode}
                     onChange={(event) => setTeacherProgramFilters({ mode: event.target.value as '' | 'teorico' | 'practico' | 'mixto' })}
                   >
@@ -351,7 +351,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     <option value="mixto">Teoría y ejercicios</option>
                   </select>
                   <input
-                    className="border rounded-md px-3 py-2 bg-background text-sm sm:col-span-2"
+                    className="h-11 rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto sm:col-span-2"
                     type="date"
                     value={teacherProgramFilters.createdAfter}
                     onChange={(event) => setTeacherProgramFilters({ createdAfter: event.target.value })}
@@ -364,10 +364,10 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="flex items-center justify-between">
                 {/* P8: el título de la sección es el h1 de la página (axe, page-has-heading-one). */}
                 <div className="flex items-center gap-1">
-                  <h1 className="text-sm font-bold uppercase tracking-wider text-texto-suave">Mis materias</h1>
+                  <h1 className="etiqueta uppercase text-texto-suave">Mis materias</h1>
                   <ComoFunciona guia="cargar-el-programa" soloIcono />
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="text-xs h-11 text-texto hover:text-texto hover:bg-primary/10">
+                <Button variant="ghost" size="sm" onClick={() => setShowOnboardingModal(true)} className="nota h-11 text-texto hover:text-texto hover:bg-accion-tenue">
                   <Sparkles className="w-3.5 h-3.5 mr-1" />
                   Ayuda para crear
                 </Button>
@@ -401,8 +401,8 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 be the extra step this was meant to remove. */}
             {!selectedSubject && (
               <div className="space-y-3">
-                <h2 className="text-lg font-bold">Elegí una materia</h2>
-                <p className="text-sm text-texto-suave">Elegí una de tus materias para armar el cuestionario.</p>
+                <h2 className="titulo-m">Elegí una materia</h2>
+                <p className="cuerpo-s text-texto-suave">Elegí una de tus materias para armar el cuestionario.</p>
 
                 {/* Como en la lista: «todavía no cargaste» es un hecho recién cuando terminó la lectura. */}
                 {materiasLeidas && teacherPrograms.length === 0 && (
@@ -426,13 +426,13 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <h2 className="text-lg font-bold truncate">{ARMAR_TAREA.pasoTemas}</h2>
-                    <p className="text-sm text-texto-suave">Elegí los temas que va a cubrir.</p>
+                    <h2 className="titulo-m truncate">{ARMAR_TAREA.pasoTemas}</h2>
+                    <p className="cuerpo-s text-texto-suave">Elegí los temas que va a cubrir.</p>
                   </div>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="rounded-xl"
+                    className="rounded-lg"
                     onClick={() => handleSubjectChange(null)}
                   >
                     Cambiar materia
@@ -440,7 +440,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                 </div>
                 {esMateriaPendiente(selectedSubject.units) ? (
                   <div className="space-y-2">
-                    <p className="text-sm text-texto-suave">{MIS_MATERIAS.sinProgramaExplicacion}</p>
+                    <p className="cuerpo-s text-texto-suave">{MIS_MATERIAS.sinProgramaExplicacion}</p>
                     {selectedSubject.programId && (
                       <Button {...subirPrograma.botonProps(selectedSubject.programId ?? null)} onClick={() => subirPrograma.abrir(selectedSubject.programId ?? null)}>{MIS_MATERIAS.subirPrograma}</Button>
                     )}
@@ -508,38 +508,38 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                     onCambiar={(area) => guardarArea(activeTeacherProgram.id, { area })}
                   />
                 )}
-                <div className="grid sm:grid-cols-3 gap-3 text-sm">
-                  <div className="rounded-xl border p-3">
-                    <p className="text-xs text-texto-suave">Complejidad</p>
+                <div className="grid sm:grid-cols-3 gap-3 cuerpo-s">
+                  <div className="rounded-lg border border-borde p-3">
+                    <p className="nota text-texto-suave">Complejidad</p>
                     <p className="font-semibold">{etiquetaDeComplejidad(activeTeacherProgram.pedagogyProfile.complexity) || 'No especificado'}</p>
                   </div>
-                  <div className="rounded-xl border p-3">
-                    <p className="text-xs text-texto-suave">Enfoque</p>
+                  <div className="rounded-lg border border-borde p-3">
+                    <p className="nota text-texto-suave">Enfoque</p>
                     <p className="font-semibold">
                       {ASSESSMENT_STYLE_LABELS[activeTeacherProgram.pedagogyProfile.assessmentStyle] ||
                         activeTeacherProgram.pedagogyProfile.assessmentStyle ||
                         'No especificado'}
                     </p>
                   </div>
-                  <div className="rounded-xl border p-3">
-                    <p className="text-xs text-texto-suave">Unidades</p>
+                  <div className="rounded-lg border border-borde p-3">
+                    <p className="nota text-texto-suave">Unidades</p>
                     <p className="font-semibold">{contar(activeTeacherProgram.units.length, 'unidad', 'unidades')}</p>
                   </div>
                 </div>
 
                 {activeTeacherProgram.pedagogyProfile.methodology && (
                   <div className="space-y-1">
-                    <p className="text-xs font-semibold text-texto-suave">Metodología de enseñanza</p>
-                    <p className="text-sm">{activeTeacherProgram.pedagogyProfile.methodology}</p>
+                    <p className="nota font-semibold text-texto-suave">Metodología de enseñanza</p>
+                    <p className="cuerpo-s">{activeTeacherProgram.pedagogyProfile.methodology}</p>
                   </div>
                 )}
 
                 <div className="space-y-2">
-                  <p className="text-xs font-semibold text-texto-suave">Temario completo</p>
+                  <p className="nota font-semibold text-texto-suave">Temario completo</p>
                   {activeTeacherProgram.units.map((unit, index) => (
-                    <div key={unit.id} className="rounded-xl border p-3 space-y-2">
+                    <div key={unit.id} className="rounded-lg border border-borde p-3 space-y-2">
                       <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
-                        <p className="min-w-0 flex-1 break-words font-semibold text-sm">
+                        <p className="min-w-0 flex-1 break-words font-semibold cuerpo-s">
                           {index + 1}. {unit.name}
                         </p>
                         {activeTeacherProgram.pedagogyProfile.area && (
@@ -554,7 +554,7 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                       <div className="flex flex-wrap gap-1.5">
                         {unit.topics.map((topic) => (
                           <span key={topic.id} className="inline-flex max-w-full flex-col gap-0.5">
-                            <Badge variant={topic.origin === 'curriculum' ? 'secondary' : 'outline'} className="max-w-full whitespace-normal break-words text-left text-xs">
+                            <Badge variant={topic.origin === 'curriculum' ? 'secondary' : 'outline'} className="max-w-full whitespace-normal break-words text-left nota">
                               {topic.name}
                             </Badge>
                             {/* D2: un tema largo se puede separar, revisando la propuesta antes de guardar. */}
@@ -569,13 +569,13 @@ export function MisMaterias({ panel }: { panel: PanelDocente }) {
                           </span>
                         ))}
                         {unit.topics.length === 0 && (
-                          <p className="text-xs text-texto-suave">Sin temas.</p>
+                          <p className="nota text-texto-suave">Sin temas.</p>
                         )}
                       </div>
                     </div>
                   ))}
                   {activeTeacherProgram.units.length === 0 && (
-                    <p className="text-sm text-texto-suave">Esta materia todavía no tiene unidades cargadas.</p>
+                    <p className="cuerpo-s text-texto-suave">Esta materia todavía no tiene unidades cargadas.</p>
                   )}
                 </div>
               </div>
