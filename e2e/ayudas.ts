@@ -185,6 +185,24 @@ export async function capturarSinRecargar(page: Page, carpeta: string, nombre: s
 }
 
 /**
+ * LS218 · Captura de página completa sin la barra inferior del celular en el medio.
+ *
+ * En el celular la barra inferior de la app es `position: fixed`: en una captura `fullPage: true` Playwright agranda el
+ * viewport para toda la altura y la barra queda pintada a la altura del viewport original, tapando contenido (en la
+ * materia abierta tapaba «Sí / No / Dejarlo así»). Es un defecto de la captura, no de la app. Acá la barra pasa a
+ * `static` SOLO durante la captura (queda al final del documento, donde corresponde) y se deshace enseguida.
+ * Con `ancho` de escritorio la barra no existe (`md:hidden`) y no cambia nada.
+ */
+export async function capturaCompleta(page: Page, ruta: string) {
+  const estilo = await page.addStyleTag({ content: 'nav[data-barra-inferior] { position: static !important; }' })
+  try {
+    return await page.screenshot({ path: ruta, fullPage: true })
+  } finally {
+    await estilo.evaluate((el) => (el as Element).remove())
+  }
+}
+
+/**
  * AN3: en el inicio del docente «Tus primeros pasos» llega plegada (un botón con el conteo, «aria-expanded»).
  * Los pasos —y «Probar con una materia de ejemplo»— están adentro: se despliega si hace falta. Si la lista
  * ya no corresponde (los cinco hechos) no hay botón y no hace nada.

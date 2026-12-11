@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { entrarConId, sqlDeStaging } from './ayudas'
+import { entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 
 /**
  * BR3 + BR4 · Compartir el progreso con el profe y la encuesta, de punta a punta con datos sembrados por SQL (USD 0, sin IA).
@@ -171,7 +171,7 @@ test('BR3/BR4 · el admin (1280 px) ve el detalle solo de quien comparte, el nom
   await expect(page.getByText(NOMBRE1)).toBeVisible()
   await expect(page.getByText(NOMBRE2)).toHaveCount(0)
   await expect(page.getByText(/Continuidad \(Flojo\)/)).toBeVisible()
-  await page.screenshot({ path: `${DIR}/04-admin-alumnos-1280.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/04-admin-alumnos-1280.png`)
 
   await page.goto('/admin/opiniones')
   const c1 = page.locator('li', { hasText: COMENTARIO1 })
@@ -180,7 +180,7 @@ test('BR3/BR4 · el admin (1280 px) ve el detalle solo de quien comparte, el nom
   await expect(c2).toBeVisible()
   await expect(c2).toContainText('Sin nombre')
   await expect(page.getByText(NOMBRE2)).toHaveCount(0)
-  await page.screenshot({ path: `${DIR}/05-admin-opiniones-1280.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/05-admin-opiniones-1280.png`)
 
   // El CSV: BOM, «;», nombre solo del que comparte.
   const csv = await page.request.get('/api/admin/opiniones?formato=csv')
@@ -217,7 +217,7 @@ test('BR3b · con 3 o más que no aceptaron, los números vuelven a contar a tod
   await expect(page.getByText(/1 de 5 aceptaron compartir/)).toBeVisible()
   await expect(page.getByText('Aceptaron compartir', { exact: true })).toHaveCount(0)
   await expect(page.getByText(NOMBRE1)).toBeVisible()
-  await page.screenshot({ path: `${DIR}/06-admin-alumnos-n-grande-1280.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/06-admin-alumnos-n-grande-1280.png`)
 })
 
 test('BR3/BR4 · quien no es admin recibe 404 en la vista de alumnos y en las opiniones', async ({ page }) => {

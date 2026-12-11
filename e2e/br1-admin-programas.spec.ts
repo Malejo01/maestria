@@ -1,6 +1,6 @@
 import { mkdirSync, readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
-import { DOCENTE, entrarComo, entrarConId, sqlDeStaging } from './ayudas'
+import { DOCENTE, entrarComo, entrarConId, sqlDeStaging, capturaCompleta } from './ayudas'
 import { PROGRAMAS_ADMIN as T } from '../lib/textos'
 
 /**
@@ -103,7 +103,7 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/admin/programas')
   await expect(page.getByRole('heading', { name: T.titulo, level: 1 })).toBeVisible({ timeout: 60_000 })
-  await page.screenshot({ path: `${DIR}/01-programas-vacio-1280.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/01-programas-vacio-1280.png`)
 
   // Los tres a la vez, con el selector de archivos.
   await page.getByLabel(T.subir.etiqueta).setInputFiles(ARCHIVOS.map((a) => `${FIXTURES}/${archivoDe(a)}`))
@@ -111,7 +111,7 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   await expect(page.getByRole('status').filter({ hasText: T.subir.resumen(3, 0) })).toBeVisible({ timeout: 60_000 })
   expect(pedidos).toBe(3)
   for (const id of ids) await expect(page.locator(`[data-programa="${id}"]`)).toContainText(T.estados.borrador, { timeout: 30_000 })
-  await page.screenshot({ path: `${DIR}/02-tres-borradores-1280.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/02-tres-borradores-1280.png`)
 
   // Abre el primero y corrige una unidad «mal leída».
   await page.locator(`[data-programa="${ids[0]}"] a`).click()
@@ -125,7 +125,7 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   await page.getByRole('button', { name: T.editor.sumarTema(1) }).click()
   await page.getByLabel(T.editor.nombreDeTema(1, 6), { exact: true }).fill('Tema sumado a mano')
   await page.getByRole('button', { name: T.editor.borrarTema(2, 5) }).click()
-  await page.screenshot({ path: `${DIR}/03-editor-1280.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/03-editor-1280.png`)
   await page.getByRole('button', { name: T.editor.guardar }).click()
   await expect(page.getByRole('status').filter({ hasText: T.editor.guardado })).toBeVisible({ timeout: 30_000 })
 
@@ -155,7 +155,7 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   const mensaje = await page.evaluate(() => navigator.clipboard.readText())
   expect(mensaje).toContain(esperado)
   expect(mensaje).toContain(`E2E BR1 ${temarioDe(ARCHIVOS[0]).titulo}`)
-  await page.screenshot({ path: `${DIR}/04-publicado-link-1280.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/04-publicado-link-1280.png`)
 
   // Un código que no es válido no se suma al link.
   await page.getByLabel(T.compartir.codigo).fill('a b!')
@@ -168,10 +168,10 @@ test('1 · subir 3 programas, corregir, publicar, copiar el link y el mensaje (l
   // Lo mismo a 390.
   await page.setViewportSize({ width: 390, height: 844 })
   await page.waitForTimeout(250)
-  await page.screenshot({ path: `${DIR}/05-publicado-link-390.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/05-publicado-link-390.png`)
   await page.goto('/admin/programas')
   await expect(page.getByRole('heading', { name: T.lista.titulo })).toBeVisible()
-  await page.screenshot({ path: `${DIR}/06-lista-390.png`, fullPage: true })
+  await capturaCompleta(page, `${DIR}/06-lista-390.png`)
 
   // Se abre por el slug, y se archiva: el link deja de estar activo.
   await page.goto(`/admin/programas/${publicado.slug}`)
