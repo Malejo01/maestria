@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ALFABETO_DEL_SLUG,
   generarSlug,
+  idNumericoValido,
   linkDelPrograma,
   mensajeParaWhatsApp,
   moverElemento,
@@ -119,9 +120,22 @@ describe('BR1 · link y mensaje', () => {
   it('un código inválido no se suma', () => {
     expect(linkDelPrograma('https://x.test', 'abcdefg', 'a b!')).toBe('https://x.test/preparar?programa=abcdefg')
   })
+  it('codifica lo que hay que codificar (slug raro, código con símbolos que sí pasan la validación)', () => {
+    expect(linkDelPrograma('https://x.test', 'a b&c', '')).toBe('https://x.test/preparar?programa=a%20b%26c')
+    expect(linkDelPrograma('https://x.test', 'abcdefg', 'ab-12')).toBe('https://x.test/preparar?programa=abcdefg&codigo=AB-12')
+    expect(linkDelPrograma('https://x.test', 'abcdefg', 'AB&codigo=X')).toBe('https://x.test/preparar?programa=abcdefg')
+  })
   it('el mensaje de WhatsApp nombra la materia y trae el link', () => {
     const m = mensajeParaWhatsApp({ nombre: 'Didáctica de la Matemática', link: 'https://x.test/preparar?programa=abcdefg' })
     expect(m).toContain('Didáctica de la Matemática')
     expect(m).toContain('https://x.test/preparar?programa=abcdefg')
+  })
+})
+
+describe('BR1b · id numérico de la URL', () => {
+  it('solo enteros que entran en int4', () => {
+    expect(idNumericoValido('7')).toBe(7)
+    expect(idNumericoValido('2147483647')).toBe(2147483647)
+    for (const malo of ['0', '2147483648', '12345678901', 'abc', '-3', '1.5', '']) expect(idNumericoValido(malo), malo).toBeNull()
   })
 })

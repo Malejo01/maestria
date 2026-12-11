@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getAdminViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
-import { ESTADOS_DE_PROGRAMA, validarDatosDelPrograma, validarTemario } from '@/lib/programas-compartidos'
+import { ESTADOS_DE_PROGRAMA, TOPE_CUERPO_BYTES, validarDatosDelPrograma, validarTemario } from '@/lib/programas-compartidos'
 import { actualizarPrograma, cambiarEstado, obtenerPrograma } from '@/lib/programas-compartidos-server'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 
@@ -20,6 +20,8 @@ const cuerpo = z.object({
   nivel: z.unknown().optional(),
   temario: z.unknown().optional(),
   estado: z.enum(ESTADOS_DE_PROGRAMA).optional(),
+  /** El `actualizadoEl` que la pantalla tenía al abrir: si no coincide, otra persona guardó antes (409). */
+  actualizadoEl: z.string().optional(),
 })
 
 export async function GET(_req: Request, { params }: { params: Promise<{ clave: string }> }) {
@@ -40,9 +42,17 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
   const admin = await getAdminViewer()
   if (!admin) return NO_ENCONTRADO()
 
-  const pedido = cuerpo.safeParse(await req.json().catch(() => null))
+  const texto = await req.text().catch(() => '')
+  if (texto.length > TOPE_CUERPO_BYTES) return NextResponse.json({ error: T.errores.cuerpoGrande }, { status: 413 })
+  let crudo: unknown = null
+  try {
+    crudo = JSON.parse(texto)
+  } catch {
+    crudo = null
+  }
+  const pedido = cuerpo.safeParse(crudo)
   if (!pedido.success) return NextResponse.json({ error: T.errores.estadoInvalido }, { status: 400 })
-  const { nombre, carrera, anio, nivel, temario, estado } = pedido.data
+  const { nombre, carrera, anio, nivel, temario, estado, actualizadoEl } = pedido.data
   const edita = temario !== undefined || nombre !== undefined || carrera !== undefined || anio !== undefined || nivel !== undefined
   if (!edita && !estado) return NextResponse.json({ error: T.errores.estadoInvalido }, { status: 400 })
 
@@ -61,15 +71,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
       if (!datos.ok) return NextResponse.json({ error: datos.error }, { status: 400 })
       const unidades = temario === undefined ? ({ ok: true, unidades: actual.temario } as const) : validarTemario(temario)
       if (!unidades.ok) return NextResponse.json({ error: unidades.error }, { status: 400 })
-      const guardado = await actualizarPrograma(actual.id, datos.datos, unidades.unidades)
+      const guardado = await actualizarPrograma(actual.id, datos.datos, unidades.unidades, actualizadoEl)
       if (guardado === 'sin_migracion') return NextResponse.json({ error: T.faltaMigracion }, { status: 409 })
       if (guardado === 'no_existe') return NextResponse.json({ error: T.errores.noExiste }, { status: 404 })
+      if (guardado === 'conflicto') return NextResponse.json({ error: T.errores.cambioAjeno, codigo: 'conflicto' }, { status: 409 })
     }
 
     if (estado) {
-      const cambio = await cambiarEstado(actual.id, estado)
+      // Si ya se guardó arriba, el chequeo de concurrencia ya se hizo (y `actualizado_el` cambió).
+      const cambio = await cambiarEstado(actual.id, estado, edita ? undefined : actualizadoEl)
       if (cambio === 'sin_migracion') return NextResponse.json({ error: T.faltaMigracion }, { status: 409 })
       if (cambio === 'no_existe') return NextResponse.json({ error: T.errores.noExiste }, { status: 404 })
+      if (cambio === 'conflicto') return NextResponse.json({ error: T.errores.cambioAjeno, codigo: 'conflicto' }, { status: 409 })
       if (cambio === 'transicion') return NextResponse.json({ error: T.errores.estadoInvalido }, { status: 409 })
     }
 
