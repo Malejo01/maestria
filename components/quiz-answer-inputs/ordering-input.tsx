@@ -47,8 +47,8 @@ export function OrderingInput({
               transition={{ duration: 0.18 }}
               data-elemento-orden={indice}
               className={cn(
-                'rounded-2xl border-2 bg-card/80 p-3',
-                !submitted && 'border-border',
+                'rounded-lg border-2 bg-superficie-tarjeta/80 p-3',
+                !submitted && 'border-borde',
                 bien && 'border-4 border-logrado bg-logrado-fondo',
                 mal && 'border-4 border-flojo bg-flojo/10',
               )}
@@ -57,13 +57,13 @@ export function OrderingInput({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-md text-sm font-bold tabular-nums',
+                    'flex size-8 shrink-0 items-center justify-center rounded-md cuerpo-s font-bold tabular-nums',
                     bien ? 'bg-logrado text-texto-sobre-accion' : mal ? 'bg-flojo text-texto-sobre-accion' : 'bg-superficie-suave text-texto',
                   )}
                 >
                   {bien ? <Check className="size-4" strokeWidth={TRAZO_ICONO} /> : mal ? <X className="size-4" strokeWidth={TRAZO_ICONO} /> : lugar + 1}
                 </span>
-                <span className="min-w-0 flex-1 break-words text-base font-semibold text-texto">
+                <span className="min-w-0 flex-1 break-words cuerpo-l font-semibold text-texto">
                   <LaTeXRenderer content={texto} />
                 </span>
                 {!bloqueado && (

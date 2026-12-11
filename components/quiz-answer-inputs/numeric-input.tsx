@@ -125,8 +125,8 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
         aria-invalid={noSeEntiende}
         aria-describedby={noSeEntiende ? 'numeric-input-error' : !hasText && !submitted ? 'numeric-input-ayuda' : undefined}
         className={cn(
-          'w-full p-4 rounded-2xl border-2 bg-card/80 text-lg font-bold text-center transition-all',
-          !submitted && !noSeEntiende && 'border-border focus:border-[var(--algebra)]',
+          'w-full p-4 rounded-lg border-2 bg-superficie-tarjeta/80 cuerpo-l font-bold text-center transition-all',
+          !submitted && !noSeEntiende && 'border-borde focus:border-accion',
           !submitted && noSeEntiende && 'border-flojo focus:border-flojo',
           submitted && isCorrect && 'border-logrado bg-logrado-fondo border-4',
           submitted && isCorrect === false && 'border-flojo bg-flojo/10 border-4'
@@ -149,14 +149,14 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
           y leímos 3,5, repetírselo es ruido; el valor está en confirmar las
           formas que se transforman — fracciones, LaTeX, porcentajes. */}
       {!submitted && !factoriza && parsed !== null && !(esFraccion && lectura?.fraccion) && (usaPuntoDeMiles || formatearNumero(parsed) !== raw.trim()) && (
-        <p className="text-center text-sm text-texto-suave">
+        <p className="text-center cuerpo-s text-texto-suave">
           Leímos: <strong className="text-texto">{formatearNumero(parsed)}</strong>
           {usaPuntoDeMiles ? ' (el punto separa los miles)' : ''}
         </p>
       )}
 
       {!submitted && !hasText && (
-        <p id="numeric-input-ayuda" className="text-center text-xs text-texto-suave">
+        <p id="numeric-input-ayuda" className="text-center nota text-texto-suave">
           {factoriza ? (
             TECLADO_MATEMATICO.factorizacion.ayuda
           ) : esFraccion ? (
@@ -176,13 +176,13 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
       {/* El aviso llega ANTES de enviar, que es todo el punto: con el input
           viejo el alumno se quedaba mirando un botón deshabilitado y sin causa. */}
       {!submitted && noSeEntiende && factoriza && (
-        <p id="numeric-input-error" className="text-center text-sm text-flojo">
+        <p id="numeric-input-error" className="text-center cuerpo-s text-flojo">
           {textoDeFactorizacion('ilegible', question.correctAnswer)}
         </p>
       )}
 
       {!submitted && noSeEntiende && !factoriza && (
-        <p id="numeric-input-error" className="text-center text-sm text-flojo">
+        <p id="numeric-input-error" className="text-center cuerpo-s text-flojo">
           No entendimos ese número. Podés escribirlo con coma (<code>3,5</code>), con punto
           (<code>3.5</code>) o como fracción (<code>7/2</code>)
           {question.admiteMixto ? <>; el número mixto, con un espacio (<code>1 1/2</code>)</> : null}.
@@ -190,8 +190,8 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
       )}
 
       {submitted && isCorrect === false && (
-        <Card className="p-3 rounded-xl border border-logrado/30 bg-logrado-fondo text-center">
-          <span className="text-sm font-semibold text-logrado">
+        <Card className="p-3 rounded-lg border border-logrado/30 bg-logrado-fondo text-center">
+          <span className="cuerpo-s font-semibold text-logrado">
             Respuesta correcta:{' '}
             <LaTeXRenderer
               content={
@@ -202,12 +202,12 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
             />
           </span>
           {motivo && MOTIVOS_DE_FACTORIZACION.includes(motivo) && (
-            <p className="mt-1 text-sm text-texto">
+            <p className="mt-1 cuerpo-s text-texto">
               {textoDeFactorizacion(motivo as MotivoDeFactorizacion, question.correctAnswer)}
             </p>
           )}
           {motivo && !MOTIVOS_DE_FACTORIZACION.includes(motivo) && question.fraccion && (
-            <p className="mt-1 text-sm text-texto">
+            <p className="mt-1 cuerpo-s text-texto">
               <LaTeXRenderer content={textoDelMotivo(motivo as 'sin_simplificar' | 'no_es_fraccion', question.fraccion)} />
             </p>
           )}

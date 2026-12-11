@@ -50,13 +50,13 @@ export function GapsInput({
   return (
     <div className="space-y-4">
       <p className="cuerpo-s font-semibold text-texto-suave">{arrastrar ? T.huecos.consignaArrastrar : T.huecos.consignaSeleccionar}</p>
-      <div className="rounded-2xl border-2 border-border bg-card/80 p-4 text-base leading-10 text-texto" data-texto-con-huecos>
+      <div className="rounded-lg border-2 border-borde bg-superficie-tarjeta/80 p-4 cuerpo-l font-normal leading-10 text-texto" data-texto-con-huecos>
         {partes.map((parte, i) => {
           if (parte.tipo === 'texto') return <LaTeXRenderer key={i} content={parte.texto} className="!inline" />
           const h = parte.hueco - 1
           const estado = estadoDe(h)
           const clases = cn(
-            'mx-1 inline-flex min-h-11 min-w-24 items-center justify-center rounded-md border-2 px-2 align-middle text-base font-semibold',
+            'mx-1 inline-flex min-h-11 min-w-24 items-center justify-center rounded-md border-2 px-2 align-middle cuerpo-l font-semibold',
             !estado && 'border-borde-fuerte bg-superficie-tarjeta',
             estado === 'bien' && 'border-logrado bg-logrado-fondo',
             estado === 'mal' && 'border-flojo bg-flojo/10',
@@ -120,7 +120,7 @@ export function GapsInput({
                   data-palabra={c}
                   onClick={() => setEnMano(enMano === c ? null : c)}
                   className={cn(
-                    'min-h-11 rounded-full border-2 px-4 text-base font-semibold',
+                    'min-h-11 rounded-full border-2 px-4 cuerpo-l font-semibold',
                     enMano === c ? 'border-accion bg-accion text-texto-sobre-accion' : 'border-borde-fuerte bg-superficie-tarjeta text-texto',
                     usada && 'opacity-40',
                   )}

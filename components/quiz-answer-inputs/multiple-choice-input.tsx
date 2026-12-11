@@ -69,24 +69,24 @@ export function MultipleChoiceInput({
         const letter = String.fromCharCode(65 + index)
 
         const containerClass = cn(
-          'w-full text-left p-4 rounded-2xl border-2 transition-all duration-200',
-          'touch-manipulation bg-card/80',
+          'w-full text-left p-4 rounded-lg border-2 transition-all duration-200',
+          'touch-manipulation bg-superficie-tarjeta/80',
           showIncorrect && '',
           editing && (isDraftCorrect
             ? 'border-logrado bg-logrado-fondo'
-            : 'border-border'),
-          !editing && disabled && 'border-border opacity-95 cursor-default',
-          !editing && !disabled && !submitted && !isSelected && 'border-border hover:border-[var(--algebra)]/50 active:scale-[0.98]',
-          !editing && !disabled && !submitted && isSelected && 'border-[var(--algebra)] bg-[var(--algebra-light)]',
+            : 'border-borde'),
+          !editing && disabled && 'border-borde opacity-95 cursor-default',
+          !editing && !disabled && !submitted && !isSelected && 'border-borde hover:border-accion/50 active:scale-[0.98]',
+          !editing && !disabled && !submitted && isSelected && 'border-accion bg-superficie-suave',
           !editing && showCorrect && 'border-logrado bg-logrado-fondo border-4',
           !editing && showIncorrect && 'border-flojo bg-flojo/10 border-4',
-          !editing && !disabled && submitted && !showCorrect && !showIncorrect && 'border-border opacity-40'
+          !editing && !disabled && submitted && !showCorrect && !showIncorrect && 'border-borde opacity-40'
         )
 
         const badgeClass = cn(
-          'w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-lg font-bold transition-all border-2',
+          'size-12 rounded-lg flex items-center justify-center shrink-0 cuerpo-l font-bold transition-all border-2',
           !editing && !submitted && !isSelected && 'bg-superficie-base text-texto-suave border-transparent',
-          !editing && !submitted && isSelected && 'bg-[var(--algebra)] text-texto-sobre-accion border-[var(--algebra)]',
+          !editing && !submitted && isSelected && 'bg-accion text-texto-sobre-accion border-accion',
           !editing && showCorrect && 'bg-logrado text-texto-sobre-accion border-logrado',
           !editing && showIncorrect && 'bg-flojo text-texto-sobre-accion border-flojo',
           editing && (isDraftCorrect
@@ -122,7 +122,7 @@ export function MultipleChoiceInput({
                   <input
                     value={optionValue}
                     onChange={(event) => onEditOption?.(index, event.target.value)}
-                    className="w-full border rounded-md px-2 py-1 bg-background text-sm"
+                    className="h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-2 cuerpo-s text-texto"
                     aria-label={`Texto de la opción ${letter}`}
                   />
                 </span>
@@ -151,7 +151,7 @@ export function MultipleChoiceInput({
               <div className={badgeClass}>{badgeContent}</div>
               {/* No overflow-x-auto here: option text wraps, and LaTeXRenderer
                   already owns the horizontal overflow of its own fragments. */}
-              <span className="flex-1 min-w-0 pt-2.5 font-semibold text-base break-words max-w-full">
+              <span className="flex-1 min-w-0 pt-2.5 font-semibold cuerpo-l break-words max-w-full">
                 <LaTeXRenderer content={optionValue} className="text-texto" />
               </span>
             </div>
