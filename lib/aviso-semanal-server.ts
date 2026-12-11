@@ -53,13 +53,24 @@ type Docente = { id: string; name: string | null; ejemplo: boolean }
  * orden que cambia cada semana (md5 de id + clave): si alcanza para todos no importa, y si no, no son siempre
  * los mismos los que quedan al final. Sin la 050 o la 054 (las tablas no existen) cae al orden de siempre.
  */
-async function leerDocentes(clave: string): Promise<Docente[]> {
+async function leerDocentes(clave: string, conMails: boolean = process.env.MAESTRIA_MAILS_ACTIVOS === '1'): Promise<Docente[]> {
   try {
+    // LS316b: «hecho» es lo que le falta a ESA vía. Con los mails prendidos, sólo cuenta el mail enviado: quien tiene la
+    // campanita pero su mail falló o quedó cortado por el tope sigue pendiente (si no, pasaría al fondo de la cola).
+    // Con los mails apagados, sólo cuenta la campanita.
+    if (conMails) {
+      return (await sql`
+        SELECT u.id, u.name, COALESCE((to_jsonb(u) ->> 'ejemplo')::boolean, false) AS ejemplo,
+               EXISTS (SELECT 1 FROM mails_enviados m WHERE m.user_id = u.id AND m.clave = ${clave}
+                       AND m.tipo IN ('semanal', 'resumen_lunes') AND m.estado = 'enviado') AS hecho
+        FROM users u
+        WHERE u.role = 'DOCENTE' AND COALESCE(u.is_guest, false) = false
+        ORDER BY hecho, md5(u.id || ${clave}), u.created_at
+      `) as Docente[]
+    }
     return (await sql`
       SELECT u.id, u.name, COALESCE((to_jsonb(u) ->> 'ejemplo')::boolean, false) AS ejemplo,
-             (EXISTS (SELECT 1 FROM avisos_guardados a WHERE a.user_id = u.id AND a.clave = ${clave})
-              OR EXISTS (SELECT 1 FROM mails_enviados m WHERE m.user_id = u.id AND m.clave = ${clave}
-                         AND m.tipo IN ('semanal', 'resumen_lunes') AND m.estado = 'enviado')) AS hecho
+             EXISTS (SELECT 1 FROM avisos_guardados a WHERE a.user_id = u.id AND a.clave = ${clave}) AS hecho
       FROM users u
       WHERE u.role = 'DOCENTE' AND COALESCE(u.is_guest, false) = false
       ORDER BY hecho, md5(u.id || ${clave}), u.created_at
