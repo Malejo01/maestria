@@ -40,7 +40,6 @@ export interface MateriaPersonal {
 
 export interface EstadoAutodidacta {
   disponible: boolean
-  mayorDeEdad: boolean
   materias: MateriaPersonal[]
   /** BK3 · Las que archivó («Aprobé»): salen de la lista principal y se ven en «Archivadas». */
   archivadas: { id: number; nombre: string }[]
@@ -48,7 +47,6 @@ export interface EstadoAutodidacta {
 
 export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta> {
   try {
-    const [u] = (await sql`SELECT mayor_de_18_el FROM users WHERE id = ${userId}`) as { mayor_de_18_el: string | null }[]
     const filas = (await sql`
       SELECT id, subject_name, fecha_examen, units, pedagogy_profile
       FROM teacher_programs
@@ -63,7 +61,6 @@ export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta
     `) as Record<string, unknown>[]
     return {
       disponible: true,
-      mayorDeEdad: Boolean(u?.mayor_de_18_el),
       archivadas: archivadas.map((f) => ({ id: Number(f.id), nombre: String(f.subject_name) })),
       materias: filas.map((f) => ({
         id: Number(f.id),
@@ -74,7 +71,7 @@ export async function leerAutodidacta(userId: string): Promise<EstadoAutodidacta
       })),
     }
   } catch (error) {
-    if (faltaLaMigracion(error)) return { disponible: false, mayorDeEdad: false, materias: [], archivadas: [] }
+    if (faltaLaMigracion(error)) return { disponible: false, materias: [], archivadas: [] }
     throw error
   }
 }

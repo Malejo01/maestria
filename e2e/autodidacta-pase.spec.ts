@@ -43,11 +43,8 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   await page.route('**/api/curriculum/parse-program', (ruta) => ruta.fulfill({ json: { units: UNIDADES, area: 'economia', areaConfianza: 0.9, extractionMethod: 'ai' } }))
 
   await page.goto('/autodidacta')
-  const declaracion = page.getByRole('checkbox', { name: 'Declaro que soy mayor de 18 años.' })
-  if (await declaracion.isVisible({ timeout: 3000 }).catch(() => false)) {
-    await declaracion.check()
-    await page.getByRole('button', { name: 'Seguir' }).click()
-  }
+  // BO2: ya no hay declaración al entrar; se pide al pagar el pase.
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
   const nombre = `E2E · Economía ${marca()}`
   await page.locator('input[type="file"]').setInputFiles({ name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 programa de prueba') })
   await expect(page.getByText('Leímos 2 unidades y 4 temas.')).toBeVisible()

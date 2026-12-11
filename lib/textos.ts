@@ -2963,7 +2963,7 @@ export const PREPARAR = {
     'Practicás con preguntas armadas sólo con esos temas: una unidad, varias o todo el programa.',
     'Ves en qué temas estás bien y cuáles te falta reforzar, hasta el día del examen.',
   ],
-  mayores: 'Es para estudiantes desde los 13 años.',
+  mayores: 'Para estudiantes de secundaria, terciario o universidad.',
   entrar: 'Entrá con Google',
   conCodigo: (codigo: string) => `Tenés el código ${codigo}: se aplica solo cuando subas tu materia.`,
   /** BI7c: la única pantalla de bienvenida de quien entra desde acá (sin profe ni grupo). */

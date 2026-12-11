@@ -9,8 +9,8 @@ export const dynamic = 'force-dynamic'
 
 /**
  * Ronda T · E1 — POST: crea la materia personal (el temario que leyó la
- * subida del programa, la fecha del examen y el área detectada). Sólo con la
- * declaración de mayor de 18 hecha.
+ * subida del programa, la fecha del examen y el área detectada). BO2: sin
+ * declarar la edad; la declaración de mayor de 18 se pide al pagar el pase.
  */
 const esquema = z.object({
   nombre: z.string().trim().min(2).max(120),

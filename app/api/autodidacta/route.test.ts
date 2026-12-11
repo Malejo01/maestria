@@ -35,7 +35,7 @@ const MATERIA = {
 beforeEach(() => {
   vi.clearAllMocks()
   viewer.actual = { id: 'sofia', isGuest: false }
-  servidor.leerAutodidacta.mockResolvedValue({ disponible: true, mayorDeEdad: true, materias: [] })
+  servidor.leerAutodidacta.mockResolvedValue({ disponible: true, materias: [] })
   servidor.crearMateriaPersonal.mockResolvedValue(51)
 })
 
@@ -60,14 +60,14 @@ describe('modo autodidacta: quién entra', () => {
 
 describe('crear la materia personal', () => {
   it('BO2 · sin haber declarado nada (sin mayor_de_18_el) la crea igual: la declaración se pide al pagar', async () => {
-    servidor.leerAutodidacta.mockResolvedValue({ disponible: true, mayorDeEdad: false, materias: [] })
+    servidor.leerAutodidacta.mockResolvedValue({ disponible: true, materias: [] })
     const res = await crear(json(MATERIA))
     expect(res.status).toBe(200)
     expect(servidor.crearMateriaPersonal).toHaveBeenCalledTimes(1)
   })
 
   it('sin la migración 040: 409', async () => {
-    servidor.leerAutodidacta.mockResolvedValue({ disponible: false, mayorDeEdad: false, materias: [] })
+    servidor.leerAutodidacta.mockResolvedValue({ disponible: false, materias: [] })
     expect((await crear(json(MATERIA))).status).toBe(409)
   })
 

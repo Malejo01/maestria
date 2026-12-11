@@ -13,8 +13,8 @@ import { INGRESO, PREPARAR as T } from '@/lib/textos'
  * BI7c · «Entrá con Google» de /preparar, directo al proveedor: sin la pantalla
  * intermedia de /sign-in. Antes de salir deja marcado el rol alumno (para que la
  * bienvenida no lo pregunte), que viene a preparar un examen y el código del
- * link. La declaración de mayor de 18 sigue en /autodidacta, así que no se
- * saltea. Sin JavaScript, el link lleva a /sign-in como antes.
+ * link. BO2: la edad no se declara al entrar (la declaración de
+ * mayor de 18 se pide al pagar el pase). Sin JavaScript, el link lleva a /sign-in como antes.
  */
 export function EntrarConGoogle({ codigo, hrefDeRespaldo, vuelta }: { codigo: string | null; hrefDeRespaldo: string; vuelta: string }) {
   const [abriendo, setAbriendo] = useState(false)

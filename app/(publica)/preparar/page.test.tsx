@@ -25,7 +25,7 @@ describe('/preparar · BI4', () => {
   it('sin código: qué es en 3 líneas, para mayores y «Entrá con Google» que vuelve a /preparar', async () => {
     await abrir()
     expect(screen.getAllByRole('listitem')).toHaveLength(3)
-    expect(screen.getByText(/desde los 13 años/)).toBeTruthy()
+    expect(screen.getByText(/secundaria, terciario o universidad/)).toBeTruthy()
     expect(screen.queryByRole('status')).toBeNull()
     const entrar = screen.getByRole('link', { name: 'Entrá con Google' })
     expect(entrar.getAttribute('href')).toBe('/sign-in?rol=alumno&callbackUrl=%2Fpreparar')

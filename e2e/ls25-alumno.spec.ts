@@ -123,7 +123,6 @@ test.beforeAll(async ({ browser }) => {
   const p = await agus.newPage()
   await p.goto('/')
   await entrarConId(p, agusId)
-  expect((await p.request.post('/api/autodidacta', { data: { mayorDeEdad: true } })).ok()).toBe(true)
   const fecha = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)
   const creada = await p.request.post('/api/autodidacta/materias', { data: { nombre: `E2E LS40 · Biología ${SUFIJO}`, fechaExamen: fecha, unidades: UNIDADES, area: 'ciencias_naturales' } })
   expect(creada.ok(), await creada.text()).toBe(true)

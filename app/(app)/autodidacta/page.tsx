@@ -21,9 +21,8 @@ const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-t
 
 /**
  * Ronda T · E1 — "Me preparo solo para un examen". BO2: se entra sin declarar la edad
- * (desde los 13; la declaración de mayor de 18 se pide al pagar el pase);
- * sus materias personales y una
- * nueva: sube el programa (se lee con la misma lectura del alumno, y el área
+ * (la declaración de mayor de 18 se pide al pagar el pase). Muestra sus
+ * materias personales y una nueva: sube el programa (se lee con la misma lectura del alumno, y el área
  * se detecta igual, A2), pone la fecha del examen, y se crea la materia.
  */
 export default function AutodidactaPage() {

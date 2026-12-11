@@ -32,13 +32,8 @@ test('autodidacta: programa, diagnóstico, plan, práctica y simulacro', async (
   await page.getByRole('link', { name: /Me preparo solo para un examen/ }).click()
   await expect(page.getByRole('heading', { name: 'Me preparo solo para un examen', level: 1 })).toBeVisible()
 
-  const declaracion = page.getByRole('checkbox', { name: 'Declaro que soy mayor de 18 años.' })
-  if (await declaracion.isVisible({ timeout: 3000 }).catch(() => false)) {
-    // Sin la casilla no sigue.
-    await expect(page.getByRole('button', { name: 'Seguir' })).toBeDisabled()
-    await declaracion.check()
-    await page.getByRole('button', { name: 'Seguir' }).click()
-  }
+  // BO2: ya no hay declaración al entrar; se pide al pagar el pase.
+  await expect(page.getByRole('checkbox')).toHaveCount(0)
 
   const nombre = `E2E · Antropología ${marca()}`
   await page.locator('input[type="file"]').setInputFiles({ name: 'programa.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 programa de prueba') })
