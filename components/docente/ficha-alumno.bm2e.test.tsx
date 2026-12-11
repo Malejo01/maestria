@@ -64,6 +64,19 @@ describe('BM2e · la ficha sin muro', () => {
   })
 })
 
+describe('LS170 · «Lo que hizo» a 390 px', () => {
+  it('la columna Temas se oculta en el celular y la tarea dice «N temas»; en escritorio la columna sigue', () => {
+    render(<FichaAlumno userId="alu-1" inicial={inicial} />)
+    const tabla = screen.getByRole('table')
+    const encabezado = within(tabla).getByRole('columnheader', { name: 'Temas' })
+    expect(encabezado.className).toContain('hidden')
+    expect(encabezado.className).toContain('sm:table-cell')
+    const enCelular = tabla.querySelector('[data-temas-en-celular]')
+    expect(enCelular?.textContent).toBe('1 tema')
+    expect(enCelular?.className).toContain('sm:hidden')
+  })
+})
+
 describe('LS122 · «Guardado» del contexto se anuncia en una región que ya estaba', () => {
   it('la región viva existe antes del texto y el texto entra en el mismo nodo', async () => {
     render(<FichaAlumno userId="alu-1" inicial={{ ...inicial, pedagogica: { disponible: false, materias: [] } } as unknown as FichaInicial} />)

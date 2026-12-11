@@ -87,3 +87,12 @@ describe('LS159 · los temas van plegados con su resumen', () => {
     expect((document.querySelector('[data-temas-de-la-ficha]') as HTMLElement).className).not.toContain('max-sm:hidden')
   })
 })
+
+describe('LS170 · el encabezado y la tarjeta dicen lo mismo', () => {
+  it('con la última vez de una tarea y «Sin práctica todavía» en la tarjeta, el encabezado dice «actividad», no «práctica»', () => {
+    render(<FichaAlumno userId="alu-1" inicial={armar([tema('Fuerza', 1, 6, 'flojo')])} />)
+    const encabezado = document.querySelector('header')?.textContent ?? ''
+    expect(encabezado).toContain('Última actividad:')
+    expect(encabezado).not.toContain('Última práctica')
+  })
+})

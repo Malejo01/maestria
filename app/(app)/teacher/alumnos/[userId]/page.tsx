@@ -5,6 +5,7 @@ import { TITULOS } from '@/lib/textos'
 import { tituloConNombre } from '@/lib/titulos'
 import { FichaAlumno } from '@/components/docente/ficha-alumno'
 import { leerFichaInicial } from '@/lib/ficha-inicial-server'
+import { modalidadEInicioDelDocente } from '@/lib/navegacion-del-docente-server'
 import { captureRouteFailure } from '@/lib/observability'
 
 export const dynamic = 'force-dynamic'
@@ -41,5 +42,6 @@ export default async function FichaAlumnoPage({ params }: { params: Promise<{ us
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/teacher/alumnos/[userId]', operation: 'inicial' })
   }
-  return <FichaAlumno userId={userId} inicial={inicial ?? undefined} />
+  const { modalidad, inicio } = await modalidadEInicioDelDocente()
+  return <FichaAlumno userId={userId} inicial={inicial ?? undefined} modalidad={modalidad} inicio={inicio} />
 }

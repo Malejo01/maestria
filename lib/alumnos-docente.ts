@@ -295,12 +295,24 @@ export const TEMAS_A_LA_VISTA = 3
  * cortos de los primeros y la cuenta del resto; `completo` es para el `title`
  * y para quien lee con lector de pantalla.
  */
-export function resumirTemas(temas: readonly unknown[]): { visibles: string[]; resto: number; completo: string } {
+export function resumirTemas(temas: readonly unknown[]): { visibles: string[]; resto: number; completo: string; total: number } {
   // LS16: un tema sin nombre (undefined, null, vacío o que no es texto) se descarta; antes rompía la pantalla con `.trim()` de undefined.
-  const limpios = temas.filter((tema): tema is string => typeof tema === 'string').map((tema) => tema.trim()).filter(Boolean)
+  // LS170: dos nombres que solo difieren en mayúsculas o espacios son el mismo tema («Fracciones fracciones» a 390 px).
+  const vistos = new Set<string>()
+  const limpios = temas
+    .filter((tema): tema is string => typeof tema === 'string')
+    .map((tema) => tema.trim())
+    .filter(Boolean)
+    .filter((tema) => {
+      const clave = tema.toLowerCase().replace(/\s+/g, ' ')
+      if (vistos.has(clave)) return false
+      vistos.add(clave)
+      return true
+    })
   return {
     visibles: limpios.slice(0, TEMAS_A_LA_VISTA).map(temaCorto),
     resto: Math.max(limpios.length - TEMAS_A_LA_VISTA, 0),
+    total: limpios.length,
     // Punto y coma, no coma: los nombres de tema traen comas y puntos adentro.
     completo: limpios.map((tema) => tema.replace(/[.\s]+$/, '')).join('; '),
   }

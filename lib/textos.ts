@@ -699,8 +699,9 @@ export const FICHA_ALUMNO = {
   completarLaFicha: 'Completar la ficha',
   noEsTuAlumno: 'Ese alumno no está en tus grupos.',
   sinCuenta: 'Entra con su nombre, sin cuenta',
-  ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
-  nuncaPractico: 'Todavía no practicó',
+  /** LS170 · La fecha cuenta cualquier intento (tarea o práctica): se llama «actividad», para no contradecir «Sin práctica todavía». */
+  ultimaPractica: (cuando: string) => `Última actividad: ${cuando}`,
+  nuncaPractico: 'Todavía sin actividad',
   contexto: {
     etiqueta: 'Qué prepara y para cuándo',
     ejemplo: 'Análisis I · rinde el 12/12',
@@ -784,6 +785,8 @@ export const FICHA_ALUMNO = {
     verAgrupado: 'Ver una fila por tarea',
     sinCalificar: (n: number) => `${n} sin calificar`,
     masTemas: (n: number) => (n === 1 ? 'y 1 tema más' : `y ${n} temas más`),
+    /** LS170 · En el celular la columna Temas no entra: va como «N temas» bajo la tarea. */
+    cuantosTemas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
   },
 } as const
 

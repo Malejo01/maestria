@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { EstaSemana } from './esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA } from './use-esta-semana'
 import { ESTA_SEMANA } from '@/lib/textos'
+import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 
 /** AG4 · «Esta semana» nunca queda en blanco: sin alumnos y con la lectura caída dice qué es y qué hacer. */
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
@@ -193,5 +194,16 @@ describe('AT2 · Particulares y Cursos', () => {
     render(<EstaSemana />)
     await screen.findByText('3.º B · 5 entregaron · 0 no')
     expect(screen.queryByRole('link', { name: new RegExp(ESTA_SEMANA.cursos.recordarles) })).toBeNull()
+  })
+})
+
+describe('EstaSemana — LS170, el botón flotante de reportar no tapa el borde de los botones', () => {
+  it('el bloque reserva margen a la derecha', async () => {
+    const fila = { intentos: 0, ejercicios: 0, correctas: 0, calificadas: 0, temaMasFlojo: null, practico: false, activo: false, porcentajePractica: null, notaDeTareas: null }
+    const datos = { resumen: { total: 1, practicaron: 0, nadie: true, frase: 'Frase', filas: [{ ...fila, nombre: 'Luis Paz' }] }, ultimaTarea: null, programaPendiente: null, examenes: [] }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(datos), { status: 200 })))
+    const { container } = render(<EstaSemana />)
+    await screen.findByText('Frase')
+    expect(container.querySelector('[data-esta-semana]')?.className).toContain(MARGEN_LATERAL_DEL_REPORTE)
   })
 })

@@ -17,6 +17,8 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { Migas } from '@/components/sistema/migas'
 import { migasDeLaFicha } from '@/lib/migas'
+import type { Modalidad } from '@/lib/modalidad'
+import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { useSearchParams } from 'next/navigation'
 import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 
@@ -27,7 +29,7 @@ import { sigueVigente, useCargaInicial, type Vigencia } from '@/lib/use-carga-in
  */
 // LS99: «Subir programa» trae el asistente de materia entero y se abre con un clic: no viaja con la ficha.
 
-export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
+export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacionId: number; modalidad?: Modalidad | null; inicio?: PerfilDeInicio | null }) {
   const [datos, setDatos] = useState<FichaLeida | null>(null)
   const [nombre, setNombre] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -91,6 +93,8 @@ export function FichaInvitacion({ invitacionId }: { invitacionId: number }) {
         nombre: nombre || MIGAS.ficha,
         volver: parametros?.get('volver'),
         grupo: parametros?.get('grupo'),
+        modalidad,
+        inicio,
       })}
     />
   )

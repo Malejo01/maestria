@@ -17,6 +17,7 @@ import { temaCorto } from '@/lib/alumnos-docente'
 import { claseInicial, partesDelAlumno, repartirPorClase, textoParaCopiar, type CursoDeLaSemana, type FilaDeLaSemana } from '@/lib/esta-semana'
 import { EVENTO_VER_DETALLE_SEMANA, useEstaSemana, type LecturaDeLaSemana } from '@/components/docente/use-esta-semana'
 import { ESTA_SEMANA as T, MIS_ALUMNOS } from '@/lib/textos'
+import { MARGEN_LATERAL_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { cn } from '@/lib/utils'
 
 /**
@@ -123,7 +124,7 @@ export function EstaSemana({
 
   return (
     <Aparecer>
-      <section aria-labelledby="esta-semana-titulo" className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-5" data-esta-semana>
+      <section aria-labelledby="esta-semana-titulo" className={cn('space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-5', MARGEN_LATERAL_DEL_REPORTE)} data-esta-semana>
         <div className="flex items-baseline justify-between gap-3">
           <h2 id="esta-semana-titulo" className="cuerpo font-bold text-texto">
             {T.titulo}

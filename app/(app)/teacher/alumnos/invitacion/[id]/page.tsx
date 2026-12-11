@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { FichaInvitacion } from '@/components/docente/ficha-invitacion'
+import { modalidadEInicioDelDocente } from '@/lib/navegacion-del-docente-server'
 import { idPositivoDeRuta } from '@/lib/id-valido'
 import { TITULOS as TIT } from '@/lib/textos'
 
@@ -10,5 +11,6 @@ export default async function FichaInvitacionPage({ params }: { params: Promise<
   const { id } = await params
   const invitacionId = idPositivoDeRuta(id)
   if (invitacionId === null) notFound()
-  return <FichaInvitacion invitacionId={invitacionId} />
+  const { modalidad, inicio } = await modalidadEInicioDelDocente()
+  return <FichaInvitacion invitacionId={invitacionId} modalidad={modalidad} inicio={inicio} />
 }

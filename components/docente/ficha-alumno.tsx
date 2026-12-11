@@ -49,6 +49,8 @@ import { textoDelError } from '@/lib/mensaje-de-error'
 import { ComoFunciona } from '@/components/sistema/como-funciona'
 import { Migas } from '@/components/sistema/migas'
 import { migasDeLaFicha } from '@/lib/migas'
+import type { Modalidad } from '@/lib/modalidad'
+import type { PerfilDeInicio } from '@/lib/perfil-de-inicio'
 import { fechaCortaAR } from '@/lib/fecha-ar'
 import { agruparIntentos } from '@/lib/agrupar-intentos'
 import { useSearchParams } from 'next/navigation'
@@ -64,7 +66,7 @@ const TARJETA = 'rounded-lg border border-borde bg-superficie-tarjeta p-4 sm:p-6
  * repiten y la planilla de sus prácticas. Arriba, la acción principal: mandarle una tarea guardada
  * o armarle una nueva, con su materia ya elegida.
  */
-export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: FichaInicial }) {
+export function FichaAlumno({ userId, inicial, modalidad, inicio }: { userId: string; inicial?: FichaInicial; modalidad?: Modalidad | null; inicio?: PerfilDeInicio | null }) {
   // BD4: con `inicial` (la página lo lee en el servidor) la ficha está completa desde el primer pintado.
   const [ficha, setFicha] = useState<Ficha | null>(inicial?.ficha ?? null)
   const [error, setError] = useState<string | null>(null)
@@ -148,6 +150,8 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
         nombre: ficha?.nombre ?? MIGAS.ficha,
         volver: parametros?.get('volver'),
         grupo: parametros?.get('grupo'),
+        modalidad,
+        inicio,
       })}
     />
   )
@@ -427,11 +431,12 @@ function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
           `sr-only` (posición absoluta) y, sin un ancestro posicionado, se
           escapaba del scroll y ensanchaba la página entera a 390 px. */}
       <Desplazable className="relative mt-4" etiqueta={T.planilla.regionAria}>
-        <table className="cuerpo-s w-full min-w-[560px] border-collapse text-left">
+        <table className="cuerpo-s w-full border-collapse text-left sm:min-w-[560px]">
           <thead>
             <tr className="border-b border-borde">
               {[T.planilla.fecha, T.planilla.que, T.planilla.temas, T.planilla.resultado].map((titulo) => (
-                <th key={titulo} scope="col" className="etiqueta py-2 pr-3 uppercase text-texto-suave">
+                // LS170: a 390 px la columna Temas se corta; ahí se reemplaza por «N temas» bajo la tarea.
+                <th key={titulo} scope="col" className={cn('etiqueta py-2 pr-3 uppercase text-texto-suave', titulo === T.planilla.temas && 'hidden sm:table-cell')}>
                   {titulo}
                 </th>
               ))}
@@ -446,6 +451,11 @@ function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
                 <td className="py-3 pr-3 align-top text-texto">
                   {intento.tarea ?? T.planilla.practicaLibre}
                   {cantidad > 1 && <span className="nota block text-texto-suave">{T.planilla.intentos(cantidad)}</span>}
+                  {resumirTemas(temas).total > 0 && (
+                    <span className="nota block text-texto-suave sm:hidden" data-temas-en-celular title={resumirTemas(temas).completo}>
+                      {T.planilla.cuantosTemas(resumirTemas(temas).total)}
+                    </span>
+                  )}
                   {intento.pistas && (
                     <span className="nota mt-1 flex items-center gap-1 font-semibold text-flojo" data-pistas-de-la-tarea>
                       <Lightbulb aria-hidden="true" className="size-4 shrink-0" strokeWidth={TRAZO_ICONO} />
@@ -453,7 +463,7 @@ function PlanillaDeIntentos({ intentos }: { intentos: Ficha['intentos'] }) {
                     </span>
                   )}
                 </td>
-                <td className="py-3 pr-3 align-top text-texto-suave">
+                <td className="hidden py-3 pr-3 align-top text-texto-suave sm:table-cell">
                   <TemasDeIntento temas={temas} />
                 </td>
                 <td className="whitespace-nowrap py-3 align-top tabular-nums text-texto">

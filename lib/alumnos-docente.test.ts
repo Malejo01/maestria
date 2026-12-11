@@ -275,8 +275,8 @@ describe('resumir', () => {
 
 describe('resumirTemas · LS16, valores que no son un tema', () => {
   it('descarta undefined, null, vacíos y lo que no es texto', () => {
-    expect(resumirTemas([undefined, '', null, 7, '   ', 'Fracciones'])).toEqual({ visibles: ['Fracciones'], resto: 0, completo: 'Fracciones' })
-    expect(resumirTemas([undefined, ''])).toEqual({ visibles: [], resto: 0, completo: '' })
+    expect(resumirTemas([undefined, '', null, 7, '   ', 'Fracciones'])).toEqual({ visibles: ['Fracciones'], resto: 0, completo: 'Fracciones', total: 1 })
+    expect(resumirTemas([undefined, ''])).toEqual({ visibles: [], resto: 0, completo: '', total: 0 })
   })
 })
 
@@ -317,7 +317,7 @@ describe('resumirTemas (la celda Temas de la planilla del alumno)', () => {
   })
 
   it('sin temas, nada', () => {
-    expect(resumirTemas([' ', ''])).toEqual({ visibles: [], resto: 0, completo: '' })
+    expect(resumirTemas([' ', ''])).toEqual({ visibles: [], resto: 0, completo: '', total: 0 })
   })
 })
 
@@ -524,5 +524,13 @@ describe('BD15 · agruparErrores', async () => {
   it('el mismo tema con texto distinto no se junta', () => {
     const g = agruparErrores([e(1, 'Textos', '2026-11-20T10:00:00Z'), e(2, 'Textos', '2026-11-21T10:00:00Z')], (i) => String(i.id))
     expect(g).toHaveLength(2)
+  })
+})
+
+describe('resumirTemas · LS170, el mismo tema escrito dos veces', () => {
+  it('«Fracciones» y «fracciones» son uno solo', () => {
+    const r = resumirTemas(['Fracciones', 'fracciones ', 'Decimales'])
+    expect(r.visibles).toEqual(['Fracciones', 'Decimales'])
+    expect(r.total).toBe(2)
   })
 })
