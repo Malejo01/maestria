@@ -46,7 +46,7 @@ beforeEach(() => {
   estadoEnMercadoPago = 'approved'
   montoEnMercadoPago = 10000
   // La API de Mercado Pago, simulada: el pago 9001 tiene external_reference 41.
-  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id: 9001, status: estadoEnMercadoPago, external_reference: '41', transaction_amount: montoEnMercadoPago }))))
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id: 9001, status: estadoEnMercadoPago, external_reference: '41', transaction_amount: montoEnMercadoPago, currency_id: 'ARS' }))))
   sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...v: unknown[]) => {
     const q = partes.join('?')
     if (q.includes("SET estado = 'aprobado'")) {

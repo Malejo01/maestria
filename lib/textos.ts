@@ -4065,7 +4065,12 @@ export const SALUD = {
     sinTabla: 'Sin la migración 039 todavía no hay pagos.',
     ninguno: 'Ningún pago para revisar.',
     sinPagar: (n: number) => (n === 1 ? '1 pago iniciado sin pagar en la última semana (normal: alguien abrió el checkout y no siguió).' : `${n} pagos iniciados sin pagar en la última semana (normal: abrieron el checkout y no siguieron).`),
-    motivo: { montoDistinto: 'Mercado Pago cobró otro monto', pendienteEnMercadoPago: 'Pendiente en Mercado Pago' },
+    motivo: {
+      montoDistinto: 'Mercado Pago cobró otro monto',
+      monedaDistinta: 'Mercado Pago cobró en otra moneda',
+      montoDesconocido: 'Mercado Pago no informó el monto o la moneda',
+      pendienteEnMercadoPago: 'Pendiente en Mercado Pago',
+    },
     fila: (id: number, docente: string) => `Pago ${id} · ${docente}`,
   },
   errores: {
