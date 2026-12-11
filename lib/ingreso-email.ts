@@ -153,15 +153,6 @@ export function hashDeIp(ip: string, secreto: string): string {
 }
 
 /**
- * La IP del cliente, o 'desconocida'. LS287: primero `x-real-ip`, que la plataforma (Vercel) escribe ella misma; sólo si
- * falta, la primera de `x-forwarded-for`. Esa lista puede traer lo que el cliente le agregue en un proxy que no la
- * reescriba, y quien la inventa en cada pedido esquivaría el tope por IP.
- */
-export function ipDelPedido(forwardedFor: string | null | undefined, realIp?: string | null): string {
-  return realIp?.trim() || forwardedFor?.split(',')[0]?.trim() || 'desconocida'
-}
-
-/**
  * Con la cuenta única por email, un Google con email SIN verificar podría
  * fusionarse con la cuenta de otra persona: sólo entra el verificado.
  */

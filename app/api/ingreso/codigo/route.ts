@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { emailDisponible, ipDelPedido, normalizarEmail } from '@/lib/ingreso-email'
+import { emailDisponible, normalizarEmail } from '@/lib/ingreso-email'
+import { ipDelPedido } from '@/lib/ip-del-pedido'
 import { pedirCodigo } from '@/lib/ingreso-email-server'
 
 /**
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   const email = normalizarEmail(cuerpo?.email)
   if (!email) return NextResponse.json({ error: 'email_invalido' }, { status: 400 })
 
-  const resultado = await pedirCodigo(email, new Date(), ipDelPedido(req.headers.get('x-forwarded-for'), req.headers.get('x-real-ip')))
+  const resultado = await pedirCodigo(email, new Date(), (ipDelPedido(req.headers.get('x-forwarded-for'), req.headers.get('x-real-ip')) ?? 'desconocida'))
   if (resultado === 'limite') return NextResponse.json({ error: 'limite' }, { status: 429 })
   if (resultado === 'error') return NextResponse.json({ error: 'no_se_pudo_enviar' }, { status: 502 })
   if (resultado === 'no_disponible') return NextResponse.json({ error: 'no_disponible' }, { status: 404 })
