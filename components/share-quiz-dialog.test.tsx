@@ -103,6 +103,32 @@ describe('ShareQuizDialog · AS7b', () => {
   })
 })
 
+/** LS229c · Si el diálogo se abrió con datos viejos (la tarea ya figuraba aprobada) y el servidor dice que sigue sin aprobar. */
+describe('ShareQuizDialog · LS229c: el servidor dice «sin aprobar»', () => {
+  const GRUPO = { id: 4, name: '3.º A', join_code: 'ABC', status: 'open', teacher_program_id: 3, member_count: 2 }
+  beforeEach(() => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status })
+        if (init?.method === 'POST') return json({ error: 'Antes de mandarla, revisala y aprobala.', codigo: 'sin_aprobar' }, 409)
+        if (url.includes('/destinatarios')) return json({ disponible: true, permitido: true, alumnos: [] })
+        if (url === '/api/teacher/classrooms') return json({ classrooms: [GRUPO] })
+        return json({ ok: true })
+      }),
+    )
+  })
+
+  it('pasa a «Antes de mandarla, revisala» con el enlace a «Revisá y aprobá», sin mostrar un error suelto', async () => {
+    render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    fireEvent.click(boton)
+    expect(await screen.findByText('Antes de mandarla, revisala')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Revisá y aprobá' }).getAttribute('href')).toBe('/teacher?seccion=tareas&revisar=9')
+  })
+})
+
 /**
  * Cada camino que abre el diálogo de mandar pasa por la compuerta de arriba
  * (está adentro del diálogo). Este test lista los que hay hoy: si aparece uno
