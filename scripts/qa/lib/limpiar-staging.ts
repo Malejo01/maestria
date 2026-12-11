@@ -15,9 +15,13 @@ export const PREFIJOS_DE_ID = [
   'stg-g1-',
   // LS173: lo que dejaron los e2e del 10-11/12 (BR, LS156, LS171 y las corridas AZ).
   'stg-br',
-  'stg-ls156',
-  'stg-ls171',
+  // LS224: cualquier `stg-ls…` (sin guion a propósito: los specs LS suman uno por ítem, `stg-ls40-`, `stg-ls187-`…; es solo staging). No choca con el seed (`stg-user-`, `stg-demo-`, `stg-v…`).
+  'stg-ls',
   'stg-az-',
+  // LS224: los recorridos de BP (`stg-bp-<persona>-…`), AR2 y BF2.
+  'stg-bp-',
+  'stg-ar2-',
+  'stg-bf2-',
   // LS173: ids viejos con sufijo por corrida (ningún spec los usa como persona fija).
   'stg-j1-',
   'stg-ar1-',
@@ -42,6 +46,36 @@ export const PREFIJOS_DE_NOMBRE = [
   'Docente Nueva AA4',
   'Docente Prueba AN',
 ] as const
+
+/**
+ * LS224b · Programas compartidos de prueba (`programas_compartidos`, la plantilla de `/admin/programas`). `creado_por` es TEXT sin
+ * FK a `users`: al borrar un usuario de prueba sus programas NO caen por cascada, y los que arma el admin ficticio (protegido)
+ * nunca entran por el paso de usuarios. Un programa de prueba es:
+ *
+ *  1. sembrado por un recorrido: `creado_por` con un prefijo de PREFIJOS_DE_ID (`stg-br7-…`, `stg-br3-…`), no protegido, de más de 1 h; o
+ *  2. armado en la pantalla por el admin ficticio (`stg-admin-qa`: BP/BR5, LS211/LS216), de más de 24 h (un recorrido en curso no se toca).
+ *
+ * Lo conservador: un programa que alguna materia de un usuario PROTEGIDO (seed) usa como origen NO cae (la FK
+ * `teacher_programs.programa_compartido_id` es `ON DELETE SET NULL`: se podría soltar, pero se prefiere no tocar al seed).
+ * Las materias de usuarios de prueba que lo usan quedan con la referencia en NULL al borrarse esos programas (o caen con su usuario).
+ */
+export const ADMIN_FICTICIO = ['stg-admin-qa'] as const
+export const HORAS_MINIMAS_PROGRAMA_DEL_RECORRIDO = 1
+export const HORAS_MINIMAS_PROGRAMA_DEL_ADMIN = 24
+
+/** Espejo en JS del criterio de SQL (para probarlo sin base). */
+export function esProgramaDePrueba(
+  p: { creadoPor: string; creadoEl: Date | string; usadoPorProtegido?: boolean },
+  ahora: Date,
+): boolean {
+  if (p.usadoPorProtegido) return false
+  const horas = (ahora.getTime() - new Date(p.creadoEl).getTime()) / 3_600_000
+  if (!Number.isFinite(horas)) return false
+  const protegido = IDS_PROTEGIDOS.some((patron) => new RegExp('^' + patron.replace(/%/g, '.*') + '$').test(p.creadoPor))
+  if ((ADMIN_FICTICIO as readonly string[]).includes(p.creadoPor)) return horas > HORAS_MINIMAS_PROGRAMA_DEL_ADMIN
+  if (protegido) return false
+  return PREFIJOS_DE_ID.some((pref) => p.creadoPor.startsWith(pref)) && horas > HORAS_MINIMAS_PROGRAMA_DEL_RECORRIDO
+}
 
 export type Ejecutar = (texto: string, parametros: unknown[]) => Promise<unknown[]>
 
@@ -86,6 +120,14 @@ export function pasosDeLimpieza(): Paso[] {
     },
     { etiqueta: 'grupos de prueba', tabla: 'classrooms', condicion: 'name LIKE ANY($1) AND NOT (teacher_id LIKE ANY($2))', parametros: [nombres, [...IDS_PROTEGIDOS]], muestra: 'name' },
     { etiqueta: 'materias de prueba', tabla: 'teacher_programs', condicion: 'subject_name LIKE ANY($1) AND NOT (user_id LIKE ANY($2))', parametros: [nombres, [...IDS_PROTEGIDOS]], muestra: 'subject_name' },
+    {
+      etiqueta: 'programas compartidos de prueba (del recorrido o del admin ficticio)',
+      tabla: 'programas_compartidos',
+      condicion:
+        `((creado_por LIKE ANY($1) AND NOT (creado_por LIKE ANY($2)) AND creado_el < now() - interval '${HORAS_MINIMAS_PROGRAMA_DEL_RECORRIDO} hours') OR (creado_por = ANY($3) AND creado_el < now() - interval '${HORAS_MINIMAS_PROGRAMA_DEL_ADMIN} hours')) AND NOT EXISTS (SELECT 1 FROM teacher_programs tp WHERE tp.programa_compartido_id = programas_compartidos.id AND tp.user_id LIKE ANY($2))`,
+      parametros: [comoPatrones(PREFIJOS_DE_ID), [...IDS_PROTEGIDOS], [...ADMIN_FICTICIO]],
+      muestra: 'id',
+    },
     {
       etiqueta: 'usuarios de prueba',
       tabla: 'users',

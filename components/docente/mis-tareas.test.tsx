@@ -121,6 +121,14 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
     expect(screen.getByRole('menuitem', { name: `${EXPORTAR_MOODLE.boton}: ${EXPORTAR_MOODLE.gift}` })).toBeTruthy()
   })
 
+  it('LS228 · ninguna entrada del menú lleva ícono: el texto queda alineado', async () => {
+    render(<MisTareas panel={panel()} />)
+    await userEvent.click(screen.getByRole('button', { name: T.masAria('Primer parcial') }))
+    const items = await screen.findAllByRole('menuitem')
+    expect(items.length).toBeGreaterThan(5)
+    for (const item of items) expect(item.querySelector('svg'), item.textContent ?? '').toBeNull()
+  })
+
   it('BM2b · con el plan leído (curso), «Mandar» nombra a quién llega (la lectura colgada por defecto no cubre este caso)', async () => {
     olvidarLecturas()
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ plan: { modalidad: 'curso', alumnos: 12 } }), { status: 200 })))

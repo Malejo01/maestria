@@ -6,7 +6,7 @@ import { AREA_DE_LA_MATERIA } from './textos'
 describe('LS12 · textos del renglón y complejidad legible', () => {
   it('fija los textos del botón y del menú', () => {
     expect(AREA_DE_LA_MATERIA.cambiar).toBe('Cambiar de materia')
-    expect(AREA_DE_LA_MATERIA.cambiarArea).toBe('Cambiar el tipo de materia')
+    expect(AREA_DE_LA_MATERIA.cambiarArea).toBe('Cambiar de materia (elegí el tipo)')
     expect(AREA_DE_LA_MATERIA.elegirArea).toBe('¿De qué tipo es esta materia?')
   })
 

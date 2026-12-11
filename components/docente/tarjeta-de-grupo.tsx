@@ -63,7 +63,7 @@ export function TarjetaDeGrupo({
       <code className="nota min-w-0 break-all rounded-sm bg-superficie-base px-2 py-1 text-texto">{link}</code>
       <Boton
         variante="secundario"
-        aria-label={T.copiarLink(grupo.name)}
+        aria-label={copiado ? undefined : T.copiarLink(grupo.name)}
         onClick={async (evento) => {
           evento.stopPropagation()
           try {

@@ -10,7 +10,7 @@ import { tareaDesdeFila } from '@/lib/tarea-docente'
 import { pedirJson } from '@/lib/pedir-json'
 import { DUPLICAR_TAREA } from '@/lib/textos'
 import { EXAMEN_IMPRESO, EXPORTAR_MOODLE, TAREA_IMPRESA } from '@/lib/textos'
-import { MoreHorizontal, Printer } from 'lucide-react'
+import { MoreHorizontal } from 'lucide-react'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import Link from 'next/link'
@@ -507,7 +507,8 @@ function MasAccionesDeTarea({
   onExportar: (formato: 'xml' | 'gift') => void
   onBorrar: () => void
 }) {
-  const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
+  // LS228: ninguna entrada lleva ícono (el texto queda alineado) y un texto largo se parte en dos líneas sin apretar la fila.
+  const ITEM = 'min-h-11 cursor-pointer gap-3 rounded-sm px-3 py-2 cuerpo-s text-texto focus:bg-superficie-suave focus:text-texto'
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
@@ -533,7 +534,6 @@ function MasAccionesDeTarea({
         </DropdownMenuItem>
         <DropdownMenuItem asChild className={ITEM}>
           <Link href={`/teacher/tareas/${quiz.id}/imprimir-una`} aria-label={TAREA_IMPRESA.abrirAria(quiz.title)}>
-            <Printer aria-hidden="true" strokeWidth={TRAZO_ICONO} />
             {TAREA_IMPRESA.abrir}
           </Link>
         </DropdownMenuItem>

@@ -176,7 +176,7 @@ function GastosCargados({ cargados }: { cargados: GastoListado[] }) {
                           </Boton>
                         </span>
                       ) : (
-                        <Boton type="button" variante="secundario" aria-disabled={quitando !== null} aria-label={L.quitarEtiqueta(semanaCorta(g.semana), canalNombre)} onClick={() => { if (quitando === null) setConfirmando(clave) }}>
+                        <Boton type="button" variante="secundario" aria-disabled={quitando !== null} aria-label={quitando === clave ? undefined : L.quitarEtiqueta(semanaCorta(g.semana), canalNombre)} onClick={() => { if (quitando === null) setConfirmando(clave) }}>
                           {quitando === clave ? L.quitando : L.quitar}
                         </Boton>
                       )}

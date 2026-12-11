@@ -55,7 +55,7 @@ export function LinksPorCanal({ base }: { base: string }) {
                 type="button"
                 onClick={() => copiar(canal, link)}
                 className="nota inline-flex min-h-11 shrink-0 items-center gap-1 self-start rounded-md border border-borde px-3 font-semibold text-texto hover:border-borde-fuerte sm:self-auto"
-                aria-label={`${T.copiar} ${NOMBRE_DEL_CANAL[canal]}`}
+                aria-label={copiado === canal ? undefined : `${T.copiar} ${NOMBRE_DEL_CANAL[canal]}`}
               >
                 {copiado === canal ? <Check className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} /> : <Copy className="size-4" aria-hidden="true" strokeWidth={TRAZO_ICONO} />}
                 {copiado === canal ? T.copiado : T.copiar}

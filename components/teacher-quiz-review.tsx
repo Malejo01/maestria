@@ -415,17 +415,21 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
           <ArrowLeft className="mr-1 h-4 w-4" />
           Volver
         </Button>
+        {/* LS230 · A 390 px «Volver» va solo en su fila (este separador fuerza el salto); desde sm todo sigue en una fila. */}
+        <span aria-hidden="true" data-salto-de-cabecera className="basis-full sm:hidden" />
 
-        <div className="min-w-0 flex-1">
+        {/* LS230 · Debajo de sm este bloque «desaparece» (contents): el rótulo y el título ocupan su línea, y el progreso comparte
+            fila con el estado de guardado. Desde sm es el bloque de siempre (título arriba, progreso abajo). */}
+        <div data-titulo-de-cabecera className="contents sm:block sm:min-w-0 sm:flex-1">
           {/* AB7: el paso se llama «Revisá y aprobá»: nada le llega al alumno sin tu OK. */}
-          <p className="etiqueta uppercase text-texto-suave">{REVISA_Y_APROBA.titulo}</p>
+          <p className="etiqueta basis-full uppercase text-texto-suave sm:basis-auto">{REVISA_Y_APROBA.titulo}</p>
           {/* AU6c · A 390 px el título pasa a dos líneas (con «…» sólo si es muy largo): «Diagnóstico…» cortado no decía qué se revisa. */}
           {tituloComoPagina ? (
-            <h1 className="line-clamp-2 break-words cuerpo-s font-semibold">{quiz.title}</h1>
+            <h1 className="line-clamp-2 basis-full break-words cuerpo-s font-semibold sm:basis-auto">{quiz.title}</h1>
           ) : (
-            <p className="line-clamp-2 break-words cuerpo-s font-semibold">{quiz.title}</p>
+            <p className="line-clamp-2 basis-full break-words cuerpo-s font-semibold sm:basis-auto">{quiz.title}</p>
           )}
-          <p className="nota text-texto-suave">
+          <p className="nota min-w-0 flex-1 text-texto-suave sm:flex-none">
             <span data-contador-revisadas>{textoDelContador(revisadas, questions.length)}</span>
             {editadas > 0 && ` · ${REVISA_Y_APROBA.editadas(editadas)}`}
           </p>

@@ -30,6 +30,18 @@ describe('CompartirConProfe (BR3)', () => {
     expect(screen.getByText(/No ve tus respuestas/)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Sí' }).getAttribute('aria-pressed')).toBe('true')
   })
+  it('LS226 · lo elegido tiene el tilde (no solo el relleno) y el otro lo tiene sin mostrar, así el ancho no cambia', async () => {
+    render(<CompartirConProfe materiaId={7} />)
+    const si = await screen.findByRole('button', { name: 'Sí' })
+    const no = screen.getByRole('button', { name: 'No' })
+    const marca = (b: HTMLElement) => b.querySelector('[data-opcion-elegida]') as Element
+    expect(marca(si).getAttribute('data-opcion-elegida')).toBe('true')
+    expect(marca(si).getAttribute('aria-hidden')).toBe('true')
+    expect(marca(no).getAttribute('data-opcion-elegida')).toBe('false')
+    expect(marca(no).getAttribute('class')).toContain('invisible')
+    expect(si.getAttribute('aria-pressed')).toBe('true')
+    expect(no.getAttribute('aria-pressed')).toBe('false')
+  })
   it('«No» retira el consentimiento y lo anuncia', async () => {
     render(<CompartirConProfe materiaId={7} />)
     await userEvent.click(await screen.findByRole('button', { name: 'No' }))

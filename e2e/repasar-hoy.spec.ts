@@ -51,7 +51,11 @@ test('X2 · repasar hoy: vuelve lo que costó y, al acertarlo, se aleja', async 
       // (El repaso trae preguntas de la historia de Sofía: también de varias correctas, con casillas.)
       const opcion = page.getByRole('radio').or(page.getByRole('checkbox')).first()
       if (await opcion.isVisible({ timeout: 3000 }).catch(() => false)) await opcion.click()
-      else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
+      else if (await page.locator('select').first().isVisible({ timeout: 1000 }).catch(() => false)) {
+        // «Uní cada…» (emparejar): una pareja cualquiera en cada lista.
+        const listas = page.locator('select')
+        for (let k = 0; k < (await listas.count()); k++) await listas.nth(k).selectOption({ index: 1 })
+      } else await page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first().fill('1')
       await page.getByRole('button', { name: /^Verificar/ }).click()
     }
     await expect(page.getByText('Guardado', { exact: true })).toBeVisible({ timeout: 30_000 })
