@@ -35,7 +35,9 @@ const LARGO_DEL_SLUG = 7
 const LETRAS = [...ALFABETO_DEL_SLUG].filter((c) => /[a-z]/.test(c))
 
 /** 7 caracteres, empieza con letra (así un slug nunca se confunde con un id numérico). */
-export function generarSlug(azar: () => number = Math.random): string {
+const azarSeguro = () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32
+
+export function generarSlug(azar: () => number = azarSeguro): string {
   const tomar = (de: readonly string[] | string) => de[Math.min(de.length - 1, Math.floor(azar() * de.length))]
   let slug = tomar(LETRAS)
   while (slug.length < LARGO_DEL_SLUG) slug += tomar(ALFABETO_DEL_SLUG)
@@ -67,6 +69,10 @@ export function esEstadoDePrograma(valor: unknown): valor is EstadoDePrograma {
 export const TOPE_UNIDADES = 60
 export const TOPE_TEMAS_POR_UNIDAD = 100
 export const TOPE_NOMBRE = 200
+/** El nombre de la materia y la carrera. */
+export const TOPE_NOMBRE_MATERIA = 120
+/** El cuerpo de un PATCH (el temario más grande permitido entra holgado). */
+export const TOPE_CUERPO_BYTES = 400_000
 
 const limpiar = (v: unknown) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '')
 
@@ -124,9 +130,9 @@ export function validarDatosDelPrograma(entrada: {
   const T = PROGRAMAS_ADMIN.errores
   const nombre = limpiar(entrada.nombre)
   if (!nombre) return { ok: false, error: T.sinNombre }
-  if (nombre.length > 120) return { ok: false, error: T.nombreLargo(nombre) }
+  if (nombre.length > TOPE_NOMBRE_MATERIA) return { ok: false, error: T.nombreLargo(nombre) }
   const carrera = limpiar(entrada.carrera)
-  if (carrera.length > 120) return { ok: false, error: T.nombreLargo(carrera) }
+  if (carrera.length > TOPE_NOMBRE_MATERIA) return { ok: false, error: T.nombreLargo(carrera) }
   const anio = entrada.anio === null || entrada.anio === undefined || entrada.anio === '' ? null : entrada.anio
   if (anio !== null && (typeof anio !== 'number' || !Number.isInteger(anio) || anio < 1 || anio > 10)) return { ok: false, error: T.anioInvalido }
   if (!(NIVELES_DE_PROGRAMA as readonly unknown[]).includes(entrada.nivel)) return { ok: false, error: T.nivelInvalido }
@@ -147,6 +153,13 @@ export function moverElemento<T>(lista: readonly T[], indice: number, sentido: -
 // ── Link y mensaje ──────────────────────────────────────────────────────────
 
 /** `<origen>/preparar?programa=<slug>[&codigo=<CÓDIGO>]`. Un código que no es de los nuestros no se suma. */
+/** Un id numérico de la URL que entra en un int4; si no, no puede existir (y no se consulta). */
+export function idNumericoValido(clave: string): number | null {
+  if (!/^\d{1,10}$/.test(clave)) return null
+  const n = Number(clave)
+  return n >= 1 && n <= 2_147_483_647 ? n : null
+}
+
 export function linkDelPrograma(origen: string, slug: string, codigo: string): string {
   const base = `${origen.replace(/\/+$/, '')}/preparar?programa=${encodeURIComponent(slug)}`
   const limpio = normalizarCodigo(codigo)

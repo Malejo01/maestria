@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import {
   esEstadoDePrograma,
+  idNumericoValido,
   generarSlug,
   puedePasarA,
   slugValido,
@@ -101,8 +102,11 @@ export async function listarProgramas(): Promise<ProgramaEnLista[] | 'sin_migrac
 export async function obtenerPrograma(clave: string): Promise<ProgramaCompartido | null | 'sin_migracion'> {
   try {
     let filas: Record<string, unknown>[] = []
-    if (/^\d+$/.test(clave)) {
-      filas = (await sql`SELECT * FROM programas_compartidos WHERE id = ${Number(clave)}`) as Record<string, unknown>[]
+    const id = idNumericoValido(clave)
+    if (id !== null) {
+      filas = (await sql`SELECT * FROM programas_compartidos WHERE id = ${id}`) as Record<string, unknown>[]
+    } else if (/^\d+$/.test(clave)) {
+      return null // un número que no entra en un id: no existe
     } else if (slugValido(clave)) {
       filas = (await sql`SELECT * FROM programas_compartidos WHERE slug = ${clave}`) as Record<string, unknown>[]
     }
@@ -148,16 +152,26 @@ export async function crearBorrador(nuevo: NuevoBorrador): Promise<{ id: number 
 }
 
 /** Guarda los datos y el temario ya validados. Las materias que ya copiaron el programa no cambian. */
-export async function actualizarPrograma(id: number, datos: DatosDelPrograma, unidades: UnidadDePrograma[]): Promise<'ok' | 'no_existe' | 'sin_migracion'> {
+export async function actualizarPrograma(
+  id: number,
+  datos: DatosDelPrograma,
+  unidades: UnidadDePrograma[],
+  /** El `actualizadoEl` que la pantalla tenía: si otra persona guardó en el medio, 'conflicto' y no se pisa. */
+  esperado?: string,
+): Promise<'ok' | 'no_existe' | 'conflicto' | 'sin_migracion'> {
   try {
     const filas = (await sql`
       UPDATE programas_compartidos
       SET nombre = ${datos.nombre}, carrera = ${datos.carrera}, anio = ${datos.anio}, nivel = ${datos.nivel},
           temario = ${JSON.stringify(unidades)}::jsonb, actualizado_el = NOW()
-      WHERE id = ${id}
+      WHERE id = ${id} AND (${esperado ?? null}::timestamptz IS NULL OR date_trunc('milliseconds', actualizado_el) = ${esperado ?? null}::timestamptz)
       RETURNING id
     `) as unknown[]
-    return filas.length > 0 ? 'ok' : 'no_existe'
+    if (filas.length > 0) return 'ok'
+    if (esperado === undefined) return 'no_existe'
+    // No actualizó nada: o no existe, o cambió en el medio.
+    const existe = (await sql`SELECT 1 FROM programas_compartidos WHERE id = ${id}`) as unknown[]
+    return existe.length > 0 ? 'conflicto' : 'no_existe'
   } catch (error) {
     if (faltaLaTabla(error)) return 'sin_migracion'
     throw error
@@ -168,11 +182,16 @@ export async function actualizarPrograma(id: number, datos: DatosDelPrograma, un
  * Cambia el estado. Al publicar por primera vez se genera el slug; después se conserva (también si se
  * archiva y se vuelve a publicar), así el link ya repartido sigue siendo el mismo.
  */
-export async function cambiarEstado(id: number, hasta: EstadoDePrograma): Promise<ProgramaCompartido | 'no_existe' | 'transicion' | 'sin_migracion'> {
+export async function cambiarEstado(
+  id: number,
+  hasta: EstadoDePrograma,
+  esperado?: string,
+): Promise<ProgramaCompartido | 'no_existe' | 'transicion' | 'conflicto' | 'sin_migracion'> {
   if (!esEstadoDePrograma(hasta)) return 'transicion'
   const actual = await obtenerPrograma(String(id))
   if (actual === 'sin_migracion') return 'sin_migracion'
   if (!actual) return 'no_existe'
+  if (esperado !== undefined && actual.actualizadoEl !== esperado) return 'conflicto'
   if (!puedePasarA(actual.estado, hasta)) return 'transicion'
 
   for (let intento = 0; intento < 5; intento++) {

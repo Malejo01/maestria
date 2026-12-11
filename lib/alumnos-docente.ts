@@ -23,6 +23,7 @@
  * respuestas; sólo los intentos viejos sin tema por respuesta usan el total.
  */
 
+import { FICHA_ALUMNO } from '@/lib/textos'
 import { diaEnAR } from '@/lib/fecha-ar'
 import { armarOrigen, type OrigenDelTema } from '@/lib/origen-del-tema'
 import { normalizarTema, ubicarRespuesta } from '@/lib/a-reforzar'
@@ -336,9 +337,9 @@ export function diasDesde(fecha: Date, ahora: Date): number {
   return Math.max(0, Math.round((diaEnAR(ahora) - diaEnAR(fecha)) / MS_POR_DIA))
 }
 
-/** "hoy", "ayer", "hace 6 d", "hace 3 sem", "hace 2 m". Corto: va en una columna de 72 px. */
+/** "hoy", "ayer", "hace 6 d", "hace 3 sem", "hace 2 m". Sin fecha dice la frase entera («Todavía no practicó»), no un «todavía no» suelto. */
 export function haceCuanto(fecha: Date | null, ahora: Date): string {
-  if (!fecha) return 'todavía no'
+  if (!fecha) return FICHA_ALUMNO.nuncaPractico
   const dias = diasDesde(fecha, ahora)
   if (dias === 0) return 'hoy'
   if (dias === 1) return 'ayer'

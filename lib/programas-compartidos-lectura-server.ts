@@ -1,0 +1,125 @@
+import { guardAiCall } from '@/lib/ai-guard'
+import { esIaNoDisponible } from '@/lib/ia-no-disponible'
+import {
+  BYTES_DE_CABECERA,
+  PESO_MAXIMO_BYTES,
+  cabeceraCoincideConElTipo,
+  comoLeerPrograma,
+  esFotoDeIphone,
+  esImagen,
+  mensajeDePesoExcedido,
+  normalizarMimeDePrograma,
+  quitarMarcasDePagina,
+} from '@/lib/lectura-programa'
+import { extraerTextoDePrograma } from '@/lib/lectura-programa-server'
+import {
+  armarRespuestaDelPrograma,
+  leerProgramaConModelo,
+  leerProgramaDeArchivoConModelo,
+  parseHeuristic,
+  type ProgramaLeido,
+  type RespuestaDelPrograma,
+} from '@/lib/leer-programa-ia'
+import { modeloPara } from '@/lib/modelos-ia'
+import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
+
+/**
+ * BR1 · La lectura de UN archivo de programa para el admin: el mismo camino que /api/curriculum/parse-program
+ * (BK1: texto o archivo entero al modelo), sin sesión de alumno. Se lee UNA vez; el archivo no se guarda.
+ *
+ * Las dependencias entran por parámetro para que los tests usen una lectura simulada, sin IA real.
+ */
+const MIMES = [
+  'application/pdf',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/msword',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+]
+
+export interface DependenciasDeLectura {
+  extraerTexto: typeof extraerTextoDePrograma
+  guard: typeof guardAiCall
+  elegirModelo: (alRespaldo: unknown) => ReturnType<typeof modeloPara>['modelo']
+  leerTexto: typeof leerProgramaConModelo
+  leerArchivo: typeof leerProgramaDeArchivoConModelo
+}
+
+const REAL: DependenciasDeLectura = {
+  extraerTexto: extraerTextoDePrograma,
+  guard: guardAiCall,
+  elegirModelo: (alRespaldo) => modeloPara('leer_programa', { alRespaldo: alRespaldo as never }).modelo,
+  leerTexto: leerProgramaConModelo,
+  leerArchivo: leerProgramaDeArchivoConModelo,
+}
+
+export type LecturaDeArchivo =
+  | { ok: true; respuesta: RespuestaDelPrograma; metodo: 'ai' | 'heuristic' }
+  | { ok: false; status: number; error: string }
+
+interface ArchivoALeer {
+  nombre: string
+  tipo: string
+  buffer: Buffer
+}
+
+export async function leerArchivoDePrograma(archivo: ArchivoALeer, deps: DependenciasDeLectura = REAL): Promise<LecturaDeArchivo> {
+  const falla = (status: number, error: string): LecturaDeArchivo => ({ ok: false, status, error })
+  const mime = normalizarMimeDePrograma(archivo.nombre, archivo.tipo)
+
+  if (!MIMES.includes(mime)) {
+    return falla(400, esFotoDeIphone(archivo.nombre, archivo.tipo) ? `${LECTURA_DE_PROGRAMA.tipoNoAceptado} ${LECTURA_DE_PROGRAMA.fotoDeIphone}` : LECTURA_DE_PROGRAMA.tipoNoAceptado)
+  }
+  if (archivo.buffer.length > PESO_MAXIMO_BYTES) return falla(400, mensajeDePesoExcedido(archivo.buffer.length))
+  if (!cabeceraCoincideConElTipo(mime, new Uint8Array(archivo.buffer.subarray(0, BYTES_DE_CABECERA)))) {
+    return falla(400, LECTURA_DE_PROGRAMA.archivoNoCoincide)
+  }
+
+  // El texto se extrae ANTES de abrir el guard: un archivo que no se puede leer no gasta IA.
+  let texto = ''
+  let paginas = 0
+  let fallo = false
+  try {
+    const leido = await deps.extraerTexto(archivo.buffer, mime)
+    texto = quitarMarcasDePagina(leido.texto)
+    paginas = leido.paginas
+  } catch {
+    fallo = true
+  }
+
+  const modo = fallo ? 'texto' : comoLeerPrograma({ mimeType: mime, texto, paginas })
+  const noSePudoLeer = () => falla(422, LECTURA_DE_PROGRAMA.noSePudoLeer)
+  if (modo === 'texto' && (!texto || texto.length < 80)) return noSePudoLeer()
+  if (fallo && esImagen(mime)) return noSePudoLeer()
+
+  const guard = await deps.guard({ bucket: 'program_upload', uso: 'leer_programa' })
+  if (!guard.ok) {
+    const cuerpo = (await guard.response.json().catch(() => null)) as { error?: string } | null
+    return falla(guard.response.status, cuerpo?.error ?? LECTURA_DE_PROGRAMA.noSePudoLeer)
+  }
+
+  try {
+    const modelo = deps.elegirModelo(guard.alRespaldo)
+    const leido =
+      modo === 'archivo'
+        ? await deps.leerArchivo({ buffer: archivo.buffer, mimeType: mime, modelo })
+        : await deps.leerTexto({ texto, modelo })
+    let parsed: ProgramaLeido
+    let metodo: 'ai' | 'heuristic' = 'ai'
+    if (leido.ok) {
+      parsed = leido.parsed
+      await guard.finish(leido.usage)
+    } else {
+      await guard.fail()
+      if (modo === 'archivo') return noSePudoLeer()
+      parsed = parseHeuristic(texto)
+      metodo = 'heuristic'
+    }
+    return { ok: true, respuesta: armarRespuestaDelPrograma(parsed, metodo, archivo.nombre), metodo }
+  } catch (error) {
+    await guard.fail()
+    if (esIaNoDisponible(error)) return falla(503, LECTURA_DE_PROGRAMA.noSePudoLeer)
+    return falla(500, LECTURA_DE_PROGRAMA.noSePudoLeer)
+  }
+}

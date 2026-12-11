@@ -1,0 +1,78 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { getAdminViewer } from '@/lib/auth-session'
+import { SubirProgramas } from '@/components/admin/subir-programas'
+import { listarProgramas } from '@/lib/programas-compartidos-server'
+import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
+
+export const dynamic = 'force-dynamic'
+
+/**
+ * BR1 · /admin/programas: subir varios programas, ver su estado y abrir uno para revisarlo.
+ * El layout de /admin ya frena a quien no es admin (404).
+ */
+export default async function ProgramasAdminPage() {
+  // Como el resto de /admin: quien no es admin no ve ni que la página existe.
+  if (!(await getAdminViewer())) notFound()
+  let programas: Awaited<ReturnType<typeof listarProgramas>> | null = null
+  let error: string | null = null
+  try {
+    programas = await listarProgramas()
+  } catch {
+    error = T.noSePudo
+  }
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-6 px-4 py-8 md:py-10">
+      <header className="space-y-1">
+        <h1 className="titulo-l text-texto">{T.titulo}</h1>
+        <p className="cuerpo-s text-texto-suave">{T.detalle}</p>
+      </header>
+
+      {programas === 'sin_migracion' && <p className="cuerpo-s text-flojo">{T.faltaMigracion}</p>}
+      {error && <p className="cuerpo-s text-flojo">{error}</p>}
+
+      {Array.isArray(programas) && (
+        <>
+          <section className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" aria-labelledby="subir-programas">
+            <h2 id="subir-programas" className="titulo-m text-texto">
+              {T.subir.titulo}
+            </h2>
+            <p className="cuerpo-s text-texto-suave">{T.subir.detalle}</p>
+            <SubirProgramas />
+          </section>
+
+          <section className="space-y-3" aria-labelledby="lista-programas">
+            <h2 id="lista-programas" className="titulo-m text-texto">
+              {T.lista.titulo}
+            </h2>
+            {programas.length === 0 ? (
+              <p className="cuerpo-s text-texto-suave">{T.lista.vacia}</p>
+            ) : (
+              <ul className="space-y-3">
+                {programas.map((p) => (
+                  <li key={p.id} data-programa={p.slug ?? p.id}>
+                    <Link
+                      href={`/admin/programas/${p.slug ?? p.id}`}
+                      className="flex min-h-11 flex-wrap items-center justify-between gap-3 rounded-lg border border-borde bg-superficie-tarjeta p-4 hover:border-borde-fuerte"
+                    >
+                      <span className="min-w-0">
+                        <span className="cuerpo block font-bold text-texto">{p.nombre}</span>
+                        <span className="nota block text-texto-suave">
+                          {[p.carrera || T.lista.sinCarrera, p.anio ? T.lista.anio(p.anio) : null, p.nivel, T.lista.unidades(p.unidades), T.lista.temas(p.temas)]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
+                      </span>
+                      <span className="nota font-semibold text-texto">{T.estados[p.estado]}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </>
+      )}
+    </main>
+  )
+}

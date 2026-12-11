@@ -58,7 +58,7 @@ vi.mock('@/lib/db', () => {
       consultas.push({ texto: texto.replace(/\s+/g, ' ').trim(), valores })
       return filasSegunDueño(valores, texto)
     },
-    transaction: async (lista: unknown[]) => lista.map(() => []),
+    transaction: async (lista: unknown[]) => lista.map(() => [{ score: 6, passed: true }]),
   })
   return { sql }
 })
@@ -132,6 +132,7 @@ const CASOS: Caso[] = [
   { ruta: 'teacher/banco/guardadas/[id]', metodo: 'DELETE', params: { id: AJENO }, quien: 'docente' },
   { ruta: 'teacher/informes/[id]', metodo: 'DELETE', params: { id: AJENO }, quien: 'docente' },
   { ruta: 'teacher/correcciones/[answerId]/confirmar', metodo: 'POST', params: { answerId: AJENO }, body: { nota: 5, comentario: 'x' }, quien: 'docente' },
+  { ruta: 'teacher/correcciones/cortas', metodo: 'POST', body: { respuestaId: Number(AJENO), valoracion: 'bien', nota: 'x' }, quien: 'docente' },
   { ruta: 'teacher/diagnosticos/[id]/aprobar', metodo: 'POST', params: { id: AJENO }, body: { quizId: 3 }, quien: 'docente' },
   { ruta: 'teacher/diagnosticos/[id]/cerrar', metodo: 'POST', params: { id: AJENO }, quien: 'docente' },
   { ruta: 'teacher/diagnosticos/impreso/[quizId]', metodo: 'GET', params: { quizId: AJENO }, query: 'alumno=' + AJENO_TEXTO, quien: 'docente' },
