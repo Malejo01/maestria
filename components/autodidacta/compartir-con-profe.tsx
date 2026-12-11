@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
+import { TildeElegido } from '@/components/sistema/tilde-elegido'
 import { pedirJson } from '@/lib/pedir-json'
 import { COMPARTIR_PROGRESO as T } from '@/lib/textos'
 
@@ -102,10 +103,12 @@ export function CompartirConProfe({ materiaId }: { materiaId: number }) {
           <div role="group" aria-label={T.grupo} className="flex flex-wrap gap-2">
             {!estado.sinPrograma && (
               <Boton variante={estado.compartir ? 'principal' : 'secundario'} aria-pressed={estado.compartir} disabled={guardando} onClick={() => void cambiar(true)}>
+                <TildeElegido elegido={estado.compartir} />
                 {T.si}
               </Boton>
             )}
             <Boton variante={!estado.compartir ? 'principal' : 'secundario'} aria-pressed={!estado.compartir} disabled={guardando} onClick={() => void cambiar(false)}>
+              <TildeElegido elegido={!estado.compartir} />
               {T.no}
             </Boton>
           </div>

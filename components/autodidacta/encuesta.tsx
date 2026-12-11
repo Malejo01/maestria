@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
+import { TildeElegido } from '@/components/sistema/tilde-elegido'
 import { Campo } from '@/components/sistema/campo'
 import { pedirJson } from '@/lib/pedir-json'
 import { COMENTARIO_MAX, RECOMENDARIA, type Momento, type Recomendaria } from '@/lib/opiniones'
@@ -89,7 +90,8 @@ export function Encuesta({ materiaId, momento, className }: { materiaId: number;
             </legend>
             <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
-                <Boton key={n} variante={puntaje === n ? 'principal' : 'secundario'} aria-pressed={puntaje === n} aria-label={T.puntaje(n)} className="min-h-11 min-w-11" onClick={() => setPuntaje(n)}>
+                <Boton key={n} variante={puntaje === n ? 'principal' : 'secundario'} aria-pressed={puntaje === n} aria-label={T.puntaje(n)} className="relative min-h-11 min-w-11" onClick={() => setPuntaje(n)}>
+                  <TildeElegido elegido={puntaje === n} enEsquina />
                   {n}
                 </Boton>
               ))}
@@ -101,6 +103,7 @@ export function Encuesta({ materiaId, momento, className }: { materiaId: number;
               <div className="flex flex-wrap gap-2">
                 {RECOMENDARIA.map((r) => (
                   <Boton key={r} className="min-h-11" variante={recomendaria === r ? 'principal' : 'secundario'} aria-pressed={recomendaria === r} onClick={() => setRecomendaria(r)}>
+                    <TildeElegido elegido={recomendaria === r} />
                     {T.segundaPractica.opciones[r]}
                   </Boton>
                 ))}
