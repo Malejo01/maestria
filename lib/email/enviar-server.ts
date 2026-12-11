@@ -68,6 +68,9 @@ export interface Dependencias {
   fetchFn?: typeof fetch
 }
 
+/** LS316b · Cuánto se espera a Resend: un corte se trata como cualquier error de red (la reserva se cierra como `error_interno`). */
+export const ESPERA_MAXIMA_A_RESEND_MS = 20_000
+
 export async function entornoDeLaBase(): Promise<string | null> {
   try {
     const rows = (await sql`SELECT environment FROM deployment_env LIMIT 1`) as { environment: string }[]
@@ -159,6 +162,7 @@ export async function enviarMailAlDocente(pedido: PedidoDeMail, deps: Dependenci
     // 8 · Resend
     const res = await fetchFn('https://api.resend.com/emails', {
       method: 'POST',
+      signal: AbortSignal.timeout(ESPERA_MAXIMA_A_RESEND_MS),
       headers: {
         Authorization: `Bearer ${env.AUTH_RESEND_KEY}`,
         'Content-Type': 'application/json',
