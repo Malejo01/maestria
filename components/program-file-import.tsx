@@ -295,6 +295,7 @@ export function ProgramFileImport({
         pendiente = lineas.pop() ?? ''
         for (const linea of lineas) {
           if (!linea.trim()) continue
+          // Cualquier línea rearma el vigía, también el `latido` (LS240b): el servidor sigue esperando al modelo; no se muestra nada.
           rearmar()
           const evento = JSON.parse(linea) as EventoDeLectura
           if (evento.etapa === 'leyendo') setPasos((previos) => [...previos, T.leyendo])

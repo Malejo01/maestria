@@ -36,6 +36,17 @@ export function quitarMarcasDePagina(texto: string): string {
 /** Cuánto se espera al modelo. La ruta tiene `maxDuration = 90`: nunca más los 300 s. */
 export const TIEMPO_MAXIMO_DEL_MODELO_MS = 60_000
 
+/**
+ * LS240b · Cuánto puede durar TODO el pedido de leer un programa. La ruta tiene `maxDuration = 90`: pasado eso la plataforma
+ * la corta sin dejar cerrar la fila de uso. Con este plazo, lo que ya no entra (la división de párrafos por IA) se saltea
+ * y la respuesta sale a tiempo.
+ */
+export const PLAZO_TOTAL_DE_LA_LECTURA_MS = 80_000
+/** Con menos que esto por delante no se abre otra llamada a la IA para dividir un párrafo. */
+export const MINIMO_PARA_DIVIDIR_MS = 5_000
+/** Cada cuánto el servidor manda un latido mientras espera al modelo (menos que `ESPERA_SIN_NOVEDADES_MS` del cliente). */
+export const INTERVALO_DEL_LATIDO_MS = 10_000
+
 export type ComoLeer = 'texto' | 'archivo'
 
 export const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'

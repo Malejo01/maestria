@@ -49,9 +49,9 @@ export interface AiGuardGranted {
   ok: true
   viewer: Viewer
   actor: AiActor
-  /** Cierra la fila de uso con los tokens reales. Idempotente ante usage nulo. */
+  /** Cierra la fila de uso con los tokens reales. Idempotente: la fila se cierra una sola vez (LS240b); la segunda llamada, a `finish` o a `fail`, no hace nada. */
   finish: (usage?: AiSdkUsage | null) => Promise<void>
-  /** Marca el intento como fallido; la fila igual cuenta contra el límite. */
+  /** Marca el intento como fallido; la fila igual cuenta contra el límite. Idempotente y no pisa una fila ya cerrada (LS240b). */
   fail: () => Promise<void>
   /** Y1: cuántas preguntas devolvió el modelo y cuántas descartaron los validadores (sin la 049, nada). */
   anotarGeneracion?: (cuentas: { crudas: number; descartadas: number }) => Promise<void>
@@ -251,11 +251,16 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
   // Lo que ya se cerró en filas de respaldo: no se vuelve a cobrar en la fila del principal.
   const delRespaldo = { inputTokens: 0, outputTokens: 0, usado: false }
 
+  // LS240b: la fila de la request se cierra UNA vez (ok o error). Los catch externos de las rutas llaman a `fail` por las dudas
+  // (una excepción entre la reserva y el cierre dejaba la fila en «pending» para siempre) sin pisar un cierre que ya pasó.
+  let cerrada = false
   return {
     ok: true,
     viewer,
     actor,
     finish: async (usage) => {
+      if (cerrada) return
+      cerrada = true
       if (delRespaldo.usado) {
         const entrada = Math.max(0, (usage?.inputTokens ?? 0) - delRespaldo.inputTokens)
         const salida = Math.max(0, (usage?.outputTokens ?? 0) - delRespaldo.outputTokens)
@@ -269,6 +274,8 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
       sumarAlGasto(cost)
     },
     fail: async () => {
+      if (cerrada) return
+      cerrada = true
       await failAiUsage(usageId)
     },
     anotarGeneracion: async (cuentas) => {

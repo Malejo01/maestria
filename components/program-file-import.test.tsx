@@ -122,6 +122,40 @@ describe('ProgramFileImport — fallas con salida (I4)', () => {
     expect(screen.getByRole('button', { name: 'Escribirlo yo' })).toBeTruthy()
   })
 
+  it('LS240b · un latido del servidor rearma el vigía de 45 s y no muestra nada nuevo; sin más latidos, a los 45 s se rinde', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const codificador = new TextEncoder()
+    let enviar: (linea: object) => void = () => {}
+    const cuerpo = new ReadableStream<Uint8Array>({
+      start(controlador) {
+        enviar = (linea) => controlador.enqueue(codificador.encode(`${JSON.stringify(linea)}\n`))
+        enviar({ etapa: 'leyendo' })
+      },
+    })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(cuerpo, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } })))
+    montar()
+    elegir(archivoDe('foto.jpg', 'image/jpeg', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await waitFor(() => expect(screen.getByText('Leyendo el archivo…')).toBeTruthy())
+    const pasosAntes = screen.getAllByRole('listitem').length
+
+    // A los 40 s llega un latido: a los 80 s (40 + 40) todavía espera; sin el latido ya se habría rendido a los 45.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(40_000)
+    })
+    await act(async () => {
+      enviar({ etapa: 'latido' })
+      await vi.advanceTimersByTimeAsync(40_000)
+    })
+    expect(screen.queryByText(NO_SE_PUDO_LEER)).toBeNull()
+    expect(screen.getAllByRole('listitem').length).toBe(pasosAntes)
+    // Sin más latidos, pasados 45 s desde el último, se rinde como siempre.
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(6_000)
+    })
+    expect(await screen.findByText(NO_SE_PUDO_LEER)).toBeTruthy()
+  })
+
   it('el progreso de una foto dice que la lee la IA (mientras lee; al terminar se pliega)', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(progreso([{ etapa: 'leyendo' }, { etapa: 'leyendo-con-ia' }], true)))
     montar()
