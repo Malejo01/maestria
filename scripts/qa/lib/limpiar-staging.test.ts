@@ -48,6 +48,33 @@ describe('limpiar-staging (AQ6)', () => {
     for (const p of PREFIJOS_DE_ID) for (const protegido of ['stg-user-0008', 'stg-demo-sofia', 'stg-v2-ejemplo']) expect(protegido.startsWith(p)).toBe(false)
   })
 
+  it('LS173 · entran los prefijos de BR, LS156, LS171 y «E2E AZ», y el admin ficticio jamás', () => {
+    for (const id of ['stg-br5-agus-abc', 'stg-br2-ana-x', 'stg-ls156-a', 'stg-ls171-b', 'stg-az-docente-x']) {
+      expect(PREFIJOS_DE_ID.some((p) => id.startsWith(p)), id).toBe(true)
+    }
+    expect(PREFIJOS_DE_NOMBRE).toContain('E2E AZ')
+    // El admin de prueba no entra por ningún prefijo y además está protegido (la condición lo excluye con NOT LIKE ANY).
+    expect(PREFIJOS_DE_ID.some((p) => 'stg-admin-qa'.startsWith(p))).toBe(false)
+    expect(IDS_PROTEGIDOS).toContain('stg-admin-qa')
+    const usuarios = pasosDeLimpieza().find((x) => x.tabla === 'users')!
+    expect(usuarios.condicion).toContain('NOT (id LIKE ANY($3))')
+    expect(usuarios.parametros[2]).toContain('stg-admin-qa')
+  })
+
+  it('LS173 · los ids viejos con sufijo por corrida entran', () => {
+    for (const id of ['stg-j1-martina', 'stg-ar1-martin-mxh1hl3s', 'o13-docente-mwrhwcrc', 'stg-docente-onboarding-1611', 'stg-e2e-bk5-agus']) {
+      expect(PREFIJOS_DE_ID.some((p) => id.startsWith(p)), id).toBe(true)
+    }
+  })
+
+  it('LS173 · jamás entran las personas fijas de los e2e, el seed ni el admin ficticio', () => {
+    const intocables = ['stg-demo-sofia', 'stg-demo-irina', 'stg-user-0008', 'stg-v2-ejemplo', 'bc-seed-al-4a-12', 'bc-seed-doc-1', 'ejemplo_1a2b3c', 'stg-admin-qa']
+    for (const id of intocables) expect(PREFIJOS_DE_ID.some((p) => id.startsWith(p)), `${id} no puede coincidir con un prefijo`).toBe(false)
+    for (const nombre of ['Sofía', 'Irina', 'Admin de prueba']) expect(PREFIJOS_DE_NOMBRE.some((p) => nombre.startsWith(p))).toBe(false)
+    // Los protegidos que no coinciden por prefijo igual figuran: el seed y el admin se excluyen en el SQL.
+    for (const p of ['stg-demo-%', 'stg-user-%', 'stg-admin-qa']) expect(IDS_PROTEGIDOS).toContain(p)
+  })
+
   it('sin nada para borrar no ejecuta DELETE, y un paso que falla no frena a los demás', async () => {
     const vacia = baseSimulada(0)
     await limpiar(vacia.ejecutar, true)
