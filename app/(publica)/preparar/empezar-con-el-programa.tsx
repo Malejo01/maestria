@@ -1,0 +1,148 @@
+'use client'
+
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useRouter } from 'next/navigation'
+import { Boton } from '@/components/sistema/boton'
+import { Cargando } from '@/components/sistema/cargando'
+import { diaArgentino } from '@/lib/autodidacta'
+import { almacenLocal, almacenSesion, recordarCodigo } from '@/lib/codigo-del-link'
+import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { PREPARAR } from '@/lib/textos'
+import { cn } from '@/lib/utils'
+
+const T = PREPARAR.programa
+const CAMPO = 'h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 cuerpo-s text-texto'
+
+/** El código del link se recuerda en el navegador: el pase de la materia lo lee de ahí (BI4). Sin código no hace nada. */
+function useRecordarElCodigo(codigo: string | null) {
+  useEffect(() => {
+    if (codigo) recordarCodigo(almacenSesion(), almacenLocal(), codigo)
+  }, [codigo])
+}
+
+/** Quien ya tiene la materia de este programa y vuelve a abrir el link con un código: se recuerda el código y va a su materia. */
+export function IrALaMateria({ destino, codigo }: { destino: string; codigo: string | null }) {
+  const router = useRouter()
+  useRecordarElCodigo(codigo)
+  useEffect(() => {
+    router.replace(destino)
+  }, [router, destino])
+  return (
+    <p role="status" className="cuerpo-s flex items-center justify-center gap-2 text-texto-suave">
+      <Cargando /> {T.empezando}
+    </p>
+  )
+}
+
+/**
+ * BR2 · Quien entró con su cuenta: «¿Cuándo rendís?» (una fecha o «Todavía no sé»), la casilla de compartir con el profe (BR3,
+ * NUNCA marcada de antemano) y el botón que arma su materia y lo lleva al diagnóstico. Sin nota y sin subir nada.
+ */
+export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: string | null }) {
+  const router = useRouter()
+  const idFecha = useId()
+  const idCompartir = useId()
+  const idAyuda = useId()
+  const campoFecha = useRef<HTMLInputElement>(null)
+  const [fecha, setFecha] = useState('')
+  const [noSe, setNoSe] = useState(false)
+  const [compartir, setCompartir] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [error, setError] = useState('')
+  const [hoy] = useState(() => diaArgentino(new Date()))
+  useRecordarElCodigo(codigo)
+
+  async function empezar(evento: FormEvent) {
+    evento.preventDefault()
+    if (enviando) return
+    if (!noSe && !fecha) {
+      setError(T.elegiUna)
+      campoFecha.current?.focus()
+      return
+    }
+    setEnviando(true)
+    setError('')
+    const r = await pedirJson<{ id: number }>('/api/autodidacta/programa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ programa: slug, fechaExamen: noSe ? null : fecha, compartir }),
+    })
+    if ('error' in r) {
+      setEnviando(false)
+      setError(errorParaMostrar(r, T.noSePudo) ?? '')
+      return
+    }
+    router.push(`/autodidacta/${r.data.id}`)
+  }
+
+  return (
+    <form onSubmit={empezar} className="space-y-5" noValidate data-empezar-con-el-programa>
+      <fieldset className="space-y-2">
+        <legend className="titulo-m text-texto">{T.cuando.titulo}</legend>
+        <label htmlFor={idFecha} className="nota block font-semibold text-texto">
+          {T.cuando.fecha}
+        </label>
+        <input
+          ref={campoFecha}
+          id={idFecha}
+          type="date"
+          min={hoy}
+          value={fecha}
+          disabled={enviando}
+          onChange={(e) => {
+            setFecha(e.target.value)
+            setNoSe(false)
+            setError('')
+          }}
+          className={CAMPO}
+        />
+        <button
+          type="button"
+          aria-pressed={noSe}
+          disabled={enviando}
+          onClick={() => {
+            setNoSe((v) => !v)
+            setFecha('')
+            setError('')
+          }}
+          className={cn(
+            'cuerpo-s inline-flex min-h-11 w-full items-center justify-center rounded-md border px-3 font-semibold text-texto',
+            noSe ? 'border-accion bg-superficie-suave' : 'border-borde-fuerte bg-superficie-tarjeta',
+          )}
+        >
+          {T.cuando.noSe}
+        </button>
+      </fieldset>
+
+      <div className="flex min-h-11 items-start gap-3">
+        <input
+          id={idCompartir}
+          type="checkbox"
+          checked={compartir}
+          disabled={enviando}
+          onChange={(e) => setCompartir(e.target.checked)}
+          aria-describedby={idAyuda}
+          className="mt-1 size-5 shrink-0 accent-[var(--accion)]"
+        />
+        <div className="space-y-1">
+          <label htmlFor={idCompartir} className="cuerpo-s block min-h-6 cursor-pointer text-texto">
+            {T.compartir}
+          </label>
+          <p id={idAyuda} className="nota text-texto-suave">
+            {T.compartirAyuda}
+          </p>
+        </div>
+      </div>
+
+      {/* Siempre montada: una región que nace con su texto no se anuncia. */}
+      <p role="alert" className="cuerpo-s font-semibold text-texto empty:sr-only">
+        {error}
+      </p>
+      <Boton type="submit" className="w-full" disabled={enviando}>
+        {enviando && <Cargando />}
+        {enviando ? T.empezando : T.empezar}
+      </Boton>
+    </form>
+  )
+}

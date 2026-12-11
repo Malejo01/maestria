@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+
+const { getViewer, redirect, push, replace, publicado, materiaDe, pedido } = vi.hoisted(() => ({
+  getViewer: vi.fn(),
+  redirect: vi.fn((destino: string) => {
+    throw new Error(`REDIRECT:${destino}`)
+  }),
+  push: vi.fn(),
+  replace: vi.fn(),
+  publicado: vi.fn(),
+  materiaDe: vi.fn(),
+  pedido: vi.fn(),
+}))
+vi.mock('@/lib/auth-session', () => ({ getViewer }))
+vi.mock('next/navigation', () => ({ redirect, useRouter: () => ({ push, replace, refresh: vi.fn() }) }))
+vi.mock('@/lib/programas-compartidos-server', () => ({ obtenerPublicadoPorSlug: publicado }))
+vi.mock('@/lib/materia-del-programa-server', () => ({ materiaDelProgramaDe: materiaDe }))
+vi.mock('@/lib/pedir-json', () => ({ pedirJson: pedido }))
+
+import PrepararPage from './page'
+
+const SLUG = 'abcdefg'
+const PROGRAMA = { id: 7, slug: SLUG, nombre: 'Didáctica General', carrera: 'Profesorado de Primaria', anio: 2, estado: 'publicado' }
+const abrir = async (params: Record<string, string | string[] | undefined>) => render(await PrepararPage({ searchParams: Promise.resolve(params) }))
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  localStorage.clear()
+  sessionStorage.clear()
+  getViewer.mockResolvedValue(null)
+  publicado.mockResolvedValue(PROGRAMA)
+  materiaDe.mockResolvedValue(null)
+  pedido.mockResolvedValue({ data: { id: 91 } })
+})
+afterEach(cleanup)
+
+describe('/preparar?programa= · BR2 · el link no sirve', () => {
+  it('slug inexistente, archivado, borrador o sin la 071: «Este link ya no está activo»', async () => {
+    publicado.mockResolvedValue(null)
+    await abrir({ programa: SLUG })
+    expect(screen.getByRole('heading', { name: 'Este link ya no está activo. Pedile uno nuevo a tu profe.' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Entrá con Google' })).toBeNull()
+  })
+
+  it('un slug con basura no consulta la base y dice lo mismo', async () => {
+    await abrir({ programa: '<script>alert(1)</script>' })
+    expect(publicado).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: /ya no está activo/ })).toBeTruthy()
+  })
+
+  it('también lo ve quien tiene sesión', async () => {
+    getViewer.mockResolvedValue({ id: 'sofi', isGuest: false })
+    publicado.mockResolvedValue(null)
+    await abrir({ programa: SLUG })
+    expect(screen.getByRole('heading', { name: /ya no está activo/ })).toBeTruthy()
+    expect(redirect).not.toHaveBeenCalled()
+  })
+})
+
+describe('/preparar?programa= · BR2 · sin cuenta', () => {
+  it('muestra la materia y su carrera, 3 líneas y «Entrá con Google» que vuelve con el programa y el código', async () => {
+    await abrir({ programa: SLUG, codigo: 'inst-2027' })
+    expect(screen.getByRole('heading', { name: 'Didáctica General' })).toBeTruthy()
+    expect(screen.getByText('Profesorado de Primaria · 2.º año')).toBeTruthy()
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.getByText(/INST-2027/)).toBeTruthy()
+    const entrar = screen.getByRole('link', { name: 'Entrá con Google' })
+    expect(entrar.getAttribute('href')).toBe('/sign-in?rol=alumno&callbackUrl=' + encodeURIComponent('/preparar?programa=abcdefg&codigo=INST-2027'))
+    // Todavía no pregunta nada ni ofrece compartir: eso es después de entrar.
+    expect(screen.queryByText('¿Cuándo rendís?')).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
+  it('un código con basura se ignora y la vuelta lleva solo el programa', async () => {
+    await abrir({ programa: SLUG, codigo: '<x>' })
+    expect(screen.queryByText(/Tenés el código/)).toBeNull()
+    expect(screen.getByRole('link', { name: 'Entrá con Google' }).getAttribute('href')).toBe('/sign-in?rol=alumno&callbackUrl=' + encodeURIComponent('/preparar?programa=abcdefg'))
+  })
+
+  it('al entrar deja el programa y el código recordados para la bienvenida', async () => {
+    await abrir({ programa: SLUG, codigo: 'inst-2027' })
+    fireEvent.click(screen.getByRole('link', { name: 'Entrá con Google' }))
+    expect(JSON.parse(localStorage.getItem('maestria:programa-del-link') as string).slug).toBe(SLUG)
+    expect(sessionStorage.getItem('maestria:codigo-del-link')).toBe('INST-2027')
+  })
+
+  it('un invitado ve la entrada, no el formulario', async () => {
+    getViewer.mockResolvedValue({ id: 'g', isGuest: true })
+    await abrir({ programa: SLUG })
+    expect(screen.getByRole('link', { name: 'Entrá con Google' })).toBeTruthy()
+    expect(materiaDe).not.toHaveBeenCalled()
+  })
+
+  it('no se indexa (la página ya lo declara) y no pide edad', async () => {
+    await abrir({ programa: SLUG })
+    expect(document.body.textContent).not.toMatch(/mayor de 18|edad/i)
+  })
+})
+
+describe('/preparar?programa= · BR2 · con cuenta', () => {
+  beforeEach(() => getViewer.mockResolvedValue({ id: 'sofi', isGuest: false }))
+
+  it('si ya tiene la materia de ese programa, va a ella (no se duplica)', async () => {
+    materiaDe.mockResolvedValue(33)
+    await expect(abrir({ programa: SLUG })).rejects.toThrow('REDIRECT:/autodidacta/33')
+    expect(materiaDe).toHaveBeenCalledWith('sofi', 7)
+  })
+
+  it('si ya la tiene y vuelve con un código, lo recuerda y va a su materia', async () => {
+    materiaDe.mockResolvedValue(33)
+    await abrir({ programa: SLUG, codigo: 'inst-2027' })
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/autodidacta/33'))
+    expect(sessionStorage.getItem('maestria:codigo-del-link')).toBe('INST-2027')
+  })
+
+  it('si no la tiene: «¿Cuándo rendís?», la casilla NO marcada y el botón del diagnóstico', async () => {
+    await abrir({ programa: SLUG, codigo: 'inst-2027' })
+    expect(screen.getByText('¿Cuándo rendís?')).toBeTruthy()
+    const casilla = screen.getByRole('checkbox', { name: /Compartir mi progreso con el profe que me pasó este link/ }) as HTMLInputElement
+    expect(casilla.checked).toBe(false)
+    expect(screen.getByRole('button', { name: 'Empezar con el diagnóstico' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'Entrá con Google' })).toBeNull()
+    expect(sessionStorage.getItem('maestria:codigo-del-link')).toBe('INST-2027')
+  })
+
+  it('sin elegir fecha ni «Todavía no sé» no manda nada y avisa', async () => {
+    await abrir({ programa: SLUG })
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))
+    expect(screen.getByRole('alert').textContent).toMatch(/Elegí la fecha de tu examen/)
+    expect(pedido).not.toHaveBeenCalled()
+  })
+
+  it('«Todavía no sé»: crea sin fecha, sin compartir, y va a su materia', async () => {
+    await abrir({ programa: SLUG })
+    const noSe = screen.getByRole('button', { name: 'Todavía no sé' })
+    fireEvent.click(noSe)
+    expect(noSe.getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/91'))
+    const [url, init] = pedido.mock.calls[0]
+    expect(url).toBe('/api/autodidacta/programa')
+    expect(JSON.parse(init.body)).toEqual({ programa: SLUG, fechaExamen: null, compartir: false })
+  })
+
+  it('con fecha y la casilla marcada manda las dos cosas; elegir fecha apaga «Todavía no sé»', async () => {
+    await abrir({ programa: SLUG })
+    const noSe = screen.getByRole('button', { name: 'Todavía no sé' })
+    fireEvent.click(noSe)
+    fireEvent.change(screen.getByLabelText('Fecha del examen'), { target: { value: '2027-03-01' } })
+    expect(noSe.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/91'))
+    expect(JSON.parse(pedido.mock.calls[0][1].body)).toEqual({ programa: SLUG, fechaExamen: '2027-03-01', compartir: true })
+  })
+
+  it('si el servidor falla, lo dice, no navega y deja volver a intentar', async () => {
+    pedido.mockResolvedValue({ error: 'No se pudo armar tu materia. Probá de nuevo.' })
+    await abrir({ programa: SLUG })
+    fireEvent.click(screen.getByRole('button', { name: 'Todavía no sé' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/No se pudo armar/))
+    expect(push).not.toHaveBeenCalled()
+    expect((screen.getByRole('button', { name: 'Empezar con el diagnóstico' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('doble toque: un solo pedido', async () => {
+    let resolver: (v: unknown) => void = () => {}
+    pedido.mockReturnValue(new Promise((r) => (resolver = r)))
+    await abrir({ programa: SLUG })
+    fireEvent.click(screen.getByRole('button', { name: 'Todavía no sé' }))
+    const boton = screen.getByRole('button', { name: 'Empezar con el diagnóstico' })
+    fireEvent.click(boton)
+    fireEvent.click(boton)
+    expect(pedido).toHaveBeenCalledTimes(1)
+    resolver({ data: { id: 5 } })
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/5'))
+  })
+})
+
+describe('/preparar sin programa · sigue como antes', () => {
+  it('sin ?programa= no consulta programas', async () => {
+    await abrir({})
+    expect(publicado).not.toHaveBeenCalled()
+    expect(screen.getByRole('link', { name: 'Entrá con Google' }).getAttribute('href')).toBe('/sign-in?rol=alumno&callbackUrl=%2Fpreparar')
+  })
+})

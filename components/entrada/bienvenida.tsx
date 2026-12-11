@@ -23,6 +23,7 @@ import {
   olvidarVieneDePreparar,
   vieneDePreparar,
 } from '@/lib/codigo-del-link'
+import { destinoDeLaBienvenida, olvidarPrograma, programaRecordado } from '@/lib/preparar-programa'
 import { aUserRole, leerRolElegido, olvidarRolElegido, type RolElegido } from '@/lib/rol-elegido'
 import { BIENVENIDA, ENTRADA, MODALIDAD, ONBOARDING_ALUMNO as A, PREPARAR } from '@/lib/textos'
 import { leerModalidadElegida, olvidarModalidadElegida, type Modalidad } from '@/lib/modalidad'
@@ -83,6 +84,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         olvidarRolElegido()
         olvidarModalidadElegida()
         olvidarVieneDePreparar(almacenLocal())
+        olvidarPrograma(almacenLocal())
         // Refresca el JWT: rol e isOnboarded viajan cacheados ahí.
         await actualizarSesion()
         if (despues) {
@@ -227,7 +229,7 @@ export function Bienvenida({ onComplete }: { onComplete?: () => void }) {
         <Aparecer key="alumno-preparar">
           <TituloEntrada>{PREPARAR.bienvenida.titulo}</TituloEntrada>
           <BajadaEntrada className="cuerpo-s">{PREPARAR.bienvenida.detalle}</BajadaEntrada>
-          <Boton ancho onClick={() => guardar('alumno', destinoDelPrograma(leerCodigo(almacenSesion(), almacenLocal())))}>
+          <Boton ancho onClick={() => guardar('alumno', destinoDeLaBienvenida(programaRecordado(almacenLocal()), leerCodigo(almacenSesion(), almacenLocal()), destinoDelPrograma(leerCodigo(almacenSesion(), almacenLocal()))))}>
             {PREPARAR.bienvenida.boton}
           </Boton>
           {error && (
