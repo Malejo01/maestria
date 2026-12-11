@@ -14,6 +14,12 @@
  *  - una clase con variante delante (`sm:text-sm`, `md:text-base`): LS180 las dejó a propósito para subir el tamaño en pantallas anchas;
  *  - `text-[15px]` sin variante: los campos de texto (LS96c, decisión de Mauro; `.cuerpo` pesa 700 y pondría en negrita lo que escribe la persona);
  *  - `text-[var(--…)]` y cualquier `text-[…]` que no sea un tamaño en px (los colores de `colorConfig`).
+ *  - los `text-*` de tamaño sobre `<Button>`, `<DialogTitle>`, `<DialogDescription>`, `<Badge>` y `<Textarea>`: esos primitivos de shadcn
+ *    traen su propio tamaño y `tokens.css` está en `@layer base`, así que `.cuerpo-s`, `.nota`… pierden contra la utilidad del primitivo y no
+ *    hacen nada; ahí el tamaño se escribe con `text-*` de Tailwind.
+ *
+ * Guardia inversa (la segunda parte): en esos mismos cinco componentes NO puede haber `cuerpo`, `cuerpo-s`, `cuerpo-l`, `nota`, `titulo-*` ni
+ * `etiqueta` en el `className`, porque no aplican. La lista `TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS` solo se achica.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
@@ -27,6 +33,44 @@ const DESPUES = '(?![\\w\\-/\\]])'
 const CLASES_SUELTAS = new RegExp(
   `${ANTES}(?:text-(?:xs|sm|base|lg|xl)|text-\\[(?!15px\\])\\d+(?:\\.\\d+)?px\\]|rounded-(?:xl|2xl|3xl)|bg-card|border-border|(?:bg|text|border|ring|from|to|via|fill|stroke|outline|decoration|divide|shadow)-primary(?:-foreground)?(?:/\\d+)?)${DESPUES}`,
 )
+
+/** Archivos que escriben un token tipográfico en un primitivo de shadcn (no aplica). Solo se achica. */
+const TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS: string[] = [
+  'components/alumno/primera-vez.tsx',
+  'components/caparazon/buscador-de-la-barra.tsx',
+  'components/docente/agregar-alumno.tsx',
+  'components/docente/armar-diagnostico.tsx',
+  'components/docente/aviso-de-prueba.tsx',
+  'components/docente/banco-con-armado.tsx',
+  'components/docente/banco-de-preguntas.tsx',
+  'components/docente/como-das-clases.tsx',
+  'components/docente/compartir-informe.tsx',
+  'components/docente/contar-como-le-fue.tsx',
+  'components/docente/editar-guardada.tsx',
+  'components/docente/estado-del-plan.tsx',
+  'components/docente/grupo/aprobar-diagnostico.tsx',
+  'components/docente/grupo/confirmar-cerrar-grupo.tsx',
+  'components/docente/grupo/crear-grupo.tsx',
+  'components/docente/grupo/diagnosticos-del-grupo.tsx',
+  'components/docente/grupo/mandar-tarea-al-grupo.tsx',
+  'components/docente/grupo/pagina-del-grupo.tsx',
+  'components/docente/grupo/planilla-del-grupo.tsx',
+  'components/docente/grupo/tareas-del-grupo.tsx',
+  'components/docente/mandar-a-un-alumno.tsx',
+  'components/docente/materia-de-ejemplo.tsx',
+  'components/docente/mis-alumnos.tsx',
+  'components/docente/mis-grupos.tsx',
+  'components/docente/muro-del-tercer-alumno.tsx',
+  'components/docente/pantalla-de-limite.tsx',
+  'components/docente/quitar-alumnos.tsx',
+  'components/docente/reparto/aprobar-practica.tsx',
+  'components/docente/seccion-diagnostico.tsx',
+  'components/quiz-borrador.tsx',
+  'components/quiz-engine.tsx',
+  'components/share-quiz-dialog.tsx',
+  'components/teacher-onboarding-modal.tsx',
+  'components/teacher-subject-wizard.tsx',
+]
 
 /** Archivos que todavía las usan (medido sobre `loop4/integracion`). Solo se achica: al migrar un archivo, sacalo de acá. */
 const TODAVIA_CON_CLASES_SUELTAS: string[] = [
@@ -100,11 +144,58 @@ function sinComentarios(codigo: string): string {
   return codigo.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
 }
 
-const usaClasesSueltas = (codigo: string) => CLASES_SUELTAS.test(sinComentarios(codigo))
+/** Los primitivos de shadcn que traen su propio tamaño de texto (y por eso ignoran los tokens tipográficos). */
+const PRIMITIVOS_CON_TAMANIO = ['Button', 'DialogTitle', 'DialogDescription', 'Badge', 'Textarea']
+
+/** Las etiquetas de apertura de esos componentes, con sus props: recorre las llaves (un `=>` o un `>` dentro de `{}` no cierra la etiqueta). */
+function etiquetasDePrimitivos(codigo: string): { inicio: number; fin: number; texto: string }[] {
+  const halladas: { inicio: number; fin: number; texto: string }[] = []
+  for (const m of codigo.matchAll(new RegExp(`<(?:${PRIMITIVOS_CON_TAMANIO.join('|')})(?![\\w.])`, 'g'))) {
+    const inicio = m.index ?? 0
+    let i = inicio + m[0].length
+    let profundidad = 0
+    while (i < codigo.length) {
+      const c = codigo[i]
+      if (c === '{') profundidad++
+      else if (c === '}') profundidad--
+      else if (c === '>' && profundidad === 0 && codigo[i - 1] !== '=') break
+      i++
+    }
+    halladas.push({ inicio, fin: i, texto: codigo.slice(inicio, i) })
+  }
+  return halladas
+}
+
+/** El código sin los `text-*` de tamaño de los primitivos (ahí son legítimos). */
+function sinTamaniosDePrimitivos(codigo: string): string {
+  const quitar = /(?<![\w:\-\[/])text-(?:xs|sm|base|lg|xl|\[\d+(?:\.\d+)?px\])(?![\w\-/\]])/g
+  let salida = ''
+  let desde = 0
+  for (const e of etiquetasDePrimitivos(codigo)) {
+    salida += codigo.slice(desde, e.inicio) + e.texto.replace(quitar, '')
+    desde = e.fin
+  }
+  return salida + codigo.slice(desde)
+}
+
+const TOKEN_DE_TEXTO = /^(?:cuerpo|cuerpo-s|cuerpo-l|nota|etiqueta|titulo-(?:xl|l|m))$/
+
+/** Tokens tipográficos escritos dentro de las cadenas de los primitivos (no aplican: pierden contra la utilidad del primitivo). */
+function tokensDeTextoEnPrimitivos(codigo: string): string[] {
+  const halladas: string[] = []
+  for (const e of etiquetasDePrimitivos(codigo)) {
+    for (const cadena of e.texto.matchAll(/(["'`])((?:\\.|(?!\1)[^\\])*)\1/g)) {
+      for (const clase of cadena[2].split(/\s+/)) if (TOKEN_DE_TEXTO.test(clase)) halladas.push(clase)
+    }
+  }
+  return halladas
+}
+
+const usaClasesSueltas = (codigo: string) => CLASES_SUELTAS.test(sinTamaniosDePrimitivos(sinComentarios(codigo)))
 const textos = new Map(ARCHIVOS.map((ruta) => [ruta, sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8'))]))
 
 describe('clases sueltas fuera de components/ui/ (LS190)', () => {
-  const con = ARCHIVOS.filter((ruta) => CLASES_SUELTAS.test(textos.get(ruta) as string))
+  const con = ARCHIVOS.filter((ruta) => usaClasesSueltas(textos.get(ruta) as string))
 
   it('el detector ve cada familia y respeta las excepciones', () => {
     for (const clase of ['text-xs', 'text-sm', 'text-base', 'text-lg', 'text-xl', 'text-[11px]', 'text-[10.5px]', 'rounded-xl', 'rounded-2xl', 'rounded-3xl', 'bg-card', 'border-border', 'bg-primary', 'text-primary', 'border-primary', 'ring-primary', 'text-primary-foreground', 'bg-primary/10']) {
@@ -132,5 +223,46 @@ describe('clases sueltas fuera de components/ui/ (LS190)', () => {
   it('todo archivo de la lista todavía las usa (si ya no, sacalo: la lista solo se achica)', () => {
     const migrados = TODAVIA_CON_CLASES_SUELTAS.filter((ruta) => !con.includes(ruta))
     expect(migrados, 'Ya no usan clases sueltas: sacalos de TODAVIA_CON_CLASES_SUELTAS').toEqual([])
+  })
+
+  it('los text-* de tamaño sobre Button, DialogTitle, DialogDescription, Badge y Textarea son legítimos (el primitivo trae su tamaño)', () => {
+    for (const c of PRIMITIVOS_CON_TAMANIO) {
+      expect(usaClasesSueltas(`<${c} className="text-xs h-11">x</${c}>`), c).toBe(false)
+      expect(usaClasesSueltas(`<${c} variant="ghost" onClick={() => a(b > 1)} className={cn('text-sm', x && 'text-[11px]')}>x</${c}>`), `${c} con llaves`).toBe(false)
+    }
+    // La etiqueta partida en varias líneas, con props antes y después del className.
+    expect(usaClasesSueltas('<Button\n  variant="ghost"\n  size="sm"\n  className="min-h-11 text-xs"\n  onClick={() => setX((v) => !v)}\n>\n  Ver\n</Button>')).toBe(false)
+    expect(tokensDeTextoEnPrimitivos('<DialogTitle\n  id="t"\n  className="titulo-m text-texto"\n>\n  Hola\n</DialogTitle>')).toEqual(['titulo-m'])
+    // Lo demás de esos componentes sí se mira, y el resto de las etiquetas también.
+    expect(usaClasesSueltas('<Button className="text-xs rounded-xl">x</Button>')).toBe(true)
+    expect(usaClasesSueltas('<Button className="text-xs">x</Button><p className="text-xs">y</p>')).toBe(true)
+    expect(usaClasesSueltas('<ButtonGroup className="text-xs">x</ButtonGroup>')).toBe(true)
+  })
+})
+
+describe('tokens tipográficos en primitivos de shadcn (LS190, guardia inversa)', () => {
+  const con = ARCHIVOS.filter((ruta) => tokensDeTextoEnPrimitivos(textos.get(ruta) as string).length > 0)
+
+  it('el detector ve los tokens dentro del className de los cinco primitivos y nada más', () => {
+    for (const c of PRIMITIVOS_CON_TAMANIO) {
+      for (const t of ['cuerpo', 'cuerpo-s', 'cuerpo-l', 'nota', 'etiqueta', 'titulo-m', 'titulo-l', 'titulo-xl']) {
+        expect(tokensDeTextoEnPrimitivos(`<${c} className="h-11 ${t} font-semibold">x</${c}>`), `${c} ${t}`).toEqual([t])
+      }
+      expect(tokensDeTextoEnPrimitivos(`<${c} className={cn('a', y && "nota")} onClick={() => z(1 > 0)}>x</${c}>`)).toEqual(['nota'])
+    }
+    // En un <p> o un <div> son lo correcto; y las clases de nombre parecido no cuentan.
+    expect(tokensDeTextoEnPrimitivos('<p className="cuerpo-s nota">x</p>')).toEqual([])
+    expect(tokensDeTextoEnPrimitivos('<Button className="notable cuerpo-extra text-sm">x</Button>')).toEqual([])
+    expect(tokensDeTextoEnPrimitivos('<Button variant="nota">x</Button>')).toEqual(['nota'])
+  })
+
+  it('ningún archivo fuera de la lista lo hace', () => {
+    const nuevos = con.filter((ruta) => !TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS.includes(ruta))
+    expect(nuevos, 'Un primitivo de shadcn trae su propio tamaño y los tokens (en @layer base) pierden: ahí va text-xs, text-sm… de Tailwind').toEqual([])
+  })
+
+  it('todo archivo de la lista todavía lo hace (si ya no, sacalo: la lista solo se achica)', () => {
+    const migrados = TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS.filter((ruta) => !con.includes(ruta))
+    expect(migrados, 'Ya no lo hacen: sacalos de TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS').toEqual([])
   })
 })
