@@ -67,6 +67,11 @@ describe('limpiar-staging (AQ6)', () => {
     }
   })
 
+  it('LS222 · entran los ids de los e2e y recorridos que faltaban (AS2, AS4, AU1, AW4, BB4, BI6, BM3, BN1, BO5)', () => {
+    const ids = ['stg-as2-mk1', 'stg-as4-mk1', 'stg-au1-doc-mk1', 'stg-aw4-mk1', 'stg-bb4-mk1', 'stg-bi6-agus-mk1', 'stg-bm3-curso-mk1', 'stg-bn1-sofi-mk1', 'stg-bo5-filtro-mk1']
+    for (const id of ids) expect(PREFIJOS_DE_ID.some((p) => id.startsWith(p)), id).toBe(true)
+  })
+
   it('LS224 · el seed, el admin ficticio y bc-seed no entran ni por prefijo ni por el SQL', () => {
     const protegidos = ['stg-user-0008', 'stg-demo-sofia', 'stg-v1-docente', 'stg-v2-ejemplo', 'stg-admin-qa', 'bc-seed-doc-1', 'bc-seed-al-4a-12']
     for (const id of protegidos) expect(PREFIJOS_DE_ID.some((p) => id.startsWith(p)), `${id} no puede coincidir con un prefijo`).toBe(false)
