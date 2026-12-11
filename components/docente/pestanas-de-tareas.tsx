@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
-import { esperaRevision } from '@/lib/cortas-revisadas'
+import { esperaRevision, type EstadoDeLaCorta } from '@/lib/cortas-revisadas'
 import { pedirJson } from '@/lib/pedir-json'
 import { PANEL_DOCENTE } from '@/lib/textos'
 import { Desplazable } from '@/components/sistema/desplazable'
@@ -30,7 +30,7 @@ function useParaCorregir(): number | null {
     let vivo = true
     void Promise.all([
       pedirJson<{ ensayos: unknown[] }>('/api/teacher/correcciones'),
-      pedirJson<{ cortas: { estado: never; correcta: boolean | null }[] }>('/api/teacher/correcciones/cortas'),
+      pedirJson<{ cortas: { estado: EstadoDeLaCorta; correcta: boolean | null }[] }>('/api/teacher/correcciones/cortas'),
     ]).then(([largas, cortas]) => {
       if (!vivo || !('data' in largas) || !Array.isArray(largas.data.ensayos)) return
       const sumadas = 'data' in cortas && Array.isArray(cortas.data.cortas) ? cortas.data.cortas.filter(esperaRevision).length : 0

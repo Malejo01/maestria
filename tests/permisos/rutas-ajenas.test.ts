@@ -58,7 +58,7 @@ vi.mock('@/lib/db', () => {
       consultas.push({ texto: texto.replace(/\s+/g, ' ').trim(), valores })
       return filasSegunDueño(valores, texto)
     },
-    transaction: async (lista: unknown[]) => lista.map(() => []),
+    transaction: async (lista: unknown[]) => lista.map(() => [{ score: 6, passed: true }]),
   })
   return { sql }
 })

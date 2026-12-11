@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { EstadoVacio } from '@/components/sistema/estado-vacio'
 import { LARGO_NOTA, esperaRevision, valoracionInicial, type Valoracion } from '@/lib/cortas-revisadas'
@@ -14,17 +14,22 @@ const OPCIONES: Valoracion[] = ['bien', 'parcial', 'mal']
 /** «7,5 sobre 10»: la nota que quedó en el intento, con coma. */
 const notaEnPantalla = (n: number) => `${String(n).replace('.', ',')} sobre 10`
 
+/**
+ * Lo que dijo la IA, y solo eso: el veredicto sale de lo que la IA dejó guardado (`ia`), nunca de la nota de hoy, que puede
+ * ser la que puso la docente. Sin ese dato (respuestas de antes de BO3) no se le atribuye ningún veredicto.
+ */
 function QueDijoLaIa({ corta }: { corta: CortaParaRevisar }) {
-  const { ia, correcta } = corta
-  // Sin calificar (la IA no corrió) o con la corrección de la IA.
-  if (corta.estado === 'sin-calificar') return <p className="cuerpo-s text-texto">{T.sinCorreccionDeLaIa}</p>
-  const veredicto = ia ? ia.isCorrect : correcta === true
-  return (
-    <div className="flex flex-col gap-1">
-      <p className="cuerpo-s font-semibold text-texto">{veredicto ? T.iaDijo.bien : T.iaDijo.mal}</p>
-      <p className="cuerpo-s whitespace-pre-line text-texto-suave">{ia?.feedback ?? T.sinMotivo}</p>
-    </div>
-  )
+  const { ia } = corta
+  if (ia) {
+    return (
+      <div className="flex flex-col gap-1">
+        <p className="cuerpo-s font-semibold text-texto">{ia.isCorrect ? T.iaDijo.bien : T.iaDijo.mal}</p>
+        <p className="cuerpo-s whitespace-pre-line text-texto-suave">{ia.feedback ?? T.sinMotivo}</p>
+      </div>
+    )
+  }
+  // Sin corrección guardada: la IA no llegó a corregirla (sin calificar) o es de antes de que se guardara.
+  return <p className="cuerpo-s text-texto">{corta.estado === 'sin-calificar' ? T.sinCorreccionDeLaIa : T.sinDatoDeLaIa}</p>
 }
 
 function TarjetaDeCorta({ corta, alGuardar }: { corta: CortaParaRevisar; alGuardar: (c: CortaParaRevisar, v: Valoracion, nota: string | null) => void }) {
@@ -33,9 +38,21 @@ function TarjetaDeCorta({ corta, alGuardar }: { corta: CortaParaRevisar; alGuard
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
+  const opciones = useRef<HTMLFieldSetElement>(null)
+
+  /** El «Listo: …» era de la valoración anterior: al cambiarla o editar la nota, deja de valer. */
+  const cambiarValoracion = (v: Valoracion) => {
+    setValoracion(v)
+    setMensaje('')
+  }
 
   async function guardar() {
-    if (!valoracion) return setError(T.elegiUna)
+    if (!valoracion) {
+      setError(T.elegiUna)
+      // El error habla de las opciones: el foco va a ellas.
+      opciones.current?.querySelector<HTMLInputElement>('input[type="radio"]')?.focus()
+      return
+    }
     setGuardando(true)
     setError('')
     setMensaje('')
@@ -82,12 +99,12 @@ function TarjetaDeCorta({ corta, alGuardar }: { corta: CortaParaRevisar; alGuard
         <QueDijoLaIa corta={corta} />
       </section>
 
-      <fieldset className="flex flex-col gap-2">
+      <fieldset ref={opciones} className="flex flex-col gap-2">
         <legend className="nota font-semibold text-texto">{T.tuCorreccion}</legend>
         <div className="flex flex-wrap gap-2">
           {OPCIONES.map((v) => (
             <label key={v} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-borde-fuerte px-3 cuerpo-s text-texto has-[:checked]:border-accion has-[:checked]:bg-superficie-suave">
-              <input type="radio" name={nombreDelGrupo} value={v} checked={valoracion === v} onChange={() => setValoracion(v)} />
+              <input type="radio" name={nombreDelGrupo} value={v} checked={valoracion === v} onChange={() => cambiarValoracion(v)} />
               {T.valoraciones[v]}
             </label>
           ))}
@@ -97,7 +114,10 @@ function TarjetaDeCorta({ corta, alGuardar }: { corta: CortaParaRevisar; alGuard
 
       <label className="flex flex-col gap-1">
         <span className="nota font-semibold text-texto">{T.nota}</span>
-        <textarea className={CAMPO} rows={2} maxLength={LARGO_NOTA} value={nota} onChange={(e) => setNota(e.target.value)} aria-describedby={`${nombreDelGrupo}-ayuda`} />
+        <textarea className={CAMPO} rows={2} maxLength={LARGO_NOTA} value={nota} onChange={(e) => {
+          setNota(e.target.value)
+          setMensaje('')
+        }} aria-describedby={`${nombreDelGrupo}-ayuda`} />
         <span id={`${nombreDelGrupo}-ayuda`} className="nota text-texto-suave">
           {T.notaAyuda}
         </span>

@@ -1,58 +1,93 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { esperaRevisionDeLaFila } from './cortas-revisadas'
 
-/** BO3 · La base simulada guarda las respuestas y el intento; las consultas se contestan por su texto. */
+/**
+ * BO3 · La base simulada guarda las respuestas y el intento. Contesta las consultas por su texto y hace, en JS, lo que el SQL
+ * hace: las cortas que muestra la lista, el conteo y, sobre todo, el recálculo del intento DESDE LAS RESPUESTAS (como el SQL
+ * real). Lo que NO prueba es el texto SQL en sí: eso se mira en staging.
+ */
 const base = vi.hoisted(() => ({
   dueña: 'docente-dueña',
   respuestas: [] as { id: number; intento: number; is_correct: boolean | null; payload: Record<string, unknown>; creada: string }[],
   intento: { id: 7, total_questions: 4, correct_answers: 0, incorrect_answers: 0, ungraded_answers: 0, score: 0, passed: false },
   consultas: [] as { texto: string; valores: unknown[] }[],
-  transacciones: [] as number[],
+  lotes: [] as string[][],
 }))
 
 vi.mock('@/lib/db', () => {
-  const sql = async (partes: TemplateStringsArray, ...valores: unknown[]) => {
-    const texto = partes.join('?').replace(/\s+/g, ' ').trim()
-    base.consultas.push({ texto, valores })
+  const texto = (partes: TemplateStringsArray | string) => (typeof partes === 'string' ? partes : partes.join('?')).replace(/\s+/g, ' ').trim()
+  const marca = (p: Record<string, unknown>) => 'corregidaPorDocente' in p
+  /** La condición de «espera» tal como la dice el SQL: is_correct IS NOT TRUE y sin marca. */
+  const espera = (r: { is_correct: boolean | null; payload: Record<string, unknown> }) => r.is_correct !== true && !marca(r.payload)
+  const fila = (r: { id: number; intento: number; is_correct: boolean | null; payload: Record<string, unknown>; creada: string }) => ({
+    respuesta_id: r.id, question_text: 'Consigna', answer_payload: r.payload, is_correct: r.is_correct, created_at: r.creada, intento_id: r.intento, user_id: 'a1', alumno: 'Ana', grupo: '3° A', title: 'Tarea 1',
+  })
+
+  /** El UPDATE del intento: la cuenta sale de las respuestas guardadas, igual que en el SQL real. */
+  function recalcularDesdeLasFilas() {
+    const filas = base.respuestas.filter((r) => r.intento === base.intento.id)
+    const total = Math.max(base.intento.total_questions, filas.length)
+    const sin = Math.min(filas.filter((r) => r.is_correct === null).length, total)
+    const bien = Math.min(filas.filter((r) => r.is_correct === true).length, total - sin)
+    const mal = Math.max(total - bien - sin, 0)
+    const nota = total - sin > 0 ? Math.round((bien / (total - sin)) * 1000) / 100 : 0
+    Object.assign(base.intento, { correct_answers: bien, incorrect_answers: mal, ungraded_answers: sin, score: nota, passed: nota >= 6 })
+    return [{ score: nota, passed: nota >= 6 }]
+  }
+
+  function responder(t: string, valores: unknown[]): unknown[] {
     const esDeLaDueña = valores.includes(base.dueña)
-    if (texto.startsWith('SELECT a.id AS respuesta_id')) {
+    if (t.startsWith('SELECT a.id AS respuesta_id')) {
       if (!esDeLaDueña) return []
-      const id = (valores[1] as number | null) ?? null
-      return base.respuestas
-        .filter((r) => (id === null || r.id === id) && (r.is_correct !== true || 'correccionIa' in r.payload || 'corregidaPorDocente' in r.payload))
-        .map((r) => ({ respuesta_id: r.id, question_text: 'Consigna', answer_payload: r.payload, is_correct: r.is_correct, created_at: r.creada, intento_id: r.intento, user_id: 'a1', alumno: 'Ana', grupo: '3° A', title: 'Tarea 1' }))
+      const unica = t.includes('AND a.id = $2')
+      const filtro = (r: (typeof base.respuestas)[number]) =>
+        unica
+          ? r.id === valores[1]
+          : t.includes('AND NOT (a.is_correct IS NOT TRUE')
+            ? !espera(r) && ('correccionIa' in r.payload || marca(r.payload))
+            : espera(r)
+      return base.respuestas.filter(filtro).map(fila)
     }
-    if (texto.startsWith('SELECT a.answer_payload')) {
-      if (!esDeLaDueña) return []
+    if (t.startsWith('SELECT COUNT(*)')) return esDeLaDueña ? [{ n: base.respuestas.filter(espera).length }] : [{ n: 0 }]
+    if (t.startsWith('SELECT a.answer_payload')) {
       const r = base.respuestas.find((x) => x.id === valores[1])
-      return r ? [{ answer_payload: r.payload, is_correct: r.is_correct }] : []
+      return esDeLaDueña && r ? [{ answer_payload: r.payload }] : []
     }
-    if (texto.startsWith('UPDATE quiz_answers')) {
+    if (t.startsWith('SELECT att.id')) return [{ id: base.intento.id }]
+    if (t.startsWith('UPDATE quiz_answers')) {
       const r = base.respuestas.find((x) => x.id === valores[2])!
       r.is_correct = valores[0] as boolean
       r.payload = JSON.parse(valores[1] as string)
       return []
     }
-    if (texto.startsWith('SELECT att.total_questions')) {
-      const filas = base.respuestas.filter((r) => r.intento === base.intento.id)
-      return [{ total_questions: base.intento.total_questions, bien: filas.filter((r) => r.is_correct === true).length, sin: filas.filter((r) => r.is_correct === null).length, filas: filas.length }]
-    }
-    if (texto.startsWith('UPDATE quiz_attempts')) {
-      const [c, i, u, score, passed] = valores as [number, number, number, number, boolean]
-      Object.assign(base.intento, { correct_answers: c, incorrect_answers: i, ungraded_answers: u, score, passed })
-      return []
-    }
+    if (t.startsWith('WITH r AS') && t.includes('UPDATE quiz_attempts')) return recalcularDesdeLasFilas()
     return []
   }
-  return { sql: Object.assign(sql, { transaction: vi.fn(async (consultas: Promise<unknown>[]) => { base.transacciones.push(consultas.length); return Promise.all(consultas) }) }) }
+
+  const registrar = (t: string, valores: unknown[]) => {
+    base.consultas.push({ texto: t, valores })
+    return responder(t, valores)
+  }
+  const sql = Object.assign(
+    async (partes: TemplateStringsArray, ...valores: unknown[]) => registrar(texto(partes), valores),
+    {
+      query: async (t: string, valores: unknown[] = []) => registrar(texto(t), valores),
+      transaction: vi.fn(async (consultas: Promise<unknown>[]) => {
+        base.lotes.push(base.consultas.slice(-consultas.length).map((c) => c.texto))
+        return Promise.all(consultas)
+      }),
+    },
+  )
+  return { sql }
 })
 
-import { contarCortasParaRevisar, cortaDeLaDocente, cortasParaRevisar, revisarCorta } from './cortas-revisadas-server'
+import { CONDICION_ESPERA, contarCortasParaRevisar, cortaDeLaDocente, cortasParaRevisar, revisarCorta } from './cortas-revisadas-server'
 
 const AHORA = new Date('2026-12-10T22:00:00Z')
 
 beforeEach(() => {
   base.consultas = []
-  base.transacciones = []
+  base.lotes = []
   base.intento = { id: 7, total_questions: 4, correct_answers: 0, incorrect_answers: 0, ungraded_answers: 0, score: 0, passed: false }
   base.respuestas = [
     { id: 1, intento: 7, is_correct: true, payload: { selectedText: 'x=2' }, creada: '2026-12-10T10:00:00Z' }, // resuelta sola: no va
@@ -78,13 +113,56 @@ describe('BO3 · la lista', () => {
     expect(base.consultas[0].valores).toContain('otra-docente')
     expect(await cortaDeLaDocente('otra-docente', 2)).toBeNull()
   })
+
+  it('las que esperan nunca se pierden detrás de las otras: van en su propia lectura, con tope propio', async () => {
+    await cortasParaRevisar(base.dueña)
+    const [esperan, otras] = base.consultas
+    expect(esperan.texto).toContain(`AND ${CONDICION_ESPERA} ORDER BY`)
+    expect(otras.texto).toContain(`NOT (${CONDICION_ESPERA})`)
+    expect(esperan.texto).toMatch(/LIMIT 200$/)
+  })
+})
+
+describe('BO3d · una sola definición de «espera revisión»', () => {
+  const CASOS: Record<string, unknown>[] = [
+    { is_correct: false, payload: { correccionIa: { isCorrect: false, feedback: 'x' } } },
+    { is_correct: false, payload: { selectedText: 'a' } }, // anterior a BO3
+    { is_correct: null, payload: { gradingStatus: 'ungraded' } },
+    { is_correct: false, payload: { gradingStatus: 'ungraded' } },
+    { is_correct: true, payload: { correccionIa: { isCorrect: true, feedback: null } } },
+    { is_correct: true, payload: { selectedText: 'a' } },
+    { is_correct: false, payload: { corregidaPorDocente: { valoracion: 'bien', nota: null, el: 'x' } } },
+    { is_correct: true, payload: { corregidaPorDocente: { valoracion: 'bien', nota: null, el: 'x' } } },
+  ]
+
+  it('el contador de «Hoy», las que la lista pone primero y el predicado puro dicen lo mismo, caso por caso', async () => {
+    base.respuestas = CASOS.map((c, i) => ({ id: 10 + i, intento: 7, is_correct: c.is_correct as boolean | null, payload: c.payload as Record<string, unknown>, creada: '2026-12-10T10:00:00Z' }))
+    const esperadas = base.respuestas.filter((r) => esperaRevisionDeLaFila(r.payload, r.is_correct)).map((r) => r.id)
+    const lista = await cortasParaRevisar(base.dueña)
+    const primeras = lista.filter((c) => c.estado !== 'revisada' && c.correcta !== true).map((c) => c.respuestaId)
+    expect(primeras.sort()).toEqual(esperadas.sort())
+    expect(await contarCortasParaRevisar(base.dueña)).toBe(esperadas.length)
+    expect(esperadas).toHaveLength(4)
+  })
+
+  it('el contador y la lista usan el mismo texto de condición y el mismo origen (sin tareas no hay corta, sin ensayos)', async () => {
+    await cortasParaRevisar(base.dueña)
+    await contarCortasParaRevisar(base.dueña)
+    const [lista, , contador] = base.consultas
+    for (const q of [lista, contador]) {
+      expect(q.texto, 'filtra por la docente').toContain('c.teacher_id = $1')
+      expect(q.texto, 'solo de tareas').toContain('JOIN classroom_assignments asg ON asg.id = att.assignment_id')
+      expect(q.texto, 'sin ensayos ni tipos de Moodle').toContain("a.answer_payload ->> 'tipo' IS NULL")
+      expect(q.texto, 'misma condición').toContain(CONDICION_ESPERA)
+    }
+  })
 })
 
 describe('BO3 · revisar recalcula el intento', () => {
   it('Bien sobre una mal de la IA: pasa a correcta, queda la marca y sube la nota', async () => {
     const corta = (await cortaDeLaDocente(base.dueña, 2))!
     const r = await revisarCorta(base.dueña, corta, 'bien', 'Era válida.', AHORA)
-    expect(r.correcta).toBe(true)
+    expect(r).toMatchObject({ correcta: true, nota: 10, aprobado: true })
     const guardada = base.respuestas.find((x) => x.id === 2)!
     expect(guardada.is_correct).toBe(true)
     expect(guardada.payload).toMatchObject({ selectedText: 'x=3', correccionIa: { isCorrect: false }, corregidaPorDocente: { valoracion: 'bien', nota: 'Era válida.' } })
@@ -102,9 +180,24 @@ describe('BO3 · revisar recalcula el intento', () => {
     expect(base.intento).toMatchObject({ correct_answers: 2, incorrect_answers: 2, ungraded_answers: 0, score: 5, passed: false })
   })
 
-  it('la respuesta y el intento se escriben juntos, en una sola transacción', async () => {
+  it('el lote: primero se bloquea el intento, después la respuesta y al final el intento, recalculado desde las filas', async () => {
     await revisarCorta(base.dueña, (await cortaDeLaDocente(base.dueña, 2))!, 'bien', null, AHORA)
-    expect(base.transacciones).toEqual([2])
+    const [lote] = base.lotes
+    expect(lote).toHaveLength(3)
+    expect(lote[0]).toContain('FOR UPDATE')
+    expect(lote[1]).toMatch(/^UPDATE quiz_answers/)
+    expect(lote[2]).toMatch(/UPDATE quiz_attempts/)
+    // La cuenta sale de las respuestas, no de un número leído antes (ningún parámetro lleva la cuenta).
+    expect(lote[2]).toContain('FROM quiz_attempts att LEFT JOIN quiz_answers x')
+  })
+
+  it('dos revisiones del mismo intento que se cruzan no descuadran la cuenta', async () => {
+    const dos = (await cortaDeLaDocente(base.dueña, 2))!
+    const tres = (await cortaDeLaDocente(base.dueña, 3))!
+    // Las dos leyeron el intento «viejo» y recién después escriben, una tras otra.
+    await Promise.all([revisarCorta(base.dueña, dos, 'bien', null, AHORA), revisarCorta(base.dueña, tres, 'mal', null, AHORA)])
+    // 1, 2 y 4 bien; la 3 quedó mal: 3 / 4 = 7,5 (con un delta leído antes, la última escritura pisaba a la otra).
+    expect(base.intento).toMatchObject({ correct_answers: 3, incorrect_answers: 1, ungraded_answers: 0, score: 7.5, passed: true })
   })
 
   it('es idempotente: repetir la misma revisión deja el mismo intento y no acumula', async () => {
@@ -131,40 +224,19 @@ describe('BO3 · revisar recalcula el intento', () => {
 
   it('no escribe nada si la respuesta no es de la docente', async () => {
     const corta = (await cortaDeLaDocente(base.dueña, 2))!
-    base.consultas = []
     await expect(revisarCorta('otra-docente', corta, 'bien', null, AHORA)).rejects.toThrow()
     expect(base.respuestas.find((x) => x.id === 2)!.payload).not.toHaveProperty('corregidaPorDocente')
-  })
-})
-
-describe('BO3 · las consultas dicen de quién es lo que leen y escriben', () => {
-  const deLaDocente = (texto: string) => {
-    expect(texto, 'filtra por la docente').toContain('c.teacher_id =')
-    // Solo tareas: la práctica extra de un grupo (sin tarea) la escribe el cliente y no se le cree.
-    expect(texto, 'solo de tareas').toContain('JOIN classroom_assignments asg ON asg.id = att.assignment_id')
-    // Un ensayo o un tipo de Moodle guardado como corta no entra acá.
-    expect(texto, 'sin ensayos ni tipos de Moodle').toContain("a.answer_payload ->> 'tipo' IS NULL")
-  }
-
-  it('la lista, solo de tareas de la docente y sin ensayos', async () => {
-    await cortasParaRevisar(base.dueña)
-    deLaDocente(base.consultas[0].texto)
+    expect(base.lotes).toEqual([])
   })
 
-  it('el contador de «Hoy» usa los mismos filtros que la lista (no se infla con la práctica extra)', async () => {
-    await contarCortasParaRevisar(base.dueña)
-    deLaDocente(base.consultas[0].texto)
-  })
-
-  it('revisar: la lectura previa y las dos escrituras llevan a la docente', async () => {
+  it('las lecturas previas y las escrituras llevan a la docente', async () => {
     await revisarCorta(base.dueña, (await cortaDeLaDocente(base.dueña, 2))!, 'bien', null, AHORA)
     const previa = base.consultas.find((q) => q.texto.startsWith('SELECT a.answer_payload'))!
     expect(previa.texto).toContain('c.teacher_id =')
     expect(previa.texto).toContain('JOIN classroom_assignments asg')
-    for (const q of base.consultas.filter((x) => /^UPDATE/.test(x.texto))) {
+    for (const q of base.consultas.filter((x) => /^UPDATE|^WITH r AS/.test(x.texto))) {
       expect(q.texto, q.texto.slice(0, 40)).toContain('c.teacher_id =')
       expect(q.valores, 'lleva el id de la docente').toContain(base.dueña)
     }
-    expect(base.consultas.filter((x) => /^UPDATE/.test(x.texto))).toHaveLength(2)
   })
 })

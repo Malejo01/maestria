@@ -3979,7 +3979,9 @@ export const CORTAS_REVISADAS = {
   respuestaDelAlumno: 'Lo que escribió',
   aceptadas: 'Lo que se aceptaba',
   laIa: 'Lo que dijo la IA',
-  iaDijo: { bien: 'La dio por buena', mal: 'La dio por mala', sinCorregir: 'No pudo corregirla' },
+  iaDijo: { bien: 'La dio por buena', mal: 'La dio por mala' },
+  /** Es de antes de que se guardara lo que dice la IA: no se le atribuye ningún veredicto. */
+  sinDatoDeLaIa: 'No quedó guardado lo que dijo la IA.',
   /** Respuestas anteriores a que se guardara el motivo (y tareas sin la migración 070). */
   sinMotivo: 'El motivo no quedó guardado.',
   sinCorreccionDeLaIa: 'La IA no llegó a corregirla: hoy no suma ni resta en la nota.',

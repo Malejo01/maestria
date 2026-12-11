@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   LARGO_NOTA,
-  corregidaPorLaIa,
   esperaRevision,
+  esperaRevisionDeLaFila,
   esValoracion,
   estadoDeLaCorta,
   leerCorreccionIa,
   leerMarcaDelDocente,
   limpiarNota,
   payloadRevisado,
-  recalcularIntentoRevisado,
   valeComoAcierto,
   valoracionInicial,
 } from './cortas-revisadas'
@@ -95,37 +94,6 @@ describe('BO3 · en qué estado está cada corta', () => {
     expect(estadoDeLaCorta({ selectedText: 'a' }, true)).toBe('sola')
   })
 
-  it('corregidaPorLaIa: lo que va a la lista de «para revisar»', () => {
-    expect(corregidaPorLaIa({ correccionIa: { isCorrect: true, feedback: 'ok' } }, true)).toBe(true)
-    expect(corregidaPorLaIa({ selectedText: 'a' }, true)).toBe(false)
-  })
-})
-
-describe('BO3 · recalcular el intento sin cambiar de criterio', () => {
-  // Misma cuenta que save-result: lo sin responder cuenta como error; lo sin calificar sale del denominador.
-  it('cambiar una mala por una buena sube la nota', () => {
-    const antes = recalcularIntentoRevisado({ total: 4, correctas: 2, sinCalificar: 0 })
-    expect(antes).toMatchObject({ correctas: 2, incorrectas: 2, sinCalificar: 0, nota: 5, aprobado: false })
-    const despues = recalcularIntentoRevisado({ total: 4, correctas: 3, sinCalificar: 0 })
-    expect(despues).toMatchObject({ correctas: 3, incorrectas: 1, nota: 7.5, aprobado: true })
-  })
-
-  it('las preguntas sin responder cuentan como error (como en save-result)', () => {
-    // 5 preguntas, respondió 3: 2 bien, 1 mal, 2 sin responder. Pasa la 1 mal a bien.
-    expect(recalcularIntentoRevisado({ total: 5, correctas: 3, sinCalificar: 0 })).toMatchObject({ incorrectas: 2, nota: 6 })
-  })
-
-  it('las sin calificar no suman ni restan', () => {
-    expect(recalcularIntentoRevisado({ total: 4, correctas: 1, sinCalificar: 2 })).toMatchObject({ incorrectas: 1, nota: 5 })
-  })
-
-  it('todo sin calificar da 0 y no divide por cero', () => {
-    expect(recalcularIntentoRevisado({ total: 2, correctas: 0, sinCalificar: 2 })).toMatchObject({ nota: 0, aprobado: false })
-  })
-
-  it('cifras incoherentes se acotan: nunca incorrectas negativas', () => {
-    expect(recalcularIntentoRevisado({ total: 2, correctas: 3, sinCalificar: 0 }).incorrectas).toBe(0)
-  })
 })
 
 describe('BO3b · qué espera revisión y con qué viene marcada', () => {
@@ -140,5 +108,31 @@ describe('BO3b · qué espera revisión y con qué viene marcada', () => {
     expect(valoracionInicial({ marca: null, correcta: false })).toBe('mal')
     expect(valoracionInicial({ marca: null, correcta: true })).toBe('bien')
     expect(valoracionInicial({ marca: null, correcta: null })).toBeNull()
+  })
+})
+
+describe('BO3d · una sola definición de «espera revisión»', () => {
+  const marca = { corregidaPorDocente: { valoracion: 'bien', nota: null, el: 'x' } }
+  // [payload, is_correct, espera]
+  const CASOS: [string, unknown, boolean | null, boolean][] = [
+    ['IA la dio por mala (con corrección guardada)', { correccionIa: { isCorrect: false, feedback: 'x' } }, false, true],
+    ['incorrecta anterior a BO3, sin corrección de la IA', { selectedText: 'a' }, false, true],
+    ['sin calificar con is_correct nulo', { gradingStatus: 'ungraded' }, null, true],
+    ['sin calificar con is_correct falso', { gradingStatus: 'ungraded' }, false, true],
+    ['la IA la dio por buena', { correccionIa: { isCorrect: true, feedback: null } }, true, false],
+    ['correcta resuelta sola', { selectedText: 'a' }, true, false],
+    ['ya revisada (aunque quede mala)', { ...marca }, false, false],
+    ['ya revisada y buena', { ...marca }, true, false],
+  ]
+
+  it.each(CASOS)('%s', (_n, payload, correcta, espera) => {
+    expect(esperaRevisionDeLaFila(payload, correcta)).toBe(espera)
+    // La misma respuesta, ya armada para la pantalla (lista y pestaña): da lo mismo.
+    expect(esperaRevision({ estado: estadoDeLaCorta(payload, correcta), correcta })).toBe(espera)
+  })
+
+  it('la nota de la marca se limpia al leerla', () => {
+    expect(leerMarcaDelDocente({ corregidaPorDocente: { valoracion: 'mal', nota: '  hola\u0000  ', el: 'x' } })?.nota).toBe('hola')
+    expect(leerMarcaDelDocente({ corregidaPorDocente: { valoracion: 'mal', nota: 'x'.repeat(900), el: 'x' } })?.nota).toHaveLength(LARGO_NOTA)
   })
 })

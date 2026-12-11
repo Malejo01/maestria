@@ -1,5 +1,3 @@
-import { aprueba, scoreOutOfTen } from '@/lib/answer-grading'
-
 /**
  * BO3 · La docente revisa una respuesta corta que corrigió la IA (o que quedó sin corregir) y la cambia.
  * Parte pura: la valoración, el payload de `quiz_answers.answer_payload` y la cuenta del intento. Sin base de datos.
@@ -65,7 +63,7 @@ export function payloadRevisado(payload: unknown, valoracion: Valoracion, nota: 
 export function leerMarcaDelDocente(payload: unknown): MarcaDelDocente | null {
   const m = comoPayload(payload).corregidaPorDocente as Partial<MarcaDelDocente> | undefined
   if (!m || typeof m !== 'object' || !esValoracion(m.valoracion)) return null
-  return { valoracion: m.valoracion, nota: typeof m.nota === 'string' ? m.nota : null, el: typeof m.el === 'string' ? m.el : '' }
+  return { valoracion: m.valoracion, nota: limpiarNota(m.nota), el: typeof m.el === 'string' ? m.el : '' }
 }
 
 export function leerCorreccionIa(payload: unknown): CorreccionIa | null {
@@ -91,38 +89,19 @@ export function estadoDeLaCorta(payload: unknown, isCorrect: boolean | null): Es
   return isCorrect ? 'sola' : 'ia'
 }
 
-/** ¿Va a la lista «para revisar»? Lo que corrigió la IA (con o sin motivo) y lo que quedó sin calificar. */
-export function corregidaPorLaIa(payload: unknown, isCorrect: boolean | null): boolean {
-  const e = estadoDeLaCorta(payload, isCorrect)
-  return e === 'ia' || e === 'sin-calificar'
-}
-
-export interface CuentaDelIntento {
-  correctas: number
-  incorrectas: number
-  sinCalificar: number
-  nota: number
-  aprobado: boolean
-}
-
 /**
- * La cuenta del intento después de revisar. `total` son las preguntas de la tarea; `correctas` y `sinCalificar` salen
- * de las respuestas guardadas (`is_correct` verdadero y nulo). Lo que falta (sin responder) es error, igual que en save-result.
+ * LA definición de «espera la mirada de la docente»: una corta de una tarea que NO quedó correcta (la IA la dio por mala,
+ * no pudo corregirla, o es de antes de BO3) y que ella todavía no revisó. Lo que la IA dio por bueno se puede cambiar,
+ * pero no avisa. En SQL la usan el contador de «Hoy» y la lista (`CONDICION_ESPERA` en `cortas-revisadas-server.ts`);
+ * acá, la lista y la pestaña. Un test cruza las tres.
  */
-export function recalcularIntentoRevisado(c: { total: number; correctas: number; sinCalificar: number }): CuentaDelIntento {
-  const sin = Math.max(0, Math.min(c.sinCalificar, c.total))
-  const correctas = Math.max(0, Math.min(c.correctas, c.total - sin))
-  const incorrectas = Math.max(0, c.total - correctas - sin)
-  const nota = scoreOutOfTen({ correct: correctas, incorrect: incorrectas, ungraded: sin, graded: c.total - sin }) ?? 0
-  return { correctas, incorrectas, sinCalificar: sin, nota, aprobado: aprueba(nota) }
+export function esperaRevisionDeLaFila(payload: unknown, isCorrect: boolean | null): boolean {
+  return leerMarcaDelDocente(payload) === null && isCorrect !== true
 }
 
-/**
- * ¿Espera la mirada de la docente? Lo que la IA dio por malo y lo que no pudo corregir, sin revisar. Lo que la IA dio por
- * bueno se puede cambiar, pero no avisa. Es la misma regla que el conteo de «Hoy» (`contarCortasParaRevisar`).
- */
+/** Lo mismo, sobre una corta ya armada para la pantalla (`estado` y `correcta`). */
 export function esperaRevision(c: { estado: EstadoDeLaCorta; correcta: boolean | null }): boolean {
-  return c.estado === 'sin-calificar' || (c.estado === 'ia' && c.correcta === false)
+  return c.estado !== 'revisada' && c.correcta !== true
 }
 
 /** Con qué viene marcada la corrección: lo que ya valoró la docente, o lo que dijo la IA; nada si no corrigió. */
