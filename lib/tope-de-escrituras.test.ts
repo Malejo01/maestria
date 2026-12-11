@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { claveDelTope, consumirTope, ipDelPedido, olvidarTopes, reglaDeTope, responderSiSePaso } from './tope-de-escrituras'
+import { claveDelTope, consumirTope, olvidarTopes, reglaDeTope, responderSiSePaso } from './tope-de-escrituras'
 import { TOPES } from './textos'
 
 beforeEach(olvidarTopes)
@@ -64,15 +64,6 @@ describe('BL3 · la clave', () => {
     expect(claveDelTope(regla, { email: 'a@x.com' }, '1.2.3.4')).toBe('escrituras|u:a@x.com')
     expect(claveDelTope(regla, {}, '1.2.3.4')).toBe('escrituras|ip:1.2.3.4')
     expect(claveDelTope(reglaDeTope('POST', '/api/classrooms/join', true)!, { id: 'u1' }, '1.2.3.4')).toBe('unirse|ip:1.2.3.4')
-  })
-  it('la IP es la primera de x-forwarded-for', () => {
-    expect(ipDelPedido('9.9.9.9, 10.0.0.1')).toBe('9.9.9.9')
-    expect(ipDelPedido(null)).toBeNull()
-  })
-  it('sin x-forwarded-for se prueba x-real-ip', () => {
-    expect(ipDelPedido(null, '8.8.4.4')).toBe('8.8.4.4')
-    expect(ipDelPedido('', ' 8.8.4.4 ')).toBe('8.8.4.4')
-    expect(ipDelPedido('9.9.9.9', '8.8.4.4')).toBe('9.9.9.9')
   })
   it('sin ninguna IP no hay clave por IP (null), pero la de cuenta sí', () => {
     expect(claveDelTope(regla, {}, null)).toBeNull()

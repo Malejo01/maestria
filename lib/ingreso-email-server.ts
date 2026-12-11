@@ -4,7 +4,7 @@ import {
   armarMail,
   destinatarioPermitido,
   emailDisponible,
-  esProduccionReal,
+  produccionRealParaMails,
   evaluarCodigo,
   generarCodigo,
   hashDelCodigo,
@@ -86,7 +86,8 @@ export async function pedirCodigo(email: string, ahora = new Date(), ip = 'desco
     VALUES (${identificador('codigo', email)}, ${hashDelCodigo(email, codigo, secreto())}, ${venceElCodigo(ahora).toISOString()})
   `
 
-  const produccionReal = esProduccionReal(process.env.NODE_ENV, await entornoDeLaBase())
+  // LS287: la misma regla que los avisos al docente (un preview o una base que no contesta no son producción real).
+  const produccionReal = produccionRealParaMails(process.env, await entornoDeLaBase())
   if (!destinatarioPermitido(email, { produccionReal, adminEmails: process.env.ADMIN_EMAILS })) {
     console.warn('[ingreso] mail omitido: fuera de producción sólo se manda a direcciones de prueba o ADMIN_EMAILS')
     return 'omitido'
