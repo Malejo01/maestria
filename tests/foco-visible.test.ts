@@ -15,10 +15,13 @@ import { describe, expect, it } from 'vitest'
  *     como único indicador no cuenta (LS137b: se ve poco; el anillo del sistema contrasta);
  *   - `tabIndex={-1}`: se enfoca solo por código (un título al que se lleva el foco), no es una parada del teclado;
  *   - estar en la lista de excepciones de abajo, con su motivo.
- * Límites: no mira `className` armados en una variable fuera del elemento, ni hojas de estilo.
+ * Cuenta como quitar el anillo `outline-none` y sus equivalentes de Tailwind 4 (`outline-hidden`, `outline-0`, `outline-transparent`):
+ *   en la capa `utilities` pisan al `:focus-visible` de `@layer base`.
+ * Límites: no mira `className` armados en una variable fuera del elemento, ni hojas de estilo, ni `classList.add(...)` (p. ej. el
+ *   título de `bienvenida.tsx`, que se enfoca por código), ni `ring-0`.
  */
 
-const SIN_ANILLO = /(^|[\s:])(?:focus(?:-visible)?:)?outline-none(?=$|\s)/
+const SIN_ANILLO = /(^|[\s:])(?:focus(?:-visible)?:)?outline-(?:none|hidden|0|transparent)(?=$|\s)/
 /** Un anillo que no es un `outline`: `focus-visible:ring-…`, `focus:ring-…` o con `peer-`. */
 const ANILLO = /^(?:peer-)?focus(?:-visible)?:ring(?:-|$)/
 /** El reemplazo bueno: un `outline` en `:focus-visible`. */
