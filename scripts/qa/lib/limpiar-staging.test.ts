@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { IDS_PROTEGIDOS, PREFIJOS_DE_ID, PREFIJOS_DE_NOMBRE, exigirStaging, limpiar, opcionesDe, pasosDeLimpieza } from './limpiar-staging'
+import { IDS_PROTEGIDOS, PREFIJOS_DE_ID, PREFIJOS_DE_NOMBRE, esProgramaDePrueba, exigirStaging, limpiar, opcionesDe, pasosDeLimpieza } from './limpiar-staging'
 
 function baseSimulada(n = 2) {
   const llamadas: { texto: string; parametros: unknown[] }[] = []
@@ -75,6 +75,49 @@ describe('limpiar-staging (AQ6)', () => {
     for (const id of ['stg-user-0008', 'stg-demo-sofia', 'stg-v1-docente', 'stg-admin-qa']) expect(patrones.some((r) => r.test(id)), id).toBe(true)
     // Ningún id de prueba nuevo está protegido por error (si no, no se limpiaría nunca).
     for (const id of ['stg-bp-valen-ab12', 'stg-ar2-menu-xyz', 'stg-bf2-carla-1', 'stg-ls187-e']) expect(patrones.some((r) => r.test(id)), id).toBe(false)
+  })
+
+  describe('LS224b · programas compartidos de prueba', () => {
+    const ahora = new Date('2026-12-11T20:00:00Z')
+    const hace = (h: number) => new Date(ahora.getTime() - h * 3_600_000)
+
+    it('cae el sembrado por un recorrido (creado_por con prefijo de prueba) de más de 1 h', () => {
+      for (const creadoPor of ['stg-br7-abc123', 'stg-br3-xyz', 'stg-br15-q', 'stg-br2-z']) {
+        expect(esProgramaDePrueba({ creadoPor, creadoEl: hace(2) }, ahora), creadoPor).toBe(true)
+      }
+    })
+    it('no cae el de un recorrido en curso (menos de 1 h)', () => {
+      expect(esProgramaDePrueba({ creadoPor: 'stg-br7-abc123', creadoEl: hace(0.5) }, ahora)).toBe(false)
+    })
+    it('cae el armado por el admin ficticio, pero solo con más de 24 h', () => {
+      expect(esProgramaDePrueba({ creadoPor: 'stg-admin-qa', creadoEl: hace(30) }, ahora)).toBe(true)
+      expect(esProgramaDePrueba({ creadoPor: 'stg-admin-qa', creadoEl: hace(5) }, ahora)).toBe(false)
+    })
+    it('no cae el de un creador sin prefijo de prueba (un programa real o de otra persona), ni el del seed', () => {
+      for (const creadoPor of ['mauro-real', 'user_123', 'stg-user-0008', 'stg-demo-sofia', 'stg-v1-docente', 'bc-seed-doc-1']) {
+        expect(esProgramaDePrueba({ creadoPor, creadoEl: hace(100) }, ahora), creadoPor).toBe(false)
+      }
+    })
+    it('no cae si una materia de un usuario protegido lo usa de origen', () => {
+      expect(esProgramaDePrueba({ creadoPor: 'stg-br7-abc123', creadoEl: hace(5), usadoPorProtegido: true }, ahora)).toBe(false)
+      expect(esProgramaDePrueba({ creadoPor: 'stg-admin-qa', creadoEl: hace(50), usadoPorProtegido: true }, ahora)).toBe(false)
+    })
+    it('el paso de SQL dice lo mismo: prefijos de prueba o admin, edades, y excluye lo que usa un protegido', () => {
+      const paso = pasosDeLimpieza().find((x) => x.tabla === 'programas_compartidos')!
+      expect(paso.condicion).toContain('creado_por LIKE ANY($1)')
+      expect(paso.condicion).toContain('NOT (creado_por LIKE ANY($2))')
+      expect(paso.condicion).toContain("interval '1 hours'")
+      expect(paso.condicion).toContain("interval '24 hours'")
+      expect(paso.condicion).toContain('tp.programa_compartido_id = programas_compartidos.id AND tp.user_id LIKE ANY($2)')
+      expect(paso.parametros[0]).toEqual(PREFIJOS_DE_ID.map((p) => `${p}%`))
+      expect(paso.parametros[1]).toEqual([...IDS_PROTEGIDOS])
+      expect(paso.parametros[2]).toEqual(['stg-admin-qa'])
+    })
+    it('va antes que los usuarios (que no arrastran programas) y nunca borra sin condición', () => {
+      const pasos = pasosDeLimpieza().map((x) => x.tabla)
+      expect(pasos.indexOf('programas_compartidos')).toBeGreaterThan(-1)
+      expect(pasos.indexOf('programas_compartidos')).toBeLessThan(pasos.indexOf('users'))
+    })
   })
 
   it('LS173 · los ids viejos con sufijo por corrida entran', () => {
