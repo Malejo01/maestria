@@ -6051,6 +6051,21 @@ export const ETIQUETAS_ACCESIBLES = {
     marcarCorrecta: (letra: string) => `Marcar la opción ${letra} como correcta`,
     texto: (letra: string) => `Texto de la opción ${letra}`,
   },
+  /** LS337 · filtros de «Mis materias»: la pista dentro del campo desaparece al escribir, el nombre no. Empiezan igual que la pista. */
+  filtrosDeMaterias: {
+    nombre: 'Filtrar por nombre',
+    nivel: 'Filtrar por nivel',
+    carrera: 'Filtrar por carrera',
+    tipoDePreguntas: 'Tipo de preguntas',
+    creadasDesde: 'Materias creadas desde',
+  },
+  /** LS337b · pregunta calculada: los dos extremos del rango de una variable se anuncian distinto (la etiqueta visible es de los dos). */
+  rangoDeVariable: {
+    minimo: (nombre: string) => `Mínimo de ${nombre}`,
+    maximo: (nombre: string) => `Máximo de ${nombre}`,
+  },
+  /** LS337 · cuadro opcional del aviso «pedir otra pregunta» en la revisión del cuestionario. */
+  motivoDeRegeneracion: 'Qué no te convenció (opcional)',
 } as const
 
 /** LS273: topes al guardar materias y cuestionarios del docente (los dice el servidor; la pantalla no los pasa de largo). */
