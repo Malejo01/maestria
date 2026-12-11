@@ -52,7 +52,7 @@ describe('BR11 · la lista de programas', () => {
     expect(insignia('3').className).toContain('border-dashed')
     for (const id of ['abcdefg', '3']) expect(insignia(id).querySelector('svg')).not.toBeNull()
     expect(insignia('zzzzzzz').textContent).toBe(T.estados.archivado)
-    expect(insignia('zzzzzzz').className).toContain('bg-superficie-suave')
+    expect(insignia('zzzzzzz').className).toContain('bg-superficie-base')
     expect(new Set(['abcdefg', '3', 'zzzzzzz'].map((id) => insignia(id).className)).size).toBe(3)
     for (const id of ['abcdefg', 'hijklmn', '3']) {
       expect(fila(id).textContent).toContain(T.lista.abrir)

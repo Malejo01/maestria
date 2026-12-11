@@ -9,9 +9,18 @@ describe('Boton deshabilitado (LS171)', () => {
     const clases = screen.getByRole('button', { name: 'Guardar' }).className
     expect(clases).toContain('disabled:opacity-100')
     expect(clases).toContain('disabled:border-borde')
-    expect(clases).toContain('disabled:bg-superficie-suave')
+    expect(clases).toMatch(/disabled:bg-superficie-(suave|base)/)
     expect(clases).toContain('disabled:text-texto-suave')
     expect(clases).not.toContain('disabled:opacity-50')
+  })
+})
+
+describe('Boton icono deshabilitado (BR11d)', () => {
+  it('usa el mismo fondo que el resto de los deshabilitados (superficie-base: en oscuro superficie-suave es azul y parece activo)', () => {
+    render(<Boton variante="icono" disabled aria-label="Subir" />)
+    const clases = screen.getByRole('button', { name: 'Subir' }).className
+    expect(clases).toContain('disabled:bg-superficie-base')
+    expect(clases).not.toContain('disabled:bg-superficie-suave')
   })
 })
 
