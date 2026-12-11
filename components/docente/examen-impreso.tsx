@@ -117,7 +117,7 @@ export function Pregunta({ p }: { p: PreguntaDelExamen }) {
  */
 export function ExamenImpreso({ titulo, materia, temas }: { titulo: string; materia: string; temas: { tema: Tema; preguntas: PreguntaDelExamen[] }[] }) {
   return (
-    <div className="mx-auto max-w-[760px] px-4 py-6 print:max-w-none print:p-0" data-examen-impreso>
+    <main className="mx-auto max-w-[760px] px-4 py-6 print:max-w-none print:p-0" data-examen-impreso>
       <div className="mb-6 flex flex-col gap-3 print:hidden sm:flex-row sm:items-center sm:justify-between">
         <Link href="/teacher?seccion=tareas" className="cuerpo-s inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-texto-suave hover:text-texto">
           <ArrowLeft aria-hidden="true" className="size-4" strokeWidth={TRAZO_ICONO} />
@@ -176,6 +176,6 @@ export function ExamenImpreso({ titulo, materia, temas }: { titulo: string; mate
           ))}
         </div>
       </article>
-    </div>
+    </main>
   )
 }
