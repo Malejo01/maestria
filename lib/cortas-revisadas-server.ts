@@ -120,7 +120,7 @@ export async function cortaDeLaDocente(teacherId: string, respuestaId: number): 
 
 /**
  * Aplica la revisión: la respuesta (`is_correct` y la marca en el payload) y la cuenta del intento. Se puede repetir
- * o cambiar: siempre queda lo último, y el intento se recalcula desde las respuestas guardadas, no de forma incremental.
+ * o cambiar: siempre queda lo último. Las dos escrituras (respuesta e intento) van en una transacción.
  */
 export async function revisarCorta(
   teacherId: string,
@@ -130,7 +130,7 @@ export async function revisarCorta(
   ahora: Date = new Date(),
 ): Promise<{ correcta: boolean; nota: number; aprobado: boolean }> {
   const [actual] = (await sql`
-    SELECT a.answer_payload
+    SELECT a.answer_payload, a.is_correct
     FROM quiz_answers a
     JOIN quiz_attempts att ON att.id = a.quiz_attempt_id
     JOIN classrooms c ON c.id = att.classroom_id AND c.teacher_id = ${teacherId}
@@ -139,11 +139,7 @@ export async function revisarCorta(
   // Defensa en profundidad: aunque quien llama ya verificó, no se escribe nada de una respuesta que no es de la docente.
   if (!actual) throw new Error('La respuesta no es de un grupo de esta docente')
   const correcta = valeComoAcierto(valoracion)
-  const payload = payloadRevisado(actual?.answer_payload, valoracion, nota, ahora)
-  await sql`
-    UPDATE quiz_answers SET is_correct = ${correcta}, answer_payload = ${JSON.stringify(payload)}::jsonb
-    WHERE id = ${corta.respuestaId}
-  `
+  const payload = payloadRevisado(actual.answer_payload, valoracion, nota, ahora)
   const [c] = (await sql`
     SELECT att.total_questions,
            (SELECT COUNT(*) FILTER (WHERE x.is_correct IS TRUE)::int FROM quiz_answers x WHERE x.quiz_attempt_id = att.id) AS bien,
@@ -152,12 +148,26 @@ export async function revisarCorta(
     FROM quiz_attempts att
     WHERE att.id = ${corta.intentoId}
   `) as { total_questions: number | null; bien: number; sin: number; filas: number }[]
-  const cuenta = recalcularIntentoRevisado({ total: Math.max(Number(c.total_questions ?? 0), Number(c.filas)), correctas: Number(c.bien), sinCalificar: Number(c.sin) })
-  await sql`
-    UPDATE quiz_attempts
-    SET correct_answers = ${cuenta.correctas}, incorrect_answers = ${cuenta.incorrectas}, ungraded_answers = ${cuenta.sinCalificar},
-        score = ${cuenta.nota}, passed = ${cuenta.aprobado}
-    WHERE id = ${corta.intentoId}
-  `
+  // La cuenta con lo que va a quedar: lo de ahora menos lo que valía esta respuesta, más lo que vale después de revisarla.
+  const eraAcierto = actual.is_correct === true ? 1 : 0
+  const eraSinCalificar = actual.is_correct === null ? 1 : 0
+  const cuenta = recalcularIntentoRevisado({
+    total: Math.max(Number(c.total_questions ?? 0), Number(c.filas)),
+    correctas: Number(c.bien) - eraAcierto + (correcta ? 1 : 0),
+    sinCalificar: Number(c.sin) - eraSinCalificar,
+  })
+  // Las dos escrituras juntas: o quedan las dos o ninguna.
+  await sql.transaction([
+    sql`
+      UPDATE quiz_answers SET is_correct = ${correcta}, answer_payload = ${JSON.stringify(payload)}::jsonb
+      WHERE id = ${corta.respuestaId}
+    `,
+    sql`
+      UPDATE quiz_attempts
+      SET correct_answers = ${cuenta.correctas}, incorrect_answers = ${cuenta.incorrectas}, ungraded_answers = ${cuenta.sinCalificar},
+          score = ${cuenta.nota}, passed = ${cuenta.aprobado}
+      WHERE id = ${corta.intentoId}
+    `,
+  ])
   return { correcta, nota: cuenta.nota, aprobado: cuenta.aprobado }
 }

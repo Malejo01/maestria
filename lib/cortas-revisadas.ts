@@ -121,3 +121,18 @@ export function recalcularIntentoRevisado(c: { total: number; correctas: number;
   const nota = scoreOutOfTen({ correct: correctas, incorrect: incorrectas, ungraded: sin, graded: c.total - sin }) ?? 0
   return { correctas, incorrectas, sinCalificar: sin, nota, aprobado: aprueba(nota) }
 }
+
+/**
+ * ¿Espera la mirada de la docente? Lo que la IA dio por malo y lo que no pudo corregir, sin revisar. Lo que la IA dio por
+ * bueno se puede cambiar, pero no avisa. Es la misma regla que el conteo de «Hoy» (`contarCortasParaRevisar`).
+ */
+export function esperaRevision(c: { estado: EstadoDeLaCorta; correcta: boolean | null }): boolean {
+  return c.estado === 'sin-calificar' || (c.estado === 'ia' && c.correcta === false)
+}
+
+/** Con qué viene marcada la corrección: lo que ya valoró la docente, o lo que dijo la IA; nada si no corrigió. */
+export function valoracionInicial(c: { marca: { valoracion: Valoracion } | null; correcta: boolean | null }): Valoracion | null {
+  if (c.marca) return c.marca.valoracion
+  if (c.correcta === null) return null
+  return c.correcta ? 'bien' : 'mal'
+}

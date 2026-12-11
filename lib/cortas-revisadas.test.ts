@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   LARGO_NOTA,
   corregidaPorLaIa,
+  esperaRevision,
   esValoracion,
   estadoDeLaCorta,
   leerCorreccionIa,
@@ -11,6 +12,7 @@ import {
   payloadRevisado,
   recalcularIntentoRevisado,
   valeComoAcierto,
+  valoracionInicial,
 } from './cortas-revisadas'
 
 describe('BO3 · valoración de la docente', () => {
@@ -125,5 +127,20 @@ describe('BO3 · recalcular el intento sin cambiar de criterio', () => {
 
   it('cifras incoherentes se acotan: nunca incorrectas negativas', () => {
     expect(recalcularIntentoRevisado({ total: 2, correctas: 3, sinCalificar: 0 }).incorrectas).toBe(0)
+  })
+})
+
+describe('BO3b · qué espera revisión y con qué viene marcada', () => {
+  it('esperan: sin calificar y lo que la IA dio por malo; no: lo bueno ni lo ya revisado', () => {
+    expect(esperaRevision({ estado: 'sin-calificar', correcta: null })).toBe(true)
+    expect(esperaRevision({ estado: 'ia', correcta: false })).toBe(true)
+    expect(esperaRevision({ estado: 'ia', correcta: true })).toBe(false)
+    expect(esperaRevision({ estado: 'revisada', correcta: false })).toBe(false)
+  })
+  it('la valoración inicial: la de la docente, si no la de la IA, si no ninguna', () => {
+    expect(valoracionInicial({ marca: { valoracion: 'parcial' }, correcta: true })).toBe('parcial')
+    expect(valoracionInicial({ marca: null, correcta: false })).toBe('mal')
+    expect(valoracionInicial({ marca: null, correcta: true })).toBe('bien')
+    expect(valoracionInicial({ marca: null, correcta: null })).toBeNull()
   })
 })

@@ -6,6 +6,7 @@ const base = vi.hoisted(() => ({
   respuestas: [] as { id: number; intento: number; is_correct: boolean | null; payload: Record<string, unknown>; creada: string }[],
   intento: { id: 7, total_questions: 4, correct_answers: 0, incorrect_answers: 0, ungraded_answers: 0, score: 0, passed: false },
   consultas: [] as { texto: string; valores: unknown[] }[],
+  transacciones: [] as number[],
 }))
 
 vi.mock('@/lib/db', () => {
@@ -23,7 +24,7 @@ vi.mock('@/lib/db', () => {
     if (texto.startsWith('SELECT a.answer_payload')) {
       if (!esDeLaDueña) return []
       const r = base.respuestas.find((x) => x.id === valores[1])
-      return r ? [{ answer_payload: r.payload }] : []
+      return r ? [{ answer_payload: r.payload, is_correct: r.is_correct }] : []
     }
     if (texto.startsWith('UPDATE quiz_answers')) {
       const r = base.respuestas.find((x) => x.id === valores[2])!
@@ -42,7 +43,7 @@ vi.mock('@/lib/db', () => {
     }
     return []
   }
-  return { sql }
+  return { sql: Object.assign(sql, { transaction: vi.fn(async (consultas: Promise<unknown>[]) => { base.transacciones.push(consultas.length); return Promise.all(consultas) }) }) }
 })
 
 import { cortaDeLaDocente, cortasParaRevisar, revisarCorta } from './cortas-revisadas-server'
@@ -51,6 +52,7 @@ const AHORA = new Date('2026-12-10T22:00:00Z')
 
 beforeEach(() => {
   base.consultas = []
+  base.transacciones = []
   base.intento = { id: 7, total_questions: 4, correct_answers: 0, incorrect_answers: 0, ungraded_answers: 0, score: 0, passed: false }
   base.respuestas = [
     { id: 1, intento: 7, is_correct: true, payload: { selectedText: 'x=2' }, creada: '2026-12-10T10:00:00Z' }, // resuelta sola: no va
@@ -98,6 +100,11 @@ describe('BO3 · revisar recalcula el intento', () => {
     expect(base.respuestas.find((x) => x.id === 4)!.is_correct).toBe(false)
     // 1 y 3 bien (2 sigue mal, 4 ahora mal): 2 / 4 = 5
     expect(base.intento).toMatchObject({ correct_answers: 2, incorrect_answers: 2, ungraded_answers: 0, score: 5, passed: false })
+  })
+
+  it('la respuesta y el intento se escriben juntos, en una sola transacción', async () => {
+    await revisarCorta(base.dueña, (await cortaDeLaDocente(base.dueña, 2))!, 'bien', null, AHORA)
+    expect(base.transacciones).toEqual([2])
   })
 
   it('es idempotente: repetir la misma revisión deja el mismo intento y no acumula', async () => {

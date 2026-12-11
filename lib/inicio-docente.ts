@@ -5,7 +5,7 @@
  */
 import { INICIO_DOCENTE as T } from '@/lib/textos'
 
-export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo' | 'corregir'
+export type TipoDeUrgente = 'examen' | 'sinAprobar' | 'sinPracticar' | 'entregaron' | 'avisos' | 'rindiendo' | 'corregir' | 'revisarCortas'
 
 export interface EntradaDelInicio {
   /** Exámenes de los próximos 14 días (de «Esta semana»), el más cercano primero. */
@@ -26,6 +26,8 @@ export interface EntradaDelInicio {
   avisosSinLeer: number
   /** BM2a · Respuestas largas esperando corrección: el alumno no ve su nota hasta que el docente confirma. */
   paraCorregir?: number
+  /** BO3 · Respuestas cortas que la IA dio por malas (o no pudo corregir) y esperan la revisión de la docente. */
+  cortasParaRevisar?: number
   /** Lo que el arranque guiado muestra ahora (lib/arranque-docente.ts), o null si no corresponde. */
   arranque: 'lista' | 'listo' | null
 }
@@ -83,6 +85,12 @@ export function armarInicio(e: EntradaDelInicio): Inicio {
   if ((e.paraCorregir ?? 0) > 0) {
     const n = e.paraCorregir ?? 0
     urgentes.push({ clave: 'corregir', tipo: 'corregir', texto: T.corregir.texto(n), boton: T.corregir.boton, etiqueta: T.corregir.etiqueta(n), href: '/teacher/correcciones' })
+  }
+
+  // BO3 · Lo que la IA dio por malo y la docente todavía no miró: también cambia la nota de un alumno.
+  if ((e.cortasParaRevisar ?? 0) > 0) {
+    const n = e.cortasParaRevisar ?? 0
+    urgentes.push({ clave: 'revisar-cortas', tipo: 'revisarCortas', texto: T.revisarCortas.texto(n), boton: T.revisarCortas.boton, etiqueta: T.revisarCortas.etiqueta(n), href: '/teacher/correcciones#cortas' })
   }
 
   // LS5 · Quien rinde ahora va primero, también con el arranque a la vista.

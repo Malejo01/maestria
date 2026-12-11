@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { esperaRevision } from '@/lib/cortas-revisadas'
 import { pedirJson } from '@/lib/pedir-json'
 import { PANEL_DOCENTE } from '@/lib/textos'
 import { Desplazable } from '@/components/sistema/desplazable'
@@ -19,13 +20,21 @@ const RUTAS: Record<PestanaDeTareas, string> = {
 
 const ORDEN: PestanaDeTareas[] = ['guardadas', 'armar', 'banco', 'importar', 'corregir']
 
-/** Cuántas respuestas largas esperan corrección (null mientras se lee o si falla). */
+/**
+ * Cuántas respuestas esperan a la docente: las largas por corregir y (BO3) las cortas que la IA dio por malas o no pudo
+ * corregir. `null` mientras se lee o si falla la de las largas; si fallan solo las cortas, cuenta las largas.
+ */
 function useParaCorregir(): number | null {
   const [n, setN] = useState<number | null>(null)
   useEffect(() => {
     let vivo = true
-    void pedirJson<{ ensayos: unknown[] }>('/api/teacher/correcciones').then((r) => {
-      if (vivo && 'data' in r && Array.isArray(r.data.ensayos)) setN(r.data.ensayos.length)
+    void Promise.all([
+      pedirJson<{ ensayos: unknown[] }>('/api/teacher/correcciones'),
+      pedirJson<{ cortas: { estado: never; correcta: boolean | null }[] }>('/api/teacher/correcciones/cortas'),
+    ]).then(([largas, cortas]) => {
+      if (!vivo || !('data' in largas) || !Array.isArray(largas.data.ensayos)) return
+      const sumadas = 'data' in cortas && Array.isArray(cortas.data.cortas) ? cortas.data.cortas.filter(esperaRevision).length : 0
+      setN(largas.data.ensayos.length + sumadas)
     })
     return () => {
       vivo = false

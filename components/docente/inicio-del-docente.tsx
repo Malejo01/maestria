@@ -45,6 +45,7 @@ export function InicioDelDocente({
         entregaron: (datos?.resumen.filas ?? []).filter((f) => (f.tareasEntregadas ?? 0) > 0 || typeof f.notaDeTareas === 'number').map((f) => f.nombre),
         rindiendoAhora: datos?.rindiendoAhora ?? null,
         paraCorregir: datos?.paraCorregir ?? 0,
+        cortasParaRevisar: datos?.cortasParaRevisar ?? 0,
         avisosSinLeer,
         arranque: arranque ?? null,
       }),
