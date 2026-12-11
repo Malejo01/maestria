@@ -1361,6 +1361,9 @@ export const REVISA_Y_APROBA = {
   quitarEtiqueta: (n: number) => `Quitar la pregunta ${n}`,
   /** LS195 · Visible: «Listo». */
   terminarEdicionEtiqueta: 'Listo: terminar edición',
+  /** LS201 · el texto visible («Editar», «Regenerar») va al principio del nombre accesible. */
+  editarEtiqueta: 'Editar pregunta',
+  regenerarEtiqueta: 'Regenerar pregunta',
   aprobarTodasYMandar: 'Aprobar todas y mandar',
   /** AG · «Aprobar todas y mandar» sin haber revisado ninguna: se pide confirmación. */
   sinRevisar: {
@@ -2795,6 +2798,14 @@ export const ADMIN = {
 }
 
 /** P4: "Practicar otra vez con preguntas nuevas" al terminar una tarea. */
+/** LS202 · Nombres de las zonas que se desplazan en horizontal (regiones alcanzables con teclado). */
+export const REGIONES = {
+  intentosDelAlumno: 'Cuestionarios que resolvió',
+  cursosDeLaInstitucion: 'Cursos de la institución',
+  codigoDeLaExplicacion: 'Código',
+  formulaDeLaExplicacion: 'Fórmula',
+} as const
+
 export const PRACTICA_EXTRA = {
   boton: 'Practicar otra vez con preguntas nuevas',
   detalle: 'Mismos temas que la tarea. No cambia tu nota.',
@@ -5906,6 +5917,8 @@ export const OPINIONES_ADMIN = {
   noSePudo: 'No se pudieron leer las opiniones.',
   ninguna: 'Todavía no hay opiniones.',
   exportar: 'Exportar CSV',
+  /** BR10 · punto 22: el CSV tampoco lleva el nombre de quien no aceptó (`opinionesACsv` usa `nombreVisible`). */
+  csvSinNombre: 'El archivo tampoco lleva nombre si la persona no aceptó compartir.',
   porPregunta: 'Promedio por pregunta',
   preguntaSirvio: `${PREGUNTAS_DE_LA_ENCUESTA.sirvio} (después de la 2.ª práctica)`,
   preguntaAyudo: `${PREGUNTAS_DE_LA_ENCUESTA.ayudo} (después del examen)`,
@@ -5913,8 +5926,12 @@ export const OPINIONES_ADMIN = {
   recomendaria: PREGUNTAS_DE_LA_ENCUESTA.recomendaria,
   recomendariaOpciones: { si: 'Sí', tal_vez: 'Tal vez', no: 'No' },
   porMateria: 'Promedio por materia',
-  columnas: { materia: 'Materia', sirvio: '¿Te sirvió?', ayudo: '¿Te ayudó?', respuestas: 'Respuestas' },
+  columnas: { materia: 'Materia', sirvio: '¿Te sirvió?', ayudo: '¿Te ayudó?', respuestas: 'Respuestas (en total)' },
   pocasRespuestas: 'Con menos de 3 respuestas no mostramos el promedio.',
+  /** BR10 · punto 21: cada promedio dice cuántas personas lo contestaron. */
+  conRespuestas: (promedio: string, n: number) => `${promedio} · ${n === 1 ? '1 respuesta' : `${n} respuestas`}`,
+  pocasPorPregunta: (n: number) => `Pocas respuestas (${n})`,
+  totalRecomendaria: (n: number) => (n === 1 ? 'En total: 1 respuesta' : `En total: ${n} respuestas`),
   comentarios: 'Comentarios',
   sinComentarios: 'Nadie dejó comentarios todavía.',
   anonimo: 'Sin nombre',
@@ -5961,9 +5978,37 @@ export const ALUMNOS_DEL_PROGRAMA = {
   ninguno: 'Todavía nadie aceptó compartir su progreso.',
   faltaMigracion: 'Falta correr la migración 071 para ver a los alumnos.',
   sinNombre: 'Sin nombre',
-  columnas: { examen: 'Examen', practicas: 'Prácticas y TP', progreso: 'Progreso', ultimoUso: 'Último uso', comoTeFue: '¿Cómo te fue?' },
+  columnas: { examen: 'Examen', practicas: 'Prácticas y trabajos prácticos', progreso: 'Progreso', ultimoUso: 'Último uso', resultado: 'Resultado del examen' },
   sinFecha: 'Sin fecha',
   nivel: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
-  comoTeFueValor: { aprobo: 'Aprobó', sin_respuesta: 'Sin respuesta' },
+  resultadoValor: { aprobo: 'Aprobó', sin_respuesta: 'Sin respuesta', todaviaNoRindio: 'Todavía no rindió' },
+  /** BR10 · punto 20: «Rindieron» cuenta a todos, el detalle solo a quienes aceptaron. */
+  rindieronAclaracion: '«Rindieron» cuenta a todos; el detalle de abajo solo muestra a quienes aceptaron compartir.',
   sinDato: '—',
+} as const
+
+/**
+ * LS201 · nombres accesibles que antes eran `aria-label` literales en el JSX.
+ * Regla WCAG 2.5.3: si el control muestra un texto, ese texto va al principio del nombre.
+ */
+export const ETIQUETAS_ACCESIBLES = {
+  /** El logo es un enlace con el nombre de la marca y su destino. */
+  irAlInicio: 'MaestrIA, ir al inicio',
+  /** Logo suelto de la ayuda pública: el texto visible del logo es «MaestrIA». */
+  logo: 'MaestrIA',
+  /** Ícono de la ficha del alumno. */
+  cuentaVerificada: 'Cuenta verificada',
+  /** Cuadro de texto del formulario de reporte (no tiene rótulo visible aparte del título). */
+  descripcionDelProblema: 'Descripción del problema',
+  /** Barra de enlaces legales del pie. */
+  legales: 'Legales',
+  /** Pantalla de ingreso de desarrollo. */
+  filtrarPorRol: 'Filtrar por rol',
+  /** LS201b · medidor de aciertos de una pregunta en el informe del grupo. */
+  aciertos: (porcentaje: number) => `${porcentaje}% de aciertos`,
+  /** LS201b · opciones de una pregunta que el docente edita: la letra visible (A, B, C…) va en el nombre. */
+  opcion: {
+    marcarCorrecta: (letra: string) => `Marcar la opción ${letra} como correcta`,
+    texto: (letra: string) => `Texto de la opción ${letra}`,
+  },
 } as const

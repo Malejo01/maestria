@@ -81,30 +81,49 @@ export function nombreVisible(fila: Pick<FilaDeOpinion, 'alumno' | 'alumnoId' | 
 const promedio = (xs: number[]): number | null => (xs.length === 0 ? null : Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10)
 
 export interface ResumenDeOpiniones {
-  /** Promedio (1 decimal) por pregunta; null si nadie contestó. */
+  /** Promedio (1 decimal) por pregunta; null si contestaron menos de `MINIMO_PARA_PROMEDIO` (BR10b). */
   porPregunta: { sirvio: number | null; ayudoAPrepararse: number | null }
   recomendaria: Record<Recomendaria, number>
+  /** BR10: cuántas personas contestaron cada pregunta. */
+  respuestasPorPregunta: { sirvio: number; ayudoAPrepararse: number }
   contestadas: number
   cerradas: number
-  porMateria: { materia: string; sirvio: number | null; ayudoAPrepararse: number | null; contestadas: number; pocas: boolean }[]
+  /** Cada promedio es null con menos de `MINIMO_PARA_PROMEDIO` respuestas DE ESA pregunta; `respuestasSirvio` y `respuestasAyudo` dicen cuántas fueron. */
+  porMateria: { materia: string; sirvio: number | null; ayudoAPrepararse: number | null; respuestasSirvio: number; respuestasAyudo: number; contestadas: number; pocas: boolean }[]
 }
 
 export function resumirOpiniones(filas: FilaDeOpinion[]): ResumenDeOpiniones {
   const contestadas = filas.filter((f) => !f.cerrada && f.puntaje != null)
-  const de = (m: Momento, fs: FilaDeOpinion[]) => promedio(fs.filter((f) => f.momento === m).map((f) => f.puntaje as number))
+  // Un promedio de una o dos personas es la opinión de esas personas: por pregunta, no sobre el total.
+  const de = (m: Momento, fs: FilaDeOpinion[]) => {
+    const puntajes = fs.filter((f) => f.momento === m).map((f) => f.puntaje as number)
+    return puntajes.length < MINIMO_PARA_PROMEDIO ? null : promedio(puntajes)
+  }
+  const cuantas = (m: Momento, fs: FilaDeOpinion[]) => fs.filter((f) => f.momento === m).length
   const recomendaria: Record<Recomendaria, number> = { si: 0, tal_vez: 0, no: 0 }
   for (const f of contestadas) if (f.recomendaria) recomendaria[f.recomendaria]++
   const materias = [...new Set(contestadas.map((f) => f.materia))].sort((a, b) => a.localeCompare(b, 'es'))
   return {
     porPregunta: { sirvio: de('segunda_practica', contestadas), ayudoAPrepararse: de('post_examen', contestadas) },
     recomendaria,
+    respuestasPorPregunta: {
+      sirvio: cuantas('segunda_practica', contestadas),
+      ayudoAPrepararse: cuantas('post_examen', contestadas),
+    },
     contestadas: contestadas.length,
     cerradas: filas.length - contestadas.length,
     porMateria: materias.map((materia) => {
       const fs = contestadas.filter((f) => f.materia === materia)
-      // Con menos de 3 respuestas, un promedio es la respuesta de una persona: no se muestra.
       const pocas = fs.length < MINIMO_PARA_PROMEDIO
-      return { materia, sirvio: pocas ? null : de('segunda_practica', fs), ayudoAPrepararse: pocas ? null : de('post_examen', fs), contestadas: fs.length, pocas }
+      return {
+        materia,
+        sirvio: de('segunda_practica', fs),
+        ayudoAPrepararse: de('post_examen', fs),
+        respuestasSirvio: cuantas('segunda_practica', fs),
+        respuestasAyudo: cuantas('post_examen', fs),
+        contestadas: fs.length,
+        pocas,
+      }
     }),
   }
 }

@@ -31,7 +31,9 @@ describe('/api/admin/opiniones (BR4)', () => {
   })
   it('devuelve el resumen y las opiniones sin el nombre del alumno', async () => {
     const cuerpo = await (await pedir()).json()
-    expect(cuerpo.resumen.porPregunta.sirvio).toBe(4)
+    // BR10b: con una sola respuesta, el resumen no lleva promedio (mínimo de 3 por pregunta).
+    expect(cuerpo.resumen.porPregunta.sirvio).toBeNull()
+    expect(cuerpo.resumen.respuestasPorPregunta.sirvio).toBe(1)
     expect(cuerpo.opiniones).toHaveLength(1)
     expect(JSON.stringify(cuerpo)).not.toContain('Alumna Ficticia')
   })

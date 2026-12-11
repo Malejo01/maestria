@@ -3,7 +3,7 @@
 import { ExplicacionMarkdown } from '@/components/explicacion-markdown'
 import { cantidadDeHuecos, correctaEnTexto, ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { calculadaValida, instanciarCalculada } from '@/lib/calculada'
-import { ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, ENSAYO, TIPOS_MOODLE_TEXTOS, CONFIRMAR, CORREGIR_TIPOS, TECLADO_MATEMATICO, TIPO_INCOHERENTE, ERRORES, VALORACIONES, REVISA_Y_APROBA, REVISAR_CUESTIONARIO } from '@/lib/textos'
 import { limpiarRubrica, MAXIMO_CRITERIOS, MINIMO_CRITERIOS, rubricaValida } from '@/lib/ensayo'
 import { Cargando } from '@/components/sistema/cargando'
 import { GraficoFuncion } from '@/components/grafico-funcion'
@@ -578,7 +578,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => setEditando(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
-                      aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta : 'Editar pregunta'}
+                      aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta : REVISA_Y_APROBA.editarEtiqueta}
                     >
                       {enEdicion ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
                       <span className="ml-1">{enEdicion ? 'Listo' : 'Editar'}</span>
@@ -593,7 +593,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                         setPidiendoMotivo(index)
                       }}
                       title="Pedir otra pregunta sobre el mismo tema"
-                      aria-label="Regenerar pregunta"
+                      aria-label={REVISA_Y_APROBA.regenerarEtiqueta}
                     >
                       {regenerando === index ? (
                         <Cargando className="h-4 w-4" />
@@ -1032,7 +1032,7 @@ export function EditorDePregunta({
                   name={`correcta-${question.id}`}
                   checked={question.correctAnswer === i}
                   onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
-                  aria-label={`Marcar opción ${String.fromCharCode(65 + i)} como correcta`}
+                  aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                 />
                 <Input
                   value={opcion}
@@ -1063,7 +1063,7 @@ export function EditorDePregunta({
                       : question.correctAnswers.filter((x) => x !== i)
                     onChange({ correctAnswers } as Partial<Question>)
                   }}
-                  aria-label={`Marcar opción ${String.fromCharCode(65 + i)} como correcta`}
+                  aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                 />
                 <Input
                   value={opcion}
@@ -1144,7 +1144,7 @@ export function EditorDePregunta({
                     name={`correcta-${question.id}`}
                     checked={question.correctAnswer === i}
                     onChange={() => onChange({ correctAnswer: i } as Partial<Question>)}
-                    aria-label={`Marcar opción ${String.fromCharCode(65 + i)} como correcta`}
+                    aria-label={ETIQUETAS_ACCESIBLES.opcion.marcarCorrecta(String.fromCharCode(65 + i))}
                   />
                   <Input
                     value={opcion}

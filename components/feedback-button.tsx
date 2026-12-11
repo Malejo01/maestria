@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useAppStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
 import type { QuestionType } from '@/lib/types'
-import { REPORTAR, ERRORES } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, REPORTAR, ERRORES } from '@/lib/textos'
 import { EVENTO_ABRIR_REPORTE, MS_DE_LA_PILDORA, MS_DE_LA_PILDORA_REDUCIDA, esPrimeraVez, marcarComoVisto } from '@/lib/algo-no-anduvo'
 import { POSICION_DEL_REPORTE } from '@/lib/reserva-del-reporte'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -319,7 +319,7 @@ export function FeedbackButton() {
             transition={{ duration: reduceMotion ? 0.12 : 0.22, ease: [0.16, 1, 0.3, 1] }}
             id={panelId}
             role="dialog"
-            aria-label="Reportar un problema"
+            aria-label={REPORTAR.abrir}
             className="flex max-h-[min(80dvh,calc(100dvh_-_var(--feedback-bottom)_-_5rem))] w-[calc(100vw_-_2rem)] flex-col overflow-hidden sm:w-[22rem] origin-bottom-right rounded-lg border border-borde bg-superficie-tarjeta"
           >
             <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-4">
@@ -369,7 +369,7 @@ export function FeedbackButton() {
                   maxLength={4000}
                   rows={4}
                   placeholder="¿Qué pasó? Por ejemplo: la pregunta tiene dos respuestas correctas."
-                  aria-label="Descripción del problema"
+                  aria-label={ETIQUETAS_ACCESIBLES.descripcionDelProblema}
                   className="min-h-24 resize-none rounded-lg bg-superficie-tarjeta text-sm"
                 />
 

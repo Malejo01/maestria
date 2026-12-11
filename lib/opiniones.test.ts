@@ -54,17 +54,24 @@ describe('BR4 · resumen', () => {
       fila({ puntaje: null, cerrada: true, recomendaria: null }),
       fila({ materia: 'Física', puntaje: 2, recomendaria: 'tal_vez' }),
     ])
-    expect(r.porPregunta).toEqual({ sirvio: 3.7, ayudoAPrepararse: 3 })
+    // «¿Te ayudó?» la contestó una sola persona: sin promedio.
+    expect(r.porPregunta).toEqual({ sirvio: 3.7, ayudoAPrepararse: null })
+    expect(r.respuestasPorPregunta).toEqual({ sirvio: 3, ayudoAPrepararse: 1 })
     expect(r.recomendaria).toEqual({ si: 1, tal_vez: 1, no: 1 })
     expect(r.contestadas).toBe(4)
     expect(r.cerradas).toBe(1)
     // Con menos de 3 respuestas por materia no hay promedio (sería la opinión de una o dos personas).
-    expect(r.porMateria.map((m) => [m.materia, m.sirvio, m.ayudoAPrepararse, m.pocas])).toEqual([['Álgebra', 4.5, 3, false], ['Física', null, null, true]])
+    expect(r.porMateria.map((m) => [m.materia, m.sirvio, m.ayudoAPrepararse, m.pocas])).toEqual([['Álgebra', null, null, false], ['Física', null, null, true]])
   })
   it('con 3 respuestas o más, la materia sí lleva promedio; con 2, no', () => {
     const tres = [fila({ puntaje: 5 }), fila({ puntaje: 4 }), fila({ puntaje: 3 })]
     expect(resumirOpiniones(tres).porMateria[0]).toMatchObject({ sirvio: 4, pocas: false, contestadas: 3 })
     expect(resumirOpiniones(tres.slice(0, 2)).porMateria[0]).toMatchObject({ sirvio: null, pocas: true })
+  })
+  it('BR10b: con 4 respuestas en la materia pero solo 1 de «¿Te ayudó?», esa pregunta no lleva promedio y la otra sí', () => {
+    const r = resumirOpiniones([fila({ puntaje: 5 }), fila({ puntaje: 4 }), fila({ puntaje: 3 }), fila({ momento: 'post_examen', puntaje: 5, recomendaria: null })])
+    expect(r.porMateria[0]).toMatchObject({ sirvio: 4, ayudoAPrepararse: null, respuestasSirvio: 3, respuestasAyudo: 1, contestadas: 4, pocas: false })
+    expect(r.porPregunta).toEqual({ sirvio: 4, ayudoAPrepararse: null })
   })
   it('sin nadie, promedios nulos', () => {
     expect(resumirOpiniones([]).porPregunta).toEqual({ sirvio: null, ayudoAPrepararse: null })

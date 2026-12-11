@@ -6,7 +6,7 @@ import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { ComoHago } from '@/components/ayuda/como-hago'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { leerGuias } from '@/lib/ayuda-server'
-import { AYUDA, COMO_HAGO } from '@/lib/textos'
+import { ETIQUETAS_ACCESIBLES, AYUDA, COMO_HAGO } from '@/lib/textos'
 
 /** Ronda V · V6 — El índice del centro de ayuda (público: sirve antes de registrarse). */
 export const metadata: Metadata = { title: 'Ayuda', description: AYUDA.detalle }
@@ -16,7 +16,7 @@ export default async function AyudaPage() {
   return (
     <div className="w-full max-w-2xl space-y-6">
       <header className="space-y-2">
-        <Link href="/" aria-label="MaestrIA" className="[[data-con-barra]_&]:hidden">
+        <Link href="/" aria-label={ETIQUETAS_ACCESIBLES.logo} className="[[data-con-barra]_&]:hidden">
           <Logo />
         </Link>
         <h1 className="titulo-l text-texto">{AYUDA.titulo}</h1>
