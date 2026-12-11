@@ -456,7 +456,7 @@ export function ResultsScreen() {
       {/* Header */}
       <header className="px-4 py-8 text-center relative z-10 space-y-2">
         <div className={cn(
-          'inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold text-xs',
+          'inline-flex items-center gap-2 px-4 py-2 rounded-full font-bold nota',
           emotionalInfo.badgeClass
         )}>
           <span>{emotionalInfo.badgeText}</span>
@@ -464,7 +464,7 @@ export function ResultsScreen() {
         <h1 className="text-2xl sm:text-3xl font-black text-texto">
           {emotionalInfo.title}
         </h1>
-        <p className="text-xs sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed">
+        <p className="nota sm:text-sm text-texto-suave max-w-sm mx-auto font-medium leading-relaxed">
           {emotionalInfo.subtitle}
         </p>
       </header>
@@ -521,7 +521,7 @@ export function ResultsScreen() {
             </div>
 
             <div className={cn(
-              'absolute -right-4 -top-3 w-12 h-12 rounded-2xl flex items-center justify-center',
+              'absolute -right-4 -top-3 w-12 h-12 rounded-lg flex items-center justify-center',
               results.passed 
                 ?' bg-logrado' 
                 :' bg-flojo '
@@ -543,14 +543,14 @@ export function ResultsScreen() {
                   {results.correct} de {results.total} correctas
                 </p>
                 {/* O17: sobre el fondo de "flojo" el gris apagado no llegaba al contraste AA. */}
-                <p className="text-sm text-texto font-medium">
+                <p className="cuerpo-s text-texto font-medium">
                   {Math.round(results.percentage)}% de aciertos
                 </p>
               </>
             )}
             {/* W5: las respuestas largas las corrige el docente; no cuentan hasta entonces. */}
             {results.ungradedAnswers.some((a) => a.type === 'essay') && (
-              <p className="text-sm text-texto" data-en-correccion-resultados>
+              <p className="cuerpo-s text-texto" data-en-correccion-resultados>
                 {ENSAYO.enCorreccionResultados(results.ungradedAnswers.filter((a) => a.type === 'essay').length)}
               </p>
             )}
@@ -634,20 +634,20 @@ export function ResultsScreen() {
               <Card key={answer.questionId} className="p-4 border-2 border-logrado/30 bg-logrado-fondo">
                 <div className="space-y-2">
                   <div className="flex items-start gap-2">
-                    <span className="w-6 h-6 rounded-lg bg-logrado text-texto-sobre-accion text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-6 h-6 rounded-lg bg-logrado text-texto-sobre-accion nota font-bold flex items-center justify-center shrink-0">
                       {i + 1}
                     </span>
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-texto">
+                      <p className="cuerpo-s font-medium text-texto">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="text-xs text-texto mt-1" title={answer.topicName}>
+                      <p className="nota text-texto mt-1" title={answer.topicName}>
                         Tema: {temaCortoParaAlumno(answer.topicName)}
                       </p>
                     </div>
                   </div>
                   <div className="ml-8 p-2 bg-superficie-tarjeta rounded-lg border border-logrado/20">
-                    <p className="text-sm text-logrado font-semibold">
+                    <p className="cuerpo-s text-logrado font-semibold">
                       <LaTeXRenderer content={answerRecapLine(answer, 'correct')} />
                     </p>
                   </div>
@@ -668,14 +668,14 @@ export function ResultsScreen() {
               <Card key={answer.questionId} className={cn('p-4 border-2', sinNota ? 'border-borde bg-accion-tenue' : 'border-flojo/30 bg-flojo/5')}>
                 <div className="space-y-3">
                   <div className="flex items-start gap-2">
-                    <span className={cn('w-6 h-6 rounded-lg', sinNota ? 'bg-accion' : 'bg-flojo', 'text-texto-sobre-accion text-xs font-bold flex items-center justify-center shrink-0')}>
+                    <span className={cn('w-6 h-6 rounded-lg', sinNota ? 'bg-accion' : 'bg-flojo', 'text-texto-sobre-accion nota font-bold flex items-center justify-center shrink-0')}>
                       {i + 1}
                     </span>
                     <div className="flex-1">
-                      <p className="text-sm font-medium text-texto">
+                      <p className="cuerpo-s font-medium text-texto">
                         <LaTeXRenderer content={answer.questionText} />
                       </p>
-                      <p className="text-xs text-texto mt-1" title={answer.topicName}>
+                      <p className="nota text-texto mt-1" title={answer.topicName}>
                         Tema: {temaCortoParaAlumno(answer.topicName)}
                       </p>
                     </div>
@@ -683,12 +683,12 @@ export function ResultsScreen() {
                   
                   <div className="ml-8 space-y-2">
                     <div className={cn('p-2 rounded-lg border', sinNota ? 'bg-accion-tenue text-texto border-borde' : 'bg-flojo/10 border-flojo/20')}>
-                      <p className={cn('text-sm font-semibold', sinNota ? 'text-texto' : 'text-flojo')}>
+                      <p className={cn('cuerpo-s font-semibold', sinNota ? 'text-texto' : 'text-flojo')}>
                         Tu respuesta: <LaTeXRenderer content={answerRecapLine(answer, 'selected')} />
                       </p>
                     </div>
                     <div className="p-2 bg-logrado-fondo rounded-lg border border-logrado/20">
-                      <p className="text-sm text-logrado font-semibold">
+                      <p className="cuerpo-s text-logrado font-semibold">
                         Correcta: <LaTeXRenderer content={answerRecapLine(answer, 'correct')} />
                       </p>
                     </div>
@@ -742,13 +742,13 @@ export function ResultsScreen() {
         // P8: es una región con nombre (axe, region): "Practicar otra vez" y su texto no quedan sueltos.
         role="region"
         aria-label={RESULTADOS.acciones}
-        className="fixed bottom-0 left-0 right-0 z-20 border-t-2 border-border bg-card px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+        className="fixed bottom-0 left-0 right-0 z-20 border-t-2 border-borde bg-superficie-tarjeta px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))]"
       >
         {/* LS118a3: `flex flex-col gap-2.5` y no `space-y-2.5`: ese margen va a todo hijo menos el último, y la región viva de PracticaExtra (sr-only, absoluta) puede quedar última sin mostrar nada. Con `gap` solo cuentan los hijos que ocupan lugar. Mismo espacio de 10 px, mismo orden. */}
         <div className="max-w-md mx-auto flex flex-col gap-2.5">
           {/* E1: del modo autodidacta se vuelve al plan de la materia. */}
           {config?.autodidacta && (
-            <Button asChild className="h-auto min-h-13 w-full whitespace-normal rounded-2xl py-2 font-bold">
+            <Button asChild className="h-auto min-h-13 w-full whitespace-normal rounded-lg py-2 font-bold">
               <a
                 href={`/autodidacta/${config.autodidacta.programId}`}
                 onClick={async (e) => {
@@ -774,7 +774,7 @@ export function ResultsScreen() {
               // BK5a: en «Me preparo solo» «Volver a mi plan» es el único primario: la revancha va como secundario.
               variant={config?.autodidacta ? 'outline' : undefined}
               className={cn(
-                'w-full h-auto min-h-13 whitespace-normal py-2 rounded-2xl font-bold text-sm gap-2 active:scale-95 transition-all',
+                'w-full h-auto min-h-13 whitespace-normal py-2 rounded-lg font-bold cuerpo-s gap-2 active:scale-95 transition-all',
                 config?.autodidacta ? 'border-2 text-texto' : cn('text-texto-sobre-accion', sinNota ? 'bg-accion hover:bg-accion-hover' : 'bg-flojo hover:bg-flojo/90'),
               )}
             >
@@ -799,7 +799,7 @@ export function ResultsScreen() {
                 variant="outline"
                 onClick={() => setShowRetryModal(true)}
                 disabled={isRetrying}
-                className="min-w-36 flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-xs sm:text-sm"
+                className="min-w-36 flex-1 h-13 gap-2 rounded-lg border-2 font-bold nota sm:text-sm"
               >
                 {isRetrying ? (
                   <>
@@ -820,9 +820,9 @@ export function ResultsScreen() {
               <Button
                 variant="outline"
                 onClick={handleGoToHistory}
-                // P8: sin hover:text-primary ni dark:bg-transparent, el outline de shadcn
+                // P8: sin hover:text-accion ni dark:bg-transparent, el outline de shadcn
                 // dejaba el texto sin contraste en oscuro (fondo input/30 o accent-foreground).
-                className="min-w-36 flex-1 h-13 gap-2 rounded-2xl border-2 font-bold text-texto border-primary/30 text-xs sm:text-sm hover:bg-primary/5 hover:text-texto dark:bg-transparent dark:hover:bg-primary/5"
+                className="min-w-36 flex-1 h-13 gap-2 rounded-lg border-2 font-bold text-texto border-accion/30 nota sm:text-sm hover:bg-accion-tenue hover:text-texto dark:bg-transparent dark:hover:bg-accion-tenue"
               >
                 <History className="w-4 h-4" />
                 <span>Historial</span>
@@ -833,7 +833,7 @@ export function ResultsScreen() {
             <Button
               onClick={handleGoHome}
               className={cn(
-                'min-w-36 flex-1 h-13 gap-2 rounded-2xl font-bold text-sm text-texto-sobre-accion',
+                'min-w-36 flex-1 h-13 gap-2 rounded-lg font-bold cuerpo-s text-texto-sobre-accion',
                 // P8: mismo fondo en hover (el /90 de shadcn no llegaba a 4,5:1).
                 ' bg-[var(--algebra)] hover:bg-[var(--algebra)]',
                 ' hover:scale-[1.02] active:scale-[0.98] transition-all'
