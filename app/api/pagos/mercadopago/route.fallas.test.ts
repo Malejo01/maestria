@@ -372,3 +372,49 @@ describe('BQ2 · lo que no se puede resolver', () => {
     expect(captureRouteFailure).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('LS274 · si falla la acreditación DESPUÉS de cobrar, el pago no queda «aprobado» sin acreditar', () => {
+  it('acreditarPlan falla: la fila vuelve a «pendiente» marcada para revisar, y el reintento de Mercado Pago sí acredita (una sola vez)', async () => {
+    acreditarPlan.mockRejectedValueOnce(new Error('base caída'))
+    const primera = await POST(pedido('9001'))
+    expect(await primera.json()).toMatchObject({ ok: false })
+    // Antes quedaba «aprobado» para siempre: el reintento daba `ya_estaba` y la persona pagaba sin plan.
+    expect(pagos[0].estado).toBe('pendiente')
+    expect((pagos[0].detalle as { revisar?: string }).revisar).toBe('falloAlAcreditar')
+    expect(captureRouteFailure).toHaveBeenCalled()
+
+    const reintento = await POST(pedido('9001'))
+    expect(await reintento.json()).toMatchObject({ ok: true, resultado: 'acreditado' })
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditarPlan).toHaveBeenCalledTimes(2) // la que falló y la que acreditó: el plan se suma una sola vez
+    expect(acreditaciones()).toMatchObject({ uso: 1, fundadora: 1 })
+
+    const tercera = await POST(pedido('9001'))
+    expect(await tercera.json()).toMatchObject({ resultado: 'ya_estaba' })
+    expect(acreditarPlan).toHaveBeenCalledTimes(2)
+  })
+
+  it('el pase de alumno: si acreditarPase lanza, también queda para reintentar', async () => {
+    pagos[0] = { ...pagos[0], user_id: 'sofia', plan: 'pase_alumno', forma: 'pase', monto: 3000, codigo_id: null, detalle: { dias: 0, fundadora: false, materia: 57 } }
+    respuestaDeMercadoPago = { ...respuestaDeMercadoPago, transaction_amount: 3000 }
+    acreditarPase.mockRejectedValueOnce(new Error('base caída'))
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('pendiente')
+    acreditarPase.mockResolvedValue(true)
+    const reintento = await POST(pedido('9001'))
+    expect(await reintento.json()).toMatchObject({ resultado: 'acreditado' })
+    expect(acreditarPase).toHaveBeenCalledTimes(2)
+  })
+
+  it('si el plan YA se acreditó y falla lo que sigue (uso del código, fundadora): no se revierte (el reintento sumaría el plan dos veces) y queda en Sentry', async () => {
+    registrarUso.mockRejectedValueOnce(new Error('base caída'))
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ ok: true, resultado: 'acreditado' })
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditarPlan).toHaveBeenCalledTimes(1)
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    const repetido = await POST(pedido('9001'))
+    expect(await repetido.json()).toMatchObject({ resultado: 'ya_estaba' })
+    expect(acreditarPlan).toHaveBeenCalledTimes(1)
+  })
+})
