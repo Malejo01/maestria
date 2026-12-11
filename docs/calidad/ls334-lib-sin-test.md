@@ -19,22 +19,25 @@ Los tests describen el comportamiento actual; no se cambió ningún código. **N
 
 46 tests en total, todos verdes.
 
-## Sin test todavía, por riesgo
+## LS334b · Los 9 de riesgo medio, ahora con test
 
-**Alto o medio (datos, mails, admin):**
+Mismo método (se mockea `@/lib/db`; se fija el comportamiento actual, sin tocar código). **Ninguno destapó un bug.** 59 tests, todos verdes.
 
-| Archivo | Líneas | Qué es |
-|---|---|---|
-| `lib/admin/docentes-server.ts` | 168 | Listado y ficha de docentes para `/admin` (emails, planes). Solo lectura; la ruta de admin ya tiene test |
-| `lib/admin/portada-server.ts` | 148 | Los números de la portada de `/admin` |
-| `lib/embudo-mails-server.ts` | 71 | Mails registrados y lo que hizo cada docente (embudo) |
-| `lib/embudo-server.ts` | 74 | Fechas de cada paso del embudo por docente |
-| `lib/criterio-de-verificacion-server.ts` | 81 | Datos del criterio de verificación de la docente |
-| `lib/origen-server.ts` | 59 | Canal de la primera visita al registrarse (cookie de origen) |
-| `lib/diagnostico-estado-server.ts` | 31 | Estado del diagnóstico para la ficha del alumno |
-| `lib/area-para-generar-server.ts` | 76 | Área de la materia (guardada o inferida) para generar |
-| `lib/navegacion-del-docente-server.ts` | 21 | Modalidad y perfil que nombran el destino de la barra |
-| `lib/progreso-del-alumno-server.ts` | 35 | Temas de un alumno con la regla de su docente (lo cubre `lib/respuestas-juntas.test.ts`, de LS320b, todavía en otra rama) |
+| Archivo | Test | Tests | Qué fija |
+|---|---|---|---|
+| `lib/admin/docentes-server.ts` | `lib/admin/docentes-server.test.ts` | 6 | Solo docentes con cuenta (no invitados); el listado no selecciona columnas de alumnos; mapeo y fechas ISO; sin filas; ficha por el id pedido (otro id: null y sin más consultas) |
+| `lib/admin/portada-server.ts` | `lib/admin/portada-server.test.ts` | 7 | «Hoy» en horario de Argentina; los alumnos de ejemplo no cuentan; si una consulta falla ese número es null y los demás siguen |
+| `lib/embudo-server.ts` | `lib/embudo-server.test.ts` | 6 | Sin invitados ni ejemplos; los admins (ADMIN_EMAILS, sin importar mayúsculas) no cuentan; un paso del medio que falta no se saltea |
+| `lib/embudo-mails-server.ts` | `lib/embudo-mails-server.test.ts` | 4 | Sin la tabla (42P01): null; otro error se propaga; admins fuera; acciones pedidas solo de los docentes con mails y desde el primer mail |
+| `lib/criterio-de-verificacion-server.ts` | `lib/criterio-de-verificacion-server.test.ts` | 7 | «Pagando» exige nivel 1+ Y plan vigente; admins fuera; con `docenteId` todo va acotado a ese docente |
+| `lib/origen-server.ts` | `lib/origen-server.test.ts` | 12 | Las cookies se leen sin lanzar; el canal se guarda solo si no había (no pisa); si la base falla no lanza; los admins fuera de las personas con origen |
+| `lib/diagnostico-estado-server.ts` | `lib/diagnostico-estado-server.test.ts` | 5 | Sin la 027: no disponible; alumno ajeno: null; los temas difíciles solo si son de esa materia |
+| `lib/navegacion-del-docente-server.ts` | `lib/navegacion-del-docente-server.test.ts` | 5 | Sin docente no lee modalidad; si algo falla, sin datos |
+| `lib/area-para-generar-server.ts` | `lib/area-para-generar-server.test.ts` | 7 | El área explícita válida manda; una inválida se ignora; el programa se lee por su id; una falla de base cae a la inferida |
+
+Observaciones (no son bugs): las dos lecturas de `criterio-de-verificacion-server` y `embudo-server` excluyen admins y ejemplos con reglas casi idénticas pero escritas por separado (cada una en su SQL); si algún día cambia el criterio de «ejemplo» hay que cambiarlo en las dos y en `docentes-server`.
+
+**Quedan sin test** solo los de riesgo bajo, de abajo.
 
 **Bajo (puros, constantes o de interfaz):**
 
@@ -42,5 +45,4 @@ Los tests describen el comportamiento actual; no se cambió ningún código. **N
 
 ## Para decidir
 
-- Los de riesgo medio con SQL propio (`embudo-*`, `criterio-de-verificacion-server`, `origen-server`, `admin/*-server`) se prueban igual que `garantia-server`: se mockea `@/lib/db` y se fija el mapeo de filas y el texto de la consulta (filtros por docente). Es la próxima tanda razonable.
 - Los de riesgo bajo son constantes o funciones triviales; no vale escribir tests por escribirlos.
