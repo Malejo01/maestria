@@ -26,8 +26,8 @@ describe('scripts/anonymize-staging.ts', () => {
     expect(fuente).toContain('DELETE FROM invitaciones_institucion')
   })
 
-  it('BR · programas compartidos (071) y opiniones (072): sin el email del admin, el nombre del archivo ni los comentarios', () => {
-    expect(fuente).toMatch(/UPDATE programas_compartidos SET creado_por = [^,]+, archivo_nombre = NULL/)
+  it('BR · programas compartidos (071) y opiniones (072): sin el email del admin, el nombre del archivo, el nombre y la carrera del programa ni los comentarios', () => {
+    expect(fuente).toMatch(/UPDATE programas_compartidos SET creado_por = [^,]+, archivo_nombre = NULL, nombre = 'Programa ' \|\| id, carrera = 'Carrera ' \|\| id/)
     expect(fuente).toContain('UPDATE opiniones_materia SET comentario = NULL')
     expect(fuente).toContain('UPDATE respuestas_reveladas SET feedback = NULL')
   })
@@ -48,16 +48,16 @@ describe('scripts/anonymize-staging.ts', () => {
       'mails_enviados.tipo',
       // 066
       'miembros_institucion.rol',
-      // 071: contenido del programa (nombre de la materia, carrera, estado y slug), no datos de una persona
-      'programas_compartidos.slug', 'programas_compartidos.nombre', 'programas_compartidos.carrera',
-      'programas_compartidos.nivel', 'programas_compartidos.estado',
+      // 071: el slug, el nivel y el estado no identifican a nadie (nombre y carrera sí: se anonimizan, abajo)
+      'programas_compartidos.slug', 'programas_compartidos.nivel', 'programas_compartidos.estado',
       // 072: el momento y el «recomendaría» (sí, tal vez, no) no identifican a nadie
       'opiniones_materia.momento', 'opiniones_materia.recomendaria',
     ])
     const anonimizadas = new Set([
       'hitos_docente.ref', 'gasto_anuncios.cargado_por', 'instituciones.nombre', 'invitaciones_institucion.token_hash',
-      // 070: lo que la IA dijo al corregir (puede citar al alumno). 071: el email del admin y el nombre del archivo. 072: texto libre.
-      'respuestas_reveladas.feedback', 'programas_compartidos.creado_por', 'programas_compartidos.archivo_nombre', 'opiniones_materia.comentario',
+      // 070: lo que la IA dijo al corregir (puede citar al alumno). 071: el email del admin, el nombre del archivo y el nombre y la carrera (identifican al instituto). 072: texto libre.
+      'respuestas_reveladas.feedback', 'programas_compartidos.creado_por', 'programas_compartidos.archivo_nombre', 'programas_compartidos.nombre', 'programas_compartidos.carrera',
+      'opiniones_materia.comentario',
     ])
     const columnas = new Set<string>()
     // De la 063 en adelante, sin tope: una migración nueva con texto libre sin clasificar hace fallar este test.

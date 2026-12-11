@@ -194,9 +194,11 @@ async function run() {
       ['instituciones.nombre (066)', () => sql`UPDATE instituciones SET nombre = 'Institución ' || id`],
       ['invitaciones_institucion (066)', () => sql`DELETE FROM invitaciones_institucion`],
       // BR (071): creado_por es el EMAIL del admin que cargó el programa; archivo_nombre es el nombre del archivo original
-      // (puede traer el nombre de la institución o de un docente). El temario, el nombre y la carrera son contenido del
+      // (puede traer el nombre de la institución o de un docente). El temario y el perfil son contenido del
       // programa, no datos de una persona.
-      ['programas_compartidos.creado_por y archivo_nombre (071)', () => sql`UPDATE programas_compartidos SET creado_por = 'Admin ' || id, archivo_nombre = NULL`],
+      // BR3f: nombre y carrera identifican al instituto (el nombre de la carrera o de la materia), así que también se reemplazan.
+      // El temario y el perfil quedan: son contenido del programa y staging los necesita para probar.
+      ['programas_compartidos: creado_por, archivo_nombre, nombre y carrera (071)', () => sql`UPDATE programas_compartidos SET creado_por = 'Admin ' || id, archivo_nombre = NULL, nombre = 'Programa ' || id, carrera = 'Carrera ' || id`],
       // BR4 (072): el comentario es texto libre de alumnos reales (puede traer su nombre o el de su profe). El puntaje y
       // «recomendaría» no identifican a nadie y se conservan.
       // BO3 (070): lo que la IA le dijo al alumno al corregir una respuesta corta; puede citar lo que el alumno escribió.
