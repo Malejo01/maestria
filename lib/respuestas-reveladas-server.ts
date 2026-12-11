@@ -1,5 +1,7 @@
 import { sql } from '@/lib/db'
 import { LARGO_MOTIVO } from '@/lib/cortas-revisadas'
+import { captureRouteFailure } from '@/lib/observability'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * AL0 · La primera selección de cada pregunta de una tarea queda fijada
@@ -30,7 +32,8 @@ export async function tieneLa057(ahora: number = Date.now()): Promise<boolean> {
     confirmada = filas[0]?.tabla !== null && filas[0]?.tabla !== undefined
     sinTablaDesde = confirmada ? 0 : ahora
     return confirmada
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa057', error)
     return false
   }
 }
@@ -93,7 +96,8 @@ export async function tieneLa070(ahora: number = Date.now()): Promise<boolean> {
     confirmada070 = filas.length > 0
     sinColumnaDesde = confirmada070 ? 0 : ahora
     return confirmada070
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa070', error)
     return false
   }
 }
@@ -113,8 +117,9 @@ export async function guardarFeedback(userId: string, assignmentId: number, ques
       WHERE user_id = ${userId} AND assignment_id = ${assignmentId} AND question_id = ${questionId} AND intento_clave = ${clave}
         AND feedback IS NULL
     `
-  } catch {
-    // Una falla acá no puede tirar la corrección del alumno.
+  } catch (error) {
+    // Una falla acá no puede tirar la corrección del alumno (LS318: pero el feedback queda sin guardar; se avisa).
+    captureRouteFailure(error, { endpoint: 'lib/respuestas-reveladas-server', operation: 'guardar_feedback' })
   }
 }
 
@@ -127,7 +132,8 @@ export async function feedbacksDelIntento(userId: string, assignmentId: number, 
       WHERE user_id = ${userId} AND assignment_id = ${assignmentId} AND intento_clave = ${clave} AND feedback IS NOT NULL
     `) as { question_id: string; feedback: string }[]
     return new Map(filas.map((f) => [f.question_id, f.feedback]))
-  } catch {
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/respuestas-reveladas-server', operation: 'leer_feedbacks' }) // LS318
     return new Map()
   }
 }

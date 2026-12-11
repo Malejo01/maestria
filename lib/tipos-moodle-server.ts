@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda T · F2 — La válvula de la migración 042: ¿la base acepta guardar este
@@ -15,7 +16,8 @@ export async function laBaseAceptaElTipo(tipo: string): Promise<boolean> {
       WHERE c.conrelid = 'quiz_answers'::regclass AND c.contype = 'c' AND pg_get_constraintdef(c.oid) ILIKE '%question_type%'
     `) as { def: string }[]
     return filas.every((f) => f.def.includes(`'${tipo}'`))
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('laBaseAceptaElTipo', error)
     return false
   }
 }

@@ -36,7 +36,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
     // AO7: qué examen va a ir en el informe (el mismo que arma el informe público); sin él, el diálogo lo avisa.
     const examen = await examenesDelAlumno(teacher.id, alumno)
       .then((lista) => examenParaElInforme(lista, new Date()))
-      .catch(() => null)
+      .catch((errorDelExamen) => {
+        // Sin el examen el diálogo lo avisa (AO7); LS318: la falla de lectura también va a Sentry.
+        captureRouteFailure(errorDelExamen, { endpoint: '/api/teacher/alumnos/[userId]/informes', operation: 'examen' })
+        return null
+      })
     return NextResponse.json({ disponible: true, links: await linksDelAlumno(teacher.id, alumno), examen: examen ? { fecha: examen.fecha, materia: examen.materia } : null })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]/informes', operation: 'GET' })

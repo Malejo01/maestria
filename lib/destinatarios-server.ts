@@ -3,6 +3,7 @@ import { marcarHitoDespues } from '@/lib/hitos-server'
 import { cuestionarioEsBorrador } from '@/lib/borrador-docente-server'
 import { aulaSinPrograma } from '@/lib/aula-pendiente'
 import { pendientesDelGrupo } from '@/lib/invitacion-al-entrar-server'
+import { captureRouteFailure } from '@/lib/observability'
 
 /**
  * AD3a · Una tarea para varios alumnos del grupo (migración 052). La regla de
@@ -172,7 +173,8 @@ export async function crearTareaParaAlumnos(
   // AM5: un borrador no se asigna.
   try {
     if (await cuestionarioEsBorrador(datos.teacherQuizId, teacherId)) return { ok: false, motivo: 'borrador' }
-  } catch {
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/destinatarios-server', status: 503, operation: 'esBorrador' }) // LS318
     return { ok: false, motivo: 'sinChequeo' }
   }
   // LS229c · AC2 en el servidor: una tarea sin aprobar no se asigna, y asignar ya no la pasa a «saved».

@@ -43,7 +43,8 @@ export async function rolYAltaDe(userId: string): Promise<{ rol: string | null; 
     const filas = (await sql`SELECT role, created_at FROM users WHERE id = ${userId} LIMIT 1`) as Fila[]
     if (!filas[0]) return null
     return { rol: (filas[0].role as string | null) ?? null, altaEl: new Date(filas[0].created_at as string | Date).toISOString() }
-  } catch {
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: 'lib/mails-bienvenida-server', operation: 'rolYAltaDe' }) // LS318: sin esto no sale la bienvenida y nadie lo sabe
     return null
   }
 }

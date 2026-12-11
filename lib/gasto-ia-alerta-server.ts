@@ -70,8 +70,10 @@ export async function correrLaAlertaDeGasto(ahora: Date, env: Env = process.env,
         const cuerpo = (await res.json().catch(() => null)) as { id?: unknown } | null
         await cerrarEnvio(reserva, { estado: 'enviado', resendId: typeof cuerpo?.id === 'string' ? cuerpo.id : undefined })
         enviados++
-      } catch {
+      } catch (error) {
         await cerrarEnvio(reserva, { estado: 'error', motivo: 'error_interno' }).catch(() => undefined)
+        // LS318: la alerta de gasto que no salió es justo la que nadie va a echar de menos: se avisa.
+        captureRouteFailure(error, { endpoint: 'lib/gasto-ia-alerta-server', operation: 'enviar_alerta' })
       }
     }
     return { estado: 'enviada', enviados, total: gasto.total }

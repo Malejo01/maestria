@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * BJ7 · El intento sabe de qué materia de «Me preparo solo» es (migración 068).
@@ -21,7 +22,8 @@ export async function tieneLa068(ahora: number = Date.now()): Promise<boolean> {
     confirmada = filas.length > 0
     sinColumnaDesde = confirmada ? 0 : ahora
     return confirmada
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('tieneLa068', error)
     return false
   }
 }

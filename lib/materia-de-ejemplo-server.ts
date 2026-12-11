@@ -15,6 +15,7 @@ import {
   unidadesDeEjemplo,
   type AreaDeEjemplo,
 } from '@/lib/materias-de-ejemplo'
+import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
 
 /**
  * Ronda V · V2 — Crea y borra la materia de ejemplo de un docente: materia,
@@ -33,7 +34,8 @@ export async function ejemploDisponible(): Promise<boolean> {
       WHERE table_name IN ('teacher_programs', 'classrooms', 'users') AND column_name = 'ejemplo'
     `) as { n: number }[]
     return Number(filas[0]?.n ?? 0) === 3
-  } catch {
+  } catch (error) {
+    avisarFalloDeValvula('ejemploDisponible', error)
     return false
   }
 }

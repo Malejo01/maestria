@@ -4,7 +4,7 @@ import { getTeacherViewer } from '@/lib/auth-session'
 import { guardAiCall } from '@/lib/ai-guard'
 import { ensayoDelDocente, guardarSugerencia } from '@/lib/correcciones-server'
 import { sugerirCorreccion } from '@/lib/ensayo-ia'
-import { captureAiSchemaFailure } from '@/lib/observability'
+import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability'
 import type { AiSdkUsage } from '@/lib/ai-usage'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +23,10 @@ export async function POST(_req: Request, { params }: { params: Promise<{ answer
   let ensayo
   try {
     ensayo = await ensayoDelDocente(teacher.id, id)
-  } catch {
+  } catch (error) {
+    // 409: la migración de las correcciones puede no haber corrido (válvula). LS318: si no es eso, es una falla de verdad y se avisa.
+    const codigo = (error as { code?: string })?.code
+    if (codigo !== '42P01' && codigo !== '42703') captureRouteFailure(error, { endpoint: '/api/teacher/correcciones/[answerId]/sugerir', status: 409, operation: 'ensayoDelDocente' })
     return NextResponse.json({ error: 'La corrección todavía no está disponible' }, { status: 409 })
   }
   if (!ensayo) return NextResponse.json({ error: 'No encontramos esa respuesta.' }, { status: 404 })

@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import { generateObject } from 'ai'
 import { sql } from '@/lib/db'
-import { guardAiCall } from '@/lib/ai-guard'
+import { cerrarComoFallida, guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
@@ -579,11 +579,8 @@ ${section.slice(0, 12000)}`,
       operation: 'guide_program',
       uso: 'guia_programa',
     })
-    try {
-      await (guardAbierto as { fail: () => Promise<void> } | null)?.fail() // LS240b (idempotente: no pisa un cierre ya hecho)
-    } catch {
-      // el cierre nunca tumba la respuesta
-    }
+    // LS240b (idempotente: no pisa un cierre ya hecho); el cierre nunca tumba la respuesta y, si falla, cerrarComoFallida lo avisa (LS318)
+    if (guardAbierto) await cerrarComoFallida(guardAbierto as { fail: () => Promise<void> })
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
       {
