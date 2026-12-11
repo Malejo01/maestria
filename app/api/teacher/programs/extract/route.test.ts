@@ -40,6 +40,7 @@ vi.mock('@/lib/lectura-programa', async (original) => {
 })
 
 import { POST } from './route'
+import { docxConBomba } from '@/tests/docx-bomba'
 import { NO_SE_PUDO_LEER } from '@/lib/lectura-programa'
 
 // LS235 · Las dos librerías de lectura se cargan una vez, acá (importación estática), antes de los tests: `pdf-parse` (con pdfjs) tarda
@@ -120,6 +121,17 @@ beforeEach(() => {
     partes.join('?').includes('FROM users') ? [{ role: 'DOCENTE' }] : [],
   )
   generateObject.mockResolvedValue({ object: ESTRUCTURA, usage: { inputTokens: 1, outputTokens: 1 } })
+})
+
+describe('/api/teacher/programs/extract — LS286b: un .docx con bomba de compresión', () => {
+  it('422 «no se pudo leer» (como un Word roto): el modelo no se llama, el uso se cierra como fallido y el parser queda en Sentry', async () => {
+    const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    const res = await POST(pedido('bomba.docx', DOCX, docxConBomba()))
+    expect(res.status).toBe(422)
+    expect((await res.json()).error).toBe(NO_SE_PUDO_LEER)
+    expect(generateObject).not.toHaveBeenCalled()
+    expect(guard.fail).toHaveBeenCalled()
+  })
 })
 
 describe('/api/teacher/programs/extract — LS286: los archivos temporales vencidos', () => {

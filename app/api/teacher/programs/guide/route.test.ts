@@ -27,8 +27,6 @@ describe('POST /api/teacher/programs/guide · tope del pedido', () => {
   it.each([
     ['un tema de un millón de caracteres', { ...valido, seedTopics: ['a'.repeat(1_000_000), 'b'] }],
     ['miles de temas ancla', { ...valido, seedTopics: Array.from({ length: 5_000 }, (_, i) => `Tema ${i}`) }],
-    ['miles de unidades rechazadas', { ...valido, rejectedUnitNames: Array.from({ length: 5_000 }, (_, i) => `Unidad ${i}`) }],
-    ['una unidad rechazada enorme', { ...valido, rejectedTopicNames: ['x'.repeat(500_000)] }],
     ['un nombre de unidad ancla enorme', { ...valido, seedUnitName: 'u'.repeat(100_000) }],
     ['un nombre de archivo enorme', { ...valido, sourceFileName: 'f'.repeat(100_000) }],
   ])('%s: 400 y no abre el guard ni consulta archivos', async (_nombre, cuerpo) => {
@@ -37,6 +35,11 @@ describe('POST /api/teacher/programs/guide · tope del pedido', () => {
     expect(guardAiCall).not.toHaveBeenCalled()
     expect(generateObject).not.toHaveBeenCalled()
     expect(sqlMock.mock.calls.some((c) => (c[0] as TemplateStringsArray).join('?').includes('teacher_program_uploads'))).toBe(false)
+  })
+
+  it('LS286b · las listas de rechazados que se pasan del tope se recortan: el pedido NO da 400 (llega a buscar el archivo)', async () => {
+    const res = await pedir({ ...valido, rejectedUnitNames: Array.from({ length: 5_000 }, (_, i) => `Unidad ${i}`), rejectedTopicNames: ['x'.repeat(500_000)] })
+    expect(res.status).toBe(404)
   })
 
   it('un pedido normal sigue andando: llega a buscar el archivo temporal (404 si no está)', async () => {

@@ -9,6 +9,7 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { captureAiSchemaFailure, captureFileParsingFailure, captureRouteFailure } from '@/lib/observability'
 import { esIaNoDisponible, respuestaIaNoDisponible } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
+import { guideRequestSchema } from '@/lib/guia-pedido'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import {
   NO_SE_PUDO_LEER,
@@ -37,19 +38,6 @@ const continuationSchema = z.object({
       topics: z.array(z.object({ name: z.string().min(1) })).min(1),
     })
   ).min(1),
-})
-
-// LS286: todo lo que viene del navegador y entra al prompt tiene tope (largo y cantidad); la pantalla manda dos temas ancla.
-const NOMBRE_MAXIMO = 300
-const guideRequestSchema = z.object({
-  sourceFileName: z.string().min(1).max(500),
-  seedUnitName: z.string().min(1).max(NOMBRE_MAXIMO),
-  seedTopics: z.array(z.string().min(1).max(NOMBRE_MAXIMO)).min(2).max(20),
-  anchorUnitName: z.string().max(NOMBRE_MAXIMO).optional(),
-  rejectedUnitNames: z.array(z.string().min(1).max(NOMBRE_MAXIMO)).max(200).optional(),
-  rejectedTopicNames: z.array(z.string().min(1).max(NOMBRE_MAXIMO)).max(500).optional(),
-  guidanceNote: z.string().max(1000).optional(),
-  retryCount: z.number().int().min(0).max(12).optional(),
 })
 
 type ParsedProgram = z.infer<typeof continuationSchema>
