@@ -10,7 +10,9 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => '/teacher/alumnos/alu-1',
 }))
-vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+// LS136 · Las lecturas del montaje (GET) quedan colgadas: contestar `{}` después de la última aserción movía el estado fuera de act
+// (33 avisos) y además no es la forma de lo que devuelve el servidor. Lo que escribe (PATCH/POST) sí contesta.
+vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => (init?.method && init.method !== 'GET' ? Promise.resolve(new Response('{}', { status: 200 })) : new Promise<Response>(() => {}))))
 afterEach(cleanup)
 
 const tema = (nombre: string, correctas: number, calificadas: number, estado: 'flojo' | 'dominado' | 'sin_datos') => ({ tema: nombre, correctas, calificadas, estado })

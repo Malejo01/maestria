@@ -23,7 +23,7 @@ const materia = (nivel: string) => ({
   id: 57,
   nombre: 'Didáctica de la Matemática',
   fechaExamen: null,
-  unidades: [{ name: 'Unidad 1', topics: [{ id: 't1', name: 'Fracciones' }] }],
+  unidades: [{ id: 'u1', name: 'Unidad 1', topics: [{ id: 't1', name: 'Fracciones' }] }],
   area: null,
   nivel,
   hizoDiagnostico: false,

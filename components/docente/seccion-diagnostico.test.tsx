@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { olvidarLecturas } from '@/lib/pedir-json'
 import { SeccionDiagnostico } from './seccion-diagnostico'
 import { DIAGNOSTICO } from '@/lib/textos'
@@ -118,7 +118,9 @@ describe('SeccionDiagnostico · LS95 · un error de lectura no se lee como «no 
     const { container } = render(<SeccionDiagnostico destino={{ alumno: 'u9' }} />)
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
-    await vaciarPromesas()
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(container.textContent).toBe('')
   })
 })

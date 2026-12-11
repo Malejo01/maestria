@@ -3,12 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ProgramFileImport } from './program-file-import'
 import { NO_SE_PUDO_LEER } from '@/lib/lectura-programa'
+import { LECTURA_DE_ARCHIVO as T } from '@/lib/textos'
+import { useToast } from '@/hooks/use-toast'
 
 /**
  * I4: cuando la lectura falla, el docente ve qué pasó y qué puede hacer, con
  * los otros dos caminos del wizard como botones en el mismo lugar.
  */
-vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
+vi.mock('@/hooks/use-toast', () => ({ useToast: vi.fn(() => ({ toast: vi.fn() })) }))
 
 afterEach(() => {
   cleanup()
@@ -182,5 +184,104 @@ describe('ProgramFileImport · LS124b · el progreso entra en una región que ya
     fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
     await waitFor(() => expect(region.textContent).toContain('Leyendo el archivo…'))
     expect(container.querySelector('[data-progreso-de-lectura]')).toBe(region)
+  })
+})
+
+describe('ProgramFileImport · LS82 · al desmontarse corta lo que tenía en vuelo', () => {
+  /** Una lectura que manda la primera etapa y queda esperando; `cancelado` dice si alguien cerró la lectura del cuerpo. */
+  function lecturaColgada() {
+    const cancelado = vi.fn()
+    const señales: AbortSignal[] = []
+    const codificador = new TextEncoder()
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
+      if (init?.signal) señales.push(init.signal)
+      const cuerpo = new ReadableStream<Uint8Array>({
+        start(controlador) {
+          controlador.enqueue(codificador.encode(`${JSON.stringify({ etapa: 'leyendo' })}\n`))
+        },
+        cancel: cancelado,
+      })
+      return new Response(cuerpo, { status: 200, headers: { 'Content-Type': 'application/x-ndjson' } })
+    })
+    return { fetchMock, cancelado, señales }
+  }
+
+  it('desmontar con la lectura en curso aborta el pedido y cierra la lectura del cuerpo', async () => {
+    const { fetchMock, cancelado, señales } = lecturaColgada()
+    vi.stubGlobal('fetch', fetchMock)
+    const onUnitsSuggested = vi.fn()
+    const { unmount } = render(<ProgramFileImport onUnitsSuggested={onUnitsSuggested} />)
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await waitFor(() => expect(screen.getByText('Leyendo el archivo…')).toBeTruthy())
+    expect(señales[0].aborted).toBe(false)
+
+    unmount()
+    expect(señales[0].aborted).toBe(true)
+    await waitFor(() => expect(cancelado).toHaveBeenCalled())
+    expect(onUnitsSuggested).not.toHaveBeenCalled()
+  })
+
+  it('el corte por desmontarse no es un fallo de lectura: no queda ningún aviso suelto ni estado que escribir', async () => {
+    const { fetchMock } = lecturaColgada()
+    vi.stubGlobal('fetch', fetchMock)
+    const errores = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { unmount } = render(<ProgramFileImport onUnitsSuggested={vi.fn()} />)
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await waitFor(() => expect(screen.getByText('Leyendo el archivo…')).toBeTruthy())
+    unmount()
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20))
+    })
+    expect(errores).not.toHaveBeenCalled()
+    errores.mockRestore()
+  })
+
+  it('con el componente montado, sin desmontar, el pedido NO se corta (el corte es solo del desmontaje)', async () => {
+    const { fetchMock, señales } = lecturaColgada()
+    vi.stubGlobal('fetch', fetchMock)
+    render(<ProgramFileImport onUnitsSuggested={vi.fn()} />)
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    await waitFor(() => expect(screen.getByText('Leyendo el archivo…')).toBeTruthy())
+    expect(señales[0].aborted).toBe(false)
+  })
+
+  it('la guía en vuelo también se aborta al desmontarse, y no avisa nada después', async () => {
+    const toast = vi.fn()
+    vi.mocked(useToast).mockReturnValue({ toast } as unknown as ReturnType<typeof useToast>)
+    const señalesDeLaGuia: AbortSignal[] = []
+    const resultado = {
+      units: [{ name: 'Unidad 1', topics: [{ name: 'Fracciones' }, { name: 'Decimales' }] }],
+      sourceFileName: 'programa.pdf',
+      sourceMimeType: 'application/pdf',
+      sourceFileSizeBytes: 1000,
+      lowConfidence: true,
+      summary: { unitCount: 1, topicCount: 2 },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (String(url).endsWith('/guide')) {
+          if (init?.signal) señalesDeLaGuia.push(init.signal)
+          return new Promise<Response>((_resolver, rechazar) => init?.signal?.addEventListener('abort', () => rechazar(new DOMException('abortado', 'AbortError'))))
+        }
+        return progreso([{ etapa: 'listo', resultado }])
+      }),
+    )
+    const { unmount } = render(<ProgramFileImport onUnitsSuggested={vi.fn()} />)
+    elegir(archivoDe('programa.pdf', 'application/pdf', 1000))
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el archivo' }))
+    fireEvent.click(await screen.findByRole('button', { name: T.guia.generar }))
+    await waitFor(() => expect(señalesDeLaGuia).toHaveLength(1))
+    expect(señalesDeLaGuia[0].aborted).toBe(false)
+
+    unmount()
+    expect(señalesDeLaGuia[0].aborted).toBe(true)
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 20))
+    })
+    expect(toast).not.toHaveBeenCalled()
   })
 })

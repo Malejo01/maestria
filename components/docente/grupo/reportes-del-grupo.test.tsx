@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ReportesDelGrupo } from './reportes-del-grupo'
 import { REPORTES_DEL_GRUPO as T } from '@/lib/textos'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
@@ -30,7 +30,9 @@ describe('ReportesDelGrupo — plegado a una línea (AG)', () => {
     const { container } = render(<ReportesDelGrupo grupoId={4} />)
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
-    await vaciarPromesas()
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(container.textContent).toBe('')
   })
 })

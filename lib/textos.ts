@@ -406,6 +406,22 @@ export const ESTA_SEMANA = {
   },
   /** AT2 · Hubo tareas entregadas, pero nadie hizo práctica propia. */
   nadiePracticoPorSuCuenta: 'Nadie practicó por su cuenta esta semana.',
+  /**
+   * LS153 · Nadie practicó todavía, y no es lo mismo que no hayan entrado a que hayan entrado y no practiquen.
+   * (Si ninguno entró, la frase es `REPORTE_DOS.todaviaNoEntro`.)
+   */
+  nadiePractico: {
+    /** Entraron todos, ninguno practicó: lo que sirve es recordárselo. */
+    entraron: {
+      uno: 'Tu alumno ya entró, pero todavía no practicó. ¿Se lo recordás?',
+      varios: (n: number) => `Tus ${n} alumnos ya entraron, pero nadie practicó todavía. ¿Se lo recordás?`,
+    },
+    /** Unos no entraron y los otros entraron y no practicaron: lo urgente son los links de los que no entraron. */
+    algunosSinEntrar: (sinEntrar: number, total: number) =>
+      `Nadie practicó todavía: ${sinEntrar === 1 ? '1 de tus' : `${sinEntrar} de tus`} ${total} alumnos todavía no ${sinEntrar === 1 ? 'entró' : 'entraron'}.`,
+  },
+  /** LS153 · El botón cuando ya entraron y no practicaron: el mismo mensaje con el link, dicho como recordatorio. */
+  recordar: 'Copiar el recordatorio para WhatsApp',
   cursos: {
     lista: 'Cursos esta semana',
     /** «3.º B · 12 entregaron · 18 no». */
@@ -447,7 +463,6 @@ export const ESTA_SEMANA = {
   copiar: 'Copiar resumen',
   copiado: 'Copiado',
   noSeCopio: 'No se pudo copiar. Probá de nuevo.',
-  reenviar: 'Copiar el link para WhatsApp',
   abrirWhatsApp: 'Abrir WhatsApp',
   irATareas: 'Ir a Tareas',
 } as const
@@ -3634,9 +3649,8 @@ export const AYUDA = {
 export const BANCO = {
   titulo: 'Banco de preguntas',
   detalle: 'Tus preguntas, sin repetidas. Las que guardás con «Guardar en mi banco» las editás acá.',
-  paraUsarlas: 'Para usarlas en una tarea, andá a',
-  paraUsarlasEnlace: 'Armar → Sumar del banco',
-  paraUsarlasHref: '/teacher?seccion=tareas&armar=1&banco=1',
+  /** LS164 · Con «Armar tarea con estas» ya no hace falta mandar a otra pantalla: el enlace sobraba. */
+  paraUsarlas: 'Para usarlas en una tarea, tildalas y tocá «Armar tarea con estas».',
   /** BM2k · Con `banco=1`, debajo del encabezado de Armar. */
   armarConBanco: '¿Querés usar preguntas de tu banco?',
   filtrosTitulo: 'Filtros',
@@ -3664,6 +3678,32 @@ export const BANCO = {
   listo: 'Listo',
   quitarTodas: 'Quitar todas',
   elegir: (texto: string) => `Elegir: ${texto.slice(0, 60)}`,
+  /** BO5 · Del Banco a una tarea: la barra de lo elegido y el paso de la materia. */
+  elegidas: (n: number) => (n === 1 ? '1 pregunta elegida' : `${n} preguntas elegidas`),
+  armarConEstas: (n: number) => `Armar tarea con estas (${n})`,
+  quitarSeleccion: 'Quitar la selección',
+  barraAria: 'Preguntas elegidas para armar una tarea',
+  materiaTitulo: '¿Para qué materia es la tarea?',
+  materiaDetalle: 'Una tarea es de una sola materia. Elegí cuál y te llevamos a Armar con esas preguntas ya cargadas.',
+  materiaEtiqueta: 'Materia de la tarea',
+  materiaElegir: 'Elegí una materia',
+  materiaConPreguntas: (nombre: string, n: number) => `${nombre} (${n === 1 ? '1 pregunta' : `${n} preguntas`})`,
+  materiaAfuera: (n: number) => (n === 1 ? 'Una pregunta elegida es de otra materia y no va en esta tarea.' : `${n} preguntas elegidas son de otras materias y no van en esta tarea.`),
+  sinMateria: 'Las preguntas elegidas no tienen una materia de tus temarios, así que no se pueden llevar a una tarea.',
+  materiaIr: 'Armar la tarea',
+  materiaCancelar: 'Cancelar',
+  /** BO5 · Armar, al llegar del Banco. */
+  llegaron: (n: number) => `Cargamos ${n} preguntas de tu banco. Podés generar más o mandarlas así.`,
+  /** Con menos del mínimo de una tarea no se puede «mandar así»: la IA completa hasta llegar. */
+  cargamos: (n: number) => `Cargamos ${n === 1 ? '1 pregunta' : `${n} preguntas`} de tu banco.`,
+  faltanIA: (minimo: number) => `Una tarea lleva al menos ${minimo}: MaestrIA arma las que faltan.`,
+  /** La URL traía más preguntas de las que lleva una tarea. */
+  llegaronDeMas: (tope: number, pedidas: number) => `Elegiste ${pedidas} preguntas y una tarea lleva hasta ${tope}: cargamos las primeras ${tope}.`,
+  reintentarCarga: 'Reintentar',
+  /** BO5b · El Banco: no se puede elegir más de lo que lleva una tarea. */
+  tope: (n: number) => `Una tarea lleva hasta ${n} preguntas. Sacá alguna para elegir otra.`,
+  llegaronMenos: (n: number, de: number) => `Cargamos ${n} de las ${de} preguntas que elegiste: las otras ya no están en tu banco.`,
+  noLlegaron: 'No pudimos traer las preguntas de tu banco. Volvé al Banco y probá de nuevo.',
 } as const
 
 /** AP3: «Guardar en mi banco» y las preguntas guardadas. */
@@ -4062,7 +4102,12 @@ export const SALUD = {
     sinTabla: 'Sin la migración 039 todavía no hay pagos.',
     ninguno: 'Ningún pago para revisar.',
     sinPagar: (n: number) => (n === 1 ? '1 pago iniciado sin pagar en la última semana (normal: alguien abrió el checkout y no siguió).' : `${n} pagos iniciados sin pagar en la última semana (normal: abrieron el checkout y no siguieron).`),
-    motivo: { montoDistinto: 'Mercado Pago cobró otro monto', pendienteEnMercadoPago: 'Pendiente en Mercado Pago' },
+    motivo: {
+      montoDistinto: 'Mercado Pago cobró otro monto',
+      monedaDistinta: 'Mercado Pago cobró en otra moneda',
+      montoDesconocido: 'Mercado Pago no informó el monto o la moneda',
+      pendienteEnMercadoPago: 'Pendiente en Mercado Pago',
+    },
     fila: (id: number, docente: string) => `Pago ${id} · ${docente}`,
   },
   errores: {

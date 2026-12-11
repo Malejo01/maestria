@@ -126,7 +126,6 @@ export function NumericInput({ question, value, submitted, onChange, isCorrect, 
         aria-describedby={noSeEntiende ? 'numeric-input-error' : !hasText && !submitted ? 'numeric-input-ayuda' : undefined}
         className={cn(
           'w-full p-4 rounded-2xl border-2 bg-card/80 text-lg font-bold text-center transition-all',
-          'focus:outline-none focus:ring-2 focus:ring-[var(--algebra)]/40',
           !submitted && !noSeEntiende && 'border-border focus:border-[var(--algebra)]',
           !submitted && noSeEntiende && 'border-flojo focus:border-flojo',
           submitted && isCorrect && 'border-logrado bg-logrado-fondo border-4',

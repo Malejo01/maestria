@@ -197,6 +197,7 @@ export function AgregarAlumno({
       preparacion: `${id}-otro`,
       fecha: `${id}-fecha`,
     }
+    // Orden visual del formulario: nombre, materia (o su nombre si es nueva), nivel, año, preparación, fecha.
     const primero = (['nombre', 'materia', 'nivel', 'grado', 'preparacion', 'fecha'] as const).find((c) => e[c])
     if (!primero) return
     requestAnimationFrame(() => {
@@ -546,9 +547,15 @@ export function AgregarAlumno({
                         {T.fecha.ayuda}
                       </p>
                       <ErrorDeCampo id={`${id}-fecha-error`} texto={errores.fecha} />
-                      {fechaPasada && (
-                        <p id={`${id}-fecha-aviso`} className="nota mt-2 text-texto">{FICHA_PREPARACION.avisos.fechaPasada}</p>
-                      )}
+                      {/* LS152 · Aviso con peso (borde y fondo del sistema, sin rojo) dentro de una región viva siempre montada:
+                          `empty:sr-only` la saca del flujo mientras no tiene texto. No bloquea el envío. */}
+                      <div role="status" className="empty:sr-only" data-aviso-fecha-pasada>
+                        {fechaPasada && (
+                          <p id={`${id}-fecha-aviso`} className="nota mt-2 rounded-md border border-flojo bg-flojo-fondo px-3 py-2 font-semibold text-texto">
+                            {FICHA_PREPARACION.avisos.fechaPasada}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </div>

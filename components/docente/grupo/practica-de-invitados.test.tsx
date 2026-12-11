@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PracticaDeInvitados } from './practica-de-invitados'
 import { PRACTICA_SIN_CUENTA } from '@/lib/textos'
 import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
@@ -39,7 +39,9 @@ describe('PracticaDeInvitados (AG8)', () => {
     const { container } = render(<PracticaDeInvitados grupoId={4} />)
     await waitFor(() => expect(fetch).toHaveBeenCalled())
     // Se vacían las promesas pendientes: se afirma que NO se dibuja nada y no hay evento que esperar (la lectura ya terminó o está por terminar).
-    await vaciarPromesas()
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(container.innerHTML).toBe('')
   })
 

@@ -41,7 +41,7 @@ export function EssayInput({ question, value, submitted, onChange, disabled = fa
         aria-label={etiqueta ?? ENSAYO.tuRespuesta}
         rows={9}
         maxLength={LARGO_MAXIMO_RESPUESTA}
-        className="cuerpo w-full resize-y rounded-lg border-2 border-borde-fuerte bg-superficie-tarjeta p-4 text-texto focus:border-accion focus:outline-none"
+        className="cuerpo w-full resize-y rounded-lg border-2 border-borde-fuerte bg-superficie-tarjeta p-4 text-texto focus:border-accion"
       />
       <p className="nota text-right text-texto-suave">{ENSAYO.palabras(palabras)}</p>
     </div>

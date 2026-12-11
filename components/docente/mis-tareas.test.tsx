@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PanelDocente } from '@/components/docente/use-panel-docente'
 import type { TeacherQuiz } from '@/lib/types'
+import { olvidarLecturas } from '@/lib/pedir-json'
 import { MIS_TAREAS as T, REVISA_Y_APROBA, EXPORTAR_MOODLE, EXAMEN_IMPRESO, TAREA_IMPRESA } from '@/lib/textos'
 
 vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: vi.fn() }) }))
@@ -16,7 +17,9 @@ vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null 
 import { MisTareas } from './mis-tareas'
 
 // Con o sin el plan del docente (BM2b), la tarjeta no tiene que pedir nada real.
-vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+// LS136 · Las lecturas del montaje (GET) quedan colgadas: contestar `{}` después de la última aserción movía el estado fuera de act.
+const FETCH_POR_DEFECTO = vi.fn((_url: string, init?: RequestInit) => (init?.method && init.method !== 'GET' ? Promise.resolve(new Response('{}', { status: 200 })) : new Promise<Response>(() => {})))
+vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
 
 afterEach(cleanup)
 
@@ -116,6 +119,20 @@ describe('Tarjeta de «Mis tareas» (BM2g)', () => {
     }
     expect(screen.getByRole('menuitem', { name: `${EXPORTAR_MOODLE.boton}: ${EXPORTAR_MOODLE.xml}` })).toBeTruthy()
     expect(screen.getByRole('menuitem', { name: `${EXPORTAR_MOODLE.boton}: ${EXPORTAR_MOODLE.gift}` })).toBeTruthy()
+  })
+
+  it('BM2b · con el plan leído (curso), «Mandar» nombra a quién llega (la lectura colgada por defecto no cubre este caso)', async () => {
+    olvidarLecturas()
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ plan: { modalidad: 'curso', alumnos: 12 } }), { status: 200 })))
+    try {
+      await act(async () => {
+        render(<MisTareas panel={panel()} />)
+      })
+      expect(await screen.findByRole('button', { name: T.mandarSegun('curso', 12) })).toBeTruthy()
+    } finally {
+      vi.stubGlobal('fetch', FETCH_POR_DEFECTO)
+      olvidarLecturas()
+    }
   })
 
   it('«Borrar tarea» del menú pide confirmación en el lugar y no borra todavía', async () => {

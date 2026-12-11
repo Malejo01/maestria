@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 vi.mock('@/lib/store', () => ({ useAppStore: (sel: (s: unknown) => unknown) => sel({ startQuiz: vi.fn(), setActiveView: vi.fn(), getUsedQuestionIds: () => [] }) }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
@@ -26,7 +26,9 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
     conGrupos([])
     const { container } = render(<TemasDeTuProfe />)
     // Se vacían las promesas pendientes: comprueba que NO se dibuja nada.
-    await vaciarPromesas()
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(container.innerHTML).toBe('')
   })
 
@@ -42,7 +44,9 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
     conGrupos([grupo({ status: 'closed' })])
     const { container } = render(<TemasDeTuProfe />)
     // Se vacían las promesas pendientes: comprueba que NO se dibuja nada.
-    await vaciarPromesas()
+    await act(async () => {
+      await vaciarPromesas()
+    }) // LS136b: dentro de act, la lectura simulada contesta mientras se espera
     expect(container.innerHTML).toBe('')
   })
 

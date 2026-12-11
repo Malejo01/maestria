@@ -5,6 +5,9 @@ export type ModoDeCuestionario = 'teorico' | 'practico' | 'mixto'
 export const MODOS: readonly ModoDeCuestionario[] = ['teorico', 'practico', 'mixto']
 export const ATAJOS_DE_CANTIDAD = [5, 10, 15] as const
 export const CLAVE_ULTIMO_MODO = 'maestria:ultimo-modo'
+/** Cuántas preguntas lleva una tarea: el rango que acepta el diálogo de «Generar». Lo comparten Armar y el Banco (BO5b). */
+export const MIN_PREGUNTAS_POR_TAREA = 5
+export const MAX_PREGUNTAS_POR_TAREA = 50
 
 export function esModo(valor: unknown): valor is ModoDeCuestionario {
   return typeof valor === 'string' && (MODOS as readonly string[]).includes(valor)
