@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
@@ -21,7 +22,7 @@ export const dynamic = 'force-dynamic'
  */
 const cuerpo = z.object({
   preguntas: z.array(z.object({ numero: z.number().int().positive(), nombre: z.string().max(200), tipo: z.string().max(60), pregunta: z.unknown() })).max(MAXIMO_POR_PEDIDO),
-  materiaId: z.number().int().positive().optional().nullable(),
+  materiaId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional().nullable(),
   confirmar: z.boolean().default(false),
 })
 

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeTexto } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { institucionesActivas } from '@/lib/instituciones'
 import { quitarDocente } from '@/lib/instituciones-server'
@@ -17,6 +18,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: INSTITUCION.errores.noAutorizado }, { status: 401 })
   const { id } = await params
+  if (!esIdDeTexto(id)) return new NextResponse(null, { status: 404 })
   try {
     const resultado = await quitarDocente(teacher.id, id)
     if (resultado === null || resultado === 'no_existe') return new NextResponse(null, { status: 404 })

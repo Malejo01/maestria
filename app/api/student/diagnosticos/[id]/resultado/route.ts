@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerResultadoParaElAlumno } from '@/lib/diagnostico-alumno-server'
@@ -21,7 +22,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const viewer = await getViewer()
   if (!viewer) return NextResponse.json({ error: 'Necesitás entrar' }, { status: 401 })
   const asignacionId = Number((await params).id)
-  if (!Number.isInteger(asignacionId) || asignacionId <= 0) {
+  if (!esIdDeLaBase(asignacionId)) {
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   }
   try {

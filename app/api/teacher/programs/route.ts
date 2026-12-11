@@ -11,6 +11,7 @@ import { parseCreatedFrom, parseNivel, withDerivedPedagogyProfile } from '@/lib/
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 import { CODIGO_TOPE, errorDeTopesDePrograma, pesoValido } from '@/lib/topes-docente'
 
 function isTeacherRole(role: unknown): boolean {
@@ -143,7 +144,8 @@ export async function POST(req: Request) {
     const bloqueo = await bloqueoParaGenerar(userId, viewer.email ?? null)
     if (bloqueo) return bloqueo
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const subjectName = String(body?.subjectName ?? '').trim()
     const units = body?.units as ProgramUnit[]
     const pedagogyProfile = body?.pedagogyProfile as PedagogyProfile

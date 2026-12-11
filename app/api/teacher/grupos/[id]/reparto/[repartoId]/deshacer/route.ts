@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { deshacerReparto, leerReparto } from '@/lib/reparto-practica-server'
@@ -18,7 +19,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
   const { id, repartoId } = await params
   const reparto = Number(repartoId)
-  if (!Number.isInteger(reparto) || reparto <= 0) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(reparto)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
 
   try {
     const guardado = await leerReparto(teacher.id, reparto)

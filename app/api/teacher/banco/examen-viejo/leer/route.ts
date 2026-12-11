@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { guardAiCall } from '@/lib/ai-guard'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { sql } from '@/lib/db'
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   const archivo = form?.get('archivo')
   const materiaId = Number(form?.get('materiaId'))
   if (!(archivo instanceof File) || archivo.size === 0) return NextResponse.json({ error: T.errores.archivo }, { status: 400 })
-  if (!Number.isInteger(materiaId) || materiaId <= 0) return NextResponse.json({ error: T.errores.materia }, { status: 400 })
+  if (!esIdDeLaBase(materiaId)) return NextResponse.json({ error: T.errores.materia }, { status: 400 })
   if (archivo.size > PESO_MAXIMO_EXAMEN_BYTES) return NextResponse.json({ error: T.errores.pesa }, { status: 413 })
   const mimeType = normalizarMimeDePrograma(archivo.name, archivo.type)
   if (!MIMES_DEL_EXAMEN.includes(mimeType)) return NextResponse.json({ error: T.errores.archivo }, { status: 415 })

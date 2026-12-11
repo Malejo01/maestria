@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeTexto } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { examenParaElInforme } from '@/lib/informe-familia'
 import { examenesDelAlumno } from '@/lib/informe-examenes-server'
@@ -10,7 +11,9 @@ export const dynamic = 'force-dynamic'
 
 function idDecodificado(valor: string): string | null {
   try {
-    return decodeURIComponent(valor)
+    const decodificado = decodeURIComponent(valor)
+    // LS298b: un id con NUL o de largo absurdo tampoco es de nadie.
+    return esIdDeTexto(decodificado) ? decodificado : null
   } catch {
     return null
   }

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { reportesDelGrupo } from '@/lib/reportes-server'
@@ -14,7 +15,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   if (!docente) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
 
   const grupoId = Number((await params).id)
-  if (!Number.isInteger(grupoId) || grupoId <= 0) return NextResponse.json({ error: 'Id inválido' }, { status: 400 })
+  if (!esIdDeLaBase(grupoId)) return NextResponse.json({ error: 'Id inválido' }, { status: 400 })
 
   try {
     const reportes = await reportesDelGrupo(docente.id, grupoId)

@@ -12,6 +12,7 @@
  * ahí la generación.
  */
 import { guardAiCall } from '@/lib/ai-guard'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { materiaVisibleParaElViewer, preguntasAEvitar } from '@/lib/valoraciones-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { CODIGO_IA_NO_DISPONIBLE, cuerpoIaNoDisponible, esIaNoDisponible } from '@/lib/ia-no-disponible'
@@ -38,14 +39,16 @@ import { avisosVigentes, frasesDeAvisos } from '@/lib/tipos-garantizados'
 import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { TIPOS_PEDIDOS } from '@/lib/textos'
 import type { Question } from '@/lib/types'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 export async function POST(req: Request) {
-  const body = await req.json()
+  const body = await leerCuerpoJson(req)
+  if (!body) return pedidoIlegible({ questions: [] })
 
   // P4: la práctica extra de una tarea. La configuración NO sale del cuerpo:
   // se lee de la tarea en el servidor, y la IA se le cobra al docente.
   const practicaExtraId = Number((body as { practicaExtraId?: unknown } | null)?.practicaExtraId)
-  if (Number.isInteger(practicaExtraId) && practicaExtraId > 0) return generarPracticaExtra(practicaExtraId, req.signal)
+  if (esIdDeLaBase(practicaExtraId)) return generarPracticaExtra(practicaExtraId, req.signal)
 
   const resolved = resolveQuizRequest(body)
 
