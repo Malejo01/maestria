@@ -21,6 +21,7 @@ import { SeccionDiagnostico } from '@/components/docente/seccion-diagnostico'
 import { EditorPreparacion } from '@/components/docente/editor-preparacion'
 import { ErroresDelAlumno } from '@/components/docente/errores-del-alumno'
 import type { PreparacionDeGrupo } from '@/lib/fichas-server'
+import { etiquetaDePreparacion } from '@/lib/preparacion'
 import { avisoDeProgramaPendiente } from '@/lib/materia-pendiente'
 import type { FichaLeida } from '@/lib/fichas-server'
 import { BotonWhatsApp } from '@/components/docente/boton-whatsapp'
@@ -177,6 +178,17 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
     ficha.temas.filter((t) => t.estado === 'flojo').map((t) => t.tema),
   )
 
+  // LS158: «Prepara: Mesa · 12/12». Con la 051, una frase por grupo con dato; sin ella, el texto libre de siempre.
+  const frasesDePreparacion = preparacion?.hayLa051
+    ? preparacion.grupos.flatMap((grupo) => {
+        const que = etiquetaDePreparacion(grupo.preparacion)
+        if (!que) return []
+        return [preparacion.grupos.length > 1 ? T.preparaEn(grupo.materia, que) : T.prepara(que)]
+      })
+    : ficha.contexto.trim()
+      ? [T.prepara(ficha.contexto.trim())]
+      : []
+
   return (
     <div className="flex flex-col gap-3">
       {volver}
@@ -201,6 +213,12 @@ export function FichaAlumno({ userId, inicial }: { userId: string; inicial?: Fic
               : T.nuncaPractico}
             {ficha.sinCuenta ? ` · ${T.sinCuenta}` : ''}
           </p>
+          {/* LS158 · Qué prepara y para cuándo, a la vista junto al nombre; sin dato, nada. */}
+          {frasesDePreparacion.map((frase) => (
+            <p key={frase} className="nota mt-1 font-semibold text-texto" data-prepara-del-alumno>
+              {frase}
+            </p>
+          ))}
           {/* AO7: las acciones, justo bajo el nombre: a 390 px no quedan a un kilómetro de scroll. */}
           <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={T.acciones} data-acciones-de-la-ficha>
             {/* AS2 + AS7b: «Mandarle una tarea» (si hay tareas guardadas) y «Armarle una tarea nueva»; una sola es la principal. */}
@@ -497,7 +515,7 @@ const BARRA: Record<EstadoTema, string> = {
  * en cada fila: el gráfico se lee igual sin ver el color y con lector de
  * pantalla, así que no necesita una tabla aparte.
  */
-/** AQ2 · A 390 px la lista de temas se pliega: primero los más flojos (ya van arriba), el resto con un botón. */
+/** LS159 · A 390 px, con más de 4 temas con datos, la lista entera va plegada detrás de un resumen que se lee sin abrir. */
 const TEMAS_A_LA_VISTA_EN_CELULAR = 4
 
 function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
@@ -515,26 +533,33 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
   const sinDatos = ordenados.filter((t) => t.estado === 'sin_datos')
 
   const plegable = conDatos.length > TEMAS_A_LA_VISTA_EN_CELULAR
+  const plegada = plegable && !verTodos
+  const flojos = conDatos.filter((t) => t.estado === 'flojo').length
   return (
     <>
     {conDatos.length === 0 && <p className="cuerpo-s mt-4 text-texto-suave">{T.temas.sinDatosTodos}</p>}
+    {plegable && (
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 sm:hidden">
+        <p className="cuerpo-s font-semibold text-texto" data-resumen-de-temas>
+          {T.temas.resumen(temas.length, flojos, conDatos.length - flojos)}
+        </p>
+        <button
+          type="button"
+          aria-expanded={verTodos}
+          aria-controls={listaId}
+          onClick={() => setVerTodos((v) => !v)}
+          className="cuerpo-s inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover"
+        >
+          {verTodos ? T.temas.ocultarTemas : T.temas.mostrarTemas}
+        </button>
+      </div>
+    )}
     {conDatos.length > 0 && (
-      <ul id={listaId} aria-label={T.temas.grafico} className="mt-4 flex flex-col gap-4" data-temas-de-la-ficha>
-        {conDatos.map((tema, i) => (
-          <FilaDeTema key={tema.tema} tema={tema} oculta={plegable && !verTodos && i >= TEMAS_A_LA_VISTA_EN_CELULAR} />
+      <ul id={listaId} aria-label={T.temas.grafico} className={cn('mt-4 flex flex-col gap-4', plegada && 'max-sm:hidden')} data-temas-de-la-ficha>
+        {conDatos.map((tema) => (
+          <FilaDeTema key={tema.tema} tema={tema} />
         ))}
       </ul>
-    )}
-    {plegable && (
-      <button
-        type="button"
-        aria-expanded={verTodos}
-        aria-controls={listaId}
-        onClick={() => setVerTodos((v) => !v)}
-        className="cuerpo-s mt-3 inline-flex min-h-11 items-center rounded-sm font-semibold text-accion hover:text-accion-hover sm:hidden"
-      >
-        {verTodos ? T.temas.verMenos : T.temas.verTodos(conDatos.length)}
-      </button>
     )}
     {sinDatos.length > 0 && (
       <>
@@ -550,7 +575,7 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
         {verSinDatos && (
           <ul id={sinDatosId} aria-label={T.temas.grafico} className="mt-3 flex flex-col gap-4" data-temas-sin-datos>
             {sinDatos.map((tema) => (
-              <FilaDeTema key={tema.tema} tema={tema} oculta={false} />
+              <FilaDeTema key={tema.tema} tema={tema} />
             ))}
           </ul>
         )}
@@ -560,13 +585,13 @@ function GraficoDeTemas({ temas }: { temas: TemaDeAlumno[] }) {
   )
 }
 
-function FilaDeTema({ tema, oculta }: { tema: TemaDeAlumno; oculta: boolean }) {
+function FilaDeTema({ tema }: { tema: TemaDeAlumno }) {
   const sinMovimiento = useReducedMotion()
   const porcentaje = tema.calificadas > 0 ? Math.round((tema.correctas / tema.calificadas) * 100) : 0
   // BM2e · Con menos respuestas que el mínimo para opinar, sólo «Sin datos»: un «0 %» al lado se contradice.
   const soloSinDatos = tema.calificadas < RESPUESTAS_PARA_FLOJO
   return (
-    <li className={cn(oculta && 'max-sm:hidden')}>
+    <li>
       {/* En celular el resultado baja a su propio renglón; desde `sm` va
           a la derecha y NO se achica: el nombre largo es el que cede, a
           dos renglones como mucho, con el nombre entero en `title`. */}
