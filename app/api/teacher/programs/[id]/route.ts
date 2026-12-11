@@ -1,6 +1,7 @@
 ﻿import { getViewer } from '@/lib/auth-session'
 import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
+import { captureRouteFailure } from '@/lib/observability'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { upsertTeacherSubject } from '@/lib/subjects'
@@ -69,7 +70,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   try {
@@ -81,7 +82,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const { id } = await params
     const programId = Number(id)
     if (!Number.isFinite(programId) || programId <= 0) {
-      return NextResponse.json({ error: 'Id de programa invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
     }
 
     const program = await getTeacherProgram(programId, userId)
@@ -91,8 +92,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
     return NextResponse.json({ program: await conAreaGuardada(program, userId) })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener el programa', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo obtener el programa' },
       { status: 500 }
     )
   }
@@ -103,7 +105,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   try {
@@ -115,7 +117,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { id } = await params
     const programId = Number(id)
     if (!Number.isFinite(programId) || programId <= 0) {
-      return NextResponse.json({ error: 'Id de programa invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
     }
 
     const existingProgram = await getTeacherProgram(programId, userId)
@@ -238,8 +240,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 
     return NextResponse.json({ program: rows[0] })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el programa', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo actualizar el programa' },
       { status: 500 }
     )
   }
@@ -250,7 +253,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   try {
@@ -262,7 +265,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     const { id } = await params
     const programId = Number(id)
     if (!Number.isFinite(programId) || programId <= 0) {
-      return NextResponse.json({ error: 'Id de programa invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
     }
 
     const deletedRows = await sql`
@@ -277,8 +280,9 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({ success: true })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo eliminar el programa', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo eliminar el programa' },
       { status: 500 }
     )
   }

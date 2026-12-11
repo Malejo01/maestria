@@ -93,6 +93,43 @@ export function cabeceraCoincideConElTipo(mimeType: string, bytes: Uint8Array): 
 /** Cuántos bytes hace falta mirar para `cabeceraCoincideConElTipo`. */
 export const BYTES_DE_CABECERA = 12
 
+/** LS286 · Lo más que puede ocupar un .docx descomprimido (un Word de 5 MB con fotos ronda los 10 a 30 MB). */
+export const ZIP_MAXIMO_DESCOMPRIMIDO_BYTES = 100 * 1024 * 1024
+/** Y cuántas partes: un docx real tiene decenas; una bomba suele tener miles. */
+export const ZIP_MAXIMO_DE_ENTRADAS = 5_000
+
+/**
+ * LS286 · Antes de abrir un .docx (un zip) con mammoth: ¿lo que dice el directorio central que ocupa descomprimido es razonable?
+ * Un zip de 4 MB puede declarar gigas de ceros («zip bomb») y la librería los descomprime enteros en memoria. Se lee solo el
+ * directorio central, sin descomprimir nada. Los tamaños los declara el propio archivo: lo que miente sobre ellos lo rechaza la
+ * librería al abrirlo, pero esta revisión corta lo que dice la verdad, que es el caso de una bomba común.
+ */
+export function revisarZip(bytes: Uint8Array): { ok: true } | { ok: false; motivo: string } {
+  const vista = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  // El fin del directorio central (EOCD) está en los últimos 22 bytes, más un comentario de hasta 65535.
+  let fin = -1
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 0xffff); i--) {
+    if (vista.getUint32(i, true) === 0x06054b50) {
+      fin = i
+      break
+    }
+  }
+  if (fin < 0) return { ok: false, motivo: 'sin directorio central' }
+  const entradas = vista.getUint16(fin + 10, true)
+  const tamanoCentral = vista.getUint32(fin + 12, true)
+  let posicion = vista.getUint32(fin + 16, true)
+  if (entradas > ZIP_MAXIMO_DE_ENTRADAS) return { ok: false, motivo: 'demasiadas entradas' }
+  if (posicion + tamanoCentral > bytes.length) return { ok: false, motivo: 'directorio central fuera de rango' }
+  let total = 0
+  for (let n = 0; n < entradas; n++) {
+    if (posicion + 46 > bytes.length || vista.getUint32(posicion, true) !== 0x02014b50) return { ok: false, motivo: 'entrada ilegible' }
+    total += vista.getUint32(posicion + 24, true)
+    if (total > ZIP_MAXIMO_DESCOMPRIMIDO_BYTES) return { ok: false, motivo: 'descomprimido demasiado grande' }
+    posicion += 46 + vista.getUint16(posicion + 28, true) + vista.getUint16(posicion + 30, true) + vista.getUint16(posicion + 32, true)
+  }
+  return { ok: true }
+}
+
 /** Una foto de iPhone (HEIC/HEIF): el modelo no la lee. */
 export function esFotoDeIphone(nombre: string, tipo: string): boolean {
   return /\.(heic|heif)$/i.test(nombre) || /^image\/hei[cf]/i.test(tipo)

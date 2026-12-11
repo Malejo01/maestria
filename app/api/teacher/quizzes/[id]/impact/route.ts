@@ -49,7 +49,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json(
       {
         error: 'No se pudo consultar el estado del cuestionario',
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 },
     )

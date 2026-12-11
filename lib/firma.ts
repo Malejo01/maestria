@@ -3,9 +3,12 @@
  * La usan la sesión de invitado (lib/guest-session.ts) y las consignas firmadas del
  * trabajo práctico (BI3).
  */
+import { secretoDelServidor } from '@/lib/secreto-servidor'
+
+// LS285: en producción, sin AUTH_SECRET se corta (antes firmaba con una clave escrita en el repositorio: cualquiera que
+// la leyera podía fabricar la cookie de un invitado). Fuera de producción conserva el respaldo para desarrollar y testear.
 function getSecret(): string {
-  // Misma cadena de respaldo que auth.ts: las firmas viven o mueren juntas.
-  return process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? 'maestria-fallback-secret-key-2026'
+  return secretoDelServidor()
 }
 
 function toBase64Url(buffer: ArrayBuffer): string {
@@ -29,5 +32,10 @@ function iguales(a: string, b: string): boolean {
 }
 
 export async function verificar(valor: string, firma: unknown): Promise<boolean> {
-  return typeof firma === 'string' && iguales(await firmar(valor), firma)
+  if (typeof firma !== 'string') return false
+  try {
+    return iguales(await firmar(valor), firma)
+  } catch {
+    return false // sin secreto en producción nada se verifica
+  }
 }

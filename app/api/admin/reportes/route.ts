@@ -26,7 +26,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/admin/reportes', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron leer los reportes', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudieron leer los reportes' },
       { status: 500 },
     )
   }

@@ -1,6 +1,7 @@
 import { gzipSync } from 'node:zlib'
 import { del, list, put } from '@vercel/blob'
 import { sql } from '@/lib/db'
+import { captureRouteFailure } from '@/lib/observability'
 import { faltaParaRespaldar, nombreDelRespaldo, PREFIJO_RESPALDO, respaldosABorrar, TABLAS_CRITICAS, VERSION_DEL_RESPALDO, type Respaldo } from '@/lib/respaldo'
 
 /**
@@ -56,10 +57,18 @@ export async function hacerRespaldo(ahora = new Date()): Promise<{ archivo: stri
     addRandomSuffix: false,
     allowOverwrite: true,
   })
-  const { blobs } = await list({ prefix: PREFIJO_RESPALDO, token })
-  const viejos = respaldosABorrar(blobs, ahora)
-  if (viejos.length > 0) await del(viejos.map((b) => b.url), { token })
-  return { archivo: blob.pathname, bytes: datos.length, filas: Object.values(respaldo.tablas).reduce((s, f) => s + f.length, 0), borrados: viejos.length }
+  // LS305: el respaldo ya está subido. Si limpiar los viejos falla, se avisa pero no se da por fallado el del día
+  // (el próximo borra lo que quedó).
+  let borrados = 0
+  try {
+    const { blobs } = await list({ prefix: PREFIJO_RESPALDO, token })
+    const viejos = respaldosABorrar(blobs, ahora)
+    if (viejos.length > 0) await del(viejos.map((b) => b.url), { token })
+    borrados = viejos.length
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/cron/respaldo', operation: 'limpiar_viejos' })
+  }
+  return { archivo: blob.pathname, bytes: datos.length, filas: Object.values(respaldo.tablas).reduce((s, f) => s + f.length, 0), borrados }
 }
 
 export interface EstadoDelRespaldo {

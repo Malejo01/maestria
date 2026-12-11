@@ -28,7 +28,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/cerrar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo cerrar el diagnóstico', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo cerrar el diagnóstico' },
       { status: 500 },
     )
   }

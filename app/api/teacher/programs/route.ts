@@ -1,6 +1,7 @@
 ﻿import { getViewer } from '@/lib/auth-session'
 import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
+import { captureRouteFailure } from '@/lib/observability'
 import { sql } from '@/lib/db'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { upsertTeacherSubject } from '@/lib/subjects'
@@ -36,7 +37,7 @@ export async function GET(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   try {
@@ -116,8 +117,9 @@ export async function GET(req: Request) {
 
     return NextResponse.json({ programs: conArea })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener los programas', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudieron obtener los programas' },
       { status: 500 }
     )
   }
@@ -128,7 +130,7 @@ export async function POST(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!viewer || !userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   try {
@@ -256,8 +258,9 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ program: createdProgram })
   } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/teacher/programs', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo crear el programa', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo crear el programa' },
       { status: 500 }
     )
   }

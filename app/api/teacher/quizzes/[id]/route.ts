@@ -44,7 +44,7 @@ async function heredarDiagnostico(originalId: number, copiaId: number): Promise<
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden ver este recurso' }, { status: 403 })
@@ -55,7 +55,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
     }
 
     const rows = await sql`
@@ -75,7 +75,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo obtener el cuestionario' },
       { status: 500 }
     )
   }
@@ -84,7 +84,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden editar cuestionarios' }, { status: 403 })
@@ -95,7 +95,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
     }
 
     const existingRows = await sql`
@@ -112,11 +112,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const existing = existingRows[0]
     const body = await req.json()
 
-    // BM2f: si viene un nombre, tiene que ser texto, no vacío y de hasta 120 caracteres; si no viene, se conserva el actual.
+    // BM2f: si viene un nombre, tiene que ser texto y no vacío; si no viene, se conserva el actual.
+    // El largo (hasta 120; un título viejo más largo entra sólo reenviado igual) lo mide, una sola vez, errorDeTopesDeCuestionario.
     if (body?.title !== undefined && body?.title !== null) {
-      // LS273c: un título viejo de más de 120 que el cliente reenvía sin tocar (igual al guardado) no es un error.
-      const igualAlGuardado = typeof body.title === 'string' && body.title.trim() === String(existing.title ?? '').trim()
-      if (typeof body.title !== 'string' || (body.title.trim().length > 120 && !igualAlGuardado)) {
+      if (typeof body.title !== 'string') {
         return NextResponse.json({ error: BORRADOR.tituloInvalido }, { status: 400 })
       }
       if (body.title.trim() === '') return NextResponse.json({ error: BORRADOR.tituloVacio }, { status: 400 })
@@ -140,6 +139,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
         preguntas: preguntasGuardadas ? preguntasGuardadas.length : Number(existing.question_count),
         temas: Array.isArray(existing.selected_topics) ? existing.selected_topics.length : undefined,
         caracteresDePreguntas: JSON.stringify(existing.questions ?? null).length,
+        caracteresDeTemas: JSON.stringify(existing.selected_topics ?? null).length,
       },
     )
     if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
@@ -246,7 +246,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo actualizar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo actualizar el cuestionario' },
       { status: 500 }
     )
   }
@@ -255,7 +255,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden eliminar cuestionarios' }, { status: 403 })
@@ -266,7 +266,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
     }
 
     const rows = await sql`
@@ -283,7 +283,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo eliminar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo eliminar el cuestionario' },
       { status: 500 }
     )
   }
@@ -292,7 +292,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden duplicar cuestionarios' }, { status: 403 })
@@ -303,13 +303,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
     }
 
     const body = await req.json().catch(() => ({}))
     const action = String(body?.action || '')
     if (action !== 'duplicate') {
-      return NextResponse.json({ error: 'Accion no soportada' }, { status: 400 })
+      return NextResponse.json({ error: 'No reconocemos esa acción.' }, { status: 400 })
     }
 
     const sourceRows = await sql`
@@ -365,7 +365,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo duplicar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo duplicar el cuestionario' },
       { status: 500 }
     )
   }

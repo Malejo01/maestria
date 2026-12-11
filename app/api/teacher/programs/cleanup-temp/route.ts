@@ -7,7 +7,7 @@ export async function POST(req: Request) {
   const expected = `Bearer ${process.env.CRON_SECRET}`
 
   if (!process.env.CRON_SECRET || authHeader !== expected) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   }
 
   try {
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/cleanup-temp', operation: 'POST' })
     return NextResponse.json(
-      { error: 'Cleanup failed', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos limpiar los archivos temporales.' },
       { status: 500 }
     )
   }

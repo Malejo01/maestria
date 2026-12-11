@@ -25,7 +25,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ answer
   } catch {
     return NextResponse.json({ error: 'La corrección todavía no está disponible' }, { status: 409 })
   }
-  if (!ensayo) return NextResponse.json({ error: 'No encontrada' }, { status: 404 })
+  if (!ensayo) return NextResponse.json({ error: 'No encontramos esa respuesta.' }, { status: 404 })
   if (ensayo.rubrica.length === 0) return NextResponse.json({ error: 'La pregunta no tiene rúbrica' }, { status: 422 })
 
   const guard = await guardAiCall({ bucket: 'grading', actor: 'docente', uso: 'ensayo' })

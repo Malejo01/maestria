@@ -126,7 +126,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo abrir el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo abrir el cuestionario' },
       { status: 500 }
     )
   }

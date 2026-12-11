@@ -1,6 +1,6 @@
 import { sql } from '@/lib/db'
 import { esDocenteDePrueba } from '@/lib/aviso-semanal'
-import { DESTINATARIO_DE_PRUEBA, destinatarioPermitido, emailDisponible, esProduccionReal } from '@/lib/ingreso-email'
+import { DESTINATARIO_DE_PRUEBA, destinatarioPermitido, emailDisponible, produccionRealParaMails } from '@/lib/ingreso-email'
 import { captureRouteFailure } from '@/lib/observability'
 import { firmarBaja, urlDeBaja, urlDeBajaUnClic } from '@/lib/email/baja'
 import type { Plantilla } from '@/lib/email/plantillas'
@@ -77,17 +77,8 @@ export async function entornoDeLaBase(): Promise<string | null> {
   }
 }
 
-/**
- * «Producción real» para los mails: NODE_ENV production, un deploy de producción
- * (un preview de Vercel con la base de producción NO lo es: VERCEL_ENV debe faltar
- * o ser 'production') y una base que se declara de verdad, no staging. Si la base
- * no contesta (null) NO se asume producción: lo conservador es mandar a menos gente.
- */
-export function produccionRealParaMails(env: Env, entornoDeLaBase: string | null): boolean {
-  if (entornoDeLaBase === null) return false
-  if (env.VERCEL_ENV && env.VERCEL_ENV !== 'production') return false
-  return esProduccionReal(env.NODE_ENV, entornoDeLaBase)
-}
+// LS287: la regla vive en lib/ingreso-email (la comparte el mail del código de ingreso); acá se sigue exportando.
+export { produccionRealParaMails }
 
 export async function produccionRealAhora(env: Env = process.env): Promise<boolean> {
   return produccionRealParaMails(env, await entornoDeLaBase())

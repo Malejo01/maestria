@@ -1,4 +1,6 @@
 import { diasDeCalendario } from '@/lib/avisos/armar'
+import { assignmentState, canStartAssignment } from '@/lib/classrooms'
+import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { esTipoMoodle } from '@/lib/tipos-moodle'
 import type { Question } from '@/lib/types'
 
@@ -185,4 +187,39 @@ export function elegirParaRepasar(
 /** ¿Practicó en los últimos `dias` días? Para no insistir con la campanita a quien dejó. */
 export function practicoHace(filas: readonly { el: string }[], ahora: Date, dias = 7): boolean {
   return filas.some((f) => diasDeCalendario(new Date(f.el), ahora) <= dias)
+}
+
+/**
+ * LS294b · Una tarea de un grupo del alumno, con lo que decide si la puede rendir ahora: la fila que
+ * lee `destinatarioDeFila` (ya con `destinatarios`) más lo de la ventana, los intentos y el aula.
+ */
+export interface TareaDelAlumno {
+  fila: Record<string, unknown>
+  teacherQuizId: number
+  opensAt: string | null
+  dueAt: string | null
+  maxAttempts: number | null
+  intentosUsados: number
+  classroomStatus: 'open' | 'closed'
+}
+
+/**
+ * LS294b · Los cuestionarios que el alumno todavía puede rendir en alguna tarea de cualquiera de sus
+ * grupos. Es la misma regla que decide «disponible» en `abrirTareaParaCorregir`: destinatario
+ * (`visibleParaAlumno`) y `assignmentState` + `canStartAssignment`. El repaso muestra la clave de las
+ * preguntas: si el mismo cuestionario sigue abierto en otro grupo, vencer en uno no alcanza.
+ */
+export function cuestionariosRindibles(tareas: readonly TareaDelAlumno[], userId: string, ahora: Date): Set<number> {
+  const quizzes = new Set<number>()
+  for (const t of tareas) {
+    if (!visibleParaAlumno(destinatarioDeFila(t.fila), userId)) continue
+    const estado = assignmentState(
+      { opensAt: t.opensAt, dueAt: t.dueAt, maxAttempts: t.maxAttempts },
+      t.intentosUsados,
+      ahora,
+      t.classroomStatus,
+    )
+    if (canStartAssignment(estado)) quizzes.add(t.teacherQuizId)
+  }
+  return quizzes
 }
