@@ -22,8 +22,8 @@ describe('/admin/opiniones (BR10)', () => {
   it('cada promedio dice cuántos contestaron y, con menos de 3, no muestra el promedio', async () => {
     leerOpiniones.mockResolvedValue([fila('segunda_practica', 4, 1), fila('segunda_practica', 3, 2), fila('segunda_practica', 3, 3), fila('post_examen', 5, 4)])
     render(await OpinionesAdminPage())
-    expect(screen.getByText('3,3 · 3 respuestas')).toBeTruthy()
-    expect(screen.getByText('Pocas respuestas (1)')).toBeTruthy()
+    expect(screen.getAllByText('3,3 · 3 respuestas').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Pocas respuestas (1)').length).toBeGreaterThan(0)
     const preguntas = screen.getByRole('heading', { name: 'Promedio por pregunta' }).closest('section') as HTMLElement
     expect(within(preguntas).queryByText(/5,0/)).toBeNull()
     expect(screen.getByText('En total: 3 respuestas')).toBeTruthy()
@@ -38,5 +38,14 @@ describe('/admin/opiniones (BR10)', () => {
     leerOpiniones.mockResolvedValue([])
     render(await OpinionesAdminPage())
     expect(screen.queryByText(/El archivo tampoco lleva nombre/)).toBeNull()
+  })
+  it('BR10b: en la tabla por materia, cada promedio respeta el mínimo de 3 de su pregunta (4 respuestas, solo 1 de «¿Te ayudó?»)', async () => {
+    leerOpiniones.mockResolvedValue([fila('segunda_practica', 4, 1), fila('segunda_practica', 3, 2), fila('segunda_practica', 3, 3), fila('post_examen', 5, 4)])
+    render(await OpinionesAdminPage())
+    const tabla = screen.getByRole('table')
+    const celdas = within(within(tabla).getByRole('row', { name: /Materia Ficticia/ })).getAllByRole('cell')
+    expect(celdas[0].textContent).toBe('3,3 · 3 respuestas')
+    expect(celdas[1].textContent).toBe('Pocas respuestas (1)')
+    expect(tabla.textContent).not.toMatch(/5,0/)
   })
 })

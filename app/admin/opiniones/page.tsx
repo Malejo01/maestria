@@ -15,7 +15,8 @@ export const dynamic = 'force-dynamic'
 
 const num = (n: number | null) => (n === null ? T.sinDato : n.toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }))
 /** Promedio + cuántos contestaron; con menos de 3 (`MINIMO_PARA_PROMEDIO`), solo la cantidad: sería la opinión de una o dos personas. */
-const promedioDe = (promedio: number | null, n: number) => (n < MINIMO_PARA_PROMEDIO ? T.pocasPorPregunta(n) : T.conRespuestas(num(promedio), n))
+const promedioDe = (promedio: number | null, n: number) =>
+  n === 0 ? T.sinDato : n < MINIMO_PARA_PROMEDIO ? T.pocasPorPregunta(n) : T.conRespuestas(num(promedio), n)
 const fecha = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' })
 
 export default async function OpinionesAdminPage() {
@@ -99,8 +100,8 @@ export default async function OpinionesAdminPage() {
                   {resumen.porMateria.map((m) => (
                     <tr key={m.materia} className="border-b border-borde last:border-0">
                       <th scope="row" className="p-3 font-semibold text-texto">{m.materia}</th>
-                      <td className="p-3 tabular-nums">{num(m.sirvio)}</td>
-                      <td className="p-3 tabular-nums">{num(m.ayudoAPrepararse)}</td>
+                      <td className="p-3 tabular-nums">{promedioDe(m.sirvio, m.respuestasSirvio)}</td>
+                      <td className="p-3 tabular-nums">{promedioDe(m.ayudoAPrepararse, m.respuestasAyudo)}</td>
                       <td className="p-3 tabular-nums">
                         {m.contestadas}
                         {m.pocas && <span className="nota block text-texto-suave">{T.pocasRespuestas}</span>}
