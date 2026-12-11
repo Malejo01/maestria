@@ -1,3 +1,5 @@
+import { notFound } from 'next/navigation'
+import { getAdminViewer } from '@/lib/auth-session'
 import { listarCodigos } from '@/lib/codigos-descuento-server'
 import { CrearCodigo, DesactivarCodigo } from '@/components/admin/codigos'
 import { CODIGOS_ADMIN as T } from '@/lib/textos'
@@ -6,12 +8,14 @@ export const dynamic = 'force-dynamic'
 
 /**
  * Ronda T · C1 — /admin/codigos: crear códigos de descuento, ver sus usos y
- * desactivarlos. El layout de /admin ya frena a quien no es admin (404).
+ * desactivarlos. El layout de /admin frena a quien no es admin (404), pero layout y página se evalúan en paralelo:
+ * la página chequea por su cuenta antes de leer (LS275), como el resto de /admin.
  */
 const fecha = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : null
 
 export default async function CodigosAdminPage() {
+  if (!(await getAdminViewer())) notFound()
   let codigos: Awaited<ReturnType<typeof listarCodigos>> | null = null
   let error: string | null = null
   try {
