@@ -97,3 +97,19 @@ describe('TraerDeExamenViejo (BB1): subir → editar → aceptar → al banco', 
     expect(screen.getByRole('option', { name: 'Matemática · 5.º Sec.' })).toBeTruthy()
   })
 })
+
+describe('TraerDeExamenViejo · LS124b · la región viva es una y está siempre montada', () => {
+  it('el mismo nodo anuncia la lectura, la revisión y el resultado', async () => {
+    const { container } = render(<TraerDeExamenViejo />)
+    await screen.findByRole('option', { name: 'Matemática' })
+    const region = container.querySelector('[data-anuncio-del-examen]') as HTMLElement
+    expect(region.textContent).toBe('')
+    fireEvent.change(container.querySelector('input[type=file]') as HTMLInputElement, { target: { files: [new File(['x'], 'examen.png', { type: 'image/png' })] } })
+    fireEvent.click(await screen.findByRole('button', { name: T.leer }))
+    await waitFor(() => expect(region.textContent).toBe(T.resumen(1, 1)))
+    expect(container.querySelector('[data-anuncio-del-examen]')).toBe(region)
+    fireEvent.click(screen.getByRole('button', { name: T.aceptar(1) }))
+    await waitFor(() => expect(region.textContent).toBe(T.resultado.titulo))
+    expect(container.querySelector('[data-anuncio-del-examen]')).toBe(region)
+  })
+})

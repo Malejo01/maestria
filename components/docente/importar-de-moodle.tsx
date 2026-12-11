@@ -140,36 +140,40 @@ export function ImportarDeMoodle() {
     setEstado('listo')
   }
 
-  if (estado === 'listo' && guardadoEnBanco) {
-    return (
-      <div className="space-y-3" role="status" data-importado-banco>
-        <p className="cuerpo text-texto">{T.banco.listo(guardadoEnBanco.guardadas, guardadoEnBanco.yaEstaban)}</p>
-        {guardadoEnBanco.tope && <p className="cuerpo-s text-texto-suave">{T.banco.tope}</p>}
-        <Boton asChild>
-          <Link href="/teacher/banco">{T.verBanco}</Link>
-        </Boton>
-      </div>
-    )
-  }
-
-  if (estado === 'listo') {
-    return (
-      <div className="space-y-3" role="status" data-importado>
-        <p className="cuerpo text-texto">{T.listo}</p>
-        <div className="flex flex-wrap gap-2">
-          <Boton asChild>
-            <Link href="/teacher?seccion=tareas">{T.verTareas}</Link>
-          </Boton>
-          <Boton asChild variante="secundario">
-            <Link href="/teacher/banco">{T.verBanco}</Link>
-          </Boton>
-        </div>
-      </div>
-    )
-  }
+  // LS118b · La región viva (`role="status"`) está siempre montada y el texto entra adentro: una región que nace ya con el
+  // texto no se anuncia. Vacía no ocupa lugar. El formulario se oculta mientras está el resultado, como antes.
+  const region = (
+    <div role="status" className="empty:sr-only">
+      {estado === 'listo' && guardadoEnBanco && (
+          <div className="space-y-3" data-importado-banco>
+            <p className="cuerpo text-texto">{T.banco.listo(guardadoEnBanco.guardadas, guardadoEnBanco.yaEstaban)}</p>
+            {guardadoEnBanco.tope && <p className="cuerpo-s text-texto-suave">{T.banco.tope}</p>}
+            <Boton asChild>
+              <Link href="/teacher/banco">{T.verBanco}</Link>
+            </Boton>
+          </div>
+      )}
+      {estado === 'listo' && !guardadoEnBanco && (
+          <div className="space-y-3" data-importado>
+            <p className="cuerpo text-texto">{T.listo}</p>
+            <div className="flex flex-wrap gap-2">
+              <Boton asChild>
+                <Link href="/teacher?seccion=tareas">{T.verTareas}</Link>
+              </Boton>
+              <Boton asChild variante="secundario">
+                <Link href="/teacher/banco">{T.verBanco}</Link>
+              </Boton>
+            </div>
+          </div>
+      )}
+    </div>
+  )
 
   return (
-    <div className="space-y-5">
+    <>
+      {region}
+      {estado !== 'listo' && (
+    <div className="flex flex-col gap-5">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1">
           <span className="cuerpo-s font-semibold text-texto">{T.materia}</span>
@@ -207,11 +211,9 @@ export function ImportarDeMoodle() {
         </fieldset>
       ) : null}
 
-      {estado === 'leyendo' && (
-        <p className="cuerpo-s text-texto-suave" role="status">
-          {T.leyendo}
-        </p>
-      )}
+      <div role="status" className="empty:sr-only">
+        {estado === 'leyendo' && <p className="cuerpo-s text-texto-suave">{T.leyendo}</p>}
+      </div>
 
       {resultado && (
         <div className="space-y-4" data-vista-previa>
@@ -280,28 +282,24 @@ export function ImportarDeMoodle() {
         </p>
       )}
     </div>
+      )}
+    </>
   )
 }
 
 /** BB2 · Lo que pasaría en el banco, pregunta por pregunta: las repetidas y las que no se pueden guardar, con su motivo. */
 function VistaDelBanco({ items, total }: { items: ItemDeVistaPrevia[] | null; total: number }) {
-  if (!items) {
-    return (
-      <p className="cuerpo-s text-texto-suave" role="status">
-        {T.banco.revisando}
-      </p>
-    )
-  }
-  const cuenta = (e: ItemDeVistaPrevia['estado']) => items.filter((i) => i.estado === e)
+  const cuenta = (e: ItemDeVistaPrevia['estado']) => (items ?? []).filter((i) => i.estado === e)
   const repetidas = cuenta('repetida')
   const invalidas = cuenta('invalida')
   return (
     <div className="space-y-3" data-vista-banco>
-      <p className="cuerpo text-texto" role="status">
-        {T.banco.resumen(cuenta('nueva').length, repetidas.length, invalidas.length)}
+      {/* LS124c · «Revisando…» y el resumen son el mismo <p role="status">: el resumen entra en el nodo que ya estaba y se anuncia. */}
+      <p className={items ? 'cuerpo text-texto' : 'cuerpo-s text-texto-suave'} role="status">
+        {items ? T.banco.resumen(cuenta('nueva').length, repetidas.length, invalidas.length) : T.banco.revisando}
       </p>
-      {cuenta('nueva').length === 0 && <p className="cuerpo-s text-texto-suave">{T.banco.nadaNuevo}</p>}
-      {total > MAXIMO_POR_PEDIDO && <p className="cuerpo-s text-texto-suave">{T.banco.muchas(MAXIMO_POR_PEDIDO)}</p>}
+      {items && cuenta('nueva').length === 0 && <p className="cuerpo-s text-texto-suave">{T.banco.nadaNuevo}</p>}
+      {items && total > MAXIMO_POR_PEDIDO && <p className="cuerpo-s text-texto-suave">{T.banco.muchas(MAXIMO_POR_PEDIDO)}</p>}
       {[
         { titulo: T.banco.repetidas, lista: repetidas, marca: 'data-repetida' },
         { titulo: T.banco.invalidas, lista: invalidas, marca: 'data-invalida' },

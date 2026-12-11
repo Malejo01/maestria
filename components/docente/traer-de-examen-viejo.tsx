@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
 import { SelectorDeArchivo } from '@/components/sistema/selector-de-archivo'
@@ -89,11 +89,18 @@ export function TraerDeExamenViejo() {
     setFase('listo')
   }
 
-  const anuncio = fase === 'leyendo' ? T.leyendo : fase === 'revisar' ? (items.length === 0 ? T.ninguna : T.resumen(items.length, salteadas.length)) : fase === 'guardando' ? T.guardando : ''
+  // LS124b: la región viva es UNA, está siempre montada (la envuelve cada pantalla) y el texto entra en ella.
+  const anuncio = fase === 'listo' ? T.resultado.titulo : fase === 'leyendo' ? T.leyendo : fase === 'revisar' ? (items.length === 0 ? T.ninguna : T.resumen(items.length, salteadas.length)) : fase === 'guardando' ? T.guardando : ''
   const vivo = (
-    <p className="sr-only" aria-live="polite">
+    <p className="sr-only" aria-live="polite" data-anuncio-del-examen="">
       {anuncio}
     </p>
+  )
+  const conVivo = (pantalla: ReactNode) => (
+    <>
+      {vivo}
+      {pantalla}
+    </>
   )
 
   if (fase === 'listo') {
@@ -104,8 +111,8 @@ export function TraerDeExamenViejo() {
     const sin = guardadas.filter((r) => r.estado === 'guardada' && r.verificacion === 'sin_verificar').length
     const invalidas = resultados.filter((r) => r.estado === 'invalida').length
     const tope = resultados.some((r) => r.estado === 'tope')
-    return (
-      <div className="space-y-3" role="status" data-listo>
+    return conVivo(
+      <div className="space-y-3" data-listo>
         <h2 className="cuerpo font-bold text-texto">{T.resultado.titulo}</h2>
         <ul className="cuerpo-s space-y-1 text-texto">
           <li>{T.resultado.guardadas(nuevas)}</li>
@@ -129,9 +136,8 @@ export function TraerDeExamenViejo() {
 
   if (fase === 'revisar' || fase === 'guardando') {
     const incluidas = items.filter((x) => x.incluir).length
-    return (
+    return conVivo(
       <div className="space-y-4" data-revision>
-        {vivo}
         <p className="cuerpo text-texto">
           {items.length === 0 ? T.ninguna : T.resumen(items.length, salteadas.length)}
         </p>
@@ -164,9 +170,8 @@ export function TraerDeExamenViejo() {
     )
   }
 
-  return (
+  return conVivo(
     <div className="space-y-4">
-      {vivo}
       {materias.length === 0 && <p className="cuerpo-s text-texto-suave">{T.sinMaterias}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1">

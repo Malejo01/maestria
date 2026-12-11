@@ -290,7 +290,23 @@ describe('QuizEngine — AL0, corrección de la tarea en el servidor', () => {
     })
     render(<QuizEngine />)
     await responderYVerificar('2')
-    expect(screen.getByText('Ya habías respondido esta pregunta: vale tu primera respuesta.')).toBeTruthy()
+    // LS124b: dos veces, en la región viva (que ya estaba) y en el aviso visible.
+    expect(screen.getAllByText('Ya habías respondido esta pregunta: vale tu primera respuesta.')).toHaveLength(2)
+    expect(document.querySelector('[data-anuncio]')?.textContent).toBe('Ya habías respondido esta pregunta: vale tu primera respuesta.')
+  })
+
+  it('LS124b · la región viva ya estaba antes de responder y el aviso entra en el mismo nodo', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ isCorrect: false, pregunta: multipleChoice, seleccionFijada: { type: 'multiple_choice', value: 0 } }), { status: 200 })))
+    act(() => {
+      useAppStore.getState().startQuiz(tareaConfig, [sinRespuesta])
+    })
+    render(<QuizEngine />)
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    await responderYVerificar('2')
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
+    expect(region.textContent).toBe('Ya habías respondido esta pregunta: vale tu primera respuesta.')
   })
 
   it('LS12 · si vale lo que se envió, no avisa nada', async () => {

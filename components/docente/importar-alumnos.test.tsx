@@ -134,3 +134,19 @@ describe('ImportarAlumnos', () => {
     await waitFor(() => expect(pedidos.some((p) => p.url === '/api/teacher/grupos/9/importar')).toBe(true))
   })
 })
+
+describe('ImportarAlumnos · LS118b · la región viva existe antes del resultado', () => {
+  it('la región está desde que abre el diálogo, vacía, y «Se crearon…» entra en ese mismo nodo', async () => {
+    await abrir()
+    const regiones = () => screen.getAllByRole('status').filter((r) => r.className.includes('empty:sr-only'))
+    expect(regiones()).toHaveLength(1)
+    const region = regiones()[0]
+    expect(region.textContent).toBe('')
+    fireEvent.change(screen.getByRole('textbox', { name: /Pegá la lista/ }), { target: { value: 'Ana Gómez\nBeto Ruiz\n' } })
+    await screen.findByRole('table')
+    await userEvent.click(screen.getByRole('button', { name: /^Importar \d+ alumnos?$/ }))
+    await screen.findByText('Se crearon 2 alumnos.')
+    expect(regiones()[0]).toBe(region)
+    expect(region.textContent).toContain('Se crearon 2 alumnos.')
+  })
+})

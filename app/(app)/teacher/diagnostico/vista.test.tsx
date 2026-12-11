@@ -8,6 +8,7 @@ vi.mock('@/components/diagnostic-course-report', () => ({
 
 import { DiagnosticoDelDiezDeAgosto } from './vista'
 import { olvidarLecturas } from '@/lib/pedir-json'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const json = (cuerpo: unknown, status = 200) => new Response(JSON.stringify(cuerpo), { status })
 const reporte = (etiqueta: string) => ({ report: { etiqueta, students: 1, attempts: 1 } })
@@ -47,8 +48,8 @@ describe('/teacher/diagnostico · LS76 · lecturas', () => {
     fireEvent.change(await screen.findByRole('combobox'), { target: { value: '3' } })
     await screen.findByText('reporte algebra')
     soltarMapa(json(reporte('mapa')))
-    // Se deja pasar un rato: comprueba que la respuesta tardía NO pisa el reporte.
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: comprueba que la respuesta tardía NO pisa el reporte.
+    await vaciarPromesas()
     expect(screen.queryByText('reporte mapa')).toBeNull()
     expect(screen.getByText('reporte algebra')).toBeTruthy()
   })

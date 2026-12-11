@@ -648,7 +648,7 @@ function EditarContexto({ userId, inicial }: { userId: string; inicial: string }
           {estado === 'guardando' ? T.contexto.guardando : T.contexto.guardar}
         </Boton>
       </div>
-      <p role="status" className={cn('nota mt-2 empty:hidden', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
+      <p role="status" className={cn('nota mt-2 empty:sr-only', estado === 'fallo' ? 'text-flojo' : 'text-texto-suave')}>
         {estado === 'guardado' ? T.contexto.guardado : estado === 'fallo' ? T.contexto.fallo : ''}
       </p>
     </form>

@@ -1665,7 +1665,7 @@ export const INFORME_IMPRESO = {
     actividad: 'Última actividad',
     temas: 'Temas flojos',
   } as Record<string, string>,
-  filtro: { todos: '', nada: 'Sólo los que no respondieron nada', debajo: 'Sólo los que están debajo de 6', flojos: 'Sólo los que tienen temas flojos' } as Record<string, string>,
+  filtro: { nada: 'Sólo los que no respondieron nada', debajo: 'Sólo los que están debajo de 6', flojos: 'Sólo los que tienen temas flojos' } as Record<string, string>,
   busqueda: (texto: string) => `Buscando «${texto}»`,
 } as const
 
@@ -4798,6 +4798,12 @@ export const BUSCADOR_DE_LA_BARRA = {
   },
   /** AT6a · Mientras la ayuda piensa, desde el primer instante. */
   pensando: 'Pensando…',
+  /** LS124a · Lo que se anuncia (sin mover el foco) mientras la ayuda piensa: distinto del «Pensando…» que se ve, para no leerlo dos veces. */
+  buscandoLaRespuesta: 'Buscando la respuesta…',
+  /** LS124a · Lo que se anuncia (sin mover el foco) cuando la ayuda ya contestó: la respuesta está a la vista, abajo del campo. */
+  respuestaLista: 'Ya tenés la respuesta, justo debajo del campo.',
+  /** LS124a2 · Sin respuesta (no sabe, error o tope): no hay respuesta que anunciar, pero sí un mensaje a la vista. */
+  sinRespuestaLista: 'Te dejé un mensaje justo debajo del campo.',
 } as const
 
 /** AT1 · «Mi cuenta» (`/cuenta`): lo que salió del menú de la cuenta. */

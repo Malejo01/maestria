@@ -137,17 +137,20 @@ export function CuestionarioDeMuestra({ nivel }: { nivel: NivelDeMuestra }) {
         onChange={setSeleccion}
       />
 
-      {comprobada !== null && (
-        <div role="status" className="flex flex-col gap-2 rounded-md border border-borde bg-superficie-suave p-4">
-          <p className="cuerpo font-bold text-texto">{comprobada ? T.acerto : T.erro}</p>
-          {!comprobada && laCorrecta(pregunta) && (
-            <p className="cuerpo-s text-texto">
-              {T.laRespuesta} <strong>{laCorrecta(pregunta)}</strong>
-            </p>
-          )}
-          <ExplicacionMarkdown content={pregunta.explanation} tamano="compacto" />
-        </div>
-      )}
+      {/* LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el texto entra adentro: una región que nace con el texto no se anuncia. */}
+      <div role="status" className="empty:sr-only">
+        {comprobada !== null && (
+          <div className="flex flex-col gap-2 rounded-md border border-borde bg-superficie-suave p-4">
+            <p className="cuerpo font-bold text-texto">{comprobada ? T.acerto : T.erro}</p>
+            {!comprobada && laCorrecta(pregunta) && (
+              <p className="cuerpo-s text-texto">
+                {T.laRespuesta} <strong>{laCorrecta(pregunta)}</strong>
+              </p>
+            )}
+            <ExplicacionMarkdown content={pregunta.explanation} tamano="compacto" />
+          </div>
+        )}
+      </div>
 
       <div className="flex">
         {comprobada === null ? (

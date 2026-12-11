@@ -125,7 +125,8 @@ describe('CompartirInforme · cerrar sin haber copiado el link (BM2b)', () => {
     simularArmado()
     const usuario = await abrir()
     await usuario.click(await screen.findByRole('button', { name: INFORME_FAMILIA.armar }))
-    await screen.findByText(INFORME_FAMILIA.listo)
+    // LS118: el texto está dos veces, en la región viva y en el aviso visible.
+    await screen.findAllByText(INFORME_FAMILIA.listo)
     return usuario
   }
   const cerrarConLaX = (usuario: ReturnType<typeof userEvent.setup>) => usuario.click(screen.getAllByRole('button', { name: /close|cerrar/i })[0])
@@ -186,9 +187,29 @@ describe('CompartirInforme · links del mismo día (BM2k)', () => {
     expect(screen.getByText(/creado el 3\/12 a las 14:30/)).toBeTruthy()
     expect(screen.queryByText(new RegExp(INFORME_FAMILIA.recienArmado))).toBeNull()
     await usuario.click(screen.getByRole('button', { name: INFORME_FAMILIA.armar }))
-    await screen.findByText(INFORME_FAMILIA.listo)
+    // LS118: el texto está dos veces, en la región viva y en el aviso visible.
+    await screen.findAllByText(INFORME_FAMILIA.listo)
     const marcados = screen.getAllByText(new RegExp(INFORME_FAMILIA.recienArmado))
     expect(marcados).toHaveLength(1)
     expect(marcados[0].textContent).toContain('14:30')
+  })
+})
+
+describe('CompartirInforme · LS118 · «el link está listo» se anuncia en una región que ya estaba', () => {
+  it('la región viva existe antes del link y el texto entra en el mismo nodo', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') return new Response(JSON.stringify({ link: 'https://maestria.example/informe/abc' }), { status: 200 })
+        return new Response(JSON.stringify({ disponible: true, links: [] }), { status: 200 })
+      }),
+    )
+    const usuario = await abrir()
+    const region = document.querySelector('[data-anuncio]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    expect(region.textContent).toBe('')
+    await usuario.click(await screen.findByRole('button', { name: INFORME_FAMILIA.armar }))
+    await waitFor(() => expect(region.textContent).toBe(INFORME_FAMILIA.listo))
+    expect(document.querySelector('[data-anuncio]')).toBe(region)
   })
 })

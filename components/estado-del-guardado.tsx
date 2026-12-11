@@ -16,10 +16,18 @@ export function EstadoDelGuardado({
   estado: EstadoDeGuardado | undefined
   onReintentar?: () => void
 }) {
-  if (!estado) return null
-
+  // LS118b · La región viva está siempre montada (vacía no ocupa lugar) y el estado entra adentro: una región que nace con el
+  // texto no se anuncia.
   return (
-    <div role="status" aria-live="polite" className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center">
+    <div role="status" aria-live="polite" className="empty:sr-only">
+      {estado && <Guardado estado={estado} onReintentar={onReintentar} />}
+    </div>
+  )
+}
+
+function Guardado({ estado, onReintentar }: { estado: EstadoDeGuardado; onReintentar?: () => void }) {
+  return (
+    <div className="cuerpo-s flex flex-wrap items-center justify-center gap-2 text-center">
       {estado.tipo === 'guardando' && (
         <span className="flex items-center gap-2 text-texto-suave">
           <Cargando /> {T.guardando}

@@ -11,6 +11,7 @@ vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast }) }))
 import { ResultadoDelDiagnostico } from './resultado-del-diagnostico'
 import { RESULTADO_DEL_DIAGNOSTICO as T } from '@/lib/textos'
 import type { StudentClassroom } from '@/lib/types'
+import { vaciarPromesas } from '@/tests/ayudas/vaciar-promesas'
 
 const grupo = { id: 3, subjectName: 'Matemática', nivel: 'Secundario', grado: '4to Año', teacherProgramId: 7, units: [], assignments: [] } as unknown as StudentClassroom
 const pregunta = { id: 'g1', question: '¿x?', type: 'multiple_choice', options: ['1', '2'], correctAnswer: 0 }
@@ -34,8 +35,8 @@ describe('AO2 · ResultadoDelDiagnostico', () => {
     vi.stubGlobal('fetch', f)
     const { container } = render(<ResultadoDelDiagnostico asignacionId={5} classroom={grupo} />)
     await waitFor(() => expect(f).toHaveBeenCalled())
-    // Se deja pasar un rato: comprueba que NO se dibuja nada.
-    await new Promise((r) => setTimeout(r, 20))
+    // Se vacían las promesas pendientes: comprueba que NO se dibuja nada.
+    await vaciarPromesas()
     expect(container.innerHTML).toBe('')
   })
 

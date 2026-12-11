@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { FICHA_ALUMNO } from '@/lib/textos'
 import { FichaAlumno } from './ficha-alumno'
 import type { FichaInicial } from '@/lib/ficha-inicial-server'
 
@@ -58,5 +59,22 @@ describe('BM2e · la ficha sin muro', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver todo (3 intentos)' }))
     expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(4)
     expect(screen.getByRole('button', { name: 'Ver una fila por tarea' })).toBeTruthy()
+  })
+})
+
+describe('LS122 · «Guardado» del contexto se anuncia en una región que ya estaba', () => {
+  it('la región viva existe antes del texto y el texto entra en el mismo nodo', async () => {
+    render(<FichaAlumno userId="alu-1" inicial={{ ...inicial, pedagogica: { disponible: false, materias: [] } } as unknown as FichaInicial} />)
+    const campo = screen.getByLabelText(FICHA_ALUMNO.contexto.etiqueta)
+    const region = campo.closest('form')!.querySelector('[role="status"]') as HTMLElement
+    expect(region.getAttribute('role')).toBe('status')
+    // jsdom no aplica CSS: la clase es lo único que distingue «se oculta sin salir del árbol» de `empty:hidden`.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.className).not.toContain('empty:hidden')
+    expect(region.textContent).toBe('')
+    fireEvent.change(campo, { target: { value: 'Análisis I' } })
+    fireEvent.click(screen.getByRole('button', { name: FICHA_ALUMNO.contexto.guardar }))
+    await waitFor(() => expect(region.textContent).toBe(FICHA_ALUMNO.contexto.guardado))
+    expect(campo.closest('form')!.querySelector('[role="status"]')).toBe(region)
   })
 })
