@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { generateObject } from 'ai'
-import { MARCA_REINTENTO, TOPE_ALUMNO_MS, TOPE_CHEQUEO_MS, pensarPista, senalaLaPalabraQueDecide, usoDelChequeo } from './pista-ia'
+import { MARCA_REINTENTO, TOPE_ALUMNO_MS, TOPE_CHEQUEO_MS, pensarPista, senalaLaPalabraQueDecide, usoDelChequeo, nombraUnDatoDistintivoDeLaCorrecta, DEFINICION_DE_REGALAR } from './pista-ia'
 import { pistaDeEstrategia } from './pista'
 import type { Question } from './types'
 
@@ -220,5 +220,45 @@ describe('usoDelChequeo (BJ2)', () => {
     expect(usoDelChequeo({})).toBe('pista')
     expect(usoDelChequeo({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'anthropic/claude-sonnet-5-5' })).toBe('verificar_pregunta')
     expect(usoDelChequeo({ MAESTRIA_MODELO_VERIFICAR_PREGUNTA: 'ninguno' })).toBe('pista')
+  })
+})
+
+describe('BO1 · segunda ronda del chequeo', () => {
+  const presidente = { ...base, type: 'multiple_choice', question: '¿Quién fue el primer presidente constitucional?', options: ['Justo José de Urquiza', 'Bernardino Rivadavia', 'Bartolomé Mitre'], correctAnswer: 0 } as Question
+  const anio = { ...base, type: 'multiple_choice', question: '¿En qué año se declaró la independencia?', options: ['1810', '1816', '1853'], correctAnswer: 1 } as Question
+
+  it('el prompt del chequeo trae las reglas nuevas y los ejemplos negativos sin la respuesta', () => {
+    expect(DEFINICION_DE_REGALAR).toMatch(/UNA sola viable/)
+    expect(DEFINICION_DE_REGALAR).toMatch(/dato de contexto que identifica/)
+    expect(DEFINICION_DE_REGALAR).toMatch(/verbo, la persona/)
+    expect(DEFINICION_DE_REGALAR).toMatch(/Ante la duda, regala es true/)
+    expect(DEFINICION_DE_REGALAR).not.toMatch(/Urquiza|fuimos|íbamos/)
+  })
+
+  it('el chequeo recibe las opciones y la respuesta correcta', async () => {
+    guion([BUENA], [chequeo(false)])
+    await pensarPista({ question: mc, env: FUERTE })
+    expect(chequeos()[0].prompt).toContain('OPCIONES: París | Roma')
+    expect(chequeos()[0].prompt).toContain('RESPUESTA CORRECTA: París')
+  })
+
+  it('local: un dato distintivo de la correcta en la pista regala (nombre, año)', () => {
+    expect(nombraUnDatoDistintivoDeLaCorrecta('Pensá en la figura de Urquiza.', presidente)).toBe(true)
+    expect(nombraUnDatoDistintivoDeLaCorrecta('Repasá lo que pasó en 1816.', anio)).toBe(true)
+  })
+
+  it('local: lo que ya está en el enunciado o en otra opción no cuenta, ni un tema general', () => {
+    expect(nombraUnDatoDistintivoDeLaCorrecta('Repasá la organización nacional y el primer presidente.', presidente)).toBe(false)
+    expect(nombraUnDatoDistintivoDeLaCorrecta('Pensá en 1810 y en 1853.', anio)).toBe(false)
+  })
+
+  it('local: sin opciones (V/F, numérica) no mira nada', () => {
+    expect(nombraUnDatoDistintivoDeLaCorrecta('Los murciélagos', vf)).toBe(false)
+  })
+
+  it('el chequeo local descarta sin gastar la llamada y va a la general', async () => {
+    guion([{ object: { pista: 'Pensá en la figura de Urquiza y su época.' }, usage }], [chequeo(false)])
+    expect(await pensarPista({ question: presidente, env: FUERTE })).toBe(pistaDeEstrategia(presidente))
+    expect(chequeos()).toHaveLength(0)
   })
 })

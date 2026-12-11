@@ -53,6 +53,12 @@ Es rodeo, aunque suene a método:
 - En recuerdo o definición: describir la respuesta con un rasgo suyo («el lado más largo, enfrente del ángulo recto», «el modo que busca modificar la opinión del lector», «la organela con pigmentos verdes», «la que tiene que ser respetada por todas las otras normas», «el adverbio que modifica al verbo»).
 - En opción múltiple: reformular la pregunta de modo que la respuesta sea una sola palabra u opción obvia («qué palabra responde a ¿cómo corrió?», «qué tiempo verbal expresa una acción terminada»), o listar los factores que son justamente las opciones correctas.
 Más rodeos reales: en V/F con una fecha, pedir ubicarla en el proceso o «qué sucesos ocurrieron» entonces; preguntar si algo «está formado por células o por otra organización»; en opción múltiple, nombrar la función, el producto o el rasgo de la respuesta («qué estructura capta la luz», «qué gas sale como resultado», «qué necesitan las células para obtener energía», «cuál se organiza para defender una tesis»), señalar qué momento del tiempo indica un adverbio cuando eso deja un solo tiempo verbal posible, o describir la cuenta paso a paso («multiplicá el 2 hasta llegar a 32»).
+BO1, reglas que se suman (en opción múltiple, sobre todo, mirá siempre la pista JUNTO CON las opciones):
+- Regala la pista que, sumada a las opciones, deja UNA sola viable: si alguien que no estudió, leyendo la pista y las opciones, puede quedarse con una, regala.
+- Regala la pista que nombra el dato de contexto que identifica la respuesta: la época, el hecho o la norma que la fija («ubicá la pregunta tras tal hecho y tal ley» cuando con eso queda un solo protagonista posible).
+- Regala la pista que nombra el verbo, la persona, el tiempo o la forma exacta que se pide, cuando el resto del enunciado (un adverbio, una fecha) ya deja una sola forma posible.
+- Ejemplos negativos (no regales así): «Ubicá la pregunta en el período que sigue a tal caída de un gobernante y repasá cuándo se sancionó tal constitución» (el período y la norma dejan un solo protagonista entre las opciones); «Repasá la conjugación de tal verbo y pensá qué forma corresponde a tal persona» (el verbo y la persona dejan pocas formas, y el adverbio del enunciado deja una).
+- Sirve la pista que manda al TEMA grande y al método, sin nombrar el hecho, la norma, el verbo ni la persona concretos.
 Mirá si la pista, junto con la pregunta, alcanza para que alguien que no estudió elija la opción o decida verdadero/falso. Ante la duda, regala es true: es preferible descartar una buena pista que dejar pasar una que regala.
 Respondé con regala (true/false) y un motivo de una oración, en castellano rioplatense.`
 
@@ -107,6 +113,21 @@ export function senalaLaPalabraQueDecide(pista: string): boolean {
   const conVerbo = new RegExp(`(?:palabra|término|expresión|cuantificador)\\s+["'«“‘]?${absolutas}\\b`, 'u')
   const sugiereExcepcion = /\b(?:sin excepci[oó]n|excepci[oó]n|excepciones|contraejemplo|se sostiene|se cumple para todos|caso que (?:la|lo) (?:rompe|contradice))\b/u
   return entrecomillada.test(p) || conVerbo.test(p) || sugiereExcepcion.test(p)
+}
+
+/**
+ * BO1: chequeo local barato. Si la pista contiene literalmente un dato distintivo de la opción correcta (una palabra de
+ * 4 letras o más, o un número de 3 cifras o más, que está en la correcta y no en el enunciado ni en las otras
+ * opciones: un año, un nombre propio, la forma conjugada), regala. Sin opciones no mira nada.
+ */
+export function nombraUnDatoDistintivoDeLaCorrecta(pista: string, q: Question): boolean {
+  if (q.type !== 'multiple_choice' || !Array.isArray(q.options)) return false
+  const partir = (t: string) => new Set(t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/\d{3,}|[a-zñ]{4,}/g) ?? [])
+  const correcta = partir(q.options[q.correctAnswer] ?? '')
+  const otras = new Set<string>([...partir(q.question), ...q.options.flatMap((o, i) => (i === q.correctAnswer ? [] : [...partir(o)]))])
+  const enLaPista = partir(pista)
+  for (const t of correcta) if (!otras.has(t) && enLaPista.has(t)) return true
+  return false
 }
 
 export interface MedidaDePista {
@@ -291,6 +312,7 @@ Escribí la pista.`,
       // Lo que el chequeo local ya descarta no gasta la llamada de Haiku.
       if (pista.length === 0) return 'la pista salió vacía'
       if (pistaRevelaLaRespuesta(pista, q)) return 'dice la respuesta o señala una opción'
+      if (nombraUnDatoDistintivoDeLaCorrecta(pista, q)) return 'nombra un dato distintivo de la respuesta'
       if (mandaAMaterialQueNoExiste(pista)) return 'manda a material de clase que no conocés'
       if (q.type === 'true_false' && senalaLaPalabraQueDecide(pista)) return 'señala la palabra que decide o sugiere una excepción: orientá al concepto a repasar, sin señalar nada de la frase'
       const c = await chequear(pista, q, { alRespaldo: params.alRespaldo, topeMs: topeDelChequeoMs })
