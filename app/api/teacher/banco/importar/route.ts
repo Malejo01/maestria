@@ -34,8 +34,9 @@ export async function POST(req: Request) {
   const largo = Number(req.headers.get('content-length'))
   if (Number.isFinite(largo) && largo > MAXIMO_BYTES_DEL_PEDIDO) return NextResponse.json({ error: 'El pedido es demasiado grande.' }, { status: 413 })
   // LS286: el content-length puede faltar (chunked) o mentir: el tope también vale sobre lo que se leyó de verdad.
+  // LS296: en bytes, no en caracteres (con acentos o emojis, un texto de 2 M de caracteres pesa más de 3 MB).
   const crudo = await req.text().catch(() => '')
-  if (crudo.length > MAXIMO_BYTES_DEL_PEDIDO) return NextResponse.json({ error: 'El pedido es demasiado grande.' }, { status: 413 })
+  if (Buffer.byteLength(crudo, 'utf8') > MAXIMO_BYTES_DEL_PEDIDO) return NextResponse.json({ error: 'El pedido es demasiado grande.' }, { status: 413 })
   let leido: unknown = null
   try {
     leido = JSON.parse(crudo)
