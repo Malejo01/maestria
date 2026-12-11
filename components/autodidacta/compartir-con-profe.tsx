@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Boton } from '@/components/sistema/boton'
 import { pedirJson } from '@/lib/pedir-json'
 import { COMPARTIR_PROGRESO as T } from '@/lib/textos'
@@ -15,13 +15,15 @@ import { COMPARTIR_PROGRESO as T } from '@/lib/textos'
  */
 export function CompartirConProfe({ materiaId }: { materiaId: number }) {
   const url = `/api/autodidacta/${materiaId}/compartir`
-  const idDelControl = useId()
   const [estado, setEstado] = useState<{ compartir: boolean; sinPrograma: boolean; respondio: boolean } | null>(null)
   const [abierto, setAbierto] = useState(false)
   // El botón «Cambiar» desaparece al abrir (y el control completo al cambiar): el foco pasa al título o al aviso, no se pierde.
   const titulo = useRef<HTMLHeadingElement>(null)
   const avisoRef = useRef<HTMLParagraphElement>(null)
   const [cambios, setCambios] = useState(0)
+  // «Dejarlo así» y elegir la opción que ya tenía cierran sin cambiar nada: el foco vuelve a «Cambiar».
+  const botonCambiar = useRef<HTMLButtonElement>(null)
+  const [vueltas, setVueltas] = useState(0)
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState<string | null>(null)
   const [error, setError] = useState(false)
@@ -45,9 +47,22 @@ export function CompartirConProfe({ materiaId }: { materiaId: number }) {
   useEffect(() => {
     if (cambios > 0) avisoRef.current?.focus()
   }, [cambios])
+  useEffect(() => {
+    if (vueltas > 0) botonCambiar.current?.focus()
+  }, [vueltas])
+
+  function dejarloAsi() {
+    setError(false)
+    setAbierto(false)
+    setVueltas((n) => n + 1)
+  }
 
   async function cambiar(compartir: boolean) {
-    if (estado?.compartir === compartir) return
+    if (estado?.compartir === compartir) {
+      // Elegir lo que ya tenía no cambia nada: si el control estaba abierto sobre la línea, se cierra.
+      if (abierto && estado.respondio) dejarloAsi()
+      return
+    }
     setGuardando(true)
     setError(false)
     setAviso(null)
@@ -69,13 +84,13 @@ export function CompartirConProfe({ materiaId }: { materiaId: number }) {
       {estado && estado.respondio && !abierto && (
         <section aria-label={T.titulo} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-compartir-en-una-linea>
           <p className="cuerpo-s text-texto">{estado.compartir ? T.lineaSi : T.lineaNo}</p>
-          <Boton variante="secundario" aria-expanded={false} aria-controls={idDelControl} onClick={() => setAbierto(true)}>
+          <Boton ref={botonCambiar} variante="secundario" aria-expanded={false} onClick={() => setAbierto(true)}>
             {T.cambiar}
           </Boton>
         </section>
       )}
       {estado && (!estado.respondio || abierto) && (
-        <section id={idDelControl} aria-labelledby={`compartir-${materiaId}`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <section aria-labelledby={`compartir-${materiaId}`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <h2 ref={titulo} tabIndex={-1} id={`compartir-${materiaId}`} className="titulo-m text-texto">
             {T.titulo}
           </h2>
@@ -93,6 +108,11 @@ export function CompartirConProfe({ materiaId }: { materiaId: number }) {
             <Boton variante={!estado.compartir ? 'principal' : 'secundario'} aria-pressed={!estado.compartir} disabled={guardando} onClick={() => void cambiar(false)}>
               {T.no}
             </Boton>
+            {estado.respondio && (
+              <Boton variante="secundario" disabled={guardando} onClick={dejarloAsi}>
+                {T.dejarloAsi}
+              </Boton>
+            )}
           </div>
           {error && (
             <p role="alert" className="cuerpo-s text-flojo">

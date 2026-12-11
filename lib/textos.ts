@@ -5940,6 +5940,8 @@ export const COMPARTIR_PROGRESO = {
   lineaSi: 'Compartís tu progreso con tu profe.',
   lineaNo: 'No compartís tu progreso con tu profe.',
   cambiar: 'Cambiar',
+  /** BR12 · Cierra el control abierto con «Cambiar» sin cambiar nada. */
+  dejarloAsi: 'Dejarlo así',
   noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
 } as const
 
