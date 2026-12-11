@@ -104,6 +104,18 @@ export function destinatarioPermitido(
     .includes(e)
 }
 
+/**
+ * «Producción real» para los mails (LS287: la regla es una sola, para el código de ingreso y para los avisos): NODE_ENV
+ * production, un deploy de producción (un preview de Vercel con la base de producción NO lo es: VERCEL_ENV debe faltar
+ * o ser 'production') y una base que se declara de verdad, no staging. Si la base no contesta (null) NO se asume
+ * producción: lo conservador es mandar a menos gente.
+ */
+export function produccionRealParaMails(env: Env, entornoDeLaBase: string | null): boolean {
+  if (entornoDeLaBase === null) return false
+  if (env.VERCEL_ENV && env.VERCEL_ENV !== 'production') return false
+  return esProduccionReal(env.NODE_ENV, entornoDeLaBase)
+}
+
 /** Producción real = NODE_ENV production y una base que no se declara staging. */
 export function esProduccionReal(nodeEnv: string | undefined, entornoDeLaBase: string | null): boolean {
   return nodeEnv === 'production' && entornoDeLaBase !== 'staging'
@@ -140,9 +152,13 @@ export function hashDeIp(ip: string, secreto: string): string {
   return createHmac('sha256', secreto).update(`ip\n${ip}`).digest('hex').slice(0, 32)
 }
 
-/** La primera IP de x-forwarded-for (la del cliente en Vercel), o 'desconocida'. */
-export function ipDelPedido(forwardedFor: string | null | undefined): string {
-  return forwardedFor?.split(',')[0]?.trim() || 'desconocida'
+/**
+ * La IP del cliente, o 'desconocida'. LS287: primero `x-real-ip`, que la plataforma (Vercel) escribe ella misma; sólo si
+ * falta, la primera de `x-forwarded-for`. Esa lista puede traer lo que el cliente le agregue en un proxy que no la
+ * reescriba, y quien la inventa en cada pedido esquivaría el tope por IP.
+ */
+export function ipDelPedido(forwardedFor: string | null | undefined, realIp?: string | null): string {
+  return realIp?.trim() || forwardedFor?.split(',')[0]?.trim() || 'desconocida'
 }
 
 /**

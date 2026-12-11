@@ -4,6 +4,7 @@ import {
   destinatarioPermitido,
   emailDisponible,
   esProduccionReal,
+  ipDelPedido,
   evaluarCodigo,
   generarCodigo,
   hashDelCodigo,
@@ -135,5 +136,14 @@ describe('seguridad de la cuenta única', () => {
     expect(topeDiario({})).toBe(300)
     expect(topeDiario({ MAESTRIA_MODELO_X: '1', MAESTRIA_MAILS_CODIGO_DIA: '50' })).toBe(50)
     expect(topeDiario({ MAESTRIA_MAILS_CODIGO_DIA: 'x' })).toBe(300)
+  })
+})
+
+describe('ipDelPedido (LS287)', () => {
+  it('prefiere la IP que pone la plataforma a la primera de x-forwarded-for, que el cliente puede escribir', () => {
+    expect(ipDelPedido('1.2.3.4, 9.9.9.9', '9.9.9.9')).toBe('9.9.9.9')
+    expect(ipDelPedido('1.2.3.4', null)).toBe('1.2.3.4')
+    expect(ipDelPedido(null, '9.9.9.9')).toBe('9.9.9.9')
+    expect(ipDelPedido(null, null)).toBe('desconocida')
   })
 })
