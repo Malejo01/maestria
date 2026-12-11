@@ -90,7 +90,7 @@ describe('el detector de caracteres de control', () => {
 })
 
 // (se abre fuera del `it` para que el guardado quede enganchado al archivo de test)
-const yaLimpios = veredictos('sin-control')
+const yaLimpios = veredictos('sin-control', __filename)
 
 describe('el repo no tiene caracteres de control', () => {
   it('ningún .ts, .tsx, .sql, .md, .css o .json tiene un byte de control', async () => {
