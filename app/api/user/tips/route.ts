@@ -3,6 +3,7 @@ import { errorParaLog } from '@/lib/log-seguro'
 import { NextResponse } from 'next/server'
 import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
+import { LARGOS_DEL_PEDIDO, textoDentroDelLargo } from '@/lib/datos-del-pedido'
 
 export async function GET() {
   try {
@@ -47,6 +48,17 @@ export async function POST(req: Request) {
 
     if (!subject || !topicName || !tip) {
       return NextResponse.json({ error: 'Faltan datos. Revisá y probá de nuevo.' }, { status: 400 })
+    }
+    // LS280: son textos y tienen tope (un apunte vuelve a entrar al prompt de «A reforzar»). Un número o un objeto, o un
+    // texto desmedido, es un 400: no se guarda ni se devuelve.
+    if (
+      !textoDentroDelLargo(subject, LARGOS_DEL_PEDIDO.tema) || typeof subject !== 'string' ||
+      !textoDentroDelLargo(topicName, LARGOS_DEL_PEDIDO.tema) || typeof topicName !== 'string' ||
+      !textoDentroDelLargo(topicId, LARGOS_DEL_PEDIDO.tema) ||
+      !textoDentroDelLargo(misconceptionType, LARGOS_DEL_PEDIDO.tema) ||
+      !textoDentroDelLargo(tip, LARGOS_DEL_PEDIDO.contexto) || typeof tip !== 'string'
+    ) {
+      return NextResponse.json({ error: 'Campos inválidos' }, { status: 400 })
     }
 
     if (!userId) {

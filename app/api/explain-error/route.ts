@@ -10,6 +10,7 @@ import { cerrarComoFallida, guardAiCall } from '@/lib/ai-guard'
 import { modeloPara } from '@/lib/modelos-ia'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
 import { datosDeLaDevolucion, pideStreaming } from './devolucion'
+import { LARGOS_DEL_PEDIDO, textoDentroDelLargo } from '@/lib/datos-del-pedido'
 export async function POST(req: Request) {
   const {
     question,
@@ -29,6 +30,19 @@ export async function POST(req: Request) {
 
   if (typeof selectedText !== 'string' || typeof correctText !== 'string') {
     return Response.json({ error: 'Faltan la respuesta elegida y la correcta para explicar el error.' }, { status: 400 })
+  }
+
+  // LS280: la ruta es abierta (el invitado también pide la explicación) y todo esto lo manda el cliente: lo que no
+  // cabe no viaja al modelo. Se corta ANTES del guard para no abrir una fila de uso por un pedido que no es de verdad.
+  if (
+    selectedText.length > LARGOS_DEL_PEDIDO.enunciado ||
+    correctText.length > LARGOS_DEL_PEDIDO.enunciado ||
+    !textoDentroDelLargo(question, LARGOS_DEL_PEDIDO.enunciado) ||
+    !textoDentroDelLargo(topic, LARGOS_DEL_PEDIDO.tema) ||
+    !textoDentroDelLargo(subject, LARGOS_DEL_PEDIDO.tema) ||
+    !textoDentroDelLargo(pedagogyContext, LARGOS_DEL_PEDIDO.contexto)
+  ) {
+    return Response.json({ error: 'Pedido inválido.' }, { status: 400 })
   }
 
   // De dónde sale el nivel, en orden: lo que manda el cuestionario (el grupo),
