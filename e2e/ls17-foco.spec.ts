@@ -57,9 +57,17 @@ for (const ancho of ANCHOS) {
       await saltearPrimeraVez(page)
       await page.goto('/teacher?seccion=tareas')
       // Geografía (las tareas E2E) no tiene alumnos: no se dibuja «A quién» y no hay radios.
-      await page.getByRole('button', { name: /^E2E · Geografía/ }).first().click()
+      // Hay una por cada corrida de docente-e-invitado y la más nueva puede ser de una corrida que falló antes de armar la tarea: se prueba con cada una hasta dar con una que tenga tareas.
       const mandar = () => page.getByRole('button', { name: 'Mandar a mi curso', exact: true }).first()
-      await expect(mandar()).toBeVisible({ timeout: 30_000 })
+      const geografias = page.getByRole('button', { name: /^E2E · Geografía/ })
+      await expect(geografias.first()).toBeVisible({ timeout: 30_000 })
+      const cuantas = await geografias.count()
+      let conTareas = false
+      for (let i = 0; i < cuantas && !conTareas; i++) {
+        await geografias.nth(i).click()
+        conTareas = await mandar().waitFor({ state: 'visible', timeout: 8_000 }).then(() => true, () => false)
+      }
+      expect(conTareas, 'una materia «E2E · Geografía» con una tarea para mandar').toBe(true)
       await probar(page, 'mandar-sin-alumnos', ancho, mandar, 'Mandar la tarea', async () => {
         await expect(page.getByText(/Todavía no tenés alumnos en esta materia/)).toBeVisible({ timeout: 30_000 })
         await expect(page.getByRole('radio')).toHaveCount(0)
