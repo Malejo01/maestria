@@ -123,9 +123,24 @@ Propuesta: en cada promedio, «3,5 · 2 respuestas» (o «Pocas respuestas» si 
 
 Si hubiera que elegir tres: **(1)** la práctica primero en la materia de Agus, **(14)** el link arriba tras publicar y **(15)** decir qué pasa con quien ya entró al editar o archivar. Las demás son textos.
 
-**Para confirmar con quien conoce el código** (no lo verifiqué):
-- Qué pasa con los alumnos que ya copiaron al editar o archivar un programa (ítem 15).
-- Si el CSV de opiniones lleva nombres de quien no aceptó (22).
-- En qué momento se aplica el código de descuento (4).
-- Si «Todavía no rendí» vuelve a mostrar el cartel del pase (6).
+## Confirmado en el código (BR8)
+
+**Qué pasa con «Todavía no rendí» y el cartel del pase (ítem 6).** El cartel nunca se va: la tarjeta del pase (`data-pase` en `app/(app)/autodidacta/[id]/page.tsx`) se dibuja siempre que la materia no tenga pase vigente, antes y después del examen. No depende de la fecha. «Todavía no rendí» (y «No aprobé») solo abre el formulario de la fecha nueva; al guardarla se relee el plan y el examen vuelve a quedar en el futuro, con la misma tarjeta de antes. Entonces el problema del ítem 6 es más amplio que «Todavía no rendí»: con el examen ya pasado y sin responder «¿Cómo te fue?», la tarjeta sigue diciendo que el pase sirve «hasta tu examen». La propuesta no cambia: con el examen vencido, esa tarjeta se esconde o cambia de texto hasta que la alumna conteste. No se tocó en BR8.
+
+**Cuándo se aplica el código de descuento (ítem 4).** No se aplica «cuando subas tu materia». El código se guarda en el navegador de quien entra por el link (almacenamiento de la sesión y local, `lib/codigo-del-link.ts`) y se valida recién cuando la alumna abre su materia: la tarjeta del pase (`components/alumno/pase-con-codigo.tsx`) le pregunta al servidor (`/api/pagos/resumen`) si el código cubre el pase. Recién ahí ve «Tu código te cubre el N % del pase» con «Ver el pago con mi código», o, si es un código de instituto del 100 %, «Tu instituto te regala el pase» con «Activar mi pase». Un código inválido o vencido muestra el motivo y no frena nada. Consecuencias:
+- El texto de la entrada («se aplica solo cuando subas tu materia») es incorrecto. Propuesta: «Tenés el código NOVALE-27. Lo vas a ver aplicado cuando saques el pase.»
+- Si la alumna abre el link en otro navegador o dispositivo, el código no la sigue: solo viaja dentro de la dirección. Para que el código se conserve, el link que pasa Mauro tiene que traerlo siempre.
+- Solo se ve mientras la materia no tiene pase.
+
+---
+
+## Qué se implementó (BR8)
+
+- **Ítem 1:** en la materia de la alumna, «Para hoy» y la práctica de hoy van antes de lo que pide algo. «Compartir con tu profe» es una línea con su estado y «Cambiar» para quien ya contestó (se sabe porque marcó o retiró alguna vez: el GET de `/api/autodidacta/[id]/compartir` suma `respondio`); quien nunca contestó lo ve completo, debajo de la práctica. La encuesta de la 2.ª práctica viene después. Sin diagnóstico hecho, ese bloque queda debajo del botón del diagnóstico. Después del examen, «¿Cómo te fue?» y la encuesta del examen son un solo bloque. Los textos legales de la casilla no cambiaron.
+- **Ítem 2:** el folleto del link (`/preparar?programa=…`) solo se ve sin sesión. Con sesión, título, carrera y «¿Cuándo rendís?».
+- Siguen sin hacerse: los demás ítems de esta revisión.
+
+**Para confirmar con quien conoce el código** (lo que queda abierto):
+- Qué pasa con los alumnos que ya copiaron cuando se edita o archiva un programa (ítem 15).
+- Si el CSV de opiniones lleva nombres de quien no aceptó (ítem 22).
 - Los estados oscuros de `br7` no los miré.

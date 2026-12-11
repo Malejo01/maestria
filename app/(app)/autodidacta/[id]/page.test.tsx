@@ -186,6 +186,51 @@ describe('/autodidacta/[id] · BJ4: la práctica de hoy va arriba de «Practicá
   })
 })
 
+describe('/autodidacta/[id] · BR8: lo que pide algo va después de la práctica', () => {
+  const despues = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
+  const base = () => ({ ...materia('Superior'), hizoDiagnostico: true, practicas: 2, plan: [{ fecha: '2026-12-10', temas: ['Fracciones'], simulacro: false }] })
+
+  it('«Para hoy» y la práctica de hoy van antes de «Compartir con tu profe» y de la encuesta; el pase queda después', async () => {
+    pedirJson.mockResolvedValueOnce({ data: base() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByRole('button', { name: /Práctica de hoy/ })
+    const paraHoy = container.querySelector('[data-para-hoy]') as Element
+    const compartir = screen.getByTestId('compartir')
+    const encuesta = screen.getByTestId('encuesta-segunda_practica')
+    const pase = container.querySelector('[data-pase]') as Element
+    expect(despues(paraHoy, compartir)).toBe(true)
+    expect(despues(compartir, encuesta)).toBe(true)
+    expect(despues(encuesta, pase)).toBe(true)
+  })
+
+  it('sin diagnóstico, «Compartir con tu profe» sigue montado, debajo del encabezado y de lo que hay para hacer', async () => {
+    pedirJson.mockResolvedValueOnce({ data: materia('Superior') })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const compartir = await screen.findByTestId('compartir')
+    expect(despues(container.querySelector('header') as Element, compartir)).toBe(true)
+    expect(despues(compartir, screen.getByRole('button', { name: 'Hacer el diagnóstico' }))).toBe(false)
+  })
+
+  it('después del examen: «¿Cómo te fue?» y la encuesta van juntas en un solo bloque, y «Compartir» queda afuera, más abajo', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...base(), fechaExamen: '2020-03-04' } })
+    const { container } = render(<MateriaAutodidactaPage />)
+    const encuesta = await screen.findByTestId('encuesta-post_examen')
+    const bloque = container.querySelector('[data-post-examen]') as HTMLElement
+    expect(bloque.contains(encuesta)).toBe(true)
+    expect(bloque.querySelector('[data-como-te-fue]') ?? bloque.querySelector('h2')).toBeTruthy()
+    const compartir = screen.getByTestId('compartir')
+    expect(bloque.contains(compartir)).toBe(false)
+    expect(despues(bloque, compartir)).toBe(true)
+  })
+
+  it('antes del examen no hay bloque post-examen', async () => {
+    pedirJson.mockResolvedValueOnce({ data: base() })
+    const { container } = render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('compartir')
+    expect(container.querySelector('[data-post-examen]')).toBeNull()
+  })
+})
+
 describe('/autodidacta/[id] · BL4: la materia llega leída del servidor', () => {
   it('con la materia del servidor se dibuja sin pedirla de nuevo ni mostrar «Cargando»', async () => {
     render(

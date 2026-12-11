@@ -37,7 +37,8 @@ describe('CompartirConProfe (BR3)', () => {
     const put = pedirJson.mock.calls.find(([, i]) => (i as RequestInit | undefined)?.method === 'PUT')!
     expect(put[0]).toBe('/api/autodidacta/7/compartir')
     expect(JSON.parse((put[1] as RequestInit).body as string)).toEqual({ compartir: false })
-    expect(screen.getByText(/No estás compartiendo/)).toBeTruthy()
+    // Ya contestó: vuelve a la línea con su estado.
+    expect(screen.getByText('No compartís tu progreso con tu profe.')).toBeTruthy()
   })
   it('si falla, lo dice y no cambia el estado', async () => {
     pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => (init?.method === 'PUT' ? { error: 'x' } : { data: { deProgramaCompartido: true, compartir: true } }))
@@ -65,9 +66,57 @@ describe('CompartirConProfe (BR3)', () => {
     render(<CompartirConProfe materiaId={7} />)
     await userEvent.click(await screen.findByRole('button', { name: 'No' }))
     await screen.findByText(/dejaste de compartir/)
+    await userEvent.click(screen.getByRole('button', { name: 'Cambiar' }))
     pedirJson.mockImplementation(async (_u: string, init?: RequestInit) => (init?.method === 'PUT' ? { error: 'x' } : { data: { deProgramaCompartido: true, compartir: false } }))
     await userEvent.click(screen.getByRole('button', { name: 'Sí' }))
     expect((await screen.findByRole('alert')).textContent).toContain('No se pudo guardar')
     expect(screen.queryByText(/dejaste de compartir/)).toBeNull()
+  })
+
+  describe('BR8 · quien ya contestó ve una línea', () => {
+    const yaContesto = (compartir: boolean) =>
+      pedirJson.mockImplementation(async (_u: string, init?: RequestInit) =>
+        init?.method === 'PUT' ? { data: { compartir: JSON.parse(init.body as string).compartir } } : { data: { deProgramaCompartido: true, compartir, respondio: true } },
+      )
+    it('con sí: una línea con su estado y «Cambiar»; el control completo no se dibuja', async () => {
+      yaContesto(true)
+      render(<CompartirConProfe materiaId={7} />)
+      expect(await screen.findByText('Compartís tu progreso con tu profe.')).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: 'Compartir con tu profe' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Sí' })).toBeNull()
+      expect(screen.queryByText(/No ve tus respuestas/)).toBeNull()
+      expect(screen.getByRole('button', { name: 'Cambiar' }).getAttribute('aria-expanded')).toBe('false')
+    })
+    it('con no: la línea lo dice igual', async () => {
+      yaContesto(false)
+      render(<CompartirConProfe materiaId={7} />)
+      expect(await screen.findByText('No compartís tu progreso con tu profe.')).toBeTruthy()
+    })
+    it('«Cambiar» abre el control completo con lo que se comparte, y el foco pasa al título', async () => {
+      yaContesto(true)
+      render(<CompartirConProfe materiaId={7} />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Cambiar' }))
+      const titulo = screen.getByRole('heading', { name: 'Compartir con tu profe' })
+      expect(document.activeElement).toBe(titulo)
+      expect(screen.getByText(/No ve tus respuestas/)).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Sí' }).getAttribute('aria-pressed')).toBe('true')
+    })
+    it('al cambiar vuelve a la línea, con el estado nuevo, y el foco queda en el aviso', async () => {
+      yaContesto(true)
+      render(<CompartirConProfe materiaId={7} />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Cambiar' }))
+      await userEvent.click(screen.getByRole('button', { name: 'No' }))
+      expect(await screen.findByText('No compartís tu progreso con tu profe.')).toBeTruthy()
+      expect(screen.queryByRole('heading', { name: 'Compartir con tu profe' })).toBeNull()
+      const aviso = screen.getByRole('status')
+      expect(aviso.textContent).toMatch(/dejaste de compartir/)
+      expect(document.activeElement).toBe(aviso)
+    })
+    it('si nunca contestó, lo ve completo y sin «Cambiar»', async () => {
+      pedirJson.mockImplementation(async () => ({ data: { deProgramaCompartido: true, compartir: false, respondio: false } }))
+      render(<CompartirConProfe materiaId={7} />)
+      expect(await screen.findByRole('heading', { name: 'Compartir con tu profe' })).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Cambiar' })).toBeNull()
+    })
   })
 })

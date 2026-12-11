@@ -77,6 +77,15 @@ test.afterAll(async () => {
   await sql`DELETE FROM programas_compartidos WHERE creado_por = ${PREF}`.catch(() => {})
 })
 
+/**
+ * BR8 · Quien ya contestó ve «Compartir con tu profe» en una línea con «Cambiar»; quien nunca contestó, completo. Abre el control completo
+ * si está la línea (y no hace nada si el servidor todavía lo dibuja completo).
+ */
+async function abrirElControl(page: import('@playwright/test').Page) {
+  const cambiar = page.locator('[data-compartir-con-profe]').getByRole('button', { name: 'Cambiar', exact: true })
+  if (await cambiar.isVisible().catch(() => false)) await cambiar.click()
+}
+
 test('BR3/BR4 · la alumna 1 (390 px): compartir sí/no y la encuesta una sola vez', async ({ page }) => {
   test.setTimeout(180_000)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -84,7 +93,16 @@ test('BR3/BR4 · la alumna 1 (390 px): compartir sí/no y la encuesta una sola v
   await page.goto(`/autodidacta/${materia1}`)
 
   const titulo = page.getByRole('heading', { name: 'Compartir con tu profe' })
-  await expect(titulo).toBeVisible({ timeout: 60_000 })
+  const unaLinea = page.locator('[data-compartir-en-una-linea]')
+  await expect(titulo.or(unaLinea)).toBeVisible({ timeout: 60_000 })
+  if (await unaLinea.isVisible()) {
+    // BR8: ya contestó: una línea con su estado, sin el texto largo.
+    await expect(unaLinea).toContainText('Compartís tu progreso con tu profe.')
+    await expect(page.getByText(/No ve tus respuestas/)).toHaveCount(0)
+    await page.screenshot({ path: `${DIR}/01-alumna-compartiendo-en-una-linea-390.png` })
+  }
+  await abrirElControl(page)
+  await expect(titulo).toBeVisible()
   await expect(page.getByText(/Estás compartiendo tu progreso/)).toBeVisible()
   await expect(page.getByText(/No ve tus respuestas/)).toBeVisible()
   // El grupo del consentimiento: la encuesta de abajo también tiene botones «Sí» y «No», y aparece cuando termina de cargar.
@@ -95,16 +113,17 @@ test('BR3/BR4 · la alumna 1 (390 px): compartir sí/no y la encuesta una sola v
 
   await no.click()
   await expect(page.getByText(/dejaste de compartir/)).toBeVisible()
-  await expect(page.getByText(/No estás compartiendo tu progreso/)).toBeVisible()
+  await expect(page.getByText(/No estás compartiendo tu progreso|No compartís tu progreso con tu profe/)).toBeVisible()
   await page.screenshot({ path: `${DIR}/02-alumna-retiro-390.png` })
   const [retirada] = (await sql`SELECT compartir_con_profe, retirado_en FROM teacher_programs WHERE id = ${materia1}`) as { compartir_con_profe: boolean; retirado_en: string | null }[]
   expect(retirada.compartir_con_profe).toBe(false)
   expect(retirada.retirado_en).not.toBeNull()
 
+  await abrirElControl(page)
   await consentimiento.getByRole('button', { name: 'Sí', exact: true }).click()
   await expect(page.getByText(/tu profe ve tu progreso/)).toBeVisible()
   await page.reload()
-  await expect(page.getByText(/Estás compartiendo tu progreso/)).toBeVisible()
+  await expect(page.getByText(/Estás compartiendo tu progreso|Compartís tu progreso con tu profe/)).toBeVisible()
 
   // La encuesta (2 prácticas hechas): se contesta una vez y no vuelve.
   const encuesta = page.locator('[data-encuesta="segunda_practica"]')
@@ -117,7 +136,7 @@ test('BR3/BR4 · la alumna 1 (390 px): compartir sí/no y la encuesta una sola v
   await expect(encuesta.getByText('Gracias por contarnos.')).toBeVisible()
   await expect(encuesta.getByText('Gracias por contarnos.')).toBeFocused()
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Compartir con tu profe' })).toBeVisible()
+  await expect(titulo.or(unaLinea)).toBeVisible()
   await expect(page.getByRole('heading', { name: '¿Te sirvió?' })).toHaveCount(0)
   // El post-examen no corresponde (el examen es dentro de 20 días): no hay tarjeta ni se puede forzar por la API.
   await expect(page.locator('[data-encuesta="post_examen"] h2')).toHaveCount(0)

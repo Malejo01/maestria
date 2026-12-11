@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { armarVistaDelPrograma, claveDeConsentimiento, consentimientoVigente, decideNombreDesde, nivelDeProgreso, progresoPorUnidad, type AlumnoCrudo, type UnidadBase } from './progreso-compartido'
+import { armarVistaDelPrograma, claveDeConsentimiento, consentimientoVigente, yaRespondio, decideNombreDesde, nivelDeProgreso, progresoPorUnidad, type AlumnoCrudo, type UnidadBase } from './progreso-compartido'
 
 const UNIDADES: UnidadBase[] = [
   { id: 'u-1', name: 'Límites', topics: [{ id: 't1', name: 'Límite finito' }, { id: 't2', name: 'Continuidad' }] },
@@ -89,5 +89,15 @@ describe('BR3b · con pocos que no aceptaron, no se puede deducir quién es', ()
   })
   it('n = 0: todos aceptaron, es lo mismo', () => {
     expect(vista(0)).toMatchObject({ sobre: 'todos', hicieronElDiagnostico: 1 })
+  })
+})
+
+describe('yaRespondio (BR8)', () => {
+  it('nunca marcó ni retiró: no respondió', () => {
+    expect(yaRespondio({ compartidoEn: null, retiradoEn: null })).toBe(false)
+  })
+  it('marcó o retiró alguna vez: respondió', () => {
+    expect(yaRespondio({ compartidoEn: '2026-12-01T10:00:00.000Z', retiradoEn: null })).toBe(true)
+    expect(yaRespondio({ compartidoEn: null, retiradoEn: '2026-12-01T10:00:00.000Z' })).toBe(true)
   })
 })

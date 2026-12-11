@@ -130,6 +130,16 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     expect(sessionStorage.getItem('maestria:codigo-del-link')).toBe('INST-2027')
   })
 
+  it('BR8 · con sesión no repite el folleto: título y carrera, y directo a «¿Cuándo rendís?»', async () => {
+    await abrir({ programa: SLUG })
+    expect(screen.getByRole('heading', { name: 'Didáctica General' })).toBeTruthy()
+    expect(screen.getByText('Profesorado de Primaria · 2.º año')).toBeTruthy()
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+    expect(screen.queryByText(/Armamos el temario/)).toBeNull()
+    expect(screen.queryByText(/Hacés un diagnóstico corto/)).toBeNull()
+    expect(screen.getByText('¿Cuándo rendís?')).toBeTruthy()
+  })
+
   it('sin elegir fecha ni «Todavía no sé» no manda nada y avisa', async () => {
     await abrir({ programa: SLUG })
     fireEvent.click(screen.getByRole('button', { name: 'Empezar con el diagnóstico' }))

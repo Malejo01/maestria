@@ -53,12 +53,17 @@ export async function PaginaDelPrograma({ programa: valor, codigo }: { programa:
         <h1 className="titulo-l text-texto">{programa.nombre}</h1>
         {programa.carrera && <p className="cuerpo text-texto-suave">{T.programa.carreraDe(programa.carrera, programa.anio)}</p>}
       </header>
-      <p className="cuerpo text-texto">{T.programa.paraEstaMateria(programa.nombre)}</p>
-      <ul className="cuerpo space-y-2 text-texto">
-        {T.programaLineas.map((linea) => (
-          <li key={linea}>{linea}</li>
-        ))}
-      </ul>
+      {/* BR8 · El folleto («qué es MaestrIA») es para quien llega sin sesión. Quien ya entró va directo a «¿Cuándo rendís?». */}
+      {!conCuenta && (
+        <>
+          <p className="cuerpo text-texto">{T.programa.paraEstaMateria(programa.nombre)}</p>
+          <ul className="cuerpo space-y-2 text-texto">
+            {T.programaLineas.map((linea) => (
+              <li key={linea}>{linea}</li>
+            ))}
+          </ul>
+        </>
+      )}
       {conCuenta ? (
         <EmpezarConElPrograma slug={slug} codigo={codigo} />
       ) : (

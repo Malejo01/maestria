@@ -5921,6 +5921,10 @@ export const COMPARTIR_PROGRESO = {
   avisoSi: 'Listo: tu profe ve tu progreso.',
   avisoNo: 'Listo: dejaste de compartir. Tu profe ya no ve tu detalle.',
   programaYaNoEsta: 'El programa ya no está; podés dejar de compartir.',
+  /** BR8 · Quien ya contestó ve una línea con su estado y «Cambiar», que abre el control completo. */
+  lineaSi: 'Compartís tu progreso con tu profe.',
+  lineaNo: 'No compartís tu progreso con tu profe.',
+  cambiar: 'Cambiar',
   noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
 } as const
 
