@@ -1,0 +1,82 @@
+{
+  "hallazgos": [
+    {
+      "pantalla": "admin-programas-lista",
+      "ancho": 1280,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-programas-lista",
+      "ancho": 1280,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-programas-lista",
+      "ancho": 390,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-programas-lista",
+      "ancho": 390,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-publicado-link-arriba",
+      "ancho": 1280,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-publicado-link-arriba",
+      "ancho": 1280,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .px-5 > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-publicado-link-arriba",
+      "ancho": 390,
+      "modo": "oscuro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    },
+    {
+      "pantalla": "admin-editor-publicado-link-arriba",
+      "ancho": 390,
+      "modo": "claro",
+      "prioridad": "P1",
+      "tipo": "axe serious",
+      "detalle": "label-content-name-mismatch: .min-h-\\[56px\\] > .rounded-sm[aria-label=\"Panel de administrador\"][href$=\"admin\"] → <a class=\"inline-flex min-h-11 items-center rounded-sm\" aria-label=\"Panel de administrador\" href=\"/a"
+    }
+  ],
+  "notas": [
+    "Lista: «N alumnos entraron» visible = 1",
+    "Diálogo con cambios sin guardar: aviso visible = 1",
+    "GET compartir (Agus) = {\"deProgramaCompartido\":true,\"compartir\":true,\"respondio\":true}",
+    "Orden BR8 (práctica de hoy antes de «Compartir con tu profe»): {\"practica\":true,\"compartir\":true,\"practicaPrimero\":true}",
+    "«Dejarlo así» devuelve la línea = 1; foco en «Cambiar» = true",
+    "Quien nunca contestó: ve la línea = 0 (debería ser 0) y «Dejarlo así» = 0 (debería ser 0)"
+  ],
+  "escriturasAbortadas": [
+    "POST /api/student/contexto",
+    "POST /api/student/contexto",
+    "POST /api/student/contexto",
+    "POST /api/student/contexto"
+  ]
+}
