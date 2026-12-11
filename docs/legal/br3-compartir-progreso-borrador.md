@@ -1,23 +1,35 @@
 # Compartir el progreso con el profe (BR3) · BORRADOR para que Mauro apruebe (no está publicado)
 
-Va a `/privacidad` (después de «Me preparo solo» y estudiantes menores de 18 años, ver `menores-me-preparo-solo-borrador.md`) solo si Mauro lo aprueba. Hoy `/privacidad` no dice nada sobre mostrarle a un docente lo que hace un alumno que se prepara solo, así que conviene publicarlo antes de mandar links de programas reales. Al publicar, actualizar `LEGAL_LAST_UPDATED` en `lib/legal-config.ts`.
+Va a `/privacidad` (después de «Me preparo solo» y estudiantes menores de 18 años, ver `menores-me-preparo-solo-borrador.md`) solo si Mauro lo aprueba. Hoy `/privacidad` no dice nada sobre mostrarle a otra persona lo que hace un alumno que se prepara solo, así que conviene publicarlo antes de mandar links de programas reales. Al publicar, actualizar `LEGAL_LAST_UPDATED` en `lib/legal-config.ts`.
+
+Versión revisada con las reglas finales de BR3, BR3b y BR3c (n chico, retiro aunque el programa se haya borrado, quién ve, casilla sin marcar).
 
 ## Texto propuesto para `/privacidad`
 
-**Compartir tu progreso con quien te pasó un link de «Me preparo solo».** Si entrás a una materia desde el link de un programa que te pasó un docente, te preguntamos si querés compartir tu progreso con esa persona. La casilla viene sin marcar. Si la marcás, esa persona puede ver tu nombre, la fecha de tu examen, cuántas prácticas hiciste, en qué temas vas bien y en cuáles te cuesta (sin notas), cuándo lo usaste por última vez y cómo te fue en el examen. No ve tus respuestas ni lo que escribís. Si no la marcás, entrás igual y solo sumás a los números generales, sin tu nombre. Podés cambiarlo cuando quieras desde la materia, en «Compartir con tu profe»: al retirarlo, esa persona deja de ver tu detalle en el momento. Guardamos la fecha en que lo aceptaste y, si lo retiraste, la fecha en que lo hiciste.
+**Compartir tu progreso con quien te pasó un link de «Me preparo solo».** Algunos programas de «Me preparo solo» llegan por un link que te pasa el equipo de MaestrIA (el «profe»). Cuando entrás por uno de esos links, te preguntamos si querés compartir tu progreso con esa persona. La casilla viene sin marcar y entrás igual si no la marcás.
+
+*Qué ve si la marcás.* Tu nombre, la fecha de tu examen, cuántas prácticas y trabajos prácticos hiciste, en qué unidades y temas vas «Bien», «Regular» o «Flojo» (o «Sin datos»), cuándo lo usaste por última vez y cómo te fue en el examen. No ve tus respuestas, no ve notas numéricas ni lo que escribís, y no ve tu mail. Si dejás un comentario en la encuesta de la materia, tu nombre aparece junto a ese comentario solo en la materia donde aceptaste compartir.
+
+*Qué ve si no la marcás.* Solo cantidades, sin nombre: cuántas personas entraron, cuántas hicieron el diagnóstico, cuántas practicaron dos o más veces y cuántas rindieron. Si fueran muy pocas las personas que no aceptaron (menos de tres), esas cantidades se calculan solo entre quienes aceptaron, para que no se pueda deducir qué hizo cada persona que no compartió. Tus comentarios de la encuesta, si no aceptaste, se ven sin nombre.
+
+*Quién lo ve.* Solo quienes administran MaestrIA, que son quienes mandan esos links. Otros docentes y otros alumnos no ven nada de esto.
+
+*Podés cambiarlo cuando quieras.* En tu materia, en «Compartir con tu profe», elegís «Sí» o «No». Al elegir «No», esa persona deja de ver tu detalle en el mismo momento. Si el programa ya no existe, podés dejar de compartir igual. Guardamos la fecha en que lo aceptaste y, si lo retiraste, la fecha en que lo hiciste.
 
 ## Qué hay detrás de cada frase (para que Mauro lo verifique)
 
-- Casilla sin marcar de antemano: es lo que pide BR3 y lo implementa BR2 (la entrada por el link); acá solo está el cambio posterior. Verificar en BR2 antes de publicar.
-- Qué se muestra: lo arma `lib/progreso-compartido.ts` (`armarVistaDelPrograma`); no incluye respuestas, ni notas numéricas, ni mails.
-- «Sin tu nombre»: los números (entraron, diagnóstico, 2 o más prácticas, rindieron) cuentan a todos sin nombre.
-- «Al retirarlo, deja de ver tu detalle»: el detalle solo se arma para consentimientos vigentes (marcado y no retirado después); no hay copia aparte.
-- Fechas guardadas: columnas `compartido_en` y `retirado_en` (migración 071).
-- Los comentarios de la encuesta (BR4) muestran el nombre solo en la materia donde el alumno aceptó compartir.
-- Quién ve esto: solo los administradores de MaestrIA (`/admin/programas`); los demás docentes no ven nada.
+- **Casilla sin marcar de antemano:** la pide BR3 y la implementa BR2 (la entrada por el link); en esta rama solo está el cambio posterior, así que **verificar en BR2 antes de publicar** que viene sin marcar y que dice lo mismo que este texto. La frase propuesta en la tanda: «Compartir mi progreso con el profe que me pasó este link (MaestrIA le muestra tu nombre, en qué temas vas bien y en cuáles te cuesta)».
+- **«Qué ve si la marcás»:** lo arma `lib/progreso-compartido.ts` (`armarVistaDelPrograma`); no incluye respuestas, ni notas numéricas, ni mails. «Cómo te fue» muestra «Aprobó» (materia archivada), «Sin respuesta» (la fecha pasó) o nada.
+- **Comentarios con nombre:** `decideNombreConsentido` (`lib/progreso-compartido-server.ts`) deja el nombre solo en las materias con consentimiento vigente; la pantalla `/admin/opiniones` y el CSV usan lo mismo.
+- **«Menos de tres»:** `MINIMO_SIN_ACEPTAR = 3` en `lib/progreso-compartido.ts`. Con 1 o 2 personas que no aceptaron, las cantidades cuentan solo a quienes aceptaron; con 0, o con 3 o más, cuentan a todos. En las opiniones, el promedio por materia no se muestra con menos de 3 respuestas (`MINIMO_PARA_PROMEDIO`).
+- **«Quién lo ve»:** solo ADMIN_EMAILS (`/admin/programas/<clave>/alumnos` y `/admin/opiniones`); los demás reciben 404. Hoy quien administra es quien manda los links: si eso cambia (otra persona carga programas, o un instituto), el texto tiene que cambiar.
+- **Retiro:** apaga `compartir_con_profe` y guarda `retirado_en`; el detalle deja de armarse en ese momento, no hay copia aparte. Funciona aunque el programa se haya borrado (BR3c). Volver a darlo guarda `compartido_en`.
+- **Fechas guardadas:** columnas `compartido_en` y `retirado_en` (migración 071).
+- **Plazo de conservación:** hoy no hay un plazo específico: el consentimiento y las fechas se guardan mientras exista la materia. Si Mauro quiere fijar uno, hay que decirlo acá y programarlo.
 
 ## Para decidir (Mauro)
 
 - Aprobar o ajustar el párrafo.
-- Si «quien te pasó un link» debe nombrar al profe o a la institución cuando haya un programa real (hoy el texto es genérico porque el repo es público y no lleva nombres).
-- Si tus alumnos menores de edad necesitan un aviso aparte (ver el borrador de menores).
+- Si «el equipo de MaestrIA (el “profe”)» alcanza o conviene nombrar a la institución cuando haya un programa real (hoy el texto es genérico: el repo es público y no lleva nombres).
+- Si los menores de edad necesitan un aviso aparte (ver `menores-me-preparo-solo-borrador.md`): hoy este texto no distingue edades.
+- Si se quiere un plazo para borrar el consentimiento y sus fechas.
