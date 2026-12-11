@@ -3201,7 +3201,6 @@ export const PROGRAMAS_ADMIN = {
     boton: 'Leer programas',
     leyendo: (n: number) => (n === 1 ? 'Leyendo 1 programa…' : `Leyendo ${n} programas…`),
     sinArchivos: 'Elegí al menos un archivo.',
-    leido: (nombre: string) => `Listo: ${nombre}`,
     fallo: (archivo: string, motivo: string) => `${archivo}: ${motivo}`,
     resumen: (ok: number, mal: number) =>
       mal === 0
@@ -3221,6 +3220,7 @@ export const PROGRAMAS_ADMIN = {
   },
   editor: {
     volver: 'Volver a Programas',
+    alumnosYNumeros: 'Alumnos y números',
     datos: 'Datos de la materia',
     nombre: 'Nombre de la materia',
     carrera: 'Carrera o profesorado',
@@ -3229,7 +3229,6 @@ export const PROGRAMAS_ADMIN = {
     nivel: 'Nivel',
     temario: 'Unidades y temas',
     temarioDetalle: 'Corregí lo que la lectura entendió mal. Lo que publiques es lo que copia cada alumno.',
-    unidad: (n: number) => `Unidad ${n}`,
     nombreDeUnidad: (n: number) => `Nombre de la unidad ${n}`,
     nombreDeTema: (u: number, t: number) => `Tema ${t} de la unidad ${u}`,
     sumarUnidad: 'Sumar unidad',
@@ -3245,8 +3244,17 @@ export const PROGRAMAS_ADMIN = {
     guardar: 'Guardar cambios',
     guardando: 'Guardando…',
     guardado: 'Guardado.',
-    sinCambios: 'No hay cambios para guardar.',
     archivoDeOrigen: (nombre: string) => `Leído de: ${nombre}`,
+    /** Anuncios de la región viva al reordenar y borrar. */
+    unidadSubio: (u: number, pos: number) => `La unidad ${u} subió a la posición ${pos}.`,
+    unidadBajo: (u: number, pos: number) => `La unidad ${u} bajó a la posición ${pos}.`,
+    temaSubio: (t: number, pos: number) => `El tema ${t} subió a la posición ${pos}.`,
+    temaBajo: (t: number, pos: number) => `El tema ${t} bajó a la posición ${pos}.`,
+    unidadBorrada: (nombre: string) => `Unidad borrada: ${nombre}.`,
+    temaBorrado: 'Tema borrado.',
+    unidadSumada: 'Unidad sumada.',
+    temaSumado: 'Tema sumado.',
+    recargar: 'Recargar',
   },
   estado: {
     titulo: 'Estado',
@@ -3255,7 +3263,6 @@ export const PROGRAMAS_ADMIN = {
     archivar: 'Archivar',
     publicado: 'Publicado. Ya podés pasar el link.',
     archivado: 'Archivado. El link muestra «Este link ya no está activo».',
-    guardaPrimero: 'Tenés cambios sin guardar: se guardan al publicar.',
   },
   compartir: {
     titulo: 'Link para compartir',
@@ -3285,6 +3292,8 @@ export const PROGRAMAS_ADMIN = {
     demasiadosArchivos: (tope: number) => `Subí hasta ${tope} archivos por vez.`,
     noSePudoLeer: 'No se pudo leer el archivo.',
     noSePudoGuardar: 'No se pudo guardar. Probá de nuevo.',
+    cambioAjeno: 'Alguien cambió este programa. Recargá la página para ver lo último.',
+    cuerpoGrande: 'Los cambios son demasiado grandes.',
   },
   /** El texto que Mauro pega en WhatsApp. */
   mensajeWhatsApp: (nombre: string, link: string) =>

@@ -6,7 +6,7 @@ import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
 import { CompartirPrograma } from '@/components/admin/compartir-programa'
 import { Boton } from '@/components/sistema/boton'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
-import { moverElemento, NIVELES_DE_PROGRAMA, type EstadoDePrograma, type UnidadDePrograma } from '@/lib/programas-compartidos'
+import { moverElemento, NIVELES_DE_PROGRAMA, TOPE_NOMBRE, TOPE_NOMBRE_MATERIA, type EstadoDePrograma, type UnidadDePrograma } from '@/lib/programas-compartidos'
 import { pedirJson } from '@/lib/pedir-json'
 import { errorParaMostrar } from '@/lib/sesion-vencida'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
@@ -23,6 +23,8 @@ export interface ProgramaParaEditar {
   anio: number | null
   nivel: string
   archivoNombre: string | null
+  /** Para detectar que otra persona guardó mientras tanto. */
+  actualizadoEl: string
   temario: UnidadDePrograma[]
 }
 
@@ -63,6 +65,10 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
   const [unidades, setUnidades] = useState<UnidadEditable[]>(() => aEditable(programa.temario))
   const [estado, setEstado] = useState(programa.estado)
   const [slug, setSlug] = useState(programa.slug)
+  const [actualizadoEl, setActualizadoEl] = useState(programa.actualizadoEl)
+  const [nombreGuardado, setNombreGuardado] = useState(programa.nombre)
+  const [anuncio, setAnuncio] = useState('')
+  const [conflicto, setConflicto] = useState(false)
   const [trabajando, setTrabajando] = useState(false)
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
 
@@ -76,24 +82,35 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
   const enfocarTrasMover = (nuevoIndice: number, total: number, sentido: -1 | 1, idMismo: string, idOpuesto: string) =>
     enfocar((sentido === -1 && nuevoIndice === 0) || (sentido === 1 && nuevoIndice === total - 1) ? idOpuesto : idMismo)
 
-  async function enviar(extra: { estado?: EstadoDePrograma }) {
+  /** `soloEstado`: archivar manda únicamente el estado, sin guardar lo que haya en el formulario. */
+  async function enviar(extra: { estado?: EstadoDePrograma }, soloEstado = false) {
     setTrabajando(true)
     setAviso(null)
-    const res = await pedirJson<{ programa: { slug: string | null; estado: EstadoDePrograma } | null }>(`/api/admin/programas/${programa.id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        nombre,
-        carrera,
-        anio: anio === '' ? null : Number(anio),
-        nivel,
-        temario: aTemario(unidades),
-        ...extra,
-      }),
-    })
+    setConflicto(false)
+    const res = await pedirJson<{ programa: { slug: string | null; estado: EstadoDePrograma; nombre: string; actualizadoEl: string } | null }>(
+      `/api/admin/programas/${programa.id}`,
+      {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(
+          soloEstado
+            ? { ...extra, actualizadoEl }
+            : {
+                nombre,
+                carrera,
+                anio: anio === '' ? null : Number(anio),
+                nivel,
+                temario: aTemario(unidades),
+                actualizadoEl,
+                ...extra,
+              },
+        ),
+      },
+    )
     setTrabajando(false)
     if ('error' in res) {
       const texto = errorParaMostrar(res)
+      setConflicto(res.codigo === 'conflicto')
       setAviso(texto === null ? null : { tipo: 'error', texto: res.error })
       return
     }
@@ -101,12 +118,15 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
     if (nuevo) {
       setEstado(nuevo.estado)
       setSlug(nuevo.slug)
+      setActualizadoEl(nuevo.actualizadoEl)
+      setNombreGuardado(nuevo.nombre)
     }
     setAviso({ tipo: 'ok', texto: extra.estado === 'publicado' ? T.estado.publicado : extra.estado === 'archivado' ? T.estado.archivado : E.guardado })
     router.refresh()
   }
 
-  const nombreDeLaMateria = nombre.trim() || programa.nombre
+  // El mensaje de WhatsApp lleva el nombre GUARDADO (el que publica el link), no lo que se está tecleando.
+  const nombreDeLaMateria = nombreGuardado
 
   return (
     <div className="space-y-6">
@@ -118,11 +138,11 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block space-y-1 sm:col-span-2">
             <span className="nota font-semibold text-texto">{E.nombre}</span>
-            <input className={CAMPO} value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} />
+            <input className={CAMPO} value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={TOPE_NOMBRE_MATERIA} />
           </label>
           <label className="block space-y-1">
             <span className="nota font-semibold text-texto">{E.carrera}</span>
-            <input className={CAMPO} value={carrera} onChange={(e) => setCarrera(e.target.value)} maxLength={120} />
+            <input className={CAMPO} value={carrera} onChange={(e) => setCarrera(e.target.value)} maxLength={TOPE_NOMBRE_MATERIA} />
           </label>
           <label className="block space-y-1">
             <span className="nota font-semibold text-texto">{E.anio}</span>
@@ -165,7 +185,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                   className={`${CAMPO} min-w-0 flex-1 font-bold`}
                   value={u.name}
                   onChange={(e) => cambiarUnidad(i, { name: e.target.value })}
-                  maxLength={200}
+                  maxLength={TOPE_NOMBRE}
                 />
                 <Boton
                   variante="icono"
@@ -173,6 +193,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                   disabled={i === 0}
                   onClick={() => {
                     setUnidades(moverElemento(unidades, i, -1))
+                    setAnuncio(E.unidadSubio(i + 1, i))
                     enfocarTrasMover(i - 1, unidades.length, -1, `${prefijo}-su-${u.clave}`, `${prefijo}-bu-${u.clave}`)
                   }}
                   id={`${prefijo}-su-${u.clave}`}
@@ -185,6 +206,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                   disabled={i === unidades.length - 1}
                   onClick={() => {
                     setUnidades(moverElemento(unidades, i, 1))
+                    setAnuncio(E.unidadBajo(i + 1, i + 2))
                     enfocarTrasMover(i + 1, unidades.length, 1, `${prefijo}-bu-${u.clave}`, `${prefijo}-su-${u.clave}`)
                   }}
                   id={`${prefijo}-bu-${u.clave}`}
@@ -196,6 +218,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                   aria-label={E.borrarUnidad(i + 1)}
                   onClick={() => {
                     setUnidades(unidades.filter((_, j) => j !== i))
+                    setAnuncio(E.unidadBorrada(u.name))
                     enfocar(`${prefijo}-sumar-unidad`)
                   }}
                 >
@@ -206,11 +229,12 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                 {u.topics.map((t, k) => (
                   <li key={t.clave} className="flex flex-wrap items-center gap-2">
                     <input
+                      id={`${prefijo}-t-${t.clave}`}
                       aria-label={E.nombreDeTema(i + 1, k + 1)}
                       className={`${CAMPO} min-w-0 flex-1`}
                       value={t.name}
                       onChange={(e) => cambiarTema(i, k, e.target.value)}
-                      maxLength={200}
+                      maxLength={TOPE_NOMBRE}
                     />
                     <Boton
                       variante="icono"
@@ -219,6 +243,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                       id={`${prefijo}-st-${t.clave}`}
                       onClick={() => {
                         cambiarUnidad(i, { topics: moverElemento(u.topics, k, -1) })
+                        setAnuncio(E.temaSubio(k + 1, k))
                         enfocarTrasMover(k - 1, u.topics.length, -1, `${prefijo}-st-${t.clave}`, `${prefijo}-bt-${t.clave}`)
                       }}
                     >
@@ -231,6 +256,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                       id={`${prefijo}-bt-${t.clave}`}
                       onClick={() => {
                         cambiarUnidad(i, { topics: moverElemento(u.topics, k, 1) })
+                        setAnuncio(E.temaBajo(k + 1, k + 2))
                         enfocarTrasMover(k + 1, u.topics.length, 1, `${prefijo}-bt-${t.clave}`, `${prefijo}-st-${t.clave}`)
                       }}
                     >
@@ -241,6 +267,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                       aria-label={E.borrarTema(i + 1, k + 1)}
                       onClick={() => {
                         cambiarUnidad(i, { topics: u.topics.filter((_, m) => m !== k) })
+                        setAnuncio(E.temaBorrado)
                         enfocar(`${prefijo}-sumar-tema-${u.clave}`)
                       }}
                     >
@@ -255,6 +282,8 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                 onClick={() => {
                   const clave = nueva()
                   cambiarUnidad(i, { topics: [...u.topics, { clave, name: E.temaNuevo }] })
+                  setAnuncio(E.temaSumado)
+                  enfocar(`${prefijo}-t-${clave}`)
                 }}
               >
                 <Plus aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />
@@ -266,7 +295,12 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
         <Boton
           variante="secundario"
           id={`${prefijo}-sumar-unidad`}
-          onClick={() => setUnidades([...unidades, { clave: nueva(), name: E.unidadNueva, topics: [{ clave: nueva(), name: E.temaNuevo }] }])}
+          onClick={() => {
+            const clave = nueva()
+            setUnidades([...unidades, { clave, name: E.unidadNueva, topics: [{ clave: nueva(), name: E.temaNuevo }] }])
+            setAnuncio(E.unidadSumada)
+            enfocar(`${prefijo}-u-${clave}`)
+          }}
         >
           <Plus aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />
           {E.sumarUnidad}
@@ -287,14 +321,23 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
             </Boton>
           )}
           {estado !== 'archivado' && (
-            <Boton variante="secundario" disabled={trabajando} onClick={() => enviar({ estado: 'archivado' })}>
+            <Boton variante="secundario" disabled={trabajando} onClick={() => enviar({ estado: 'archivado' }, true)}>
               {T.estado.archivar}
             </Boton>
           )}
         </div>
+        {/* Siempre montada: anuncia subir, bajar, borrar y sumar. */}
+        <div role="status" aria-live="polite" className="sr-only" data-anuncio-del-editor>
+          {anuncio}
+        </div>
         <div role="status" aria-live="polite" className={`cuerpo-s ${aviso?.tipo === 'error' ? 'text-flojo' : 'text-texto-suave'}`}>
           {aviso?.texto ?? ''}
         </div>
+        {conflicto && (
+          <Boton variante="secundario" onClick={() => window.location.reload()}>
+            {E.recargar}
+          </Boton>
+        )}
       </section>
 
       {estado === 'publicado' && slug ? (

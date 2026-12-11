@@ -49,7 +49,7 @@ describe('/api/admin/programas/[clave] (BR1): editar y publicar', () => {
   it('guarda datos y temario ya recortados y renumerados', async () => {
     const res = await parchar({ nombre: '  Nueva ', temario: [{ id: 'x', name: ' A ', topics: [{ id: 'y', name: ' t ' }, { id: 'z', name: '' }] }] })
     expect(res.status).toBe(200)
-    expect(actualizarPrograma).toHaveBeenCalledWith(7, { nombre: 'Nueva', carrera: 'Carrera ficticia', anio: 2, nivel: 'Superior' }, [{ id: 'u-1', name: 'A', topics: [{ id: 'u-1-t-1', name: 't' }] }])
+    expect(actualizarPrograma).toHaveBeenCalledWith(7, { nombre: 'Nueva', carrera: 'Carrera ficticia', anio: 2, nivel: 'Superior' }, [{ id: 'u-1', name: 'A', topics: [{ id: 'u-1-t-1', name: 't' }] }], undefined)
     expect(cambiarEstado).not.toHaveBeenCalled()
   })
 
@@ -77,6 +77,35 @@ describe('/api/admin/programas/[clave] (BR1): editar y publicar', () => {
     expect((await parchar({ estado: 'borrador' })).status).toBe(409)
     expect((await parchar({ estado: 'inventado' })).status).toBe(400)
     expect((await parchar({})).status).toBe(400)
+  })
+
+  it('si otra persona guardó en el medio: 409 con codigo conflicto, y no se pisa', async () => {
+    actualizarPrograma.mockResolvedValueOnce('conflicto')
+    const res = await parchar({ nombre: 'Otra', actualizadoEl: '2026-12-11T10:00:00.000Z' })
+    expect(res.status).toBe(409)
+    expect(await res.json()).toMatchObject({ codigo: 'conflicto' })
+    expect(actualizarPrograma).toHaveBeenCalledWith(7, expect.anything(), expect.anything(), '2026-12-11T10:00:00.000Z')
+    cambiarEstado.mockResolvedValueOnce('conflicto')
+    expect((await parchar({ estado: 'archivado', actualizadoEl: 'viejo' })).status).toBe(409)
+    expect(cambiarEstado).toHaveBeenLastCalledWith(7, 'archivado', 'viejo')
+  })
+
+  it('archivar manda solo el estado: no guarda el formulario', async () => {
+    expect((await parchar({ estado: 'archivado' })).status).toBe(200)
+    expect(actualizarPrograma).not.toHaveBeenCalled()
+  })
+
+  it('un cuerpo enorme es 413 y no se mira', async () => {
+    const res = await PATCH(new Request('http://x', { method: 'PATCH', body: JSON.stringify({ nombre: 'x'.repeat(500_000) }) }), params())
+    expect(res.status).toBe(413)
+    expect(obtenerPrograma).not.toHaveBeenCalled()
+  })
+
+  it('un id que no entra en int4 es 404, no 500', async () => {
+    obtenerPrograma.mockResolvedValueOnce(null)
+    expect((await GET(new Request('http://x'), params('99999999999999999999'))).status).toBe(404)
+    obtenerPrograma.mockResolvedValueOnce(null)
+    expect((await parchar({ estado: 'publicado' }, '99999999999999999999')).status).toBe(404)
   })
 
   it('sin la 071: 409', async () => {

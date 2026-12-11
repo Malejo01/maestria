@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { getAdminViewer } from '@/lib/auth-session'
 import { SubirProgramas } from '@/components/admin/subir-programas'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
@@ -10,6 +12,8 @@ export const dynamic = 'force-dynamic'
  * El layout de /admin ya frena a quien no es admin (404).
  */
 export default async function ProgramasAdminPage() {
+  // Como el resto de /admin: quien no es admin no ve ni que la página existe.
+  if (!(await getAdminViewer())) notFound()
   let programas: Awaited<ReturnType<typeof listarProgramas>> | null = null
   let error: string | null = null
   try {
