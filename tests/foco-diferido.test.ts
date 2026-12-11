@@ -23,7 +23,7 @@ export const FOCO_DIFERIDO_REVISADO: Record<string, { cantidad: number; motivo: 
 }
 
 /** Los archivos donde LS333b ya reemplazó el foco diferido por un efecto (en otra rama): se aceptan con o sin él hasta que esa rama entre. */
-const ARREGLADOS_EN_LS333B = new Set(['app/(publica)/preparar/empezar-con-el-programa.tsx'])
+const ARREGLADOS_EN_LS333B = new Set<string>()
 
 function sinComentarios(fuente: string): string {
   return fuente.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' ')).replace(/(^|[^:])\/\/.*$/gm, '$1')
