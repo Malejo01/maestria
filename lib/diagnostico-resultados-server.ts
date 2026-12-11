@@ -54,7 +54,7 @@ export interface DiagnosticoConResultado extends Omit<DiagnosticoListado, 'cuest
 /** El usuario y la invitación del destino (la invitación de un alumno es la que usó para entrar). */
 async function identidades(teacherId: string, destino: Destino): Promise<{ userId: string | null; invitacionId: number | null }> {
   if ('invitacionId' in destino) return { userId: null, invitacionId: destino.invitacionId }
-  const membresias = (await leerMiembros(teacherId)).filter((m) => m.userId === destino.userId)
+  const membresias = await leerMiembros(teacherId, null, destino.userId)
   const suya = invitacionDe(membresias, await leerInvitaciones(teacherId))
   return { userId: destino.userId, invitacionId: suya?.id ?? null }
 }
