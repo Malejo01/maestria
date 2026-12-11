@@ -752,10 +752,10 @@ function TeacherSubjectWizardConEstado({
         onCloseAutoFocus={onCloseAutoFocus}
       >
         <DialogHeader className="text-left">
-          <DialogTitle ref={tituloRef} className="titulo-m text-texto">
+          <DialogTitle ref={tituloRef} className="text-texto">
             {isEditing ? WIZARD_TEMARIO.tituloEditar : WIZARD_TEMARIO.tituloCrear}
           </DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
+          <DialogDescription className="text-texto-suave">{modoSubirPrograma ? SUBIR_PROGRAMA.detalleDelArmado : WIZARD_TEMARIO.detalle}</DialogDescription>
         </DialogHeader>
 
         {/* BM2f: en el celular, una línea («Paso 3 de 4 · Temario») en vez de la barra de pasos en dos filas.

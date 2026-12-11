@@ -282,7 +282,7 @@ export function TareasDelGrupo({
               {tarea.teacherQuizId && (
                 <Button
                   variant="ghost"
-                  className="cuerpo-s min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                  className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
                   disabled={ocupada === tarea.id}
                   onClick={() => void duplicar(tarea)}
                 >
@@ -291,7 +291,7 @@ export function TareasDelGrupo({
               )}
               <Button
                 variant="ghost"
-                className="cuerpo-s min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
+                className="min-h-11 px-3 font-semibold text-texto-suave hover:bg-transparent hover:text-texto focus-visible:outline focus-visible:outline-2 focus-visible:outline-foco"
                 disabled={ocupada === tarea.id}
                 onClick={() => setPorQuitar(tarea)}
               >
@@ -319,8 +319,8 @@ export function TareasDelGrupo({
 
       <Dialog open={porQuitar !== null} onOpenChange={(abre) => !abre && ocupada === null && setPorQuitar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{T.quitarDialogo.titulo(porQuitar?.title ?? '')}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.quitarDialogo.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.quitarDialogo.titulo(porQuitar?.title ?? '')}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.quitarDialogo.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" autoFocus disabled={ocupada !== null} onClick={() => setPorQuitar(null)}>
               {T.quitarDialogo.cancelar}
@@ -335,8 +335,8 @@ export function TareasDelGrupo({
 
       <Dialog open={porCerrar !== null} onOpenChange={(abre) => !abre && ocupada === null && setPorCerrar(null)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{T.cerrarDialogo.titulo(porCerrar?.title ?? '')}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.cerrarDialogo.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.cerrarDialogo.titulo(porCerrar?.title ?? '')}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.cerrarDialogo.detalle}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" disabled={ocupada !== null} onClick={() => setPorCerrar(null)}>
               {T.cerrarDialogo.cancelar}

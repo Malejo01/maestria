@@ -195,8 +195,8 @@ function CerrarDiagnostico({ diagnosticoId, alCerrar }: { diagnosticoId: number;
       </Boton>
       <Dialog open={abierto} onOpenChange={(siguiente) => !cerrando && setAbierto(siguiente)}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]">
-          <DialogTitle className="titulo-m text-texto">{T.cerrar.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.cerrar.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.cerrar.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.cerrar.detalle}</DialogDescription>
           {error && (
             <p className="nota text-flojo" role="alert">
               {error}

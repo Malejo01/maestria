@@ -199,8 +199,8 @@ export function ArmarDiagnostico({
           <PantallaDeLimite bloqueo={bloqueo} onVolver={() => setBloqueo(null)} />
         ) : (
           <>
-            <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-            <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle(materia, deGrupo)}</DialogDescription>
+            <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+            <DialogDescription className="text-texto-suave">{T.detalle(materia, deGrupo)}</DialogDescription>
             {deGrupo && paso.tipo === 'elegir' && <p className="nota text-texto-suave">{T.sirveParaAmbos}</p>}
 
             {paso.tipo === 'elegir' ? (

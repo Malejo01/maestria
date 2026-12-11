@@ -476,8 +476,8 @@ export function PaginaDelGrupo({
 
       <Dialog open={regenerando} onOpenChange={setRegenerando}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[440px]" onCloseAutoFocus={devolverFoco}>
-          <DialogTitle className="titulo-m text-texto">{v(T.regenerarDialogo.titulo)}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{v(T.regenerarDialogo.detalle)}</DialogDescription>
+          <DialogTitle className="text-texto">{v(T.regenerarDialogo.titulo)}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{v(T.regenerarDialogo.detalle)}</DialogDescription>
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Boton variante="secundario" onClick={() => setRegenerando(false)}>
               {T.regenerarDialogo.cancelar}

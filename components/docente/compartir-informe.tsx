@@ -167,8 +167,8 @@ export function CompartirInforme({ userId, nombre }: { userId: string; nombre: s
             }
           }}
         >
-          <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-          <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle}</DialogDescription>
+          <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+          <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
           <Anuncio texto={link ? T.listo : null} />
           {link ? (
             <div className="space-y-3" data-link-del-informe>

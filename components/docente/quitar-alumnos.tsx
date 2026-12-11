@@ -74,10 +74,10 @@ export function ConfirmarQuitar({
   return (
     <Dialog open={quienes !== null} onOpenChange={(abierto) => !abierto && cerrar()}>
       <DialogContent className="rounded-lg border-borde sm:max-w-[480px]">
-        <DialogTitle className="titulo-m text-texto">
+        <DialogTitle className="text-texto">
           {lote ? L.titulo(n) : Q.titulo(quienes?.[0]?.nombre ?? '')}
         </DialogTitle>
-        <DialogDescription className="cuerpo-s text-texto-suave">{lote ? L.detalle : Q.detalle}</DialogDescription>
+        <DialogDescription className="text-texto-suave">{lote ? L.detalle : Q.detalle}</DialogDescription>
 
         {!lote && quienes?.[0] && quienes[0].ultimaVez !== undefined && (
           <p className="nota text-texto-suave">{L.ultimaActividad(ultimaActividad(quienes[0].ultimaVez ?? null, new Date()))}</p>

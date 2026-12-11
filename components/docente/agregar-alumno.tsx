@@ -295,8 +295,8 @@ export function AgregarAlumno({
           <PantallaDeLimite bloqueo={bloqueo} onVolver={() => setBloqueo(null)} />
         ) : listo ? (
           <>
-            <DialogTitle className="titulo-m text-texto">{T.listo.titulo(listo.nombre.split(' ')[0])}</DialogTitle>
-            <DialogDescription className="cuerpo-s text-texto-suave">{T.listo.detalle}</DialogDescription>
+            <DialogTitle className="text-texto">{T.listo.titulo(listo.nombre.split(' ')[0])}</DialogTitle>
+            <DialogDescription className="text-texto-suave">{T.listo.detalle}</DialogDescription>
 
             <div className="flex flex-col gap-3">
               <div>
@@ -356,8 +356,8 @@ export function AgregarAlumno({
           </>
         ) : (
           <>
-            <DialogTitle className="titulo-m text-texto">{T.titulo}</DialogTitle>
-            <DialogDescription className="cuerpo-s text-texto-suave">{T.detalle}</DialogDescription>
+            <DialogTitle className="text-texto">{T.titulo}</DialogTitle>
+            <DialogDescription className="text-texto-suave">{T.detalle}</DialogDescription>
 
             <form onSubmit={enviar} className="flex flex-col gap-4" noValidate>
               <div>

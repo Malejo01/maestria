@@ -146,8 +146,8 @@ export function GestionDeLaInstitucion({ invitaciones, docentes }: { invitacione
           }}
         >
           <AlertDialogHeader>
-            <AlertDialogTitle className="titulo-m text-texto">{g.confirmar.titulo(porQuitar?.nombre ?? ultimoNombre)}</AlertDialogTitle>
-            <AlertDialogDescription className="cuerpo-s text-texto-suave">{g.confirmar.detalle}</AlertDialogDescription>
+            <AlertDialogTitle className="text-texto">{g.confirmar.titulo(porQuitar?.nombre ?? ultimoNombre)}</AlertDialogTitle>
+            <AlertDialogDescription className="text-texto-suave">{g.confirmar.detalle}</AlertDialogDescription>
           </AlertDialogHeader>
           {(fallo === 'quitar' || fallo === 'coordinacion') && (
             <p role="alert" className="nota text-flojo">{fallo === 'coordinacion' ? g.docentes.noSePuede : g.docentes.error}</p>
