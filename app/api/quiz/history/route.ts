@@ -2,7 +2,6 @@ import { errorParaLog } from '@/lib/log-seguro'
 import { sql } from '@/lib/db'
 import { getViewer } from '@/lib/auth-session'
 import { NextResponse } from 'next/server'
-import { debugLog } from '@/lib/utils'
 import type { MejorDeTarea, ReinforceTopic, SubjectModeTotals } from '@/lib/types'
 import { temasAReforzar } from '@/lib/a-reforzar-alumno-server'
 import { dominioPorTema, intentoDesdeFila } from '@/lib/alumnos-docente'
@@ -73,7 +72,6 @@ function leerCursor(bruto: string | null): { cuando: string; id: number } | null
 
 export async function GET(req: Request) {
   try {
-    debugLog('[v0] History API called')
     
     const viewer = await getViewer()
     const userId = viewer && !viewer.isGuest ? viewer.id : null
@@ -83,11 +81,9 @@ export async function GET(req: Request) {
     }
 
     // Verificar si el usuario existe (user.id = clerk_id)
-    debugLog('[v0] Checking if user exists...')
     const user = await sql`
       SELECT id FROM users WHERE id = ${userId}
     `
-    debugLog('[v0] User exists:', user.length > 0)
     
     if (user.length === 0) {
       // Usuario no ha completado ningun quiz aun
@@ -106,7 +102,6 @@ export async function GET(req: Request) {
     const cursor = leerCursor(searchParams.get('antesDe'))
 
     // Obtener intentos de quiz (ultimos 20; se piden 21 para saber si hay más)
-    debugLog('[v0] Fetching quiz attempts...')
     const rawAttempts = (await sql`
       SELECT
         att.id,
@@ -149,7 +144,6 @@ export async function GET(req: Request) {
 
       return matchesSubject && matchesMode && matchesDate
     }).map((attempt) => intentoParaElAlumno(attempt))
-    debugLog('[v0] Found', attempts.length, 'attempts')
 
     // Una página siguiente sólo trae intentos: los agregados de abajo no cambian con el cursor.
     if (cursor) return NextResponse.json({ attempts, hayMas, siguiente })
@@ -160,7 +154,6 @@ export async function GET(req: Request) {
     // y cuándo fue la última. Los diagnósticos no son una nota y no cuentan (AK).
     // AU6a: la nota de un tema (0 a 10, como `att.score`) sale de las respuestas de
     // ESE tema; un tema sin respuestas corregidas no figura.
-    debugLog('[v0] Fetching topic mastery...')
     // AU6a: la nota de cada tema sale de SUS respuestas (dominioPorTema), no del intento entero.
     const intentosDeTemas = (await sql`
       SELECT att.id, att.user_id, att.assignment_id, att.subject, att.topics,
@@ -182,7 +175,6 @@ export async function GET(req: Request) {
         completadoEl: f.completed_at ? new Date(f.completed_at as string).toISOString() : '',
       })),
     )
-    debugLog('[v0] Found', mastery.length, 'mastery records')
 
     // Sin LIMIT: son los números que van a las tarjetas de resumen. Ver el
     // comentario de SubjectModeTotalsRow.
