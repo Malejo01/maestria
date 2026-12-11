@@ -152,11 +152,22 @@ export async function iniciarCheckout(params: {
     RETURNING id
   `) as { id: number }[]
   const pagoId = Number(fila.id)
-  const preferencia = await crearPreferencia(
-    { titulo: `MaestrIA · ${cobro.descripcion}`, monto: cobro.monto, externalReference: String(pagoId), urlBase: params.urlBase, emailDelPagador: params.email },
-    token,
-    params.pedir,
-  )
+  let preferencia: Awaited<ReturnType<typeof crearPreferencia>>
+  try {
+    preferencia = await crearPreferencia(
+      { titulo: `MaestrIA · ${cobro.descripcion}`, monto: cobro.monto, externalReference: String(pagoId), urlBase: params.urlBase, emailDelPagador: params.email },
+      token,
+      params.pedir,
+    )
+  } catch (error) {
+    // BQ2b: sin preferencia no hay link ni webhook que esperar: la fila no queda huérfana en «pendiente» (igual que el canje).
+    try {
+      await sql`UPDATE pagos SET estado = 'cancelado', actualizado_el = NOW() WHERE id = ${pagoId} AND estado = 'pendiente'`
+    } catch {
+      /* lo importante es el error original */
+    }
+    throw error
+  }
   await sql`UPDATE pagos SET mp_preference_id = ${preferencia.id}, actualizado_el = NOW() WHERE id = ${pagoId}`
   const url = esDePrueba(token) && preferencia.sandboxInitPoint ? preferencia.sandboxInitPoint : preferencia.initPoint
   return { ok: true, url, pagoId }
@@ -258,16 +269,18 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
   const fila = filas[0]
   if (!fila) return 'ya_estaba'
 
-  // El monto que pagó tiene que ser el que pedimos: si no, no se acredita solo.
-  if (pago.monto !== null && Math.abs(pago.monto - Number(fila.monto)) > 1) {
-    captureRouteFailure(new Error(`Pago ${pagoId}: Mercado Pago cobró ${pago.monto} y se pidió ${fila.monto}`), {
+  // BQ2b · Lo que no se puede comprobar no se acredita: la moneda tiene que ser pesos argentinos y el monto, el que pedimos.
+  // Si Mercado Pago no informa uno de los dos, tampoco: queda para revisar con su motivo.
+  const motivo = motivoParaRevisar(pago, Number(fila.monto))
+  if (motivo) {
+    captureRouteFailure(new Error(`Pago ${pagoId}: ${motivo.descripcion} (se pidió ${fila.monto} ARS)`), {
       endpoint: '/api/pagos/mercadopago',
-      operation: 'montoDistinto',
+      operation: motivo.revisar,
     })
     // Y1: queda marcado para revisar (la salud del sistema lo muestra y avisa al admin).
     await sql`
       UPDATE pagos SET estado = 'pendiente', acreditado_el = NULL,
-        detalle = COALESCE(detalle, '{}'::jsonb) || ${JSON.stringify({ revisar: 'montoDistinto', montoCobrado: pago.monto })}::jsonb
+        detalle = COALESCE(detalle, '{}'::jsonb) || ${JSON.stringify({ revisar: motivo.revisar, montoCobrado: pago.monto, monedaCobrada: pago.moneda })}::jsonb
       WHERE id = ${pagoId}
     `
     return 'pendiente'
@@ -286,6 +299,14 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
     Number.isFinite(monto) ? () => enviarEventoDeHito({ userId: pagador, evento: 'Purchase', hito: 'primer_pago', valor: monto, moneda: 'ARS' }) : undefined,
   )
   return 'acreditado'
+}
+
+/** BQ2b · Por qué un pago aprobado no se acredita solo, o null si moneda y monto coinciden con lo pedido. */
+export function motivoParaRevisar(pago: { monto: number | null; moneda: string | null }, montoPedido: number): { revisar: 'monedaDistinta' | 'montoDesconocido' | 'montoDistinto'; descripcion: string } | null {
+  if (pago.moneda !== null && pago.moneda !== 'ARS') return { revisar: 'monedaDistinta', descripcion: `Mercado Pago cobró en ${pago.moneda}` }
+  if (pago.moneda === null || pago.monto === null) return { revisar: 'montoDesconocido', descripcion: 'Mercado Pago no informó el monto o la moneda' }
+  if (Math.abs(pago.monto - montoPedido) > 1) return { revisar: 'montoDistinto', descripcion: `Mercado Pago cobró ${pago.monto}` }
+  return null
 }
 
 async function acreditarDesdePago(fila: Record<string, unknown>): Promise<void> {

@@ -54,9 +54,9 @@ describe('crearPreferencia', () => {
 })
 
 describe('consultarPago', () => {
-  it('lee id, estado, referencia y monto; con el token en la cabecera', async () => {
-    const pedir = vi.fn(async () => respuesta({ id: 9001, status: 'approved', external_reference: '41', transaction_amount: 10000 }))
-    expect(await consultarPago('9001', 'TEST-abc', pedir)).toEqual({ id: '9001', status: 'approved', externalReference: '41', monto: 10000 })
+  it('lee id, estado, referencia, monto y moneda; con el token en la cabecera', async () => {
+    const pedir = vi.fn(async () => respuesta({ id: 9001, status: 'approved', external_reference: '41', transaction_amount: 10000, currency_id: 'ARS' }))
+    expect(await consultarPago('9001', 'TEST-abc', pedir)).toEqual({ id: '9001', status: 'approved', externalReference: '41', monto: 10000, moneda: 'ARS' })
     const [url, init] = pedir.mock.calls[0] as unknown as [string, RequestInit]
     expect(url).toBe('https://api.mercadopago.com/v1/payments/9001')
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer TEST-abc')
@@ -74,6 +74,7 @@ describe('consultarPago', () => {
       status: '',
       externalReference: null,
       monto: null,
+      moneda: null,
     })
   })
 

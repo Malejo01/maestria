@@ -295,20 +295,53 @@ describe('BQ2 · el monto y la moneda tienen que coincidir con el precio', () =>
     expect(await res.json()).toMatchObject({ resultado: 'acreditado' })
   })
 
-  // HALLAZGO BQ2-1: la ruta NO valida la moneda. `consultarPago` (lib/mercadopago.ts) solo lee id, status, external_reference y
-  // transaction_amount; si Mercado Pago devolviera `currency_id: 'USD'` por un monto numéricamente igual, el pago se acreditaría.
-  // `it.fails`: pasa mientras el hallazgo exista; cuando se arregle, falla y hay que pasarlo a `it`.
-  it.fails('HALLAZGO BQ2-1 · una moneda que no es ARS con el mismo monto NO debería acreditar', async () => {
+  // BQ2-1 (arreglado en BQ2b): la moneda tiene que ser ARS; si no, no se acredita y queda para revisar.
+  it('BQ2-1 · una moneda que no es ARS con el mismo monto no acredita: queda para revisar como «monedaDistinta» (Sentry una vez)', async () => {
     respuestaDeMercadoPago.currency_id = 'USD'
-    await POST(pedido('9001'))
-    expect(acreditarPlan).not.toHaveBeenCalled()
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ resultado: 'pendiente' })
+    expect(pagos[0].estado).toBe('pendiente')
+    expect(pagos[0].detalle).toMatchObject({ revisar: 'monedaDistinta', monedaCobrada: 'USD', montoCobrado: 10000 })
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    expect(captureRouteFailure.mock.calls[0][1]).toMatchObject({ operation: 'monedaDistinta' })
+    expect(acreditaciones()).toEqual(NADA)
   })
 
-  // HALLAZGO BQ2-2: si Mercado Pago no manda `transaction_amount`, el control del monto se saltea (`pago.monto !== null`).
-  it.fails('HALLAZGO BQ2-2 · una respuesta sin monto NO debería acreditar sin poder compararlo', async () => {
+  it('BQ2-1 · la moneda en minúsculas o con otro código tampoco pasa (solo «ARS» exacto)', async () => {
+    for (const moneda of ['ars', 'BRL', 'USD']) {
+      respuestaDeMercadoPago.currency_id = moneda
+      await POST(pedido('9001'))
+    }
+    expect(acreditaciones()).toEqual(NADA)
+  })
+
+  it('BQ2-1 · si Mercado Pago no manda la moneda, tampoco se acredita: queda para revisar como «montoDesconocido»', async () => {
+    delete respuestaDeMercadoPago.currency_id
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('pendiente')
+    expect(pagos[0].detalle).toMatchObject({ revisar: 'montoDesconocido' })
+    expect(acreditaciones()).toEqual(NADA)
+  })
+
+  // BQ2-2 (arreglado en BQ2b): sin monto no se puede comparar con el precio.
+  it('BQ2-2 · una respuesta sin monto no acredita: queda para revisar como «montoDesconocido» (Sentry una vez)', async () => {
+    delete respuestaDeMercadoPago.transaction_amount
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ resultado: 'pendiente' })
+    expect(pagos[0].estado).toBe('pendiente')
+    expect(pagos[0].detalle).toMatchObject({ revisar: 'montoDesconocido' })
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    expect(captureRouteFailure.mock.calls[0][1]).toMatchObject({ operation: 'montoDesconocido' })
+    expect(acreditaciones()).toEqual(NADA)
+  })
+
+  it('BQ2-2 · el pago que quedó para revisar se acredita cuando una notificación posterior trae moneda y monto correctos', async () => {
     delete respuestaDeMercadoPago.transaction_amount
     await POST(pedido('9001'))
-    expect(acreditarPlan).not.toHaveBeenCalled()
+    respuestaDeMercadoPago.transaction_amount = 10000
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ resultado: 'acreditado' })
+    expect(acreditaciones()).toEqual({ plan: 1, pase: 0, uso: 1, fundadora: 1, referidos: 1, hito: 1 })
   })
 })
 

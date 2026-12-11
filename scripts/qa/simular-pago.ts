@@ -55,7 +55,7 @@ async function main() {
       monto = cuerpo.items[0].unit_price
       return new Response(JSON.stringify({ id: `pref-sim-${referencia}`, init_point: 'https://mp.simulado/real', sandbox_init_point: 'https://mp.simulado/sandbox' }))
     }
-    return new Response(JSON.stringify({ id: `sim-${referencia}`, status: 'approved', external_reference: referencia, transaction_amount: monto }))
+    return new Response(JSON.stringify({ id: `sim-${referencia}`, status: 'approved', external_reference: referencia, transaction_amount: monto, currency_id: 'ARS' }))
   }
 
   const checkout = await iniciarCheckout({

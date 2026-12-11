@@ -24,6 +24,7 @@ const SIL = { id: 7, codigo: 'FUNDADORA-SIL', porcentaje: 50, aplica: 'particula
 const pedir = (ruta: (req: Request) => Promise<Response>, body: unknown) => ruta(new Request('http://localhost:3000/api/pagos/checkout', { method: 'POST', body: JSON.stringify(body) }))
 
 let insertado: unknown[] | null
+let cancelados: unknown[][]
 beforeEach(() => {
   vi.clearAllMocks()
   docente.actual = { id: 'silvana', email: 's@x' }
@@ -31,6 +32,7 @@ beforeEach(() => {
   materiaParaElPase.mockImplementation(async (userId: string, id: number) => (userId === 'sofia' && id === 57 ? { id: 57, nombre: 'Economía', fechaExamen: '2026-12-04' } : null))
   vi.stubEnv('MAESTRIA_PRECIO_PASE_ALUMNO', '6000')
   insertado = null
+  cancelados = []
   vi.stubEnv('MAESTRIA_PRECIO_MENSUAL_BLOQUE', '20000')
   vi.stubEnv('MERCADOPAGO_ACCESS_TOKEN', 'TEST-token-simulado')
   buscarCodigo.mockResolvedValue({ codigo: SIL, primerUsoDeLaPersona: null })
@@ -40,6 +42,7 @@ beforeEach(() => {
       insertado = v
       return [{ id: 41 }]
     }
+    if (q.includes("SET estado = 'cancelado'")) cancelados.push(v)
     return []
   })
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id: 'pref-1', init_point: 'https://mp/real', sandbox_init_point: 'https://mp/sandbox' }))))
@@ -70,6 +73,13 @@ describe('POST /api/pagos/checkout', () => {
     expect(cuerpo).toEqual({ error: T.noSePudo })
     expect(cuerpo).not.toHaveProperty('url')
     expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    // BQ2b: la fila que ya se había creado no queda huérfana en «pendiente»: se cancela (la 41, no otra).
+    expect(cancelados).toEqual([[41]])
+  })
+
+  it('BQ2b · con la preferencia creada, la fila NO se cancela', async () => {
+    await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1, codigo: 'fundadora-sil' })
+    expect(cancelados).toEqual([])
   })
 
   it('BQ2 · el monto sale del servidor: un `monto` y un `precio` mandados por el navegador no cambian lo que se cobra', async () => {
