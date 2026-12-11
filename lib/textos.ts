@@ -6051,6 +6051,13 @@ export const ETIQUETAS_ACCESIBLES = {
     marcarCorrecta: (letra: string) => `Marcar la opción ${letra} como correcta`,
     texto: (letra: string) => `Texto de la opción ${letra}`,
   },
+  /** LS348 · verdadero/falso con la respuesta enviada: la tilde y la cruz también se dicen con palabras (igual que en la opción múltiple). */
+  verdaderoFalso: {
+    correcta: (opcion: string) => `${opcion} (correcta)`,
+    incorrecta: (opcion: string) => `${opcion} (tu respuesta, incorrecta)`,
+  },
+  /** LS348 · botón de la «x» de un aviso emergente (sólo tiene el ícono). */
+  cerrarAviso: 'Cerrar aviso',
 } as const
 
 /** LS273: topes al guardar materias y cuestionarios del docente (los dice el servidor; la pantalla no los pasa de largo). */
