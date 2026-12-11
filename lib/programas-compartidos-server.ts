@@ -156,7 +156,11 @@ export async function actualizarPrograma(
   id: number,
   datos: DatosDelPrograma,
   unidades: UnidadDePrograma[],
-  /** El `actualizadoEl` que la pantalla tenía: si otra persona guardó en el medio, 'conflicto' y no se pisa. */
+  /**
+   * El `actualizadoEl` que la pantalla tenía: si otra persona guardó en el medio, 'conflicto' y no se pisa.
+   * Se compara con 2 ms de tolerancia: el driver pasa los microsegundos de Postgres a milisegundos de JS
+   * (redondeando o truncando) y una igualdad exacta daba conflicto falso en una página recién abierta.
+   */
   esperado?: string,
 ): Promise<'ok' | 'no_existe' | 'conflicto' | 'sin_migracion'> {
   try {
@@ -164,7 +168,7 @@ export async function actualizarPrograma(
       UPDATE programas_compartidos
       SET nombre = ${datos.nombre}, carrera = ${datos.carrera}, anio = ${datos.anio}, nivel = ${datos.nivel},
           temario = ${JSON.stringify(unidades)}::jsonb, actualizado_el = NOW()
-      WHERE id = ${id} AND (${esperado ?? null}::timestamptz IS NULL OR date_trunc('milliseconds', actualizado_el) = ${esperado ?? null}::timestamptz)
+      WHERE id = ${id} AND (${esperado ?? null}::timestamptz IS NULL OR abs(extract(epoch FROM actualizado_el) - extract(epoch FROM ${esperado ?? null}::timestamptz)) < 0.002)
       RETURNING id
     `) as unknown[]
     if (filas.length > 0) return 'ok'

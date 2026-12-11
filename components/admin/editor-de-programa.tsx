@@ -182,7 +182,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                 <input
                   id={`${prefijo}-u-${u.clave}`}
                   aria-label={E.nombreDeUnidad(i + 1)}
-                  className={`${CAMPO} min-w-0 flex-1 font-bold`}
+                  className={`${CAMPO} min-w-0 flex-[1_1_100%] font-bold sm:flex-[1_1_0%]`}
                   value={u.name}
                   onChange={(e) => cambiarUnidad(i, { name: e.target.value })}
                   maxLength={TOPE_NOMBRE}
@@ -231,7 +231,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
                     <input
                       id={`${prefijo}-t-${t.clave}`}
                       aria-label={E.nombreDeTema(i + 1, k + 1)}
-                      className={`${CAMPO} min-w-0 flex-1`}
+                      className={`${CAMPO} min-w-0 flex-[1_1_100%] sm:flex-[1_1_0%]`}
                       value={t.name}
                       onChange={(e) => cambiarTema(i, k, e.target.value)}
                       maxLength={TOPE_NOMBRE}
