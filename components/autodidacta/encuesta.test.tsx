@@ -31,6 +31,22 @@ describe('Encuesta (BR4)', () => {
     expect(screen.queryByRole('heading')).toBeNull()
   })
 
+  it('LS226 · el puntaje y la recomendación elegidos llevan el tilde; los demás no', async () => {
+    render(<Encuesta materiaId={7} momento="segunda_practica" />)
+    await screen.findByRole('heading', { name: '¿Te sirvieron estas prácticas?' })
+    const marca = (nombre: string) => screen.getByRole('button', { name: nombre }).querySelector('[data-opcion-elegida]')
+    expect(marca('4 de 5')).toBeNull()
+    expect(marca('Tal vez')?.getAttribute('data-opcion-elegida')).toBe('false')
+    await userEvent.click(screen.getByRole('button', { name: '4 de 5' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tal vez' }))
+    expect(marca('4 de 5')?.getAttribute('data-opcion-elegida')).toBe('true')
+    expect(marca('4 de 5')?.getAttribute('aria-hidden')).toBe('true')
+    expect(marca('3 de 5')).toBeNull()
+    expect(marca('Tal vez')?.getAttribute('data-opcion-elegida')).toBe('true')
+    expect(marca('Sí')?.getAttribute('data-opcion-elegida')).toBe('false')
+    expect(screen.getByRole('button', { name: '4 de 5' }).getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('2.ª práctica: 1 a 5, comentario y recomendaría; «Enviar» espera el puntaje', async () => {
     render(<Encuesta materiaId={7} momento="segunda_practica" />)
     expect(await screen.findByRole('heading', { name: '¿Te sirvieron estas prácticas?' })).toBeTruthy()
