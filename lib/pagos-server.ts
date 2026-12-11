@@ -364,15 +364,17 @@ async function acreditarDesdePago(fila: Record<string, unknown>): Promise<void> 
       // `plan_notas`; reintentar sumaría los días dos veces y duplicaría la línea. Solo se aprueba. (acreditarPase ya es idempotente: GREATEST de fechas.)
       const yaAcreditado = new RegExp(`Mercado Pago, pago ${Number(fila.id)}(?!\\d)`).test(String(usuario?.plan_notas ?? ''))
       const venceEl = nuevoVencimiento(usuario?.plan_vence_el, Number(detalle.dias ?? 30), new Date())
-      if (!yaAcreditado) await acreditarPlan({
-        docenteId: userId,
-        nivel: (plan === 'aula' ? 1 : Number(fila.cantidad)) as NivelPlan,
-        venceEl,
-        nota: `Mercado Pago, pago ${fila.id}${fila.codigo_id ? ` con código` : ''}`,
-        acreditadoPor: 'Mercado Pago',
-        tipo: plan === 'aula' ? 'aula' : 'particular',
-        cursos: plan === 'aula' ? Number(fila.cantidad) : undefined,
-      })
+      if (!yaAcreditado) {
+        await acreditarPlan({
+          docenteId: userId,
+          nivel: (plan === 'aula' ? 1 : Number(fila.cantidad)) as NivelPlan,
+          venceEl,
+          nota: `Mercado Pago, pago ${fila.id}${fila.codigo_id ? ` con código` : ''}`,
+          acreditadoPor: 'Mercado Pago',
+          tipo: plan === 'aula' ? 'aula' : 'particular',
+          cursos: plan === 'aula' ? Number(fila.cantidad) : undefined,
+        })
+      }
     }
     // E2: el pase de alumno, a su materia personal (examen + 7).
     if (plan === 'pase_alumno') {

@@ -427,8 +427,9 @@ describe('LS274 · si falla la acreditación DESPUÉS de cobrar, el pago no qued
   })
 
   it('LS274b · escritura parcial: el plan ya se escribió (la respuesta se perdió) y el reintento solo aprueba, sin sumar los días dos veces', async () => {
-    acreditarPlan.mockImplementationOnce(async () => {
-      planNotas = '11/12/2026 · Mercado Pago, pago 41 con código · nivel 1' // la base lo confirmó...
+    const { lineaDeAcreditacion } = await vi.importActual<typeof import('@/lib/planes-server')>('@/lib/planes-server')
+    acreditarPlan.mockImplementationOnce(async (params: Parameters<typeof lineaDeAcreditacion>[0]) => {
+      planNotas = lineaDeAcreditacion({ ...params, ahora: new Date() }) // la base lo confirmó, con la línea real de acreditarPlan...
       throw new Error('se cortó la respuesta') // ...pero la respuesta no llegó
     })
     await POST(pedido('9001'))
