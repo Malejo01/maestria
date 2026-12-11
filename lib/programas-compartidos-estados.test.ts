@@ -9,7 +9,7 @@ const { fila, sqlMock } = vi.hoisted(() => {
   const sqlMock = vi.fn(async (partes: TemplateStringsArray, ...v: unknown[]) => {
     const t = partes.join('?').replace(/\s+/g, ' ')
     const f = fila.actual
-    if (t.trim().startsWith('SELECT *, actualizado_el::text AS version FROM programas_compartidos WHERE id')) {
+    if (t.trim().startsWith('SELECT id, slug, nombre') && t.includes('FROM programas_compartidos WHERE id')) {
       return f && f.id === v[0] ? [{ ...f, version: f.actualizado_el }] : []
     }
     if (t.includes('SET nombre =')) {
