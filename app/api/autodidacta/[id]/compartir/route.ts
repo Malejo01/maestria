@@ -29,7 +29,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ deProgramaCompartido: c.deProgramaCompartido, compartir: c.vigente, respondio: yaRespondio(c) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/compartir', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos cargar los datos. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 
@@ -44,10 +44,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     const r = await cambiarConsentimiento(viewer.id, id, cuerpo.compartir)
     if (r === 'ajena') return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
     if (r === 'sin_programa') return NextResponse.json({ error: 'Esta materia no viene de un programa compartido' }, { status: 409 })
-    if (r === 'sin_migracion') return NextResponse.json({ error: 'Falta correr la migración 071.' }, { status: 409 })
+    if (r === 'sin_migracion') return NextResponse.json({ error: 'Esta función todavía no está disponible.' }, { status: 409 })
     return NextResponse.json({ deProgramaCompartido: true, compartir: r.vigente })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/compartir', operation: 'PUT' })
-    return NextResponse.json({ error: 'No se pudo guardar' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

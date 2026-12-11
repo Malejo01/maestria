@@ -30,6 +30,6 @@ export async function POST() {
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/avisos', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo guardar' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

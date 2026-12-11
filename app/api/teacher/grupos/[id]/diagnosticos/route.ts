@@ -33,7 +33,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/diagnosticos', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer el seguimiento del grupo', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo leer el seguimiento del grupo' },
       { status: 500 },
     )
   }

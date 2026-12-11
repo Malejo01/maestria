@@ -30,7 +30,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/deshacer', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo deshacer el reparto', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo deshacer el reparto' },
       { status: 500 },
     )
   }

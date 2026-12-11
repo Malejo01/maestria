@@ -38,7 +38,7 @@ interface TeacherQuizRow {
 export async function GET(req: Request) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ quizzes: [] })
@@ -55,7 +55,7 @@ export async function GET(req: Request) {
     const createdAfter = searchParams.get('createdAfter')
 
     if (hasProgramFilter && (!Number.isFinite(programId) || programId <= 0)) {
-      return NextResponse.json({ error: 'programId invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
     }
 
     const rows = (hasProgramFilter
@@ -91,7 +91,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener los cuestionarios', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudieron obtener los cuestionarios' },
       { status: 500 }
     )
   }
@@ -100,7 +100,7 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden guardar cuestionarios' }, { status: 403 })
@@ -124,7 +124,7 @@ export async function POST(req: Request) {
     const pedagogyContext = body?.pedagogyContext ? String(body.pedagogyContext) : null
 
     if (!Number.isFinite(teacherProgramId) || teacherProgramId <= 0) {
-      return NextResponse.json({ error: 'Materia docente invalida' }, { status: 400 })
+      return NextResponse.json({ error: 'Esa materia no es válida.' }, { status: 400 })
     }
 
     if (!title) {
@@ -207,7 +207,7 @@ export async function POST(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo guardar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo guardar el cuestionario' },
       { status: 500 }
     )
   }

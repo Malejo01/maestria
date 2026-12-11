@@ -13,7 +13,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: Request) {
   const viewer = await getViewer()
-  if (!viewer) return NextResponse.json({ error: 'Sin sesión' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
 
   const ids = idsDesdeElCuerpo(await req.json().catch(() => null))
   if (ids.length === 0) return NextResponse.json({ error: 'Faltan los ids' }, { status: 400 })
@@ -22,6 +22,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ marcados: await marcarAvisosVistos(viewer.id, ids) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/feedback/avisos/visto', operation: 'POST' })
-    return NextResponse.json({ error: 'No se pudo guardar' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

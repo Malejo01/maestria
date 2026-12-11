@@ -450,6 +450,13 @@ ${clippedText}`,
       extractionMethod = 'heuristic'
     }
 
+    // LS286: los archivos vencen a las 24 h pero nada los borraba (el cron de /cleanup-temp no está programado y /api/teacher/*
+    // pide sesión): quedaban para siempre en la base. Cada subida barre los vencidos (hay índice por `expires_at`); si falla, no importa.
+    try {
+      await sql`DELETE FROM teacher_program_uploads WHERE expires_at <= NOW()`
+    } catch (limpiezaError) {
+      console.warn('No se pudieron borrar los archivos temporales vencidos', errorParaLog(limpiezaError))
+    }
     try {
       await sql`
         INSERT INTO teacher_program_uploads (
@@ -520,7 +527,7 @@ export async function POST(req: Request) {
   const userId = viewer && !viewer.isGuest ? viewer.id : null
 
   if (!viewer || !userId) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   try {
@@ -645,7 +652,6 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         error: 'No se pudo procesar el archivo',
-        details: error instanceof Error ? error.message : String(error),
       },
       { status: 500 }
     )

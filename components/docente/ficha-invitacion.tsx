@@ -63,8 +63,7 @@ export function FichaInvitacion({ invitacionId, modalidad, inicio }: { invitacio
     const cuerpo = await respuesta.json().catch(() => ({}) as Record<string, unknown>)
     if (!sigueVigente(v)) return
     if (!respuesta.ok) {
-      const detalle = [cuerpo?.details, cuerpo?.error].find((t): t is string => typeof t === 'string' && t.length > 0)
-      setError(detalle ?? `HTTP ${respuesta.status}`)
+      setError(typeof cuerpo?.error === 'string' && cuerpo.error ? cuerpo.error : `HTTP ${respuesta.status}`)
       return
     }
     const leida = cuerpo as unknown as FichaLeida

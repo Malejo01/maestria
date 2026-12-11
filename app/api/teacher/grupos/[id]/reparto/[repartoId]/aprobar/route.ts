@@ -51,7 +51,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/grupos/[id]/reparto/[repartoId]/aprobar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo mandar la práctica', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo mandar la práctica' },
       { status: 500 },
     )
   }

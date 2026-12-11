@@ -643,8 +643,7 @@ function TeacherSubjectWizardConEstado({
 
       const data = await response.json()
       if (!response.ok) {
-        const detailMessage = data?.details ? ` (${data.details})` : ''
-        throw new Error(`${data.error || A.errorGenerico}${detailMessage}`)
+        throw new Error(data.error || A.errorGenerico)
       }
 
       const saved = data.program

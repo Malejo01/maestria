@@ -20,7 +20,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json(materia)
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]', operation: 'GET' })
-    return NextResponse.json({ error: 'No se pudo leer' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos cargar los datos. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }
 

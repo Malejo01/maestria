@@ -10,6 +10,7 @@ import { registrarLlamadaDeVerificador, type AiSdkUsage } from '@/lib/ai-usage'
 import { pistaPermitida, type ContextoDePista } from '@/lib/pista'
 import { pensarPista } from '@/lib/pista-ia'
 import type { Question } from '@/lib/types'
+import { LARGOS_DEL_PEDIDO, gradoConocido, nivelConocido, opcionesDentroDelLimite, textoDentroDelLargo } from '@/lib/datos-del-pedido'
 
 /**
  * Ronda X · X1 — POST { question, contexto, nivel, grado, materia }: una pista
@@ -31,6 +32,19 @@ export async function POST(req: Request) {
   if (!q || typeof q.question !== 'string' || typeof q.type !== 'string' || q.type === 'essay') {
     return Response.json({ error: 'Pregunta inválida' }, { status: 400 })
   }
+  // LS280: lo que viaja al modelo tiene tope aunque lo mande el cliente (en una tarea la pregunta se vuelve a leer de la
+  // base, pero la materia no). Se corta antes de reservar la pista y de abrir la fila de uso.
+  if (
+    q.question.length > LARGOS_DEL_PEDIDO.enunciado ||
+    JSON.stringify(q).length > LARGOS_DEL_PEDIDO.pregunta ||
+    !opcionesDentroDelLimite((q as { options?: unknown }).options) ||
+    !textoDentroDelLargo(body?.materia, LARGOS_DEL_PEDIDO.tema)
+  ) {
+    return Response.json({ error: 'Pregunta inválida' }, { status: 400 })
+  }
+  // El nivel y el grado, sólo si son de verdad: lo demás se ignora (el modelo usa el nivel por defecto).
+  const nivel = nivelConocido(body?.nivel)
+  const grado = gradoConocido(body?.grado)
   const assignmentId = Number(body?.contexto?.assignmentId)
   const enTarea = Boolean(body?.contexto?.assignmentId)
   let pregunta: Question = q
@@ -69,7 +83,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const guard = await guardAiCall({ bucket: 'hint', nivel: body?.nivel, uso: 'pista' })
+  const guard = await guardAiCall({ bucket: 'hint', nivel, uso: 'pista' })
   if (!guard.ok) {
     await devolverElCupo()
     return guard.response
@@ -91,7 +105,7 @@ export async function POST(req: Request) {
   }
   try {
     const pista = await pensarPista({
-      question: pregunta, nivel: body?.nivel, grado: body?.grado, materia: body?.materia,
+      question: pregunta, nivel, grado, materia: body?.materia,
       onUsage: (u) => (usage = u), alRespaldo: guard.alRespaldo, onMedida: (m) => (general = m.deterministica),
       onUsageChequeo: (u, modeloId, uso) => { if (uso === 'verificar_pregunta') apartados.push({ usage: u, modeloId }) },
     })
@@ -111,7 +125,7 @@ export async function POST(req: Request) {
     }
     await guard.fail()
     await devolverElCupo()
-    captureAiSchemaFailure(error, { endpoint: '/api/quiz/pista', fallback: 'none', nivel: body?.nivel, uso: 'pista' })
+    captureAiSchemaFailure(error, { endpoint: '/api/quiz/pista', fallback: 'none', nivel, uso: 'pista' })
     // BA3: la IA no responde: la pista simplemente no aparece (sin error para el alumno).
     if (esIaNoDisponible(error)) return respuestaIaNoDisponibleParaAlumno()
     return Response.json({ error: 'No se pudo pensar una pista.' }, { status: 500 })

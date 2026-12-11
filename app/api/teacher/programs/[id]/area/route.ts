@@ -75,6 +75,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ pedagogyProfile: completo.perfil, units: completo.unidades })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/programs/[id]/area', operation: 'PATCH' })
-    return NextResponse.json({ error: 'No se pudo guardar' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

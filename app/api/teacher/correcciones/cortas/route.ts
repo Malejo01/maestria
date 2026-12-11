@@ -36,7 +36,7 @@ export async function POST(req: Request) {
   if (!esValoracion(cuerpo?.valoracion)) return NextResponse.json({ error: 'Valoración inválida' }, { status: 400 })
   try {
     const corta = await cortaDeLaDocente(teacher.id, id)
-    if (!corta) return NextResponse.json({ error: 'No encontrada' }, { status: 404 })
+    if (!corta) return NextResponse.json({ error: 'No encontramos esa respuesta.' }, { status: 404 })
     const resultado = await revisarCorta(teacher.id, corta, cuerpo.valoracion, limpiarNota(cuerpo.nota))
     return NextResponse.json({ ok: true, valoracion: cuerpo.valoracion, ...resultado })
   } catch (error) {

@@ -113,7 +113,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (marcarFalla) await marcarFalla()
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/cuestionarios', operation: 'POST' })
     return NextResponse.json(
-      { error: esErrorDeParseo(error) || error instanceof ErrorTopeDeSalida ? GENERACION_FALLO.noSePudoArmar : 'No se pudo generar este cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: esErrorDeParseo(error) || error instanceof ErrorTopeDeSalida ? GENERACION_FALLO.noSePudoArmar : 'No se pudo generar este cuestionario' },
       { status: 502 },
     )
   }

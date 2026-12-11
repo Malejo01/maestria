@@ -14,6 +14,17 @@ describe('pedirJson · código estable (AQ4)', () => {
   })
 })
 
+describe('pedirJson · el mensaje crudo del servidor no llega a la pantalla (LS276a)', () => {
+  it('con `details`, el error es el `error` (el texto para la persona), no el mensaje de la excepción', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'No se pudo guardar', details: 'relation "x" does not exist' }), { status: 500 })))
+    expect(await pedirJson('/x')).toEqual({ error: 'No se pudo guardar' })
+  })
+  it('con solo `details` (sin `error`), cae a «HTTP 500» y no muestra el crudo', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ details: 'connection refused' }), { status: 500 })))
+    expect(await pedirJson('/x')).toEqual({ error: 'HTTP 500' })
+  })
+})
+
 describe('pedirJson · sesión vencida (BJ5)', () => {
   it('un 401 sesion_vencida dispara el aviso global y devuelve el error', async () => {
     const oyente = vi.fn()

@@ -238,3 +238,18 @@ describe('BA4 · segunda vuelta de la revisión', () => {
     expect((e.contexts?.http as { status: number }).status).toBe(503)
   })
 })
+
+describe('LS290 · el detalle de un error de Postgres no lleva el dato', () => {
+  it('«Key (email)=(…)» y «invalid input syntax … "valor"» salen sin el valor', () => {
+    const textos = [
+      'duplicate key value violates unique constraint "users_email_key" Key (display_name)=(Ana Pérez) already exists.',
+      'invalid input syntax for type integer: "María Gómez"',
+      'invalid input syntax for type uuid: "mi respuesta"',
+    ]
+    for (const t of textos) {
+      const salida = redactTexto(t)
+      expect(salida, t).not.toMatch(/Ana Pérez|María Gómez|mi respuesta/)
+    }
+    expect(redactTexto('invalid input syntax for type integer: "abc"')).toContain('invalid input syntax for type integer')
+  })
+})

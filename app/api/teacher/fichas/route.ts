@@ -39,7 +39,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/fichas', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer la ficha', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo leer la ficha' },
       { status: 500 },
     )
   }
@@ -72,7 +72,7 @@ export async function PUT(req: Request) {
     }
     captureRouteFailure(error, { endpoint: '/api/teacher/fichas', operation: 'PUT' })
     return NextResponse.json(
-      { error: 'No se pudo guardar la ficha', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo guardar la ficha' },
       { status: 500 },
     )
   }

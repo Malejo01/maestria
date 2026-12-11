@@ -398,8 +398,7 @@ export function ProgramFileImport({
 
       const data = await response.json()
       if (!response.ok) {
-        const detailMessage = data?.details ? ` (${typeof data.details === 'string' ? data.details : T.avisos.revisarFormato})` : ''
-        throw new Error(`${data?.error || T.avisos.noGuioTitulo}${detailMessage}`)
+        throw new Error(data?.error || T.avisos.noGuioTitulo)
       }
 
       setGuidePreviewUnits(sanitizeSuggestedUnits(data.previewUnits))

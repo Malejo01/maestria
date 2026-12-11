@@ -92,7 +92,7 @@ export async function POST(req: Request) {
   const grado = gradoConocido(cuerpo.grado)
 
   if (typeof question !== 'string' || !Array.isArray(acceptedAnswers) || typeof studentAnswer !== 'string') {
-    return Response.json({ error: 'Parametros invalidos' }, { status: 400 })
+    return Response.json({ error: 'Revisá los datos y probá de nuevo.' }, { status: 400 })
   }
   // AL0: lo que escribe el alumno tiene tope; lo demás también, por las dudas.
   if (
@@ -101,7 +101,7 @@ export async function POST(req: Request) {
     acceptedAnswers.length > 30 ||
     acceptedAnswers.some((a: unknown) => typeof a !== 'string' || a.length > 1000)
   ) {
-    return Response.json({ error: 'Parametros invalidos' }, { status: 400 })
+    return Response.json({ error: 'Revisá los datos y probá de nuevo.' }, { status: 400 })
   }
 
   // Corrección determinista ANTES del guard, y por lo tanto antes de abrir la
@@ -207,7 +207,7 @@ Indica la categoría de la rúbrica (Excelente, Parcial, A mejorar), el puntaje 
     })
     console.error('[grade-short-answer] Error:', errorParaLog(error))
     return Response.json(
-      { error: ERRORES_DE_RUTA.corregir, details: ERRORES_DE_RUTA.generico },
+      { error: ERRORES_DE_RUTA.corregir },
       { status: 500 }
     )
   }

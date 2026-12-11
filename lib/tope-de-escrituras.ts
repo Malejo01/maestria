@@ -14,6 +14,7 @@
  * compartida (el wifi de una escuela con 35 chicos entrando como invitados) tiene que caber.
  */
 import { NextResponse } from 'next/server'
+import { ipDelPedido } from '@/lib/ip-del-pedido'
 import { TOPES } from '@/lib/textos'
 
 export const METODOS_DE_ESCRITURA = ['POST', 'PATCH', 'PUT', 'DELETE'] as const
@@ -58,14 +59,6 @@ export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean
   return conCuenta
     ? { grupo: 'escrituras', max: 120, ventanaMs: MINUTO, mensaje: TOPES.vasMuyRapido }
     : { grupo: 'escrituras-sin-cuenta', max: 300, ventanaMs: MINUTO, mensaje: TOPES.vasMuyRapido }
-}
-
-/**
- * La IP del cliente: la primera de `x-forwarded-for` (Vercel) o, si no viene, `x-real-ip`. Sin ninguna, `null`:
- * no se inventa una IP «desconocida» que juntaría a todos en un mismo balde.
- */
-export function ipDelPedido(forwardedFor: string | null | undefined, realIp?: string | null): string | null {
-  return forwardedFor?.split(',')[0]?.trim() || realIp?.trim() || null
 }
 
 /**

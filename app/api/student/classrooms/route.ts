@@ -23,7 +23,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/classrooms', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudieron obtener tus aulas', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudieron obtener tus aulas' },
       { status: 500 }
     )
   }

@@ -40,7 +40,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ quizId: 
     if (faltaLa027(error)) return NextResponse.json({ error: 'El diagnóstico todavía no está disponible.' }, { status: 409 })
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/impreso/[quizId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo leer el cuestionario' },
       { status: 500 },
     )
   }
@@ -80,7 +80,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ quizId:
     if (faltaLa027(error)) return NextResponse.json({ error: 'El diagnóstico todavía no está disponible.' }, { status: 409 })
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/impreso/[quizId]', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo guardar', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

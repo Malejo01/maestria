@@ -31,7 +31,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/invitaciones/[id]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos cargar los datos. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -62,7 +62,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/invitaciones/[id]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo guardar', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -90,7 +90,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/invitaciones/[id]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo quitar', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos quitarlo. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

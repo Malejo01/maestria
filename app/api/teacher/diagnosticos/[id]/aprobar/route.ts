@@ -41,7 +41,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/diagnosticos/[id]/aprobar', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo mandar el cuestionario', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo mandar el cuestionario' },
       { status: 500 },
     )
   }

@@ -15,6 +15,7 @@
  * Todo esto es puro.
  */
 import { comoLlegaAMoodle, marcarEscapes } from '@/lib/gift-validar'
+import { caracterDeCodigo } from '@/lib/caracter-seguro'
 import { leerXml, type NodoXml } from '@/lib/moodle-xml-validar'
 import { ETIQUETA_DE_TIPO, problemaDeTipoMoodle } from '@/lib/tipos-moodle'
 import { aleatorioConSemilla, instanciarCalculada } from '@/lib/calculada'
@@ -97,7 +98,7 @@ export function htmlATexto(html: string): string {
     .replace(/<\/p>\s*<p[^>]*>/gi, '\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (todo, e: string) =>
-      e.startsWith('#x') ? String.fromCodePoint(parseInt(e.slice(2), 16)) : e.startsWith('#') ? String.fromCodePoint(parseInt(e.slice(1), 10)) : (ENTIDADES[e.toLowerCase()] ?? todo),
+      e.startsWith('#') ? (caracterDeCodigo(e.startsWith('#x') ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10)) ?? todo) : (ENTIDADES[e.toLowerCase()] ?? todo),
     )
     .replace(/[ \t]+\n/g, '\n')
     .trim()

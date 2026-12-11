@@ -39,7 +39,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer la ficha', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo leer la ficha' },
       { status: 500 },
     )
   }
@@ -91,7 +91,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo guardar', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -117,7 +117,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ user
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo quitar', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos quitarlo. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

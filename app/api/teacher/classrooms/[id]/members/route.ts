@@ -30,7 +30,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/members', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo obtener la lista de alumnos', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo obtener la lista de alumnos' },
       { status: 500 }
     )
   }
@@ -113,7 +113,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/members', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudieron copiar los alumnos', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudieron copiar los alumnos' },
       { status: 500 }
     )
   }

@@ -447,7 +447,7 @@ async function pedirGeneracion(body: string): Promise<{ data: { questions: Quest
     const res = await fetch('/api/generate-quiz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
     const cuerpo = (await res.json().catch(() => ({}))) as Record<string, unknown>
     if (res.ok) return { data: cuerpo as { questions: Question[] } }
-    const mensaje = typeof cuerpo.details === 'string' && cuerpo.details ? cuerpo.details : typeof cuerpo.error === 'string' && cuerpo.error ? cuerpo.error : T.noSePudo
+    const mensaje = typeof cuerpo.error === 'string' && cuerpo.error ? cuerpo.error : T.noSePudo
     return {
       error: errorDeGeneracion({
         status: res.status,

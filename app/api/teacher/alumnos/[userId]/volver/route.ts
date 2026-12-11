@@ -31,7 +31,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ userId
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]/volver', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo volver a sumar', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo volver a sumar' },
       { status: 500 },
     )
   }
