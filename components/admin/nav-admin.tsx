@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Activity, ArrowLeft, BookOpenCheck, CreditCard, Filter, Gauge, Inbox, LayoutDashboard, MessageSquareText, TicketPercent, Users, type LucideIcon } from 'lucide-react'
@@ -29,6 +30,13 @@ const ICONO: Record<SeccionAdmin, LucideIcon> = {
  */
 export function NavAdmin() {
   const activa = seccionActiva(usePathname())
+  const pestanas = useRef<HTMLElement>(null)
+
+  // En el celular las pestañas se desplazan: la de la sección actual se lleva a la vista (sin animación, sin mover la página).
+  useEffect(() => {
+    const actual = pestanas.current?.querySelector<HTMLElement>('[aria-current="page"]')
+    actual?.scrollIntoView?.({ inline: 'nearest', block: 'nearest', behavior: 'instant' })
+  }, [activa])
 
   return (
     <>
@@ -44,7 +52,7 @@ export function NavAdmin() {
           </Link>
         </div>
         <Desplazable indicio={ADMIN.hayMasSecciones}>
-          <nav aria-label={ADMIN.navEtiqueta} className="-mb-px flex w-max min-w-full gap-1 px-2">
+          <nav ref={pestanas} aria-label={ADMIN.navEtiqueta} className="-mb-px flex w-max min-w-full gap-1 px-2">
             {SECCIONES_ADMIN.map((s) => (
               <Link
                 key={s.id}

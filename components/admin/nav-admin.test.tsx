@@ -45,4 +45,16 @@ describe('BR11 · las pestañas del panel de admin en el celular', () => {
     const { container } = render(<NavAdmin />)
     expect((container.querySelector('header [data-desplazable]') as HTMLElement).hasAttribute('tabindex')).toBe(false)
   })
+
+  it('la pestaña de la sección actual se lleva a la vista al montar (sin tocar la página ni animar)', () => {
+    const alVer = vi.fn()
+    HTMLElement.prototype.scrollIntoView = alVer
+    const { container } = render(<NavAdmin />)
+    expect(alVer).toHaveBeenCalledTimes(1)
+    expect(alVer).toHaveBeenCalledWith({ inline: 'nearest', block: 'nearest', behavior: 'instant' })
+    const enlace = alVer.mock.contexts[0] as HTMLElement
+    expect(enlace.getAttribute('aria-current')).toBe('page')
+    expect(container.querySelector('header nav')?.contains(enlace)).toBe(true)
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>).scrollIntoView
+  })
 })
