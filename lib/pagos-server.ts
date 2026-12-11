@@ -281,7 +281,7 @@ export async function procesarNotificacion(paymentId: string, pedir?: Pedir): Pr
     await sql`
       UPDATE pagos SET estado = 'pendiente', acreditado_el = NULL,
         detalle = COALESCE(detalle, '{}'::jsonb) || ${JSON.stringify({ revisar: motivo.revisar, montoCobrado: pago.monto, monedaCobrada: pago.moneda })}::jsonb
-      WHERE id = ${pagoId}
+      WHERE id = ${pagoId} AND estado = 'aprobado'
     `
     return 'pendiente'
   }

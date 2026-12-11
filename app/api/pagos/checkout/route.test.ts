@@ -42,7 +42,8 @@ beforeEach(() => {
       insertado = v
       return [{ id: 41 }]
     }
-    if (q.includes("SET estado = 'cancelado'")) cancelados.push(v)
+    // Sólo cuenta si la condición de estado está: así nunca pisa un pago que ya se aprobó.
+    if (q.includes("SET estado = 'cancelado'") && q.includes("estado = 'pendiente'")) cancelados.push(v)
     return []
   })
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id: 'pref-1', init_point: 'https://mp/real', sandbox_init_point: 'https://mp/sandbox' }))))
