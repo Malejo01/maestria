@@ -1021,6 +1021,9 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 <QuestionTypeSelector
                   conMasTipos={isDocente}
                   primerToqueReemplaza={isDocente}
+                  esDocente={isDocente}
+                  tocado={questionTypesTouched}
+                  onTocar={() => setQuestionTypesTouched(true)}
                   variante={isDocente ? 'docente' : 'alumno'}
                   sugeridos={tiposSugeridos}
                   value={questionTypes}
