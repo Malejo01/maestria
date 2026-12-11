@@ -13,16 +13,23 @@ export const PREFIJOS_DE_ID = [
   'stg-al4-',
   'stg-am11-',
   'stg-g1-',
+  // LS173: lo que dejaron los e2e del 10-11/12 (BR, LS156, LS171 y las corridas AZ).
+  'stg-br',
+  'stg-ls156',
+  'stg-ls171',
+  'stg-az-',
 ] as const
 
 /** Ids del seed base: JAMÁS se borran, aunque algo los matchee. */
-export const IDS_PROTEGIDOS = ['stg-user-%', 'stg-demo-%', 'stg-v%'] as const
+/** `stg-admin-qa` es el admin ficticio de los recorridos (BP/BR5): se reusa, no se borra (LS173). */
+export const IDS_PROTEGIDOS = ['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa'] as const
 
 /** Prefijos de nombre de lo que crean los e2e y las recorridas de ux-ui (materias, grupos, invitados, alumnos agregados). */
 export const PREFIJOS_DE_NOMBRE = [
   'E2E ·',
   'E2E AN0',
   'E2E salud',
+  'E2E AZ',
   'UX AO',
   'UX AP',
   'AK4 ·',

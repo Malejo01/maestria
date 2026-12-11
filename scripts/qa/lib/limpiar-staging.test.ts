@@ -48,6 +48,19 @@ describe('limpiar-staging (AQ6)', () => {
     for (const p of PREFIJOS_DE_ID) for (const protegido of ['stg-user-0008', 'stg-demo-sofia', 'stg-v2-ejemplo']) expect(protegido.startsWith(p)).toBe(false)
   })
 
+  it('LS173 · entran los prefijos de BR, LS156, LS171 y «E2E AZ», y el admin ficticio jamás', () => {
+    for (const id of ['stg-br5-agus-abc', 'stg-br2-ana-x', 'stg-ls156-a', 'stg-ls171-b', 'stg-az-docente-x']) {
+      expect(PREFIJOS_DE_ID.some((p) => id.startsWith(p)), id).toBe(true)
+    }
+    expect(PREFIJOS_DE_NOMBRE).toContain('E2E AZ')
+    // El admin de prueba no entra por ningún prefijo y además está protegido (la condición lo excluye con NOT LIKE ANY).
+    expect(PREFIJOS_DE_ID.some((p) => 'stg-admin-qa'.startsWith(p))).toBe(false)
+    expect(IDS_PROTEGIDOS).toContain('stg-admin-qa')
+    const usuarios = pasosDeLimpieza().find((x) => x.tabla === 'users')!
+    expect(usuarios.condicion).toContain('NOT (id LIKE ANY($3))')
+    expect(usuarios.parametros[2]).toContain('stg-admin-qa')
+  })
+
   it('sin nada para borrar no ejecuta DELETE, y un paso que falla no frena a los demás', async () => {
     const vacia = baseSimulada(0)
     await limpiar(vacia.ejecutar, true)

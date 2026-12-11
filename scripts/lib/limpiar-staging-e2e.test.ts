@@ -79,7 +79,7 @@ describe('limpiar-staging-e2e · el SQL', () => {
   it('los pasos de usuarios excluyen a los protegidos en el SQL', () => {
     const p = pasos.find((x) => x.clave === 'docentes_aa4')!
     expect(p.borrar).toMatch(/NOT \(id LIKE ANY\(\$2\)\)/)
-    expect(p.parametros[1]).toEqual(['stg-user-%', 'stg-demo-%', 'stg-v%'])
+    expect(p.parametros[1]).toEqual(['stg-user-%', 'stg-demo-%', 'stg-v%', 'stg-admin-qa'])
     expect(p.parametros[0]).toBe('aa4-docente-%')
   })
   it('el conteo usa la misma condición que el borrado', () => {

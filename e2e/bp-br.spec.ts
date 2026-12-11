@@ -34,7 +34,10 @@ const ALUMNOS_DEL_PROGRAMA = {
   titulo: 'Cómo les va a los alumnos',
   entraron: 'Entraron',
   diagnostico: 'Hicieron el diagnóstico',
-  embudo: (aceptaron: number, entraron: number) => `${aceptaron} de ${entraron} aceptaron compartir`,
+  // BR3b: con pocos que aceptan (1 o 2), los números cuentan solo a quienes aceptaron, con este rótulo.
+  soloAceptaronEtiqueta: ' (de los que aceptaron)',
+  aceptaronNumero: 'Aceptaron compartir',
+  soloAceptaron: (aceptaron: number) => (aceptaron === 1 ? 'Estos números cuentan solo a la persona que aceptó compartir.' : `Estos números cuentan solo a las ${aceptaron} personas que aceptaron compartir.`),
 } as const
 
 const ADMIN_ID = process.env.BP_BR_ADMIN_ID ?? ''
@@ -309,15 +312,17 @@ test.describe('BR5 · Agus (390 × 844)', () => {
 })
 
 test.describe('BR5 · Mauro mira los números y los links inactivos', () => {
-  test('el admin (1280) ve a las dos en los números y con nombre solo a Agus; también su comentario', async ({ page }) => {
+  test('el admin (1280) ve entrar a las dos, los demás números solo de Agus (BR3b) y con nombre solo a Agus; también su comentario', async ({ page }) => {
     test.setTimeout(180_000)
     await page.setViewportSize({ width: 1280, height: 800 })
     await entrarConId(page, ADMIN_ID)
     await page.goto(`/admin/programas/${slugPublicado}/alumnos`)
     await expect(page.getByRole('heading', { name: ALUMNOS_DEL_PROGRAMA.titulo })).toBeVisible({ timeout: 60_000 })
     await expect(page.getByText(ALUMNOS_DEL_PROGRAMA.entraron).locator('xpath=following-sibling::dd')).toHaveText('2')
-    await expect(page.getByText(ALUMNOS_DEL_PROGRAMA.diagnostico).locator('xpath=following-sibling::dd')).toHaveText('2')
-    await expect(page.getByText(ALUMNOS_DEL_PROGRAMA.embudo(1, 2))).toBeVisible()
+    // BR3b: aceptó 1 de 2, así que lo demás cuenta solo a Agus y no delata a la otra alumna.
+    await expect(page.getByText(ALUMNOS_DEL_PROGRAMA.aceptaronNumero).locator('xpath=following-sibling::dd')).toHaveText('1')
+    await expect(page.getByText(ALUMNOS_DEL_PROGRAMA.diagnostico + ALUMNOS_DEL_PROGRAMA.soloAceptaronEtiqueta, { exact: true }).locator('xpath=following-sibling::dd')).toHaveText('1')
+    await expect(page.getByText(ALUMNOS_DEL_PROGRAMA.soloAceptaron(1))).toBeVisible()
     await expect(page.getByText(AGUS)).toBeVisible()
     await expect(page.getByText(OTRA), 'quien no aceptó no aparece por nombre').toHaveCount(0)
     await page.screenshot({ path: `${DIR}/admin-alumnos-1280.png`, fullPage: true })
