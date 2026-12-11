@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { DOCENTE, entrarComo, sqlDeStaging } from './ayudas'
+import { IMPORTAR_MOODLE } from '../lib/textos'
 
 /**
  * Ronda W · W3 — Importar de Moodle: la muestra de U5 (33 preguntas en Moodle
@@ -15,6 +16,10 @@ test('W3 · importar preguntas de Moodle (XML y GIFT)', async ({ page }, info) =
   await expect(materia.locator('option')).not.toHaveCount(1, { timeout: 30_000 })
   const valor = await materia.locator('option').nth(1).getAttribute('value')
   await materia.selectOption(valor!)
+  // BB2: con el banco disponible, las preguntas van al banco por defecto; este caso prueba el cuestionario nuevo.
+  // El radio aparece cuando responde el banco (y entonces tilda «banco»): se espera y se elige el otro.
+  const alCuestionario = page.getByRole('radio', { name: new RegExp(IMPORTAR_MOODLE.destino.cuestionario) })
+  if (await alCuestionario.waitFor({ state: 'visible', timeout: 15_000 }).then(() => true, () => false)) await alCuestionario.check()
 
   // GIFT con un ensayo: se ve qué no entra y por qué.
   await page.getByLabel('Archivo (.gift, .txt o .xml)').setInputFiles({

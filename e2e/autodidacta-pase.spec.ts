@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { expect, test, type Page } from '@playwright/test'
 import { ALUMNA, entrarComo, marca, simularGeneracion, sqlDeStaging } from './ayudas'
+import { AUTODIDACTA } from '../lib/textos'
 
 /**
  * Ronda T · E2: el pase por materia. Gratis, el diagnóstico y dos prácticas;
@@ -24,8 +25,9 @@ async function responderAlFinal(page: Page, cuantas: number) {
   }
 }
 
-async function volverAlPlan(page: Page) {
-  await page.getByRole('link', { name: 'Volver a mi plan' }).click()
+/** LS18: al terminar el diagnóstico el único botón es «Ver mi plan»; en la práctica y el simulacro sigue «Volver a mi plan». */
+async function volverAlPlan(page: Page, nombre: string = AUTODIDACTA.verMiPlan) {
+  await page.getByRole('link', { name: nombre }).click()
   await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 30_000 })
 }
 
@@ -70,7 +72,8 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   await page.reload()
 
   // La tercera práctica pide el pase.
-  await expect(page.getByText('Ya usaste las dos prácticas gratis de esta materia.')).toBeVisible({ timeout: 30_000 })
+  // El aviso está dos veces (en la tarjeta y en la región viva que lo anuncia): alcanza con ver una.
+  await expect(page.getByText('Ya usaste las dos prácticas gratis de esta materia.').first()).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' })).toBeDisabled()
   // Y el servidor frena el simulacro sin el pase (402, sin llamar a la IA).
   const res = await page.request.post('/api/generate-quiz', {
@@ -79,7 +82,8 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   expect(res.status()).toBe(402)
 
   // "Sacar el pase" lleva al resumen de pago, como alumno.
-  await page.getByRole('link', { name: /^Sacar el pase/ }).click()
+  // Hay dos enlaces «Sacar el pase» (el aviso de arriba y la tarjeta del plan): los dos llevan al mismo resumen.
+  await page.getByRole('link', { name: /^Sacar el pase/ }).first().click()
   await expect(page).toHaveURL(/\/precios\/pagar\?plan=pase_alumno/)
   // El resumen, como alumno (no le pide entrar como docente). Sin
   // MAESTRIA_PRECIO_PASE_ALUMNO en staging dice que no hay precio: es la válvula.
@@ -93,7 +97,7 @@ test('pase por materia: lo gratis, lo que pide el pase y el pase pagado', async 
   await expect(page.getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
   await expect(page.getByRole('button', { name: 'Práctica de hoy (10 preguntas)' })).toBeEnabled()
   await page.getByRole('button', { name: '10 preguntas en 15 minutos' }).click()
-  await page.getByRole('button', { name: 'Empezar' }).click()
+  await page.getByRole('button', { name: 'Empezar' }).and(page.locator(':enabled')).click()
   await expect(page.getByRole('timer')).toBeVisible()
 })
 
@@ -121,7 +125,8 @@ test('U2 · cambiar la fecha del examen corre el pase una sola vez y nunca lo ac
 
   // Para adelante: el pase se corre a la fecha nueva + 7.
   await cambiar(dia(20))
-  await expect(page.getByText(`Tu pase se corrió con la fecha: ahora vale hasta el ${enTexto(dia(27))}.`)).toBeVisible()
+  // El aviso está también en la región viva que lo anuncia: se mira el primero.
+  await expect(page.getByText(`Tu pase se corrió con la fecha: ahora vale hasta el ${enTexto(dia(27))}.`).first()).toBeVisible()
   await expect(page.getByText(`Tenés el pase de esta materia hasta el ${enTexto(dia(27))}.`)).toBeVisible({ timeout: 30_000 })
   await page.screenshot({ path: `docs/capturas/ronda-u/u2/pase-corrido-${info.project.name}-1280.png` })
   await page.setViewportSize({ width: 390, height: 800 })
@@ -130,6 +135,6 @@ test('U2 · cambiar la fecha del examen corre el pase una sola vez y nunca lo ac
 
   // Una sola vez: el segundo cambio no lo mueve.
   await cambiar(dia(40))
-  await expect(page.getByText(`El pase ya se corrió una vez con la fecha del examen: sigue hasta el ${enTexto(dia(27))}.`)).toBeVisible()
+  await expect(page.getByText(`El pase ya se corrió una vez con la fecha del examen: sigue hasta el ${enTexto(dia(27))}.`).first()).toBeVisible()
   await expect(page.getByText(`Examen el ${enTexto(dia(40))}`)).toBeVisible({ timeout: 30_000 })
 })

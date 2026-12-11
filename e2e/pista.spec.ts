@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { ALUMNA, capturarSinRecargar, entrarComo, GRUPO_LENGUA, marca, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
+import { sinPrimeraVez } from './ar1-ayudas'
 
 /**
  * Ronda X · X1 — La pista antes de responder:
@@ -25,6 +26,8 @@ async function practicaDelDia(page: Page) {
 
 test('X1 · la pista aparece en la práctica y no regala la respuesta', async ({ page }) => {
   test.setTimeout(120_000)
+  // AZ1: la guía de la primera vez tapa «Mis tareas» a quien entra por primera vez al navegador (acá es nuevo cada vez): este recorrido no la prueba.
+  await sinPrimeraVez(page.context())
   await entrarComo(page, ALUMNA)
   let pedido: { contexto?: Record<string, unknown>; question?: { id: string } } | null = null
   await page.route('**/api/quiz/pista', async (ruta) => {
@@ -65,6 +68,7 @@ test('X1 · AS3 · en una tarea del aula hay pista, una por pregunta', async ({ 
   const [asignacion] = (await sql`INSERT INTO classroom_assignments (classroom_id, teacher_quiz_id) VALUES (${GRUPO_LENGUA.id}, ${quiz.id}) RETURNING id`) as { id: number }[]
   try {
     const page = await (await browser.newContext()).newPage()
+    await sinPrimeraVez(page.context())
     await entrarComo(page, ALUMNA)
     await page.goto('/aulas')
     await esperarHidratacion(page)
