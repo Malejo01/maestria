@@ -39,7 +39,7 @@ export function TipsChest({ tips, limit }: TipsChestProps) {
       {limit && (
         <div className="flex items-center justify-between px-1">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-flojo flex items-center justify-center text-texto-sobre-accion">
+            <div className="w-8 h-8 rounded-lg bg-flojo flex items-center justify-center text-texto-sobre-accion">
               <Sparkles className="w-4 h-4 fill-texto-sobre-accion" />
             </div>
             <h2 className="titulo-m text-texto">{MI_PROGRESO.tips.resumenTitulo}</h2>
@@ -58,9 +58,9 @@ export function TipsChest({ tips, limit }: TipsChestProps) {
             <Flashcard3D
               key={tipId}
               front={
-                <Card className="h-full w-full p-5 flex flex-col justify-between border-2 border-flojo/80 bg-flojo-fondo/70 rounded-2xl">
+                <Card className="h-full w-full p-5 flex flex-col justify-between border-2 border-flojo/80 bg-flojo-fondo/70 rounded-lg">
                   <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-xl bg-flojo-fondo border border-flojo/20 flex items-center justify-center text-flojo shrink-0">
+                    <div className="w-10 h-10 rounded-lg bg-flojo-fondo border border-flojo/20 flex items-center justify-center text-flojo shrink-0">
                       <BookOpen className="w-5 h-5" />
                     </div>
                     <RotateCw className="w-4 h-4 text-flojo/50" />
@@ -75,7 +75,7 @@ export function TipsChest({ tips, limit }: TipsChestProps) {
                 </Card>
               }
               back={
-                <Card className="h-full w-full p-5 flex flex-col justify-between border-2 border-flojo bg-flojo-fondo dark:bg-flojo-fondo/30 rounded-2xl overflow-y-auto">
+                <Card className="h-full w-full p-5 flex flex-col justify-between border-2 border-flojo bg-flojo-fondo dark:bg-flojo-fondo/30 rounded-lg overflow-y-auto">
                   <div className="space-y-2">
                     {tipItem.misconceptionType && (
                       <div className="nota font-medium text-flojo">

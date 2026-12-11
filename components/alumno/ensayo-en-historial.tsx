@@ -15,25 +15,25 @@ export function esEnsayoGuardado(tipo: string | null | undefined, payload: Recor
 export function EnsayoEnHistorial({ numero, consigna, payload }: { numero: number; consigna: string; payload: Record<string, unknown> }) {
   const correccion = payload.estadoDeCorreccion === 'corregida' ? (payload.correccion as Correccion | undefined) : undefined
   return (
-    <div className="space-y-2 rounded-xl border-2 border-borde bg-superficie-suave p-3" data-ensayo-historial={correccion ? 'corregido' : 'en-correccion'}>
-      <p className="text-sm font-medium">
+    <div className="space-y-2 rounded-lg border-2 border-borde bg-superficie-suave p-3" data-ensayo-historial={correccion ? 'corregido' : 'en-correccion'}>
+      <p className="cuerpo-s font-medium">
         {numero}. <LaTeXRenderer content={consigna} />
       </p>
-      <div className="space-y-1 text-xs">
+      <div className="space-y-1 nota">
         <p className="font-semibold text-texto">{ENSAYO.tuRespuesta}</p>
         <p className="whitespace-pre-line text-texto">{String(payload.selectedText ?? '')}</p>
       </div>
       {correccion ? (
-        <div className="space-y-2 text-sm">
+        <div className="space-y-2 cuerpo-s">
           <p className="font-bold text-texto">{ENSAYO.corregida(formatearNumero(correccion.nota))}</p>
           {correccion.devolucion && (
             <div className="space-y-0.5">
-              <p className="text-xs font-semibold text-texto">{ENSAYO.devolucionDelDocente}</p>
+              <p className="nota font-semibold text-texto">{ENSAYO.devolucionDelDocente}</p>
               <p className="whitespace-pre-line text-texto">{correccion.devolucion}</p>
             </div>
           )}
           {correccion.criterios.length > 0 && (
-            <ul className="space-y-1 text-xs">
+            <ul className="space-y-1 nota">
               {correccion.criterios.map((c, i) => (
                 <li key={i}>
                   <span className="font-semibold text-texto">
@@ -46,7 +46,7 @@ export function EnsayoEnHistorial({ numero, consigna, payload }: { numero: numbe
           )}
         </div>
       ) : (
-        <p className="text-sm font-semibold text-texto">{ENSAYO.enCorreccionCorto}</p>
+        <p className="cuerpo-s font-semibold text-texto">{ENSAYO.enCorreccionCorto}</p>
       )}
     </div>
   )

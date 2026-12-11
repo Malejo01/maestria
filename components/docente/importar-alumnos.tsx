@@ -329,7 +329,7 @@ export function ImportarAlumnos({
                       </ul>
 
                       <div className="max-h-64 overflow-auto rounded-md border border-borde">
-                        <table className="w-full border-separate border-spacing-0 text-sm">
+                        <table className="w-full border-separate border-spacing-0 cuerpo-s">
                           <caption className="sr-only">{T.tablaDescripcion}</caption>
                           <thead>
                             <tr>

@@ -77,7 +77,7 @@ export function EsqueletoMisMaterias() {
   return (
     <div className={`${TARJETA} space-y-4`}>
       <ZonaDeCarga etiqueta={PANEL_DOCENTE.cargando.materias} className="flex flex-wrap gap-2">
-        <Esqueleto className="h-9 w-36 rounded-xl" />
+        <Esqueleto className="h-9 w-36 rounded-lg" />
         <Esqueleto className="h-9 w-24 rounded-md" />
       </ZonaDeCarga>
       <EsqueletoTarjetasDeMateria />

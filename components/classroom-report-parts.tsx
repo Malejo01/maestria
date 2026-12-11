@@ -50,7 +50,7 @@ export function AccuracyBar({ accuracy }: { accuracy: number }) {
       >
         <div className={`h-full ${accuracyColorClass(accuracy)}`} style={{ width: `${percent}%` }} />
       </div>
-      <span className="text-xs font-semibold w-9 text-right tabular-nums">{percent}%</span>
+      <span className="nota font-semibold w-9 text-right tabular-nums">{percent}%</span>
     </div>
   )
 }

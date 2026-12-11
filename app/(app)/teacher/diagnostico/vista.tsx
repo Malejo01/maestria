@@ -60,7 +60,7 @@ export function DiagnosticoDelDiezDeAgosto() {
       <div>
         <Link
           href="/teacher"
-          className="text-xs font-bold text-primary inline-flex items-center gap-1 hover:underline"
+          className="nota font-bold text-accion inline-flex items-center gap-1 hover:underline"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Volver al panel
         </Link>
@@ -68,7 +68,7 @@ export function DiagnosticoDelDiezDeAgosto() {
           Diagnóstico del 10 de agosto de 2026
         </h1>
         {report && (
-          <p className="text-sm text-texto-suave mt-1">
+          <p className="cuerpo-s text-texto-suave mt-1">
             {report.students} alumnos · {report.attempts} cuestionarios. Sin nombres: esto es para
             planificar el curso.
           </p>
@@ -77,7 +77,7 @@ export function DiagnosticoDelDiezDeAgosto() {
 
       {loading && (
         <div className="flex items-center justify-center py-24">
-          <Cargando className="w-8 h-8 text-primary" />
+          <Cargando className="w-8 h-8 text-accion" />
         </div>
       )}
 
@@ -117,8 +117,8 @@ export function DiagnosticoDelDiezDeAgosto() {
       )}
 
       {!loading && !error && !report && (
-        <Card className="p-8 text-center border-2 rounded-2xl">
-          <p className="text-sm text-texto-suave">{DIAGNOSTICO_DEL_CURSO.sinDatos}</p>
+        <Card className="p-8 text-center border-2 rounded-lg">
+          <p className="cuerpo-s text-texto-suave">{DIAGNOSTICO_DEL_CURSO.sinDatos}</p>
         </Card>
       )}
 

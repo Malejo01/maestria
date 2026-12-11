@@ -80,7 +80,7 @@ export function LoadingScreen({ preguntas }: { preguntas?: number } = {}) {
           />
         </div>
         
-        <p className="text-xs text-texto-suave">
+        <p className="nota text-texto-suave">
           {preguntas !== undefined && preguntas >= PREGUNTAS_PARA_ESPERA_LARGA ? ESPERA.muchas : ESPERA.pocas}
         </p>
 
