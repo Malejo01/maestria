@@ -478,7 +478,7 @@ export function ResultsScreen() {
         <Card className={cn(
           // BK7: la práctica sin nota es una línea («3 de 5 bien»): tarjeta más baja, sin el hueco del porcentaje.
           sinNota ? 'p-4' : 'p-6',
-          'text-center border-2 overflow-hidden relative rounded-3xl',
+          'text-center border-2 overflow-hidden relative rounded-[var(--radio-xl)]',
           sinNota
             ? 'border-borde bg-superficie-tarjeta'
             : results.passed 
@@ -503,7 +503,7 @@ export function ResultsScreen() {
             {/* Ancho mínimo y no fijo: "10.00/10" a 48 px no entra en 144 px y
                 pisaba el "/10". El recuadro crece con la nota. */}
             <div className={cn(
-              'mx-auto flex h-36 w-fit min-w-36 items-center justify-center whitespace-nowrap rounded-3xl px-5',
+              'mx-auto flex h-36 w-fit min-w-36 items-center justify-center whitespace-nowrap rounded-[var(--radio-xl)] px-5',
               'border-4',
               results.passed 
                 ? 'border-logrado bg-superficie-tarjeta' 
