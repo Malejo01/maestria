@@ -144,6 +144,7 @@ Todos viven en `PROGRAMAS_ADMIN` (`lib/textos.ts`). «Viejo» es lo que había; 
 | Diálogo de «Archivar», título (`estado.archivarTitulo`) | (archivaba directo, sin diálogo) | ¿Archivar este programa? |
 | Diálogo de «Archivar», detalle (`estado.archivarDetalle`) | (no existía) | El link deja de funcionar: quien lo abra va a ver «Este link ya no está activo». Quienes ya entraron siguen con su materia y su propia copia del temario. Si lo publicás de nuevo, el link es el mismo. |
 | Diálogo de «Archivar», botones | (no existían) | Cancelar · Archivar |
+| Diálogo de «Archivar», solo si hay lo escrito sin guardar (`estado.archivarSinGuardar`) | (no existía: archivar descartaba en silencio lo editado) | Tenés cambios sin guardar: se pierden si archivás. Guardalos antes. |
 
 ### BR11 · Lista, ficha y link (P2 16, 17, 18 y P3 23, 24, 25)
 

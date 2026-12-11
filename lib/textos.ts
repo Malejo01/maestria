@@ -3355,6 +3355,7 @@ export const PROGRAMAS_ADMIN = {
     archivarTitulo: '¿Archivar este programa?',
     archivarDetalle:
       'El link deja de funcionar: quien lo abra va a ver «Este link ya no está activo». Quienes ya entraron siguen con su materia y su propia copia del temario. Si lo publicás de nuevo, el link es el mismo.',
+    archivarSinGuardar: 'Tenés cambios sin guardar: se pierden si archivás. Guardalos antes.',
     archivarCancelar: 'Cancelar',
     archivarConfirmar: 'Archivar',
     publicado: 'Publicado. Ya podés pasar el link.',

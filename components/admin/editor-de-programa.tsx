@@ -56,6 +56,10 @@ function aEditable(temario: UnidadDePrograma[]): UnidadEditable[] {
   return temario.map((u) => ({ clave: u.id, name: u.name, caracter: u.caracter, topics: u.topics.map((t) => ({ clave: t.id, name: t.name })) }))
 }
 
+/** Una huella de lo que se ve en el formulario (sin las claves locales de React). */
+const firmaDelFormulario = (nombre: string, carrera: string, anio: string, nivel: string, unidades: UnidadEditable[]) =>
+  JSON.stringify([nombre, carrera, anio, nivel, unidades.map((u) => [u.name, u.caracter ?? null, u.topics.map((t) => t.name)])])
+
 const aTemario = (unidades: UnidadEditable[]) =>
   unidades.map((u) => ({ id: u.clave, name: u.name, ...(u.caracter ? { caracter: u.caracter } : {}), topics: u.topics.map((t) => ({ id: t.clave, name: t.name })) }))
 
@@ -84,6 +88,8 @@ export function EditorDePrograma({ programa, base, codigos = null }: { programa:
   const [trabajando, setTrabajando] = useState(false)
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string; donde: 'guardar' | 'estado' } | null>(null)
   const [pidiendoArchivar, setPidiendoArchivar] = useState(false)
+  /** Lo último que se guardó (o con lo que se abrió el editor), para saber si hay algo sin guardar. */
+  const [guardado, setGuardado] = useState(() => firmaDelFormulario(programa.nombre, programa.carrera, programa.anio === null ? '' : String(programa.anio), programa.nivel, aEditable(programa.temario)))
 
   const cambiarUnidad = (i: number, cambio: Partial<UnidadEditable>) => setUnidades((us) => us.map((u, j) => (j === i ? { ...u, ...cambio } : u)))
   const cambiarTema = (i: number, k: number, name: string) =>
@@ -133,6 +139,8 @@ export function EditorDePrograma({ programa, base, codigos = null }: { programa:
       setSlug(nuevo.slug)
       setVersion(nuevo.version)
       setNombreGuardado(nuevo.nombre)
+      // Todo menos «archivar» manda el formulario entero: lo que se mandó es lo guardado.
+      if (!soloEstado) setGuardado(firmaDelFormulario(nombre, carrera, anio, nivel, unidades))
     }
     setAviso({
       tipo: 'ok',
@@ -145,12 +153,14 @@ export function EditorDePrograma({ programa, base, codigos = null }: { programa:
   // El mensaje de WhatsApp lleva el nombre GUARDADO (el que publica el link), no lo que se está tecleando.
   const nombreDeLaMateria = nombreGuardado
 
-  const publicadoConLink = estado === 'publicado' && !!slug // sin link no hay qué compartir
+  const publicadoConLink = estado === 'publicado' && slug !== null && slug !== '' // sin link no hay qué compartir
+  // BR11 · ¿Hay algo escrito que todavía no se guardó? Archivar manda solo el estado: lo no guardado se perdería.
+  const hayCambiosSinGuardar = firmaDelFormulario(nombre, carrera, anio, nivel, unidades) !== guardado
 
   return (
     <div className="space-y-6">
       {/* BR9 · Con el programa publicado, el link es lo que se viene a buscar: va arriba de todo. */}
-      {estado === 'publicado' && slug && <CompartirPrograma slug={slug} nombre={nombreDeLaMateria} base={base} codigos={codigos} />}
+      {publicadoConLink && <CompartirPrograma slug={slug} nombre={nombreDeLaMateria} base={base} codigos={codigos} />}
 
       <section aria-labelledby={`${prefijo}-datos`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <h2 id={`${prefijo}-datos`} className="titulo-m text-texto">
@@ -382,6 +392,11 @@ export function EditorDePrograma({ programa, base, codigos = null }: { programa:
           <AlertDialogHeader>
             <AlertDialogTitle>{T.estado.archivarTitulo}</AlertDialogTitle>
             <AlertDialogDescription>{T.estado.archivarDetalle}</AlertDialogDescription>
+            {hayCambiosSinGuardar && (
+              <p className="cuerpo-s font-semibold text-texto" data-cambios-sin-guardar>
+                {T.estado.archivarSinGuardar}
+              </p>
+            )}
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{T.estado.archivarCancelar}</AlertDialogCancel>

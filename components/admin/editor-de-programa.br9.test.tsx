@@ -114,4 +114,43 @@ describe('BR9 · el editor de un programa publicado', () => {
     await waitFor(() => expect(container.querySelector('[data-aviso-de-guardar]')?.textContent).toBe(T.editor.guardado))
     expect(container.querySelector('[data-aviso-de-estado]')?.textContent).toBe('')
   })
+
+  describe('lo escrito y no guardado, al archivar', () => {
+    const abrirElDialogo = async () => {
+      fireEvent.click(screen.getByRole('button', { name: T.estado.archivar }))
+      return screen.findByRole('alertdialog')
+    }
+
+    it('sin cambios, el diálogo no dice nada de cambios sin guardar', async () => {
+      render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" />)
+      const dialogo = await abrirElDialogo()
+      expect(within(dialogo).queryByText(T.estado.archivarSinGuardar)).toBeNull()
+    })
+
+    it('con un tema editado y sin guardar, el diálogo avisa que se pierde', async () => {
+      render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" />)
+      fireEvent.change(screen.getByLabelText('Tema 1 de la unidad 1'), { target: { value: 'Tema corregido' } })
+      const dialogo = await abrirElDialogo()
+      expect(within(dialogo).getByText(T.estado.archivarSinGuardar)).toBeTruthy()
+    })
+
+    it('tocar y volver a dejar igual no cuenta como cambio', async () => {
+      render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" />)
+      const campo = screen.getByLabelText('Tema 1 de la unidad 1')
+      fireEvent.change(campo, { target: { value: 'Otro' } })
+      fireEvent.change(campo, { target: { value: 'Tema' } })
+      const dialogo = await abrirElDialogo()
+      expect(within(dialogo).queryByText(T.estado.archivarSinGuardar)).toBeNull()
+    })
+
+    it('después de guardar, ya no avisa', async () => {
+      vi.stubGlobal('fetch', respuestaOk('publicado'))
+      render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" />)
+      fireEvent.change(screen.getByLabelText('Nombre de la unidad 1'), { target: { value: 'Unidad corregida' } })
+      fireEvent.click(screen.getByRole('button', { name: T.editor.guardar }))
+      await waitFor(() => expect(screen.getByText(T.editor.guardado)).toBeTruthy())
+      const dialogo = await abrirElDialogo()
+      expect(within(dialogo).queryByText(T.estado.archivarSinGuardar)).toBeNull()
+    })
+  })
 })
