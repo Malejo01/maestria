@@ -228,7 +228,7 @@ function QuizModeDialogConEstado({
         El header queda fijo (`shrink-0`) y scrollea sólo el cuerpo: el título y
         el botón de volver tienen que seguir a la vista mientras se elige.
       */}
-      <DialogContent className="flex max-w-md flex-col rounded-3xl border-2 p-0">
+      <DialogContent className="flex max-w-md flex-col rounded-lg border-2 border-borde p-0">
         <DialogHeader className="shrink-0 px-6 pt-6 pb-2 text-left space-y-2">
           {onBack && (
             <Button
@@ -236,14 +236,14 @@ function QuizModeDialogConEstado({
               variant="ghost"
               size="sm"
               onClick={onBack}
-              className="min-h-11 px-2 text-xs font-bold text-texto-suave hover:text-texto gap-1 -ml-2 self-start"
+              className="min-h-11 px-2 nota font-bold text-texto-suave hover:text-texto gap-1 -ml-2 self-start"
             >
               <ChevronLeft className="w-4 h-4" />
               <span>{MODO_Y_CANTIDAD.volver}</span>
             </Button>
           )}
-          <DialogTitle className="text-xl font-black text-texto">{title}</DialogTitle>
-          <DialogDescription className="text-sm leading-relaxed">
+          <DialogTitle className="titulo-m text-texto">{title}</DialogTitle>
+          <DialogDescription className="cuerpo-s">
             {description}
           </DialogDescription>
         </DialogHeader>
@@ -252,8 +252,8 @@ function QuizModeDialogConEstado({
             altura de contenido y el `overflow-y-auto` nunca llega a activarse. */}
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-4 space-y-3">
           {showQuestionCountSelector && (
-            <div className="rounded-2xl border-2 border-border/70 bg-superficie-base/20 p-4 space-y-3">
-              <p className="text-sm font-semibold text-texto">{MODO_Y_CANTIDAD.cantidad}</p>
+            <div className="rounded-lg border-2 border-borde bg-superficie-base p-4 space-y-3">
+              <p className="cuerpo-s font-semibold text-texto">{MODO_Y_CANTIDAD.cantidad}</p>
               <div className="flex items-center gap-3">
                 <Button
                   type="button"
@@ -277,7 +277,7 @@ function QuizModeDialogConEstado({
                   onBlur={() => setCantidadTocada(true)}
                   disabled={isLoading}
                   className={cn(
-                    'h-12 min-w-0 flex-1 rounded-md border bg-background px-3 text-center text-3xl font-black outline-none',
+                    'h-12 min-w-0 flex-1 rounded-lg border border-borde bg-superficie-tarjeta px-3 text-center titulo-xl outline-none',
                     'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                     mostrarError && 'border-flojo text-flojo focus-visible:ring-flojo',
                   )}
@@ -314,7 +314,7 @@ function QuizModeDialogConEstado({
                   </Button>
                 ))}
               </div>
-              <p className={cn('text-center text-xs', mostrarError ? 'text-flojo' : 'text-texto-suave')}>
+              <p className={cn('text-center nota', mostrarError ? 'text-flojo' : 'text-texto-suave')}>
                 {mostrarError
                   ? MODO_Y_CANTIDAD.rangoInvalido(minQuestionCount, maxQuestionCount)
                   : MODO_Y_CANTIDAD.rango(minQuestionCount, maxQuestionCount)}
@@ -322,7 +322,7 @@ function QuizModeDialogConEstado({
             </div>
           )}
 
-          <p id={idDelTitulo} className="pt-1 text-sm font-semibold text-texto">
+          <p id={idDelTitulo} className="pt-1 cuerpo-s font-semibold text-texto">
             {MODO_Y_CANTIDAD.grupoDeModos}
           </p>
           <div role="radiogroup" aria-labelledby={idDelTitulo} className="space-y-2">
@@ -342,26 +342,26 @@ function QuizModeDialogConEstado({
                   onClick={() => setModo(mode)}
                   onKeyDown={moverConFlechas}
                   className={cn(
-                    'flex min-h-11 w-full items-center gap-3 rounded-2xl border-2 px-3 py-3 text-left transition-colors',
+                    'flex min-h-11 w-full items-center gap-3 rounded-lg border-2 px-3 py-3 text-left transition-colors',
                     'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
                     'disabled:pointer-events-none disabled:opacity-50',
                     elegido
                       ? 'border-accion bg-accion-tenue'
-                      : 'border-border bg-background hover:border-accion',
+                      : 'border-borde bg-superficie-tarjeta hover:border-accion',
                   )}
                 >
                   <span
                     aria-hidden="true"
                     className={cn(
                       'flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2',
-                      elegido ? 'border-accion bg-accion' : 'border-border',
+                      elegido ? 'border-accion bg-accion' : 'border-borde',
                     )}
                   >
                     {elegido && <Check className="h-3 w-3 text-texto-sobre-accion" />}
                   </span>
                   <div
                     className={cn(
-                      'flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl',
+                      'flex h-12 w-12 shrink-0 items-center justify-center rounded-lg',
                       elegido ? 'bg-accion text-texto-sobre-accion' : 'bg-accion-tenue text-texto',
                     )}
                   >
@@ -369,7 +369,7 @@ function QuizModeDialogConEstado({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="font-bold text-texto">{modeTitle}</div>
-                    <div className="text-sm text-texto-suave whitespace-normal">{modeDescription}</div>
+                    <div className="cuerpo-s text-texto-suave whitespace-normal">{modeDescription}</div>
                   </div>
                 </button>
               )
@@ -377,9 +377,9 @@ function QuizModeDialogConEstado({
           </div>
 
           {showQuestionTypeSelector && (
-            <div className="rounded-2xl border-2 border-border/70 bg-superficie-base/20 p-3 space-y-2">
+            <div className="rounded-lg border-2 border-borde bg-superficie-base p-3 space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <p className="min-w-0 text-sm text-texto">
+                <p className="min-w-0 cuerpo-s text-texto">
                   <span className="font-semibold">{MODO_Y_CANTIDAD.formatoTitulo}: </span>
                   {resumenDeFormatos}
                 </p>
@@ -413,7 +413,7 @@ function QuizModeDialogConEstado({
         </div>
         <div
           data-pie-del-dialogo
-          className="shrink-0 space-y-2 border-t border-border bg-background px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+          className="shrink-0 space-y-2 border-t border-borde bg-superficie-tarjeta px-6 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
         >
           {/* LS124b: región viva siempre montada y PRIMER hijo (fuera del flujo: el space-y no cambia); el motivo entra en ella. */}
           <Anuncio texto={motivo} />
@@ -424,7 +424,7 @@ function QuizModeDialogConEstado({
             aria-disabled={motivo !== null || undefined}
             aria-describedby={motivo ? 'motivo-generar' : undefined}
             className={cn(
-              'min-h-12 w-full rounded-2xl text-base font-bold whitespace-normal',
+              'min-h-12 w-full rounded-lg text-base font-bold whitespace-normal',
               motivo !== null && 'opacity-50',
             )}
           >
@@ -436,7 +436,7 @@ function QuizModeDialogConEstado({
               id="motivo-generar"
               aria-hidden="true"
               className={cn(
-                'text-center text-sm transition-colors',
+                'text-center cuerpo-s transition-colors',
                 resaltarMotivo ? 'font-bold text-texto' : 'text-texto-suave',
               )}
             >

@@ -320,18 +320,18 @@ export function FeedbackButton() {
             id={panelId}
             role="dialog"
             aria-label="Reportar un problema"
-            className="flex max-h-[min(80dvh,calc(100dvh_-_var(--feedback-bottom)_-_5rem))] w-[calc(100vw_-_2rem)] flex-col overflow-hidden sm:w-[22rem] origin-bottom-right rounded-3xl border border-border/60 bg-card "
+            className="flex max-h-[min(80dvh,calc(100dvh_-_var(--feedback-bottom)_-_5rem))] w-[calc(100vw_-_2rem)] flex-col overflow-hidden sm:w-[22rem] origin-bottom-right rounded-lg border border-borde bg-superficie-tarjeta"
           >
             <div className="flex shrink-0 items-start justify-between gap-3 px-5 pt-4">
               <div>
-                <h2 className="text-sm font-bold text-texto">Reportar un problema</h2>
-                <p className="text-xs text-texto-suave">Lo leemos a mano. No hace falta que des detalles técnicos.</p>
+                <h2 className="cuerpo-s font-bold text-texto">Reportar un problema</h2>
+                <p className="nota text-texto-suave">Lo leemos a mano. No hace falta que des detalles técnicos.</p>
               </div>
               <button
                 type="button"
                 onClick={close}
                 aria-label={REPORTAR.cerrar}
-                className="shrink-0 rounded-lg p-1 text-texto-suave transition-colors hover:bg-secondary hover:text-texto"
+                className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-texto-suave transition-colors hover:bg-superficie-suave hover:text-texto"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -339,17 +339,17 @@ export function FeedbackButton() {
 
             {status === 'sent' ? (
               <div className="flex min-h-0 flex-col items-center gap-3 overflow-y-auto px-5 py-8 text-center">
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-logrado-fondo text-logrado">
+                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-logrado-fondo text-logrado">
                   <CheckCircle2 className="h-6 w-6" />
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-texto">Gracias. Quedó registrado.</p>
-                  <p className="text-xs text-texto-suave">No vas a recibir una respuesta automática, pero lo vamos a leer.</p>
+                  <p className="cuerpo-s font-bold text-texto">Gracias. Quedó registrado.</p>
+                  <p className="nota text-texto-suave">No vas a recibir una respuesta automática, pero lo vamos a leer.</p>
                 </div>
                 <button
                   type="button"
                   onClick={close}
-                  className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm font-semibold text-texto transition-colors hover:bg-secondary/80"
+                  className="mt-1 min-h-11 w-full rounded-lg bg-superficie-suave cuerpo-s font-semibold text-texto transition-colors hover:bg-accion-tenue"
                 >
                   Cerrar
                 </button>
@@ -370,17 +370,17 @@ export function FeedbackButton() {
                   rows={4}
                   placeholder="¿Qué pasó? Por ejemplo: la pregunta tiene dos respuestas correctas."
                   aria-label="Descripción del problema"
-                  className="min-h-24 resize-none rounded-2xl bg-background text-sm"
+                  className="min-h-24 resize-none rounded-lg bg-superficie-tarjeta cuerpo-s"
                 />
 
                 {/* Transparencia: lo que se adjunta se muestra antes de enviar. */}
-                <p className="text-[11px] leading-relaxed text-texto-suave">
+                <p className="nota text-texto-suave">
                   Se adjunta automáticamente la página en la que estás
                   {context?.questionId ? ' y el identificador de la pregunta actual' : ''}, más tu usuario y tu rol.
                 </p>
 
                 {errorMessage && (
-                  <p role="alert" className="text-xs font-medium text-flojo">
+                  <p role="alert" className="nota font-medium text-flojo">
                     {errorMessage}
                   </p>
                 )}
@@ -388,7 +388,7 @@ export function FeedbackButton() {
                 <button
                   type="submit"
                   disabled={status === 'sending' || !description.trim()}
-                  className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-texto-sobre-accion transition-all hover:bg-primary/90 active:scale-95 disabled:pointer-events-none disabled:opacity-40"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accion cuerpo-s font-bold text-texto-sobre-accion transition-all hover:bg-accion-hover active:scale-95 disabled:pointer-events-none disabled:opacity-40"
                 >
                   {status === 'sending' && <Cargando className="h-4 w-4" />}
                   {status === 'sending' ? 'Enviando...' : 'Enviar reporte'}
@@ -431,12 +431,12 @@ export function FeedbackButton() {
         className={cn(
           // Colapsado es un círculo exacto: h-11/w-11 en el celular (44 px, el
           // mínimo táctil) y h-12/w-12 desde sm. Con texto, crece a lo ancho.
-          'flex h-11 min-w-11 items-center justify-center rounded-full border border-border/60 bg-card text-sm font-semibold text-texto transition-colors hover:bg-secondary sm:h-12 sm:min-w-12',
+          'flex h-11 min-w-11 items-center justify-center rounded-full border border-borde bg-superficie-tarjeta cuerpo-s font-semibold text-texto transition-colors hover:bg-superficie-suave sm:h-12 sm:min-w-12',
           verTexto ? 'px-0 sm:px-3.5' : 'px-0',
-          open && 'bg-secondary'
+          open && 'bg-superficie-suave'
         )}
       >
-        <MessageSquareWarning className="h-5 w-5 shrink-0 text-primary" />
+        <MessageSquareWarning className="h-5 w-5 shrink-0 text-accion" />
         {/* El texto no se lee aparte: el nombre accesible sale del aria-label,
             que dice lo mismo aunque el texto no esté desplegado. */}
         {verTexto && (
