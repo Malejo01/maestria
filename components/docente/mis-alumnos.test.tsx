@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import { MisAlumnos } from './mis-alumnos'
-import { CONFIRMAR, MIS_ALUMNOS } from '@/lib/textos'
+import { CONFIRMAR, FICHA_ALUMNO, MIS_ALUMNOS } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 const push = vi.fn()
@@ -365,6 +365,6 @@ describe('MisAlumnos — LS163b: la columna de 72 px no recibe la frase larga', 
     await screen.findByText('Nico Nuevo')
     const celda = container.querySelector('[data-ultima-vez]')!
     expect(celda.querySelector('[aria-hidden="true"]')!.textContent).toBe('Nunca')
-    expect(celda.querySelector('.sr-only')!.textContent).toBe('Todavía no practicó')
+    expect(celda.querySelector('.sr-only')!.textContent).toBe(FICHA_ALUMNO.nuncaPractico)
   })
 })
