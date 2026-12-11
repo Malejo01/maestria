@@ -15,6 +15,10 @@ vi.mock('@/components/alumno/repasar-hoy', () => ({
 }))
 vi.mock('@/components/alumno/cambiar-fecha-del-examen', () => ({ CambiarFechaDelExamen: () => null }))
 vi.mock('@/components/alumno/pase-con-codigo', () => ({ PaseConCodigo: () => <div data-testid="pase" /> }))
+// BR3/BR4: «Compartir con tu profe» y la encuesta hacen sus propios GET al montar (con `pedirJson`); acá se prueba la página, no ellos
+// (tienen sus tests). Se reemplazan por marcas para que no consuman las respuestas que cada test prepara para la materia.
+vi.mock('@/components/autodidacta/compartir-con-profe', () => ({ CompartirConProfe: ({ materiaId }: { materiaId: number }) => <div data-testid="compartir" data-materia={materiaId} /> }))
+vi.mock('@/components/autodidacta/encuesta', () => ({ Encuesta: ({ materiaId, momento }: { materiaId: number; momento: string }) => <div data-testid={`encuesta-${momento}`} data-materia={materiaId} /> }))
 
 import MateriaAutodidactaPage from './page'
 import { MateriaInicialProvider } from '@/components/autodidacta/materia-inicial'
@@ -61,6 +65,21 @@ describe('/autodidacta/[id] · BI4: el nivel real de la materia', () => {
     render(<MateriaAutodidactaPage />)
     await waitFor(() => expect(repasarHoy).toHaveBeenCalled())
     expect(repasarHoy.mock.calls[0][0].nivel).toBe('Primario')
+  })
+
+  it('BR3/BR4: monta «Compartir con tu profe» y, con 2 prácticas hechas, la encuesta de la 2.ª práctica (no la del examen)', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), hizoDiagnostico: true, practicas: 2 } })
+    render(<MateriaAutodidactaPage />)
+    expect((await screen.findByTestId('compartir')).getAttribute('data-materia')).toBe('57')
+    expect(screen.getByTestId('encuesta-segunda_practica')).toBeTruthy()
+    expect(screen.queryByTestId('encuesta-post_examen')).toBeNull()
+  })
+
+  it('BR4: con menos de 2 prácticas no monta la encuesta', async () => {
+    pedirJson.mockResolvedValueOnce({ data: { ...materia('Superior'), hizoDiagnostico: true, practicas: 1 } })
+    render(<MateriaAutodidactaPage />)
+    await screen.findByTestId('compartir')
+    expect(screen.queryByTestId('encuesta-segunda_practica')).toBeNull()
   })
 
   it('en el pase se usa el bloque del pase con código', async () => {
