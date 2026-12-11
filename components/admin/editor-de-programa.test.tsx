@@ -130,3 +130,20 @@ describe('BR1f · nombres de unidad y tema en un textarea que crece solo', () =>
     expect(container.contains(activo)).toBe(true)
   })
 })
+
+describe('LS220 · las flechas deshabilitadas del editor se ven en oscuro', () => {
+  it('«Subir» de la primera unidad y del primer tema: deshabilitadas, con el ícono en texto-suave y el cuadro tenue, sin opacidad ni ocultarlas', () => {
+    render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" />)
+    for (const nombre of ['Subir la unidad 1', 'Subir el tema 1 de la unidad 1']) {
+      const flecha = screen.getByRole('button', { name: nombre }) as HTMLButtonElement
+      expect(flecha.disabled).toBe(true)
+      const clases = flecha.className
+      // Tokens del sistema: ícono texto-suave sobre superficie-base con borde tenue; opacity-100 anula la mitad de opacidad del primitivo.
+      expect(clases).toContain('disabled:text-texto-suave')
+      expect(clases).toContain('disabled:bg-superficie-base')
+      expect(clases).toContain('disabled:border-borde')
+      expect(clases).toContain('disabled:opacity-100')
+      expect(flecha.querySelector('svg')).toBeTruthy()
+    }
+  })
+})
