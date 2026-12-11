@@ -242,7 +242,7 @@ export default function MateriaAutodidactaPage() {
               : `${T.examenEl(new Date(`${materia.fechaExamen}T12:00:00`).toLocaleDateString('es-AR'))} · ${T.faltan(dias)}`}
           </p>
         )}
-        <div className="flex flex-wrap items-start gap-x-4 gap-y-1">
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-2" data-cambiar-de-la-materia>
           <CambiarFechaDelExamen
             className="has-[form]:basis-full"
             materiaId={materia.id}

@@ -56,3 +56,12 @@ describe('LS118 · la frase del cambio se anuncia en una región que ya estaba',
     expect(region.parentElement?.lastElementChild).toBe(screen.getAllByRole('button')[0])
   })
 })
+
+describe('BR14 · «Cambiar la fecha» se toca bien', () => {
+  it('mide 44 px como mínimo de alto y de ancho', () => {
+    render(<CambiarFechaDelExamen materiaId={7} fechaExamen="2026-12-20" onCambio={() => {}} />)
+    const boton = screen.getByRole('button', { name: T.cambiarFecha })
+    expect(boton.className).toMatch(/\bmin-h-11\b/)
+    expect(boton.className).toMatch(/\bmin-w-11\b/)
+  })
+})

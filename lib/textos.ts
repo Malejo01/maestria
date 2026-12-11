@@ -2760,7 +2760,7 @@ export const ADMIN = {
   tarjetas: {
     codigos: 'Crear y desactivar códigos de descuento',
     programas: 'Cargar, revisar y publicar programas para compartir',
-    opiniones: 'Lo que opinan los alumnos de «Me preparo solo»',
+    opiniones: 'Lo que opinan los alumnos que se preparan por su cuenta',
     reportes: (n: number) => (n === 0 ? 'Ninguno nuevo' : n === 1 ? '1 nuevo' : `${n} nuevos`),
     embudo: (n: number) => (n === 0 ? 'Nadie trabado más de 3 días' : n === 1 ? '1 docente trabado más de 3 días' : `${n} docentes trabados más de 3 días`),
     usoDeIA: (usd: string, llamadas: number) => `${usd} este mes · ${llamadas === 1 ? '1 llamada' : `${llamadas} llamadas`} hoy`,
@@ -5941,7 +5941,7 @@ export const ENCUESTA = {
 /** BR4 · /admin/opiniones. */
 export const OPINIONES_ADMIN = {
   titulo: 'Opiniones',
-  detalle: 'Lo que contestan los alumnos de «Me preparo solo». El nombre solo aparece si el alumno aceptó compartir.',
+  detalle: 'Lo que contestan los alumnos que se preparan por su cuenta. El nombre solo aparece si el alumno aceptó compartir.',
   faltaMigracion: 'Falta correr la migración 072 para ver las opiniones.',
   noSePudo: 'No se pudieron leer las opiniones.',
   ninguna: 'Todavía no hay opiniones.',

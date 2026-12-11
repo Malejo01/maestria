@@ -78,7 +78,7 @@ export function CambiarFechaDelExamen({
       {!abierto && (
         <button
           type="button"
-          className="nota min-h-11 text-accion underline underline-offset-2 hover:text-accion-hover"
+          className="nota inline-flex min-h-11 min-w-11 items-center justify-center text-accion underline underline-offset-2 hover:text-accion-hover"
           onClick={() => {
             setAbierto(true)
             setMensaje(null)
