@@ -260,3 +260,43 @@ describe('LS131 · CurriculumSelector: las cuatro lecturas de la cascada', () =>
     })
   })
 })
+
+describe('LS175 · «Parámetros del cuestionario»: grupos con nombre y 44 px', () => {
+  async function irAParametros() {
+    simular({
+      '/api/curriculum/subjects': () => json({ subjects: ['Matemática'] }),
+      '/api/curriculum/topics': () => json({ axes: [{ eje: 'Álgebra', temas: ['Ecuaciones'] }] }),
+    })
+    montar({ initialNivel: 'Secundario', initialGrado: '2do Año' })
+    fireEvent.click(await screen.findByRole('button', { name: /Matemática/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Ecuaciones/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Configurar cuestionario/ }))
+    await screen.findByRole('heading', { name: 'Parámetros del cuestionario' })
+  }
+
+  it('los cuatro títulos son la leyenda de un grupo (no un <label> sin control)', async () => {
+    await irAParametros()
+    for (const nombre of ['Tipo de cuestionario', /Cantidad de preguntas/, 'Dificultad', 'Tipos de pregunta']) {
+      expect(screen.getByRole('group', { name: nombre })).toBeTruthy()
+    }
+    expect(document.querySelectorAll('label')).toHaveLength(0)
+  })
+
+  it('cada botón del paso mide al menos 44 px (clase min-h-11) y no quedan tamaños sueltos', async () => {
+    await irAParametros()
+    const botones = Array.from(document.querySelectorAll('button')).filter((b) => !b.hasAttribute('data-tipo-de-pregunta'))
+    expect(botones.length).toBeGreaterThan(8)
+    for (const b of botones) expect(b.className, b.textContent ?? '').toMatch(/min-h-11/)
+    // Los chips de tipo son de `QuestionTypeSelector` (compartido, tal como lo dejó BO4b): no son de este archivo.
+    const copia = document.body.cloneNode(true) as HTMLElement
+    copia.querySelectorAll('[data-tipo-de-pregunta]').forEach((n) => n.remove())
+    const html = copia.innerHTML
+    expect(html).not.toMatch(/\btext-sm\b|\brounded-xl\b|\brounded-2xl\b|\bbg-card\b|\bborder-border\b|\bbg-primary\b/)
+  })
+
+  it('el chip de tipo de la alumna sigue como lo dejó BO4b (sin min-h-11 propio)', async () => {
+    await irAParametros()
+    const chip = document.querySelector('[data-tipo-de-pregunta]') as HTMLElement
+    expect(chip.className).not.toMatch(/min-h-11/)
+  })
+})
