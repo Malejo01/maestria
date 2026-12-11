@@ -14,6 +14,8 @@
  * Devuelve la lista de problemas en palabras; vacía = se puede importar.
  */
 
+import { caracterDeCodigo } from '@/lib/caracter-seguro'
+
 export interface NodoXml {
   nombre: string
   atributos: Record<string, string>
@@ -31,8 +33,12 @@ function decodificar(texto: string, problemas: string[]): string {
       problemas.push(`Hay un "&" suelto: "${todo}" (va como &amp;).`)
       return todo
     }
-    if (ent.startsWith('#x')) return String.fromCodePoint(parseInt(ent.slice(2), 16))
-    if (ent.startsWith('#')) return String.fromCodePoint(parseInt(ent.slice(1), 10))
+    if (ent.startsWith('#')) {
+      const caracter = caracterDeCodigo(ent.startsWith('#x') ? parseInt(ent.slice(2), 16) : parseInt(ent.slice(1), 10))
+      if (caracter !== null) return caracter
+      problemas.push(`Entidad numérica fuera de rango: &${ent};`)
+      return todo
+    }
     if (ent in ENTIDADES) return ENTIDADES[ent]
     problemas.push(`Entidad desconocida: &${ent};`)
     return todo

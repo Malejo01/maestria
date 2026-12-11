@@ -413,6 +413,23 @@ export async function POST(req: Request) {
     // (dividir por cero si ya hay más intentos que el tope) deshace todo si igual se pasó. Un intento legítimo nunca la dispara:
     // `attemptNumber` ya salió de contar con el tope delante.
     if (assignmentId !== null) {
+      // LS282: el número del intento también se calcula acá, ya con el candado. El de arriba (`attemptNumber`) salió de un conteo
+      // anterior al candado: con un tope de más de uno, dos entregas simultáneas leían el mismo y quedaban dos intentos con el mismo número.
+      // Se cuentan los demás intentos (y el mayor número ya usado, por los que no lo tienen) y se suma uno. Va justo después del INSERT.
+      consultas.splice(
+        1,
+        0,
+        sql`
+          UPDATE quiz_attempts
+          SET attempt_number = (
+            SELECT GREATEST(COUNT(*), COALESCE(MAX(attempt_number), 0)) + 1
+            FROM quiz_attempts o
+            WHERE o.assignment_id = ${assignmentId} AND o.user_id = ${userId} AND o.id <> ${quizAttemptId}
+          )
+          WHERE id = ${quizAttemptId}
+          RETURNING attempt_number
+        `,
+      )
       consultas.unshift(sql`SELECT pg_advisory_xact_lock(hashtextextended(${`tope-de-intentos:${assignmentId}:${userId}`}::text, 0))`)
       consultas.push(sql`
         SELECT CASE
@@ -425,8 +442,9 @@ export async function POST(req: Request) {
       `)
     }
 
+    let resultados: unknown[] = []
     try {
-      await sql.transaction(consultas)
+      resultados = (await sql.transaction(consultas)) as unknown[]
     } catch (error) {
       // 22012 = división por cero: la comprobación de arriba. Se pasó del tope por una entrega simultánea.
       if (assignmentId !== null && (error as { code?: string })?.code === '22012') {
@@ -440,6 +458,12 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Ese resultado ya se guardó desde otra cuenta.' }, { status: 409 })
       }
       throw error
+    }
+
+    // LS282: el número que dio la base (el UPDATE va tercero: candado, INSERT, UPDATE). Sin él, el del conteo de antes.
+    if (assignmentId !== null) {
+      const dado = Number((resultados[2] as { attempt_number?: unknown }[] | undefined)?.[0]?.attempt_number)
+      if (Number.isInteger(dado) && dado > 0) attemptNumber = dado
     }
 
     // AO4: la racha ya no se anota (la tabla rachas_alumno queda, sin escribirse).

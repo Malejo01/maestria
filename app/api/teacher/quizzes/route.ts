@@ -5,6 +5,7 @@ import type { Question, TeacherQuizStatus } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
 import { marcarBorrador } from '@/lib/borrador-docente-server'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { CODIGO_TOPE, errorDeTopesDeCuestionario } from '@/lib/topes-docente'
 
 /**
  * Forma del SELECT sobre `teacher_quizzes` — ver
@@ -121,7 +122,6 @@ export async function POST(req: Request) {
         : 'teorico'
     const status = (body?.status === 'pending_share' ? 'pending_share' : 'saved') as TeacherQuizStatus
     const selectedTopics = Array.isArray(body?.selectedTopics) ? body.selectedTopics : []
-    const questionCount = Number(body?.questionCount ?? 0)
     const questions = (Array.isArray(body?.questions) ? body.questions : []) as Question[]
     const pedagogyContext = body?.pedagogyContext ? String(body.pedagogyContext) : null
 
@@ -144,6 +144,10 @@ export async function POST(req: Request) {
     if (!Array.isArray(questions) || questions.length === 0) {
       return NextResponse.json({ error: 'Generá las preguntas antes de guardar' }, { status: 400 })
     }
+
+    // LS273: topes de tamaño antes de tocar la base.
+    const excedido = errorDeTopesDeCuestionario({ title, selectedTopics, questions })
+    if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
 
     const programRows = await sql`
       SELECT id
@@ -179,7 +183,7 @@ export async function POST(req: Request) {
         ${mode},
         ${status},
         ${JSON.stringify(selectedTopics)},
-        ${questionCount || questions.length},
+        ${questions.length},
         ${JSON.stringify(questions)},
         ${pedagogyContext},
         NOW(),

@@ -152,3 +152,20 @@ describe('el preheader del resumen del lunes (AY1)', () => {
     expect(sin.preheader).toBe('Quién practicó, quién no y qué le falta a cada uno.')
   })
 })
+
+describe('LS287 · lo que escribe otra persona no rompe el mail', () => {
+  const hostil = { tipo: 'practico', nombre: 'Ana', urlDelBoton: BOTON, alumno: 'Juan', tema: 'funciones\r\nBcc: alguien@example.com\n' + 'x'.repeat(500), aciertos: 7, total: 10, leCuesta: '<img src=x onerror=alert(1)>' } as DatosDeMail
+
+  it('el asunto es una sola línea y tiene tope, aunque el tema traiga saltos de línea o sea larguísimo', () => {
+    const m = armarMail(hostil, { urlDeBaja: BAJA })
+    expect(m.asunto).not.toMatch(/[\r\n]/)
+    expect(m.asunto.length).toBeLessThanOrEqual(200)
+    expect(m.asunto.startsWith('Tu alumno respondió: Juan')).toBe(true)
+  })
+
+  it('un nombre o un tema con HTML sale escapado en el cuerpo', () => {
+    const m = armarMail({ ...hostil, alumno: '<b>Juan</b>', tema: '<script>alert(1)</script>' } as DatosDeMail, { urlDeBaja: BAJA })
+    expect(m.html).not.toMatch(/<script|<b>Juan|<img/i)
+    expect(m.html).toContain('&lt;')
+  })
+})

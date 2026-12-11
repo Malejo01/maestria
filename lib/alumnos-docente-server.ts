@@ -10,6 +10,7 @@ import type { MateriaDelDocente } from '@/lib/agregar-alumno'
 import type { Nivel } from '@/lib/types'
 import type { AlumnoParaExamen } from '@/lib/avisos-ay'
 import { pistasDelAlumno } from '@/lib/pistas-en-tareas-server'
+import { leerErroresDelAlumno } from '@/lib/errores-del-alumno-server'
 import { lecturaDelError } from '@/lib/lectura-docente'
 import { faltaLa027, leerResumenDeFichas } from '@/lib/fichas-server'
 import {
@@ -769,15 +770,8 @@ export async function leerFichaAlumno(teacherId: string, userId: string): Promis
       LIMIT 2000
     ` as unknown as Promise<Fila[]>,
     // Sólo los de las materias de este docente, y sólo los que siguen abiertos.
-    sql`
-      SELECT id, topic_name, misconception_type, tip, created_at
-      FROM student_misconceptions
-      WHERE user_id = ${userId}
-        AND subject = ANY(${nombresDeMaterias})
-        AND resolved = FALSE
-      ORDER BY created_at DESC
-      LIMIT 8
-    ` as unknown as Promise<Fila[]>,
+    // LS279b: y sólo los que nacieron en un grupo de ESTE docente (otro con una materia del mismo nombre no se los ve).
+    leerErroresDelAlumno({ userId, docenteId: teacherId, materias: nombresDeMaterias, soloAbiertos: true, conPista: false, limite: 8 }) as unknown as Promise<Fila[]>,
     // AS3b: las pistas que pidió en cada tarea. Sin la 063 (o si falla) no hay nada que mostrar.
     pistasDelAlumno(teacherId, userId).catch((error) => {
       captureRouteFailure(error, { endpoint: 'leerFichaAlumno', operation: 'pistas' })
@@ -933,12 +927,21 @@ export async function filtrarSinRespuestas(teacherId: string, userIds: string[])
   // K8: el mismo criterio que el listado: nunca respondió NADA en MaestrIA.
   // Antes miraba sólo los intentos dentro de los grupos (quiz_attempts.classroom_id)
   // y se llevaba a alumnos que sí habían practicado.
-  void teacherId
+  // LS278: sólo cuenta quien es alumno activo de un grupo de ESTE docente; un id ajeno no entra.
+  const propios = (await sql`
+    SELECT DISTINCT m.user_id FROM classroom_members m
+    JOIN classrooms c ON c.id = m.classroom_id
+    WHERE c.teacher_id = ${teacherId} AND m.status = 'active' AND m.user_id <> ${teacherId}
+      AND m.user_id = ANY(${userIds})
+  `) as Fila[]
+  const delDocente = new Set(propios.map((fila) => String(fila.user_id)))
+  const candidatos = userIds.filter((userId) => delDocente.has(userId))
+  if (candidatos.length === 0) return []
   const conIntentos = (await sql`
-    SELECT DISTINCT att.user_id FROM quiz_attempts att WHERE att.user_id = ANY(${userIds})
+    SELECT DISTINCT att.user_id FROM quiz_attempts att WHERE att.user_id = ANY(${candidatos})
   `) as Fila[]
   const respondieron = new Set(conIntentos.map((fila) => String(fila.user_id)))
-  return userIds.filter((userId) => !respondieron.has(userId))
+  return candidatos.filter((userId) => !respondieron.has(userId))
 }
 
 /** K8: de estos alumnos, los que respondieron algo en MaestrIA alguna vez (en cualquier grupo o por su cuenta). */

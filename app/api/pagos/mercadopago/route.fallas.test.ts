@@ -35,6 +35,8 @@ type Pago = { id: number; user_id: string; plan: string; forma: string; cantidad
 let pagos: Pago[]
 let respuestaDeMercadoPago: { id: number; status: string; external_reference: string | null; transaction_amount?: number; currency_id?: string }
 let escrituras: string[]
+let planNotas: string | null
+let consultaDeAprobar = ''
 
 const firmar = (dataId: string, secreto = SECRETO) => {
   const ts = '1700000000'
@@ -63,11 +65,14 @@ beforeEach(() => {
   pagos = [{ id: 41, user_id: 'silvana', plan: 'particular', forma: 'mensual', cantidad: 1, monto: 10000, codigo_id: 7, detalle: { dias: 30, fundadora: true, descripcion: 'Plan Particular · 1 bloque · mes' }, estado: 'pendiente', mp_payment_id: null }]
   respuestaDeMercadoPago = { id: 9001, status: 'approved', external_reference: '41', transaction_amount: 10000, currency_id: 'ARS' }
   escrituras = []
+  planNotas = null
+  consultaDeAprobar = ''
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(respuestaDeMercadoPago))))
   sqlMock.mockImplementation(async (partes: TemplateStringsArray, ...v: unknown[]) => {
     const q = partes.join('?')
     if (q.includes("SET estado = 'aprobado'")) {
       escrituras.push('aprobar')
+      consultaDeAprobar = q
       const p = pagos.find((x) => x.id === v[1] && x.estado !== 'aprobado')
       if (!p) return []
       p.estado = 'aprobado'
@@ -90,7 +95,7 @@ beforeEach(() => {
       if (p) p.estado = String(v[0])
       return []
     }
-    if (q.includes('SELECT plan_vence_el FROM users')) return [{ plan_vence_el: null }]
+    if (q.includes('SELECT plan_vence_el')) return [{ plan_vence_el: null, plan_notas: planNotas }]
     return []
   })
 })
@@ -370,5 +375,80 @@ describe('BQ2 · lo que no se puede resolver', () => {
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ ok: false })
     expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    // LS274b · y la fila quedó para reintentar, marcada: no «aprobada» sin acreditar.
+    expect(pagos[0].estado).toBe('pendiente')
+    expect((pagos[0].detalle as { revisar?: string }).revisar).toBe('falloAlAcreditar')
+  })
+})
+
+describe('LS274 · si falla la acreditación DESPUÉS de cobrar, el pago no queda «aprobado» sin acreditar', () => {
+  it('acreditarPlan falla: la fila vuelve a «pendiente» marcada para revisar, y el reintento de Mercado Pago sí acredita (una sola vez)', async () => {
+    acreditarPlan.mockRejectedValueOnce(new Error('base caída'))
+    const primera = await POST(pedido('9001'))
+    expect(await primera.json()).toMatchObject({ ok: false })
+    // Antes quedaba «aprobado» para siempre: el reintento daba `ya_estaba` y la persona pagaba sin plan.
+    expect(pagos[0].estado).toBe('pendiente')
+    expect((pagos[0].detalle as { revisar?: string }).revisar).toBe('falloAlAcreditar')
+    expect(captureRouteFailure).toHaveBeenCalled()
+
+    const reintento = await POST(pedido('9001'))
+    expect(await reintento.json()).toMatchObject({ ok: true, resultado: 'acreditado' })
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditarPlan).toHaveBeenCalledTimes(2) // la que falló y la que acreditó: el plan se suma una sola vez
+    expect(acreditaciones()).toMatchObject({ uso: 1, fundadora: 1 })
+
+    const tercera = await POST(pedido('9001'))
+    expect(await tercera.json()).toMatchObject({ resultado: 'ya_estaba' })
+    expect(acreditarPlan).toHaveBeenCalledTimes(2)
+  })
+
+  it('el pase de alumno: si acreditarPase lanza, también queda para reintentar', async () => {
+    pagos[0] = { ...pagos[0], user_id: 'sofia', plan: 'pase_alumno', forma: 'pase', monto: 3000, codigo_id: null, detalle: { dias: 0, fundadora: false, materia: 57 } }
+    respuestaDeMercadoPago = { ...respuestaDeMercadoPago, transaction_amount: 3000 }
+    acreditarPase.mockRejectedValueOnce(new Error('base caída'))
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('pendiente')
+    acreditarPase.mockResolvedValue(true)
+    const reintento = await POST(pedido('9001'))
+    expect(await reintento.json()).toMatchObject({ resultado: 'acreditado' })
+    expect(acreditarPase).toHaveBeenCalledTimes(2)
+  })
+
+  it('si el plan YA se acreditó y falla lo que sigue (uso del código, fundadora): no se revierte (el reintento sumaría el plan dos veces) y queda en Sentry', async () => {
+    registrarUso.mockRejectedValueOnce(new Error('base caída'))
+    const res = await POST(pedido('9001'))
+    expect(await res.json()).toMatchObject({ ok: true, resultado: 'acreditado' })
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditarPlan).toHaveBeenCalledTimes(1)
+    expect(captureRouteFailure).toHaveBeenCalledTimes(1)
+    const repetido = await POST(pedido('9001'))
+    expect(await repetido.json()).toMatchObject({ resultado: 'ya_estaba' })
+    expect(acreditarPlan).toHaveBeenCalledTimes(1)
+  })
+
+  it('LS274b · escritura parcial: el plan ya se escribió (la respuesta se perdió) y el reintento solo aprueba, sin sumar los días dos veces', async () => {
+    const { lineaDeAcreditacion } = await vi.importActual<typeof import('@/lib/planes-server')>('@/lib/planes-server')
+    acreditarPlan.mockImplementationOnce(async (params: Parameters<typeof lineaDeAcreditacion>[0]) => {
+      planNotas = lineaDeAcreditacion({ ...params, ahora: new Date() }) // la base lo confirmó, con la línea real de acreditarPlan...
+      throw new Error('se cortó la respuesta') // ...pero la respuesta no llegó
+    })
+    await POST(pedido('9001'))
+    expect(pagos[0].estado).toBe('pendiente')
+    const reintento = await POST(pedido('9001'))
+    expect(await reintento.json()).toMatchObject({ ok: true, resultado: 'acreditado' })
+    expect(pagos[0].estado).toBe('aprobado')
+    expect(acreditarPlan).toHaveBeenCalledTimes(1) // no se vuelve a acreditar
+    expect(acreditaciones()).toMatchObject({ uso: 1, fundadora: 1 })
+  })
+
+  it('LS274b · la línea de OTRO pago (pago 410) no cuenta como «ya acreditado» del pago 41', async () => {
+    planNotas = '10/12/2026 · Mercado Pago, pago 410 · nivel 1'
+    await POST(pedido('9001'))
+    expect(acreditarPlan).toHaveBeenCalledTimes(1)
+  })
+
+  it('LS274b · al aprobar (también tras un reintento) se le saca `revisar` al detalle', async () => {
+    await POST(pedido('9001'))
+    expect(consultaDeAprobar).toContain("- 'revisar'")
   })
 })

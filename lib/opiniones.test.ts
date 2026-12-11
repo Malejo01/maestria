@@ -104,3 +104,50 @@ describe('BR4 · CSV', () => {
     expect(csv).not.toContain('Alumna Ficticia')
   })
 })
+
+/** LS275 · El CSV de /admin/opiniones lo abre una persona en una planilla y el comentario (y el nombre) los escribe cualquiera. */
+describe('LS275 · CSV sin inyección de fórmulas', () => {
+  /** Un lector mínimo de CSV con «;» y comillas, para mirar las celdas tal como las vería la planilla. */
+  function celdas(csv: string): string[][] {
+    const filas: string[][] = []
+    let fila: string[] = []
+    let celda = ''
+    let entre = false
+    const texto = csv.replace('\uFEFF', '')
+    for (let i = 0; i < texto.length; i++) {
+      const c = texto[i]
+      if (entre) {
+        if (c === '"' && texto[i + 1] === '"') { celda += '"'; i++ } else if (c === '"') entre = false
+        else celda += c
+      } else if (c === '"') entre = true
+      else if (c === ';') { fila.push(celda); celda = '' }
+      else if (c === '\r' && texto[i + 1] === '\n') { fila.push(celda); filas.push(fila); fila = []; celda = ''; i++ }
+      else celda += c
+    }
+    return filas
+  }
+  const PELIGROSAS = ['=1+1', '+1+1', '-1+1', '@SUM(1,1)', '\t=1+1', '\r=1+1', '=HYPERLINK("http://x","clic")', '=cmd|\' /C calc\'!A0', '-2+3+cmd|\' /C calc\'!A0', '@A1', '=1;=2', 'ok";=1+1;"']
+
+  it.each(PELIGROSAS)('en el comentario, la materia y el nombre, %j no queda como fórmula', (peligro) => {
+    const csv = opinionesACsv([fila({ comentario: peligro, materia: peligro, alumno: peligro })], () => true)
+    const filas = celdas(csv)
+    expect(filas).toHaveLength(2)
+    for (const f of filas) expect(f).toHaveLength(7)
+    for (const f of filas.slice(1)) for (const c of f) expect(c, `celda con fórmula: ${JSON.stringify(c)}`).not.toMatch(/^[=+\-@\t\r]/)
+    // Lo escrito se conserva (con el apóstrofo delante): no se pierde el comentario.
+    expect(filas[1][5].replace(/^'/, '')).toBe(peligro)
+  })
+
+  it('un comentario con saltos de línea y comillas no parte la fila ni corre las columnas', () => {
+    const csv = opinionesACsv([fila({ comentario: 'primera\n=2+2\n"tercera"; cuarta', alumno: 'Alumna "X"' }), fila({ comentario: 'otra' })], () => true)
+    const filas = celdas(csv)
+    expect(filas).toHaveLength(3)
+    expect(filas.every((f) => f.length === 7)).toBe(true)
+    expect(filas[1][5]).toBe('primera\n=2+2\n"tercera"; cuarta')
+  })
+
+  it('el nombre del alumno no aparece sin consentimiento, ni en una celda con fórmula', () => {
+    const csv = opinionesACsv([fila({ alumno: '=Alumna Ficticia' })])
+    expect(csv).not.toContain('Alumna Ficticia')
+  })
+})

@@ -1,5 +1,6 @@
 'use client'
 
+import { intentosDelFormulario } from '@/lib/intentos-de-tarea'
 import { ExportarMoodle } from '@/components/docente/exportar-moodle'
 import type { FormatoMoodle } from '@/lib/moodle-xml'
 import { EVENTO_TAREA_MANDADA } from '@/lib/eventos'
@@ -170,11 +171,12 @@ function ShareQuizDialogConEstado({
     if (quien.cargando) return
     if (!quien.todoElGrupo && quien.elegidos === 0) return
 
-    const maximo = intentos.trim() ? Number(intentos) : null
-    if (maximo !== null && (!Number.isInteger(maximo) || maximo < 1)) {
+    const validados = intentosDelFormulario(intentos)
+    if (!validados.ok) {
       setError(T.mandar.intentosInvalidos)
       return
     }
+    const maximo = validados.maximo
 
     setMandando(true)
     setError(null)

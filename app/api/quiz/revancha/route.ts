@@ -10,6 +10,7 @@ import { captureAiSchemaFailure, captureRouteFailure } from '@/lib/observability
 import { esIaNoDisponible, respuestaIaNoDisponibleParaAlumno } from '@/lib/ia-no-disponible'
 import { modeloPara } from '@/lib/modelos-ia'
 import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
+import { LARGOS_DEL_PEDIDO, gradoConocido, nivelConocido, opcionesDentroDelLimite, textoDentroDelLargo } from '@/lib/datos-del-pedido'
 
 const singleQuestionSchema = z.object({
   question: z.string(),
@@ -40,10 +41,25 @@ export async function POST(req: Request) {
       topic,
       topicName,
       subject,
-      nivel,
-      grado,
+      nivel: nivelCrudo,
+      grado: gradoCrudo,
       misconceptionText,
     } = cuerpoLeido
+
+    // LS280: la ruta es abierta y todo lo que trae lo manda el cliente. Lo que no cabe no viaja al modelo, y se
+    // corta ANTES del guard (no se abre una fila de uso por un pedido que no es de verdad). Nivel y grado, sólo si son de verdad.
+    if (
+      !textoDentroDelLargo(originalQuestion, LARGOS_DEL_PEDIDO.enunciado) ||
+      !opcionesDentroDelLimite(options) ||
+      !textoDentroDelLargo(topic, LARGOS_DEL_PEDIDO.tema) ||
+      !textoDentroDelLargo(topicName, LARGOS_DEL_PEDIDO.tema) ||
+      !textoDentroDelLargo(subject, LARGOS_DEL_PEDIDO.tema) ||
+      !textoDentroDelLargo(misconceptionText, LARGOS_DEL_PEDIDO.contexto)
+    ) {
+      return Response.json({ error: 'Pedido inválido.' }, { status: 400 })
+    }
+    const nivel = nivelConocido(nivelCrudo)
+    const grado = gradoConocido(gradoCrudo)
 
     const guard = await guardAiCall({ bucket: 'feedback', nivel, uso: 'revancha' })
     if (!guard.ok) return guard.response

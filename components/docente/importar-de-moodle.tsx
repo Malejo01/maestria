@@ -1,5 +1,6 @@
 'use client'
 
+import { CODIGO_TOPE, TOPES_DOCENTE, recortarTitulo } from '@/lib/topes-docente'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Boton } from '@/components/sistema/boton'
@@ -108,12 +109,17 @@ export function ImportarDeMoodle() {
     setResultado(r)
     setVistaBanco(null)
     setParaBanco(paraElBanco(r, ETIQUETA_DE_TIPO))
-    setTitulo(T.tituloPorDefecto(r.categoria))
+    setTitulo(recortarTitulo(T.tituloPorDefecto(r.categoria)))
     setEstado('nada')
   }
 
   async function guardar() {
     if (!resultado || !materiaId) return
+    // LS273b: una tarea lleva hasta TOPES_DOCENTE.preguntas; se avisa antes de mandar.
+    if (resultado.preguntas.length > TOPES_DOCENTE.preguntas) {
+      setError(T.demasiadas(resultado.preguntas.length, TOPES_DOCENTE.preguntas))
+      return
+    }
     const materia = materias.find((m) => String(m.id) === materiaId)
     setEstado('guardando')
     setError(null)
@@ -123,7 +129,7 @@ export function ImportarDeMoodle() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         teacherProgramId: Number(materiaId),
-        title: titulo.trim() || T.tituloPorDefecto(resultado.categoria),
+        title: titulo.trim() || recortarTitulo(T.tituloPorDefecto(resultado.categoria)),
         subjectName: materia?.nombre ?? '',
         mode: 'practico',
         status: 'saved',
@@ -133,7 +139,8 @@ export function ImportarDeMoodle() {
       }),
     })
     if ('error' in res) {
-      setError(T.noSePudo)
+      // Un tope del servidor trae su texto (se puede corregir); lo demás, el genérico.
+      setError(res.codigo === CODIGO_TOPE ? res.error : T.noSePudo)
       setEstado('nada')
       return
     }
