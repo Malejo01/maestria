@@ -57,6 +57,6 @@ describe('PUT valoraciones', () => {
     faltaLa033 = true
     const r = await pedir({ indice: 1, valor: 1 })
     expect(r.status).toBe(503)
-    expect((await r.json()).error).toContain('033')
+    expect((await r.json()).error).toContain('todavía no están disponibles')
   })
 })

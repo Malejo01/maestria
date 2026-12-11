@@ -169,15 +169,19 @@ WHERE c.teacher_id = $1 AND c.status = 'open' AND att.user_id = $2
 ORDER BY att.completed_at DESC
 LIMIT 2000`,
   },
+  // LS279c: esta consulta COPIA el SQL de lib/errores-del-alumno-server.ts (leerErroresDelAlumno, con la vista de docente: sin classroomId,
+  // límite 8); la subconsulta de materias reemplaza al `ANY($materias)` del código. Si cambia allá, se actualiza acá.
   {
     id: 'ficha-errores',
     pantalla: 'Ficha del alumno',
-    fuente: 'lib/alumnos-docente-server.ts · leerFichaAlumno (errores abiertos; las materias del docente van en una subconsulta)',
+    fuente: 'lib/errores-del-alumno-server.ts · leerErroresDelAlumno (LS279b: errores abiertos con respuesta del alumno en un grupo del docente; las materias del docente van en una subconsulta)',
     params: ['docente', 'alumno'],
-    sql: `SELECT id, topic_name, misconception_type, tip, created_at
-FROM student_misconceptions
-WHERE user_id = $2 AND subject = ANY(SELECT subject_name FROM teacher_programs WHERE user_id = $1 AND status = 'active') AND resolved = FALSE
-ORDER BY created_at DESC
+    sql: `SELECT m.id, m.topic_name, m.misconception_type, m.tip, m.created_at
+FROM student_misconceptions m
+WHERE m.user_id = $2 AND m.subject = ANY(SELECT subject_name FROM teacher_programs WHERE user_id = $1 AND status = 'active') AND m.resolved = FALSE
+  AND EXISTS (SELECT 1 FROM quiz_attempts att JOIN classrooms c ON c.id = att.classroom_id JOIN quiz_answers ans ON ans.quiz_attempt_id = att.id
+    WHERE att.user_id = m.user_id AND c.teacher_id = $1 AND ans.topic_name = m.topic_name)
+ORDER BY m.created_at DESC
 LIMIT 8`,
   },
   {

@@ -22,7 +22,7 @@ export async function GET() {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/onboarding', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo leer tu progreso', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo leer tu progreso' },
       { status: 500 },
     )
   }

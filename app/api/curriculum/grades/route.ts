@@ -17,7 +17,7 @@ export async function GET(req: Request) {
   const carrera = searchParams.get('carrera')?.trim() || null
 
   if (!nivel) {
-    return NextResponse.json({ error: 'Parámetro nivel requerido' }, { status: 400 })
+    return NextResponse.json({ error: 'Elegí el nivel.' }, { status: 400 })
   }
 
   try {
@@ -46,7 +46,7 @@ export async function GET(req: Request) {
     })
 
     return NextResponse.json(
-      { error: 'Error al obtener grados', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No pudimos cargar los grados. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

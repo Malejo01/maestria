@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { diasHastaElExamen } from '@/lib/autodidacta'
-import { elegirParaRepasar, practicoHace, VENTANA_DIAS_REPASO, type FilaGuardada } from '@/lib/repaso'
+import { conDestinatarios } from '@/lib/destinatarios-server'
+import { cuestionariosRindibles, elegirParaRepasar, practicoHace, VENTANA_DIAS_REPASO, type FilaGuardada, type TareaDelAlumno } from '@/lib/repaso'
 import type { Question } from '@/lib/types'
 
 /**
@@ -10,10 +11,45 @@ import type { Question } from '@/lib/types'
  * sería ver las respuestas antes de rendirla. De una tarea, sólo lo de las que
  * ya vencieron (las sin fecha de cierre quedan afuera: decisión conservadora).
  */
-async function filasDelAlumno(userId: string): Promise<FilaGuardada[]> {
+/**
+ * LS294b · De un cuestionario cuya tarea venció en un grupo tampoco se repasa si el alumno todavía lo
+ * puede rendir en otra tarea de cualquiera de sus grupos (la misma regla de «disponible»). Si no se
+ * puede averiguar (null), se deja afuera todo lo que viene de una tarea.
+ */
+async function quizzesRindibles(userId: string, quizIds: number[], ahora: Date): Promise<Set<number> | null> {
+  if (quizIds.length === 0) return new Set()
+  try {
+    const filas = (await sql`
+      SELECT a.id, a.teacher_quiz_id, a.opens_at, a.due_at, a.max_attempts, c.status AS classroom_status,
+             to_jsonb(a) ->> 'solo_user_id'       AS solo_user_id,
+             to_jsonb(a) ->> 'solo_invitacion_id' AS solo_invitacion_id,
+             (SELECT COUNT(*)::int FROM quiz_attempts qa WHERE qa.assignment_id = a.id AND qa.user_id = ${userId}) AS intentos_usados
+      FROM classroom_assignments a
+      JOIN classrooms c ON c.id = a.classroom_id
+      JOIN classroom_members m ON m.classroom_id = c.id AND m.user_id = ${userId} AND m.status = 'active'
+      WHERE a.teacher_quiz_id = ANY(${quizIds})
+    `) as Record<string, any>[] // eslint-disable-line @typescript-eslint/no-explicit-any
+    const conLista = await conDestinatarios(filas)
+    const tareas: TareaDelAlumno[] = conLista.map((f) => ({
+      fila: f,
+      teacherQuizId: Number(f.teacher_quiz_id),
+      opensAt: f.opens_at ? new Date(f.opens_at).toISOString() : null,
+      dueAt: f.due_at ? new Date(f.due_at).toISOString() : null,
+      maxAttempts: f.max_attempts === null || f.max_attempts === undefined ? null : Number(f.max_attempts),
+      intentosUsados: Number(f.intentos_usados ?? 0),
+      classroomStatus: f.classroom_status === 'closed' ? 'closed' : 'open',
+    }))
+    return cuestionariosRindibles(tareas, userId, ahora)
+  } catch {
+    return null
+  }
+}
+
+async function filasDelAlumno(userId: string, ahora = new Date()): Promise<FilaGuardada[]> {
   const filas = (await sql`
     SELECT a.question_id, a.question_text, a.question_type, a.options, a.correct_answer, a.answer_payload, a.is_correct,
-           a.explanation, a.topic_name, COALESCE(t.completed_at, a.created_at) AS el, t.subject AS materia
+           a.explanation, a.topic_name, COALESCE(t.completed_at, a.created_at) AS el, t.subject AS materia,
+           asg.teacher_quiz_id AS quiz_id
     FROM quiz_answers a
     JOIN quiz_attempts t ON t.id = a.quiz_attempt_id
     LEFT JOIN classroom_assignments asg ON asg.id = t.assignment_id
@@ -25,14 +61,18 @@ async function filasDelAlumno(userId: string): Promise<FilaGuardada[]> {
       AND (t.assignment_id IS NULL OR (asg.due_at IS NOT NULL AND asg.due_at < NOW()))
     ORDER BY a.created_at DESC
     LIMIT 3000
-  `) as (Omit<FilaGuardada, 'el'> & { el: string | Date })[]
-  return filas.map((f) => ({ ...f, el: new Date(f.el).toISOString(), materia: String(f.materia ?? '') }))
+  `) as (Omit<FilaGuardada, 'el'> & { el: string | Date; quiz_id?: number | null })[]
+  const quizIds = [...new Set(filas.map((f) => f.quiz_id).filter((q): q is number => q !== null && q !== undefined).map(Number))]
+  const rindibles = await quizzesRindibles(userId, quizIds, ahora)
+  return filas
+    .filter((f) => f.quiz_id === null || f.quiz_id === undefined || (rindibles !== null && !rindibles.has(Number(f.quiz_id))))
+    .map(({ quiz_id: _quiz, ...f }) => ({ ...f, el: new Date(f.el).toISOString(), materia: String(f.materia ?? '') }))
 }
 
 /** Lo que toca repasar hoy (de todo, o de una materia del autodidacta). */
 export async function paraRepasarHoy(userId: string, materia?: string, ahora = new Date()): Promise<Question[]> {
   const diasAlExamen = materia ? await diasAlExamenDeLaMateria(userId, materia, ahora) : null
-  return elegirParaRepasar(await filasDelAlumno(userId), ahora, { materia, diasAlExamen })
+  return elegirParaRepasar(await filasDelAlumno(userId, ahora), ahora, { materia, diasAlExamen })
 }
 
 /**
@@ -54,6 +94,6 @@ async function diasAlExamenDeLaMateria(userId: string, materia: string, ahora: D
 
 /** Para la campanita: cuántas tocan hoy, y si practicó en la última semana. */
 export async function repasoParaAvisar(userId: string, ahora = new Date()): Promise<{ cuantas: number; practicoEnLaSemana: boolean }> {
-  const filas = await filasDelAlumno(userId)
+  const filas = await filasDelAlumno(userId, ahora)
   return { cuantas: elegirParaRepasar(filas, ahora).length, practicoEnLaSemana: practicoHace(filas, ahora) }
 }

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 /** AZ2 · Mi progreso por tema: sólo los datos de quien pregunta. */
 export async function GET() {
   const viewer = await getViewer()
-  if (!viewer) return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   try {
     return NextResponse.json({ temas: await leerProgresoDelAlumno(viewer.id) })
   } catch (error) {

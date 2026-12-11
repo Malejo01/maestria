@@ -50,7 +50,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ id: stri
     await guardarValoracion(teacher.id, { id: Number(quiz.id), teacherProgramId: quiz.teacher_program_id === null ? null : Number(quiz.teacher_program_id) }, v, String(preguntas[v.indice]?.question ?? ''))
     return NextResponse.json({ ok: true })
   } catch (error) {
-    if (faltaLaTabla(error)) return NextResponse.json({ error: 'Las valoraciones todavía no están disponibles (falta la migración 033).' }, { status: 503 })
+    if (faltaLaTabla(error)) return NextResponse.json({ error: 'Las valoraciones todavía no están disponibles.' }, { status: 503 })
     captureRouteFailure(error, { endpoint: '/api/teacher/quizzes/[id]/valoraciones', operation: 'PUT' })
     return NextResponse.json({ error: 'No se pudo guardar la valoración' }, { status: 500 })
   }

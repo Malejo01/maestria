@@ -38,6 +38,6 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ disponible: true, preferencias: await guardarPreferencias(viewer.id, cuerpo.data) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/cuenta/avisos', operation: 'PATCH' })
-    return NextResponse.json({ error: 'No se pudo guardar' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

@@ -1,5 +1,8 @@
 import type { AssignmentState, ClassroomAssignmentWindow } from '@/lib/types'
 
+/** LS291 · Tope de intentos de una tarea: un entero de 1 a 1000 (más desbordaría el entero de la base). Lo usan el servidor (LS272) y el formulario (LS278). */
+export const MAXIMO_DE_INTENTOS = 1000
+
 /**
  * No I, O, 0 or 1: the code gets read off a whiteboard and typed by a
  * ten-year-old, so ambiguous glyphs are more expensive than the extra entropy

@@ -48,7 +48,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     if (!filas[0]) return NextResponse.json({ error: 'Cuestionario no encontrado' }, { status: 404 })
 
     const cuerpo = (await req.json().catch(() => null)) as { questions?: unknown } | null
-    const enPantalla = Array.isArray(cuerpo?.questions) && cuerpo.questions.length <= 200 ? (cuerpo.questions as Question[]) : null
+    // LS289: las preguntas en pantalla tienen tope de cantidad y de peso; si lo pasan se usan las guardadas.
+    const enPantalla = Array.isArray(cuerpo?.questions) && cuerpo.questions.length <= 200 && JSON.stringify(cuerpo.questions).length <= 300_000 ? (cuerpo.questions as Question[]) : null
     const preguntas = enPantalla ?? (Array.isArray(filas[0].questions) ? filas[0].questions : [])
 
     const marcadas = preguntasMarcadas(preguntas)

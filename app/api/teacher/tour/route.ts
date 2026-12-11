@@ -36,7 +36,7 @@ export async function GET() {
     // mostrárselo a alguien nuevo, que igual tiene los tres caminos a la vista
     // en el wizard.
     return NextResponse.json(
-      { error: 'No se pudo leer el estado del tour', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo leer el estado del tour' },
       { status: 500 }
     )
   }
@@ -61,14 +61,14 @@ export async function POST() {
     `) as { teacher_tour_seen_at: string | null }[]
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: 'No encontramos tu usuario.' }, { status: 404 })
     }
 
     return NextResponse.json({ seenAt: rows[0].teacher_tour_seen_at })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/tour', operation: 'POST' })
     return NextResponse.json(
-      { error: 'No se pudo guardar el estado del tour', details: error instanceof Error ? error.message : String(error) },
+      { error: 'No se pudo guardar el estado del tour' },
       { status: 500 }
     )
   }
