@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getViewer } from '@/lib/auth-session'
 import { guardarResultado } from '@/lib/autodidacta-server'
@@ -18,7 +19,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const id = Number((await params).id)
   const datos = esquema.safeParse(await req.json().catch(() => null))
-  if (!Number.isInteger(id) || id <= 0 || !datos.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(id) || !datos.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   if (datos.data.porTema.some((t) => t.correctas > t.total)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   try {
     const ok = await guardarResultado(viewer.id, id, datos.data.tipo, datos.data.porTema, datos.data.nota)

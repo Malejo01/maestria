@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { ID_MAXIMO_DE_LA_BASE, esIdDeLaBase, esIdDeTexto, idDeTextoSchema } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -15,9 +16,9 @@ export const dynamic = 'force-dynamic'
 
 function destinoDe(params: URLSearchParams | { alumno?: string; invitacion?: number }): Destino | null {
   const alumno = params instanceof URLSearchParams ? params.get('alumno') : params.alumno
-  if (alumno) return { userId: alumno }
+  if (alumno) return esIdDeTexto(alumno) ? { userId: alumno } : null
   const invitacion = Number(params instanceof URLSearchParams ? params.get('invitacion') : params.invitacion)
-  return Number.isInteger(invitacion) && invitacion > 0 ? { invitacionId: invitacion } : null
+  return esIdDeLaBase(invitacion) ? { invitacionId: invitacion } : null
 }
 
 /**
@@ -47,10 +48,10 @@ export async function GET(req: Request) {
 }
 
 const crearSchema = z.object({
-  alumno: z.string().min(1).optional(),
-  invitacion: z.number().int().positive().optional(),
+  alumno: idDeTextoSchema.optional(),
+  invitacion: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
   // L4: el diagnóstico o la práctica de un grupo entero (destinatario NULL).
-  grupo: z.number().int().positive().optional(),
+  grupo: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
   modo: z.enum(['por_unidad', 'integral']),
 })
 

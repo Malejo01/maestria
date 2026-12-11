@@ -147,3 +147,47 @@ describe('BL3 · ajustes del revisor', () => {
     expect(consumirTope('vieja', regla, 4 * 3_600_000 + 1).ok).toBe(true)
   })
 })
+
+describe('LS299 · la vista previa del código de grupo: mismo número que «unirse», contador propio', () => {
+  it('el GET de la API y la página /aula/<código> llevan 300 por hora por IP, igual que unirse pero en otro contador', () => {
+    const unirse = reglaDeTope('POST', '/api/classrooms/join', false)!
+    for (const [ruta, cuenta] of [['/api/classrooms/join', false], ['/aula/ABC234', false], ['/aula/ABC234', true]] as const) {
+      const r = reglaDeTope('GET', ruta, cuenta)!
+      expect(r, ruta).toMatchObject({ soloPorIp: true, max: unirse.max, ventanaMs: unirse.ventanaMs, mensaje: unirse.mensaje })
+      expect(r.grupo, ruta).not.toBe(unirse.grupo)
+    }
+  })
+
+  it('lo que no es la vista previa sigue sin tope: /aula sola, /aulas, otras lecturas, otros métodos de la página', () => {
+    expect(reglaDeTope('GET', '/aula', false)).toBeNull()
+    expect(reglaDeTope('GET', '/aulas', false)).toBeNull()
+    expect(reglaDeTope('GET', '/aulas/3', false)).toBeNull()
+    expect(reglaDeTope('GET', '/api/student/classrooms', true)).toBeNull()
+    expect(reglaDeTope('GET', '/teacher/grupos/3', true)).toBeNull()
+    expect(reglaDeTope('POST', '/aula/ABC234', false)).toBeNull()
+  })
+
+  it('no comparten la cuenta: 300 vistas no le restan nada a unirse; la vista 301 recibe 429; otra IP no', async () => {
+    const ver = { metodo: 'GET', pathname: '/aula/ABC234', quien: null, forwardedFor: '7.7.7.7' }
+    const unir = { metodo: 'POST', pathname: '/api/classrooms/join', quien: null, forwardedFor: '7.7.7.7' }
+    for (let i = 0; i < 300; i++) expect(responderSiSePaso(ver, i)).toBeNull()
+    // Con las 300 vistas gastadas, unirse sigue entero: los 300 de la misma IP pasan.
+    for (let i = 0; i < 300; i++) expect(responderSiSePaso(unir, 400 + i)).toBeNull()
+    expect(responderSiSePaso(unir, 800)!.status).toBe(429)
+    const r = responderSiSePaso(ver, 400)!
+    expect(r.status).toBe(429)
+    expect(r.headers.get('retry-after')).toBeTruthy()
+    // La página no es una API: responde un texto, no un JSON que se vería crudo.
+    expect(r.headers.get('content-type')).toContain('text/plain')
+    expect(await r.text()).toBe(TOPES.codigos)
+    expect(responderSiSePaso({ ...ver, forwardedFor: '8.8.8.8' }, 400)).toBeNull()
+  })
+
+  it('el GET de la API, que lo lee el cliente, sigue respondiendo JSON', async () => {
+    const api = { metodo: 'GET', pathname: '/api/classrooms/join', quien: null, forwardedFor: '9.9.9.9' }
+    for (let i = 0; i < 300; i++) responderSiSePaso(api, i)
+    const r = responderSiSePaso(api, 400)!
+    expect(r.status).toBe(429)
+    expect(await r.json()).toMatchObject({ error: TOPES.codigos, codigo: 'tope_de_escrituras' })
+  })
+})

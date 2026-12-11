@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { leerBanco } from '@/lib/banco-server'
 import { clavesDeLaUrl } from '@/lib/banco-a-tarea'
@@ -26,7 +27,7 @@ export async function GET(req: Request) {
     return NextResponse.json(
       await leerBanco(teacher.id, {
         texto: q.get('texto')?.slice(0, 100) || undefined,
-        materiaId: Number.isInteger(materia) && materia > 0 ? materia : null,
+        materiaId: esIdDeLaBase(materia) ? materia : null,
         unidad: q.get('unidad') || null,
         tema: q.get('tema') || null,
         tipo: tipo && (QUESTION_TYPE_VALUES as readonly string[]).includes(tipo) ? (tipo as QuestionType) : null,

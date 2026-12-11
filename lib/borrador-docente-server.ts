@@ -4,6 +4,7 @@ import { BORRADOR } from '@/lib/textos'
 import { esBorrador } from '@/lib/borrador-docente'
 import { captureRouteFailure } from '@/lib/observability'
 import { avisarFalloDeValvula } from '@/lib/valvula-de-migracion'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * AM5 · El borrador en la base (scripts/058-borrador-de-cuestionario.sql).
@@ -77,7 +78,7 @@ export async function frenoPorBorrador(quizId: number, userId: string): Promise<
   try {
     return (await cuestionarioEsBorrador(quizId, userId)) ? respuestaDeBorrador() : null
   } catch (error) {
-    captureRouteFailure(error, { endpoint: 'lib/borrador-docente-server', status: 503, operation: 'frenoPorBorrador' }) // LS318
+    if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/borrador-docente-server', status: 503, operation: 'frenoPorBorrador' }) // LS318
     return respuestaDeNoSePudoSaber()
   }
 }

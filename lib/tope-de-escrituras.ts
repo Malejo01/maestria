@@ -41,14 +41,29 @@ const esDe = (pathname: string, prefijo: string) => pathname === prefijo || path
 /** Las altas del docente (cada una crea filas). `POST /api/teacher/alumnos` va de a un alumno por formulario: 600 por hora es ancho para quien carga una lista a mano. */
 const ALTAS_DEL_DOCENTE = [/^\/api\/teacher\/(classrooms|programs|quizzes|alumnos)$/, /^\/api\/teacher\/banco\/(guardadas|importar)$/, /^\/api\/teacher\/grupos\/[^/]+\/importar$/]
 
-/** Qué regla le toca a un pedido, o null si es una lectura o una ruta exenta. */
+/**
+ * LS299 · La vista previa del código de grupo (la página `/aula/<código>` y el GET de la API) es la única LECTURA con
+ * tope: sin él, probar códigos de a miles mostraría el docente y los nombres que sumó de cada grupo que se acierte.
+ * Lleva su PROPIO contador (otra clave) con los mismos números que unirse (300 por hora por IP, mismo texto): así no le
+ * resta cupo a unirse, y un wifi de escuela donde entran muchos alumnos no se traba por mirar la página.
+ */
+export function esVistaPreviaDeGrupo(metodo: string, pathname: string): boolean {
+  return metodo.toUpperCase() === 'GET' && (pathname === '/api/classrooms/join' || /^\/aula\/[^/]+/.test(pathname))
+}
+
+const REGLA_UNIRSE: ReglaDeTope = { grupo: 'unirse', max: 300, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.codigos }
+/** Misma regla, otro contador (el `grupo` separa las cuentas). */
+const REGLA_VISTA_PREVIA: ReglaDeTope = { ...REGLA_UNIRSE, grupo: 'vista-previa' }
+
+/** Qué regla le toca a un pedido, o null si es una lectura (salvo la vista previa del grupo) o una ruta exenta. */
 export function reglaDeTope(metodo: string, pathname: string, conCuenta: boolean): ReglaDeTope | null {
+  if (esVistaPreviaDeGrupo(metodo, pathname)) return REGLA_VISTA_PREVIA
   if (!(METODOS_DE_ESCRITURA as readonly string[]).includes(metodo.toUpperCase())) return null
   if (!esDe(pathname, '/api')) return null
   if (EXENTAS.some((p) => esDe(pathname, p))) return null
 
   // Probar códigos de grupo a ciegas lo frena `classroom-guest-cap`; acá el tope es ancho para una escuela con varios cursos tras un mismo wifi.
-  if (pathname === '/api/classrooms/join') return { grupo: 'unirse', max: 300, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.codigos }
+  if (pathname === '/api/classrooms/join') return REGLA_UNIRSE
   if (esDe(pathname, '/api/avisos-mail/baja')) return { grupo: 'baja', max: 30, ventanaMs: HORA, soloPorIp: true, mensaje: TOPES.vasMuyRapido }
   // Crear checkouts de pago: un puñado por hora alcanza.
   if (esDe(pathname, '/api/pagos')) return { grupo: 'pagos', max: 30, ventanaMs: HORA, mensaje: TOPES.vasMuyRapido }
@@ -121,6 +136,13 @@ export function responderSiSePaso(
   if (!clave) return null
   const decision = consumirTope(clave, regla, ahora)
   if (decision.ok) return null
+  // LS299: una página (no una API) no se contesta con un JSON, que el navegador mostraría crudo: va el texto.
+  if (!esDe(pedido.pathname, '/api')) {
+    return new NextResponse(regla.mensaje, {
+      status: 429,
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'retry-after': String(decision.reintentarEnSegundos) },
+    })
+  }
   // NextResponse (y no Response): el proxy le pone cookies (`?ref=`, `?origen=`) a lo que sea que devuelva.
   return NextResponse.json(
     { error: regla.mensaje, codigo: 'tope_de_escrituras', reintentarEnSegundos: decision.reintentarEnSegundos },

@@ -13,6 +13,7 @@ import {
 } from '@/lib/practica-extra'
 import type { QuizRequestParams } from '@/lib/quiz-generation'
 import { captureRouteFailure } from '@/lib/observability'
+import { esFaltaDeMigracion } from '@/lib/valvula-de-migracion'
 
 /**
  * P4 · Lo que toca la base de la práctica extra. TODO se resuelve con el id
@@ -81,7 +82,7 @@ async function planVencido(teacherId: string, email: string | null): Promise<boo
   try {
     return (await resumenDelPlan(teacherId, email)).estado === 'vencido'
   } catch (error) {
-    captureRouteFailure(error, { endpoint: 'lib/practica-extra-server', operation: 'planVencido' }) // LS318: si falla, se sigue como plan no vencido
+    if (!esFaltaDeMigracion(error)) captureRouteFailure(error, { endpoint: 'lib/practica-extra-server', operation: 'planVencido' }) // LS318: si falla, se sigue como plan no vencido
     return false
   }
 }

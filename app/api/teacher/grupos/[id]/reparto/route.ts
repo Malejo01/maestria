@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase, ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -18,14 +19,14 @@ import { REPARTO } from '@/lib/textos'
 export const dynamic = 'force-dynamic'
 
 const pedidoSchema = z.object({
-  diagnosticoId: z.number().int().positive(),
+  diagnosticoId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE),
   /** Los alumnos que la docente destildó. */
   excluidos: z.array(z.string().min(1)).max(500).default([]),
 })
 
 function idDelGrupo(valor: string): number | null {
   const id = Number(valor)
-  return Number.isInteger(id) && id > 0 ? id : null
+  return esIdDeLaBase(id) ? id : null
 }
 
 /**
@@ -42,7 +43,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
   const classroomId = idDelGrupo((await params).id)
   const diagnosticoId = Number(new URL(req.url).searchParams.get('diagnosticoId'))
-  if (!classroomId || !Number.isInteger(diagnosticoId) || diagnosticoId <= 0) {
+  if (!classroomId || !esIdDeLaBase(diagnosticoId)) {
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   }
 

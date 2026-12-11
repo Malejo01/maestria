@@ -74,6 +74,26 @@ describe('BL3 · decidirProxy y el tope de escrituras', () => {
   })
 })
 
+describe('LS299 · decidirProxy y la vista previa del grupo', () => {
+  const ver = (pathname: string, ip: string): PedidoDelProxy => ({
+    nextUrl: { pathname, origin: origen },
+    auth: null,
+    method: 'GET',
+    headers: { get: (n: string) => (n === 'x-forwarded-for' ? ip : null) },
+  })
+
+  it('la página /aula/<código> pasa 300 veces por hora desde una IP y la 301 recibe 429', () => {
+    for (let i = 0; i < 300; i++) expect(decidirProxy(ver('/aula/ABC234', '2.2.2.2')).status).toBe(200)
+    const r = decidirProxy(ver('/aula/ZZZ999', '2.2.2.2'))
+    expect(r.status).toBe(429)
+    expect(r.headers.get('retry-after')).toBeTruthy()
+  })
+
+  it('las demás páginas no cuentan', () => {
+    for (let i = 0; i < 400; i++) expect(decidirProxy(ver('/aulas', '3.3.3.3')).status).toBe(200)
+  })
+})
+
 describe('LS285 · el alumno no entra a /teacher ni a /api/teacher por una variante de la ruta', () => {
   const alumno = { user: { role: 'ALUMNO', email: 'a@x.com' } }
   it.each([

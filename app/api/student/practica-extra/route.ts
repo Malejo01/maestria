@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { leerEstadoDePracticaExtra, reservarPracticaExtra } from '@/lib/practica-extra-server'
@@ -15,7 +16,7 @@ export const dynamic = 'force-dynamic'
  */
 const idDe = (v: unknown) => {
   const n = Number(v)
-  return Number.isInteger(n) && n > 0 ? n : null
+  return esIdDeLaBase(n) ? n : null
 }
 
 export async function GET(req: Request) {

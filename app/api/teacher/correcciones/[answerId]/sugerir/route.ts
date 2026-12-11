@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { guardAiCall } from '@/lib/ai-guard'
 import { ensayoDelDocente, guardarSugerencia } from '@/lib/correcciones-server'
@@ -17,7 +18,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ answer
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   const id = Number((await params).answerId)
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Respuesta inválida' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'Respuesta inválida' }, { status: 400 })
 
   let ensayo
   try {

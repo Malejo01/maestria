@@ -7,6 +7,7 @@ import { captureRouteFailure } from '@/lib/observability'
 import { classroomDailyNewGuestLimit, countNewGuestsInClassroom } from '@/lib/classroom-guest-cap'
 import { lugaresPorGrupoDelDocente } from '@/lib/alumnos-docente-server'
 import { bloqueoParaCrearGrupo, bloqueoParaGenerar } from '@/lib/planes-server'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 export const dynamic = 'force-dynamic'
 
@@ -91,7 +92,8 @@ export async function POST(req: Request) {
   if (sinCursos) return sinCursos
 
   try {
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const teacherProgramId = Number(body?.teacherProgramId)
     const name = String(body?.name ?? '').trim()
 

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase, ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -6,7 +7,7 @@ import { aprobarYAsignar, leerDiagnostico } from '@/lib/diagnostico-server'
 
 export const dynamic = 'force-dynamic'
 
-const pedidoSchema = z.object({ quizId: z.number().int().positive() })
+const pedidoSchema = z.object({ quizId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE) })
 
 /**
  * POST /api/teacher/diagnosticos/[id]/aprobar — { quizId }
@@ -24,7 +25,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
   const diagnosticoId = Number((await params).id)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
-  if (!Number.isInteger(diagnosticoId) || !pedido.success) {
+  if (!esIdDeLaBase(diagnosticoId) || !pedido.success) {
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   }
 

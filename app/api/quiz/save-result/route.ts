@@ -1,4 +1,5 @@
 import { sql } from '@/lib/db'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { marcarPorEntregaDespues } from '@/lib/hitos-server'
 import { laBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 import { esTipoMoodle, payloadDeRespuesta } from '@/lib/tipos-moodle'
@@ -20,6 +21,7 @@ import { recalcularIntento } from '@/lib/corregir-servidor'
 import { leerVeredicto } from '@/lib/veredicto-corta'
 import { materiaPersonalDelAlumno } from '@/lib/materia-personal-server'
 import { feedbacksDelIntento, reveladasDelIntento, tieneLa057 } from '@/lib/respuestas-reveladas-server'
+import { leerCuerpoJson, pedidoIlegible } from '@/lib/cuerpo-json'
 
 /** M1: la respuesta de un intento que ya estaba guardado (reintento del mismo resultado). */
 function respuestaDeIntentoPrevio(intento: IntentoPrevio) {
@@ -120,7 +122,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
     }
 
-    const body = await req.json()
+    const body = await leerCuerpoJson(req)
+    if (!body) return pedidoIlegible()
     const {
       subject,
       mode,
@@ -156,12 +159,16 @@ export async function POST(req: Request) {
 
     // Attempts made inside an aula carry the link; free practice doesn't.
     const rawAssignmentId = Number(body?.assignmentId)
-    const hasAssignment = Number.isFinite(rawAssignmentId) && rawAssignmentId > 0
+    const hasAssignment = esIdDeLaBase(rawAssignmentId)
+    // LS298b: una tarea con un id que no puede existir no se guarda como práctica suelta: se avisa (antes llegaba a la base y daba 500).
+    if (!hasAssignment && Number.isFinite(rawAssignmentId) && rawAssignmentId > 0) {
+      return NextResponse.json({ error: 'Tarea inválida' }, { status: 400 })
+    }
 
     let classroomId: number | null = null
     let assignmentId: number | null = null
     const rawPracticaExtraId = Number(body?.practicaExtraId)
-    let practicaExtraId: number | null = Number.isInteger(rawPracticaExtraId) && rawPracticaExtraId > 0 ? rawPracticaExtraId : null
+    let practicaExtraId: number | null = esIdDeLaBase(rawPracticaExtraId) ? rawPracticaExtraId : null
     let attemptNumber: number | null = null
 
     if (hasAssignment) {
@@ -181,7 +188,7 @@ export async function POST(req: Request) {
       if (classroomId === null) practicaExtraId = null
     } else {
       const rawClassroomId = Number(body?.classroomId)
-      if (Number.isFinite(rawClassroomId) && rawClassroomId > 0) {
+      if (esIdDeLaBase(rawClassroomId)) {
         // Free practice inside an aula: tag it so the teacher sees the
         // activity, but only if the student really belongs to that aula.
         const membership = await sql`
@@ -197,20 +204,26 @@ export async function POST(req: Request) {
     // sólo se toma qué eligió en cada una (y el veredicto firmado de la IA en
     // las cortas): ni `isCorrect`, ni el puntaje, ni la respuesta correcta.
     if (assignmentId !== null) {
-      const preguntas = await preguntasDeLaTarea(assignmentId)
+      // LS314 (P3a): las tres lecturas no dependen una de otra: van juntas, no una detrás de otra.
+      const tarea = assignmentId
+      const intento = attemptNumber ?? 1
+      const [preguntas, fijadas, feedbacks] = await Promise.all([
+        preguntasDeLaTarea(tarea),
+        // 057: lo que /corregir fijó en este intento manda sobre lo que diga el cliente.
+        tieneLa057().then((hay) => (hay ? reveladasDelIntento(userId, tarea, intento) : undefined)),
+        feedbacksDelIntento(userId, tarea, intento),
+      ])
       // Sin preguntas guardadas no hay contra qué corregir: no se toman las cifras del cliente.
       if (preguntas.length === 0) {
         return NextResponse.json({ error: 'No pudimos corregir esta tarea. Volvé a abrirla.' }, { status: 400 })
       }
-      // 057: lo que /corregir fijó en este intento manda sobre lo que diga el cliente.
-      const fijadas = (await tieneLa057()) ? await reveladasDelIntento(userId, assignmentId, attemptNumber ?? 1) : undefined
       const recalculado = recalcularIntento(
         preguntas,
         Array.isArray(respuestasDelCliente) ? respuestasDelCliente : [],
         (respuesta, texto) =>
           leerVeredicto(respuesta.veredicto, { userId, assignmentId: assignmentId as number, questionId: String(respuesta.questionId), texto }),
         fijadas,
-        await feedbacksDelIntento(userId, assignmentId as number, attemptNumber ?? 1),
+        feedbacks,
       )
       // Un cuerpo ilegible es un error; una entrega vacía (se acabó el tiempo, o
       // no respondió nada) se guarda como intento con nota 0, todo sin responder.
@@ -461,7 +474,7 @@ export async function POST(req: Request) {
     // LS282: el número que dio la base (el UPDATE va tercero: candado, INSERT, UPDATE). Sin él, el del conteo de antes.
     if (assignmentId !== null) {
       const dado = Number((resultados[2] as { attempt_number?: unknown }[] | undefined)?.[0]?.attempt_number)
-      if (Number.isInteger(dado) && dado > 0) attemptNumber = dado
+      if (esIdDeLaBase(dado)) attemptNumber = dado
     }
 
     // AO4: la racha ya no se anota (la tabla rachas_alumno queda, sin escribirse).
@@ -472,7 +485,11 @@ export async function POST(req: Request) {
 
     // O2: un tema "a reforzar" sale con 3 aciertos seguidos en ese tema del
     // programa. Nunca lanza: no puede tumbar el guardado del intento.
-    await resolverPorAciertos(userId)
+    // LS314 (revisor): se espera ANTES de responder. Historial y «Ya lo dominás» leen lo que escribe, y el alumno
+    // va ahí apenas guarda: con after() había una carrera. Nunca lanza; si algo se escapara, va a Sentry.
+    await resolverPorAciertos(userId).catch((error) =>
+      captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'resolverPorAciertos' }),
+    )
 
     // AI3: «tu alumno practicó». Después de guardar, sin esperar y sin poder romper nada.
     try {

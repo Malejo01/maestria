@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -15,7 +16,7 @@ const menorLugar = (a: number | null, b: number | null) => (a === null ? b : b =
 
 const idDe = async (params: Promise<{ id: string }>) => {
   const id = Number((await params).id)
-  return Number.isInteger(id) && id > 0 ? id : null
+  return esIdDeLaBase(id) ? id : null
 }
 
 /**

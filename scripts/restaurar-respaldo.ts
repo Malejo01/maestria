@@ -18,6 +18,8 @@
  *   (sin flag)          sólo muestra qué haría.
  *   --ensayo            lo hace entero dentro de una transacción y la deshace
  *                       (ROLLBACK): prueba que el respaldo entra, sin dejar nada.
+ *   --vaciar-tambien-las-hijas  (LS305c) solo si el aviso dice que CASCADE vaciaría tablas que el
+ *                       respaldo no trae (uno viejo): sin esto el script no sigue.
  *   --aplicar           lo hace de verdad. En staging, con tablas con datos,
  *                       además hace falta --reemplazar y confirmar escribiendo
  *                       REEMPLAZAR.
@@ -28,7 +30,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { createInterface } from 'node:readline/promises'
 import { Pool } from '@neondatabase/serverless'
-import { anonimizarRespaldo, PREFIJO_RESPALDO, respaldoValido, resumenDelRespaldo, TABLAS_CRITICAS, type Respaldo } from '../lib/respaldo'
+import { anonimizarRespaldo, hijasAlcanzadasPorCascade, PREFIJO_RESPALDO, respaldoValido, resumenDelRespaldo, TABLAS_CRITICAS, type Respaldo } from '../lib/respaldo'
 import { normalizeNeonHost } from './lib/db-target'
 
 const arg = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3)
@@ -128,6 +130,18 @@ async function main() {
         const ok = (await rl.question(`Se van a VACIAR ${conDatos.length} tablas de staging. Escribí REEMPLAZAR para seguir: `)).trim() === 'REEMPLAZAR'
         rl.close()
         if (!ok) throw new Error('Cancelado.')
+      }
+      // LS305c: CASCADE vacía también toda tabla con una clave hacia las vaciadas. Si alguna no viene en este respaldo
+      // (uno de antes de que entrara en la lista, p. ej. `mails_preferencias`: las bajas), quedaría vacía sin reponerse.
+      const fks = (
+        await cliente.query(
+          `SELECT c.confrelid::regclass::text AS madre, c.conrelid::regclass::text AS hija FROM pg_constraint c WHERE c.contype = 'f' AND c.connamespace = 'public'::regnamespace`,
+        )
+      ).rows as { madre: string; hija: string }[]
+      const tambien = hijasAlcanzadasPorCascade(fks, tablas)
+      if (tambien.length) {
+        console.log(`\nOJO: vaciar estas tablas también vacía, por CASCADE, tablas que este respaldo no trae y no se reponen: ${tambien.join(', ')}`)
+        if (!flag('vaciar-tambien-las-hijas')) throw new Error('No sigo. Si querés vaciarlas igual (quedan vacías), repetí con --vaciar-tambien-las-hijas. Mejor: restaurá un respaldo nuevo.')
       }
       await cliente.query(`TRUNCATE ${tablas.map((t) => `"${t}"`).join(', ')} CASCADE`)
     }

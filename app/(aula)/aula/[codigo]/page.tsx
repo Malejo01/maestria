@@ -2,7 +2,8 @@ import { LinkDeGrupo } from '@/components/entrada/link-de-grupo'
 import { vistaDelGrupo } from '@/lib/vista-del-grupo-server'
 import { TITULOS as TIT } from '@/lib/textos'
 
-export const metadata = { title: TIT.unirseAUnGrupo }
+// LS293: el código del grupo es la llave de entrada (y la vista previa muestra el docente y los nombres que sumó): ni se indexa ni sale en el Referer.
+export const metadata = { title: TIT.unirseAUnGrupo, robots: { index: false, follow: false }, referrer: 'no-referrer' as const }
 
 export const dynamic = 'force-dynamic'
 
