@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { bloqueoIndividual } from '@/lib/planes-server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -13,7 +14,7 @@ function destinoDe(url: string): Destino | null {
   const alumno = params.get('alumno')
   if (alumno) return { userId: alumno }
   const invitacion = Number(params.get('invitacion'))
-  if (Number.isInteger(invitacion) && invitacion > 0) return { invitacionId: invitacion }
+  if (esIdDeLaBase(invitacion)) return { invitacionId: invitacion }
   return null
 }
 

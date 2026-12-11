@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { confirmarCorreccion, ensayoDelDocente } from '@/lib/correcciones-server'
 import { correccionConfirmada } from '@/lib/ensayo'
@@ -14,7 +15,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ answerI
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   const id = Number((await params).answerId)
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Respuesta inválida' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'Respuesta inválida' }, { status: 400 })
   try {
     const ensayo = await ensayoDelDocente(teacher.id, id)
     if (!ensayo) return NextResponse.json({ error: 'No encontrada' }, { status: 404 })

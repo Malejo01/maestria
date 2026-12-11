@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase, ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { guardAiCall } from '@/lib/ai-guard'
@@ -16,7 +17,7 @@ import { guardarPracticaParaAprobar, leerReparto, liberarGeneracion, parametrosD
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
 
-const pedidoSchema = z.object({ practicaId: z.number().int().positive() })
+const pedidoSchema = z.object({ practicaId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE) })
 
 /**
  * POST /api/teacher/grupos/[id]/reparto/[repartoId]/generar — { practicaId }
@@ -34,7 +35,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const { id, repartoId } = await params
   const reparto = Number(repartoId)
   const pedido = pedidoSchema.safeParse(await req.json().catch(() => null))
-  if (!Number.isInteger(reparto) || reparto <= 0 || !pedido.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  if (!esIdDeLaBase(reparto) || !pedido.success) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
 
   let marcarFalla: (() => Promise<void>) | null = null
   let reservada: number | null = null

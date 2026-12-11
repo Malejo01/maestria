@@ -1,4 +1,5 @@
 import { MANDAR_A_ALUMNOS } from '@/lib/textos'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { NextResponse } from 'next/server'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { leerGruposParaMandar } from '@/lib/mandar-a-alumno-server'
@@ -23,7 +24,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: MANDAR_A_ALUMNOS.errores.alumnoYInvitacion }, { status: 400 })
   }
   const invitacionId = Number(searchParams.get('invitacionId'))
-  const esInvitacion = !userId && Number.isInteger(invitacionId) && invitacionId > 0
+  const esInvitacion = !userId && esIdDeLaBase(invitacionId)
   if (!userId && !esInvitacion) return NextResponse.json({ error: 'Falta el alumno' }, { status: 400 })
 
   try {

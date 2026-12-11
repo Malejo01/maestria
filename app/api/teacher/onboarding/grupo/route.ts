@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { asegurarGrupoDe } from '@/lib/onboarding-docente-server'
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
     const body = (await req.json().catch(() => null)) as { teacherProgramId?: unknown } | null
     const teacherProgramId = Number(body?.teacherProgramId)
 
-    if (!Number.isInteger(teacherProgramId) || teacherProgramId <= 0) {
+    if (!esIdDeLaBase(teacherProgramId)) {
       return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
     }
 

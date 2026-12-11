@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { cerrarDiagnostico, leerDiagnostico } from '@/lib/diagnostico-server'
@@ -16,7 +17,7 @@ export async function POST(_req: Request, { params }: { params: Promise<{ id: st
   const teacher = await getTeacherViewer()
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
   const diagnosticoId = Number((await params).id)
-  if (!Number.isInteger(diagnosticoId) || diagnosticoId <= 0) {
+  if (!esIdDeLaBase(diagnosticoId)) {
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   }
 

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase, ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -11,7 +12,7 @@ export const dynamic = 'force-dynamic'
 function destinoDe(alumno: unknown, invitacion: unknown): Destino | null {
   if (typeof alumno === 'string' && alumno) return { userId: alumno }
   const n = Number(invitacion)
-  return Number.isInteger(n) && n > 0 ? { invitacionId: n } : null
+  return esIdDeLaBase(n) ? { invitacionId: n } : null
 }
 
 /**
@@ -28,8 +29,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ quizId: 
   const destino = destinoDe(busqueda.get('alumno'), busqueda.get('invitacion'))
   // L4: la hoja de un grupo entero, sin nombre.
   const grupo = Number(busqueda.get('grupo'))
-  const deGrupo = Number.isInteger(grupo) && grupo > 0
-  if (!Number.isInteger(quizId) || (!destino && !deGrupo)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  const deGrupo = esIdDeLaBase(grupo)
+  if (!esIdDeLaBase(quizId) || (!destino && !deGrupo)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
 
   try {
     const datos = destino ? await leerParaImprimir(teacher.id, quizId, destino) : await leerParaImprimirGrupo(teacher.id, quizId, grupo)
@@ -47,7 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ quizId: 
 
 const cargaSchema = z.object({
   alumno: z.string().min(1).optional(),
-  invitacion: z.number().int().positive().optional(),
+  invitacion: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
   respuestas: z.record(z.string(), z.string()),
 })
 
@@ -63,7 +64,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ quizId:
   const quizId = Number((await params).quizId)
   const cuerpo = cargaSchema.safeParse(await req.json().catch(() => null))
   const destino = cuerpo.success ? destinoDe(cuerpo.data.alumno, cuerpo.data.invitacion) : null
-  if (!Number.isInteger(quizId) || !cuerpo.success || !destino) {
+  if (!esIdDeLaBase(quizId) || !cuerpo.success || !destino) {
     return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
   }
 

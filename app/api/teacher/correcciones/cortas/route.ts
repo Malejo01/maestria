@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { cortaDeLaDocente, cortasParaRevisar, revisarCorta } from '@/lib/cortas-revisadas-server'
 import { esValoracion, limpiarNota } from '@/lib/cortas-revisadas'
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
   if (!teacher) return NextResponse.json({ error: 'No autorizado' }, { status: 401 })
   const cuerpo = (await req.json().catch(() => null)) as { respuestaId?: unknown; valoracion?: unknown; nota?: unknown } | null
   const id = Number(cuerpo?.respuestaId)
-  if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: 'Respuesta inválida' }, { status: 400 })
+  if (!esIdDeLaBase(id)) return NextResponse.json({ error: 'Respuesta inválida' }, { status: 400 })
   if (!esValoracion(cuerpo?.valoracion)) return NextResponse.json({ error: 'Valoración inválida' }, { status: 400 })
   try {
     const corta = await cortaDeLaDocente(teacher.id, id)

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -68,7 +69,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
         return NextResponse.json({ error: Object.values(validada.errores)[0], errores: validada.errores }, { status: 400 })
       }
       const classroomId = Number((cuerpo as { classroomId?: unknown }).classroomId)
-      if (!Number.isInteger(classroomId) || classroomId <= 0) {
+      if (!esIdDeLaBase(classroomId)) {
         return NextResponse.json({ error: FICHA_PREPARACION.errores.grupo }, { status: 400 })
       }
       if (!(await tieneLa051())) return NextResponse.json({ error: FICHA_PREPARACION.sinActualizar }, { status: 409 })

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { guardAiCall } from '@/lib/ai-guard'
 import { getTeacherViewer } from '@/lib/auth-session'
@@ -26,7 +27,7 @@ const pregunta = z
   .passthrough()
 
 const cuerpo = z.object({
-  materiaId: z.number().int().positive(),
+  materiaId: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE),
   preguntas: z.array(pregunta).min(1).max(MAX_PREGUNTAS_POR_EXAMEN),
 })
 

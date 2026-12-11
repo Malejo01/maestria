@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { ID_MAXIMO_DE_LA_BASE } from '@/lib/id-valido'
 import { z } from 'zod'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic'
 
 const schema = z.object({
   alumno: z.string().min(1).optional(),
-  invitacion: z.number().int().positive().optional(),
+  invitacion: z.number().int().positive().max(ID_MAXIMO_DE_LA_BASE).optional(),
   temas: z.array(z.string().min(1)).min(1).max(200),
 })
 

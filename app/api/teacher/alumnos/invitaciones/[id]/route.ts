@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { esIdDeLaBase } from '@/lib/id-valido'
 import { getTeacherViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { borrarInvitacion } from '@/lib/alumnos-docente-server'
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic'
 
 function idDe(valor: string): number | null {
   const id = Number(valor)
-  return Number.isInteger(id) && id > 0 ? id : null
+  return esIdDeLaBase(id) ? id : null
 }
 
 /**
@@ -78,7 +79,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   if (!teacher) return NextResponse.json({ error: 'Solo docentes' }, { status: 403 })
 
   const invitacionId = Number((await params).id)
-  if (!Number.isInteger(invitacionId) || invitacionId <= 0) {
+  if (!esIdDeLaBase(invitacionId)) {
     return NextResponse.json({ error: 'Invitación inválida' }, { status: 400 })
   }
 
