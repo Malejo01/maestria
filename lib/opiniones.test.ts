@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import { celdaCsv, debeMostrarseLaEncuesta, nombreVisible, opinionesACsv, opinionValida, resumirOpiniones, type FilaDeOpinion } from './opiniones'
+
+const fila = (o: Partial<FilaDeOpinion> = {}): FilaDeOpinion => ({
+  materia: 'Álgebra', momento: 'segunda_practica', puntaje: 4, recomendaria: 'si', comentario: null, cerrada: false,
+  fecha: '2026-12-01T10:00:00.000Z', alumno: 'Alumna Ficticia', alumnoId: 'u1', ...o,
+})
+
+describe('BR4 · cuándo aparece', () => {
+  it('la 2.ª práctica pide 2 o más; con 1 no', () => {
+    expect(debeMostrarseLaEncuesta('segunda_practica', 1, false)).toBe(false)
+    expect(debeMostrarseLaEncuesta('segunda_practica', 2, false)).toBe(true)
+  })
+  it('el post-examen aparece siempre que no esté contestada', () => {
+    expect(debeMostrarseLaEncuesta('post_examen', 0, false)).toBe(true)
+  })
+  it('una sola vez: contestada o cerrada, no vuelve', () => {
+    expect(debeMostrarseLaEncuesta('segunda_practica', 9, true)).toBe(false)
+    expect(debeMostrarseLaEncuesta('post_examen', 9, true)).toBe(false)
+  })
+})
+
+describe('BR4 · opinionValida', () => {
+  it('acepta puntaje 1 a 5, recomendaría y comentario', () => {
+    expect(opinionValida({ momento: 'segunda_practica', puntaje: 5, recomendaria: 'tal_vez', comentario: '  más ejemplos ' })).toEqual({
+      momento: 'segunda_practica', cerrada: false, puntaje: 5, recomendaria: 'tal_vez', comentario: 'más ejemplos',
+    })
+  })
+  it('cerrar no lleva respuestas', () => {
+    expect(opinionValida({ momento: 'post_examen', cerrada: true, puntaje: 3 })).toEqual({ momento: 'post_examen', cerrada: true, puntaje: null, recomendaria: null, comentario: null })
+  })
+  it('rechaza puntaje fuera de 1 a 5, no entero o ausente', () => {
+    for (const p of [0, 6, 2.5, '3', undefined]) expect(opinionValida({ momento: 'segunda_practica', puntaje: p })).toBeNull()
+  })
+  it('rechaza momento desconocido y cuerpo vacío', () => {
+    expect(opinionValida({ momento: 'otro', puntaje: 3 })).toBeNull()
+    expect(opinionValida(null)).toBeNull()
+  })
+  it('el comentario llega hasta 500 y no más', () => {
+    expect(opinionValida({ momento: 'post_examen', puntaje: 3, comentario: 'a'.repeat(500) })).not.toBeNull()
+    expect(opinionValida({ momento: 'post_examen', puntaje: 3, comentario: 'a'.repeat(501) })).toBeNull()
+  })
+  it('«recomendaría» solo existe en la 2.ª práctica y con valores conocidos', () => {
+    expect(opinionValida({ momento: 'post_examen', puntaje: 3, recomendaria: 'si' })).toBeNull()
+    expect(opinionValida({ momento: 'segunda_practica', puntaje: 3, recomendaria: 'quizás' })).toBeNull()
+  })
+})
+
+describe('BR4 · resumen', () => {
+  it('promedia por pregunta y por materia, sin contar las cerradas', () => {
+    const r = resumirOpiniones([
+      fila({ puntaje: 5 }), fila({ puntaje: 4, recomendaria: 'no', alumnoId: 'u2' }),
+      fila({ momento: 'post_examen', puntaje: 3, recomendaria: null }),
+      fila({ puntaje: null, cerrada: true, recomendaria: null }),
+      fila({ materia: 'Física', puntaje: 2, recomendaria: 'tal_vez' }),
+    ])
+    expect(r.porPregunta).toEqual({ sirvio: 3.7, ayudoAPrepararse: 3 })
+    expect(r.recomendaria).toEqual({ si: 1, tal_vez: 1, no: 1 })
+    expect(r.contestadas).toBe(4)
+    expect(r.cerradas).toBe(1)
+    expect(r.porMateria.map((m) => [m.materia, m.sirvio, m.ayudoAPrepararse])).toEqual([['Álgebra', 4.5, 3], ['Física', 2, null]])
+  })
+  it('sin nadie, promedios nulos', () => {
+    expect(resumirOpiniones([]).porPregunta).toEqual({ sirvio: null, ayudoAPrepararse: null })
+  })
+})
+
+describe('BR4 · el nombre solo si aceptó compartir', () => {
+  it('por defecto, anónimo', () => {
+    expect(nombreVisible(fila())).toBeNull()
+  })
+  it('con la función de BR3 que lo permite, aparece', () => {
+    expect(nombreVisible(fila(), (id) => id === 'u1')).toBe('Alumna Ficticia')
+    expect(nombreVisible(fila({ alumnoId: 'u2' }), (id) => id === 'u1')).toBeNull()
+  })
+})
+
+describe('BR4 · CSV', () => {
+  it('escapa comillas, comas y neutraliza fórmulas', () => {
+    expect(celdaCsv('dijo "hola", chau')).toBe('"dijo ""hola"", chau"')
+    expect(celdaCsv('=SUMA(A1)')).toBe("'=SUMA(A1)")
+    expect(celdaCsv(null)).toBe('')
+  })
+  it('lleva cabecera, omite las cerradas y no filtra el nombre sin consentimiento', () => {
+    const csv = opinionesACsv([fila({ comentario: 'Más ejemplos' }), fila({ cerrada: true, puntaje: null })])
+    const lineas = csv.trim().split('\r\n')
+    expect(lineas).toHaveLength(2)
+    expect(lineas[0]).toBe('fecha,materia,momento,puntaje,recomendaria,comentario,alumno')
+    expect(lineas[1]).toBe('2026-12-01,Álgebra,segunda_practica,4,si,Más ejemplos,')
+    expect(csv).not.toContain('Alumna Ficticia')
+  })
+})
