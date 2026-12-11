@@ -601,19 +601,19 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         <div className={cn('p-4 text-texto-sobre-accion', colors.gradient)}>
           <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <div className="min-w-0">
-              <h3 className="text-xl font-bold">{etiqueta ?? subject.name}</h3>
-              <p className="text-texto-sobre-accion text-sm">{contar(subject.units.length, 'unidad', 'unidades')}</p>
+              <h3 className="titulo-m font-bold">{etiqueta ?? subject.name}</h3>
+              <p className="text-texto-sobre-accion cuerpo-s">{contar(subject.units.length, 'unidad', 'unidades')}</p>
             </div>
             {!rolConocido ? (
               <div className="min-h-[3.25rem]" aria-hidden="true" />
             ) : esDocente ? (
               <div className="sm:text-right">
-                <div className="text-lg font-bold">{ARMAR_TAREA.temasElegidos(selectedTopics.length)}</div>
+                <div className="cuerpo-l font-bold">{ARMAR_TAREA.temasElegidos(selectedTopics.length)}</div>
               </div>
             ) : (
               <div className="text-right">
                 <div className="text-3xl font-black">{Math.round(progressPercentage)}%</div>
-                <div className="text-texto-sobre-accion text-xs">completado</div>
+                <div className="text-texto-sobre-accion nota">completado</div>
               </div>
             )}
           </div>
@@ -647,7 +647,7 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
       {/* Selected count */}
       {rolConocido && !esDocente && selectedTopics.length > 0 && (
         <div className="text-center">
-          <span className="inline-flex items-center gap-2 px-4 py-2 bg-logrado-fondo text-logrado rounded-full text-sm font-semibold border-2 border-logrado">
+          <span className="inline-flex items-center gap-2 px-4 py-2 bg-logrado-fondo text-logrado rounded-full cuerpo-s font-semibold border-2 border-logrado">
             <Check className="w-4 h-4" />
             {selectedTopics.length} tema{selectedTopics.length !== 1 ? 's' : ''} seleccionado{selectedTopics.length !== 1 ? 's' : ''}
           </span>
@@ -656,8 +656,8 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
 
       {/* Units List */}
       <div className="space-y-1">
-        <h3 className="text-sm font-bold uppercase tracking-wider text-texto-suave">Elegir temas para el cuestionario</h3>
-        <p className="text-sm text-texto-suave">Elegí los temas que quieras incluir.</p>
+        <h3 className="cuerpo-s font-bold uppercase tracking-wider text-texto-suave">Elegir temas para el cuestionario</h3>
+        <p className="cuerpo-s text-texto-suave">Elegí los temas que quieras incluir.</p>
       </div>
 
       <div className="space-y-6">
@@ -692,19 +692,19 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                   type="button"
                   onClick={() => toggleGroup(unit.topics)}
                   className={cn(
-                    'flex-1 flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-colors',
+                    'flex-1 flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-colors',
                     colors.bgLight,
                     'border-2',
                     colors.borderLight
                   )}
                 >
                   <div className={cn(
-                    'w-10 h-10 rounded-full flex items-center justify-center font-bold text-texto-sobre-accion text-lg',
+                    'w-10 h-10 rounded-full flex items-center justify-center font-bold text-texto-sobre-accion cuerpo-l',
                     colors.bg
                   )}>
                     {unitIndex + 1}
                   </div>
-                  <h3 className="font-bold text-texto text-base">
+                  <h3 className="font-bold text-texto cuerpo">
                     {tituloDeUnidad(unitIndex + 1, unit.name)}
                   </h3>
                 </button>
@@ -712,10 +712,10 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                   type="button"
                   onClick={toggleUnitExpanded}
                   className={cn(
-                    'h-12 w-12 rounded-xl border-2 flex items-center justify-center transition-colors',
+                    'h-12 w-12 rounded-lg border-2 flex items-center justify-center transition-colors',
                     colors.bgLight,
                     colors.borderLight,
-                    'hover:border-muted-foreground/50'
+                    'hover:border-borde-fuerte'
                   )}
                   aria-label={isExpanded ? 'Ocultar temas' : 'Mostrar temas'}
                 >
@@ -751,10 +751,10 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                               type="button"
                               onClick={() => toggleGroup(group.topics)}
                               className={cn(
-                                'flex-1 flex items-center justify-between gap-2 px-3 py-2 rounded-xl border-2 text-xs font-bold',
+                                'flex-1 flex items-center justify-between gap-2 px-3 py-2 min-h-11 rounded-lg border-2 nota font-bold',
                                 allSelected && 'bg-logrado border-texto text-texto',
                                 someSelected && !allSelected && 'bg-logrado-fondo border-logrado text-texto',
-                                !selectedCount && 'bg-superficie-tarjeta border-border text-texto-suave'
+                                !selectedCount && 'bg-superficie-tarjeta border-borde text-texto-suave'
                               )}
                             >
                               <span>{group.group}</span>
@@ -764,10 +764,10 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                               type="button"
                               onClick={toggleGroupExpanded}
                               className={cn(
-                                'h-9 w-9 rounded-xl border-2 flex items-center justify-center transition-colors',
+                                'size-11 rounded-lg border-2 flex items-center justify-center transition-colors',
                                 colors.bgLight,
                                 colors.borderLight,
-                                'hover:border-muted-foreground/50'
+                                'hover:border-borde-fuerte'
                               )}
                               aria-label={isGroupExpanded ? 'Ocultar temas' : 'Mostrar temas'}
                             >
@@ -790,23 +790,23 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
                                   key={topic.id}
                                   onClick={() => toggleTopic(topic.id, topic.name)}
                                   className={cn(
-                                    'w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all text-left',
+                                    'w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all text-left',
                                     'border-2',
                                     isSelected
                                       ? 'bg-logrado-fondo border-logrado '
-                                      : 'bg-superficie-tarjeta border-border hover:border-muted-foreground/50 hover:bg-superficie-base/30'
+                                      : 'bg-superficie-tarjeta border-borde hover:border-borde-fuerte hover:bg-superficie-base/30'
                                   )}
                                 >
                                   <div className={cn(
                                     'w-6 h-6 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all',
                                     isSelected
                                       ? 'bg-texto border-texto'
-                                      : 'border-muted-foreground/40 bg-superficie-tarjeta'
+                                      : 'border-borde-fuerte bg-superficie-tarjeta'
                                   )}>
                                     {isSelected && <Check className="w-4 h-4 text-texto-sobre-accion" strokeWidth={3} />}
                                   </div>
                                   <span className={cn(
-                                    'flex-1 font-medium text-sm',
+                                    'flex-1 font-medium cuerpo-s',
                                     isSelected ? 'text-texto font-semibold' : 'text-texto-suave'
                                   )}>
                                     <span title={topic.name}>{temaCortoParaAlumno(topic.name)}</span>
@@ -848,17 +848,17 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
             data-recorrido="cuestionario"
             disabled={isLoading || selectedTopics.length === 0}
             className={cn(
-              'w-full h-16 text-lg font-bold gap-3 rounded-2xl transition-all duration-300',
+              'w-full h-16 text-lg font-bold gap-3 rounded-lg transition-all duration-300',
               selectedTopics.length > 0
                 ?' bg-[var(--algebra)] text-texto-sobre-accion hover:scale-[1.01] active:scale-[0.99] border-0'
-                : 'opacity-45 pointer-events-none bg-superficie-base text-texto-suave border-2 border-border'
+                : 'opacity-45 pointer-events-none bg-superficie-base text-texto-suave border-2 border-borde'
             )}
             size="lg"
           >
             <Play className="w-5 h-5 fill-current" />
             <span className="flex flex-col items-start leading-tight">
               <span>Generar cuestionario</span>
-              <span className="text-xs font-medium opacity-90">
+              <span className="nota font-medium opacity-90">
                 {selectedTopics.length === 0
                   ? 'Elegí al menos 1 tema arriba para seguir'
                   : `${selectedTopics.length} tema${selectedTopics.length > 1 ? 's' : ''} seleccionado${selectedTopics.length > 1 ? 's' : ''}`}
