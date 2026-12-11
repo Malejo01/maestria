@@ -55,13 +55,13 @@ export function MultipleResponseInput({
               onClick={() => alternar(i)}
               data-opcion-varias={i}
               className={cn(
-                'w-full touch-manipulation rounded-2xl border-2 bg-card/80 p-4 text-left transition-colors',
-                !submitted && !marcada && 'border-border hover:border-accion',
+                'w-full touch-manipulation rounded-lg border-2 bg-superficie-tarjeta/80 p-4 text-left transition-colors',
+                !submitted && !marcada && 'border-borde hover:border-accion',
                 !submitted && marcada && 'border-accion bg-accion-tenue',
                 bien && 'border-4 border-logrado bg-logrado-fondo',
                 falto && 'border-4 border-dashed border-logrado',
                 sobro && 'border-4 border-flojo bg-flojo/10',
-                submitted && !esCorrecta && !marcada && 'border-border opacity-40',
+                submitted && !esCorrecta && !marcada && 'border-borde opacity-40',
               )}
             >
               <span className="flex items-start gap-3">
@@ -76,7 +76,7 @@ export function MultipleResponseInput({
                 >
                   {sobro ? <X className="size-5" strokeWidth={TRAZO_ICONO} /> : marcada ? <Check className="size-5" strokeWidth={TRAZO_ICONO} /> : null}
                 </span>
-                <span className="min-w-0 max-w-full flex-1 break-words pt-0.5 text-base font-semibold">
+                <span className="min-w-0 max-w-full flex-1 break-words pt-0.5 cuerpo-l font-semibold">
                   <LaTeXRenderer content={opcion} className="text-texto" />
                   {falto && <span className="nota mt-1 block text-logrado">{T.variasCorrectas.falto}</span>}
                 </span>

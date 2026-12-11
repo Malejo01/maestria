@@ -36,8 +36,8 @@ export function ShortAnswerInput({ question, value, submitted, onChange, isCorre
         aria-label={CAMPO_DE_RESPUESTA.corta.nombre}
         rows={3}
         className={cn(
-          'w-full p-4 rounded-2xl border-2 bg-card/80 text-base font-medium transition-all resize-none',
-          !submitted && 'border-border focus:border-[var(--algebra)]',
+          'w-full p-4 rounded-lg border-2 bg-superficie-tarjeta/80 cuerpo-l font-medium transition-all resize-none',
+          !submitted && 'border-borde focus:border-accion',
           submitted && isCorrect && 'border-logrado bg-logrado-fondo border-4',
           submitted && isCorrect === false && 'border-flojo bg-flojo/10 border-4'
         )}
@@ -47,7 +47,7 @@ export function ShortAnswerInput({ question, value, submitted, onChange, isCorre
       ) : (
         !submitted &&
         !disabled && (
-          <button type="button" className="min-h-11 text-sm font-medium text-texto-suave underline underline-offset-4 hover:text-texto" onClick={() => setAbierta(true)}>
+          <button type="button" className="min-h-11 cuerpo-s font-medium text-texto-suave underline underline-offset-4 hover:text-texto" onClick={() => setAbierta(true)}>
             {TECLADO_MATEMATICO.mostrar}
           </button>
         )

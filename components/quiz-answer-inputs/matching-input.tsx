@@ -45,13 +45,13 @@ export function MatchingInput({
             <li
               key={i}
               className={cn(
-                'space-y-2 rounded-2xl border-2 bg-card/80 p-4',
-                !submitted && 'border-border',
+                'space-y-2 rounded-lg border-2 bg-superficie-tarjeta/80 p-4',
+                !submitted && 'border-borde',
                 bien && 'border-4 border-logrado bg-logrado-fondo',
                 mal && 'border-4 border-flojo bg-flojo/10',
               )}
             >
-              <div className="flex items-start gap-2 text-base font-semibold text-texto">
+              <div className="flex items-start gap-2 cuerpo-l font-semibold text-texto">
                 {bien && <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-logrado" strokeWidth={TRAZO_ICONO} />}
                 {mal && <X aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-flojo" strokeWidth={TRAZO_ICONO} />}
                 <LaTeXRenderer content={par.left} className="min-w-0 break-words" />

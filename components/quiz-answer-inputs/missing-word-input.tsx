@@ -28,7 +28,7 @@ export function MissingWordInput({
   const bien = submitted && selected === question.correctAnswer
   return (
     <div className="space-y-4">
-      <p className="rounded-2xl border-2 border-border bg-card/80 p-4 text-base leading-9 text-texto" data-oracion-con-hueco>
+      <p className="rounded-lg border-2 border-borde bg-superficie-tarjeta/80 p-4 cuerpo-l font-normal leading-9 text-texto" data-oracion-con-hueco>
         {partesDelTexto(question.text).map((parte, i) =>
           parte.tipo === 'texto' ? (
             <LaTeXRenderer key={i} content={parte.texto} className="!inline" />

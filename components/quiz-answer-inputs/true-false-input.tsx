@@ -54,14 +54,14 @@ export function TrueFalseInput({ question, selected, submitted, onSelect, disabl
             onClick={() => onSelect(value)}
             disabled={submitted || disabled}
             className={cn(
-              'flex flex-col items-center justify-center gap-2 p-6 rounded-2xl border-2 transition-all duration-200 touch-manipulation bg-card/80',
+              'flex flex-col items-center justify-center gap-2 p-6 rounded-lg border-2 transition-all duration-200 touch-manipulation bg-superficie-tarjeta/80',
               showIncorrect && '',
-              disabled && 'border-border opacity-95 cursor-default',
-              !disabled && !submitted && !isSelected && 'border-border hover:border-[var(--algebra)]/50 active:scale-[0.98]',
-              !disabled && !submitted && isSelected && 'border-[var(--algebra)] bg-[var(--algebra-light)]',
+              disabled && 'border-borde opacity-95 cursor-default',
+              !disabled && !submitted && !isSelected && 'border-borde hover:border-accion/50 active:scale-[0.98]',
+              !disabled && !submitted && isSelected && 'border-accion bg-superficie-suave',
               showCorrect && 'border-logrado bg-logrado-fondo border-4',
               showIncorrect && 'border-flojo bg-flojo/10 border-4',
-              !disabled && submitted && !showCorrect && !showIncorrect && 'border-border opacity-40'
+              !disabled && submitted && !showCorrect && !showIncorrect && 'border-borde opacity-40'
             )}
           >
             {submitted && (showCorrect || showIncorrect) && (
@@ -69,7 +69,7 @@ export function TrueFalseInput({ question, selected, submitted, onSelect, disabl
                 ? <Check className="w-6 h-6 text-logrado" strokeWidth={3} />
                 : <X className="w-6 h-6 text-flojo" strokeWidth={3} />
             )}
-            <span className="text-lg font-bold text-texto">{label}</span>
+            <span className="cuerpo-l font-bold text-texto">{label}</span>
           </button>
         )
       })}
