@@ -567,7 +567,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                       aria-pressed={aprobada}
                       onClick={() => setAprobadas((actuales) => alternarAprobada(actuales, clave))}
                       title={aprobada ? REVISA_Y_APROBA.desaprobar : REVISA_Y_APROBA.aprobarTitulo}
-                      aria-label={REVISA_Y_APROBA.aprobarEtiqueta(index + 1)}
+                      aria-label={REVISA_Y_APROBA.aprobarEtiqueta(index + 1, aprobada)}
                     >
                       <Check className="h-4 w-4" />
                       <span className="ml-1">{aprobada ? REVISA_Y_APROBA.aprobada : REVISA_Y_APROBA.aprobar}</span>
@@ -578,7 +578,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                       variant={enEdicion ? 'default' : 'outline'}
                       onClick={() => setEditando(enEdicion ? null : index)}
                       title={enEdicion ? 'Terminar de editar esta pregunta' : 'Editar el texto de esta pregunta'}
-                      aria-label={enEdicion ? 'Terminar edición' : 'Editar pregunta'}
+                      aria-label={enEdicion ? REVISA_Y_APROBA.terminarEdicionEtiqueta : 'Editar pregunta'}
                     >
                       {enEdicion ? <Check className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
                       <span className="ml-1">{enEdicion ? 'Listo' : 'Editar'}</span>
@@ -608,7 +608,7 @@ export function TeacherQuizReview({ quiz, onClose, onSaved, onAprobarYMandar, ti
                       className="h-11 text-flojo hover:text-flojo"
                       onClick={() => setPorQuitar(index)}
                       title="Quitar esta pregunta del cuestionario"
-                      aria-label="Eliminar pregunta"
+                      aria-label={REVISA_Y_APROBA.quitarEtiqueta(index + 1)}
                     >
                       <Trash2 className="h-4 w-4" />
                       <span className="ml-1">Quitar</span>

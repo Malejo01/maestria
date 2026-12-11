@@ -1355,7 +1355,12 @@ export const REVISA_Y_APROBA = {
   aprobada: 'Aprobada',
   aprobarTitulo: 'Aprobar esta pregunta: la leíste y está bien',
   desaprobar: 'Sacarle la aprobación',
-  aprobarEtiqueta: (n: number) => `Aprobar la pregunta ${n}`,
+  /** LS195 · El nombre accesible empieza con el texto visible del botón («Aprobar» / «Aprobada»). */
+  aprobarEtiqueta: (n: number, aprobada = false) => (aprobada ? `Aprobada: pregunta ${n}` : `Aprobar la pregunta ${n}`),
+  /** LS195 · Visible: «Quitar». */
+  quitarEtiqueta: (n: number) => `Quitar la pregunta ${n}`,
+  /** LS195 · Visible: «Listo». */
+  terminarEdicionEtiqueta: 'Listo: terminar edición',
   aprobarTodasYMandar: 'Aprobar todas y mandar',
   /** AG · «Aprobar todas y mandar» sin haber revisado ninguna: se pide confirmación. */
   sinRevisar: {
@@ -1643,6 +1648,11 @@ export const BUZON = {
 } as const
 
 /** O8: pulgar arriba / abajo del docente en cada pregunta. */
+/** LS195 · Las tablas de /admin/ai-usage que scrollean de costado son una región con nombre y se llegan con el teclado. */
+export const COSTO_DE_IA_TABLAS = {
+  region: (titulo: string) => `Tabla: ${titulo}`,
+} as const
+
 export const VALORACIONES = {
   arriba: 'Está bien',
   abajo: 'Está mal',
@@ -2715,7 +2725,8 @@ export const CUESTIONARIO_ACCESIBLE = {
 /** P1: el panel de administrador (sólo ADMIN_EMAILS). */
 export const ADMIN = {
   boton: 'Admin',
-  botonEtiqueta: 'Panel de administrador',
+  /** LS195 · Empieza con el texto visible del botón («Admin»). */
+  botonEtiqueta: 'Admin: panel de administrador',
   titulo: 'Panel de administrador',
   detalle: 'Lo de hoy y cada sección con su número. Sólo lo ves vos.',
   navEtiqueta: 'Secciones de administración',
