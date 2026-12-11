@@ -48,6 +48,8 @@ const MATERIA = `E2E · Didáctica de la Matemática ${marca()}`
 const CODIGO = 'INSTITUTO-BI6'
 const PDF = 'qa-fixtures/programas-terciario/didactica-de-la-matematica.pdf'
 const MD = 'qa-fixtures/programas-terciario/didactica-de-la-matematica.md'
+/** La fecha de hoy en la Argentina (la base corre en UTC: de noche, `CURRENT_DATE` ya es mañana y el examen de «ayer» sería el de hoy). */
+const HOY_AR = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' })
 
 test.use({ viewport: VIEWPORT, locale: 'es-AR' })
 
@@ -318,7 +320,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     expect(sim.checkout, 'un solo pedido de activación, con el código del link').toHaveLength(1)
     expect(sim.checkout[0]).toMatchObject({ plan: 'pase_alumno', materia: materiaId, codigo: CODIGO })
     // El webhook / el canje real dejarían el pase vigente; el spec lo anota como lo haría el servidor.
-    await sql`UPDATE teacher_programs SET pase_hasta = CURRENT_DATE + 40 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
+    await sql`UPDATE teacher_programs SET pase_hasta = ${HOY_AR}::date + 40 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
     await page.reload()
     await expect(page.getByText(/Tenés el pase de esta materia hasta el/)).toBeVisible({ timeout: 30_000 })
 
@@ -445,7 +447,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
 
     // ── 8 · BK3: la semana del final ───────────────────────────────────────
     // El examen pasa a estar a 4 días (la fecha se mueve en la base; el cálculo de días es del servidor, así que se tolera ±1 por huso).
-    await sql`UPDATE teacher_programs SET fecha_examen = CURRENT_DATE + 4 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
+    await sql`UPDATE teacher_programs SET fecha_examen = ${HOY_AR}::date + 4 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
     await page.goto(`/autodidacta/${materiaId}`)
     const semana = page.locator('[data-semana-del-final]')
     await expect(semana).toBeVisible({ timeout: 30_000 })
@@ -469,7 +471,7 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await expect(page.locator('[data-semana-del-final]')).toBeVisible({ timeout: 30_000 })
 
     // ── 9 · BK3: el día después del examen, «¿Cómo te fue?» ─────────────────
-    await sql`UPDATE teacher_programs SET fecha_examen = CURRENT_DATE - 1 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
+    await sql`UPDATE teacher_programs SET fecha_examen = ${HOY_AR}::date - 1 WHERE id = ${materiaId} AND user_id = ${AGUS_ID} AND personal = TRUE`
     await page.goto(`/autodidacta/${materiaId}`)
     const comoTeFue = page.locator('[data-como-te-fue]')
     await expect(comoTeFue.getByRole('heading', { name: AUTODIDACTA.comoTeFue.titulo })).toBeVisible({ timeout: 30_000 })

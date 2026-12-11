@@ -345,6 +345,8 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
       }
       await clic(agregar.getByRole('button', { name: 'Volver al listado' }), 'Volver al listado')
       await expect(agregar).toBeHidden()
+      // El listado se vuelve a leer: hasta que aparece el alumno recién agregado se ve el vacío de antes (con su «Agregar alumno» que desaparece).
+      await expect(page.getByText(alumno, { exact: false }).first()).toBeVisible({ timeout: 30_000 })
       if (i === 0) await page.screenshot({ path: `${DIR}/05c-listado-despues-del-primero.png` })
     }
     await cerrarPaso(page, '05-dos-alumnos')
