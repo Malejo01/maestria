@@ -8,6 +8,14 @@ import { captureRouteFailure } from '@/lib/observability'
 
 export const dynamic = 'force-dynamic'
 
+function idDecodificado(valor: string): string | null {
+  try {
+    return decodeURIComponent(valor)
+  } catch {
+    return null
+  }
+}
+
 /**
  * Ronda V · V4 — Los links del informe para la familia de un alumno.
  *   GET  → { disponible, links, examen }   (sin la 047, disponible: false; `examen`: el que va en el informe, o null)
@@ -20,7 +28,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ userId:
   const { userId } = await params
   try {
     if (!(await informesDisponibles())) return NextResponse.json({ disponible: false, links: [] })
-    const alumno = decodeURIComponent(userId)
+    const alumno = idDecodificado(userId)
+    if (alumno === null) return NextResponse.json({ disponible: true, links: [], examen: null })
     // AO7: qué examen va a ir en el informe (el mismo que arma el informe público); sin él, el diálogo lo avisa.
     const examen = await examenesDelAlumno(teacher.id, alumno)
       .then((lista) => examenParaElInforme(lista, new Date()))
@@ -39,7 +48,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ userId:
   const cuerpo = (await req.json().catch(() => null)) as { proximosPasos?: unknown } | null
   try {
     if (!(await informesDisponibles())) return NextResponse.json({ error: 'Todavía no está disponible.' }, { status: 409 })
-    const creado = await crearLinkDeInforme(teacher.id, decodeURIComponent(userId), String(cuerpo?.proximosPasos ?? ''))
+    // LS273: un id con codificación rota no es un alumno de nadie (antes: 500).
+    const alumno = idDecodificado(userId)
+    if (alumno === null) return NextResponse.json({ error: 'Ese alumno no está en tus grupos.' }, { status: 404 })
+    const creado = await crearLinkDeInforme(teacher.id, alumno, String(cuerpo?.proximosPasos ?? ''))
     if (!creado) return NextResponse.json({ error: 'Ese alumno no está en tus grupos.' }, { status: 404 })
     return NextResponse.json({ link: `${urlDelPedido(req)}/informe/${creado.token}`, venceEl: creado.venceEl })
   } catch (error) {

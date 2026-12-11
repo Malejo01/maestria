@@ -10,6 +10,7 @@ import { parseCreatedFrom, parseNivel, withDerivedPedagogyProfile } from '@/lib/
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
+import { errorDeTopesDePrograma, pesoValido } from '@/lib/topes-docente'
 
 function isTeacherRole(role: unknown): boolean {
   return role === 'DOCENTE'
@@ -146,7 +147,7 @@ export async function POST(req: Request) {
     const pedagogyProfile = body?.pedagogyProfile as PedagogyProfile
     const sourceFileName = body?.sourceFileName ? String(body.sourceFileName) : null
     const sourceMimeType = body?.sourceMimeType ? String(body.sourceMimeType) : null
-    const sourceFileSizeBytes = body?.sourceFileSizeBytes ? Number(body.sourceFileSizeBytes) : null
+    const sourceFileSizeBytes = pesoValido(body?.sourceFileSizeBytes)
     const iconName = (body?.iconName ? String(body.iconName) : 'book-open') as SubjectIconName
     const colorName = (body?.colorName ? String(body.colorName) : 'teal') as SubjectColorName
     const nivel = parseNivel(body?.nivel)
@@ -167,6 +168,10 @@ export async function POST(req: Request) {
     if (!Array.isArray(units) || units.length === 0) {
       return NextResponse.json({ error: 'Falta al menos una unidad' }, { status: 400 })
     }
+
+    // LS273: topes de tamaño antes de tocar la base.
+    const excedido = errorDeTopesDePrograma({ subjectName, units })
+    if (excedido) return NextResponse.json({ error: excedido }, { status: 400 })
 
     // Ronda T · A2: el área y el carácter de cada unidad, siempre completos.
     const conArea = completarAreaDelPrograma({

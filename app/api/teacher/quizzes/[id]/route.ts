@@ -5,6 +5,7 @@ import { getQuizImpact } from '@/lib/teacher-quizzes-server'
 import { captureRouteFailure } from '@/lib/observability'
 import { cuestionarioEsBorrador, frenoPorBorrador, marcarBorrador } from '@/lib/borrador-docente-server'
 import { BORRADOR } from '@/lib/textos'
+import { errorDeTopesDeCuestionario } from '@/lib/topes-docente'
 
 /**
  * L1: la copia de un cuestionario de diagnóstico sigue siendo ESE cuestionario
@@ -122,6 +123,14 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const status = body?.status === 'pending_share' ? 'pending_share' : body?.status === 'saved' ? 'saved' : String(existing.status)
     const questions = Array.isArray(body?.questions) ? body.questions : existing.questions
     const selectedTopics = Array.isArray(body?.selectedTopics) ? body.selectedTopics : existing.selected_topics
+
+    // LS273: los mismos topes que al crear (lo que ya estaba guardado no se vuelve a medir si no viene en el pedido).
+    const excedido = errorDeTopesDeCuestionario({
+      title,
+      selectedTopics: Array.isArray(body?.selectedTopics) ? body.selectedTopics : [],
+      questions: Array.isArray(body?.questions) ? body.questions : [],
+    })
+    if (excedido) return NextResponse.json({ error: excedido }, { status: 400 })
 
     // ─── Copy-on-write cuando ya hay alumnos que rindieron ───────────────────
     //

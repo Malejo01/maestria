@@ -6,6 +6,7 @@ import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { upsertTeacherSubject } from '@/lib/subjects'
 import { resolveGradoForNivel } from '@/lib/grado-server'
 import { parseCreatedFrom, parseNivel, withDerivedPedagogyProfile } from '@/lib/teacher-programs'
+import { errorDeTopesDePrograma } from '@/lib/topes-docente'
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
 
 function isTeacherRole(role: unknown): boolean {
@@ -160,6 +161,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!Array.isArray(units) || units.length === 0) {
       return NextResponse.json({ error: 'Falta al menos una unidad' }, { status: 400 })
     }
+
+    // LS273: los mismos topes que al crear.
+    const excedido = errorDeTopesDePrograma({ subjectName, units })
+    if (excedido) return NextResponse.json({ error: excedido }, { status: 400 })
 
     // Ronda T · A2: el área y el carácter de cada unidad, siempre completos.
     // Lo inferido se vuelve a inferir (el nombre pudo cambiar); lo de la IA

@@ -6047,3 +6047,13 @@ export const ETIQUETAS_ACCESIBLES = {
     texto: (letra: string) => `Texto de la opción ${letra}`,
   },
 } as const
+
+/** LS273: topes al guardar materias y cuestionarios del docente (los dice el servidor; la pantalla no los pasa de largo). */
+export const TOPES_DOCENTE_TEXTOS = {
+  preguntas: (max: number) => `Un cuestionario lleva hasta ${max} preguntas.`,
+  titulo: (max: number) => `El título puede tener hasta ${max} caracteres.`,
+  temas: (max: number) => `Elegí hasta ${max} temas.`,
+  nombreDeMateria: (max: number) => `El nombre de la materia puede tener hasta ${max} caracteres.`,
+  unidades: (max: number) => `Una materia lleva hasta ${max} unidades.`,
+  peso: 'Lo que querés guardar pesa demasiado. Probá con menos contenido.',
+} as const
