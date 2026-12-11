@@ -9,7 +9,7 @@ import type { ProgramaCompartido } from './programas-compartidos-server'
 const PROGRAMA: ProgramaCompartido = {
   id: 7, slug: 'abcdefg', nombre: '  Didáctica General ', carrera: 'Profesorado de Primaria', anio: 2, nivel: 'Superior', estado: 'publicado',
   temario: [{ id: 'u-1', name: 'Unidad 1', topics: [{ id: 'u-1-t-1', name: 'Tema A' }, { id: 'u-1-t-2', name: 'Tema B' }] }],
-  perfil: null, archivoNombre: null, creadoPor: 'a', creadoEl: '2026-12-11T10:00:00Z', actualizadoEl: '2026-12-11T10:00:00Z', publicadoEl: '2026-12-11T10:00:00Z',
+  perfil: null, archivoNombre: null, creadoPor: 'a', creadoEl: '2026-12-11T10:00:00Z', actualizadoEl: '2026-12-11T10:00:00Z', version: '2026-12-11 10:00:00.123456+00', publicadoEl: '2026-12-11T10:00:00Z',
 }
 const texto = (n: number) => (sqlMock.mock.calls[n][0] as TemplateStringsArray).join('?')
 const valores = (n: number) => sqlMock.mock.calls[n].slice(1)
