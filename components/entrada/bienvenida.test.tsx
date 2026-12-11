@@ -97,6 +97,34 @@ describe('Bienvenida · BI7c, quien viene de /preparar', () => {
   })
 })
 
+describe('Bienvenida · LS168, la vuelta de Google a /preparar sin las marcas del navegador', () => {
+  afterEach(() => window.history.pushState({}, '', '/'))
+
+  it('sin rol ni marcas, pero en /preparar: una sola pantalla, sin selector de rol ni tour', async () => {
+    window.history.pushState({}, '', '/preparar?codigo=INST-27')
+    render(<Bienvenida />)
+    expect(await screen.findByRole('heading', { name: 'Preparate para tu examen' })).toBeTruthy()
+    expect(screen.queryByText(/Soy docente/)).toBeNull()
+    expect(screen.queryByText(/tu profe/)).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Seguir' }))
+    await waitFor(() => expect(cuerpos).toContainEqual({ role: 'ALUMNO' }))
+  })
+
+  it('en otra ruta y sin marcas: el selector de rol de siempre', async () => {
+    window.history.pushState({}, '', '/aulas')
+    render(<Bienvenida />)
+    expect(await screen.findByText(/Soy docente/)).toBeTruthy()
+  })
+
+  it('con las marcas de siempre en otra ruta, sigue como antes (una pantalla)', async () => {
+    window.history.pushState({}, '', '/aulas')
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+    render(<Bienvenida />)
+    expect(await screen.findByRole('heading', { name: 'Preparate para tu examen' })).toBeTruthy()
+  })
+})
+
 describe('Bienvenida · LS122 · «el código está incompleto» se anuncia en una región que ya estaba', () => {
   it('la región viva existe antes del texto y el texto entra en el mismo nodo', async () => {
     localStorage.setItem('maestria-rol-elegido', 'alumno')
