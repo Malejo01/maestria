@@ -17,13 +17,16 @@
  * Qué NO mira (límites, a propósito): un componente que por dentro dibuja solo un `<Anuncio>` cuando no muestra nada (como
  * `PracticaExtra`): habría que seguir el componente a otro archivo; un fragmento `<>…</>` como último hijo; un `.map(...)`; un
  * `className` armado fuera del elemento (una variable) y el `space-y` aplicado por un selector del padre.
+ * Lo que SÍ lee es el texto escrito del `className`: un literal dentro de `cn(...)`, una plantilla con `space-y` o un `space-y`
+ * condicional (`cond && 'space-y-4'`) se marcan; el condicional cuenta como si siempre se aplicara (puede haber un falso
+ * positivo, no uno omitido). Lo que no ve es un `space-y` que llega por una variable o un helper, o armado por partes.
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
-export type RegionAlFinal = { linea: number; contenedor: string; region: string }
+type RegionAlFinal = { linea: number; contenedor: string; region: string }
 
 const SPACE_Y = /(^|[\s"'`:])-?space-y-/
 
@@ -95,7 +98,7 @@ function hijosQuePuedenQuedarUltimos(n: ts.JsxElement): ElementoJsx[] {
 }
 
 /** Los contenedores con `space-y-*` cuyo último hijo es una región vacía y absoluta. */
-export function regionesAlFinalDeUnSpaceY(fuente: string): RegionAlFinal[] {
+function regionesAlFinalDeUnSpaceY(fuente: string): RegionAlFinal[] {
   const sf = ts.createSourceFile('a.tsx', fuente, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const halladas: RegionAlFinal[] = []
   const visitar = (n: ts.Node) => {
@@ -166,6 +169,15 @@ describe('el detector de una región vacía como último hijo de un `space-y`', 
   it('deja pasar un último hijo que no es una región, y una región con otra cosa después', () => {
     expect(a('return <div className="space-y-3"><Anuncio texto={t} /><p>a</p></div>')).toEqual([])
     expect(a('return <div className="space-y-3"><p>a</p><p role="status" className="nota">{t}</p></div>')).toEqual([])
+  })
+
+  it('límites documentados: `cn(...)`, plantilla y `space-y` condicional se leen; una variable o un texto armado por partes no', () => {
+    const r = (cn: string) => a(`return <div className=${cn}><p>a</p><Anuncio texto={t} /></div>`)
+    expect(r("{cn('space-y-4', x)}")).toHaveLength(1)
+    expect(r('{`space-y-4 ${x}`}')).toHaveLength(1)
+    expect(r("{cond && 'space-y-4'}")).toHaveLength(1)
+    expect(r('{base}')).toHaveLength(0)
+    expect(r("{'space-' + 'y-4'}")).toHaveLength(0)
   })
 
   it('no confunde `space-y` con otras clases ni con `space-x`', () => {
