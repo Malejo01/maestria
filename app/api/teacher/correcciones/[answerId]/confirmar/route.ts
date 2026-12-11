@@ -27,7 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ answerI
     if (['42P01', '42703'].includes((error as { code?: string })?.code ?? '')) {
       return NextResponse.json({ error: 'La corrección todavía no está disponible' }, { status: 409 })
     }
-    captureRouteFailure(error, { endpoint: '/api/teacher/correcciones/confirmar', operation: 'POST' })
+    captureRouteFailure(error, { endpoint: '/api/teacher/correcciones/[answerId]/confirmar', operation: 'POST' })
     return NextResponse.json({ error: 'No se pudo guardar la corrección' }, { status: 500 })
   }
 }
