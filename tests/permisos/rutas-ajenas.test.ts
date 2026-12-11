@@ -159,7 +159,7 @@ function pedido(c: Caso): Request {
 }
 
 async function llamar(c: Caso): Promise<Response> {
-  const modulo = await import(`@/app/api/${c.ruta}/route`)
+  const modulo = await import(/* @vite-ignore */ `@/app/api/${c.ruta}/route`)
   const manejador = modulo[c.metodo] as (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>
   expect(typeof manejador, `${c.metodo} ${c.ruta} existe`).toBe('function')
   return manejador(pedido(c), { params: Promise.resolve(c.params ?? {}) })

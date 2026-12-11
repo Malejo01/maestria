@@ -59,6 +59,11 @@ async function pedirElCambio() {
 
 describe('MenuUsuario — cambiar de rol', () => {
   it('guarda el rol nuevo y DESPUÉS refresca la sesión', async () => {
+    // Al terminar, el diálogo navega con `location.assign`: jsdom no navega y avisa «Not implemented». Se cambia por un espía.
+    const original = Object.getOwnPropertyDescriptor(window, 'location')!
+    const asignar = vi.fn()
+    Object.defineProperty(window, 'location', { value: { ...window.location, assign: asignar }, configurable: true })
+    try {
     fetchMock.mockImplementation(async () => {
       pasos.push('guardar el rol')
       return new Response('{}', { status: 200 })
@@ -75,6 +80,10 @@ describe('MenuUsuario — cambiar de rol', () => {
     expect(JSON.parse(pedido.body)).toEqual({ role: 'DOCENTE' })
     // Con argumento: sin él, Auth.js no vuelve a leer la base.
     expect(update).toHaveBeenCalledWith({})
+    await waitFor(() => expect(asignar).toHaveBeenCalled())
+    } finally {
+      Object.defineProperty(window, 'location', original)
+    }
   })
 
   it('si el rol no se pudo guardar, no refresca nada y lo dice', async () => {
@@ -221,6 +230,9 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
       window.localStorage.setItem('maestria-primeros-pasos', JSON.stringify({ cerrado: true, vistaIncompleta: true, felicitado: false }))
       const avisos = vi.fn()
       window.addEventListener(EVENTO_PRIMEROS_PASOS, avisos)
+      // El renglón es un `<a href>`: jsdom no navega y avisa «Not implemented». Se frena la navegación (después de los handlers de React).
+      const frenar = (e: Event) => e.preventDefault()
+      document.addEventListener('click', frenar)
       await abrir({ rol: 'DOCENTE' })
       const entrada = item(/^Tus primeros pasos/)
       expect(entrada?.getAttribute('href')).toBe('/teacher')
@@ -228,6 +240,7 @@ describe('MenuUsuario — qué hay en el menú (AG2)', () => {
       expect(leerMarcas(window.localStorage).cerrado).toBe(false)
       expect(avisos).toHaveBeenCalled()
       window.removeEventListener(EVENTO_PRIMEROS_PASOS, avisos)
+      document.removeEventListener('click', frenar)
     })
 
     it('no está para el alumno, en la vista previa, ni después de la felicitación', async () => {

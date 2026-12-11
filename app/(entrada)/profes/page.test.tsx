@@ -12,9 +12,13 @@ import ProfesPage, { metadata } from './page'
 
 beforeEach(() => {
   params.valor = new URLSearchParams()
+  // jsdom no implementa `play()` ni `load()`: con el video presente, el reel los llama y jsdom avisa «Not implemented». Nada se afirma sobre eso.
+  vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve())
+  vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
 })
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   vi.unstubAllEnvs()
 })
 
