@@ -115,7 +115,7 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
         </button>
       </fieldset>
 
-      <div className="flex min-h-11 items-start gap-3">
+      <div className="flex items-start gap-3">
         <input
           id={idCompartir}
           type="checkbox"
@@ -123,10 +123,10 @@ export function EmpezarConElPrograma({ slug, codigo }: { slug: string; codigo: s
           disabled={enviando}
           onChange={(e) => setCompartir(e.target.checked)}
           aria-describedby={idAyuda}
-          className="mt-1 size-5 shrink-0 accent-[var(--accion)]"
+          className="mt-3 size-5 shrink-0 accent-[var(--accion)]"
         />
         <div className="space-y-1">
-          <label htmlFor={idCompartir} className="cuerpo-s block min-h-6 cursor-pointer text-texto">
+          <label htmlFor={idCompartir} className="cuerpo-s flex min-h-11 cursor-pointer items-center text-texto">
             {T.compartir}
           </label>
           <p id={idAyuda} className="nota text-texto-suave">

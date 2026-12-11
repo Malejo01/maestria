@@ -3001,6 +3001,8 @@ export const PREPARAR = {
     fechaInvalida: 'Elegí una fecha de hoy en adelante, o «Todavía no sé».',
     elegiUna: 'Elegí la fecha de tu examen o «Todavía no sé».',
     noSePudo: 'No se pudo armar tu materia. Probá de nuevo.',
+    necesitaCuenta: 'Necesitás entrar con tu cuenta.',
+    noDisponible: 'Todavía no está disponible.',
   },
 } as const
 

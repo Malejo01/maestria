@@ -32,9 +32,12 @@ export async function materiaDelProgramaDe(userId: string, programaId: number): 
 }
 
 /**
- * Crea la materia (o devuelve la que ya tiene: abrir el link dos veces no duplica). El INSERT lleva su propio
- * `WHERE NOT EXISTS`: dos pedidos a la vez no arman dos materias salvo una carrera dentro del mismo instante, y en ese caso
- * el que no insertó lee la que ganó.
+ * Crea la materia (o devuelve la que ya tiene: abrir el link dos veces no duplica). Dos capas:
+ *  - `WHERE NOT EXISTS`: el caso común, sin la migración 073;
+ *  - `ON CONFLICT DO NOTHING` (sin target, a propósito: con un índice parcial el target tendría que repetir su WHERE): con
+ *    la 073 el índice único parcial `uq_teacher_programs_programa_alumno` frena la carrera de dos pestañas a la vez. Sin
+ *    la 073 no hay índice y la cláusula no hace nada.
+ * Si el INSERT no devolvió fila (ya la tenía, o perdió la carrera), se lee la que ganó.
  *
  * `compartir` guarda el consentimiento (BR3): la fecha de cuándo lo dio. Sin marcar queda como siempre (falso y sin fecha).
  */
@@ -74,6 +77,7 @@ export async function crearMateriaDelPrograma(
         SELECT 1 FROM teacher_programs
         WHERE user_id = ${userId} AND personal = TRUE AND status = 'active' AND programa_compartido_id = ${programa.id}
       )
+      ON CONFLICT DO NOTHING
       RETURNING id
     `) as { id: number }[]
     if (filas[0]) return { id: Number(filas[0].id), creada: true }

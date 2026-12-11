@@ -6,7 +6,7 @@ import { signIn } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { almacenLocal, almacenSesion, recordarCodigo, recordarVieneDePreparar } from '@/lib/codigo-del-link'
-import { recordarPrograma } from '@/lib/preparar-programa'
+import { olvidarPrograma, recordarPrograma } from '@/lib/preparar-programa'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { INGRESO, PREPARAR as T } from '@/lib/textos'
 
@@ -35,7 +35,9 @@ export function EntrarConGoogle({ codigo, hrefDeRespaldo, vuelta, programa = nul
     recordarVieneDePreparar(almacenLocal())
     recordarCodigo(almacenSesion(), almacenLocal(), codigo)
     // BR2: la bienvenida de quien entra por primera vez lo manda de vuelta al programa.
-    recordarPrograma(almacenLocal(), programa)
+    // Sin programa (la página de siempre) se borra el de otra persona que haya usado este navegador.
+    if (programa) recordarPrograma(almacenLocal(), programa)
+    else olvidarPrograma(almacenLocal())
     signIn('google', { callbackUrl: vuelta }).catch(() => setAbriendo(false))
   }
 

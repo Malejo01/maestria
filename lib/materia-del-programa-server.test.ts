@@ -51,6 +51,20 @@ describe('BR2 · crear la materia desde el programa', () => {
     expect(r).toEqual({ id: 55, creada: false })
   })
 
+  it('BR2b · la carrera de dos pestañas: el INSERT pierde contra el índice único (sin fila) y relee la que ganó', async () => {
+    sqlMock.mockResolvedValueOnce([]).mockResolvedValueOnce([{ id: 77 }])
+    const r = await crearMateriaDelPrograma('alu-1', PROGRAMA, { fechaExamen: null, compartir: false })
+    expect(texto(0)).toMatch(/ON CONFLICT DO NOTHING\s+RETURNING id/)
+    expect(texto(1)).toMatch(/programa_compartido_id = \?/)
+    expect(sqlMock).toHaveBeenCalledTimes(2)
+    expect(r).toEqual({ id: 77, creada: false })
+  })
+
+  it('BR2b · si no hay fila ni materia que releer, no inventa un id', async () => {
+    sqlMock.mockResolvedValueOnce([]).mockResolvedValueOnce([])
+    expect(await crearMateriaDelPrograma('alu-1', PROGRAMA, { fechaExamen: null, compartir: false })).toBeNull()
+  })
+
   it('sin la 071 no lanza: null', async () => {
     sqlMock.mockImplementation(async () => {
       throw sinColumna()

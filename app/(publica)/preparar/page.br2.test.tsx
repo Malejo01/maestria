@@ -23,7 +23,12 @@ import PrepararPage from './page'
 
 const SLUG = 'abcdefg'
 const PROGRAMA = { id: 7, slug: SLUG, nombre: 'Didáctica General', carrera: 'Profesorado de Primaria', anio: 2, estado: 'publicado' }
-const abrir = async (params: Record<string, string | string[] | undefined>) => render(await PrepararPage({ searchParams: Promise.resolve(params) }))
+/** jsdom no renderiza componentes asíncronos del servidor: se resuelve el de `PaginaDelPrograma` a mano (si lanza un redirect, rechaza igual). */
+const abrir = async (params: Record<string, string | string[] | undefined>) => {
+  const elemento = await PrepararPage({ searchParams: Promise.resolve(params) })
+  const { type, props } = elemento as { type: unknown; props: Record<string, unknown> }
+  return render(typeof type === 'function' ? await (type as (p: Record<string, unknown>) => Promise<React.ReactNode>)(props) : elemento)
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -177,6 +182,35 @@ describe('/preparar?programa= · BR2 · con cuenta', () => {
     expect(pedido).toHaveBeenCalledTimes(1)
     resolver({ data: { id: 5 } })
     await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta/5'))
+  })
+})
+
+describe('/preparar?programa= · BR2b', () => {
+  it('sin programa en el link, «Entrá con Google» borra el programa que dejó otra persona en este navegador', async () => {
+    localStorage.setItem('maestria:programa-del-link', JSON.stringify({ slug: 'ajeno12', vence: Date.now() + 100000 }))
+    await abrir({})
+    fireEvent.click(screen.getByRole('link', { name: 'Entrá con Google' }))
+    expect(localStorage.getItem('maestria:programa-del-link')).toBeNull()
+  })
+
+  it('con programa lo pisa con el del link', async () => {
+    localStorage.setItem('maestria:programa-del-link', JSON.stringify({ slug: 'ajeno12', vence: Date.now() + 100000 }))
+    await abrir({ programa: SLUG })
+    fireEvent.click(screen.getByRole('link', { name: 'Entrá con Google' }))
+    expect(JSON.parse(localStorage.getItem('maestria:programa-del-link') as string).slug).toBe(SLUG)
+  })
+
+  it('toda la fila de la casilla mide 44 px (la etiqueta lleva min-h-11)', async () => {
+    getViewer.mockResolvedValue({ id: 'sofi', isGuest: false })
+    await abrir({ programa: SLUG })
+    expect(screen.getByText(/Compartir mi progreso con el profe/).closest('label')?.className).toMatch(/min-h-11/)
+  })
+
+  it('la página inactiva no agrega un segundo <main> (lo pone el marco de la entrada o el caparazón)', async () => {
+    publicado.mockResolvedValue(null)
+    await abrir({ programa: SLUG })
+    expect(document.querySelectorAll('main')).toHaveLength(0)
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
   })
 })
 

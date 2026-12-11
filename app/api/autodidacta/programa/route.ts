@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: Request) {
   const viewer = await getViewer()
-  if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  if (!viewer || viewer.isGuest) return NextResponse.json({ error: PREPARAR.programa.necesitaCuenta }, { status: 401 })
   const cuerpo = (await req.json().catch(() => null)) as { programa?: unknown; fechaExamen?: unknown; compartir?: unknown } | null
   const slug = programaDelLink(cuerpo?.programa)
   if (!slug) return NextResponse.json({ error: PREPARAR.programa.linkInactivo }, { status: 404 })
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     const yaTiene = await materiaDelProgramaDe(viewer.id, programa.id)
     if (yaTiene !== null) return NextResponse.json({ id: yaTiene, creada: false })
     const estado = await leerAutodidacta(viewer.id)
-    if (!estado.disponible) return NextResponse.json({ error: 'Todavía no está disponible.' }, { status: 409 })
+    if (!estado.disponible) return NextResponse.json({ error: PREPARAR.programa.noDisponible }, { status: 409 })
     // Solo un `true` explícito es un sí: la casilla nunca viene marcada de antemano.
     const materia = await crearMateriaDelPrograma(viewer.id, programa, { fechaExamen: fecha.fecha, compartir: cuerpo?.compartir === true })
     if (!materia) return NextResponse.json({ error: PREPARAR.programa.linkInactivo }, { status: 404 })

@@ -24,7 +24,7 @@ export default async function PrepararPage({ searchParams }: { searchParams: Pro
   const params = await searchParams
   const codigo = codigoDelLink(params.codigo)
   // BR2: con `?programa=` es la página del programa (también si el slug es raro: dice «ya no está activo»).
-  if (params.programa !== undefined) return PaginaDelPrograma({ programa: params.programa, codigo })
+  if (params.programa !== undefined) return <PaginaDelPrograma programa={params.programa} codigo={codigo} />
   const viewer = await getViewer()
   if (viewer && !viewer.isGuest) redirect(destinoDelPrograma(codigo))
 
