@@ -4,7 +4,7 @@ import { sql } from '@/lib/db'
 import type { Question, TeacherQuizStatus } from '@/lib/types'
 import { captureRouteFailure } from '@/lib/observability'
 import { marcarBorrador } from '@/lib/borrador-docente-server'
-import { errorDeTopesDeCuestionario } from '@/lib/topes-docente'
+import { CODIGO_TOPE, errorDeTopesDeCuestionario } from '@/lib/topes-docente'
 
 /**
  * Forma del SELECT sobre `teacher_quizzes` — ver
@@ -145,7 +145,7 @@ export async function POST(req: Request) {
 
     // LS273: topes de tamaño antes de tocar la base.
     const excedido = errorDeTopesDeCuestionario({ title, selectedTopics, questions })
-    if (excedido) return NextResponse.json({ error: excedido }, { status: 400 })
+    if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
 
     const programRows = await sql`
       SELECT id

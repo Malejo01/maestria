@@ -4017,6 +4017,8 @@ export const IMPORTAR_MOODLE = {
   } as Record<string, string>,
   /** El archivo es más grande que lo que se lee en el navegador (5 MB). */
   archivoGrande: 'El archivo pesa más de 5 MB. Exportá menos preguntas por vez o dividilo en partes.',
+  /** LS273b: una tarea lleva hasta `max` preguntas (el servidor también lo frena). */
+  demasiadas: (n: number, max: number) => `Tu archivo trae ${n} preguntas; una tarea lleva hasta ${max}.`,
   titulo: 'Importar preguntas de Moodle',
   detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Elegí si va directo a tu banco de preguntas o a un cuestionario nuevo.',
   materia: 'Materia',

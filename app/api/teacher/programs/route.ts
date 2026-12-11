@@ -10,7 +10,7 @@ import { parseCreatedFrom, parseNivel, withDerivedPedagogyProfile } from '@/lib/
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
 import { bloqueoParaGenerar } from '@/lib/planes-server'
 import { marcarHitoDespues } from '@/lib/hitos-server'
-import { errorDeTopesDePrograma, pesoValido } from '@/lib/topes-docente'
+import { CODIGO_TOPE, errorDeTopesDePrograma, pesoValido } from '@/lib/topes-docente'
 
 function isTeacherRole(role: unknown): boolean {
   return role === 'DOCENTE'
@@ -171,7 +171,7 @@ export async function POST(req: Request) {
 
     // LS273: topes de tamaño antes de tocar la base.
     const excedido = errorDeTopesDePrograma({ subjectName, units })
-    if (excedido) return NextResponse.json({ error: excedido }, { status: 400 })
+    if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
 
     // Ronda T · A2: el área y el carácter de cada unidad, siempre completos.
     const conArea = completarAreaDelPrograma({

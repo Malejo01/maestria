@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { TOPES_DOCENTE, errorDeTopesDeCuestionario, errorDeTopesDePrograma, pesoValido } from './topes-docente'
+import { TOPES_DOCENTE, errorDeTopesDeCuestionario, errorDeTopesDePrograma, pesoValido, recortarTitulo } from './topes-docente'
 
 const pregunta = { id: 'q', type: 'true_false', question: 'x', correctAnswer: true }
 
@@ -20,7 +20,7 @@ describe('errorDeTopesDeCuestionario', () => {
     expect(errorDeTopesDeCuestionario({ title: 'x', selectedTopics, questions: [pregunta] })).toMatch(/temas/)
   })
   it('rechaza un cuerpo que pesa demasiado', () => {
-    const grande = { ...pregunta, question: 'a'.repeat(TOPES_DOCENTE.bytesDelJson) }
+    const grande = { ...pregunta, question: 'a'.repeat(TOPES_DOCENTE.caracteresDelJson) }
     expect(errorDeTopesDeCuestionario({ title: 'x', selectedTopics: [], questions: [grande] })).toMatch(/pesa/)
   })
 })
@@ -33,7 +33,7 @@ describe('errorDeTopesDePrograma', () => {
   it('rechaza el nombre largo, las unidades de más y el peso', () => {
     expect(errorDeTopesDePrograma({ subjectName: 'a'.repeat(TOPES_DOCENTE.nombreDeMateria + 1), units: [unidad] })).toMatch(/nombre/)
     expect(errorDeTopesDePrograma({ subjectName: 'F', units: Array.from({ length: TOPES_DOCENTE.unidades + 1 }, () => unidad) })).toMatch(/unidades/)
-    expect(errorDeTopesDePrograma({ subjectName: 'F', units: [{ ...unidad, name: 'a'.repeat(TOPES_DOCENTE.bytesDelJson) }] })).toMatch(/pesa/)
+    expect(errorDeTopesDePrograma({ subjectName: 'F', units: [{ ...unidad, name: 'a'.repeat(TOPES_DOCENTE.caracteresDelJson) }] })).toMatch(/pesa/)
   })
 })
 
@@ -48,5 +48,39 @@ describe('pesoValido', () => {
     expect(pesoValido(null)).toBeNull()
     expect(pesoValido(undefined)).toBeNull()
     expect(pesoValido('')).toBeNull()
+  })
+})
+
+describe('LS273b · edición: cada campo sólo si viene, y lo viejo no se bloquea si no crece', () => {
+  it('un pedido que sólo trae preguntas no mide el título', () => {
+    expect(errorDeTopesDeCuestionario({ questions: [pregunta] }, { title: 'a'.repeat(200) })).toBeNull()
+  })
+  it('un título viejo largo que no crece entra; si crece, no', () => {
+    const previo = { title: 'a'.repeat(150) }
+    expect(errorDeTopesDeCuestionario({ title: 'a'.repeat(150) }, previo)).toBeNull()
+    expect(errorDeTopesDeCuestionario({ title: 'a'.repeat(151) }, previo)).toMatch(/título/)
+  })
+  it('un cuestionario viejo con más de 100 preguntas entra si no crece, y no si crece', () => {
+    const cien = Array.from({ length: 120 }, () => pregunta)
+    expect(errorDeTopesDeCuestionario({ questions: cien }, { preguntas: 120 })).toBeNull()
+    expect(errorDeTopesDeCuestionario({ questions: [...cien, pregunta] }, { preguntas: 120 })).toMatch(/preguntas/)
+  })
+  it('el peso viejo pasado de largo entra si no crece', () => {
+    const grande = [{ ...pregunta, question: 'a'.repeat(TOPES_DOCENTE.caracteresDelJson) }]
+    const largo = JSON.stringify(grande).length
+    expect(errorDeTopesDeCuestionario({ questions: grande }, { caracteresDePreguntas: largo })).toBeNull()
+    expect(errorDeTopesDeCuestionario({ questions: grande }, { caracteresDePreguntas: largo - 10 })).toMatch(/pesa/)
+  })
+  it('materia: nombre viejo largo que no crece entra', () => {
+    expect(errorDeTopesDePrograma({ units: [] }, { nombreDeMateria: 'a'.repeat(200) })).toBeNull()
+    expect(errorDeTopesDePrograma({ subjectName: 'a'.repeat(200) }, { nombreDeMateria: 'a'.repeat(200) })).toBeNull()
+    expect(errorDeTopesDePrograma({ subjectName: 'a'.repeat(201) }, { nombreDeMateria: 'a'.repeat(200) })).toMatch(/nombre/)
+  })
+})
+
+describe('recortarTitulo', () => {
+  it('nunca pasa del tope del título', () => {
+    expect(recortarTitulo('a'.repeat(300))).toHaveLength(TOPES_DOCENTE.titulo)
+    expect(recortarTitulo('corto')).toBe('corto')
   })
 })

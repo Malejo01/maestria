@@ -6,7 +6,7 @@ import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { upsertTeacherSubject } from '@/lib/subjects'
 import { resolveGradoForNivel } from '@/lib/grado-server'
 import { parseCreatedFrom, parseNivel, withDerivedPedagogyProfile } from '@/lib/teacher-programs'
-import { errorDeTopesDePrograma } from '@/lib/topes-docente'
+import { CODIGO_TOPE, errorDeTopesDePrograma } from '@/lib/topes-docente'
 import type { PedagogyProfile, ProgramUnit, SubjectColorName, SubjectIconName } from '@/lib/types'
 
 function isTeacherRole(role: unknown): boolean {
@@ -162,9 +162,20 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       return NextResponse.json({ error: 'Falta al menos una unidad' }, { status: 400 })
     }
 
-    // LS273: los mismos topes que al crear.
-    const excedido = errorDeTopesDePrograma({ subjectName, units })
-    if (excedido) return NextResponse.json({ error: excedido }, { status: 400 })
+    // LS273b: cada campo se mide sólo si viene, y lo ya guardado que pasa un tope se puede editar mientras no crezca.
+    const unidadesGuardadas = Array.isArray(existingProgram.units) ? (existingProgram.units as unknown[]) : null
+    const excedido = errorDeTopesDePrograma(
+      {
+        subjectName: body?.subjectName ? subjectName : undefined,
+        units: Array.isArray(body?.units) ? units : undefined,
+      },
+      {
+        nombreDeMateria: String(existingProgram.subject_name ?? ''),
+        unidades: unidadesGuardadas?.length,
+        caracteresDeUnidades: JSON.stringify(existingProgram.units ?? null).length,
+      },
+    )
+    if (excedido) return NextResponse.json({ error: excedido, codigo: CODIGO_TOPE }, { status: 400 })
 
     // Ronda T · A2: el área y el carácter de cada unidad, siempre completos.
     // Lo inferido se vuelve a inferir (el nombre pudo cambiar); lo de la IA
