@@ -25,6 +25,8 @@ const { db, sqlMock } = vi.hoisted(() => {
     miembros: [] as Miembro[],
     invitaciones: [] as { id: number; grupoId: number; nombre: string }[],
     intentos: [] as { userId: string }[],
+    revocaciones: [] as unknown[][],
+    fallaLaRevocacion: false,
   }
 
   const columnaInexistente = () => Object.assign(new Error('column "removed_at" does not exist'), { code: '42703' })
@@ -53,6 +55,13 @@ const { db, sqlMock } = vi.hoisted(() => {
         if (text.includes('removed_at = NULL')) m.removedAt = null
       }
       return tocadas.map((m) => ({ id: m.id }))
+    }
+
+    // LS328b: la revocación de los informes de la familia al quitar.
+    if (text.includes('UPDATE informes_compartidos')) {
+      if (db.fallaLaRevocacion) throw new Error('caída')
+      db.revocaciones.push(values)
+      return []
     }
 
     // LS278: sólo los alumnos activos de los grupos del docente entre los pedidos.
@@ -133,6 +142,8 @@ function sembrar() {
 
 beforeEach(() => {
   db.sin027 = false
+  db.revocaciones = []
+  db.fallaLaRevocacion = false
   sembrar()
 })
 
@@ -154,6 +165,28 @@ describe('quitar libera el lugar del plan', () => {
   it('no se borra nada: la fila queda, con otro estado', async () => {
     await quitarAlumno('docente', 'cami')
     expect(db.miembros).toHaveLength(4)
+  })
+})
+
+describe('LS328b · quitar revoca los informes de la familia', () => {
+  it('al quitar a alguien pide revocar sus links de esa docente (también sin la 027)', async () => {
+    await quitarAlumno('docente', 'cami')
+    expect(db.revocaciones).toHaveLength(1)
+    expect(db.revocaciones[0].slice(0, 2)).toEqual(['docente', 'cami'])
+    db.sin027 = true
+    await quitarAlumno('docente', 'beto')
+    expect(db.revocaciones).toHaveLength(2)
+  })
+
+  it('si no había nada que quitar, no toca los informes', async () => {
+    await quitarAlumno('docente', 'zoe')
+    expect(db.revocaciones).toHaveLength(0)
+  })
+
+  it('si falla la revocación, el quitar cuenta igual', async () => {
+    db.fallaLaRevocacion = true
+    expect(await quitarAlumno('docente', 'beto')).toBe(2)
+    expect(db.miembros.filter((m) => m.userId === 'beto').every((m) => m.status === 'removed')).toBe(true)
   })
 })
 

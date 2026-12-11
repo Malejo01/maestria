@@ -4,6 +4,7 @@ import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
 import { notaDeProporciones, separar, temaQueMasMejoro, type DosPoblaciones } from '@/lib/dos-poblaciones'
 import { captureRouteFailure } from '@/lib/observability'
+import { revocarInformesDelQuitado } from '@/lib/informe-revocar-server'
 import { faltaLaColumna, olvidarLa051, preparacionDeFila, tieneLa051 } from '@/lib/preparacion-server'
 import { etiquetaDePreparacion, hoyArgentino, type Preparacion } from '@/lib/preparacion'
 import type { MateriaDelDocente } from '@/lib/agregar-alumno'
@@ -915,7 +916,7 @@ export async function quitarAlumno(teacherId: string, userId: string): Promise<n
         AND m.user_id = ${userId} AND m.user_id <> ${teacherId} AND m.status = 'active'
       RETURNING m.id
     `) as Fila[]
-    return filas.length
+    return await conInformesRevocados(teacherId, userId, filas.length)
   } catch (error) {
     if (!esColumnaInexistente(error)) throw error
     const filas = (await sql`
@@ -926,8 +927,14 @@ export async function quitarAlumno(teacherId: string, userId: string): Promise<n
         AND m.user_id = ${userId} AND m.user_id <> ${teacherId} AND m.status = 'active'
       RETURNING m.id
     `) as Fila[]
-    return filas.length
+    return await conInformesRevocados(teacherId, userId, filas.length)
   }
+}
+
+/** LS328b · Si se quitó a alguien, sus links del informe para la familia se revocan. Nunca tumba el quitar. */
+async function conInformesRevocados(teacherId: string, userId: string, quitadas: number): Promise<number> {
+  if (quitadas > 0) await revocarInformesDelQuitado(teacherId, userId)
+  return quitadas
 }
 
 /**
