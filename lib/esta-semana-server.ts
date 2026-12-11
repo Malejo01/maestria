@@ -83,9 +83,11 @@ type Fila = Record<string, unknown>
  * Los alumnos ficticios de la materia de ejemplo (V2) no cuentan, ni los intentos de un diagnóstico (AG: no es práctica). Sólo lee.
  */
 export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
+  // LS314 (P6): los miembros se leen una vez y también los usa leerMisAlumnos.
+  const miembrosLeidos = leerMiembros(teacherId)
   const [listado, miembros, modalidad, semana, tareasDeLaSemana, ultima, asignadasPorAlumno, rindiendoAhora] = await Promise.all([
-    leerMisAlumnos(teacherId),
-    leerMiembros(teacherId),
+    leerMisAlumnos(teacherId, new Date(), { miembros: miembrosLeidos }),
+    miembrosLeidos,
     leerModalidad(teacherId),
     sql`
       SELECT att.user_id,
@@ -184,9 +186,11 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     })
   const resumen = resumenDeLaSemana(alumnos)
 
-  let ultimaTarea: TareaParaReenviar | null = null
+  // LS314 (P6): la cola (nombres de la última tarea, los dos conteos y los cursos) no depende entre sí: corre junta.
+  // Cada paso hace lo mismo que antes (los conteos siguen valiendo 0 si fallan; los nombres y los cursos, igual).
   const fila = ultima[0]
-  if (fila && resumen.nadie) {
+  const leerUltimaTarea = async (): Promise<TareaParaReenviar | null> => {
+    if (!fila || !resumen.nadie) return null
     const nombres = (await sql`
       SELECT m.user_id, m.display_name FROM classroom_members m
       WHERE m.classroom_id = ${fila.grupo_id as number} AND m.status = 'active' AND m.user_id <> ${teacherId}
@@ -194,7 +198,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     // AD3a: si la tarea es para varios alumnos, se la vuelve a mandar sólo a ellos.
     const [tarea] = await conDestinatarios([{ id: fila.tarea_id }])
     const destinatario = destinatarioDeFila(tarea)
-    ultimaTarea = {
+    return {
       materia: String(fila.subject_name),
       temas: temasDe(fila.selected_topics),
       codigo: String(fila.join_code),
@@ -239,12 +243,14 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     .sort((a, b) => a.dias - b.dias)
   const examenes = sinFrasesRepetidas(todosLosExamenes).slice(0, MAXIMO_DE_EXAMENES)
 
-  // BM2a: lo que lee «Corregir respuestas». Si falla, «Hoy» queda como antes.
-  const paraCorregir = await contarParaCorregir(teacherId).catch(() => 0)
-  // BO3: lo mismo para las cortas que revisa la docente. Si falla, «Hoy» queda como antes.
-  const cortasParaRevisar = await contarCortasParaRevisar(teacherId).catch(() => 0)
-
-  const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad)
+  const [ultimaTarea, paraCorregir, cortasParaRevisar, cursos] = await Promise.all([
+    leerUltimaTarea(),
+    // BM2a: lo que lee «Corregir respuestas». Si falla, «Hoy» queda como antes.
+    contarParaCorregir(teacherId).catch(() => 0),
+    // BO3: lo mismo para las cortas que revisa la docente. Si falla, «Hoy» queda como antes.
+    contarCortasParaRevisar(teacherId).catch(() => 0),
+    leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad),
+  ])
 
   return {
     resumen,
