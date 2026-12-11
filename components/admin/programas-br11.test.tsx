@@ -37,12 +37,23 @@ describe('BR11 · la lista de programas', () => {
       { ...base, id: 1, slug: 'abcdefg', nombre: 'Publicado con alumnos', estado: 'publicado', alumnos: 5 },
       { ...base, id: 2, slug: 'hijklmn', nombre: 'Publicado sin nadie', estado: 'publicado', alumnos: 0 },
       { ...base, id: 3, slug: null, nombre: 'Borrador', estado: 'borrador', alumnos: 0 },
+      { ...base, id: 4, slug: 'zzzzzzz', nombre: 'Archivado', estado: 'archivado', alumnos: 2 },
     ]
     const { container } = render(await ProgramasAdminPage())
     const fila = (id: string) => container.querySelector(`[data-programa="${id}"]`) as HTMLElement
     expect(fila('abcdefg').querySelector('[data-alumnos-que-entraron]')?.textContent).toBe('5 alumnos entraron')
     expect(fila('hijklmn').querySelector('[data-alumnos-que-entraron]')?.textContent).toBe(T.lista.sinAlumnos)
     expect(fila('3').querySelector('[data-alumnos-que-entraron]')).toBeNull()
+    // BR11d · Cada estado se distingue por palabra, ícono y forma del borde, no solo por color.
+    const insignia = (id: string) => fila(id).querySelector('[data-estado-del-programa] > span') as HTMLElement
+    expect(insignia('abcdefg').textContent).toBe(T.estados.publicado)
+    expect(insignia('3').textContent).toBe(T.estados.borrador)
+    expect(insignia('abcdefg').className).toContain('bg-logrado-fondo')
+    expect(insignia('3').className).toContain('border-dashed')
+    for (const id of ['abcdefg', '3']) expect(insignia(id).querySelector('svg')).not.toBeNull()
+    expect(insignia('zzzzzzz').textContent).toBe(T.estados.archivado)
+    expect(insignia('zzzzzzz').className).toContain('bg-superficie-suave')
+    expect(new Set(['abcdefg', '3', 'zzzzzzz'].map((id) => insignia(id).className)).size).toBe(3)
     for (const id of ['abcdefg', 'hijklmn', '3']) {
       expect(fila(id).textContent).toContain(T.lista.abrir)
       expect(fila(id).querySelector('svg')).not.toBeNull()

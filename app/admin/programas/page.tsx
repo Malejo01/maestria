@@ -1,13 +1,22 @@
 import Link from 'next/link'
-import { ArrowRight } from 'lucide-react'
+import { Archive, ArrowRight, CircleCheck, PencilLine, type LucideIcon } from 'lucide-react'
+import { Insignia } from '@/components/sistema/insignia'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { notFound } from 'next/navigation'
 import { getAdminViewer } from '@/lib/auth-session'
 import { SubirProgramas } from '@/components/admin/subir-programas'
+import type { EstadoDePrograma } from '@/lib/programas-compartidos'
 import { listarProgramas } from '@/lib/programas-compartidos-server'
 import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
+
+/** BR11d · Cada estado se distingue por palabra, ícono y forma del borde (el color solo acompaña). */
+const ESTADO: Record<EstadoDePrograma, { tono: 'logrado' | 'borrador' | 'apagado'; icono: LucideIcon }> = {
+  publicado: { tono: 'logrado', icono: CircleCheck },
+  borrador: { tono: 'borrador', icono: PencilLine },
+  archivado: { tono: 'apagado', icono: Archive },
+}
 
 /**
  * BR1 · /admin/programas: subir varios programas, ver su estado y abrir uno para revisarlo.
@@ -71,8 +80,14 @@ export default async function ProgramasAdminPage() {
                           </span>
                         )}
                       </span>
-                      <span className="nota inline-flex items-center gap-2 font-semibold text-texto">
-                        {T.estados[p.estado]}
+                      <span className="nota inline-flex items-center gap-3 font-semibold text-texto" data-estado-del-programa={p.estado}>
+                        <Insignia tono={ESTADO[p.estado].tono} className="gap-1">
+                          {(() => {
+                            const Icono = ESTADO[p.estado].icono
+                            return <Icono aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-3.5" />
+                          })()}
+                          {T.estados[p.estado]}
+                        </Insignia>
                         <span className="inline-flex items-center gap-1 text-accion">
                           {T.lista.abrir}
                           <ArrowRight aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />

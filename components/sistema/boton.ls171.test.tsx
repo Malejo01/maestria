@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { Boton } from './boton'
 
 describe('Boton deshabilitado (LS171)', () => {
-  it.each(['principal', 'secundario'] as const)('%s: sigue viéndose como botón y no se apaga a media opacidad', (variante) => {
+  it.each(['principal', 'secundario', 'icono'] as const)('%s: sigue viéndose como botón y no se apaga a media opacidad', (variante) => {
     render(<Boton variante={variante} disabled>Guardar</Boton>)
     const clases = screen.getByRole('button', { name: 'Guardar' }).className
     expect(clases).toContain('disabled:opacity-100')

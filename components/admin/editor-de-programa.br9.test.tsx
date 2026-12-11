@@ -153,4 +153,12 @@ describe('BR9 · el editor de un programa publicado', () => {
       expect(within(dialogo).queryByText(T.estado.archivarSinGuardar)).toBeNull()
     })
   })
+
+  it('BR11d · la flecha deshabilitada del borde (subir la primera unidad) se ve como deshabilitada, no a media opacidad', () => {
+    render(<EditorDePrograma programa={PROGRAMA} base="https://ejemplo.test" />)
+    const subir = screen.getByRole('button', { name: T.editor.subirUnidad(1) }) as HTMLButtonElement
+    expect(subir.disabled).toBe(true)
+    for (const clase of ['disabled:opacity-100', 'disabled:border-borde', 'disabled:text-texto-suave']) expect(subir.className).toContain(clase)
+    expect(subir.className).not.toContain('disabled:opacity-50')
+  })
 })
