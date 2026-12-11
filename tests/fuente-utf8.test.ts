@@ -15,7 +15,7 @@ import { veredictos } from './lib/fuente'
  * Mira lo versionado y lo nuevo sin versionar que no esté ignorado (para atraparlo antes del commit). Lee los BYTES directo (no
  * `leerFuente`: necesita los bytes, no el texto) y, como `sin-caracteres-de-control`, no vuelve a abrir uno que ya pasó.
  */
-const EXTENSIONES = /\.(ts|tsx|js|mjs|css|md|json|sql|sh|yml)$/i
+const EXTENSIONES = /\.(ts|tsx|js|mjs|css|md|json|sql|sh|yml|mdx|yaml|html|cjs|mts|cts|txt|toml)$/i
 /** No se miran: capturas y reportes generados, no fuente. */
 const EXCLUIDOS = /^docs\/capturas\//
 /**
@@ -37,14 +37,21 @@ const decodificador = () => new TextDecoder('utf-8', { fatal: true })
  * Dónde está el primer byte que no es UTF-8 válido, o `null` si todo lo es. Puro, para probarlo.
  * Rechaza lo mismo que un decodificador estricto: continuaciones sueltas, secuencias cortadas, sobrelargas, sustitutos y > U+10FFFF.
  */
-export function primerByteInvalido(bytes: Uint8Array): { linea: number; byte: number } | null {
+export function primerByteInvalido(
+  bytes: Uint8Array,
+  decodificar: (b: Uint8Array) => unknown = (b) => decodificador().decode(b),
+): { linea: number; byte: number; sinUbicar?: true } | null {
   try {
-    decodificador().decode(bytes)
+    decodificar(bytes)
     return null
   } catch {
     // sigue: se busca cuál es, para decirlo
   }
-  let linea = 1
+  // Si el decodificador lo rechazó, es un hallazgo aunque el recorrido no encuentre el byte (nunca un verde por no ubicarlo).
+  return ubicarByteInvalido(bytes) ?? { linea: 1, byte: bytes[0] ?? 0, sinUbicar: true }
+}
+
+function ubicarByteInvalido(bytes: Uint8Array): { linea: number; byte: number } | null {  let linea = 1
   let i = 0
   while (i < bytes.length) {
     const b = bytes[i]
@@ -77,7 +84,8 @@ export function problemasDe(archivo: string, bytes: Uint8Array): string[] {
   const salida: string[] = []
   if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf && !CON_BOM_PERMITIDO.includes(archivo)) salida.push(`${archivo}: empieza con BOM`)
   const malo = primerByteInvalido(bytes)
-  if (malo) salida.push(`${archivo}: línea ${malo.linea}: byte 0x${malo.byte.toString(16).padStart(2, '0')} no es UTF-8 válido (¿se guardó en cp1252?)`)
+  if (malo?.sinUbicar) salida.push(`${archivo}: no es UTF-8 válido (no se pudo ubicar el byte)`)
+  else if (malo) salida.push(`${archivo}: línea ${malo.linea}: byte 0x${malo.byte.toString(16).padStart(2, '0')} no es UTF-8 válido (¿se guardó en cp1252?)`)
   return salida
 }
 
@@ -116,6 +124,14 @@ describe('el detector de UTF-8 inválido', () => {
       }
     }
   })
+  it('si el decodificador lo rechaza pero no se ubica el byte, igual es un hallazgo (nunca un falso verde)', () => {
+    const valido = Buffer.from('todo bien\n', 'utf8')
+    const forzado = primerByteInvalido(valido, () => {
+      throw new TypeError('rechazado')
+    })
+    expect(forzado).toMatchObject({ sinUbicar: true })
+    expect(problemasDe('x.ts', valido)).toEqual([])
+  })
   it('marca el BOM, salvo en la lista de permitidos', () => {
     expect(problemasDe('x.ts', Buffer.from([0xef, 0xbb, 0xbf, 0x61]))).toEqual(['x.ts: empieza con BOM'])
     expect(problemasDe(CON_BOM_PERMITIDO[0], Buffer.from([0xef, 0xbb, 0xbf, 0x61]))).toEqual([])
@@ -126,6 +142,10 @@ describe('el detector de UTF-8 inválido', () => {
       return !(b[0] === 0xef && b[1] === 0xbb && b[2] === 0xbf)
     })
     expect(sinBom).toEqual([])
+  })
+  it('la lista de BOM permitidos solo se achica', () => {
+    // Son los 6 de antes de esta guardia. Agregar uno nuevo acá es esconder el problema: se saca el BOM del archivo.
+    expect(CON_BOM_PERMITIDO.length).toBeLessThanOrEqual(6)
   })
   describe('sobre un archivo de verdad', () => {
     const carpeta = mkdtempSync(join(tmpdir(), 'ls252-'))
@@ -141,9 +161,10 @@ describe('el detector de UTF-8 inválido', () => {
 describe('el repo es UTF-8', () => {
   it('ningún .ts, .tsx, .js, .mjs, .css, .md, .json, .sql, .sh o .yml tiene bytes inválidos ni BOM', () => {
     const hallazgos: string[] = []
-    const buenos: string[] = []
+    const buenos: [string, ReturnType<typeof yaBien.medir>][] = []
     for (const archivo of archivos()) {
-      if (yaBien.pasoYa(archivo)) continue
+      const firma = yaBien.medir(archivo) // antes de leer
+      if (yaBien.pasoYa(archivo, firma)) continue
       let bytes: Buffer
       try {
         bytes = readFileSync(archivo)
@@ -152,9 +173,9 @@ describe('el repo es UTF-8', () => {
       }
       const problemas = problemasDe(archivo, bytes)
       if (problemas.length) hallazgos.push(...problemas)
-      else buenos.push(archivo)
+      else buenos.push([archivo, firma])
     }
-    for (const archivo of buenos) yaBien.anotar(archivo)
+    for (const [archivo, firma] of buenos) yaBien.anotar(archivo, firma)
     expect(hallazgos).toEqual([])
   }, 60_000)
 })

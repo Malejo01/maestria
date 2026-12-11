@@ -22,7 +22,7 @@ const HUELLA = createHash('sha1').update(RAIZ).digest('hex').slice(0, 8)
 const MAXIMO = 300_000
 
 /** Tamaño y fecha de modificación y de cambio (`ctime`: lo mueve `cp -p`, `touch -r` o `utimes`, que dejan igual la de modificación). */
-type Firma = readonly [number, number, number]
+export type Firma = readonly [number, number, number]
 const firmaDe = (abs: string): Firma | null => {
   try {
     const s = statSync(abs)
@@ -127,14 +127,16 @@ export function leerFuente(ruta: string, _codificacion?: 'utf8'): string {
 export function veredictos(nombre: string, archivoDeLaRegla: string) {
   const regla = createHash('sha1').update(readFileSync(archivoDeLaRegla)).digest('hex').slice(0, 8)
   const caché = abrirArchivo<true>(`veredicto-${nombre}-${regla}`)
+  const absoluta = (rel: string) => (isAbsolute(rel) ? rel : join(RAIZ, rel))
   return {
-    pasoYa: (rel: string): boolean => {
-      const f = firmaDe(isAbsolute(rel) ? rel : join(RAIZ, rel))
-      return !!f && caché.obtener(rel, f) === true
-    },
-    anotar: (rel: string) => {
-      const f = firmaDe(isAbsolute(rel) ? rel : join(RAIZ, rel))
-      if (f) caché.poner(rel, f, true)
+    /**
+     * La firma del archivo AHORA. Se mide ANTES de leerlo y es la que se pasa a `anotar`: si otro proceso lo cambia entre la lectura y
+     * el anotado, el veredicto queda atado a la versión que no se miró y el próximo recorrido lo revisa de nuevo.
+     */
+    medir: (rel: string): Firma | null => firmaDe(absoluta(rel)),
+    pasoYa: (rel: string, firma: Firma | null = firmaDe(absoluta(rel))): boolean => !!firma && caché.obtener(rel, firma) === true,
+    anotar: (rel: string, firma: Firma | null) => {
+      if (firma) caché.poner(rel, firma, true)
     },
   }
 }
