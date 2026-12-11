@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { ALUMNA, DOCENTE, GRUPO_LENGUA, entrarComo } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
+import { sinPrimeraVez } from './ar1-ayudas'
 
 /**
  * P6 · El botón flotante de "Reportar un problema" no tapa "Siguiente" (ni
@@ -49,6 +50,8 @@ async function preguntasLargas(page: Page) {
 for (const ancho of [360, 390]) {
   test(`a ${ancho} px: "Reportar" no tapa la barra del cuestionario ni la de resultados`, async ({ page }) => {
     await page.setViewportSize({ width: ancho, height: 740 })
+    // AZ1: la guía de la primera vez tapa «Mis tareas» a quien entra por primera vez al navegador (acá es nuevo cada vez): este recorrido no la prueba.
+    await sinPrimeraVez(page.context())
     await entrarComo(page, ALUMNA)
     await preguntasLargas(page)
     await page.goto('/aulas')

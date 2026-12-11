@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { sinPrimeraVez } from './ar1-ayudas'
 import { desplegarPrimerosPasos, entrarConId, marca, simularGeneracion, sqlDeStaging, elegirYGenerar, guardarYSeguir } from './ayudas'
 
 /**
@@ -135,6 +136,8 @@ test('3 · un invitado hace la tarea y el docente ve su ficha', async ({ browser
   test.setTimeout(240_000)
   test.skip(!codigo, 'Sin el grupo del paso 2')
   const contexto = await browser.newContext()
+  // AZ1: la guía de la primera vez tapa «Empezar tarea» al invitado que entra: este recorrido no la prueba.
+  await sinPrimeraVez(contexto)
   const invitada = await contexto.newPage()
   await invitada.goto(`/aula/${codigo}`)
   await invitada.getByRole('textbox').first().fill(INVITADO)

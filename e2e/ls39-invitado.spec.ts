@@ -61,7 +61,8 @@ test.afterAll(async () => {
 
 test('1 · un código que no existe dice qué revisar y deja escribir otro (LS35)', async () => {
   await page.goto('/aula/ZZZ999')
-  await expect(page.getByRole('alert').filter({ hasText: GRUPO.noEncontrado })).toBeVisible({ timeout: 30_000 })
+  // LS90/LS90c: el mensaje es el h1, dentro de una región `status` que ya existía (no un `alert`).
+  await expect(page.getByRole('status').getByRole('heading', { level: 1, name: GRUPO.noEncontrado })).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText(GRUPO.queRevisar)).toBeVisible()
   await expect(page.getByRole('textbox')).toBeVisible()
   await expect(page.getByRole('link', { name: GRUPO.volverAlInicio })).toBeVisible()

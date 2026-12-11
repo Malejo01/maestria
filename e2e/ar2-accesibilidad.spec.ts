@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { entrarConId, preguntasSimuladas, sqlDeStaging } from './ayudas'
 import { esperarHidratacion } from './az-ayudas'
+import { sinPrimeraVez } from './ar1-ayudas'
 
 /**
  * AR2 · Accesibilidad (axe) de las rutas nuevas del loop, a 390 y a 1280 px.
@@ -99,6 +100,8 @@ async function cerrarAvisos(page: Page) {
 /** Un alumno invitado entra al grupo por el código; devuelve su contexto y su id. */
 async function alumnoInvitado(browser: Browser, codigo: string, nombre: string) {
   const contexto = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: BASE })
+  // AZ1: la guía de la primera vez tapa los botones de «Mis tareas»: este recorrido no la prueba.
+  await sinPrimeraVez(contexto)
   const unido = await contexto.request.post('/api/classrooms/join', { data: { code: codigo, displayName: nombre } })
   expect(unido.ok(), `${nombre}: ${await unido.text()}`).toBe(true)
   const id = ((await (await contexto.request.get('/api/student/viewer')).json()) as { id: string }).id

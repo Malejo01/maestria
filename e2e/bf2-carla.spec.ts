@@ -3,6 +3,7 @@ import { expect, test, type Browser, type BrowserContext, type Locator, type Pag
 import { elegirYGenerar, guardarYSeguir, responderUna, sqlDeStaging } from './ayudas'
 import { borrarTodo, crearDocente, entrarDocente, idDelInvitado, sinPrimeraVez, simularGeneracionConStream } from './ar1-ayudas'
 import { leerCookieDeOrigen } from '../lib/origen'
+import { PRIMEROS_PASOS } from '../lib/textos'
 import { datosDeRegistroDeLaCookie } from '../lib/hitos'
 
 /**
@@ -252,7 +253,7 @@ test('BF2 · el primer día de Carla: del anuncio de Instagram a ver a su alumno
     }
     const lista = page.locator('[data-arranque="lista"]')
     await expect(lista).toBeVisible({ timeout: 60_000 })
-    await expect(lista.getByText('0 de 5', { exact: true })).toBeVisible()
+    await expect(lista.getByRole('progressbar', { name: PRIMEROS_PASOS.etiqueta })).toHaveAttribute('aria-valuetext', PRIMEROS_PASOS.progresoAria(0, 5))
     const textoDeLaLista = (await lista.innerText()).replace(/\s+/g, ' ')
     nota(`lista: «${textoDeLaLista.slice(0, 300)}»`)
     await cerrarPaso(page, '03-primeros-pasos')

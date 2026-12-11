@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { ALUMNA, capturarSinRecargar, entrarComo, marca, sqlDeStaging } from './ayudas'
+import { sinPrimeraVez } from './ar1-ayudas'
 
 /**
  * Ronda X · X2 — "Repasar hoy":
@@ -28,6 +29,8 @@ test('X2 · repasar hoy: vuelve lo que costó y, al acertarlo, se aleja', async 
     return r.abort()
   })
   try {
+    // AZ1: la guía de la primera vez tapa «Mis tareas» a quien entra por primera vez al navegador (acá es nuevo cada vez): este recorrido no la prueba.
+    await sinPrimeraVez(page.context())
     await entrarComo(page, ALUMNA)
     await page.goto('/aulas')
     const tarjeta = page.locator('[data-repasar-hoy]')
