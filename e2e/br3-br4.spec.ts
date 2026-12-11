@@ -87,7 +87,9 @@ test('BR3/BR4 · la alumna 1 (390 px): compartir sí/no y la encuesta una sola v
   await expect(titulo).toBeVisible({ timeout: 60_000 })
   await expect(page.getByText(/Estás compartiendo tu progreso/)).toBeVisible()
   await expect(page.getByText(/No ve tus respuestas/)).toBeVisible()
-  const no = page.getByRole('button', { name: 'No', exact: true })
+  // El grupo del consentimiento: la encuesta de abajo también tiene botones «Sí» y «No», y aparece cuando termina de cargar.
+  const consentimiento = page.getByRole('group', { name: /^Compartir con tu profe/ })
+  const no = consentimiento.getByRole('button', { name: 'No', exact: true })
   expect((await no.boundingBox())!.height).toBeGreaterThanOrEqual(43.5)
   await page.screenshot({ path: `${DIR}/01-alumna-compartiendo-390.png` })
 
@@ -99,7 +101,7 @@ test('BR3/BR4 · la alumna 1 (390 px): compartir sí/no y la encuesta una sola v
   expect(retirada.compartir_con_profe).toBe(false)
   expect(retirada.retirado_en).not.toBeNull()
 
-  await page.getByRole('button', { name: 'Sí', exact: true }).first().click()
+  await consentimiento.getByRole('button', { name: 'Sí', exact: true }).click()
   await expect(page.getByText(/tu profe ve tu progreso/)).toBeVisible()
   await page.reload()
   await expect(page.getByText(/Estás compartiendo tu progreso/)).toBeVisible()
@@ -194,7 +196,7 @@ test('BR3b · con 3 o más que no aceptaron, los números vuelven a contar a tod
   await expect(page.getByText('Hicieron el diagnóstico', { exact: true }).locator('xpath=following-sibling::dd')).toHaveText('5')
   await expect(page.getByText('Practicaron 2 o más veces', { exact: true }).locator('xpath=following-sibling::dd')).toHaveText('1')
   await expect(page.getByText(/1 de 5 aceptaron compartir/)).toBeVisible()
-  await expect(page.getByText('Aceptaron compartir')).toHaveCount(0)
+  await expect(page.getByText('Aceptaron compartir', { exact: true })).toHaveCount(0)
   await expect(page.getByText(NOMBRE1)).toBeVisible()
   await page.screenshot({ path: `${DIR}/06-admin-alumnos-n-grande-1280.png`, fullPage: true })
 })
