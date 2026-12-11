@@ -20,8 +20,8 @@ const cuerpo = z.object({
   nivel: z.unknown().optional(),
   temario: z.unknown().optional(),
   estado: z.enum(ESTADOS_DE_PROGRAMA).optional(),
-  /** El `actualizadoEl` que la pantalla tenía al abrir: si no coincide, otra persona guardó antes (409). */
-  actualizadoEl: z.string().optional(),
+  /** La `version` que la pantalla tenía al abrir: si no coincide, otra persona guardó antes (409). */
+  version: z.string().max(64).optional(),
 })
 
 export async function GET(_req: Request, { params }: { params: Promise<{ clave: string }> }) {
@@ -52,7 +52,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
   }
   const pedido = cuerpo.safeParse(crudo)
   if (!pedido.success) return NextResponse.json({ error: T.errores.estadoInvalido }, { status: 400 })
-  const { nombre, carrera, anio, nivel, temario, estado, actualizadoEl } = pedido.data
+  const { nombre, carrera, anio, nivel, temario, estado, version } = pedido.data
   const edita = temario !== undefined || nombre !== undefined || carrera !== undefined || anio !== undefined || nivel !== undefined
   if (!edita && !estado) return NextResponse.json({ error: T.errores.estadoInvalido }, { status: 400 })
 
@@ -71,7 +71,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
       if (!datos.ok) return NextResponse.json({ error: datos.error }, { status: 400 })
       const unidades = temario === undefined ? ({ ok: true, unidades: actual.temario } as const) : validarTemario(temario)
       if (!unidades.ok) return NextResponse.json({ error: unidades.error }, { status: 400 })
-      const guardado = await actualizarPrograma(actual.id, datos.datos, unidades.unidades, actualizadoEl)
+      const guardado = await actualizarPrograma(actual.id, datos.datos, unidades.unidades, version)
       if (guardado === 'sin_migracion') return NextResponse.json({ error: T.faltaMigracion }, { status: 409 })
       if (guardado === 'no_existe') return NextResponse.json({ error: T.errores.noExiste }, { status: 404 })
       if (guardado === 'conflicto') return NextResponse.json({ error: T.errores.cambioAjeno, codigo: 'conflicto' }, { status: 409 })
@@ -79,7 +79,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ clave:
 
     if (estado) {
       // Si ya se guardó arriba, el chequeo de concurrencia ya se hizo (y `actualizado_el` cambió).
-      const cambio = await cambiarEstado(actual.id, estado, edita ? undefined : actualizadoEl)
+      const cambio = await cambiarEstado(actual.id, estado, edita ? undefined : version)
       if (cambio === 'sin_migracion') return NextResponse.json({ error: T.faltaMigracion }, { status: 409 })
       if (cambio === 'no_existe') return NextResponse.json({ error: T.errores.noExiste }, { status: 404 })
       if (cambio === 'conflicto') return NextResponse.json({ error: T.errores.cambioAjeno, codigo: 'conflicto' }, { status: 409 })

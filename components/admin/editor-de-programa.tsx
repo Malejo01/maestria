@@ -23,8 +23,8 @@ export interface ProgramaParaEditar {
   anio: number | null
   nivel: string
   archivoNombre: string | null
-  /** Para detectar que otra persona guardó mientras tanto. */
-  actualizadoEl: string
+  /** Para detectar que otra persona guardó mientras tanto (texto de Postgres, no una fecha). */
+  version: string
   temario: UnidadDePrograma[]
 }
 
@@ -65,7 +65,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
   const [unidades, setUnidades] = useState<UnidadEditable[]>(() => aEditable(programa.temario))
   const [estado, setEstado] = useState(programa.estado)
   const [slug, setSlug] = useState(programa.slug)
-  const [actualizadoEl, setActualizadoEl] = useState(programa.actualizadoEl)
+  const [version, setVersion] = useState(programa.version)
   const [nombreGuardado, setNombreGuardado] = useState(programa.nombre)
   const [anuncio, setAnuncio] = useState('')
   const [conflicto, setConflicto] = useState(false)
@@ -87,21 +87,21 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
     setTrabajando(true)
     setAviso(null)
     setConflicto(false)
-    const res = await pedirJson<{ programa: { slug: string | null; estado: EstadoDePrograma; nombre: string; actualizadoEl: string } | null }>(
+    const res = await pedirJson<{ programa: { slug: string | null; estado: EstadoDePrograma; nombre: string; version: string } | null }>(
       `/api/admin/programas/${programa.id}`,
       {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
           soloEstado
-            ? { ...extra, actualizadoEl }
+            ? { ...extra, version }
             : {
                 nombre,
                 carrera,
                 anio: anio === '' ? null : Number(anio),
                 nivel,
                 temario: aTemario(unidades),
-                actualizadoEl,
+                version,
                 ...extra,
               },
         ),
@@ -118,7 +118,7 @@ export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEdi
     if (nuevo) {
       setEstado(nuevo.estado)
       setSlug(nuevo.slug)
-      setActualizadoEl(nuevo.actualizadoEl)
+      setVersion(nuevo.version)
       setNombreGuardado(nuevo.nombre)
     }
     setAviso({ tipo: 'ok', texto: extra.estado === 'publicado' ? T.estado.publicado : extra.estado === 'archivado' ? T.estado.archivado : E.guardado })

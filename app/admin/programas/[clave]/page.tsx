@@ -56,7 +56,7 @@ export default async function ProgramaAdminPage({ params }: { params: Promise<{ 
           anio: programa.anio,
           nivel: programa.nivel,
           archivoNombre: programa.archivoNombre,
-          actualizadoEl: programa.actualizadoEl,
+          version: programa.version,
           temario: programa.temario,
         }}
       />
