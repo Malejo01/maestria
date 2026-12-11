@@ -603,7 +603,11 @@ export async function POST(req: Request) {
               operation: 'extract_program',
               uso: 'extraer_programa',
             })
-            await guard.fail() // LS240b: sin esto la fila quedaba «pending» para siempre (no pisa un cierre ya hecho)
+            // LS240b: sin esto la fila quedaba «pending» para siempre (no pisa un cierre ya hecho).
+            // Si la base falla, el aviso de error al cliente igual tiene que salir.
+            try {
+              await guard.fail()
+            } catch {}
             if (esIaNoDisponible(error)) avisar({ etapa: 'error', error: cuerpoIaNoDisponible().error, status: 503 })
             else avisar({ etapa: 'error', error: 'No se pudo procesar el archivo', status: 500 })
           } finally {

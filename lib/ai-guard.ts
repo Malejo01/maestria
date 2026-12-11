@@ -260,23 +260,35 @@ export async function guardAiCall(options: GuardAiCallOptions): Promise<AiGuardR
     actor,
     finish: async (usage) => {
       if (cerrada) return
+      // El flag va antes del await (sin carreras) y se suelta si la escritura
+      // lanza: así un `fail()` posterior todavía puede cerrar la fila.
       cerrada = true
-      if (delRespaldo.usado) {
-        const entrada = Math.max(0, (usage?.inputTokens ?? 0) - delRespaldo.inputTokens)
-        const salida = Math.max(0, (usage?.outputTokens ?? 0) - delRespaldo.outputTokens)
-        if (entrada === 0 && salida === 0) {
-          await failAiUsage(usageId)
-          return
+      try {
+        if (delRespaldo.usado) {
+          const entrada = Math.max(0, (usage?.inputTokens ?? 0) - delRespaldo.inputTokens)
+          const salida = Math.max(0, (usage?.outputTokens ?? 0) - delRespaldo.outputTokens)
+          if (entrada === 0 && salida === 0) {
+            await failAiUsage(usageId)
+            return
+          }
+          usage = { inputTokens: entrada, outputTokens: salida, totalTokens: entrada + salida }
         }
-        usage = { inputTokens: entrada, outputTokens: salida, totalTokens: entrada + salida }
+        const cost = await finishAiUsage(usageId, { model, usage })
+        sumarAlGasto(cost)
+      } catch (e) {
+        cerrada = false
+        throw e
       }
-      const cost = await finishAiUsage(usageId, { model, usage })
-      sumarAlGasto(cost)
     },
     fail: async () => {
       if (cerrada) return
       cerrada = true
-      await failAiUsage(usageId)
+      try {
+        await failAiUsage(usageId)
+      } catch (e) {
+        cerrada = false
+        throw e
+      }
     },
     anotarGeneracion: async (cuentas) => {
       await anotarGeneracion(usageId, cuentas)

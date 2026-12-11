@@ -311,4 +311,20 @@ describe('LS240b Â· finish y fail cierran la fila una sola vez', () => {
     await guard.finish({ inputTokens: 9000, outputTokens: 9000 })
     expect(state.rows[0].cost).toBe(costo)
   })
+
+  it('finish lanza: el flag se suelta y un fail posterior marca la fila como error', async () => {
+    getViewerMock.mockResolvedValue(ALUMNO)
+    const guard = await guardAiCall({ bucket: 'feedback', uso: 'pista' })
+    if (!guard.ok) throw new Error('debía pasar')
+    const uso = {
+      get inputTokens(): number {
+        throw new Error('usage roto')
+      },
+      outputTokens: 1,
+    }
+    await expect(guard.finish(uso as never)).rejects.toThrow('usage roto')
+    expect(state.rows[0].status).toBe('pending')
+    await guard.fail()
+    expect(state.rows[0].status).toBe('error')
+  })
 })
