@@ -1,0 +1,1453 @@
+{
+  "fecha": "2026-12-10",
+  "simulado": false,
+  "conjunto": "otras",
+  "costoUsd": 0.701872,
+  "variantes": [
+    {
+      "variante": "sonnet",
+      "pedidos": [
+        {
+          "pedido": "mat-s",
+          "materia": "Matemática",
+          "llegaron": 10,
+          "rehechas": 1,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 6174,
+          "totalMs": 15921,
+          "costoUsd": 0.05823300000000001,
+          "preguntas": [
+            {
+              "id": "sonnet-mat-s-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Función cuadrática: vértice, raíces y concavidad",
+                "question": "Calculá la suma de las raíces de la función $g(x) = 3x^2 - 7x - 10$.",
+                "explanation": "Las raíces son $x = \\frac{7 \\pm \\sqrt{49 + 120}}{6} = \\frac{7 \\pm 13}{6}$, es decir, $x_1 = \\frac{10}{3}$ y $x_2 = -1$. Su suma es $\\frac{10}{3} - 1 = \\frac{7}{3}$. Una forma rápida de verificarlo es usar que la suma de raíces vale $-\\frac{b}{a} = \\frac{7}{3}$.",
+                "type": "numeric",
+                "correctAnswer": 2.3333333333333335,
+                "fraccion": {
+                  "numerador": 7,
+                  "denominador": 3
+                },
+                "exigeIrreducible": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-1",
+                "respuesta_del_juez": "7/3 ≈ 2.3333",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La clave decimal periódica puede dificultar la coincidencia exacta, pero el valor es correcto."
+              }
+            },
+            {
+              "id": "sonnet-mat-s-2",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Función cuadrática: vértice, raíces y concavidad",
+                "question": "Un proyectil se lanza y su altura en metros, t segundos después, está dada por $h(t) = -5t^2 + 30t$. ¿Cuál es la altura máxima que alcanza?",
+                "explanation": "Como $a = -5 < 0$, la función tiene un máximo en el vértice. El tiempo es $t_v = -\\frac{30}{2(-5)} = 3$ segundos, y la altura es $h(3) = -45 + 90 = 45$ metros. Observá que 30 es el coeficiente lineal y no la altura máxima.",
+                "type": "multiple_choice",
+                "options": [
+                  "60 metros",
+                  "90 metros",
+                  "30 metros",
+                  "45 metros"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-2",
+                "respuesta_del_juez": "45 metros",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-3",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Función cuadrática: vértice, raíces y concavidad",
+                "question": "Para la función $f(x) = -2x^2 + 12x - 16$, el vértice es el punto $(3; 2)$ y la parábola tiene sus ramas hacia abajo.",
+                "explanation": "El coeficiente principal es $a = -2 < 0$, así que la parábola abre hacia abajo. La coordenada $x$ del vértice es $x_v = -\\frac{b}{2a} = -\\frac{12}{-4} = 3$, y $f(3) = -18 + 36 - 16 = 2$. Por eso el vértice es $(3; 2)$. Recordá que el signo de $a$ define la concavidad y que el vértice se obtiene con $-\\frac{b}{2a}$.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-3",
+                "respuesta_del_juez": "Verdadero: vértice (3;2), a=-2<0",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-4",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Función cuadrática: vértice, raíces y concavidad",
+                "question": "Hallá la mayor de las dos raíces de la función $f(x) = 2x^2 - 7x - 15$.",
+                "explanation": "Para hallar las raíces igualamos a cero: $2x^2 - 7x - 15 = 0$. Con la fórmula resolvente, $x = \\frac{7 \\pm \\sqrt{49 + 120}}{4} = \\frac{7 \\pm 13}{4}$, que da $x = 5$ y $x = -\\frac{3}{2}$. La mayor raíz es 5; conviene verificar reemplazando en la función.",
+                "type": "numeric",
+                "correctAnswer": 5,
+                "tolerance": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-4",
+                "respuesta_del_juez": "5",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-5",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Función cuadrática: vértice, raíces y concavidad",
+                "question": "La función $p(x) = 3x^2 - 12x + 12$ no tiene raíces reales, porque su discriminante es negativo.",
+                "explanation": "El discriminante es $\\Delta = (-12)^2 - 4 \\cdot 3 \\cdot 12 = 144 - 144 = 0$. Como vale cero, hay una única raíz real doble, $x = 2$, y el vértice está sobre el eje $x$. La afirmación es falsa porque un discriminante negativo sería el caso sin raíces reales.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-5",
+                "respuesta_del_juez": "Falso: Δ=0, raíz doble x=2",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-6",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Función cuadrática: vértice, raíces y concavidad",
+                "question": "Observá la función $g(x) = -x^2 + 4x - 1$. ¿Cuál de las siguientes afirmaciones es correcta?",
+                "explanation": "El coeficiente principal es $-1$, negativo, así que la concavidad es hacia abajo. La abscisa del vértice es $x_v = -\\frac{4}{2(-1)} = 2$ y $g(2) = -4 + 8 - 1 = 3$, luego el vértice es $(2; 3)$. Confundir el signo de la abscisa es un error frecuente.",
+                "type": "multiple_choice",
+                "options": [
+                  "La parábola tiene concavidad hacia arriba y su vértice es $(-2; 3)$.",
+                  "La parábola tiene concavidad hacia abajo y su vértice es $(2; 3)$.",
+                  "La parábola tiene concavidad hacia abajo y su vértice es $(-2; -13)$.",
+                  "La parábola tiene concavidad hacia arriba y su vértice es $(2; 3)$."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-6",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-7",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Teorema de Pitágoras y razones trigonométricas en el triángulo rectángulo",
+                "question": "En un triángulo rectángulo, el ángulo agudo $\\alpha$ cumple que el cateto opuesto mide $8$ cm y la hipotenusa mide $17$ cm. ¿Cuál es el valor de $\\cos(\\alpha)$ en la forma más simplificada posible?",
+                "explanation": "Primero obtenés el cateto adyacente con Pitágoras: $\\sqrt{17^2 - 8^2} = 15$ cm. Luego, el coseno es cateto adyacente sobre hipotenusa, es decir $\\frac{15}{17}$. Confundir el seno con el coseno o invertir la razón es un error frecuente: fijate qué lado es el opuesto y cuál el adyacente respecto del ángulo.",
+                "type": "multiple_choice",
+                "options": [
+                  "$\\frac{8}{17}$",
+                  "$\\frac{8}{15}$",
+                  "$\\frac{15}{8}$",
+                  "$\\frac{15}{17}$"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-7",
+                "respuesta_del_juez": "15/17",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-8",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t1",
+                "topicName": "Función cuadrática: vértice, raíces y concavidad",
+                "question": "La función $f(x) = -2x^2 + 8x - 6$ tiene concavidad hacia abajo y sus raíces son $x = 1$ y $x = 3$.",
+                "explanation": "El coeficiente principal es $-2$, negativo, por lo que la parábola es cóncava hacia abajo. Para las raíces, factorizá: $-2(x^2 - 4x + 3) = -2(x-1)(x-3)$, y se anula en $x = 1$ y $x = 3$. Reconocer el signo de $a$ y factorizar son dos pasos clave para leer una cuadrática.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-8",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-9",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Teorema de Pitágoras y razones trigonométricas en el triángulo rectángulo",
+                "question": "Un barco sale del puerto y navega en línea recta 96 metros hacia el este, y luego 28 metros hacia el norte. ¿Cuál es la distancia, en metros, entre el barco y el puerto? Calculá la hipotenusa del triángulo que forman los dos trayectos.",
+                "explanation": "Los dos tramos son los catetos de un triángulo rectángulo, así que la distancia al puerto es la hipotenusa. Aplicá el teorema de Pitágoras: $c^2 = 96^2 + 28^2 = 9216 + 784 = 10000$, de donde $c = \\sqrt{10000} = 100$. Fijate que 96, 28 y 100 son múltiplos de 4 y forman una terna pitagórica escalada (24, 7, 25).",
+                "type": "numeric",
+                "correctAnswer": 100,
+                "tolerance": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-9",
+                "respuesta_del_juez": "100 metros",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-mat-s-10",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t2",
+                "topicName": "Teorema de Pitágoras y razones trigonométricas en el triángulo rectángulo",
+                "question": "En un triángulo rectángulo, el ángulo agudo $\\beta$ tiene como cateto adyacente $12$ cm y como hipotenusa $13$ cm. ¿Cuál es el valor de $\\sin(\\beta)$?",
+                "explanation": "Primero hallá el cateto opuesto con el teorema de Pitágoras: $c^2 = 13^2 - 12^2 = 169 - 144 = 25$, así que el cateto opuesto mide $5$ cm. Como el seno es el cociente entre el cateto opuesto y la hipotenusa, $\\sin(\\beta) = \\frac{5}{13}$. Fijate que $\\frac{12}{13}$ es el coseno, y que confundir el cateto adyacente con el opuesto lleva a $\\frac{12}{13}$ o a $\\frac{5}{12}$.",
+                "type": "multiple_choice",
+                "options": [
+                  "$\\frac{5}{13}$",
+                  "$\\frac{5}{12}$",
+                  "$\\frac{12}{13}$",
+                  "$\\frac{12}{5}$"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-mat-s-10",
+                "respuesta_del_juez": "5/13",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "len-s",
+          "materia": "Lengua",
+          "llegaron": 10,
+          "rehechas": 3,
+          "descartadas": 2,
+          "sinVerificar": 0,
+          "primeraMs": 6308,
+          "totalMs": 28469,
+          "costoUsd": 0.097653,
+          "preguntas": [
+            {
+              "id": "sonnet-len-s-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "El texto argumentativo: tesis, argumentos y contraargumentos",
+                "question": "Observá el siguiente fragmento de un texto escrito para el centro de estudiantes: \"Las bibliotecas escolares deberían abrir los sábados. Los alumnos que trabajan durante la semana no tienen otro momento para estudiar con materiales impresos. Sin embargo, algunos sostienen que el edificio debe cerrarse para su limpieza profunda; esa tarea, no obstante, puede hacerse en turnos rotativos sin afectar el servicio.\" ¿Qué función cumple la última oración?",
+                "explanation": "El fragmento presenta una objeción (cerrar el edificio para limpieza) y la refuta proponiendo turnos rotativos; eso es un contraargumento con su refutación. La tesis aparece en la primera oración, \"Las bibliotecas escolares deberían abrir los sábados\", y no hay datos estadísticos ni resumen final.",
+                "type": "multiple_choice",
+                "options": [
+                  "Ofrece un dato estadístico que respalda el primer argumento.",
+                  "Expone un contraargumento y luego lo refuta con una respuesta.",
+                  "Resume las dos ideas anteriores para cerrar el texto.",
+                  "Presenta la tesis que el autor defiende en todo el texto."
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-1",
+                "respuesta_del_juez": "B",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-2",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Los conectores y la cohesión textual",
+                "question": "En el enunciado \"El proyecto parecía viable; no obstante, la comisión lo rechazó\", el conector \"no obstante\" expresa una relación de:",
+                "explanation": "El conector \"no obstante\" introduce una idea opuesta a lo que se esperaba: que un proyecto viable fuera aprobado. Por eso establece una relación de oposición o contraste. Fijate en que, aunque la primera parte sugiere aprobación, la segunda la contradice; reconocer esa tensión es clave para interpretar conectores adversativos.",
+                "type": "multiple_choice",
+                "options": [
+                  "Oposición o contraste, porque introduce un hecho que va en sentido contrario a lo esperado.",
+                  "Consecuencia, porque el rechazo se deduce de la viabilidad del proyecto.",
+                  "Adición, porque suma una nueva razón a favor del proyecto.",
+                  "Causa, porque explica por qué la comisión rechazó el proyecto."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-2",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-3",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Los conectores y la cohesión textual",
+                "question": "Afirmación: en el fragmento \"Se anunció una suba de precios; por lo tanto, muchas familias postergaron sus compras\", el conector \"por lo tanto\" establece una relación de consecuencia entre ambas oraciones.",
+                "explanation": "El conector \"por lo tanto\" introduce la consecuencia de lo expresado antes: la suba de precios provoca que las familias posterguen sus compras. Es un conector consecutivo, que organiza la progresión lógica del argumento y así contribuye a la cohesión del texto.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-3",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-4",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Los conectores y la cohesión textual",
+                "question": "En el texto \"La biblioteca escolar necesita más libros de ciencias. Además, los estudiantes piden más computadoras para investigar. Sin embargo, el presupuesto alcanza solo para una compra.\", ¿qué función cumple el conector \"Sin embargo\" dentro de la cohesión del texto?",
+                "explanation": "Las dos primeras oraciones presentan necesidades (libros y computadoras) y la tercera introduce un obstáculo: el presupuesto alcanza para una sola compra. Ese obstáculo funciona como contraargumento que limita las demandas anteriores, y el conector \"sin embargo\" señala ese giro en la argumentación.",
+                "type": "multiple_choice",
+                "options": [
+                  "Introduce un contraargumento que limita las demandas expuestas.",
+                  "Repite la idea de la segunda oración para reforzarla.",
+                  "Anticipa una conclusión que resume las dos necesidades anteriores.",
+                  "Introduce una ejemplificación de la necesidad planteada en la primera oración."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-4",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-5",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "El texto argumentativo: tesis, argumentos y contraargumentos",
+                "question": "Observá el fragmento: \"El uso del celular en el aula dispersa la atención de quienes lo llevan encima, aunque permanezca apagado. Por eso, su prohibición total resulta necesaria para que el aprendizaje sea efectivo.\" ¿Cuál es la tesis del texto?",
+                "explanation": "La tesis es la postura que el autor defiende como conclusión: «su prohibición total resulta necesaria para que el aprendizaje sea efectivo». La primera oración funciona como argumento que sostiene esa postura, no como tesis. Distinguir la afirmación central del argumento que la justifica es clave para leer críticamente.",
+                "type": "multiple_choice",
+                "options": [
+                  "Su prohibición total resulta necesaria para que el aprendizaje sea efectivo.",
+                  "El uso del celular en el aula dispersa la atención de quienes lo llevan encima.",
+                  "La atención de los estudiantes depende exclusivamente del entorno en el que estudian.",
+                  "El celular puede permanecer apagado sin afectar la concentración de los alumnos."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-5",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-6",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "El texto argumentativo: tesis, argumentos y contraargumentos",
+                "question": "Leé el siguiente fragmento: \"Las bibliotecas escolares deberían extender su horario por la tarde. Muchos estudiantes no tienen acceso a libros en sus casas. Sin embargo, algunos sostienen que el presupuesto no alcanza para ello.\" ¿Cuál de las siguientes afirmaciones describe correctamente la función de la última oración?",
+                "explanation": "La tesis es «Las bibliotecas escolares deberían extender su horario por la tarde», y los argumentos son la falta de libros en los hogares. La oración «Sin embargo, algunos sostienen que el presupuesto no alcanza» introduce una objeción que se opone a la tesis: es un contraargumento. Identificar esta estructura te permitirá reconocer cómo un texto argumentativo se hace cargo de las posturas contrarias.",
+                "type": "multiple_choice",
+                "options": [
+                  "Presenta un contraargumento que el autor anticipa para luego refutarlo.",
+                  "Expone la tesis del texto, que es la postura central que el autor defiende.",
+                  "Formula una conclusión que resume los argumentos previos sin introducir objeciones.",
+                  "Ofrece un argumento de autoridad que respalda la propuesta de ampliar el horario."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-6",
+                "respuesta_del_juez": "A (es la única razonable, aunque en el fragmento no hay refutación)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": true,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La opción correcta afirma que el autor 'luego refuta' el contraargumento, pero el fragmento termina sin refutación alguna."
+              }
+            },
+            {
+              "id": "sonnet-len-s-7",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "El texto argumentativo: tesis, argumentos y contraargumentos",
+                "question": "Observá el siguiente fragmento de un texto argumentativo: \"El recreo debería extenderse diez minutos. Los estudiantes regresan al aula más concentrados después de una pausa más larga. Es cierto que la extensión reduciría las horas de clase, pero esa pérdida se compensa con una mayor atención durante el resto de la jornada.\" Afirmación: la oración \"Es cierto que la extensión reduciría las horas de clase\" funciona como contraargumento, porque presenta una objeción que el autor reconoce y luego refuta.",
+                "explanation": "El texto plantea una tesis (\"El recreo debería extenderse diez minutos\") y un argumento (los estudiantes regresan más concentrados). La oración citada introduce una objeción posible (la pérdida de horas de clase), que el autor reconoce y después refuta con la frase \"pero esa pérdida se compensa\". Por eso es un contraargumento, y la afirmación es verdadera.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-7",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Prácticamente idéntica a la ítem 9 (duplicación de contenido)."
+              }
+            },
+            {
+              "id": "sonnet-len-s-8",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "El texto argumentativo: tesis, argumentos y contraargumentos",
+                "question": "En el texto \"Los pasillos deberían tener señalización nueva. Varios alumnos se pierden entre los pabellones. Algunos creen que el dinero sería mejor invertido en computadoras; sin embargo, ambas mejoras pueden hacerse en distintos años\", la oración \"Algunos creen que el dinero sería mejor invertido en computadoras\" funciona como contraargumento.",
+                "explanation": "La oración citada presenta una objeción de otros posibles lectores (que el dinero se use en computadoras), y la última oración la refuta al mostrar que ambas mejoras pueden hacerse en años distintos. Eso es exactamente un contraargumento: una objeción reconocida por el autor y luego respondida. Tené en cuenta que el contraargumento no es la tesis ni un argumento a favor.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-8",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-len-s-9",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "El texto argumentativo: tesis, argumentos y contraargumentos",
+                "question": "En el texto \"Los recreos deberían ser más largos. Los alumnos vuelven al aula más atentos después de moverse. Es cierto que se pierde tiempo de clase, pero esa pérdida se compensa con mayor concentración\", la oración \"Es cierto que se pierde tiempo de clase\" cumple la función de contraargumento.",
+                "explanation": "La oración \"Es cierto que se pierde tiempo de clase\" presenta una objeción que el autor reconoce y que luego refuta con la expresión \"pero esa pérdida se compensa con mayor concentración\". Por eso cumple la función de contraargumento. Recordá que el contraargumento se identifica por su movimiento: se admite una objeción y se la rebate para reforzar la tesis.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-9",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Repite casi textualmente el ítem 7."
+              }
+            },
+            {
+              "id": "sonnet-len-s-10",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t2",
+                "topicName": "Los conectores y la cohesión textual",
+                "question": "Leé el fragmento: \"El gimnasio del colegio cerró temprano el jueves. Sin embargo, los alumnos del equipo de handball entrenaron igual en el patio.\" ¿Qué relación expresa el conector \"sin embargo\"?",
+                "explanation": "El conector \"sin embargo\" establece una relación de oposición: el cierre del gimnasio haría esperable que no hubiera entrenamiento, y la segunda oración muestra lo contrario. Recordá que los conectores adversativos anticipan una ruptura de expectativas. Para identificarlo, preguntate si la segunda oración contradice lo que se podría deducir de la primera.",
+                "type": "multiple_choice",
+                "options": [
+                  "Causa: explica por qué el gimnasio cerró temprano.",
+                  "Consecuencia: anuncia el resultado del entrenamiento en el patio.",
+                  "Adición: suma un nuevo entrenamiento al anterior.",
+                  "Oposición: introduce un hecho que contrasta con lo esperable tras el cierre del gimnasio."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-len-s-10",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "his-s",
+          "materia": "Historia",
+          "llegaron": 10,
+          "rehechas": 1,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 7857,
+          "totalMs": 17742,
+          "costoUsd": 0.07460800000000002,
+          "preguntas": [
+            {
+              "id": "sonnet-his-s-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "La conquista y colonización de América",
+                "question": "Un texto de ejemplo plantea lo siguiente: \"Los encomenderos recibían el derecho a cobrar tributo y a disponer del trabajo de los pobladores originarios de un territorio, a cambio de obligaciones de evangelización y protección.\" ¿Qué institución colonial describe este fragmento?",
+                "explanation": "La encomienda otorgaba a un español el derecho a recibir tributo y trabajo de un grupo indígena, a cambio de su cristianización y protección. El repartimiento de mercedes se refería a la entrega de tierras, el cabildo era un órgano de gobierno urbano y la mita era un sistema de trabajo forzoso rotativo; por eso la clave es la encomienda, porque combina tributo y trabajo con una obligación religiosa.",
+                "type": "multiple_choice",
+                "options": [
+                  "La encomienda",
+                  "La mita minera de Potosí",
+                  "El repartimiento de tierras en mercedes",
+                  "El cabildo abierto"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-1",
+                "respuesta_del_juez": "A) La encomienda",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-2",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "La crisis de 1930 y la Década Infame",
+                "question": "Observá el siguiente texto de ejemplo, escrito para este cuestionario: \"Un texto plantea que, tras la caída de las exportaciones agropecuarias en 1930, el gobierno debió reducir el gasto público y aumentar los impuestos al comercio exterior para equilibrar las cuentas, lo que encareció los productos importados y fortaleció a los productores de bienes para el mercado interno\". ¿Qué medida económica describe mejor este fragmento?",
+                "explanation": "El fragmento muestra un ajuste fiscal (reducción del gasto) y un encarecimiento de las importaciones mediante impuestos al comercio exterior. Ese efecto favoreció a quienes producían para el mercado interno, es decir, a la industria sustitutiva. Fijate que la causa de la medida fue la caída de las exportaciones, no una decisión de apertura económica.",
+                "type": "multiple_choice",
+                "options": [
+                  "Adopción de una política de libre comercio para atraer inversiones extranjeras",
+                  "Eliminación de los aranceles para abaratar los insumos de la industria nacional",
+                  "Expansión del gasto público financiada con emisión de moneda sin control",
+                  "Ajuste fiscal combinado con protección del comercio exterior, que alentó la industria sustitutiva"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-2",
+                "respuesta_del_juez": "D) Ajuste fiscal combinado con protección del comercio exterior, que alentó la industria sustitutiva",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-3",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "La crisis de 1930 y la Década Infame",
+                "question": "Un texto de ejemplo, escrito para este cuestionario, plantea: \"Durante los años treinta, varios grupos sociales cuestionaron el fraude electoral y la falta de participación política, mientras que otros sectores reclamaban orden y estabilidad frente a la crisis\". ¿Qué característica de la Década Infame se relaciona con este fragmento?",
+                "explanation": "La Década Infame se caracterizó por gobiernos conservadores que limitaron la participación electoral mediante fraudes, en un contexto de tensiones entre sectores políticos. El fragmento combina ambos aspectos: el reclamo contra el fraude y la demanda de orden. Las otras opciones presentan rasgos de etapas distintas o de otros procesos.",
+                "type": "multiple_choice",
+                "options": [
+                  "Restricción de la participación electoral combinada con conflictos entre sectores políticos",
+                  "Ampliación de los derechos de la mujer al voto en todas las elecciones nacionales",
+                  "Predominio de un sistema parlamentario con alternancia de partidos sin conflictos",
+                  "Consolidación del voto universal, secreto y obligatorio desde 1932"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-3",
+                "respuesta_del_juez": "A) Restricción de la participación electoral combinada con conflictos entre sectores políticos",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-4",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "La conquista y colonización de América",
+                "question": "Un texto de ejemplo plantea que, tras la llegada de los europeos, las comunidades originarias de un valle andino perdieron buena parte de sus tierras de cultivo y debieron trabajar para encomenderos a cambio de tributo. ¿Qué proceso describe mejor esta situación?",
+                "explanation": "La situación describe la encomienda: los españoles recibían el derecho a exigir tributo y trabajo a los pueblos originarios, a cambio de su evangelización y protección nominal. Esto implicó una transformación profunda de la propiedad y del trabajo, por eso no se trata de una alianza voluntaria ni de un mestizaje sin conflicto. Para responder, conviene preguntarse siempre quién controla los recursos y quién los trabaja.",
+                "type": "multiple_choice",
+                "options": [
+                  "La independencia de los pueblos originarios respecto de los Estados europeos mediante la creación de repúblicas",
+                  "Un proceso de mestizaje pacífico sin cambios en la propiedad de la tierra ni en el régimen de trabajo",
+                  "Una alianza militar voluntaria entre pueblos originarios y la Corona para expandir el comercio",
+                  "La imposición de un sistema de explotación del trabajo indígena en el marco del dominio colonial"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-4",
+                "respuesta_del_juez": "D) La imposición de un sistema de explotación del trabajo indígena en el marco del dominio colonial",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-5",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "La conquista y colonización de América",
+                "question": "Las Leyes Nuevas de 1542 buscaron limitar la perpetuidad de las encomiendas y proteger a la población indígena frente a los abusos de los encomenderos.",
+                "explanation": "Las Leyes Nuevas de 1542 se dictaron para restringir las encomiendas y proteger a los pueblos originarios de los abusos, en el marco de los debates sobre la explotación colonial. Esta medida muestra que la Corona intentó regular el poder de los conquistadores, aunque su aplicación fue limitada. Preguntate qué intereses enfrentaba la Corona al tomar esa decisión.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-5",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-6",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "La conquista y colonización de América",
+                "question": "En el virreinato del Perú, el tributo que pagaban los pueblos originarios a la Corona se organizaba sobre la base de un censo de población por comunidades.",
+                "explanation": "La Corona organizaba el tributo indígena a partir de censos de población por comunidades, lo que permitía fijar cuánto debía pagar cada grupo. Este mecanismo fiscal distinguía a la población indígena de otros grupos sociales y sostenía la economía colonial. Pensar el tributo como una forma de control social ayuda a entender por qué el Estado colonial necesitaba conocer con precisión a su población.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-6",
+                "respuesta_del_juez": "Verdadero (padrones y visitas, como la de Toledo, fijaban el tributo por comunidad)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-7",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "La conquista y colonización de América",
+                "question": "Un grupo de estudiantes compara dos fenómenos del siglo XVI en América: la fundación de ciudades con cabildo y la difusión de enfermedades europeas entre las poblaciones originarias. ¿Cuál afirmación distingue correctamente la causa del efecto?",
+                "explanation": "El contacto entre mundos distintos provocó la llegada de enfermedades para las que las poblaciones originarias no tenían defensas, y esa mortandad debilitó sus sociedades y facilitó el dominio europeo. Las ciudades y los cabildos fueron parte de la organización del territorio, no el origen del contagio. Al analizar procesos, separá siempre lo que fue causa de lo que fue consecuencia.",
+                "type": "multiple_choice",
+                "options": [
+                  "La fundación de ciudades causó la despoblación indígena, porque los cabildos obligaban a los pueblos a emigrar",
+                  "El cabildo fue la causa de la expansión de la viruela, ya que concentraba el comercio con los pueblos del interior",
+                  "Las enfermedades europeas se extendieron primero por las ciudades fundadas, que estaban aisladas de la población indígena",
+                  "La difusión de enfermedades europeas fue una consecuencia del contacto, y su impacto demográfico contribuyó a debilitar a las sociedades originarias"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-7",
+                "respuesta_del_juez": "D) La difusión de enfermedades europeas fue una consecuencia del contacto...",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-8",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "La conquista y colonización de América",
+                "question": "En la organización colonial española, el sistema de la mita funcionaba como un mecanismo de trabajo rotativo obligatorio para las comunidades indígenas, que alternaban periodos de trabajo con periodos en sus comunidades.",
+                "explanation": "La mita era un sistema de trabajo forzado por turnos que se aplicaba a comunidades indígenas, especialmente en minas como la de Potosí. Los trabajadores rotaban y regresaban a sus lugares de origen, lo que la distingue de la esclavitud. Para analizar este tipo de institución conviene preguntarse qué derechos quedaban limitados y cuáles se conservaban.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-8",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-9",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "La crisis de 1930 y la Década Infame",
+                "question": "Durante la Década Infame, el Estado argentino promovió la reforma electoral de 1912 para ampliar la participación de los sectores populares en las elecciones nacionales.",
+                "explanation": "La afirmación es falsa porque la Ley Sáenz Peña de 1912 fue una medida anterior, de comienzos del siglo XX, que estableció el voto masculino, secreto y obligatorio. Durante la Década Infame, en cambio, predominaron el fraude electoral y las proscripciones, lo que restringió la participación política. Para analizar cualquier período, conviene preguntarse qué medidas se sostienen y cuáles se revierten.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-9",
+                "respuesta_del_juez": "Falso",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-his-s-10",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "La conquista y colonización de América",
+                "question": "Un grupo de estudiantes analiza el siguiente caso de ejemplo: \"En un pueblo de frontera, los pobladores de origen europeo se reúnen en el cabildo para decidir el reparto de tierras y la designación de alcaldes, mientras la población indígena local queda excluida de esas decisiones.\" ¿Qué rasgo del orden colonial explica mejor esta situación?",
+                "explanation": "En la sociedad colonial, el cabildo era un espacio de decisión reservado a los vecinos, y la población se organizaba en repúblicas separadas de españoles e indios, con derechos diferenciados. La igualdad jurídica y la autonomía indígena no caracterizaban ese orden, y el cabildo tenía un peso local importante, por lo que la clave es la exclusión política por origen.",
+                "type": "multiple_choice",
+                "options": [
+                  "La igualdad jurídica de todos los habitantes del territorio frente a la autoridad del cabildo",
+                  "La autonomía total de los pueblos originarios en la administración de sus tierras",
+                  "La participación política restringida a los vecinos españoles y su separación jurídica respecto de los indígenas",
+                  "La centralización de todas las decisiones urbanas en manos del rey, sin intervención local"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-his-s-10",
+                "respuesta_del_juez": "C) La participación política restringida a los vecinos españoles y su separación jurídica respecto de los indígenas",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "qui-i",
+          "materia": "Química",
+          "llegaron": 10,
+          "rehechas": 0,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 7555,
+          "totalMs": 14918,
+          "costoUsd": 0.065207,
+          "preguntas": [
+            {
+              "id": "sonnet-qui-i-1",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "Tabla periódica y propiedades periódicas",
+                "question": "Dentro de un mismo grupo de la tabla periódica, el radio atómico aumenta al descender en el período, debido a la incorporación de nuevas capas electrónicas que apantallan la carga nuclear.",
+                "explanation": "Al bajar en un grupo se añade una capa electrónica por fila, lo que aumenta la distancia media de los electrones de valencia al núcleo. El apantallamiento de los electrones internos reduce la atracción efectiva, por lo que el radio atómico crece. La afirmación es verdadera en su formulación, ya que se refiere al descenso dentro de un grupo.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-qui-i-1",
+                "respuesta_del_juez": "Verdadero (el radio aumenta al descender en un grupo)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": true,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "El enunciado confunde términos: se desciende en un grupo, no 'en el período'; la explicación tiene que corregir esa imprecisión."
+              }
+            },
+            {
+              "id": "sonnet-qui-i-2",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "Tabla periódica y propiedades periódicas",
+                "question": "Se comparan los elementos del tercer período $Na$, $Mg$, $Al$, $Si$ y $Cl$. Respecto de la tendencia de la energía de ionización primera a lo largo del período, ¿cuál de las siguientes comparaciones es la correcta?",
+                "explanation": "En un mismo período, la carga nuclear efectiva aumenta de izquierda a derecha y el radio atómico disminuye, por lo que la energía de ionización tiende a crecer. La excepción aparente entre $Mg$ y $Al$ se explica por la mayor estabilidad del subnivel $3s^2$ lleno frente al electrón $3p$ que se retira en el $Al$. Por eso el $Al$ tiene una energía de ionización menor que el $Mg$.",
+                "type": "multiple_choice",
+                "options": [
+                  "La energía de ionización del $Al$ es menor que la del $Mg$, porque el electrón que se retira está en un subnivel $3p$ de mayor energía que $3s$.",
+                  "La energía de ionización del $Si$ es igual a la del $Al$, porque ambos pertenecen al mismo grupo.",
+                  "La energía de ionización del $Cl$ es menor que la del $Na$, porque el $Cl$ tiene mayor radio atómico.",
+                  "La energía de ionización del $Al$ es mayor que la del $Mg$, porque el $Al$ tiene más electrones de valencia."
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-qui-i-2",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-qui-i-3",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "Tabla periódica y propiedades periódicas",
+                "question": "Un átomo neutro tiene configuración electrónica terminada en $4s^2 3d^{10} 4p^3$. Considerando la ubicación del elemento en la tabla periódica, ¿cuál de las siguientes afirmaciones es la correcta?",
+                "explanation": "El último electrón se ubica en el subnivel $4p$, por lo que el elemento pertenece al bloque $p$ y al período 4. Como la capa de valencia tiene $4s^2 4p^3$ (5 electrones de valencia), corresponde al grupo 15. Esto permite predecir propiedades como la electronegatividad y el carácter no metálico a partir de la configuración.",
+                "type": "multiple_choice",
+                "options": [
+                  "Pertenece al período 4 y al grupo 13, con 3 electrones de valencia.",
+                  "Pertenece al período 4 y al grupo 5, con 5 electrones de valencia.",
+                  "Pertenece al período 4 y al grupo 15, con 5 electrones de valencia.",
+                  "Pertenece al período 3 y al grupo 15, con 5 electrones de valencia."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-qui-i-3",
+                "respuesta_del_juez": "C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-qui-i-4",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Enlaces químicos: iónico, covalente y metálico",
+                "question": "Al comparar las electronegatividades de Pauling de los átomos de un enlace, podemos estimar su carácter. Si $\\Delta\\chi$ es la diferencia de electronegatividad entre los dos átomos, considerá el enlace $Mg$–$O$ en el $MgO$ (electronegatividades aproximadas: $Mg$ = 1,31; $O$ = 3,44). ¿Qué tipo de enlace predomina y por qué?",
+                "explanation": "Con $\\Delta\\chi \\approx 2{,}13$, valor superior al umbral aproximado de 1,7, el enlace se considera de carácter predominantemente iónico, con transferencia prácticamente completa de electrones del magnesio al oxígeno. Las demás opciones corresponden a criterios mal aplicados o a propiedades que no determinan el tipo de enlace.",
+                "type": "multiple_choice",
+                "options": [
+                  "Metálico, porque ambos elementos son sólidos a temperatura ambiente y existen electrones libres",
+                  "Covalente apolar, porque $\\Delta\\chi$ es menor que 0,4 y los electrones se comparten por igual",
+                  "Covalente polar, porque $\\Delta\\chi$ está entre 0,4 y 1,7 y hay compartición desigual",
+                  "Iónico, porque $\\Delta\\chi$ es mayor que 1,7 y se produce transferencia electrónica casi completa"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-qui-i-4",
+                "respuesta_del_juez": "D (Δχ≈2,13 > 1,7, iónico)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-qui-i-5",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "Tabla periódica y propiedades periódicas",
+                "question": "En un grupo de la tabla periódica, la electronegatividad disminuye al aumentar el número atómico, porque al crecer el número de capas electrónicas el par de electrones de enlace queda más alejado del núcleo.",
+                "explanation": "Al descender en un grupo se agregan capas electrónicas, aumenta el radio atómico y los electrones de enlace quedan menos atraídos por el núcleo. Por eso la electronegatividad disminuye, como se observa en el grupo 17 (del flúor al yodo).",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-qui-i-5",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-qui-i-6",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Enlaces químicos: iónico, covalente y metálico",
+                "question": "En una molécula de $CO_2$, los dos enlaces $C=O$ son covalentes polares, pero la geometría lineal de la molécula hace que sus momentos dipolares se cancelen, por lo que la molécula en conjunto es apolar.",
+                "explanation": "Cada enlace $C=O$ es covalente polar por la diferencia de electronegatividad entre carbono y oxígeno. Como la molécula de $CO_2$ es lineal y simétrica, los dos momentos dipolares de enlace son iguales en módulo y opuestos en dirección, de modo que su suma vectorial es nula. Por eso la molécula es apolar pese a tener enlaces polares.",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-qui-i-6",
+                "respuesta_del_juez": "Verdadero",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-qui-i-7",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Enlaces químicos: iónico, covalente y metálico",
+                "question": "Un compuesto sólido, de punto de fusión muy elevado, conduce la corriente eléctrica cuando está fundido o disuelto en agua, pero no cuando está sólido. Observá estas tres sustancias: $NaCl$, $CH_4$ y $Cu$. ¿Cuál de ellas presenta el comportamiento descripto y qué tipo de enlace predomina en ella?",
+                "explanation": "La conductividad sólo en estado fundido o en solución indica la presencia de iones móviles, propiedad característica de los compuestos iónicos como el $NaCl$. En estado sólido los iones ocupan posiciones fijas en la red cristalina, por lo que no conducen. El $Cu$ conduce también en estado sólido por sus electrones deslocalizados, y el $CH_4$ es un compuesto molecular que no conduce.",
+                "type": "multiple_choice",
+                "options": [
+                  "$NaCl$, enlace iónico con iones libres en estado fundido o en solución",
+                  "$Cu$, enlace metálico con electrones deslocalizados que conducen en estado sólido",
+                  "$CH_4$, enlace covalente polar con fuerzas intermoleculares dipolo-dipolo",
+                  "$NaCl$, enlace covalente polar con compartición desigual de electrones"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-qui-i-7",
+                "respuesta_del_juez": "A",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-qui-i-8",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "Tabla periódica y propiedades periódicas",
+                "question": "Se comparan los átomos de $Na$, $Mg$, $Al$ y $Cl$, todos del tercer período. Observá que el $Na$ tiene 1 electrón de valencia y el $Cl$ tiene 7. ¿Cuál de las siguientes afirmaciones sobre la variación del radio atómico a lo largo del período es correcta?",
+                "explanation": "Dentro de un mismo período los electrones de valencia ocupan la misma capa, pero al aumentar el número atómico crece la carga nuclear efectiva, lo que atrae la nube electrónica y reduce el radio. La opción correcta es la que explica este efecto con la carga nuclear efectiva.",
+                "type": "multiple_choice",
+                "options": [
+                  "El radio atómico se mantiene constante en todo el período porque todos los átomos tienen la misma cantidad de capas electrónicas.",
+                  "El radio atómico disminuye de izquierda a derecha porque el número de electrones de valencia disminuye y la nube electrónica se contrae por repulsión.",
+                  "El radio atómico aumenta de izquierda a derecha porque crece el número de capas electrónicas ocupadas.",
+                  "El radio atómico disminuye de izquierda a derecha porque aumenta la carga nuclear efectiva sobre los electrones de valencia, que son atraídos con más fuerza."
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-qui-i-8",
+                "respuesta_del_juez": "D",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-qui-i-9",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "Tabla periódica y propiedades periódicas",
+                "question": "El ion $Mg^{2+}$ tiene un radio iónico mayor que el átomo neutro de $Mg$, porque al perder electrones la carga nuclear efectiva sobre la nube electrónica disminuye.",
+                "explanation": "Al perder dos electrones de valencia, el catión $Mg^{2+}$ queda con menos capas electrónicas ocupadas y la misma carga nuclear, por lo que la nube electrónica se contrae. Su radio es menor que el del átomo neutro, y la afirmación es falsa.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-qui-i-9",
+                "respuesta_del_juez": "Falso (el catión es más chico)",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-qui-i-10",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "Tabla periódica y propiedades periódicas",
+                "question": "Un elemento X pertenece al grupo 17 y al cuarto período de la tabla periódica. Se busca comparar su energía de ionización con la del elemento Y, que pertenece al grupo 1 y al cuarto período. ¿Cuál de las siguientes afirmaciones es correcta?",
+                "explanation": "La energía de ionización aumenta de izquierda a derecha en un período y de abajo hacia arriba en un grupo. El halógeno del grupo 17 tiene mayor carga nuclear efectiva y su electrón externo está más firmemente retenido que el del metal alcalino del grupo 1.",
+                "type": "multiple_choice",
+                "options": [
+                  "X y Y tienen energías de ionización iguales, porque ambos pertenecen al mismo período y tienen la misma cantidad de capas.",
+                  "X tiene menor energía de ionización que Y, porque tiene mayor radio atómico y los electrones externos están más alejados del núcleo.",
+                  "X tiene mayor energía de ionización que Y, porque sus electrones de valencia están más cerca del núcleo y la carga nuclear efectiva es mayor.",
+                  "X tiene mayor energía de ionización que Y, porque al ganar electrones su radio aumenta y se requiere más energía para removerlos."
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-qui-i-10",
+                "respuesta_del_juez": "C",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        },
+        {
+          "pedido": "alu-c",
+          "materia": "Ciencias Naturales",
+          "llegaron": 10,
+          "rehechas": 0,
+          "descartadas": 0,
+          "sinVerificar": 0,
+          "primeraMs": 6796,
+          "totalMs": 12347,
+          "costoUsd": 0.05525099999999999,
+          "preguntas": [
+            {
+              "id": "sonnet-alu-c-1",
+              "pregunta": {
+                "id": "q5",
+                "topic": "t2",
+                "topicName": "Los estados de la materia y sus cambios",
+                "question": "Cuando un trozo de hielo se derrite en un vaso, la masa total del agua resultante es menor que la del hielo original.",
+                "explanation": "Tranquilo, este punto confunde a muchos. En un cambio de estado la cantidad de materia se conserva: el agua líquida tiene la misma masa que el hielo que la originó. Lo que cambia es la forma en que se organizan las partículas.",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-c-1",
+                "respuesta_del_juez": "Falso: la masa se conserva en el cambio de estado.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-c-2",
+              "pregunta": {
+                "id": "q6",
+                "topic": "t2",
+                "topicName": "Los estados de la materia y sus cambios",
+                "question": "Mariana deja una taza con agua helada sobre la mesa. Después de un rato, aparecen gotitas por fuera del vaso. ¿Qué cambio de estado explica la aparición de esas gotitas?",
+                "explanation": "No te preocupes, este fenómeno es muy común en la cocina. El vapor de agua presente en el aire pierde calor al tocar el vaso frío y vuelve a ser líquido. Fijate: ¿el agua del vaso salió hacia afuera o llegó desde el aire?",
+                "type": "multiple_choice",
+                "options": [
+                  "El aire se solidifica sobre la superficie del vaso",
+                  "El hielo se funde y el agua atraviesa el vidrio",
+                  "El vapor de agua del aire se condensa al tocar el vaso frío",
+                  "El agua del vaso se evapora y sale por las paredes"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-c-2",
+                "respuesta_del_juez": "C) El vapor de agua del aire se condensa al tocar el vaso frío",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "Inconsistencia menor de redacción: empieza con 'taza' y luego habla de 'vaso'."
+              }
+            },
+            {
+              "id": "sonnet-alu-c-3",
+              "pregunta": {
+                "id": "q7",
+                "topic": "t2",
+                "topicName": "Los estados de la materia y sus cambios",
+                "question": "En un día de sol, se deja un charco en el patio de la escuela. Al día siguiente ya no hay agua. ¿Qué cambio de estado ocurrió y qué pasó con las partículas de agua?",
+                "explanation": "Buen intento al pensar en el sol como protagonista. Acá el calor hizo que las partículas de agua se separaran y pasaran al aire como vapor. Preguntate: ¿el agua se congela o se va en forma de gas?",
+                "type": "multiple_choice",
+                "options": [
+                  "Evaporación: las partículas líquidas ganaron energía y pasaron al aire",
+                  "Condensación: las partículas se enfriaron y se quedaron en el suelo",
+                  "Solidificación: las partículas se juntaron y formaron una capa de hielo",
+                  "Fusión: las partículas se separaron y se hundieron en la tierra"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-c-3",
+                "respuesta_del_juez": "A) Evaporación: las partículas ganaron energía y pasaron al aire",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-c-4",
+              "pregunta": {
+                "id": "q1",
+                "topic": "t1",
+                "topicName": "El sistema solar y los movimientos de la Tierra",
+                "question": "Lucía observa que el Sol sale por el este cada mañana. ¿Qué movimiento de la Tierra explica mejor este hecho?",
+                "explanation": "Tranquila, es una confusión muy común. La Tierra gira sobre sí misma en un día, y por eso el Sol parece salir y ponerse. Fijate: ¿cuánto tarda la traslación en dar una vuelta completa?",
+                "type": "multiple_choice",
+                "options": [
+                  "La órbita de la Luna alrededor de la Tierra",
+                  "El movimiento del Sol alrededor de la Tierra en 24 horas",
+                  "La traslación alrededor del Sol, que dura un año",
+                  "La rotación sobre su propio eje, que dura un día"
+                ],
+                "correctAnswer": 3
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-c-4",
+                "respuesta_del_juez": "D) La rotación sobre su propio eje, que dura un día",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-c-5",
+              "pregunta": {
+                "id": "q2",
+                "topic": "t1",
+                "topicName": "El sistema solar y los movimientos de la Tierra",
+                "question": "Las estaciones del año se producen principalmente porque la distancia entre la Tierra y el Sol cambia mucho durante el año.",
+                "explanation": "Esta afirmación es falsa, y está bien pensarla. Las estaciones se deben a la inclinación del eje terrestre mientras la Tierra recorre su órbita. ¿Qué parte de la Tierra recibe los rayos del Sol más directos en verano?",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-c-5",
+                "respuesta_del_juez": "Falso: las estaciones se deben a la inclinación del eje.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-c-6",
+              "pregunta": {
+                "id": "q8",
+                "topic": "t1",
+                "topicName": "El sistema solar y los movimientos de la Tierra",
+                "question": "Si la Tierra tardara más tiempo en dar una vuelta completa sobre su eje, los días durarían más horas.",
+                "explanation": "Muy bien pensado si lo marcaste así. El día dura lo que tarda la Tierra en rotar sobre su eje, así que un giro más lento alarga el día. Preguntate: ¿qué pasaría con el tiempo entre dos amaneceres?",
+                "type": "true_false",
+                "correctAnswer": true
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-c-6",
+                "respuesta_del_juez": "Verdadero: una rotación más lenta alarga el día.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-c-7",
+              "pregunta": {
+                "id": "q9",
+                "topic": "t1",
+                "topicName": "El sistema solar y los movimientos de la Tierra",
+                "question": "Mariana observa que, al atardecer, el Sol parece hundirse detrás de los cerros. ¿Qué movimiento de la Tierra explica mejor esta observación?",
+                "explanation": "Tranquila, es una confusión muy común. La Tierra gira sobre su propio eje, y por eso parece que el Sol se mueve en el cielo. Pensá: ¿qué parte de la Tierra queda de cara al Sol cuando anochece?",
+                "type": "multiple_choice",
+                "options": [
+                  "La traslación alrededor del Sol",
+                  "El desplazamiento del Sol alrededor de la Tierra",
+                  "La rotación sobre su propio eje",
+                  "El movimiento de la Luna alrededor de la Tierra"
+                ],
+                "correctAnswer": 2
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-c-7",
+                "respuesta_del_juez": "C) La rotación sobre su propio eje",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-c-8",
+              "pregunta": {
+                "id": "q3",
+                "topic": "t1",
+                "topicName": "El sistema solar y los movimientos de la Tierra",
+                "question": "Un grupo de amigos observa la Luna durante varias noches seguidas y ve que su forma cambia. ¿Qué explica mejor estos cambios de forma?",
+                "explanation": "No te preocupes, esta idea confunde a muchos chicos. La Luna siempre tiene una mitad iluminada por el Sol, y su posición cambia lo que vemos desde la Tierra. Pensá: ¿la Luna cambia de tamaño o cambia lo que se ilumina?",
+                "type": "multiple_choice",
+                "options": [
+                  "La sombra de la Tierra cubre parte de la Luna cada noche",
+                  "La parte iluminada de la Luna que vemos cambia según su posición",
+                  "Las nubes tapan la Luna de manera distinta cada noche",
+                  "La Luna se achica y crece de tamaño a lo largo del mes"
+                ],
+                "correctAnswer": 1
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-c-8",
+                "respuesta_del_juez": "B) La parte iluminada de la Luna que vemos cambia según su posición",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            },
+            {
+              "id": "sonnet-alu-c-9",
+              "pregunta": {
+                "id": "q4",
+                "topic": "t1",
+                "topicName": "El sistema solar y los movimientos de la Tierra",
+                "question": "Si la Tierra dejara de girar sobre su eje, el día y la noche seguirían alternándose igual que ahora.",
+                "explanation": "Esta afirmación es falsa, y no pasa nada si te confundiste. Sin rotación, una misma cara de la Tierra quedaría siempre mirando al Sol, sin alternancia regular. ¿Qué pasaría con la luz del Sol en un solo lado del planeta?",
+                "type": "true_false",
+                "correctAnswer": false
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-c-9",
+                "respuesta_del_juez": "Falso: sin rotación no habría alternancia diaria igual a la actual.",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": true,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": "La explicación es inexacta: sin rotación, pero con traslación, habría igual un ciclo día/noche de un año, no una cara siempre iluminada."
+              }
+            },
+            {
+              "id": "sonnet-alu-c-10",
+              "pregunta": {
+                "id": "q10",
+                "topic": "t1",
+                "topicName": "El sistema solar y los movimientos de la Tierra",
+                "question": "Un grupo de alumnos observa que, en el hemisferio sur, las estaciones del año llegan en momentos opuestos a los del hemisferio norte. ¿Qué explica mejor esta diferencia?",
+                "explanation": "No te preocupes, este tema cuesta al principio. Las estaciones dependen de la inclinación del eje de la Tierra mientras da vueltas alrededor del Sol. Fijate: si un hemisferio recibe más luz directa, el otro recibe menos.",
+                "type": "multiple_choice",
+                "options": [
+                  "La inclinación del eje terrestre durante la traslación",
+                  "La distancia variable entre la Tierra y la Luna",
+                  "La velocidad de rotación que es distinta en cada polo",
+                  "La cercanía del Sol durante todo el año en el mismo lugar"
+                ],
+                "correctAnswer": 0
+              },
+              "sinVerificar": false,
+              "etiqueta": {
+                "id": "sonnet-alu-c-10",
+                "respuesta_del_juez": "A) La inclinación del eje terrestre durante la traslación",
+                "clave_correcta": true,
+                "mas_de_una_correcta": false,
+                "explicacion_contradice": false,
+                "contenido_falso": false,
+                "fuera_del_temario": false,
+                "nivel_inadecuado": false,
+                "nota": ""
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
