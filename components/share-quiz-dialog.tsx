@@ -11,9 +11,9 @@ import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { useAperturas } from '@/lib/use-aperturas'
 import { Check, Copy, MessageCircle } from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import Link from 'next/link'
-import { necesitaRevision, rutaDeRevisarYAprobar } from '@/lib/revisa-y-aproba'
-import { REVISA_Y_APROBA, COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, vocabularioDe } from '@/lib/textos'
+import { CODIGO_SIN_APROBAR, necesitaRevision } from '@/lib/revisa-y-aproba'
+import { FaltaAprobar } from '@/components/docente/falta-aprobar'
+import { COMPARTIR_TAREA as T, MANDAR_A_ALUMNOS as MA, vocabularioDe } from '@/lib/textos'
 import { ElegirAlumnos, type QuienRecibe } from '@/components/docente/elegir-alumnos'
 import { Aparecer } from '@/components/sistema/aparecer'
 import { Boton } from '@/components/sistema/boton'
@@ -95,6 +95,11 @@ function ShareQuizDialogConEstado({
   const [intentos, setIntentos] = useState('')
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // LS229c: el servidor dijo que la tarea sigue sin aprobar (el diálogo se abrió con datos viejos): se ofrece «Revisá y aprobá».
+  const [sinAprobarEnElServidor, setSinAprobarEnElServidor] = useState(false)
+  useEffect(() => {
+    if (!open) setSinAprobarEnElServidor(false)
+  }, [open])
   const [mandada, setMandada] = useState(false)
   // AS2: a quién va. Por defecto, todo el grupo.
   const [quien, setQuien] = useState<QuienRecibe>({ todoElGrupo: true, destinatarios: [], elegidos: 0 })
@@ -183,7 +188,13 @@ function ShareQuizDialogConEstado({
         }),
       })
       const data = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(data?.error || T.mandar.fallo)
+      if (!res.ok) {
+        if (res.status === 409 && data?.codigo === CODIGO_SIN_APROBAR) {
+          setSinAprobarEnElServidor(true)
+          return
+        }
+        throw new Error(data?.error || T.mandar.fallo)
+      }
 
       // A una sola persona elegida se la saluda por su nombre de pila, igual que a un grupo de uno.
       const unica = !quien.todoElGrupo && quien.nombres?.length === 1 ? quien.nombres[0] : null
@@ -217,17 +228,11 @@ function ShareQuizDialogConEstado({
   }
 
   // AC2: una tarea sin aprobar no se manda desde ningún camino: primero «Revisá y aprobá».
-  if (open && necesitaRevision(quiz)) {
+  if (open && (necesitaRevision(quiz) || sinAprobarEnElServidor)) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="rounded-lg border-borde sm:max-w-[480px]" data-falta-aprobar>
-          <DialogTitle className="text-texto">{REVISA_Y_APROBA.faltaAprobar.titulo}</DialogTitle>
-          <DialogDescription className="text-texto-suave">{REVISA_Y_APROBA.faltaAprobar.detalle}</DialogDescription>
-          <Boton asChild ancho>
-            <Link href={rutaDeRevisarYAprobar(quiz!.id)} onClick={() => onOpenChange(false)}>
-              {REVISA_Y_APROBA.titulo}
-            </Link>
-          </Boton>
+          <FaltaAprobar tareaId={quiz!.id} alIr={() => onOpenChange(false)} />
         </DialogContent>
       </Dialog>
     )

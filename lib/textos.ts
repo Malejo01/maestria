@@ -1376,6 +1376,8 @@ export const REVISA_Y_APROBA = {
     titulo: 'Antes de mandarla, revisala',
     detalle: 'Nada le llega a tu alumno sin tu OK. Revisá las preguntas y aprobalas; después la mandás.',
   },
+  /** LS229c · Lo que dice el servidor si le llega a asignar algo sin aprobar (la pantalla ya lo frena antes). */
+  noSeManda: 'Antes de mandarla, revisala y aprobala.',
   revisarParaMandar: 'Revisá y aprobá para mandar',
   editadas: (n: number) => (n === 1 ? '1 editada' : `${n} editadas`),
 } as const

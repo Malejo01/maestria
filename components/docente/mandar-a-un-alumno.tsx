@@ -14,6 +14,8 @@ import { tareasMandables } from '@/lib/elegir-alumnos'
 import { textoDelError } from '@/lib/mensaje-de-error'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
 import { fetchCompartido } from '@/lib/pedir-json'
+import { CODIGO_SIN_APROBAR } from '@/lib/revisa-y-aproba'
+import { FaltaAprobar } from '@/components/docente/falta-aprobar'
 
 interface GrupoDelAlumno {
   classroomId: number
@@ -73,6 +75,8 @@ export function MandarAUnAlumno({
   const [mandando, setMandando] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [hecho, setHecho] = useState(false)
+  // LS229d: el servidor dijo que la tarea elegida sigue sin aprobar (la lista estaba vieja): se ofrece «Revisá y aprobá».
+  const [sinAprobar, setSinAprobar] = useState<number | null>(null)
 
   const consulta = 'userId' in destino ? `userId=${encodeURIComponent(destino.userId)}` : `invitacionId=${destino.invitacionId}`
 
@@ -106,6 +110,7 @@ export function MandarAUnAlumno({
       if (delServidor.current && !abierto) return
       if (abierto) {
         setHecho(false)
+        setSinAprobar(null)
         setError(null)
         setTareaId(null)
       }
@@ -153,7 +158,13 @@ export function MandarAUnAlumno({
         body: JSON.stringify({ teacherQuizId: tareaId, destinatarios: [destino] }),
       })
       const datos = await res.json().catch(() => null)
-      if (!res.ok) throw new Error(datos?.error || T.errores.otro)
+      if (!res.ok) {
+        if (res.status === 409 && datos?.codigo === CODIGO_SIN_APROBAR) {
+          setSinAprobar(tareaId)
+          return
+        }
+        throw new Error(datos?.error || T.errores.otro)
+      }
       setHecho(true)
       window.dispatchEvent(new Event(EVENTO_TAREA_MANDADA))
     } catch (causa) {
@@ -189,7 +200,11 @@ export function MandarAUnAlumno({
             }
           }}
         >
-          {hecho ? (
+          {sinAprobar !== null ? (
+            <div className="flex flex-col gap-4" data-falta-aprobar>
+              <FaltaAprobar tareaId={sinAprobar} alIr={() => setAbierto(false)} />
+            </div>
+          ) : hecho ? (
             <div className="flex flex-col gap-4">
               <div>
                 <DialogTitle className="text-texto">{T.ficha.hecho(nombre)}</DialogTitle>
