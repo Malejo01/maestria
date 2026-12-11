@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Activity, ArrowLeft, BookOpenCheck, CreditCard, Filter, Gauge, Inbox, LayoutDashboard, TicketPercent, Users, type LucideIcon } from 'lucide-react'
+import { Activity, ArrowLeft, BookOpenCheck, CreditCard, Filter, Gauge, Inbox, LayoutDashboard, MessageSquareText, TicketPercent, Users, type LucideIcon } from 'lucide-react'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
 import { Logo } from '@/components/sistema/logo'
 import { SECCIONES_ADMIN, seccionActiva, type SeccionAdmin } from '@/lib/admin/secciones'
@@ -18,6 +18,7 @@ const ICONO: Record<SeccionAdmin, LucideIcon> = {
   codigos: TicketPercent,
   programas: BookOpenCheck,
   docentes: Users,
+  opiniones: MessageSquareText,
   salud: Activity,
 }
 

@@ -2729,6 +2729,7 @@ export const ADMIN = {
     codigos: 'Códigos',
     programas: 'Programas',
     docentes: 'Docentes',
+    opiniones: 'Opiniones',
     salud: 'Salud',
   },
   hoy: {
@@ -2743,6 +2744,7 @@ export const ADMIN = {
   tarjetas: {
     codigos: 'Crear y desactivar códigos de descuento',
     programas: 'Cargar, revisar y publicar programas para compartir',
+    opiniones: 'Lo que opinan los alumnos de «Me preparo solo»',
     reportes: (n: number) => (n === 0 ? 'Ninguno nuevo' : n === 1 ? '1 nuevo' : `${n} nuevos`),
     embudo: (n: number) => (n === 0 ? 'Nadie trabado más de 3 días' : n === 1 ? '1 docente trabado más de 3 días' : `${n} docentes trabados más de 3 días`),
     usoDeIA: (usd: string, llamadas: number) => `${usd} este mes · ${llamadas === 1 ? '1 llamada' : `${llamadas} llamadas`} hoy`,
@@ -5846,4 +5848,90 @@ export const SESION_VENCIDA = {
   tituloInvitado: 'Tu sesión venció',
   detalleInvitado: 'Volvé a entrar con tu nombre para seguir.',
   accionInvitado: 'Entrar con mi nombre',
+} as const
+
+/** BR4 · La encuesta de «Me preparo solo»: tarjeta no bloqueante, una sola vez por materia y momento. */
+export const ENCUESTA = {
+  cerrar: 'Ahora no',
+  enviar: 'Enviar',
+  enviando: 'Enviando…',
+  gracias: 'Gracias por contarnos.',
+  cerrada: 'Listo, no te lo volvemos a preguntar.',
+  noSePudo: 'No se pudo guardar tu respuesta. Probá de nuevo.',
+  puntajeAyuda: '1 es poco y 5 es mucho',
+  puntaje: (n: number) => (n === 1 ? '1 de 5' : `${n} de 5`),
+  comentarioEtiqueta: 'Si querés, contanos más (opcional)',
+  segundaPractica: {
+    titulo: '¿Te sirvió?',
+    cambiarias: '¿Qué cambiarías? (opcional)',
+    recomendarias: '¿La recomendarías a un compañero?',
+    opciones: { si: 'Sí', tal_vez: 'Tal vez', no: 'No' },
+  },
+  postExamen: {
+    titulo: '¿MaestrIA te ayudó a prepararte?',
+  },
+} as const
+
+/** BR4 · /admin/opiniones. */
+export const OPINIONES_ADMIN = {
+  titulo: 'Opiniones',
+  detalle: 'Lo que contestan los alumnos de «Me preparo solo». El nombre solo aparece si el alumno aceptó compartir.',
+  faltaMigracion: 'Falta correr la migración 072 para ver las opiniones.',
+  noSePudo: 'No se pudieron leer las opiniones.',
+  ninguna: 'Todavía no hay opiniones.',
+  exportar: 'Exportar CSV',
+  porPregunta: 'Promedio por pregunta',
+  preguntaSirvio: '¿Te sirvió? (después de la 2.ª práctica)',
+  preguntaAyudo: '¿MaestrIA te ayudó a prepararte? (después del examen)',
+  sinDato: '—',
+  recomendaria: '¿La recomendarías a un compañero?',
+  recomendariaOpciones: { si: 'Sí', tal_vez: 'Tal vez', no: 'No' },
+  porMateria: 'Promedio por materia',
+  columnas: { materia: 'Materia', sirvio: '¿Te sirvió?', ayudo: '¿Te ayudó?', respuestas: 'Respuestas' },
+  pocasRespuestas: 'Con menos de 3 respuestas no mostramos el promedio.',
+  comentarios: 'Comentarios',
+  sinComentarios: 'Nadie dejó comentarios todavía.',
+  anonimo: 'Sin nombre',
+  cerradas: (n: number) => (n === 1 ? '1 persona cerró la tarjeta sin contestar' : `${n} personas cerraron la tarjeta sin contestar`),
+  momento: { segunda_practica: 'Después de la 2.ª práctica', post_examen: 'Después del examen' },
+} as const
+
+/** BR3 · «Compartir con tu profe», desde la materia de «Me preparo solo» que vino de un programa compartido. */
+export const COMPARTIR_PROGRESO = {
+  titulo: 'Compartir con tu profe',
+  estaCompartiendo: 'Estás compartiendo tu progreso con el profe que te pasó este link.',
+  noEstaCompartiendo: 'No estás compartiendo tu progreso. Solo cuentas en los números, sin tu nombre.',
+  queVe: 'Le mostramos tu nombre, la fecha de tu examen, cuántas prácticas hiciste, en qué temas vas bien y en cuáles te cuesta (sin notas), cuándo lo usaste por última vez y cómo te fue.',
+  noVe: 'No ve tus respuestas ni tus preguntas.',
+  si: 'Sí',
+  no: 'No',
+  grupo: 'Compartir con tu profe: sí o no',
+  guardando: 'Guardando…',
+  avisoSi: 'Listo: tu profe ve tu progreso.',
+  avisoNo: 'Listo: dejaste de compartir. Tu profe ya no ve tu detalle.',
+  programaYaNoEsta: 'El programa ya no está; podés dejar de compartir.',
+  noSePudo: 'No se pudo guardar el cambio. Probá de nuevo.',
+} as const
+
+/** BR3 · El detalle de los alumnos de un programa compartido, en /admin/programas/<slug>. */
+export const ALUMNOS_DEL_PROGRAMA = {
+  titulo: 'Cómo les va a los alumnos',
+  numeros: 'De todos, sin nombre',
+  entraron: 'Entraron',
+  diagnostico: 'Hicieron el diagnóstico',
+  practicaron: 'Practicaron 2 o más veces',
+  rindieron: 'Rindieron',
+  embudo: (aceptaron: number, entraron: number) => `${aceptaron} de ${entraron} aceptaron compartir su progreso; abajo ves solo a esas personas.`,
+  soloAceptaron: (aceptaron: number) => (aceptaron === 0 ? 'Nadie aceptó compartir todavía: no mostramos más números para no señalar a nadie.' : aceptaron === 1 ? 'Estos números cuentan solo a la persona que aceptó compartir.' : `Estos números cuentan solo a las ${aceptaron} personas que aceptaron compartir.`),
+  soloAceptaronEtiqueta: ' (de los que aceptaron)',
+  aceptaronNumero: 'Aceptaron compartir',
+  detalle: 'De los que aceptaron compartir',
+  ninguno: 'Todavía nadie aceptó compartir su progreso.',
+  faltaMigracion: 'Falta correr la migración 071 para ver a los alumnos.',
+  sinNombre: 'Sin nombre',
+  columnas: { examen: 'Examen', practicas: 'Prácticas y TP', progreso: 'Progreso', ultimoUso: 'Último uso', comoTeFue: '¿Cómo te fue?' },
+  sinFecha: 'Sin fecha',
+  nivel: { bien: 'Bien', regular: 'Regular', flojo: 'Flojo', sin_datos: 'Sin datos' },
+  comoTeFueValor: { aprobo: 'Aprobó', sin_respuesta: 'Sin respuesta' },
+  sinDato: '—',
 } as const

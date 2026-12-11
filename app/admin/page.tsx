@@ -61,6 +61,7 @@ export default async function AdminPage() {
     // C1: los códigos no tienen un número del día.
     codigos: ADMIN.tarjetas.codigos,
     programas: ADMIN.tarjetas.programas,
+    opiniones: ADMIN.tarjetas.opiniones,
     // Y1: cuántas alertas hay ahora.
     salud: alertas === null ? ADMIN.sinDato : ADMIN.tarjetas.salud(alertas.length),
   }

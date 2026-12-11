@@ -12,6 +12,7 @@ describe('P1 · secciones del panel de admin', () => {
       '/admin/codigos',
       '/admin/programas',
       '/admin/docentes',
+      '/admin/opiniones',
       '/admin/salud',
     ])
   })

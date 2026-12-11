@@ -1,0 +1,53 @@
+import { NextResponse } from 'next/server'
+import { getViewer } from '@/lib/auth-session'
+import { esMomento, opinionValida } from '@/lib/opiniones'
+import { guardarOpinion, hayEncuestaPendiente } from '@/lib/opiniones-server'
+import { captureRouteFailure } from '@/lib/observability'
+
+export const dynamic = 'force-dynamic'
+
+/**
+ * BR4 · La encuesta de una materia personal.
+ * GET ?momento=segunda_practica|post_examen → { pendiente }: si hay que mostrar la tarjeta. Sin la 072: false.
+ * POST { momento, puntaje, recomendaria?, comentario? } o { momento, cerrada: true } → guarda, una sola vez.
+ * Solo la dueña de la materia; ajena: 404.
+ */
+async function leerId(params: Promise<{ id: string }>) {
+  const id = Number((await params).id)
+  return Number.isInteger(id) && id > 0 ? id : null
+}
+
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const viewer = await getViewer()
+  if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  const id = await leerId(params)
+  const momento = new URL(req.url).searchParams.get('momento')
+  if (!id || !esMomento(momento)) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  try {
+    const pendiente = await hayEncuestaPendiente(viewer.id, id, momento)
+    if (pendiente === null) return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
+    return NextResponse.json({ pendiente })
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/opinion', operation: 'GET' })
+    return NextResponse.json({ error: 'No se pudo leer' }, { status: 500 })
+  }
+}
+
+export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const viewer = await getViewer()
+  if (!viewer || viewer.isGuest) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
+  const id = await leerId(params)
+  if (!id) return NextResponse.json({ error: 'Materia inválida' }, { status: 400 })
+  const opinion = opinionValida(await req.json().catch(() => null))
+  if (!opinion) return NextResponse.json({ error: 'Pedido inválido' }, { status: 400 })
+  try {
+    const r = await guardarOpinion(viewer.id, id, opinion)
+    if (r === 'ajena') return NextResponse.json({ error: 'Materia no encontrada' }, { status: 404 })
+    if (r === 'no_corresponde') return NextResponse.json({ error: 'Todavía no corresponde esta encuesta' }, { status: 409 })
+    if (r === 'sin_migracion') return NextResponse.json({ error: 'Falta correr la migración 072.' }, { status: 409 })
+    return NextResponse.json({ ok: true, repetida: r === 'repetida' })
+  } catch (error) {
+    captureRouteFailure(error, { endpoint: '/api/autodidacta/[id]/opinion', operation: 'POST' })
+    return NextResponse.json({ error: 'No se pudo guardar' }, { status: 500 })
+  }
+}
