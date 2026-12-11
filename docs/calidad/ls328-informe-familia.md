@@ -1,5 +1,7 @@
 # LS328 · El informe a la familia después de quitar al alumno
 
+> **Actualización (LS328b):** se implementó la propuesta A. `quitarAlumno` y el `DELETE` de miembros llaman a `revocarInformesDelQuitado` (`lib/informe-revocar-server.ts`): si al alumno no le queda ninguna membresía activa con esa docente, sus links se revocan en la misma sentencia; si falla, avisa a Sentry y el quitar sigue. Queda para que Mauro revise. Lo que sigue es el análisis previo.
+
 Solo investigación, leyendo el código de `origin/loop4/integracion` (11/12/2026). No se cambió código ni se consultó ninguna base. La pregunta viene de LS290 y LS293, que anotaron que «quitar a un alumno no revoca su informe: el link sigue vivo hasta 30 días».
 
 ## Resumen
