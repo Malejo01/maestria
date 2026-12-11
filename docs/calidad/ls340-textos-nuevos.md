@@ -648,7 +648,7 @@ Se ve en: components/autodidacta/compartir-con-profe.tsx. 17 nuevos, 0 cambiados
 |---|---|---|---|---|
 | `titulo` | Compartir con tu profe | (nuevo) | BR3 (2269360c) |  |
 | `estaCompartiendo` | Estás compartiendo tu progreso con el profe que te pasó este link. | (nuevo) | BR3 (2269360c) |  |
-| `noEstaCompartiendo` | No estás compartiendo tu progreso. Solo cuentas en los números, sin tu nombre. | (nuevo) | BR3 (2269360c) |  |
+| `noEstaCompartiendo` | No estás compartiendo tu progreso. Solo contás en los números, sin tu nombre. | (nuevo) | BR3 (2269360c) |  |
 | `queVe` | Le mostramos tu nombre, la fecha de tu examen, cuántas prácticas hiciste, en qué temas vas bien y en cuáles te cuesta (sin notas), cuándo lo usaste por última vez y cómo te fue. | (nuevo) | BR3 (2269360c) |  |
 | `noVe` | No ve tus respuestas ni tus preguntas. | (nuevo) | BR3 (2269360c) |  |
 | `si` | Sí | (nuevo) | — |  |
@@ -1417,3 +1417,30 @@ Se ve en: app/(publica)/precios/page.tsx, lib/distintivo-del-plan.ts. 0 nuevos, 
 ## Quitados
 
 Hay 123 textos de main que ya no están. Por sección: `PRECIOS` 14, `AUTODIDACTA` 5, `EMBUDO` 5, `MIS_ALUMNOS` 5, `MIS_TAREAS_ALUMNO` 5, `MODALIDAD` 5, `REVISAR_CUESTIONARIO` 5, `CUENTA` 4, `DEMO` 4, `INICIO_DOCENTE` 4, `MIS_GRUPOS` 4, `ACCESOS_GRANDES` 3, `COMO_HAGO` 3, `EXPORTAR_MOODLE` 3, `IA_NO_DISPONIBLE` 3, `PROFES` 3, `ADMIN` 2, `BANCO` 2, `BUZON` 2, `DOS_POBLACIONES` 2, `EMBUDO_HITOS` 2, `ESTA_SEMANA` 2, `GASTO_IA` 2, `IMPORTAR_ALUMNOS` 2, `IMPORTAR_MOODLE` 2, `INSTITUCION` 2, `ORIGEN_DEL_TEMA` 2, `AYUDA` 1, `BANCO_GUARDADAS` 1, `BORRADOR` 1, `BUSCADOR_DE_LA_BARRA` 1, `DISTINTIVO_DEL_PLAN` 1, `ENSAYO` 1, `EXAMEN_IMPRESO` 1, `EXAMEN_VIEJO` 1, `FICHA_ALUMNO` 1, `FICHA_PREPARACION` 1, `INFORME_FAMILIA` 1, `INFORME_IMPRESO` 1, `MANDAR_A_ALUMNOS` 1, `MARCA` 1, `MATERIA_DE_EJEMPLO` 1, `MIS_MATERIAS` 1, `MIS_TAREAS` 1, `NOVEDADES` 1, `PAGAR` 1, `PAGINA_DEL_GRUPO` 1, `PRACTICAR_DOCENTE` 1, `RACHA` 1, `REVISA_Y_APROBA` 1, `SEPARAR_EN_TEMAS` 1, `TECLADO_MATEMATICO` 1, `VALORACIONES` 1. Casi todos son textos reemplazados por otros de la misma sección (aparecen arriba como nuevos o cambiados) o secciones enteras que se retiraron.
+
+## Revisión de voz (LS342)
+
+Se revisaron los 794 textos nuevos o cambiados (749 + 45) buscando tuteo, vocabulario viejo y errores de tipeo o signos.
+
+### Corregido
+
+| Clave | Antes | Después | Motivo |
+|---|---|---|---|
+| `COMPARTIR_PROGRESO.noEstaCompartiendo` | No estás compartiendo tu progreso. Solo cuentas en los números, sin tu nombre. | No estás compartiendo tu progreso. Solo contás en los números, sin tu nombre. | (a) tuteo: «cuentas» es de tú; en la app es «contás». |
+
+Ningún test dependía de ese texto (solo `components/autodidacta/compartir-con-profe.tsx` lo usa, vía la clave).
+
+### Sin hallazgos
+
+- (a) Tuteo: el resto de los verbos en segunda persona (ves, vas, estás, tenés, podés, quieras, sepas, veas, «no cierres») son voseo correcto o formas iguales en voseo y tuteo. Imperativos: todos en voseo (tildalas, copialo, seleccioná, poné, guardalos).
+- (b) Vocabulario viejo: ninguna aparición de «aula» por grupo ni de «cuestionario» donde es tarea en lo nuevo, salvo lo listado abajo.
+- (c) Signos y ortografía: todas las preguntas y exclamaciones llevan apertura (¿ ¡); las coincidencias del chequeo automático eran condicionales de plantillas. Sin tildes faltantes ni espacios o puntuación dobles.
+
+### Para revisar (no se tocaron)
+
+| Clave | Texto | Qué | Por qué se dejó |
+|---|---|---|---|
+| `TOPES_DOCENTE_TEXTOS.preguntas` | Un cuestionario lleva hasta ${max} preguntas. | (b) «cuestionario» donde la app dice «tarea» | Puede ser a propósito (el tope es del cuestionario como objeto); decide el lead. |
+| `PREPARAR.*` («todo el programa», «programa de la materia») y `PROFES.*` («Subís tu programa») | programa | (b) «programa» | Es el programa de la materia que sube el docente o alumno: correcto. |
+| `EMBUDO_FILTRO.activo`, `EMBUDO_FILTRO.detalle`, `PREPARAR.lineas` | «sólo» con tilde | (c) ortografía | La RAE desaconseja la tilde en «solo»; en lo nuevo conviven «solo» y «sólo». Es una unificación, no un error; no se tocó. |
+| `MENSAJE_DE_PROGRESO.poco`, `RESULTADOS.autodidacta.simulacro.titulo` | «cómo venís», «Así venís» | (a) | Voseo correcto; se anota solo por si se prefiere «cómo andás». |
