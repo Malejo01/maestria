@@ -300,3 +300,21 @@ describe('LS175 · «Parámetros del cuestionario»: grupos con nombre y 44 px',
     expect(chip.className).not.toMatch(/min-h-11/)
   })
 })
+
+describe('LS185 · «Datos de la carrera»: ninguna etiqueta sin control', () => {
+  it('el botón de subir el programa se describe con su texto y no queda ningún <label> sin control', async () => {
+    simular({ '/api/curriculum/careers': () => json({ error: 'Se cayó' }, 500) })
+    montar({ initialNivel: 'Superior', initialGrado: '1er Año' })
+    await screen.findByRole('heading', { name: 'Datos de la carrera' })
+    const boton = screen.getByRole('button', { name: /Subir|Elegir|programa/i, description: /Programa/i })
+    const id = boton.getAttribute('aria-describedby')
+    expect(id).toBeTruthy()
+    const texto = document.getElementById(id as string)
+    expect(texto?.tagName).toBe('P')
+    expect(texto?.textContent?.trim().length).toBeGreaterThan(0)
+    // Los dos <label> que quedan (carrera y año) apuntan a un campo que existe.
+    const labels = Array.from(document.querySelectorAll('label'))
+    expect(labels).toHaveLength(2)
+    for (const l of labels) expect(document.getElementById(l.getAttribute('for') ?? '')).toBeTruthy()
+  })
+})

@@ -126,6 +126,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
   type Step = 'nivel' | 'grado' | 'materia' | 'topics' | 'params' | 'superior-form' | 'superior-carrera'
   const idCarrera = useId()
   const idAnio = useId()
+  const idPrograma = useId()
   const [step, setStep] = useState<Step>(
     hasPreseed ? 'materia' : isSuperiorPreseed ? 'superior-carrera' : 'nivel'
   )
@@ -876,9 +877,10 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
 
               {/* Programa (PDF/DOCX) */}
               <div>
-                <label className="block cuerpo-s font-semibold text-texto mb-1.5">
+                {/* LS185: el input de archivo está oculto y lo abre el botón, así que no hay control al que atar un <label>: es un texto que el botón referencia. */}
+                <p id={idPrograma} className="block cuerpo-s font-semibold text-texto mb-1.5">
                   {LECTURA_DE_PROGRAMA.etiquetaSuperior}
-                </label>
+                </p>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -889,6 +891,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 <button
                   type="button"
                   aria-pressed={Boolean(uploadedFile && !uploadError)}
+                  aria-describedby={idPrograma}
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadLoading}
                   className={cn(
