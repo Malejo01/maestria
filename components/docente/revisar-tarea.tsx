@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { CargaFallida } from '@/components/carga-fallida'
+import { PaginaNoEncontrada } from '@/components/layout/pagina-no-encontrada'
 import { Cargando } from '@/components/sistema/cargando'
 import { TeacherQuizReview } from '@/components/teacher-quiz-review'
 import { pedirJson } from '@/lib/pedir-json'
@@ -23,16 +24,23 @@ export function RevisarTarea({ quizId, volver }: { quizId: number; volver: strin
   const router = useRouter()
   const [tarea, setTarea] = useState<TeacherQuiz | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // LS267b: la tarea no existe o es de otra docente (para la API es lo mismo): la 404 de siempre, sin «Reintentar».
+  const [noEncontrada, setNoEncontrada] = useState(false)
 
   const leer = useCallback(async (v?: Vigencia) => {
     setError(null)
+    setNoEncontrada(false)
     const respuesta = await pedirJson<{ quiz: Record<string, unknown> }>(`/api/teacher/quizzes/${quizId}`)
     if (!sigueVigente(v)) return
-    if ('error' in respuesta) setError(errorParaMostrar(respuesta))
-    else setTarea(tareaDesdeFila(respuesta.data.quiz))
+    if ('error' in respuesta) {
+      if (respuesta.noEncontrado) setNoEncontrada(true)
+      else setError(errorParaMostrar(respuesta))
+    } else setTarea(tareaDesdeFila(respuesta.data.quiz))
   }, [quizId])
 
   useCargaInicial(leer)
+
+  if (noEncontrada) return <PaginaNoEncontrada inicio="/teacher" />
 
   if (error) {
     return (

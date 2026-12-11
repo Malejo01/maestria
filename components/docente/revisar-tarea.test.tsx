@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { RevisarTarea } from './revisar-tarea'
+import { NO_ENCONTRADA } from '@/lib/textos'
 import { esperarQueSeAsiente, responderConError, simularSesionVencida } from '@/tests/ayudas/sesion-vencida'
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }))
@@ -17,6 +18,15 @@ describe('RevisarTarea · LS95c · sesión vencida', () => {
     responderConError(500, { error: 'Se cayó' })
     render(<RevisarTarea quizId={7} volver="/teacher" />)
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeTruthy()
+  })
+
+  it('LS267b · un 404 muestra la pantalla de «No encontramos esta página», con su título y sin «Reintentar»', async () => {
+    responderConError(404, { error: 'Cuestionario no encontrado' })
+    render(<RevisarTarea quizId={7} volver="/teacher" />)
+    expect(await screen.findByRole('heading', { level: 1, name: NO_ENCONTRADA.titulo })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).toBeNull()
+    expect(screen.queryByText(/No pudimos cargar/)).toBeNull()
+    expect(screen.getByRole('link', { name: NO_ENCONTRADA.irAlInicio }).getAttribute('href')).toBe('/teacher')
   })
 
   it('un 401 sesion_vencida no pinta CargaFallida ni «Tu sesión venció»: ya lo dice la franja global', async () => {
