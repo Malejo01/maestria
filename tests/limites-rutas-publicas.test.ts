@@ -33,7 +33,7 @@ function rutas(dir: string): string[] {
 }
 
 /** Métodos de escritura que exporta el archivo (`export function POST`, `export const POST`, `export const { GET, POST } = ...`). */
-export function escrituras(fuente: string): string[] {
+function escrituras(fuente: string): string[] {
   const hallados = new Set<string>()
   for (const m of fuente.matchAll(/export\s+(?:async\s+)?function\s+(\w+)|export\s+const\s+(\w+)|export\s+const\s*\{([^}]*)\}|export\s*\{([^}]*)\}/g)) {
     const nombres = [m[1], m[2], ...(m[3] ?? '').split(','), ...(m[4] ?? '').split(',')].map((n) => n?.trim().split(/\s+as\s+/).pop() ?? '')
