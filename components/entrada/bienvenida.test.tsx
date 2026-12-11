@@ -6,12 +6,14 @@ import { Bienvenida } from './bienvenida'
 import { JOIN_CODE_LENGTH } from '@/lib/classrooms'
 import { ONBOARDING_ALUMNO } from '@/lib/textos'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }))
+const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push, refresh: vi.fn(), replace: vi.fn() }), useSearchParams: () => new URLSearchParams() }))
 vi.mock('@/hooks/use-refrescar-sesion', () => ({ useRefrescarSesion: () => async () => {} }))
 
 const cuerpos: unknown[] = []
 beforeEach(() => {
   cuerpos.length = 0
+  push.mockClear()
   localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
     if (init?.body) cuerpos.push(JSON.parse(String(init.body)))
@@ -94,6 +96,39 @@ describe('Bienvenida · BI7c, quien viene de /preparar', () => {
     await waitFor(() => expect(cuerpos).toContainEqual({ role: 'ALUMNO' }))
     expect(localStorage.getItem('maestria:viene-de-preparar')).toBeNull()
     sessionStorage.clear()
+  })
+})
+
+describe('Bienvenida · BR2, quien viene del link de un programa', () => {
+  it('«Seguir» lo devuelve a la página del programa (con el código), no a /autodidacta, y se olvida del programa', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+    localStorage.setItem('maestria:programa-del-link', JSON.stringify({ slug: 'abcdefg', vence: Date.now() + 100000 }))
+    sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/preparar?programa=abcdefg&codigo=INST-27'))
+    expect(localStorage.getItem('maestria:programa-del-link')).toBeNull()
+    sessionStorage.clear()
+  })
+
+  it('sin programa recordado sigue yendo a /autodidacta con el código', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+    sessionStorage.setItem('maestria:codigo-del-link', 'INST-27')
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta?codigo=INST-27'))
+    sessionStorage.clear()
+  })
+
+  it('un programa vencido (más de 2 horas) se ignora', async () => {
+    localStorage.setItem('maestria-rol-elegido', 'alumno')
+    localStorage.setItem('maestria:viene-de-preparar', String(Date.now() + 100000))
+    localStorage.setItem('maestria:programa-del-link', JSON.stringify({ slug: 'abcdefg', vence: Date.now() - 1 }))
+    render(<Bienvenida />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Seguir' }))
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/autodidacta'))
   })
 })
 

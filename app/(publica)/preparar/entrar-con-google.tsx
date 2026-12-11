@@ -6,6 +6,7 @@ import { signIn } from 'next-auth/react'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { almacenLocal, almacenSesion, recordarCodigo, recordarVieneDePreparar } from '@/lib/codigo-del-link'
+import { olvidarPrograma, recordarPrograma } from '@/lib/preparar-programa'
 import { guardarRolElegido } from '@/lib/rol-elegido'
 import { INGRESO, PREPARAR as T } from '@/lib/textos'
 
@@ -16,7 +17,7 @@ import { INGRESO, PREPARAR as T } from '@/lib/textos'
  * link. BO2: la edad no se declara al entrar (la declaración de
  * mayor de 18 se pide al pagar el pase). Sin JavaScript, el link lleva a /sign-in como antes.
  */
-export function EntrarConGoogle({ codigo, hrefDeRespaldo, vuelta }: { codigo: string | null; hrefDeRespaldo: string; vuelta: string }) {
+export function EntrarConGoogle({ codigo, hrefDeRespaldo, vuelta, programa = null }: { codigo: string | null; hrefDeRespaldo: string; vuelta: string; programa?: string | null }) {
   const [abriendo, setAbriendo] = useState(false)
 
   // Al volver atrás desde Google la página sale del bfcache con el estado de «abriendo»: se destraba.
@@ -33,6 +34,10 @@ export function EntrarConGoogle({ codigo, hrefDeRespaldo, vuelta }: { codigo: st
     guardarRolElegido('alumno')
     recordarVieneDePreparar(almacenLocal())
     recordarCodigo(almacenSesion(), almacenLocal(), codigo)
+    // BR2: la bienvenida de quien entra por primera vez lo manda de vuelta al programa.
+    // Sin programa (la página de siempre) se borra el de otra persona que haya usado este navegador.
+    if (programa) recordarPrograma(almacenLocal(), programa)
+    else olvidarPrograma(almacenLocal())
     signIn('google', { callbackUrl: vuelta }).catch(() => setAbriendo(false))
   }
 

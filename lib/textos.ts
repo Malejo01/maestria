@@ -3009,6 +3009,39 @@ export const PREPARAR = {
     detalle: 'Subí el programa de tu materia y practicá hasta el día del examen.',
     boton: 'Seguir',
   },
+  /** BR2 · Qué es MaestrIA, en 3 líneas, para quien llega por el link de un programa (el temario ya está cargado). */
+  programaLineas: [
+    'Hacés un diagnóstico corto para ver en qué temas estás bien y cuáles te falta reforzar.',
+    'Practicás con preguntas armadas sólo con los temas de la materia, sin nota y a tu ritmo.',
+    'Ves tu avance tema por tema hasta el día del examen.',
+  ],
+  /** BR2 · /preparar?programa=<slug>: el link de un programa que armó MaestrIA para una materia. */
+  programa: {
+    /** Programa archivado, borrador, slug que no existe o sin la migración 071. */
+    linkInactivo: 'Este link ya no está activo. Pedile uno nuevo a tu profe.',
+    carreraDe: (carrera: string, anio: number | null) => (anio ? `${carrera} · ${anio}.º año` : carrera),
+    entrar: 'Entrá con Google',
+    /** Antes de entrar, qué es MaestrIA para esta materia. */
+    paraEstaMateria: (nombre: string) => `Armamos el temario de ${nombre}: practicás con preguntas de esos temas, sin nota y a tu ritmo.`,
+    cuando: {
+      titulo: '¿Cuándo rendís?',
+      fecha: 'Fecha del examen',
+      noSe: 'Todavía no sé',
+    },
+    /** BR3 · El texto del consentimiento; la casilla nunca viene marcada de antemano. */
+    compartir: 'Compartir mi progreso con el profe que me pasó este link',
+    /** BR2c · Todo lo que el profe ve, dicho en la casilla (coherente con `COMPARTIR_PROGRESO.queVe` de BR3). Sin notas ni respuestas. */
+    compartirDetalle:
+      'MaestrIA le muestra tu nombre, la fecha de tu examen, cuántas prácticas hiciste, cuándo la usaste por última vez, en qué temas vas bien y en cuáles te cuesta (sin notas), y cómo te fue. No ve tus respuestas ni tus preguntas.',
+    compartirAyuda: 'Si no la marcás, entrás igual. Lo podés cambiar después desde tu materia.',
+    empezar: 'Empezar con el diagnóstico',
+    empezando: 'Armando tu materia…',
+    fechaInvalida: 'Elegí una fecha de hoy en adelante, o «Todavía no sé».',
+    elegiUna: 'Elegí la fecha de tu examen o «Todavía no sé».',
+    noSePudo: 'No se pudo armar tu materia. Probá de nuevo.',
+    necesitaCuenta: 'Necesitás entrar con tu cuenta.',
+    noDisponible: 'Todavía no está disponible.',
+  },
 } as const
 
 /** Tanda BI · BI3: el trabajo práctico (consignas de desarrollo con devolución, sin nota). */

@@ -4,6 +4,7 @@ import { LegalNotice } from '@/components/legal-notice'
 import { EntrarConGoogle } from './entrar-con-google'
 import { getViewer } from '@/lib/auth-session'
 import { codigoDelLink, destinoDelPrograma, linkDeEntrada } from '@/lib/codigo-del-link'
+import { PaginaDelPrograma } from './pagina-del-programa'
 import { PREPARAR as T } from '@/lib/textos'
 
 export const dynamic = 'force-dynamic'
@@ -15,12 +16,15 @@ export const metadata = { title: T.titulo, robots: { index: false, follow: false
  * BI4 · /preparar y /preparar?codigo=XXXX: el link que un instituto le pasa a
  * su alumno. Sin cuenta, una página corta y «Entrá con Google» (que vuelve acá
  * con el código). Con cuenta, directo al paso que le toca: subir el programa, en /autodidacta
- * (BO2: sin declarar la edad; se pide al pagar el pase). El código no se valida
+ * (BO2: sin declarar la edad; se pide al pagar el pase). BR2: con `?programa=<slug>` es la página de ese programa
+ * (`pagina-del-programa.tsx`). El código no se valida
  * acá: se aplica en el pase de la materia, donde el servidor decide.
  */
 export default async function PrepararPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams
   const codigo = codigoDelLink(params.codigo)
+  // BR2: con `?programa=` es la página del programa (también si el slug es raro: dice «ya no está activo»).
+  if (params.programa !== undefined) return <PaginaDelPrograma programa={params.programa} codigo={codigo} />
   const viewer = await getViewer()
   if (viewer && !viewer.isGuest) redirect(destinoDelPrograma(codigo))
 
