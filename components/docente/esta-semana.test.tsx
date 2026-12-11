@@ -42,7 +42,7 @@ describe('EstaSemana — estados vacíos (AG4)', () => {
     const { container } = render(<EstaSemana />)
     await act(async () => {
       // Espera fija a propósito: se afirma que, con la promesa pendiente, NO aparece ni el vacío ni el error; no hay evento que esperar.
-      await new Promise((r) => setTimeout(r, 30))
+      await act(async () => { await new Promise((r) => setTimeout(r, 30)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     })
     expect(container.querySelector('[data-esta-semana-vacia]')).toBeNull()
     expect(screen.queryByText(ESTA_SEMANA.vacio.detalle)).toBeNull()

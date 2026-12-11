@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -22,7 +22,13 @@ vi.mock('@/components/subject-content', () => ({ SubjectContent: () => null }))
 vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
 
+// LS136 · «Mis materias» lee `/api/teacher/ejemplo` al montar: sin un servidor, contestaba con un error después de la última
+// aserción y movía el estado fuera de act (11 avisos). Por defecto la lectura queda colgada.
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+})
 afterEach(async () => {
+  vi.unstubAllGlobals()
   cleanup()
   // Radix programa un timer al cerrar un diálogo: se le da un turno para que corra antes del teardown (LS8).
   if (!vi.isFakeTimers()) await new Promise<void>((resolver) => setTimeout(resolver, 0))

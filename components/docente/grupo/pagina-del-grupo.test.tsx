@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { PaginaDelGrupo, type GrupoDeLaPagina } from './pagina-del-grupo'
 import { MIS_GRUPOS, PAGINA_DEL_GRUPO } from '@/lib/textos'
 
@@ -84,7 +84,7 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     // Dejar que termine de leer el plan antes de afirmar que NO está.
     await waitFor(() => expect((globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.some((c) => c[0] === '/api/teacher/plan')).toBe(true))
     // Espera fija a propósito: se afirma que «Tu link para alumnos» NO aparece una vez leído el plan; no hay evento que esperar.
-    await new Promise((r) => setTimeout(r, 50))
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
     const link = screen.getByText(/\/aula\/ABC123/)
     expect(nombre.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -95,7 +95,7 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
     // Espera fija a propósito: se afirma que «Tu link para alumnos» NO aparece sin modalidad; no hay evento que esperar.
-    await new Promise((r) => setTimeout(r, 50))
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
   })
 
@@ -112,7 +112,7 @@ describe('PaginaDelGrupo — según la modalidad (AF1)', () => {
     dibujar()
     await screen.findByRole('heading', { level: 1, name: grupo.nombre })
     // Espera fija a propósito: se afirma que con el plan pendiente NO se pinta ningún link (sin parpadeo); el plan lo suelta el test más abajo.
-    await new Promise((r) => setTimeout(r, 50))
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByText(MIS_GRUPOS.particular.titulo)).toBeNull()
     expect(screen.queryByText(/\/aula\/ABC123/)).toBeNull()
     expect(screen.queryByRole('button', { name: MIS_GRUPOS.copiarLink(grupo.nombre) })).toBeNull()

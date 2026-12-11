@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useEffect } from 'react'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { TeacherSubjectWizard } from './teacher-subject-wizard'
@@ -36,6 +36,10 @@ vi.mock('@/components/program-file-import', () => ({
   ),
 }))
 
+// LS136 · Sin un servidor, la lectura del plan oficial contestaba con un error después de la última aserción y movía el estado fuera de act.
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+})
 afterEach(async () => {
   montajes.cuenta = 0
   toast.mockClear()

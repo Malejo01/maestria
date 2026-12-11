@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MandarAUnAlumno } from './mandar-a-un-alumno'
 import { MANDAR_A_ALUMNOS as T } from '@/lib/textos'
 
@@ -114,7 +114,7 @@ describe('MandarAUnAlumno (AS2)', () => {
     render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" />)
     await waitFor(() => expect(llamadas.length).toBeGreaterThan(0))
     // Espera fija a propósito: se afirma que el botón NO aparece sin la 052; no hay evento que esperar.
-    await new Promise((r) => setTimeout(r, 20))
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
   })
 
@@ -123,13 +123,13 @@ describe('MandarAUnAlumno (AS2)', () => {
     const a = render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" />)
     await waitFor(() => expect(llamadas.length).toBeGreaterThan(0))
     // Espera fija a propósito: se afirma que el botón NO aparece sin grupos abiertos; no hay evento que esperar.
-    await new Promise((r) => setTimeout(r, 20))
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
     a.unmount()
     alumno = { disponible: true, permitido: false, grupos: [GRUPO_A] }
     render(<MandarAUnAlumno destino={{ userId: 'u2' }} nombre="Ana" />)
     // Espera fija a propósito: se afirma que el botón NO aparece con plan Aula; no hay evento que esperar.
-    await new Promise((r) => setTimeout(r, 20))
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
   })
 
@@ -152,7 +152,7 @@ describe('MandarAUnAlumno (AS2)', () => {
     render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref="/armar" />)
     await waitFor(() => expect(llamadas.some((l) => l.url.startsWith('/api/teacher/quizzes'))).toBe(true))
     // Espera fija a propósito: se afirma que el botón NO aparece aunque haya tareas (el enlace a armar es lo único); no hay evento que esperar.
-    await new Promise((r) => setTimeout(r, 20))
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
     const armar = screen.getByRole('link', { name: T.ficha.armarNueva })
     expect(armar.getAttribute('href')).toBe('/teacher?seccion=tareas&armar=1&materia=32')
@@ -162,7 +162,7 @@ describe('MandarAUnAlumno (AS2)', () => {
     alumno = { disponible: false, permitido: false, grupos: [] }
     render(<MandarAUnAlumno destino={{ userId: 'u1' }} nombre="Ana" armarHref="/armar" />)
     // Espera fija a propósito: se afirma que el botón NO aparece sin la 052 (el enlace a armar sí); no hay evento que esperar.
-    await new Promise((r) => setTimeout(r, 20))
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(screen.getByRole('link', { name: T.ficha.armarNueva }).getAttribute('href')).toBe('/armar')
     expect(screen.queryByRole('button', { name: T.ficha.boton })).toBeNull()
   })

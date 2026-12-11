@@ -9,7 +9,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const sinPendientes = () => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ensayos: [] }), { status: 200 })))
+// LS136 · «Sin pendientes» es una lectura que no llegó: si contestara `{ ensayos: [] }` después de la última aserción, el estado cambiaría fuera de act.
+const sinPendientes = () => vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
 
 describe('PestanasDeTareas (AG2)', () => {
   it('muestra las cinco pestañas siempre, también «Corregir» sin pendientes', async () => {

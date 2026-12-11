@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 vi.mock('@/lib/store', () => ({ useAppStore: (sel: (s: unknown) => unknown) => sel({ startQuiz: vi.fn(), setActiveView: vi.fn(), getUsedQuestionIds: () => [] }) }))
 vi.mock('@/hooks/use-toast', () => ({ useToast: () => ({ toast: vi.fn() }) }))
@@ -25,7 +25,7 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
     conGrupos([])
     const { container } = render(<TemasDeTuProfe />)
     // Se deja pasar un rato: comprueba que NO se dibuja nada.
-    await new Promise((r) => setTimeout(r, 20))
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(container.innerHTML).toBe('')
   })
 
@@ -41,7 +41,7 @@ describe('AK2 · «Temas de tu profe» en /practicar', () => {
     conGrupos([grupo({ status: 'closed' })])
     const { container } = render(<TemasDeTuProfe />)
     // Se deja pasar un rato: comprueba que NO se dibuja nada.
-    await new Promise((r) => setTimeout(r, 20))
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)) }) // LS136: dentro de act, el fetch simulado contesta mientras se espera
     expect(container.innerHTML).toBe('')
   })
 

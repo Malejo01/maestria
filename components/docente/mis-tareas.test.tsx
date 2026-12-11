@@ -16,7 +16,8 @@ vi.mock('@/components/sistema/como-funciona', () => ({ ComoFunciona: () => null 
 import { MisTareas } from './mis-tareas'
 
 // Con o sin el plan del docente (BM2b), la tarjeta no tiene que pedir nada real.
-vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })))
+// LS136 · Las lecturas del montaje (GET) quedan colgadas: contestar `{}` después de la última aserción movía el estado fuera de act.
+vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => (init?.method && init.method !== 'GET' ? Promise.resolve(new Response('{}', { status: 200 })) : new Promise<Response>(() => {}))))
 
 afterEach(cleanup)
 

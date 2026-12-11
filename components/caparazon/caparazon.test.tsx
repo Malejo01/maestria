@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useState } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { Caparazon } from './caparazon'
@@ -14,8 +14,14 @@ vi.mock('next/navigation', () => ({
 }))
 vi.mock('next-auth/react', () => ({ signIn: vi.fn(), signOut: vi.fn(), useSession: () => ({ data: null, status: 'unauthenticated' }) }))
 
+// LS136 · La campanita y las demás lecturas de la barra piden datos con fetch: sin un servidor, contestaban con un error después
+// de la última aserción y movían el estado fuera de act (17 avisos). Por defecto la lectura queda colgada.
+beforeEach(() => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+})
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   ruta.pathname = '/aulas'
   ruta.consulta = ''
 })
@@ -166,7 +172,8 @@ describe('Caparazon — landmarks (LS5)', () => {
       expect(principal.getAttribute('role')).toBe('presentation')
       expect(screen.queryByRole('main')).toBeNull()
     } finally {
-      useAppStore.setState({ activeView: 'dashboard' })
+      // LS136 · El caparazón sigue montado y escucha el almacén: el cambio va dentro de act.
+      act(() => useAppStore.setState({ activeView: 'dashboard' }))
     }
   })
 
