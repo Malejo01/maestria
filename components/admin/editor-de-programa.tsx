@@ -1,0 +1,307 @@
+'use client'
+
+import { useId, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { CompartirPrograma } from '@/components/admin/compartir-programa'
+import { Boton } from '@/components/sistema/boton'
+import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { moverElemento, NIVELES_DE_PROGRAMA, type EstadoDePrograma, type UnidadDePrograma } from '@/lib/programas-compartidos'
+import { pedirJson } from '@/lib/pedir-json'
+import { errorParaMostrar } from '@/lib/sesion-vencida'
+import { PROGRAMAS_ADMIN as T } from '@/lib/textos'
+
+const E = T.editor
+const CAMPO = 'cuerpo-s min-h-11 w-full rounded-md border border-borde-fuerte bg-superficie-tarjeta px-3 text-texto'
+
+export interface ProgramaParaEditar {
+  id: number
+  slug: string | null
+  estado: EstadoDePrograma
+  nombre: string
+  carrera: string
+  anio: number | null
+  nivel: string
+  archivoNombre: string | null
+  temario: UnidadDePrograma[]
+}
+
+interface TemaEditable {
+  clave: string
+  name: string
+}
+interface UnidadEditable {
+  clave: string
+  name: string
+  caracter?: UnidadDePrograma['caracter']
+  topics: TemaEditable[]
+}
+
+/** Las claves de React son locales: los ids del programa los vuelve a numerar el servidor al guardar. */
+function aEditable(temario: UnidadDePrograma[]): UnidadEditable[] {
+  return temario.map((u) => ({ clave: u.id, name: u.name, caracter: u.caracter, topics: u.topics.map((t) => ({ clave: t.id, name: t.name })) }))
+}
+
+const aTemario = (unidades: UnidadEditable[]) =>
+  unidades.map((u) => ({ id: u.clave, name: u.name, ...(u.caracter ? { caracter: u.caracter } : {}), topics: u.topics.map((t) => ({ id: t.clave, name: t.name })) }))
+
+/**
+ * BR1 · El editor de un programa compartido: datos de la materia, unidades y temas (editar, sumar, borrar y
+ * reordenar con botones), y el estado (publicar, archivar). Al publicar se guardan antes los cambios.
+ * La región de estado está siempre montada.
+ */
+export function EditorDePrograma({ programa, base }: { programa: ProgramaParaEditar; base: string }) {
+  const router = useRouter()
+  const prefijo = useId()
+  const contador = useRef(0)
+  const nueva = () => `nuevo-${(contador.current += 1)}`
+
+  const [nombre, setNombre] = useState(programa.nombre)
+  const [carrera, setCarrera] = useState(programa.carrera)
+  const [anio, setAnio] = useState(programa.anio === null ? '' : String(programa.anio))
+  const [nivel, setNivel] = useState(programa.nivel)
+  const [unidades, setUnidades] = useState<UnidadEditable[]>(() => aEditable(programa.temario))
+  const [estado, setEstado] = useState(programa.estado)
+  const [slug, setSlug] = useState(programa.slug)
+  const [trabajando, setTrabajando] = useState(false)
+  const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
+
+  const cambiarUnidad = (i: number, cambio: Partial<UnidadEditable>) => setUnidades((us) => us.map((u, j) => (j === i ? { ...u, ...cambio } : u)))
+  const cambiarTema = (i: number, k: number, name: string) =>
+    cambiarUnidad(i, { topics: unidades[i].topics.map((t, m) => (m === k ? { ...t, name } : t)) })
+
+  /** Tras mover o borrar, el foco vuelve a algo que sigue existiendo (no se pierde en el <body>). */
+  const enfocar = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus())
+  /** Tras subir/bajar: si el elemento quedó en el borde, su botón se desactivó; el foco pasa al botón opuesto. */
+  const enfocarTrasMover = (nuevoIndice: number, total: number, sentido: -1 | 1, idMismo: string, idOpuesto: string) =>
+    enfocar((sentido === -1 && nuevoIndice === 0) || (sentido === 1 && nuevoIndice === total - 1) ? idOpuesto : idMismo)
+
+  async function enviar(extra: { estado?: EstadoDePrograma }) {
+    setTrabajando(true)
+    setAviso(null)
+    const res = await pedirJson<{ programa: { slug: string | null; estado: EstadoDePrograma } | null }>(`/api/admin/programas/${programa.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nombre,
+        carrera,
+        anio: anio === '' ? null : Number(anio),
+        nivel,
+        temario: aTemario(unidades),
+        ...extra,
+      }),
+    })
+    setTrabajando(false)
+    if ('error' in res) {
+      const texto = errorParaMostrar(res)
+      setAviso(texto === null ? null : { tipo: 'error', texto: res.error })
+      return
+    }
+    const nuevo = res.data.programa
+    if (nuevo) {
+      setEstado(nuevo.estado)
+      setSlug(nuevo.slug)
+    }
+    setAviso({ tipo: 'ok', texto: extra.estado === 'publicado' ? T.estado.publicado : extra.estado === 'archivado' ? T.estado.archivado : E.guardado })
+    router.refresh()
+  }
+
+  const nombreDeLaMateria = nombre.trim() || programa.nombre
+
+  return (
+    <div className="space-y-6">
+      <section aria-labelledby={`${prefijo}-datos`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <h2 id={`${prefijo}-datos`} className="titulo-m text-texto">
+          {E.datos}
+        </h2>
+        {programa.archivoNombre && <p className="nota text-texto-suave">{E.archivoDeOrigen(programa.archivoNombre)}</p>}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block space-y-1 sm:col-span-2">
+            <span className="nota font-semibold text-texto">{E.nombre}</span>
+            <input className={CAMPO} value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={120} />
+          </label>
+          <label className="block space-y-1">
+            <span className="nota font-semibold text-texto">{E.carrera}</span>
+            <input className={CAMPO} value={carrera} onChange={(e) => setCarrera(e.target.value)} maxLength={120} />
+          </label>
+          <label className="block space-y-1">
+            <span className="nota font-semibold text-texto">{E.anio}</span>
+            <select className={CAMPO} value={anio} onChange={(e) => setAnio(e.target.value)}>
+              <option value="">{E.anioVacio}</option>
+              {Array.from({ length: 10 }, (_, n) => (
+                <option key={n + 1} value={String(n + 1)}>
+                  {n + 1}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block space-y-1">
+            <span className="nota font-semibold text-texto">{E.nivel}</span>
+            <select className={CAMPO} value={nivel} onChange={(e) => setNivel(e.target.value)}>
+              {NIVELES_DE_PROGRAMA.map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section aria-labelledby={`${prefijo}-temario`} className="space-y-3">
+        <div className="space-y-1">
+          <h2 id={`${prefijo}-temario`} className="titulo-m text-texto">
+            {E.temario}
+          </h2>
+          <p className="cuerpo-s text-texto-suave">{E.temarioDetalle}</p>
+        </div>
+        <ol className="space-y-4">
+          {unidades.map((u, i) => (
+            <li key={u.clave} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4" data-unidad={i + 1}>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  id={`${prefijo}-u-${u.clave}`}
+                  aria-label={E.nombreDeUnidad(i + 1)}
+                  className={`${CAMPO} min-w-0 flex-1 font-bold`}
+                  value={u.name}
+                  onChange={(e) => cambiarUnidad(i, { name: e.target.value })}
+                  maxLength={200}
+                />
+                <Boton
+                  variante="icono"
+                  aria-label={E.subirUnidad(i + 1)}
+                  disabled={i === 0}
+                  onClick={() => {
+                    setUnidades(moverElemento(unidades, i, -1))
+                    enfocarTrasMover(i - 1, unidades.length, -1, `${prefijo}-su-${u.clave}`, `${prefijo}-bu-${u.clave}`)
+                  }}
+                  id={`${prefijo}-su-${u.clave}`}
+                >
+                  <ArrowUp aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                </Boton>
+                <Boton
+                  variante="icono"
+                  aria-label={E.bajarUnidad(i + 1)}
+                  disabled={i === unidades.length - 1}
+                  onClick={() => {
+                    setUnidades(moverElemento(unidades, i, 1))
+                    enfocarTrasMover(i + 1, unidades.length, 1, `${prefijo}-bu-${u.clave}`, `${prefijo}-su-${u.clave}`)
+                  }}
+                  id={`${prefijo}-bu-${u.clave}`}
+                >
+                  <ArrowDown aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                </Boton>
+                <Boton
+                  variante="icono"
+                  aria-label={E.borrarUnidad(i + 1)}
+                  onClick={() => {
+                    setUnidades(unidades.filter((_, j) => j !== i))
+                    enfocar(`${prefijo}-sumar-unidad`)
+                  }}
+                >
+                  <Trash2 aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                </Boton>
+              </div>
+              <ul className="space-y-2">
+                {u.topics.map((t, k) => (
+                  <li key={t.clave} className="flex flex-wrap items-center gap-2">
+                    <input
+                      aria-label={E.nombreDeTema(i + 1, k + 1)}
+                      className={`${CAMPO} min-w-0 flex-1`}
+                      value={t.name}
+                      onChange={(e) => cambiarTema(i, k, e.target.value)}
+                      maxLength={200}
+                    />
+                    <Boton
+                      variante="icono"
+                      aria-label={E.subirTema(i + 1, k + 1)}
+                      disabled={k === 0}
+                      id={`${prefijo}-st-${t.clave}`}
+                      onClick={() => {
+                        cambiarUnidad(i, { topics: moverElemento(u.topics, k, -1) })
+                        enfocarTrasMover(k - 1, u.topics.length, -1, `${prefijo}-st-${t.clave}`, `${prefijo}-bt-${t.clave}`)
+                      }}
+                    >
+                      <ArrowUp aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                    </Boton>
+                    <Boton
+                      variante="icono"
+                      aria-label={E.bajarTema(i + 1, k + 1)}
+                      disabled={k === u.topics.length - 1}
+                      id={`${prefijo}-bt-${t.clave}`}
+                      onClick={() => {
+                        cambiarUnidad(i, { topics: moverElemento(u.topics, k, 1) })
+                        enfocarTrasMover(k + 1, u.topics.length, 1, `${prefijo}-bt-${t.clave}`, `${prefijo}-st-${t.clave}`)
+                      }}
+                    >
+                      <ArrowDown aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                    </Boton>
+                    <Boton
+                      variante="icono"
+                      aria-label={E.borrarTema(i + 1, k + 1)}
+                      onClick={() => {
+                        cambiarUnidad(i, { topics: u.topics.filter((_, m) => m !== k) })
+                        enfocar(`${prefijo}-sumar-tema-${u.clave}`)
+                      }}
+                    >
+                      <Trash2 aria-hidden="true" strokeWidth={TRAZO_ICONO} />
+                    </Boton>
+                  </li>
+                ))}
+              </ul>
+              <Boton
+                variante="secundario"
+                id={`${prefijo}-sumar-tema-${u.clave}`}
+                onClick={() => {
+                  const clave = nueva()
+                  cambiarUnidad(i, { topics: [...u.topics, { clave, name: E.temaNuevo }] })
+                }}
+              >
+                <Plus aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />
+                {E.sumarTema(i + 1)}
+              </Boton>
+            </li>
+          ))}
+        </ol>
+        <Boton
+          variante="secundario"
+          id={`${prefijo}-sumar-unidad`}
+          onClick={() => setUnidades([...unidades, { clave: nueva(), name: E.unidadNueva, topics: [{ clave: nueva(), name: E.temaNuevo }] }])}
+        >
+          <Plus aria-hidden="true" strokeWidth={TRAZO_ICONO} className="size-4" />
+          {E.sumarUnidad}
+        </Boton>
+      </section>
+
+      <section aria-labelledby={`${prefijo}-estado`} className="space-y-3 rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <h2 id={`${prefijo}-estado`} className="titulo-m text-texto">
+          {T.estado.titulo}: {T.estados[estado]}
+        </h2>
+        <div className="flex flex-wrap gap-3">
+          <Boton variante={estado === 'publicado' ? 'secundario' : 'principal'} disabled={trabajando} onClick={() => enviar({})}>
+            {trabajando ? E.guardando : E.guardar}
+          </Boton>
+          {estado !== 'publicado' && (
+            <Boton disabled={trabajando} onClick={() => enviar({ estado: 'publicado' })}>
+              {estado === 'archivado' ? T.estado.publicarDeNuevo : T.estado.publicar}
+            </Boton>
+          )}
+          {estado !== 'archivado' && (
+            <Boton variante="secundario" disabled={trabajando} onClick={() => enviar({ estado: 'archivado' })}>
+              {T.estado.archivar}
+            </Boton>
+          )}
+        </div>
+        <div role="status" aria-live="polite" className={`cuerpo-s ${aviso?.tipo === 'error' ? 'text-flojo' : 'text-texto-suave'}`}>
+          {aviso?.texto ?? ''}
+        </div>
+      </section>
+
+      {estado === 'publicado' && slug ? (
+        <CompartirPrograma slug={slug} nombre={nombreDeLaMateria} base={base} />
+      ) : (
+        <p className="cuerpo-s text-texto-suave">{T.compartir.sinPublicar}</p>
+      )}
+    </div>
+  )
+}

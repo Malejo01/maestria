@@ -1,0 +1,77 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const { sqlMock } = vi.hoisted(() => ({ sqlMock: vi.fn() }))
+vi.mock('@/lib/db', () => ({ sql: sqlMock }))
+
+import { actualizarPrograma, cambiarEstado, crearBorrador, listarProgramas, obtenerPrograma, obtenerPublicadoPorSlug } from './programas-compartidos-server'
+
+const sinTabla = () => Object.assign(new Error('no existe'), { code: '42P01' })
+const fila = (extra: Record<string, unknown> = {}) => ({
+  id: 3, slug: null, nombre: 'Didáctica', carrera: 'Profesorado', anio: 2, nivel: 'Superior', estado: 'borrador',
+  temario: [{ id: 'u-1', name: 'U', topics: [{ id: 'u-1-t-1', name: 'T' }] }], perfil: null, archivo_nombre: null, creado_por: 'a@x',
+  creado_el: '2026-12-11T10:00:00Z', actualizado_el: '2026-12-11T10:00:00Z', publicado_el: null, ...extra,
+})
+const consulta = (n: number) => (sqlMock.mock.calls[n][0] as TemplateStringsArray).join('?')
+
+beforeEach(() => {
+  sqlMock.mockReset()
+})
+
+describe('programas compartidos (BR1): la válvula sin la 071', () => {
+  it('todo responde sin_migracion o null, sin lanzar', async () => {
+    sqlMock.mockImplementation(async () => {
+      throw sinTabla()
+    })
+    expect(await listarProgramas()).toBe('sin_migracion')
+    expect(await obtenerPrograma('3')).toBe('sin_migracion')
+    expect(await obtenerPublicadoPorSlug('abcdefg')).toBeNull()
+    expect(await crearBorrador({ nombre: 'A', carrera: '', anio: null, nivel: 'Superior', unidades: [], perfil: null, archivoNombre: null, creadoPor: 'a' })).toBe('sin_migracion')
+    expect(await actualizarPrograma(1, { nombre: 'A', carrera: '', anio: null, nivel: 'Superior' }, [])).toBe('sin_migracion')
+    const r = await cambiarEstado(1, 'publicado').catch((e) => 'LANZO ' + e.message)
+    expect(r).toBe('sin_migracion')
+  })
+})
+
+describe('programas compartidos (BR1)', () => {
+  it('el alumno solo ve publicados y un slug raro ni consulta', async () => {
+    expect(await obtenerPublicadoPorSlug('NO VALE')).toBeNull()
+    expect(sqlMock).not.toHaveBeenCalled()
+    sqlMock.mockResolvedValueOnce([])
+    expect(await obtenerPublicadoPorSlug('abcdefg')).toBeNull()
+    expect(consulta(0)).toMatch(/estado = 'publicado'/)
+  })
+
+  it('publicar genera el slug una vez y exige estado de origen (no pisa una carrera entre dos clics)', async () => {
+    sqlMock.mockResolvedValueOnce([fila()]).mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })])
+    const r = await cambiarEstado(3, 'publicado')
+    expect(r).toMatchObject({ estado: 'publicado', slug: 'abcdefg' })
+    expect(consulta(1)).toMatch(/COALESCE\(slug,/)
+    expect(consulta(1)).toMatch(/AND estado = /)
+  })
+
+  it('si el slug generado ya existe, reintenta con otro', async () => {
+    sqlMock
+      .mockResolvedValueOnce([fila()])
+      .mockRejectedValueOnce(Object.assign(new Error('dup'), { code: '23505' }))
+      .mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'otroslg' })])
+    expect(await cambiarEstado(3, 'publicado')).toMatchObject({ slug: 'otroslg' })
+  })
+
+  it('una transición que no se puede hacer no escribe', async () => {
+    sqlMock.mockResolvedValueOnce([fila({ estado: 'publicado', slug: 'abcdefg' })])
+    expect(await cambiarEstado(3, 'borrador')).toBe('transicion')
+    expect(sqlMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('un id que no existe', async () => {
+    sqlMock.mockResolvedValueOnce([])
+    expect(await cambiarEstado(99, 'publicado')).toBe('no_existe')
+    sqlMock.mockResolvedValueOnce([])
+    expect(await actualizarPrograma(99, { nombre: 'A', carrera: '', anio: null, nivel: 'Superior' }, [])).toBe('no_existe')
+  })
+
+  it('la lista cuenta unidades y temas', async () => {
+    sqlMock.mockResolvedValueOnce([{ ...fila(), unidades: 2, temas: 9 }])
+    expect(await listarProgramas()).toEqual([expect.objectContaining({ id: 3, unidades: 2, temas: 9, estado: 'borrador' })])
+  })
+})
