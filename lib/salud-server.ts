@@ -1,6 +1,7 @@
 import { sql } from '@/lib/db'
 import { estadoDelRespaldo } from '@/lib/respaldo-server'
 import { alertasDelSistema, MINUTOS_COLGADA, type AlertaDelSistema, type CuentaDeGeneraciones, type PagoARevisar } from '@/lib/salud'
+import { faltaLaMigracion as falta } from '@/lib/errores-de-base'
 
 /**
  * Ronda Y · Y1 — Lo que lee /admin/salud. Cada parte tiene su válvula: sin la
@@ -8,7 +9,6 @@ import { alertasDelSistema, MINUTOS_COLGADA, type AlertaDelSistema, type CuentaD
  * un link. Nada de esto escribe.
  */
 const ENDPOINTS_DE_GENERACION = ['quiz_generation', 'autodidacta']
-const falta = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
 
 async function generaciones(horas: number): Promise<CuentaDeGeneraciones> {
   try {

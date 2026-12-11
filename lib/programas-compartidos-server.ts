@@ -10,6 +10,7 @@ import {
   type UnidadDePrograma,
 } from '@/lib/programas-compartidos'
 import type { Nivel } from '@/lib/types'
+import { faltaLaTabla } from '@/lib/errores-de-base'
 
 /**
  * BR1 · La base de los programas compartidos (migración 071).
@@ -17,7 +18,6 @@ import type { Nivel } from '@/lib/types'
  * La válvula: sin la 071 (42P01) todo devuelve 'sin_migracion' (o null al buscar para el alumno) y nada da 500.
  * Los programas reales nunca pasan por el repo: acá solo hay SQL.
  */
-const faltaLaTabla = (e: unknown) => (e as { code?: string })?.code === '42P01'
 const esRepetido = (e: unknown) => (e as { code?: string })?.code === '23505'
 
 export interface ProgramaEnLista {

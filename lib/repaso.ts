@@ -3,6 +3,7 @@ import { assignmentState, canStartAssignment } from '@/lib/classrooms'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { esTipoMoodle } from '@/lib/tipos-moodle'
 import type { Question } from '@/lib/types'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 /**
  * Ronda X · X2 — "Repasar hoy": repaso espaciado de lo que el alumno erró.
@@ -50,12 +51,7 @@ export interface FilaGuardada {
 
 /** El enunciado sin tildes, mayúsculas ni espacios de más: la misma pregunta. */
 export function claveDePregunta(texto: string): string {
-  return String(texto ?? '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim()
+  return sinTildesYEspacios(String(texto ?? ''))
 }
 
 const textos = (v: unknown): string[] | null => (Array.isArray(v) && v.every((x) => typeof x === 'string') ? (v as string[]) : null)

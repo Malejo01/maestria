@@ -10,6 +10,7 @@ import { pagosAcreditadosDe } from '@/lib/pagos-server'
 import { avisosGuardadosDe } from '@/lib/avisos-guardados-server'
 import { avisosDeSeguimiento } from '@/lib/avisos-ay-server'
 import { NOVEDADES, PAGAR, REFERIDOS, SALUD } from '@/lib/textos'
+import { faltaLaMigracion as faltaColumna } from '@/lib/errores-de-base'
 
 /**
  * O10 · Los avisos del docente, de lo que ya está en la base, de las últimas
@@ -25,7 +26,6 @@ import { NOVEDADES, PAGAR, REFERIDOS, SALUD } from '@/lib/textos'
 const DIAS = 14
 
 const iso = (v: string | Date | null | undefined) => (v ? new Date(v).toISOString() : '')
-const faltaColumna = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
 
 async function reportes(docenteId: string): Promise<FilaDeAviso[]> {
   try {

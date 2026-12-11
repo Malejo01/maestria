@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diaEnAR, fechaCortaAR, fechaHoraCortaAR } from './fecha-ar'
+import { diaEnAR, fechaCortaAR, fechaHoraCortaAR, fechaCompletaAR, fechaDeDiaAR, fechaLargaDeDiaAR } from './fecha-ar'
 import { diasDesde, haceCuanto } from './alumnos-docente'
 
 // Datos ficticios. 23:30 en Argentina (UTC-3) del 7/12 es 02:30 UTC del 8/12.
@@ -29,5 +29,18 @@ describe('BE6 · fecha y hora cortas', () => {
   it('con una fecha inválida devuelve vacío', () => {
     expect(fechaHoraCortaAR('no es fecha')).toBe('')
     expect(fechaHoraCortaAR('')).toBe('')
+  })
+})
+
+describe('LS335 · fechas unificadas', () => {
+  it('fechaCompletaAR: día/mes/año en hora de Argentina', () => {
+    expect(fechaCompletaAR('2026-12-08T02:30:00Z')).toBe('7/12/2026')
+    expect(fechaCompletaAR('2026-12-08T12:00:00Z')).toBe('8/12/2026')
+  })
+  it('fechaDeDiaAR: «8 de diciembre de 2026» desde AAAA-MM-DD', () => {
+    expect(fechaDeDiaAR('2026-12-08')).toBe('8 de diciembre de 2026')
+  })
+  it('fechaLargaDeDiaAR: «8 de diciembre», sin año', () => {
+    expect(fechaLargaDeDiaAR('2026-12-08')).toBe('8 de diciembre')
   })
 })

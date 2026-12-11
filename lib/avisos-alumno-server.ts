@@ -8,6 +8,7 @@ import { leerLectura, marcarTodoLeido } from '@/lib/avisos/lectura-server'
 import type { RespuestaDeAvisos } from '@/lib/avisos/tipos'
 import { destinatarioDeFila, visibleParaAlumno } from '@/lib/destinatario'
 import { conDestinatarios } from '@/lib/destinatarios-server'
+import { faltaLaMigracion as faltaAlgo } from '@/lib/errores-de-base'
 
 /**
  * P3 · Los avisos del alumno (con cuenta o invitado), de lo que ya está en la
@@ -21,7 +22,6 @@ import { conDestinatarios } from '@/lib/destinatarios-server'
  * superados. Ninguna tumba la campanita.
  */
 const iso = (v: string | Date | null | undefined) => (v ? new Date(v).toISOString() : null)
-const faltaAlgo = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
 
 async function conValvula<T>(consulta: () => Promise<T[]>): Promise<T[]> {
   try {

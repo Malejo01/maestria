@@ -10,6 +10,7 @@
  */
 import { contenidoParaComparar, normalizeQuestionText } from '@/lib/question-dedup'
 import type { QuestionType } from '@/lib/types'
+import { sinTildesEnMinuscula } from '@/lib/texto-comparable'
 
 export type Valoracion = 'arriba' | 'abajo' | 'sin'
 
@@ -76,11 +77,7 @@ export function unidadesDelPrograma(units: unknown): Map<string, string> {
   return mapa
 }
 
-const sinTildes = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
+const sinTildes = sinTildesEnMinuscula
 
 /** El tema sin mayúsculas, tildes ni espacios de más: para no listarlo dos veces. */
 const claveDeTema = (s: string) => sinTildes(s).replace(/\s+/g, ' ').trim().toLowerCase()

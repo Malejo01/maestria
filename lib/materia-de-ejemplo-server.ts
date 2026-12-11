@@ -4,6 +4,7 @@ import { createUniqueJoinCode } from '@/lib/classrooms-server'
 import { completarAreaDelPrograma } from '@/lib/area-del-programa'
 import { aprueba } from '@/lib/answer-grading'
 import { tieneLa057 } from '@/lib/respuestas-reveladas-server'
+import { faltaLaMigracion } from '@/lib/errores-de-base'
 import {
   aciertaEjemplo,
   ALUMNOS_DE_EJEMPLO,
@@ -23,7 +24,6 @@ import {
  * a la IA. Todo va con `ejemplo = TRUE` (migración 045).
  */
 
-const faltaLaMigracion = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
 
 /** Si la 045 corrió (la válvula: sin ella, el botón no aparece). */
 export async function ejemploDisponible(): Promise<boolean> {

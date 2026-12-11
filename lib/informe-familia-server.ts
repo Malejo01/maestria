@@ -3,13 +3,13 @@ import { sql } from '@/lib/db'
 import { leerFichaAlumno } from '@/lib/alumnos-docente-server'
 import { examenesDelAlumno } from '@/lib/informe-examenes-server'
 import { armarInforme, DIAS_DEL_LINK, examenParaElInforme, limpiarProximosPasos, linkVigente, tokenConForma, type ExamenParaLaFamilia, type InformeParaLaFamilia } from '@/lib/informe-familia'
+import { faltaLaMigracion } from '@/lib/errores-de-base'
 
 /**
  * Ronda V · V4 — Los links del informe para la familia. El token sale de 32
  * bytes al azar y nunca se guarda: se guarda su SHA-256. Sin la 047, nada
  * (el botón no aparece y el link "no existe").
  */
-const faltaLaMigracion = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
 const hashDelToken = (token: string) => createHash('sha256').update(token).digest('hex')
 
 export async function informesDisponibles(): Promise<boolean> {

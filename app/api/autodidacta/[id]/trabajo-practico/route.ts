@@ -11,6 +11,7 @@ import { generarConsignas, corregirRespuestas } from '@/lib/trabajo-practico-ia'
 import { firmar, verificar } from '@/lib/firma'
 import { TIPOS_DE_TRABAJO, consignasDelPedido, contenidoFirmado, limpiarTemas, porTemaDelTP, tipoDeTrabajoDelPedido, revisarRespuestas, vigente } from '@/lib/trabajo-practico'
 import { AUTODIDACTA, TRABAJO_PRACTICO as T } from '@/lib/textos'
+import { sinTildesYEspacios } from '@/lib/texto-comparable'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 120
@@ -42,7 +43,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const pedido = datos.data
 
     if (pedido.accion === 'generar') {
-      const normal = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+      const normal = sinTildesYEspacios
       const delPrograma = new Map(temasDelPrograma.map((t) => [normal(t), t]))
       const temas = limpiarTemas(pedido.temas).flatMap((t) => delPrograma.get(normal(t)) ?? [])
       if (temas.length === 0) return NextResponse.json({ error: T.pedidoInvalido }, { status: 400 })

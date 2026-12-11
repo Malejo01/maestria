@@ -30,6 +30,7 @@
 
 import type { PasoDelRecorrido } from '@/lib/recorrido'
 import { PRIMEROS_PASOS as T } from '@/lib/textos'
+import type { Almacen } from '@/lib/almacen-local'
 
 export const PASOS =['temario', 'alumno', 'cuestionario', 'asignar', 'ficha'] as const
 export type Paso = (typeof PASOS)[number]
@@ -179,7 +180,6 @@ const CLAVE = 'maestria-primeros-pasos'
 /** Evento para que el menú de la cuenta y la lista se enteren de un cambio de marcas. */
 export const EVENTO_PRIMEROS_PASOS = 'maestria:primeros-pasos'
 
-type Almacen = Pick<Storage, 'getItem' | 'setItem'>
 
 export function leerMarcas(almacen: Almacen | null): MarcasDeLaLista {
   try {
@@ -204,13 +204,4 @@ export function guardarMarcas(almacen: Almacen | null, cambio: Partial<MarcasDeL
     // Sin almacenamiento, vale por esta carga.
   }
   return nuevas
-}
-
-/** El almacenamiento del navegador, o null donde no hay (o está bloqueado). */
-export function almacenLocal(): Almacen | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
-  }
 }

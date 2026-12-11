@@ -4,12 +4,12 @@ import { codigoParaDocente, DIAS_DEL_PREMIO, premioDelReferente, referidosActivo
 import type { QueSePaga, ResultadoDelCodigo } from '@/lib/codigos-descuento'
 import { esCampana, normalizarRef } from '@/lib/origen'
 import { captureRouteFailure } from '@/lib/observability'
+import { faltaLaMigracion } from '@/lib/errores-de-base'
 
 /**
  * Ronda V · V3 — Los referidos en la base. Todo pasa por la válvula
  * (`referidosActivo`) y nunca lanza por la migración: sin la 046, no hace nada.
  */
-const faltaLaMigracion = (e: unknown) => ['42703', '42P01'].includes((e as { code?: string })?.code ?? '')
 
 /** El código del docente; lo crea la primera vez. null apagado o sin la 046. */
 export async function miCodigoDeReferido(userId: string): Promise<string | null> {

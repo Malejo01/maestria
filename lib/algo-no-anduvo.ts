@@ -1,3 +1,4 @@
+import { almacenDelNavegador, type Almacen } from '@/lib/almacen-local'
 /**
  * AM6: la primera vez que alguien ve el botón de reportar, entra como píldora
  * con texto; después es solo el círculo. Qué se vio se recuerda en el
@@ -10,16 +11,6 @@ export const MS_DE_LA_PILDORA = 3000
 
 /** Con movimiento reducido no hay animación, así que se le da más tiempo para leerla antes de pasar al círculo. */
 export const MS_DE_LA_PILDORA_REDUCIDA = 6000
-
-type Almacen = Pick<Storage, 'getItem' | 'setItem'>
-
-function almacenDelNavegador(): Almacen | null {
-  try {
-    return typeof window === 'undefined' ? null : window.localStorage
-  } catch {
-    return null
-  }
-}
 
 export function esPrimeraVez(almacen: Almacen | null = almacenDelNavegador()): boolean {
   try {

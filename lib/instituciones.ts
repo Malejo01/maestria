@@ -1,4 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
+import { tokenConForma } from '@/lib/token-con-forma'
+export { tokenConForma }
 
 /**
  * BC2 · Escuelas e institutos: la parte pura (sin base, sin red).
@@ -46,9 +48,6 @@ export function hashDelToken(token: string): string {
 }
 
 /** ¿Tiene la forma de un token nuestro? Corta la consulta antes de ir a la base con basura. */
-export function tokenConForma(token: unknown): token is string {
-  return typeof token === 'string' && /^[A-Za-z0-9_-]{43}$/.test(token)
-}
 
 export function venceElDe(ahora: Date, dias: number = DIAS_DE_UNA_INVITACION): Date {
   return new Date(ahora.getTime() + dias * 86_400_000)
