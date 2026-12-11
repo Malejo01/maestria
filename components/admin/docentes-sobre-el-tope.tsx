@@ -1,3 +1,4 @@
+import { Desplazable } from '@/components/sistema/desplazable'
 import { formatearUsd, type GastoDeUnDocenteEnUnDia } from '@/lib/gasto-ia'
 import { GASTO_IA as T } from '@/lib/textos'
 
@@ -10,7 +11,7 @@ export function DocentesSobreElTope({ filas, tope }: { filas: GastoDeUnDocenteEn
       {filas.length === 0 ? (
         <p className="cuerpo-s text-texto-suave">{T.tope.vacio}</p>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-borde bg-superficie-tarjeta p-4">
+        <Desplazable etiqueta={T.tope.titulo} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
           <table className="w-full min-w-[30rem] border-collapse text-left">
             <thead>
               <tr className="nota text-texto-suave">
@@ -33,7 +34,7 @@ export function DocentesSobreElTope({ filas, tope }: { filas: GastoDeUnDocenteEn
               ))}
             </tbody>
           </table>
-        </div>
+        </Desplazable>
       )}
     </section>
   )

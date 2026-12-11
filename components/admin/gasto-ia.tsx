@@ -1,3 +1,4 @@
+import { Desplazable } from '@/components/sistema/desplazable'
 import { armarPanelDeGasto, formatearUsd, umbralDeAlerta, type FilaDeGastoPorDia } from '@/lib/gasto-ia'
 import { GASTO_IA as T } from '@/lib/textos'
 import { cn } from '@/lib/utils'
@@ -10,7 +11,7 @@ export function GastoDeIA({ filas, hoy }: { filas: FilaDeGastoPorDia[]; hoy: str
     <section aria-labelledby="gasto-ia" className="space-y-3">
       <h2 id="gasto-ia" className="titulo-m text-texto">{T.panel.titulo}</h2>
       <p className="cuerpo-s text-texto-suave">{T.panel.detalle}</p>
-      <div className="overflow-x-auto rounded-lg border border-borde bg-superficie-tarjeta p-4">
+      <Desplazable etiqueta={T.panel.titulo} className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <table className="w-full min-w-[34rem] border-collapse text-left">
           <thead>
             <tr className="nota text-texto-suave">
@@ -35,7 +36,7 @@ export function GastoDeIA({ filas, hoy }: { filas: FilaDeGastoPorDia[]; hoy: str
             ))}
           </tbody>
         </table>
-      </div>
+      </Desplazable>
       <p className="nota text-texto-suave">{T.panel.umbral(formatearUsd(umbral))}</p>
     </section>
   )
