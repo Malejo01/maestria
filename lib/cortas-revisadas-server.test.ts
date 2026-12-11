@@ -160,6 +160,11 @@ describe('BO3d · una sola definición de «espera revisión»', () => {
     expect(CONDICION_ESPERA).not.toContain("? 'corregidaPorDocente'")
   })
 
+  it('BO3f · sin marca la condición no da NULL: la marca va envuelta en COALESCE(..., false)', () => {
+    // En SQL, NULL = 'object' es NULL y NOT NULL también: sin el COALESCE, el WHERE descartaba las cortas sin revisar.
+    expect(CONDICION_ESPERA).toMatch(/NOT COALESCE\(jsonb_typeof\(a\.answer_payload->'corregidaPorDocente'\) = 'object' AND .+, false\)$/)
+  })
+
   it('el contador y la lista usan el mismo texto de condición y el mismo origen (sin tareas no hay corta, sin ensayos)', async () => {
     await cortasParaRevisar(base.dueña)
     await contarCortasParaRevisar(base.dueña)
