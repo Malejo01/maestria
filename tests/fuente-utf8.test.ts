@@ -51,21 +51,28 @@ export function primerByteInvalido(
   return ubicarByteInvalido(bytes) ?? { linea: 1, byte: bytes[0] ?? 0, sinUbicar: true }
 }
 
-function ubicarByteInvalido(bytes: Uint8Array): { linea: number; byte: number } | null {  let linea = 1
+function ubicarByteInvalido(bytes: Uint8Array): { linea: number; byte: number } | null {
+  let linea = 1
   let i = 0
   while (i < bytes.length) {
     const b = bytes[i]
     if (b === 0x0a) linea += 1
     let largo = 0
     let minimo = 0
-    if (b < 0x80) largo = 1
-    else if (b >= 0xc2 && b <= 0xdf) {
+    if (b < 0x80) {
+      largo = 1
+    } else if (b >= 0xc2 && b <= 0xdf) {
       largo = 2
       minimo = 0x80
+    } else if (b >= 0xe0 && b <= 0xef) {
+      largo = 3
+      minimo = 0x800
+    } else if (b >= 0xf0 && b <= 0xf4) {
+      largo = 4
+      minimo = 0x10000
+    } else {
+      return { linea, byte: b }
     }
-    else if (b >= 0xe0 && b <= 0xef) { largo = 3; minimo = 0x800 }
-    else if (b >= 0xf0 && b <= 0xf4) { largo = 4; minimo = 0x10000 }
-    else return { linea, byte: b }
     if (i + largo > bytes.length) return { linea, byte: b }
     let punto = largo === 1 ? b : b & (0xff >> (largo + 1))
     for (let k = 1; k < largo; k++) {
