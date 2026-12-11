@@ -94,11 +94,6 @@ export async function tieneMateriasPersonales(userId: string): Promise<boolean> 
   }
 }
 
-/** La declaración obligatoria de que es mayor de 18, con su fecha (una sola vez). */
-export async function declararMayorDeEdad(userId: string): Promise<void> {
-  await sql`UPDATE users SET mayor_de_18_el = COALESCE(mayor_de_18_el, NOW()) WHERE id = ${userId}`
-}
-
 /** Crea la materia personal con el temario leído del programa y la fecha del examen. */
 export async function crearMateriaPersonal(
   userId: string,

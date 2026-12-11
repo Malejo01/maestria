@@ -27,6 +27,9 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
   const [resumen, setResumen] = useState<ResumenDelPago | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [pagando, setPagando] = useState(false)
+  // BO2: el pase de alumno pide la declaración al pagar (no al entrar a «Me preparo solo»).
+  const [declaro, setDeclaro] = useState(false)
+  const pideDeclaracion = pedido.plan === 'pase_alumno'
 
   // El pedido es un objeto nuevo en cada render del padre: la clave lo fija.
   const clave = `${pedido.plan}|${pedido.forma}|${pedido.cantidad}`
@@ -62,7 +65,7 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
     const res = await pedirJson<{ url: string }>('/api/pagos/checkout', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...pedido, codigo: resumen?.codigo?.ok ? aplicado : '' }),
+      body: JSON.stringify({ ...pedido, codigo: resumen?.codigo?.ok ? aplicado : '', ...(pideDeclaracion ? { declaracionAdulto: declaro } : {}) }),
     })
     if ('error' in res) {
       setError(errorParaMostrar(res))
@@ -138,7 +141,13 @@ export function ResumenDePago({ pedido, codigoInicial = '' }: { pedido: PedidoDe
 
       {resumen?.conCheckout && !resumen.canje && cobro && (
         <div className="space-y-2">
-          <Boton className="w-full" disabled={pagando || cobro.monto <= 0} onClick={pagar}>
+          {pideDeclaracion && (
+            <label className="cuerpo-s flex min-h-11 items-center gap-3 text-texto" data-declaracion-adulto="">
+              <input type="checkbox" className="size-5 accent-[var(--accion)]" checked={declaro} onChange={(e) => setDeclaro(e.target.checked)} />
+              {T.declaracionAdulto}
+            </label>
+          )}
+          <Boton className="w-full" disabled={pagando || cobro.monto <= 0 || (pideDeclaracion && !declaro)} onClick={pagar}>
             {pagando && <Cargando />}
             {pagando ? T.yendo : T.pagarConMercadoPago}
           </Boton>

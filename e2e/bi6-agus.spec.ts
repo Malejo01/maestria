@@ -291,11 +291,8 @@ test('BI6 · Agus: del link con código al progreso, con el trabajo práctico y 
     await page.goto(`/preparar?codigo=${CODIGO}`)
     await page.waitForURL(/\/autodidacta\?codigo=INSTITUTO-BI6/, { timeout: 60_000 })
     await expect(page.getByRole('heading', { name: AUTODIDACTA.titulo, level: 1 })).toBeVisible({ timeout: 30_000 })
-    const declaracion = page.getByRole('checkbox', { name: AUTODIDACTA.mayor.declaracion })
-    await expect(declaracion, 'Agus es nueva: tiene que declarar que es mayor de 18').toBeVisible({ timeout: 30_000 })
-    await expect(page.getByRole('button', { name: AUTODIDACTA.mayor.seguir })).toBeDisabled()
-    await declaracion.check()
-    await page.getByRole('button', { name: AUTODIDACTA.mayor.seguir }).click()
+    // BO2: ya no se declara la edad al entrar; la declaración se pide al pagar el pase.
+    await expect(page.getByRole('checkbox')).toHaveCount(0)
     expect(await page.evaluate(() => sessionStorage.getItem('maestria:codigo-del-link')), 'el código queda en la pestaña').toBe(CODIGO)
 
     // ── 3 · Sube el programa (PDF ficticio; la lectura, simulada) ───────────

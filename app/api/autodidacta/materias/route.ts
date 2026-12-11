@@ -28,7 +28,6 @@ export async function POST(req: Request) {
   try {
     const estado = await leerAutodidacta(viewer.id)
     if (!estado.disponible) return NextResponse.json({ error: 'Todavía no está disponible.' }, { status: 409 })
-    if (!estado.mayorDeEdad) return NextResponse.json({ error: 'Tenés que declarar que sos mayor de 18.' }, { status: 403 })
     const id = await crearMateriaPersonal(viewer.id, datos.data)
     // BJ3: sin grupos, la barra pasa a «Mis materias».
     await escribirContextoDelAlumno(viewer.id)

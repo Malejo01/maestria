@@ -82,11 +82,28 @@ describe('POST /api/pagos/checkout', () => {
   it('E2 · el pase de alumno lo paga el alumno dueño de la materia, y la fila lleva la materia', async () => {
     docente.actual = null
     buscarCodigo.mockResolvedValue(null)
-    const res = await pedir(POST, { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57 })
+    const res = await pedir(POST, { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57, declaracionAdulto: true })
     expect(await res.json()).toEqual({ url: 'https://mp/sandbox', pago: 41 })
     // user, plan, forma, cantidad, lista, monto
     expect(insertado?.slice(0, 6)).toEqual(['sofia', 'pase_alumno', 'pase', 1, 6000, 6000])
-    expect(JSON.parse(String(insertado?.[8]))).toMatchObject({ materia: 57, descripcion: 'Pase por materia · hasta el examen + 7 días · Economía' })
+    expect(JSON.parse(String(insertado?.[8]))).toMatchObject({ materia: 57, descripcion: 'Pase por materia · hasta el examen + 7 días · Economía', declaracionAdulto: true })
+  })
+
+  it('BO2 · el pase sin la declaración «soy mayor de 18 o un adulto responsable paga»: 409 y no se crea el pago', async () => {
+    docente.actual = null
+    buscarCodigo.mockResolvedValue(null)
+    for (const extra of [{}, { declaracionAdulto: false }, { declaracionAdulto: 'true' }]) {
+      const res = await pedir(POST, { plan: 'pase_alumno', forma: 'pase', cantidad: 1, materia: 57, ...extra })
+      expect(res.status).toBe(409)
+      expect((await res.json()).error).toMatch(/declaración/)
+    }
+    expect(insertado).toBeNull()
+    expect(fetch).not.toHaveBeenCalled()
+  })
+
+  it('BO2 · el plan docente no pide la declaración', async () => {
+    const res = await pedir(POST, { plan: 'particular', forma: 'mensual', cantidad: 1 })
+    expect(res.status).toBe(200)
   })
 
   it('E2 · sin cuenta o invitado: 401; la materia de otro (o sin materia): 404 / 400', async () => {

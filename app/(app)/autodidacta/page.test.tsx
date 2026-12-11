@@ -41,6 +41,17 @@ describe('/autodidacta · «Tengo un código de mi profe»', () => {
   })
 })
 
+describe('/autodidacta · BO2 · sin declaración de mayor de 18 al entrar', () => {
+  it('sin mayor_de_18_el se ve la lista y el formulario, no «Antes de empezar» ni «mayores de 18»', async () => {
+    estadoDeLaLista = { disponible: true, mayorDeEdad: false, materias: [{ id: 1, nombre: 'Historia', fechaExamen: null, temas: 3 }], archivadas: [] }
+    render(<Pagina />)
+    expect(await screen.findByText('Historia')).toBeTruthy()
+    expect(screen.queryByText(/Antes de empezar/)).toBeNull()
+    expect(screen.queryByText(/mayores? de 18/i)).toBeNull()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+})
+
 describe('/autodidacta · BK5c', () => {
   it('con todas aprobadas y ninguna activa: «Tus materias aprobadas están más abajo», sin «Todavía no subiste…»', async () => {
     estadoDeLaLista = { ...estadoDeLaLista, materias: [], archivadas: [{ id: 9, nombre: 'Álgebra' }] }

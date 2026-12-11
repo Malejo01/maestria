@@ -2,14 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
  * E1 · Las rutas del modo autodidacta: hace falta una cuenta (el invitado no
- * entra), la materia se crea sólo con la declaración de mayor de 18, y la
+ * entra), la materia se crea sin declarar la edad (BO2), y la
  * materia de otro no se ve ni recibe resultados.
  */
 const { viewer, servidor } = vi.hoisted(() => ({
   viewer: { actual: { id: 'sofia', isGuest: false } as { id: string; isGuest: boolean } | null },
   servidor: {
     leerAutodidacta: vi.fn(),
-    declararMayorDeEdad: vi.fn(),
     crearMateriaPersonal: vi.fn(),
     leerMateriaPersonal: vi.fn(),
     guardarResultado: vi.fn(),
@@ -20,7 +19,7 @@ vi.mock('@/lib/autodidacta-server', () => servidor)
 vi.mock('@/lib/contexto-alumno-server', () => ({ escribirContextoDelAlumno: vi.fn(async () => 'materias') }))
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 
-import { GET, POST } from './route'
+import { GET } from './route'
 import { POST as crear } from './materias/route'
 import { GET as leerMateria } from './[id]/route'
 import { POST as guardar } from './[id]/resultados/route'
@@ -45,7 +44,6 @@ describe('modo autodidacta: quién entra', () => {
     for (const actual of [null, { id: 'guest-1', isGuest: true }]) {
       viewer.actual = actual
       expect((await GET()).status).toBe(401)
-      expect((await POST(json({ mayorDeEdad: true }))).status).toBe(401)
       expect((await crear(json(MATERIA))).status).toBe(401)
       expect((await leerMateria(json({}), conId('51'))).status).toBe(401)
       expect((await guardar(json({ tipo: 'practica', porTema: [] }), conId('51'))).status).toBe(401)
@@ -54,19 +52,18 @@ describe('modo autodidacta: quién entra', () => {
     expect(servidor.guardarResultado).not.toHaveBeenCalled()
   })
 
-  it('la declaración sólo vale con mayorDeEdad: true', async () => {
-    expect((await POST(json({ mayorDeEdad: 'si' }))).status).toBe(400)
-    expect(servidor.declararMayorDeEdad).not.toHaveBeenCalled()
-    expect((await POST(json({ mayorDeEdad: true }))).status).toBe(200)
-    expect(servidor.declararMayorDeEdad).toHaveBeenCalledWith('sofia')
+  it('BO2 · ya no hay declaración al entrar: la ruta no acepta POST', async () => {
+    const modulo = (await import('./route')) as Record<string, unknown>
+    expect(modulo.POST).toBeUndefined()
   })
 })
 
 describe('crear la materia personal', () => {
-  it('sin la declaración de mayor de 18: 403 y no se crea', async () => {
+  it('BO2 · sin haber declarado nada (sin mayor_de_18_el) la crea igual: la declaración se pide al pagar', async () => {
     servidor.leerAutodidacta.mockResolvedValue({ disponible: true, mayorDeEdad: false, materias: [] })
-    expect((await crear(json(MATERIA))).status).toBe(403)
-    expect(servidor.crearMateriaPersonal).not.toHaveBeenCalled()
+    const res = await crear(json(MATERIA))
+    expect(res.status).toBe(200)
+    expect(servidor.crearMateriaPersonal).toHaveBeenCalledTimes(1)
   })
 
   it('sin la migración 040: 409', async () => {
