@@ -75,3 +75,11 @@ Regla aplicada: se suma solo lo que no agrega un tipo nuevo de dato personal y c
 | `gasto_anuncios` | gasto de publicidad cargado a mano (sin clave a `users`) | ninguno | Se puede volver a cargar. |
 
 Nota: los tres sumados se restauran con `scripts/restaurar-respaldo.ts` sin cambios (usa `TABLAS_CRITICAS`, reintenta choques y ajusta secuencias por `id`; `mails_preferencias` no tiene `id`). El respaldo anonimizado para staging no necesita tocar nada: no llevan emails ni nombres.
+
+## LS305c · Restaurar un respaldo viejo y el TRUNCATE ... CASCADE
+
+`scripts/restaurar-respaldo.ts` vaciaba `TABLAS_CRITICAS` presentes en el archivo y en el destino (`tablas`), pero con `CASCADE`. Eso arrastra a toda tabla con una clave hacia ellas, **aunque el respaldo no la traiga**: al vaciar `users` se vaciaban `mails_preferencias` y `mails_enviados` (las bajas y el registro de envíos), `respuestas_reveladas`, `opiniones_materia`, `hitos_docente`, etc., y con un respaldo de antes de LS305b no se reponían. Pasaba solo en staging con datos (una base nueva está vacía y no entra en ese camino), pero es justo el riesgo de reenvío que se quería evitar.
+
+Arreglo: el script consulta las claves foráneas, calcula con `hijasAlcanzadasPorCascade` (`lib/respaldo.ts`, con test) qué tablas más alcanzaría el CASCADE, las lista y **no sigue** sin `--vaciar-tambien-las-hijas`. Con un respaldo nuevo (que trae las tres tablas de LS305b) siguen quedando afuera las del cuadro de arriba (p. ej. `respuestas_reveladas`, `opiniones_materia`): el aviso las va a mostrar y habrá que pasar el flag a conciencia, sabiendo que quedan vacías en staging. El script no se puede correr entero en un test; la lógica está en la función pura.
+
+Con LS290: `tests/privacidad-datos.test.ts` (loop4) y `tests/respaldo-tablas.test.ts` leen los `.sql` por separado y clasifican cosas distintas (traspaso del invitado vs respaldo). Comprobado contra loop4 (42 tablas con clave a `users`): ninguna queda sin clasificar en alguno de los dos y no se contradicen en ninguna.

@@ -135,3 +135,24 @@ export function anonimizarRespaldo(r: Respaldo): Respaldo {
 export function resumenDelRespaldo(r: Respaldo): { tabla: string; filas: number }[] {
   return TABLAS_CRITICAS.filter((t) => t in r.tablas).map((t) => ({ tabla: t, filas: r.tablas[t].length }))
 }
+
+/**
+ * LS305c · Qué tablas, fuera de `vaciadas`, vacía además un `TRUNCATE ... CASCADE` de `vaciadas`: todas las que tienen
+ * una clave (directa o por otra hija) hacia una de ellas. `fks` son las claves foráneas de la base (madre → hija).
+ * Si el respaldo es de antes de que una tabla entrara en la lista (p. ej. `mails_preferencias`), restaurarlo vaciaría
+ * esa tabla del destino sin reponerla: el script lo avisa y no sigue sin una orden explícita.
+ */
+export function hijasAlcanzadasPorCascade(fks: readonly { madre: string; hija: string }[], vaciadas: readonly string[]): string[] {
+  const dentro = new Set(vaciadas)
+  const alcanzadas = new Set<string>()
+  const pendientes = [...vaciadas]
+  while (pendientes.length > 0) {
+    const madre = pendientes.pop()!
+    for (const fk of fks) {
+      if (fk.madre !== madre || dentro.has(fk.hija) || alcanzadas.has(fk.hija)) continue
+      alcanzadas.add(fk.hija)
+      pendientes.push(fk.hija)
+    }
+  }
+  return [...alcanzadas].sort()
+}
