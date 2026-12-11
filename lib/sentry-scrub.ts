@@ -128,8 +128,20 @@ export function redactDeep(value: unknown, depth = 0): unknown {
  */
 export function redactUrl(url: string): string {
   return url
-    .replace(/\/aula\/[^/?#]+/gi, '/aula/[codigo]')
-    .replace(/([?&](?:name|nombre|email|codigo|code|token)=)[^&#]*/gi, `$1${REDACTED}`)
+    .replace(/\/aula\/[^/?#\s]+/gi, '/aula/[codigo]')
+    // LS293: los links con token de acceso (el informe para la familia, la invitación a la institución) valen
+    // como contraseña mientras no vencen o no se revocan: ni en la URL, ni en la transacción, ni en las migas.
+    .replace(/\/informe\/[^/?#\s]+/gi, '/informe/[token]')
+    .replace(/\/unirse\/[^/?#\s]+/gi, '/unirse/[token]')
+    .replace(/([?&](?:name|nombre|email|codigo|code|token|t)=)[^&#\s]*/gi, `$1${REDACTED}`)
+}
+
+/** LS293 · `redactUrl` sobre todos los textos de un objeto de datos (las migas de navegación y los spans guardan URLs en cualquier clave). */
+function redactUrlsEnDatos(valor: unknown, depth = 0): unknown {
+  if (typeof valor === 'string') return redactUrl(valor)
+  if (depth > MAX_DEPTH || valor === null || typeof valor !== 'object') return valor
+  if (Array.isArray(valor)) return valor.map((v) => redactUrlsEnDatos(v, depth + 1))
+  return Object.fromEntries(Object.entries(valor as Record<string, unknown>).map(([k, v]) => [k, redactUrlsEnDatos(v, depth + 1)]))
 }
 
 /**
@@ -153,6 +165,8 @@ export function redactUrl(url: string): string {
  */
 export interface ScrubbableEvent {
   message?: string
+  /** LS293: el nombre de la transacción lleva la ruta (con el token, si la ruta no se parametrizó). */
+  transaction?: string
   logentry?: { message?: string; params?: unknown }
   exception?: {
     values?: Array<{ type?: string; value?: string; stacktrace?: { frames?: Array<{ vars?: unknown }> } }>
@@ -223,7 +237,7 @@ export function resumenDeErrorDeEsquema(texto: string, tipo?: string): string | 
 
 /** Un query string en pares: se filtran los valores de las claves sensibles y los emails de los demás. */
 function filtrarPar(clave: string, valor: string): string {
-  return isSensitiveKey(clave) || /^(code|joincode)$/i.test(clave) ? REDACTED : valor.replace(EMAIL, REDACTED)
+  return isSensitiveKey(clave) || /^(code|joincode|t)$/i.test(clave) ? REDACTED : valor.replace(EMAIL, REDACTED)
 }
 
 /**
@@ -236,6 +250,7 @@ function filtrarPar(clave: string, valor: string): string {
  */
 export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   if (typeof event.message === 'string') event.message = redactTexto(event.message)
+  if (typeof event.transaction === 'string') event.transaction = redactUrl(event.transaction)
   if (event.logentry) {
     if (typeof event.logentry.message === 'string') event.logentry.message = redactTexto(event.logentry.message)
     if (event.logentry.params !== undefined) event.logentry.params = REDACTED
@@ -288,7 +303,7 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
     event.breadcrumbs = event.breadcrumbs.map((crumb) => ({
       ...crumb,
       message: crumb.message ? redactTexto(crumb.message) : crumb.message,
-      data: crumb.data === undefined ? undefined : redactDeep(crumb.data),
+      data: crumb.data === undefined ? undefined : redactUrlsEnDatos(redactDeep(crumb.data)),
     }))
   }
 
@@ -296,7 +311,7 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
     event.spans = event.spans.map((span) => ({
       ...span,
       description: span.description ? redactTexto(span.description) : span.description,
-      data: span.data === undefined ? undefined : redactDeep(span.data),
+      data: span.data === undefined ? undefined : redactUrlsEnDatos(redactDeep(span.data)),
     }))
   }
 
