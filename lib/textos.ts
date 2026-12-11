@@ -3484,7 +3484,7 @@ export const AREA_DE_LA_MATERIA = {
   esUnaMateriaDe: (area: string) => `Es una materia de ${area}`,
   esUnaMateriaDeOtroTipo: 'Es una materia de otro tipo',
   cambiar: 'Cambiar de materia',
-  cambiarArea: 'Cambiar de materia: elegí el tipo de materia',
+  cambiarArea: 'Cambiar de materia (elegí el tipo)',
   elegirArea: '¿De qué tipo es esta materia?',
   /** LS12 · La complejidad de la ficha, legible; la clave es el valor guardado sin tildes ni género. */
   complejidad: { basic: 'Básica', intermedi: 'Intermedia', avanzad: 'Avanzada', alt: 'Avanzada', baj: 'Básica', medi: 'Intermedia' },

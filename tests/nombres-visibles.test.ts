@@ -3,7 +3,7 @@
  * llamarse como se lee: el `aria-label` empieza por ese texto (mayúsculas y signos aparte). Si no, quien usa reconocimiento de voz
  * («tocar Pagar el mes») no lo encuentra, y el lector dice otra cosa que la pantalla.
  *
- * Lo que mira (AST de TypeScript, en `app/` y `components/`, menos `components/ui/` y `components/admin/nav-admin.tsx`):
+ * Lo que mira (AST de TypeScript, en `app/` y `components/`, menos `components/ui/` (solo esa) y `components/admin/nav-admin.tsx`):
  *  - elementos `Link`, `a`, `button`, `Button` y `Boton`;
  *  - con `aria-label` literal, o resuelto desde `lib/textos.ts` (`T.algo` o `T.algo(…)`, las funciones con un argumento de muestra);
  *  - y con hijos de texto: texto literal o `{T.algo}` resuelto igual.
@@ -42,11 +42,12 @@ const normalizar = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim()
 
 function archivos(dir: string): string[] {
+  const raiz = relative(RAIZ, dir).replace(/\\/g, '/')
   const salida: string[] = []
   for (const e of readdirSync(dir, { withFileTypes: true })) {
     const ruta = join(dir, e.name)
     if (e.isDirectory()) {
-      if (e.name === 'node_modules' || e.name === 'ui') continue
+      if (e.name === 'node_modules' || `${raiz}/${e.name}` === 'components/ui') continue
       salida.push(...archivos(ruta))
     } else if (e.name.endsWith('.tsx') && !/\.test\./.test(e.name)) salida.push(ruta)
   }
@@ -90,7 +91,14 @@ interface Caso {
 function casosDe(ruta: string): Caso[] {
   const rel = relative(RAIZ, ruta).replace(/\\/g, '/')
   if (EXCLUIDOS.has(rel)) return []
-  const fuente = readFileSync(ruta, 'utf8')
+  return casosDeFuente(rel, readFileSync(ruta, 'utf8'))
+}
+
+/** `cond ? undefined : X` (nombre que se apaga mientras el botón está ocupado): se juzga el `X`. */
+const esNulo = (e: ts.Expression) => (ts.isIdentifier(e) && e.text === 'undefined') || e.kind === ts.SyntaxKind.NullKeyword
+
+function casosDeFuente(rel: string, fuente: string): Caso[] {
+  const ruta = rel
   const sf = ts.createSourceFile(ruta, fuente, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
   const alias = new Map<string, string>()
   sf.forEachChild((n) => {
@@ -103,13 +111,21 @@ function casosDe(ruta: string): Caso[] {
     if (ts.isJsxElement(n) && ETIQUETAS.has(n.openingElement.tagName.getText())) {
       const atributo = n.openingElement.attributes.properties.find((p): p is ts.JsxAttribute => ts.isJsxAttribute(p) && p.name.getText() === 'aria-label')
       if (atributo?.initializer) {
-        const valor = ts.isStringLiteral(atributo.initializer) ? atributo.initializer.text : ts.isJsxExpression(atributo.initializer) && atributo.initializer.expression ? resolver(atributo.initializer.expression, alias) : null
+        let expresion = ts.isJsxExpression(atributo.initializer) ? atributo.initializer.expression : undefined
+        let condicion: string | null = null
+        if (expresion && ts.isConditionalExpression(expresion) && esNulo(expresion.whenTrue)) {
+          condicion = expresion.condition.getText()
+          expresion = expresion.whenFalse
+        }
+        const valor = ts.isStringLiteral(atributo.initializer) ? atributo.initializer.text : expresion ? resolver(expresion, alias) : null
         // Un hijo que no es texto resoluble (ternario, variable, ícono con texto al lado) hace que no se juzgue: solo se mira cuando todo el texto visible se conoce.
         let visible: string | null = ''
         for (const hijo of n.children) {
           if (ts.isJsxText(hijo)) visible += hijo.getText().replace(/\s+/g, ' ')
           else if (ts.isJsxExpression(hijo) && hijo.expression) {
-            const t = resolver(hijo.expression, alias)
+            // El mismo ternario en el texto visible: con la condición apagada, se lee la rama falsa.
+            const e = condicion !== null && ts.isConditionalExpression(hijo.expression) && hijo.expression.condition.getText() === condicion ? hijo.expression.whenFalse : hijo.expression
+            const t = resolver(e, alias)
             if (t === null) {
               visible = null
               break
@@ -153,9 +169,18 @@ describe('WCAG 2.5.3 · el aria-label empieza por el texto visible', () => {
     for (const e of EXCEPCIONES) expect(readFileSync(join(RAIZ, e.archivo), 'utf8'), e.archivo).toContain('aria-label')
   })
 
-  it('reconoce el caso del logo del admin: «Panel de administrador» sobre un texto «MaestrIA»', () => {
-    const etiqueta = 'Panel de administrador'
-    expect(normalizar(etiqueta).startsWith(normalizar('MaestrIA'))).toBe(false)
-    expect(normalizar('MaestrIA: panel de administrador').startsWith(normalizar('MaestrIA'))).toBe(true)
+  it('la guardia real marca el caso del logo del admin y deja pasar el arreglo', () => {
+    const malo = casosDeFuente('x.tsx', `const A = () => <a aria-label="Panel de administrador">MaestrIA</a>`)
+    expect(malo).toHaveLength(1)
+    expect(normalizar(malo[0].etiqueta).startsWith(normalizar(malo[0].visible))).toBe(false)
+    const bueno = casosDeFuente('x.tsx', `const A = () => <a aria-label="MaestrIA: panel de administrador">MaestrIA</a>`)
+    expect(normalizar(bueno[0].etiqueta).startsWith(normalizar(bueno[0].visible))).toBe(true)
+  })
+
+  it('juzga la rama «no ocupado» de cond ? undefined : X contra el texto visible', () => {
+    const f = (v: string) => casosDeFuente('x.tsx', `const A = () => <button aria-label={busy ? undefined : 'Rehacer el cuestionario'}>{busy ? 'Rehaciendo…' : '${v}'}</button>`)
+    expect(f('Rehacer')).toHaveLength(1)
+    expect(normalizar(f('Rehacer')[0].etiqueta).startsWith(normalizar(f('Rehacer')[0].visible))).toBe(true)
+    expect(normalizar(f('Otra cosa')[0].etiqueta).startsWith(normalizar(f('Otra cosa')[0].visible))).toBe(false)
   })
 })

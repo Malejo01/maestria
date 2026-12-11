@@ -256,7 +256,7 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
       await boton.click()
       await expect(p.getByRole('menu')).toBeVisible()
     }
-    // LS11: el detalle de la materia (donde viven «Cambiar el tipo de materia» y el chip de carácter de cada unidad) y el diálogo de mandar la tarea (con «Exportar a Moodle»).
+    // LS11: el detalle de la materia (donde viven «Cambiar de materia (elegí el tipo)» y el chip de carácter de cada unidad) y el diálogo de mandar la tarea (con «Exportar a Moodle»).
     const abrirMenuDelDetalle = (nombre: RegExp | string) => async (p: Page) => {
       await p.getByRole('button', { name: new RegExp(`^Ver el detalle de ${MATERIA}`) }).first().click()
       await expect(p.getByRole('dialog')).toBeVisible()
@@ -265,7 +265,7 @@ test('BM3 · todas las pantallas del docente, a 390 y a 1280 px', async ({ page,
       await boton.click()
       await expect(p.getByRole('menu')).toBeVisible()
     }
-    await enAmbosAnchos(page, '/teacher?seccion=materias', 'Detalle de la materia · menú «Cambiar de materia» abierto', abrirMenuDelDetalle('Cambiar de materia: elegí el tipo de materia'))
+    await enAmbosAnchos(page, '/teacher?seccion=materias', 'Detalle de la materia · menú «Cambiar de materia» abierto', abrirMenuDelDetalle('Cambiar de materia (elegí el tipo)'))
     await enAmbosAnchos(page, '/teacher?seccion=materias', 'Detalle de la materia · menú del chip de carácter abierto', abrirMenuDelDetalle(/Cambiar cómo se evalúa$/))
     await enAmbosAnchos(page, '/teacher?seccion=tareas', 'Mandar la tarea · menú «Exportar a Moodle» abierto', async (p) => {
       await p.getByRole('button', { name: /^Mandar a / }).first().click()
