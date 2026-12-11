@@ -353,6 +353,15 @@ describe('QuizEngine — AL0, corrección de la tarea en el servidor', () => {
   })
 })
 
+describe('QuizEngine — LS157, el foco al abrir un cuestionario', () => {
+  it('al abrirlo el foco queda en la pregunta, no en <body>, y pasa a la siguiente al avanzar', async () => {
+    startQuizWith([multipleChoice, trueFalse])
+    const { container } = render(<QuizEngine />)
+    await waitFor(() => expect(document.activeElement).toBe(container.querySelector('main')))
+    expect(document.activeElement).not.toBe(document.body)
+  })
+})
+
 describe('QuizEngine — LS46, salir del cuestionario', () => {
   it('la X mide al menos 44 px (min-h-11 min-w-11)', () => {
     startQuizWith([multipleChoice, trueFalse])
@@ -393,7 +402,8 @@ describe('QuizEngine — LS46, salir del cuestionario', () => {
   it('LS72 · abierto sin foco en nada (Esc), «Seguir respondiendo» deja el foco en la pregunta, no en <body>', async () => {
     startQuizWith([multipleChoice, trueFalse])
     render(<QuizEngine />)
-    expect(document.activeElement).toBe(document.body)
+    // LS157: al abrir, el foco está en el contenedor de la pregunta (no en un control): equivale a «sin foco» para la salida.
+    expect(document.activeElement).toBe(screen.getByRole('main'))
     fireEvent.click(screen.getByRole('button', { name: CUESTIONARIO_ACCESIBLE.salir }))
     const seguir = await screen.findByRole('button', { name: ATAJOS.salir.quedarme })
     await waitFor(() => expect(document.activeElement).toBe(seguir))
