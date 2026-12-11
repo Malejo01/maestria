@@ -732,6 +732,9 @@ export const FICHA_ALUMNO = {
   /** AO7 · «Qué prepara» sin nada cargado va plegado. */
   cargarPreparacion: 'Cargar qué prepara y para cuándo',
   cargarPreparacionDe: (materia: string) => `Cargar qué prepara en ${materia}`,
+  /** LS158 · Junto al nombre: qué prepara y para cuándo (con varios grupos, en cuál). */
+  prepara: (que: string) => `Prepara: ${que}`,
+  preparaEn: (materia: string, que: string) => `Prepara en ${materia}: ${que}`,
   /** AN4 · Sin respuestas, errores ni prácticas: una sola explicación y el primer paso. */
   sinActividad: {
     titulo: 'Todavía no hay actividad de este alumno',
@@ -750,6 +753,15 @@ export const FICHA_ALUMNO = {
     /** AQ2 · En el celular la lista se pliega después de los primeros temas. */
     verTodos: (n: number) => `Ver los ${n} temas`,
     verMenos: 'Ver menos temas',
+    /** LS159 · A 390 los temas van plegados detrás de un resumen que se lee sin abrirlos. */
+    resumen: (total: number, flojos: number, dominados: number) => {
+      const partes = [`${total} ${total === 1 ? 'tema' : 'temas'}`]
+      if (flojos > 0) partes.push(flojos === 1 ? '1 flojo' : `${flojos} flojos`)
+      if (dominados > 0) partes.push(dominados === 1 ? '1 dominado' : `${dominados} dominados`)
+      return partes.join(' · ')
+    },
+    mostrarTemas: 'Ver cómo le va en cada tema',
+    ocultarTemas: 'Ocultar los temas',
     /** BM2e · Los temas sin datos van plegados, no en la lista. */
     verSinDatos: (n: number) => (n === 1 ? 'Ver el tema sin datos' : `Ver los ${n} temas sin datos`),
     ocultarSinDatos: (n: number) => (n === 1 ? 'Ocultar el tema sin datos' : `Ocultar los ${n} temas sin datos`),
