@@ -10,6 +10,7 @@ import { DIAS_A_LA_VISTA, diasHasta, fraseDeExamenCercano, type Preparacion } fr
 import { AGREGAR_ALUMNO } from '@/lib/textos'
 import { invitadosSinEntrarPorGrupo, leerMiembros, leerMisAlumnos } from '@/lib/alumnos-docente-server'
 import { contarParaCorregir } from '@/lib/correcciones-server'
+import { contarCortasParaRevisar } from '@/lib/cortas-revisadas-server'
 import { leerRindiendoAhora } from '@/lib/rindiendo-ahora-server'
 import type { RindiendoAhora } from '@/lib/rindiendo-ahora'
 import { leerModalidad } from '@/lib/modalidad-server'
@@ -48,6 +49,8 @@ export interface EstaSemana {
   rindiendoAhora?: RindiendoAhora | null
   /** BM2a: respuestas largas que esperan la corrección del docente (el alumno no ve su nota hasta entonces). Ausente o 0: nada. */
   paraCorregir?: number
+  /** BO3 · Respuestas cortas que esperan la revisión de la docente. */
+  cortasParaRevisar?: number
   examenes: { clave: string; frase: string; dias: number; /** El primer nombre del alumno (para el nombre accesible del botón). */ nombre?: string }[]
 }
 
@@ -238,6 +241,8 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
 
   // BM2a: lo que lee «Corregir respuestas». Si falla, «Hoy» queda como antes.
   const paraCorregir = await contarParaCorregir(teacherId).catch(() => 0)
+  // BO3: lo mismo para las cortas que revisa la docente. Si falla, «Hoy» queda como antes.
+  const cortasParaRevisar = await contarCortasParaRevisar(teacherId).catch(() => 0)
 
   const cursos = await leerCursos(teacherId, listado.alumnos.filter((a) => !a.userId || !deEjemplo.has(a.userId)), miembros.filter((m) => !m.ejemplo), modalidad)
 
@@ -246,6 +251,7 @@ export async function leerEstaSemana(teacherId: string): Promise<EstaSemana> {
     ultimaTarea,
     rindiendoAhora,
     paraCorregir,
+    cortasParaRevisar,
     programaPendiente,
     examenes,
     examenesDeLaSemana: todosLosExamenes.filter((e) => Number.isFinite(e.dias)).map((e) => ({ alumnoClave: e.alumnoClave, dias: e.dias })),

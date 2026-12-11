@@ -7,6 +7,7 @@ import { LaTeXRenderer } from '@/components/latex-renderer'
 import { Boton } from '@/components/sistema/boton'
 import { Cargando } from '@/components/sistema/cargando'
 import { TRAZO_ICONO } from '@/components/sistema/iconos'
+import { leerMarcaDelDocente } from '@/lib/cortas-revisadas'
 import { MI_PROGRESO, RESULTADOS } from '@/lib/textos'
 import type { AttemptAnswer } from '@/lib/types'
 import { cn } from '@/lib/utils'
@@ -63,6 +64,7 @@ export function DetalleDelIntento({
                   <p className="cuerpo-s font-semibold text-texto">
                     {i + 1}. <LaTeXRenderer content={respuesta.question_text} />
                   </p>
+                  <RevisadaPorTuProfe payload={respuesta.answer_payload} />
                   {!respuesta.is_correct && (
                     <>
                       <div className="nota flex flex-col gap-1 text-texto">
@@ -107,5 +109,19 @@ export function DetalleDelIntento({
         </li>
       ))}
     </ol>
+  )
+}
+
+/** BO3 · La docente revisó esta respuesta corta: se dice, con su valoración y la nota que le dejó, si la hay. */
+function RevisadaPorTuProfe({ payload }: { payload: Record<string, unknown> | null | undefined }) {
+  const marca = leerMarcaDelDocente(payload)
+  if (!marca) return null
+  return (
+    <div className="nota flex flex-col gap-0.5 text-texto" data-revisada-por-tu-profe="">
+      <p className="font-semibold">
+        {MI_PROGRESO.revisadaPorTuProfe}: {MI_PROGRESO.revisadaValoracion[marca.valoracion]}
+      </p>
+      {marca.nota && <p className="whitespace-pre-line">{marca.nota}</p>}
+    </div>
   )
 }

@@ -2286,6 +2286,9 @@ export const RESULTADOS = {
 
 export const MI_PROGRESO = {
   titulo: 'Mi progreso',
+  /** BO3 · La docente revisó esta respuesta corta y cambió (o confirmó) lo que dijo la IA. */
+  revisadaPorTuProfe: 'Revisada por tu profe',
+  revisadaValoracion: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial' },
   detalle: 'Lo que hiciste, los temas que te conviene reforzar y tus tips.',
   pestanas: {
     historial: 'Lo que hice',
@@ -3389,6 +3392,12 @@ export const INICIO_DOCENTE = {
     boton: 'Corregir',
     etiqueta: (n: number) => (n === 1 ? 'Corregir la respuesta larga que espera' : `Corregir las ${n} respuestas largas que esperan`),
   },
+  /** BO3 · Respuestas cortas que la IA dio por malas (o no pudo corregir): la docente las revisa y el intento se recalcula. */
+  revisarCortas: {
+    texto: (n: number) => (n === 1 ? '1 respuesta corta para revisar.' : `${n} respuestas cortas para revisar.`),
+    boton: 'Revisar',
+    etiqueta: (n: number) => (n === 1 ? 'Revisar la respuesta corta que corrigió la IA' : `Revisar las ${n} respuestas cortas que corrigió la IA`),
+  },
   /** LS5 · Alguien está rindiendo ahora: la línea de arriba de «Para hoy». */
   rindiendo: {
     texto: (n: number) => (n === 1 ? '1 alumno rindiendo ahora.' : `${n} alumnos rindiendo ahora.`),
@@ -3990,6 +3999,40 @@ export const ENSAYO = {
     noSePudoConfirmar: 'No se pudo guardar la corrección.',
     sugerida: 'Sugerencia de MaestrIA: revisala antes de confirmar.',
   },
+} as const
+
+/** BO3 · Revisar las respuestas cortas que corrigió la IA: ver su corrección, cambiarla, y que el intento se recalcule. */
+export const CORTAS_REVISADAS = {
+  titulo: 'Respuestas cortas para revisar',
+  detalle: 'La IA corrige las respuestas cortas de tus alumnos. Acá ves lo que decidió y por qué. Si no estás de acuerdo, la cambiás y el intento se recalcula: cuenta para el informe, el diagnóstico y «Cómo le va en cada tema».',
+  cuenta: (n: number) => (n === 1 ? '1 espera tu revisión' : `${n} esperan tu revisión`),
+  vacio: {
+    titulo: 'No hay respuestas cortas para revisar',
+    detalle: 'Acá aparecen las respuestas cortas que la IA dio por malas o no pudo corregir, en las tareas que mandaste.',
+  },
+  noDisponible: 'No se pudieron leer las respuestas cortas. Probá de nuevo en un rato.',
+  tarea: (t: string) => `En «${t}»`,
+  consigna: 'Pregunta',
+  respuestaDelAlumno: 'Lo que escribió',
+  aceptadas: 'Lo que se aceptaba',
+  laIa: 'Lo que dijo la IA',
+  iaDijo: { bien: 'La dio por buena', mal: 'La dio por mala' },
+  /** Es de antes de que se guardara lo que dice la IA: no se le atribuye ningún veredicto. */
+  sinDatoDeLaIa: 'No quedó guardado lo que dijo la IA.',
+  /** Respuestas anteriores a que se guardara el motivo (y tareas sin la migración 070). */
+  sinMotivo: 'El motivo no quedó guardado.',
+  sinCorreccionDeLaIa: 'La IA no llegó a corregirla: hoy no suma ni resta en la nota.',
+  tuCorreccion: 'Tu corrección',
+  valoraciones: { bien: 'Bien', mal: 'Mal', parcial: 'Parcial' },
+  parcialAclara: 'Parcial cuenta como acierto en la nota.',
+  nota: 'Nota para el alumno (opcional)',
+  notaAyuda: 'La ve en su historial, junto a «Revisada por tu profe».',
+  guardar: 'Guardar revisión',
+  guardando: 'Guardando…',
+  yaRevisada: (v: string) => `Revisada por vos: ${v}`,
+  guardada: (alumno: string, nota: string) => `Listo: el intento de ${alumno} quedó en ${nota}.`,
+  noSePudo: 'No se pudo guardar la revisión. Probá de nuevo.',
+  elegiUna: 'Elegí Bien, Mal o Parcial.',
 } as const
 
 /** Ronda X · X1: la pista antes de responder (sólo en la práctica). */

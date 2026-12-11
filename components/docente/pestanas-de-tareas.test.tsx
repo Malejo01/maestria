@@ -19,6 +19,16 @@ const montar = async (ui: React.ReactElement) => {
 }
 
 describe('PestanasDeTareas (AG2)', () => {
+  it('BO3 · suma a las largas las cortas que esperan revisión (no las que la IA dio por buenas ni las revisadas)', async () => {
+    const cuerpo = (url: string) =>
+      url.endsWith('/cortas')
+        ? { cortas: [{ estado: 'ia', correcta: false }, { estado: 'sin-calificar', correcta: null }, { estado: 'ia', correcta: true }, { estado: 'revisada', correcta: false }] }
+        : { ensayos: [{}] }
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(cuerpo(url)), { status: 200 })))
+    render(<PestanasDeTareas activa="corregir" />)
+    expect(await screen.findByRole('link', { name: 'Corregir respuestas (3)' })).toBeTruthy()
+  })
+
   it('muestra las cinco pestañas siempre, también «Corregir» sin pendientes', async () => {
     sinPendientes()
     await montar(<PestanasDeTareas activa="guardadas" />)

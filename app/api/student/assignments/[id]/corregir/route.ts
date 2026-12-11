@@ -3,7 +3,7 @@ import { getViewer } from '@/lib/auth-session'
 import { captureRouteFailure } from '@/lib/observability'
 import { abrirTareaParaCorregir } from '@/lib/tarea-alumno-server'
 import { corregirCortaLocal, corregirDeterminista, seleccionCompleta, seleccionRespondida, seleccionValida } from '@/lib/corregir-servidor'
-import { fijarRevelada, leerRevelada, tieneLa057, type Revelada } from '@/lib/respuestas-reveladas-server'
+import { fijarRevelada, guardarFeedback, leerRevelada, tieneLa057, type Revelada } from '@/lib/respuestas-reveladas-server'
 import { gradoConocido, nivelConocido } from '@/lib/datos-del-pedido'
 import type { AnswerSelection } from '@/components/quiz-answer-inputs'
 import type { Question } from '@/lib/types'
@@ -81,7 +81,11 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const resultado: Revelada = { seleccion: enviada, isCorrect: corregida.isCorrect, veredicto: corregida.veredicto ?? null }
     // Si dos pedidos llegan juntos, vale el primero que se guardó.
     const fijada = fija ? await fijarRevelada(viewer.id, assignmentId, pregunta.id, clave, resultado) : resultado
-    return NextResponse.json({ ...respuestaDe(pregunta, fijada), ...(fijada === resultado && corregida.feedback ? { feedback: corregida.feedback } : {}) })
+    // `fijarRevelada` devuelve un objeto nuevo aun cuando esta selección fue la primera: se compara por contenido.
+    const fueLaPrimera = !fija || (JSON.stringify(fijada.seleccion) === JSON.stringify(resultado.seleccion) && fijada.isCorrect === resultado.isCorrect)
+    // BO3: el motivo de la IA queda guardado (sin la 070 no se guarda y no pasa nada).
+    if (fija && fueLaPrimera && corregida.veredicto && corregida.feedback) await guardarFeedback(viewer.id, assignmentId, pregunta.id, clave, corregida.feedback)
+    return NextResponse.json({ ...respuestaDe(pregunta, fijada), ...(fueLaPrimera && corregida.feedback ? { feedback: corregida.feedback } : {}) })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/student/assignments/[id]/corregir', operation: 'POST' })
     return NextResponse.json({ error: 'No se pudo corregir la respuesta' }, { status: 500 })
