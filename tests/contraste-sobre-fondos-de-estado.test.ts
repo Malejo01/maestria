@@ -6,9 +6,10 @@
  * hijos del elemento con el fondo (las líneas más indentadas que su apertura, en el JSX formateado). No cuenta
  * `hover:bg-…` ni otras variantes: solo el fondo base.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { leerFuente } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
 const FONDO_DE_ESTADO = /(?<![:\w-])bg-(?:[a-z]+-fondo|superficie-suave|secondary)\b/
@@ -104,7 +105,7 @@ describe('contraste sobre los fondos de estado', () => {
     for (const archivo of [...archivosDe('app'), ...archivosDe('components')]) {
       const ruta = archivo.replaceAll('\\', '/')
       if (!ruta.endsWith('.tsx') || ruta.includes('.test.') || ruta.startsWith('components/ui/')) continue
-      for (const linea of textoSuaveSobreFondoDeEstado(readFileSync(join(RAIZ, archivo), 'utf8'))) fuera.push(`${ruta}:${linea}`)
+      for (const linea of textoSuaveSobreFondoDeEstado(leerFuente(join(RAIZ, archivo), 'utf8'))) fuera.push(`${ruta}:${linea}`)
     }
     expect(fuera, 'Sobre bg-*-fondo usá text-texto: text-texto-suave no llega a AA').toEqual([])
   })

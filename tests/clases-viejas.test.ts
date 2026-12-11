@@ -12,9 +12,10 @@
  * Hoy está vacía.
  * Mismo enfoque léxico que tests/sistema-de-diseno.test.ts (los comentarios no cuentan).
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { leerFuente } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
 const CLASES_VIEJAS = /(?<![-\w])(?:text-foreground|text-muted-foreground|text-destructive|bg-foreground|border-foreground|text-primary-foreground|bg-muted|bg-destructive|border-destructive)(?![-\w])/
@@ -49,7 +50,7 @@ function sinComentarios(codigo: string): string {
 }
 
 const usaClasesViejas = (codigo: string) => CLASES_VIEJAS.test(sinComentarios(codigo))
-const textos = new Map(ARCHIVOS.map((ruta) => [ruta, sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8'))]))
+const textos = new Map(ARCHIVOS.map((ruta) => [ruta, sinComentarios(leerFuente(join(RAIZ, ruta), 'utf8'))]))
 
 describe('clases de shadcn fuera de components/ui/', () => {
   const con = ARCHIVOS.filter((ruta) => usaClasesViejas(textos.get(ruta) as string))
