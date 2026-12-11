@@ -71,3 +71,62 @@ export async function reveladasDelIntento(userId: string, assignmentId: number, 
   `) as { question_id: string; seleccion: unknown; is_correct: boolean | null; veredicto: string | null }[]
   return new Map(filas.map((f) => [f.question_id, { seleccion: f.seleccion, isCorrect: f.is_correct, veredicto: f.veredicto }]))
 }
+
+// ─── BO3 · el motivo de la corrección de la IA (070) ─────────────────────────
+
+let confirmada070 = false
+let sinColumnaDesde = 0
+
+/**
+ * Si la 070 corrió (la columna `respuestas_reveladas.feedback`). Mismo criterio que `tieneLa057`: el sí se recuerda
+ * para siempre, el no unos 5 minutos, y una consulta que falla cuenta como «no» sin dar 500.
+ */
+export async function tieneLa070(ahora: number = Date.now()): Promise<boolean> {
+  if (confirmada070) return true
+  if (sinColumnaDesde && ahora - sinColumnaDesde < RECORDAR_EL_NO_MS) return false
+  try {
+    const filas = (await sql`
+      SELECT 1 AS ok FROM information_schema.columns
+      WHERE table_name = 'respuestas_reveladas' AND column_name = 'feedback' LIMIT 1
+    `) as unknown[]
+    confirmada070 = filas.length > 0
+    sinColumnaDesde = confirmada070 ? 0 : ahora
+    return confirmada070
+  } catch {
+    return false
+  }
+}
+
+/** Para los tests: olvidar lo confirmado de la 070. */
+export function olvidarLa070(): void {
+  confirmada070 = false
+  sinColumnaDesde = 0
+}
+
+/** Deja el motivo junto a la selección fijada. Sin la 070, o si algo falla, no hace nada: el motivo es un extra. */
+export async function guardarFeedback(userId: string, assignmentId: number, questionId: string, clave: number, feedback: string): Promise<void> {
+  if (!feedback.trim() || !(await tieneLa070())) return
+  try {
+    await sql`
+      UPDATE respuestas_reveladas SET feedback = ${feedback.slice(0, 600)}
+      WHERE user_id = ${userId} AND assignment_id = ${assignmentId} AND question_id = ${questionId} AND intento_clave = ${clave}
+        AND feedback IS NULL
+    `
+  } catch {
+    // Una falla acá no puede tirar la corrección del alumno.
+  }
+}
+
+/** Los motivos de un intento, por pregunta. Vacío sin la 070. */
+export async function feedbacksDelIntento(userId: string, assignmentId: number, clave: number): Promise<Map<string, string>> {
+  if (!(await tieneLa070())) return new Map()
+  try {
+    const filas = (await sql`
+      SELECT question_id, feedback FROM respuestas_reveladas
+      WHERE user_id = ${userId} AND assignment_id = ${assignmentId} AND intento_clave = ${clave} AND feedback IS NOT NULL
+    `) as { question_id: string; feedback: string }[]
+    return new Map(filas.map((f) => [f.question_id, f.feedback]))
+  } catch {
+    return new Map()
+  }
+}
