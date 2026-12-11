@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isAdminEmail } from '@/lib/ai-rate-limit'
 import { esRutaDeApi, esRutaPublica } from '@/lib/rutas-publicas'
-import { responderSiSePaso } from '@/lib/tope-de-escrituras'
+import { esVistaPreviaDeGrupo, responderSiSePaso } from '@/lib/tope-de-escrituras'
 
 /**
  * Lo único que la decisión necesita del pedido (lo que `auth()` le da al
@@ -69,7 +69,7 @@ export function decidirProxy(req: PedidoDelProxy): NextResponse {
 
   // BL3: el tope de escrituras de toda `/api`, por cuenta o, sin cuenta, por IP. Va al final: lo que ya se rebotó
   // (401, 403, 404) no gasta cupo.
-  if (req.method && esRutaDeApi(nextUrl.pathname)) {
+  if (req.method && (esRutaDeApi(nextUrl.pathname) || esVistaPreviaDeGrupo(req.method, nextUrl.pathname))) {
     const tope = responderSiSePaso({
       metodo: req.method,
       pathname: nextUrl.pathname,
