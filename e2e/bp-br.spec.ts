@@ -1,46 +1,27 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import { entrarConId, IA_REAL, simularGeneracion, sqlDeStaging } from './ayudas'
 import { guardarMedidas, hastaLaPrimeraPregunta, responderConDevolucion, responderSinDevolucion, segundos, vigilar } from './bp-ayudas'
-import { AUTODIDACTA, PROGRAMAS_ADMIN, TRABAJO_PRACTICO } from '../lib/textos'
+import { ALUMNOS_DEL_PROGRAMA, AUTODIDACTA, COMPARTIR_PROGRESO, ENCUESTA, PREPARAR, PROGRAMAS_ADMIN, TRABAJO_PRACTICO } from '../lib/textos'
+
+const PREPARAR_PROGRAMA = PREPARAR.programa
 
 /**
- * BP / BR5 · Recorrido de BR: programas compartidos por link. Completo y SIN CORRER NUNCA: BR1 (admin) viene de loop4; BR2 (entrar por el link), BR3 (compartir) y BR4 (encuesta) están escritos contra
- * los textos y la UI de `origin/br/br2-…` y `origin/br/br3-…`. Se corre cuando esas ramas estén en la que sirve :3000. Plan: docs/tandas/tanda-br-2026-12-11.md, BR5.
+ * BP / BR5 · Recorrido de BR: programas compartidos por link (BR1 admin, BR2 entrar por el link, BR3 compartir, BR4 encuesta; todos en loop4).
+ * Los textos salen de `lib/textos.ts`. Plan: docs/tandas/tanda-br-2026-12-11.md, BR5.
  *
  *   BP_BR_ADMIN_ID=<id de un usuario de staging cuyo email esté en ADMIN_EMAILS del dev server> \
  *   npx playwright test e2e/bp-br.spec.ts --workers=1 --reporter=line          (el diagnóstico, la práctica y el TP con IA simulada; la lectura de los 3 programas la hace el servidor de :3000)
- *   BP_IA_REAL=1 BP_BR_ADMIN_ID=… npx playwright test e2e/bp-br.spec.ts …     (todo real: lectura de los 3 programas, diagnósticos, práctica y TP; el gasto queda en docs/capturas/bp/br5-gasto/medidas.json, sacado de ai_usage_log)
+ *   BP_IA_REAL=1 BP_BR_ADMIN_ID=… npx playwright test e2e/bp-br.spec.ts …     (todo real: lectura de los 3 programas, diagnósticos, práctica y TP; el gasto queda en docs/capturas/bp/br5-gasto/medidas.json, sacado de ai_usage_log, y en docs/capturas/br5/gasto.json)
  *
  * Sin `BP_BR_ADMIN_ID` todo se saltea: la app no tiene ingreso de admin de prueba y no se toca `.env*` (igual que `aw4-hitos`).
  * Datos: solo los programas ficticios de `qa-fixtures/programas-terciario/`; lo cargado se borra al final (tabla de programas compartidos
  * de la migración 071) por el nombre del archivo.
  * Capturas: `docs/capturas/br5/`.
  */
-/**
- * Los textos de BR2, BR3 y BR4, copiados de `origin/br/br2-entrar-por-el-link` y `origin/br/br3-compartir-progreso` porque esas ramas todavía
- * no están en loop4 y `tsc` no compilaría el import. Cuando estén: importar `PREPARAR`, `COMPARTIR_PROGRESO`, `ENCUESTA` y
- * `ALUMNOS_DEL_PROGRAMA` de `../lib/textos` y borrar este bloque.
- */
-const PREPARAR_PROGRAMA = {
-  linkInactivo: 'Este link ya no está activo. Pedile uno nuevo a tu profe.',
-  entrar: 'Entrá con Google',
-  cuando: { titulo: '¿Cuándo rendís?', fecha: 'Fecha del examen', noSe: 'Todavía no sé' },
-  compartir: 'Compartir mi progreso con el profe que me pasó este link',
-  empezar: 'Empezar con el diagnóstico',
-} as const
-const COMPARTIR_PROGRESO = { titulo: 'Compartir con tu profe', estaCompartiendo: 'Estás compartiendo tu progreso con el profe que te pasó este link.' } as const
-const ENCUESTA = { enviar: 'Enviar', gracias: 'Gracias por contarnos.', segundaPractica: { titulo: '¿Te sirvió?', cambiarias: '¿Qué cambiarías? (opcional)', si: 'Sí' } } as const
-const ALUMNOS_DEL_PROGRAMA = {
-  titulo: 'Cómo les va a los alumnos',
-  entraron: 'Entraron',
-  diagnostico: 'Hicieron el diagnóstico',
-  // BR3b: con pocos que aceptan (1 o 2), los números cuentan solo a quienes aceptaron, con este rótulo.
-  soloAceptaronEtiqueta: ' (de los que aceptaron)',
-  aceptaronNumero: 'Aceptaron compartir',
-  soloAceptaron: (aceptaron: number) => (aceptaron === 1 ? 'Estos números cuentan solo a la persona que aceptó compartir.' : `Estos números cuentan solo a las ${aceptaron} personas que aceptaron compartir.`),
-} as const
-
 const ADMIN_ID = process.env.BP_BR_ADMIN_ID ?? ''
+/** Tope duro de BR5 (USD, medido en ai_usage_log): antes de cada test se mira lo gastado y, si pasó, se corta. */
+const TOPE_USD = 2
 const DIR = 'docs/capturas/br5'
 const T0 = new Date()
 const SUFIJO = Date.now().toString(36)
@@ -69,6 +50,21 @@ let slugPublicado = ''
 let slugArchivado = ''
 const gasto: Record<string, unknown> = {}
 
+/** Sin IA real: las unidades y temas de un .md ficticio («### Unidad N: …» y sus viñetas, hasta 5 por unidad), como los dejaría la lectura. */
+function temarioDelFixture(archivo: string): { nombre: string; temario: { id: string; name: string; topics: { id: string; name: string }[] }[] } {
+  const md = archivo.replace(/\.(pdf|docx)$/, '.md')
+  const lineas = readFileSync(`qa-fixtures/programas-terciario/${md}`, 'utf8').split(/\r?\n/)
+  const nombre = (lineas.find((l) => l.startsWith('# ')) ?? '# Programa').slice(2).trim()
+  const unidades: { name: string; topics: string[] }[] = []
+  for (const linea of lineas) {
+    const u = /^###\s+(Unidad.*)$/.exec(linea)
+    if (u) unidades.push({ name: u[1].trim(), topics: [] })
+    else if (unidades.length && /^- /.test(linea) && unidades.at(-1)!.topics.length < 5) unidades.at(-1)!.topics.push(linea.slice(2).trim())
+  }
+  const validas = unidades.filter((u) => u.topics.length > 0)
+  return { nombre, temario: validas.map((u, i) => ({ id: `u-${i + 1}`, name: u.name, topics: u.topics.map((name, j) => ({ id: `u-${i + 1}-t-${j + 1}`, name })) })) }
+}
+
 const marcaDeUnaFecha = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10)
 
 async function sembrarAlumna(id: string, nombre: string) {
@@ -84,20 +80,30 @@ async function contarClics(page: Page) {
 const clicsDe = (page: Page) => page.evaluate(() => Number(sessionStorage.getItem('__clics') ?? '0'))
 
 /** Diagnóstico sin nota desde la materia recién creada, hasta ver el plan. Devuelve cuántas preguntas respondió. */
-async function hacerElDiagnostico(page: Page, medidas: Record<string, unknown>) {
+async function hacerElDiagnostico(page: Page, medidas: Record<string, unknown>, conFecha = true) {
   const t = Date.now()
   await page.getByRole('button', { name: AUTODIDACTA.hacerDiagnostico }).click()
   await page.getByRole('button', { name: 'Empezar', exact: true }).click()
   medidas.segundosHastaLaPrimeraPreguntaDelDiagnostico = await hastaLaPrimeraPregunta(page, t)
   medidas.preguntasDelDiagnostico = await responderSinDevolucion(page, 30)
   await page.getByRole('link', { name: AUTODIDACTA.verMiPlan }).click()
-  await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 60_000 })
+  // El plan día por día necesita fecha de examen: quien eligió «No sé todavía» vuelve a la materia, sin ese bloque.
+  if (conFecha) await expect(page.getByRole('heading', { name: 'Tu plan hasta el examen' })).toBeVisible({ timeout: 60_000 })
+  else await expect(page.getByRole('heading', { name: COMPARTIR_PROGRESO.titulo })).toBeVisible({ timeout: 60_000 })
 }
 
 test.beforeAll(async () => {
   sql = await sqlDeStaging()
   await sembrarAlumna(AGUS_ID, AGUS)
   await sembrarAlumna(OTRA_ID, OTRA)
+})
+
+test.beforeEach(async () => {
+  const [fila] = (await sql`
+    SELECT COALESCE(SUM(estimated_cost_usd), 0)::float AS usd FROM ai_usage_log
+    WHERE created_at >= ${T0.toISOString()} AND user_id IN (${ADMIN_ID}, ${AGUS_ID}, ${OTRA_ID})
+  `.catch(() => [{ usd: 0 }])) as { usd: number }[]
+  expect(fila.usd, `BR5 lleva USD ${fila.usd.toFixed(4)}: pasó el tope de ${TOPE_USD}, se corta`).toBeLessThan(TOPE_USD)
 })
 
 test.afterAll(async () => {
@@ -113,7 +119,31 @@ test.afterAll(async () => {
   gasto.iaReal = IA_REAL
   gasto.porPersona = filas.map((f) => ({ persona: personas(f.user_id), endpoint: f.endpoint, modelo: f.model, llamadas: f.llamadas, usd: Math.round(f.usd * 10_000) / 10_000 }))
   gasto.totalUsd = Math.round(filas.reduce((a, f) => a + f.usd, 0) * 10_000) / 10_000
-  guardarMedidas('br5-gasto', gasto)
+  // BR5 · el detalle por llamada (modelo, tokens y USD), de la misma fuente que BO1 (ai_usage_log). Sin datos de personas: solo ids ficticios traducidos a roles.
+  const llamadas = (await sql`
+    SELECT user_id, endpoint, model, status, input_tokens, output_tokens, estimated_cost_usd::float AS usd, created_at
+    FROM ai_usage_log
+    WHERE created_at >= ${T0.toISOString()} AND user_id IN (${ADMIN_ID}, ${AGUS_ID}, ${OTRA_ID})
+    ORDER BY created_at
+  `.catch(() => [])) as { user_id: string; endpoint: string; model: string; status: string | null; input_tokens: number | null; output_tokens: number | null; usd: number | null; created_at: string }[]
+  mkdirSync(DIR, { recursive: true })
+  writeFileSync(
+    `${DIR}/gasto.json`,
+    JSON.stringify(
+      {
+        iaReal: IA_REAL,
+        fuente: 'ai_usage_log (estimated_cost_usd)',
+        totalUsd: gasto.totalUsd,
+        topeUsd: TOPE_USD,
+        soloClaude: !llamadas.some((l) => /gemini/i.test(l.model)),
+        llamadasAGemini: llamadas.filter((l) => /gemini/i.test(l.model)).length,
+        resumen: gasto.porPersona,
+        llamadas: llamadas.map((l) => ({ persona: personas(l.user_id), endpoint: l.endpoint, modelo: l.model, estado: l.status, tokensEntrada: l.input_tokens, tokensSalida: l.output_tokens, usd: l.usd, cuando: new Date(l.created_at).toISOString() })),
+      },
+      null,
+      2,
+    ),
+  )
   await sql`DELETE FROM autodidacta_resultados WHERE user_id IN (${AGUS_ID}, ${OTRA_ID})`.catch(() => {})
   await sql`DELETE FROM autodidacta_usos WHERE user_id IN (${AGUS_ID}, ${OTRA_ID})`.catch(() => {})
   await sql`DELETE FROM opiniones_materia WHERE user_id IN (${AGUS_ID}, ${OTRA_ID})`.catch(() => {})
@@ -138,6 +168,26 @@ test.describe('BR5 · Mauro (admin, 1280 × 800)', () => {
     await page.screenshot({ path: `${DIR}/01-admin-programas-1280.png` })
 
     // 1 · Tres archivos de una vez. La lectura es la de BK1 (IA real con BP_IA_REAL=1; si no, la que tenga el servidor de :3000).
+    // Sin BP_IA_REAL la lectura se simula (USD 0): tres borradores armados desde los .md ficticios y el POST de cada archivo
+    // responde con el suyo. Con BP_IA_REAL=1 la lee el servidor con la IA de verdad.
+    if (!IA_REAL) {
+      const ids: number[] = []
+      for (const archivo of ARCHIVOS) {
+        const { nombre, temario } = temarioDelFixture(archivo)
+        const [fila] = (await sql`
+          INSERT INTO programas_compartidos (nombre, carrera, nivel, temario, archivo_nombre, estado, creado_por)
+          VALUES (${nombre}, '', 'Superior', ${JSON.stringify(temario)}::jsonb, ${archivo}, 'borrador', ${`stg-br5-${SUFIJO}`})
+          RETURNING id
+        `) as { id: number }[]
+        ids.push(Number(fila.id))
+      }
+      let pedidos = 0
+      await page.route('**/api/admin/programas', async (ruta) => {
+        if (ruta.request().method() !== 'POST') return ruta.continue()
+        const i = pedidos++
+        await ruta.fulfill({ json: { resultados: [{ archivo: ARCHIVOS[i], ok: true, id: ids[i] }] } })
+      })
+    }
     const t = Date.now()
     await page.getByLabel(PROGRAMAS_ADMIN.subir.etiqueta).setInputFiles(PROGRAMAS)
     await page.getByRole('button', { name: PROGRAMAS_ADMIN.subir.boton }).click()
@@ -264,7 +314,7 @@ test.describe('BR5 · Agus (390 × 844)', () => {
     await expect(encuesta.getByRole('heading', { name: ENCUESTA.segundaPractica.titulo })).toBeVisible({ timeout: 60_000 })
     await foto('05-la-encuesta')
     await encuesta.getByRole('button', { name: '4 de 5' }).click()
-    await encuesta.getByRole('button', { name: ENCUESTA.segundaPractica.si, exact: true }).click()
+    await encuesta.getByRole('button', { name: ENCUESTA.segundaPractica.opciones.si, exact: true }).click()
     await encuesta.getByLabel(ENCUESTA.segundaPractica.cambiarias).fill(COMENTARIO)
     await encuesta.getByRole('button', { name: ENCUESTA.enviar }).click()
     await expect(encuesta.getByText(ENCUESTA.gracias)).toBeVisible()
@@ -305,7 +355,7 @@ test.describe('BR5 · Agus (390 × 844)', () => {
     const materia = Number(page.url().match(/autodidacta\/(\d+)/)?.[1])
     const [fila] = (await sql`SELECT compartir_con_profe FROM teacher_programs WHERE id = ${materia} AND user_id = ${OTRA_ID}`) as { compartir_con_profe: boolean }[]
     expect(fila.compartir_con_profe, 'no aceptó compartir').toBe(false)
-    await hacerElDiagnostico(page, medidas)
+    await hacerElDiagnostico(page, medidas, false)
     await page.screenshot({ path: `${DIR}/otra/02-plan-390.png` })
     guardarMedidas('br5-otra', medidas)
   })
