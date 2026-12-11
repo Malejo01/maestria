@@ -29,6 +29,12 @@ vi.mock('@/lib/observability', () => ({
 import { POST } from './route'
 import { NO_SE_PUDO_LEER } from '@/lib/lectura-programa'
 
+// LS235 · Las dos librerías de lectura se cargan una vez, acá (importación estática), antes de los tests: `pdf-parse` (con pdfjs) tarda
+// unos 3 a 5 s y `mammoth` unos 7 s en cargarse, y las pagaba el primer test que las usaba (52 s el de «roto.pdf»
+// con la máquina cargada, contra el tope de 15 s). Los tests miden la ruta, no la carga de la librería.
+import 'pdf-parse'
+import 'mammoth'
+
 /** Un PDF mínimo de una página; con `texto`, una capa de texto; sin, nada (un escaneo). */
 function pdfMinimo(texto?: string): Buffer {
   // Una línea por renglón de 60 caracteres: lo que se sale de la página, pdf-parse no lo lee.
