@@ -97,9 +97,12 @@ function ShareQuizDialogConEstado({
   const [error, setError] = useState<string | null>(null)
   // LS229c: el servidor dijo que la tarea sigue sin aprobar (el diálogo se abrió con datos viejos): se ofrece «Revisá y aprobá».
   const [sinAprobarEnElServidor, setSinAprobarEnElServidor] = useState(false)
-  useEffect(() => {
+  // Al cerrarse, el aviso se olvida (ajustar estado cuando cambia una prop, sin efecto): el diálogo reabierto parte sin él.
+  const [openAnterior, setOpenAnterior] = useState(open)
+  if (open !== openAnterior) {
+    setOpenAnterior(open)
     if (!open) setSinAprobarEnElServidor(false)
-  }, [open])
+  }
   const [mandada, setMandada] = useState(false)
   // AS2: a quién va. Por defecto, todo el grupo.
   const [quien, setQuien] = useState<QuienRecibe>({ todoElGrupo: true, destinatarios: [], elegidos: 0 })

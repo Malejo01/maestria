@@ -129,6 +129,20 @@ describe('ShareQuizDialog · LS229c: el servidor dice «sin aprobar»', () => {
     expect(await screen.findByText('Antes de mandarla, revisala')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Revisá y aprobá' }).getAttribute('href')).toBe('/teacher?seccion=tareas&revisar=9')
   })
+
+  it('abrir → 409 sin aprobar → cerrar → volver a abrir: el aviso no vuelve', async () => {
+    const props = { onOpenChange: () => {}, onExportMoodle: () => {}, quiz: tarea('saved') }
+    const { rerender } = render(<ShareQuizDialog open {...props} />)
+    const boton = (await screen.findByRole('button', { name: 'Mandar la tarea' })) as HTMLButtonElement
+    await waitFor(() => expect(boton.disabled).toBe(false))
+    fireEvent.click(boton)
+    expect(await screen.findByText('Antes de mandarla, revisala')).toBeTruthy()
+
+    rerender(<ShareQuizDialog open={false} {...props} />)
+    rerender(<ShareQuizDialog open {...props} />)
+    expect(await screen.findByRole('button', { name: 'Mandar la tarea' })).toBeTruthy()
+    expect(screen.queryByText('Antes de mandarla, revisala')).toBeNull()
+  })
 })
 
 /**
