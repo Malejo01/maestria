@@ -105,6 +105,9 @@ describe('Bienvenida · LS122 · «el código está incompleto» se anuncia en u
     const campo = await screen.findByRole('textbox')
     const region = document.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
+    // jsdom no aplica CSS: la clase es lo único que distingue «se oculta sin salir del árbol» de `empty:hidden`.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.className).not.toContain('empty:hidden')
     expect(region.textContent).toBe('')
     await userEvent.type(campo, 'AB{Enter}')
     await waitFor(() => expect(region.textContent).toBe(ONBOARDING_ALUMNO.grupo.incompleto(JOIN_CODE_LENGTH)))

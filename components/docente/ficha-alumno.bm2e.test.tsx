@@ -68,6 +68,9 @@ describe('LS122 · «Guardado» del contexto se anuncia en una región que ya es
     const campo = screen.getByLabelText(FICHA_ALUMNO.contexto.etiqueta)
     const region = campo.closest('form')!.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
+    // jsdom no aplica CSS: la clase es lo único que distingue «se oculta sin salir del árbol» de `empty:hidden`.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.className).not.toContain('empty:hidden')
     expect(region.textContent).toBe('')
     fireEvent.change(campo, { target: { value: 'Análisis I' } })
     fireEvent.click(screen.getByRole('button', { name: FICHA_ALUMNO.contexto.guardar }))

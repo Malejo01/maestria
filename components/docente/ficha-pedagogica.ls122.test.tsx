@@ -16,6 +16,9 @@ describe('LS122 · FichaPedagogica: el estado del guardado se anuncia en una reg
     const { container } = render(<FichaPedagogica url="/api/teacher/fichas?alumno=u1" nombreInicial="Ana" inicial={FICHA_VACIA} materias={[]} />)
     const region = container.querySelector('[role="status"]') as HTMLElement
     expect(region.getAttribute('role')).toBe('status')
+    // jsdom no aplica CSS: la clase es lo único que distingue «se oculta sin salir del árbol» de `empty:hidden`.
+    expect(region.className).toContain('empty:sr-only')
+    expect(region.className).not.toContain('empty:hidden')
     expect(region.textContent).toBe('')
     fireEvent.click(screen.getByRole('button', { name: T.guardar }))
     await waitFor(() => expect(region.textContent).toBe(T.guardado))
