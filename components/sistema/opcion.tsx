@@ -13,7 +13,8 @@ import { cn } from '@/lib/utils'
  * Mide al menos 44 px de alto. El elegido va con `accion` y `accion-tenue`; el
  * estado no depende sólo del color: `aria-pressed` lo dice al lector y un tilde
  * (decorativo, `aria-hidden`) lo dice a la vista (LS205). En el chip el tilde va
- * antes del texto; en la tarjeta, arriba a la derecha, sin mover nada.
+ * antes del texto y su lugar está siempre reservado (`invisible` si no está elegido:
+ * el ancho no cambia, LS205b); en la tarjeta, arriba a la derecha, sin mover nada.
  */
 type Forma = 'chip' | 'tarjeta'
 
@@ -42,7 +43,12 @@ export function Opcion({
       )}
       {...resto}
     >
-      {activa && <Check aria-hidden="true" data-opcion-elegida className={forma === 'tarjeta' ? 'absolute right-3 top-3 size-4 text-accion' : 'mr-1.5 size-4 shrink-0 text-accion'} />}
+      {forma === 'tarjeta' ? (
+        activa && <Check aria-hidden="true" data-opcion-elegida="true" className="absolute right-3 top-3 size-4 text-accion" />
+      ) : (
+        // El lugar del tilde está siempre: elegir no cambia el ancho del chip ni mueve la fila (LS205b).
+        <Check aria-hidden="true" data-opcion-elegida={activa ? 'true' : 'false'} className={cn('mr-1.5 size-4 shrink-0 text-accion', !activa && 'invisible')} />
+      )}
       {children}
     </button>
   )

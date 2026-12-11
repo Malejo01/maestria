@@ -155,7 +155,7 @@ describe('LS33 · áreas táctiles', () => {
 })
 
 describe('LS205 · lo elegido no depende solo del color', () => {
-  const tildes = (g: HTMLElement) => g.querySelectorAll('[data-opcion-elegida]').length
+  const tildes = (g: HTMLElement) => g.querySelectorAll('[data-opcion-elegida="true"]').length
   it('la cantidad elegida lleva tilde y aria-pressed, y se mueve al elegir otra', () => {
     montar()
     const diez = screen.getByRole('button', { name: T.cuantas(10) })
