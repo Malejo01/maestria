@@ -4,7 +4,6 @@ import { laBaseAceptaElTipo } from '@/lib/tipos-moodle-server'
 import { esTipoMoodle, payloadDeRespuesta } from '@/lib/tipos-moodle'
 import { resolverPorAciertos } from '@/lib/a-reforzar-server'
 import { NextResponse, after } from 'next/server'
-import { debugLog } from '@/lib/utils'
 import { getViewer } from '@/lib/auth-session'
 import { ASSIGNMENT_STATE_LABEL, assignmentState, canStartAssignment } from '@/lib/classrooms'
 import { captureRouteFailure } from '@/lib/observability'
@@ -111,7 +110,6 @@ async function resolveAssignmentContext(userId: string, assignmentId: number) {
 
 export async function POST(req: Request) {
   try {
-    debugLog('[v0] Save-result API called')
 
     // Guests count: they're a real users row, so their attempts, mastery and
     // tips are stored exactly like a signed-in student's.
@@ -123,7 +121,6 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json()
-    debugLog('[v0] Request body received, subject:', body.subject)
     const {
       subject,
       mode,
@@ -266,7 +263,6 @@ export async function POST(req: Request) {
     // con la mitad de las respuestas, y con el reintento idempotente ese
     // intento a medias pasaría por bueno. El id se reserva primero porque las
     // consultas de una transacción del driver HTTP no se pasan resultados.
-    debugLog('[v0] Creating quiz attempt...')
     const reservado = (await sql`
       SELECT nextval(pg_get_serial_sequence('quiz_attempts', 'id'))::int AS id
     `) as { id: number }[]
@@ -323,7 +319,6 @@ export async function POST(req: Request) {
     // Cada respuesta. multiple_choice sigue escribiendo las columnas
     // legacy (options/selected_answer/correct_answer) para no romper lectores
     // existentes; el resto usa answer_payload (ver migracion 013).
-    debugLog('[v0] Saving', answers.length, 'answers...')
     // Ronda T · F2 a F7: sin la 042, un tipo como en Moodle se guarda como
     // respuesta corta (el tipo real viaja en el payload). Se pregunta una vez.
     const tiposMoodle: string[] = [...new Set<string>(answers.map((a: { type?: string }) => String(a.type ?? '')).filter(esTipoMoodle))]
@@ -419,8 +414,6 @@ export async function POST(req: Request) {
       }
       throw error
     }
-    debugLog('[v0] Quiz attempt created with ID:', quizAttemptId)
-    debugLog('[v0] All answers saved')
 
     // AO4: la racha ya no se anota (la tabla rachas_alumno queda, sin escribirse).
 
@@ -440,7 +433,6 @@ export async function POST(req: Request) {
       void avisarQuePractico(quizAttemptId)
     }
 
-    debugLog('[v0] Save completed successfully')
     return NextResponse.json({
       success: true,
       quizAttemptId,

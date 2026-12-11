@@ -447,7 +447,6 @@ export const repairQuizJson: RepairTextFunction = async ({ text }) => {
     return `: "${fixed}"${next}`
   })
 
-  console.log('[repairQuizJson] Repairs applied, length:', candidate.length)
   return candidate
 }
 
@@ -562,7 +561,6 @@ export function extractFirstJsonObject(text: string): string | null {
   }
 
   const extracted = cleaned.substring(firstBrace, lastValidBrace + 1)
-  console.log('[extractFirstJsonObject] Extracted JSON length:', extracted.length)
   return extracted
 }
 
@@ -700,7 +698,6 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
     })
     onUsage?.(usage)
 
-    console.log('[generateObject] Success! Questions:', object.questions.length)
     return normalizeQuestionSetLogicalNotation(object.questions)
   } catch (primaryError: unknown) {
     // El alumno no ve nada raro: el fallback suele salvar la generación. Pero
@@ -731,7 +728,6 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
         })
         rawText = response.text
         onUsage?.(response.usage)
-        console.log(`[generateText] Attempt ${retryAttempt + 1} succeeded, length: ${rawText.length}`)
         break
       } catch (textGenErr) {
         console.warn(`[generateText] Attempt ${retryAttempt + 1} failed:`, errorParaLog(textGenErr))
@@ -740,11 +736,8 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
     }
 
     const text = cleanGeminiResponse(rawText)
-    console.log('[cleanGeminiResponse] Before:', rawText.length, 'After:', text.length)
-    console.log('[cleanGeminiResponse] Largo:', largoParaLog(text))
 
     const repaired = await repairQuizJson({ text, error: undefined as unknown as Parameters<RepairTextFunction>[0]['error'] })
-    console.log('[repairQuizJson] Result:', repaired ? `Success (${repaired.length} chars)` : 'Failed')
 
     const jsonCandidate = repaired ?? extractFirstJsonObject(text)
 
@@ -754,13 +747,10 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
       throw new Error('No object generated: could not parse the response.')
     }
 
-    console.log('[jsonCandidate] Length:', jsonCandidate.length)
 
     let parsed: { questions?: unknown }
     try {
       parsed = JSON.parse(jsonCandidate)
-      console.log('[JSON.parse] ✓ Success, type:', typeof parsed)
-      console.log('[JSON.parse] Top-level keys:', Object.keys(parsed).join(', '))
     } catch (parseErr: unknown) {
       const errorDeParseo = parseErr as { message?: string; pos?: number }
       console.error('[JSON.parse] ✗ Failed:', errorDeParseo.message)
@@ -774,7 +764,6 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
       throw new Error('No object generated: invalid quiz schema.')
     }
 
-    console.log('[validation] ✓ Found questions array with', parsed.questions.length, 'items')
 
     if (parsed.questions.length === 0) {
       console.error('[validation] ✗ Empty questions array')
@@ -844,7 +833,6 @@ IMPORTANTE: Responde SOLO JSON válido comenzando con { y terminando con }`
       throw new Error('No object generated: invalid quiz schema.')
     }
 
-    console.log('[generateObject fallback] ✓ Success! Returning', validated.data.questions.length, 'questions')
     return normalizeQuestionSetLogicalNotation(validated.data.questions)
   }
 }
@@ -2263,7 +2251,6 @@ situaciones diferentes.${rejectionBlock}${evitarBlock}`
       onUsage,
     })
 
-    console.log('[generateObject] Success! Questions:', generatedQuestions.length)
 
     for (const question of generatedQuestions) {
       if (shouldDrop(question, batchQuestionTypes)) continue
