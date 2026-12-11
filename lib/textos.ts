@@ -1795,6 +1795,8 @@ export const ERRORES_QUE_SE_REPITEN = {
   dialogo: (materia: string) => `Errores que se repiten — ${materia}`,
   sacar: 'Sacar de errores que se repiten',
   practicar: 'Practicar los temas con errores',
+  /** LS336 · La práctica no se armó (falló el pedido): el aviso va dentro del diálogo del que se pidió. */
+  noSePudoArmar: 'No pudimos armar la práctica. Probá de nuevo en un rato.',
 } as const
 
 /** BL2 · Lo que se le devuelve al cliente cuando una ruta falla: nunca el mensaje del error (puede traer el pedido). */
@@ -2645,6 +2647,8 @@ export const GUARDADO_DEL_RESULTADO = {
   sinConexion: 'Sin conexión: lo guardamos apenas vuelva internet',
   error: (mensaje: string) => `No se pudo guardar: ${mensaje}`,
   reintentar: 'Reintentar ahora',
+  /** LS336 · «Me preparo solo»: el resultado no llegó al plan de la materia. */
+  noSeGuardoElAvance: 'No pudimos guardar tu avance en la materia.',
 } as const
 
 /** O12: el embudo del docente (sólo admin). */
@@ -3685,6 +3689,8 @@ export const MATERIA_DE_EJEMPLO = {
   borrando: 'Borrando…',
   confirmar: '¿Borrar la materia de ejemplo? Se borran la materia, el grupo, los alumnos ficticios y sus respuestas. Lo tuyo no se toca.',
   cancelar: 'Cancelar',
+  /** LS336 · El borrado falló en el servidor: la confirmación sigue abierta. */
+  noSeBorro: 'No se pudo borrar el ejemplo. Probá de nuevo.',
 } as const
 
 /** Ronda V · V3: los referidos. */
@@ -4025,6 +4031,7 @@ export const IMPORTAR_MOODLE = {
   detalle: 'Subí un archivo GIFT o Moodle XML exportado de tu banco de Moodle. Te mostramos qué se puede traer y qué no, y por qué. Elegí si va directo a tu banco de preguntas o a un cuestionario nuevo.',
   materia: 'Materia',
   elegirMateria: 'Elegí la materia',
+  noCargoMaterias: 'No pudimos cargar tus materias. Recargá la página y probá de nuevo.',
   archivo: 'Archivo (.gift, .txt o .xml)',
   leyendo: 'Leyendo el archivo…',
   formato: { gift: 'GIFT', xml: 'Moodle XML' },
@@ -4090,6 +4097,8 @@ export const EXAMEN_VIEJO = {
   leer: 'Leer el examen',
   leyendo: 'Leyendo el examen. Puede tardar un minuto.',
   sinMaterias: 'Primero armá una materia: las preguntas se guardan con su materia y su tema.',
+  /** LS336 · La lista de materias no cargó (distinto de «no tenés ninguna»). */
+  noCargoMaterias: 'No pudimos cargar tus materias. Recargá la página y probá de nuevo.',
   resumen: (n: number, salteadas: number) =>
     `${n === 1 ? 'Encontramos 1 pregunta' : `Encontramos ${n} preguntas`}${salteadas ? `; ${salteadas === 1 ? '1 no se puede traer' : `${salteadas} no se pueden traer`}` : ''}.`,
   ninguna: 'No encontramos preguntas en ese archivo. Probá con una foto más nítida o con el Word original.',

@@ -30,10 +30,12 @@ export function TraerDeExamenViejo() {
   const [temas, setTemas] = useState<string[]>([])
   const [resultados, setResultados] = useState<ResultadoDeAceptar[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [falloMaterias, setFalloMaterias] = useState(false)
 
   useEffect(() => {
     void pedirJson<{ programs: { id: number; subjectName?: string; subject_name?: string; nivel?: string | null; grado?: string | null }[] }>('/api/teacher/programs').then((res) => {
-      if ('error' in res) return
+      // LS336: si la lista no cargó se avisa (antes el selector quedaba vacío sin decir nada).
+      if ('error' in res) return setFalloMaterias(true)
       const lista = opcionesDeMaterias(res.data.programs ?? [])
       setMaterias(lista)
       if (lista.length === 1) setMateriaId(String(lista[0].id))
@@ -172,7 +174,12 @@ export function TraerDeExamenViejo() {
 
   return conVivo(
     <div className="space-y-4">
-      {materias.length === 0 && <p className="cuerpo-s text-texto-suave">{T.sinMaterias}</p>}
+      {falloMaterias && (
+        <p className="cuerpo-s text-flojo" role="alert">
+          {T.noCargoMaterias}
+        </p>
+      )}
+      {materias.length === 0 && !falloMaterias && <p className="cuerpo-s text-texto-suave">{T.sinMaterias}</p>}
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block space-y-1">
           <span className="cuerpo-s font-semibold text-texto">{T.materia}</span>
