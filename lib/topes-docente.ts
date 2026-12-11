@@ -26,6 +26,7 @@ export interface Previo {
   preguntas?: number
   temas?: number
   caracteresDePreguntas?: number
+  caracteresDeTemas?: number
   nombreDeMateria?: string
   unidades?: number
   caracteresDeUnidades?: number
@@ -54,7 +55,7 @@ export function errorDeTopesDeCuestionario(
   }
   if (datos.selectedTopics !== undefined) {
     if (excede(datos.selectedTopics.length, TOPES_DOCENTE.temas, previo?.temas)) return T.temas(TOPES_DOCENTE.temas)
-    if (caracteres(datos.selectedTopics) > TOPES_DOCENTE.caracteresDelJson) return T.peso
+    if (excede(caracteres(datos.selectedTopics), TOPES_DOCENTE.caracteresDelJson, previo?.caracteresDeTemas)) return T.peso
   }
   return null
 }
