@@ -3095,6 +3095,8 @@ export const TIPOS_MOODLE_TEXTOS = {
     detalle: 'Se exportan a Moodle tal cual (Moodle XML). En GIFT, los que no existen ahí van adaptados.',
     elegidos: (n: number) => (n === 1 ? '1 elegido' : `${n} elegidos`),
   },
+  /** BO4: el primer toque reemplaza al tipo que venía por defecto. */
+  reemplazo: (nuevo: string, anterior: string) => `Elegiste ${nuevo}. Sacamos ${anterior}, que venía marcado. Podés sumar más tipos.`,
 } as const
 
 /** Ronda T · F1: exportar a Moodle, en XML o en GIFT. */

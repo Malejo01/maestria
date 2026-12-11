@@ -395,6 +395,7 @@ function QuizModeDialogConEstado({
                 <div id={idDeFormatos} ref={formatosRef}>
                   <QuestionTypeSelector
                     conMasTipos={conMasTipos}
+                    primerToqueReemplaza={conMasTipos}
                     value={questionTypes}
                     onChange={(next) => onQuestionTypesChange?.(next)}
                     disabled={isLoading}

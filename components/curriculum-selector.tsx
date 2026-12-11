@@ -1020,6 +1020,7 @@ export function CurriculumSelector({ onStartQuiz, onCancel, volverTexto, initial
                 <label className="block text-sm font-semibold text-texto mb-3">Tipos de pregunta</label>
                 <QuestionTypeSelector
                   conMasTipos={isDocente}
+                  primerToqueReemplaza={isDocente}
                   variante={isDocente ? 'docente' : 'alumno'}
                   sugeridos={tiposSugeridos}
                   value={questionTypes}
