@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { getViewer, getSession, leerModalidad } = vi.hoisted(() => ({ getViewer: vi.fn(), getSession: vi.fn(), leerModalidad: vi.fn() }))
+const { getViewer, getSession, leerModalidad, cookieGet } = vi.hoisted(() => ({ getViewer: vi.fn(), getSession: vi.fn(), leerModalidad: vi.fn(), cookieGet: vi.fn() }))
+vi.mock('next/headers', () => ({ cookies: async () => ({ get: cookieGet }) }))
 vi.mock('@/lib/modalidad-server', () => ({ leerModalidad }))
 vi.mock('@/lib/auth-session', () => ({ getViewer, getSession }))
 vi.mock('@/components/app-guards', () => ({ AppGuards: () => null }))
@@ -11,11 +12,13 @@ import { SessionProvider } from 'next-auth/react'
 import { AppGuards } from '@/components/app-guards'
 import { Caparazon } from '@/components/caparazon/caparazon'
 import EntradaLayout from '@/app/(entrada)/layout'
+import { codificarContexto, COOKIE_CONTEXTO_ALUMNO } from '@/lib/contexto-alumno'
 import PublicaLayout from './layout'
 
 beforeEach(() => {
   vi.clearAllMocks()
   getSession.mockResolvedValue(null)
+  cookieGet.mockReturnValue(undefined)
 })
 
 describe('AG2 · el marco de /ayuda, /novedades y /precios', () => {
@@ -51,5 +54,20 @@ describe('AG2 · el marco de /ayuda, /novedades y /precios', () => {
     const el = await PublicaLayout({ children: 'x' })
     expect(el.props.children.props.children.props.quien).toMatchObject({ esInvitado: true })
     expect(leerModalidad).not.toHaveBeenCalled()
+  })
+
+  // LS166 · /precios/pagar: la misma barra que en /autodidacta para la misma alumna.
+  it('la alumna sin grupos y con materias ve «Mis materias» también acá (la cookie de la barra, como en la app)', async () => {
+    getViewer.mockResolvedValue({ id: 'a1', role: 'ALUMNO', isGuest: false, displayName: 'Sofi', email: 'sofi@x.com' })
+    cookieGet.mockImplementation((nombre: string) => (nombre === COOKIE_CONTEXTO_ALUMNO ? { value: codificarContexto('a1', 'materias') } : undefined))
+    const el = await PublicaLayout({ children: 'x' })
+    expect(el.props.children.props.children.props.quien).toMatchObject({ rol: 'ALUMNO', contextoAlumno: 'materias' })
+  })
+
+  it('la cookie de otra cuenta no vale: la barra de siempre', async () => {
+    getViewer.mockResolvedValue({ id: 'a2', role: 'ALUMNO', isGuest: false, displayName: 'Sofi', email: 'sofi@x.com' })
+    cookieGet.mockImplementation(() => ({ value: codificarContexto('otra', 'materias') }))
+    const el = await PublicaLayout({ children: 'x' })
+    expect(el.props.children.props.children.props.quien.contextoAlumno ?? null).toBeNull()
   })
 })
