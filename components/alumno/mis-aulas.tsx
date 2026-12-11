@@ -581,6 +581,8 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
         </section>
       )}
 
+      {/* LS157 (CLS): va al final y recién cuando terminó de cargar; si estuviera mientras carga, la lista lo empujaría hacia abajo. */}
+      {!cargando && (
       <section className="rounded-lg border border-borde bg-superficie-tarjeta p-4">
         <label htmlFor="join-code" className="nota mb-2 block font-semibold text-texto-suave">
           {T.sumarme.etiqueta}
@@ -604,6 +606,7 @@ export function MisAulas({ inicial }: { inicial?: AulasIniciales }) {
           </Boton>
         </div>
       </section>
+      )}
     </div>
   )
 }
