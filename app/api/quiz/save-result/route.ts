@@ -117,7 +117,7 @@ export async function POST(req: Request) {
     const userId = viewer?.id ?? null
 
     if (!userId) {
-      return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+      return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
     }
 
     const body = await req.json()
@@ -472,7 +472,7 @@ export async function POST(req: Request) {
     // Sentry sólo por la integración de consola, sin tags para filtrar.
     captureRouteFailure(error, { endpoint: '/api/quiz/save-result', operation: 'POST' })
     return NextResponse.json(
-      { error: 'Error al guardar el resultado' },
+      { error: 'No pudimos guardar tu resultado. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

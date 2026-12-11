@@ -77,7 +77,7 @@ export async function GET(req: Request) {
     const userId = viewer && !viewer.isGuest ? viewer.id : null
     
     if (!userId) {
-      return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+      return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
     }
 
     // Verificar si el usuario existe (user.id = clerk_id)
@@ -256,7 +256,7 @@ export async function GET(req: Request) {
     console.error('[v0] Error details:', error instanceof Error ? error.message : String(error))
     console.error('[v0] Error stack:', error instanceof Error ? error.stack : 'No stack')
     return NextResponse.json(
-      { error: 'Error al obtener el historial' },
+      { error: 'No pudimos cargar tu historial. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

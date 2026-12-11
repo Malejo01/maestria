@@ -374,7 +374,7 @@ function respuestaEnVivo(ctx: {
  */
 async function generarPracticaExtra(practicaExtraId: number, signal?: AbortSignal) {
   const viewer = await getViewer()
-  if (!viewer) return Response.json({ questions: [], error: 'unauthenticated' }, { status: 401 })
+  if (!viewer) return Response.json({ questions: [], error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   const practica = await paramsDePracticaExtra(viewer.id, practicaExtraId)
   if (!practica) return Response.json({ questions: [], error: 'Esta práctica ya no está disponible.' }, { status: 404 })
   const params: QuizRequestParams = { ...practica.params, evitar: await preguntasAEvitar(practica.params.teacherProgramId!) }

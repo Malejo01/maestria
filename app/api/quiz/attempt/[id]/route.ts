@@ -15,7 +15,7 @@ export async function GET(
     const userId = viewer && !viewer.isGuest ? viewer.id : null
     
     if (!userId) {
-      return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+      return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
     }
 
     const { id: attemptId } = await params
@@ -84,7 +84,7 @@ export async function GET(
     console.error('[v0] Error fetching attempt details:', errorParaLog(error))
     console.error('[v0] Error details:', error instanceof Error ? error.message : String(error))
     return NextResponse.json(
-      { error: 'Error al obtener los detalles del intento' },
+      { error: 'No pudimos abrir el intento. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

@@ -28,7 +28,7 @@ export async function DELETE(
   const parsedMemberId = Number(memberId)
 
   if (!Number.isFinite(classroomId) || classroomId <= 0 || !Number.isFinite(parsedMemberId) || parsedMemberId <= 0) {
-    return NextResponse.json({ error: 'Parámetros inválidos' }, { status: 400 })
+    return NextResponse.json({ error: 'Revisá los datos y probá de nuevo.' }, { status: 400 })
   }
 
   try {

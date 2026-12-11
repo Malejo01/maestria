@@ -8,7 +8,7 @@ const MAX_NAMES = 20
 export async function GET(req: Request) {
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   const { searchParams } = new URL(req.url)
@@ -29,7 +29,7 @@ export async function GET(req: Request) {
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/subjects/meta', operation: 'GET' })
     return NextResponse.json(
-      { error: 'No se pudo resolver metadata de materias' },
+      { error: 'No pudimos cargar los datos de las materias. Probá de nuevo en un momento.' },
       { status: 500 }
     )
   }

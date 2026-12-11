@@ -61,7 +61,7 @@ export async function POST() {
     `) as { teacher_tour_seen_at: string | null }[]
 
     if (rows.length === 0) {
-      return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 })
+      return NextResponse.json({ error: 'No encontramos tu usuario.' }, { status: 404 })
     }
 
     return NextResponse.json({ seenAt: rows[0].teacher_tour_seen_at })

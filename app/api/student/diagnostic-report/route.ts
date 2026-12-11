@@ -20,7 +20,7 @@ export const dynamic = 'force-dynamic'
 export async function GET() {
   const viewer = await getViewer()
   if (!viewer) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   try {

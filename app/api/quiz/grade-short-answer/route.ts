@@ -92,7 +92,7 @@ export async function POST(req: Request) {
   const grado = gradoConocido(cuerpo.grado)
 
   if (typeof question !== 'string' || !Array.isArray(acceptedAnswers) || typeof studentAnswer !== 'string') {
-    return Response.json({ error: 'Parametros invalidos' }, { status: 400 })
+    return Response.json({ error: 'Revisá los datos y probá de nuevo.' }, { status: 400 })
   }
   // AL0: lo que escribe el alumno tiene tope; lo demás también, por las dudas.
   if (
@@ -101,7 +101,7 @@ export async function POST(req: Request) {
     acceptedAnswers.length > 30 ||
     acceptedAnswers.some((a: unknown) => typeof a !== 'string' || a.length > 1000)
   ) {
-    return Response.json({ error: 'Parametros invalidos' }, { status: 400 })
+    return Response.json({ error: 'Revisá los datos y probá de nuevo.' }, { status: 400 })
   }
 
   // Corrección determinista ANTES del guard, y por lo tanto antes de abrir la

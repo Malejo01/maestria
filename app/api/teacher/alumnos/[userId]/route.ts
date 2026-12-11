@@ -88,7 +88,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ userId
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]', operation: 'PATCH' })
     return NextResponse.json(
-      { error: 'No se pudo guardar' },
+      { error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }
@@ -113,7 +113,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ user
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/alumnos/[userId]', operation: 'DELETE' })
     return NextResponse.json(
-      { error: 'No se pudo quitar' },
+      { error: 'No pudimos quitarlo. Probá de nuevo en un momento.' },
       { status: 500 },
     )
   }

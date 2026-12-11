@@ -50,7 +50,7 @@ export async function GET(
   const studentId = String(userId ?? '').trim()
 
   if (!Number.isFinite(classroomId) || classroomId <= 0 || !studentId) {
-    return NextResponse.json({ error: 'Parámetros inválidos' }, { status: 400 })
+    return NextResponse.json({ error: 'Revisá los datos y probá de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -187,7 +187,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const cuerpo = (await req.json().catch(() => null)) as { misconceptionId?: unknown; superado?: unknown } | null
   const misconceptionId = Number(cuerpo?.misconceptionId)
   if (!Number.isInteger(classroomId) || classroomId <= 0 || !studentId || !Number.isInteger(misconceptionId) || misconceptionId <= 0 || typeof cuerpo?.superado !== 'boolean') {
-    return NextResponse.json({ error: 'Parámetros inválidos' }, { status: 400 })
+    return NextResponse.json({ error: 'Revisá los datos y probá de nuevo.' }, { status: 400 })
   }
 
   try {
@@ -205,6 +205,6 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     return NextResponse.json({ ok: true })
   } catch (error) {
     captureRouteFailure(error, { endpoint: '/api/teacher/classrooms/[id]/students/[userId]', operation: 'PATCH' })
-    return NextResponse.json({ error: 'No se pudo guardar' }, { status: 500 })
+    return NextResponse.json({ error: 'No pudimos guardar el cambio. Probá de nuevo en un momento.' }, { status: 500 })
   }
 }

@@ -26,13 +26,13 @@ export const runtime = 'nodejs'
 export async function POST(req: Request) {
   const viewer = await getViewer()
   if (!viewer || viewer.isGuest) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
 
   const formData = await req.formData()
   const file = formData.get('file') as File | null
 
-  if (!file) return NextResponse.json({ error: 'Archivo requerido' }, { status: 400 })
+  if (!file) return NextResponse.json({ error: 'Falta subir un archivo.' }, { status: 400 })
 
   const mime = normalizarMimeDePrograma(file.name, file.type)
   const validMimes = [
@@ -131,7 +131,7 @@ export async function POST(req: Request) {
     // BA3: la IA no responde (los dos proveedores): un mensaje claro, no un 500.
     if (esIaNoDisponible(error)) return respuestaIaNoDisponible()
     return NextResponse.json(
-      { error: 'Error al procesar el archivo' },
+      { error: 'No pudimos leer el archivo. Probá con otro o de nuevo en un momento.' },
       { status: 500 }
     )
   }

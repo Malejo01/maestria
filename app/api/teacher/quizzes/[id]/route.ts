@@ -43,7 +43,7 @@ async function heredarDiagnostico(originalId: number, copiaId: number): Promise<
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden ver este recurso' }, { status: 403 })
@@ -54,7 +54,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
     }
 
     const rows = await sql`
@@ -83,7 +83,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden editar cuestionarios' }, { status: 403 })
@@ -94,7 +94,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
     }
 
     const existingRows = await sql`
@@ -234,7 +234,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden eliminar cuestionarios' }, { status: 403 })
@@ -245,7 +245,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
     }
 
     const rows = await sql`
@@ -271,7 +271,7 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { teacher, haySesion } = await leerDocente()
   if (!haySesion) {
-    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
   }
   if (!teacher) {
     return NextResponse.json({ error: 'Solo docentes pueden duplicar cuestionarios' }, { status: 403 })
@@ -282,13 +282,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const { id } = await params
     const quizId = Number(id)
     if (!Number.isFinite(quizId) || quizId <= 0) {
-      return NextResponse.json({ error: 'Id de cuestionario invalido' }, { status: 400 })
+      return NextResponse.json({ error: 'Ese cuestionario no es válido.' }, { status: 400 })
     }
 
     const body = await req.json().catch(() => ({}))
     const action = String(body?.action || '')
     if (action !== 'duplicate') {
-      return NextResponse.json({ error: 'Accion no soportada' }, { status: 400 })
+      return NextResponse.json({ error: 'No reconocemos esa acción.' }, { status: 400 })
     }
 
     const sourceRows = await sql`

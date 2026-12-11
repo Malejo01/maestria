@@ -46,7 +46,7 @@ export async function POST(req: Request) {
     const { subject, topicId, topicName, misconceptionType, tip } = body
 
     if (!subject || !topicName || !tip) {
-      return NextResponse.json({ error: 'Campos obligatorios faltantes' }, { status: 400 })
+      return NextResponse.json({ error: 'Faltan datos. Revisá y probá de nuevo.' }, { status: 400 })
     }
 
     if (!userId) {

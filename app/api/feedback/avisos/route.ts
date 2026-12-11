@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
  */
 export async function GET() {
   const viewer = await getViewer()
-  if (!viewer) return NextResponse.json({ error: 'Sin sesión' }, { status: 401 })
+  if (!viewer) return NextResponse.json({ error: 'Necesitás entrar con tu cuenta' }, { status: 401 })
 
   if (!veAvisos({ isGuest: viewer.isGuest, esAdmin: !viewer.isGuest && isAdminEmail(viewer.email) })) {
     return NextResponse.json({ avisos: [] })
