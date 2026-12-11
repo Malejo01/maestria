@@ -52,6 +52,30 @@ describe('/api/autodidacta/[id]/opinion (BR4)', () => {
     expect((await post({ momento: 'post_examen', puntaje: 3, comentario: 'a'.repeat(501) })).status).toBe(400)
     expect(guardarOpinion).not.toHaveBeenCalled()
   })
+  it('LS263 · un id que no es un entero positivo es 400 y no consulta nada; el userId del cuerpo se ignora', async () => {
+    for (const id of ['abc', '0', '-3', '7.5', '', 'NaN']) {
+      expect((await post({ momento: 'post_examen', puntaje: 3 }, id)).status).toBe(400)
+      expect((await GET(new Request('http://x?momento=post_examen'), params(id))).status).toBe(400)
+    }
+    expect(guardarOpinion).not.toHaveBeenCalled()
+    expect(hayEncuestaPendiente).not.toHaveBeenCalled()
+    await post({ momento: 'post_examen', puntaje: 3, userId: 'otra-persona', materiaId: 99 })
+    expect(guardarOpinion).toHaveBeenCalledWith('u1', 7, expect.not.objectContaining({ userId: expect.anything() }))
+  })
+  it('LS263 · tipos raros en el cuerpo: 400 y no guarda', async () => {
+    for (const cuerpo of [null, 'texto', [], { momento: 'post_examen', puntaje: '3' }, { momento: 'post_examen', puntaje: 3, comentario: 42 }, { momento: 'post_examen', puntaje: 3, recomendaria: 'si' }, { momento: 'segunda_practica', puntaje: 3, recomendaria: 'quizás' }]) {
+      expect((await post(cuerpo)).status).toBe(400)
+    }
+    expect(guardarOpinion).not.toHaveBeenCalled()
+  })
+  it('LS263 · una materia ajena responde igual en GET y en POST (404 «no encontrada»)', async () => {
+    hayEncuestaPendiente.mockResolvedValue(null)
+    guardarOpinion.mockResolvedValue('ajena')
+    const g = await get()
+    const p = await post({ momento: 'post_examen', puntaje: 3 })
+    expect([g.status, p.status]).toEqual([404, 404])
+    expect(await g.json()).toEqual(await p.json())
+  })
   it('materia ajena: 404; sin la migración: 409', async () => {
     guardarOpinion.mockResolvedValue('ajena')
     expect((await post({ momento: 'post_examen', puntaje: 3 })).status).toBe(404)

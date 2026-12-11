@@ -41,6 +41,14 @@ describe('BR3 · consentimiento en la base', () => {
     expect(q).toContain('programa_compartido_id IS NOT NULL')
     expect(q).toContain('retirado_en')
   })
+  it('LS263 · leer el consentimiento filtra por la dueña y por materia personal: una ajena es null', async () => {
+    sqlMock.mockResolvedValueOnce([])
+    expect(await leerConsentimiento('u1', 7)).toBeNull()
+    const q = consulta(0)
+    expect(q).toContain('user_id =')
+    expect(q).toContain('personal = TRUE')
+    expect(sqlMock.mock.calls[0].slice(1)).toEqual([7, 'u1'])
+  })
   it('materia ajena → ajena; propia sin programa → sin_programa', async () => {
     sqlMock.mockResolvedValueOnce([]).mockResolvedValueOnce([])
     expect(await cambiarConsentimiento('u1', 7, true)).toBe('ajena')
