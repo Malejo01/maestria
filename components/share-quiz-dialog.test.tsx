@@ -192,7 +192,11 @@ describe('ShareQuizDialog · AS8', () => {
     render(<ShareQuizDialog open onOpenChange={() => {}} onExportMoodle={() => {}} quiz={tarea('saved')} />)
     await waitFor(() => expect(screen.getByText(/Va para Ana\. Después te damos el link y un mensaje para pasarle\./)).toBeTruthy())
     await waitFor(() => expect(screen.queryByText(/Preparando el grupo/)).toBeNull())
-    fireEvent.click(await screen.findByRole('button', { name: 'Mandar la tarea' }))
+    // LS209: el botón existe antes de que termine de leerse a quién va (queda deshabilitado, «Un momento, cargando…») y un
+    // clic sobre un botón deshabilitado no hace nada: con la suite cargada el clic caía ahí y el éxito nunca aparecía.
+    // Se espera a que esté habilitado, sin subir ningún plazo.
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Mandar la tarea' }) as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(screen.getByRole('button', { name: 'Mandar la tarea' }))
     expect(await screen.findByText('La tarea ya está para Ana.')).toBeTruthy()
     expect(screen.getByText('Link de Ana')).toBeTruthy()
     expect(screen.queryByText(/en el grupo/)).toBeNull()
