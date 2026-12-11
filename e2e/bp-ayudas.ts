@@ -27,7 +27,7 @@ export function guardarMedidas(persona: string, medidas: Record<string, unknown>
 }
 
 /** Pregunta con la IA real: no se sabe de qué tipo es. Elige la primera opción o escribe «1». */
-async function contestar(page: Page) {
+export async function contestar(page: Page) {
   const opciones = page.getByRole('radio')
   const campo = page.locator('input[inputmode="decimal"], input[inputmode="text"], textarea').first()
   await opciones.first().or(campo).first().waitFor({ state: 'visible', timeout: 30_000 })
