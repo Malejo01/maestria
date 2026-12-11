@@ -18,9 +18,9 @@ describe('medir-pistas-bj2 · modo simulado', () => {
     expect(r.nueva.n).toBe(40)
     expect(r.actual.n).toBe(40)
     expect(r.nueva.evaluadas).toBe(40)
-    // La actual manda V/F y recuerdo a la estrategia fija (genérica): menos específicas que la nueva.
-    expect(r.actual.especificas).toBeLessThan(r.nueva.especificas)
-    expect(r.actual.pistaUsd).toBeLessThan(r.nueva.pistaUsd)
+    // BO1: desde el paso final las cerradas van a la general en las dos: la nueva no tiene menos específicas que la actual.
+    expect(r.actual.especificas).toBeLessThanOrEqual(r.nueva.especificas)
+    expect(r.actual.pistaUsd).toBeLessThanOrEqual(r.nueva.pistaUsd)
     expect(r.md).toContain('SIMULADO')
     expect(r.md).toContain('Específicas de su pregunta')
     expect(r.md).toContain('p90')

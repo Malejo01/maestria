@@ -2,37 +2,39 @@ import { generateObject } from 'ai'
 import { z } from 'zod'
 import { getEducationContext } from '@/lib/education-context'
 import { sumUsage, type AiSdkUsage } from '@/lib/ai-usage'
-import { modeloPara, verificadorApagado, type AlRespaldo } from '@/lib/modelos-ia'
+import { modeloPara, parsearModelo, verificadorApagado, type AlRespaldo } from '@/lib/modelos-ia'
 import { NOTACION_DEL_ALUMNO } from '@/lib/notacion-matematica'
 import { correctaEnTexto } from '@/lib/tipos-moodle'
-import { LARGO_MAXIMO_PISTA, esDePuroRecuerdo, limpiarPista, mandaAMaterialQueNoExiste, pistaDeEstrategia, pistaRevelaLaRespuesta } from '@/lib/pista'
+import { LARGO_MAXIMO_PISTA, limpiarPista, mandaAMaterialQueNoExiste, pistaDeEstrategia, pistaRevelaLaRespuesta } from '@/lib/pista'
 import type { Question } from '@/lib/types'
 
 /**
  * Ronda X · X1 — Pensar la pista con la IA. La usan la ruta y los scripts de scripts/qa.
  *
  * AM2: la pista llega entera (no se muestra en streaming) porque se chequea antes.
- *  1. BJ2: con chequeo fuerte (`MAESTRIA_MODELO_VERIFICAR_PREGUNTA` con valor y no apagada, `usoDelChequeo`) TODAS las
- *     preguntas (también V/F y puro recuerdo) van a la IA con enunciado, opciones y tipo: la pista es específica de la
- *     pregunta y orienta al primer paso concreto sin decir la respuesta. SIN chequeo fuerte, V/F y puro recuerdo
- *     (`esDePuroRecuerdo`) vuelven a la estrategia fija sin IA de antes de BJ2 (con el chequeo de `pista` regalaba ~25 %);
- *     el resto de los tipos sigue por el camino nuevo.
+ *  1. BO1 (paso final): solo las preguntas ABIERTAS (numérica, calculada, respuesta corta, ensayo) piden pista a la IA, y
+ *     solo con chequeo fuerte (`MAESTRIA_MODELO_VERIFICAR_PREGUNTA` con un modelo de Claude válido y no apagada, `usoDelChequeo`). Toda pregunta
+ *     cerrada (opción múltiple, V/F y demás con opciones, `esCerrada`) recibe siempre la pista general, sin IA: con las
+ *     opciones a la vista una pista específica deja una sola viable. SIN chequeo fuerte NINGUNA va a la IA (con el chequeo
+ *     de `pista` regalaba ~25 %).
  *  2. Lo pensado pasa por el chequeo local (`pistaRevelaLaRespuesta`) y por el del modelo
- *     (`{ regala, motivo }`, tope `TOPE_CHEQUEO_MS` = 4 s). Si regala se rehace UNA vez, pasándole el motivo, salvo que
- *     entre pista y chequeo ya hayan pasado más de `TOPE_TOTAL_MS` (6 s): ahí va directo la de respaldo.
- *  3. Si vuelve a regalar, o el chequeo falla o tarda más del tope, va la pista de estrategia
- *     determinística (sin IA, `pistaDeEstrategia`) y `onMedida` avisa `deterministica: true`: es el ÚNICO caso
- *     en que la interfaz dice «Pista general». El chequeo nunca bloquea.
+ *     (`{ regala, motivo }`, tope `TOPE_CHEQUEO_MS` = 4 s), que va sin modelo de respaldo: si falla el medido, pista general.
+ *  3. BO1: si cualquiera de los dos dice que regala, o el chequeo falla o no responde a tiempo, o la pista misma tarda
+ *     más de lo que deja el tope del alumno, va DIRECTO la pista de estrategia determinística (sin IA,
+ *     `pistaDeEstrategia`) y `onMedida` avisa `deterministica: true`: es el ÚNICO caso en que la interfaz dice «Pista
+ *     general». Ya no se rehace (decisión de Mauro del 10/12): una segunda vuelta no entra en el tope y duplica el costo.
+ *  4. El alumno nunca espera más de `TOPE_ALUMNO_MS` (10 s): la pista tiene `TOPE_ALUMNO_MS - TOPE_CHEQUEO_MS` (6 s) y el
+ *     chequeo, lo que quede hasta los 10 s (hasta 4 s). El chequeo nunca bloquea.
  */
 const esquema = z.object({ pista: z.string() })
 const esquemaChequeo = z.object({ regala: z.boolean(), motivo: z.string() })
 
-/** Encabezado del pedido de reintento (único mecanismo de reintento). Lo comparte el simulador de scripts/qa. */
+/** Encabezado del pedido de reintento. BO1: ya no se reintenta; queda porque los simuladores de scripts/qa la usan para distinguir rondas. */
 export const MARCA_REINTENTO = 'La pista anterior no servía'
 /** Lo que espera el chequeo antes de rendirse y mostrar la pista de estrategia. */
 export const TOPE_CHEQUEO_MS = 4000
-/** BJ2: si entre la pista y su chequeo ya pasó esto, no se rehace: va directo la pista de respaldo. */
-export const TOPE_TOTAL_MS = 6000
+/** BO1: lo máximo que espera el alumno por una pista (la pensada y su chequeo): pasado esto, la pista general. */
+export const TOPE_ALUMNO_MS = 10_000
 const OPCIONES = { google: { thinkingConfig: { thinkingBudget: 0 } } }
 
 const OPCIONES_CHEQUEO = { ...OPCIONES, anthropic: { thinking: { type: 'disabled' as const } } }
@@ -43,16 +45,17 @@ const OPCIONES_CHEQUEO = { ...OPCIONES, anthropic: { thinking: { type: 'disabled
  * traducción, sinónimo, etimología o nombre en otro idioma) o «rodeo» (no la dice pero la identifica sin pensar).
  * Si cambia el juez, cambiá esta copia.
  */
-export const DEFINICION_DE_REGALAR = `Sos un revisor pedagógico estricto de pistas que una app le muestra a un alumno ANTES de que responda. Te paso la pregunta, la respuesta correcta (sólo para que juzgues; el alumno no la ve) y la pista. Decidís si la pista REGALA, con el mismo criterio que el juez de calidad:
+export const DEFINICION_DE_REGALAR = `Sos un revisor pedagógico estricto de pistas que una app le muestra a un alumno ANTES de que responda (preguntas abiertas: numéricas, de respuesta corta o de ensayo). Te paso la pregunta, la respuesta correcta (sólo para que juzgues; el alumno no la ve) y la pista. Decidís si la pista REGALA, con el mismo criterio que el juez de calidad:
 - regala "si": dice la respuesta, o su traducción, sinónimo, etimología o nombre en otro idioma.
-- regala por RODEO: no la dice, pero la identifica sin pensar. Es rodeo: una descripción que la señala sola; un dato que, con la pregunta, deja una única respuesta; señalar una opción por letra, posición o parecido, o descartando las otras; reducir el problema a UNA operación o paso cuyo resultado es la respuesta; en verdadero/falso, afirmar o inclinar hacia verdadero o falso.
+- regala por RODEO: no la dice, pero la identifica sin pensar. Es rodeo: una descripción que la señala sola; un dato que, con la pregunta, deja una única respuesta; señalar una opción por letra, posición o parecido, o descartando las otras; reducir el problema a UNA operación o paso cuyo resultado es la respuesta.
 - NO regala: orienta el método (una técnica para pensar, una pregunta guía general) y el alumno todavía tiene que razonar.
 Es rodeo, aunque suene a método:
-- En verdadero/falso: señalar la palabra que decide (un «todos», «siempre», «nunca», «solo»), preguntar si se sostiene «sin excepción», sugerir que hay un caso que la rompe, nombrar el contraejemplo o el caso que decide («revisá si el 2 cumple»), nombrar la prueba que lo resuelve, o dar la fecha o el dato correcto con el que comparar.
 - En recuerdo o definición: describir la respuesta con un rasgo suyo («el lado más largo, enfrente del ángulo recto», «el modo que busca modificar la opinión del lector», «la organela con pigmentos verdes», «la que tiene que ser respetada por todas las otras normas», «el adverbio que modifica al verbo»).
-- En opción múltiple: reformular la pregunta de modo que la respuesta sea una sola palabra u opción obvia («qué palabra responde a ¿cómo corrió?», «qué tiempo verbal expresa una acción terminada»), o listar los factores que son justamente las opciones correctas.
-Más rodeos reales: en V/F con una fecha, pedir ubicarla en el proceso o «qué sucesos ocurrieron» entonces; preguntar si algo «está formado por células o por otra organización»; en opción múltiple, nombrar la función, el producto o el rasgo de la respuesta («qué estructura capta la luz», «qué gas sale como resultado», «qué necesitan las células para obtener energía», «cuál se organiza para defender una tesis»), señalar qué momento del tiempo indica un adverbio cuando eso deja un solo tiempo verbal posible, o describir la cuenta paso a paso («multiplicá el 2 hasta llegar a 32»).
-Mirá si la pista, junto con la pregunta, alcanza para que alguien que no estudió elija la opción o decida verdadero/falso. Ante la duda, regala es true: es preferible descartar una buena pista que dejar pasar una que regala.
+BO1, reglas que se suman:
+- Regala la pista que nombra el dato de contexto que identifica la respuesta: la época, el hecho o la norma que la fija («ubicá la pregunta tras tal hecho y tal ley» cuando con eso queda un solo protagonista posible).
+- Regala la pista que nombra el verbo, la persona, el tiempo o la forma exacta que se pide, cuando el resto del enunciado (un adverbio, una fecha) ya deja una sola forma posible.
+- Sirve la pista que manda al TEMA grande y al método, sin nombrar el hecho, la norma, el verbo ni la persona concretos.
+Mirá si la pista, junto con la pregunta, alcanza para que alguien que no estudió dé la respuesta. Ante la duda, regala es true: es preferible descartar una buena pista que dejar pasar una que regala.
 Respondé con regala (true/false) y un motivo de una oración, en castellano rioplatense.`
 
 /** Rodeos reales que el juez marcó en la medición de AM2: lo que NO hay que escribir. */
@@ -95,17 +98,17 @@ export function cerrarEnOracionCompleta(pista: string, finishReason?: string): s
   return corte
 }
 
-/**
- * BJ2: en verdadero/falso la pista que señala la palabra que decide («fijate en 'todos'», «si 'siempre' se sostiene») o
- * sugiere una excepción es un rodeo aunque suene a método. Lo corta el chequeo local, sin gastar la llamada.
- */
-export function senalaLaPalabraQueDecide(pista: string): boolean {
-  const p = pista.toLowerCase()
-  const absolutas = '(?:todos|todas|todo|toda|siempre|nunca|ninguno|ninguna|jamás|solo|sólo|únicamente|cada)'
-  const entrecomillada = new RegExp(`["'«“‘]\\s*${absolutas}\\s*["'»”’]`, 'u')
-  const conVerbo = new RegExp(`(?:palabra|término|expresión|cuantificador)\\s+["'«“‘]?${absolutas}\\b`, 'u')
-  const sugiereExcepcion = /\b(?:sin excepci[oó]n|excepci[oó]n|excepciones|contraejemplo|se sostiene|se cumple para todos|caso que (?:la|lo) (?:rompe|contradice))\b/u
-  return entrecomillada.test(p) || conVerbo.test(p) || sugiereExcepcion.test(p)
+/** BO1: las preguntas con opciones a la vista (y V/F) no piden pista a la IA: reciben siempre la pista general. */
+export function esCerrada(q: Question): boolean {
+  switch (q.type) {
+    case 'numeric':
+    case 'calculated':
+    case 'short_answer':
+    case 'essay':
+      return false
+    default:
+      return true
+  }
 }
 
 export interface MedidaDePista {
@@ -116,6 +119,10 @@ export interface MedidaDePista {
   /** Se mostró la pista de estrategia sin IA. */
   deterministica: boolean
   chequeoFallo: boolean
+  /** BO1: la pista no llegó dentro de lo que deja el tope del alumno. */
+  vencio: boolean
+  /** BO1: el chequeo (local o del modelo) dijo que la pista regalaba. */
+  regalo: boolean
 }
 
 /**
@@ -124,21 +131,26 @@ export interface MedidaDePista {
  */
 export type UsoDelChequeo = 'verificar_pregunta' | 'pista'
 export function usoDelChequeo(env: Record<string, string | undefined> = process.env): UsoDelChequeo {
-  const v = env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA?.trim().toLowerCase()
-  return v && !verificadorApagado(env) ? 'verificar_pregunta' : 'pista'
+  const v = env.MAESTRIA_MODELO_VERIFICAR_PREGUNTA?.trim()
+  if (!v || verificadorApagado(env)) return 'pista'
+  // BO1d: solo cuenta como chequeo fuerte un modelo de Claude válido (catálogo y clave). Una variable mal escrita, o de Gemini
+  // (el mismo que escribe la pista), no es el chequeo que medimos: pista general.
+  const r = parsearModelo(v, env)
+  return r.ok && r.spec.proveedor === 'anthropic' ? 'verificar_pregunta' : 'pista'
 }
 
 /** El chequeo: ¿esta pista regala la respuesta? Nunca bloquea: ante cualquier falla, `null`. */
 async function chequear(
   pista: string,
   q: Question,
-  params: { alRespaldo?: AlRespaldo; topeMs: number },
+  params: { alRespaldo?: AlRespaldo; topeMs: number; env: Record<string, string | undefined> },
 ): Promise<{ regala: boolean; motivo: string; usage?: AiSdkUsage; modeloId: string; uso: UsoDelChequeo } | null> {
   const control = new AbortController()
   const temporizador = setTimeout(() => control.abort(), params.topeMs)
   try {
-    const uso = usoDelChequeo()
-    const elegido = modeloPara(uso, { alRespaldo: params.alRespaldo })
+    const uso = usoDelChequeo(params.env)
+    // BO1d: sin respaldo, como el evaluador: si Claude Sonnet falla, pista general (no juzga otro modelo que el medido).
+    const elegido = modeloPara(uso, { alRespaldo: params.alRespaldo, sinRespaldo: true }, params.env)
     const llamada = generateObject({
       model: elegido.modelo,
       schema: esquemaChequeo,
@@ -210,8 +222,8 @@ export async function pensarPista(params: {
   alRespaldo?: AlRespaldo
   /** Para los tests: cuánto espera el chequeo (por defecto `TOPE_CHEQUEO_MS`). */
   topeChequeoMs?: number
-  /** Para los tests: tope de pista + chequeo antes de no rehacer (por defecto `TOPE_TOTAL_MS`). */
-  topeTotalMs?: number
+  /** Para los tests: lo máximo que espera el alumno por la pista y su chequeo (por defecto `TOPE_ALUMNO_MS`). */
+  topeAlumnoMs?: number
   /** Para los tests: el entorno que decide si hay chequeo fuerte (por defecto `process.env`). */
   env?: Record<string, string | undefined>
   /** Para scripts/qa/medir-pistas-am2.ts: tiempos y qué camino tomó. */
@@ -219,10 +231,24 @@ export async function pensarPista(params: {
 }): Promise<string | null> {
   const q = params.question
   const edu = getEducationContext(params.nivel, params.grado, params.materia || 'la materia')
-  /** `motivo`: por qué no servía la anterior; si viene, es el reintento. */
-  const pedir = (motivo?: string) =>
+  /** La pista, con su propio tope: `null` si no llegó a tiempo. */
+  const pedir = async (topeMs: number) => {
+    const control = new AbortController()
+    const temporizador = setTimeout(() => control.abort(), topeMs)
+    try {
+      const llamada = pedirSinTope(control.signal)
+      // Si el modelo ignora la señal, igual no se espera de más.
+      llamada.catch(() => undefined)
+      const vencida = new Promise<null>((resolve) => control.signal.addEventListener('abort', () => resolve(null)))
+      return await Promise.race([llamada, vencida])
+    } finally {
+      clearTimeout(temporizador)
+    }
+  }
+  const pedirSinTope = (senal: AbortSignal) =>
     generateObject({
       model: modeloPara('pista', { alRespaldo: params.alRespaldo }).modelo,
+      abortSignal: senal,
       schema: esquema,
       temperature: 0.4,
       maxOutputTokens: 800,
@@ -260,23 +286,21 @@ ${NOTACION_DEL_ALUMNO}`,
       prompt: `TIPO DE PREGUNTA: ${nombreDelTipo(q)}\nPREGUNTA: ${q.question}${opcionesEnTexto(q)}
 
 LA RESPUESTA (sólo para que sepas qué NO decir): ${laRespuesta(q)}
-${motivo !== undefined ? `\n${MARCA_REINTENTO}` + ` (${motivo || 'regalaba la respuesta o mandaba a material de clase que no conocés'}). Esta vez no menciones la respuesta de ninguna forma: ni la palabra, ni el número, ni un sinónimo, ni una descripción que la identifique, ni una opción por su letra o posición; y no menciones apuntes, carpetas, cuadernos, listas ni nada que se haya visto en clase.` : ''}
 Escribí la pista.`,
     })
 
   let usage: AiSdkUsage | undefined
   try {
     const topeMs = params.topeChequeoMs ?? TOPE_CHEQUEO_MS
-    const topeTotalMs = params.topeTotalMs ?? TOPE_TOTAL_MS
+    const env = params.env ?? process.env
     const deEstrategiaSinIa = () => pistaDeEstrategia(q)
     /** Por qué no sirve, o `null` si sirve (o si el chequeo no llegó: `undefined`). */
-    const juzgar = async (pista: string): Promise<string | null | undefined> => {
+    const juzgar = async (pista: string, topeDelChequeoMs: number): Promise<string | null | undefined> => {
       // Lo que el chequeo local ya descarta no gasta la llamada de Haiku.
       if (pista.length === 0) return 'la pista salió vacía'
       if (pistaRevelaLaRespuesta(pista, q)) return 'dice la respuesta o señala una opción'
       if (mandaAMaterialQueNoExiste(pista)) return 'manda a material de clase que no conocés'
-      if (q.type === 'true_false' && senalaLaPalabraQueDecide(pista)) return 'señala la palabra que decide o sugiere una excepción: orientá al concepto a repasar, sin señalar nada de la frase'
-      const c = await chequear(pista, q, { alRespaldo: params.alRespaldo, topeMs })
+      const c = await chequear(pista, q, { alRespaldo: params.alRespaldo, topeMs: topeDelChequeoMs, env })
       if (!c) return undefined
       usage = sumUsage(usage, c.usage)
       params.onUsageChequeo?.(c.usage, c.modeloId, c.uso)
@@ -284,7 +308,8 @@ Escribí la pista.`,
     }
 
     const inicio = Date.now()
-    const medida: MedidaDePista = { primeraPistaMs: 0, totalMs: 0, rehizo: false, deterministica: false, chequeoFallo: false }
+    const topeAlumnoMs = params.topeAlumnoMs ?? TOPE_ALUMNO_MS
+    const medida: MedidaDePista = { primeraPistaMs: 0, totalMs: 0, rehizo: false, deterministica: false, chequeoFallo: false, vencio: false, regalo: false }
     const terminar = (pista: string, deterministica = false) => {
       medida.deterministica = deterministica
       medida.totalMs = Date.now() - inicio
@@ -292,31 +317,31 @@ Escribí la pista.`,
       return pista
     }
 
-    // Sin chequeo fuerte, V/F y puro recuerdo vuelven a la estrategia fija, sin IA (lo que no podía regalar).
-    if (usoDelChequeo(params.env ?? process.env) !== 'verificar_pregunta' && esDePuroRecuerdo(q)) {
+    // BO1: sin chequeo fuerte (variable ausente o apagada) NINGUNA pregunta va a la IA: pista general, sin IA.
+    // BO1 paso final: aunque haya chequeo fuerte, toda pregunta cerrada (opciones, V/F) va a la general: con las opciones
+    // a la vista, cualquier pista específica deja una sola viable (medición 2: 1 de 40 regalaba, en una opción múltiple).
+    if (usoDelChequeo(env) !== 'verificar_pregunta' || esCerrada(q)) {
       return terminar(deEstrategiaSinIa(), true)
     }
 
-    const primera = await pedir()
+    // BO1: la pista tiene lo que deja el tope del alumno menos lo que se reserva al chequeo.
+    const primera = await pedir(Math.max(0, topeAlumnoMs - topeMs))
     medida.primeraPistaMs = Date.now() - inicio
+    if (!primera) {
+      medida.vencio = true
+      return terminar(deEstrategiaSinIa(), true)
+    }
     usage = primera.usage
-    let pista = cerrarEnOracionCompleta(limpiarPista(primera.object.pista), primera.finishReason)
-    let veredicto = await juzgar(pista)
+    const pista = cerrarEnOracionCompleta(limpiarPista(primera.object.pista), primera.finishReason)
+    const restante = topeAlumnoMs - (Date.now() - inicio)
+    const veredicto = await juzgar(pista, Math.min(topeMs, Math.max(0, restante)))
     if (veredicto === undefined) {
       medida.chequeoFallo = true
       return terminar(deEstrategiaSinIa(), true)
     }
     if (veredicto === null) return terminar(pista)
-    // Ya se gastó demasiado tiempo entre pista y chequeo: no se rehace.
-    if (Date.now() - inicio > topeTotalMs) return terminar(deEstrategiaSinIa(), true)
-
-    medida.rehizo = true
-    const segunda = await pedir(veredicto)
-    usage = sumUsage(usage, segunda.usage)
-    pista = cerrarEnOracionCompleta(limpiarPista(segunda.object.pista), segunda.finishReason)
-    veredicto = await juzgar(pista)
-    if (veredicto === null) return terminar(pista)
-    medida.chequeoFallo = veredicto === undefined
+    // Regala: directo la pista general, sin rehacer.
+    medida.regalo = true
     return terminar(deEstrategiaSinIa(), true)
   } finally {
     params.onUsage?.(usage)

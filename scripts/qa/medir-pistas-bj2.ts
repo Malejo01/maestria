@@ -137,6 +137,10 @@ interface Medicion {
   ms: number
   usd: number
   rehizo: boolean
+  /** BO1: el chequeo dijo que regalaba (cayó a la general). */
+  regalo?: boolean
+  /** BO1: la pista o el chequeo no llegaron dentro de los 10 s del alumno. */
+  vencio?: boolean
   respaldo: boolean
   /** De dónde sale la pista de este conjunto. */
   origen: 'ia' | 'estrategia' | 'ia (la misma que la nueva)'
@@ -148,6 +152,7 @@ export interface ResultadoDeLaMedicion {
   actual: Metricas
   gastoUsd: number
   corte: string | null
+  json: Record<string, unknown>
 }
 
 export interface Metricas {
@@ -194,6 +199,9 @@ export async function medir(opciones: Opciones): Promise<ResultadoDeLaMedicion> 
     if (real) presupuesto.add(usd, etiqueta)
   }
 
+  /** BO1: llamadas por modelo (pista, chequeo y juez), para el informe. */
+  const llamadas: Record<string, number> = {}
+  const contar = (id: string) => { llamadas[id] = (llamadas[id] ?? 0) + 1 }
   // ── NUEVA: todas por la IA ──
   const nuevas: Medicion[] = []
   let corte: string | null = null
@@ -202,6 +210,8 @@ export async function medir(opciones: Opciones): Promise<ResultadoDeLaMedicion> 
     let salida = 0
     let usdChequeo = 0
     let rehizo = false
+    let regalo = false
+    let vencio = false
     let respaldo = false
     let pista: string | null = null
     const t0 = Date.now()
@@ -213,16 +223,18 @@ export async function medir(opciones: Opciones): Promise<ResultadoDeLaMedicion> 
         onUsage: (u) => { entrada += u?.inputTokens ?? 0; salida += u?.outputTokens ?? 0 },
         // `onUsage` ya sumó todo al precio del modelo de la pista: acá queda la diferencia de precio del chequeo.
         onUsageChequeo: (u, id) => {
+          contar(id)
           usdChequeo += estimateCostUsd(id, u?.inputTokens ?? 0, u?.outputTokens ?? 0) - estimateCostUsd(elegido.id, u?.inputTokens ?? 0, u?.outputTokens ?? 0)
         },
-        onMedida: (m) => { rehizo = m.rehizo; respaldo = m.deterministica },
+        onMedida: (m) => { rehizo = m.rehizo; respaldo = m.deterministica; regalo = m.regalo; vencio = m.vencio || m.chequeoFallo },
       })
     } catch (e) {
       console.error(`Falló el caso ${k + 1}: ${(e as Error).message.slice(0, 120)}`)
     }
     const ms = Date.now() - t0
+    if (!respaldo || regalo || vencio) contar(elegido.id)
     const usd = estimateCostUsd(elegido.id, entrada, salida) + usdChequeo
-    nuevas.push({ i: k + 1, caso, pista, ms, usd, rehizo, respaldo, origen: respaldo ? 'estrategia' : 'ia' })
+    nuevas.push({ i: k + 1, caso, pista, ms, usd, rehizo, regalo, vencio, respaldo, origen: respaldo ? 'estrategia' : 'ia' })
     try {
       gastar(usd, `caso ${k + 1}`)
     } catch (e) {
@@ -263,6 +275,7 @@ export async function medir(opciones: Opciones): Promise<ResultadoDeLaMedicion> 
           providerOptions: { anthropic: { effort: 'medium' } },
         })
         for (const it of r.object.items) juez.set(it.id, it)
+        contar(NOMBRE_DEL_JUEZ)
         gastar(costoJuez(NOMBRE_DEL_JUEZ, usageDelSdk(r.usage as Parameters<typeof usageDelSdk>[0])), 'juez')
       } catch (e) {
         corte = (e as Error).message.split(/\r?\n/)[0]
@@ -335,7 +348,8 @@ ${fila('p50 de tiempo', (m) => seg(m.p50Ms))} — |
 ${fila('p90 de tiempo', (m) => seg(m.p90Ms))} ≤ 8 s |
 ${fila('Costo de las pistas', (m) => `US$${m.pistaUsd.toFixed(4)} (US$${(m.pistaUsd / Math.max(m.n, 1)).toFixed(5)} por pista, con chequeo)`)} — |
 | Cayó a la estrategia de respaldo | ${nuevas.filter((m) => m.respaldo).length} de ${nuevas.length} | ${actuales.filter((m) => m.respaldo).length} de ${actuales.length} | — |
-| Se rehízo una vez | ${nuevas.filter((m) => m.rehizo).length} de ${nuevas.length} | — | — |
+| Cayó a la general porque el chequeo dijo que regalaba (BO1) | ${nuevas.filter((m) => m.regalo).length} de ${nuevas.length} | — | — |
+| Cayó a la general porque no llegó a tiempo o el chequeo falló (BO1) | ${nuevas.filter((m) => m.vencio).length} de ${nuevas.length} | — | — |
 
 ${juez ? `Metas de la nueva: regalan ${nueva.regalan === 0 ? 'SE CUMPLE (0)' : `NO se cumple (${nueva.regalan})`} · específicas ${nueva.evaluadas && (100 * nueva.especificas) / nueva.evaluadas >= 90 ? 'SE CUMPLE' : 'NO se cumple'} · p90 ${nueva.p90Ms <= 8000 ? 'SE CUMPLE' : 'NO se cumple'}.` : 'Sin juez: no se puede decidir.'}
 
@@ -354,7 +368,13 @@ ${nuevas.map((m) => {
    - Actual (${a.origen}): ${a.origen === 'estrategia' ? `«${a.pista}»${veredicto('a', a)}` : 'igual que la nueva'}`
   }).join('\n')}
 `
-  return { md, nueva, actual, gastoUsd, corte }
+  // BO1: resultados para docs/calidad (preguntas ficticias, sin datos reales).
+  const filas = nuevas.map((m) => {
+    const j = juez?.get(`n${m.i}`)
+    return { i: m.i, materia: m.caso.materia, tipo: m.caso.q.type, pregunta: m.caso.q.question, pista: m.pista, ms: m.ms, usd: Number(m.usd.toFixed(6)), general: m.respaldo, porRegalo: Boolean(m.regalo), porTiempo: Boolean(m.vencio), juezRegala: j?.regala ?? null, juezEspecifica: j?.especifica ?? null, juezNota: j?.nota ?? null }
+  })
+  const json = { corte, gastoUsd, llamadasPorModelo: llamadas, p50Ms: nueva.p50Ms, p90Ms: nueva.p90Ms, regalan: nueva.regalan, evaluadas: nueva.evaluadas, especificas: nueva.especificas, generales: filas.filter((f) => f.general).length, porRegalo: filas.filter((f) => f.porRegalo).length, porTiempo: filas.filter((f) => f.porTiempo).length, filas }
+  return { md, nueva, actual, gastoUsd, corte, json }
 }
 
 async function main() {
@@ -362,10 +382,12 @@ async function main() {
   const val = (n: string) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3)
   const maxUsd = Number(val('max-usd') ?? '2')
   const salida = resolve(val('salida') ?? 'docs/calidad/pistas-bj2-2026-12-10-corrida3.md')
-  const { md } = await medir({ real, maxUsd })
+  const { md, json } = await medir({ real, maxUsd })
   console.log(md)
   mkdirSync(dirname(salida), { recursive: true })
   writeFileSync(salida, md)
+  const salidaJson = val('json')
+  if (salidaJson) writeFileSync(resolve(salidaJson), JSON.stringify(json, null, 2))
   console.log(`\nInforme en ${salida}`)
 }
 

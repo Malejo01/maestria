@@ -207,6 +207,14 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     latidoEnviado.current = true
     if (enServidor) enviarLatido(config?.assignmentId, preguntaDelAlumno.id, 'abre')
   }, [enServidor, config?.assignmentId, preguntaDelAlumno.id])
+  // LS157: al abrir el cuestionario (y en cada pregunta, que monta de nuevo este componente) el foco queda en la
+  // pregunta, no en el <body>: quien llega con teclado o lector de pantalla empieza ahí. Si el foco ya está en un
+  // control de la pantalla (por ejemplo, uno que se enfocó a propósito), no se lo roba.
+  useEffect(() => {
+    const activo = document.activeElement
+    if (activo && activo !== document.body && activo !== document.documentElement) return
+    preguntaRef.current?.focus({ preventScroll: true })
+  }, [])
   const progress = isPreviewMode
     ? ((currentIndex + 1) / questions.length) * 100
     : ((currentIndex + (answerState.submitted ? 1 : 0)) / questions.length) * 100
@@ -789,7 +797,7 @@ function QuizQuestionRunner({ question: preguntaDelAlumno }: { question: Questio
     }
 
     // L2: el Dialog del sistema, no el confirm() nativo.
-    salidaAbiertaConFoco.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body
+    salidaAbiertaConFoco.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body && document.activeElement !== preguntaRef.current
     setConfirmandoSalida(true)
   }, [isPreviewMode, requestOrRunAction, setActiveView])
 

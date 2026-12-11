@@ -716,6 +716,8 @@ export const FICHA_ALUMNO = {
   sinCuenta: 'Entra con su nombre, sin cuenta',
   ultimaPractica: (cuando: string) => `Última práctica: ${cuando}`,
   nuncaPractico: 'Todavía no practicó',
+  /** LS163b: para la columna de 72 px de la lista de escritorio. */
+  nuncaPracticoCorto: 'Nunca',
   contexto: {
     etiqueta: 'Qué prepara y para cuándo',
     ejemplo: 'Análisis I · rinde el 12/12',
@@ -732,6 +734,9 @@ export const FICHA_ALUMNO = {
   /** AO7 · «Qué prepara» sin nada cargado va plegado. */
   cargarPreparacion: 'Cargar qué prepara y para cuándo',
   cargarPreparacionDe: (materia: string) => `Cargar qué prepara en ${materia}`,
+  /** LS158 · Junto al nombre: qué prepara y para cuándo (con varios grupos, en cuál). */
+  prepara: (que: string) => `Prepara: ${que}`,
+  preparaEn: (materia: string, que: string) => `Prepara en ${materia}: ${que}`,
   /** AN4 · Sin respuestas, errores ni prácticas: una sola explicación y el primer paso. */
   sinActividad: {
     titulo: 'Todavía no hay actividad de este alumno',
@@ -750,6 +755,15 @@ export const FICHA_ALUMNO = {
     /** AQ2 · En el celular la lista se pliega después de los primeros temas. */
     verTodos: (n: number) => `Ver los ${n} temas`,
     verMenos: 'Ver menos temas',
+    /** LS159 · A 390 los temas van plegados detrás de un resumen que se lee sin abrirlos. */
+    resumen: (total: number, flojos: number, dominados: number) => {
+      const partes = [`${total} ${total === 1 ? 'tema' : 'temas'}`]
+      if (flojos > 0) partes.push(flojos === 1 ? '1 flojo' : `${flojos} flojos`)
+      if (dominados > 0) partes.push(dominados === 1 ? '1 dominado' : `${dominados} dominados`)
+      return partes.join(' · ')
+    },
+    mostrarTemas: 'Ver cómo le va en cada tema',
+    ocultarTemas: 'Ocultar los temas',
     /** BM2e · Los temas sin datos van plegados, no en la lista. */
     verSinDatos: (n: number) => (n === 1 ? 'Ver el tema sin datos' : `Ver los ${n} temas sin datos`),
     ocultarSinDatos: (n: number) => (n === 1 ? 'Ocultar el tema sin datos' : `Ocultar los ${n} temas sin datos`),
@@ -2710,6 +2724,7 @@ export const ADMIN = {
     usoDeIA: 'Uso de IA',
     planes: 'Planes',
     codigos: 'Códigos',
+    programas: 'Programas',
     docentes: 'Docentes',
     salud: 'Salud',
   },
@@ -2724,6 +2739,7 @@ export const ADMIN = {
   sinDato: '—',
   tarjetas: {
     codigos: 'Crear y desactivar códigos de descuento',
+    programas: 'Cargar, revisar y publicar programas para compartir',
     reportes: (n: number) => (n === 0 ? 'Ninguno nuevo' : n === 1 ? '1 nuevo' : `${n} nuevos`),
     embudo: (n: number) => (n === 0 ? 'Nadie trabado más de 3 días' : n === 1 ? '1 docente trabado más de 3 días' : `${n} docentes trabados más de 3 días`),
     usoDeIA: (usd: string, llamadas: number) => `${usd} este mes · ${llamadas === 1 ? '1 llamada' : `${llamadas} llamadas`} hoy`,
@@ -3203,6 +3219,119 @@ export const PAGAR = {
     ninguno: 'Todavía no hay pagos desde la app.',
     estado: { pendiente: 'Pendiente', aprobado: 'Acreditado', rechazado: 'Rechazado', cancelado: 'Cancelado' },
   },
+} as const
+
+/** BR1 · /admin/programas: cargar, revisar y publicar programas para compartir con un link. */
+export const PROGRAMAS_ADMIN = {
+  titulo: 'Programas',
+  detalle: 'Subí el programa de una materia, revisalo y publicalo: te queda un link para pasar por WhatsApp. Cada alumno recibe su propia copia.',
+  faltaMigracion: 'Falta correr la migración 071 en esta base.',
+  noSePudo: 'No se pudieron leer los programas.',
+  estados: { borrador: 'Borrador', publicado: 'Publicado', archivado: 'Archivado' },
+  subir: {
+    titulo: 'Subir programas',
+    detalle: 'PDF, Word o foto. Podés elegir varios: cada uno se lee una sola vez y queda como borrador.',
+    etiqueta: 'Archivos de programas',
+    boton: 'Leer programas',
+    leyendo: (n: number) => (n === 1 ? 'Leyendo 1 programa…' : `Leyendo ${n} programas…`),
+    sinArchivos: 'Elegí al menos un archivo.',
+    fallo: (archivo: string, motivo: string) => `${archivo}: ${motivo}`,
+    resumen: (ok: number, mal: number) =>
+      mal === 0
+        ? ok === 1
+          ? 'Se leyó 1 programa. Revisalo antes de publicar.'
+          : `Se leyeron ${ok} programas. Revisalos antes de publicar.`
+        : `Se leyeron ${ok} y ${mal === 1 ? 'falló 1' : `fallaron ${mal}`}.`,
+  },
+  lista: {
+    titulo: 'Programas cargados',
+    vacia: 'Todavía no cargaste ningún programa.',
+    abrir: 'Revisar',
+    temas: (n: number) => (n === 1 ? '1 tema' : `${n} temas`),
+    unidades: (n: number) => (n === 1 ? '1 unidad' : `${n} unidades`),
+    sinCarrera: 'Sin carrera',
+    anio: (n: number) => `${n}.º año`,
+  },
+  editor: {
+    volver: 'Volver a Programas',
+    alumnosYNumeros: 'Alumnos y números',
+    datos: 'Datos de la materia',
+    nombre: 'Nombre de la materia',
+    carrera: 'Carrera o profesorado',
+    anio: 'Año',
+    anioVacio: 'Sin año',
+    nivel: 'Nivel',
+    temario: 'Unidades y temas',
+    temarioDetalle: 'Corregí lo que la lectura entendió mal. Lo que publiques es lo que copia cada alumno.',
+    nombreDeUnidad: (n: number) => `Nombre de la unidad ${n}`,
+    nombreDeTema: (u: number, t: number) => `Tema ${t} de la unidad ${u}`,
+    sumarUnidad: 'Sumar unidad',
+    sumarTema: (u: number) => `Sumar tema a la unidad ${u}`,
+    borrarUnidad: (u: number) => `Borrar la unidad ${u}`,
+    borrarTema: (u: number, t: number) => `Borrar el tema ${t} de la unidad ${u}`,
+    subirUnidad: (u: number) => `Subir la unidad ${u}`,
+    bajarUnidad: (u: number) => `Bajar la unidad ${u}`,
+    subirTema: (u: number, t: number) => `Subir el tema ${t} de la unidad ${u}`,
+    bajarTema: (u: number, t: number) => `Bajar el tema ${t} de la unidad ${u}`,
+    unidadNueva: 'Unidad nueva',
+    temaNuevo: 'Tema nuevo',
+    guardar: 'Guardar cambios',
+    guardando: 'Guardando…',
+    guardado: 'Guardado.',
+    archivoDeOrigen: (nombre: string) => `Leído de: ${nombre}`,
+    /** Anuncios de la región viva al reordenar y borrar. */
+    unidadSubio: (u: number, pos: number) => `La unidad ${u} subió a la posición ${pos}.`,
+    unidadBajo: (u: number, pos: number) => `La unidad ${u} bajó a la posición ${pos}.`,
+    temaSubio: (t: number, pos: number) => `El tema ${t} subió a la posición ${pos}.`,
+    temaBajo: (t: number, pos: number) => `El tema ${t} bajó a la posición ${pos}.`,
+    unidadBorrada: (nombre: string) => `Unidad borrada: ${nombre}.`,
+    temaBorrado: 'Tema borrado.',
+    unidadSumada: 'Unidad sumada.',
+    temaSumado: 'Tema sumado.',
+    recargar: 'Recargar',
+  },
+  estado: {
+    titulo: 'Estado',
+    publicar: 'Publicar',
+    publicarDeNuevo: 'Publicar de nuevo',
+    archivar: 'Archivar',
+    publicado: 'Publicado. Ya podés pasar el link.',
+    archivado: 'Archivado. El link muestra «Este link ya no está activo».',
+  },
+  compartir: {
+    titulo: 'Link para compartir',
+    detalle: 'Si le sumás un código, el alumno entra con su descuento ya aplicado.',
+    codigo: 'Código de descuento (opcional)',
+    codigoAyuda: 'Letras, números y guiones. Si no es válido, no se suma al link.',
+    link: 'Link',
+    copiarLink: 'Copiar link',
+    copiarMensaje: 'Copiar mensaje para WhatsApp',
+    copiado: 'Copiado.',
+    noSePudoCopiar: 'No se pudo copiar. Seleccioná el texto y copialo a mano.',
+    sinPublicar: 'El link aparece al publicar.',
+  },
+  errores: {
+    sinUnidades: 'El programa necesita al menos una unidad.',
+    demasiadasUnidades: (tope: number) => `Hay demasiadas unidades (máximo ${tope}).`,
+    unidadSinNombre: (n: number) => `La unidad ${n} no tiene nombre.`,
+    unidadSinTemas: (nombre: string) => `La unidad «${nombre}» no tiene temas.`,
+    demasiadosTemas: (nombre: string, tope: number) => `La unidad «${nombre}» tiene demasiados temas (máximo ${tope}).`,
+    nombreLargo: (nombre: string) => `Un nombre es demasiado largo: «${nombre.slice(0, 40)}…».`,
+    sinNombre: 'Poné el nombre de la materia.',
+    anioInvalido: 'El año tiene que ser un número entero entre 1 y 10, o quedar vacío.',
+    nivelInvalido: 'Elegí un nivel: Primario, Secundario o Superior.',
+    estadoInvalido: 'Ese cambio de estado no se puede hacer.',
+    noExiste: 'Ese programa no existe.',
+    sinArchivos: 'No llegó ningún archivo.',
+    demasiadosArchivos: (tope: number) => `Subí hasta ${tope} archivos por vez.`,
+    noSePudoLeer: 'No se pudo leer el archivo.',
+    noSePudoGuardar: 'No se pudo guardar. Probá de nuevo.',
+    cambioAjeno: 'Alguien cambió este programa. Recargá la página para ver lo último.',
+    cuerpoGrande: 'Los cambios son demasiado grandes.',
+  },
+  /** El texto que Mauro pega en WhatsApp. */
+  mensajeWhatsApp: (nombre: string, link: string) =>
+    `Hola. Para preparar ${nombre} armé esto en MaestrIA: practicás con el temario de la materia, sin nota y a tu ritmo. Entrá con tu cuenta de Google desde acá: ${link}`,
 } as const
 
 /** Ronda T · C1: /admin/codigos. */

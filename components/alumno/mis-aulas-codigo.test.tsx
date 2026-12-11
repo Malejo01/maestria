@@ -35,4 +35,10 @@ describe('MisAulas · ?codigo=1 (BK7)', () => {
     await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
     expect(document.activeElement).not.toBe(document.getElementById('join-code'))
   })
+  it('LS157 · el cuadro «Sumarme a otro grupo» no está mientras carga: aparece al final, sin empujarse', async () => {
+    consulta.actual = ''
+    render(<MisAulas />)
+    expect(document.getElementById('join-code')).toBeNull()
+    await waitFor(() => expect(document.getElementById('join-code')).not.toBeNull())
+  })
 })

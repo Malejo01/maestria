@@ -117,8 +117,81 @@ describe('BO4 · el primer toque reemplaza al tipo de defecto (solo la docente e
     expect(valor()).toBe('numeric,true_false')
   })
 
-  it('los botones miden al menos 44 px', () => {
-    render(<Controlado />)
+  it('los botones de la docente miden al menos 44 px; el chip del alumno no se toca', () => {
+    const { unmount } = render(<QuestionTypeSelector esDocente value={['multiple_choice']} onChange={vi.fn()} />)
     expect(screen.getByRole('button', { name: /Verdadero o falso/ }).className).toMatch(/min-h-11/)
+    unmount()
+    render(<QuestionTypeSelector value={['multiple_choice']} onChange={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /Verdadero o falso/ }).className).not.toMatch(/min-h-11/)
+  })
+
+  it('si el padre dice que ya tocó, al volver a montar el primer toque suma', () => {
+    function Padre() {
+      const [v, setV] = useState<QuestionType[]>(['multiple_choice'])
+      const [tocado, setTocado] = useState(false)
+      const [visible, setVisible] = useState(true)
+      return (
+        <>
+          <button type="button" onClick={() => setVisible((x) => !x)}>alternar</button>
+          {visible && (
+            <QuestionTypeSelector
+              esDocente
+              primerToqueReemplaza
+              tocado={tocado}
+              onTocar={() => setTocado(true)}
+              value={v}
+              onChange={setV}
+            />
+          )}
+          <output data-testid="v">{v.join(',')}</output>
+        </>
+      )
+    }
+    render(<Padre />)
+    fireEvent.click(screen.getByRole('button', { name: /Verdadero o falso/ }))
+    expect(valor()).toBe('true_false')
+    // La docente vuelve al de defecto (suma) y cierra y reabre el selector.
+    fireEvent.click(screen.getByRole('button', { name: /Opción múltiple/ }))
+    expect(valor()).toBe('true_false,multiple_choice')
+    fireEvent.click(screen.getByRole('button', { name: /Verdadero o falso/ }))
+    expect(valor()).toBe('multiple_choice')
+    fireEvent.click(screen.getByText('alternar'))
+    fireEvent.click(screen.getByText('alternar'))
+    // Otra vez la de defecto sola: sin el estado del padre, este toque reemplazaría de nuevo.
+    fireEvent.click(screen.getByRole('button', { name: /Respuesta corta/ }))
+    expect(valor()).toBe('multiple_choice,short_answer')
+  })
+
+  it('el anuncio no queda viejo si el valor cambia por fuera', () => {
+    function Padre() {
+      const [v, setV] = useState<QuestionType[]>(['multiple_choice'])
+      return (
+        <>
+          <button type="button" onClick={() => setV(['numeric'])}>sugerir</button>
+          <button type="button" onClick={() => setV(['multiple_choice'])}>reiniciar</button>
+          <QuestionTypeSelector esDocente primerToqueReemplaza value={v} onChange={setV} />
+        </>
+      )
+    }
+    const { container } = render(<Padre />)
+    const region = container.querySelector('[data-aviso-de-reemplazo]')!
+    fireEvent.click(screen.getByRole('button', { name: /Verdadero o falso/ }))
+    expect(region.textContent).toMatch(/Elegiste/)
+    fireEvent.click(screen.getByText('sugerir'))
+    expect(region.textContent).toBe('')
+    fireEvent.click(screen.getByText('reiniciar'))
+    expect(region.textContent).toBe('')
+  })
+})
+
+describe('BO4b · cableado: solo la docente recibe el primer toque que reemplaza', () => {
+  it('curriculum-selector y quiz-mode-dialog lo derivan de esDocente / el rol', async () => {
+    const { readFileSync } = await import('node:fs')
+    const curr = readFileSync('components/curriculum-selector.tsx', 'utf8')
+    expect(curr).toMatch(/primerToqueReemplaza=\{isDocente\}/)
+    expect(curr).toMatch(/esDocente=\{isDocente\}/)
+    const dialogo = readFileSync('components/quiz-mode-dialog.tsx', 'utf8')
+    expect(dialogo).toMatch(/primerToqueReemplaza=\{esDocente\}/)
+    expect(dialogo).toMatch(/esDocente=\{esDocente\}/)
   })
 })
