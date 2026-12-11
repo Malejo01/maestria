@@ -6,6 +6,12 @@ import { guardAiCall } from '@/lib/ai-guard'
 import { LECTURA_DE_PROGRAMA } from '@/lib/textos'
 import { POST } from './route'
 
+// LS235 · Las dos librerías de lectura se cargan una vez, acá (importación estática), antes de los tests: `pdf-parse` (con pdfjs) tarda
+// unos 3 a 5 s y `mammoth` unos 7 s en cargarse, y las pagaba el primer test que las usaba (52 s el de «roto.pdf»
+// con la máquina cargada, contra el tope de 15 s). Los tests miden la ruta, no la carga de la librería.
+import 'pdf-parse'
+import 'mammoth'
+
 vi.mock('ai', () => ({ generateObject: vi.fn() }))
 vi.mock('@/auth', () => ({ auth: vi.fn(async () => ({ user: { id: 'u1' } })) }))
 vi.mock('@/lib/ai-guard', () => ({ guardAiCall: vi.fn() }))
