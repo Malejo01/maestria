@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { ListaDelBanco } from '@/components/docente/banco-de-preguntas'
 import type { PreguntaDelBanco } from '@/lib/banco'
 import { materiasDeLasElegidas, urlDeArmarConBanco } from '@/lib/banco-a-tarea'
+import { MAX_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
 import { BANCO as T } from '@/lib/textos'
 
 /**
@@ -24,12 +25,42 @@ export function BancoConArmado() {
   const lista = [...elegidas.values()]
   const materias = materiasDeLasElegidas(lista)
 
+  const enElTope = lista.length >= MAX_PREGUNTAS_POR_TAREA
+
   function elegir(p: PreguntaDelBanco, si: boolean) {
     setElegidas((antes) => {
+      // Una tarea lleva hasta MAX_PREGUNTAS_POR_TAREA: pasado eso no se suma (destildar siempre se puede).
+      if (si && !antes.has(p.clave) && antes.size >= MAX_PREGUNTAS_POR_TAREA) return antes
       const nuevo = new Map(antes)
       if (si) nuevo.set(p.clave, p)
       else nuevo.delete(p.clave)
       return nuevo
+    })
+  }
+
+  /** Lo que se sacó del banco ya no puede quedar elegido. */
+  function olvidar(clave: string) {
+    setElegidas((antes) => {
+      if (!antes.has(clave)) return antes
+      const nuevo = new Map(antes)
+      nuevo.delete(clave)
+      return nuevo
+    })
+  }
+
+  /** Al recargar el banco (por ejemplo, después de editar una guardada) lo elegido toma la versión que acaba de llegar. */
+  function refrescar(llegadas: PreguntaDelBanco[]) {
+    setElegidas((antes) => {
+      if (antes.size === 0) return antes
+      let cambio = false
+      const nuevo = new Map(antes)
+      for (const p of llegadas) {
+        if (nuevo.has(p.clave) && nuevo.get(p.clave) !== p) {
+          nuevo.set(p.clave, p)
+          cambio = true
+        }
+      }
+      return cambio ? nuevo : antes
     })
   }
 
@@ -49,8 +80,17 @@ export function BancoConArmado() {
   const afuera = idElegido ? lista.filter((p) => p.materiaId !== idElegido).length : 0
 
   return (
-    <>
-      <ListaDelBanco elegidas={elegidas} onElegir={elegir} conAcciones onFiltros={(f) => setMateriaDelFiltro(f.materia)} />
+    // Con la barra pegada abajo, un respiro al final de la lista: en el celular la barra y la de navegación no tapan el último ítem.
+    <div className={lista.length > 0 ? 'space-y-4 pb-24 sm:pb-4' : 'space-y-4'}>
+      <ListaDelBanco
+        elegidas={elegidas}
+        onElegir={elegir}
+        conAcciones
+        sinElegirMas={enElTope}
+        onSacada={olvidar}
+        onCargada={refrescar}
+        onFiltros={(f) => setMateriaDelFiltro(f.materia)}
+      />
 
       {lista.length > 0 && (
         <div
@@ -59,9 +99,10 @@ export function BancoConArmado() {
           data-barra-del-banco
           className="sticky bottom-[calc(var(--alto-barra-inferior,0px)+env(safe-area-inset-bottom))] z-20 -mx-4 flex flex-wrap items-center gap-3 border-t-2 border-borde bg-superficie-base p-3 sm:mx-0 sm:rounded-md sm:border-2"
         >
-          <p className="cuerpo-s flex-1 font-semibold text-texto" role="status" data-contador-del-banco>
-            {T.elegidas(lista.length)}
-          </p>
+          <div className="min-w-0 flex-1" role="status" data-contador-del-banco>
+            <p className="cuerpo-s font-semibold text-texto">{T.elegidas(lista.length)}</p>
+            {enElTope && <p className="nota text-texto-suave" data-tope-del-banco>{T.tope(MAX_PREGUNTAS_POR_TAREA)}</p>}
+          </div>
           <Boton variante="secundario" onClick={() => setElegidas(new Map())}>
             {T.quitarSeleccion}
           </Boton>
@@ -112,6 +153,6 @@ export function BancoConArmado() {
           </div>
         </DialogContent>
       </Dialog>
-    </>
+    </div>
   )
 }

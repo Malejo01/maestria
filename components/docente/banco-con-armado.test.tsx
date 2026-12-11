@@ -132,4 +132,46 @@ describe('BO5 · el Banco con casillas', () => {
     expect(casilla('Pregunta guardada')).toBeTruthy()
     TODAS.pop()
   })
+
+  it('BO5b · con la selección en el tope no se puede elegir otra (y se avisa); destildar la libera', async () => {
+    const muchas = Array.from({ length: 51 }, (_, i) => fila(`${i + 1}:0`, `Pregunta número ${i + 1} del banco`, 7, 'Matemática', 'Fracciones'))
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ preguntas: muchas, total: 51, facetas }))))
+    render(<BancoConArmado />)
+    await screen.findByText('Pregunta número 51 del banco')
+    for (let i = 1; i <= 50; i++) fireEvent.click(casilla(`Pregunta número ${i} del banco`))
+    expect(screen.getByText(T.elegidas(50))).toBeTruthy()
+    expect(screen.getByText(T.tope(50))).toBeTruthy()
+    const ultima = casilla('Pregunta número 51 del banco') as HTMLInputElement
+    expect(ultima.disabled).toBe(true)
+    // Aunque se fuerce el cambio, no pasa de 50.
+    fireEvent.click(ultima)
+    expect(screen.getByText(T.elegidas(50))).toBeTruthy()
+    // Las elegidas siguen pudiéndose destildar, y eso libera lugar.
+    const primera = casilla('Pregunta número 1 del banco') as HTMLInputElement
+    expect(primera.disabled).toBe(false)
+    fireEvent.click(primera)
+    expect(screen.queryByText(T.tope(50))).toBeNull()
+    expect((casilla('Pregunta número 51 del banco') as HTMLInputElement).disabled).toBe(false)
+  })
+
+  it('BO5b · si se saca del banco una pregunta elegida, deja de estar elegida', async () => {
+    TODAS.push({ ...fila('g:5', 'Pregunta guardada', 7, 'Matemática', 'Fracciones'), guardadaId: 5 } as never)
+    render(<BancoConArmado />)
+    await screen.findByText('Pregunta guardada')
+    fireEvent.click(casilla('Pregunta guardada'))
+    fireEvent.click(casilla('Pregunta de fracciones'))
+    expect(screen.getByText(T.elegidas(2))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /^Sacar del banco:/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sí, sacarla' }))
+    await waitFor(() => expect(screen.getByText(T.elegidas(1))).toBeTruthy())
+    TODAS.pop()
+  })
+
+  it('BO5b · con algo elegido la lista deja un respiro abajo para que la barra no tape el último ítem', async () => {
+    const { container } = render(<BancoConArmado />)
+    await screen.findByText('Pregunta de verbos')
+    expect(container.firstElementChild!.className).not.toContain('pb-24')
+    fireEvent.click(casilla('Pregunta de verbos'))
+    expect(container.firstElementChild!.className).toContain('pb-24')
+  })
 })

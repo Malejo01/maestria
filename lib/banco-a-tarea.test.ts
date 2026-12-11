@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { clavesDeLaUrl, materiasDeLasElegidas, urlDeArmarConBanco } from './banco-a-tarea'
+import { clavesDeLaUrl, clavesValidas, MAX_CLAVES, materiasDeLasElegidas, urlDeArmarConBanco } from './banco-a-tarea'
+import { MAX_PREGUNTAS_POR_TAREA } from './modo-y-cantidad'
 import type { PreguntaDelBanco } from './banco'
 
 const p = (clave: string, materiaId: number | null, materia: string, tema = ''): PreguntaDelBanco =>
@@ -26,9 +27,16 @@ describe('BO5 · urlDeArmarConBanco', () => {
 })
 
 describe('BO5 · clavesDeLaUrl', () => {
-  it('sólo claves con la forma «quiz:índice» o «g:id»; el resto se descarta; tope de 60', () => {
+  it('sólo claves con la forma «quiz:índice» o «g:id»; el resto se descarta', () => {
     expect(clavesDeLaUrl(['12:3', 'g:5', "1;DROP", '', 'x:1', '7:', '8:9:1', ' 4:4 '])).toEqual(['12:3', 'g:5'])
-    expect(clavesDeLaUrl(Array.from({ length: 80 }, (_, i) => `${i + 1}:0`))).toHaveLength(60)
+  })
+  it('BO5b · el tope es el de una tarea (el mismo que el de «Generar»), no un número aparte', () => {
+    expect(MAX_CLAVES).toBe(MAX_PREGUNTAS_POR_TAREA)
+    expect(MAX_CLAVES).toBe(50)
+    expect(clavesDeLaUrl(Array.from({ length: 80 }, (_, i) => `${i + 1}:0`))).toHaveLength(MAX_PREGUNTAS_POR_TAREA)
+  })
+  it('BO5b · clavesValidas no pone tope (para poder avisar cuántas sobran) pero sí limpia y desduplica', () => {
+    expect(clavesValidas([...Array.from({ length: 80 }, (_, i) => `${i + 1}:0`), '1:0', 'x'])).toHaveLength(80)
   })
   it('sin repetidas', () => {
     expect(clavesDeLaUrl(['1:0', '1:0', 'g:2', 'g:2'])).toEqual(['1:0', 'g:2'])

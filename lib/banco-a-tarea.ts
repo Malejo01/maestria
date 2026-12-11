@@ -4,18 +4,21 @@
  * a pedir al servidor, que sólo devuelve las del banco de quien pide. Todo esto es puro.
  */
 import type { PreguntaDelBanco } from '@/lib/banco'
+import { MAX_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
 
 /** Las claves que se aceptan de la URL: `12:3` (cuestionario:índice) o `g:5` (guardada). */
 const CLAVE = /^(g:\d{1,9}|\d{1,9}:\d{1,4})$/
-export const MAX_CLAVES = 60
+/** Una tarea lleva hasta MAX_PREGUNTAS_POR_TAREA preguntas: más claves que eso no tienen dónde ir. */
+export const MAX_CLAVES = MAX_PREGUNTAS_POR_TAREA
 
+/** Las claves con forma válida y sin repetir, SIN tope (para poder avisar cuántas sobran). */
+export function clavesValidas(crudas: readonly string[]): string[] {
+  return [...new Set(crudas.filter((c) => CLAVE.test(c)))]
+}
+
+/** Las claves que se aceptan de la URL: válidas, sin repetir y hasta el tope. */
 export function clavesDeLaUrl(crudas: readonly string[]): string[] {
-  const vistas = new Set<string>()
-  for (const c of crudas) {
-    if (CLAVE.test(c)) vistas.add(c)
-    if (vistas.size >= MAX_CLAVES) break
-  }
-  return [...vistas]
+  return clavesValidas(crudas).slice(0, MAX_CLAVES)
 }
 
 /** Las materias de lo elegido (sin las preguntas que no tienen materia) y cuántas preguntas tiene cada una. */

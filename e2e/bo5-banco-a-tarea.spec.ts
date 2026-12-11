@@ -37,7 +37,7 @@ for (const persona of PERSONAS) {
     test.setTimeout(240_000)
     const sql = await sqlDeStaging()
     const docenteId = `stg-bo5-${persona.nombre}-${SUFIJO}`
-    const materia = `${PREFIJO.replace('AR1', 'BO5')} Matemática ${persona.nombre} ${SUFIJO}`
+    const materia = `${PREFIJO} BO5 Matemática ${persona.nombre} ${SUFIJO}`
     await page.setViewportSize(persona.viewport)
     const captura = (nombre: string) => page.screenshot({ path: `docs/capturas/bo5/${persona.nombre}-${nombre}.png` })
     try {
@@ -121,7 +121,7 @@ test('BO5 · con la materia filtrada en el Banco, va directo a Armar', async ({ 
   test.setTimeout(180_000)
   const sql = await sqlDeStaging()
   const docenteId = `stg-bo5-filtro-${SUFIJO}`
-  const materia = `E2E BO5 Filtro ${SUFIJO}`
+  const materia = `${PREFIJO} BO5 Filtro ${SUFIJO}`
   await page.setViewportSize({ width: 1280, height: 800 })
   try {
     await crearDocente(sql, { id: docenteId, nombre: 'Docente Prueba BO5 filtro', modalidad: 'curso', planPago: true, nivelPlan: 3 })
@@ -139,7 +139,7 @@ test('BO5 · con la materia filtrada en el Banco, va directo a Armar', async ({ 
     const programaId = ((await creada.json()) as { program: { id: number } }).program.id
     const preguntas = [1, 2, 3].map((n) => pregunta(n, TEMAS[0]))
     await page.request.post('/api/teacher/quizzes', {
-      data: { teacherProgramId: programaId, title: `E2E BO5 Tarea ${SUFIJO}`, subjectName: materia, mode: 'practico', status: 'saved', selectedTopics: TEMAS, questionCount: 3, questions: preguntas },
+      data: { teacherProgramId: programaId, title: `${PREFIJO} BO5 Tarea ${SUFIJO}`, subjectName: materia, mode: 'practico', status: 'saved', selectedTopics: TEMAS, questionCount: 3, questions: preguntas },
     })
     await page.goto('/teacher/banco')
     await expect(page.locator('[data-pregunta-del-banco]')).toHaveCount(3, { timeout: 60_000 })

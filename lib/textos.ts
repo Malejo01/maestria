@@ -3682,7 +3682,15 @@ export const BANCO = {
   materiaIr: 'Armar la tarea',
   materiaCancelar: 'Cancelar',
   /** BO5 · Armar, al llegar del Banco. */
-  llegaron: (n: number) => (n === 1 ? 'Cargamos 1 pregunta de tu banco. Podés sumar más o mandarla así.' : `Cargamos ${n} preguntas de tu banco. Podés generar más o mandarlas así.`),
+  llegaron: (n: number) => `Cargamos ${n} preguntas de tu banco. Podés generar más o mandarlas así.`,
+  /** Con menos del mínimo de una tarea no se puede «mandar así»: la IA completa hasta llegar. */
+  cargamos: (n: number) => `Cargamos ${n === 1 ? '1 pregunta' : `${n} preguntas`} de tu banco.`,
+  faltanIA: (minimo: number) => `Una tarea lleva al menos ${minimo}: MaestrIA arma las que faltan.`,
+  /** La URL traía más preguntas de las que lleva una tarea. */
+  llegaronDeMas: (tope: number, pedidas: number) => `Elegiste ${pedidas} preguntas y una tarea lleva hasta ${tope}: cargamos las primeras ${tope}.`,
+  reintentarCarga: 'Reintentar',
+  /** BO5b · El Banco: no se puede elegir más de lo que lleva una tarea. */
+  tope: (n: number) => `Una tarea lleva hasta ${n} preguntas. Sacá alguna para elegir otra.`,
   llegaronMenos: (n: number, de: number) => `Cargamos ${n} de las ${de} preguntas que elegiste: las otras ya no están en tu banco.`,
   noLlegaron: 'No pudimos traer las preguntas de tu banco. Volvé al Banco y probá de nuevo.',
 } as const

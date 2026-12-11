@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useCargaInicial, type Vigencia } from '@/lib/use-carga-inicial'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import Link from 'next/link'
@@ -91,6 +91,9 @@ export function ListaDelBanco({
   onElegir,
   conAcciones = !onElegir,
   onFiltros,
+  sinElegirMas = false,
+  onSacada,
+  onCargada,
 }: {
   inicial?: Partial<FiltrosEnPantalla>
   /** Filtros que no se muestran (por ejemplo, la materia de la tarea). */
@@ -101,6 +104,12 @@ export function ListaDelBanco({
   conAcciones?: boolean
   /** BO5 · Avisa los filtros que quedan puestos (el Banco necesita saber si hay una materia elegida). */
   onFiltros?: (f: FiltrosEnPantalla) => void
+  /** BO5b · La selección llegó al tope: las que no están elegidas no se pueden tildar (las elegidas sí se destildan). */
+  sinElegirMas?: boolean
+  /** BO5b · Se sacó una guardada del banco: quien tiene una selección la depura. */
+  onSacada?: (clave: string) => void
+  /** BO5b · Llegó la lista del servidor (al abrir, al filtrar y al recargar tras editar o sacar). */
+  onCargada?: (preguntas: PreguntaDelBanco[]) => void
 }) {
   const [f, setF] = useState<FiltrosEnPantalla>({ texto: '', materia: '', unidad: '', tema: '', tipo: '', valoracion: '', guardadas: '', ...inicial })
   // AP3: editar o sacar una guardada vuelve a leer el banco.
@@ -117,6 +126,11 @@ export function ListaDelBanco({
     return q.toString()
   }, [f, fijos])
 
+  // La función llega por prop y cambia en cada render del padre: se lee desde una ref para no volver a pedir el banco por eso.
+  const alCargarRef = useRef(onCargada)
+  useEffect(() => {
+    alCargarRef.current = onCargada
+  })
   // LS8: con una espera de 250 ms para no pedir en cada tecla; si en el medio cambia la consulta, la respuesta vieja se descarta.
   const cargar = useCallback(
     async ({ vigente }: Required<Vigencia>) => {
@@ -126,7 +140,10 @@ export function ListaDelBanco({
       const res = await pedirJson<RespuestaDelBanco>(`/api/teacher/banco?${consulta}`)
       if (!vigente()) return
       setCargando(false)
-      if (!('error' in res)) setDatos(res.data)
+      if (!('error' in res)) {
+        setDatos(res.data)
+        alCargarRef.current?.(res.data.preguntas)
+      }
     },
     [consulta],
   )
@@ -140,6 +157,7 @@ export function ListaDelBanco({
       return
     }
     setAviso(G.borrada)
+    onSacada?.(`g:${id}`)
     setRecarga((n) => n + 1)
   }
 
@@ -262,7 +280,7 @@ export function ListaDelBanco({
             <li key={p.clave} className={cn('flex gap-3 rounded-md border bg-superficie-tarjeta p-3', elegida ? 'border-accion' : 'border-borde')} data-pregunta-del-banco={p.clave}>
               {onElegir ? (
                 <label className="flex min-w-0 flex-1 cursor-pointer gap-3">
-                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(formulaATexto(String(p.pregunta.question)))} />
+                  <input type="checkbox" className="mt-1 size-5 shrink-0 accent-[var(--accion)]" checked={elegida} disabled={sinElegirMas && !elegida} onChange={(e) => onElegir(p, e.target.checked)} aria-label={T.elegir(formulaATexto(String(p.pregunta.question)))} />
                   <div className="min-w-0">{contenido}</div>
                 </label>
               ) : (

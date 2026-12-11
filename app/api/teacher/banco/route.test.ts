@@ -32,13 +32,13 @@ describe('GET /api/teacher/banco · claves (BO5)', () => {
     expect(leerBanco.mock.calls[0][1].claves).toEqual(['12:3', 'g:5'])
   })
 
-  it('descarta las claves mal formadas y pone tope', async () => {
+  it('descarta las claves mal formadas y pone tope (50, lo que lleva una tarea)', async () => {
     getTeacherViewer.mockResolvedValue({ id: 'docente-1' })
     await pedir(`claves=${encodeURIComponent("1:0,x;DROP,g:2,,../../etc")}`)
     expect(leerBanco.mock.calls[0][1].claves).toEqual(['1:0', 'g:2'])
     leerBanco.mockClear()
     await pedir(`claves=${Array.from({ length: 90 }, (_, i) => `${i + 1}:0`).join(',')}`)
-    expect(leerBanco.mock.calls[0][1].claves).toHaveLength(60)
+    expect(leerBanco.mock.calls[0][1].claves).toHaveLength(50)
   })
 
   it('sin `claves` no filtra por claves (el banco de siempre); con `claves=` vacío no devuelve nada', async () => {

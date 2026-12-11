@@ -30,7 +30,8 @@ import { ETIQUETA_DE_TIPO } from '@/lib/tipos-moodle'
 import { ElegirDelBanco } from '@/components/docente/banco-de-preguntas'
 import { copiaParaTarea } from '@/lib/banco-copia'
 import { cuantasGenerar, type PreguntaDelBanco } from '@/lib/banco'
-import { clavesDeLaUrl } from '@/lib/banco-a-tarea'
+import { clavesValidas } from '@/lib/banco-a-tarea'
+import { MAX_PREGUNTAS_POR_TAREA, MIN_PREGUNTAS_POR_TAREA } from '@/lib/modo-y-cantidad'
 import { leerBloqueo, type CuerpoDeBloqueo } from '@/lib/planes'
 import { DialogoDeLimite } from '@/components/docente/pantalla-de-limite'
 import { textoDelError } from '@/lib/mensaje-de-error'
@@ -59,8 +60,8 @@ interface SubjectContentProps {
   etiqueta?: string
 }
 
-const MIN_QUESTION_COUNT = 5
-const MAX_QUESTION_COUNT = 50
+const MIN_QUESTION_COUNT = MIN_PREGUNTAS_POR_TAREA
+const MAX_QUESTION_COUNT = MAX_PREGUNTAS_POR_TAREA
 const DEFAULT_QUESTION_COUNT = 10
 
 function normalizeQuestionFingerprint(text: string): string {
@@ -156,12 +157,15 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
   const parametrosDeLaUrl = useSearchParams()
   const sumarDesdeElBanco = parametrosDeLaUrl?.get('banco') === '1' && esDocente && subject.source === 'teacher' && Boolean(subject.programId)
   // BO5: `&preguntas=` (una por parámetro) llega del Banco: se vuelven a pedir al servidor (sólo devuelve las del banco de la docente) y quedan elegidas.
-  const clavesDelBanco = clavesDeLaUrl(parametrosDeLaUrl?.getAll('preguntas') ?? []).join(',')
+  const clavesPedidas = clavesValidas(parametrosDeLaUrl?.getAll('preguntas') ?? [])
+  const clavesDelBanco = clavesPedidas.slice(0, MAX_PREGUNTAS_POR_TAREA).join(',')
+  const sobranDelBanco = clavesPedidas.length > MAX_PREGUNTAS_POR_TAREA
   const [avisoDelBanco, setAvisoDelBanco] = useState<{ texto: string; falla: boolean } | null>(null)
+  const [reintentoDelBanco, setReintentoDelBanco] = useState(0)
   const clavesYaCargadas = useRef('')
   useEffect(() => {
     if (!sumarDesdeElBanco || !clavesDelBanco) return
-    const huella = `${subject.programId}|${clavesDelBanco}`
+    const huella = `${subject.programId}|${clavesDelBanco}|${reintentoDelBanco}`
     if (clavesYaCargadas.current === huella) return
     clavesYaCargadas.current = huella
     const pedidas = clavesDelBanco.split(',').length
@@ -171,12 +175,20 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
         setAvisoDelBanco({ texto: BANCO_T.noLlegaron, falla: true })
         return
       }
-      setBancoElegidas(new Map(llegaron.map((p) => [p.clave, p])))
-      // La cantidad de la tarea alcanza al menos para las elegidas: «mandar así» es llevarla a esa cantidad; para generar más se sube.
-      setQuestionCountValue(String(Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, llegaron.length))))
-      setAvisoDelBanco({ texto: llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : BANCO_T.llegaron(llegaron.length), falla: false })
+      // Lo que la docente tildó a mano mientras llegaba la respuesta no se pisa: se suma a lo que ya había.
+      setBancoElegidas((antes) => new Map([...llegaron.map((p): [string, PreguntaDelBanco] => [p.clave, p]), ...antes]))
+      // La cantidad de la tarea alcanza al menos para las elegidas (y no baja si ya la cambió).
+      const alcanza = Math.min(MAX_QUESTION_COUNT, Math.max(MIN_QUESTION_COUNT, llegaron.length))
+      setQuestionCountValue((actual) => (actual === String(DEFAULT_QUESTION_COUNT) ? String(alcanza) : String(Math.max(Number(actual) || 0, alcanza))))
+      // Qué llegó (y si faltó alguna), y con menos del mínimo de una tarea, que la IA arma el resto: nunca «mandarlas así».
+      const partes = [
+        llegaron.length < pedidas ? BANCO_T.llegaronMenos(llegaron.length, pedidas) : llegaron.length < MIN_QUESTION_COUNT ? BANCO_T.cargamos(llegaron.length) : BANCO_T.llegaron(llegaron.length),
+        ...(llegaron.length < MIN_QUESTION_COUNT ? [BANCO_T.faltanIA(MIN_QUESTION_COUNT)] : []),
+        ...(sobranDelBanco ? [BANCO_T.llegaronDeMas(MAX_PREGUNTAS_POR_TAREA, clavesPedidas.length)] : []),
+      ]
+      setAvisoDelBanco({ texto: partes.join(' '), falla: false })
     })
-  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId])
+  }, [sumarDesdeElBanco, clavesDelBanco, subject.programId, reintentoDelBanco, sobranDelBanco, clavesPedidas.length])
   // Hasta que el perfil carga no se sabe el rol: el encabezado no muestra ni el avance del alumno ni el resumen del docente (se reserva el alto).
   const rolConocido = Boolean(userProfile?.role)
   const progressPercentage = totalTopics > 0 ? (completedTopics / totalTopics) * 100 : 0
@@ -623,6 +635,11 @@ export function SubjectContent({ subject, classroomId, etiqueta }: SubjectConten
             <p className={cn('cuerpo-s basis-full', avisoDelBanco.falla ? 'text-flojo' : 'text-texto-suave')} role={avisoDelBanco.falla ? 'alert' : 'status'} data-aviso-del-banco>
               {avisoDelBanco.texto}
             </p>
+          )}
+          {avisoDelBanco?.falla && (
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => setReintentoDelBanco((n) => n + 1)} data-reintentar-banco>
+              {BANCO_T.reintentarCarga}
+            </Button>
           )}
         </div>
       )}
