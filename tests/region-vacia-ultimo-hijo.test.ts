@@ -21,10 +21,11 @@
  * condicional (`cond && 'space-y-4'`) se marcan; el condicional cuenta como si siempre se aplicara (puede haber un falso
  * positivo, no uno omitido). Lo que no ve es un `space-y` que llega por una variable o un helper, o armado por partes.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+import { leerFuente } from './lib/fuente'
 
 type RegionAlFinal = { linea: number; contenedor: string; region: string }
 
@@ -210,7 +211,7 @@ describe('LS135 · una región vacía y absoluta no cierra un `space-y`', () => 
 
   it('ningún contenedor con `space-y-*` termina en una región vacía', () => {
     const sitios = archivos.flatMap((ruta) =>
-      regionesAlFinalDeUnSpaceY(readFileSync(join(RAIZ, ruta), 'utf8')).map((r) => `${ruta}:${r.linea}  ${r.region.slice(0, 80)}  en  ${r.contenedor.slice(0, 80)}`),
+      regionesAlFinalDeUnSpaceY(leerFuente(join(RAIZ, ruta), 'utf8')).map((r) => `${ruta}:${r.linea}  ${r.region.slice(0, 80)}  en  ${r.contenedor.slice(0, 80)}`),
     )
     expect(
       sitios,

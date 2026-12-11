@@ -21,9 +21,10 @@
  * Guardia inversa (la segunda parte): en esos mismos componentes NO puede haber `cuerpo`, `cuerpo-s`, `cuerpo-l`, `nota`, `titulo-*` ni
  * `etiqueta` en el `className`, porque no aplican. La lista `TODAVIA_CON_TOKEN_DE_TEXTO_EN_PRIMITIVOS` solo se achica.
  */
-import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { leerFuente } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
 
@@ -123,7 +124,7 @@ function tokensDeTextoEnPrimitivos(codigo: string): string[] {
 }
 
 const usaClasesSueltas = (codigo: string) => CLASES_SUELTAS.test(sinTamaniosDePrimitivos(sinComentarios(codigo)))
-const textos = new Map(ARCHIVOS.map((ruta) => [ruta, sinComentarios(readFileSync(join(RAIZ, ruta), 'utf8'))]))
+const textos = new Map(ARCHIVOS.map((ruta) => [ruta, sinComentarios(leerFuente(join(RAIZ, ruta), 'utf8'))]))
 
 describe('clases sueltas fuera de components/ui/ (LS190)', () => {
   const con = ARCHIVOS.filter((ruta) => usaClasesSueltas(textos.get(ruta) as string))

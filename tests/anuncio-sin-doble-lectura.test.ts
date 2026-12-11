@@ -13,10 +13,11 @@
  * componentes anidados dentro de otro se cuentan como uno solo (el de la función más externa). Un `aria-hidden` dinámico
  * (`aria-hidden={!visible}`) cuenta como NO oculto: salta y se decide a mano (se arregla o se justifica en la lista).
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+import { leerFuente } from './lib/fuente'
 
 export type DobleLectura = { linea: number; expresion: string }
 
@@ -179,7 +180,7 @@ describe('LS133 · el aviso visible de un <Anuncio> va con aria-hidden', () => {
     .flatMap((carpeta) => archivosTsx(join(RAIZ, carpeta)))
     .map((ruta) => relative(RAIZ, ruta).replace(/\\/g, '/'))
     .filter((ruta) => !ruta.startsWith('components/ui/'))
-  const fuentes = new Map(archivos.map((ruta) => [ruta, readFileSync(join(RAIZ, ruta), 'utf8')]))
+  const fuentes = new Map(archivos.map((ruta) => [ruta, leerFuente(join(RAIZ, ruta), 'utf8')]))
 
   it('se están leyendo los archivos y hay usos del <Anuncio> (no pasa en vacío)', () => {
     expect(archivos.length).toBeGreaterThan(100)

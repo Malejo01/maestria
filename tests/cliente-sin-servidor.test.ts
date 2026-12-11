@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
+import { leerFuente } from './lib/fuente'
 
 /**
  * LS87 · El navegador no baja código del servidor. Un componente de cliente que (por una cadena de imports) alcanza la
@@ -28,7 +29,7 @@ const PROHIBIDOS = [
 const textos = new Map<string, string>()
 const leer = (f: string) => {
   let t = textos.get(f)
-  if (t === undefined) textos.set(f, (t = readFileSync(f, 'utf8')))
+  if (t === undefined) textos.set(f, (t = leerFuente(f, 'utf8')))
   return t
 }
 function recorrer(dir: string, salida: string[] = []): string[] {

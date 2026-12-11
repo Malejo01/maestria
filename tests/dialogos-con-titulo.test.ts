@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { leerFuente } from './lib/fuente'
 import { describe, expect, it } from 'vitest'
 
 /**
@@ -105,7 +105,7 @@ describe('los diálogos del repo', () => {
     for (const archivo of archivos) {
       let fuente: string
       try {
-        fuente = readFileSync(archivo, 'utf8')
+        fuente = leerFuente(archivo)
       } catch {
         continue // borrado en el árbol de trabajo
       }

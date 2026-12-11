@@ -11,11 +11,12 @@
  * Lo que NO mira, a propósito: los ternarios y las variables locales (no se resuelven sin ejecutar), y los botones que solo tienen ícono.
  * Esos casos se revisan a mano (ver docs/informes). La lista `CONOCIDOS` solo puede achicarse.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 import * as textos from '@/lib/textos'
+import { leerFuente } from './lib/fuente'
 
 const RAIZ = join(__dirname, '..')
 const ETIQUETAS = new Set(['Link', 'a', 'button', 'Button', 'Boton'])
@@ -91,7 +92,7 @@ interface Caso {
 function casosDe(ruta: string): Caso[] {
   const rel = relative(RAIZ, ruta).replace(/\\/g, '/')
   if (EXCLUIDOS.has(rel)) return []
-  return casosDeFuente(rel, readFileSync(ruta, 'utf8'))
+  return casosDeFuente(rel, leerFuente(ruta))
 }
 
 /** `cond ? undefined : X` (nombre que se apaga mientras el botón está ocupado): se juzga el `X`. */
@@ -166,7 +167,7 @@ describe('WCAG 2.5.3 · el aria-label empieza por el texto visible', () => {
   })
 
   it('las excepciones revisadas existen y siguen usando aria-label', () => {
-    for (const e of EXCEPCIONES) expect(readFileSync(join(RAIZ, e.archivo), 'utf8'), e.archivo).toContain('aria-label')
+    for (const e of EXCEPCIONES) expect(leerFuente(join(RAIZ, e.archivo)), e.archivo).toContain('aria-label')
   })
 
   it('la guardia real marca el caso del logo del admin y deja pasar el arreglo', () => {

@@ -21,10 +21,11 @@
  * (se anuncia al insertarse); `aria-live="off"`; y una región dibujada por otro componente. Tampoco ve las regiones que cuelgan de
  * un `||`, un `??` o un `.map(...)`, ni sigue una etiqueta guardada en una variable.
  */
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+import { leerFuente } from './lib/fuente'
 
 export type RegionSuelta = { linea: number; patron: '&&' | '?:' | 'return' | 'oculta'; etiqueta: string }
 
@@ -300,7 +301,7 @@ describe('LS123 · regiones vivas que nacen con su texto', () => {
 
   const porArchivo = new Map<string, RegionSuelta[]>()
   for (const ruta of archivos) {
-    const halladas = regionesMontadasConSuTexto(readFileSync(join(RAIZ, ruta), 'utf8'))
+    const halladas = regionesMontadasConSuTexto(leerFuente(join(RAIZ, ruta), 'utf8'))
     if (halladas.length > 0) porArchivo.set(ruta, halladas)
   }
   const contraste = new Map<string, ReturnType<typeof contrastar>>()
