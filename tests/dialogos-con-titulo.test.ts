@@ -92,6 +92,7 @@ describe('el detector de diálogos sin título', () => {
 const HIJOS_CON_TITULO: Record<string, string[]> = {
   'components/docente/muro-del-tercer-alumno.tsx': ['MuroDelTercerAlumno'],
   'components/docente/pantalla-de-limite.tsx': ['PantallaDeLimite'],
+  'components/share-quiz-dialog.tsx': ['FaltaAprobar'],
 }
 
 describe('los diálogos del repo', () => {
