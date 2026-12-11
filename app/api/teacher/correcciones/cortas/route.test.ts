@@ -4,6 +4,7 @@ const m = vi.hoisted(() => ({
   docente: { id: 'docente-1' } as { id: string } | null,
   corta: null as Record<string, unknown> | null,
   revisadas: [] as unknown[][],
+  leidas: [] as unknown[][],
   lista: [{ respuestaId: 5 }] as unknown[],
 }))
 
@@ -11,7 +12,10 @@ vi.mock('@/lib/auth-session', () => ({ getTeacherViewer: async () => m.docente }
 vi.mock('@/lib/observability', () => ({ captureRouteFailure: vi.fn() }))
 vi.mock('@/lib/cortas-revisadas-server', () => ({
   cortasParaRevisar: async () => m.lista,
-  cortaDeLaDocente: async () => m.corta,
+  cortaDeLaDocente: async (...args: unknown[]) => {
+    m.leidas.push(args)
+    return m.corta
+  },
   revisarCorta: async (...args: unknown[]) => {
     m.revisadas.push(args)
     return { correcta: true, nota: 7.5, aprobado: true }
@@ -26,6 +30,7 @@ beforeEach(() => {
   m.docente = { id: 'docente-1' }
   m.corta = { respuestaId: 5, intentoId: 7 }
   m.revisadas = []
+  m.leidas = []
 })
 
 describe('BO3 · GET /api/teacher/correcciones/cortas', () => {
@@ -70,5 +75,43 @@ describe('BO3 · POST /api/teacher/correcciones/cortas', () => {
   it('una nota vacía viaja como null', async () => {
     await post({ respuestaId: 5, valoracion: 'mal', nota: '   ' })
     expect(m.revisadas[0][3]).toBeNull()
+  })
+})
+
+describe('LS266 · BO3 · la docente sale de la sesión y lo ajeno no existe', () => {
+  it('un alumno o un invitado (getTeacherViewer da null) no lee ni escribe: 401 en GET y POST', async () => {
+    m.docente = null
+    expect((await GET()).status).toBe(401)
+    expect((await post({ respuestaId: 5, valoracion: 'mal' })).status).toBe(401)
+    expect(m.leidas).toEqual([])
+    expect(m.revisadas).toEqual([])
+  })
+  it('lee y revisa con el id de la sesión: un docenteId o teacherId en el cuerpo se ignora', async () => {
+    await post({ respuestaId: 5, valoracion: 'bien', docenteId: 'otra-docente', teacherId: 'otra-docente', intentoId: 99 })
+    expect(m.leidas[0]).toEqual(['docente-1', 5])
+    expect(m.revisadas[0][0]).toBe('docente-1')
+    expect(m.revisadas[0][1]).toEqual({ respuestaId: 5, intentoId: 7 })
+  })
+  it('una respuesta ajena y una que no existe dan la misma respuesta (404, mismo cuerpo) y no escriben', async () => {
+    m.corta = null
+    const a = await post({ respuestaId: 5, valoracion: 'bien' })
+    const b = await post({ respuestaId: 987654, valoracion: 'bien' })
+    expect([a.status, b.status]).toEqual([404, 404])
+    expect(await a.json()).toEqual(await b.json())
+    expect(m.revisadas).toEqual([])
+  })
+  it('una valoración inválida o un id raro se rechaza antes de buscar la respuesta', async () => {
+    for (const cuerpo of [{ respuestaId: 5, valoracion: 'excelente' }, { respuestaId: 5, valoracion: ['bien'] }, { respuestaId: 5.5, valoracion: 'bien' }, { respuestaId: 0, valoracion: 'bien' }, { respuestaId: null, valoracion: 'bien' }, { respuestaId: '', valoracion: 'bien' }]) {
+      expect((await post(cuerpo)).status).toBe(400)
+    }
+    expect(m.leidas).toEqual([])
+  })
+  it('la nota se limpia y tiene tope: una nota enorme o con controles no llega tal cual', async () => {
+    await post({ respuestaId: 5, valoracion: 'mal', nota: 'a'.repeat(5000) })
+    expect(String(m.revisadas[0][3]).length).toBeLessThanOrEqual(300)
+    await post({ respuestaId: 5, valoracion: 'mal', nota: 'hola\u0000chau' })
+    expect(m.revisadas[1][3]).toBe('holachau')
+    await post({ respuestaId: 5, valoracion: 'mal', nota: 42 })
+    expect(m.revisadas[2][3]).toBeNull()
   })
 })
