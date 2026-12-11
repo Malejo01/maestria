@@ -2,7 +2,7 @@
 
 Spec: `e2e/ls187-tokens.spec.ts`. Se corre con `LS187_FASE=antes|despues` contra el servidor de staging (:3000) y deja una carpeta por fase: `antes/` y `despues/`, 84 capturas cada una más `hallazgos.json` (390 y 1280 de ancho, claro y oscuro, con axe y control de desborde). Sin IA: los cuestionarios se siembran por la API del docente y la explicación está simulada.
 
-- «antes»: servido por :3000 con loop4 sin las ramas de tokens (el 11/12, antes del lote 36).
+- «antes»: corrida desde las 15:03 del 11/12. Es anterior a LS180–LS184 (lote 38) y posterior a LS179, LS186 y LS188 (lote 37, que ya estaba en :3000). Por eso LS179, LS186 y LS188 no se ven como cambio en este par.
 - «después»: servido por :3000 con LS180–LS184, LS186 y LS188 ya adentro (commit `dc01bc3a`).
 - **LS175 (selector de temario de `/practicar`) ya estaba en loop4 cuando se sacó «antes»**: las capturas `practicar-*` de las dos carpetas son ya «después» y por eso salen idénticas.
 
