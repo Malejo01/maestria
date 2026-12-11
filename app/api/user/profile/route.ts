@@ -72,7 +72,7 @@ export async function PATCH(req: Request) {
   }
 
   try {
-    const body = await req.json()
+    const body = await req.json().catch(() => null)
     const parsed = patchSchema.safeParse(body)
 
     if (!parsed.success) {
