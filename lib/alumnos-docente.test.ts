@@ -1,3 +1,4 @@
+import { FICHA_ALUMNO } from './textos'
 import { describe, expect, it } from 'vitest'
 import {
   armarFilas,
@@ -142,7 +143,7 @@ describe('haceCuanto', () => {
   })
 
   it('quien nunca practicó no tiene "hace"', () => {
-    expect(haceCuanto(null, AHORA)).toBe('todavía no')
+    expect(haceCuanto(null, AHORA)).toBe(FICHA_ALUMNO.nuncaPractico)
   })
 
   it('una fecha futura (relojes desfasados) no da días negativos', () => {

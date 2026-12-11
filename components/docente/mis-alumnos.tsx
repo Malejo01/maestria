@@ -444,7 +444,7 @@ function Fila({
         {alumno.pendiente ? (
           <Link
             href={`/teacher/alumnos/invitacion/${alumno.pendiente.invitacionId}`}
-            className="min-w-0 flex-1 basis-40 rounded-sm after:absolute after:inset-0 after:rounded-lg after:content-['']"
+            className="flex min-h-11 min-w-0 flex-1 basis-40 flex-col justify-center rounded-sm after:absolute after:inset-0 after:rounded-lg after:content-['']"
           >
             {/* O17: el nombre accesible empieza por lo que se lee en pantalla (WCAG 2.5.3). */}
             <span className="sr-only">{T.verFichaDe} </span>
